@@ -24,11 +24,11 @@ namespace
         /** @brief 뿌리 하나에서 가지가 갈라지는 본 사슬입니다. */
         static void makeSkeleton( Skeleton& outSkeleton )
         {
-            const utf8* const names[kBoneCount]   = { "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8" };
-            const int32       parents[kBoneCount] = { -1, 0, 1, 2, 3, 1, 5, 6, 0 };
+            const utf8* const arrName[kBoneCount]   = { "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8" };
+            const int32       arrParent[kBoneCount] = { -1, 0, 1, 2, 3, 1, 5, 6, 0 };
             for ( uint32 boneIndex = 0; boneIndex < kBoneCount; ++boneIndex )
             {
-                SW_EXPECT_TRUE( outSkeleton.addBone( hashed_string( names[boneIndex] ), parents[boneIndex], makeTransform( boneIndex, 0.0f ) ).has_value() );
+                SW_EXPECT_TRUE( outSkeleton.addBone( hashed_string( arrName[boneIndex] ), arrParent[boneIndex], makeTransform( boneIndex, 0.0f ) ).has_value() );
             }
         }
 
@@ -89,23 +89,23 @@ SW_TEST_CASE( PoseTest, ModelSpaceAndPaletteMatchPerBoneMath )
     pose.setToReference( skeleton );
     SW_REQUIRE_EQUAL( PoseTestUtil::kBoneCount, pose.getBoneCount() );
 
-    vector<float4x4> models;
-    pose.computeModelSpace( skeleton.getParentIndices(), models );
-    vector<float4x4> inverseBinds;
-    skeleton.computeReferenceInverseBinds( inverseBinds );
-    vector<float4x4> palettes;
-    Pose::computeSkinPalette( inverseBinds, models, palettes );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( PoseTestUtil::kBoneCount ), palettes.size() );
+    vector<float4x4> listModel;
+    pose.computeModelSpace( skeleton.getParentIndices(), listModel );
+    vector<float4x4> listInverseBind;
+    skeleton.computeReferenceInverseBinds( listInverseBind );
+    vector<float4x4> listPalette;
+    Pose::computeSkinPalette( listInverseBind, listModel, listPalette );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( PoseTestUtil::kBoneCount ), listPalette.size() );
 
-    vector<float4x4> expectedList;
+    vector<float4x4> listExpected;
     for ( uint32 boneIndex = 0; boneIndex < PoseTestUtil::kBoneCount; ++boneIndex )
     {
         PoseTestUtil::expectBone( pose, boneIndex, skeleton.getBone( boneIndex )._referencePose );
         const int32    parentIndex = skeleton.getBone( boneIndex )._parentIndex;
         const float4x4 local       = skeleton.getBone( boneIndex )._referencePose.toMatrix();
-        expectedList.push_back( parentIndex < 0 ? local : local * expectedList[static_cast<uint32>( parentIndex )] );
-        SW_EXPECT_TRUE( PoseTestUtil::isNear( expectedList[boneIndex], models[boneIndex] ) );
-        SW_EXPECT_TRUE( PoseTestUtil::isNear( inverseBinds[boneIndex] * expectedList[boneIndex], palettes[boneIndex] ) );
+        listExpected.push_back( parentIndex < 0 ? local : local * listExpected[static_cast<uint32>( parentIndex )] );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( listExpected[boneIndex], listModel[boneIndex] ) );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( listInverseBind[boneIndex] * listExpected[boneIndex], listPalette[boneIndex] ) );
     }
 }
 
@@ -117,10 +117,10 @@ SW_TEST_CASE( PoseTest, BlendsMatchPerBoneMath )
     const Pose        first     = PoseTestUtil::makePose( 0.1f );
     const Pose        second    = PoseTestUtil::makePose( 2.9f ); // 첫 포즈와 반구가 갈리는 본이 섞이게 멀리 둔다
     const Pose        third     = PoseTestUtil::makePose( -1.3f );
-    const Pose* const poses[]   = { &first, &second, &third };
-    const float32     weights[] = { 0.5f, 1.0f, 0.5f };
+    const Pose* const arrPose[]   = { &first, &second, &third };
+    const float32     arrWeight[] = { 0.5f, 1.0f, 0.5f };
     Pose              blended;
-    Pose::blendWeighted( poses, weights, 3, blended );
+    Pose::blendWeighted( arrPose, arrWeight, 3, blended );
     SW_REQUIRE_EQUAL( PoseTestUtil::kBoneCount, blended.getBoneCount() );
 
     Pose inPlace = first;
@@ -133,8 +133,8 @@ SW_TEST_CASE( PoseTest, BlendsMatchPerBoneMath )
         expected._rotation = quaternion{ 0.0f, 0.0f, 0.0f, 0.0f };
         for ( uint32 poseIndex = 0; poseIndex < 3; ++poseIndex )
         {
-            const BoneTransform source = poses[poseIndex]->getBoneTransform( boneIndex );
-            const float32       weight = weights[poseIndex] * 0.5f; // 가중치 합이 2 다
+            const BoneTransform source = arrPose[poseIndex]->getBoneTransform( boneIndex );
+            const float32       weight = arrWeight[poseIndex] * 0.5f; // 가중치 합이 2 다
             expected._translation += source._translation * weight;
             expected._scale += source._scale * weight;
             const bool bOpposite = first.getBoneTransform( boneIndex )._rotation.dot( source._rotation ) < 0.0f;
@@ -173,7 +173,7 @@ SW_TEST_CASE( PoseTest, AdditiveRoundTrip )
 SW_TEST_CASE( PoseTest, SegmentScaleStretchesOnlyItsOwnSegment )
 {
     // 어깨(0) → 팔꿈치(1) → 손(2), 마디는 +y 로 1 m. 팔꿈치를 90 도 굽힌다.
-    const vector<int32> parents{ -1, 0, 1 };
+    const vector<int32> listParent{ -1, 0, 1 };
     Pose                pose;
     pose.resize( 3 );
     BoneTransform elbow{};
@@ -186,31 +186,31 @@ SW_TEST_CASE( PoseTest, SegmentScaleStretchesOnlyItsOwnSegment )
     pose.setSegmentScale( 0, float3{ 1.0f, 0.9f, 1.0f } );
     pose.setSegmentScale( 1, float3{ 1.0f, 0.9f, 1.0f } );
 
-    vector<float4x4> models;
-    pose.computeModelSpace( parents, models );
-    SW_EXPECT_NEAR( 0.9f, ( models[1].getTranslation() - models[0].getTranslation() ).getLength(), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.9f, ( models[2].getTranslation() - models[1].getTranslation() ).getLength(), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.9f, BoneTransform::makeFromMatrix( models[1] )._scale._y, 1.0e-5f );
-    const float3 handScale = BoneTransform::makeFromMatrix( models[2] )._scale;
+    vector<float4x4> listModel;
+    pose.computeModelSpace( listParent, listModel );
+    SW_EXPECT_NEAR( 0.9f, ( listModel[1].getTranslation() - listModel[0].getTranslation() ).getLength(), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.9f, ( listModel[2].getTranslation() - listModel[1].getTranslation() ).getLength(), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.9f, BoneTransform::makeFromMatrix( listModel[1] )._scale._y, 1.0e-5f );
+    const float3 handScale = BoneTransform::makeFromMatrix( listModel[2] )._scale;
     SW_EXPECT_NEAR( 1.0f, handScale._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, handScale._y, 1.0e-5f );
     // 자식이 놓이는 틀은 부모의 마디 비율을 뺀 것이다 — 손의 로컬을 옮길 때 팔꿈치의 0.9 가 섞이지 않는다.
-    SW_EXPECT_NEAR( 1.0f, BoneTransform::makeFromMatrix( pose.computeChildFrame( 1, models ) )._scale._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BoneTransform::makeFromMatrix( pose.computeChildFrame( 1, listModel ) )._scale._y, 1.0e-5f );
     // 끝 본에서 잰 두 마디의 길이 비(굽은 채) — 조부모가 없으면 값이 없다.
-    const optional<float32> limbRatio = pose.findLimbLengthRatio( parents, models, 2 );
+    const optional<float32> limbRatio = pose.findLimbLengthRatio( listParent, listModel, 2 );
     SW_EXPECT_NEAR( 0.9f, limbRatio.value_or( 0.0f ), 1.0e-4f );
-    SW_EXPECT_FALSE( pose.findLimbLengthRatio( parents, models, 1 ).has_value() );
+    SW_EXPECT_FALSE( pose.findLimbLengthRatio( listParent, listModel, 1 ).has_value() );
 
     for ( uint32 boneIndex = 0; boneIndex < 3; ++boneIndex )
     {
-        const BoneTransform restored = pose.computeLocalTransform( boneIndex, parents, models );
+        const BoneTransform restored = pose.computeLocalTransform( boneIndex, listParent, listModel );
         SW_EXPECT_TRUE( PoseTestUtil::isNear( pose.getBoneTransform( boneIndex )._translation, restored._translation ) );
         SW_EXPECT_TRUE( PoseTestUtil::isNear( float3{ 1.0f, 1.0f, 1.0f }, restored._scale ) );
     }
 
     RigPoseBuffer buffer;
-    buffer.initialize( pose, parents );
-    SW_EXPECT_TRUE( PoseTestUtil::isNear( models[2].getTranslation(), buffer.getModelPosition( 2 ) ) );
+    buffer.initialize( pose, listParent );
+    SW_EXPECT_TRUE( PoseTestUtil::isNear( listModel[2].getTranslation(), buffer.getModelPosition( 2 ) ) );
     SW_EXPECT_NEAR( 0.9f, buffer.getModelScale( 1 )._y, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, buffer.getModelScale( 2 )._y, 1.0e-5f );
     const float3 handTranslation = buffer.getLocalTranslation( 2 );

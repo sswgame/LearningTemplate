@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ItemBox3D">
 	<GameObject _schemaVersion="0" _name="ItemBox3D" _bActive="true">
-		<_components>
+		<_listComponent>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_shapes>
+				<_listShape>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="0.5,0.5,0.5"
 					                    _radius="0.5"
@@ -28,10 +28,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_points />
-						<_indices />
+						<_listPoint />
+						<_listIndex />
 					</PhysicsShapeDesc3D>
-				</_shapes>
+				</_listShape>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
@@ -47,12 +47,12 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
 			<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelay="3" _seed="1">
-				<_choices>
+				<_listChoice>
 					<ItemBoxChoice _item="potion_health" _weight="3" _count="1" />
 					<ItemBoxChoice _item="herb_wild" _weight="2" _count="1" />
 					<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
-				</_choices>
+				</_listChoice>
 			</ItemBoxComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

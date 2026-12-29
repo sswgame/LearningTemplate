@@ -99,7 +99,7 @@ class Reach:
     """바뀐 파일 하나가 닿는 시나리오들(Content 기준, 이름 순)."""
 
     path: str
-    scenario_list: tuple[str, ...]
+    list_scenario: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -146,15 +146,15 @@ def _find_registration_reads(text: str) -> list[tuple[str, str, tuple[str, ...]]
     list_read: list[tuple[str, str, tuple[str, ...]]] = []
     for registration in list_registration:
         set_name = set(CPP_IDENTIFIER.findall(code[registration.start:registration.end]))
-        open_list = [name for name in set_name if name in map_body]
-        set_called = set(open_list)
-        while open_list:
-            for body in map_body[open_list.pop()]:
+        list_open = [name for name in set_name if name in map_body]
+        set_called = set(list_open)
+        while list_open:
+            for body in map_body[list_open.pop()]:
                 for name in CPP_IDENTIFIER.findall(body):
                     set_name.add(name)
                     if name in map_body and name not in set_called:
                         set_called.add(name)
-                        open_list.append(name)
+                        list_open.append(name)
         list_read.append((REGISTRATION_USES[registration.category], registration.name, tuple(sorted(name for name in set_name if name[0].isupper()))))
     return list_read
 
@@ -180,21 +180,21 @@ def extract_tokens(path: str, text: str) -> FileTokens:
     if path.endswith(SCENARIO_SUFFIX):
         uses = find_scenario_uses(text)
         # 맞은 글의 낱말마다 이름 하나다 — 명령 줄 `line="exec Shop pickRow 2"` 은 낱말 넷이고, 넘기는 줄 `netplay.command clients hud.print x` 의 뒤 낱말도 명령이다.
-        use_list = [(category, name) for category, found_list in ((DEV_WATCH, uses.watch), (DEV_STEP, uses.step), (LOG, uses.log_id), (DEV_COMMAND, uses.command_line))
-                    for found in found_list for name in found.split()]
+        list_use = [(category, name) for category, list_found in ((DEV_WATCH, uses.watch), (DEV_STEP, uses.step), (LOG, uses.log_id), (DEV_COMMAND, uses.command_line))
+                    for found in list_found for name in found.split()]
     else:
-        use_list = [(COMPONENT, name) for name in COMPONENT_TAG.findall(plain)] if path.endswith(".xml") else []
+        list_use = [(COMPONENT, name) for name in COMPONENT_TAG.findall(plain)] if path.endswith(".xml") else []
     return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),
-                      tuple(QUOTED_INCLUDE.findall(plain)) if path.endswith(SHADER_SUFFIXES) else (), tuple(dict.fromkeys(use_list)))
+                      tuple(QUOTED_INCLUDE.findall(plain)) if path.endswith(SHADER_SUFFIXES) else (), tuple(dict.fromkeys(list_use)))
 
 
-def resolve_token(token: str, content_set: frozenset[str] | set[str], imported_list: Sequence[ImportedFolder]) -> str | None:
+def resolve_token(token: str, set_content: frozenset[str] | set[str], list_imported: Sequence[ImportedFolder]) -> str | None:
     """글의 경로 낱말이 가리키는 커밋한 파일(에셋 id). 커밋하지 않은 임포트 산출물이면 그 원본, 없으면 None."""
     path = token.lower().rstrip(".")
-    if path in content_set:
+    if path in set_content:
         return path
-    for source_id, _ in iterate_imported_sources(path, tuple(imported_list)):
-        if source_id in content_set:
+    for source_id, _ in iterate_imported_sources(path, tuple(list_imported)):
+        if source_id in set_content:
             return source_id
     content_id = path
     if "/" not in content_id:
@@ -205,26 +205,26 @@ def resolve_token(token: str, content_set: frozenset[str] | set[str], imported_l
     for length in range(len(stem), 0, -1):
         if length < len(stem) and stem[length] != "_":
             continue
-        for imported in imported_list:
-            for extension in imported.source_extensions:
+        for imported in list_imported:
+            for extension in imported.list_source_extension:
                 candidate = f"{folder}/{stem[:length]}{extension}"
                 candidate = candidate if imported.packed_source else make_import_source_id(candidate)
-                if candidate in content_set:
+                if candidate in set_content:
                     return candidate
     return None
 
 
-def resolve_references(path: str, tokens: FileTokens, content_set: frozenset[str] | set[str], guid_map: Mapping[str, str], imported_list: Sequence[ImportedFolder]) -> set[str]:
+def resolve_references(path: str, tokens: FileTokens, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
     """글 파일 하나의 낱말(@p tokens)이 가리키는 Content 파일들."""
-    reference_set = {resolved for token in tokens.paths if (resolved := resolve_token(token, content_set, imported_list)) is not None}
-    reference_set |= {guid_map[guid] for guid in tokens.guids if guid in guid_map}
-    folder_list = (PurePosixPath(path).parent, *map(PurePosixPath, SHADER_INCLUDE_ROOTS))
+    set_reference = {resolved for token in tokens.paths if (resolved := resolve_token(token, set_content, list_imported)) is not None}
+    set_reference |= {map_guid[guid] for guid in tokens.guids if guid in map_guid}
+    list_folder = (PurePosixPath(path).parent, *map(PurePosixPath, SHADER_INCLUDE_ROOTS))
     for name in tokens.includes:
-        candidate = next((found for folder in folder_list if (found := (folder / name).as_posix()) in content_set), None)
+        candidate = next((found for folder in list_folder if (found := (folder / name).as_posix()) in set_content), None)
         if candidate is not None:
-            reference_set.add(candidate)
-    reference_set.discard(path)
-    return reference_set
+            set_reference.add(candidate)
+    set_reference.discard(path)
+    return set_reference
 
 
 def find_asset_of(content_path: str) -> str:
@@ -232,37 +232,37 @@ def find_asset_of(content_path: str) -> str:
     return content_path[:-len(META_EXTENSION)] if content_path.endswith(META_EXTENSION) else content_path
 
 
-def map_referrers(reference_map: Mapping[str, set[str]]) -> dict[str, set[str]]:
+def map_referrers(map_reference: Mapping[str, set[str]]) -> dict[str, set[str]]:
     """참조 표를 뒤집는다(파일 → 그 파일을 적은 파일들)."""
-    referrer_map: dict[str, set[str]] = {}
-    for path, reference_set in reference_map.items():
-        for reference in reference_set:
-            referrer_map.setdefault(reference, set()).add(path)
-    return referrer_map
+    map_referrer: dict[str, set[str]] = {}
+    for path, set_reference in map_reference.items():
+        for reference in set_reference:
+            map_referrer.setdefault(reference, set()).add(path)
+    return map_referrer
 
 
-def find_referrer_closure(asset: str, referrer_map: Mapping[str, set[str]]) -> set[str]:
+def find_referrer_closure(asset: str, map_referrer: Mapping[str, set[str]]) -> set[str]:
     """@p asset 에서 참조를 거꾸로 끝까지 따라 닿는 파일 모두(@p asset 포함)."""
-    seen_set = {asset}
-    open_list = [asset]
-    while open_list:
-        for referrer in referrer_map.get(open_list.pop(), ()):
-            if referrer not in seen_set:
-                seen_set.add(referrer)
-                open_list.append(referrer)
-    return seen_set
+    set_seen = {asset}
+    list_open = [asset]
+    while list_open:
+        for referrer in map_referrer.get(list_open.pop(), ()):
+            if referrer not in set_seen:
+                set_seen.add(referrer)
+                list_open.append(referrer)
+    return set_seen
 
 
-def _find_nearest_scenarios(asset: str, referrer_map: Mapping[str, set[str]]) -> set[str]:
+def _find_nearest_scenarios(asset: str, map_referrer: Mapping[str, set[str]]) -> set[str]:
     """@p asset 에서 참조를 거꾸로 한 걸음씩 가며 시나리오가 처음 나오는 거리의 시나리오들(@p asset 이 시나리오면 자신). 끝까지 따라가면 미니게임 목록을 지나 허브를 여는 시나리오 전부가 된다."""
-    seen_set = {asset}
-    level_set = {asset}
-    while level_set:
-        scenario_set = {path for path in level_set if path.endswith(SCENARIO_SUFFIX)}
-        if scenario_set:
-            return scenario_set
-        level_set = {referrer for path in level_set for referrer in referrer_map.get(path, ())} - seen_set
-        seen_set |= level_set
+    set_seen = {asset}
+    set_level = {asset}
+    while set_level:
+        set_scenario = {path for path in set_level if path.endswith(SCENARIO_SUFFIX)}
+        if set_scenario:
+            return set_scenario
+        set_level = {referrer for path in set_level for referrer in map_referrer.get(path, ())} - set_seen
+        set_seen |= set_level
     return set()
 
 
@@ -271,85 +271,85 @@ def is_asset_change(content_path: str) -> bool:
     return not find_asset_of(content_path).endswith(SCENARIO_SUFFIX)
 
 
-def find_asset_reach(list_changed: Iterable[str], reference_map: Mapping[str, set[str]]) -> list[Reach]:
+def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, set[str]]) -> list[Reach]:
     """바뀐 Content 파일(시나리오 · 골든 밖)마다 참조를 거꾸로 따라 닿는 시나리오."""
-    referrer_map = map_referrers(reference_map)
-    reaches: list[Reach] = []
+    map_referrer = map_referrers(map_reference)
+    list_reach: list[Reach] = []
     for changed in list_changed:
         if not is_asset_change(changed):
             continue
-        seen_set = find_referrer_closure(find_asset_of(changed), referrer_map)
-        scenario_list = tuple(sorted(path for path in seen_set if path.endswith(SCENARIO_SUFFIX)))
-        if scenario_list:
-            reaches.append(Reach(changed, scenario_list))
-    return reaches
+        set_seen = find_referrer_closure(find_asset_of(changed), map_referrer)
+        list_scenario = tuple(sorted(path for path in set_seen if path.endswith(SCENARIO_SUFFIX)))
+        if list_scenario:
+            list_reach.append(Reach(changed, list_scenario))
+    return list_reach
 
 
-def find_source_reach(source_map: Mapping[str, str], file_use_map: Mapping[str, Iterable[tuple[str, str]]], component_map: Mapping[str, Iterable[str]],
-                      reference_map: Mapping[str, set[str]], map_indirect: Mapping[str, Iterable[tuple[str, str]]] | None = None) -> list[Reach]:
+def find_source_reach(map_source: Mapping[str, str], map_file_use: Mapping[str, Iterable[tuple[str, str]]], map_component: Mapping[str, Iterable[str]],
+                      map_reference: Mapping[str, set[str]], map_indirect: Mapping[str, Iterable[tuple[str, str]]] | None = None) -> list[Reach]:
     """
-    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드와 글자 리터럴로 적은 로그 id 를 쓰는 시나리오와, @p component_map(경로 → 컴포넌트 이름)를
+    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드와 글자 리터럴로 적은 로그 id 를 쓰는 시나리오와, @p map_component(경로 → 컴포넌트 이름)를
     놓은 파일을 여는 시나리오. @p map_indirect(경로 → (종류, 이름))의 이름이 닿는 시나리오는 직접 닿는 것을 뺀 뒤 그 파일의 둘째 `Reach` 다.
-    @p file_use_map 는 Content 글 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`), @p reference_map 는 참조 표다.
+    @p map_file_use 는 Content 글 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`), @p map_reference 는 참조 표다.
     """
-    use_map: dict[tuple[str, str], set[str]] = {}
-    for file, use_list in file_use_map.items():
-        for use in use_list:
-            use_map.setdefault(use, set()).add(file)
-    referrer_map = map_referrers(reference_map)
-    set_log = {name for category, name in use_map if category == LOG}
+    map_use: dict[tuple[str, str], set[str]] = {}
+    for file, list_use in map_file_use.items():
+        for use in list_use:
+            map_use.setdefault(use, set()).add(file)
+    map_referrer = map_referrers(map_reference)
+    set_log = {name for category, name in map_use if category == LOG}
 
-    def find_scenarios(name_list: Iterable[tuple[str, str]]) -> set[str]:
-        user_set = {user for use in name_list for user in use_map.get(use, ())}
-        return {found for user in user_set for found in _find_nearest_scenarios(user, referrer_map)}
+    def find_scenarios(list_name: Iterable[tuple[str, str]]) -> set[str]:
+        set_user = {user for use in list_name for user in map_use.get(use, ())}
+        return {found for user in set_user for found in _find_nearest_scenarios(user, map_referrer)}
 
-    reaches: list[Reach] = []
-    for path, text in source_map.items():
+    list_reach: list[Reach] = []
+    for path, text in map_source.items():
         # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령 · Exec 메서드는 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
-        name_list = [(REGISTRATION_USES[registration.category], registration.name) for registration in find_dev_registrations(text)]
-        name_list += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
-        name_list += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]
-        name_list += [(LOG, name) for name in set_log if f'"{name}"' in text]
-        name_list += [(COMPONENT, name) for name in component_map.get(path, ())]
-        set_direct = find_scenarios(name_list)
+        list_name = [(REGISTRATION_USES[registration.category], registration.name) for registration in find_dev_registrations(text)]
+        list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
+        list_name += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]
+        list_name += [(LOG, name) for name in set_log if f'"{name}"' in text]
+        list_name += [(COMPONENT, name) for name in map_component.get(path, ())]
+        set_direct = find_scenarios(list_name)
         set_indirect = find_scenarios((map_indirect or {}).get(path, ())) - set_direct
-        reaches += [Reach(path, tuple(sorted(found))) for found in (set_direct, set_indirect) if found]
-    return reaches
+        list_reach += [Reach(path, tuple(sorted(found))) for found in (set_direct, set_indirect) if found]
+    return list_reach
 
 
-def _sample(item_list: Sequence[str], limit: int) -> list[str]:
+def _sample(list_item: Sequence[str], limit: int) -> list[str]:
     """고르게 뽑은 @p limit 개(모자라면 전부) — 같은 입력이면 늘 같다."""
-    if len(item_list) <= limit:
-        return list(item_list)
-    return [item_list[index * len(item_list) // limit] for index in range(limit)]
+    if len(list_item) <= limit:
+        return list(list_item)
+    return [list_item[index * len(list_item) // limit] for index in range(limit)]
 
 
-def select_reached(reaches: Sequence[Reach], selected_set: set[str], per_file: int, total: int) -> tuple[dict[str, list[str]], list[str]]:
-    """(시나리오 → 그것을 고른 바뀐 파일들, 알림 줄). 이미 고른 시나리오(`selected_set`)는 다시 세지 않는다."""
-    chosen_map: dict[str, list[str]] = {}
-    line_list: list[str] = []
-    for reach in sorted(reaches, key=lambda reach: (len(reach.scenario_list), reach.path)):   # 좁게 닿는 파일부터 — 상한에 걸려도 그 파일의 시나리오가 남는다
-        rests = [scenario for scenario in reach.scenario_list if scenario not in selected_set]
-        picked_list = _sample(rests, per_file)
-        if len(picked_list) < len(rests):
-            line_list.append(f"{reach.path} → 시나리오 {len(rests)} 개 가운데 {len(picked_list)} 개(나머지는 gpu-release, 넓게 닿는 소스는 거기서도 표본)")
-        for scenario in picked_list:
-            if scenario in chosen_map:
-                chosen_map[scenario].append(reach.path)
-            elif len(chosen_map) < total:
-                chosen_map[scenario] = [reach.path]
-    reached_set = {scenario for reach in reaches for scenario in reach.scenario_list} - selected_set
-    if len(chosen_map) < len(reached_set):
-        line_list.append(f"바뀐 파일이 닿는 시나리오 {len(reached_set)} 개 가운데 {len(chosen_map)} 개를 고른다(상한 {total})")
-    return chosen_map, line_list
+def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file: int, total: int) -> tuple[dict[str, list[str]], list[str]]:
+    """(시나리오 → 그것을 고른 바뀐 파일들, 알림 줄). 이미 고른 시나리오(`set_selected`)는 다시 세지 않는다."""
+    map_chosen: dict[str, list[str]] = {}
+    list_line: list[str] = []
+    for reach in sorted(list_reach, key=lambda reach: (len(reach.list_scenario), reach.path)):   # 좁게 닿는 파일부터 — 상한에 걸려도 그 파일의 시나리오가 남는다
+        list_rest = [scenario for scenario in reach.list_scenario if scenario not in set_selected]
+        list_picked = _sample(list_rest, per_file)
+        if len(list_picked) < len(list_rest):
+            list_line.append(f"{reach.path} → 시나리오 {len(list_rest)} 개 가운데 {len(list_picked)} 개(나머지는 gpu-release, 넓게 닿는 소스는 거기서도 표본)")
+        for scenario in list_picked:
+            if scenario in map_chosen:
+                map_chosen[scenario].append(reach.path)
+            elif len(map_chosen) < total:
+                map_chosen[scenario] = [reach.path]
+    set_reached = {scenario for reach in list_reach for scenario in reach.list_scenario} - set_selected
+    if len(map_chosen) < len(set_reached):
+        list_line.append(f"바뀐 파일이 닿는 시나리오 {len(set_reached)} 개 가운데 {len(map_chosen)} 개를 고른다(상한 {total})")
+    return map_chosen, list_line
 
 
-def select_source_scenarios(reaches: Sequence[Reach], wide: int, sample: int) -> set[str]:
+def select_source_scenarios(list_reach: Sequence[Reach], wide: int, sample: int) -> set[str]:
     """
     gpu-release 가 바뀐 소스 때문에 돌 시나리오. 닿는 수가 @p wide 이하인 파일(제 시나리오를 가진 형식)은 전부고, 넘는 파일(자동화 단계 · 공용 감시 값처럼
     어느 시나리오나 쓰는 이름)은 changed 와 같이 고르게 뽑은 @p sample 개다 — 넓은 파일까지 전부 고르면 파일 하나가 전체 실행이 된다.
     """
-    return {scenario for reach in reaches for scenario in (reach.scenario_list if len(reach.scenario_list) <= wide else _sample(reach.scenario_list, sample))}
+    return {scenario for reach in list_reach for scenario in (reach.list_scenario if len(reach.list_scenario) <= wide else _sample(reach.list_scenario, sample))}
 
 
 def _list_type_files(file: Path) -> list[Path]:
@@ -357,8 +357,8 @@ def _list_type_files(file: Path) -> list[Path]:
     return [file, *(sibling for suffix in CPP_TEXT_SUFFIXES if (sibling := file.with_suffix(suffix)) != file and sibling.is_file())]
 
 
-def _read_texts(file_list: Iterable[Path]) -> str:
-    return "\n".join(file.read_text(encoding="utf-8", errors="replace") for file in file_list)
+def _read_texts(list_file: Iterable[Path]) -> str:
+    return "\n".join(file.read_text(encoding="utf-8", errors="replace") for file in list_file)
 
 
 def _read_type_text(project_root: Path, path: str) -> str:
@@ -369,15 +369,15 @@ def _read_type_text(project_root: Path, path: str) -> str:
     포함만 하는 헤더로는 넓히지 않는다 — 공용 헤더 하나가 거의 모든 시나리오에 닿는다.
     """
     file = project_root / path
-    file_list = _list_type_files(file)
+    list_file = _list_type_files(file)
     if file.suffix == ".cpp" and file.is_file():
         text = _read_texts([file])
         set_member_of = {span.name.split("::")[-2] for span in find_function_spans(strip_code(text)) if "::" in span.name and "#" not in span.name}
         for include in QUOTED_INCLUDE.findall(text) if set_member_of else ():
             header = project_root / "Source" / include
-            if header not in file_list and header.is_file() and set_member_of & set(TYPE_DEFINITION.findall(strip_comments_and_strings(_read_texts([header])))):
-                file_list += [found for found in _list_type_files(header) if found not in file_list]
-    return _read_texts(file_list)
+            if header not in list_file and header.is_file() and set_member_of & set(TYPE_DEFINITION.findall(strip_comments_and_strings(_read_texts([header])))):
+                list_file += [found for found in _list_type_files(header) if found not in list_file]
+    return _read_texts(list_file)
 
 
 def _find_folder_components(folder: Path) -> list[str]:
@@ -386,14 +386,14 @@ def _find_folder_components(folder: Path) -> list[str]:
                    for name in COMPONENT_CLASS.findall(file.read_text(encoding="utf-8", errors="replace"))})
 
 
-def _find_components(project_root: Path, path: str, text: str, folder_map: dict[str, list[str]]) -> list[str]:
-    """소스 @p path(형식의 글 @p text)가 함께 닿는 컴포넌트 — 키트 · 샘플 게임 폴더면 그 폴더의 것(@p folder_map 에 기억), 아니면 그 형식이 정의한 것."""
+def _find_components(project_root: Path, path: str, text: str, map_folder: dict[str, list[str]]) -> list[str]:
+    """소스 @p path(형식의 글 @p text)가 함께 닿는 컴포넌트 — 키트 · 샘플 게임 폴더면 그 폴더의 것(@p map_folder 에 기억), 아니면 그 형식이 정의한 것."""
     folder = FEATURE_FOLDER.match(path)
     if folder is None:
         return COMPONENT_CLASS.findall(text)
-    if folder.group(0) not in folder_map:
-        folder_map[folder.group(0)] = _find_folder_components(project_root / folder.group(0))
-    return folder_map[folder.group(0)]
+    if folder.group(0) not in map_folder:
+        map_folder[folder.group(0)] = _find_folder_components(project_root / folder.group(0))
+    return map_folder[folder.group(0)]
 
 
 def _read_source_uses(project_root: Path, cache_file: Path | None) -> dict[str, SourceUses]:
@@ -408,11 +408,11 @@ def _read_source_uses(project_root: Path, cache_file: Path | None) -> dict[str, 
             for path, (reads, attaches) in _read_by_stat(map_path, cache_file, extract).items()}
 
 
-def _find_indirect_uses(project_root: Path, source_map: Mapping[str, str], folder_map: dict[str, list[str]]) -> dict[str, list[tuple[str, str]]]:
+def _find_indirect_uses(project_root: Path, map_source: Mapping[str, str], map_folder: dict[str, list[str]]) -> dict[str, list[tuple[str, str]]]:
     """
     바뀐 소스(경로 → 형식의 글)마다 간접으로 닿는 (종류, 이름): 그 형식을 읽는 다른 파일의 등록 이름과, 그 형식의 컴포넌트를 코드로 붙이는 파일의 컴포넌트.
     """
-    map_type = {path: set(TYPE_DEFINITION.findall(strip_comments_and_strings(text))) for path, text in source_map.items()}
+    map_type = {path: set(TYPE_DEFINITION.findall(strip_comments_and_strings(text))) for path, text in map_source.items()}
     if not any(map_type.values()):
         return {}
     map_source_uses = _read_source_uses(project_root, find_cache_file(project_root, "source-uses"))
@@ -427,32 +427,32 @@ def _find_indirect_uses(project_root: Path, source_map: Mapping[str, str], folde
     map_host: dict[str, list[str]] = {}                  # 붙이는 파일 → 그 파일의 컴포넌트
     map_indirect: dict[str, list[tuple[str, str]]] = {}
     for path, set_type in map_type.items():
-        use_list = [use for type_name in sorted(set_type) for use in sorted(map_reader.get(type_name, ()))]
+        list_use = [use for type_name in sorted(set_type) for use in sorted(map_reader.get(type_name, ()))]
         for host_path in sorted({found for type_name in set_type for found in map_attacher.get(type_name, ())}):
             if host_path not in map_host:
-                map_host[host_path] = _find_components(project_root, host_path, _read_texts(_list_type_files(project_root / host_path)), folder_map)
-            use_list += [(COMPONENT, name) for name in map_host[host_path]]
-        map_indirect[path] = use_list
+                map_host[host_path] = _find_components(project_root, host_path, _read_texts(_list_type_files(project_root / host_path)), map_folder)
+            list_use += [(COMPONENT, name) for name in map_host[host_path]]
+        map_indirect[path] = list_use
     return map_indirect
 
 
-def read_source_reach(project_root: Path, list_changed: Sequence[str], file_use_map: Mapping[str, Iterable[tuple[str, str]]],
-                      reference_map: Mapping[str, set[str]]) -> list[Reach]:
+def read_source_reach(project_root: Path, list_changed: Sequence[str], map_file_use: Mapping[str, Iterable[tuple[str, str]]],
+                      map_reference: Mapping[str, set[str]]) -> list[Reach]:
     """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스 · 에디터 자체 테스트마다 그 형식(`_read_type_text`)이 직접 · 간접으로 닿는 시나리오."""
-    source_map = {path: _read_type_text(project_root, path) for path in list_changed
+    map_source = {path: _read_type_text(project_root, path) for path in list_changed
                   if path.endswith(CPP_TEXT_SUFFIXES) and (path.startswith(EDITOR_SELF_TEST_ROOT) or path.startswith("Source/") and not is_test_path(path))}
-    if not source_map:
+    if not map_source:
         return []
-    folder_map: dict[str, list[str]] = {}
-    component_map = {path: _find_components(project_root, path, text, folder_map) for path, text in source_map.items()}
-    return find_source_reach(source_map, file_use_map, component_map, reference_map, _find_indirect_uses(project_root, source_map, folder_map))
+    map_folder: dict[str, list[str]] = {}
+    map_component = {path: _find_components(project_root, path, text, map_folder) for path, text in map_source.items()}
+    return find_source_reach(map_source, map_file_use, map_component, map_reference, _find_indirect_uses(project_root, map_source, map_folder))
 
 
-def read_reach(project_root: Path, list_changed: Sequence[str], contents: Sequence[str]) -> list[Reach]:
-    """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `contents` 는 추적하는 Content 파일(저장소 기준)이다."""
-    file_use_map, reference_map = read_reference_map(project_root, contents)
-    changed_contents = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
-    return find_asset_reach(changed_contents, reference_map) + read_source_reach(project_root, list_changed, file_use_map, reference_map)
+def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
+    """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
+    map_file_use, map_reference = read_reference_map(project_root, list_content)
+    list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
+    return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_file_use, map_reference)
 
 
 def find_cache_file(project_root: Path, stem: str) -> Path:
@@ -469,48 +469,48 @@ def _read_by_stat(map_path: Mapping[str, Path], cache_file: Path | None, extract
     열쇠 → `extract(열쇠, 파일 글)`(JSON 으로 쓸 수 있는 목록, @p map_path 차례). @p cache_file 을 주면 고친 시각 · 크기가 같은 파일은 열지 않고 지난번에 뽑은 것을 쓴다
     (`IncludeIndex` 와 같은 판정).
     """
-    cached_map: dict[str, list] = {}
+    map_cached: dict[str, list] = {}
     if cache_file is not None:
         with contextlib.suppress(OSError, ValueError):
-            cached_map = read_json(cache_file)
+            map_cached = read_json(cache_file)
     racy_after = time.time_ns() - INCLUDE_CACHE_RACY_NS
-    entry_map: dict[str, list] = {}
+    map_entry: dict[str, list] = {}
     for key, path in map_path.items():
         stat = path.stat()
-        cached = cached_map.get(key)
+        cached = map_cached.get(key)
         if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
-            entry_map[key] = cached
+            map_entry[key] = cached
             continue
-        entry_map[key] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size, extract(key, path.read_text(encoding="utf-8", errors="replace"))]
-    if cache_file is not None and entry_map != cached_map:
+        map_entry[key] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size, extract(key, path.read_text(encoding="utf-8", errors="replace"))]
+    if cache_file is not None and map_entry != map_cached:
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        replace_text_atomically(cache_file, json.dumps(entry_map))
-    return {key: value for key, (_, _, value) in entry_map.items()}
+        replace_text_atomically(cache_file, json.dumps(map_entry))
+    return {key: value for key, (_, _, value) in map_entry.items()}
 
 
-def read_file_tokens(project_root: Path, ids: Sequence[str], cache_file: Path | None) -> dict[str, FileTokens]:
+def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Path | None) -> dict[str, FileTokens]:
     """
-    에셋 id → 그 글에서 뽑은 낱말(@p ids 차례, `_read_by_stat`). 글 에셋 · 메타 7000 개를 모두 여는 데 25~40 초, stat 만은 1 초였다(2026-12-25, 다른 작업자와 디스크를 나눌 때).
+    에셋 id → 그 글에서 뽑은 낱말(@p list_id 차례, `_read_by_stat`). 글 에셋 · 메타 7000 개를 모두 여는 데 25~40 초, stat 만은 1 초였다(2026-12-25, 다른 작업자와 디스크를 나눌 때).
     """
     def extract(asset_id: str, text: str) -> list:
         tokens = extract_tokens(asset_id, text)
         return [list(tokens.paths), list(tokens.guids), list(tokens.includes), [list(use) for use in tokens.uses]]
 
-    map_value = _read_by_stat({asset_id: project_root / make_source_disk_path(asset_id) for asset_id in ids}, cache_file, extract)
+    map_value = _read_by_stat({asset_id: project_root / make_source_disk_path(asset_id) for asset_id in list_id}, cache_file, extract)
     return {asset_id: FileTokens(tuple(paths), tuple(guids), tuple(includes), tuple((category, name) for category, name in uses))
             for asset_id, (paths, guids, includes, uses) in map_value.items()}
 
 
-def read_reference_map(project_root: Path, contents: Sequence[str]) -> tuple[dict[str, tuple[tuple[str, str], ...]], dict[str, set[str]]]:
-    """(시나리오 · XML → 그 글이 쓰는 (종류, 이름), 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `contents` 는 추적하는 Content 파일(저장소 기준)이다."""
+def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, tuple[tuple[str, str], ...]], dict[str, set[str]]]:
+    """(시나리오 · XML → 그 글이 쓰는 (종류, 이름), 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from assets.asset_guid import load_rules
-    ids = [asset_id for path in contents if (asset_id := find_asset_id(path)) is not None]
-    content_set = frozenset(path for path in ids if not path.endswith(META_EXTENSION))
-    tokens_map = read_file_tokens(project_root, [path for path in ids if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], find_cache_file(project_root, "content-tokens"))
-    guid_map = {guid: find_asset_of(path) for path, tokens in tokens_map.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
-    imported_list = load_rules(project_root).imported_list
-    reference_map = {path: resolve_references(path, tokens, content_set, guid_map, imported_list) for path, tokens in tokens_map.items() if not path.endswith(META_EXTENSION)}
-    return {path: tokens.uses for path, tokens in tokens_map.items() if tokens.uses}, reference_map
+    list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
+    set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
+    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], find_cache_file(project_root, "content-tokens"))
+    map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
+    list_imported = load_rules(project_root).list_imported
+    map_reference = {path: resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}
+    return {path: tokens.uses for path, tokens in map_tokens.items() if tokens.uses}, map_reference
 
 
 # ------------------------------------------------------------------------------
@@ -551,11 +551,11 @@ class DependentSelection:
                 f"(상한 {self.limit}, 넘은 것은 묶음 검증 cpu 단계가 돈다)")
 
 
-def select_nearest(list_changed: Sequence[str], rank_map: Mapping[str, tuple[bool, int]], limit: int = DEPENDENT_TEST_LIMIT) -> DependentSelection:
-    """@p rank_map(테스트 → `UnitReach.rank`)에서 바뀐 테스트를 빼고 가까운 차례로 늘어놓는다."""
-    changed_set = set(list_changed)
-    dependent_list = sorted((name for name in rank_map if name not in changed_set), key=lambda name: (rank_map[name], name))
-    return DependentSelection(list(dict.fromkeys(list_changed)), dependent_list, limit)
+def select_nearest(list_changed: Sequence[str], map_rank: Mapping[str, tuple[bool, int]], limit: int = DEPENDENT_TEST_LIMIT) -> DependentSelection:
+    """@p map_rank(테스트 → `UnitReach.rank`)에서 바뀐 테스트를 빼고 가까운 차례로 늘어놓는다."""
+    set_changed = set(list_changed)
+    list_dependent = sorted((name for name in map_rank if name not in set_changed), key=lambda name: (map_rank[name], name))
+    return DependentSelection(list(dict.fromkeys(list_changed)), list_dependent, limit)
 
 
 def find_include_index_cache(tree_root: Path) -> Path:
@@ -578,24 +578,24 @@ def _list_included_sources(path: str, tree_root: Path) -> list[str]:
             if Path(include).suffix.lower() in HEADER_SUFFIXES and (tree_root / "Source" / include).is_file()]
 
 
-def _add_start(start_map: dict[str, tuple[int, str]], header: str, distance: int, origin: str) -> None:
-    if header not in start_map or start_map[header][0] > distance:
-        start_map[header] = (distance, origin)
+def _add_start(map_start: dict[str, tuple[int, str]], header: str, distance: int, origin: str) -> None:
+    if header not in map_start or map_start[header][0] > distance:
+        map_start[header] = (distance, origin)
 
 
-def _find_linked_units(start_map: Mapping[str, tuple[int, str]], index: IncludeIndex, tree_root: Path) -> dict[str, tuple[int, str]]:
-    """@p start_map 를 포함하는 .cpp, 그리고 닿은 Source .cpp 의 짝 헤더를 포함하는 .cpp(바뀐 헤더 → 구현 .cpp → 그 짝 헤더를 쓰는 쪽). 링크는 한 번만 건넌다 — 더 건너면 거의 모든 테스트에 닿는다."""
-    unit_map = index.find_including_units(start_map, tree_root)
-    link_map: dict[str, tuple[int, str]] = {}
-    for unit, (distance, origin) in unit_map.items():
+def _find_linked_units(map_start: Mapping[str, tuple[int, str]], index: IncludeIndex, tree_root: Path) -> dict[str, tuple[int, str]]:
+    """@p map_start 를 포함하는 .cpp, 그리고 닿은 Source .cpp 의 짝 헤더를 포함하는 .cpp(바뀐 헤더 → 구현 .cpp → 그 짝 헤더를 쓰는 쪽). 링크는 한 번만 건넌다 — 더 건너면 거의 모든 테스트에 닿는다."""
+    map_unit = index.find_including_units(map_start, tree_root)
+    map_link: dict[str, tuple[int, str]] = {}
+    for unit, (distance, origin) in map_unit.items():
         if unit.startswith("Source/"):
             for header in _list_pair_headers(unit, tree_root):
-                if header not in start_map:
-                    _add_start(link_map, header, distance + 1, origin)
-    for unit, reach in index.find_including_units(link_map, tree_root).items():
-        if unit not in unit_map or unit_map[unit][0] > reach[0]:
-            unit_map[unit] = reach
-    return unit_map
+                if header not in map_start:
+                    _add_start(map_link, header, distance + 1, origin)
+    for unit, reach in index.find_including_units(map_link, tree_root).items():
+        if unit not in map_unit or map_unit[unit][0] > reach[0]:
+            map_unit[unit] = reach
+    return map_unit
 
 
 def find_dependent_tests(list_changed: Sequence[str], index: IncludeIndex, tree_root: Path) -> dict[str, UnitReach]:
@@ -604,18 +604,18 @@ def find_dependent_tests(list_changed: Sequence[str], index: IncludeIndex, tree_
     바뀐 헤더(.h · .hpp · .inl)와 바뀐 .cpp 의 짝 헤더에서 출발하고, 닿은 구현 .cpp 의 짝 헤더로 한 번 더 건넌다(`_find_linked_units`).
     짝이 아닌 헤더의 선언을 바뀐 .cpp 에서 정의한 경우는 그 .cpp 가 포함하는 Source 헤더에서 출발해 근사한다(`UnitReach.guessed`).
     """
-    exact_map: dict[str, tuple[int, str]] = {}
-    guess_map: dict[str, tuple[int, str]] = {}
+    map_exact: dict[str, tuple[int, str]] = {}
+    map_guess: dict[str, tuple[int, str]] = {}
     for name in list_changed:
         suffix = Path(name).suffix.lower()
         if suffix in HEADER_SUFFIXES:
-            _add_start(exact_map, name, 0, name)
+            _add_start(map_exact, name, 0, name)
         elif suffix in SOURCE_EXTENSIONS and name.startswith("Source/"):
             for header in _list_pair_headers(name, tree_root):
-                _add_start(exact_map, header, 0, name)
+                _add_start(map_exact, header, 0, name)
             for header in _list_included_sources(name, tree_root):
-                _add_start(guess_map, header, 0, name)
-    reach_map = {unit: UnitReach(distance, origin, True) for unit, (distance, origin) in _find_linked_units(guess_map, index, tree_root).items()}
-    reach_map |= {unit: UnitReach(distance, origin, False) for unit, (distance, origin) in _find_linked_units(exact_map, index, tree_root).items()}
-    changed_set = set(list_changed)
-    return {unit: reach for unit, reach in sorted(reach_map.items()) if unit.startswith(UNIT_TEST_ROOT) and unit not in changed_set}
+                _add_start(map_guess, header, 0, name)
+    map_reach = {unit: UnitReach(distance, origin, True) for unit, (distance, origin) in _find_linked_units(map_guess, index, tree_root).items()}
+    map_reach |= {unit: UnitReach(distance, origin, False) for unit, (distance, origin) in _find_linked_units(map_exact, index, tree_root).items()}
+    set_changed = set(list_changed)
+    return {unit: reach for unit, reach in sorted(map_reach.items()) if unit.startswith(UNIT_TEST_ROOT) and unit not in set_changed}

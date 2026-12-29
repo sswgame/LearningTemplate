@@ -44,47 +44,47 @@ RUNTIME_PART = re.compile(r"""'[^']*'?|"[^"]*"|\S*(?:::|\d|_|<|>|\(\))\S*""")
 EXPECT_WORD_COUNT = 3   # 이어진 낱말 셋이 글자열에 있어야 한다. 둘은 옛 낱말 하나를 놓치고, 넷부터는 여러 글자열을 이어 만든 글이 걸린다
 
 
-def _find_rule_problems(text_map: Mapping[str, str]) -> Iterator[str]:
-    root_map: dict[str, Element | None] = {}
-    for path, text in sorted(text_map.items()):
+def _find_rule_problems(map_text: Mapping[str, str]) -> Iterator[str]:
+    map_root: dict[str, Element | None] = {}
+    for path, text in sorted(map_text.items()):
         if not path.endswith(".locproject.xml") or (project := parse_data(path, text)) is None:
             continue
         for rule in (element for element in project.iterate() if element.tag == "rule"):
             values = {attribute.name: text[slice(*attribute.value_spans[0])] for attribute in rule.attributes}
             suffix, name = values.get("files", "").lower(), values.get("attribute", "")
             missing = {text[slice(*span)].strip() for item in rule.iterate() if item.tag == "item" for span in item.text_spans}
-            for other, data in text_map.items():
+            for other, data in map_text.items():
                 if not missing or not suffix or not other.startswith("Content/") or not other.lower().endswith(suffix):
                     continue
-                if other not in root_map:
-                    root_map[other] = parse_data(other, data)
-                if (root := root_map[other]) is not None:
+                if other not in map_root:
+                    map_root[other] = parse_data(other, data)
+                if (root := map_root[other]) is not None:
                     missing -= {element.tag for element in root.iterate() if any(attribute.name == name for attribute in element.attributes)}
             for tag in sorted(missing):
                 yield format_place(path, text, rule.position, f"현지화 규칙 {suffix} 의 <{tag}> {name} 이 어느 데이터에도 없다")
 
 
-def _find_argument_problems(text_map: Mapping[str, str]) -> Iterator[str]:
+def _find_argument_problems(map_text: Mapping[str, str]) -> Iterator[str]:
     """shortcut: 인자를 잇는 문장과 그 앞 문장에 호출이 있는 것만 본다 — 인자 목록을 다른 곳에서 지어 넘기는 호출은 놓친다. 늘면 문화권 테스트로 옮긴다."""
-    source_map: dict[str, str] = {}
-    for path, text in text_map.items():
+    map_source: dict[str, str] = {}
+    for path, text in map_text.items():
         if path.endswith(".strings.xml") and (table := parse_data(path, text)) is not None:
             for entry in table.iterate():
                 values = {attribute.name: text[slice(*attribute.value_spans[0])] for attribute in entry.attributes}
                 if "key" in values and "source" in values:
-                    source_map[values["key"]] = values["source"]
-    for path, text in sorted(text_map.items()):
+                    map_source[values["key"]] = values["source"]
+    for path, text in sorted(map_text.items()):
         if not path.startswith("Source/") or not path.endswith(ENGINE_CPP_TABLE_SUFFIXES) or "SW_LOC" not in text:
             continue
         code = CPP_TOKEN.sub(lambda match: re.sub(r"[^\n]", " ", match.group()) if match.lastgroup == "comment" else match.group(), text)
-        ends = [match.start() for match in CPP_TOKEN.finditer(code) if match.lastgroup == "end"]
+        list_end = [match.start() for match in CPP_TOKEN.finditer(code) if match.lastgroup == "end"]
         for argument in TEXT_ARGUMENT.finditer(code):
-            index = bisect.bisect_left(ends, argument.start())
-            start = ends[index - 2] + 1 if index >= 2 else 0
-            source_list = ["".join(STRING_PART.findall(call.group(3))) if call.group(3) else source_map.get(f"{call.group(1)}.{call.group(2)}")
+            index = bisect.bisect_left(list_end, argument.start())
+            start = list_end[index - 2] + 1 if index >= 2 else 0
+            list_source = ["".join(STRING_PART.findall(call.group(3))) if call.group(3) else map_source.get(f"{call.group(1)}.{call.group(2)}")
                            for call in LOCALIZED_CALL.finditer(code, start, argument.start())]
-            if source_list and None not in source_list and not any(argument.group(1) in PLACEHOLDER.findall(source) for source in source_list):
-                yield format_place(path, text, argument.start(), f"현지화 인자 '{argument.group(1)}' 가 원문 {source_list} 의 자리표시자에 없다")
+            if list_source and None not in list_source and not any(argument.group(1) in PLACEHOLDER.findall(source) for source in list_source):
+                yield format_place(path, text, argument.start(), f"현지화 인자 '{argument.group(1)}' 가 원문 {list_source} 의 자리표시자에 없다")
 
 
 def _find_declared(script: str) -> set[str]:
@@ -94,18 +94,18 @@ def _find_declared(script: str) -> set[str]:
     return declared
 
 
-def _find_tool_problems(schema: Schema, text_map: Mapping[str, str]) -> Iterator[str]:
-    scripts = sorted((path, text) for path, text in text_map.items() if path.startswith("Tools/") and path.endswith(".js"))
-    if not scripts:
+def _find_tool_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator[str]:
+    list_script = sorted((path, text) for path, text in map_text.items() if path.startswith("Tools/") and path.endswith(".js"))
+    if not list_script:
         return
-    constants = {word for path, text in text_map.items() if path.startswith("Source/") and path.endswith(ENGINE_CPP_TABLE_SUFFIXES)
+    constants = {word for path, text in map_text.items() if path.startswith("Source/") and path.endswith(ENGINE_CPP_TABLE_SUFFIXES)
                  for word in re.findall(r"\bk[A-Z]\w*", text)}
     names = set(schema.field_names)
-    names.update(key.lower() for path, text in text_map.items() if path.startswith(("Content/", "Config/", "Source/")) and path.endswith((".xml", ".json", ".material"))
+    names.update(key.lower() for path, text in map_text.items() if path.startswith(("Content/", "Config/", "Source/")) and path.endswith((".xml", ".json", ".material"))
                  for found in DATA_KEY.findall(text) for key in found if key)
     # 테스트 밖 JS 가 선언한 이름은 어느 파일이 적어도 JS 것이다. 테스트의 선언은 표본 C++ 글일 수 있어 그 파일에서만 본다
-    shared = {name for path, text in scripts if "/Tests/" not in path for name in _find_declared(text)}
-    for path, text in scripts:
+    shared = {name for path, text in list_script if "/Tests/" not in path for name in _find_declared(text)}
+    for path, text in list_script:
         code = text.replace(r"\b", "  ")   # 정규식의 낱말 경계가 뒤 이름에 붙어 읽히지 않게
         declared = shared | _find_declared(code)
         for match in JS_CONSTANT.finditer(code):
@@ -119,8 +119,8 @@ def _find_tool_problems(schema: Schema, text_map: Mapping[str, str]) -> Iterator
                 yield format_place(path, text, match.start(), f"JS 가 읽는 원소 이름 '{match.group(1)}' 이 데이터 · 리플렉션 칸에 없다")
 
 
-def _find_config_key_problems(schema: Schema, text_map: Mapping[str, str]) -> Iterator[str]:
-    for path, text in sorted(text_map.items()):
+def _find_config_key_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator[str]:
+    for path, text in sorted(map_text.items()):
         if not path.startswith("Source/") or not path.endswith(".json") or path.endswith(MANIFEST_SUFFIX):
             continue
         if (root := parse_data(path, text)) is None:
@@ -146,14 +146,14 @@ def _join_literals(text: str) -> Iterator[str]:
     yield joined
 
 
-def _find_expected_problems(text_map: Mapping[str, str]) -> Iterator[str]:
-    fixtures = sorted((path, text) for path, text in text_map.items() if path.startswith(PARSER_FIXTURE_ROOT))
-    if not fixtures:
+def _find_expected_problems(map_text: Mapping[str, str]) -> Iterator[str]:
+    list_fixture = sorted((path, text) for path, text in map_text.items() if path.startswith(PARSER_FIXTURE_ROOT))
+    if not list_fixture:
         return
-    written = " | ".join(" ".join(re.findall(r"[A-Za-z]+", part)) for path, text in text_map.items() if path.startswith(PARSER_ROOT)
+    written = " | ".join(" ".join(re.findall(r"[A-Za-z]+", part)) for path, text in map_text.items() if path.startswith(PARSER_ROOT)
                          for literal in _join_literals(text) for part in literal.split("%#"))
     written = f" {written} "
-    for path, text in fixtures:
+    for path, text in list_fixture:
         for match in EXPECT_ERROR.finditer(text):
             for part in RUNTIME_PART.split(match.group(1)):
                 words = re.findall(r"[A-Za-z]+", part)
@@ -163,7 +163,7 @@ def _find_expected_problems(text_map: Mapping[str, str]) -> Iterator[str]:
                     break
 
 
-def find_text_reader_problems(schema: Schema, text_map: Mapping[str, str]) -> list[str]:
-    """이름을 글로 읽는 자리 가운데 지금 이름과 어긋난 것(`파일:줄: 설명`). @p text_map 는 저장소 기준 경로 → 글이다."""
-    return [*_find_rule_problems(text_map), *_find_argument_problems(text_map), *_find_tool_problems(schema, text_map),
-            *_find_config_key_problems(schema, text_map), *_find_expected_problems(text_map)]
+def find_text_reader_problems(schema: Schema, map_text: Mapping[str, str]) -> list[str]:
+    """이름을 글로 읽는 자리 가운데 지금 이름과 어긋난 것(`파일:줄: 설명`). @p map_text 는 저장소 기준 경로 → 글이다."""
+    return [*_find_rule_problems(map_text), *_find_argument_problems(map_text), *_find_tool_problems(schema, map_text),
+            *_find_config_key_problems(schema, map_text), *_find_expected_problems(map_text)]

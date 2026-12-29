@@ -126,7 +126,7 @@ namespace sw
         PROPERTY()
         string _title{};
         PROPERTY( Name = "clues" )
-        vector<hashed_string> _clues{};
+        vector<hashed_string> _listClue{};
     };
 
     /** @brief 추리 하나입니다. 정답과, 그 답에 이르는 데 꼭 필요한 단서 연결을 가집니다. */
@@ -142,7 +142,7 @@ namespace sw
         PROPERTY()
         FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
         PROPERTY( Name = "links" )
-        vector<ClueLink> _requiredLinks{}; ///< `단서:단서` 목록이다
+        vector<ClueLink> _listRequiredLink{}; ///< `단서:단서` 목록이다
         PROPERTY( Min = 0.0 )
         float32 _wrongSanity{ 10.0f }; ///< 틀린 추리의 벌칙(정신력)
     };

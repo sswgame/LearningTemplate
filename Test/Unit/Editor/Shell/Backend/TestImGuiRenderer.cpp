@@ -50,26 +50,26 @@ SW_TEST_CASE( ImGuiRendererTest, DrawListsArePackedAsVerticesThenIndexPairs )
     ImDrawData drawData;
     drawData.CmdLists.push_back( &first );
     drawData.CmdLists.push_back( &second );
-    vector<ImDrawData*> drawDataList;
-    drawDataList.push_back( nullptr ); // 없는 목록(캡처가 없는 프레임)은 건너뛴다
-    drawDataList.push_back( &drawData );
+    vector<ImDrawData*> listDrawData;
+    listDrawData.push_back( nullptr ); // 없는 목록(캡처가 없는 프레임)은 건너뛴다
+    listDrawData.push_back( &drawData );
 
     constexpr uint32 kVertexWords = static_cast<uint32>( sizeof( ImDrawVert ) / sizeof( uint32 ) );
     constexpr uint32 kFirstWords  = 2u * kVertexWords + 2u;
     constexpr uint32 kWordCount   = kFirstWords + kVertexWords + 1u;
     constexpr uint32 kUntouched   = 0xDEADBEEFu;
-    vector<uint32>   words( kWordCount + 1u, kUntouched ); // 끝 칸은 넘겨 쓰는지 본다
-    editor::ImGuiRenderer::writeDrawLists( drawDataList, words.data() );
+    vector<uint32>   listWord( kWordCount + 1u, kUntouched ); // 끝 칸은 넘겨 쓰는지 본다
+    editor::ImGuiRenderer::writeDrawLists( listDrawData, listWord.data() );
 
     // 첫 목록: 정점 둘의 색 칸(정점의 마지막 칸), 이어서 인덱스 10 · 11 과 12 · (빈 반 칸)
-    SW_EXPECT_EQUAL( 10u, words[kVertexWords - 1u] );
-    SW_EXPECT_EQUAL( 11u, words[2u * kVertexWords - 1u] );
-    SW_EXPECT_EQUAL( 10u | ( 11u << 16u ), words[2u * kVertexWords] );
-    SW_EXPECT_EQUAL( 12u, words[2u * kVertexWords + 1u] );
+    SW_EXPECT_EQUAL( 10u, listWord[kVertexWords - 1u] );
+    SW_EXPECT_EQUAL( 11u, listWord[2u * kVertexWords - 1u] );
+    SW_EXPECT_EQUAL( 10u | ( 11u << 16u ), listWord[2u * kVertexWords] );
+    SW_EXPECT_EQUAL( 12u, listWord[2u * kVertexWords + 1u] );
     // 둘째 목록은 첫 목록 바로 뒤 칸이다
-    SW_EXPECT_EQUAL( 20u, words[kFirstWords + kVertexWords - 1u] );
-    SW_EXPECT_EQUAL( 20u | ( 21u << 16u ), words[kFirstWords + kVertexWords] );
-    SW_EXPECT_EQUAL( kUntouched, words[kWordCount] );
+    SW_EXPECT_EQUAL( 20u, listWord[kFirstWords + kVertexWords - 1u] );
+    SW_EXPECT_EQUAL( 20u | ( 21u << 16u ), listWord[kFirstWords + kVertexWords] );
+    SW_EXPECT_EQUAL( kUntouched, listWord[kWordCount] );
 }
 
 SW_TEST_FILE_END()

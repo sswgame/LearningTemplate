@@ -19,56 +19,56 @@ namespace sw
         struct PackConfigInternal
         {
             /**
-             * @brief 게임 몫의 팩 @p roots 의 규칙 하나(@p gameRule)를 @p inoutList 에 합칩니다. 이름(@p getName)이 같은 엔진 규칙은 지우지 않고 그 팩들을 빼고,
+             * @brief 게임 몫의 팩 @p listRoot 의 규칙 하나(@p gameRule)를 @p inoutList 에 합칩니다. 이름(@p getName)이 같은 엔진 규칙은 지우지 않고 그 팩들을 빼고,
              *        게임 규칙은 그 팩들에만 닿게 덧붙인다. 같은 게임이 같은 이름을 이미 합쳤으면 그것을 덮는다.
              */
             template <typename RuleType, typename NameGetter>
-            static void mergeScoped( vector<RuleType>& inoutList, RuleType gameRule, const vector<string>& roots, NameGetter&& getName )
+            static void mergeScoped( vector<RuleType>& inoutList, RuleType gameRule, const vector<string>& listRoot, NameGetter&& getName )
             {
                 for ( RuleType& existing : inoutList )
                 {
                     if ( getName( existing ) != getName( gameRule ) )
                         continue;
-                    if ( existing._scope._packRoots == roots )
+                    if ( existing._scope._listPackRoot == listRoot )
                     {
-                        gameRule._scope._packRoots = roots;
-                        existing                   = std::move( gameRule ); // 같은 게임이 다시 합친다
+                        gameRule._scope._listPackRoot = listRoot;
+                        existing                      = std::move( gameRule ); // 같은 게임이 다시 합친다
                         return;
                     }
                     // 엔진 규칙은 이 게임 몫의 팩에서만 물러난다. 같은 게임을 다시 합치면 이미 물러나 있다
-                    if ( existing._scope._packRoots.empty() == false )
+                    if ( existing._scope._listPackRoot.empty() == false )
                         continue;
-                    for ( const string& root : roots )
+                    for ( const string& root : listRoot )
                     {
-                        VectorUtil::addUnique( existing._scope._excludedPackRoots, root );
+                        VectorUtil::addUnique( existing._scope._listExcludedPackRoot, root );
                     }
                 }
-                gameRule._scope._packRoots = roots;
+                gameRule._scope._listPackRoot = listRoot;
                 inoutList.push_back( std::move( gameRule ) );
             }
         };
     } // namespace
 
-    bool PackCookRules::mergeGameRules( const vector<string>& gamePackRoots, const GameCookRules& gameRules )
+    bool PackCookRules::mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules )
     {
-        vector<string> roots;
-        for ( const string& gamePackRoot : gamePackRoots )
+        vector<string> listRoot;
+        for ( const string& gamePackRoot : listGamePackRoot )
         {
-            roots.push_back( PathUtil::trimTrailingSlashes( gamePackRoot ) );
+            listRoot.push_back( PathUtil::trimTrailingSlashes( gamePackRoot ) );
         }
-        if ( roots.empty() || VectorUtil::contains( roots, string{} ) )
+        if ( listRoot.empty() || VectorUtil::contains( listRoot, string{} ) )
         {
-            SW_LOG_ERROR_ID( "PackCookRules.EmptyGamePackRoot", "Game cook rules need the game's packs and none of them may be empty (%# given) - the rules are not merged", gamePackRoots.size() );
+            SW_LOG_ERROR_ID( "PackCookRules.EmptyGamePackRoot", "Game cook rules need the game's packs and none of them may be empty (%# given) - the rules are not merged", listGamePackRoot.size() );
             return false;
         }
         // 게임 규칙의 패턴은 엔진 규칙과 같은 에셋 id 이고, 그 게임 몫의 팩 안이어야 한다 — 밖을 가리키면 다른 게임 팩에 새거나 아무것도 고르지 않는다.
-        for ( const PackAlwaysCookRule& gameRule : gameRules._alwaysCooks )
+        for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
         {
-            for ( const vector<string>* pPatterns : { &gameRule._patterns, &gameRule._excludePatterns } )
+            for ( const vector<string>* pListPattern : { &gameRule._listPattern, &gameRule._listExcludePattern } )
             {
-                for ( const string& pattern : *pPatterns )
+                for ( const string& pattern : *pListPattern )
                 {
-                    if ( PackRuleScope::isUnderAny( pattern, roots ) )
+                    if ( PackRuleScope::isUnderAny( pattern, listRoot ) )
                         continue;
                     SW_LOG_ERROR_ID( "PackCookRules.PatternOutsideGamePacks", "Game cook rule '%#' pattern '%#' is not inside the game's packs (game pack and its <Depends>) - the rules are not merged",
                                      gameRule._name, pattern );
@@ -76,14 +76,14 @@ namespace sw
                 }
             }
         }
-        for ( const PackAlwaysCookRule& gameRule : gameRules._alwaysCooks )
+        for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
         {
-            PackConfigInternal::mergeScoped( _alwaysCooks, gameRule, roots, []( const PackAlwaysCookRule& rule ) -> const string&
+            PackConfigInternal::mergeScoped( _listAlwaysCook, gameRule, listRoot, []( const PackAlwaysCookRule& rule ) -> const string&
             { return rule._name; } );
         }
-        for ( const PackEntryIDField& gameField : gameRules._entryIDProperties )
+        for ( const PackEntryIDField& gameField : gameRules._listEntryIDProperty )
         {
-            PackConfigInternal::mergeScoped( _entryIDProperties, gameField, roots, []( const PackEntryIDField& field ) -> const string&
+            PackConfigInternal::mergeScoped( _listEntryIDProperty, gameField, listRoot, []( const PackEntryIDField& field ) -> const string&
             { return field._field; } );
         }
         return true;
@@ -117,13 +117,13 @@ namespace sw
 
     void PackSplitSettings::validate( ValidationContext& context ) const
     {
-        for ( size_t ruleIndex = 0; ruleIndex < _chunkRules.size(); ++ruleIndex )
+        for ( size_t ruleIndex = 0; ruleIndex < _listChunkRule.size(); ++ruleIndex )
         {
-            const string& name       = _chunkRules[ruleIndex]._name;
+            const string& name       = _listChunkRule[ruleIndex]._name;
             bool          bDuplicate = false;
             for ( size_t otherIndex = 0; otherIndex < ruleIndex; ++otherIndex )
             {
-                bDuplicate = bDuplicate || StringUtil::equals( _chunkRules[otherIndex]._name, name, TextCase::IgnoreCase );
+                bDuplicate = bDuplicate || StringUtil::equals( _listChunkRule[otherIndex]._name, name, TextCase::IgnoreCase );
             }
             if ( PackChunkRule::isValidName( name ) == false || bDuplicate )
                 context.addError( "PackConfig.ChunkNameInvalid", "_split chunk name '%#' must be unique and use letters, digits, '_' and '-'", name );
@@ -141,9 +141,9 @@ namespace sw
         return _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;
     }
 
-    expected<PackEntryStorage> PackEntryStorageRule::select( string_view relativePath, const vector<string>& storedExtensions )
+    expected<PackEntryStorage> PackEntryStorageRule::select( string_view relativePath, const vector<string>& listStoredExtension )
     {
-        for ( const string& extension : storedExtensions )
+        for ( const string& extension : listStoredExtension )
         {
             if ( StringUtil::endsWith( relativePath, extension, TextCase::IgnoreCase ) )
                 return PackEntryStorage::Stored;

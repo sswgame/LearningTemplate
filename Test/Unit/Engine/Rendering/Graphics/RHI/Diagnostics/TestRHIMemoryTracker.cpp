@@ -156,11 +156,11 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TypeNamesAndOrderByLiveBytes )
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryType::Buffer, 10 );
     tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryType::TransientPool, 30 );
     tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 2 } ), RHIMemoryType::Texture, 20 );
-    const array<RHIMemoryType, kEnumCount<RHIMemoryType>> orders = tracker.makeTypeOrderByLiveBytes();
-    SW_EXPECT_TRUE( orders[0] == RHIMemoryType::TransientPool );
-    SW_EXPECT_TRUE( orders[1] == RHIMemoryType::Texture );
-    SW_EXPECT_TRUE( orders[2] == RHIMemoryType::Buffer );
-    SW_EXPECT_TRUE( orders[3] == RHIMemoryType::RenderTarget );
+    const array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrOrder = tracker.makeTypeOrderByLiveBytes();
+    SW_EXPECT_TRUE( arrOrder[0] == RHIMemoryType::TransientPool );
+    SW_EXPECT_TRUE( arrOrder[1] == RHIMemoryType::Texture );
+    SW_EXPECT_TRUE( arrOrder[2] == RHIMemoryType::Buffer );
+    SW_EXPECT_TRUE( arrOrder[3] == RHIMemoryType::RenderTarget );
 }
 
 /**
@@ -236,19 +236,19 @@ SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedTypesAndUnknownDriverValues 
     tracker.setDriverBudget( deviceBudget );
 
     mutex          lineMutex;
-    vector<string> lines;
-    Subscription   subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &lines]( const LogEntry& entry )
+    vector<string> listLine;
+    Subscription   subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &listLine]( const LogEntry& entry )
       {
         if ( entry._message.find( "[Profile]" ) == string::npos )
             return;
         ScopedLock<mutex> lock{ lineMutex };
-        lines.push_back( entry._message );
+        listLine.push_back( entry._message );
     } ) );
     tracker.report( "FakeBackend" );
     subscription.reset();
 
     string joined;
-    for ( const string& line : lines )
+    for ( const string& line : listLine )
     {
         joined += line;
         joined += '\n';
@@ -277,10 +277,10 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectResourcesListsShapeAndLabel )
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 3 } ), RHIMemoryType::Buffer, 256 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ 99 } ), "NotRecorded" ); // 올리지 않은 키는 무시한다
 
-    vector<RHIMemoryResourceEntry> entries;
-    tracker.collectResources( entries );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, entries.size() );
-    const RHIMemoryResourceEntry* pTexture = entries[0]._key._space == RHIMemoryKeySpace::Texture ? &entries[0] : &entries[1];
+    vector<RHIMemoryResourceEntry> listEntry;
+    tracker.collectResources( listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
+    const RHIMemoryResourceEntry* pTexture = listEntry[0]._key._space == RHIMemoryKeySpace::Texture ? &listEntry[0] : &listEntry[1];
     SW_EXPECT_TRUE( pTexture->_type == RHIMemoryType::RenderTarget );
     SW_EXPECT_EQUAL( 65536ull, pTexture->_bytes );
     SW_EXPECT_EQUAL( 128u, pTexture->_shape._width );
@@ -289,10 +289,10 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectResourcesListsShapeAndLabel )
     SW_EXPECT_EQUAL( string( "SceneColor" ), pTexture->_label );
 
     tracker.recordFree( RHIMemoryKey::makeTexture( RHITextureHandle{ kHandle } ) );
-    tracker.collectResources( entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_TRUE( entries[0]._key._space == RHIMemoryKeySpace::Buffer );
-    SW_EXPECT_TRUE( entries[0]._label.empty() );
+    tracker.collectResources( listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_TRUE( listEntry[0]._key._space == RHIMemoryKeySpace::Buffer );
+    SW_EXPECT_TRUE( listEntry[0]._label.empty() );
 }
 
 /**
@@ -307,10 +307,10 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectsAllocatorStatsNamesOnly )
         "{\"Offset\": 256, \"Type\": \"FREE\", \"Size\": 1024}] } }, \"DedicatedAllocations\": ["
         "{\"Type\": \"IMAGE_OPTIMAL\", \"Size\": 8294400, \"Usage\": 23},\n"
         "{\"Type\": \"IMAGE_OPTIMAL\", \"Size\": 8294400, \"Usage\": 23, \"Name\" : \"RenderTarget\"}] } } }";
-    const vector<string> names = RHIMemoryTracker::collectAllocatorStatsNames( pStats );
-    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
-    SW_EXPECT_TRUE( names[0] == "ConstantBuffer" );
-    SW_EXPECT_TRUE( names[1] == "RenderTarget" );
+    const vector<string> listName = RHIMemoryTracker::collectAllocatorStatsNames( pStats );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
+    SW_EXPECT_TRUE( listName[0] == "ConstantBuffer" );
+    SW_EXPECT_TRUE( listName[1] == "RenderTarget" );
 
     SW_EXPECT_TRUE( RHIMemoryTracker::collectAllocatorStatsNames( nullptr ).empty() );
     SW_EXPECT_TRUE( RHIMemoryTracker::collectAllocatorStatsNames( "\"Name\": \"cut" ).empty() ); // 잘린 글에서 멈춘다

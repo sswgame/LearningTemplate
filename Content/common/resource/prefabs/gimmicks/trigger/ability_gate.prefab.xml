@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="TagGate">
 	<GameObject _schemaVersion="0" _name="TagGate" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -33,11 +33,11 @@
 			                      _bStaysOpen="true"
 			                      _bPlanar="true">
 				<_requiredTags>
-					<_tags>
+					<_listTag>
 						<item>Ability.Bomb</item>
-					</_tags>
+					</_listTag>
 				</_requiredTags>
 			</TagGateComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

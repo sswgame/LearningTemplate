@@ -24,13 +24,13 @@ namespace sw
         void add( TCommandList* pList )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _liveList.push_back( pList );
+            _listLive.push_back( pList );
         }
 
         void remove( TCommandList* pList )
         {
             ScopedLock<mutex> lock{ _mutex };
-            (void)VectorUtil::removeSingleSwap( _liveList, pList ); // 등록되지 않은 리스트면 뺄 것이 없다
+            (void)VectorUtil::removeSingleSwap( _listLive, pList ); // 등록되지 않은 리스트면 뺄 것이 없다
         }
 
         /** @brief 잠근 채 리스트마다 @p function 을 부릅니다(DX11 리사이즈 앞의 기록물 버리기). */
@@ -38,7 +38,7 @@ namespace sw
         void forEach( TFunction&& function )
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( TCommandList* pList : _liveList )
+            for ( TCommandList* pList : _listLive )
             {
                 function( *pList );
             }
@@ -48,16 +48,16 @@ namespace sw
         void detachAll()
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( TCommandList* pList : _liveList )
+            for ( TCommandList* pList : _listLive )
             {
                 if ( pList != nullptr )
                     pList->detachFromDevice();
             }
-            _liveList.clear();
+            _listLive.clear();
         }
 
     private:
         mutex                           _mutex;
-        vector<TCommandList*> _liveList SW_GUARDED_BY( _mutex );
+        vector<TCommandList*> _listLive SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

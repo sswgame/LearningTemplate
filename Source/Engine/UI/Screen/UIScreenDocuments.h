@@ -49,9 +49,9 @@ namespace sw
          * @param tagOverride 문서 · 조각을 찾을 변형의 태그입니다(빈 집합이면 엔진 판).
          * @return 실패하면 오류를 로그에 남기고 nullptr 입니다.
          */
-        unique_ptr<Widget> instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outBindings, vector<string>& outStyleSheets );
+        unique_ptr<Widget> instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet );
         /** @brief 문서로 지은 화면에 문서 경로 · 바인딩 · 스타일 시트를 적고 문서 애니메이션을 등록합니다(틀지 않는다). */
-        void assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> bindings, vector<string> styleSheets );
+        void assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
         /**
          * @brief 문서 @p documentPath 로 화면을 짓되 스택에 올리지 않습니다. 스택 화면과 같은 번호 줄의 핸들을 주고 지금 테마로 스타일 세트를 짓습니다.
          * @return 읽지 못하거나 지을 수 없으면 nullptr 이며 오류를 로그에 남깁니다.
@@ -82,8 +82,8 @@ namespace sw
         /** @brief 문서 하나와 그것이 끼운 조각 문서 연쇄입니다(`collectDocumentChain`). */
         struct DocumentChain
         {
-            vector<string> _documents;   ///< 문서 경로(너비 우선, 읽지 못한 문서의 경로도 든다)
-            vector<string> _styleSheets; ///< 읽은 문서의 스타일 시트 경로(문서의 것 다음에 조각의 것)
+            vector<string> _listDocument;   ///< 문서 경로(너비 우선, 읽지 못한 문서의 경로도 든다)
+            vector<string> _listStyleSheet; ///< 읽은 문서의 스타일 시트 경로(문서의 것 다음에 조각의 것)
         };
 
         /** @brief 문서 @p rootPath 에서 시작해 조각 연쇄를 너비 우선으로 모읍니다(이미 본 문서와 시트는 건너뜁니다). 조각은 @p tagOverride 변형에서 찾습니다. */
@@ -109,7 +109,7 @@ namespace sw
         UIScreenStack&            _screens;                        ///< 다시 읽기 알림이 도는 화면 스택(소유자의 것)
         UIDocumentCacheSubsystem* _pDocumentCache;                 ///< 문서 · 스타일 시트 캐시(`bind` 가 받는다)
         UIThemeSubsystem*         _pThemes;                        ///< 테마
-        vector<UIScreen*>         _externalScreens;                ///< 스택 밖 화면(`registerExternalScreen`, 소유하지 않는다)
+        vector<UIScreen*>         _listExternalScreen;             ///< 스택 밖 화면(`registerExternalScreen`, 소유하지 않는다)
         Subscription              _documentReloadedSubscription;   ///< 문서의 다시 읽기 알림 구독
         Subscription              _styleSheetReloadedSubscription; ///< 스타일 시트의 다시 읽기 알림 구독
         Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독

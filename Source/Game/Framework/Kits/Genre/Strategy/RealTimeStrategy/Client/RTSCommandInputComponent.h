@@ -55,7 +55,7 @@ namespace sw
         void selectUnit( const RTSSimulation& world, RTSUnitID unitID, SelectionMode mode );
         /** @brief 사각형 안에서 @p unitID 와 같은 종류인 내 유닛을 고릅니다(Ctrl + 클릭, 스타크래프트 2 의 같은 종류 고르기). */
         void selectSameType( const RTSSimulation& world, RTSUnitID unitID, const float3& cornerA, const float3& cornerB );
-        void clear() { _selectedList.clear(); }
+        void clear() { _listSelected.clear(); }
 
         /** @brief 지금 고른 것을 부대로 지정합니다(Ctrl + 숫자). */
         void assignGroup( int32 group );
@@ -67,10 +67,10 @@ namespace sw
         /** @brief 죽은 유닛을 선택과 부대에서 뺍니다. */
         void prune( const RTSSimulation& world );
 
-        const vector<RTSUnitID>& getSelected() const { return _selectedList; }
+        const vector<RTSUnitID>& getSelected() const { return _listSelected; }
         const vector<RTSUnitID>& getGroup( int32 group ) const;
         /** @brief 가장 먼저 고른 유닛을 반환합니다(명령 카드와 초상화에 씁니다). */
-        RTSUnitID getPrimary() const { return _selectedList.empty() ? RTSUnitID{} : _selectedList.front(); }
+        RTSUnitID getPrimary() const { return _listSelected.empty() ? RTSUnitID{} : _listSelected.front(); }
         bool      isSelected( RTSUnitID unitID ) const;
         /** @brief 고른 것이 모두 내 것이라 명령을 줄 수 있는지 반환합니다. */
         bool isCommandable( const RTSSimulation& world ) const;
@@ -85,8 +85,8 @@ namespace sw
         void addUnit( RTSUnitID unitID );
 
     private:
-        vector<RTSUnitID> _selectedList;
-        vector<RTSUnitID> _groups[kGroupCount];
+        vector<RTSUnitID> _listSelected;
+        vector<RTSUnitID> _arrGroup[kGroupCount];
         int32             _player;
         int32             _maxCount;
     };
@@ -215,15 +215,15 @@ namespace sw
         PROPERTY( Category = "Input Actions", DisplayName = "Spectator Pan", Tooltip = "Camera pan while both players are AI" )
         hashed_string _spectatorPanAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Train Actions", Tooltip = "One action per product of the primary selected building, in catalog order" )
-        vector<hashed_string> _trainActions{};
+        vector<hashed_string> _listTrainAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Cancel Train", Tooltip = "Cancels the last queued unit of the primary selected building and refunds it" )
         hashed_string _cancelTrainAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Group Actions", Tooltip = "One action per control group (0..9)" )
-        vector<hashed_string> _groupActions{};
+        vector<hashed_string> _listGroupAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Build Actions", Tooltip = "Build hotkey actions; Build Units holds the building each one places" )
-        vector<hashed_string> _buildActions{};
+        vector<hashed_string> _listBuildAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Build Units", Tooltip = "Unit catalog id placed by the build action at the same index" )
-        vector<CatalogKey<RTSUnitDef>> _buildUnitIDs{};
+        vector<CatalogKey<RTSUnitDef>> _listBuildUnitID{};
 
         PROPERTY( RuntimeState )
         RTSSelection _selection{}; ///< 읽기 전에 상한을 건다 — 상한을 넘는 고르기(꾸민 바이트)는 제 코덱이 거절한다

@@ -90,14 +90,14 @@ namespace sw
 
     void CrumblePlatformComponent::stepOnce()
     {
-        using StepFunction           = void ( CrumblePlatformComponent::* )();
-        static constexpr auto kSteps = EnumArray<CrumbleState, StepFunction>::makeKeyed( {
+        using StepFunction             = void ( CrumblePlatformComponent::* )();
+        static constexpr auto kArrStep = EnumArray<CrumbleState, StepFunction>::makeKeyed( {
             {  CrumbleState::Solid,   &CrumblePlatformComponent::stepSolid},
             {CrumbleState::Shaking, &CrumblePlatformComponent::stepShaking},
             { CrumbleState::Fallen,  &CrumblePlatformComponent::stepFallen},
         } );
         ++_stepsInState;
-        ( this->*kSteps[_state] )();
+        ( this->*kArrStep[_state] )();
     }
 
     void CrumblePlatformComponent::stepSolid()

@@ -37,10 +37,10 @@ namespace sw
     LinuxSplashFrame LinuxSplashFrame::capture( const SplashWindow& splash, const utf8* pTitle )
     {
         LinuxSplashFrame frame;
-        frame._title        = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
-        frame._scaledPixels = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
-        frame._width        = splash.getWidth();
-        frame._height       = splash.getHeight();
+        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        frame._listScaledPixel = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
+        frame._width           = splash.getWidth();
+        frame._height          = splash.getHeight();
         return frame;
     }
 
@@ -79,9 +79,9 @@ namespace sw
         LinuxSplashThreadInternal::signal( _wakeFD );
     }
 
-    bool LinuxSplashChannel::waitUntilReported( Duration timeout, bool& bOutReady )
+    bool LinuxSplashChannel::waitUntilReported( Duration timeout, bool& outbReady )
     {
-        const bool bReported = _startup.waitUntilReported( timeout, bOutReady );
+        const bool bReported = _startup.waitUntilReported( timeout, outbReady );
         if ( bReported == false )
             request( LinuxSplashWakeReason::Quit, nullptr ); // 창 시스템 호출에서 돌아온 본문이 첫 `waitForEvents` 에 끝난다
         return bReported;
@@ -100,18 +100,18 @@ namespace sw
     uint8 LinuxSplashChannel::waitForEvents( int32 connectionFD, PaintState& outState )
     {
         using Internal = LinuxSplashThreadInternal;
-        pollfd entries[2]{
+        pollfd arrEntry[2]{
             {connectionFD, POLLIN, 0},
             {     _wakeFD, POLLIN, 0},
         };
         uint8 wakeMask = 0;
-        if ( ::poll( entries, 2, Internal::kWaitForever ) < 0 )
+        if ( ::poll( arrEntry, 2, Internal::kWaitForever ) < 0 )
             return errno == EINTR ? wakeMask : Internal::toBit( LinuxSplashWakeReason::ConnectionLost );
-        if ( ( entries[0].revents & POLLIN ) != 0 )
+        if ( ( arrEntry[0].revents & POLLIN ) != 0 )
             wakeMask |= Internal::toBit( LinuxSplashWakeReason::ConnectionReadable );
-        if ( ( entries[0].revents & ( POLLHUP | POLLERR | POLLNVAL ) ) != 0 )
+        if ( ( arrEntry[0].revents & ( POLLHUP | POLLERR | POLLNVAL ) ) != 0 )
             wakeMask |= Internal::toBit( LinuxSplashWakeReason::ConnectionLost );
-        if ( ( entries[1].revents & POLLIN ) != 0 )
+        if ( ( arrEntry[1].revents & POLLIN ) != 0 )
         {
             uint64 count = 0;
             (void)::read( _wakeFD, &count, sizeof( count ) ); // 쌓인 깨우기를 비운다. 요청은 아래 잠금 안의 표지가 말한다

@@ -69,23 +69,23 @@ namespace sw::editor
     private:
         void drawStartControls()
         {
-            const vector<string>& games = _viewState._gameNames;
-            if ( games.empty() )
+            const vector<string>& listGame = _viewState._listGameName;
+            if ( listGame.empty() )
             {
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "NoInProcessGameIsRegisteredNetSimulationGameRegistryOnly" ) );
                 return;
             }
-            _gameIndex = MathUtil::clamp( _gameIndex, 0, static_cast<int32>( games.size() ) - 1 );
+            _gameIndex = MathUtil::clamp( _gameIndex, 0, static_cast<int32>( listGame.size() ) - 1 );
             {
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), games[static_cast<size_t>( _gameIndex )].c_str() );
+                const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), listGame[static_cast<size_t>( _gameIndex )].c_str() );
                 EditorAutomationTags::record( "multiplayer.inprocess.game" );
                 if ( combo.isOpen() )
                 {
-                    for ( size_t index = 0; index < games.size(); ++index )
+                    for ( size_t index = 0; index < listGame.size(); ++index )
                     {
-                        if ( EditorWidgets::drawSelectable( { games[index].c_str(), static_cast<int32>( index ) == _gameIndex } ) )
+                        if ( EditorWidgets::drawSelectable( { listGame[index].c_str(), static_cast<int32>( index ) == _gameIndex } ) )
                             _gameIndex = static_cast<int32>( index );
-                        EditorAutomationTags::recordFormat( "multiplayer.inprocess.game.%#", games[index].c_str() );
+                        EditorAutomationTags::recordFormat( "multiplayer.inprocess.game.%#", listGame[index].c_str() );
                     }
                 }
             }
@@ -102,11 +102,11 @@ namespace sw::editor
         void drawWorlds()
         {
             const ImVec2 available = ImGui::GetContentRegionAvail();
-            const float2 viewSize  = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ available.x, available.y }, static_cast<int32>( _viewState._worldIndices.size() ), ImGui::GetStyle().ItemSpacing.x,
+            const float2 viewSize  = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ available.x, available.y }, static_cast<int32>( _viewState._listWorldIndex.size() ), ImGui::GetStyle().ItemSpacing.x,
                                                                                           ImGui::GetTextLineHeightWithSpacing(), kMinViewHeight );
-            for ( size_t index = 0; index < _viewState._worldIndices.size(); ++index )
+            for ( size_t index = 0; index < _viewState._listWorldIndex.size(); ++index )
             {
-                const int32 worldIndex = _viewState._worldIndices[index];
+                const int32 worldIndex = _viewState._listWorldIndex[index];
                 if ( index > 0 )
                     ImGui::SameLine();
                 {

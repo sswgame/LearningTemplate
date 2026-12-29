@@ -5,107 +5,107 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="15,28,-28" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="PointOwned">
 			<GameObject _schemaVersion="0" _name="PointOwned" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_tags><item>Objective.TeamA</item></_tags></_firstTeamTags><_secondTeamTags><_tags><item>Objective.TeamB</item></_tags></_secondTeamTags></CapturePointComponent>
-				</_components>
+					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_listTag><item>Objective.TeamA</item></_listTag></_firstTeamTags><_secondTeamTags><_listTag><item>Objective.TeamB</item></_listTag></_secondTeamTags></CapturePointComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="PointOwnedGuard">
 			<GameObject _schemaVersion="0" _name="PointOwnedGuard" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
-				</_components>
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="PointContested">
 			<GameObject _schemaVersion="0" _name="PointContested" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_tags><item>Objective.TeamA</item></_tags></_firstTeamTags><_secondTeamTags><_tags><item>Objective.TeamB</item></_tags></_secondTeamTags></CapturePointComponent>
-				</_components>
+					<CapturePointComponent _localID="7301592846105379421" _radius="4" _captureTime="1"><_firstTeamTags><_listTag><item>Objective.TeamA</item></_listTag></_firstTeamTags><_secondTeamTags><_listTag><item>Objective.TeamB</item></_listTag></_secondTeamTags></CapturePointComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="ContestedFirst">
 			<GameObject _schemaVersion="0" _name="ContestedFirst" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="29,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
-				</_components>
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="ContestedSecond">
 			<GameObject _schemaVersion="0" _name="ContestedSecond" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="31,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamB</item></_tags></_tags></TagComponent>
-				</_components>
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="TicketBoard">
 			<GameObject _schemaVersion="0" _name="TicketBoard" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,0,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<TicketCounterComponent _localID="8463029175648201739" _startTickets="10" _drainPerSecond="4" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="Cart">
 			<GameObject _schemaVersion="0" _name="Cart" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_pathPoints><item>2,0,0</item></_pathPoints><_pusherTags><_tags><item>Objective.TeamA</item></_tags></_pusherTags><_blockerTags><_tags><item>Objective.TeamB</item></_tags></_blockerTags></PayloadComponent>
-				</_components>
+					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_listPathPoint><item>2,0,0</item></_listPathPoint><_pusherTags><_listTag><item>Objective.TeamA</item></_listTag></_pusherTags><_blockerTags><_listTag><item>Objective.TeamB</item></_listTag></_blockerTags></PayloadComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="CartPusher">
 			<GameObject _schemaVersion="0" _name="CartPusher" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
-				</_components>
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="CartBlocked">
 			<GameObject _schemaVersion="0" _name="CartBlocked" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_pathPoints><item>2,0,0</item></_pathPoints><_pusherTags><_tags><item>Objective.TeamA</item></_tags></_pusherTags><_blockerTags><_tags><item>Objective.TeamB</item></_tags></_blockerTags></PayloadComponent>
-				</_components>
+					<PayloadComponent _localID="5928174630295817346" _radius="5" _speed="2" _rollbackSpeed="0.5"><_listPathPoint><item>2,0,0</item></_listPathPoint><_pusherTags><_listTag><item>Objective.TeamA</item></_listTag></_pusherTags><_blockerTags><_listTag><item>Objective.TeamB</item></_listTag></_blockerTags></PayloadComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="11" name="CartBlockedPusher">
 			<GameObject _schemaVersion="0" _name="CartBlockedPusher" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="29,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamA</item></_tags></_tags></TagComponent>
-				</_components>
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="12" name="CartBlockedEnemy">
 			<GameObject _schemaVersion="0" _name="CartBlockedEnemy" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="31,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_tags><item>Objective.TeamB</item></_tags></_tags></TagComponent>
-				</_components>
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

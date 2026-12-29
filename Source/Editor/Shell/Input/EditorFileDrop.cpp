@@ -31,10 +31,10 @@ namespace sw::editor
     {
         // 창 좌표 → ImGui 화면 좌표. 여러 뷰포트를 켜면 ImGui 좌표는 바탕 화면 기준이라 주 뷰포트 자리를 더한다(끌어 놓기는 주 창만 받는다).
         const ImVec2 origin = ImGui::GetMainViewport()->Pos;
-        postAtScreenPosition( event._phase, event._paths, float2{ origin.x + static_cast<float32>( event._x ), origin.y + static_cast<float32>( event._y ) } );
+        postAtScreenPosition( event._phase, event._listPath, float2{ origin.x + static_cast<float32>( event._x ), origin.y + static_cast<float32>( event._y ) } );
     }
 
-    void EditorFileDrop::postAtScreenPosition( WindowFileDropPhase phase, const vector<string>& paths, const float2& screenPosition )
+    void EditorFileDrop::postAtScreenPosition( WindowFileDropPhase phase, const vector<string>& listPath, const float2& screenPosition )
     {
         EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         switch ( phase )
@@ -56,11 +56,11 @@ namespace sw::editor
                 if ( state._bDropPending )
                 {
                     SW_LOG_WARNING_ID( "EditorFileDrop.UntakenDropReplaced", "A file drop was not taken by any panel (the Content Browser was closed or the drop missed it) - %# file(s) ignored",
-                                       static_cast<uint64>( state._droppedPaths.size() ) );
+                                       static_cast<uint64>( state._listDroppedPath.size() ) );
                 }
                 state._bHovering         = false;
                 state._bDropPending      = true;
-                state._droppedPaths      = paths;
+                state._listDroppedPath   = listPath;
                 state._dropPosition      = screenPosition;
                 state._pendingFrameCount = 0;
                 break;
@@ -82,14 +82,14 @@ namespace sw::editor
         return state._bDropPending;
     }
 
-    bool EditorFileDrop::takeDrop( vector<string>& outPaths, float2& outPosition )
+    bool EditorFileDrop::takeDrop( vector<string>& outListPath, float2& outPosition )
     {
         EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
-        outPaths.clear();
+        outListPath.clear();
         if ( state._bDropPending == false )
             return false;
         state._bDropPending = false;
-        outPaths.swap( state._droppedPaths );
+        outListPath.swap( state._listDroppedPath );
         outPosition = state._dropPosition;
         return true;
     }
@@ -103,8 +103,8 @@ namespace sw::editor
         if ( state._pendingFrameCount < EditorFileDropInternal::kFramesToTake )
             return;
         // 받는 창이 없거나 놓은 자리가 그 창 밖이었다 — 남기면 나중에 콘텐츠 브라우저를 열 때 기억에 없는 파일을 임포트한다.
-        SW_LOG_WARNING_ID( "EditorFileDrop.DropNotTaken", "놓은 파일 %#개를 받을 창이 없어 버렸습니다(콘텐츠 브라우저가 닫혔거나 그 밖에 놓았다)", static_cast<uint64>( state._droppedPaths.size() ) );
+        SW_LOG_WARNING_ID( "EditorFileDrop.DropNotTaken", "놓은 파일 %#개를 받을 창이 없어 버렸습니다(콘텐츠 브라우저가 닫혔거나 그 밖에 놓았다)", static_cast<uint64>( state._listDroppedPath.size() ) );
         state._bDropPending = false;
-        state._droppedPaths.clear();
+        state._listDroppedPath.clear();
     }
 } // namespace sw::editor

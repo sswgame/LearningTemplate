@@ -55,7 +55,7 @@ namespace sw::editor
 
     void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link )
     {
-        inoutGraph._links.push_back( link );
+        inoutGraph._listLink.push_back( link );
         recorder.notifyEdited( "Link Animation Graph Nodes" );
     }
 
@@ -73,15 +73,15 @@ namespace sw::editor
 
     void AnimationGraphEditModel::fitStateNames( AnimationGraphAsset& inoutGraph )
     {
-        vector<AnimationGraphNode>& nodes = inoutGraph._nodes;
-        for ( size_t nodeIndex = 1; nodeIndex < nodes.size(); ++nodeIndex )
+        vector<AnimationGraphNode>& listNode = inoutGraph._listNode;
+        for ( size_t nodeIndex = 1; nodeIndex < listNode.size(); ++nodeIndex )
         {
-            const string& name      = nodes[nodeIndex]._name;
-            const bool    bRepeated = std::any_of( nodes.begin(), nodes.begin() + static_cast<ptrdiff_t>( nodeIndex ), [&name]( const AnimationGraphNode& earlier )
+            const string& name      = listNode[nodeIndex]._name;
+            const bool    bRepeated = std::any_of( listNode.begin(), listNode.begin() + static_cast<ptrdiff_t>( nodeIndex ), [&name]( const AnimationGraphNode& earlier )
             { return earlier._name == name; } );
             if ( bRepeated == false )
                 continue;
-            nodes[nodeIndex]._name = EditorNaming::makeUnique( name, "", [&inoutGraph]( string_view candidate )
+            listNode[nodeIndex]._name = EditorNaming::makeUnique( name, "", [&inoutGraph]( string_view candidate )
             { return inoutGraph.findNodeByName( candidate ) != nullptr; } );
         }
     }
@@ -97,20 +97,20 @@ namespace sw::editor
 
     void AnimationGraphEditModel::fitEntryNode( AnimationGraphAsset& inoutGraph )
     {
-        if ( inoutGraph._nodes.empty() )
+        if ( inoutGraph._listNode.empty() )
             inoutGraph._entryNode.clear();
         else if ( inoutGraph.findEntryNode() == nullptr )
-            inoutGraph._entryNode = inoutGraph._nodes.front()._name;
+            inoutGraph._entryNode = inoutGraph._listNode.front()._name;
     }
 
     void AnimationGraphEditModel::ensureDefaultState( AnimationGraphAsset& inoutGraph )
     {
-        if ( inoutGraph._nodes.empty() == false )
+        if ( inoutGraph._listNode.empty() == false )
             return;
         AnimationGraphNode node{};
         node._id   = 1;
         node._name = kNewStateName;
-        inoutGraph._nodes.push_back( std::move( node ) );
+        inoutGraph._listNode.push_back( std::move( node ) );
         fitEntryNode( inoutGraph );
     }
 
@@ -137,7 +137,7 @@ namespace sw::editor
         {
             static AnimationParameterEntry* findEntry( AnimationGraphAsset& inoutGraph, const hashed_string& name )
             {
-                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._parameters, name );
+                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._listParameter, name );
             }
 
             /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
@@ -151,10 +151,10 @@ namespace sw::editor
         };
     } // namespace
 
-    hashed_string AnimationGraphEditModel::makeNewSectionName( const vector<AnimationMontageSection>& sections )
+    hashed_string AnimationGraphEditModel::makeNewSectionName( const vector<AnimationMontageSection>& listSection )
     {
-        return EditorNaming::makeNumberedInterned( "Section", "", sections.size() + 1u, [&sections]( const hashed_string& candidate )
-        { return VectorUtil::findBy<&AnimationMontageSection::_name>( sections, candidate ) != nullptr; } );
+        return EditorNaming::makeNumberedInterned( "Section", "", listSection.size() + 1u, [&listSection]( const hashed_string& candidate )
+        { return VectorUtil::findBy<&AnimationMontageSection::_name>( listSection, candidate ) != nullptr; } );
     }
 
     void AnimationGraphEditModel::addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationParameterType type )
@@ -220,7 +220,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "AnimationGraphParameters.RemoveRefusedByUses", "Parameter '%#' is used by %# field(s) - pick another parameter there before removing it", name.c_str(), useCount );
             return;
         }
-        if ( VectorUtil::removeIf( inoutGraph._parameters, [&name]( const AnimationParameterEntry& entry )
+        if ( VectorUtil::removeIf( inoutGraph._listParameter, [&name]( const AnimationParameterEntry& entry )
         { return entry._name == name; } ) > 0 )
             recorder.notifyEdited( "Remove Animation Parameter" );
     }
@@ -233,13 +233,13 @@ namespace sw::editor
         return count;
     }
 
-    void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outCountMap )
+    void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount )
     {
-        outCountMap.clear();
-        graph.forEachParameterUse( [&outCountMap]( const hashed_string& use, AnimationParameterType, AnimationParameterType, const utf8*, string_view, uint32 )
+        outMapCount.clear();
+        graph.forEachParameterUse( [&outMapCount]( const hashed_string& use, AnimationParameterType, AnimationParameterType, const utf8*, string_view, uint32 )
         {
             if ( use.empty() == false )
-                ++outCountMap[use];
+                ++outMapCount[use];
         } );
     }
 
@@ -263,7 +263,7 @@ namespace sw::editor
         const AnimationParameterEntry* pCurrent = inoutGraph.findParameter( inoutName );
         if ( pCurrent != nullptr && accepts( *pCurrent ) )
             return;
-        for ( const AnimationParameterEntry& entry : inoutGraph._parameters )
+        for ( const AnimationParameterEntry& entry : inoutGraph._listParameter )
         {
             if ( accepts( entry ) )
             {

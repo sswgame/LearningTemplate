@@ -1,7 +1,7 @@
 <UIDocument _schemaVersion="0">
-	<_styleSheets>
+	<_listStyleSheet>
 		<item>guid:11246c68729604007dabf7fece3cb095</item>
-	</_styleSheets>
+	</_listStyleSheet>
 	<!-- 시나리오 automation/uistylevariant 의 화면 — 왼쪽은 swatch, 오른쪽은 그 형식 변형 warm 이다. 색은 모두 시트가 정한다. -->
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel>

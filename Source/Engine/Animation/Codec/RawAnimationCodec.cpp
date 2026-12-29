@@ -17,15 +17,15 @@ namespace sw
             static BoneTransform readTransform( const uint8* pData )
             {
                 ByteReader reader( pData, AnimationRawClip::kFloatPerSample * sizeof( float32 ) );
-                float32    values[AnimationRawClip::kFloatPerSample]{};
-                for ( float32& value : values )
+                float32    arrValue[AnimationRawClip::kFloatPerSample]{};
+                for ( float32& value : arrValue )
                 {
                     value = reader.readFloat32();
                 }
                 BoneTransform transform{};
-                transform._translation = float3{ values[0], values[1], values[2] };
-                transform._rotation    = quaternion{ values[3], values[4], values[5], values[6] };
-                transform._scale       = float3{ values[7], values[8], values[9] };
+                transform._translation = float3{ arrValue[0], arrValue[1], arrValue[2] };
+                transform._rotation    = quaternion{ arrValue[3], arrValue[4], arrValue[5], arrValue[6] };
+                transform._scale       = float3{ arrValue[7], arrValue[8], arrValue[9] };
                 return transform;
             }
 
@@ -61,22 +61,22 @@ namespace sw
     {
         outBytes.clear();
         const uint32 trackCount      = rawClip.getTrackCount();
-        const bool   bInvalidRawClip = rawClip._sampleCount == 0 || trackCount == 0 || rawClip._samples.size() != static_cast<size_t>( rawClip._sampleCount ) * trackCount;
+        const bool   bInvalidRawClip = rawClip._sampleCount == 0 || trackCount == 0 || rawClip._listSample.size() != static_cast<size_t>( rawClip._sampleCount ) * trackCount;
         if ( bInvalidRawClip )
             return false;
 
-        outBytes.reserve( RawAnimationCodecInternal::kHeaderSize + rawClip._samples.size() * AnimationRawClip::kFloatPerSample * sizeof( float32 ) );
+        outBytes.reserve( RawAnimationCodecInternal::kHeaderSize + rawClip._listSample.size() * AnimationRawClip::kFloatPerSample * sizeof( float32 ) );
         ByteWriter writer{ outBytes };
         writer.writeUint32( rawClip._sampleCount );
         writer.writeFloat32( rawClip._sampleRate );
         writer.writeUint32( trackCount );
-        for ( const BoneTransform& transform : rawClip._samples )
+        for ( const BoneTransform& transform : rawClip._listSample )
         {
-            const float32 values[AnimationRawClip::kFloatPerSample] = { transform._translation._x, transform._translation._y, transform._translation._z,
-                                                                        transform._rotation._x, transform._rotation._y, transform._rotation._z,
-                                                                        transform._rotation._w, transform._scale._x, transform._scale._y,
-                                                                        transform._scale._z };
-            for ( const float32 value : values )
+            const float32 arrValue[AnimationRawClip::kFloatPerSample] = { transform._translation._x, transform._translation._y, transform._translation._z,
+                                                                          transform._rotation._x, transform._rotation._y, transform._rotation._z,
+                                                                          transform._rotation._w, transform._scale._x, transform._scale._y,
+                                                                          transform._scale._z };
+            for ( const float32 value : arrValue )
             {
                 writer.writeFloat32( value );
             }

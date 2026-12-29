@@ -15,7 +15,7 @@ namespace sw
     /** @brief 파티 조회의 답입니다. 파티가 없으면 `_leaderID` 가 0 이고, 읽지 못하면 `_bFailed` 입니다. */
     struct PartyQueryResult
     {
-        vector<AccountID> _memberIDs{};
+        vector<AccountID> _listMemberID{};
         AccountID         _leaderID{ 0 };
         uint8             _bFailed{ SW_FALSE };
     };

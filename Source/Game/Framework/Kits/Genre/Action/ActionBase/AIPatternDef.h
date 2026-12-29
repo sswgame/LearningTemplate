@@ -72,9 +72,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _start{}; ///< 상태 목록에 있는 id 여야 한다(참조 표가 본다)
         PROPERTY( RepeatedElement, Name = "State" )
-        vector<AIPatternStateDef> _states{};
+        vector<AIPatternStateDef> _listState{};
         PROPERTY( RepeatedElement, Name = "Phase" )
-        vector<AIPatternPhaseDef> _phases{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
+        vector<AIPatternPhaseDef> _listPhase{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
 
         /**
          * @brief `<Pattern>` 원소 하나를 읽습니다. 상태가 없거나, 상태 id 가 겹치거나, 단계의 차례가 틀리거나, 공격 상태가 자기 자신으로 이어지면 @p context 에 오류를 적고 실패입니다.

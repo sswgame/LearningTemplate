@@ -2,7 +2,7 @@
     "_name": "Game_Client_Survivors",
     "_type": "Kit",
     "_description": "서바이버 로그라이트 키트(클라이언트) — 이동 · 고르기 입력을 디렉터 명령으로 바꾸고 적 · 보석 수천을 인스턴스 메시로 보인다. 규칙 · 디렉터는 Game_Survivors",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_Survivors"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

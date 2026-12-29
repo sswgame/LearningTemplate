@@ -71,10 +71,10 @@ SW_TEST_CASE( ConquestMapEditModelTest, NeutralSiteWithGarrisonIsRefused )
     CommandStack         modelStack{ kTestLimit };
     ConquestMapEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kConquestXML ) );
-    vector<CatalogFieldRow> rows;
-    model.collectFieldRows( model.getSiteElements()[kKeep], *ConquestSiteDef::StaticType(), &model.getCatalog().getSites()[kKeep], rows );
+    vector<CatalogFieldRow> listRow;
+    model.collectFieldRows( model.getSiteElements()[kKeep], *ConquestSiteDef::StaticType(), &model.getCatalog().getSites()[kKeep], listRow );
     const CatalogFieldRow* pOwner = nullptr;
-    for ( const CatalogFieldRow& row : rows )
+    for ( const CatalogFieldRow& row : listRow )
     {
         if ( row._name == "owner" )
             pOwner = &row;

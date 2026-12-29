@@ -96,7 +96,7 @@ namespace sw
      * @brief 충돌 프로필(프리셋) 하나입니다 — 바디 · 콜라이더가 이름으로 고른다(언리얼 Collision Preset). 차례가 바디의 레이어 번호다.
      * @code
      *     <CollisionProfileDef _name="Projectile" _objectChannel="Projectile">
-     *         <_responses><CollisionResponseDef _channel="Pawn" _response="Block" /><CollisionResponseDef _channel="Trigger" _response="Ignore" /></_responses>
+     *         <_listResponse><CollisionResponseDef _channel="Pawn" _response="Block" /><CollisionResponseDef _channel="Trigger" _response="Ignore" /></_listResponse>
      *     </CollisionProfileDef>
      * @endcode
      */
@@ -110,7 +110,7 @@ namespace sw
         PROPERTY( Tooltip = "Object channel of the bodies with this profile", NameSource = CollisionChannel )
         hashed_string _objectChannel{};
         PROPERTY( Tooltip = "Responses to channels; channels not named use their default response" )
-        vector<CollisionResponseDef> _responses;
+        vector<CollisionResponseDef> _listResponse;
         PROPERTY( Tooltip = "Traces and overlap queries can hit these bodies" )
         bool _bQueryEnabled{ true }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         PROPERTY( Tooltip = "These bodies block and overlap other bodies (off: queries only)" )
@@ -196,17 +196,17 @@ namespace sw
         uint32 _maxDebrisBodyCount{ 0 };
         /**
          * @brief 월드 스트리밍 셀이 내려간 자리의 동적 바디 · 캐릭터가 받쳐 줄 충돌을 찾으려고 몸 모양을 아래로 쓰는 거리(m, 몸 표면에서)입니다. 0 이면 `validate` 가 오류다(데이터가 적는다).
-         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_groundQueryLayers`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysicsSubsystem::updateStreamingHolds`).
+         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysicsSubsystem::updateStreamingHolds`).
          */
         PROPERTY( Min = 0.01, Tooltip = "Downward sweep distance (m) of the body shape that looks for supporting collision while its streaming cell is not loaded; a hit keeps it simulated", Units = m )
         float32 _streamingFloorProbeDistance{ 0.0f };
         PROPERTY( Tooltip = "Collision channels: object channels (what a body is) and trace channels (what a query looks for)" )
-        vector<CollisionChannelDef> _channels;
+        vector<CollisionChannelDef> _listChannel;
         PROPERTY( Tooltip = "Collision profiles in layer order: object channel and responses per channel" )
-        vector<CollisionProfileDef> _profiles;
+        vector<CollisionProfileDef> _listProfile;
         PROPERTY( Tooltip = "Physics materials" )
-        vector<PhysicsMaterialDef> _materials;
-        /** @brief 재질 이름을 적지 않은 셰이프 · 바디가 쓰는 재질입니다. 비거나 `_materials` 에 없으면 `validate` 가 오류다(언리얼 Default Physical Material). */
+        vector<PhysicsMaterialDef> _listMaterial;
+        /** @brief 재질 이름을 적지 않은 셰이프 · 바디가 쓰는 재질입니다. 비거나 `_listMaterial` 에 없으면 `validate` 가 오류다(언리얼 Default Physical Material). */
         PROPERTY( Tooltip = "Material for shapes and bodies that name none; must be one of the physics materials", NameSource = PhysicsMaterial )
         hashed_string _defaultMaterial{};
         /**
@@ -214,7 +214,7 @@ namespace sw
          * @details 캐릭터 · 래그돌 · 파편 · 투사체를 빼야 지나가는 몸 · 떨어진 덩어리에 발 · 바퀴가 올라타지 않는다(언리얼 발 IK 트레이스 채널 · 유니티 Foot IK 레이어 마스크).
          */
         PROPERTY( Tooltip = "Profiles ground traces hit - foot and hand IK, traversal, surface under the feet, vehicle height (the walkable world - not characters, ragdolls, debris or projectiles)", NameSource = CollisionProfile )
-        vector<hashed_string> _groundQueryLayers;
+        vector<hashed_string> _listGroundQueryLayer;
 
         /**
          * @brief 채널 · 프로필 · 재질이 하나 이상인지, 이름이 겹치지 않는지, 32 개 이하인지, 프로필의 오브젝트 채널이 오브젝트 채널인지, 응답이 가리키는 채널이 있는지 검사합니다.
@@ -245,7 +245,7 @@ namespace sw
         [[nodiscard]] const PhysicsMaterialDef* resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const;
         /** @brief 프로필 쌍의 응답 표를 만듭니다 — 서로의 오브젝트 채널에 준 응답 중 약한 쪽, 물리가 꺼진 프로필은 모두 무시. 표에 없는 레이어 번호는 아무것과도 부딪히지 않습니다. */
         CollisionLayers makeCollisionLayers() const;
-        /** @brief 땅 광선의 층 마스크를 만듭니다(`_groundQueryLayers`). 질의는 만들어 둔 것(`ScenePhysicsSubsystem::getGroundQueryLayerMask`)을 읽는다. */
+        /** @brief 땅 광선의 층 마스크를 만듭니다(`_listGroundQueryLayer`). 질의는 만들어 둔 것(`ScenePhysicsSubsystem::getGroundQueryLayerMask`)을 읽는다. */
         PhysicsLayerMask makeGroundQueryLayerMask() const;
     };
 } // namespace sw

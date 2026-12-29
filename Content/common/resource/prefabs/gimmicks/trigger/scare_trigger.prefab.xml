@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="CueTrigger">
 	<GameObject _schemaVersion="0" _name="CueTrigger" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -19,6 +19,6 @@
 			                       _activatorTag="Player"
 			                       _bOnce="true"
 			                       _cooldown="10" _onEnter="cue.send(Scare)" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

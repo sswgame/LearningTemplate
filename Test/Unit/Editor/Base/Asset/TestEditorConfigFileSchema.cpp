@@ -54,7 +54,7 @@ namespace
             return config.has_value();
         }
 
-        static constexpr DevSection kDevSections[] = {
+        static constexpr DevSection kArrDevSection[] = {
             {        "_cacheEviction",             "Scripts/environment_setup/workspace_care.py reads and checks it",                                          nullptr},
             {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
             {       "_debugHUDBudget",                                                                             "",           &readSection<sw::DebugHUDBudgetPolicy>},
@@ -83,7 +83,7 @@ namespace
             for ( const sw::string& name : document.getRoot().getMemberNames() )
             {
                 bool bListed = false;
-                for ( const DevSection& section : kDevSections )
+                for ( const DevSection& section : kArrDevSection )
                 {
                     bListed = bListed || name == section._pName;
                 }
@@ -92,7 +92,7 @@ namespace
                 SW_EXPECT_TRUE_MSG( bListed, message );
                 bAllRead = bAllRead && bListed;
             }
-            for ( const DevSection& section : kDevSections )
+            for ( const DevSection& section : kArrDevSection )
             {
                 SW_EXPECT_TRUE_MSG( document.getRoot().get( section._pName ).isValid(), section._pName );
                 if ( section._pRead != nullptr )
@@ -129,7 +129,7 @@ namespace
             bool ( *_pLoad )( const sw::AbsolutePath& absolutePath );
         };
 
-        static constexpr ConfigType kTypes[] = {
+        static constexpr ConfigType kArrType[] = {
             {          "Config/Editor/ModelImportConfig.json",                                                                           "",   &loadModelImportConfig},
             {        "Config/Editor/TextureImportConfig.json",                                                                           "", &loadTextureImportConfig},
             {         "Config/Editor/EditorToolDefaults.json",                                                                           "",  &loadEditorToolDefaults},
@@ -153,16 +153,16 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
     const sw::AbsolutePath projectRoot = sw::ProcessRoots::get()._project;
     SW_REQUIRE_FALSE( projectRoot.empty() );
 
-    static constexpr const utf8* kFolders[] = { "Config/Editor", "Config/Dev" };
+    static constexpr const utf8* kArrFolder[] = { "Config/Editor", "Config/Dev" };
     uint32                       loadedCount{ 0 };
-    for ( const utf8* pFolder : kFolders )
+    for ( const utf8* pFolder : kArrFolder )
     {
-        sw::vector<sw::AbsolutePath> filePaths;
-        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( projectRoot.join( pFolder ), "", filePaths, sw::ScanDepth::Recursive ) );
-        for ( const sw::AbsolutePath& filePath : filePaths )
+        sw::vector<sw::AbsolutePath> listFilePath;
+        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( projectRoot.join( pFolder ), "", listFilePath, sw::ScanDepth::Recursive ) );
+        for ( const sw::AbsolutePath& filePath : listFilePath )
         {
             const EditorConfigFileSchemaTestInternal::ConfigType* pType = nullptr;
-            for ( const EditorConfigFileSchemaTestInternal::ConfigType& type : EditorConfigFileSchemaTestInternal::kTypes )
+            for ( const EditorConfigFileSchemaTestInternal::ConfigType& type : EditorConfigFileSchemaTestInternal::kArrType )
             {
                 if ( sw::PathUtil::isSameDiskPath( filePath.str(), projectRoot.join( type._pPath ).str() ) )
                     pType = &type;

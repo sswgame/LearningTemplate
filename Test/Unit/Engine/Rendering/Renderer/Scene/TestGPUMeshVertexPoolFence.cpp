@@ -50,21 +50,21 @@ SW_TEST_CASE( GPUMeshVertexPoolFenceTest, RetiredSpanWaitsForTheGPUFence )
     SW_EXPECT_NOT_EQUAL( 0u, baseB );
 
     // 프레임이 여럿 지나도(인플라이트 상한보다 많이) GPU 가 끝냈다고 알리지 않았으면 구간 0 은 다시 나가지 않는다.
-    vector<shared_ptr<Mesh>> keeps;
-    vector<Mesh*>            meshes{ meshB.get() };
+    vector<shared_ptr<Mesh>> listKeep;
+    vector<Mesh*>            listMesh{ meshB.get() };
     for ( uint32 frame = 0; frame < 6; ++frame )
     {
-        keeps.push_back( makeTriangle() );
-        meshes.push_back( keeps.back().get() );
-        (void)pool.update( &device, meshes, kMaxPoolVertices );
-        SW_EXPECT_NOT_EQUAL( 0u, pool.getPlacementOf( keeps.back().get() )._baseVertex );
+        listKeep.push_back( makeTriangle() );
+        listMesh.push_back( listKeep.back().get() );
+        (void)pool.update( &device, listMesh, kMaxPoolVertices );
+        SW_EXPECT_NOT_EQUAL( 0u, pool.getPlacementOf( listKeep.back().get() )._baseVertex );
     }
 
     // GPU 가 지금까지 낸 프레임을 모두 끝냈다 — 다음 `update` 가 구간 0 을 돌려받아 새 메시에 준다(가장 잘 맞는 빈 구간).
     device.completeGPUFrames();
     const shared_ptr<Mesh> meshLate = makeTriangle();
-    meshes.push_back( meshLate.get() );
-    SW_REQUIRE_TRUE( pool.update( &device, meshes, kMaxPoolVertices ) );
+    listMesh.push_back( meshLate.get() );
+    SW_REQUIRE_TRUE( pool.update( &device, listMesh, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 0u, pool.getPlacementOf( meshLate.get() )._baseVertex );
 }
 

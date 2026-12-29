@@ -16,19 +16,19 @@ using namespace sw;
 SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
 {
     const AbsolutePath& contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
-    vector<string>      domains = AssetPaths::collectProjectDomains( contentRoot );
-    domains.push_back( "engine" );
-    vector<AbsolutePath> folders;
-    for ( const string& domain : domains )
+    vector<string>      listDomain = AssetPaths::collectProjectDomains( contentRoot );
+    listDomain.push_back( "engine" );
+    vector<AbsolutePath> listFolder;
+    for ( const string& domain : listDomain )
     {
-        folders.push_back( AssetPaths::joinContentPath( contentRoot, domain ) );
+        listFolder.push_back( AssetPaths::joinContentPath( contentRoot, domain ) );
     }
     uint32 sceneCount = 0;
-    for ( const AbsolutePath& folder : folders )
+    for ( const AbsolutePath& folder : listFolder )
     {
-        vector<AbsolutePath> paths;
-        SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".scene.xml", paths, ScanDepth::Recursive ) );
-        for ( const AbsolutePath& path : paths )
+        vector<AbsolutePath> listPath;
+        SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".scene.xml", listPath, ScanDepth::Recursive ) );
+        for ( const AbsolutePath& path : listPath )
         {
             SceneDocument                            document;
             const bool                               bLoaded = document.loadFromFile( path );

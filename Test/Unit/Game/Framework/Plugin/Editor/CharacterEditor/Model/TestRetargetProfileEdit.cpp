@@ -38,15 +38,15 @@ namespace
             profile.setRootAndPelvis( hashed_string( "root" ), hashed_string( "root" ), hashed_string( "hips" ), hashed_string( "hips" ), RetargetTranslationMode::Copy );
             RetargetChain chain{};
             chain._name           = hashed_string( "Leg" );
-            chain._sourceBones = { hashed_string( "thigh" ), hashed_string( "shin" ) };
-            chain._targetBones = { hashed_string( "thigh" ), hashed_string( "shin" ) };
+            chain._listSourceBone = { hashed_string( "thigh" ), hashed_string( "shin" ) };
+            chain._listTargetBone = { hashed_string( "thigh" ), hashed_string( "shin" ) };
             profile.addChain( chain );
             return profile;
         }
 
-        static bool containsText( const vector<string>& lines, const char* pText )
+        static bool containsText( const vector<string>& listLine, const char* pText )
         {
-            for ( const string& line : lines )
+            for ( const string& line : listLine )
             {
                 if ( line.find( pText ) != string::npos )
                     return true;
@@ -59,44 +59,44 @@ namespace
 
 SW_TEST_CASE( RetargetProfileEditTest, NamesRoundTripThroughText )
 {
-    const vector<hashed_string> names = RetargetProfileEditModel::parseNames( "spine, chest,neck" );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( names.size() ) );
-    SW_EXPECT_TRUE( names[1] == hashed_string( "chest" ) );
-    const vector<hashed_string> againList = RetargetProfileEditModel::parseNames( RetargetProfileEditModel::joinNames( names ) );
-    SW_EXPECT_TRUE( againList == names );
+    const vector<hashed_string> listName = RetargetProfileEditModel::parseNames( "spine, chest,neck" );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listName.size() ) );
+    SW_EXPECT_TRUE( listName[1] == hashed_string( "chest" ) );
+    const vector<hashed_string> listAgain = RetargetProfileEditModel::parseNames( RetargetProfileEditModel::joinNames( listName ) );
+    SW_EXPECT_TRUE( listAgain == listName );
 }
 
 // 빈 이름 · 겹친 이름은 다시 읽을 때 오류라 더하지 않는다.
 SW_TEST_CASE( RetargetProfileEditTest, ChainNamesMustBeNewAndNotEmpty )
 {
-    vector<RetargetChain> chains;
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( chains, hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddChain( chains, hashed_string( "Arm" ) ) );
+    vector<RetargetChain> listChain;
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( listChain, hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddChain( listChain, hashed_string( "Arm" ) ) );
     RetargetChain chain{};
     chain._name = hashed_string( "Arm" );
-    chains.push_back( chain );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( chains, hashed_string( "Arm" ) ) );
+    listChain.push_back( chain );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( listChain, hashed_string( "Arm" ) ) );
 }
 
 SW_TEST_CASE( RetargetProfileEditTest, APoseBoneIsListedOnce )
 {
-    vector<RetargetPoseBone> poses;
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddPoseBone( poses, hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddPoseBone( poses, hashed_string( "hip" ) ) );
-    poses.push_back( RetargetPoseBone{ hashed_string( "hip" ), EulerAngles{} } );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddPoseBone( poses, hashed_string( "hip" ) ) );
+    vector<RetargetPoseBone> listPose;
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddPoseBone( listPose, hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddPoseBone( listPose, hashed_string( "hip" ) ) );
+    listPose.push_back( RetargetPoseBone{ hashed_string( "hip" ), EulerAngles{} } );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddPoseBone( listPose, hashed_string( "hip" ) ) );
 }
 
 // 본 목록이 빈 사슬은 `loadFromDetachedText` 이 거절한다 — 만들 수 있으면 되돌리기가 그 글로 돌아올 때 프로필이 통째로 비었다.
 SW_TEST_CASE( RetargetProfileEditTest, AChainIsMadeOnlyWithBonesOnBothSides )
 {
-    vector<RetargetChain> chains;
-    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( chains, "Leg", "", "thigh" ).has_value() );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( chains, "Leg", "thigh", " , " ).has_value() );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( chains, "", "thigh", "thigh" ).has_value() );
-    const optional<RetargetChain> chain = RetargetProfileEditModel::makeChain( chains, "Leg", "thigh, shin", "thigh" );
+    vector<RetargetChain> listChain;
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "", "thigh" ).has_value() );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh", " , " ).has_value() );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "", "thigh", "thigh" ).has_value() );
+    const optional<RetargetChain> chain = RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh, shin", "thigh" );
     SW_REQUIRE_TRUE( chain.has_value() );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain->_sourceBones.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain->_listSourceBone.size() ) );
 
     RetargetProfile profile = Util::makeProfile();
     profile.setSkeletonPaths( "a.skeleton.xml", "b.skeleton.xml" );
@@ -125,27 +125,27 @@ SW_TEST_CASE( RetargetProfileEditTest, ProfilesTheEditorBuildsRoundTripThroughXM
 
 SW_TEST_CASE( RetargetProfileEditTest, RenamingAChainRefusesATakenName )
 {
-    vector<RetargetChain> chains;
-    chains.push_back( RetargetChain{ hashed_string( "Arm" ), {}, {}, false } );
-    chains.push_back( RetargetChain{ hashed_string( "Leg" ), {}, {}, false } );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( chains, 0, hashed_string( "Leg" ) ) );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( chains, 0, hashed_string{} ) );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( chains, 9, hashed_string( "Tail" ) ) );
-    SW_EXPECT_TRUE( chains[0]._name == hashed_string( "Arm" ) );
-    SW_EXPECT_TRUE( RetargetProfileEditModel::renameChain( chains, 0, hashed_string( "Tail" ) ) );
-    SW_EXPECT_TRUE( chains[0]._name == hashed_string( "Tail" ) );
+    vector<RetargetChain> listChain;
+    listChain.push_back( RetargetChain{ hashed_string( "Arm" ), {}, {}, false } );
+    listChain.push_back( RetargetChain{ hashed_string( "Leg" ), {}, {}, false } );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( listChain, 0, hashed_string( "Leg" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( listChain, 0, hashed_string{} ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( listChain, 9, hashed_string( "Tail" ) ) );
+    SW_EXPECT_TRUE( listChain[0]._name == hashed_string( "Arm" ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::renameChain( listChain, 0, hashed_string( "Tail" ) ) );
+    SW_EXPECT_TRUE( listChain[0]._name == hashed_string( "Tail" ) );
 }
 
 // 같은 대상 본을 두 줄이 짝지으면 런타임은 앞 줄만 쓰고 뒤 줄을 말없이 버린다.
 SW_TEST_CASE( RetargetProfileEditTest, ABonePairClaimsItsTargetOnce )
 {
-    vector<RetargetBonePair> pairs;
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( pairs, hashed_string{}, hashed_string( "Head" ) ) );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( pairs, hashed_string( "head" ), hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddBonePair( pairs, hashed_string( "head" ), hashed_string( "Head" ) ) );
-    pairs.push_back( RetargetBonePair{ hashed_string( "head" ), hashed_string( "Head" ) } );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( pairs, hashed_string( "neck" ), hashed_string( "Head" ) ) );
-    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddBonePair( pairs, hashed_string( "head" ), hashed_string( "Neck" ) ) ); // 한 원본을 여러 대상에 옮기는 것은 된다
+    vector<RetargetBonePair> listPair;
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string{}, hashed_string( "Head" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "head" ), hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "head" ), hashed_string( "Head" ) ) );
+    listPair.push_back( RetargetBonePair{ hashed_string( "head" ), hashed_string( "Head" ) } );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "neck" ), hashed_string( "Head" ) ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "head" ), hashed_string( "Neck" ) ) ); // 한 원본을 여러 대상에 옮기는 것은 된다
 }
 
 // ---------------------------------------------------------------------- 점검
@@ -155,13 +155,13 @@ SW_TEST_CASE( RetargetProfileInspectionTest, AGoodProfileReportsLengthsAndMapped
     const Skeleton            skeleton = Util::makeSkeleton();
     RetargetProfileInspection inspection;
     SW_REQUIRE_TRUE( RetargetProfileInspection::inspect( Util::makeProfile(), &skeleton, &skeleton, inspection ).has_value() );
-    SW_EXPECT_TRUE( inspection._problems.empty() );
-    SW_EXPECT_TRUE( inspection._warnings.empty() );
+    SW_EXPECT_TRUE( inspection._listProblem.empty() );
+    SW_EXPECT_TRUE( inspection._listWarning.empty() );
     SW_EXPECT_EQUAL( 4u, inspection._mappedTargetBoneCount );
     SW_EXPECT_EQUAL( 4u, inspection._targetBoneCount );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( inspection._chains.size() ) );
-    SW_EXPECT_NEAR( 1.0f, inspection._chains[0]._sourceLength, 1e-4f );
-    SW_EXPECT_NEAR( 1.0f, inspection._chains[0].computeLengthRatio(), 1e-4f );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( inspection._listChain.size() ) );
+    SW_EXPECT_NEAR( 1.0f, inspection._listChain[0]._sourceLength, 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, inspection._listChain[0].computeLengthRatio(), 1e-4f );
 }
 
 // 없는 본은 줄마다 이름을 말한다. 리타기터를 부르지 않으므로 치는 동안 오류 로그가 쌓이지 않는다(로그가 나오면 이 테스트가 실패한다).
@@ -169,23 +169,23 @@ SW_TEST_CASE( RetargetProfileInspectionTest, MissingBonesAreNamedWithoutErrorLog
 {
     const Skeleton  skeleton = Util::makeSkeleton();
     RetargetProfile profile  = Util::makeProfile();
-    vector<RetargetBonePair> pairs = profile.getBonePairs();
-    pairs.push_back( RetargetBonePair{ hashed_string( "nope_source" ), hashed_string( "nope_target" ) } );
-    profile.setBonePairs( std::move( pairs ) );
+    vector<RetargetBonePair> listPair = profile.getBonePairs();
+    listPair.push_back( RetargetBonePair{ hashed_string( "nope_source" ), hashed_string( "nope_target" ) } );
+    profile.setBonePairs( std::move( listPair ) );
     profile.setTargetPose( {
         RetargetPoseBone{ hashed_string( "nope_pose" ), EulerAngles{} }
     } );
     RetargetProfileInspection inspection;
     const expected<void>      missing = RetargetProfileInspection::inspect( profile, &skeleton, &skeleton, inspection );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( inspection._problems.size() ) );
-    SW_EXPECT_TRUE( Util::containsText( inspection._problems, "nope_source" ) );
-    SW_EXPECT_TRUE( Util::containsText( inspection._problems, "nope_target" ) );
-    SW_EXPECT_TRUE( Util::containsText( inspection._problems, "nope_pose" ) );
-    SW_EXPECT_TRUE( missing.error().detail() == string_view( inspection._problems.front() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( inspection._listProblem.size() ) );
+    SW_EXPECT_TRUE( Util::containsText( inspection._listProblem, "nope_source" ) );
+    SW_EXPECT_TRUE( Util::containsText( inspection._listProblem, "nope_target" ) );
+    SW_EXPECT_TRUE( Util::containsText( inspection._listProblem, "nope_pose" ) );
+    SW_EXPECT_TRUE( missing.error().detail() == string_view( inspection._listProblem.front() ) );
 
     SW_EXPECT_FALSE( RetargetProfileInspection::inspect( RetargetProfile{}, &skeleton, &skeleton, inspection ).has_value() ); // 빈 칸도 까닭을 말한다
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( inspection._problems.size() ) );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( inspection._listProblem.size() ) );
 
     const expected<void> noSource = RetargetProfileInspection::inspect( profile, nullptr, &skeleton, inspection );
     SW_REQUIRE_FALSE( noSource.has_value() );
@@ -200,23 +200,23 @@ SW_TEST_CASE( RetargetProfileInspectionTest, SuspiciousMappingsWarnButStillBind 
     profile.setRootAndPelvis( hashed_string( "root" ), hashed_string( "root" ), hashed_string( "hips" ), hashed_string( "hips" ), RetargetTranslationMode::Copy );
     RetargetChain reversed{};
     reversed._name           = hashed_string( "Reversed" );
-    reversed._sourceBones = { hashed_string( "shin" ), hashed_string( "thigh" ) };
-    reversed._targetBones = { hashed_string( "thigh" ), hashed_string( "shin" ) };
+    reversed._listSourceBone = { hashed_string( "shin" ), hashed_string( "thigh" ) };
+    reversed._listTargetBone = { hashed_string( "thigh" ), hashed_string( "shin" ) };
     reversed._bIKGoal        = false;
     profile.addChain( reversed );
     RetargetChain shortGoal{};
     shortGoal._name           = hashed_string( "ShortGoal" );
-    shortGoal._sourceBones = { hashed_string( "shin" ) };
-    shortGoal._targetBones = { hashed_string( "shin" ) }; // Reversed 가 이미 짝지은 대상 본
+    shortGoal._listSourceBone = { hashed_string( "shin" ) };
+    shortGoal._listTargetBone = { hashed_string( "shin" ) }; // Reversed 가 이미 짝지은 대상 본
     shortGoal._bIKGoal        = true;
     profile.addChain( shortGoal );
 
     RetargetProfileInspection inspection;
     SW_REQUIRE_TRUE( RetargetProfileInspection::inspect( profile, &skeleton, &skeleton, inspection ).has_value() );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( inspection._warnings.size() ) );
-    SW_EXPECT_TRUE( Util::containsText( inspection._warnings, "source bones do not run" ) );
-    SW_EXPECT_TRUE( Util::containsText( inspection._warnings, "IK goal" ) );
-    SW_EXPECT_TRUE( Util::containsText( inspection._warnings, "'shin' is mapped more than once" ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( inspection._listWarning.size() ) );
+    SW_EXPECT_TRUE( Util::containsText( inspection._listWarning, "source bones do not run" ) );
+    SW_EXPECT_TRUE( Util::containsText( inspection._listWarning, "IK goal" ) );
+    SW_EXPECT_TRUE( Util::containsText( inspection._listWarning, "'shin' is mapped more than once" ) );
 }
 
 // ---------------------------------------------------------------------- 미리보기

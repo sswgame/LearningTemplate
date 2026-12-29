@@ -53,12 +53,12 @@ namespace sw
         string            _scenePath;
         SubLevelPlacement _placement{};
         uint64            _anchorObjectID{ 0 };
-        vector<uint64>    _objectIDs;
+        vector<uint64>    _listObjectID;
     };
 
     /** @brief 플레이 종료 복원이 들고 있는 하위 레벨 목록입니다(`SceneSubLevelSubsystem::captureState`). */
     struct SubLevelSnapshot
     {
-        vector<SubLevelSnapshotEntry> _subLevels;
+        vector<SubLevelSnapshotEntry> _listSubLevel;
     };
 } // namespace sw

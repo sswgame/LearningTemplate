@@ -31,11 +31,11 @@ namespace sw
             return float3::getHorizontalDistance( pFrom->getWorldPosition(), pTo->getWorldPosition() ) <= radius;
         }
 
-        /** @brief @p tags 를 가진 켜진 오브젝트 가운데 @p center(자신은 뺀다)에서 @p radius 안의 것을 @p outObjects 에 담습니다. 쓰러진 것은 세지 않습니다. */
-        static void collectWithin( const GameObjectManager& manager, const TagContainer& tags, const GameObject& center, float32 radius, vector<GameObject*>& outObjects )
+        /** @brief @p tags 를 가진 켜진 오브젝트 가운데 @p center(자신은 뺀다)에서 @p radius 안의 것을 @p outListObject 에 담습니다. 쓰러진 것은 세지 않습니다. */
+        static void collectWithin( const GameObjectManager& manager, const TagContainer& tags, const GameObject& center, float32 radius, vector<GameObject*>& outListObject )
         {
-            manager.getTagIndex().findObjectsWithTags( tags, outObjects );
-            VectorUtil::removeIf( outObjects, [&center, radius]( const GameObject* pObject )
+            manager.getTagIndex().findObjectsWithTags( tags, outListObject );
+            VectorUtil::removeIf( outListObject, [&center, radius]( const GameObject* pObject )
             {
                 const bool bDown      = pObject->getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
                 const bool bSelfOrOff = pObject->getObjectID() == center.getObjectID() || pObject->isActiveInHierarchy() == false || bDown;

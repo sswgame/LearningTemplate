@@ -39,7 +39,7 @@ namespace sw
         string           _key;
         string           _source;
         string           _context;
-        vector<string>   _origins;
+        vector<string>   _listOrigin;
         uint32           _maxLength{ 0 };
         GatheredTextType _type{ GatheredTextType::Keyed };
     };
@@ -55,14 +55,14 @@ namespace sw
     /** @brief 합치기 결과입니다. 무엇이 더해지고 바뀌고 지워졌는지 나타냅니다. */
     struct SW_EDITOR_API TextGatherReport
     {
-        vector<string>          _addedList;
-        vector<string>          _changedList;
-        vector<string>          _removedList;
-        vector<TextGatherIssue> _issues;
+        vector<string>          _listAdded;
+        vector<string>          _listChanged;
+        vector<string>          _listRemoved;
+        vector<TextGatherIssue> _listIssue;
         uint32                  _unchangedCount{ 0 };
 
         /** @brief 테이블이 바뀌었는지 반환합니다(위치만 바뀐 것은 세지 않습니다). */
-        bool hasTextChanges() const { return _addedList.empty() == false || _changedList.empty() == false || _removedList.empty() == false; }
+        bool hasTextChanges() const { return _listAdded.empty() == false || _listChanged.empty() == false || _listRemoved.empty() == false; }
         /** @brief 오류가 있는지입니다. */
         bool hasErrors() const;
     };
@@ -75,7 +75,7 @@ namespace sw
     {
     public:
         /** @brief 코드에서 이 이름의 매크로 호출을 모읍니다. 앞의 둘은 (네임스페이스, 키, 원문) 세 리터럴, 뒤의 둘은 (네임스페이스, 키) 두 리터럴이다. */
-        static constexpr const utf8* kCodeMacros[] = { "SW_LOCTEXT", "SW_LOCFORMAT", "SW_LOCKEY", "SW_LOCKEYFORMAT", "SW_LOCKEYREF", "SW_LOCALIZED_MESSAGE" };
+        static constexpr const utf8* kArrCodeMacro[] = { "SW_LOCTEXT", "SW_LOCFORMAT", "SW_LOCKEY", "SW_LOCKEYFORMAT", "SW_LOCKEYREF", "SW_LOCALIZED_MESSAGE" };
         /** @brief 리플렉션 프로퍼티의 커스텀 메타입니다. 번역할 텍스트(`Localizable`), 사람이 읽는 텍스트가 아님(`NotLocalizable`), 최대 길이(`MaxLength=N`),
          *         같은 요소의 불리언 칸이 거짓으로 적혔으면 번역하지 않음(`LocalizableIf=_bLocalized` — 칸을 적지 않으면 번역한다)이 있습니다. */
         static constexpr const utf8* kMetaLocalizable    = "Localizable";
@@ -114,21 +114,21 @@ namespace sw
         void recordScannedFile() { ++_fileCount; }
 
         /**
-         * @brief 모은 텍스트를 수집 대상 테이블 @p inoutGatherTable 에 합칩니다. @p otherTables 은 같은 프로젝트의 다른(손으로 쓴) 원문 테이블이며 키를 찾기만 합니다.
+         * @brief 모은 텍스트를 수집 대상 테이블 @p inoutGatherTable 에 합칩니다. @p listOtherTable 은 같은 프로젝트의 다른(손으로 쓴) 원문 테이블이며 키를 찾기만 합니다.
          */
-        TextGatherReport mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& otherTables ) const;
+        TextGatherReport mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& listOtherTable ) const;
 
-        const vector<GatheredText>&    getTexts() const { return _texts; }
-        const vector<TextGatherIssue>& getIssues() const { return _issues; }
+        const vector<GatheredText>&    getTexts() const { return _listText; }
+        const vector<TextGatherIssue>& getIssues() const { return _listIssue; }
         uint32                         getFileCount() const { return _fileCount; }
 
     private:
-        GatheredText& getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& bOutAdded );
+        GatheredText& getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded );
 
     private:
-        vector<GatheredText>    _texts;
-        map<string, size_t>     _textIndexMap;
-        vector<TextGatherIssue> _issues;
+        vector<GatheredText>    _listText;
+        map<string, size_t>     _mapTextIndex;
+        vector<TextGatherIssue> _listIssue;
         uint32                  _fileCount;
     };
 } // namespace sw

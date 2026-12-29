@@ -46,7 +46,7 @@ namespace sw
     } // namespace
 
     UIInputConsumption::UIInputConsumption()
-        : _consumedSlots{}
+        : _listConsumedSlot{}
         , _consumedStickMask{ 0 }
     {
     }
@@ -54,7 +54,7 @@ namespace sw
     void UIInputConsumption::update( const InputSubsystem& input )
     {
         // 뗀 프레임은 남기고(뗌으로 발화하는 액션도 막는다) 그 다음 프레임에 뺀다. 그 사이 다시 눌렀으면 새 누름이므로 뺀다.
-        VectorUtil::removeIf( _consumedSlots, [&input]( ConsumedSlot& entry )
+        VectorUtil::removeIf( _listConsumedSlot, [&input]( ConsumedSlot& entry )
         {
             if ( entry._bReleased == SW_TRUE )
                 return true;
@@ -90,7 +90,7 @@ namespace sw
             const BindingTypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
             for ( uint32 slotIndex = info._consumeSlotFirst; slotIndex < info._consumeSlotFirst + info._consumeSlotCount; ++slotIndex )
             {
-                const InputKey& slot = pBinding->_slots[slotIndex];
+                const InputKey& slot = pBinding->_arrSlot[slotIndex];
                 if ( UIInputConsumptionInternal::isSlotDown( input, slot ) )
                     consumeSlot( slot );
             }
@@ -103,7 +103,7 @@ namespace sw
         consumeSlot( slot );
         if ( event._type != UIPointerEventType::Up )
             return;
-        for ( ConsumedSlot& entry : _consumedSlots )
+        for ( ConsumedSlot& entry : _listConsumedSlot )
         {
             if ( entry._slot == slot )
                 entry._bReleased = SW_TRUE; // 뗀 프레임 — 다음 update 에서 빠진다
@@ -133,7 +133,7 @@ namespace sw
             const BindingTypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
             for ( uint32 slotIndex = info._consumeSlotFirst; slotIndex < info._consumeSlotFirst + info._consumeSlotCount; ++slotIndex )
             {
-                const InputKey& slot = pBinding->_slots[slotIndex];
+                const InputKey& slot = pBinding->_arrSlot[slotIndex];
                 // 소비된 슬롯은 뗀 프레임까지 "소비된 쪽" 으로 센다. 소비되지 않은 슬롯은 눌려 있을 때만 "보이는 쪽" 으로 센다.
                 if ( isSlotConsumed( slot, input ) )
                     bSawConsumed = true;
@@ -146,7 +146,7 @@ namespace sw
 
     bool UIInputConsumption::isSlotConsumed( const InputKey& slot ) const
     {
-        return VectorUtil::containsBy<&ConsumedSlot::_slot>( _consumedSlots, slot );
+        return VectorUtil::containsBy<&ConsumedSlot::_slot>( _listConsumedSlot, slot );
     }
 
     bool UIInputConsumption::isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const
@@ -165,13 +165,13 @@ namespace sw
 
     void UIInputConsumption::clear()
     {
-        _consumedSlots.clear();
+        _listConsumedSlot.clear();
         _consumedStickMask = 0;
     }
 
     void UIInputConsumption::consumeSlot( const InputKey& slot )
     {
-        for ( ConsumedSlot& entry : _consumedSlots )
+        for ( ConsumedSlot& entry : _listConsumedSlot )
         {
             if ( entry._slot == slot )
             {
@@ -179,6 +179,6 @@ namespace sw
                 return;
             }
         }
-        _consumedSlots.push_back( ConsumedSlot{ slot, SW_FALSE } );
+        _listConsumedSlot.push_back( ConsumedSlot{ slot, SW_FALSE } );
     }
 } // namespace sw

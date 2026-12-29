@@ -149,7 +149,7 @@ namespace sw::editor
                     const utf8*   _pMark;
                     EditorTagHit _expected;
                 };
-                constexpr HitCase kCases[] = {
+                constexpr HitCase kArrCase[] = {
                     {"selftest.hit.covered",   EditorTagHit::Covered},
                     {   "selftest.hit.open", EditorTagHit::Reachable},
                     {"selftest.hit.content", EditorTagHit::Reachable},
@@ -158,12 +158,12 @@ namespace sw::editor
                 if ( context.getStepIndex() == 0 )
                     return test::TestStep::Continue; // 레이블이 생기도록 한 번 그린다
                 HitTestState& testState = context.getTestState<HitTestState>();
-                if ( testState._caseIndex >= SW_COUNT_OF( kCases ) )
+                if ( testState._caseIndex >= SW_COUNT_OF( kArrCase ) )
                 {
                     EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
-                const HitCase&      hitCase = kCases[testState._caseIndex];
+                const HitCase&      hitCase = kArrCase[testState._caseIndex];
                 string              coverName;
                 const EditorTagHit hit = EditorAutomationInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
                 if ( context.expect( hit != EditorTagHit::Missing, "the hit probe window left no mark" ) == false )

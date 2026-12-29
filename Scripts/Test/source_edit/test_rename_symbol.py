@@ -46,11 +46,11 @@ from source_edit.text_readers import find_text_reader_problems  # noqa: E402
 # - 리플렉션 칸의 개명은 데이터에서 그 형식의 원소만 바꾸고, 형식을 정할 수 없거나 바꾼 뒤 읽는 곳이 없는 이름이 남으면 아무것도 바꾸지 않는다.
 # - 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
 # ------------------------------------------------------------------------------
-def _run_rename(root: Path, argument_list: list[str]) -> int:
+def _run_rename(root: Path, list_argument: list[str]) -> int:
     """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛰고, 바깥 헤더는 임시 저장소의 ThirdParty/ 만 본다."""
     with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0), \
             mock.patch.object(toolchain_detect, "find_windows_sdk_path", return_value=("", "")):
-        return int(rename_symbol.RenameSymbolCommand.main(argument_list))
+        return int(rename_symbol.RenameSymbolCommand.main(list_argument))
 
 
 class RenameRuleTest(unittest.TestCase):
@@ -126,7 +126,7 @@ class RenameRuleTest(unittest.TestCase):
             "    // PROPERTY() 설명 속 _notAField;\n"
             "    PROPERTY( Required )\n    string _fileName;\n"
             "    PROPERTY( Min = min( 0, 1 ) )\n    bool32 _bHoldFrame : 1;\n"
-            "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _clipNames{};\n"
+            "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _listClipName{};\n"
             "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
             "    float32 _plainField;\n};\n"
             "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
@@ -136,7 +136,7 @@ class RenameRuleTest(unittest.TestCase):
         assert shot.fields[2].is_container and shot.fields[2].item_type == "Clip"
         assert schema.enums["Mode"].values == ["Fast", "Slow"], schema.enums
         # `Name =` 을 적은 칸 · 리플렉션이 아닌 멤버의 개명은 데이터에 할 일이 없다
-        assert make_field_rename(schema, "_clipNames", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
+        assert make_field_rename(schema, "_listClipName", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
 
     def test_schema_reads_list_macro_enumerators(self) -> None:
         """실제 사례(w-enumtables · w-expansion 병합): 열거자를 목록 매크로로 내자 `ArenaUnitType` · `WesternInteractionType` 의 데이터 값 39 곳이 "값이 아니다" 로 걸렸다."""
@@ -210,9 +210,9 @@ class RenameSymbolTest(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8")
 
-    def write_pairs(self, pair_list: list[dict]) -> str:
+    def write_pairs(self, list_pair: list[dict]) -> str:
         path = Path(self._pairs_folder.name) / "pairs.json"
-        path.write_text(json.dumps(pair_list), encoding="utf-8")
+        path.write_text(json.dumps(list_pair), encoding="utf-8")
         return str(path)
 
     # ── 한 쌍 도구에서 온 규칙 ──
@@ -369,13 +369,13 @@ class RenameSymbolTest(unittest.TestCase):
     def write_catalogs(self) -> None:
         """칸 이름 `_radius` · `_speed` 를 함께 쓰는 형식 셋 — 씬에 저장되는 컴포넌트, 손으로 읽는 카탈로그 둘(칸은 include 한 헤더에만 있다)."""
         self.write("Source/Engine/Light.h", "REFLECT()\nclass LightComponent : public Component\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    Falloff _falloff{};\n"
-                                            "    PROPERTY()\n    vector<Ring> _rings{};\n};\n"
+                                            "    PROPERTY()\n    vector<Ring> _listRing{};\n};\n"
                                             "ENUM()\nenum class Falloff\n{\n    Linear,\n    Sharp,\n};\n"
                                             "REFLECT()\nstruct Ring\n{\n    PROPERTY()\n    float32 _radius{};\n};\n")
         self.write("Source/Game/MonsterDef.h", "REFLECT()\nstruct MonsterDef\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    float32 _speed{};\n};\n")
         self.write("Source/Game/MonsterCatalog.cpp", '#include "Game/MonsterDef.h"\nElement::of<&MonsterCatalog::_monster>( "Monster" );\n')
         self.write("Source/Game/Trap.cpp", 'REFLECT()\nstruct TrapDef\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    int32 _damage{};\n};\nread<TrapDef>( "Trap" );\n')
-        self.write("Content/a.scene.xml", '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _radius="1"   _falloff="Sharp"><_rings><item _radius="2"/></_rings></LightComponent>\n'
+        self.write("Content/a.scene.xml", '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _radius="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
                                           "</Scene>\n")
         self.write("Content/a.monsters.xml", '<MonsterCatalog>\n  <Monster id="wolf" radius="3" speed="4"/>\n</MonsterCatalog>\n')
         self.write("Content/a.traps.xml", '<TrapCatalog><Trap radius="5" damage="6"/></TrapCatalog>\n')
@@ -388,7 +388,7 @@ class RenameSymbolTest(unittest.TestCase):
         """같은 이름의 칸을 가진 형식이 여럿이어도 그 형식의 원소만 바뀐다 — 저장된 컴포넌트, 그 안의 목록 원소, 손으로 읽는 카탈로그."""
         self.write_catalogs()
         self.assertEqual(_run_rename(self.root, ["LightComponent._radius=_range"]), 0)
-        self.assertEqual(self.read("Content/a.scene.xml"), '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _range="1"   _falloff="Sharp"><_rings><item _radius="2"/></_rings></LightComponent>\n'
+        self.assertEqual(self.read("Content/a.scene.xml"), '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _range="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
                                                            "</Scene>\n", "주석 · 서식 · 다른 형식의 원소는 그대로다")
         self.assertIn('radius="3"', self.read("Content/a.monsters.xml"))
         self.assertEqual(self.read("Source/Engine/Light.h").count("_radius"), 1, "같은 파일의 다른 형식 칸은 그대로다")
@@ -407,7 +407,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertIn("float32 _attenuationRange{};", header)
         self.assertIn("struct Ring\n{\n    PROPERTY()\n    float32 _ringSize{};", header)
         self.assertIn("    Steep,", header)
-        self.assertIn('<LightComponent _attenuationRange="1"   _falloff="Steep"><_rings><item _ringSize="2"/>', self.read("Content/a.scene.xml"))
+        self.assertIn('<LightComponent _attenuationRange="1"   _falloff="Steep"><_listRing><item _ringSize="2"/>', self.read("Content/a.scene.xml"))
 
     def test_enum_value_rename_reaches_its_list_macro(self) -> None:
         """열거자를 목록 매크로로 내는 열거형의 값 개명은 목록 줄의 열거자 칸을 고친다(몸통에는 열거자 글자가 없다). 같은 낱말을 적은 다른 칸 · 주석 · 다른 열거형은 그대로다.
@@ -578,17 +578,17 @@ class RenameSymbolTest(unittest.TestCase):
 class TextReaderTest(unittest.TestCase):
     """이름을 글로 읽는 자리(`text_readers.py`). 사례마다 개명 뒤 빌드 · 테스트에서야 드러난 것이다."""
 
-    def _find(self, text_map: dict[str, str]) -> list[str]:
-        schema = read_schema({"Source/Entry.h": "#define PROPERTY( ... )\nREFLECT()\nstruct Entry\n{\n    PROPERTY()\n    string _type;\n    PROPERTY()\n    vector<Entry> _providers;\n};\n"})
-        return find_text_reader_problems(schema, text_map)
+    def _find(self, map_text: dict[str, str]) -> list[str]:
+        schema = read_schema({"Source/Entry.h": "#define PROPERTY( ... )\nREFLECT()\nstruct Entry\n{\n    PROPERTY()\n    string _type;\n    PROPERTY()\n    vector<Entry> _listProvider;\n};\n"})
+        return find_text_reader_problems(schema, map_text)
 
     def test_localization_rule_must_hit_data(self) -> None:
         """34228342b47: 데이터의 속성은 `choiceList` 인데 현지화 규칙은 `choices` 를 가리켰다."""
         project = '<LocalizationProject>\n<assetRules><rule files=".rules.xml" attribute="{}"><elements><item>Rule</item></elements></rule></assetRules>\n</LocalizationProject>'
-        data = {"Content/hub.rules.xml": '<Rules><Rule choiceList="a, b"/></Rules>'}   # keep-old-name
-        assert self._find({"Content/hub.locproject.xml": project.format("choiceList"), **data}) == []   # keep-old-name
-        problem, = self._find({"Content/hub.locproject.xml": project.format("choices"), **data})
-        assert problem.startswith("Content/hub.locproject.xml:2: ") and "<Rule> choices" in problem, problem
+        data = {"Content/hub.rules.xml": '<Rules><Rule choices="a, b"/></Rules>'}   # keep-old-name
+        assert self._find({"Content/hub.locproject.xml": project.format("choices"), **data}) == []   # keep-old-name
+        problem, = self._find({"Content/hub.locproject.xml": project.format("choiceList"), **data})
+        assert problem.startswith("Content/hub.locproject.xml:2: ") and "<Rule> choiceList" in problem, problem
 
     def test_localization_argument_must_be_a_placeholder(self) -> None:
         """ad69057795f: 원문은 `{kind}` 인데 코드의 인자 이름만 `"type"` 이 됐다. 인라인 원문 · 키로 찾는 원문 · 앞 문장의 메시지."""
@@ -603,11 +603,11 @@ class TextReaderTest(unittest.TestCase):
 
     def test_tool_scripts_read_existing_names(self) -> None:
         """1bdb1e1da17: `Tools` 의 JS 가 정규식 · 원소 이름으로 읽던 C++ 상수와 파이프라인 원소가 옛 글로 남았다."""
-        data = {"Source/Packs.h": "constexpr const utf8* kSharedPacks[] = {};\n", "Content/a.xml": "<a><_permutations/></a>"}
+        data = {"Source/Packs.h": "constexpr const utf8* kArrSharedPack[] = {};\n", "Content/a.xml": "<a><_listPermutation/></a>"}
         script = "const kOwn = 1;\nconst match = /\\b%s\\[\\]/.exec(text);\nif (element.name === '%s') use(kOwn, this._timer, '_timer');\n"
-        assert self._find({"Tools/a/Source/A.js": script % ("kSharedPacks", "_permutations"), **data}) == []
-        problem_list = self._find({"Tools/a/Source/A.js": script % ("kArrSharedPack", "_listpermutation"), **data})
-        assert len(problem_list) == 2 and "kArrSharedPack" in problem_list[0] and "_listpermutation" in problem_list[1], problem_list
+        assert self._find({"Tools/a/Source/A.js": script % ("kArrSharedPack", "_listPermutation"), **data}) == []
+        list_problem = self._find({"Tools/a/Source/A.js": script % ("kSharedPacks", "_permutations"), **data})
+        assert len(list_problem) == 2 and "kSharedPacks" in list_problem[0] and "_permutations" in list_problem[1], list_problem
 
     def test_source_settings_keys_have_a_field(self) -> None:
         """01b6575f1a6: 칸은 `_type` 이 됐는데 `Source/` 의 영수증 제공자 파일 키는 `"kind"` 로 남았다. 객체 값의 키는 맵 열쇠다."""

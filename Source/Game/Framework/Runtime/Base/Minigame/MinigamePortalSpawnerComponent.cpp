@@ -20,7 +20,7 @@ namespace sw
 {
     MinigamePortalSpawnerComponent::MinigamePortalSpawnerComponent( GameObject& owner )
         : SceneComponent{ owner }
-        , _portals{}
+        , _listPortal{}
     {
     }
 
@@ -37,8 +37,8 @@ namespace sw
     {
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObjects( _portals );
-        _portals.clear();
+            pManager->destroyGameObjects( _listPortal );
+        _listPortal.clear();
         SceneComponent::onEndPlay();
     }
 
@@ -67,7 +67,7 @@ namespace sw
             return nullptr;
         }
         pRoot->setWorldPosition( computeSlotPosition( definition._portalSlot ) );
-        _portals.push_back( pVolume->getHandle() );
+        _listPortal.push_back( pVolume->getHandle() );
         return pTrigger;
     }
 
@@ -80,9 +80,9 @@ namespace sw
                              getOwner().getName().c_str(), _columnCount );
             return;
         }
-        vector<MinigameDef> portals;
-        flow.collectPortals( portals );
-        for ( const MinigameDef& definition : portals )
+        vector<MinigameDef> listPortal;
+        flow.collectPortals( listPortal );
+        for ( const MinigameDef& definition : listPortal )
         {
             StringBuilder<constant::buffer::kMax256> nameBuilder;
             nameBuilder.appendFormat( "%#%#", kPortalNamePrefix, definition._name.c_str() );

@@ -35,16 +35,16 @@ namespace sw
         static_assert( kBakedVerticalCount % 4u == 0u, "셰이더는 float4 하나에서 수직 칸 넷을 읽는다(LightProfile::evaluate)" );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 원본 글을 그대로 담는다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".ies", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `IESProfile.cpp` 의 공유 캐시 줄 — 파일을 고치면 다시 읽고 `SharedAssetRef` 로 쥔 수집기가 새 판을 본다). */
-        static constexpr AssetTypeDesc kAssetType{ "IESProfile", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "IESProfile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        vector<float32> _verticalAngles;   ///< 수직각(오름차순, 0° = 빛 축)
-        vector<float32> _horizontalAngles; ///< 수평각(오름차순)
-        vector<float32> _candelas;         ///< 광도(cd) — 수평각마다 수직각 줄 하나(`[수평 × 수직 수 + 수직]`)
-        vector<float32> _bakedValues;      ///< `bakeTable` 의 결과(`parse` 가 채운다). 프로브 버퍼에 붙일 값이다
+        vector<float32> _listVerticalAngle;   ///< 수직각(오름차순, 0° = 빛 축)
+        vector<float32> _listHorizontalAngle; ///< 수평각(오름차순)
+        vector<float32> _listCandela;         ///< 광도(cd) — 수평각마다 수직각 줄 하나(`[수평 × 수직 수 + 수직]`)
+        vector<float32> _listBakedValue;      ///< `bakeTable` 의 결과(`parse` 가 채운다). 프로브 버퍼에 붙일 값이다
 
         /** @brief LM-63 글 @p text 를 읽고 표를 굽습니다. 숫자가 모자라거나 각이 오름차순이 아니거나 Type C 가 아니면 실패입니다. */
         [[nodiscard]] static expected<IESProfile> parse( string_view text );
@@ -56,10 +56,10 @@ namespace sw
         /** @brief 수직각 @p verticalDegrees · 수평각 @p horizontalDegrees 의 광도(cd)입니다. 대칭을 접고 두 각 모두 선형 보간합니다. 표의 수직 범위 밖은 0 입니다. */
         [[nodiscard]] float32 sampleCandela( float32 verticalDegrees, float32 horizontalDegrees ) const;
         /**
-         * @brief 셰이더가 읽는 표(`kBakedVerticalCount` × `kBakedHorizontalCount`, 수평 줄 차례, 가장 큰 광도로 나눔)를 @p outValues 에 씁니다.
+         * @brief 셰이더가 읽는 표(`kBakedVerticalCount` × `kBakedHorizontalCount`, 수평 줄 차례, 가장 큰 광도로 나눔)를 @p outListValue 에 씁니다.
          * @details 언리얼은 IES 를 1D/2D 텍스처로 굽는다. 여기는 텍스처 칸을 늘리지 않으려고 LTC 표처럼 프로브 버퍼(t13)에 붙일 값으로 굽는다(binding_slots.hlsli 8 절).
          */
-        void bakeTable( vector<float32>& outValues ) const;
+        void bakeTable( vector<float32>& outListValue ) const;
 
     private:
         /** @brief 수평각 @p horizontalDegrees 를 이 표의 대칭으로 접어 표 범위 안의 각으로 돌려줍니다. */

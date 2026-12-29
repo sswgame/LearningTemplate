@@ -75,12 +75,12 @@ namespace sw::test
             return pBody;
         }
 
-        /** @brief 접촉 이벤트 @p events 가운데 바디 @p body 가 끼고 @p predicate 가 참인 수입니다(2D · 3D 이벤트 모두). */
+        /** @brief 접촉 이벤트 @p listEvent 가운데 바디 @p body 가 끼고 @p predicate 가 참인 수입니다(2D · 3D 이벤트 모두). */
         template <typename TEvent, typename TPredicate>
-        static uint32 countContacts( const vector<TEvent>& events, PhysicsBodyHandle body, TPredicate predicate )
+        static uint32 countContacts( const vector<TEvent>& listEvent, PhysicsBodyHandle body, TPredicate predicate )
         {
             uint32 count = 0;
-            for ( const TEvent& event : events )
+            for ( const TEvent& event : listEvent )
             {
                 const bool bInvolved = event._bodyA == body || event._bodyB == body;
                 count += ( bInvolved && predicate( event ) ) ? 1u : 0u;
@@ -88,11 +88,11 @@ namespace sw::test
             return count;
         }
 
-        /** @brief 접촉 이벤트 @p events 가운데 바디 @p body 가 낀 단계 @p phase 수입니다. */
+        /** @brief 접촉 이벤트 @p listEvent 가운데 바디 @p body 가 낀 단계 @p phase 수입니다. */
         template <typename TEvent>
-        static uint32 countPhase( const vector<TEvent>& events, PhysicsBodyHandle body, PhysicsContactPhase phase )
+        static uint32 countPhase( const vector<TEvent>& listEvent, PhysicsBodyHandle body, PhysicsContactPhase phase )
         {
-            return countContacts( events, body, [phase]( const TEvent& event ) { return event._phase == phase; } );
+            return countContacts( listEvent, body, [phase]( const TEvent& event ) { return event._phase == phase; } );
         }
     };
 } // namespace sw::test

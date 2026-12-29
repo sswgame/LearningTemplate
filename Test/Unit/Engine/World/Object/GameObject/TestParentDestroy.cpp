@@ -81,11 +81,11 @@ SW_TEST_CASE( ParentDestroyTest, DetachingSiblingsInAnyOrderKeepsTheChildList )
     GameObjectManager manager;
     GameObject*       pParent     = manager.createGameObject( hashed_string( "Parent" ) );
     SceneComponent*   pParentRoot = pParent->addComponent<SceneComponent>();
-    SceneComponent*   children[3] = {};
+    SceneComponent*   arrChild[3] = {};
     for ( uint32 i = 0; i < 3; ++i )
     {
         GameObject* pChild = manager.createGameObject( hashed_string( "Child" ) );
-        children[i]        = pChild->addComponent<SceneComponent>();
+        arrChild[i]        = pChild->addComponent<SceneComponent>();
         SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
     }
     const auto hasChild = [pParentRoot]( const SceneComponent* pChild )
@@ -98,19 +98,19 @@ SW_TEST_CASE( ParentDestroyTest, DetachingSiblingsInAnyOrderKeepsTheChildList )
         return false;
     };
 
-    children[1]->detachFromComponent();
+    arrChild[1]->detachFromComponent();
     SW_EXPECT_EQUAL(2u, static_cast<uint32>( pParentRoot->getChildren().size() ) );
-    SW_EXPECT_TRUE( hasChild( children[0] ) && hasChild( children[2] ) && hasChild( children[1] ) == false );
+    SW_EXPECT_TRUE( hasChild( arrChild[0] ) && hasChild( arrChild[2] ) && hasChild( arrChild[1] ) == false );
 
-    children[2]->detachFromComponent(); // 앞 떼기로 1 번 칸에 옮겨 온 자식
+    arrChild[2]->detachFromComponent(); // 앞 떼기로 1 번 칸에 옮겨 온 자식
     SW_EXPECT_EQUAL(1u, static_cast<uint32>( pParentRoot->getChildren().size() ) );
-    SW_EXPECT_TRUE( hasChild( children[0] ) && hasChild( children[2] ) == false );
+    SW_EXPECT_TRUE( hasChild( arrChild[0] ) && hasChild( arrChild[2] ) == false );
 
-    SW_REQUIRE_TRUE( children[1]->attachToComponent( pParentRoot ) );
-    children[0]->detachFromComponent();
+    SW_REQUIRE_TRUE( arrChild[1]->attachToComponent( pParentRoot ) );
+    arrChild[0]->detachFromComponent();
     SW_EXPECT_EQUAL(1u, static_cast<uint32>( pParentRoot->getChildren().size() ) );
-    SW_EXPECT_TRUE( hasChild( children[1] ) );
-    SW_EXPECT_TRUE( children[0]->getParent() == nullptr && children[1]->getParent() == pParentRoot );
+    SW_EXPECT_TRUE( hasChild( arrChild[1] ) );
+    SW_EXPECT_TRUE( arrChild[0]->getParent() == nullptr && arrChild[1]->getParent() == pParentRoot );
 }
 
 SW_TEST_FILE_END()

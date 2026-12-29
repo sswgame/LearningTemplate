@@ -89,7 +89,7 @@ namespace sw
         , _restore{}
         , _ground{}
         , _teleport{}
-        , _frameEvents{}
+        , _listFrameEvent{}
         , _lastInput{}
         , _autoInput{}
         , _driveModifier{}
@@ -250,7 +250,7 @@ namespace sw
     {
         using Internal = KinematicVehicleComponentInternal;
         Component::onTick( context );
-        _frameEvents.clear();
+        _listFrameEvent.clear();
         const PawnComponent* pPawn    = getOwner().getComponent<PawnComponent>();
         SceneComponent*      pRoot    = findOwnerScene();
         const bool           bStopped = pRoot == nullptr || _bReady == false;
@@ -271,7 +271,7 @@ namespace sw
         KinematicVehicleInput driven       = input;
         _driveModifier.apply( driven._throttle, driven._steer, _motor.getForwardSpeed() );
         (void)_motor.advance( driven, context.getDeltaTime() );
-        _motor.pollEvents( _frameEvents );
+        _motor.pollEvents( _listFrameEvent );
 
         pRoot->setWorldPosition( _motor.getPosition() );
         float3 rotation = pRoot->getLocalRotation();

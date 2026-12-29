@@ -39,24 +39,24 @@ namespace sw
         {
             _topology              = GridTopology( width, height );
             const size_t cellCount = static_cast<size_t>( _topology.getCellCount() );
-            _costs.assign( cellCount, kUnreached );
-            _parents.assign( cellCount, int32{ constant::invalid_index::kInt32 } );
-            _stoppableList.assign( cellCount, SW_FALSE );
-            _openList.clear();
+            _listCost.assign( cellCount, kUnreached );
+            _listParent.assign( cellCount, int32{ constant::invalid_index::kInt32 } );
+            _listStoppable.assign( cellCount, SW_FALSE );
+            _listOpen.clear();
             const optional<int32> foundStart = _topology.findIndex( start );
             if ( foundStart.has_value() == false )
                 return;
             const int32 startIndex                            = *foundStart;
-            _costs[static_cast<size_t>( startIndex )]         = 0;
-            _stoppableList[static_cast<size_t>( startIndex )] = SW_TRUE; // 제자리는 늘 선다
+            _listCost[static_cast<size_t>( startIndex )]      = 0;
+            _listStoppable[static_cast<size_t>( startIndex )] = SW_TRUE; // 제자리는 늘 선다
             pushOpen( 0, startIndex );
             const int32 directionCount = bDiagonal ? GridTopology::kNeighborCount : GridTopology::kOrthogonalCount;
-            while ( _openList.empty() == false )
+            while ( _listOpen.empty() == false )
             {
-                std::pop_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
-                const OpenEntry entry = _openList.back();
-                _openList.pop_back();
-                if ( entry._cost != _costs[static_cast<size_t>( entry._index )] )
+                std::pop_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
+                const OpenEntry entry = _listOpen.back();
+                _listOpen.pop_back();
+                if ( entry._cost != _listCost[static_cast<size_t>( entry._index )] )
                     continue; // 더 싼 길로 이미 펼쳤다
                 const int2 cell = _topology.toCell( entry._index );
                 for ( int32 direction = 0; direction < directionCount; ++direction )
@@ -70,13 +70,13 @@ namespace sw
                         continue;
                     const int32 newCost      = entry._cost + step;
                     const int32 nextIndex    = *foundNext;
-                    const int32 oldCost      = _costs[static_cast<size_t>( nextIndex )];
+                    const int32 oldCost      = _listCost[static_cast<size_t>( nextIndex )];
                     const bool  bNoLowerCost = oldCost != kUnreached && oldCost <= newCost;
                     if ( bNoLowerCost )
                         continue;
-                    _costs[static_cast<size_t>( nextIndex )]         = newCost;
-                    _parents[static_cast<size_t>( nextIndex )]       = entry._index;
-                    _stoppableList[static_cast<size_t>( nextIndex )] = canStop( next ) ? SW_TRUE : SW_FALSE;
+                    _listCost[static_cast<size_t>( nextIndex )]      = newCost;
+                    _listParent[static_cast<size_t>( nextIndex )]    = entry._index;
+                    _listStoppable[static_cast<size_t>( nextIndex )] = canStop( next ) ? SW_TRUE : SW_FALSE;
                     pushOpen( newCost, nextIndex );
                 }
             }
@@ -87,28 +87,28 @@ namespace sw
         /** @brief 그 셀까지의 비용입니다(지나갈 수만 있는 셀 포함). 못 가면 `kUnreached` 입니다. */
         int32 getCost( const int2& cell ) const;
         /** @brief 설 수 있는 셀들입니다(시작 셀 포함). */
-        void collectReachable( vector<int2>& outCells ) const;
+        void collectReachable( vector<int2>& outListCell ) const;
         /** @brief 시작 → @p cell 의 셀 목록(시작 포함)입니다. 갈 수 없으면 false 입니다. */
-        [[nodiscard]] bool tryMakePath( const int2& cell, vector<int2>& outCells ) const;
+        [[nodiscard]] bool tryMakePath( const int2& cell, vector<int2>& outListCell ) const;
         /** @brief 설 수 있는 셀에서 사거리(맨해튼 @p minRange..@p maxRange) 안에 드는 셀입니다. SRPG 의 "빨간 칸" 이며, 서는 셀과 겹쳐도 넣습니다. */
-        void collectAttackCells( int32 minRange, int32 maxRange, vector<int2>& outCells ) const;
+        void collectAttackCells( int32 minRange, int32 maxRange, vector<int2>& outListCell ) const;
         /** @brief 한 셀에서 사거리 안의 셀들입니다(격자 밖은 뺀다). */
-        static void collectRangeCells( const int2& center, int32 minRange, int32 maxRange, const GridTopology& topology, vector<int2>& outCells );
+        static void collectRangeCells( const int2& center, int32 minRange, int32 maxRange, const GridTopology& topology, vector<int2>& outListCell );
 
     private:
         using OpenEntry = GridOpenEntry<int32>;
 
         void pushOpen( int32 cost, int32 index )
         {
-            _openList.push_back( OpenEntry{ cost, index } );
-            std::push_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
+            _listOpen.push_back( OpenEntry{ cost, index } );
+            std::push_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
         }
 
     private:
-        vector<int32>             _costs{};
-        vector<int32>             _parents{};
-        vector<uint8>             _stoppableList{};
-        vector<OpenEntry>         _openList{};
+        vector<int32>             _listCost{};
+        vector<int32>             _listParent{};
+        vector<uint8>             _listStoppable{};
+        vector<OpenEntry>         _listOpen{};
         mutable GridSearchScratch _cellMarks{}; ///< `collectAttackCells` 의 "한 셀 한 번" 표시
         GridTopology              _topology{};  ///< 너비, 높이, 셀 번호
     };

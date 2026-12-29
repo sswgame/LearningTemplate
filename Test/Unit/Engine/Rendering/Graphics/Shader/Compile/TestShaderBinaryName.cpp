@@ -19,13 +19,13 @@ using namespace sw;
 namespace
 {
     /** @brief 같은 경로 · 스테이지 · 진입점에 해시와 define 만 다른 쿠킹 요청입니다. */
-    ShaderCookRequest makeRequest( uint64 permutationHash, vector<string> permutations )
+    ShaderCookRequest makeRequest( uint64 permutationHash, vector<string> listPermutation )
     {
         ShaderCookRequest request;
         request._shaderPath      = "engine/shaders/post/post_bloom.hlsl";
         request._entryPoint      = "PSMain";
         request._stage           = ShaderStage::Pixel;
-        request._permutations = std::move( permutations );
+        request._listPermutation = std::move( listPermutation );
         request._permutationHash = permutationHash;
         return request;
     }
@@ -71,17 +71,17 @@ SW_TEST_CASE( ShaderBinaryNameTest, FileNameCarriesTheFullPermutationHash )
  */
 SW_TEST_CASE( ShaderBinaryNameTest, CollisionIsADifferentDefineSetUnderTheSameName )
 {
-    const vector<ShaderCookRequest> requests{
+    const vector<ShaderCookRequest> listRequest{
         makeRequest( 0x1111u, { "A=1", "B" } ),
         makeRequest( 0x1111u, { "B=1", "A=1" } ), // 같은 집합 — 중복 요청이지 충돌이 아니다
         makeRequest( 0x1111u, { "C=2" } ),        // 해시가 겹친 다른 집합 — 충돌
         makeRequest( 0x2222u, { "C=2" } ),
     };
-    const vector<ShaderBinaryNameCollision> collisions = ShaderCooker::findBinaryNameCollisions( requests );
-    SW_REQUIRE_EQUAL( collisions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), collisions[0]._firstIndex );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), collisions[0]._secondIndex );
-    SW_EXPECT_TRUE( ShaderCooker::findBinaryNameCollisions( vector<ShaderCookRequest>{ requests[0], requests[1] } ).empty() );
+    const vector<ShaderBinaryNameCollision> listCollision = ShaderCooker::findBinaryNameCollisions( listRequest );
+    SW_REQUIRE_EQUAL( listCollision.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), listCollision[0]._firstIndex );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listCollision[0]._secondIndex );
+    SW_EXPECT_TRUE( ShaderCooker::findBinaryNameCollisions( vector<ShaderCookRequest>{ listRequest[0], listRequest[1] } ).empty() );
 }
 
 /**
@@ -94,12 +94,12 @@ SW_TEST_CASE( ShaderBinaryNameTest, EmptyDefineValueMatchesCompilerAndKey )
     SW_EXPECT_EQUAL( string( "FOO" ), define._name );
     SW_EXPECT_EQUAL( string( "1" ), define._value );
 
-    const vector<string> texts{ "FOO=" };
-    const vector<string> canonicalList = ShaderCooker::makeCanonicalDefines( texts );
-    SW_REQUIRE_EQUAL( size_t( 1 ), canonicalList.size() );
-    SW_EXPECT_EQUAL( string( "FOO=1" ), canonicalList[0] );
-    SW_EXPECT_TRUE( canonicalList == ShaderCooker::makeCanonicalDefines( ShaderCooker::makeCompileDefines( texts ) ) );
-    SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( texts ), ShaderCooker::computePermutationHash( vector<string>{ "FOO" } ) );
+    const vector<string> listText{ "FOO=" };
+    const vector<string> listCanonical = ShaderCooker::makeCanonicalDefines( listText );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listCanonical.size() );
+    SW_EXPECT_EQUAL( string( "FOO=1" ), listCanonical[0] );
+    SW_EXPECT_TRUE( listCanonical == ShaderCooker::makeCanonicalDefines( ShaderCooker::makeCompileDefines( listText ) ) );
+    SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( listText ), ShaderCooker::computePermutationHash( vector<string>{ "FOO" } ) );
 }
 
 /**
@@ -117,9 +117,9 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
     joined._stage           = ShaderStage::Pixel;
     joined._targetFormat    = RHIBackend::Vulkan;
     ShaderCompileDesc split = joined;
-    joined._defines.push_back( ShaderMacroDefine{ "A", "1_B=1" } );
-    split._defines.push_back( ShaderMacroDefine{ "A", "1" } );
-    split._defines.push_back( ShaderMacroDefine{ "B", "1" } );
+    joined._listDefine.push_back( ShaderMacroDefine{ "A", "1_B=1" } );
+    split._listDefine.push_back( ShaderMacroDefine{ "A", "1" } );
+    split._listDefine.push_back( ShaderMacroDefine{ "B", "1" } );
 
     SW_REQUIRE_TRUE( cache.getOrCompile( joined )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( split )->_bSuccess );

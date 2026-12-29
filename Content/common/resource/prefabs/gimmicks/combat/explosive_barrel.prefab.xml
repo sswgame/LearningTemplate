@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ExplosiveBarrel">
 	<GameObject _schemaVersion="0" _name="ExplosiveBarrel" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -32,15 +32,15 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<ExplosiveBarrelComponent _localID="2817874053379422564" _componentName="ExplosiveBarrelComponent"
 			                          _bActive="true"
 			                          _health="30"
 			                          _radius="4"
 			                          _damage="80" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -33,8 +33,8 @@ namespace sw
         UIStyleResolver& operator=( const UIStyleResolver& ) = delete;
 
         /** @brief 시트들을 등록합니다(앞의 것이 먼저이며, 같은 특정도에서는 뒤 시트가 이깁니다). 계산된 스타일 캐시를 비웁니다. */
-        void                                               setSheets( vector<shared_ptr<const UIStyleSheetAsset>> sheets );
-        const vector<shared_ptr<const UIStyleSheetAsset>>& getSheets() const { return _sheets; }
+        void                                               setSheets( vector<shared_ptr<const UIStyleSheetAsset>> listSheet );
+        const vector<shared_ptr<const UIStyleSheetAsset>>& getSheets() const { return _listSheet; }
 
         /**
          * @brief 위젯 @p widget 의 계산된 스타일을 구합니다(지금 상태, 클래스, 조상으로 규칙을 맞춥니다).
@@ -53,16 +53,16 @@ namespace sw
 
         struct Entry
         {
-            vector<uint32>                    _ruleIndices;
+            vector<uint32>                    _listRuleIndex;
             const UIComputedStyle*            _pParent;
             shared_ptr<const UIComputedStyle> _style;
         };
 
     private:
-        vector<shared_ptr<const UIStyleSheetAsset>> _sheets;
-        vector<RuleRef>                             _rules; ///< 적용 순서입니다(특정도 오름차순, 순서 오름차순).
-        vector<Entry>                               _entries;
-        unordered_map<uint64, vector<uint32>>       _hashToEntry;
-        vector<uint32>                              _matchScratchList;
+        vector<shared_ptr<const UIStyleSheetAsset>> _listSheet;
+        vector<RuleRef>                             _listRule; ///< 적용 순서입니다(특정도 오름차순, 순서 오름차순).
+        vector<Entry>                               _listEntry;
+        unordered_map<uint64, vector<uint32>>       _mapHashToEntry;
+        vector<uint32>                              _listMatchScratch;
     };
 } // namespace sw

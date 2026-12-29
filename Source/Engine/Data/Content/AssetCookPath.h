@@ -65,8 +65,8 @@ namespace sw
          *          에디터에서는 되는데 배포본에는 없게 된다.
          */
         static bool isCookableSource( string_view path, const AssetTypeDesc& type );
-        /** @brief @p type 의 저작 소스 접미사를 정의 순서대로 @p outSuffixes 에 더합니다(정적 문자열이라 들고 있어도 됩니다). */
-        static void appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outSuffixes );
+        /** @brief @p type 의 저작 소스 접미사를 정의 순서대로 @p outListSuffix 에 더합니다(정적 문자열이라 들고 있어도 됩니다). */
+        static void appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix );
         /**
          * @brief @p path 를 @p type 의 저작 소스 이름으로 만듭니다 — 이미 그렇다면 그대로, 쿠킹본 · 확장자 없는 이름(`.scene.bin` · `.scene`)은 원본 접미사로
          *        바꾸고, 그 밖에는 원본 접미사(`.scene.xml`, 정의의 첫 저작 소스 접미사)를 붙입니다(끝의 `.xml` 은 겹치지 않게 그 자리에서).
@@ -76,10 +76,10 @@ namespace sw
          */
         static string toSourcePath( string_view path, const AssetTypeDesc& type );
         /**
-         * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outSources 에 담습니다. 이름이 @p suffixes 가운데 하나로 끝나는 파일만 담는다(대소문자 무시).
+         * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outListSource 에 담습니다. 이름이 @p listSuffix 가운데 하나로 끝나는 파일만 담는다(대소문자 무시).
          * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)는 소스를 이것으로만 훑고, 빼는 규칙(작업 도메인, `collectContentFiles`)은 모두 여기 있다.
          * @return 폴더를 훑지 못했거나, 훑은 파일이 콘텐츠 루트 아래 에셋 id 가 아니면(링크로 루트 밖에 닿았다) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& suffixes, vector<CookSourceFile>& outSources );
+        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& listSuffix, vector<CookSourceFile>& outListSource );
     };
 } // namespace sw

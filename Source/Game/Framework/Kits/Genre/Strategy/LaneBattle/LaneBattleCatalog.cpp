@@ -25,11 +25,11 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                        = XMLCatalogElement<LaneBattleCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<LaneBattleCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&LaneBattleCatalog::loadDefense>( "Defense" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
 
         // 규칙이 이름으로 찾는 것이 빠지면 판이 열린 뒤에 조용히 비므로 여기서 실패시킨다.
         for ( const LaneChampionDef& champion : _championCatalog.getAll() )

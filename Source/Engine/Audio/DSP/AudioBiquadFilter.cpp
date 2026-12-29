@@ -113,8 +113,8 @@ namespace sw
     {
         for ( uint32 channel = 0; channel < AudioChannelLayoutInfo::kMaxChannelCount; ++channel )
         {
-            _state1Array[channel] = 0.0f;
-            _state2Array[channel] = 0.0f;
+            _arrState1[channel] = 0.0f;
+            _arrState2[channel] = 0.0f;
         }
     }
 
@@ -124,8 +124,8 @@ namespace sw
         const AudioBiquadCoefficients coefficients = _coefficients;
         for ( uint32 channel = 0; channel < block._channelCount; ++channel )
         {
-            float32  state1   = _state1Array[channel];
-            float32  state2   = _state2Array[channel];
+            float32  state1   = _arrState1[channel];
+            float32  state2   = _arrState2[channel];
             float32* pChannel = block.getChannel( channel );
             for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
             {
@@ -137,8 +137,8 @@ namespace sw
                 sample               = output;
             }
             // 아주 작은 값(디노멀)이 남아 CPU 를 잡아먹지 않게 0 으로 민다.
-            _state1Array[channel] = MathUtil::abs( state1 ) < AudioMath::kMinFilterState ? 0.0f : state1;
-            _state2Array[channel] = MathUtil::abs( state2 ) < AudioMath::kMinFilterState ? 0.0f : state2;
+            _arrState1[channel] = MathUtil::abs( state1 ) < AudioMath::kMinFilterState ? 0.0f : state1;
+            _arrState2[channel] = MathUtil::abs( state2 ) < AudioMath::kMinFilterState ? 0.0f : state2;
         }
     }
 } // namespace sw

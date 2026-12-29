@@ -90,8 +90,8 @@ namespace sw
         if ( loadRules( root.getRawNode(), context ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Defense)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
             return XMLElementReadResult::makeFailed();
         // 줍는 것이 능력을 가리킨다. 연결은 참조 표가 보고, 읽기는 표의 순서다.
-        using Element                        = XMLCatalogElement<MetroidvaniaCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<MetroidvaniaCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::known( "Rules" ),
             Element::known( "Health" ),
             Element::known( "Stamina" ),
@@ -105,7 +105,7 @@ namespace sw
             // 적 → 패턴 연결과 패턴 안의 상태 이름은 참조 표가 본다.
             Element::of<&MetroidvaniaCatalog::loadPattern>( "Pattern" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
     bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
@@ -150,9 +150,9 @@ namespace sw
         {
             auto [round, bRoundRead] = XMLFields::readProperties<MetroidvaniaRushRound>( child, context );
             bValid                   = bRoundRead && bValid;
-            rush._rounds.push_back( round );
+            rush._listRound.push_back( round );
         }
-        if ( rush._rounds.size() < 2 )
+        if ( rush._listRound.size() < 2 )
         {
             context.addError( "MetroidvaniaCatalog.RushNeedsTwoRounds", "rush '%#' needs at least two <Round enemy=\"..\"/>", rush._id.c_str() );
             bValid = false;
@@ -165,7 +165,7 @@ namespace sw
     bool MetroidvaniaCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
     {
         auto [pattern, bValid] = AIPatternDef::readXML( node, context );
-        for ( const AIPatternStateDef& state : pattern._states )
+        for ( const AIPatternStateDef& state : pattern._listState )
         {
             if ( state._bFire == false )
                 continue;

@@ -75,8 +75,8 @@ namespace sw::editor
         static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode );
         /** @brief 포즈 노드 칸을 @p edited 로 바꾸고 "Edit Animation Pose Node" 로 알립니다(계약 검사는 부른 쪽이 먼저 했다). */
         static void setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const DocumentEditRecorder& recorder, AnimationGraphPoseNodeDef&& edited );
-        /** @brief 몽타주 섹션 목록 @p sections 에 더할 새 섹션 이름("Section<개수 + 1>" 부터 겹치지 않는 번호)입니다. */
-        [[nodiscard]] static hashed_string makeNewSectionName( const vector<AnimationMontageSection>& sections );
+        /** @brief 몽타주 섹션 목록 @p listSection 에 더할 새 섹션 이름("Section<개수 + 1>" 부터 겹치지 않는 번호)입니다. */
+        [[nodiscard]] static hashed_string makeNewSectionName( const vector<AnimationMontageSection>& listSection );
         /** @brief 전이 칸(조건 · 블렌드)을 다 고쳤습니다 — "Edit Animation Transition". */
         static void commitTransitionEdit( const DocumentEditRecorder& recorder );
 
@@ -93,8 +93,8 @@ namespace sw::editor
         static void removeParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name );
         /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
         [[nodiscard]] static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
-        /** @brief 이름마다 쓰는 칸 수를 한 번 훑어 @p outCountMap 에 채웁니다(비어 있는 이름은 세지 않는다). 파라미터 줄마다 `countParameterUses` 로 그래프를 다시 훑지 않는 표 그리기용입니다. */
-        static void collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outCountMap );
+        /** @brief 이름마다 쓰는 칸 수를 한 번 훑어 @p outMapCount 에 채웁니다(비어 있는 이름은 세지 않는다). 파라미터 줄마다 `countParameterUses` 로 그래프를 다시 훑지 않는 표 그리기용입니다. */
+        static void collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount );
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다. 0 이 아니면 저장한 글이 로드 오류다. */
         [[nodiscard]] static uint32 countUndeclaredParameterUses( const AnimationGraphAsset& graph );
         /**

@@ -110,9 +110,9 @@ SW_TEST_CASE( TextFormatterTest, ReportsBrokenPatterns )
     SW_EXPECT_FALSE( sw::TextFormatter::validatePattern( "{n, plural, other {x}" ) );
     SW_EXPECT_TRUE( sw::TextFormatter::validatePattern( "{n, plural, one {# item} other {# items}}" ) );
 
-    sw::vector<sw::string> names;
-    sw::TextFormatter::collectArgumentNames( "{a} and {b, number} and {c, plural, other {#}}", names );
-    SW_EXPECT_EQUAL( size_t( 3 ), names.size() );
+    sw::vector<sw::string> listName;
+    sw::TextFormatter::collectArgumentNames( "{a} and {b, number} and {c, plural, other {#}}", listName );
+    SW_EXPECT_EQUAL( size_t( 3 ), listName.size() );
 }
 
 SW_TEST_FILE_END()

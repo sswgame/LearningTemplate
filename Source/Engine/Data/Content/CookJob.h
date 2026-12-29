@@ -234,17 +234,17 @@ namespace sw
          *          목록 입력의 id 는 폴더의 절대 경로다(에셋 id 로 줄이지 않는다 — 도메인 폴더는 id 로 줄이면 같은 폴더로 돌아오지 않는다).
          * @return 폴더가 없으면 빈 목록으로 true, 순회가 도중에 멈췄으면(부분 목록 — 구울 것을 빠뜨린다) false 입니다.
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outFiles );
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outListFile );
         /**
          * @brief 지금 폴더를 훑은 목록 입력의 해시입니다(기록이 새것인지 볼 때). 폴더가 없으면 없음입니다.
          * @return 순회가 도중에 멈췄으면 오류입니다 — 부분 목록의 해시나 "폴더 없음" 으로 접으면 폴더가 없던 기록과 같아질 수 있다.
          */
         [[nodiscard]] static expected<optional<uint64>> computeListingHash( const AbsolutePath& folderPath, string_view extension );
         /**
-         * @brief 이미 모은 목록 @p files(@p folderPath 아래 파일)의 해시입니다 — 폴더 기준 상대 경로를 정렬해 해시한다. 디스크를 보지 않는다.
+         * @brief 이미 모은 목록 @p listFile(@p folderPath 아래 파일)의 해시입니다 — 폴더 기준 상대 경로를 정렬해 해시한다. 디스크를 보지 않는다.
          * @details `collectFiles` 는 쿠커에 넘긴 그 목록으로 해시한다. 폴더를 다시 훑으면 두 훑기 사이에 생긴 파일 때문에 쿠커가 쓴 목록과 기록이 다른 스냅숏이 된다.
          */
-        static uint64 computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& files );
+        static uint64 computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile );
 
         /** @brief 디스크 파일 입력 하나를 기록합니다(쿠커가 `AssetIO` 를 거치지 않고 읽은 파일). 경로는 `recordDiskReadInput` 처럼 맞춥니다. 절대 경로를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool recordDiskInput( const DiskPath& diskPath, optional<uint64> contentHash );
@@ -256,30 +256,30 @@ namespace sw
         /** @brief 입력 하나를 기록합니다. 같은 입력이 있으면 처음 것만 둡니다. 바깥 작업에도 기록합니다. */
         void recordInput( const CookInput& input );
         /**
-         * @brief 앞서 받아 둔 입력 @p inputs 을 이 스레드의 가장 안쪽 작업에 다시 기록합니다. 작업이 없으면 아무것도 하지 않습니다.
+         * @brief 앞서 받아 둔 입력 @p listInput 을 이 스레드의 가장 안쪽 작업에 다시 기록합니다. 작업이 없으면 아무것도 하지 않습니다.
          * @details 한 번 읽은 것을 여러 작업이 나눠 쓰는 묶음(쿠커)이 부른다 — 첫 작업만 입력을 가지면 나머지 작업은 그 파일이 바뀌어도 다시 굽지 않는다.
          */
-        static void replayInputs( span<const CookInput> inputs );
+        static void replayInputs( span<const CookInput> listInput );
 
         const CookJobDesc&       getDesc() const { return _desc; }
-        const vector<CookInput>& getInputs() const { return _inputs; }
+        const vector<CookInput>& getInputs() const { return _listInput; }
         /** @brief 지금까지 기록한 입력으로 작업 키를 구합니다. */
-        uint64 computeKey() const { return computeKey( _desc, _inputs ); }
+        uint64 computeKey() const { return computeKey( _desc, _listInput ); }
 
         /** @brief 작업 키입니다. `makeKeyDescription` 의 글을 해시합니다. */
-        static uint64 computeKey( const CookJobDesc& desc, const vector<CookInput>& inputs );
+        static uint64 computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput );
         /**
          * @brief 작업 키의 기준 글(쿠커 이름 · 코드 지문 · 대상 · 설정 해시 · 출력 이름 · 정렬한 입력 id 와 내용 해시)입니다. 입력은 에셋 id 순서로 정렬하므로 읽은 순서와 관계없습니다.
          * @details DDC 항목 머리에 그대로 적혀 64 비트 키 충돌을 미스로 바꾼다(`DerivedDataCache::find`).
          */
-        static string makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& inputs );
+        static string makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& listInput );
         /** @brief 지금까지 기록한 입력의 키 기준 글입니다. */
-        string makeKeyDescription() const { return makeKeyDescription( _desc, _inputs ); }
+        string makeKeyDescription() const { return makeKeyDescription( _desc, _listInput ); }
 
     private:
         CookJobDesc           _desc;
-        vector<CookInput>     _inputs;         ///< 읽은 순서(기록 파일 순서). 중복 판정은 `_knownSourceSet` 가 한다 — 입력이 N 개여도 기록 한 번이 O(1) 이다
-        unordered_set<string> _knownSourceSet; ///< `_inputs` 의 (종류, id, 확장자) 키 집합 — `_inputs` 에 넣는 자리가 `recordInput` 하나뿐이라 어긋나지 않는다
+        vector<CookInput>     _listInput;            ///< 읽은 순서(기록 파일 순서). 중복 판정은 `_uniqueSetKnownSource` 가 한다 — 입력이 N 개여도 기록 한 번이 O(1) 이다
+        unordered_set<string> _uniqueSetKnownSource; ///< `_listInput` 의 (종류, id, 확장자) 키 집합 — `_listInput` 에 넣는 자리가 `recordInput` 하나뿐이라 어긋나지 않는다
         CookJob*              _pOuter;
     };
 } // namespace sw

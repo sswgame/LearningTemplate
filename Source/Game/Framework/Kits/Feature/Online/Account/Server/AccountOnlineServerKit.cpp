@@ -62,7 +62,7 @@ namespace sw
                 static_cast<LoginSettings&>( loginSettings ) = kitConfig._login;
                 loginSettings._serverScope                   = ServiceKey<ServiceServerScopeFormat>{ context._serverDescriptor._serverID }.str();
                 // 개발 설정은 DevOnline 단위가 있을 때만 받는다 — 그 단위가 없는 구성(배포)은 기동 오류다.
-                const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._seedTestAccounts.empty() == false;
+                const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._listSeedTestAccount.empty() == false;
                 if ( bDevOption )
                 {
                     const expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::getOrError();
@@ -70,21 +70,21 @@ namespace sw
                         return unexpected( devExtension.error() );
                     if ( kitConfig._bLightPasswordHash )
                         loginSettings._passwordHashParams = ( *devExtension )->_lightPasswordHashParams;
-                    _seedAccounts = kitConfig._seedTestAccounts;
+                    _listSeedAccount = kitConfig._listSeedTestAccount;
                 }
                 // 쓸 매개변수로 Argon2id 를 한 번 돌려 본다. 못 쓰는 OpenSSL(3.2 미만)이면 서버가 뜬 뒤 가입 · 로그인이 모두 kUnavailable 이 되니 여기서 멈춘다. 대체 해시는 두지 않는다.
                 if ( _hasher.tryProbePasswordHash( loginSettings._passwordHashParams ) == false )
                     return unexpected( Error{ ErrorType::Unsupported, "the network security provider cannot compute Argon2id with the configured parameters (OpenSSL 3.2 or later is required)" } );
-                uint8          ticketKeys[LoginTicketAuthority::kMasterKeySize];
-                expected<void> result = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, ticketKeys );
+                uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
+                expected<void> result = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
                 if ( result.has_value() == false )
                     return result;
                 // 비밀번호 해시는 작업 풀 위의 줄에서 돈다 — 이 프로세스(전용 서버 · 프로세스 안 서버 · 부하 봇은 엔진을 세운다)에 작업 풀이 없으면 기동 오류다(감사 O-3).
                 TaskSubsystem* const pTaskManager = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
                 if ( pTaskManager == nullptr )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the login service needs the task manager - password hashing does not run on store workers" } );
-                expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, ticketKeys );
-                Memory::secureZero( ticketKeys, sizeof( ticketKeys ) );
+                expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, arrTicketKey );
+                Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
                 if ( loginReady.has_value() == false )
                     return loginReady;
                 // 여기부터 실패하면 세운 로그인 서비스를 스스로 내린다 — 초기화에 실패한 키트는 shutdown 을 받지 않는다.
@@ -102,7 +102,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {
                 // 바인딩이 첫 틱에 호스트의 캐시 · 버스를 잇는다(접속 상태 · account.revoke). 탈퇴 정리에는 모든 키트의 훅을 넘긴다(모든 키트의 initialize 뒤다).
-                if ( _loginLogic.setAccountDeletionHook( context._accountDeletionHooks, context._pScheduler, context._pConfig->getBackfillRollout() ) == false )
+                if ( _loginLogic.setAccountDeletionHook( context._listAccountDeletionHook, context._pScheduler, context._pConfig->getBackfillRollout() ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the account kit refused the after-delete hooks of the kits (see the error log)" } );
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the account kit needs a cache (shared login attempt window and login nonces)" } );
@@ -113,14 +113,14 @@ namespace sw
             void update( UnixMilliseconds now ) override
             {
                 // 시드 계정은 첫 틱에 가입시킨다 — 서비스 시각이 필요하고, 완료(이미 있음 포함)는 요청 태그가 없어 바인딩이 조용히 버린다. 결과는 로그인으로 드러난다.
-                if ( _seedAccounts.empty() )
+                if ( _listSeedAccount.empty() )
                     return;
-                for ( const AccountSeedEntry& seed : _seedAccounts )
+                for ( const AccountSeedEntry& seed : _listSeedAccount )
                 {
                     _loginLogic.seedAccount( LoginCredential{ seed._loginName, seed._password }, now, kSeedRequestTag, static_cast<uint64>( seed._accountID ) );
                 }
-                SW_LOG_INFO_ID( "AccountOnlineServerKit.SeededTestAccountDevelopment", "Seeded %# test account(s) (development setting _seedTestAccounts)", static_cast<uint32>( _seedAccounts.size() ) );
-                _seedAccounts.clear();
+                SW_LOG_INFO_ID( "AccountOnlineServerKit.SeededTestAccountDevelopment", "Seeded %# test account(s) (development setting _listSeedTestAccount)", static_cast<uint32>( _listSeedAccount.size() ) );
+                _listSeedAccount.clear();
             }
 
             /** @brief 계정 키트의 표는 탈퇴 정리(`LoginStoreLogic::deleteAccount`)가 계정과 한 트랜잭션에 지운다 — 따로 훅이 없다. */
@@ -179,12 +179,12 @@ namespace sw
                 // 탈퇴 때 토큰을 철회하는 제공자가 있다 — 연동 비밀을 암호화할 키가 반드시 있어야 한다(개발용 키로 대신하지 않는다).
                 if ( kitConfig._linkSecretKeySecretEnvironment.empty() )
                     return unexpected( Error{ ErrorType::InvalidArgument, "a login provider revokes link secrets on account deletion - set _linkSecretKeySecretEnvironment" } );
-                uint8          vaultKeys[LoginSecretVault::kKeySize];
-                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._linkSecretKeySecretEnvironment, vaultKeys );
+                uint8          arrVaultKey[LoginSecretVault::kKeySize];
+                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._linkSecretKeySecretEnvironment, arrVaultKey );
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
-                _secretVault.initialize( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), vaultKeys );
-                Memory::secureZero( vaultKeys, sizeof( vaultKeys ) );
+                _secretVault.initialize( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), arrVaultKey );
+                Memory::secureZero( arrVaultKey, sizeof( arrVaultKey ) );
                 _loginLogic.setSecretVault( &_secretVault );
                 return {};
             }
@@ -198,11 +198,11 @@ namespace sw
             optional<AccountService>                         _accountService; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다(`exposeAccount`)
             AccountNameIndex                                 _nameIndex;
             AccountExternalLinks                             _externalLinks;
-            vector<AccountSeedEntry>                         _seedAccounts; ///< 첫 틱에 가입시킬 개발용 계정(`_seedTestAccounts`)
+            vector<AccountSeedEntry>                         _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)
         };
     } // namespace
 
-    SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _seedTestAccounts, empty _ticketKeySecretEnvironment; DevFeature_Server_Account)" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment; DevFeature_Server_Account)" )
 
     SW_GAME_REGISTER_ONLINE_SERVER_KIT( AccountOnlineServerKit, OnlineServerKitName::kAccount );
 } // namespace sw

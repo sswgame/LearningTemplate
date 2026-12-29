@@ -33,17 +33,17 @@ namespace sw
             static vector<ComponentLocalIDSlot> collectSlots( const GameObject& owner, const Component* pTarget, size_t& outIndex )
             {
                 // 삭제 예정 컴포넌트도 센다 — 표시만 하고 목록에서 빼기 전(틱 뒤 `removeComponent` 가 굳힌다)에 형제의 id 가 흔들리지 않게.
-                vector<ComponentLocalIDSlot> slots;
+                vector<ComponentLocalIDSlot> listSlot;
                 for ( const Component* pComp : owner.getComponents() )
                 {
                     if ( pComp == nullptr )
                         continue;
                     if ( pComp == pTarget )
-                        outIndex = slots.size();
-                    slots.push_back( ComponentLocalIDSlot{ string( ComponentStableKey::getBaseName( pComp ) ), pComp->getStoredLocalID(), 0 } );
+                        outIndex = listSlot.size();
+                    listSlot.push_back( ComponentLocalIDSlot{ string( ComponentStableKey::getBaseName( pComp ) ), pComp->getStoredLocalID(), 0 } );
                 }
-                ComponentStableKey::resolveLocalIDs( slots );
-                return slots;
+                ComponentStableKey::resolveLocalIDs( listSlot );
+                return listSlot;
             }
 
             /** @brief 운영체제 난수 64 비트(0 이 아닌 값)입니다. */
@@ -76,18 +76,18 @@ namespace sw
         return "Component";
     }
 
-    void ComponentStableKey::resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutSlots )
+    void ComponentStableKey::resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot )
     {
-        unordered_set<uint64> takenSet;
-        for ( const ComponentLocalIDSlot& slot : inoutSlots )
+        unordered_set<uint64> uniqueTaken;
+        for ( const ComponentLocalIDSlot& slot : inoutListSlot )
         {
             if ( slot._storedID != 0 )
-                takenSet.insert( slot._storedID );
+                uniqueTaken.insert( slot._storedID );
         }
-        unordered_map<string, int32> occurrenceMap;
-        for ( ComponentLocalIDSlot& slot : inoutSlots )
+        unordered_map<string, int32> mapOccurrence;
+        for ( ComponentLocalIDSlot& slot : inoutListSlot )
         {
-            int32& occurrence = occurrenceMap[slot._baseName]; // 같은 이름을 모두 센다(적힌 id 가 있어도) — 적힌 형제가 있어도 순번이 그대로다
+            int32& occurrence = mapOccurrence[slot._baseName]; // 같은 이름을 모두 센다(적힌 id 가 있어도) — 적힌 형제가 있어도 순번이 그대로다
             if ( slot._storedID != 0 )
             {
                 slot._resolved = slot._storedID;
@@ -97,11 +97,11 @@ namespace sw
             const string occurrenceText = ComponentStableKeyInternal::makeOccurrenceText( slot._baseName, occurrence );
             ++occurrence;
             uint64 id = Hash::compute( occurrenceText.data(), occurrenceText.size(), TextCase::Exact );
-            while ( id == 0 || ContainerUtil::contains( takenSet, id ) )
+            while ( id == 0 || ContainerUtil::contains( uniqueTaken, id ) )
             {
                 id = Hasher{}.add( id ).add( occurrenceText, TextCase::Exact ).finish(); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
             }
-            takenSet.insert( id );
+            uniqueTaken.insert( id );
             slot._resolved = id;
         }
     }
@@ -130,22 +130,22 @@ namespace sw
             return 0;
         if ( pComp->getStoredLocalID() != 0 )
             return pComp->getStoredLocalID();
-        size_t                             index = 0;
-        const vector<ComponentLocalIDSlot> slots = ComponentStableKeyInternal::collectSlots( pComp->getOwner(), pComp, index );
-        return index < slots.size() ? slots[index]._resolved : 0;
+        size_t                             index    = 0;
+        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( pComp->getOwner(), pComp, index );
+        return index < listSlot.size() ? listSlot[index]._resolved : 0;
     }
 
     void ComponentStableKey::freezeLocalIDs( GameObject& owner )
     {
-        size_t                             unused = 0;
-        const vector<ComponentLocalIDSlot> slots  = ComponentStableKeyInternal::collectSlots( owner, nullptr, unused );
-        size_t                             index  = 0;
+        size_t                             unused   = 0;
+        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( owner, nullptr, unused );
+        size_t                             index    = 0;
         for ( Component* pComp : owner.getComponents() )
         {
             if ( pComp == nullptr )
                 continue;
             if ( pComp->_localID == 0 )
-                pComp->_localID = slots[index]._resolved;
+                pComp->_localID = listSlot[index]._resolved;
             ++index;
         }
     }
@@ -162,14 +162,14 @@ namespace sw
             return;
         // 형제를 굳히지 않는다 — 로드 중(모르는 타입 보관 `MissingComponent`)에도 불리고, 끝에 붙은 컴포넌트는 앞 형제의 순번을 바꾸지 않는다.
         const GameObject&     owner = pComp->getOwner();
-        unordered_set<uint64> takenSet;
+        unordered_set<uint64> uniqueTaken;
         for ( const Component* pOther : owner.getComponents() )
         {
             if ( pOther != nullptr && pOther != pComp )
-                takenSet.insert( pOther->getStoredLocalID() );
+                uniqueTaken.insert( pOther->getStoredLocalID() );
         }
         uint64 id = ComponentStableKeyInternal::makeRandomID();
-        while ( ContainerUtil::contains( takenSet, id ) )
+        while ( ContainerUtil::contains( uniqueTaken, id ) )
         {
             id = ComponentStableKeyInternal::makeRandomID();
         }
@@ -224,14 +224,14 @@ namespace sw
             if ( bStoredMatch && pComp->isPendingDestroy() == false )
                 return pComp;
         }
-        size_t                             unused = 0;
-        const vector<ComponentLocalIDSlot> slots  = ComponentStableKeyInternal::collectSlots( *pOwner, nullptr, unused );
-        size_t                             index  = 0;
+        size_t                             unused   = 0;
+        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( *pOwner, nullptr, unused );
+        size_t                             index    = 0;
         for ( Component* pComp : pOwner->getComponents() )
         {
             if ( pComp == nullptr )
                 continue;
-            if ( slots[index]._resolved == *localID && pComp->isPendingDestroy() == false )
+            if ( listSlot[index]._resolved == *localID && pComp->isPendingDestroy() == false )
                 return pComp;
             ++index;
         }

@@ -66,14 +66,14 @@ namespace
             settings._maxEntryBytes         = 4096;
             settings._maxUnpackedBytes      = 8 * 4096;
             settings._packBlockSize         = kPackMinBlockSize;
-            settings._overridablePrefixes = { "testproject/data/" };
+            settings._listOverridablePrefix = { "testproject/data/" };
             return settings;
         }
 
         static PackStorageSettings makeStorage()
         {
             PackStorageSettings storage;
-            storage._storedExtensions = { ".dds" };
+            storage._listStoredExtension = { ".dds" };
             return storage;
         }
 
@@ -112,12 +112,12 @@ namespace
             return AssetIO::readTextAsset( AssetID{ string{ assetID } }, text ) ? text : string{ "<missing>" };
         }
 
-        static ModSessionRequest makeRequest( const AbsolutePath& root, vector<string> ids )
+        static ModSessionRequest makeRequest( const AbsolutePath& root, vector<string> listID )
         {
             ModSessionRequest request;
             request._installFolder = root.join( "Mods" );
             request._buildFolder   = root.join( "Built" );
-            request._enabledIDs = std::move( ids );
+            request._listEnabledID = std::move( listID );
             return request;
         }
     };
@@ -138,7 +138,7 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) ); // 패치 팩이 붙인 디스크 도메인의 낱개 파일 위에 선다
         SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( "mods/lantern/data/lamp.txt" ) );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, session.getDigest()._entries.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, session.getDigest()._listEntry.size() );
         SW_EXPECT_TRUE( session.getDigest()._configHash != 0 );
 
         SW_EXPECT_LOG( "ModSession.AppliedTwice" ); // 구성은 세션 시작 때 한 번 고정한다
@@ -230,7 +230,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( sourceHash, session.getDigest()._configHash );
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) );
-        allowList._entries = session.getDigest()._entries; // 운영자가 이 내용을 허락한다
+        allowList._listEntry = session.getDigest()._listEntry; // 운영자가 이 내용을 허락한다
     }
     // 내용 요약은 팩 파일 1 MiB 조각마다의 SHA-256 을 이어 다시 SHA-256 한 값이다(이 팩은 조각 하나다). 운영자가 서버 밖에서 같은 값을 셀 수 있다.
     INetSecurityProvider* const pProvider = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
@@ -239,13 +239,13 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     SW_REQUIRE_TRUE( FileUtil::readFile( modDir.join( ModPackBuilder::kPackFileName ), packBytes ).has_value() );
     PackDigest chunkDigest;
     PackDigest expectedDigest;
-    SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._byteArray ) );
-    SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( chunkDigest._byteArray, static_cast<int32>( kPackDigestSize ), expectedDigest._byteArray ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._entries.size() );
-    SW_EXPECT_TRUE( allowList._entries[0]._contentHash == expectedDigest );
+    SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._arrByte ) );
+    SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( chunkDigest._arrByte, static_cast<int32>( kPackDigestSize ), expectedDigest._arrByte ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._listEntry.size() );
+    SW_EXPECT_TRUE( allowList._listEntry[0]._contentHash == expectedDigest );
 
     // 서버: 허용 목록과 다른 내용은 올리지 않는다.
-    allowList._entries[0]._contentHash._byteArray[0] ^= 1u;
+    allowList._listEntry[0]._contentHash._arrByte[0] ^= 1u;
     ModSessionRequest serverRequest = request;
     serverRequest._pAllowList       = &allowList;
     ModSession server( assets );
@@ -289,10 +289,10 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath root     = test::TestRunner::makeScratchPath( "ModRoot" );
     AssetManager&      assets   = engine::EngineScopeUtil::getSubsystem<AssetManager>();
-    const auto         tryApply = [&assets, &root]( vector<string> ids )
+    const auto         tryApply = [&assets, &root]( vector<string> listID )
     {
         ModSession session( assets );
-        const bool bApplied = session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( root, std::move( ids ) ), ModSessionTestInternal::makeSettings() );
+        const bool bApplied = session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( root, std::move( listID ) ), ModSessionTestInternal::makeSettings() );
         return bApplied || assets.getPackManager().hasPatchPacks(); // 실패한 적용은 아무것도 남기지 않는다
     };
     const AbsolutePath installFolder = Internal::makeRequest( root, {} )._installFolder;
@@ -309,10 +309,10 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_FALSE( tryApply( { "both" } ) );
 
     // 밝히지 않은 기본 에셋을 덮어쓰는 항목.
-    const auto writePack = [&installFolder]( string_view id, const vector<pair<string, string>>& entries )
+    const auto writePack = [&installFolder]( string_view id, const vector<pair<string, string>>& listEntry )
     {
         return ModSessionTestInternal::writeManifest( installFolder, id ) &&
-               PackTestUtil::writeTextPack( installFolder.join( id ).join( ModPackBuilder::kPackFileName ), "", entries );
+               PackTestUtil::writeTextPack( installFolder.join( id ).join( ModPackBuilder::kPackFileName ), "", listEntry );
     };
     SW_REQUIRE_TRUE( writePack( "sneaky", {
                                               {         Internal::kBasePath, "modded"},
@@ -329,16 +329,16 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_FALSE( tryApply( { "hollow" } ) );
 
     // 항목 수 한계(8)를 넘는 팩.
-    vector<pair<string, string>> manyList{
+    vector<pair<string, string>> listMany{
         { Internal::kBasePath, "modded" }
     };
     for ( int32 index = 0; index < 9; ++index )
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "mods/crowd/data/%#.txt", index );
-        manyList.emplace_back( textBuilder.toString(), "x" );
+        listMany.emplace_back( textBuilder.toString(), "x" );
     }
-    SW_REQUIRE_TRUE( writePack( "crowd", manyList ) );
+    SW_REQUIRE_TRUE( writePack( "crowd", listMany ) );
     SW_EXPECT_LOG( "ModSession.TooManyEntries" );
     SW_EXPECT_FALSE( tryApply( { "crowd" } ) );
 
@@ -433,7 +433,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     const AbsolutePath                       modDir  = request._installFolder.join( "tide" );
     const AbsolutePath                       content = modDir.join( ModPackBuilder::kSourceFolderName );
     const AbsolutePath                       layerFile     = content.join( ModManifest::makeLayerRoot( "tide" ) ).join( basePath );
-    const vector<string>                     layerBases = engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers();
+    const vector<string>                     listLayerBase = engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers();
     StringBuilder<constant::buffer::kMax512> manifestText;
     manifestText.appendFormat( R"(<Mod id="tide" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Layer path="%#"/></Mod>)", basePath );
     SW_REQUIRE_TRUE( Internal::writeText( modDir.join( ModManifest::kFileName ), manifestText.view() ) );
@@ -445,15 +445,15 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     {
         ModSession session( assets );
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-        vector<string> expectedList = layerBases;
-        expectedList.push_back( "mods/tide/layer" );
-        SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == expectedList );
+        vector<string> listExpected = listLayerBase;
+        listExpected.push_back( "mods/tide/layer" );
+        SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listExpected );
         const shared_ptr<const QuestCatalog> pQuests = SharedAssetCache<QuestCatalog>::load( basePath ).snapshot();
         SW_REQUIRE_TRUE( pQuests != nullptr );
         SW_EXPECT_TRUE( pQuests->find( hashed_string( "base_quest" ) ) != nullptr ); // 원본 항목은 그대로
         SW_EXPECT_TRUE( pQuests->find( hashed_string( "tide_quest" ) ) != nullptr ); // 층이 더한 항목
     }
-    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == layerBases );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listLayerBase );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 
     // 밝히지 않은 층 파일.
@@ -462,7 +462,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     ModSession sneaky( assets );
     SW_EXPECT_LOG( "ModSession.UndeclaredLayer" );
     SW_EXPECT_FALSE( sneaky.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == layerBases );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listLayerBase );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
 
@@ -582,9 +582,9 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( {} ); // 도메인 없이 — 모드 팩 층만
         SW_REQUIRE_TRUE( index.has_value() );
-        const vector<string> glows = index->findByKeyword( "MATERIAL_GLOW" );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, glows.size() );
-        SW_EXPECT_TRUE( glows[0] == reference );
+        const vector<string> listGlow = index->findByKeyword( "MATERIAL_GLOW" );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, listGlow.size() );
+        SW_EXPECT_TRUE( listGlow[0] == reference );
     }
     const expected<MaterialTagIndex> released = MaterialTagIndex::loadMounted( {} );
     SW_REQUIRE_TRUE( released.has_value() );

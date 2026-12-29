@@ -48,10 +48,10 @@ namespace
             atomic<uint64>      poppedCount{ 0 };
             atomic<uint64>      checksum{ 0 };
             const Stopwatch     watch;
-            vector<thread> threads;
+            vector<thread> listThread;
             for ( uint32 producerIndex = 0; producerIndex < producerCount; ++producerIndex )
             {
-                threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&push]()
+                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&push]()
                 {
                     for ( uint32 itemIndex = 0; itemIndex < kItemsPerProducer; ++itemIndex )
                     {
@@ -61,7 +61,7 @@ namespace
                         }
                     }
                 } );
-                threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pop, &poppedCount, &checksum, totalCount]()
+                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pop, &poppedCount, &checksum, totalCount]()
                 {
                     uint64 localSum = 0;
                     while ( poppedCount.load( std::memory_order_relaxed ) < totalCount )
@@ -80,7 +80,7 @@ namespace
                     checksum.fetch_add( localSum, std::memory_order_relaxed );
                 } );
             }
-            for ( thread& worker : threads )
+            for ( thread& worker : listThread )
             {
                 worker.join();
             }
@@ -110,8 +110,8 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._pTags = "bench", ._pDisabledReason
         SW_LOG_INFO_ID( "QueueBenchTest.TransferCost", "spsc 1 producer: %# ns per item", result._nanosPerItem );
         SW_EXPECT_TRUE( result._bEveryItemArrived );
     }
-    static constexpr uint32 kProducerCounts[] = { 1, 2, 4 };
-    for ( const uint32 producerCount : kProducerCounts )
+    static constexpr uint32 kArrProducerCount[] = { 1, 2, 4 };
+    for ( const uint32 producerCount : kArrProducerCount )
     {
         using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity>;
         unique_ptr<Queue>      pQueue = make_unique<Queue>();
@@ -122,7 +122,7 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._pTags = "bench", ._pDisabledReason
         SW_LOG_INFO_ID( "QueueBenchTest.TransferCost", "mpmc %# producers: %# ns per item", producerCount, result._nanosPerItem );
         SW_EXPECT_TRUE( result._bEveryItemArrived );
     }
-    for ( const uint32 producerCount : kProducerCounts )
+    for ( const uint32 producerCount : kArrProducerCount )
     {
         using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
         unique_ptr<Queue>      pQueue = make_unique<Queue>();

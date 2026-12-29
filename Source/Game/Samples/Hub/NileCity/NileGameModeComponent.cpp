@@ -77,23 +77,23 @@ namespace sw
         PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0, Units = s )
         Duration _monthLength{ Duration::fromSeconds( 20 ) };
         PROPERTY( Category = "City", DisplayName = "Months", Tooltip = "Months of the city calendar in order (each is one day of the world clock); required" )
-        vector<hashed_string> _months{};
+        vector<hashed_string> _listMonth{};
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
         AssetRef<TileMapData> _tileMapPath;
         PROPERTY( Category = "Map", DisplayName = "Terrains", Tooltip = "Terrains (city catalog) the map's data layer 'terrain' numbers from 0; every value of the layer needs one" )
-        vector<CatalogKey<CityTerrainDef>> _terrains{};
+        vector<CatalogKey<CityTerrainDef>> _listTerrain{};
         PROPERTY( Category = "Auto Plan", DisplayName = "Layout", Tooltip = "Road, farm and block thresholds the auto plan builds by" )
         NileCityLayout _layout{};
 
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).
         PROPERTY( CustomState )
-        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 이름은 `_months`). 디렉터가 보관하고 시간을 흘린다.
+        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 이름은 `_listMonth`). 디렉터가 보관하고 시간을 흘린다.
         PROPERTY( CustomState )
         NileCityPlanner _planner;
         PROPERTY( Transient )
-        vector<WorldClockEvent> _clockEvents; ///< 이번 틱의 달력 알림(스크래치).
+        vector<WorldClockEvent> _listClockEvent; ///< 이번 틱의 달력 알림(스크래치).
         PROPERTY( RuntimeState, Watch = "Nile.Month", Tooltip = "Months the city has run" )
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
@@ -118,7 +118,7 @@ namespace sw
         : CityBuilderGameModeComponent{ owner }
         , _clock{}
         , _planner{}
-        , _clockEvents{}
+        , _listClockEvent{}
         , _bAutoPlanToggle{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -143,9 +143,9 @@ namespace sw
             {
                 // 시계는 도시가 진행한 시간으로 민다 — 따로 곱하면 프레임 상한에 잘린 도시와 어긋난다(감사 K-6). 배속은 디렉터가 쥔다(시계 배율은 1).
                 _clock.update( getMutableCity().update( frameTime, getSpeed().getTimeScale() ) );
-                _clockEvents.clear();
-                _clock.pollEvents( _clockEvents );
-                settleMonths( getMutableCity(), _clockEvents );
+                _listClockEvent.clear();
+                _clock.pollEvents( _listClockEvent );
+                settleMonths( getMutableCity(), _listClockEvent );
             }
         }
         collectStepEvents();
@@ -168,9 +168,9 @@ namespace sw
     {
         if ( loadGameCatalog() == false )
             return false;
-        if ( _months.empty() )
+        if ( _listMonth.empty() )
         {
-            SW_LOG_ERROR_ID( "NileGameMode.MonthsMissing", "[Nile] the game mode needs the months of its calendar (_months) - the city cannot start" );
+            SW_LOG_ERROR_ID( "NileGameMode.MonthsMissing", "[Nile] the game mode needs the months of its calendar (_listMonth) - the city cannot start" );
             return false;
         }
         if ( _clock.initialize( makeClockSettings() ) == false )
@@ -183,15 +183,15 @@ namespace sw
             SW_LOG_ERROR_ID( "NileGameMode.MapMissing", "[Nile] the game mode needs a readable _tileMapPath (got '%#') - the city cannot start", _tileMapPath.c_str() );
             return false;
         }
-        vector<hashed_string> terrains;
-        for ( const CatalogKey<CityTerrainDef>& terrain : _terrains )
+        vector<hashed_string> listTerrain;
+        for ( const CatalogKey<CityTerrainDef>& terrain : _listTerrain )
         {
-            terrains.push_back( terrain.key() );
+            listTerrain.push_back( terrain.key() );
         }
         optional<CitySimulation> city = CitySimulation::make( *findCatalog(), tileMap._width, tileMap._height, _wallet );
         if ( city.has_value() == false )
             return false; // 범위 밖 도시 설정은 도시가 오류를 남겼다
-        if ( NileCityPlanner::paintTerrain( *city, tileMap, terrains ) == false )
+        if ( NileCityPlanner::paintTerrain( *city, tileMap, listTerrain ) == false )
             return false; // 모자란 땅 · 레이어는 플래너가 남겼다
         if ( resetPlanner( _planner ) == false )
             return false;
@@ -201,7 +201,7 @@ namespace sw
     WorldClockRules NileGameModeComponent::makeClockSettings() const
     {
         WorldClockRules settings;
-        settings._seasons       = _months;
+        settings._listSeason    = _listMonth;
         settings._daysPerSeason = 1;
         settings._startHour     = 0.0f; // 첫 달도 꼭 한 달
         settings._dayLength     = _monthLength;

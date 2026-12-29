@@ -46,7 +46,7 @@ namespace
                 text.appendFormat( "Crate%#", static_cast<int64>( x ) );
                 StringBuilder<constant::buffer::kMax32> position;
                 position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
-                cell._gameObjectNodes.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, text.view(), position.view() ) );
+                cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, text.view(), position.view() ) );
                 if ( x == 0 || x == 2 )
                 {
                     SceneDocument::GameObjectNode proxy{};
@@ -55,12 +55,12 @@ namespace
                     text.appendFormat( "HLOD_%#_0", static_cast<int64>( x ) );
                     proxy._name = text.toString();
                     text.clear();
-                    text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_components><SceneComponent /></_components></GameObject>", proxy._name );
+                    text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject>", proxy._name );
                     proxy._embeddedXML = text.toString();
                     cell._hlodFileID   = proxy._fileID;
-                    doc._gameObjectNodes.push_back( std::move( proxy ) );
+                    doc._listGameObjectNode.push_back( std::move( proxy ) );
                 }
-                doc._streamingCells.push_back( std::move( cell ) );
+                doc._listStreamingCell.push_back( std::move( cell ) );
             }
             return doc;
         }
@@ -113,11 +113,11 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyStaysUntilFragmentIsBuilt )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
     // 셀 5 는 Highest 원점 위, 셀 0 은 Low 원점 위 — 첫 갱신은 셀 5 만 짓는다.
-    const StreamingSource sources[] = {
+    const StreamingSource arrSource[] = {
         StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( sources, 2 ) ) );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 0 ) );
@@ -132,11 +132,11 @@ SW_TEST_CASE( SceneStreamingHLODTest, PriorityAtMatchesCellLoadPriority )
     Scene scene{ "HLODPriority" };
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-    const StreamingSource    sources[] = {
+    const StreamingSource    arrSource[] = {
         StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( sources, 2 ) ) );
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 3.0f, 1.0f, 7.0f } ) == Priority::Low );
     SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 57.0f, 0.0f, 2.0f } ) == Priority::Highest );
     SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 25.0f, 0.0f, 5.0f } ) == Priority::Lowest );

@@ -23,13 +23,13 @@ namespace sw
     EventDispatcherSubsystem::EventDispatcherSubsystem()
         : _busSpinLock{}
         , _queueSpinLock{}
-        , _channelDispatchTable{}
+        , _mapChannelDispatchTable{}
         , _queue{}
-        , _queuedChannels{}
+        , _listQueuedChannel{}
         , _busThreadID{}
-        , _dispatchChannels{}
-        , _frameAllocators{ LinearAllocator{ LinearAllocator::kDefaultCapacity }, LinearAllocator{ LinearAllocator::kDefaultCapacity } }
-        , _overflowAllocationLists{}
+        , _listDispatchChannel{}
+        , _arrFrameAllocator{ LinearAllocator{ LinearAllocator::kDefaultCapacity }, LinearAllocator{ LinearAllocator::kDefaultCapacity } }
+        , _arrListOverflowAllocation{}
         , _activeAllocatorIndex{ 0 }
         , _bDispatching{ SW_FALSE }
     {
@@ -70,7 +70,7 @@ namespace sw
     {
         EventBase* const pHead = _queue._pHead;
         _queue                 = QueuedEventList{};
-        _queuedChannels.clear();
+        _listQueuedChannel.clear();
         return pHead;
     }
 
@@ -98,8 +98,8 @@ namespace sw
             SW_LOG_ASSERT( false, "EventDispatcherSubsystem::processEvents was re-entered from an event callback - use push to defer to the next frame." );
             return;
         }
-        vector<hashed_string>& channels = _dispatchChannels; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
-        channels.clear();
+        vector<hashed_string>& listChannel = _listDispatchChannel; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
+        listChannel.clear();
         EventBase* pHead = nullptr;
         BLOCK( "Swap Event Queues" )
         {
@@ -108,13 +108,13 @@ namespace sw
             const int32          newAllocIndex     = ( currentAllocIndex + 1 ) % 2;
             // 생산자가 넘어올 칸은 지난 처리 뒤 아무도 쓰지 않았다(그 이벤트는 그 처리에서 소멸했다) — 저장소를 여기서, 잠금 안에서 비운다.
             // 처리가 끝난 뒤 잠금 밖에서 비우면 "그 칸은 버스 스레드만 만진다" 는 약속이 형식(SW_GUARDED_BY)에 담기지 않는다.
-            _overflowAllocationLists[newAllocIndex].clear(); // 블록은 목록이 소유한다
-            _frameAllocators[newAllocIndex].reset();
+            _arrListOverflowAllocation[newAllocIndex].clear(); // 블록은 목록이 소유한다
+            _arrFrameAllocator[newAllocIndex].reset();
             _activeAllocatorIndex.store( newAllocIndex, std::memory_order_relaxed );
 
             pHead  = _queue._pHead;
             _queue = QueuedEventList{};
-            channels.swap( _queuedChannels ); // 큐는 비운 목록(용량은 그대로)을 받는다
+            listChannel.swap( _listQueuedChannel ); // 큐는 비운 목록(용량은 그대로)을 받는다
         }
 
         if ( pHead == nullptr )
@@ -131,12 +131,12 @@ namespace sw
             size_t                       eventIndex = 0; // `channels` 은 사슬과 같은 차례 · 같은 수다(둘 다 `push` 가 한 잠금 안에서 더한다)
             for ( EventBase* pEvent = pHead; pEvent != nullptr; ++eventIndex )
             {
-                const ChannelTypeKey eventKey{ channels[eventIndex], pEvent->getEventType() };
+                const ChannelTypeKey eventKey{ listChannel[eventIndex], pEvent->getEventType() };
                 if ( pMulticast == nullptr || ( multicastKey == eventKey ) == false )
                 {
                     ScopedLock<SpinLock> lock{ _busSpinLock };
-                    auto                 iter = _channelDispatchTable.find( eventKey );
-                    pMulticast                = iter != _channelDispatchTable.end() ? iter->second : nullptr;
+                    auto                 iter = _mapChannelDispatchTable.find( eventKey );
+                    pMulticast                = iter != _mapChannelDispatchTable.end() ? iter->second : nullptr;
                     multicastKey              = eventKey;
                 }
 
@@ -147,7 +147,7 @@ namespace sw
                 pEvent->~EventBase();
                 pEvent = pNextEvent;
             }
-            channels.clear();
+            listChannel.clear();
             _bDispatching = SW_FALSE;
         }
     }
@@ -167,8 +167,8 @@ namespace sw
         {
             // 찾기만 한다. 구독자가 없는 (채널, 타입)에 발행할 때마다 빈 칸을 만들면 표가 발행한 이름 수만큼 자란다.
             ScopedLock<SpinLock> lock{ _busSpinLock };
-            const auto           iter = _channelDispatchTable.find( ChannelTypeKey{ channel, type } );
-            if ( iter != _channelDispatchTable.end() )
+            const auto           iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, type } );
+            if ( iter != _mapChannelDispatchTable.end() )
                 pMulticast = iter->second;
         }
         if ( pMulticast != nullptr )
@@ -177,7 +177,7 @@ namespace sw
 
     shared_ptr<EventDispatcherSubsystem::ChannelMulticast> EventDispatcherSubsystem::getOrCreateChannelLocked( const hashed_string& channel, EventTypeID type )
     {
-        shared_ptr<ChannelMulticast>& pMulticast = _channelDispatchTable[ChannelTypeKey{ channel, type }];
+        shared_ptr<ChannelMulticast>& pMulticast = _mapChannelDispatchTable[ChannelTypeKey{ channel, type }];
         if ( pMulticast == nullptr )
             pMulticast = sw::make_shared<ChannelMulticast>();
         return pMulticast;
@@ -187,7 +187,7 @@ namespace sw
     {
         ScopedLock<SpinLock> lock{ _busSpinLock };
         size_t               count = 0;
-        for ( const auto& [key, pMulticast] : _channelDispatchTable )
+        for ( const auto& [key, pMulticast] : _mapChannelDispatchTable )
         {
             count += pMulticast->getCount();
         }
@@ -231,8 +231,8 @@ namespace sw
         BLOCK( "Clear Bus Handlers" )
         {
             ScopedLock<SpinLock> lock{ _busSpinLock };
-            _channelDispatchTable.clear();
-            _channelDispatchTable.reserve( kChannelDispatchTableReserve );
+            _mapChannelDispatchTable.clear();
+            _mapChannelDispatchTable.reserve( kChannelDispatchTableReserve );
         }
 
         BLOCK( "Clear Event Queues" )
@@ -248,10 +248,10 @@ namespace sw
             // 소멸자나 다른 스레드가 그 사이에 넣은 이벤트가 있으면 그것이 든 아레나를 풀 수 없다. 그 이벤트는 큐에 남고 아레나는 다음 `processEvents` 가 되감는다.
             if ( _queue._pHead == nullptr )
             {
-                _overflowAllocationLists[0].clear();
-                _overflowAllocationLists[1].clear();
-                _frameAllocators[0].clear();
-                _frameAllocators[1].clear();
+                _arrListOverflowAllocation[0].clear();
+                _arrListOverflowAllocation[1].clear();
+                _arrFrameAllocator[0].clear();
+                _arrFrameAllocator[1].clear();
             }
         }
     }

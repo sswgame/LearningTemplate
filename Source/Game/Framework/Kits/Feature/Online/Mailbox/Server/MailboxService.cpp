@@ -24,14 +24,14 @@ namespace sw
     {
         struct MailboxServiceInternal
         {
-            static constexpr const utf8* kExpiryActions[] = { "discarded", "returned", "removed" };
+            static constexpr const utf8* kArrExpiryAction[] = { "discarded", "returned", "removed" };
         };
 
         /** @brief 저장소 스레드가 쓰는 요청 쪽 값입니다. 복사한 값이며 서비스 멤버를 건드리지 않습니다. */
         struct MailboxCallInput
         {
-            const ILedgerPolicy&        _policy;      ///< 서비스의 `_pLedgerPolicy` 다. 참조 멤버라 `MailboxCallInput input{ policy };` 로만 만든다
-            vector<ServiceMailCampaign> _campaigns{}; ///< 목록 첫 페이지에 끼울 활성 캠페인이다
+            const ILedgerPolicy&        _policy;         ///< 서비스의 `_pLedgerPolicy` 다. 참조 멤버라 `MailboxCallInput input{ policy };` 로만 만든다
+            vector<ServiceMailCampaign> _listCampaign{}; ///< 목록 첫 페이지에 끼울 활성 캠페인이다
             AccountID                   _accountID{ kInvalidAccountID };
             UnixMilliseconds            _now{};
             Duration                    _claimedRetention{};
@@ -52,7 +52,7 @@ namespace sw
         {
             static MailboxServiceResult run( NetMessageKey<MailboxListMethod>, IServiceStoreConnection& connection, const MailboxListRequest& request, const MailboxCallInput& input, MailboxListReply& outReply )
             {
-                return MailboxStoreLogic::listMail( connection, input._accountID, input._now, input._campaigns, request, outReply );
+                return MailboxStoreLogic::listMail( connection, input._accountID, input._now, input._listCampaign, request, outReply );
             }
 
             static MailboxServiceResult run( NetMessageKey<MailboxMarkReadMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -97,9 +97,9 @@ namespace sw
             }
 
             static MailboxServiceResult run( NetMessageKey<MailboxReturnParcelMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply,
-                                             vector<LedgerBalanceChange>& outChanges )
+                                             vector<LedgerBalanceChange>& outListChange )
             {
-                const MailboxServiceResult serviceResult = MailboxStoreLogic::returnParcel( connection, input._accountID, request._mailKey, input._now, outChanges );
+                const MailboxServiceResult serviceResult = MailboxStoreLogic::returnParcel( connection, input._accountID, request._mailKey, input._now, outListChange );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
             }
@@ -109,17 +109,17 @@ namespace sw
         template <typename TReply>
         struct MailboxCallDone : ServiceStoreCallResult<MailboxServiceResult, TReply>
         {
-            vector<LedgerBalanceChange> _changes{};
+            vector<LedgerBalanceChange> _listChange{};
         };
 
     } // namespace
 
     MailboxService::MailboxService()
-        : _campaigns{}
+        : _listCampaign{}
         , _settings{}
         , _pLedgerPolicy{ nullptr }
         , _presenceFinds{}
-        , _expiredCounters{}
+        , _arrExpiredCounter{}
         , _now{ 0 }
         , _sweepPass{}
         , _sweepJob{}
@@ -167,12 +167,12 @@ namespace sw
         _campaignJob.setPeriod( settings._delivery._campaignRefresh );
         _notificationJob.setPeriod( settings._delivery._notificationInterval ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
-        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _expiredCounters ) ); ++actionIndex )
+        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
-            const vector<MetricLabel> labels{
-                MetricLabel{ "action", MailboxServiceInternal::kExpiryActions[actionIndex] }
+            const vector<MetricLabel> listLabel{
+                MetricLabel{ "action", MailboxServiceInternal::kArrExpiryAction[actionIndex] }
             };
-            _expiredCounters[actionIndex] = metricRegistry.registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", labels );
+            _arrExpiredCounter[actionIndex] = metricRegistry.registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", listLabel );
         }
         ScheduleDef schedule;
         schedule._jobID    = kSweepJobID;
@@ -238,7 +238,7 @@ namespace sw
         _calls.publishPendingCount();
     }
 
-    void MailboxService::completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutNotifications )
+    void MailboxService::completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutListNotification )
     {
         _notificationJob.finish();
         if ( result == ServiceStoreResult::Invalid )
@@ -246,9 +246,9 @@ namespace sw
         OnlineServiceHost* const pHost = getAttachedHost();
         if ( result != ServiceStoreResult::Ok || pHost == nullptr )
             return; // Conflict 는 다른 서버가 가져갔다. 그 밖은 다음 주기에 다시 한다
-        if ( static_cast<int32>( inoutNotifications.size() ) == _settings._delivery._notificationBatchCount )
+        if ( static_cast<int32>( inoutListNotification.size() ) == _settings._delivery._notificationBatchCount )
             _notificationJob.request(); // 더 있을 수 있으므로 다음 틱에 바로 다시 가져간다
-        for ( ServiceMailNotification& notification : inoutNotifications )
+        for ( ServiceMailNotification& notification : inoutListNotification )
         {
             const AccountID accountID = notification._recipientAccountID;
             MailboxNewMail  newMail{ std::move( notification._mailKey ), std::move( notification._titleKey ) };
@@ -263,12 +263,12 @@ namespace sw
         }
     }
 
-    void MailboxService::notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& balances ) const
+    void MailboxService::notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& listBalance ) const
     {
-        const bool bNothingChanged = serviceResult.isFailed() || balances.empty() || _settings._pBalanceNotification == nullptr;
+        const bool bNothingChanged = serviceResult.isFailed() || listBalance.empty() || _settings._pBalanceNotification == nullptr;
         if ( bNothingChanged )
             return;
-        _settings._pBalanceNotification->notifyBalancesChanged( accountID, balances ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 응답의 잔액을 옮기지 않는다
+        _settings._pBalanceNotification->notifyBalancesChanged( accountID, listBalance ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 응답의 잔액을 옮기지 않는다
     }
 
     void MailboxService::handleMailPresenceResult( AccountID accountID, const AccountPresenceResult& result, const MailboxNewMail& newMail )
@@ -327,7 +327,7 @@ namespace sw
         if constexpr ( std::is_same_v<TKey, MailboxListMethod> )
         {
             if ( request._cursor.empty() ) // 캠페인은 첫 페이지 앞에 끼운다
-                input._campaigns = _campaigns;
+                input._listCampaign = _listCampaign;
         }
         if constexpr ( std::is_same_v<TKey, MailboxSendParcelMethod> )
         {
@@ -343,19 +343,19 @@ namespace sw
         {
             MailboxCallDone<typename MethodOf<TKey>::Reply> done;
             if constexpr ( std::is_same_v<TKey, MailboxReturnParcelMethod> )
-                done._serviceResult = MailboxStoreJobs::run( NetMessageKey<TKey>{}, connection, request, input, done._reply, done._changes );
+                done._serviceResult = MailboxStoreJobs::run( NetMessageKey<TKey>{}, connection, request, input, done._reply, done._listChange );
             else
                 done._serviceResult = MailboxStoreJobs::run( NetMessageKey<TKey>{}, connection, request, input, done._reply );
             return done;
         }, [this, call, accountID = context._accountID]( const MailboxCallDone<typename MethodOf<TKey>::Reply>& done )
         {
             if constexpr ( std::is_same_v<typename MethodOf<TKey>::Reply, MailboxClaimReply> || std::is_same_v<typename MethodOf<TKey>::Reply, MailboxParcelReply> )
-                notifyAccountBalances( accountID, done._serviceResult, done._reply._balances );
+                notifyAccountBalances( accountID, done._serviceResult, done._reply._listBalance );
             else
                 (void)accountID; // 잔액 알림이 있는 메서드만 쓴다(캡처에는 [[maybe_unused]] 를 달 수 없다)
-            if ( _settings._pBalanceNotification != nullptr && done._changes.empty() == false )
-                _settings._pBalanceNotification->notifyChanges( done._changes ); // 돌려받은 보낸 계정이 접속해 있으면 지갑이 바로 맞는다
-            (void)finish( call, done._serviceResult, done._reply );              // 모르는 표지는 호출 표가 경고한다
+            if ( _settings._pBalanceNotification != nullptr && done._listChange.empty() == false )
+                _settings._pBalanceNotification->notifyChanges( done._listChange ); // 돌려받은 보낸 계정이 접속해 있으면 지갑이 바로 맞는다
+            (void)finish( call, done._serviceResult, done._reply );                 // 모르는 표지는 호출 표가 경고한다
         } );
     }
 
@@ -371,15 +371,15 @@ namespace sw
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
         _sweepJob.finish();
-        _sweepPass           = stats._pass;
-        const int32 counts[] = { stats._discardedCount, stats._returnedCount, stats._removedCount };
-        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( counts ) ); ++actionIndex )
+        _sweepPass             = stats._pass;
+        const int32 arrCount[] = { stats._discardedCount, stats._returnedCount, stats._removedCount };
+        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( arrCount ) ); ++actionIndex )
         {
-            if ( _expiredCounters[actionIndex] != nullptr && counts[actionIndex] > 0 )
-                _expiredCounters[actionIndex]->add( static_cast<uint64>( counts[actionIndex] ) );
+            if ( _arrExpiredCounter[actionIndex] != nullptr && arrCount[actionIndex] > 0 )
+                _arrExpiredCounter[actionIndex]->add( static_cast<uint64>( arrCount[actionIndex] ) );
         }
         if ( _settings._pBalanceNotification != nullptr )
-            _settings._pBalanceNotification->notifyChanges( stats._changes ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
+            _settings._pBalanceNotification->notifyChanges( stats._listChange ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
         if ( _sweepPass.hasMore() )
         {
             _sweepJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
@@ -392,7 +392,7 @@ namespace sw
             _settings._pScheduler->completeRun( run, _sweepPass._failedCount == 0 ); // 남은 것이 있으면 실패로 적어 다음 회차가 다시 본다
     }
 
-    void MailboxService::completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutCampaigns, ServiceStoreCompletion completion )
+    void MailboxService::completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutListCampaign, ServiceStoreCompletion completion )
     {
         _campaignJob.finish();
         if ( result != ServiceStoreResult::Ok )
@@ -401,11 +401,11 @@ namespace sw
                 SW_LOG_WARNING_ID( "MailboxService.MailCampaignsCouldNot", "Mail campaigns could not be read - keeping the cached list" );
             return;
         }
-        _campaigns.clear();
-        for ( ServiceMailCampaign& campaign : inoutCampaigns )
+        _listCampaign.clear();
+        for ( ServiceMailCampaign& campaign : inoutListCampaign )
         {
             if ( campaign.isActive( _now ) || campaign._start > _now )
-                _campaigns.push_back( std::move( campaign ) );
+                _listCampaign.push_back( std::move( campaign ) );
         }
     }
 

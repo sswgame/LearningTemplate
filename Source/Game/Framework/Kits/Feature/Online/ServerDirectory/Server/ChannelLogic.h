@@ -52,8 +52,8 @@ namespace sw
         /** @brief 설정을 검사해 받습니다. 번호 중복 · 빠진 값은 오류입니다(채널이 없으면 꺼진 채 성공). */
         [[nodiscard]] expected<void> initialize( const ChannelSettings& policy );
 
-        /** @brief @p members(파티는 함께)를 채널 @p number 로 옮깁니다. 모두 앉지 못하면 함께 대기열에 섭니다. */
-        ChannelResult enter( const vector<AccountID>& members, uint32 number, UnixMilliseconds now );
+        /** @brief @p listMember(파티는 함께)를 채널 @p number 로 옮깁니다. 모두 앉지 못하면 함께 대기열에 섭니다. */
+        ChannelResult enter( const vector<AccountID>& listMember, uint32 number, UnixMilliseconds now );
         /** @brief 좌석과 대기를 모두 내놓습니다. */
         void leave( AccountID accountID );
         /** @brief 채널에서 내보내고 `_kickBanDuration` 동안 다시 못 들어오게 합니다. */
@@ -65,8 +65,8 @@ namespace sw
         void setClosed( uint32 number, bool bClosed, UnixMilliseconds now );
         /** @brief 시한이 지난 대기를 버리고 자리가 난 채널의 대기열 앞부터 앉힙니다. */
         void update( UnixMilliseconds now );
-        void takeMoves( vector<ChannelMove>& outMoves );
-        void takeQueueChanges( vector<ChannelQueueChange>& outChanges ) { _waitingLines.takeChanges( outChanges ); }
+        void takeMoves( vector<ChannelMove>& outListMove );
+        void takeQueueChanges( vector<ChannelQueueChange>& outListChange ) { _waitingLines.takeChanges( outListChange ); }
 
         const ChannelSettings& getPolicy() const { return _policy; }
         const ChannelDef*      findDef( uint32 number ) const;
@@ -92,22 +92,22 @@ namespace sw
          * @brief 입장 금지를 다시 읽을 자리를 @p maxCount 개까지 꺼냅니다. `_sanctionRecheck` 마다 앉은 전원이 한 번씩 나오고, 이번 회차가 끝났으면 비어 있습니다.
          * @details 전원을 저장 일 하나로 읽으면 사람 수만큼 저장소 스레드를 막아 다른 서비스의 쓰기가 함께 늦는다. 부르는 쪽은 앞 묶음의 답을 받은 뒤 다음을 꺼낸다.
          */
-        void takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<ChannelSeat>& outSeats );
+        void takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<ChannelSeat>& outListSeat );
         /** @brief @p seat 에 아직 앉아 있을 때만 내보냅니다. 제재를 읽는 사이 다른 채널로 옮긴 계정은 그 채널의 입장 검사를 이미 지났습니다. */
         void leaveSeat( const ChannelSeat& seat );
-        void makeEntries( vector<ChannelEntry>& outEntries ) const;
+        void makeEntries( vector<ChannelEntry>& outListEntry ) const;
 
     private:
         /** @brief 함께 앉기를 기다리는 묶음입니다. */
         struct Waiting
         {
-            vector<AccountID> _members{};
+            vector<AccountID> _listMember{};
             UnixMilliseconds  _since{};
         };
 
         /**
          * @class WaitingLineTable
-         * @brief 채널마다 하나인 대기열과, 계정이 선 대기열의 색인입니다. 줄 번호는 `_policy._channels` 의 순서입니다.
+         * @brief 채널마다 하나인 대기열과, 계정이 선 대기열의 색인입니다. 줄 번호는 `_policy._listChannel` 의 순서입니다.
          * @details 줄 · 사람 수 · 색인을 함께 고친다. 따로 들면 한쪽만 고친 자리가 없는 줄을 가리킨다. 계정은 한 줄에만 선다.
          *          서고 빠질 때마다 바뀜을 스스로 남긴다. 고치는 쪽이 따로 남기면 빠뜨린 길에서 클라이언트가 낡은 대기를 보인다.
          */
@@ -118,30 +118,30 @@ namespace sw
 
             /** @brief 모두 비우고 줄 @p lineCount 개로 다시 섭니다. */
             void reset( size_t lineCount );
-            /** @brief 묶음 @p members 를 줄 @p lineIndex 의 끝에 세웁니다. 다른 줄에 선 멤버는 먼저 뺍니다. */
-            void push( size_t lineIndex, const vector<AccountID>& members, UnixMilliseconds since );
+            /** @brief 묶음 @p listMember 를 줄 @p lineIndex 의 끝에 세웁니다. 다른 줄에 선 멤버는 먼저 뺍니다. */
+            void push( size_t lineIndex, const vector<AccountID>& listMember, UnixMilliseconds since );
             /** @brief 옮기거나 떠나는 계정 하나를 선 줄에서 뺍니다. 남은 멤버는 자리를 지키고, 빈 묶음은 사라집니다. */
             void remove( AccountID accountID );
             /** @brief 앞 묶음 @p groupCount 개를 까닭 @p result 로 한 번에 뺍니다. */
             void removeFront( size_t lineIndex, size_t groupCount, ChannelResult result );
-            void takeChanges( vector<ChannelQueueChange>& outChanges ) { _changeBuffer.takeAll( outChanges ); }
+            void takeChanges( vector<ChannelQueueChange>& outListChange ) { _changeBuffer.takeAll( outListChange ); }
 
             /** @brief 줄 @p lineIndex 의 묶음들입니다. 앞이 먼저 선 것이다. */
-            const vector<Waiting>& getGroups( size_t lineIndex ) const { return _lines[lineIndex]._groups; }
-            int32                  getMemberCount( size_t lineIndex ) const { return _lines[lineIndex]._memberCount; }
+            const vector<Waiting>& getGroups( size_t lineIndex ) const { return _listLine[lineIndex]._listGroup; }
+            int32                  getMemberCount( size_t lineIndex ) const { return _listLine[lineIndex]._memberCount; }
             /** @brief 계정이 선 줄 번호입니다. 서지 않았으면 비어 있습니다. */
             optional<size_t> findLine( AccountID accountID ) const;
 
         private:
             struct Line
             {
-                vector<Waiting> _groups{};
-                int32           _memberCount{ 0 }; ///< `_groups` 의 사람 수다
+                vector<Waiting> _listGroup{};
+                int32           _memberCount{ 0 }; ///< `_listGroup` 의 사람 수다
             };
 
         private:
-            vector<Line>                     _lines;
-            unordered_map<AccountID, size_t> _accountToLine;
+            vector<Line>                     _listLine;
+            unordered_map<AccountID, size_t> _mapAccountToLine;
             EventBuffer<ChannelQueueChange>  _changeBuffer;
         };
 
@@ -159,16 +159,16 @@ namespace sw
 
         int32 findIndex( uint32 number ) const;
         void  move( AccountID accountID, uint32 to );
-        bool  hasRoom( int32 index, const vector<AccountID>& members, uint32 number ) const;
+        bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
 
     private:
         ChannelSettings                        _policy;
-        vector<Channel>                        _channels; ///< `_policy._channels` 과 같은 순서
-        vector<ChannelMove>                    _moves;
-        vector<AccountID>                      _rechecks; ///< 이번 회차에 제재를 아직 다시 읽지 않은 계정이다
-        unordered_map<AccountID, uint32>       _accountToChannel;
+        vector<Channel>                        _listChannel; ///< `_policy._listChannel` 과 같은 순서
+        vector<ChannelMove>                    _listMove;
+        vector<AccountID>                      _listRecheck; ///< 이번 회차에 제재를 아직 다시 읽지 않은 계정이다
+        unordered_map<AccountID, uint32>       _mapAccountToChannel;
         WaitingLineTable                       _waitingLines;
-        unordered_map<AccountID, vector<Kick>> _accountToKick;
+        unordered_map<AccountID, vector<Kick>> _mapAccountToKick;
         UnixMilliseconds                       _nextRecheck; ///< 다음 제재 다시 읽기 회차의 시각이다
     };
 

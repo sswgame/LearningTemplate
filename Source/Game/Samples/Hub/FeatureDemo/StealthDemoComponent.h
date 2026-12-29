@@ -106,6 +106,6 @@ namespace sw
         PROPERTY( CustomState )
         Wallet _wallet;
         PROPERTY( Transient )
-        vector<LawWitness> _witnesses; ///< 프레임마다 쓰는 목격 후보 버퍼(저장하지 않는다)
+        vector<LawWitness> _listWitness; ///< 프레임마다 쓰는 목격 후보 버퍼(저장하지 않는다)
     };
 } // namespace sw

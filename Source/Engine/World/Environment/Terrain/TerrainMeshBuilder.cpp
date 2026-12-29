@@ -26,13 +26,13 @@ namespace sw
              * @brief 청크 안 격자 위치 (x, z)(기본 셀 단위)를 변 접기에 맞춰 옮깁니다.
              * @details 이웃이 더 거친 변 위의 점은 그 변을 따라 아래쪽 거친 격자 점으로 내린다. 모서리 점은 두 변 모두의 거친 격자에 있다.
              */
-            static GridPoint collapse( uint32 x, uint32 z, uint32 chunkCells, const uint32 ( &sideSteps )[4] )
+            static GridPoint collapse( uint32 x, uint32 z, uint32 chunkCells, const uint32 ( &arrSideStep )[4] )
             {
                 GridPoint    point{ x, z };
-                const uint32 westStep  = sideSteps[static_cast<uint32>( TerrainChunkSide::West )];
-                const uint32 eastStep  = sideSteps[static_cast<uint32>( TerrainChunkSide::East )];
-                const uint32 southStep = sideSteps[static_cast<uint32>( TerrainChunkSide::South )];
-                const uint32 northStep = sideSteps[static_cast<uint32>( TerrainChunkSide::North )];
+                const uint32 westStep  = arrSideStep[static_cast<uint32>( TerrainChunkSide::West )];
+                const uint32 eastStep  = arrSideStep[static_cast<uint32>( TerrainChunkSide::East )];
+                const uint32 southStep = arrSideStep[static_cast<uint32>( TerrainChunkSide::South )];
+                const uint32 northStep = arrSideStep[static_cast<uint32>( TerrainChunkSide::North )];
                 if ( x == 0 )
                     point._z = ( z / westStep ) * westStep;
                 else if ( x == chunkCells )
@@ -161,26 +161,26 @@ namespace sw
     }
 
     void TerrainMeshBuilder::makeChunkVertices( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, uint32 lod,
-                                                const uint32 ( &neighborLODs )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outVertices )
+                                                const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex )
     {
         using Internal = TerrainMeshBuilderInternal;
-        outVertices.clear();
+        outListVertex.clear();
         if ( heightfield.isValid() == false || layout._chunkCells == 0 )
             return;
         lod               = MathUtil::min( lod, layout._maxLOD );
         const uint32 step = 1u << lod;
         // 변마다 접는 간격(기본 셀 단위)이다. 이웃이 더 고우면 그쪽이 이쪽에 맞춰 접으므로 이쪽은 자기 간격을 쓴다.
-        uint32 sideSteps[4]{};
+        uint32 arrSideStep[4]{};
         for ( uint32 side = 0; side < 4; ++side )
         {
-            sideSteps[side] = 1u << MathUtil::max( lod, MathUtil::min( neighborLODs[side], layout._maxLOD ) );
+            arrSideStep[side] = 1u << MathUtil::max( lod, MathUtil::min( arrNeighborLOD[side], layout._maxLOD ) );
         }
 
         const float3 translation = layout.computeChunkTranslation( heightfield, chunkX, chunkZ );
         const uint32 baseX       = chunkX * layout._chunkCells;
         const uint32 baseZ       = chunkZ * layout._chunkCells;
         const uint32 cells       = layout._chunkCells;
-        outVertices.reserve( static_cast<size_t>( cells / step ) * ( cells / step ) * 6 );
+        outListVertex.reserve( static_cast<size_t>( cells / step ) * ( cells / step ) * 6 );
 
         for ( uint32 z = 0; z < cells; z += step )
         {
@@ -188,23 +188,23 @@ namespace sw
             {
                 if ( Internal::hasHole( heightfield, baseX + x, baseZ + z, step ) )
                     continue;
-                const Internal::GridPoint p00 = Internal::collapse( x, z, cells, sideSteps );
-                const Internal::GridPoint p10 = Internal::collapse( x + step, z, cells, sideSteps );
-                const Internal::GridPoint p01 = Internal::collapse( x, z + step, cells, sideSteps );
-                const Internal::GridPoint p11 = Internal::collapse( x + step, z + step, cells, sideSteps );
+                const Internal::GridPoint p00 = Internal::collapse( x, z, cells, arrSideStep );
+                const Internal::GridPoint p10 = Internal::collapse( x + step, z, cells, arrSideStep );
+                const Internal::GridPoint p01 = Internal::collapse( x, z + step, cells, arrSideStep );
+                const Internal::GridPoint p11 = Internal::collapse( x + step, z + step, cells, arrSideStep );
                 // 위에서 볼 때 앞면이 되는 감김(PrimitiveMeshBuilder::createBuiltinPlane 과 같다): (00, 01, 11), (00, 11, 10). 접혀 넓이가 0 이 된 것은 버린다.
-                const Internal::GridPoint triangles[2][3] = {
+                const Internal::GridPoint arrTriangle[2][3] = {
                     {p00, p01, p11},
                     {p00, p11, p10}
                 };
-                for ( const Internal::GridPoint( &triangle )[3] : triangles )
+                for ( const Internal::GridPoint( &triangle )[3] : arrTriangle )
                 {
                     const bool bDegenerateTriangle = triangle[0] == triangle[1] || triangle[1] == triangle[2] || triangle[0] == triangle[2];
                     if ( bDegenerateTriangle )
                         continue;
                     for ( const Internal::GridPoint& corner : triangle )
                     {
-                        outVertices.push_back( Internal::makeVertex( heightfield, translation, baseX + cells / 2, baseZ + cells / 2, baseX + corner._x, baseZ + corner._z ) );
+                        outListVertex.push_back( Internal::makeVertex( heightfield, translation, baseX + cells / 2, baseZ + cells / 2, baseX + corner._x, baseZ + corner._z ) );
                     }
                 }
             }
@@ -212,7 +212,7 @@ namespace sw
     }
 
     void TerrainMeshBuilder::applyGeomorph( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, uint32 lod, float32 lodDistance,
-                                            vector<MeshVertex>& inoutVertices )
+                                            vector<MeshVertex>& inoutListVertex )
     {
         using Internal = TerrainMeshBuilderInternal;
         if ( heightfield.isValid() == false || layout._chunkCells == 0 )
@@ -235,19 +235,19 @@ namespace sw
         const float32 minZ           = origin._z + static_cast<float32>( baseZ ) * cellSize._y;
         const float32 maxZ           = origin._z + static_cast<float32>( baseZ + cells ) * cellSize._y;
         const float32 groundHeight   = heightfield.getSampleHeight( static_cast<int32>( baseX + cells / 2 ), static_cast<int32>( baseZ + cells / 2 ) );
-        for ( MeshVertex& vertex : inoutVertices )
+        for ( MeshVertex& vertex : inoutListVertex )
         {
-            const uint32  sampleX = MathUtil::roundToInt<uint32>( vertex._uvs[0] * last );
-            const uint32  sampleZ = MathUtil::roundToInt<uint32>( vertex._uvs[1] * last );
+            const uint32  sampleX = MathUtil::roundToInt<uint32>( vertex._arrUV[0] * last );
+            const uint32  sampleZ = MathUtil::roundToInt<uint32>( vertex._arrUV[1] * last );
             const float32 delta   = bHasCoarser ? Internal::computeCoarseHeightDelta( heightfield, sampleX, sampleZ, step ) : 0.0f;
-            vertex._colors[0]     = delta;
-            vertex._colors[1]     = morphStart;
-            vertex._colors[2]     = morphEnd;
-            vertex._colors[3]     = minX;
-            vertex._tangents[0]   = minZ;
-            vertex._tangents[1]   = maxX;
-            vertex._tangents[2]   = maxZ;
-            vertex._tangents[3]   = groundHeight;
+            vertex._arrColor[0]   = delta;
+            vertex._arrColor[1]   = morphStart;
+            vertex._arrColor[2]   = morphEnd;
+            vertex._arrColor[3]   = minX;
+            vertex._arrTangent[0] = minZ;
+            vertex._arrTangent[1] = maxX;
+            vertex._arrTangent[2] = maxZ;
+            vertex._arrTangent[3] = groundHeight;
         }
     }
 } // namespace sw

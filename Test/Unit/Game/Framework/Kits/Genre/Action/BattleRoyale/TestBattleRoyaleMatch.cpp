@@ -52,8 +52,8 @@ namespace
     /** @brief 판의 비공개 칸 이름입니다(깨진 상태를 만드는 테스트가 리플렉션 칸으로 닿는다). */
     struct MatchTestAccess
     {
-        static constexpr const utf8* kPlayers     = "_players";
-        static constexpr const utf8* kSupplyDrops = "_supplyDrops";
+        static constexpr const utf8* kPlayers     = "_listPlayer";
+        static constexpr const utf8* kSupplyDrops = "_listSupplyDrop";
     };
 
     /** @brief 카탈로그와 판을 묶어 둡니다. 팀 A(0번 사람부터 @p teamASize 명), 팀 B(그다음 한 명)로 시작합니다. */
@@ -112,15 +112,15 @@ namespace
         /** @brief 지금까지의 알림 중 @p type 를 모두 꺼냅니다. 나머지는 버립니다. */
         sw::vector<sw::BattleRoyaleEvent> drainType( EventType type )
         {
-            sw::vector<sw::BattleRoyaleEvent> allList;
-            _match->pollEvents( allList );
-            sw::vector<sw::BattleRoyaleEvent> types;
-            for ( const sw::BattleRoyaleEvent& event : allList )
+            sw::vector<sw::BattleRoyaleEvent> listAll;
+            _match->pollEvents( listAll );
+            sw::vector<sw::BattleRoyaleEvent> listType;
+            for ( const sw::BattleRoyaleEvent& event : listAll )
             {
                 if ( event._type == type )
-                    types.push_back( event );
+                    listType.push_back( event );
             }
-            return types;
+            return listType;
         }
     };
 } // namespace
@@ -163,10 +163,10 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ArmorFiltersDamageUntilDowned )
     SW_EXPECT_NEAR( 10.0f, fixture._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance );
     SW_EXPECT_NEAR( 10.0f, fixture._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance ); // 내구도 30 을 다 썼다
     SW_EXPECT_TRUE( fixture.player( 0 )._loadout.getHelmet().isEmpty() );
-    const sw::vector<sw::BattleRoyaleEvent> brokenList = fixture.drainType( EventType::ArmorBroken );
-    SW_REQUIRE_EQUAL( size_t( 1 ), brokenList.size() );
-    SW_EXPECT_EQUAL( static_cast<int32>( sw::BattleRoyaleHitZone::Head ), brokenList[0]._value );
-    SW_EXPECT_TRUE( brokenList[0]._other == 2 );
+    const sw::vector<sw::BattleRoyaleEvent> listBroken = fixture.drainType( EventType::ArmorBroken );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBroken.size() );
+    SW_EXPECT_EQUAL( static_cast<int32>( sw::BattleRoyaleHitZone::Head ), listBroken[0]._value );
+    SW_EXPECT_TRUE( listBroken[0]._other == 2 );
 
     SW_EXPECT_NEAR( 30.0f, fixture._match->applyDamage( 0, 2, 40.0f, sw::BattleRoyaleHitZone::Body ), kMatchTolerance );
     SW_EXPECT_NEAR( 50.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
@@ -198,11 +198,11 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DownedPlayersBleedOutAndCreditTheKnocker )
     SW_REQUIRE_TRUE( fixture.player( 0 ).isDead() );
     SW_EXPECT_EQUAL( 1, fixture.player( 2 )._kills );
     SW_EXPECT_EQUAL( 2, fixture._match->countRemainingPlayers() );
-    const sw::vector<sw::BattleRoyaleEvent> killedList = fixture.drainType( EventType::PlayerKilled );
-    SW_REQUIRE_EQUAL( size_t( 1 ), killedList.size() );
-    SW_EXPECT_TRUE( killedList[0]._player == 0 );
-    SW_EXPECT_TRUE( killedList[0]._other == 2 );
-    SW_EXPECT_EQUAL( 2, killedList[0]._value );
+    const sw::vector<sw::BattleRoyaleEvent> listKilled = fixture.drainType( EventType::PlayerKilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listKilled.size() );
+    SW_EXPECT_TRUE( listKilled[0]._player == 0 );
+    SW_EXPECT_TRUE( listKilled[0]._other == 2 );
+    SW_EXPECT_EQUAL( 2, listKilled[0]._value );
     SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 죽은 사람
 }
 
@@ -234,10 +234,10 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReviveRestoresTheDownedTeammate )
     SW_EXPECT_NEAR( 50.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance ); // 최대 × 0.5
     SW_EXPECT_EQUAL( -1, fixture.player( 1 )._revivingTarget );
     SW_EXPECT_EQUAL( -1, fixture.player( 0 )._downedBy );
-    const sw::vector<sw::BattleRoyaleEvent> revivedList = fixture.drainType( EventType::PlayerRevived );
-    SW_REQUIRE_EQUAL( size_t( 1 ), revivedList.size() );
-    SW_EXPECT_TRUE( revivedList[0]._player == 0 );
-    SW_EXPECT_TRUE( revivedList[0]._other == 1 );
+    const sw::vector<sw::BattleRoyaleEvent> listRevived = fixture.drainType( EventType::PlayerRevived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRevived.size() );
+    SW_EXPECT_TRUE( listRevived[0]._player == 0 );
+    SW_EXPECT_TRUE( listRevived[0]._other == 1 );
 }
 
 /**
@@ -323,11 +323,11 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
     SW_EXPECT_TRUE( fixture._match->getMatchState().getPhase() == sw::MatchPhase::Ended );
     SW_EXPECT_TRUE( fixture._match->getMatchState().getWinningTeam() == 1 );
 
-    sw::vector<sw::BattleRoyaleEvent> allList;
-    fixture._match->pollEvents( allList );
+    sw::vector<sw::BattleRoyaleEvent> listAll;
+    fixture._match->pollEvents( listAll );
     int32               eliminatedPlacement = 0;
     sw::optional<int32> endedTeam{};
-    for ( const sw::BattleRoyaleEvent& event : allList )
+    for ( const sw::BattleRoyaleEvent& event : listAll )
     {
         if ( event._type == EventType::TeamEliminated )
             eliminatedPlacement = event._value;
@@ -385,9 +385,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, UnknownAttackerCountsAsEnvironment )
     (void)fixture._match->applyDamage( 0, 99, 150.0f, sw::BattleRoyaleHitZone::Limb );
     SW_REQUIRE_TRUE( fixture.player( 0 ).isDowned() );
     SW_EXPECT_EQUAL( -1, fixture.player( 0 )._downedBy );
-    const sw::vector<sw::BattleRoyaleEvent> downedList = fixture.drainType( EventType::PlayerDowned );
-    SW_REQUIRE_EQUAL( size_t( 1 ), downedList.size() );
-    SW_EXPECT_FALSE( downedList[0]._other.has_value() );
+    const sw::vector<sw::BattleRoyaleEvent> listDowned = fixture.drainType( EventType::PlayerDowned );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listDowned.size() );
+    SW_EXPECT_FALSE( listDowned[0]._other.has_value() );
 
     sw::Archive written;
     fixture._match->writeState( written );
@@ -463,9 +463,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneDeathKeepsTheKnockCredit )
     SW_REQUIRE_TRUE( environment.player( 0 ).isDead() );
     SW_EXPECT_EQUAL( -1, environment.player( 0 )._downedBy );
     SW_EXPECT_EQUAL( 0, environment.player( 2 )._kills );
-    const sw::vector<sw::BattleRoyaleEvent> killedList = environment.drainType( EventType::PlayerKilled );
-    SW_REQUIRE_EQUAL( size_t( 1 ), killedList.size() );
-    SW_EXPECT_FALSE( killedList[0]._other.has_value() );
+    const sw::vector<sw::BattleRoyaleEvent> listKilled = environment.drainType( EventType::PlayerKilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listKilled.size() );
+    SW_EXPECT_FALSE( listKilled[0]._other.has_value() );
 }
 
 /**
@@ -512,15 +512,15 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SupplyDropsFollowTheSchedule )
     fixture.stepFrames( 3 ); // 0.3 초
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._match->getSupplyDrops().size() );
     const sw::BattleRoyaleSupplyDrop& first = fixture._match->getSupplyDrops()[0];
-    SW_REQUIRE_EQUAL( size_t( 1 ), first._items.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._items[0]._itemID );
-    SW_EXPECT_EQUAL( 2, first._items[0]._count );
-    SW_EXPECT_EQUAL( -1, first._items[0]._spotIndex );
+    SW_REQUIRE_EQUAL( size_t( 1 ), first._listItem.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._listItem[0]._itemID );
+    SW_EXPECT_EQUAL( 2, first._listItem[0]._count );
+    SW_EXPECT_EQUAL( -1, first._listItem[0]._spotIndex );
     SW_EXPECT_TRUE( fixture._match->getZone().isInside( first._position ) );
 
-    const sw::vector<sw::BattleRoyaleEvent> landedList = fixture.drainType( EventType::SupplyDropLanded );
-    SW_REQUIRE_EQUAL( size_t( 1 ), landedList.size() );
-    SW_EXPECT_EQUAL( 0, landedList[0]._value );
+    const sw::vector<sw::BattleRoyaleEvent> listLanded = fixture.drainType( EventType::SupplyDropLanded );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLanded.size() );
+    SW_EXPECT_EQUAL( 0, listLanded[0]._value );
 
     fixture.stepFrames( 3 ); // 0.6 초
     SW_EXPECT_EQUAL( size_t( 2 ), fixture._match->getSupplyDrops().size() );
@@ -576,9 +576,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, StateRoundTripResumes )
     SW_EXPECT_NEAR( 20.0f, restored.player( 2 )._position._x, kMatchTolerance );
     SW_EXPECT_EQUAL( size_t( 1 ), restored._match->getSupplyDrops().size() );
     SW_EXPECT_NEAR( original._match->getTime(), restored._match->getTime(), kMatchTolerance );
-    sw::vector<sw::BattleRoyaleEvent> events;
-    restored._match->pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    sw::vector<sw::BattleRoyaleEvent> listEvent;
+    restored._match->pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 
     for ( int32 step = 0; step < 30; ++step )
     {
@@ -642,20 +642,20 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
         MatchFixture broken;
         SW_REQUIRE_TRUE( broken.setUp( kMatchXML, 1 ) );
         broken.stepFrames( 3 );
-        sw::vector<sw::BattleRoyaleSupplyDrop>& drops = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, MatchTestAccess::kSupplyDrops );
-        SW_REQUIRE_EQUAL( size_t( 1 ), drops.size() );
-        SW_REQUIRE_FALSE( drops[0]._items.empty() );
-        breakDrop( drops[0] );
+        sw::vector<sw::BattleRoyaleSupplyDrop>& listDrop = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, MatchTestAccess::kSupplyDrops );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listDrop.size() );
+        SW_REQUIRE_FALSE( listDrop[0]._listItem.empty() );
+        breakDrop( listDrop[0] );
         expectRejected( broken );
     };
     expectDropRejected( [nan]( sw::BattleRoyaleSupplyDrop& drop )
     { drop._position._x = nan; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._items.back()._count = 0; } );
+    { drop._listItem.back()._count = 0; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._items.back()._count = -3; } );
+    { drop._listItem.back()._count = -3; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._items.back()._quality = -1; } ); // 품질은 0 이상
+    { drop._listItem.back()._quality = -1; } ); // 품질은 0 이상
 
     MatchFixture withDrop;
     SW_REQUIRE_TRUE( withDrop.setUp( kMatchXML, 1 ) );

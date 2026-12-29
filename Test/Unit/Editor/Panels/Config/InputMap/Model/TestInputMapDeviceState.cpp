@@ -31,8 +31,8 @@ SW_TEST_CASE( InputMapDeviceStateTest, GathersHeldKeysAndMouse )
 
     InputMapDeviceState state;
     InputMapViewModel::gatherDeviceState( input, state );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._heldKeys.size() );
-    SW_EXPECT_TRUE( state._heldKeys[0] == Key::A );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listHeldKey.size() );
+    SW_EXPECT_TRUE( state._listHeldKey[0] == Key::A );
     SW_EXPECT_EQUAL( 10, state._mousePosition._x );
     SW_EXPECT_EQUAL( 20, state._mousePosition._y );
     SW_EXPECT_FALSE( state._bMouseLeftDown );
@@ -42,7 +42,7 @@ SW_TEST_CASE( InputMapDeviceStateTest, GathersHeldKeysAndMouse )
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyUp( Key::A ) ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     InputMapViewModel::gatherDeviceState( input, state );
-    SW_EXPECT_TRUE( state._heldKeys.empty() ); // 재사용 버퍼 — 앞 프레임의 키가 남지 않는다
+    SW_EXPECT_TRUE( state._listHeldKey.empty() ); // 재사용 버퍼 — 앞 프레임의 키가 남지 않는다
     input.endFrame();
     input.shutdown();
 }

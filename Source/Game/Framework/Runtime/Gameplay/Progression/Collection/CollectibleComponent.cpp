@@ -31,11 +31,11 @@ namespace sw
 
     void CollectibleComponent::collectRegion( GameObjectManager& manager, const hashed_string& regionStatID, CollectionCodex& outTome )
     {
-        outTome._entries.clear();
+        outTome._listEntry.clear();
         for ( const CollectibleComponent* pCollectible : manager.getComponentRegistry().getAll<CollectibleComponent>() )
         {
             if ( pCollectible->_regionStatID == regionStatID )
-                outTome._entries.push_back( CodexEntry{ pCollectible->_statID, pCollectible->_displayName } );
+                outTome._listEntry.push_back( CodexEntry{ pCollectible->_statID, pCollectible->_displayName } );
         }
     }
 

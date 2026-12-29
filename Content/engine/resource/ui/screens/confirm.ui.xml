@@ -1,28 +1,28 @@
 <UIDocument _schemaVersion="0">
 	<!-- 공통 확인 대화 상자(`ConfirmDialogScreen`). 글은 연 쪽이 넘긴 값을 뷰모델이 바인딩한다. 단추 명령은 `Accept` · `Cancel`, 뒤로 가기는 취소다. -->
 	<UIScreenDef _layer="Modal" _bModal="true" _defaultFocus="Accept" />
-	<_animations>
+	<_listAnimation>
 		<UIAnimation _name="Open">
-			<_tracks>
+			<_listTrack>
 				<UIAnimationTrack _widget="Window" _property="_opacity">
-					<_keys>
+					<_listKey>
 						<UIAnimationKey _time="0" _value="0" _curve="Linear" />
 						<UIAnimationKey _time="0.12" _value="1" _curve="EaseOut" />
-					</_keys>
+					</_listKey>
 				</UIAnimationTrack>
-			</_tracks>
+			</_listTrack>
 		</UIAnimation>
 		<UIAnimation _name="Close">
-			<_tracks>
+			<_listTrack>
 				<UIAnimationTrack _widget="Window" _property="_opacity">
-					<_keys>
+					<_listKey>
 						<UIAnimationKey _time="0" _value="1" _curve="Linear" />
 						<UIAnimationKey _time="0.1" _value="0" _curve="EaseIn" />
-					</_keys>
+					</_listKey>
 				</UIAnimationTrack>
-			</_tracks>
+			</_listTrack>
 		</UIAnimation>
-	</_animations>
+	</_listAnimation>
 	<SafeZonePanel>
 		<CanvasPanel>
 			<BorderPanel _name="Window" _styleClass="window">

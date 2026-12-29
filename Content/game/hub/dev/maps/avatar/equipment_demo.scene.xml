@@ -8,35 +8,35 @@
 	<gameObjects>
 		<node id="1" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0.310517,-2.045455,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _color="1,0.95,0.9,1" _intensity="1.8" _ambient="0.45" _shadowExtent="8" _shadowDistance="16" _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent" _bActive="true" _localPosition="0,1.1,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="60" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true" />
 					<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="8" _bagMaxWeight="50" _pickupPrefab="guid:035aa9cc6dce4590b4c25dd89d9d9e67" />
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<HubServerBagComponent _localID="6208417593021874411" _componentName="HubServerBagComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="CraftingStation">
 			<GameObject _schemaVersion="0" _name="CraftingStation" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CraftingDemoComponent _localID="5139995369692792800" _recipePath="guid:5f89991d4b19917891b55c265268af40" _station="Workbench" _startLevel="1" _characterName="Player" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -2,7 +2,7 @@
  * @file AutomationLogPolicy.h
  * @brief 자동화 실행의 로그 게이트입니다. 시나리오 구간에 남은 `[Warning]` · `[Error]` 줄 가운데 처리하지 않은 줄을 가려냅니다.
  * @details 언리얼 Automation 의 `AddExpectedError`(기대한 줄 선언)와 "경고를 실패로" 설정을 합친 자리다. 줄 하나는 아래 순서로 판정한다(`classify`).
- *          1. 시나리오의 `<ExpectLog id="…">` 가 선언한 id 와 실행기가 선언한 id(`kRunnerDeclaredIDs`)의 줄은 통과다(`count="0"` 은 선언이 아니다).
+ *          1. 시나리오의 `<ExpectLog id="…">` 가 선언한 id 와 실행기가 선언한 id(`kArrRunnerDeclaredID`)의 줄은 통과다(`count="0"` 은 선언이 아니다).
  *             선언은 id 로만 한다. 본문(`[Scenario]` 접두)으로 면제하면 어느 모듈이든 그 접두로 시작한 경고 · 오류가 게이트를 빠져나간다.
  *          2. 로그 id(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID`)가 없는 줄은 허용할 수 없다 — 소스에 id 를 붙인다(`MissingID`).
  *          3. id 가 있으면 그 시나리오의 `<AllowLog id="…" reason="…"/>` 가 허용한다. 없으면 `NotAllowed` 다.
@@ -24,12 +24,12 @@ namespace sw
     /** @struct AutomationLogCheckResult @brief 한 실행에서 `evaluate` 가 모은 결과입니다. 처리하지 않은 줄이 하나라도 있으면 실패입니다. */
     struct AutomationLogCheckResult
     {
-        vector<string> _unhandledList{}; ///< 처리하지 않은 줄 — `[Error] [호출자] (id=…) 본문` · `[Warning] [호출자] (no log id) 본문`
-        vector<string> _allowedIDs{};    ///< 허용이 맞은 id(중복 없이) — 보고에 적는다(허용했는데 나오지 않는 id 는 낡은 허용이다)
+        vector<string> _listUnhandled{}; ///< 처리하지 않은 줄 — `[Error] [호출자] (id=…) 본문` · `[Warning] [호출자] (no log id) 본문`
+        vector<string> _listAllowedID{}; ///< 허용이 맞은 id(중복 없이) — 보고에 적는다(허용했는데 나오지 않는 id 는 낡은 허용이다)
         uint32         _missingIDCount{ 0 };
         uint32         _notAllowedCount{ 0 };
 
-        bool hasUnhandled() const { return _unhandledList.empty() == false; }
+        bool hasUnhandled() const { return _listUnhandled.empty() == false; }
     };
 
     class AutomationScenario;
@@ -50,7 +50,7 @@ namespace sw
          * @brief 시나리오 동안 실행기가 남기고 판정을 스스로 정하는 경고 id 입니다. 근접 골든은 일부러 지게 하지 않고(경고로 묶음 끝 로그 분류에 남긴다),
          *        판정 경고는 이미 실패로 적은 단언을 되풀이한다. 그 밖의 실행기 줄은 다른 모듈의 줄처럼 게이트를 지난다.
          */
-        static constexpr const utf8* kRunnerDeclaredIDs[] = { "Automation.GoldenNearLimit", "Automation.EvaluationWarning" };
+        static constexpr const utf8* kArrRunnerDeclaredID[] = { "Automation.GoldenNearLimit", "Automation.EvaluationWarning" };
 
         /**
          * @brief 시나리오 하나의 선언과 허용으로 바꿉니다(앞 단계의 것은 지운다). `<AllowLog id>` 는 허용, `<ExpectLog id>` 는 선언이다 — `count="0"` 은
@@ -76,8 +76,8 @@ namespace sw
         bool isDeclaredIDLocked( string_view id ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex               _mutex{};
-        vector<string> _expectedIDs SW_GUARDED_BY( _mutex ){};
-        vector<string> _allowedIDs  SW_GUARDED_BY( _mutex ){};
+        mutable mutex                  _mutex{};
+        vector<string> _listExpectedID SW_GUARDED_BY( _mutex ){};
+        vector<string> _listAllowedID  SW_GUARDED_BY( _mutex ){};
     };
 } // namespace sw

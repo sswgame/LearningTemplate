@@ -107,7 +107,7 @@ namespace sw
         void spawn( uint32 meshCount );
         /** @brief 활성 씬을 반환합니다. 없으면 빈 씬을 만들고 기본 카메라를 보장합니다. 만들지 못하면 오류를 남기고 nullptr 입니다. */
         static Scene* ensureBenchScene();
-        /** @brief 메시 종류(도형을 섞은 같은 기하의 사본) @p variantCount 개를 `_meshVariants` 에 만듭니다. 도형을 만들지 못하면 false 입니다. */
+        /** @brief 메시 종류(도형을 섞은 같은 기하의 사본) @p variantCount 개를 `_listMeshVariant` 에 만듭니다. 도형을 만들지 못하면 false 입니다. */
         [[nodiscard]] bool createMeshVariants( uint32 variantCount, uint32 shapeCount );
         /** @brief 설정의 스캔 소품을 메시 종류로 둡니다(종류마다 자기 PBR 머티리얼). 하나라도 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool createScanPropVariants();
@@ -117,7 +117,7 @@ namespace sw
         void spawnInstancedGrid( GameObjectManager* pObjects, Material* pSceneMaterial, uint32 meshCount, uint32 meshVariantCount, uint32 side, float32 origin );
         /** @brief 큐브마다 오브젝트를 만들어 격자를 채웁니다. 큐브별 머티리얼과 투명 비율은 이 경로에만 있습니다. */
         void spawnCubeGrid( GameObjectManager* pObjects, Material* pSceneMaterial, uint32 meshCount, uint32 side, float32 origin, uint32 transparentPercent,
-                            const vector<shared_ptr<MaterialInstance>>& transparentMaterials );
+                            const vector<shared_ptr<MaterialInstance>>& listTransparentMaterial );
         /** @brief 지금 만든 벤치(얼굴, 리그, 래그돌, 캐릭터, 격자)에 맞춰 활성 씬의 카메라를 다시 맞춥니다. */
         void refreshFraming();
         /**
@@ -162,7 +162,7 @@ namespace sw
          * @brief `-gv_stressTestCharacterFollowers` · `-gv_stressTestCharacterWeapon`: 캐릭터 @p pBody 에 리더 포즈로 따르는 부품 유닛과 리그가 붙은 무기 유닛을 만듭니다(애니메이션 의존 레벨 · 성분 측정).
          * @details 부품은 메시 없이 몸과 같은 스켈레톤만 가져 의존 순서의 비용만 잰다. 무기는 가장 깊은 부품(없으면 몸)을 리그 대상으로 삼아 한 레벨 더 깊다.
          */
-        void spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody, vector<ComponentHandle>& outParts ) const;
+        void spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody, vector<ComponentHandle>& outListPart ) const;
         /** @brief `-gv_stressTestCharacterBlend=1`: 프리팹 캐릭터 @p character 의 2D 블렌드 파라미터 둘을 인덱스 해시로 벤치 데이터 범위 안에 정합니다. 애니메이터나 이름이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool randomizeBlendParameters( GameObject& character, uint32 characterIndex ) const;
         /** @brief `-gv_stressTestCombat=1`: 전투 연출(KayKit 스켈레톤 적, 칼, 강체 바닥, 연출 컴포넌트)을 스폰합니다. */
@@ -255,12 +255,12 @@ namespace sw
          *          만든 직후에 상태 복원이 씬을 통째로 지우고, 다음 update 가 해제된 주소에 setLocalPosition 을 호출하기 때문입니다.
          *          핸들은 조회 결과가 nullptr 이 될 뿐, 해제된 주소를 가리킬 수 없습니다.
          */
-        vector<TComponentHandle<MeshComponent>> _benchMeshes;
+        vector<TComponentHandle<MeshComponent>> _listBenchMesh;
         /**
          * @brief `-gv_stressTestInstanced=1` 의 큐브입니다. 메시 종류마다 배치 하나이며, 큐브 i 는 배치 i % 종류 수의 항목 i / 종류 수입니다.
-         * @details 씬 컴포넌트가 없으므로 `_benchMeshes` 는 비어 있고, update 가 월드 행렬을 항목에 바로 쓴다.
+         * @details 씬 컴포넌트가 없으므로 `_listBenchMesh` 는 비어 있고, update 가 월드 행렬을 항목에 바로 쓴다.
          */
-        vector<shared_ptr<MeshInstanceBatch>> _instanceBatches;
+        vector<shared_ptr<MeshInstanceBatch>> _listInstanceBatch;
         uint32                                _instanceCubeCount;
         /**
          * @struct MeshVariant
@@ -272,11 +272,11 @@ namespace sw
             string           _materialPath;
         };
         /** @brief 벤치가 섞어 쓰는 메시 종류입니다. 큐브 i 는 i % 종류 수를 쓰며, 재스폰이 같은 종류를 다시 씁니다. */
-        vector<MeshVariant> _meshVariants;
+        vector<MeshVariant> _listMeshVariant;
         /** @brief 재스폰이 다음에 교체할 큐브 위치입니다(라운드 로빈). */
         uint32 _churnCursor;
         /// @brief 프레임마다 다시 채우는 배치 쓰기 목록입니다. 큐브마다 세터를 부르지 않습니다(update 주석 참고).
-        vector<SceneTransformWrite> _transformWrites;
+        vector<SceneTransformWrite> _listTransformWrite;
         /** @brief 벤치가 만든 주 광원의 핸들입니다. despawn 이 정리할 때 씁니다. */
         TComponentHandle<DirectionalLightComponent> _keyLight;
         /**
@@ -285,7 +285,7 @@ namespace sw
          *          돈다. 주의: 벤치가 만든 것을 여기 적지 않으면 `despawn()` 이 정리하지 못해 그때마다
          *          한 벌씩 더 쌓이고, 측정하려는 경로가 측정을 망가뜨린다.
          */
-        vector<ComponentHandle> _benchExtraList;
+        vector<ComponentHandle> _listBenchExtra;
         /**
          * @struct BenchCharacter
          * @brief 벤치 캐릭터 하나입니다. 부품 · 무기 유닛은 몸의 자식이 아니라 따로 선 오브젝트라 몸과 함께 지우려면 여기 적어 둔다.
@@ -293,10 +293,10 @@ namespace sw
         struct BenchCharacter
         {
             ComponentHandle         _body;
-            vector<ComponentHandle> _parts;
+            vector<ComponentHandle> _listPart;
         };
         /** @brief 자리 번호마다 지금 서 있는 캐릭터입니다. */
-        vector<BenchCharacter> _characters;
+        vector<BenchCharacter> _listCharacter;
         /** @brief 다음에 갈아 끼울 캐릭터 자리입니다(라운드 로빈). */
         uint32 _characterChurnCursor;
         /** @brief `-gv_stressTestPrefab` 의 프리팹 격자입니다. */
@@ -308,7 +308,7 @@ namespace sw
          * @details 소유를 여기서도 가진다. 제거한 인스턴스를 이 목록에서도 해제해야 참조가 실제로
          *          사라지고, 그래야 요소 회수와 상수 버퍼 해제 경로가 돈다.
          */
-        vector<shared_ptr<MaterialInstance>> _churnInstances;
+        vector<shared_ptr<MaterialInstance>> _listChurnInstance;
         /** @brief 스트레스용 결정적 난수입니다(고정 시드) — 같은 프레임 수만큼 실행하면 같은 순서라 스크린샷 · 로그를 실행 사이에 비교한다. */
         DeterministicRandom32 _churnRandom;
         /** @brief 스트레스가 돈 프레임 수입니다. 키워드를 바꾸는 주기에 씁니다. */
@@ -325,11 +325,11 @@ namespace sw
         uint8                  _bRefreshedCameras : 1;
         [[maybe_unused]] uint8 _reserved          : 7;
         /** @brief 리그 데모의 기사 몸 유닛 핸들입니다. 몸 돌리기와 걷기에 씁니다. */
-        vector<TComponentHandle<SkeletalMeshComponent>> _rigBodies;
+        vector<TComponentHandle<SkeletalMeshComponent>> _listRigBody;
         /** @brief 래그돌 군중의 래그돌 컴포넌트 핸들입니다. */
-        vector<TComponentHandle<RagdollComponent>> _ragdolls;
+        vector<TComponentHandle<RagdollComponent>> _listRagdoll;
         /** @brief 음성을 되풀이하는 얼굴의 핸들입니다(`updateFaces`). */
-        vector<TComponentHandle<FacialAnimationComponent>> _speakingFaces;
+        vector<TComponentHandle<FacialAnimationComponent>> _listSpeakingFace;
         /** @brief 래그돌 군중 격자의 반폭입니다(카메라를 다시 맞출 때 씁니다). */
         float32 _ragdollHalfExtent;
         /** @brief 래그돌 군중이 센 프레임 수입니다. */

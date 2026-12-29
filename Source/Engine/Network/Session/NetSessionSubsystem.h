@@ -116,7 +116,7 @@ namespace sw
         NetEndpointDesc  _hostSettings{};
         NetAddress       _serverAddress{};                    ///< 클라이언트 — 붙을 서버
         int32            _shardCount{ 1 };                    ///< 서버 — 포트 샤드 수(샤드마다 소켓 · 호스트 · 스레드). 클라이언트는 1
-        vector<uint32>   _streamTrustedProxies{};             ///< 서버 — 스트림 포트의 신뢰 프록시(`ServerConfig::_gameStreamTrustedProxies`). 비면 프록시 없이 받는다
+        vector<uint32>   _listStreamTrustedProxy{};           ///< 서버 — 스트림 포트의 신뢰 프록시(`ServerConfig::_listGameStreamTrustedProxy`). 비면 프록시 없이 받는다
         int32            _maxStreamConnectionsPerRemote{ 0 }; ///< 서버 — 스트림 포트에 한 주소(IPv6 는 /64)가 열 수 있는 연결 수. 스트림 포트를 열면 1 이상이어야 한다
         Duration         _streamHandshakeTimeout{};           ///< 서버 — 받은 스트림 연결이 엔드포인트 접속을 마쳐야 하는 기한. 스트림 포트를 열면 0 보다 커야 한다
         uint16           _listenPort{ 0 };                    ///< 서버 — 열 UDP 포트(샤드 여럿이면 첫 샤드의 포트, 나머지는 이어서)
@@ -380,7 +380,7 @@ namespace sw
         /** @brief 서버면 첫 샤드가 연 UDP 포트를 반환합니다(샤드 `n` 은 이 포트 + n, 한 포트를 나누면 모두 이 포트). 포트로 0 을 줬으면 운영체제가 고른 포트입니다. 클라이언트면 0 입니다. */
         uint16 getListenPort() const { return _state._listenPort; }
         /** @brief 포트 샤드 수입니다. 클라이언트와 샤딩하지 않는 서버는 1, 세션을 열지 않았으면 0 입니다. */
-        int32 getShardCount() const { return static_cast<int32>( _shards.size() ); }
+        int32 getShardCount() const { return static_cast<int32>( _listShard.size() ); }
         /** @brief 서버면 붙은 클라이언트 수(모든 샤드)를 반환하고, 클라이언트면 서버에 붙었을 때 1 을 반환합니다. */
         int32 getConnectedCount() const;
         /**
@@ -485,7 +485,7 @@ namespace sw
             MetricCounter*                                 _pRejectedCounter{ nullptr };              ///< net_rejected_packets_total
             MetricCounter*                                 _pAuthenticationFailureCounter{ nullptr }; ///< net_authentication_failures_total
             MetricCounter*                                 _pReplayRejectedCounter{ nullptr };        ///< net_replay_rejected_packets_total
-            EnumArray<NetDisconnectReason, MetricCounter*> _disconnectCounters{};                     ///< net_disconnects_total, 사유가 첨자(None 은 비었다)
+            EnumArray<NetDisconnectReason, MetricCounter*> _arrDisconnectCounter{};                   ///< net_disconnects_total, 사유가 첨자(None 은 비었다)
         };
         /**
          * @brief 열린 세션 하나가 사는 동안의 상태입니다. 기본값이 곧 닫힌 세션이다.
@@ -612,30 +612,30 @@ namespace sw
         };
         /** @brief 클라이언트가 서버에 붙고 잃은 것을 이번 사건에서 적습니다(`getLostReason`). */
         void recordServerLoss();
-        /** @brief `_eventScratchList` 의 연결과 끊김을 로그 한 줄씩 남깁니다. 서버는 둘 다 남기고, 클라이언트는 끊김만 남깁니다(@p phase 가 무게를 정한다). */
+        /** @brief `_listEventScratch` 의 연결과 끊김을 로그 한 줄씩 남깁니다. 서버는 둘 다 남기고, 클라이언트는 끊김만 남깁니다(@p phase 가 무게를 정한다). */
         void logEvents( EventPhase phase ) const;
         /** @brief 샤드 @p shardIndex 의 지표 시리즈를 레지스트리에 올립니다. 레지스트리가 없으면 빈 값입니다. */
         ShardMetrics registerShardMetrics( int32 shardIndex ) const;
         /** @brief 열린 샤드마다 지표 시리즈를 지금 레지스트리로 다시 잡습니다(걸기 · 풀기). 셈의 기준은 그대로 둔다. */
         void refreshShardMetrics();
-        /** @brief `_eventScratchList` 의 끊김을 사유별로 세고, 샤드마다 엔드포인트 셈(`NetEndpoint::getCounters`)의 늘어난 만큼을 지표에 옮깁니다(서버만). */
+        /** @brief `_listEventScratch` 의 끊김을 사유별로 세고, 샤드마다 엔드포인트 셈(`NetEndpoint::getCounters`)의 늘어난 만큼을 지표에 옮깁니다(서버만). */
         void recordMetrics();
 
     private:
-        vector<unique_ptr<Shard>>            _shards;             ///< 포트 샤드마다 소켓 · 데코레이터 · 호스트 · 네트워크 스레드(클라이언트는 하나)
+        vector<unique_ptr<Shard>>            _listShard;          ///< 포트 샤드마다 소켓 · 데코레이터 · 호스트 · 네트워크 스레드(클라이언트는 하나)
         Subscription                         _providerRetiring;   ///< 암호 제공자가 내려가기 전에 세션을 닫는다
         MulticastDelegate<void()>            _onClientOpening;    ///< 클라이언트 세션을 여는 앞머리의 알림(`onClientOpening`)
         NetSessionTransportDecoratorDelegate _transportDecorator; ///< `setTransportDecorator` 가 건 것(없으면 비었다)
         NetSessionLaunchOverrideDelegate     _launchOverride;     ///< `setLaunchOverride` 가 건 것(없으면 비었다)
-        ShardedNetPeers                      _peers;              ///< `_shards` 의 호스트를 키트에 하나로 보이는 묶음
+        ShardedNetPeers                      _peers;              ///< `_listShard` 의 호스트를 키트에 하나로 보이는 묶음
         NetMessageRouter                     _router;
         EngineMessageHandler                 _engineMessageHandler;  ///< 클라이언트가 `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
         Subscription                         _routerSubscription;    ///< 클라이언트 — `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
         NetConnectSecurity                   _connectSecurity;       ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
         NetMessageWriter                     _tickWriter;            ///< 서버 — `finishServerTick` 이 다시 쓴다
         SessionState                         _state;                 ///< 열린 세션 하나의 상태. `shutdown` 이 통째로 비운다
-        vector<NetEndpointEvent>             _eventScratchList;      ///< `update` 가 다시 쓴다
-        vector<ReplicaStat>                  _replicaStats;          ///< 복제 키트가 올린 셈(`setReplicaStats`)
+        vector<NetEndpointEvent>             _listEventScratch;      ///< `update` 가 다시 쓴다
+        vector<ReplicaStat>                  _listReplicaStat;       ///< 복제 키트가 올린 셈(`setReplicaStats`)
         optional<NetSessionWireContent>      _runWireContent;        ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
         MetricRegistry*                      _pMetricRegistry;       ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). 걸리기 전 · 푼 뒤에만 비어 있다
         AssetDigestComparer                  _digestComparer;        ///< 서버 — 클라이언트마다 받은 합성 줄과 자기 합성을 맞댄다

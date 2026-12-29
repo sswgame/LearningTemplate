@@ -45,9 +45,9 @@ from verify.shipping_check import AUDIO_STARTED_LINE, PROBE_PATH, RunReport, eva
 # 다른 기계에서 구운 팩(`--packs`)은 같은 커밋 · 같은 플랫폼에서 구운 그대로인 서버 팩만 받아 그 폴더에서 바로 담고, 이 빌드의 굽기를 끈다.
 # 빌드 · SDK 는 부르지 않는다(`run_cmake` 를 바꿔 인자만 본다).
 # ------------------------------------------------------------------------------
-def _write_files(staging: Path, relative_list: list[str]) -> None:
+def _write_files(staging: Path, list_relative: list[str]) -> None:
     """패키지 폴더 @p staging 에 빈 파일들을 만든다."""
-    for relative in relative_list:
+    for relative in list_relative:
         path = staging / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"x")
@@ -112,14 +112,14 @@ class PackagePlatformTest(unittest.TestCase):
         library = HOST.shared_library_suffix
         # Windows 배포는 실행 파일 하나라 `ThirdParty/` 의 DLL 도 허용 밖이다.
         zlib_library = f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"
-        third_parties = [] if library == ".dll" else [zlib_library]
-        leaked_third_parties = [zlib_library] if library == ".dll" else []
-        case_map = {
-            "Client": ([MAP_TARGET_EXECUTABLE["Client"], NOTICE_FILE_NAME, *third_parties, "Packs/engine/engine.pack",
+        list_third_party = [] if library == ".dll" else [zlib_library]
+        list_leaked_third_party = [zlib_library] if library == ".dll" else []
+        map_case = {
+            "Client": ([MAP_TARGET_EXECUTABLE["Client"], NOTICE_FILE_NAME, *list_third_party, "Packs/engine/engine.pack",
                         "Packs/game/game.0.pack", "Packs/chunks/game.map_a.0.pack", "Packs/base.packbuild", "Mods/demo_lantern/mod.xml",
                         "Mods/demo_lantern/content.pack"],
                        ["Config/Engine/EngineConfig.json", "ClientOnlyTypes.json", server_config, MAP_TARGET_EXECUTABLE["Server"], f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}",
-                        f"zlib1{library}", *leaked_third_parties, f"{BIN_MODULE_FOLDER}/Engine/Engine{library}", f"{BIN_MODULE_FOLDER}/Engine/ServerMain{library}",
+                        f"zlib1{library}", *list_leaked_third_party, f"{BIN_MODULE_FOLDER}/Engine/Engine{library}", f"{BIN_MODULE_FOLDER}/Engine/ServerMain{library}",
                         f"{BIN_MODULE_FOLDER}/AppMain{library}",
                         "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Packs/cook.record", "Packs/engine.pack", "Packs/engine.packchunks", "Packs/other/a.pack",
                         "Packs/chunks/game.packchunks", "Packs/patch_2.packpatch",
@@ -127,12 +127,12 @@ class PackagePlatformTest(unittest.TestCase):
             "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine/engine.pack", "Packs/cook.record"],
                        ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/AppMain{library}"]),
         }
-        for target, (allowed_list, leaked_list) in case_map.items():
+        for target, (list_allowed, list_leaked) in map_case.items():
             with tempfile.TemporaryDirectory() as folder:
                 staging = Path(folder)
-                _write_files(staging, allowed_list)
+                _write_files(staging, list_allowed)
                 verify_package(_make_request(DESKTOP_PLATFORM, target), staging)
-                for leaked in leaked_list:
+                for leaked in list_leaked:
                     with self.subTest(target=target, leaked=leaked):
                         _write_files(staging, [leaked])
                         with self.assertRaises(PackageError) as context:
@@ -148,9 +148,9 @@ class PackagePlatformTest(unittest.TestCase):
             _write_files(bin_dir, [MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/Engine{library}",
                                    f"{BIN_MODULE_FOLDER}/Game/Game_Voxel{library}", f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}",
                                    f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}", f"stale{library}", NOTICE_FILE_NAME])
-            relative_list = [path.relative_to(bin_dir).as_posix() for path in select_staged_entries(bin_dir, "Client")]
-            third_parties = [] if library == ".dll" else [f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"]
-            self.assertEqual([MAP_TARGET_EXECUTABLE["Client"], *third_parties, NOTICE_FILE_NAME], relative_list)
+            list_relative = [path.relative_to(bin_dir).as_posix() for path in select_staged_entries(bin_dir, "Client")]
+            list_third_party = [] if library == ".dll" else [f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"]
+            self.assertEqual([MAP_TARGET_EXECUTABLE["Client"], *list_third_party, NOTICE_FILE_NAME], list_relative)
 
     def test_missing_notice_stops_every_platform(self) -> None:
         """라이선스 고지가 없는 Bin 은 어느 플랫폼에서든 옛 패키지를 지우기 전에 멈춘다(결함: 웹 · Android 는 고지를 담지 않았고 데스크톱은 조용히 뺐다)."""
@@ -191,20 +191,20 @@ class ReceivedPacksTest(unittest.TestCase):
         self.bin_dir = self.root / "Bin"
         self.pack_dir = self.root / "Received" / "Packs"
         self.staged_packs = self.root / "Out" / f"{GAME_NAME}-Server" / "Packs"
-        self.pack_list = [*list_pack_name_of_game(self.project_root, GAME_NAME, include_automation=False), BUILD_RECORD_FILE_NAME,
+        self.list_pack = [*list_pack_name_of_game(self.project_root, GAME_NAME, include_automation=False), BUILD_RECORD_FILE_NAME,
                           "engine/engine.0.pack", "chunks/game.map_a.0.pack"]   # 형제 팩 · 청크 팩은 있는 것만 담겨, 빠져도 기본 팩 검사에 걸리지 않는다
         _write_files(self.bin_dir, [MAP_TARGET_EXECUTABLE["Server"], NOTICE_FILE_NAME])
-        _write_files(self.bin_dir / "Packs", self.pack_list)
-        self.tree_changes: list[str] = []   # 이 저장소의 진짜 작업 트리 대신 본다 — 고치는 중에도 같은 결과다
-        self.cmake_list: list[list[str]] = []
+        _write_files(self.bin_dir / "Packs", self.list_pack)
+        self.list_tree_change: list[str] = []   # 이 저장소의 진짜 작업 트리 대신 본다 — 고치는 중에도 같은 결과다
+        self.list_cmake: list[list[str]] = []
 
     def _package(self, *arguments: str) -> int:
         def run_cmake(cmake_arguments: list[str], **_: object) -> ProcessResult:
-            self.cmake_list.append(cmake_arguments)
+            self.list_cmake.append(cmake_arguments)
             return ProcessResult(return_code=0, launched=True)
 
         with (mock.patch.object(build_package, "run_cmake", run_cmake),
-              mock.patch.object(build_package, "list_tree_changes", lambda *_: self.tree_changes)):
+              mock.patch.object(build_package, "list_tree_changes", lambda *_: self.list_tree_change)):
             return PackageCommand.main(["--output", str(self.root / "Out"), "--bin-dir", str(self.bin_dir), *arguments])
 
     def _receive_cooked_packs(self) -> None:
@@ -213,7 +213,7 @@ class ReceivedPacksTest(unittest.TestCase):
         self.staged_packs.rename(_make_parent(self.pack_dir))
         shutil.rmtree(self.bin_dir / "Packs")
         _write_files(self.bin_dir, ["Packs/engine/engine.pack", "Packs/engine/engine.1.pack"])
-        self.cmake_list.clear()
+        self.list_cmake.clear()
 
     def _list_staged_packs(self) -> list[str]:
         return sorted(path.relative_to(self.staged_packs).as_posix() for path in self.staged_packs.rglob("*") if path.is_file())
@@ -221,15 +221,15 @@ class ReceivedPacksTest(unittest.TestCase):
     def test_received_packs_are_staged_from_their_folder_and_cooking_is_off(self) -> None:
         self._receive_cooked_packs()
         self.assertEqual(ExitCode.PASSED, self._package("--target", "Server", "--packs", str(self.pack_dir)))
-        self.assertIn("-DSW_COOK_PACKS=OFF", self.cmake_list[0])
-        self.assertEqual(sorted(self.pack_list), self._list_staged_packs())   # Bin/Packs 의 것 · 굽기 기록은 없다
+        self.assertIn("-DSW_COOK_PACKS=OFF", self.list_cmake[0])
+        self.assertEqual(sorted(self.list_pack), self._list_staged_packs())   # Bin/Packs 의 것 · 굽기 기록은 없다
 
     def test_cooking_package_turns_cooking_back_on_and_leaves_a_record(self) -> None:
         self.assertEqual(ExitCode.PASSED, self._package("--target", "Server"))
-        self.assertIn("-DSW_COOK_PACKS=ON", self.cmake_list[0])   # 앞서 --packs 로 끈 값이 캐시에 남지 않는다
-        origin, *file_lines = (self.staged_packs / COOK_RECORD_FILE_NAME).read_text(encoding="utf-8").splitlines()
+        self.assertIn("-DSW_COOK_PACKS=ON", self.list_cmake[0])   # 앞서 --packs 로 끈 값이 캐시에 남지 않는다
+        origin, *list_file_line = (self.staged_packs / COOK_RECORD_FILE_NAME).read_text(encoding="utf-8").splitlines()
         self.assertEqual(f"{read_head_commit(self.project_root)} {HOST.name}", origin)
-        self.assertEqual([f"{name} 1 {hashlib.sha256(b'x').hexdigest()}" for name in sorted(self.pack_list)], file_lines)
+        self.assertEqual([f"{name} 1 {hashlib.sha256(b'x').hexdigest()}" for name in sorted(self.list_pack)], list_file_line)
         # 굽지 않은 실행은 팩의 커밋을 모르고, 클라이언트 패키지에는 굽기 기록이 없다
         self.assertEqual(ExitCode.PASSED, self._package("--target", "Server", "--skip-build", "--skip-cook"))
         self.assertNotIn(COOK_RECORD_FILE_NAME, self._list_staged_packs())
@@ -252,25 +252,25 @@ class ReceivedPacksTest(unittest.TestCase):
             self.assertEqual(ExitCode.FAILURE, self._package("--target", "Client", "--packs", str(self.pack_dir)))
         with self.subTest(case="no folder"):
             self.assertEqual(ExitCode.FAILURE, self._package("--target", "Server", "--packs", str(self.root / "Nothing")))
-        self.tree_changes = [" M Source/Engine/a.cpp"]
+        self.list_tree_change = [" M Source/Engine/a.cpp"]
         for text in (cooked, cooked.replace(origin, f"{commit}+modified {HOST.name}".encode())):   # 두 쪽이 다 고친 트리여도 같은 커밋이 아니다
             with self.subTest(case="modified receiver", text=text[:60]):
                 record_path.write_bytes(text)
                 self.assertEqual(ExitCode.FAILURE, self._package("--target", "Server", "--packs", str(self.pack_dir)))
-        self.assertEqual([], self.cmake_list)
+        self.assertEqual([], self.list_cmake)
 
     def test_incomplete_packs_stop_before_the_build(self) -> None:
         """복사가 덜 됐거나 파일이 달라진 폴더는 받지 않는다 — 청크가 빠진 서버는 그 씬을 열 때에야 실패한다."""
         self._receive_cooked_packs()
-        case_map: dict[str, tuple[str, bytes | None]] = {
-            "base pack missing": (self.pack_list[0], None),
+        map_case: dict[str, tuple[str, bytes | None]] = {
+            "base pack missing": (self.list_pack[0], None),
             "sibling missing": ("engine/engine.0.pack", None),
             "chunk missing": ("chunks/game.map_a.0.pack", None),
             "truncated": ("chunks/game.map_a.0.pack", b""),
             "same size, other bytes": ("engine/engine.0.pack", b"y"),
             "extra": ("engine/engine.1.pack", b"x"),
         }
-        for case, (name, content) in case_map.items():
+        for case, (name, content) in map_case.items():
             with self.subTest(case=case):
                 path = self.pack_dir / name
                 before = path.read_bytes() if path.is_file() else None
@@ -280,18 +280,18 @@ class ReceivedPacksTest(unittest.TestCase):
                     self.assertEqual(ExitCode.FAILURE, self._package("--target", "Server", "--packs", str(self.pack_dir)))
                 self.assertIn(name, output.getvalue())
                 path.unlink() if before is None else path.write_bytes(before)
-        self.assertEqual([], self.cmake_list)
+        self.assertEqual([], self.list_cmake)
         self.assertEqual(ExitCode.PASSED, self._package("--target", "Server", "--packs", str(self.pack_dir)))   # 되돌리면 받는다
 
     def test_sources_inside_the_package_folder_are_not_deleted(self) -> None:
         """스테이징은 산출 폴더부터 비운다 — 받은 팩 · Bin 이 그 안에 있으면 지우기 전에 멈춘다."""
         self.assertEqual(ExitCode.PASSED, self._package("--target", "Server"))
-        self.cmake_list.clear()
+        self.list_cmake.clear()
         before = self._list_staged_packs()
         self.assertEqual(ExitCode.FAILURE, self._package("--target", "Server", "--packs", str(self.staged_packs)))
         self.assertEqual(ExitCode.FAILURE, self._package("--target", "Server", "--bin-dir", str(self.staged_packs.parent)))
         self.assertEqual(before, self._list_staged_packs())
-        self.assertEqual([], self.cmake_list)
+        self.assertEqual([], self.list_cmake)
 
     def test_checkout_change_while_cooking_leaves_no_package(self) -> None:
         with mock.patch.object(build_package, "read_head_commit", side_effect=["1" * 40, "2" * 40]):
@@ -310,10 +310,10 @@ class PackageModsTest(unittest.TestCase):
             exported.mkdir(parents=True)
             (exported / "mod.xml").write_text("<Mod/>", encoding="utf-8")
             (exported / "content.pack").write_bytes(b"pack")
-            mods = select_staged_mods(root, ["demo_lantern"])
-            self.assertEqual(1, len(mods))
-            self.assertEqual("demo_lantern", mods[0][0])
-            self.assertEqual(["mod.xml", "content.pack"], [path.name for path in mods[0][1]])
+            list_mod = select_staged_mods(root, ["demo_lantern"])
+            self.assertEqual(1, len(list_mod))
+            self.assertEqual("demo_lantern", list_mod[0][0])
+            self.assertEqual(["mod.xml", "content.pack"], [path.name for path in list_mod[0][1]])
 
     def test_unpacked_mod_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -332,7 +332,7 @@ class PackageModsTest(unittest.TestCase):
             kept = staging_dir / "previous.txt"
             kept.write_text("앞 패키지", encoding="utf-8")
             for request in (PackageRequest(target="Server", rhi="", output_root=root / "Out"),
-                            PackageRequest(target="Client", rhi="", output_root=root / "Out", mod_ids=["../escape"])):
+                            PackageRequest(target="Client", rhi="", output_root=root / "Out", list_mod_id=["../escape"])):
                 with self.subTest(target=request.target), self.assertRaises(PackageError):
                     stage_package(request, root, bin_dir, staging_dir)
                 self.assertTrue(kept.is_file())
@@ -405,24 +405,24 @@ class AndroidApkTest(unittest.TestCase):
                 read_target_sdk(search)
 
     def test_preset_gives_minimum_api_and_abi(self) -> None:
-        preset_list = [{"name": "Android-Shipping", "cacheVariables": {"ANDROID_PLATFORM": "android-29", "ANDROID_ABI": "arm64-v8a"}}]
-        self.assertEqual((29, "arm64-v8a"), read_preset_android(preset_list, "Android-Shipping"))
+        list_preset = [{"name": "Android-Shipping", "cacheVariables": {"ANDROID_PLATFORM": "android-29", "ANDROID_ABI": "arm64-v8a"}}]
+        self.assertEqual((29, "arm64-v8a"), read_preset_android(list_preset, "Android-Shipping"))
         with self.assertRaises(ApkError):
             read_preset_android([{"name": "Android-Shipping", "cacheVariables": {"ANDROID_PLATFORM": "29", "ANDROID_ABI": "arm64-v8a"}}], "Android-Shipping")
 
     def test_development_preset_inherits_api_and_abi(self) -> None:
         """개발 구성(Android-Release)은 Android-Shipping 을 상속해 API · ABI 를 적지 않는다 — 상속 사슬을 따라 읽고, 자식 값이 이긴다."""
-        preset_list = [
+        list_preset = [
             {"name": "Android-Shipping", "cacheVariables": {"ANDROID_PLATFORM": "android-29", "ANDROID_ABI": "arm64-v8a"}},
             {"name": "Android-Release", "inherits": "Android-Shipping", "cacheVariables": {"SW_STATIC_MODULES": "ON"}},
             {"name": "Android-Other", "inherits": ["Android-Release"], "cacheVariables": {"ANDROID_PLATFORM": "android-31"}},
         ]
-        self.assertEqual((29, "arm64-v8a"), read_preset_android(preset_list, "Android-Release"))
-        self.assertEqual((31, "arm64-v8a"), read_preset_android(preset_list, "Android-Other"))
+        self.assertEqual((29, "arm64-v8a"), read_preset_android(list_preset, "Android-Release"))
+        self.assertEqual((31, "arm64-v8a"), read_preset_android(list_preset, "Android-Other"))
         with self.assertRaises(CommandError):
-            read_preset_android(preset_list, "Android-Missing")
+            read_preset_android(list_preset, "Android-Missing")
         with self.assertRaises(CommandError):
-            read_preset_android(preset_list + [{"name": "Android-Loop", "inherits": "Android-Loop"}], "Android-Loop")
+            read_preset_android(list_preset + [{"name": "Android-Loop", "inherits": "Android-Loop"}], "Android-Loop")
 
     def test_window_java_class_has_source(self) -> None:
         """C++ 창이 클래스 로더로 찾는 이름(`AndroidInputView::kJavaClassName`)의 소스가 dex 에 담길 뿌리 아래 있다 — 이름 · 경로가 어긋나면 기기에서 창이 서지 않는다."""
@@ -518,14 +518,14 @@ class WebPackageTest(unittest.TestCase):
         self.assertIn(PROBE_PATH, page)
 
     def test_evaluate_counts_errors_and_missing_reports(self) -> None:
-        report = RunReport(line_list=["O booted", AUDIO_STARTED_LINE], gpu="yes", adapter="yes")
+        report = RunReport(list_line=["O booted", AUDIO_STARTED_LINE], gpu="yes", adapter="yes")
         report.done.set()
         self.assertEqual([], evaluate_run("run1", report))
-        report.line_list.append("E WebGPU: device lost")
+        report.list_line.append("E WebGPU: device lost")
         report.exit = "abort oom"
         self.assertEqual(2, len(evaluate_run("run1", report)))
         self.assertEqual(3, len(evaluate_run("run2", RunReport())))  # 끝나지 않았다 + GPU 보고 없음 + 오디오 시작 줄 없음
-        silent = RunReport(line_list=["O booted"], gpu="yes", adapter="yes")
+        silent = RunReport(list_line=["O booted"], gpu="yes", adapter="yes")
         silent.done.set()
         self.assertEqual(1, len(evaluate_run("run3", silent)))  # 워클릿이 링을 당기지 않으면 진다
 

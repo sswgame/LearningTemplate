@@ -95,9 +95,9 @@ namespace sw
 
     span<const utf8* const> RHISubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { ConfigSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName,
-                                                         MainWindowSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName,
+                                                          MainWindowSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SubsystemHostMask RHISubsystem::getSubsystemHost() const

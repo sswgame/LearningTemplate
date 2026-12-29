@@ -1,5 +1,5 @@
 <AssetMeta _guid="d9f05a73feaa4ecb81dbdc4c6fcb0d5e" _source="house_window_broken.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="a5c53a618ef448f7945962d6066fec7c" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

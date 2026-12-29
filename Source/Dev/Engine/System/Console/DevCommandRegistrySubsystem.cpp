@@ -112,11 +112,11 @@ namespace sw
         return true;
     }
 
-    bool DevCommandRegistrySubsystem::readFloat3Argument( const vector<string>& arguments, size_t first, float3& outValue )
+    bool DevCommandRegistrySubsystem::readFloat3Argument( const vector<string>& listArgument, size_t first, float3& outValue )
     {
         float3     value;
-        const bool bRead = first + 3 <= arguments.size() && StringUtil::parseFloat( arguments[first], value._x ) &&
-                           StringUtil::parseFloat( arguments[first + 1], value._y ) && StringUtil::parseFloat( arguments[first + 2], value._z );
+        const bool bRead = first + 3 <= listArgument.size() && StringUtil::parseFloat( listArgument[first], value._x ) &&
+                           StringUtil::parseFloat( listArgument[first + 1], value._y ) && StringUtil::parseFloat( listArgument[first + 2], value._z );
         if ( bRead == false )
             return false;
         outValue = value;
@@ -128,14 +128,14 @@ namespace sw
     {
     }
 
-    DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& arguments )
+    DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument )
     {
         // 사용법 글이 문법에 맞지 않은 줄은 받는 개수가 없어 여기서 모두 거절된다 — 검사 없이 본문으로 가는 길이 없다.
-        if ( command._argumentCounts.hasCount( arguments.size() ) == false )
+        if ( command._argumentCounts.hasCount( listArgument.size() ) == false )
             return DevCommandFailure::invalidArguments();
         if ( command._pBoundFunc != nullptr )
-            return command._pBoundFunc( command, arguments );
-        return command._pSceneFunc != nullptr ? command._pSceneFunc( DevSceneIterationAccess::getKey(), arguments ) : command._pFunc( arguments );
+            return command._pBoundFunc( command, listArgument );
+        return command._pSceneFunc != nullptr ? command._pSceneFunc( DevSceneIterationAccess::getKey(), listArgument ) : command._pFunc( listArgument );
     }
 
     string DevCommandRegistrySubsystem::makeMaskedLine( const DevCommandRegistration& command, string_view line )
@@ -145,34 +145,34 @@ namespace sw
         if ( secretMask == 0 )
             return string( line );
         const size_t   firstSecret = static_cast<size_t>( MathUtil::countTrailingZeros( secretMask ) );
-        vector<string> tokens      = StringUtil::splitQuotedTokens( line );
+        vector<string> listToken   = StringUtil::splitQuotedTokens( line );
         string         masked; // 원래 줄로 먼저 채운 뒤 덮으면 비밀이 든 옛 블록이 지워지지 않은 채 풀린다
-        if ( firstSecret >= tokens.size() )
+        if ( firstSecret >= listToken.size() )
         {
             masked = string( line ); // 비밀 자리까지 낱말이 없으면 가릴 것이 없다
         }
         else
         {
-            const vector<string>                     usages   = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
-            const bool                               bShifted = tokens.size() > usages.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
+            const vector<string>                     listUsage = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
+            const bool                               bShifted  = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
             StringBuilder<constant::buffer::kMax256> maskedLine;
-            for ( size_t tokenIndex = 0; tokenIndex < tokens.size(); ++tokenIndex )
+            for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
             {
                 const bool bMarked = tokenIndex < static_cast<size_t>( std::numeric_limits<uint32>::digits ) && ( ( secretMask >> tokenIndex ) & 1u ) != 0;
                 const bool bSecret = tokenIndex >= firstSecret && ( bShifted || bMarked );
-                maskedLine.appendFormat( "%#%#", tokenIndex == 0 ? "" : " ", bSecret ? string_view{ "***" } : string_view{ tokens[tokenIndex] } );
+                maskedLine.appendFormat( "%#%#", tokenIndex == 0 ? "" : " ", bSecret ? string_view{ "***" } : string_view{ listToken[tokenIndex] } );
             }
             masked = maskedLine.toString();
         }
-        StringUtil::wipeSecret( tokens ); // 나눈 낱말 사본에 비밀 인자가 들었다. 가린 줄만 남긴다
+        StringUtil::wipeSecret( listToken ); // 나눈 낱말 사본에 비밀 인자가 들었다. 가린 줄만 남긴다
         return masked;
     }
 
-    DevCommandResult DevCommandRegistrySubsystem::runTokens( const DevCommandRegistration& command, const vector<string>& tokens )
+    DevCommandResult DevCommandRegistrySubsystem::runTokens( const DevCommandRegistration& command, const vector<string>& listToken )
     {
-        vector<string>         arguments( tokens.empty() ? tokens.end() : tokens.begin() + 1, tokens.end() );
-        const DevCommandResult result = run( command, arguments );
-        StringUtil::wipeSecret( arguments );
+        vector<string>         listArgument( listToken.empty() ? listToken.end() : listToken.begin() + 1, listToken.end() );
+        const DevCommandResult result = run( command, listArgument );
+        StringUtil::wipeSecret( listArgument );
         return result;
     }
 
@@ -205,18 +205,18 @@ namespace sw
         { return list.getCount(); } );
     }
 
-    void DevCommandRegistrySubsystem::collectNames( string_view prefix, vector<string>& outNames ) const
+    void DevCommandRegistrySubsystem::collectNames( string_view prefix, vector<string>& outListName ) const
     {
-        outNames.clear();
-        _registration.withLock( [prefix, &outNames]( const RegistrationList<const DevCommandRegistration>& list )
+        outListName.clear();
+        _registration.withLock( [prefix, &outListName]( const RegistrationList<const DevCommandRegistration>& list )
         {
             for ( const DevCommandRegistration* pRegistration : list.getItems() )
             {
                 if ( StringUtil::startsWith( pRegistration->_pName, prefix, TextCase::IgnoreCase ) )
-                    outNames.push_back( pRegistration->_pName );
+                    outListName.push_back( pRegistration->_pName );
             }
         } );
-        VectorUtil::sort( outNames );
+        VectorUtil::sort( outListName );
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( DevCommandRegistrySubsystem );

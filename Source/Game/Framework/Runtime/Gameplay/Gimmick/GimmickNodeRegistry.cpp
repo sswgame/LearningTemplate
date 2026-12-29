@@ -53,23 +53,23 @@ namespace sw
                 return paramInfo;
             }
 
-            static GimmickNodeType makeType( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> inputs,
-                                             std::initializer_list<const utf8*> outputs, std::initializer_list<GimmickParamInfo> params, uint16 floatCount,
+            static GimmickNodeType makeType( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> listInput,
+                                             std::initializer_list<const utf8*> listOutput, std::initializer_list<GimmickParamInfo> listParam, uint16 floatCount,
                                              uint16 intCount, GimmickNodeType::InitializeFunction pInitialize, GimmickNodeType::StepFunction pStep,
                                              GimmickNodeType::StepFunction pCommit = nullptr, GimmickNodeType::StateRangeFunction pIsStateInRange = nullptr )
             {
                 GimmickNodeType type;
                 type._name     = hashed_string( pName );
                 type._category = category;
-                for ( const utf8* pPort : inputs )
+                for ( const utf8* pPort : listInput )
                 {
-                    type._inputs.push_back( hashed_string( pPort ) );
+                    type._listInput.push_back( hashed_string( pPort ) );
                 }
-                for ( const utf8* pPort : outputs )
+                for ( const utf8* pPort : listOutput )
                 {
-                    type._outputs.push_back( hashed_string( pPort ) );
+                    type._listOutput.push_back( hashed_string( pPort ) );
                 }
-                type._params.assign( params.begin(), params.end() );
+                type._listParam.assign( listParam.begin(), listParam.end() );
                 type._floatStateCount = floatCount;
                 type._intStateCount   = intCount;
                 type._pInitialize     = pInitialize;
@@ -457,13 +457,13 @@ namespace sw
 
             [[nodiscard]] static bool initializeElevator( GimmickNodeContext& context )
             {
-                vector<float32> floors;
-                if ( XMLReadUtil::parseFloatList( context.getText( 0 ), kMaxElevatorFloor, floors ) == false )
+                vector<float32> listFloor;
+                if ( XMLReadUtil::parseFloatList( context.getText( 0 ), kMaxElevatorFloor, listFloor ) == false )
                     return failParam( context, "floors needs 1..kMaxElevatorFloor numeric heights (\"0 4 8\")" );
-                const uint32 floorCount = static_cast<uint32>( floors.size() );
+                const uint32 floorCount = static_cast<uint32>( listFloor.size() );
                 for ( uint32 floor = 0; floor < floorCount; ++floor )
                 {
-                    context._pFloatState[1 + floor] = floors[floor];
+                    context._pFloatState[1 + floor] = listFloor[floor];
                 }
                 context._pIntState[1]   = static_cast<int32>( floorCount );
                 context._pIntState[0]   = MathUtil::clamp( static_cast<int32>( context.getNumber( 2 ) ), 0, static_cast<int32>( floorCount ) - 1 );
@@ -693,12 +693,12 @@ namespace sw
                     LoopMode             _mode;
                     MoverAdvanceFunction _pAdvance;
                 };
-                static constexpr ModeRow kModes[] = {
+                static constexpr ModeRow kArrMode[] = {
                     {    LoopMode::Once,     &advanceMoverOnce},
                     {    LoopMode::Loop,     &advanceMoverLoop},
                     {LoopMode::PingPong, &advanceMoverPingPong},
                 };
-                for ( const ModeRow& row : kModes )
+                for ( const ModeRow& row : kArrMode )
                 {
                     if ( row._mode == mode )
                         return row._pAdvance;
@@ -789,17 +789,17 @@ namespace sw
 
     optional<uint32> GimmickNodeType::findInput( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint32>( _inputs, name );
+        return VectorUtil::findIndex<uint32>( _listInput, name );
     }
 
     optional<uint32> GimmickNodeType::findOutput( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint32>( _outputs, name );
+        return VectorUtil::findIndex<uint32>( _listOutput, name );
     }
 
     optional<uint32> GimmickNodeType::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _params, name );
+        return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _listParam, name );
     }
 
     SubsystemInitResult GimmickNodeRegistrySubsystem::initializeSubsystem()
@@ -829,12 +829,12 @@ namespace sw
 
     bool GimmickNodeRegistry::registerType( const GimmickNodeType& type )
     {
-        const bool bTooManyPorts = type._inputs.size() > GimmickNodeRegistryInternal::kMaxPortCount ||
-                                   type._outputs.size() > GimmickNodeRegistryInternal::kMaxPortCount;
+        const bool bTooManyPorts = type._listInput.size() > GimmickNodeRegistryInternal::kMaxPortCount ||
+                                   type._listOutput.size() > GimmickNodeRegistryInternal::kMaxPortCount;
         // 상태 슬롯 상한은 회로 상태의 스키마 결합형 상한이다. 여기서 막아 두면 만들어진 회로의 상태는 늘 쓸 수 있다.
         const bool bTooManySlots = type._floatStateCount > GimmickNodeState::kMaxSlotCount || type._intStateCount > GimmickNodeState::kMaxSlotCount;
         // 대상 종류 없는 에셋 매개변수는 아무 경로나 받고, 다른 형식에 단 종류는 아무도 보지 않는다.
-        const bool bBadAssetParam = VectorUtil::findIndexIf( type._params, []( const GimmickParamInfo& paramInfo )
+        const bool bBadAssetParam = VectorUtil::findIndexIf( type._listParam, []( const GimmickParamInfo& paramInfo )
         { return ( paramInfo._type == GimmickParamType::Asset ) != ( paramInfo._pAssetType != nullptr ); } )
                                         .has_value();
         const bool bInvalidType   = bTooManyPorts || bTooManySlots || bBadAssetParam || type._pStep == nullptr;
@@ -867,7 +867,7 @@ namespace sw
         constexpr auto kNeedTrigger      = GimmickSceneBinding::TargetNeed::Trigger;
         constexpr auto kNeedSensor       = GimmickSceneBinding::TargetNeed::OverlapSensor;
         // 씬에서 일이 있는 종류는 `withScene` 으로 단다. 칸 순서: { 매개변수 이름, 출력 이름, 펄스, 대상에 있어야 하는 것, 묶기, 틱 밖 받기, 읽기, 적용, 월드 플래그 매개변수 }
-        const GimmickNodeType types[] = {
+        const GimmickNodeType arrType[] = {
             // 트리거
             Internal::withScene( Internal::makeType( "Volume", kS, {},
                                                      { "Occupied", "Empty", "OnEnter", "OnExit" },
@@ -1039,7 +1039,7 @@ namespace sw
                                  { {}, nullptr, false, kNeedNothing, nullptr, nullptr, nullptr, nullptr, "flag" }
                 ),
         };
-        for ( const GimmickNodeType& type : types )
+        for ( const GimmickNodeType& type : arrType )
         {
             [[maybe_unused]] const bool bAdded = inoutRegistry.registerType( type );
             SW_ASSERT( bAdded );

@@ -26,9 +26,9 @@ namespace sw::editor
         constexpr float32 kToastGap             = 8.0f;
     } // namespace
 
-    void EditorNotificationView::draw( const vector<NotificationItem>& notifications )
+    void EditorNotificationView::draw( const vector<NotificationItem>& listNotification )
     {
-        if ( notifications.empty() )
+        if ( listNotification.empty() )
             return;
 
         constexpr float32 kToastColumns   = 40.0f;
@@ -49,9 +49,9 @@ namespace sw::editor
         string        dismissKey;
         bool          bReloadShaders = false;
 
-        for ( size_t notificationIndex = notifications.size(); notificationIndex > 0; --notificationIndex )
+        for ( size_t notificationIndex = listNotification.size(); notificationIndex > 0; --notificationIndex )
         {
-            const NotificationItem& item = notifications[notificationIndex - 1];
+            const NotificationItem& item = listNotification[notificationIndex - 1];
 
             const float32 remainingTime = ( item._duration - item._elapsed ).toSecondsFloat32();
             float32       alpha         = 1.0f;

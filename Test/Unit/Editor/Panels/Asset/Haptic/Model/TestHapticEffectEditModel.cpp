@@ -21,11 +21,11 @@ namespace
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     constexpr const utf8* kRampXML = "<HapticEffectDef>\n"
-                                     "  <_keys>\n"
+                                     "  <_listKey>\n"
                                      "    <!-- 세게 -->\n"
                                      "    <HapticKeyDef _time=\"0\" _low=\"1\" _high=\"0.5\"/>\n"
                                      "    <HapticKeyDef _time=\"0.5\" _low=\"0\" _high=\"0\"/>\n"
-                                     "  </_keys>\n"
+                                     "  </_listKey>\n"
                                      "</HapticEffectDef>\n";
 
     constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
@@ -41,16 +41,16 @@ SW_TEST_CASE( HapticEffectEditModelTest, AddedKeyKeepsTheCurve )
     SW_REQUIRE_TRUE( model.addKey( 0 ) );
     HapticEffectDef reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "HapticEffectEditModelTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), reloaded._keys.size() );
-    SW_EXPECT_NEAR( 0.25f, reloaded._keys[1]._time, kTolerance );
-    SW_EXPECT_NEAR( 0.5f, reloaded._keys[1]._low, kTolerance );
-    SW_EXPECT_NEAR( 0.25f, reloaded._keys[1]._high, kTolerance );
+    SW_REQUIRE_EQUAL( size_t( 3 ), reloaded._listKey.size() );
+    SW_EXPECT_NEAR( 0.25f, reloaded._listKey[1]._time, kTolerance );
+    SW_EXPECT_NEAR( 0.5f, reloaded._listKey[1]._low, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, reloaded._listKey[1]._high, kTolerance );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 세게 -->" ) != string::npos );
 
     SW_REQUIRE_TRUE( model.addKey( 2 ) );
     SW_REQUIRE_EQUAL( size_t( 4 ), model.getKeyElements().size() );
-    SW_EXPECT_NEAR( 0.5f + HapticEffectEditModel::kNewKeyInterval.toSecondsFloat32(), model.getEffect()._keys[3]._time, kTolerance );
-    SW_EXPECT_NEAR( 0.0f, model.getEffect()._keys[3]._low, kTolerance );
+    SW_EXPECT_NEAR( 0.5f + HapticEffectEditModel::kNewKeyInterval.toSecondsFloat32(), model.getEffect()._listKey[3]._time, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, model.getEffect()._listKey[3]._low, kTolerance );
     SW_EXPECT_FALSE( model.addKey( 9 ) );
 
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -74,9 +74,9 @@ SW_TEST_CASE( HapticEffectEditModelTest, RemovingTheFirstKeyKeepsAValidEffect )
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
 
     SW_REQUIRE_TRUE( model.removeKey( 0 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), model.getEffect()._keys.size() );
-    SW_EXPECT_NEAR( 0.0f, model.getEffect()._keys[0]._time, kTolerance );
-    SW_EXPECT_NEAR( 0.0f, model.getEffect()._keys[0]._low, kTolerance );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getEffect()._listKey.size() );
+    SW_EXPECT_NEAR( 0.0f, model.getEffect()._listKey[0]._time, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, model.getEffect()._listKey[0]._low, kTolerance );
 
     SW_EXPECT_LOG( "HapticEffect.NoKeys" );
     SW_EXPECT_FALSE( model.removeKey( 0 ) );
@@ -93,15 +93,15 @@ SW_TEST_CASE( HapticEffectEditModelTest, CurvesCoverOnePlayback )
     loop._name = "_loopMode";
     SW_REQUIRE_TRUE( model.commitField( model.getDocument().getParsed().getRootIndex(), loop, "Loop" ) );
 
-    vector<float32> lowList;
-    vector<float32> highList;
-    model.collectCurves( 3, lowList, highList );
-    SW_REQUIRE_EQUAL( size_t( 3 ), lowList.size() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), highList.size() );
-    SW_EXPECT_NEAR( 1.0f, lowList[0], kTolerance );
-    SW_EXPECT_NEAR( 0.5f, lowList[1], kTolerance );
-    SW_EXPECT_NEAR( 0.0f, lowList[2], kTolerance );
-    SW_EXPECT_NEAR( 0.25f, highList[1], kTolerance );
+    vector<float32> listLow;
+    vector<float32> listHigh;
+    model.collectCurves( 3, listLow, listHigh );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listLow.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listHigh.size() );
+    SW_EXPECT_NEAR( 1.0f, listLow[0], kTolerance );
+    SW_EXPECT_NEAR( 0.5f, listLow[1], kTolerance );
+    SW_EXPECT_NEAR( 0.0f, listLow[2], kTolerance );
+    SW_EXPECT_NEAR( 0.25f, listHigh[1], kTolerance );
 }
 
 // 재생 자리는 한 번 재생이면 끝에서 멈추고, 반복이면 처음으로, 되짚기면 거꾸로 간다.
@@ -134,15 +134,15 @@ SW_TEST_CASE( HapticEffectEditModelTest, PreviewFollowsTheLoopMode )
 // 조건(`_when`)이 원소를 뺀 문서는 원문의 원소 수와 런타임 값의 수가 달라 번호로 짝지을 수 없다. 행을 모두 비우고 편집을 거절하며 까닭을 남긴다.
 SW_TEST_CASE( HapticEffectEditModelTest, ConditionRemovedKeyEmptiesTheRows )
 {
-    constexpr const utf8* kConditionalXML = "<HapticEffectDef><_keys>"
+    constexpr const utf8* kConditionalXML = "<HapticEffectDef><_listKey>"
                                             "<HapticKeyDef _time=\"0\" _low=\"1\" _high=\"0.5\"/>"
                                             "<HapticKeyDef _time=\"0.25\" _low=\"1\" _high=\"0.5\"><_when _if=\"!platform.android\" _op=\"Remove\"/></HapticKeyDef>"
                                             "<HapticKeyDef _time=\"0.5\" _low=\"0\" _high=\"0\"/>"
-                                            "</_keys></HapticEffectDef>";
+                                            "</_listKey></HapticEffectDef>";
     CommandStack          modelStack{ kTestLimit };
     HapticEffectEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kConditionalXML ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), model.getEffect()._keys.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getEffect()._listKey.size() );
     SW_EXPECT_TRUE( model.hasRowMismatch() );
     SW_EXPECT_TRUE( model.getKeyElements().empty() );
     SW_EXPECT_FALSE( model.addKey( 0 ) );

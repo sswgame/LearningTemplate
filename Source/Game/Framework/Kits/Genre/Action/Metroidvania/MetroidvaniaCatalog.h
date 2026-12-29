@@ -177,7 +177,7 @@ namespace sw
         PROPERTY( Units = m )
         float2 _offset{ 1.0f, 0.0f }; ///< 도전 지점에서 상대가 서는 자리까지
 
-        vector<MetroidvaniaRushRound> _rounds{}; ///< 자식 `<Round>`(둘 이상)
+        vector<MetroidvaniaRushRound> _listRound{}; ///< 자식 `<Round>`(둘 이상)
     };
 
     /** @brief 지역 지도 하나입니다(지도 상인에게 삽니다). `_id` 는 `AreaDef::_region` 입니다. */

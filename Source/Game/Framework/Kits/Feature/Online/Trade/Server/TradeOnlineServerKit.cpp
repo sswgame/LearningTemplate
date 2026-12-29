@@ -37,17 +37,17 @@ namespace sw
         class ConfigTradePolicy final : public ITradePolicy
         {
         public:
-            vector<LedgerAssetID> _tradableDefinitionIDs; ///< 설정의 `_tradableDefinitionIDs` 글을 읽은 값(키트 조립의 `initialize` 가 채운다)
+            vector<LedgerAssetID> _listTradableDefinitionID; ///< 설정의 `_listTradableDefinitionID` 글을 읽은 값(키트 조립의 `initialize` 가 채운다)
 
             explicit ConfigTradePolicy( const TradeKitConfig& config )
-                : _tradableDefinitionIDs{}
+                : _listTradableDefinitionID{}
                 , _config{ config }
             {
             }
 
             bool isTradable( const LedgerAssetID& assetID ) const override
             {
-                return VectorUtil::contains( _config._tradableTypes, assetID.getType() ) || VectorUtil::contains( _tradableDefinitionIDs, assetID.getDefinitionID() );
+                return VectorUtil::contains( _config._listTradableType, assetID.getType() ) || VectorUtil::contains( _listTradableDefinitionID, assetID.getDefinitionID() );
             }
             int32 getMaxLegsPerSide() const override { return _config._maxLegsPerSide; }
 
@@ -76,14 +76,14 @@ namespace sw
                 expected<void> result = entry.readSettings( _config );
                 if ( result.has_value() == false )
                     return result;
-                if ( _config._tradableTypes.empty() && _config._tradableDefinitionIDs.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the trade kit needs at least one _tradableTypes or _tradableDefinitionIDs entry" } );
-                for ( const string& text : _config._tradableDefinitionIDs )
+                if ( _config._listTradableType.empty() && _config._listTradableDefinitionID.empty() )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the trade kit needs at least one _listTradableType or _listTradableDefinitionID entry" } );
+                for ( const string& text : _config._listTradableDefinitionID )
                 {
                     const optional<LedgerAssetID> definitionID = LedgerAssetID::tryParse( text );
                     if ( definitionID.has_value() == false || definitionID->getDefinitionID() != *definitionID )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a _tradableDefinitionIDs entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
-                    _policy._tradableDefinitionIDs.push_back( *definitionID );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a _listTradableDefinitionID entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
+                    _policy._listTradableDefinitionID.push_back( *definitionID );
                 }
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )

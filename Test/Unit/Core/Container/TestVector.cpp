@@ -178,23 +178,23 @@ SW_TEST_CASE( VectorTest, SmallVectorStorageTransition )
 {
     if constexpr ( sw::kUsesStdContainers )
         return; // std 구성의 small_vector 는 인라인 버퍼 없는 std::vector 다
-    sw::small_vector<int32, 2> values{};
-    const int32* const         pInlineData = values.data();
+    sw::small_vector<int32, 2> listValue{};
+    const int32* const         pInlineData = listValue.data();
 
-    values.push_back( 10 );
-    values.push_back( 20 );
-    SW_EXPECT_TRUE( values.data() == pInlineData );
+    listValue.push_back( 10 );
+    listValue.push_back( 20 );
+    SW_EXPECT_TRUE( listValue.data() == pInlineData );
 
-    values.push_back( 30 );
-    SW_EXPECT_TRUE( values.data() != pInlineData );
-    SW_EXPECT_EQUAL( 3u, values.size() );
-    SW_EXPECT_EQUAL( 10, values[0] );
-    SW_EXPECT_EQUAL( 30, values[2] );
+    listValue.push_back( 30 );
+    SW_EXPECT_TRUE( listValue.data() != pInlineData );
+    SW_EXPECT_EQUAL( 3u, listValue.size() );
+    SW_EXPECT_EQUAL( 10, listValue[0] );
+    SW_EXPECT_EQUAL( 30, listValue[2] );
 
-    values.pop_back();
-    values.shrink_to_fit();
-    SW_EXPECT_TRUE( values.data() == pInlineData );
-    SW_EXPECT_EQUAL( 2u, values.size() );
+    listValue.pop_back();
+    listValue.shrink_to_fit();
+    SW_EXPECT_TRUE( listValue.data() == pInlineData );
+    SW_EXPECT_EQUAL( 2u, listValue.size() );
 }
 
 /**
@@ -204,17 +204,17 @@ SW_TEST_CASE( VectorTest, ValueLifetimeAndMutation )
 {
     const int32 liveCountBefore = TrackedValue::s_liveCount; // 정적 칸 — 앞 케이스가 남긴 값에 기대지 않고 이 케이스의 몫만 본다
     {
-        sw::vector<TrackedValue> values{};
-        values.emplace_back( 10 );
-        values.emplace_back( 30 );
-        values.insert( values.begin() + 1, TrackedValue{ 20 } );
-        values.erase( values.begin() );
+        sw::vector<TrackedValue> listValue{};
+        listValue.emplace_back( 10 );
+        listValue.emplace_back( 30 );
+        listValue.insert( listValue.begin() + 1, TrackedValue{ 20 } );
+        listValue.erase( listValue.begin() );
 
-        sw::vector<TrackedValue> copiedValues{ values };
-        sw::vector<TrackedValue> movedValues{ std::move( copiedValues ) };
-        SW_EXPECT_EQUAL( 2u, movedValues.size() );
-        SW_EXPECT_EQUAL( 20, movedValues[0]._value );
-        SW_EXPECT_EQUAL( 30, movedValues[1]._value );
+        sw::vector<TrackedValue> listCopiedValue{ listValue };
+        sw::vector<TrackedValue> listMovedValue{ std::move( listCopiedValue ) };
+        SW_EXPECT_EQUAL( 2u, listMovedValue.size() );
+        SW_EXPECT_EQUAL( 20, listMovedValue[0]._value );
+        SW_EXPECT_EQUAL( 30, listMovedValue[1]._value );
     }
 
     SW_EXPECT_EQUAL( liveCountBefore, TrackedValue::s_liveCount );
@@ -225,30 +225,30 @@ SW_TEST_CASE( VectorTest, ValueLifetimeAndMutation )
  */
 SW_TEST_CASE( VectorTest, SmallVectorOperations )
 {
-    sw::small_vector<int32, 4> smallList;
-    SW_EXPECT_TRUE( smallList.empty() );
-    SW_EXPECT_EQUAL( 0u, smallList.size() );
+    sw::small_vector<int32, 4> listSmall;
+    SW_EXPECT_TRUE( listSmall.empty() );
+    SW_EXPECT_EQUAL( 0u, listSmall.size() );
     if constexpr ( sw::kUsesStdContainers == false )
-        SW_EXPECT_EQUAL( 4u, smallList.capacity() );
+        SW_EXPECT_EQUAL( 4u, listSmall.capacity() );
 
-    smallList.push_back( 10 );
-    smallList.push_back( 20 );
-    smallList.push_back( 30 );
-    smallList.push_back( 40 );
+    listSmall.push_back( 10 );
+    listSmall.push_back( 20 );
+    listSmall.push_back( 30 );
+    listSmall.push_back( 40 );
 
-    SW_EXPECT_EQUAL( 4u, smallList.size() );
-    SW_EXPECT_EQUAL( 10, smallList.front() );
-    SW_EXPECT_EQUAL( 40, smallList.back() );
-    SW_EXPECT_EQUAL( 20, smallList[1] );
-    SW_EXPECT_EQUAL( 30, smallList.at( 2 ) );
+    SW_EXPECT_EQUAL( 4u, listSmall.size() );
+    SW_EXPECT_EQUAL( 10, listSmall.front() );
+    SW_EXPECT_EQUAL( 40, listSmall.back() );
+    SW_EXPECT_EQUAL( 20, listSmall[1] );
+    SW_EXPECT_EQUAL( 30, listSmall.at( 2 ) );
 
-    smallList.pop_back();
-    SW_EXPECT_EQUAL( 3u, smallList.size() );
-    SW_EXPECT_EQUAL( 30, smallList.back() );
+    listSmall.pop_back();
+    SW_EXPECT_EQUAL( 3u, listSmall.size() );
+    SW_EXPECT_EQUAL( 30, listSmall.back() );
 
-    smallList.clear();
-    SW_EXPECT_TRUE( smallList.empty() );
-    SW_EXPECT_EQUAL( 0u, smallList.size() );
+    listSmall.clear();
+    SW_EXPECT_TRUE( listSmall.empty() );
+    SW_EXPECT_EQUAL( 0u, listSmall.size() );
 }
 
 /**
@@ -257,32 +257,32 @@ SW_TEST_CASE( VectorTest, SmallVectorOperations )
 SW_TEST_CASE( VectorTest, VectorConstructorsAndRangeOperations )
 {
     // 1) 초기화 리스트 생성자
-    sw::vector<int32> inits{ 1, 2, 3, 4, 5 };
-    SW_EXPECT_EQUAL( 5u, inits.size() );
-    SW_EXPECT_EQUAL( 1, inits[0] );
-    SW_EXPECT_EQUAL( 5, inits[4] );
+    sw::vector<int32> listInit{ 1, 2, 3, 4, 5 };
+    SW_EXPECT_EQUAL( 5u, listInit.size() );
+    SW_EXPECT_EQUAL( 1, listInit[0] );
+    SW_EXPECT_EQUAL( 5, listInit[4] );
 
     // 2) 채우기(fill) 생성자
-    sw::vector<int32> fills( 4, 100 );
-    SW_EXPECT_EQUAL( 4u, fills.size() );
-    for ( const int32 filled : fills )
+    sw::vector<int32> listFill( 4, 100 );
+    SW_EXPECT_EQUAL( 4u, listFill.size() );
+    for ( const int32 filled : listFill )
     {
         SW_EXPECT_EQUAL( 100, filled );
     }
 
     // 3) reserve 및 capacity
-    inits.reserve( 32 );
-    SW_EXPECT_TRUE( inits.capacity() >= 32u );
-    SW_EXPECT_EQUAL( 5u, inits.size() );
+    listInit.reserve( 32 );
+    SW_EXPECT_TRUE( listInit.capacity() >= 32u );
+    SW_EXPECT_EQUAL( 5u, listInit.size() );
 
     // 4) erase 및 insert
-    inits.erase( inits.begin() + 2 ); // 3 제거 -> { 1, 2, 4, 5 }
-    SW_EXPECT_EQUAL( 4u, inits.size() );
-    SW_EXPECT_EQUAL( 4, inits[2] );
+    listInit.erase( listInit.begin() + 2 ); // 3 제거 -> { 1, 2, 4, 5 }
+    SW_EXPECT_EQUAL( 4u, listInit.size() );
+    SW_EXPECT_EQUAL( 4, listInit[2] );
 
-    inits.insert( inits.begin() + 2, 99 ); // { 1, 2, 99, 4, 5 }
-    SW_EXPECT_EQUAL( 5u, inits.size() );
-    SW_EXPECT_EQUAL( 99, inits[2] );
+    listInit.insert( listInit.begin() + 2, 99 ); // { 1, 2, 99, 4, 5 }
+    SW_EXPECT_EQUAL( 5u, listInit.size() );
+    SW_EXPECT_EQUAL( 99, listInit[2] );
 }
 /**
  * @brief [VectorTest] 바이트 복사 빠른 경로가 값을 그대로 옮긴다.
@@ -295,37 +295,37 @@ SW_TEST_CASE( VectorTest, BitwiseCopyKeepsValues )
     static_assert( sw::is_bitwise_copyable_v<PaddedPod>, "PaddedPod 는 바이트 복사 대상이어야 한다" );
     static_assert( sw::is_bitwise_copyable_v<TrackedValue> == false, "TrackedValue 는 루프 경로여야 한다" );
 
-    sw::vector<PaddedPod> sourceList{};
+    sw::vector<PaddedPod> listSource{};
     for ( uint32 index = 0; index < 64; ++index )
     {
-        sourceList.push_back( PaddedPod{ static_cast<uint8>( index ), index * 1000003ull, static_cast<uint8>( 255 - index ) } );
+        listSource.push_back( PaddedPod{ static_cast<uint8>( index ), index * 1000003ull, static_cast<uint8>( 255 - index ) } );
     }
 
     // 1) 복사 생성
-    sw::vector<PaddedPod> copies{ sourceList };
-    SW_REQUIRE_EQUAL( sourceList.size(), copies.size() );
-    for ( size_t index = 0; index < sourceList.size(); ++index )
+    sw::vector<PaddedPod> listCopy{ listSource };
+    SW_REQUIRE_EQUAL( listSource.size(), listCopy.size() );
+    for ( size_t index = 0; index < listSource.size(); ++index )
     {
-        SW_EXPECT_TRUE( sourceList[index] == copies[index] );
+        SW_EXPECT_TRUE( listSource[index] == listCopy[index] );
     }
 
     // 2) 이미 내용이 있는 대상에 복사 대입 — 길이가 줄어드는 쪽도 본다.
-    sw::vector<PaddedPod> targets{};
+    sw::vector<PaddedPod> listTarget{};
     for ( uint32 index = 0; index < 200; ++index )
     {
-        targets.push_back( PaddedPod{ 7, 7, 7 } );
+        listTarget.push_back( PaddedPod{ 7, 7, 7 } );
     }
-    targets = sourceList;
-    SW_REQUIRE_EQUAL( sourceList.size(), targets.size() );
-    for ( size_t index = 0; index < sourceList.size(); ++index )
+    listTarget = listSource;
+    SW_REQUIRE_EQUAL( listSource.size(), listTarget.size() );
+    for ( size_t index = 0; index < listSource.size(); ++index )
     {
-        SW_EXPECT_TRUE( sourceList[index] == targets[index] );
+        SW_EXPECT_TRUE( listSource[index] == listTarget[index] );
     }
 
     // 3) 빈 원본을 대입하면 비어야 한다.
-    const sw::vector<PaddedPod> emptyList{};
-    targets = emptyList;
-    SW_EXPECT_TRUE( targets.empty() );
+    const sw::vector<PaddedPod> listEmpty{};
+    listTarget = listEmpty;
+    SW_EXPECT_TRUE( listTarget.empty() );
 }
 
 /**
@@ -337,21 +337,21 @@ SW_TEST_CASE( VectorTest, NonTrivialCopyKeepsLifetimeBalance )
 {
     TrackedValue::s_liveCount = 0;
     {
-        sw::vector<TrackedValue> sourceList{};
+        sw::vector<TrackedValue> listSource{};
         for ( int32 index = 0; index < 100; ++index ) // 여러 번 재할당된다
         {
-            sourceList.push_back( TrackedValue{ index } );
+            listSource.push_back( TrackedValue{ index } );
         }
         SW_EXPECT_EQUAL( 100, TrackedValue::s_liveCount );
 
-        sw::vector<TrackedValue> targets{};
-        targets.push_back( TrackedValue{ -1 } );
-        targets = sourceList;
-        SW_REQUIRE_EQUAL( size_t( 100 ), targets.size() );
+        sw::vector<TrackedValue> listTarget{};
+        listTarget.push_back( TrackedValue{ -1 } );
+        listTarget = listSource;
+        SW_REQUIRE_EQUAL( size_t( 100 ), listTarget.size() );
         SW_EXPECT_EQUAL( 200, TrackedValue::s_liveCount );
         for ( int32 index = 0; index < 100; ++index )
         {
-            SW_EXPECT_EQUAL( index, targets[static_cast<size_t>( index )]._value );
+            SW_EXPECT_EQUAL( index, listTarget[static_cast<size_t>( index )]._value );
         }
     }
     SW_EXPECT_EQUAL( 0, TrackedValue::s_liveCount );
@@ -391,11 +391,11 @@ SW_TEST_CASE( VectorTest, InsertMoreThanSizeDoesNotReadOutOfBounds )
     {
         sw::vector<int32> list{ 1, 2, 3, 4, 5 };
         list.insert( list.begin() + 1, 2, 0 );
-        const int32 expectedArray[] = { 1, 0, 0, 2, 3, 4, 5 };
+        const int32 arrExpected[] = { 1, 0, 0, 2, 3, 4, 5 };
         SW_REQUIRE_EQUAL( size_t( 7 ), list.size() );
         for ( size_t index = 0; index < list.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expectedArray[index], list[index] );
+            SW_EXPECT_EQUAL( arrExpected[index], list[index] );
         }
     }
 }
@@ -620,32 +620,32 @@ SW_TEST_CASE( VectorTest, InlineStorageMoveKeepsElements )
  */
 SW_TEST_CASE( VectorTest, CopyAssignReusesElementStorage )
 {
-    sw::vector<sw::string> sourceList;
-    sourceList.emplace_back( "first-value-long-enough-to-leave-sso-behind" );
-    sourceList.emplace_back( "second-value-long-enough-to-leave-sso-behind" );
+    sw::vector<sw::string> listSource;
+    listSource.emplace_back( "first-value-long-enough-to-leave-sso-behind" );
+    listSource.emplace_back( "second-value-long-enough-to-leave-sso-behind" );
 
-    sw::vector<sw::string> targets;
-    targets.emplace_back( "0123456789012345678901234567890123456789-old" ); // 소스보다 긴 버퍼
-    targets.emplace_back( "0123456789012345678901234567890123456789-old" );
-    targets.emplace_back( "third-that-goes-away" );
-    const utf8* pFirstBufferBefore = targets[0].data();
+    sw::vector<sw::string> listTarget;
+    listTarget.emplace_back( "0123456789012345678901234567890123456789-old" ); // 소스보다 긴 버퍼
+    listTarget.emplace_back( "0123456789012345678901234567890123456789-old" );
+    listTarget.emplace_back( "third-that-goes-away" );
+    const utf8* pFirstBufferBefore = listTarget[0].data();
 
-    targets = sourceList;
-    SW_EXPECT_EQUAL( size_t( 2 ), targets.size() );
-    SW_EXPECT_TRUE( targets[0] == sourceList[0] );
-    SW_EXPECT_TRUE( targets[1] == sourceList[1] );
+    listTarget = listSource;
+    SW_EXPECT_EQUAL( size_t( 2 ), listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[0] == listSource[0] );
+    SW_EXPECT_TRUE( listTarget[1] == listSource[1] );
     // 대입이면 첫 원소의 버퍼가 그대로다 — 새로 만들었다면 주소가 바뀐다.
-    SW_EXPECT_TRUE_MSG( targets[0].data() == pFirstBufferBefore, "복사 대입이 원소를 새로 만들었다 — 안의 힙 용량이 버려진다" );
+    SW_EXPECT_TRUE_MSG( listTarget[0].data() == pFirstBufferBefore, "복사 대입이 원소를 새로 만들었다 — 안의 힙 용량이 버려진다" );
 
     // 용량이 모자라면 늘린다.
-    sw::vector<sw::string> biggerList;
+    sw::vector<sw::string> listBigger;
     for ( uint32 index = 0; index < 8; ++index )
     {
-        biggerList.emplace_back( "value-long-enough-to-leave-sso-behind" );
+        listBigger.emplace_back( "value-long-enough-to-leave-sso-behind" );
     }
-    targets = biggerList;
-    SW_EXPECT_EQUAL( size_t( 8 ), targets.size() );
-    SW_EXPECT_TRUE( targets[7] == biggerList[7] );
+    listTarget = listBigger;
+    SW_EXPECT_EQUAL( size_t( 8 ), listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[7] == listBigger[7] );
 }
 
 /**
@@ -671,12 +671,12 @@ SW_TEST_CASE( VectorTest, RemoveSwapMovesTheLastElementIntoTheGap )
     SW_REQUIRE_EQUAL( size_t( 1 ), list.size() );
     SW_EXPECT_EQUAL( 40, list[0] );
 
-    sw::vector<sw::unique_ptr<int32>> ownedList;
-    ownedList.push_back( sw::make_unique<int32>( 1 ) );
-    ownedList.push_back( sw::make_unique<int32>( 2 ) );
-    sw::VectorUtil::removeAtSwap( ownedList, 0 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), ownedList.size() );
-    SW_EXPECT_EQUAL( 2, *ownedList[0] );
+    sw::vector<sw::unique_ptr<int32>> listOwned;
+    listOwned.push_back( sw::make_unique<int32>( 1 ) );
+    listOwned.push_back( sw::make_unique<int32>( 2 ) );
+    sw::VectorUtil::removeAtSwap( listOwned, 0 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listOwned.size() );
+    SW_EXPECT_EQUAL( 2, *listOwned[0] );
 }
 
 /**
@@ -686,38 +686,38 @@ SW_TEST_CASE( VectorTest, RemoveSwapMovesTheLastElementIntoTheGap )
  */
 SW_TEST_CASE( VectorTest, ResizeFromOwnElementAndRangeInsertIterator )
 {
-    sw::vector<sw::string> texts;
-    texts.push_back( "first-element-long-enough-to-live-on-the-heap" );
-    texts.shrink_to_fit();
-    texts.resize( 64, texts[0] );
-    SW_REQUIRE_EQUAL( 64u, static_cast<uint32>( texts.size() ) );
-    for ( const sw::string& text : texts )
+    sw::vector<sw::string> listText;
+    listText.push_back( "first-element-long-enough-to-live-on-the-heap" );
+    listText.shrink_to_fit();
+    listText.resize( 64, listText[0] );
+    SW_REQUIRE_EQUAL( 64u, static_cast<uint32>( listText.size() ) );
+    for ( const sw::string& text : listText )
     {
         SW_EXPECT_TRUE( text == "first-element-long-enough-to-live-on-the-heap" );
     }
 
-    sw::vector<int32> numbers{ 1, 2, 3 };
-    numbers.shrink_to_fit();
-    const int32 extraArray[] = { 7, 8, 9, 10, 11, 12, 13, 14 };
-    const auto  it         = numbers.insert( numbers.begin() + 1, std::begin( extraArray ), std::end( extraArray ) );
-    SW_REQUIRE_TRUE( numbers.begin() <= it && it < numbers.end() );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( it - numbers.begin() ) );
+    sw::vector<int32> listNumber{ 1, 2, 3 };
+    listNumber.shrink_to_fit();
+    const int32 arrExtra[] = { 7, 8, 9, 10, 11, 12, 13, 14 };
+    const auto  it         = listNumber.insert( listNumber.begin() + 1, std::begin( arrExtra ), std::end( arrExtra ) );
+    SW_REQUIRE_TRUE( listNumber.begin() <= it && it < listNumber.end() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( it - listNumber.begin() ) );
     SW_EXPECT_EQUAL( 7, *it );
-    SW_EXPECT_EQUAL( 11u, static_cast<uint32>( numbers.size() ) );
+    SW_EXPECT_EQUAL( 11u, static_cast<uint32>( listNumber.size() ) );
 
     // `assign( n, v[0] )` 는 원소를 소멸시키고 버퍼를 늘리기 전에 값을 떠야 한다(용량 안 · 넘침 둘 다).
     if constexpr ( sw::kUsesStdContainers )
         return; // std::vector 에서는 자기 원소로 assign 하는 것이 선행 조건 위반이다
-    sw::vector<sw::string> assigns;
-    assigns.push_back( "assigned-element-long-enough-to-live-on-the-heap" );
-    assigns.push_back( "second" );
-    assigns.assign( 2, assigns[0] );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( assigns.size() ) );
-    SW_EXPECT_TRUE( assigns[1] == "assigned-element-long-enough-to-live-on-the-heap" );
-    assigns.shrink_to_fit();
-    assigns.assign( 64, assigns[1] );
-    SW_REQUIRE_EQUAL( 64u, static_cast<uint32>( assigns.size() ) );
-    for ( const sw::string& text : assigns )
+    sw::vector<sw::string> listAssign;
+    listAssign.push_back( "assigned-element-long-enough-to-live-on-the-heap" );
+    listAssign.push_back( "second" );
+    listAssign.assign( 2, listAssign[0] );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listAssign.size() ) );
+    SW_EXPECT_TRUE( listAssign[1] == "assigned-element-long-enough-to-live-on-the-heap" );
+    listAssign.shrink_to_fit();
+    listAssign.assign( 64, listAssign[1] );
+    SW_REQUIRE_EQUAL( 64u, static_cast<uint32>( listAssign.size() ) );
+    for ( const sw::string& text : listAssign )
     {
         SW_EXPECT_TRUE( text == "assigned-element-long-enough-to-live-on-the-heap" );
     }
@@ -729,20 +729,20 @@ SW_TEST_CASE( VectorTest, ResizeFromOwnElementAndRangeInsertIterator )
  */
 SW_TEST_CASE( VectorTest, ShrinkToFitReleasesBufferWhenEmpty )
 {
-    sw::vector<sw::vector<int32>> nestedList;
-    nestedList.resize( 8 );
-    nestedList[3].push_back( 7 );
-    nestedList.clear();
-    SW_EXPECT_TRUE( nestedList.capacity() >= 8u );
+    sw::vector<sw::vector<int32>> listNested;
+    listNested.resize( 8 );
+    listNested[3].push_back( 7 );
+    listNested.clear();
+    SW_EXPECT_TRUE( listNested.capacity() >= 8u );
 
-    nestedList.shrink_to_fit();
-    SW_EXPECT_EQUAL( size_t( 0 ), nestedList.capacity() );
-    SW_EXPECT_TRUE( nestedList.empty() );
+    listNested.shrink_to_fit();
+    SW_EXPECT_EQUAL( size_t( 0 ), listNested.capacity() );
+    SW_EXPECT_TRUE( listNested.empty() );
 
     // 놓은 뒤에도 다시 자란다.
-    nestedList.emplace_back().push_back( 11 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), nestedList.size() );
-    SW_EXPECT_EQUAL( 11, nestedList[0][0] );
+    listNested.emplace_back().push_back( 11 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNested.size() );
+    SW_EXPECT_EQUAL( 11, listNested[0][0] );
 }
 
 /**
@@ -754,31 +754,31 @@ SW_TEST_CASE( VectorTest, FrameVectorGrowsInArenaAndReusesAfterReset )
     TrackedValue::s_liveCount = 0;
     const TrackedValue* pFirstBuffer{ nullptr };
     {
-        vector<TrackedValue, FrameAllocator<TrackedValue>> values{ FrameAllocator<TrackedValue>{ arena } };
-        values.emplace_back( 0 );
-        pFirstBuffer = values.data();
+        vector<TrackedValue, FrameAllocator<TrackedValue>> listValue{ FrameAllocator<TrackedValue>{ arena } };
+        listValue.emplace_back( 0 );
+        pFirstBuffer = listValue.data();
         for ( int32 index = 1; index < 100; ++index )
         {
-            values.emplace_back( index );
+            listValue.emplace_back( index );
         }
-        SW_REQUIRE_EQUAL( size_t( 100 ), values.size() );
-        SW_EXPECT_EQUAL( 99, values.back()._value );
-        const vector<TrackedValue, FrameAllocator<TrackedValue>> copies{ values };
-        SW_EXPECT_TRUE( copies.get_allocator() == values.get_allocator() );
-        SW_EXPECT_EQUAL( 99, copies.back()._value );
+        SW_REQUIRE_EQUAL( size_t( 100 ), listValue.size() );
+        SW_EXPECT_EQUAL( 99, listValue.back()._value );
+        const vector<TrackedValue, FrameAllocator<TrackedValue>> listCopy{ listValue };
+        SW_EXPECT_TRUE( listCopy.get_allocator() == listValue.get_allocator() );
+        SW_EXPECT_EQUAL( 99, listCopy.back()._value );
     }
     SW_EXPECT_EQUAL( 0, TrackedValue::s_liveCount );
 
     // reset 은 오프셋만 되돌린다 — 다음 프레임의 첫 목록이 앞 프레임의 첫 버퍼 자리를 받는다.
     arena.reset();
-    vector<TrackedValue, FrameAllocator<TrackedValue>> nextList{ FrameAllocator<TrackedValue>{ arena } };
-    nextList.emplace_back( 7 );
-    SW_EXPECT_TRUE( nextList.data() == pFirstBuffer );
-    nextList.clear();
+    vector<TrackedValue, FrameAllocator<TrackedValue>> listNext{ FrameAllocator<TrackedValue>{ arena } };
+    listNext.emplace_back( 7 );
+    SW_EXPECT_TRUE( listNext.data() == pFirstBuffer );
+    listNext.clear();
 
-    vector<int32, FrameAllocator<int32>> emptyList{ FrameAllocator<int32>{ arena } };
-    emptyList.reserve( 0 );
-    SW_EXPECT_TRUE( emptyList.empty() );
+    vector<int32, FrameAllocator<int32>> listEmpty{ FrameAllocator<int32>{ arena } };
+    listEmpty.reserve( 0 );
+    SW_EXPECT_TRUE( listEmpty.empty() );
 }
 
 /**
@@ -791,17 +791,17 @@ SW_TEST_CASE( VectorTest, DestroyAndValueInitializeMatchPerElementLoop )
 {
     TrackedValue::s_liveCount = 0;
     {
-        sw::vector<TrackedValue> values;
-        values.resize( 10 );
+        sw::vector<TrackedValue> listValue;
+        listValue.resize( 10 );
         SW_EXPECT_EQUAL( 10, TrackedValue::s_liveCount );
-        values.resize( 6 );
+        listValue.resize( 6 );
         SW_EXPECT_EQUAL( 6, TrackedValue::s_liveCount );
-        values.erase( values.begin() + 1, values.begin() + 3 );
+        listValue.erase( listValue.begin() + 1, listValue.begin() + 3 );
         SW_EXPECT_EQUAL( 4, TrackedValue::s_liveCount );
-        const sw::vector<TrackedValue> smallerList( 1 );
-        values = smallerList;
+        const sw::vector<TrackedValue> listSmaller( 1 );
+        listValue = listSmaller;
         SW_EXPECT_EQUAL( 2, TrackedValue::s_liveCount );
-        values.clear();
+        listValue.clear();
         SW_EXPECT_EQUAL( 1, TrackedValue::s_liveCount );
     }
     SW_EXPECT_EQUAL( 0, TrackedValue::s_liveCount );
@@ -817,9 +817,9 @@ SW_TEST_CASE( VectorTest, DestroyAndValueInitializeMatchPerElementLoop )
     }
     SW_EXPECT_EQUAL( uint8{ 0xAB }, bytes[7] );
 
-    sw::vector<int32*> pointers;
-    pointers.resize( 5 );
-    for ( int32* const pValue : pointers )
+    sw::vector<int32*> listPointer;
+    listPointer.resize( 5 );
+    for ( int32* const pValue : listPointer )
     {
         SW_EXPECT_TRUE( pValue == nullptr );
     }
@@ -868,14 +868,14 @@ SW_TEST_CASE( VectorTest, RangeInsertMovesTheTailOnce )
     {
         list.emplace_back( 1000 + index );
     }
-    sw::vector<MoveCountedValue> sourceList;
+    sw::vector<MoveCountedValue> listSource;
     for ( int32 index = 0; index < kInsert; ++index )
     {
-        sourceList.emplace_back( index );
+        listSource.emplace_back( index );
     }
 
     MoveCountedValue::s_moveCount = 0;
-    const auto iter               = list.insert( list.begin() + 2, sourceList.begin(), sourceList.end() );
+    const auto iter               = list.insert( list.begin() + 2, listSource.begin(), listSource.end() );
     SW_EXPECT_EQUAL( kTail - 2, MoveCountedValue::s_moveCount );
     SW_EXPECT_TRUE( iter == list.begin() + 2 );
     SW_REQUIRE_EQUAL( static_cast<size_t>( kTail + kInsert ), list.size() );
@@ -900,21 +900,21 @@ SW_TEST_CASE( VectorTest, InputIteratorRangesKeepEveryElement )
     const auto makeFirst = []( std::istringstream& stream )
     { return std::istream_iterator<int32>( stream ); };
     const std::istream_iterator<int32> last{};
-    const vector<int32>                expectedList{ 3, 1, 2 };
+    const vector<int32>                listExpected{ 3, 1, 2 };
 
     std::istringstream  constructStream( "3 1 2" );
-    const vector<int32> constructedList( makeFirst( constructStream ), last );
-    SW_EXPECT_TRUE( std::equal( constructedList.begin(), constructedList.end(), expectedList.begin(), expectedList.end() ) );
+    const vector<int32> listConstructed( makeFirst( constructStream ), last );
+    SW_EXPECT_TRUE( std::equal( listConstructed.begin(), listConstructed.end(), listExpected.begin(), listExpected.end() ) );
 
     std::istringstream assignStream( "3 1 2" );
-    vector<int32>      assignedList( 20, 7 ); // 남은 원소가 없어야 한다
-    assignedList.assign( makeFirst( assignStream ), last );
-    SW_EXPECT_TRUE( std::equal( assignedList.begin(), assignedList.end(), expectedList.begin(), expectedList.end() ) );
+    vector<int32>      listAssigned( 20, 7 ); // 남은 원소가 없어야 한다
+    listAssigned.assign( makeFirst( assignStream ), last );
+    SW_EXPECT_TRUE( std::equal( listAssigned.begin(), listAssigned.end(), listExpected.begin(), listExpected.end() ) );
 
     std::istringstream insertStream( "3 1 2" );
-    vector<int32>      insertedList{ 9, 9 };
-    insertedList.insert( insertedList.begin() + 1, makeFirst( insertStream ), last );
-    SW_EXPECT_TRUE( insertedList.size() == 5 && insertedList[1] == 3 && insertedList[2] == 1 && insertedList[3] == 2 && insertedList[4] == 9 );
+    vector<int32>      listInserted{ 9, 9 };
+    listInserted.insert( listInserted.begin() + 1, makeFirst( insertStream ), last );
+    SW_EXPECT_TRUE( listInserted.size() == 5 && listInserted[1] == 3 && listInserted[2] == 1 && listInserted[3] == 2 && listInserted[4] == 9 );
 
     std::istringstream dequeStream( "3 1 2" );
     deque<int32>       queue{ 5 };
@@ -922,13 +922,13 @@ SW_TEST_CASE( VectorTest, InputIteratorRangesKeepEveryElement )
     SW_EXPECT_TRUE( queue.size() == 3 && queue[0] == 3 && queue[2] == 2 );
 
     std::istringstream                    chunkedStream( "3 1 2" );
-    PagedArray<int32, PagedArraySequence> chunkedList( makeFirst( chunkedStream ), last );
-    SW_EXPECT_TRUE( chunkedList.size() == 3 && chunkedList[0] == 3 && chunkedList[2] == 2 );
+    PagedArray<int32, PagedArraySequence> listChunked( makeFirst( chunkedStream ), last );
+    SW_EXPECT_TRUE( listChunked.size() == 3 && listChunked[0] == 3 && listChunked[2] == 2 );
 
     std::istringstream setStream( "3 1 2 1" );
-    set<int32>         valueSet;
-    valueSet.insert( makeFirst( setStream ), last );
-    SW_EXPECT_TRUE( valueSet.size() == 3 && *valueSet.begin() == 1 );
+    set<int32>         uniqueValue;
+    uniqueValue.insert( makeFirst( setStream ), last );
+    SW_EXPECT_TRUE( uniqueValue.size() == 3 && *uniqueValue.begin() == 1 );
 }
 
 /**
@@ -940,28 +940,28 @@ SW_TEST_CASE( VectorTest, RangeInsertHandlesSelfRangeAndInputIterators )
     {
         sw::vector<int32> list{ 1, 2, 3 };
         list.insert( list.begin() + 1, list.begin(), list.end() ); // 용량 3 → 재할당이 겹친다
-        const int32 expectedArray[] = { 1, 1, 2, 3, 2, 3 };
+        const int32 arrExpected[] = { 1, 1, 2, 3, 2, 3 };
         SW_REQUIRE_EQUAL( size_t( 6 ), list.size() );
         for ( size_t index = 0; index < list.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expectedArray[index], list[index] );
+            SW_EXPECT_EQUAL( arrExpected[index], list[index] );
         }
     }
     {
-        const int32       sourceArray[] = { 7, 8, 9 };
+        const int32       arrSource[] = { 7, 8, 9 };
         sw::vector<int32> list{ 1, 2 };
-        list.insert( list.end() - 1, SingleReadIterator{ sourceArray }, SingleReadIterator{ sourceArray + 3 } );
-        const int32 expectedArray[] = { 1, 7, 8, 9, 2 };
+        list.insert( list.end() - 1, SingleReadIterator{ arrSource }, SingleReadIterator{ arrSource + 3 } );
+        const int32 arrExpected[] = { 1, 7, 8, 9, 2 };
         SW_REQUIRE_EQUAL( size_t( 5 ), list.size() );
         for ( size_t index = 0; index < list.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expectedArray[index], list[index] );
+            SW_EXPECT_EQUAL( arrExpected[index], list[index] );
         }
     }
     {
         sw::vector<string> list{ "a", "d" };
-        const string       sourceArray[] = { "b", "c" };
-        list.insert( list.begin() + 1, std::begin( sourceArray ), std::end( sourceArray ) );
+        const string       arrSource[] = { "b", "c" };
+        list.insert( list.begin() + 1, std::begin( arrSource ), std::end( arrSource ) );
         SW_REQUIRE_EQUAL( size_t( 4 ), list.size() );
         SW_EXPECT_TRUE( list[0] == "a" && list[1] == "b" && list[2] == "c" && list[3] == "d" );
     }
@@ -991,28 +991,28 @@ SW_TEST_CASE( VectorTest, RelocatedOwnersKeepValuesAndLifetime )
 {
     TrackedValue::s_liveCount = 0;
     {
-        sw::vector<sw::unique_ptr<TrackedValue>> owners;
+        sw::vector<sw::unique_ptr<TrackedValue>> listOwner;
         for ( int32 index = 0; index < 40; ++index )
         {
-            owners.push_back( sw::make_unique<TrackedValue>( index ) );
+            listOwner.push_back( sw::make_unique<TrackedValue>( index ) );
         }
         SW_EXPECT_EQUAL( 40, TrackedValue::s_liveCount );
-        owners.insert( owners.begin(), sw::make_unique<TrackedValue>( 100 ) );
-        owners.insert( owners.begin() + 10, sw::make_unique<TrackedValue>( 200 ) );
+        listOwner.insert( listOwner.begin(), sw::make_unique<TrackedValue>( 100 ) );
+        listOwner.insert( listOwner.begin() + 10, sw::make_unique<TrackedValue>( 200 ) );
         SW_EXPECT_EQUAL( 42, TrackedValue::s_liveCount );
-        SW_EXPECT_EQUAL( 100, owners[0]->_value );
-        SW_EXPECT_EQUAL( 0, owners[1]->_value );
-        SW_EXPECT_EQUAL( 200, owners[10]->_value );
-        SW_EXPECT_EQUAL( 39, owners.back()->_value );
+        SW_EXPECT_EQUAL( 100, listOwner[0]->_value );
+        SW_EXPECT_EQUAL( 0, listOwner[1]->_value );
+        SW_EXPECT_EQUAL( 200, listOwner[10]->_value );
+        SW_EXPECT_EQUAL( 39, listOwner.back()->_value );
 
-        owners.erase( owners.begin() + 10 );
-        owners.erase( owners.begin(), owners.begin() + 11 ); // 100, 0 .. 9
+        listOwner.erase( listOwner.begin() + 10 );
+        listOwner.erase( listOwner.begin(), listOwner.begin() + 11 ); // 100, 0 .. 9
         SW_EXPECT_EQUAL( 30, TrackedValue::s_liveCount );
-        SW_EXPECT_EQUAL( 10, owners.front()->_value );
-        owners.erase( owners.end() - 1 );
-        SW_EXPECT_EQUAL( 38, owners.back()->_value );
-        owners.shrink_to_fit();
-        SW_EXPECT_EQUAL( 10, owners.front()->_value );
+        SW_EXPECT_EQUAL( 10, listOwner.front()->_value );
+        listOwner.erase( listOwner.end() - 1 );
+        SW_EXPECT_EQUAL( 38, listOwner.back()->_value );
+        listOwner.shrink_to_fit();
+        SW_EXPECT_EQUAL( 10, listOwner.front()->_value );
         SW_EXPECT_EQUAL( 29, TrackedValue::s_liveCount );
     }
     SW_EXPECT_EQUAL( 0, TrackedValue::s_liveCount );
@@ -1031,27 +1031,27 @@ SW_TEST_CASE( VectorTest, GrowthCallsTheMoveConstructorOnlyForUnmarkedTypes )
     constexpr int32 kElementCount = 40;
 
     // 채운 뒤 `reserve` 로만 키워 센다. 꽉 찬 `emplace_back` 은 새 원소를 임시로 만들어 옮기므로(인자가 자기 원소일 수 있다) 그 이동이 섞인다.
-    sw::vector<Moved> movedList;
+    sw::vector<Moved> listMoved;
     for ( int32 index = 0; index < kElementCount; ++index )
     {
-        movedList.emplace_back( index );
+        listMoved.emplace_back( index );
     }
     Moved::s_moveCount = 0;
-    movedList.reserve( movedList.capacity() * 2 );
+    listMoved.reserve( listMoved.capacity() * 2 );
     SW_EXPECT_EQUAL( kElementCount, Moved::s_moveCount ); // 원소마다 이동 생성 한 번
-    SW_EXPECT_EQUAL( kElementCount - 1, movedList.back()._value );
+    SW_EXPECT_EQUAL( kElementCount - 1, listMoved.back()._value );
 
-    sw::vector<Relocatable> relocatableList;
+    sw::vector<Relocatable> listRelocatable;
     for ( int32 index = 0; index < kElementCount; ++index )
     {
-        relocatableList.emplace_back( index );
+        listRelocatable.emplace_back( index );
     }
     Relocatable::s_moveCount = 0;
-    relocatableList.reserve( relocatableList.capacity() * 2 );
+    listRelocatable.reserve( listRelocatable.capacity() * 2 );
     SW_EXPECT_TRUE( Relocatable::s_moveCount == 0 || sw::kUsesStdContainers ); // std 저장은 이 판정을 모른다
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kElementCount ), relocatableList.size() );
-    SW_EXPECT_EQUAL( 0, relocatableList.front()._value );
-    SW_EXPECT_EQUAL( kElementCount - 1, relocatableList.back()._value ); // 바이트로 옮긴 값이 그대로다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kElementCount ), listRelocatable.size() );
+    SW_EXPECT_EQUAL( 0, listRelocatable.front()._value );
+    SW_EXPECT_EQUAL( kElementCount - 1, listRelocatable.back()._value ); // 바이트로 옮긴 값이 그대로다
 }
 
 /**
@@ -1060,27 +1060,27 @@ SW_TEST_CASE( VectorTest, GrowthCallsTheMoveConstructorOnlyForUnmarkedTypes )
 SW_TEST_CASE( VectorTest, StringsSurviveGrowthAndShifts )
 {
     const sw::string                          longText( "engine/textures/a_name_long_enough_to_leave_the_inline_buffer.texture" );
-    sw::vector<sw::string>                    texts;
-    sw::unordered_map<sw::string, sw::string> textMap;
+    sw::vector<sw::string>                    listText;
+    sw::unordered_map<sw::string, sw::string> mapText;
     for ( int32 index = 0; index < 50; ++index )
     {
         sw::string text( 1, static_cast<utf8>( 'a' + index % 26 ) );
         if ( index % 2 == 0 )
             text += longText;
-        texts.push_back( text );
+        listText.push_back( text );
         sw::string key( text );
         key += static_cast<utf8>( '0' + index / 26 );
-        textMap[key] = text;
+        mapText[key] = text;
     }
-    texts.insert( texts.begin() + 3, 2, sw::string( "x" ) );
-    texts.insert( texts.begin(), texts.begin() + 5, texts.begin() + 7 ); // 자기 범위
-    SW_EXPECT_EQUAL( size_t( 54 ), texts.size() );
-    SW_EXPECT_TRUE( texts[5] == "x" );
-    SW_EXPECT_TRUE( texts[2].size() == 1 + longText.size() );
-    texts.erase( texts.begin(), texts.begin() + 7 );
-    SW_EXPECT_TRUE( texts[0] == "d" );
-    SW_EXPECT_EQUAL( size_t( 50 ), textMap.size() );
-    for ( const auto& keyValue : textMap )
+    listText.insert( listText.begin() + 3, 2, sw::string( "x" ) );
+    listText.insert( listText.begin(), listText.begin() + 5, listText.begin() + 7 ); // 자기 범위
+    SW_EXPECT_EQUAL( size_t( 54 ), listText.size() );
+    SW_EXPECT_TRUE( listText[5] == "x" );
+    SW_EXPECT_TRUE( listText[2].size() == 1 + longText.size() );
+    listText.erase( listText.begin(), listText.begin() + 7 );
+    SW_EXPECT_TRUE( listText[0] == "d" );
+    SW_EXPECT_EQUAL( size_t( 50 ), mapText.size() );
+    for ( const auto& keyValue : mapText )
     {
         SW_EXPECT_TRUE( keyValue.first.compare( 0, keyValue.second.size(), keyValue.second ) == 0 );
     }

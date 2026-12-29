@@ -6,7 +6,7 @@
 		<!-- 플레이어 상태 — 호감도 표가 골짜기 이웃이고, 편지의 도착 일정(DelayedResultComponent)을 든다: 품평회에서 입상한 다음 날 목수의 널빤지와 잡화상의 묘목 편지가 온다. -->
 		<node id="40" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 					<WalletComponent _localID="7202751467146875245" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<InventoryComponent _localID="6041785841110900339" _componentName="InventoryComponent" _bActive="true" />
@@ -14,12 +14,12 @@
 					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
 					<NeedsComponent _localID="5830174926618450240" _catalog="guid:ea876f123a294ca79202b584f8fecc20" _secondsPerUnit="6" />
 					<LifeCareerComponent _localID="5830174926618450239" _componentName="LifeCareerComponent" _bActive="true" _joinAction="Farm.Career" _shiftAction="Farm.Shift" _shiftNeedAction="work.shift" _dawnNeedAction="day.rest">
-						<_stages>
+						<_listStage>
 							<LifeStageDef _id="YoungAdult" _days="3" />
 							<LifeStageDef _id="Adult" _days="56" />
 							<LifeStageDef _id="Elder" _days="28" _bEmployable="false" />
-						</_stages>
-						<_careers>
+						</_listStage>
+						<_listCareer>
 							<LifeCareerDef _id="forager">
 								<levels>
 									<LifeCareerLevelDef _pay="40" />
@@ -33,21 +33,21 @@
 									<LifeCareerLevelDef _pay="90" _skill="Fishing" _skillLevel="2" />
 								</levels>
 							</LifeCareerDef>
-						</_careers>
+						</_listCareer>
 					</LifeCareerComponent>
 					<DelayedResultComponent _localID="7812340559001220030" _componentName="DelayedResultComponent" _bActive="true">
-						<_results>
+						<_listResult>
 							<DelayedResultEntry _trigger="valleyFairWon" _state="valleyLetterTimberDue" _delayDays="1" _actions="flag.set(valleyLetterTimber)" />
 							<DelayedResultEntry _trigger="valleyFairWon" _state="valleyLetterSaplingDue" _delayDays="1" _actions="flag.set(valleyLetterSapling)" />
-						</_results>
+						</_listResult>
 					</DelayedResultComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 디렉터 — 농장 맵의 차례(판 상태 → 밭 → 밭 뷰 → 이웃 일과 → 농장 생활 → 거점) 뒤에 목표 디렉터가 붙고 HUD 가 맨 뒤다. 데이터 경로와 복구 깃발만 골짜기 것이다. -->
 		<node id="35" name="FarmGameMode">
 			<GameObject _schemaVersion="0" _name="FarmGameMode" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<FarmGameModeComponent _localID="12488349250694271848" _componentName="FarmGameModeComponent"
 					                       _bActive="true"
@@ -66,12 +66,12 @@
 					                       _bAutoPlay="false" _toolSelectSound="FarmToolSelect" _plantSound="FarmPlant" _harvestSound="FarmHarvest" _shipSound="FarmShip">
 						<_stateSettings>
 							<_clock _dayLength="144" _startHour="6" _daysPerSeason="28">
-								<_seasons>
+								<_listSeason>
 									<item>Spring</item>
 									<item>Summer</item>
 									<item>Fall</item>
 									<item>Winter</item>
-								</_seasons>
+								</_listSeason>
 							</_clock>
 						</_stateSettings>
 					</FarmGameModeComponent>
@@ -85,22 +85,22 @@
 					                        _witheredCropColor="0.55,0.4,0.22,1"
 					                        _cameraRig="1">
 						<!-- 골짜기 작물의 전용 모델은 없다 — 이미 든 작물 모델을 모양이 가까운 것끼리 잇는다 -->
-						<_cropModels>
+						<_listCropModel>
 							<FarmCropModel _cropID="dewroot" _readyModel="guid:de14c8a83ab18919fd2a4f3ba3f758cb" />
 							<FarmCropModel _cropID="emberleaf" _readyModel="guid:ecb6be71d2c788b70c4a4d5d2e7414b9" />
 							<FarmCropModel _cropID="sunmelon" _readyModel="guid:fea2c8c7f627888b8a490bc52434a597" />
 							<FarmCropModel _cropID="marsh_bean" _readyModel="guid:651e5d557727b26cf46d08c55cc3e88c">
-								<_growingModels>
+								<_listGrowingModel>
 									<item>guid:1119bc802bf29d57726ac7dc1590365a</item>
 									<item>guid:1e5a3592bc1770f496d66214dfc8b8d0</item>
 									<item>guid:ab56eb7cdb133844265c796a613abb9f</item>
-								</_growingModels>
+								</_listGrowingModel>
 							</FarmCropModel>
-						</_cropModels>
-						<_defaultGrowingModels>
+						</_listCropModel>
+						<_listDefaultGrowingModel>
 							<item>guid:5837a347d86e0ccf4f26819276b80bf9</item>
 							<item>guid:b12627123e55388688bd548f22de15f9</item>
-						</_defaultGrowingModels>
+						</_listDefaultGrowingModel>
 					</FarmFieldViewComponent>
 					<FarmVillageGameModeComponent _localID="1365981938186610330" _componentName="FarmVillageGameModeComponent"
 					                              _bActive="true"
@@ -116,16 +116,16 @@
 					                              _bodyCatchUpScale="1.5"
 					                              _bodySnapDistance="3"
 					                              _bAutoPlay="false">
-						<_villagerPresets>
+						<_listVillagerPreset>
 							<item>TownsfolkMale</item>
 							<item>TownsfolkFemale</item>
-						</_villagerPresets>
+						</_listVillagerPreset>
 						<_villagerSignificance _hysteresis="3">
-							<_tiers>
+							<_listTier>
 								<SignificanceTier _maxDistance="40" _framePeriod="1" />
 								<SignificanceTier _maxDistance="80" _framePeriod="4" />
 								<SignificanceTier _framePeriod="15" />
-							</_tiers>
+							</_listTier>
 						</_villagerSignificance>
 					</FarmVillageGameModeComponent>
 					<FarmLifeGameModeComponent _localID="1365981938186610501" _componentName="FarmLifeGameModeComponent"
@@ -135,7 +135,7 @@
 					                           _recipeDataPath="guid:8f8805135b37441e8f157e78b93232d2"
 					                           _sharpPickaxeFlag="valleyPickaxeMended"
 					                           _bAutoPlay="false">
-						<_spots>
+						<_listSpot>
 							<item>41</item>
 							<item>42</item>
 							<item>43</item>
@@ -156,7 +156,7 @@
 							<item>61</item>
 							<item>62</item>
 							<item>63</item>
-						</_spots>
+						</_listSpot>
 					</FarmLifeGameModeComponent>
 					<EstateGameModeComponent _localID="9031557264418830562" _componentName="EstateGameModeComponent"
 					                         _bActive="true"
@@ -172,13 +172,13 @@
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 광산 입구 — 골짜기의 다리 깃발이 연다(농장 맵은 농장의 깃발을 본다) -->
 		<node id="44" name="MineEntrance">
 			<GameObject _schemaVersion="0" _name="MineEntrance" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15.5,0.2,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -195,13 +195,13 @@
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000044" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _type="Mine" _spotID="mine" _requiredFlag="valleyBridgeMended" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 과수 자리 둘 — 밭 서쪽 풀밭. 묘목을 들고 Farm.Interact 로 심고, 나무가 서면 같은 키로 열매를 딴다. 전용 나무 모델은 없어 흙 자리만 보인다 -->
 		<node id="60" name="OrchardPlotNorth">
 			<GameObject _schemaVersion="0" _name="OrchardPlotNorth" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="-2.2,0.02,7.6"
@@ -217,12 +217,12 @@
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000060" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _type="Orchard" _spotID="orchard_north" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="61" name="OrchardPlotSouth">
 			<GameObject _schemaVersion="0" _name="OrchardPlotSouth" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="-2.2,0.02,2.2"
@@ -238,13 +238,13 @@
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000061" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _type="Orchard" _spotID="orchard_south" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 편지함 — 집 앞. 온 편지를 Farm.Interact 로 한 통씩 읽고 동봉한 것을 받는다(출하함 모델을 작게 쓴다) -->
 		<node id="62" name="Mailbox">
 			<GameObject _schemaVersion="0" _name="Mailbox" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="4.6,0,-2.2"
@@ -260,13 +260,13 @@
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000062" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _type="Mailbox" _spotID="mailbox" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 품평회 단 — 광산 입구 북쪽, 이웃들이 축제 날 모이는 마당(일정의 fair_green) 어귀. id 가 farmlife 의 <Fair> id 다 -->
 		<node id="63" name="FairStand">
 			<GameObject _schemaVersion="0" _name="FairStand" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="15.5,0,11"
@@ -282,7 +282,7 @@
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000063" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _type="Fair" _spotID="sprout_fair" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

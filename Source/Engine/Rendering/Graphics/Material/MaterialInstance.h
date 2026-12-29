@@ -116,7 +116,7 @@ namespace sw
          * @param pInstance 아직 인스턴스가 없으면 nullptr 입니다 — 읽기만으로 인스턴스를 만들지 않는다.
          * @return 성분 수입니다. 부모에 그런 실수 칸이 없으면 0 입니다.
          */
-        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& bOutOverridden );
+        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& outbOverridden );
         /** @brief `readFloatParameter` 의 짝입니다. 스칼라 칸이면 스칼라, 아니면 벡터(선형 색으로 덮어 둔 칸은 선형 색)로 덮어씁니다. */
         void writeFloatParameter( const hashed_string& name, const float4& value, uint32 count );
         /** @brief 값 덮어쓰기 하나를 지워 부모 값으로 돌립니다. 없으면 아무것도 하지 않습니다. */
@@ -177,9 +177,9 @@ namespace sw
         struct ValueOverride
         {
             hashed_string           _name;
-            string                  _text;        ///< `ValueType::Text` 일 때만 쓴다
-            float32                 _values[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
-            MaterialParameterHandle _handle{};    ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
+            string                  _text;          ///< `ValueType::Text` 일 때만 쓴다
+            float32                 _arrValue[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
+            MaterialParameterHandle _handle{};      ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
             ValueType               _type{ ValueType::Text };
             uint8                   _bDirty{ SW_TRUE }; ///< 마지막 사본 뒤에 바뀌었다 — 다음 사본이 이 칸만 다시 쓴다
 
@@ -245,9 +245,9 @@ namespace sw
     private:
         Material* _pParentMaterial;
 
-        vector<ValueOverride>             _valueOverrides;
-        vector<TextureOverride>           _textureOverrides;
-        vector<pair<hashed_string, bool>> _keywordOverrides; ///< 덮은 런타임 스위치(부모 스위치 이름, 켬)
+        vector<ValueOverride>             _listValueOverride;
+        vector<TextureOverride>           _listTextureOverride;
+        vector<pair<hashed_string, bool>> _listKeywordOverride; ///< 덮은 런타임 스위치(부모 스위치 이름, 켬)
 
         /** @brief 렌더 스레드 쪽 객체(인스턴스 상수 버퍼)입니다. 렌더 스레드만 고친다. */
         shared_ptr<MaterialRenderProxy> _renderProxy;

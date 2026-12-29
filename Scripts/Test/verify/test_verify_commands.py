@@ -138,11 +138,11 @@ class EvaluateResultTest(unittest.TestCase):
            "[12:00:02] [Warning] slow frame\n"
            "[12:00:03] [Error] Replay: is not read: the end mark is cut\n")
 
-    def evaluate_log(self, text: str, expected_errors: list[str]) -> SmokeResult:
+    def evaluate_log(self, text: str, list_expected_error: list[str]) -> SmokeResult:
         with tempfile.TemporaryDirectory() as folder:
             log_path = Path(folder) / "App.log"
             log_path.write_text(text, encoding="utf-8")
-            return evaluate_result(SmokeResult("App", log_path, True, "exit code 0", expected_errors))
+            return evaluate_result(SmokeResult("App", log_path, True, "exit code 0", list_expected_error))
 
     def test_exit_zero_with_unexpected_error_lines_fails(self) -> None:
         result = self.evaluate_log(self.LOG, ["the end mark is cut"])
@@ -230,22 +230,22 @@ class BuildFolderCheckTest(unittest.TestCase):
         """이미지 검사 셋(테스트용 변수 이름 · 개발 등록 이름 · 저장소 경로)은 이미지마다 한 번 읽은 바이트를 함께 본다. 이미지가 없으면 셋 다 진다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
-            binary_list = [root / "App.exe", root / "Server.exe"]
-            binary_list[0].write_bytes(b"\x00gv_testOnly\x00plain\x00")
-            binary_list[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
+            list_binary = [root / "App.exe", root / "Server.exe"]
+            list_binary[0].write_bytes(b"\x00gv_testOnly\x00plain\x00")
+            list_binary[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
             names = AbsentNames(["gv_testOnly"], ["dev.command"])
             original_read = Path.read_bytes
             with mock.patch.object(shipping_check, "collect_absent_names", return_value=names), \
-                    mock.patch.object(shipping_check, "list_shipping_binaries", return_value=binary_list), \
+                    mock.patch.object(shipping_check, "list_shipping_binaries", return_value=list_binary), \
                     mock.patch.object(Path, "read_bytes", autospec=True, side_effect=original_read) as read:
-                results = shipping_check.validate_shipping_images(root)
-                self.assertEqual(read.call_count, len(binary_list))
-                binary_list[1].unlink()
+                list_result = shipping_check.validate_shipping_images(root)
+                self.assertEqual(read.call_count, len(list_binary))
+                list_binary[1].unlink()
                 list_missing = shipping_check.validate_shipping_images(root)
-        self.assertEqual([(result.name, result.passed) for result in results], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
-        self.assertIn("App.exe:gv_testOnly", results[0].reason)
-        self.assertIn("Server.exe:dev.command", results[1].reason)
-        self.assertIn("Server.exe:", results[2].reason)
+        self.assertEqual([(result.name, result.passed) for result in list_result], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
+        self.assertIn("App.exe:gv_testOnly", list_result[0].reason)
+        self.assertIn("Server.exe:dev.command", list_result[1].reason)
+        self.assertIn("Server.exe:", list_result[2].reason)
         self.assertEqual([(result.passed, result.reason.endswith("is missing")) for result in list_missing], [(False, True)] * 3)
 
 
@@ -323,10 +323,10 @@ class WebAudioRingTest(unittest.TestCase):
 class PatchProbeTest(unittest.TestCase):
     def test_every_variant_patches_current_probe(self) -> None:
         text = PROBE.read_text(encoding="utf-8")
-        for variant, patches in PATCHES.items():
+        for variant, list_patch in PATCHES.items():
             with self.subTest(variant=variant):
                 patched = make_patched_probe(text, variant)
-                for _, replacement in patches:
+                for _, replacement in list_patch:
                     self.assertIn(replacement, patched)
 
     def test_layout_adds_field_and_constructor_value(self) -> None:
@@ -538,10 +538,10 @@ class NextDoneTest(unittest.TestCase):
 class VerifyRecordTest(unittest.TestCase):
     def test_scope_base_is_newest_passed_commit_between_pushed_and_head(self) -> None:
         # 이력 old → o(origin/main) → a → b → h(HEAD). 갈래 x 는 o 에서 갈라져 h 의 조상이 아니다. 값은 그 커밋의 조상(자신 포함) 모음이다.
-        ancestor_map = {"old": {"old"}, "o": {"old", "o"}, "a": {"old", "o", "a"}, "b": {"old", "o", "a", "b"}, "h": {"old", "o", "a", "b", "h"}, "x": {"old", "o", "x"}}
+        map_ancestor = {"old": {"old"}, "o": {"old", "o"}, "a": {"old", "o", "a"}, "b": {"old", "o", "a", "b"}, "h": {"old", "o", "a", "b", "h"}, "x": {"old", "o", "x"}}
 
-        def decide(stage_map: dict[str, str], *records: str) -> tuple[str, str]:
-            return decide_scope_base(stage_map, records, "o", "h", lambda ancestor, descendant: ancestor in ancestor_map[descendant])
+        def decide(map_stage: dict[str, str], *records: str) -> tuple[str, str]:
+            return decide_scope_base(map_stage, records, "o", "h", lambda ancestor, descendant: ancestor in map_ancestor[descendant])
 
         self.assertEqual(decide({}, "tidy")[0], "o", "기록이 없으면 push 한 커밋")
         self.assertEqual(decide({"tidy": "a"}, "tidy")[0], "a")
@@ -553,7 +553,7 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertIn("tidy 가 b", decide({"tidy": "b"}, "tidy")[1])
 
         def decide_after_push(recorded: str) -> str:
-            return decide_scope_base({"tidy": recorded}, ["tidy"], "h", "h", lambda ancestor, descendant: ancestor in ancestor_map[descendant], gates_push=False)[0]
+            return decide_scope_base({"tidy": recorded}, ["tidy"], "h", "h", lambda ancestor, descendant: ancestor in map_ancestor[descendant], gates_push=False)[0]
 
         self.assertEqual(decide_after_push("a"), "a", "push 뒤에 도는 단계는 push 가 origin/main 을 HEAD 로 옮겨도 제 통과 기록 뒤를 본다(빈 범위로 통과하지 않는다)")
         self.assertEqual(decide_after_push("x"), "h", "HEAD 의 조상이 아닌 기록은 여기서도 쓰지 않는다")
@@ -572,13 +572,13 @@ class VerifyRecordTest(unittest.TestCase):
         assert is_non_input("Scripts/lint/tables/LayersBaseline.json", glob)
         assert not is_non_input("Scripts/lint/rules/layers.py", glob) and not is_non_input("Scripts/verify/Verify.json", glob), "글롭은 적은 모양만 덮는다"
         # build 의 하위 일(preflight_run `_is_step_covered`) — 저장소 목록으로. 린트 기준선만 바뀐 커밋은 통과한 빌드를 다시 돌지 않는다(2026-11-30 3f83874e94)
-        real_list = read_verify_list("_nonInputPaths", get_project_root())
+        list_real = read_verify_list("_nonInputPaths", get_project_root())
         record = {"build.Ninja-Release": "a" * 40}
-        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/DevMacrosBaseline.json"], real_list)[0]
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/DevMacrosBaseline.json", "Source/a.cpp"], real_list)[0]
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/Layers/EngineLayers.toml"], real_list)[0], "구성이 읽는 표는 입력이다"
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/ContentFolders.json"], real_list)[0], "구성이 생성 헤더를 짓는 표다"
-        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/resource/credits.md", "Test/Integration/README.md"], real_list)[0], "문서는 어느 폴더든 입력이 아니다"
+        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/DevMacrosBaseline.json"], list_real)[0]
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/DevMacrosBaseline.json", "Source/a.cpp"], list_real)[0]
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/ContentFolders.json"], list_real)[0], "구성이 생성 헤더를 짓는 표다"
+        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/resource/credits.md", "Test/Integration/README.md"], list_real)[0], "문서는 어느 폴더든 입력이 아니다"
         protected = ["refs/heads/main"]
         good, bad = "a" * 40, "b" * 40
         assert find_unverified_pushes([f"refs/heads/w {good} refs/heads/main {bad}"], good, protected) == []
@@ -594,7 +594,7 @@ class VerifyRecordTest(unittest.TestCase):
         """검증 스크립트만 바뀐 커밋은 그 스크립트를 실행하는 단계만 다시 돈다. 단계가 쓰는 최상위 정의가 그대로면 파일이 바뀌어도 그 단계의 입력이 아니다
         (`verify_record._read_stage_scripts`). 판정은 진짜 `read_skip_decision` 과 이 저장소의 단계 표 · 스크립트다(기록 파일 · git 만 가짜)."""
         root, old, sha = get_project_root(), "b" * 40, "a" * 40
-        record_list = ["build", "build.shipping", "changed", "cpu", "cpu.server", "gpu-release", "load", "linux", "periodic"]
+        list_record = ["build", "build.shipping", "changed", "cpu", "cpu.server", "gpu-release", "load", "linux", "periodic"]
         stages, context, budget = (f"{verify_record.VERIFY_SCRIPT_FOLDER}{name}" for name in ("preflight_stages.py", "stage_context.py", "load_budget.py"))
         test = f"{verify_record.VERIFY_TEST_FOLDER}test_preflight.py"
 
@@ -603,12 +603,12 @@ class VerifyRecordTest(unittest.TestCase):
             text = (root / path).read_text(encoding="utf-8")
             before = None if mark is None else text.replace(mark, f"{mark}    old_line = 1\n" if mark.endswith(":\n") else f"{mark}# 옛 주석\n")
             self.assertNotEqual(before, text, mark)
-            blob_map = {f"{sha}:{path}": text.encode("utf-8"), f"{old}:{path}": None if before is None else before.encode("utf-8")}
-            with mock.patch.object(verify_record, "get_main_working_tree", return_value=root), mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(record_list, old)), \
+            map_blob = {f"{sha}:{path}": text.encode("utf-8"), f"{old}:{path}": None if before is None else before.encode("utf-8")}
+            with mock.patch.object(verify_record, "get_main_working_tree", return_value=root), mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(list_record, old)), \
                     mock.patch.object(verify_record, "list_changed_between", return_value=(path,)), \
-                    mock.patch.object(verify_record, "read_blobs", side_effect=lambda cwd, specs: {spec: blob_map[spec] for spec in specs}):
-                rerun = [record for record in record_list if not verify_record.read_skip_decision(root, record, sha)[0]]
-                self.assertEqual([record for record in record_list if verify_record.list_stage_input_changes(root, record, old, sha)], rerun, "다시 도는 단계는 바뀐 입력이 있는 단계다")
+                    mock.patch.object(verify_record, "read_blobs", side_effect=lambda cwd, list_spec: {spec: map_blob[spec] for spec in list_spec}):
+                rerun = [record for record in list_record if not verify_record.read_skip_decision(root, record, sha)[0]]
+                self.assertEqual([record for record in list_record if verify_record.list_stage_input_changes(root, record, old, sha)], rerun, "다시 도는 단계는 바뀐 입력이 있는 단계다")
                 return rerun
 
         self.assertEqual(list_rerun(stages, "class LoadStage(Stage):\n"), ["load"], "load 단계만 고치면 build · cpu · gpu-release · 주기 검증은 건너뛴다(주기 검증은 부하를 재지 않는다)")
@@ -616,13 +616,13 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertLessEqual({"build", "build.shipping"}, set(rerun), "build 의 갈래를 고치면 build 와 그 하위 일이 다시 돈다")
         self.assertFalse({"changed", "gpu-release", "load", "linux"} & set(rerun), rerun)
         self.assertEqual(list_rerun(stages, "from __future__ import annotations\n"), [], "주석만 바뀐 파일은 어느 단계의 입력도 아니다")
-        self.assertEqual(list_rerun(context, "class StageContext:\n"), record_list, "모든 단계가 쓰는 정의를 고치면 다 돈다")
+        self.assertEqual(list_rerun(context, "class StageContext:\n"), list_record, "모든 단계가 쓰는 정의를 고치면 다 돈다")
         self.assertEqual(list_rerun(budget, None), ["load"], "`load-budget` 은 load 만 띄운다")
         self.assertEqual(list_rerun(test, None), ["gpu-release"], "스크립트 자체 테스트는 Release ctest 만 돈다(`Stage.script_inputs`)")
         self.assertEqual(list_rerun("Scripts/Test/packaging/test_build_package.py", None), ["changed", "gpu-release", "linux"], "다른 폴더의 자체 테스트도 빌드를 다시 돌리지 않는다")
         self.assertIn("linux", list_rerun("Scripts/verify/linux_verify.py", None))
         self.assertIn("build", list_rerun("Scripts/verify/shipping_check.py", None), "`preflight shipping-check` 가 부른다")
-        self.assertEqual(list_rerun("Scripts/verify/__init__.py", None), record_list, "패키지 표지는 가리지 않는다")
+        self.assertEqual(list_rerun("Scripts/verify/__init__.py", None), list_record, "패키지 표지는 가리지 않는다")
 
     def test_only_verify_folder_runs_verify_commands(self) -> None:
         """`_read_stage_scripts` 는 Scripts/verify 의 코드만 따라간다. 그 폴더의 명령을 다른 폴더의 스크립트나 CMake(빌드 · ctest 항목)가 부르게 되면 그 단계의 입력을 놓치므로 여기서 진다
@@ -630,12 +630,12 @@ class VerifyRecordTest(unittest.TestCase):
         root = get_project_root()
         names = "|".join(re.escape(name) for name, entry in COMMANDS.items() if entry.module.startswith("verify."))
         literal, cmake_call = re.compile(rf"""["'](?:{names})["']"""), re.compile(rf"""(?:Scripts"?[\s;]+|sw_run_scripts_command\(\s*)(?:{names})\b""")
-        scripts = [path for path in list_tracked_files(root, "Scripts/*.py") if not path.startswith((verify_record.VERIFY_SCRIPT_FOLDER, SCRIPT_TEST_ROOT))]
-        found_list = [path for path in scripts if path != "Scripts/common/script_command.py" and literal.search((root / path).read_text(encoding="utf-8"))]
+        list_script = [path for path in list_tracked_files(root, "Scripts/*.py") if not path.startswith((verify_record.VERIFY_SCRIPT_FOLDER, SCRIPT_TEST_ROOT))]
+        list_found = [path for path in list_script if path != "Scripts/common/script_command.py" and literal.search((root / path).read_text(encoding="utf-8"))]
         for path in list_tracked_files(root, "*.cmake", "*CMakeLists.txt"):
-            codes = [line.split("#")[0] for line in (root / path).read_bytes().decode("utf-8", "replace").splitlines()]
-            found_list += [path] if any(cmake_call.search(line) for line in codes) else []
-        self.assertEqual(found_list, [])
+            list_code = [line.split("#")[0] for line in (root / path).read_bytes().decode("utf-8", "replace").splitlines()]
+            list_found += [path] if any(cmake_call.search(line) for line in list_code) else []
+        self.assertEqual(list_found, [])
 
     def test_failure_row_keeps_every_cell_on_one_line_and_broken_seen_count_stops(self) -> None:
         row = VerifyFailure("changed", "a\nb", "Crash", "r", "dx12", "x\n.log", "", "10:00:00", "App.exe\n-x").format_row()
@@ -687,11 +687,11 @@ class VerifyRecordTest(unittest.TestCase):
     def test_resume_needs_failed_commit_between_floor_and_head(self) -> None:
         """이어 돌 기록: 진 이름이 있고 진 커밋이 범위 기준의 자손이면서 HEAD 의 조상인 칸만이다. 소스가 바뀌었는지는 보지 않는다."""
         # 이력 old → o(범위 기준) → a(진 커밋) → h(HEAD). 갈래 x 는 o 에서 갈라져 h 의 조상이 아니다.
-        ancestor_map = {"old": {"old"}, "o": {"old", "o"}, "a": {"old", "o", "a"}, "h": {"old", "o", "a", "h"}, "x": {"old", "o", "x"}}
+        map_ancestor = {"old": {"old"}, "o": {"old", "o"}, "a": {"old", "o", "a"}, "h": {"old", "o", "a", "h"}, "x": {"old", "o", "x"}}
 
         def fake_git(arguments: list[str], cwd: Path | None = None) -> mock.Mock:
             _, _, ancestor, descendant = arguments
-            return mock.Mock(return_code=0 if ancestor in ancestor_map[descendant] else 1)
+            return mock.Mock(return_code=0 if ancestor in map_ancestor[descendant] else 1)
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

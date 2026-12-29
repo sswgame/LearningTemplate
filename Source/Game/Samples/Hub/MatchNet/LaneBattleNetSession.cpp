@@ -12,24 +12,24 @@ namespace sw
         {
             /** @brief 종류마다 `_id` 가 가리키는 목록의 번호 + 1 입니다. 목록이 없는 종류 · 없는 id 는 0 입니다. */
             template <typename TDef>
-            static uint32 findCode( const vector<TDef>& defs, const hashed_string& id )
+            static uint32 findCode( const vector<TDef>& listDef, const hashed_string& id )
             {
-                for ( size_t index = 0; index < defs.size(); ++index )
+                for ( size_t index = 0; index < listDef.size(); ++index )
                 {
-                    if ( defs[index]._id == id )
+                    if ( listDef[index]._id == id )
                         return static_cast<uint32>( index ) + 1;
                 }
                 return 0;
             }
 
             template <typename TDef>
-            static bool readID( const vector<TDef>& defs, uint32 code, hashed_string& outID )
+            static bool readID( const vector<TDef>& listDef, uint32 code, hashed_string& outID )
             {
                 if ( code == 0 )
                     return true;
-                if ( code > defs.size() )
+                if ( code > listDef.size() )
                     return false;
-                outID = defs[code - 1]._id;
+                outID = listDef[code - 1]._id;
                 return true;
             }
         };

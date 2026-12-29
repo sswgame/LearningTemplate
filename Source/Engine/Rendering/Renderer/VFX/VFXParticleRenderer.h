@@ -57,10 +57,10 @@ namespace sw
          * @brief CPU 방출기마다의 입자를 @p pDestination 의 그 방출기 시작 칸에 씁니다(GPU 방출기는 건너뛴다).
          * @details `prepareFrame` 이 입자 버퍼의 업로드 메모리에 바로 쓴다. 시작 칸은 그리기 기록의 입자 구간을 정한 쪽이 넘긴다(여기서 다시 세지 않는다).
          *          받는 메모리는 쓰기 결합일 수 있어 읽지 않는다.
-         * @param batchBases 방출기마다의 시작 칸(@p batches 와 같은 길이, GPU 방출기 칸은 읽지 않는다)
+         * @param listBatchBase 방출기마다의 시작 칸(@p listBatch 와 같은 길이, GPU 방출기 칸은 읽지 않는다)
          * @param pDestination 모든 CPU 방출기의 구간이 드는 만큼 쓸 수 있는 자리
          */
-        static void copyCPUParticles( const vector<GPUParticleBatch>& batches, const vector<uint32>& batchBases, GPUParticle* pDestination );
+        static void copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination );
 
         /// @brief 플래그 루트 상수에서 빌보드 정렬(`VFXSpriteAlignment`, 두 비트)이 시작하는 비트입니다. particle.hlsl 의 kParticleAlignmentShift 와 같다.
         static constexpr uint32 kRootFlagAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT;
@@ -77,23 +77,23 @@ namespace sw
          * @brief 이번 프레임의 입자를 올리고 텍스처를 빌립니다. 기록 시작 전에 부릅니다(버퍼 생성과 텍스처 읽기는 기록 중에 할 수 없다).
          * @details 방출기마다 버퍼 안 시작 위치를 기억한다(`drawBatches` 가 같은 목록으로 부른다). 처음 보는 텍스처 경로는 `TextureCache` 에서 빌리고 `release` 까지 든다.
          *          GPU 방출기(빌보드 · 띠 · 메시)의 상태와 매개변수도 여기서 갖춘다(`VFXGPUSimulation::prepareFrame`).
-         * @param meshEmitters GPU 메시 방출기(인스턴스 칸 목록) — 그리기는 메시 경로가 한다
-         * @param particleOrders 방출기 안 입자의 순서 목록(`GPUSceneSnapshot::_particleOrders`) — 그대로 순서 버퍼로 올린다
+         * @param listMeshEmitter GPU 메시 방출기(인스턴스 칸 목록) — 그리기는 메시 경로가 한다
+         * @param listParticleOrder 방출기 안 입자의 순서 목록(`GPUSceneSnapshot::_listParticleOrder`) — 그대로 순서 버퍼로 올린다
          * @param input           렌더러 쪽 입력(PSO 유무 · 깊이 히스토리 · 인스턴스 버퍼). PSO 가 없으면 GPU 방출기를 그리지 않고 한 번 오류를 남긴다
          */
-        void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& batches, vector_reference<const uint32> particleOrders, const vector<GPUVFXMeshEmitter>& meshEmitters,
-                           vector_reference<const VFXGPUParticleSortJob> gpuSortJobs, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
+        void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, vector_reference<const uint32> listParticleOrder, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
+                           vector_reference<const VFXGPUParticleSortJob> listGPUSortJob, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
         /** @brief GPU 방출기 시뮬레이션입니다 — 프레임 그래프가 자원을 등록하고(`registerFrameResources`) 세 프레임 패스(시뮬레이션 · 정렬 · 메시 쓰기)를 기록한다. */
         const VFXGPUSimulation& getGPUSimulation() const { return _gpuSimulation; }
         /**
-         * @brief 지금 열린 렌더 패스에 @p slots 의 방출기마다 그리기 하나를 그 순서로 기록합니다. PSO 와 PassCB 는 부르는 쪽이 걸어 두었어야 합니다.
+         * @brief 지금 열린 렌더 패스에 @p listSlot 의 방출기마다 그리기 하나를 그 순서로 기록합니다. PSO 와 PassCB 는 부르는 쪽이 걸어 두었어야 합니다.
          * @details 투명 패스는 메시 투명 배치 사이의 자리마다 그 자리의 구간으로 부른다(`FrameRecorder::drawParticleSlots`).
-         * @param batches      `prepareFrame` 에 넘긴 것과 같은 목록(같은 프레임)
-         * @param slots       그릴 입자 그리기(`GPUTransparentParticleSlot::_particleBatchIndex` 가 @p batches 의 번호)
+         * @param listBatch      `prepareFrame` 에 넘긴 것과 같은 목록(같은 프레임)
+         * @param listSlot       그릴 입자 그리기(`GPUTransparentParticleSlot::_particleBatchIndex` 가 @p listBatch 의 번호)
          * @param visibility     이 뷰 컬링 슬롯의 패스 · 레이어(`GPUScene::getCullSlotVisibility`). 방출기의 `_instanceFlags` 가 통과하지 못하면 그리지 않는다
          * @return 그린 방출기 수입니다(텍스처가 없는 방출기는 그리지 않습니다)
          */
-        uint32 drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& batches, vector_reference<const GPUTransparentParticleSlot> slots,
+        uint32 drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot,
                             const GPUCullSlotVisibility& visibility ) const;
         /** @brief 버퍼를 지우고 빌린 텍스처를 돌려줍니다(디바이스가 없으면 핸들만 잊습니다). 다음 `prepareFrame` 이 다시 만듭니다. */
         void release( IRHIDevice* pDevice );
@@ -106,13 +106,13 @@ namespace sw
         [[nodiscard]] RHIPipelineStateHandle findPSO( const FramePSOManager& psoManager ) const;
 
     private:
-        vector<uint32>      _batchBases;      ///< 방출기마다 공유 버퍼 안 시작 위치(GPU 방출기는 자리표)
-        vector<uint32>      _drawScratchList; ///< 그리기 기록을 이어 붙인 사본(기록 형식은 .cpp 안에 있어 단어로 쥔다)
+        vector<uint32>      _listBatchBase;   ///< 방출기마다 공유 버퍼 안 시작 위치(GPU 방출기는 자리표)
+        vector<uint32>      _listDrawScratch; ///< 그리기 기록을 이어 붙인 사본(기록 형식은 .cpp 안에 있어 단어로 쥔다)
         PathTextureSet      _textures;        ///< 입자 텍스처 — 놓지 않고 `release` 까지 쥔다
         RHIStructuredBuffer _particleBuffer;
         /// @brief 방출기 안 입자의 순서 목록(`uint32`)입니다. 입자 그리기가 있는 프레임에는 비어 있어도 한 칸을 올려 늘 건다(셰이더가 선언한 슬롯을 비워 두지 않는다).
         RHIStructuredBuffer _orderBuffer;
-        /// @brief 방출기마다의 그리기 기록(입자 구간 · 스프라이트 값, particle.hlsl `ParticleDrawData`)입니다. 원소 번호가 `batches` 의 번호다.
+        /// @brief 방출기마다의 그리기 기록(입자 구간 · 스프라이트 값, particle.hlsl `ParticleDrawData`)입니다. 원소 번호가 `listBatch` 의 번호다.
         RHIStructuredBuffer    _drawBuffer;
         VFXGPUSimulation       _gpuSimulation;
         uint32                 _uploadedParticleCount;

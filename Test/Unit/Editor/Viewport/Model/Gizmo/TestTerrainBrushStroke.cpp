@@ -26,9 +26,9 @@ namespace
     using sw::editor::TerrainBrushViewModel;
     using sw::editor::TerrainBrushStrokeInput;
 
-    bool isType( const sw::vector<TerrainBrushCommand>& commands, size_t index, TerrainBrushCommandType type )
+    bool isType( const sw::vector<TerrainBrushCommand>& listCommand, size_t index, TerrainBrushCommandType type )
     {
-        return index < commands.size() && commands[index]._type == type;
+        return index < listCommand.size() && listCommand[index]._type == type;
     }
 } // namespace
 
@@ -36,12 +36,12 @@ namespace
 SW_TEST_CASE( TerrainBrushStrokeTest, EraseLayerLowersOnlyThatLayer )
 {
     using sw::editor::TerrainBrush;
-    sw::vector<sw::SurfaceLayerWeights> weights( 4 );
-    weights[0].set( 0, 0.5f );
-    weights[0].set( 3, 0.5f );
-    weights[1].set( 0, 0.0f );
-    weights[1].set( 3, 1.0f );
-    const sw::vector<sw::editor::TerrainBrushSample> samples{
+    sw::vector<sw::SurfaceLayerWeights> listWeight( 4 );
+    listWeight[0].set( 0, 0.5f );
+    listWeight[0].set( 3, 0.5f );
+    listWeight[1].set( 0, 0.0f );
+    listWeight[1].set( 3, 1.0f );
+    const sw::vector<sw::editor::TerrainBrushSample> listSample{
         {0, 0, 1.0f},
         {1, 0, 1.0f},
         {0, 1, 1.0f}
@@ -51,15 +51,15 @@ SW_TEST_CASE( TerrainBrushStrokeTest, EraseLayerLowersOnlyThatLayer )
     params._layerIndex = 3;
     params._strength   = 0.5f;
     SW_EXPECT_TRUE( TerrainBrush::getTarget( params._mode ) == sw::editor::TerrainBrushTarget::LayerWeight );
-    SW_EXPECT_TRUE( TerrainBrush::applyLayerWeight( weights, 2, samples, params, 1.0f ) );
-    SW_EXPECT_NEAR( 0.25f, weights[0].get( 3 ), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, weights[0].getSum(), 1.0e-4f );
-    SW_EXPECT_NEAR( 0.5f, weights[1].get( 3 ), 1.0e-4f );
-    SW_EXPECT_NEAR( 0.5f, weights[1].get( 0 ), 1.0e-4f ); // 전부였던 레이어는 바탕이 받는다
-    SW_EXPECT_NEAR( 0.0f, weights[2].get( 3 ), 1.0e-4f ); // 없는 레이어는 그대로다
+    SW_EXPECT_TRUE( TerrainBrush::applyLayerWeight( listWeight, 2, listSample, params, 1.0f ) );
+    SW_EXPECT_NEAR( 0.25f, listWeight[0].get( 3 ), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, listWeight[0].getSum(), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.5f, listWeight[1].get( 3 ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.5f, listWeight[1].get( 0 ), 1.0e-4f ); // 전부였던 레이어는 바탕이 받는다
+    SW_EXPECT_NEAR( 0.0f, listWeight[2].get( 3 ), 1.0e-4f ); // 없는 레이어는 그대로다
 
     params._layerIndex = 0;
-    SW_EXPECT_FALSE( TerrainBrush::applyLayerWeight( weights, 2, {
+    SW_EXPECT_FALSE( TerrainBrush::applyLayerWeight( listWeight, 2, {
                                                                         { 0, 1, 1.0f }
     },
                                                      params, 1.0f ) );
@@ -72,12 +72,12 @@ SW_TEST_CASE( TerrainBrushStrokeTest, PressBeginsAndAppliesAtTheHit )
     input._bHit     = true;
     input._bPressed = true;
     input._hit      = sw::float3{ 1.0f, 2.0f, 3.0f };
-    sw::vector<TerrainBrushCommand> commands;
-    TerrainBrushViewModel::stepStroke( input, commands );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, commands.size() );
-    SW_EXPECT_TRUE( isType( commands, 0, TerrainBrushCommandType::Begin ) );
-    SW_EXPECT_TRUE( isType( commands, 1, TerrainBrushCommandType::Apply ) );
-    SW_EXPECT_NEAR( 3.0f, commands[1]._hit._z, 1e-6f );
+    sw::vector<TerrainBrushCommand> listCommand;
+    TerrainBrushViewModel::stepStroke( input, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCommand.size() );
+    SW_EXPECT_TRUE( isType( listCommand, 0, TerrainBrushCommandType::Begin ) );
+    SW_EXPECT_TRUE( isType( listCommand, 1, TerrainBrushCommandType::Apply ) );
+    SW_EXPECT_NEAR( 3.0f, listCommand[1]._hit._z, 1e-6f );
 }
 
 SW_TEST_CASE( TerrainBrushStrokeTest, StrokeAppliesWhileDownAndEndsOnRelease )
@@ -87,20 +87,20 @@ SW_TEST_CASE( TerrainBrushStrokeTest, StrokeAppliesWhileDownAndEndsOnRelease )
     input._bStroking  = true;
     input._bStillDown = true;
     input._bHit       = true;
-    sw::vector<TerrainBrushCommand> commands;
-    TerrainBrushViewModel::stepStroke( input, commands );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( isType( commands, 0, TerrainBrushCommandType::Apply ) );
+    sw::vector<TerrainBrushCommand> listCommand;
+    TerrainBrushViewModel::stepStroke( input, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
+    SW_EXPECT_TRUE( isType( listCommand, 0, TerrainBrushCommandType::Apply ) );
 
-    commands.clear();
+    listCommand.clear();
     input._bHit = false; // 지형 밖으로 나가면 쉬기만 한다
-    TerrainBrushViewModel::stepStroke( input, commands );
-    SW_EXPECT_TRUE( commands.empty() );
+    TerrainBrushViewModel::stepStroke( input, listCommand );
+    SW_EXPECT_TRUE( listCommand.empty() );
 
     input._bStillDown = false;
-    TerrainBrushViewModel::stepStroke( input, commands );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( isType( commands, 0, TerrainBrushCommandType::End ) );
+    TerrainBrushViewModel::stepStroke( input, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
+    SW_EXPECT_TRUE( isType( listCommand, 0, TerrainBrushCommandType::End ) );
 }
 
 /**
@@ -114,10 +114,10 @@ SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
     SW_REQUIRE_TRUE( pCommand != nullptr );
     sw::editor::TerrainBrushParams&      params = sw::editor::EditorSubsystem::getSubsystem<sw::editor::EditorViewportToolSubsystem>().getTerrainBrush().getParams();
     const sw::editor::TerrainBrushParams saved  = params;
-    sw::vector<sw::string>               modeNames;
+    sw::vector<sw::string>               listModeName;
     for ( const TerrainBrushMode mode : sw::EnumRange<TerrainBrushMode>{} )
     {
-        modeNames.emplace_back( sw::EnumNameCache::getEnumName( mode ) );
+        listModeName.emplace_back( sw::EnumNameCache::getEnumName( mode ) );
     }
     const sw::string_view usage = pCommand->_pUsage;
     const size_t          open  = usage.find( '<' );
@@ -128,10 +128,10 @@ SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
     {
         for ( const sw::string_view choice : sw::StringUtil::split( slot, "|" ) )
         {
-            modeNames.emplace_back( choice );
+            listModeName.emplace_back( choice );
         }
     }
-    for ( const sw::string& name : modeNames )
+    for ( const sw::string& name : listModeName )
     {
         const sw::DevCommandResult result = sw::DevCommandRegistrySubsystem::runTokens( *pCommand, sw::vector<sw::string>{ "terrain.brush", name } );
         SW_EXPECT_TRUE_MSG( result.has_value(), name.c_str() );
@@ -143,14 +143,14 @@ SW_TEST_CASE( TerrainBrushStrokeTest, UnusableViewEndsOnlyAStroke )
 {
     TerrainBrushStrokeInput input{};
     input._bPressed = true;
-    sw::vector<TerrainBrushCommand> commands;
-    TerrainBrushViewModel::stepStroke( input, commands );
-    SW_EXPECT_TRUE( commands.empty() );
+    sw::vector<TerrainBrushCommand> listCommand;
+    TerrainBrushViewModel::stepStroke( input, listCommand );
+    SW_EXPECT_TRUE( listCommand.empty() );
 
     input._bStroking = true;
-    TerrainBrushViewModel::stepStroke( input, commands );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( isType( commands, 0, TerrainBrushCommandType::End ) );
+    TerrainBrushViewModel::stepStroke( input, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
+    SW_EXPECT_TRUE( isType( listCommand, 0, TerrainBrushCommandType::End ) );
 }
 
 SW_TEST_FILE_END()

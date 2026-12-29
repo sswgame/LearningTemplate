@@ -77,13 +77,13 @@ namespace sw
     /**
      * @struct SkyLUTInputs
      * @brief 대기 LUT 넷(sky.hlsl)이 읽는 프레임 값입니다. 지난번 구운 값과 같으면 LUT 를 다시 굽지 않는다(`FrameViewResources::applyViewPassSelection`).
-     * @details 전달률 · 다중 산란은 대기 칸(`_atmospheres`)만, 하늘 보기는 해 방향까지, 공중 원근은 뷰-투영까지 읽는다.
+     * @details 전달률 · 다중 산란은 대기 칸(`_arrAtmosphere`)만, 하늘 보기는 해 방향까지, 공중 원근은 뷰-투영까지 읽는다.
      *          언리얼은 네 LUT 를 프레임마다 굽는다(`RenderSkyAtmosphereLookUpTables`). 여기서는 값이 그대로인 프레임을 건너뛴다(모바일 타일 GPU 의 패스 수 · 대역폭).
      */
     struct SkyLUTInputs
     {
-        float4 _atmospheres[4]{}; ///< 레일리 · 미 · 기하 · 땅 색(`FrameSkyState` 의 g_SkyAtmosphere* · g_SkyGround)
-        float4 _toLight{};        ///< 키 라이트가 나아가는 방향(xyz, w 는 0 — 세기는 LUT 가 읽지 않는다)
+        float4 _arrAtmosphere[4]{}; ///< 레일리 · 미 · 기하 · 땅 색(`FrameSkyState` 의 g_SkyAtmosphere* · g_SkyGround)
+        float4 _toLight{};          ///< 키 라이트가 나아가는 방향(xyz, w 는 0 — 세기는 LUT 가 읽지 않는다)
     };
 
     /**
@@ -142,7 +142,7 @@ namespace sw
         RHITextureHandle            _viewportTarget{ 0 };       ///< 호스트 타깃 뷰의 출력(호스트가 소유한다)
         uint64                      _viewID{ 0 };
         /// @brief 기록 첨부마다의 기록입니다(파이프라인의 `_history` 첨부 차례 — `FrameViewResources::syncAttachmentHistories` 가 맞춘다). TAA · 볼륨 구름도 여기 하나다.
-        vector<FrameAttachmentHistory> _attachmentHistories;
+        vector<FrameAttachmentHistory> _listAttachmentHistory;
         /**
          * @brief 깊이 히스토리 — 지난 프레임에 이 뷰가 남긴 장면 깊이의 R32 실수 사본(RT · RW 텍스처)입니다. GPU 입자의 깊이 충돌이 읽는다(`recordDepthHistories`).
          * @details 깊이 텍스처는 RW 텍스처가 될 수 없고 에뮬 백엔드의 컴퓨트는 샘플 텍스처를 못 읽어서, 프레임 처음에 풀스크린으로 옮겨 둔다.
@@ -175,12 +175,12 @@ namespace sw
          * @details 목록(종류 c 는 c × 이 값부터)과 종류마다의 간접 그리기 인자는 뷰 그래프가 만든다(`RenderGraph::createBuffer`). 네이티브 bindless · 간접 인자 능력이 없거나 조명 패스가 없으면 0 이고 조명은 풀스크린이다.
          */
         uint32              _deferredTileCapacity{ 0 };
-        RHIStructuredBuffer _transparentRank;        ///< 이 뷰의 투명 순번 테이블(정렬 디스패치 t2). GPU 정렬 백엔드에서 쓴다.
-        vector<uint32>      _transparentBatchOrders; ///< 이번 프레임 이 뷰의 투명 배치 순서(비면 주 순서를 쓴다)
-        /// @brief 이번 프레임 이 뷰의 입자 그리기 순서와 자리(`_transparentBatchOrders` 안의 자리)입니다. `_bHasParticleOrder` 가 0 이면 주 시점의 것을 쓴다.
-        vector<GPUTransparentParticleSlot> _particleSlots;
-        uint8                              _bHasParticleOrder{ SW_FALSE }; ///< `_particleSlots` 이 이 뷰의 배치 순서와 짝인지
-        vector<uint32>                     _instanceSlots;                 ///< 지금 `_instanceSlotStream` 에 들어 있는 내용(같으면 다시 만들지 않는다)
+        RHIStructuredBuffer _transparentRank;           ///< 이 뷰의 투명 순번 테이블(정렬 디스패치 t2). GPU 정렬 백엔드에서 쓴다.
+        vector<uint32>      _listTransparentBatchOrder; ///< 이번 프레임 이 뷰의 투명 배치 순서(비면 주 순서를 쓴다)
+        /// @brief 이번 프레임 이 뷰의 입자 그리기 순서와 자리(`_listTransparentBatchOrder` 안의 자리)입니다. `_bHasParticleOrder` 가 0 이면 주 시점의 것을 쓴다.
+        vector<GPUTransparentParticleSlot> _listParticleSlot;
+        uint8                              _bHasParticleOrder{ SW_FALSE }; ///< `_listParticleSlot` 이 이 뷰의 배치 순서와 짝인지
+        vector<uint32>                     _listInstanceSlot;              ///< 지금 `_instanceSlotStream` 에 들어 있는 내용(같으면 다시 만들지 않는다)
         RHIGeometryBuffer                  _instanceSlotStream;            ///< 이 뷰의 인스턴스 슬롯 스트림(꼬리만 뷰 순서). 컬링이 없는 백엔드(DX11)에서 쓴다.
         uint32                             _transparentTailBase{ 0 };      ///< 순번 테이블 0번의 인스턴스 번호
         /**
@@ -224,25 +224,25 @@ namespace sw
         const Texture2D* _pColorGradingLUTBlend{ nullptr };
         /// @brief 이번 프레임 이 뷰가 읽는 블룸 먼지 마스크입니다(읽힌 것만, 없으면 nullptr). LUT 와 같은 규칙이다.
         const Texture2D* _pBloomDirtMask{ nullptr };
-        /// @brief 이번 프레임 이 뷰가 그릴 후처리 머티리얼입니다(설정 `_postProcessMaterials` 차례 — 그 자리의 패스가 없는 것은 빠진다). PostProcessMaterial 패스가 자기 자리의 것을 그린다.
-        vector<PostProcessMaterialPass> _postProcessMaterialPasses;
+        /// @brief 이번 프레임 이 뷰가 그릴 후처리 머티리얼입니다(설정 `_listPostProcessMaterial` 차례 — 그 자리의 패스가 없는 것은 빠진다). PostProcessMaterial 패스가 자기 자리의 것을 그린다.
+        vector<PostProcessMaterialPass> _listPostProcessMaterialPass;
         /// @brief 톤맵 앞 · 뒤 자리의 이어 읽기 사본입니다(그 자리에 머티리얼이 둘 이상일 때만 있다 — `FramePostProcessMaterials::prepareView`). 풀과 수명이 같다.
         RHITextureSlot _postProcessChainBeforeTonemap;
         RHITextureSlot _postProcessChainAfterTonemap;
-        /// @brief 파이프라인 패스(`RenderPipelineDesc::_passes` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)가 정하고, 기록 때에야 아는 두 패스는 `applyRecordPassSelection` 이 더한다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
-        vector<uint8> _passDisabledList;
+        /// @brief 파이프라인 패스(`RenderPipelineDesc::_listPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)가 정하고, 기록 때에야 아는 두 패스는 `applyRecordPassSelection` 이 더한다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
+        vector<uint8> _listPassDisabled;
         /// @brief 남은 출력을 다시 읽는 패스(`RenderPassTypeInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
         ///        풀을 새로 만들거나 패스가 한 프레임이라도 빠지면 그 칸이 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
         SkyLUTInputs _skyLUTInputs{};
         float4x4     _skyLUTViewProj{};
-        /// @brief 먼 구름 맵을 마지막으로 구운 값입니다(`_passCacheValidList` 와 함께 본다).
+        /// @brief 먼 구름 맵을 마지막으로 구운 값입니다(`_listPassCacheValid` 와 함께 본다).
         CloudFarInputs _cloudFarInputs{};
         /// @brief 이번 프레임에 구울 열 묶음입니다. `CloudFarInputs::kColumnSliceCount` 면 통째로 굽는다.
         uint32 _cloudFarDrawSlice{ CloudFarInputs::kColumnSliceCount };
         /// @brief 다음에 구울 열 묶음(돌려 가며 굽는다)과, 값이 바뀐 뒤 아직 굽지 않은 묶음 수입니다.
         uint32        _cloudFarSliceCursor{ 0 };
         uint32        _cloudFarPendingSlices{ 0 };
-        vector<uint8> _passCacheValidList;
+        vector<uint8> _listPassCacheValid;
         /**
          * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGB10A2)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.
@@ -318,7 +318,7 @@ namespace sw
             _bResumedAfterSkip   = bResumed;
             _bHasHistory         = SW_TRUE;
             _bFrameSkipped       = SW_FALSE;
-            for ( FrameAttachmentHistory& attachmentHistory : _attachmentHistories )
+            for ( FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
             {
                 attachmentHistory._history.beginFrame( _bHistoryReset == SW_TRUE );
             }
@@ -327,7 +327,7 @@ namespace sw
         /** @brief 기록 첨부 @p attachment 의 기록입니다. 그 첨부가 기록을 두지 않으면 nullptr 입니다. */
         FrameViewHistory* findAttachmentHistory( const hashed_string& attachment )
         {
-            for ( FrameAttachmentHistory& attachmentHistory : _attachmentHistories )
+            for ( FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
             {
                 if ( attachmentHistory._attachment == attachment )
                     return &attachmentHistory._history;
@@ -336,7 +336,7 @@ namespace sw
         }
         const FrameViewHistory* findAttachmentHistory( const hashed_string& attachment ) const
         {
-            for ( const FrameAttachmentHistory& attachmentHistory : _attachmentHistories )
+            for ( const FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
             {
                 if ( attachmentHistory._attachment == attachment )
                     return &attachmentHistory._history;
@@ -346,7 +346,7 @@ namespace sw
         /** @brief 기록 첨부 하나라도 이번 프레임에 쌓였으면 true 입니다(시간 누적 — 사진 앞 정착이 기다린다). */
         bool hasWrittenAttachmentHistory() const
         {
-            return ContainerUtil::containsIf( _attachmentHistories, []( const FrameAttachmentHistory& attachmentHistory )
+            return ContainerUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
             { return attachmentHistory._history.isWritten(); } );
         }
         /**
@@ -355,7 +355,7 @@ namespace sw
          */
         bool hasRestartedAttachmentHistory() const
         {
-            return ContainerUtil::containsIf( _attachmentHistories, []( const FrameAttachmentHistory& attachmentHistory )
+            return ContainerUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
             { return attachmentHistory._history.isWritten() && attachmentHistory._history.isReset(); } );
         }
         /** @brief 이번 프레임에 이 뷰를 그리지 않습니다 — 다음에 그리는 프레임은 시간 누적 기록을 버립니다. */

@@ -106,9 +106,9 @@ SW_TEST_CASE( AssetReadTraceTest, FolderListingIsAnInput )
     AssetReadDigest digest;
     {
         AssetReadTrace  trace;
-        vector<AssetID> ids;
-        SW_EXPECT_TRUE( AssetIO::collectAssets( test::ScopedScratchDomain::makeID( "presets" ), ".preset.xml", ids ) == ReadResult::Read );
-        SW_EXPECT_EQUAL( size_t{ 1 }, ids.size() );
+        vector<AssetID> listID;
+        SW_EXPECT_TRUE( AssetIO::collectAssets( test::ScopedScratchDomain::makeID( "presets" ), ".preset.xml", listID ) == ReadResult::Read );
+        SW_EXPECT_EQUAL( size_t{ 1 }, listID.size() );
         digest = trace.makeDigest();
     }
     SW_EXPECT_TRUE( digest.isCurrent() );

@@ -28,8 +28,8 @@ namespace
     /** @brief 격자의 칸 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct SurfaceDeformGridTestAccess
     {
-        static constexpr const utf8* kTexelListField      = "_texels";
-        static constexpr const utf8* kActiveTileListField = "_activeTiles";
+        static constexpr const utf8* kTexelListField      = "_listTexel";
+        static constexpr const utf8* kActiveTileListField = "_listActiveTile";
 
         /** @brief 자국이 남았다고 적힌 타일 수입니다(메우기가 읽는 타일). */
         static uint32 countActiveTiles( const SurfaceDeformGrid& grid )
@@ -83,7 +83,7 @@ namespace
         static SurfaceTypeDef makeSilent( const SurfaceTypeDef& type )
         {
             SurfaceTypeDef silent = type;
-            for ( SurfaceReactionDef& reaction : silent._reactions )
+            for ( SurfaceReactionDef& reaction : silent._listReaction )
             {
                 reaction._sound = hashed_string{};
             }
@@ -191,21 +191,21 @@ SW_TEST_CASE( SurfaceDeformGridTest, DirtyRectsStayNearEachMark )
 {
     SurfaceDeformGrid grid;
     grid.reset( 128, 4.0f, 0.0f, 0.0f ); // 타일(32 칸) 1 m
-    vector<SurfaceDeformGrid::TexelRect> rects;
-    grid.collectDirtyRects( rects );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), rects.size() );
+    vector<SurfaceDeformGrid::TexelRect> listRect;
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listRect.size() );
     grid.clearDirtyRect();
 
     const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
     grid.applyStamp( def, -1.5f, -1.5f, 0.0f, 0.0f, 0.0f );
     grid.applyStamp( def, 1.5f, 1.5f, 0.0f, 0.0f, 0.0f );
-    grid.collectDirtyRects( rects );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), rects.size() );
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() );
 
     grid.clearDirtyRect();
     grid.fill( 0.1f );
-    grid.collectDirtyRects( rects );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), rects.size() );
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() );
 }
 
 /**
@@ -346,16 +346,16 @@ SW_TEST_CASE( SurfaceDeformGridTest, TexelsEncodeSinkInRedAndFlatAsWhite )
     def._rimHeight      = 0.0f;
     def._rimWidth       = 0.0f;
     grid.applyStamp( def, 0.05f, 0.05f, 0.0f, 0.0f, 0.0f );
-    vector<uint8> byteList;
+    vector<uint8> listByte;
     // 가운데 칸(8, 8)과 구석 칸(0, 0).
-    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 8, 8, 9, 9 }, 0.1f, byteList );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( byteList.size() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( byteList[0] ) );
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( byteList[1] ) );
-    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, byteList );
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( byteList[0] ) );
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( byteList[1] ) );
-    SW_EXPECT_EQUAL( 128u, static_cast<uint32>( byteList[3] ) ); // 물결 채널은 0.5 가 잔잔한 수면이다
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 8, 8, 9, 9 }, 0.1f, listByte );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listByte.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listByte[0] ) );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[1] ) );
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, listByte );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[0] ) );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[1] ) );
+    SW_EXPECT_EQUAL( 128u, static_cast<uint32>( listByte[3] ) ); // 물결 채널은 0.5 가 잔잔한 수면이다
 }
 
 /**
@@ -530,12 +530,12 @@ SW_TEST_CASE( SurfaceDeformGridTest, WetPrintsEncodeInBlueAndMoveWithTheWindow )
     grid.reset( 16, 1.6f, 0.0f, 0.0f ); // 텍셀 0.1 m
     grid.applyWetPrint( 0.05f, 0.05f, 0.0f, float2{ 0.6f, 0.6f }, 1.0f, 0.5f );
     SW_EXPECT_NEAR( 1.0f, grid.getWetnessAt( 0.05f, 0.05f ), 1.0e-6f );
-    vector<uint8> byteList;
-    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 8, 8, 9, 9 }, 0.1f, byteList );
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( byteList[0] ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( byteList[2] ) );
-    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, byteList );
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( byteList[2] ) );
+    vector<uint8> listByte;
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 8, 8, 9, 9 }, 0.1f, listByte );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[0] ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listByte[2] ) );
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, listByte );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[2] ) );
     SW_EXPECT_TRUE( grid.recenter( 0.5f, 0.0f ) );
     SW_EXPECT_NEAR( 1.0f, grid.getWetnessAt( 0.05f, 0.05f ), 1.0e-6f );
     grid.fill( 1.0f ); // 0.5 /초 — 1 초면 절반
@@ -557,7 +557,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
     SurfaceDeformGrid grid;
     grid.reset( kResolution, kExtent, 0.0f, 0.0f );
     // 창 전체에 흩은 젖은 자국 — 활성 사각형이 나누는 문턱보다 훨씬 크다.
-    vector<float2> points;
+    vector<float2> listPoint;
     for ( int32 row = -3; row <= 3; ++row )
     {
         for ( int32 column = -3; column <= 3; ++column )
@@ -565,21 +565,21 @@ SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
             const float2  point{ static_cast<float32>( column ) * 4.0f, static_cast<float32>( row ) * 4.0f };
             const float32 wetness = 0.4f + 0.05f * static_cast<float32>( row + 3 );
             grid.applyWetPrint( point._x, point._y, 0.0f, float2{ 0.5f, 0.5f }, wetness, kDrySpeed );
-            points.push_back( point );
+            listPoint.push_back( point );
         }
     }
-    vector<float32> wetList;
-    for ( const float2& point : points )
+    vector<float32> listWet;
+    for ( const float2& point : listPoint )
     {
-        wetList.push_back( grid.getWetnessAt( point._x, point._y ) );
+        listWet.push_back( grid.getWetnessAt( point._x, point._y ) );
     }
     for ( uint32 step = 0; step < 5; ++step )
     {
         grid.fill( kStepTime );
-        for ( size_t index = 0; index < points.size(); ++index )
+        for ( size_t index = 0; index < listPoint.size(); ++index )
         {
-            wetList[index] = MathUtil::max( wetList[index] - kDrySpeed * kStepTime, 0.0f );
-            SW_EXPECT_EQUAL( wetList[index], grid.getWetnessAt( points[index]._x, points[index]._y ) );
+            listWet[index] = MathUtil::max( listWet[index] - kDrySpeed * kStepTime, 0.0f );
+            SW_EXPECT_EQUAL( listWet[index], grid.getWetnessAt( listPoint[index]._x, listPoint[index]._y ) );
         }
     }
     for ( uint32 step = 0; step < 20; ++step )
@@ -647,8 +647,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, DistantRipplesDirtyOnlyTheirOwnTiles )
     grid.reset( 128, 4.0f, 0.0f, 0.0f ); // 타일(32 칸) 1 m, 창 [-2, 2)
     grid.setRippleMedium( 0.5f, 8.0f );
     const SurfaceDeformGrid::TexelRect wholeRect{ 0, 0, 128, 128 };
-    vector<uint8>                      uploadedList; // 텍스처가 든 값 — 보낸 사각형만 갈아 쓴다
-    grid.writeTexels( wholeRect, kDepthRange, uploadedList );
+    vector<uint8>                      listUploaded; // 텍스처가 든 값 — 보낸 사각형만 갈아 쓴다
+    grid.writeTexels( wholeRect, kDepthRange, listUploaded );
     grid.clearDirtyRect();
 
     SurfaceRippleDef ripple;
@@ -656,19 +656,19 @@ SW_TEST_CASE( SurfaceDeformGridTest, DistantRipplesDirtyOnlyTheirOwnTiles )
     ripple._radius = 0.3f;
     SW_REQUIRE_TRUE( grid.applyRipple( ripple, -1.5f, -1.5f ) );
     SW_REQUIRE_TRUE( grid.applyRipple( ripple, 1.5f, 1.5f ) );
-    vector<SurfaceDeformGrid::TexelRect> rects;
-    vector<uint8>                        parts;
+    vector<SurfaceDeformGrid::TexelRect> listRect;
+    vector<uint8>                        listPart;
     const auto                           uploadDirty = [&]()
     {
-        grid.collectDirtyRects( rects );
-        for ( const SurfaceDeformGrid::TexelRect& rect : rects )
+        grid.collectDirtyRects( listRect );
+        for ( const SurfaceDeformGrid::TexelRect& rect : listRect )
         {
-            grid.writeTexels( rect, kDepthRange, parts );
+            grid.writeTexels( rect, kDepthRange, listPart );
             for ( uint32 z = rect._minZ; z < rect._maxZ; ++z )
             {
                 for ( uint32 x = rect._minX * 4; x < rect._maxX * 4; ++x )
                 {
-                    uploadedList[static_cast<size_t>( z ) * 128 * 4 + x] = parts[static_cast<size_t>( z - rect._minZ ) * rect.getWidth() * 4 + x - rect._minX * 4];
+                    listUploaded[static_cast<size_t>( z ) * 128 * 4 + x] = listPart[static_cast<size_t>( z - rect._minZ ) * rect.getWidth() * 4 + x - rect._minX * 4];
                 }
             }
         }
@@ -676,8 +676,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, DistantRipplesDirtyOnlyTheirOwnTiles )
     };
     uploadDirty();
     grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
-    grid.collectDirtyRects( rects );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), rects.size() ); // 한 걸음에 한 칸 번진다 — 아직 제 타일 안이다
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() ); // 한 걸음에 한 칸 번진다 — 아직 제 타일 안이다
     uploadDirty();
 
     uint32 frameCount = 0;
@@ -688,8 +688,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, DistantRipplesDirtyOnlyTheirOwnTiles )
         ++frameCount;
     }
     SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
-    grid.writeTexels( wholeRect, kDepthRange, parts );
-    SW_EXPECT_TRUE( uploadedList == parts );
+    grid.writeTexels( wholeRect, kDepthRange, listPart );
+    SW_EXPECT_TRUE( listUploaded == listPart );
     grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
     SW_EXPECT_FALSE( grid.hasDirtyRect() ); // 잔잔한 수면은 보낼 것이 없다
 }
@@ -718,11 +718,11 @@ SW_TEST_CASE( SurfaceDeformGridTest, RippleStepsDoNotDependOnTheFrameLength )
     const auto isSame = []( const SurfaceDeformGrid& lhs, const SurfaceDeformGrid& rhs )
     {
         const SurfaceDeformGrid::TexelRect wholeRect{ 0, 0, 256, 256 };
-        vector<uint8>                      leftList;
-        vector<uint8>                      rightList;
-        lhs.writeTexels( wholeRect, kDepthRange, leftList );
-        rhs.writeTexels( wholeRect, kDepthRange, rightList );
-        return leftList == rightList;
+        vector<uint8>                      listLeft;
+        vector<uint8>                      listRight;
+        lhs.writeTexels( wholeRect, kDepthRange, listLeft );
+        rhs.writeTexels( wholeRect, kDepthRange, listRight );
+        return listLeft == listRight;
     };
     SurfaceDeformGrid single;
     SurfaceDeformGrid paired;
@@ -759,13 +759,13 @@ SW_TEST_CASE( SurfaceDeformGridTest, RippleEncodesInAlphaAndMovesWithTheWindow )
     SW_REQUIRE_TRUE( grid.applyRipple( ripple, 1.0625f, 1.0625f ) ); // 칸 (40, 40) 의 가운데
     const float32 pressed = grid.getRippleHeightAt( 1.0625f, 1.0625f );
     SW_EXPECT_NEAR( -0.1f, pressed, 1.0e-6f );
-    vector<uint8> byteList;
-    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 40, 40, 41, 41 }, 0.1f, byteList );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( byteList.size() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( byteList[3] ) );   // 범위만큼 눌린 칸
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( byteList[0] ) ); // 물결은 지면 높이 채널을 건드리지 않는다
-    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, byteList );
-    SW_EXPECT_EQUAL( 128u, static_cast<uint32>( byteList[3] ) );
+    vector<uint8> listByte;
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 40, 40, 41, 41 }, 0.1f, listByte );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listByte.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listByte[3] ) );   // 범위만큼 눌린 칸
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[0] ) ); // 물결은 지면 높이 채널을 건드리지 않는다
+    grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, listByte );
+    SW_EXPECT_EQUAL( 128u, static_cast<uint32>( listByte[3] ) );
 
     SW_EXPECT_TRUE( grid.recenter( 2.0f, 0.0f ) ); // 창 [-2, 6)
     SW_EXPECT_NEAR( pressed, grid.getRippleHeightAt( 1.0625f, 1.0625f ), 1.0e-6f );

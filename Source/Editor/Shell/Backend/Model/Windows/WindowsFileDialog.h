@@ -22,8 +22,8 @@ namespace sw
     public:
         /** @brief 인스턴스를 만들지 않습니다. open 만 부르십시오. */
         WindowsFileDialog() = delete;
-        /** @brief 네이티브 다이얼로그를 열고, 고른 경로를 outPaths 에 담습니다. */
-        [[nodiscard]] static bool open( const FileDialogParams& params, vector<string>& outPaths );
+        /** @brief 네이티브 다이얼로그를 열고, 고른 경로를 outListPath 에 담습니다. */
+        [[nodiscard]] static bool open( const FileDialogParams& params, vector<string>& outListPath );
 
         /**
          * @brief `OPENFILENAMEW::lpstrFilter` 에 넘길 필터 글을 만듭니다: `설명\0*.a;*.b\0\0`.

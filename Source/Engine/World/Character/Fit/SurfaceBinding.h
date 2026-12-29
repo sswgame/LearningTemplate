@@ -30,16 +30,16 @@ namespace sw
         /**
          * @brief 점마다 원본(@p source)의 가장 가까운 삼각형을 찾아 연결합니다(@p maxDistance 밖은 연결하지 않습니다). @p sourceBVH 는 원본 하나로 만든 것입니다.
          */
-        static void bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> points, float32 maxDistance,
-                                vector<SurfaceBinding>& outBindings );
+        static void bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> listPoint, float32 maxDistance,
+                                vector<SurfaceBinding>& outListBinding );
         /** @brief 연결된 위치를 원본(@p source, 모프를 적용한 원본이어도 같은 위상)의 현재 위치로 계산합니다. */
         static float3 evaluatePoint( const AppearanceGeometry& source, const SurfaceBinding& binding );
         /**
          * @brief 원본의 모프 대상을 장비로 옮깁니다(같은 이름은 바꿈). 묶이지 않은 정점의 델타는 0 입니다.
-         * @param bindings @p inoutTarget 의 정점마다 하나입니다.
+         * @param listBinding @p inoutTarget 의 정점마다 하나입니다.
          */
-        static void transferMorphs( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> bindings, AppearanceGeometry& inoutTarget );
+        static void transferMorphs( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> listBinding, AppearanceGeometry& inoutTarget );
         /** @brief 원본의 스킨 가중치를 장비로 옮깁니다. 세 정점 가중치를 무게중심으로 섞어 큰 네 개를 남기고 합을 1 로 맞춥니다. */
-        static void transferSkinWeights( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> bindings, AppearanceGeometry& inoutTarget );
+        static void transferSkinWeights( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> listBinding, AppearanceGeometry& inoutTarget );
     };
 } // namespace sw

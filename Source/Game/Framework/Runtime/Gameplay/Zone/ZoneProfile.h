@@ -12,11 +12,11 @@
  *          로드 때 합친 결과를 검증한다(모듈 종류 · 매개변수 이름 · 식 · 동작 이름 · 카탈로그 참조, `ZoneCompiledProfile::compile`). 코드에 지형 이름이 나오지 않는다 — 새 지형은 `.zone.xml` 하나다.
  * @code
  *   <ZoneProfile _base="common/zones/sand.zone.xml">
- *     <_modules>
- *       <ZoneBehaviorDef _name="sink"><_params><ZoneParamDef _name="interval" _value="0.5"/></_params></ZoneBehaviorDef>   <!-- 느린 사구: 칸 하나만 -->
+ *     <_listModule>
+ *       <ZoneBehaviorDef _name="sink"><_listParam><ZoneParamDef _name="interval" _value="0.5"/></_listParam></ZoneBehaviorDef>   <!-- 느린 사구: 칸 하나만 -->
  *       <ZoneBehaviorDef _name="npcAvoid" _op="Remove"/>                                                                      <!-- NPC 가 반응하지 않는 사구 -->
  *       <ZoneBehaviorDef _name="poison" _modulePath="common/zones/poison_damage.zonebehavior.xml"/>                               <!-- 독 피해 모듈을 더한다 -->
- *     </_modules>
+ *     </_listModule>
  *   </ZoneProfile>
  * @endcode
  */
@@ -107,9 +107,9 @@ namespace sw
         PROPERTY( Tooltip = "Who the module acts on" )
         ZoneTargetRole _target{ ZoneTargetRole::Inherit };
         PROPERTY( Tooltip = "Parameters by name" )
-        vector<ZoneParamDef> _params;
+        vector<ZoneParamDef> _listParam;
         PROPERTY( Tooltip = "First-match cases (Action modules)" )
-        vector<ZoneCaseDef> _cases;
+        vector<ZoneCaseDef> _listCase;
         PROPERTY( Tooltip = "Placement overrides only: merge, replace or remove the inherited module" )
         ZoneOverrideOp _op{ ZoneOverrideOp::Merge };
 
@@ -124,14 +124,14 @@ namespace sw
         bool isEmptyOverride() const;
 
         /**
-         * @brief 배치 덮어쓰기 목록 @p inoutOverrides 에서 모듈 @p moduleName 의 매개변수 @p paramName 을 @p value 로 덮어씁니다(인스펙터에서 물려받은 값을 고칠 때).
+         * @brief 배치 덮어쓰기 목록 @p inoutListOverride 에서 모듈 @p moduleName 의 매개변수 @p paramName 을 @p value 로 덮어씁니다(인스펙터에서 물려받은 값을 고칠 때).
          * @details 그 모듈의 덮어쓰기 항목이 없으면 합치기 항목을 더하고, 있으면 그 항목의 매개변수를 고치거나 더한다. 통째로 바꾸기 · 빼기 항목에는 쓰지 않는다(false — 그 항목은 반사 칸에서 고친다).
          */
-        [[nodiscard]] static bool setOverrideParam( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName, const hashed_string& paramName, string_view value );
+        [[nodiscard]] static bool setOverrideParam( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName, string_view value );
         /** @brief 모듈 @p moduleName 덮어쓰기에서 매개변수 @p paramName 을 지웁니다(물려받은 값으로 되돌림). 항목이 비면 항목째 지운다. 지운 것이 없으면 false 입니다. */
-        static bool revertOverrideParam( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName, const hashed_string& paramName );
+        static bool revertOverrideParam( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName );
         /** @brief 모듈 @p moduleName 의 덮어쓰기 항목을 통째로 지웁니다. 없으면 false 입니다. */
-        static bool revertOverrideModule( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName );
+        static bool revertOverrideModule( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName );
     };
 
     /**
@@ -147,7 +147,7 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = ZoneProfileAssetType::kAssetType;
 
         PROPERTY( Tooltip = "Modules by name; the order is the processing order" )
-        vector<ZoneBehaviorDef> _modules;
+        vector<ZoneBehaviorDef> _listModule;
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 모듈 에셋(`_modulePath`)을 펼쳐 프로필 칸을 그 위에 얹고, 이름 · 종류 규칙을 봅니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool postLoad( string_view path );
@@ -156,7 +156,7 @@ namespace sw
          * @brief 배치 덮어쓰기(③ 층)를 얹습니다. 모듈은 이름으로 합치고(`_op` — 합치기 · 바꾸기 · 빼기), 합칠 때 적은 칸만(종류 · 모듈 에셋 · 조건 · 대상이 비어 있지 않으면) 덮고
          *        매개변수는 이름으로 덮으며 경우는 이름으로 합칩니다. 없는 이름을 바꾸거나 빼면 오류를 남기고 false 입니다(합치기는 더한다).
          */
-        [[nodiscard]] bool applyOverrides( const vector<ZoneBehaviorDef>& overrides, string_view sourceName );
+        [[nodiscard]] bool applyOverrides( const vector<ZoneBehaviorDef>& listOverride, string_view sourceName );
     };
 
     /** @brief 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ZoneProfile>::load` 로 한 벌을 받습니다. */

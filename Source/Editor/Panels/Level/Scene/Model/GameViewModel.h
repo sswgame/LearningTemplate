@@ -56,10 +56,10 @@ namespace sw::editor
          */
         void forwardDetachedPointer( bool bDetached, bool bHovered, const EditorPointerState& pointer, float2 mainViewportPosition );
         /**
-         * @brief 떼어 낸 창이 포커스일 때 읽은 키 · 글자 사건 @p events 를 게임 입력에 넣습니다(`HeldKeyForwarder`).
+         * @brief 떼어 낸 창이 포커스일 때 읽은 키 · 글자 사건 @p listEvent 를 게임 입력에 넣습니다(`HeldKeyForwarder`).
          * @details @p bForward 가 거짓(포커스를 잃었거나 패널을 주 창에 되돌림)이면 누른 채 남은 키를 놓는다.
          */
-        void forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& events );
+        void forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& listEvent );
 
         /**
          * @brief 게임 뷰의 디버그 드로우 겹치기를 켜거나 끕니다(서버 디버깅 S6).

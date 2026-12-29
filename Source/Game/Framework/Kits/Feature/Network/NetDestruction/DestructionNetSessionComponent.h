@@ -85,7 +85,7 @@ namespace sw
 
         bool isActive() const { return _routerSubscription.isActive(); }
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
-        void                               collectObjectIDs( vector<NetObjectID>& outNetIDs ) const;
+        void                               collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
         const DestructionReplicationStats& getStats() const;
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
         uint64 computeStateHash() const;
@@ -117,9 +117,9 @@ namespace sw
 
         DestructionReplicationServer       _server;
         DestructionReplicationClient       _client;
-        vector<Entry>                      _entries;
-        unordered_map<NetObjectID, uint32> _entryIndexMap; ///< 번호 → `_entries` 위치(`_entries` 와 함께 고친다)
-        vector<DestructionHashBody>        _records;
+        vector<Entry>                      _listEntry;
+        unordered_map<NetObjectID, uint32> _mapEntryIndex; ///< 번호 → `_listEntry` 위치(`_listEntry` 와 함께 고친다)
+        vector<DestructionHashBody>        _listRecord;
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다
         const NetClock*                    _pWorldClock;        ///< 월드의 서버 시계(라우터가 든다)

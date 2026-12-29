@@ -37,8 +37,8 @@ namespace
         static constexpr uint32 kOpsPerThread = 100000;
         static constexpr uint32 kLiveCount    = 1000;
 
-        /** @brief 스레드 하나의 몫을 돕니다. @p blocks 은 다른 스레드에 넘길 블록(OtherThread)을 받는 칸입니다. */
-        static void runShare( FreeShape shape, size_t size, uint64 seed, vector<void*>& blocks )
+        /** @brief 스레드 하나의 몫을 돕니다. @p listBlock 은 다른 스레드에 넘길 블록(OtherThread)을 받는 칸입니다. */
+        static void runShare( FreeShape shape, size_t size, uint64 seed, vector<void*>& listBlock )
         {
             if ( shape == FreeShape::SameThread )
             {
@@ -50,26 +50,26 @@ namespace
             }
             if ( shape == FreeShape::OtherThread )
             {
-                blocks.resize( kOpsPerThread );
-                for ( void*& pBlock : blocks )
+                listBlock.resize( kOpsPerThread );
+                for ( void*& pBlock : listBlock )
                 {
                     pBlock = MemoryBackend::allocate( size );
                 }
                 return;
             }
-            vector<void*> liveList( kLiveCount );
-            for ( void*& pBlock : liveList )
+            vector<void*> listLive( kLiveCount );
+            for ( void*& pBlock : listLive )
             {
                 pBlock = MemoryBackend::allocate( size );
             }
             DeterministicRandom64 random{ seed };
             for ( uint32 op = 0; op < kOpsPerThread; ++op )
             {
-                void*& pSlot = liveList[random.nextUint64() % kLiveCount];
+                void*& pSlot = listLive[random.nextUint64() % kLiveCount];
                 MemoryBackend::free( pSlot );
                 pSlot = MemoryBackend::allocate( size );
             }
-            for ( void* pBlock : liveList )
+            for ( void* pBlock : listLive )
             {
                 MemoryBackend::free( pBlock );
             }
@@ -78,16 +78,16 @@ namespace
         /** @brief @p threadCount 스레드로 한 번 재고 할당 · 해제 한 쌍의 평균 ns 를 돌려줍니다. */
         static int64 measure( uint32 threadCount, size_t size, FreeShape shape )
         {
-            vector<vector<void*>> shares( threadCount );
+            vector<vector<void*>> listShare( threadCount );
             const Stopwatch       watch;
             {
-                vector<thread> threads;
+                vector<thread> listThread;
                 for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
                 {
-                    threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [shape, size, threadIndex, &shares]
-                    { runShare( shape, size, 0x9E3779B97F4A7C15ull + threadIndex, shares[threadIndex] ); } );
+                    listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [shape, size, threadIndex, &listShare]
+                    { runShare( shape, size, 0x9E3779B97F4A7C15ull + threadIndex, listShare[threadIndex] ); } );
                 }
-                for ( thread& worker : threads )
+                for ( thread& worker : listThread )
                 {
                     worker.join();
                 }
@@ -95,18 +95,18 @@ namespace
             if ( shape == FreeShape::OtherThread )
             {
                 // 스레드 i 가 잡은 블록을 스레드 i + 1 이 푼다(스레드 하나면 새 스레드 하나가 푼다).
-                vector<thread> threads;
+                vector<thread> listThread;
                 for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
                 {
-                    vector<void*>& blocks = shares[( threadIndex + 1 ) % threadCount];
-                    threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&blocks]
+                    vector<void*>& listBlock = listShare[( threadIndex + 1 ) % threadCount];
+                    listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listBlock]
                     {
-                        for ( void* pBlock : blocks )
+                        for ( void* pBlock : listBlock )
                         {
                             MemoryBackend::free( pBlock );
                         } } );
                 }
-                for ( thread& worker : threads )
+                for ( thread& worker : listThread )
                 {
                     worker.join();
                 }
@@ -125,25 +125,25 @@ using namespace sw;
  */
 SW_TEST_CASE( MemoryBenchTest, AllocateFreeCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    static constexpr uint32      kThreadCounts[] = { 1, 4, 8 };
-    static constexpr size_t      kSizes[]        = { 16, 64, 256, 4096 };
-    static constexpr FreeShape   kShapes[]       = { FreeShape::SameThread, FreeShape::OtherThread, FreeShape::LiveRandom };
-    static constexpr const utf8* kShapeNames[]   = { "same-thread", "other-thread", "live-random" };
+    static constexpr uint32      kArrThreadCount[] = { 1, 4, 8 };
+    static constexpr size_t      kArrSize[]        = { 16, 64, 256, 4096 };
+    static constexpr FreeShape   kArrShape[]       = { FreeShape::SameThread, FreeShape::OtherThread, FreeShape::LiveRandom };
+    static constexpr const utf8* kArrShapeName[]   = { "same-thread", "other-thread", "live-random" };
     uint32                       measuredCount     = 0;
-    for ( size_t shapeIndex = 0; shapeIndex < SW_COUNT_OF( kShapes ); ++shapeIndex )
+    for ( size_t shapeIndex = 0; shapeIndex < SW_COUNT_OF( kArrShape ); ++shapeIndex )
     {
-        for ( const size_t size : kSizes )
+        for ( const size_t size : kArrSize )
         {
-            for ( const uint32 threadCount : kThreadCounts )
+            for ( const uint32 threadCount : kArrThreadCount )
             {
-                const int64 nanosPerPair = MemoryBenchInternal::measure( threadCount, size, kShapes[shapeIndex] );
-                SW_LOG_INFO_ID( "MemoryBenchTest.AllocateFreeCost", "allocate+free %# B, %# threads, %#: %# ns per pair", size, threadCount, kShapeNames[shapeIndex],
+                const int64 nanosPerPair = MemoryBenchInternal::measure( threadCount, size, kArrShape[shapeIndex] );
+                SW_LOG_INFO_ID( "MemoryBenchTest.AllocateFreeCost", "allocate+free %# B, %# threads, %#: %# ns per pair", size, threadCount, kArrShapeName[shapeIndex],
                                 nanosPerPair );
                 ++measuredCount;
             }
         }
     }
-    SW_EXPECT_EQUAL( measuredCount, static_cast<uint32>( SW_COUNT_OF( kShapes ) * SW_COUNT_OF( kSizes ) * SW_COUNT_OF( kThreadCounts ) ) );
+    SW_EXPECT_EQUAL( measuredCount, static_cast<uint32>( SW_COUNT_OF( kArrShape ) * SW_COUNT_OF( kArrSize ) * SW_COUNT_OF( kArrThreadCount ) ) );
 }
 
 /**
@@ -153,12 +153,12 @@ SW_TEST_CASE( MemoryBenchTest, AllocateFreeCost, ._pTags = "bench", ._pDisabledR
 SW_TEST_CASE( MemoryBenchTest, WipeCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr size_t kPacketSize = 1200;
-    uint8                   packets[kPacketSize];
-    Memory::set( packets, 0xA5, kPacketSize );
+    uint8                   arrPacket[kPacketSize];
+    Memory::set( arrPacket, 0xA5, kPacketSize );
     const Stopwatch watch;
     for ( uint32 op = 0; op < MemoryBenchInternal::kOpsPerThread; ++op )
     {
-        Memory::secureZero( packets, kPacketSize );
+        Memory::secureZero( arrPacket, kPacketSize );
     }
     const int64 nanosPer1000 = watch.getElapsed().toNanoseconds() * 1000 / static_cast<int64>( MemoryBenchInternal::kOpsPerThread );
     SW_LOG_INFO_ID( "MemoryBenchTest.SecureZeroCost", "secureZero %# B: %# ns per 1000", kPacketSize, nanosPer1000 );

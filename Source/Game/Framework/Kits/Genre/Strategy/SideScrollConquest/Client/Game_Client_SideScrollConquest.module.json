@@ -2,7 +2,7 @@
     "_name": "Game_Client_SideScrollConquest",
     "_type": "Kit",
     "_description": "횡스크롤 정복 키트(클라이언트) — 지휘 입력을 디렉터 명령으로 바꾸고 거점 · 병사 · 지휘관을 보이며 HUD 를 채운다(뷰 · 입력 · HUD). 규칙 · 디렉터는 Game_SideScrollConquest",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_SideScrollConquest"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

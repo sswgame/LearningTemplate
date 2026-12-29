@@ -110,14 +110,14 @@ namespace sw
         void dispatchToOutputs( const LogRecord& record );
 
         /**
-         * @brief 달려 있는 출력 장치의 포인터를 @p outDevices 에 복사하고 개수를 돌려줍니다. 장치를 부르는 일(`open` · `close` · `write`)은 모두 이 복사본으로 락 밖에서 합니다.
+         * @brief 달려 있는 출력 장치의 포인터를 @p outArrDevice 에 복사하고 개수를 돌려줍니다. 장치를 부르는 일(`open` · `close` · `write`)은 모두 이 복사본으로 락 밖에서 합니다.
          * @details `_mutex` 는 잎 락입니다 — 락을 쥔 채 로그 · 장치 · 리스너를 부르지 않습니다. 그 호출이 남기는 로그가 이 백엔드로 되돌아와 같은 `_mutex` 를 잡으면
          *          재진입 불가라 같은 스레드가 영구 정지합니다(예: 로그 폴더를 못 만들어 남긴 오류가 `initialize` 를 멈춤). 장치는 `addOutput` 으로 붙기만 하고
          *          떼지 않으므로(백엔드가 소유) 복사한 포인터는 백엔드 수명 동안 유효합니다.
          */
-        uint32 snapshotOutputs( ILogOutput* ( &outDevices )[kMaxOutput] );
+        uint32 snapshotOutputs( ILogOutput* ( &outArrDevice )[kMaxOutput] );
         /** @brief `snapshotOutputs` 의 몸통입니다. `_mutex` 는 부른 쪽이 쥐었다(크래시 경로 `flushForCrash` 는 `try_lock` 으로 쥔다). */
-        uint32 copyOutputsLocked( ILogOutput* ( &outDevices )[kMaxOutput] ) SW_REQUIRES_LOCK( _mutex );
+        uint32 copyOutputsLocked( ILogOutput* ( &outArrDevice )[kMaxOutput] ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         /**
@@ -126,8 +126,8 @@ namespace sw
          */
         LockedMulticastDelegate<void( const LogEntry& )>       _onLogWritten;
         LogOnceClaims                                          _onceClaims; ///< `LogOnce` 의 상태 — 전역 백엔드일 때만 읽힌다
-        vector<unique_ptr<ILogOutput>> _outputs                SW_GUARDED_BY( _mutex );
-        FileLogOutput*                                         _pFileOutput;          ///< _outputs 이 소유한다. getLogFolderPath 용 비소유 포인터
+        vector<unique_ptr<ILogOutput>> _listOutput             SW_GUARDED_BY( _mutex );
+        FileLogOutput*                                         _pFileOutput;          ///< _listOutput 이 소유한다. getLogFolderPath 용 비소유 포인터
         static constexpr uint32                                kQueueCapacity = 4096; ///< 레코드 큐의 칸 수
         unique_ptr<ConcurrentQueue<LogRecord, kQueueCapacity>> _pQueue;               ///< 힙에 둔다 — 레코드마다 인라인 줄 칸(256 B)이 있어 4096 칸이 1 MB 를 넘는다(백엔드를 스택에 두면 넘친다)
         sw::thread                                             _workerThread;

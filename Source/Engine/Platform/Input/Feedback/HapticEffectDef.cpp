@@ -13,21 +13,21 @@ namespace sw
 {
     void HapticEffectDef::validate( ValidationContext& context ) const
     {
-        if ( _keys.empty() )
+        if ( _listKey.empty() )
         {
             context.addError( "HapticEffect.NoKeys", "haptic effect has no keys" );
             return;
         }
-        if ( _keys.front()._time != 0.0f )
+        if ( _listKey.front()._time != 0.0f )
         {
-            context.addError( "HapticEffect.FirstKeyNotZero", "the first haptic key must be at time 0 (it is at %#)", _keys.front()._time );
+            context.addError( "HapticEffect.FirstKeyNotZero", "the first haptic key must be at time 0 (it is at %#)", _listKey.front()._time );
             return;
         }
-        for ( size_t index = 0; index < _keys.size(); ++index )
+        for ( size_t index = 0; index < _listKey.size(); ++index )
         {
-            const HapticKeyDef& key        = _keys[index];
+            const HapticKeyDef& key        = _listKey[index];
             const bool          bInRange   = 0.0f <= key._low && key._low <= 1.0f && 0.0f <= key._high && key._high <= 1.0f;
-            const bool          bTimeOrder = index == 0 || key._time > _keys[index - 1]._time;
+            const bool          bTimeOrder = index == 0 || key._time > _listKey[index - 1]._time;
             if ( bInRange == false || bTimeOrder == false )
             {
                 context.addError( "HapticEffect.BadKey", "haptic key #%# needs strengths in [0, 1] and a time after the previous key", static_cast<uint32>( index ) );
@@ -43,12 +43,12 @@ namespace sw
 
     Duration HapticEffectDef::getDuration() const
     {
-        return _keys.empty() ? Duration::zero() : Duration::fromSeconds( _keys.back()._time );
+        return _listKey.empty() ? Duration::zero() : Duration::fromSeconds( _listKey.back()._time );
     }
 
     float2 HapticEffectDef::evaluate( float32 time ) const
     {
-        if ( _keys.empty() )
+        if ( _listKey.empty() )
             return float2{ 0.0f, 0.0f };
         const float32 duration  = getDuration().toSecondsFloat32(); // 키 시각이 float 초다
         float32       localTime = time;
@@ -56,26 +56,26 @@ namespace sw
             localTime = MathUtil::fmod( time, duration );
         else if ( _loopMode == LoopMode::PingPong && duration > 0.0f )
             localTime = MathUtil::pingPong( time, duration );
-        const HapticKeyDef& last = _keys.back();
+        const HapticKeyDef& last = _listKey.back();
         if ( localTime >= last._time )
             return float2{ last._low, last._high };
-        for ( size_t index = 1; index < _keys.size(); ++index )
+        for ( size_t index = 1; index < _listKey.size(); ++index )
         {
-            const HapticKeyDef& next = _keys[index];
+            const HapticKeyDef& next = _listKey[index];
             if ( localTime >= next._time )
                 continue;
-            const HapticKeyDef& previousKey = _keys[index - 1];
+            const HapticKeyDef& previousKey = _listKey[index - 1];
             const float32       alpha       = ( localTime - previousKey._time ) / ( next._time - previousKey._time ); // 검사가 시각이 늘어남을 보장한다(0 으로 나누지 않음)
             return float2{ MathUtil::lerp( previousKey._low, next._low, alpha ), MathUtil::lerp( previousKey._high, next._high, alpha ) };
         }
-        return float2{ _keys.front()._low, _keys.front()._high };
+        return float2{ _listKey.front()._low, _listKey.front()._high };
     }
 
     shared_ptr<const HapticEffectDef> HapticEffectDef::createConstant( float32 lowFrequency, float32 highFrequency, Duration length )
     {
         shared_ptr<HapticEffectDef> pEffect = make_shared<HapticEffectDef>();
-        pEffect->_keys.push_back( HapticKeyDef{ 0.0f, lowFrequency, highFrequency } );
-        pEffect->_keys.push_back( HapticKeyDef{ length.toSecondsFloat32(), lowFrequency, highFrequency } );
+        pEffect->_listKey.push_back( HapticKeyDef{ 0.0f, lowFrequency, highFrequency } );
+        pEffect->_listKey.push_back( HapticKeyDef{ length.toSecondsFloat32(), lowFrequency, highFrequency } );
         return pEffect;
     }
 

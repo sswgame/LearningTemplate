@@ -56,17 +56,17 @@ namespace sw
             }
 
             /** @brief 같은 반복의 같은 이름 줄을 찾고 없으면 더합니다. */
-            static TestRunCaseResult& getOrCreateResult( vector<TestRunCaseResult>& inoutResults, unordered_map<string, size_t>& inoutIndexMap, const string& name, uint32 iteration )
+            static TestRunCaseResult& getOrCreateResult( vector<TestRunCaseResult>& inoutListResult, unordered_map<string, size_t>& inoutMapIndex, const string& name, uint32 iteration )
             {
                 // 전체 단위 테스트 출력은 케이스가 수천이라 줄마다 결과 목록을 선형으로 찾으면 케이스 수의 제곱이다 — 반복마다 이름 → 자리 표로 찾는다.
-                const auto [itIndex, bAdded] = inoutIndexMap.try_emplace( name, inoutResults.size() );
+                const auto [itIndex, bAdded] = inoutMapIndex.try_emplace( name, inoutListResult.size() );
                 if ( bAdded == false )
-                    return inoutResults[itIndex->second];
+                    return inoutListResult[itIndex->second];
                 TestRunCaseResult result;
                 result._name      = name;
                 result._iteration = iteration;
-                inoutResults.push_back( std::move( result ) );
-                return inoutResults.back();
+                inoutListResult.push_back( std::move( result ) );
+                return inoutListResult.back();
             }
         };
     } // namespace
@@ -76,13 +76,13 @@ namespace sw
         return EnumNameCache::getEnumText( _state );
     }
 
-    void TestRunOutputParser::collectResults( const vector<string>& lines, vector<TestRunCaseResult>& outResults )
+    void TestRunOutputParser::collectResults( const vector<string>& listLine, vector<TestRunCaseResult>& outListResult )
     {
-        outResults.clear();
+        outListResult.clear();
         uint32 iteration = 1;
 
-        unordered_map<uint32, unordered_map<string, size_t>> indexByIteration;
-        for ( const string& rawLine : lines )
+        unordered_map<uint32, unordered_map<string, size_t>> mapIndexByIteration;
+        for ( const string& rawLine : listLine )
         {
             const string_view line = StringUtil::trim( rawLine );
             if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kRepeatPrefix ) )
@@ -127,7 +127,7 @@ namespace sw
             // 요약 블록의 FAILED 줄("[  FAILED  ] 3 tests, listed below:")은 케이스 이름이 아니다.
             if ( TestRunOutputParserInternal::isCaseName( name ) == false )
                 continue;
-            TestRunCaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outResults, indexByIteration[iteration], name, iteration );
+            TestRunCaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outListResult, mapIndexByIteration[iteration], name, iteration );
             // 실패가 한 번 적힌 케이스는 뒤의 요약 줄이 OK 로 덮지 않는다(같은 반복 안에서는 끝 줄이 하나다).
             if ( result._state != TestRunCaseState::Failed )
                 result._state = state;
@@ -149,22 +149,22 @@ namespace sw
         // 편집기 시나리오는 자동화 폴더 아래 `editor` 폴더에 있다(`dev/<도메인>/automation/<묶음>/[desktop/]editor/`).
         const size_t   automation = rooted.view().find( "/automation/" );
         const bool     bEditor    = automation != string_view::npos && rooted.view().find( "/editor/", automation ) != string_view::npos;
-        vector<string> arguments;
+        vector<string> listArgument;
         if ( backendFlag.empty() == false )
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( arguments, "-%#", backendFlag );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", backendFlag );
         if ( bEditor )
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( arguments, "-%#", EngineDevArguments::kEnableEditor._pSpelling );
-        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( arguments, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
-        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( arguments, "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-        return arguments;
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", EngineDevArguments::kEnableEditor._pSpelling );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
+        return listArgument;
     }
 
-    uint32 TestRunOutputParser::countUndeclaredErrorLines( const vector<string>& lines )
+    uint32 TestRunOutputParser::countUndeclaredErrorLines( const vector<string>& listLine )
     {
         uint32        count{ 0 };
         int64         declared{ 0 };
         ParsedLogLine parsed;
-        for ( const string& line : lines )
+        for ( const string& line : listLine )
         {
             if ( StringUtil::startsWith( line, test::kDeclaredErrorLinesPrefix ) )
             {
@@ -179,9 +179,9 @@ namespace sw
         return static_cast<int64>( count ) > declared ? count - static_cast<uint32>( declared ) : 0;
     }
 
-    string_view TestRunOutputParser::findResultLine( const vector<string>& lines )
+    string_view TestRunOutputParser::findResultLine( const vector<string>& listLine )
     {
-        for ( auto it = lines.rbegin(); it != lines.rend(); ++it )
+        for ( auto it = listLine.rbegin(); it != listLine.rend(); ++it )
         {
             const string_view line = test::TestResultLine::findLast( *it );
             if ( line.empty() == false )

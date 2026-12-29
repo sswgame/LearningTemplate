@@ -114,7 +114,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ElementText )
-        vector<int32> _values{};
+        vector<int32> _listValue{};
     };
 
     /** @brief 데이터 레이어(`<dataLayers><layer name default>값…</layer>`)의 칸입니다. 본문이 셀마다 값이다(행 우선). 쓰는 쪽은 행마다 줄을 나눈 본문을 직접 적고 이 목록을 비워 둔다. */
@@ -128,10 +128,10 @@ namespace sw
         PROPERTY( Required )
         int32 _default{ 0 };
         PROPERTY( ElementText )
-        vector<int32> _values{};
+        vector<int32> _listValue{};
     };
 
-    /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 표(`kTileFlagLayerInfos`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
+    /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 표(`kArrTileFlagLayerInfo`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
     REFLECT()
     struct SW_API TileFlagValue
     {
@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Name = "tb", Min = 0, Max = 255 )
         int32 _tintB{ 0 };
         PROPERTY( ExtraAttributes )
-        vector<TileFlagValue> _flags{};
+        vector<TileFlagValue> _listFlag{};
         PROPERTY( ElementText )
         string _text{};
     };
@@ -172,7 +172,7 @@ namespace sw
     class XMLDocument;
 
     /**
-     * @brief 플래그 레이어의 목록입니다. 열거자(`TileFlagLayer`)와 테이블(`kTileFlagLayerInfos`)이 여기서 나온다 — 레이어를 추가하면 한 줄이다.
+     * @brief 플래그 레이어의 목록입니다. 열거자(`TileFlagLayer`)와 테이블(`kArrTileFlagLayerInfo`)이 여기서 나온다 — 레이어를 추가하면 한 줄이다.
      * @details 칸은 열거자, `<t>` 의 XML 속성 이름(nullptr 이면 본문 "1"/"0"), 에디터에서 켜진 · 꺼진 셀의 색(0xRRGGBB), 파일에 없을 때와 새 셀의 값(0 또는 1)이다.
      *          XML 속성 이름은 파일 형식이다. 바꾸면 기존 맵의 그 레이어가 기본값으로 읽힌다. 쓰는 순서도 이 목록 순서라
      *          줄 순서를 바꾸면 저장 바이트가 바뀐다. 본문(nullptr)으로 저장하는 레이어는 하나뿐이다.
@@ -187,7 +187,7 @@ namespace sw
     /**
      * @brief 셀마다 켜고 끄는 타일 플래그 레이어입니다.
      * @details 엔진이 아는 0/1 레이어만 여기 둔다. 장르마다 다른 칸 값(지형 비용 · 발소리)은 맵 데이터의 `TileMapData::DataLayer` 로 둔다.
-     *          XML 읽기와 쓰기, 에디터의 레이어 목록과 색, 페인트가 테이블(`kTileFlagLayerInfos`)을 순회하고, 런타임 `TileMap` 은 레이어 값으로 셀을 조회한다(`isFlagSet`).
+     *          XML 읽기와 쓰기, 에디터의 레이어 목록과 색, 페인트가 테이블(`kArrTileFlagLayerInfo`)을 순회하고, 런타임 `TileMap` 은 레이어 값으로 셀을 조회한다(`isFlagSet`).
      */
     ENUM()
     enum class TileFlagLayer : uint8
@@ -213,7 +213,7 @@ namespace sw
     };
 
     /** @brief 플래그 레이어 테이블입니다. 레이어마다 항목이 하나이고 순서는 `TileFlagLayer` 값 순서입니다(같은 목록 `SW_TILE_FLAG_LAYER_LIST` 에서 나온다). 에디터에 보이는 이름은 열거자 이름이다. */
-    inline constexpr TileFlagLayerInfo kTileFlagLayerInfos[] = {
+    inline constexpr TileFlagLayerInfo kArrTileFlagLayerInfo[] = {
 #define SW_TILE_FLAG_LAYER_INFO( id, xmlAttribute, onColorRGB, offColorRGB, defaultValue ) { #id, xmlAttribute, onColorRGB, offColorRGB, TileFlagLayer::id, defaultValue },
         SW_TILE_FLAG_LAYER_LIST( SW_TILE_FLAG_LAYER_INFO )
 #undef SW_TILE_FLAG_LAYER_INFO
@@ -225,11 +225,11 @@ namespace sw
         /** @brief 타일맵 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".tilemap.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `TileMapData.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "TileMapData", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TileMapData", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /**
          * @brief 타일맵 하나가 가질 수 있는 최대 셀 수입니다 (2048 x 2048).
@@ -264,7 +264,7 @@ namespace sw
 
         /**
          * @brief 칸마다 정수 하나를 드는 이름 붙은 데이터 레이어입니다(지형 비용 · 발소리 · 지역 번호 같은 게임 값). Godot TileSet custom data 와 같은 모양입니다.
-         * @details 플래그 레이어(0/1, 엔진 표 `kTileFlagLayerInfos`)와 달리 이름과 기본값은 맵 데이터가 정한다 — 장르가 새 값을 원해도 엔진 코드를 고치지 않는다.
+         * @details 플래그 레이어(0/1, 엔진 표 `kArrTileFlagLayerInfo`)와 달리 이름과 기본값은 맵 데이터가 정한다 — 장르가 새 값을 원해도 엔진 코드를 고치지 않는다.
          *          XML 은 `<dataLayers><layer name=".." default="..">행 우선 정수들</layer></dataLayers>` 이고, 레이어가 없는 맵은 이 요소를 쓰지 않는다(기존 맵과 바이트까지 같다).
          *          이름 · 기본값은 필수이고 이름은 겹치지 않으며, 값 수는 셀 수와 같아야 한다 — 모자란 값을 기본값으로 메우지 않고 읽기 오류다.
          */
@@ -272,7 +272,7 @@ namespace sw
         {
             string        _name{};
             int32         _defaultValue{ 0 };
-            vector<int32> _values{}; ///< 셀마다 값(행 우선, y 는 아래로)
+            vector<int32> _listValue{}; ///< 셀마다 값(행 우선, y 는 아래로)
         };
 
         string         _name{};
@@ -282,9 +282,9 @@ namespace sw
         int32          _height{ 0 };
         int32          _spawnX{ 1 };
         int32          _spawnY{ 1 };
-        vector<uint8>  _flagLayers[kTileFlagLayerCount]{}; /**< 레이어마다 셀 수만큼의 0 또는 1 입니다(`TileFlagLayer` 순서). */
-        vector<Visual> _visualList{};
-        vector<Warp>   _warps{};
+        vector<uint8>  _arrFlagLayer[kTileFlagLayerCount]{}; /**< 레이어마다 셀 수만큼의 0 또는 1 입니다(`TileFlagLayer` 순서). */
+        vector<Visual> _listVisual{};
+        vector<Warp>   _listWarp{};
         /**
          * @brief 타일 레이어의 타일셋(`.tileset.xml`) 경로입니다. 비어 있으면 타일 레이어가 없고 `<tileLayer>` 를 쓰지 않습니다(기존 맵과 바이트까지 같습니다).
          * @details 타일 레이어는 셀마다 브러시(그냥 타일, 규칙 타일)를 칠한다. 보일 모습(아틀라스 셀)은 저장하지 않고 읽는 쪽이 규칙으로 고른다
@@ -292,11 +292,11 @@ namespace sw
          */
         string _tileSetPath{};
         /** @brief 이 맵이 칠한 브러시 이름들(팔레트)입니다. 셀 값 n 은 n - 1 번째 이름입니다. 이름으로 적으므로 타일셋의 순서가 바뀌어도 맵이 그대로입니다. */
-        vector<string> _paletteNames{};
+        vector<string> _listPaletteName{};
         /** @brief 셀마다 팔레트 번호 + 1 (0 = 빈 셀)이며, 행 우선(y 는 아래로)입니다. 타일 레이어가 없으면 비어 있습니다. */
-        vector<uint16> _tileCells{};
+        vector<uint16> _listTileCell{};
         /** @brief 이름 붙은 정수 데이터 레이어들입니다(`DataLayer`). 순서는 파일에 적힌 순서이고 에디터 목록도 이 순서입니다. */
-        vector<DataLayer> _dataLayers{};
+        vector<DataLayer> _listDataLayer{};
 
         /** @brief 이름으로 데이터 레이어 번호를 찾습니다. 없으면 비어 있습니다. */
         SW_API optional<uint32> findDataLayer( string_view name ) const;
@@ -314,9 +314,9 @@ namespace sw
         SW_API GridTopology getTopology() const;
 
         /** @brief 레이어 하나의 셀 배열입니다. */
-        vector<uint8>& getFlagLayer( TileFlagLayer layer ) { return _flagLayers[static_cast<size_t>( layer )]; }
+        vector<uint8>& getFlagLayer( TileFlagLayer layer ) { return _arrFlagLayer[static_cast<size_t>( layer )]; }
         /** @brief 레이어 하나의 셀 배열입니다. */
-        const vector<uint8>& getFlagLayer( TileFlagLayer layer ) const { return _flagLayers[static_cast<size_t>( layer )]; }
+        const vector<uint8>& getFlagLayer( TileFlagLayer layer ) const { return _arrFlagLayer[static_cast<size_t>( layer )]; }
         /**
          * @brief 크기를 바꾸고 모든 셀을 기본값으로 채웁니다(플래그 레이어는 테이블의 기본값, 데이터 레이어는 그 레이어의 기본값입니다). 워프를 비웁니다.
          * @return 크기가 `isSizeSupported` 밖이면 아무것도 바꾸지 않고 false 를 반환합니다.
@@ -334,7 +334,7 @@ namespace sw
          * @brief 셀마다 타일셋 브러시 번호 + 1 (0 = 빈 셀)로 옮깁니다. `TileSetAsset::resolveVisual` 이 받는 형태입니다.
          * @return 팔레트의 이름 하나라도 타일셋에 없으면 오류를 남기고 false 를 반환합니다(그 셀은 비웁니다).
          */
-        SW_API bool mapTileCells( const TileSetAsset& tileSet, vector<uint16>& outBrushIndices ) const;
+        SW_API bool mapTileCells( const TileSetAsset& tileSet, vector<uint16>& outListBrushIndex ) const;
 
         /** @brief 에셋 id 의 타일맵 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromFile`). */
         [[nodiscard]] SW_API bool load( const AssetID& assetID );

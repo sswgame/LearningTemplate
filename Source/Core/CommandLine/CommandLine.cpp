@@ -16,27 +16,27 @@ namespace sw
     {
         struct CommandLineInternal
         {
-            /** @brief 거절 이유 한 줄을 서식으로 만들어 @p outErrors 에 붙입니다. */
+            /** @brief 거절 이유 한 줄을 서식으로 만들어 @p outListError 에 붙입니다. */
             template <typename... Args>
-            static void appendParseError( vector<string>& outErrors, const string_view format, Args&&... args )
+            static void appendParseError( vector<string>& outListError, const string_view format, Args&&... args )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( format, std::forward<Args>( args )... );
-                outErrors.push_back( textBuilder.toString() );
+                outListError.push_back( textBuilder.toString() );
             }
 
-            /** @brief argv 의 빈 칸이 아닌 인자를 UTF-8 로 @p outArguments 에 붙입니다(Windows 의 UTF-16 argv 는 바꿔 담는다). */
+            /** @brief argv 의 빈 칸이 아닌 인자를 UTF-8 로 @p outListArgument 에 붙입니다(Windows 의 UTF-16 argv 는 바꿔 담는다). */
             template <typename TChar>
-            static void appendOriginalArguments( vector<string>& outArguments, const int32 argc, TChar* pPpArgv[] )
+            static void appendOriginalArguments( vector<string>& outListArgument, const int32 argc, TChar* pPpArgv[] )
             {
                 for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
                 {
                     if ( pPpArgv[tokenIndex] == nullptr || pPpArgv[tokenIndex][0] == TChar( '\0' ) )
                         continue;
                     if constexpr ( std::is_same_v<TChar, utf16> )
-                        outArguments.push_back( StringUtil::utf16ToUTF8( pPpArgv[tokenIndex] ) );
+                        outListArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[tokenIndex] ) );
                     else
-                        outArguments.push_back( string{ pPpArgv[tokenIndex] } );
+                        outListArgument.push_back( string{ pPpArgv[tokenIndex] } );
                 }
             }
         };
@@ -44,7 +44,7 @@ namespace sw
 
     // ============================================================================
     // initialize
-    // 미리 정의된 커맨드라인 인자 표(ArgumentList.xxx)를 읽어, 모든 인자의 초기 정보와 명령줄 철자를 _argumentMap 에 등록한다.
+    // 미리 정의된 커맨드라인 인자 표(ArgumentList.xxx)를 읽어, 모든 인자의 초기 정보와 명령줄 철자를 _mapArgument 에 등록한다.
     // 열거자 이름(WIDTH · WORKERS …)은 등록하지 않는다 — 명령줄 철자는 표의 줄마다 적은 것 하나다.
     //
     // 줄마다 "지금 넣는 위치 == 그 줄의 열거값" 인지 확인한다. 이 일치 덕분에 findArgument(enum) 이 이름 없이 O(1)
@@ -59,13 +59,13 @@ namespace sw
     // ============================================================================
     void CommandLine::initialize()
     {
-        _arguments.clear();
-        _argumentMap.clear();
-        _pendingGlobalMap.clear();
-        _originalArguments.clear();
-        _parseErrors.clear();
-        _stageGlobalList.clear();
-        _arguments.reserve( kEnumCount<CommandLineArgument> );
+        _listArgument.clear();
+        _mapArgument.clear();
+        _mapPendingGlobal.clear();
+        _listOriginalArgument.clear();
+        _listParseError.clear();
+        _listStageGlobal.clear();
+        _listArgument.reserve( kEnumCount<CommandLineArgument> );
 
 // 줄마다 단언을 펼치지 않고 함수 하나(`assertRegistrationOrder`)를 부른다 — 단언은 서식 버퍼를 지역에 두고, 최적화하지 않는 Debug 는 펼친 줄마다 따로 자리를 잡아
 // 이 함수의 스택 틀이 인자 수에 비례해 자랐다(인자 여섯을 더하자 주 스레드 스택 1 MB 를 넘어 기동 전에 0xC00000FD 로 죽었다).
@@ -76,9 +76,9 @@ namespace sw
 
 #undef SW_REGISTER_ARGUMENT
 
-        for ( const CommandLineArgumentRange& range : kCommandLineArgumentRanges )
+        for ( const CommandLineArgumentRange& range : kArrCommandLineArgumentRange )
         {
-            ArgumentRecord& argument = _arguments[static_cast<size_t>( range._argument )];
+            ArgumentRecord& argument = _listArgument[static_cast<size_t>( range._argument )];
             SW_LOG_ASSERT( std::holds_alternative<int32>( argument._valueSample ) && range._minValue <= range._maxValue, "A range row needs an int32 argument and Min <= Max: %#",
                            getArgumentSpelling( range._argument ) );
             argument._minValue = range._minValue;
@@ -99,7 +99,7 @@ namespace sw
         if ( addArgument( { string_view{ option._pSpelling } }, autoRegister._valueSample ) == false )
             return;
 
-        ArgumentRecord& argument = _arguments.back();
+        ArgumentRecord& argument = _listArgument.back();
         argument._pSpelling      = option._pSpelling;
         argument._minValue       = option._minValue;
         argument._maxValue       = option._maxValue;
@@ -118,7 +118,7 @@ namespace sw
 
     void CommandLine::assertRegistrationOrder( const CommandLineArgument expected, const utf8* pName ) const
     {
-        SW_LOG_ASSERT( _arguments.size() == static_cast<size_t>( expected ), "Argument registration order does not match the CommandLineArgument enum: %#", pName );
+        SW_LOG_ASSERT( _listArgument.size() == static_cast<size_t>( expected ), "Argument registration order does not match the CommandLineArgument enum: %#", pName );
     }
 
     string CommandLine::makeUsageText() const
@@ -133,15 +133,15 @@ namespace sw
 #undef SW_REGISTER_ARGUMENT
 
         // 층이 선언한 인자는 정적 초기화 순서로 올라오므로 철자순으로 찍는다.
-        vector<const ArgumentRecord*> arguments;
-        for ( const ArgumentRecord& argument : _arguments )
+        vector<const ArgumentRecord*> listArgument;
+        for ( const ArgumentRecord& argument : _listArgument )
         {
             if ( argument._pSpelling != nullptr )
-                arguments.push_back( &argument );
+                listArgument.push_back( &argument );
         }
-        VectorUtil::sort( arguments, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
+        VectorUtil::sort( listArgument, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
         { return string_view{ pLeft->_pSpelling } < string_view{ pRight->_pSpelling }; } );
-        for ( const ArgumentRecord* pOption : arguments )
+        for ( const ArgumentRecord* pOption : listArgument )
         {
             appendUsageLine( text, { string_view{ pOption->_pSpelling } }, *pOption );
         }
@@ -150,7 +150,7 @@ namespace sw
         return text;
     }
 
-    void CommandLine::appendUsageLine( string& inoutText, const std::initializer_list<string_view>& aliases, const ArgumentRecord& argument )
+    void CommandLine::appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentRecord& argument )
     {
         const utf8* pValueShape = "";
         if ( std::holds_alternative<int32>( argument._valueSample ) )
@@ -166,7 +166,7 @@ namespace sw
         else if ( std::holds_alternative<vector<CommandLineDiskPath>>( argument._valueSample ) )
             pValueShape = "=<path> (repeatable)";
         inoutText += " ";
-        for ( const string_view alias : aliases )
+        for ( const string_view alias : listAlias )
         {
             inoutText += " -";
             inoutText += alias;
@@ -197,36 +197,36 @@ namespace sw
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
-        vector<string> givenArguments;
-        CommandLineInternal::appendOriginalArguments( givenArguments, argc, pPpArgv );
+        vector<string> listGivenArgument;
+        CommandLineInternal::appendOriginalArguments( listGivenArgument, argc, pPpArgv );
 
         // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
         // 원본 인자도 펼친 것이다. 그 목록을 자식 프로세스에 넘기거나 이름으로 거르는 쪽이 `@파일` 안의 인자를 놓치지 않는다.
-        const size_t firstIndex = _originalArguments.size();
-        for ( string& argument : givenArguments )
+        const size_t firstIndex = _listOriginalArgument.size();
+        for ( string& argument : listGivenArgument )
         {
             if ( argument.front() == '@' )
-                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, _originalArguments );
+                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, _listOriginalArgument );
             else
-                _originalArguments.push_back( std::move( argument ) );
+                _listOriginalArgument.push_back( std::move( argument ) );
         }
 
-        for ( size_t index = firstIndex; index < _originalArguments.size(); ++index )
+        for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
         {
-            const string* pNextArgument = index + 1 < _originalArguments.size() ? &_originalArguments[index + 1] : nullptr;
-            if ( parseArgumentLine( _originalArguments[index], pNextArgument, baseFolder ) )
+            const string* pNextArgument = index + 1 < _listOriginalArgument.size() ? &_listOriginalArgument[index + 1] : nullptr;
+            if ( parseArgumentLine( _listOriginalArgument[index], pNextArgument, baseFolder ) )
                 ++index;
         }
     }
 
-    void CommandLine::appendResponseFileArguments( const string_view filePath, const AbsolutePath& baseFolder, vector<string>& outArguments )
+    void CommandLine::appendResponseFileArguments( const string_view filePath, const AbsolutePath& baseFolder, vector<string>& outListArgument )
     {
         const optional<AbsolutePath> resolvedPath = AbsolutePath::tryResolve( filePath, baseFolder );
         string                       text;
         const bool                   bReadable = _pResponseFileReader != nullptr && resolvedPath.has_value();
         if ( bReadable == false || _pResponseFileReader( *resolvedPath, text ) == false )
         {
-            CommandLineInternal::appendParseError( _parseErrors,
+            CommandLineInternal::appendParseError( _listParseError,
                                                    _pResponseFileReader == nullptr ? "Response files are not accepted here: @%#" : "Could not read the response file @%#", filePath );
             return;
         }
@@ -236,7 +236,7 @@ namespace sw
             const bool bQuoted = line.size() >= 2 && line.front() == '"' && line.back() == '"';
             if ( bQuoted == false )
             {
-                outArguments.emplace_back( line );
+                outListArgument.emplace_back( line );
                 continue;
             }
             // 줄 전체를 감싼 따옴표만 뗀다. 안의 `\"` · `\\` 는 한 글자로 푼다(나머지 `\` 는 Windows 경로 구분자라 그대로 둔다).
@@ -252,7 +252,7 @@ namespace sw
                     ++charIndex;
                 argument.push_back( line[charIndex] );
             }
-            outArguments.push_back( std::move( argument ) );
+            outListArgument.push_back( std::move( argument ) );
         }
     }
 
@@ -314,7 +314,7 @@ namespace sw
     // 1. 앞뒤 공백을 잘라 낸다
     // 2. '=' 가 있으면 키와 값으로 나눈다(없으면 bool 플래그로 본다)
     // 3. 키 앞의 하이픈('-', '--')을 떼어 순수한 키 이름을 얻는다
-    // 4. 이종 조회로 _argumentMap 에서 인자 인덱스를 O(1) 로 찾는다
+    // 4. 이종 조회로 _mapArgument 에서 인자 인덱스를 O(1) 로 찾는다
     // 5. 찾은 ArgumentRecord 에 타입에 맞게 값을 넣는다
     // ============================================================================
     bool CommandLine::parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder )
@@ -333,11 +333,11 @@ namespace sw
         const string_view cleanKey = getArgumentName( rawKey );
 
         // 4단계: 등록된 인자 목록에서 찾기(하이픈을 제거한 키로 먼저 찾고, 없으면 원래 키로)
-        auto iter = ContainerUtil::find( _argumentMap, cleanKey );
-        if ( iter == _argumentMap.end() )
-            iter = ContainerUtil::find( _argumentMap, rawKey );
+        auto iter = ContainerUtil::find( _mapArgument, cleanKey );
+        if ( iter == _mapArgument.end() )
+            iter = ContainerUtil::find( _mapArgument, rawKey );
 
-        if ( iter == _argumentMap.end() )
+        if ( iter == _mapArgument.end() )
         {
             // 모듈(EditorModule · SWGame)이 선언하는 전역 변수는 이 시점에 아직 없다. 커맨드라인은 모듈이 로드되기 전에
             // 파싱되기 때문이다. 버리면 그 스위치는 영영 적용되지 않으므로 보류표에 남겨 두고, 모듈이 나중에 등록할 때
@@ -348,15 +348,15 @@ namespace sw
             if ( StringUtil::startsWith( cleanKey, kGlobalVariablePrefix ) )
             {
                 // 값 없이 적은 `-gv_flag` 는 플래그다. setValue 와 같은 뜻으로 "true" 를 남긴다.
-                _pendingGlobalMap[string{ cleanKey }] = bHasValue ? string{ valueString } : string{ "true" };
+                _mapPendingGlobal[string{ cleanKey }] = bHasValue ? string{ valueString } : string{ "true" };
                 return false;
             }
 
-            CommandLineInternal::appendParseError( _parseErrors, "No argument matches %# (see -help)", rawKey );
+            CommandLineInternal::appendParseError( _listParseError, "No argument matches %# (see -help)", rawKey );
             return false;
         }
 
-        ArgumentRecord& argument = _arguments[iter->second];
+        ArgumentRecord& argument = _listArgument[iter->second];
 
         // `JoinedOrSeparate` 인자를 `=` 없이 적었으면 다음 인자가 값이다(clang 의 `-o <파일>`). 그 글은 키로 다시 읽지 않는다.
         bool       bConsumedNext        = false;
@@ -374,7 +374,7 @@ namespace sw
         // int32 항목에 bool 을 밀어 넣고 경고 한 줄 없이 아무 일도 하지 않는다(readValue 의 get_if 가 nullptr).
         if ( bHasValue == false && argument.isFlagArgument() == false )
         {
-            CommandLineInternal::appendParseError( _parseErrors, "No value was given for %#", rawKey );
+            CommandLineInternal::appendParseError( _listParseError, "No value was given for %#", rawKey );
             return false;
         }
 
@@ -384,7 +384,7 @@ namespace sw
             const expected<void> result = trySetValue( argument, valueString, baseFolder, _outputFolder );
             if ( result.has_value() == false )
             {
-                CommandLineInternal::appendParseError( _parseErrors, "%#: %#", cleanKey, result.error() );
+                CommandLineInternal::appendParseError( _listParseError, "%#: %#", cleanKey, result.error() );
                 return bConsumedNext;
             }
         }
@@ -401,23 +401,23 @@ namespace sw
     {
         SW_LOG_ASSERT( key.empty() == false, "The given value must not be empty" );
 
-        const auto iter = ContainerUtil::find( _argumentMap, key );
-        if ( iter == _argumentMap.end() )
+        const auto iter = ContainerUtil::find( _mapArgument, key );
+        if ( iter == _mapArgument.end() )
             return nullptr;
 
-        return &_arguments[iter->second];
+        return &_listArgument[iter->second];
     }
 
     const CommandLine::ArgumentRecord* CommandLine::findArgument( const CommandLineArgument argument ) const
     {
-        // ArgumentList.xxx 한 줄이 열거 멤버 하나와 _arguments 원소 하나를 같은 순서로 만든다(initialize 가 줄마다
+        // ArgumentList.xxx 한 줄이 열거 멤버 하나와 _listArgument 원소 하나를 같은 순서로 만든다(initialize 가 줄마다
         // 그 일치를 assert 한다). 그래서 이름을 만들어 해시할 필요가 없다. Count 나 initialize 이전의 조회는 여기서
         // nullptr 로 걸러진다. 열거 줄 뒤에는 층이 등록한 인자 · 더한 인자가 이어지므로 Count 이상은 크기만으로 못 거른다.
         const size_t argumentIndex = static_cast<size_t>( argument );
-        if ( argumentIndex >= static_cast<size_t>( CommandLineArgument::Count ) || _arguments.size() <= argumentIndex )
+        if ( argumentIndex >= static_cast<size_t>( CommandLineArgument::Count ) || _listArgument.size() <= argumentIndex )
             return nullptr;
 
-        return &_arguments[argumentIndex];
+        return &_listArgument[argumentIndex];
     }
 
     bool CommandLine::isArgumentProvided( string_view key ) const
@@ -436,14 +436,14 @@ namespace sw
     {
         if ( isArgumentProvided( CommandLineArgument::UNATTENDED ) )
             return true;
-        return ContainerUtil::containsIf( _arguments, []( const ArgumentRecord& argument )
+        return ContainerUtil::containsIf( _listArgument, []( const ArgumentRecord& argument )
         { return argument._bUnattendedRun != SW_FALSE && argument._bParsed != SW_FALSE; } );
     }
 
     bool CommandLine::tryGetPendingGlobalValue( string_view name, string& outValue ) const
     {
-        const auto iter = ContainerUtil::find( _pendingGlobalMap, name );
-        if ( iter == _pendingGlobalMap.end() )
+        const auto iter = ContainerUtil::find( _mapPendingGlobal, name );
+        if ( iter == _mapPendingGlobal.end() )
             return false;
 
         outValue = iter->second;
@@ -455,20 +455,20 @@ namespace sw
         // 등록된 변수(Engine 전역 변수 — registerToCommandLine 이 인자로 넣었다)는 표에서, 아직 없는 변수(모듈 것)는 보류표에서 찾는다.
         if ( name.empty() )
             return false;
-        if ( VectorUtil::contains( _stageGlobalList, name ) )
+        if ( VectorUtil::contains( _listStageGlobal, name ) )
             return true;
-        return ContainerUtil::find( _pendingGlobalMap, name ) != _pendingGlobalMap.end() || isArgumentProvided( name );
+        return ContainerUtil::find( _mapPendingGlobal, name ) != _mapPendingGlobal.end() || isArgumentProvided( name );
     }
 
     vector<string> CommandLine::collectPendingGlobalNames() const
     {
-        vector<string> names;
-        names.reserve( _pendingGlobalMap.size() );
-        for ( const auto& entry : _pendingGlobalMap )
+        vector<string> listName;
+        listName.reserve( _mapPendingGlobal.size() );
+        for ( const auto& entry : _mapPendingGlobal )
         {
-            names.push_back( entry.first );
+            listName.push_back( entry.first );
         }
-        return names;
+        return listName;
     }
 
     /**

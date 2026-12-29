@@ -180,7 +180,7 @@ namespace sw::editor
         const float3 up       = EditorViewportCamera::computeUp( cameraRotation );
 
         // 축 번호는 X · -X · Y · -Y · Z · -Z 차례다(`OrientationCubeHandle::_axisIndex`). 누르면 그 축에서 바라보는 회전이다.
-        const float3 directions[kOrientationAxisCount] = {
+        const float3 arrDirection[kOrientationAxisCount] = {
             float3{ 1.0f,  0.0f,  0.0f},
             float3{-1.0f,  0.0f,  0.0f},
             float3{ 0.0f,  1.0f,  0.0f},
@@ -188,7 +188,7 @@ namespace sw::editor
             float3{ 0.0f,  0.0f,  1.0f},
             float3{ 0.0f,  0.0f, -1.0f}
         };
-        const float3 targets[kOrientationAxisCount] = {
+        const float3 arrTarget[kOrientationAxisCount] = {
             {  0.0f, -90.0f, 0.0f},
             {  0.0f,  90.0f, 0.0f},
             { 89.0f,   0.0f, 0.0f},
@@ -198,16 +198,16 @@ namespace sw::editor
         };
         for ( uint32 axisIndex = 0; axisIndex < kOrientationAxisCount; ++axisIndex )
         {
-            const float3&          direction = directions[axisIndex];
-            OrientationCubeHandle& handle    = layout._handles[axisIndex];
+            const float3&          direction = arrDirection[axisIndex];
+            OrientationCubeHandle& handle    = layout._arrHandle[axisIndex];
             handle._axisIndex                = axisIndex;
-            handle._targetRotation           = targets[axisIndex];
+            handle._targetRotation           = arrTarget[axisIndex];
             handle._depth                    = direction.dot( toViewer );
             handle._position                 = float2{ layout._center._x + direction.dot( right ) * kOrientationCubeRadius * EditorViewportGuidesInternal::kOrientationHandleReach, layout._center._y - direction.dot( up ) * kOrientationCubeRadius * EditorViewportGuidesInternal::kOrientationHandleReach };
             handle._radius                   = handle._depth > 0.0f ? EditorViewportGuidesInternal::kFrontHandleRadius : EditorViewportGuidesInternal::kBackHandleRadius;
         }
         // 깊이 오름차순 — 먼 것부터 그리고, 겹친 손잡이는 앞(나중) 것이 누름을 받는다.
-        VectorUtil::sort( layout._handles, []( const OrientationCubeHandle& lhs, const OrientationCubeHandle& rhs )
+        VectorUtil::sort( layout._arrHandle, []( const OrientationCubeHandle& lhs, const OrientationCubeHandle& rhs )
         { return lhs._depth < rhs._depth; } );
         return layout;
     }
@@ -217,7 +217,7 @@ namespace sw::editor
         constexpr float32 kHoverSlack = 2.0f;
         for ( int32 handleIndex = static_cast<int32>( kOrientationAxisCount ) - 1; handleIndex >= 0; --handleIndex )
         {
-            const OrientationCubeHandle& handle = _handles[handleIndex];
+            const OrientationCubeHandle& handle = _arrHandle[handleIndex];
             if ( float2::getDistance( mousePosition, handle._position ) <= handle._radius + kHoverSlack )
                 return static_cast<uint32>( handleIndex );
         }
@@ -233,17 +233,17 @@ namespace sw::editor
         pDrawList->AddCircleFilled( center, kOrientationCubeRadius + EditorViewportGuidesInternal::kOrientationRingPadding, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ) );
         pDrawList->AddCircle( center, kOrientationCubeRadius + EditorViewportGuidesInternal::kOrientationRingPadding, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), 0, EditorViewportGuidesInternal::kOrientationRingThickness );
 
-        const Color            colors[kOrientationAxisCount] = { SW_THEME_COLOR( "Viewport", "AxisX" ), SW_THEME_COLOR( "Viewport", "AxisX" ).scaleBrightness( Internal::kNegativeAxisBrightness ), SW_THEME_COLOR( "Viewport", "AxisY" ), SW_THEME_COLOR( "Viewport", "AxisY" ).scaleBrightness( Internal::kNegativeAxisBrightness ), SW_THEME_COLOR( "Viewport", "AxisZ" ), SW_THEME_COLOR( "Viewport", "AxisZ" ).scaleBrightness( Internal::kNegativeAxisBrightness ) };
-        const utf8* const      labels[kOrientationAxisCount] = { "X", "-X", "Y", "-Y", "Z", "-Z" };
-        const optional<uint32> hovered                       = layout.findHandleAt( mousePosition );
+        const Color            arrColor[kOrientationAxisCount] = { SW_THEME_COLOR( "Viewport", "AxisX" ), SW_THEME_COLOR( "Viewport", "AxisX" ).scaleBrightness( Internal::kNegativeAxisBrightness ), SW_THEME_COLOR( "Viewport", "AxisY" ), SW_THEME_COLOR( "Viewport", "AxisY" ).scaleBrightness( Internal::kNegativeAxisBrightness ), SW_THEME_COLOR( "Viewport", "AxisZ" ), SW_THEME_COLOR( "Viewport", "AxisZ" ).scaleBrightness( Internal::kNegativeAxisBrightness ) };
+        const utf8* const      arrLabel[kOrientationAxisCount] = { "X", "-X", "Y", "-Y", "Z", "-Z" };
+        const optional<uint32> hovered                         = layout.findHandleAt( mousePosition );
         for ( uint32 handleIndex = 0; handleIndex < kOrientationAxisCount; ++handleIndex )
         {
-            const OrientationCubeHandle& handle = layout._handles[handleIndex];
-            const ImU32                  color  = EditorColorUtil::toImU32( colors[handle._axisIndex] );
+            const OrientationCubeHandle& handle = layout._arrHandle[handleIndex];
+            const ImU32                  color  = EditorColorUtil::toImU32( arrColor[handle._axisIndex] );
             const ImVec2                 point( handle._position._x, handle._position._y );
             pDrawList->AddLine( center, point, color, EditorViewportGuidesInternal::kAxisLineThickness ); // 중심에서 뻗는 축 선
             pDrawList->AddCircleFilled( point, handle._radius, hovered == optional<uint32>{ handleIndex } ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : color );
-            const utf8* const pLabel = labels[handle._axisIndex];
+            const utf8* const pLabel = arrLabel[handle._axisIndex];
             if ( handle._depth > -EditorViewportGuidesInternal::kLabelDepthLimit && pLabel[0] != '-' )
                 pDrawList->AddText( ImVec2( point.x - EditorViewportGuidesInternal::kAxisLabelOffsetX, point.y - EditorViewportGuidesInternal::kAxisLabelOffsetY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextOnFill" ) ), pLabel );
         }
@@ -331,22 +331,22 @@ namespace sw::editor
                 const bool    b2D   = dimension == ViewDimension::Flat2D; // 바닥 안의 둘째 축: 2D 는 Y, 3D 는 Z
 
                 const float64                          deltaPlane = static_cast<float64>( b2D ? delta._y : delta._z );
-                fixed_string<constant::buffer::kMax64> distTexts;
+                fixed_string<constant::buffer::kMax64> arrDistText;
                 if ( b2D )
                 {
-                    formatstring( distTexts, "%.2f m (dX: %.2f, dY: %.2f)", static_cast<float64>( dist ), static_cast<float64>( delta._x ),
+                    formatstring( arrDistText, "%.2f m (dX: %.2f, dY: %.2f)", static_cast<float64>( dist ), static_cast<float64>( delta._x ),
                                   deltaPlane );
                 }
                 else
                 {
-                    formatstring( distTexts, "%.2f m (dX: %.2f, dZ: %.2f)", static_cast<float64>( dist ), static_cast<float64>( delta._x ),
+                    formatstring( arrDistText, "%.2f m (dX: %.2f, dZ: %.2f)", static_cast<float64>( dist ), static_cast<float64>( delta._x ),
                                   deltaPlane );
                 }
 
                 const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - EditorViewportGuidesInternal::kMeasureLabelLift );
                 pDrawList->AddRectFilled( ImVec2( mid.x - EditorViewportGuidesInternal::kMeasureLabelPadX, mid.y - 2.0f ), ImVec2( mid.x + EditorViewportGuidesInternal::kMeasureLabelWidth, mid.y + EditorViewportGuidesInternal::kMeasureLabelHeight ),
                                           EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), EditorViewportGuidesInternal::kMeasureLabelRounding );
-                pDrawList->AddText( mid, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ), distTexts.c_str() );
+                pDrawList->AddText( mid, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ), arrDistText.c_str() );
             }
         }
     }

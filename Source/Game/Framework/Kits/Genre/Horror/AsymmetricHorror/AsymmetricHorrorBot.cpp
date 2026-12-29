@@ -24,13 +24,13 @@ namespace sw
                 return ( to - from ).getHorizontal().normalizedOr( float3::Zero, MathUtil::kEpsilon );
             }
 
-            /** @brief @p positions 에서 @p from 에 가장 가까운 자리의 번호입니다. 비었으면 없음입니다. */
-            static optional<int32> findNearest( const vector<float3>& positions, const float3& from )
+            /** @brief @p listPosition 에서 @p from 에 가장 가까운 자리의 번호입니다. 비었으면 없음입니다. */
+            static optional<int32> findNearest( const vector<float3>& listPosition, const float3& from )
             {
                 NearestTracker<int32, NearestTie::First> nearest; // 같은 거리면 번호가 작은 쪽
-                for ( size_t index = 0; index < positions.size(); ++index )
+                for ( size_t index = 0; index < listPosition.size(); ++index )
                 {
-                    nearest.offer( float3::getHorizontalDistance( from, positions[index] ), static_cast<int32>( index ) );
+                    nearest.offer( float3::getHorizontalDistance( from, listPosition[index] ), static_cast<int32>( index ) );
                 }
                 return nearest.getBest();
             }
@@ -70,7 +70,7 @@ namespace sw
     AsymmetricHorrorBot::AsymmetricHorrorBot()
         : _settings{}
         , _perception{}
-        , _stimuli{}
+        , _listStimulus{}
     {
     }
 
@@ -141,14 +141,14 @@ namespace sw
         if ( match.isEveryGatePowered() )
         {
             // 열린 탈출구를 먼저, 없으면 가장 가까운 탈출구를 연다.
-            optional<int32> gate = Internal::findNearest( stage._gates, position );
+            optional<int32> gate = Internal::findNearest( stage._listGate, position );
             for ( int32 index = 0; index < match.getGateCount(); ++index )
             {
                 if ( match.findGate( index )->_progress.isCompleted() )
                     gate = index;
             }
             if ( gate.has_value() )
-                Internal::approach( command, position, stage._gates[static_cast<size_t>( *gate )], range, bIdle );
+                Internal::approach( command, position, stage._listGate[static_cast<size_t>( *gate )], range, bIdle );
             return command;
         }
         const AsymmetricHorrorGenerator* pNearest = nullptr;
@@ -171,8 +171,8 @@ namespace sw
     void AsymmetricHorrorBot::stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime )
     {
         const AsymmetricHorrorKiller& killer = inoutMatch.getKiller();
-        inoutMatch.collectKillerStimuli( _stimuli );
-        _perception.sense( killer._position, killer._forward, _stimuli, nullptr, deltaTime );
+        inoutMatch.collectKillerStimuli( _listStimulus );
+        _perception.sense( killer._position, killer._forward, _listStimulus, nullptr, deltaTime );
         const bool bBusy = killer.canAct() == false || inoutMatch.isMatchEnded();
         if ( bBusy || handleDowned( inoutMatch, stage, deltaTime ) )
             return;
@@ -187,9 +187,9 @@ namespace sw
         const AsymmetricHorrorKiller& killer = inoutMatch.getKiller();
         if ( killer._carrying >= 0 )
         {
-            const optional<int32> hook = Internal::findNearest( stage._hooks, killer._position );
+            const optional<int32> hook = Internal::findNearest( stage._listHook, killer._position );
             if ( hook.has_value() && inoutMatch.hookCarried( *hook ) == false )
-                Internal::moveKillerTo( inoutMatch, stage, stage._hooks[static_cast<size_t>( *hook )], deltaTime );
+                Internal::moveKillerTo( inoutMatch, stage, stage._listHook[static_cast<size_t>( *hook )], deltaTime );
             return true;
         }
         for ( int32 index = 0; index < inoutMatch.getSurvivorCount(); ++index )
@@ -231,9 +231,9 @@ namespace sw
         if ( pNearest->_bSeen == SW_FALSE )
         {
             // 놓친 자리 곁의 사물함을 뒤진다.
-            for ( size_t locker = 0; locker < stage._lockers.size(); ++locker )
+            for ( size_t locker = 0; locker < stage._listLocker.size(); ++locker )
             {
-                if ( float3::getHorizontalDistance( killer._position, stage._lockers[locker] ) > inoutMatch.getInteractRange() )
+                if ( float3::getHorizontalDistance( killer._position, stage._listLocker[locker] ) > inoutMatch.getInteractRange() )
                     continue;
                 (void)inoutMatch.searchLocker( static_cast<int32>( locker ) ); // 비었으면 뒤지는 시간만 든다
                 return true;
@@ -251,7 +251,7 @@ namespace sw
 
     void AsymmetricHorrorBot::patrol( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const
     {
-        for ( size_t pallet = 0; pallet < stage._pallets.size(); ++pallet )
+        for ( size_t pallet = 0; pallet < stage._listPallet.size(); ++pallet )
         {
             if ( inoutMatch.breakPallet( static_cast<int32>( pallet ) ) )
                 return;
@@ -273,24 +273,24 @@ namespace sw
     bool AsymmetricHorrorMapLayout::populate( AsymmetricHorrorMatch& inoutMatch ) const
     {
         // 갈고리가 없으면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 든 채 멈춘다 — 다른 필수 배치와 함께 거절한다.
-        const bool bMissingPlace = _survivorStarts.empty() || _generators.empty() || _gates.empty() || _hooks.empty();
+        const bool bMissingPlace = _listSurvivorStart.empty() || _listGenerator.empty() || _listGate.empty() || _listHook.empty();
         const bool bEmptyExtent  = _halfExtent._x <= 0.0f || _halfExtent._y <= 0.0f;
         if ( bMissingPlace || bEmptyExtent )
         {
             SW_LOG_ERROR_ID( "AsymmetricHorrorMapLayout.Incomplete", "AsymmetricHorrorMapLayout: the stage needs survivors (%#), generators (%#), gates (%#), hooks (%#) and a positive half extent (%#, %#)",
-                             _survivorStarts.size(), _generators.size(), _gates.size(), _hooks.size(), _halfExtent._x, _halfExtent._y );
+                             _listSurvivorStart.size(), _listGenerator.size(), _listGate.size(), _listHook.size(), _halfExtent._x, _halfExtent._y );
             return false;
         }
         bool bAccepted = true;
-        for ( const float3& position : _survivorStarts )
+        for ( const float3& position : _listSurvivorStart )
         {
             bAccepted = inoutMatch.addSurvivor( position ).has_value() && bAccepted;
         }
-        for ( const float3& position : _generators )
+        for ( const float3& position : _listGenerator )
         {
             bAccepted = inoutMatch.addGenerator( position ).has_value() && bAccepted;
         }
-        for ( const float3& position : _gates )
+        for ( const float3& position : _listGate )
         {
             bAccepted = inoutMatch.addGate( position ).has_value() && bAccepted;
         }
@@ -299,19 +299,19 @@ namespace sw
             SW_LOG_ERROR_ID( "AsymmetricHorrorMapLayout.Refused", "AsymmetricHorrorMapLayout: the match refused a survivor, generator or gate - check the health, repair, heal and gate rules of the catalog" );
             return false;
         }
-        for ( const float3& position : _hooks )
+        for ( const float3& position : _listHook )
         {
             (void)inoutMatch.addHook( position ); // 번호는 목록 순서 그대로다
         }
-        for ( const float3& position : _pallets )
+        for ( const float3& position : _listPallet )
         {
             (void)inoutMatch.addPallet( position );
         }
-        for ( const float3& position : _windows )
+        for ( const float3& position : _listWindow )
         {
             (void)inoutMatch.addWindow( position );
         }
-        for ( const float3& position : _lockers )
+        for ( const float3& position : _listLocker )
         {
             (void)inoutMatch.addLocker( position );
         }

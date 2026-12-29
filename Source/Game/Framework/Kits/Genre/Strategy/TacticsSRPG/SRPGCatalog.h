@@ -117,7 +117,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "cost", Min = -1 )
-        int32 _moveCosts[kSRPGMoveTypeCount]{ 1, 1, 1, 1 }; ///< 이동 타입별로 들어가는 비용이다. `kSRPGBlockedCost`(-1)이면 들어갈 수 없다
+        int32 _arrMoveCost[kSRPGMoveTypeCount]{ 1, 1, 1, 1 }; ///< 이동 타입별로 들어가는 비용이다. `kSRPGBlockedCost`(-1)이면 들어갈 수 없다
         PROPERTY( Name = "defense" )
         int32 _defenseBonus{ 0 }; ///< 받는 쪽의 방어력 보정(%)
         PROPERTY( Name = "evasion" )
@@ -141,7 +141,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "pattern" )
-        vector<int2> _mapOffsets{}; ///< MAP 병기의 범위 패턴이다(기준 셀에서의 상대 위치)
+        vector<int2> _listMapOffset{}; ///< MAP 병기의 범위 패턴이다(기준 셀에서의 상대 위치)
         PROPERTY( Min = 0 )
         int32 _minRange{ 1 };
         PROPERTY( Min = "_minRange" )
@@ -196,9 +196,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "weapons" )
-        vector<hashed_string> _weaponIDs{};
+        vector<hashed_string> _listWeaponID{};
         PROPERTY( Name = "developsTo" )
-        vector<SRPGUpgradePath> _develops{}; ///< `기체:레벨` 목록이다
+        vector<SRPGUpgradePath> _listDevelop{}; ///< `기체:레벨` 목록이다
         PROPERTY( Min = 1 )
         int32 _hp{ 3000 };
         PROPERTY( Min = 0 )
@@ -218,7 +218,7 @@ namespace sw
         PROPERTY()
         SRPGUnitSize _size{ SRPGUnitSize::M };
         PROPERTY( Name = "aptitude" )
-        SRPGAptitude _aptitudes[kSRPGMoveTypeCount]{ SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A }; ///< 이동 타입별 지형 적성이다
+        SRPGAptitude _arrAptitude[kSRPGMoveTypeCount]{ SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A }; ///< 이동 타입별 지형 적성이다
         PROPERTY()
         SRPGMoveType _moveType{ SRPGMoveType::Ground };
     };
@@ -335,11 +335,11 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         int32 _drawCost{}; ///< 뽑기 한 번에 드는 자금(게임 안 재화)이다. 0 이면 뽑기가 없다
         PROPERTY( Required, Name = "moraleTiers" )
-        vector<SRPGMoraleTier> _moraleTiers{}; ///< 사기 단계(기력 오름차순). 비면 단계가 없다
+        vector<SRPGMoraleTier> _listMoraleTier{}; ///< 사기 단계(기력 오름차순). 비면 단계가 없다
         PROPERTY()
         AssetRef<ElementRuleCatalog> _elementTable; ///< 표면 원소 표. 지형 `surface` · 무기 `element` 를 적으면 있어야 한다
 
-        /** @brief 기력 @p morale 이 닿은 사기 단계 수입니다(0 이면 어느 단계도 아니다). n 번째 단계의 보정은 `_moraleTiers[n - 1]` 이다. */
+        /** @brief 기력 @p morale 이 닿은 사기 단계 수입니다(0 이면 어느 단계도 아니다). n 번째 단계의 보정은 `_listMoraleTier[n - 1]` 이다. */
         int32 countMoraleTier( int32 morale ) const;
     };
 
@@ -393,8 +393,8 @@ namespace sw
         ExperienceCurve                    _unitCurve{ _elementRows.addUncounted<&SRPGCatalog::_unitCurve>( "UnitCurve" ) };
         SRPGRules                          _rules{ _elementRows.addRequired<&SRPGCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         SharedAssetRef<ElementRuleCatalog> _pElementRules;
-        vector<hashed_string>              _surfaceNames; ///< 읽은 지형이 적은 `surface`
-        vector<hashed_string>              _elementNames; ///< 읽은 무기가 적은 `element`
+        vector<hashed_string>              _listSurfaceName; ///< 읽은 지형이 적은 `surface`
+        vector<hashed_string>              _listElementName; ///< 읽은 무기가 적은 `element`
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SRPGCatalog>::load` 로 한 벌을 받습니다. */

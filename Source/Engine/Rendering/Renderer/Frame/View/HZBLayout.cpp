@@ -51,7 +51,7 @@ namespace sw
         uint32 offset = 0;
         for ( uint32 mip = 0; mip < kMaxMipCount; ++mip )
         {
-            Mip& level    = layout._mips[mip];
+            Mip& level    = layout._arrMip[mip];
             level._width  = shadermath::HZBMath::computeMipExtent( depthWidth, mip );
             level._height = shadermath::HZBMath::computeMipExtent( depthHeight, mip );
             level._offset = offset;

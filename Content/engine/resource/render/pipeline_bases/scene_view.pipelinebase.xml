@@ -3,12 +3,12 @@
 	이 파일은 후처리 출력 사슬(post_output.pipelinebase.xml)을 물려받는다. 두 파이프라인의 나머지 패스는 여기 적은 패스 뒤에 온다. 혼자서는 파이프라인이 아니라 pipelines/ 폴더 밖에 둔다.
 -->
 <RenderPipelineDesc _base="guid:5363b9b07b39f19f7739e3a91381eb30" _name="SceneViewPipelineBase">
-	<_attachments>
+	<_listAttachment>
 		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — 역할은 ShadowMoment 이고 한 변은 ShadowMap 과 같다. gv_shadowFilter 가 2 · 3 일 때만 만든다. -->
 		<RenderPassAttachment _name="ShadowMomentHorizontal" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<RenderPassAttachment _name="ShadowMoment" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
-	</_attachments>
-	<_passes>
+	</_listAttachment>
+	<_listPass>
 		<RenderGraphPassDesc _name="Shadow"
 		                     _type="Shadow"
 		                     _depthAttachment="ShadowMap"
@@ -18,11 +18,11 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_inputs />
-			<_outputs>
+			<_listInput />
+			<_listOutput>
 				<item>ShadowMap</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 점광 · 스폿 그림자 — 깊이 첨부가 LocalShadowMap 역할이라 같은 그림자 패스 종류가 점광 · 스폿 타일을 그린다(방향광 캐스케이드는 위의 Shadow). -->
 		<RenderGraphPassDesc _name="LocalShadow"
@@ -34,11 +34,11 @@
 		                     _cullMode="Back"
 		                     _bEnableDepthTest="true"
 		                     _bEnableDepthWrite="true">
-			<_inputs />
-			<_outputs>
+			<_listInput />
+			<_listOutput>
 				<item>LocalShadowMap</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. gv_shadowFilter 가 2 · 3 일 때만 돈다.
 		     읽는 패스는 ShadowMap 과 ShadowMoment 를 함께 적는다. 돌면 셰이더가 ShadowMoment 를 읽고, 돌지 않으면 칸이 비어 깊이를 읽는다. -->
@@ -49,13 +49,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>ShadowMap</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>ShadowMomentHorizontal</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="ShadowMomentVertical"
 		                     _type="ShadowMoment"
@@ -64,13 +64,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>ShadowMomentHorizontal</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>ShadowMoment</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 대기 LUT(sky.hlsl 의 LUT 퍼뮤테이션 — Hillaire 2020, 언리얼 SkyAtmosphere 자리) — 전달률 → 다중 산란 → 하늘 보기 · 공중 원근 차례다. 하늘 패스 · 안개 패스가 읽는다.
 		     하늘이 대기 모드가 아닌 뷰 · 표면 값 보기는 돌지 않고 출력도 없다. 다중 산란 LUT 는 LUT 패스끼리만 읽어 원본 역할로 걸린다. -->
@@ -81,11 +81,11 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs />
-			<_outputs>
+			<_listInput />
+			<_listOutput>
 				<item>SkyTransmittanceLUT</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="SkyMultiScatteringLUT"
 		                     _type="SkyMultiScatteringLUT"
@@ -94,13 +94,13 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>SkyTransmittanceLUT</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SkyMultiScatteringLUT</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="SkyViewLUT"
 		                     _type="SkyViewLUT"
@@ -109,14 +109,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyMultiScatteringLUT</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SkyViewLUT</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="SkyAerialPerspective"
 		                     _type="SkyAerialPerspective"
@@ -125,14 +125,14 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyMultiScatteringLUT</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SkyAerialPerspectiveLUT</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 구름 그림자 맵(volumetric_clouds.hlsl 의 굽기 — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리) — 볼륨 구름의 밀도로 해 쪽 전달률을 굽는다. 조명이 방향광에 곱한다.
 		     볼륨 구름이 없거나 gv_cloudShadows 가 끄면 돌지 않고 출력도 없다(조명은 1). -->
@@ -143,11 +143,11 @@
 		                     _cullMode="None"
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
-			<_inputs />
-			<_outputs>
+			<_listInput />
+			<_listOutput>
 				<item>CloudShadowMap</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
-	</_passes>
+	</_listPass>
 </RenderPipelineDesc>

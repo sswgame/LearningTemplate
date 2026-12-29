@@ -52,10 +52,10 @@ namespace
         /** @brief 엔진 기록부의 가장 최근 줄입니다. 줄이 없으면 빈 줄입니다. */
         static MaterialChangeRecord takeLatest( MaterialChangeHistorySubsystem& history )
         {
-            vector<MaterialChangeRecord> records;
-            history.copyRecords( records );
+            vector<MaterialChangeRecord> listRecord;
+            history.copyRecords( listRecord );
             history.clear();
-            return records.empty() ? MaterialChangeRecord{} : records.front();
+            return listRecord.empty() ? MaterialChangeRecord{} : listRecord.front();
         }
     };
 
@@ -90,24 +90,24 @@ SW_TEST_CASE( MaterialChangeHistoryTest, RepeatedChangesFromOnePlaceShareARecord
 {
     using Util = MaterialChangeHistoryTestUtil;
     MaterialChangeHistorySubsystem history;
-    const int32                    ownerArray[2]{};
-    const utf8* const              values[4]{ "1", "0.75", "0.5", "0.25" };
+    const int32                    arrOwner[2]{};
+    const utf8* const              arrValue[4]{ "1", "0.75", "0.5", "0.25" };
     for ( uint32 step = 0; step < 3; ++step )
     {
-        history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &ownerArray[0], values[step], values[step + 1] ) );
+        history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &arrOwner[0], arrValue[step], arrValue[step + 1] ) );
     }
-    history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &ownerArray[1], "1", "0" ) );
-    MaterialChange firstAssignment = Util::makeChange( &ownerArray[0], "", "Tracked" );
+    history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &arrOwner[1], "1", "0" ) );
+    MaterialChange firstAssignment = Util::makeChange( &arrOwner[0], "", "Tracked" );
     firstAssignment._type          = MaterialChangeType::Material;
     history.getMaterialChangeListener().recordMaterialChange( firstAssignment );
 
-    vector<MaterialChangeRecord> records;
-    history.copyRecords( records );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, records.size() );
-    SW_EXPECT_TRUE( records[0]._pOwner == &ownerArray[1] ); // 최근 것이 앞이다
-    SW_EXPECT_EQUAL( 3u, records[1]._count );
-    SW_EXPECT_EQUAL( string( "0.5" ), records[1]._previous );
-    SW_EXPECT_EQUAL( string( "0.25" ), records[1]._current );
+    vector<MaterialChangeRecord> listRecord;
+    history.copyRecords( listRecord );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRecord.size() );
+    SW_EXPECT_TRUE( listRecord[0]._pOwner == &arrOwner[1] ); // 최근 것이 앞이다
+    SW_EXPECT_EQUAL( 3u, listRecord[1]._count );
+    SW_EXPECT_EQUAL( string( "0.5" ), listRecord[1]._previous );
+    SW_EXPECT_EQUAL( string( "0.25" ), listRecord[1]._current );
 }
 
 /** @brief [MaterialChangeHistoryTest] 상한을 넘으면 가장 오래전에 바뀐 줄이 밀린다 */
@@ -115,17 +115,17 @@ SW_TEST_CASE( MaterialChangeHistoryTest, FullHistoryDropsTheOldestRecord )
 {
     using Util = MaterialChangeHistoryTestUtil;
     MaterialChangeHistorySubsystem history;
-    const vector<uint8>            ownerList( MaterialChangeHistorySubsystem::kCapacity + 1 );
-    for ( const uint8& owner : ownerList )
+    const vector<uint8>            listOwner( MaterialChangeHistorySubsystem::kCapacity + 1 );
+    for ( const uint8& owner : listOwner )
     {
         history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &owner, "1", "0" ) );
     }
-    vector<MaterialChangeRecord> records;
-    history.copyRecords( records );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( MaterialChangeHistorySubsystem::kCapacity ), records.size() );
-    SW_EXPECT_TRUE( records.front()._pOwner == &ownerList.back() );
-    SW_EXPECT_TRUE( records.back()._pOwner == &ownerList[1] );
-    SW_EXPECT_EQUAL( 1u, records.front()._count );
+    vector<MaterialChangeRecord> listRecord;
+    history.copyRecords( listRecord );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( MaterialChangeHistorySubsystem::kCapacity ), listRecord.size() );
+    SW_EXPECT_TRUE( listRecord.front()._pOwner == &listOwner.back() );
+    SW_EXPECT_TRUE( listRecord.back()._pOwner == &listOwner[1] );
+    SW_EXPECT_EQUAL( 1u, listRecord.front()._count );
 }
 
 /** @brief [MaterialChangeHistoryTest] 바꾼 코드는 세터 · 기록 프레임을 지난 첫 프레임이다. 심볼을 풀지 못한 글이면 비었다 */

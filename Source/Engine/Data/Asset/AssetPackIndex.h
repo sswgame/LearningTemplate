@@ -50,8 +50,8 @@ namespace sw
         /** @brief 색인 글의 판(루트 `formatVersion`, `AssetXMLFormat` 이 읽고 쓴다)입니다. 꼴이 바뀌면 올리고 읽는 쪽이 옛 판을 올린다. 표는 루트 이름이라 `FormatDesc` 를 쓰지 않는다. */
         static constexpr uint32 kFormatVersion = 0;
 
-        vector<AssetPackIndexEntry>   _entries;
-        vector<AssetIdentityRedirect> _redirects; ///< 도메인 리다이렉트 표의 정체성 대체 줄(`AssetRedirect::parseIdentityRows`)
+        vector<AssetPackIndexEntry>   _listEntry;
+        vector<AssetIdentityRedirect> _listRedirect; ///< 도메인 리다이렉트 표의 정체성 대체 줄(`AssetRedirect::parseIdentityRows`)
 
         /** @brief 색인 글입니다(GUID 순). GUID · 경로가 겹치면 그 까닭입니다. */
         [[nodiscard]] expected<string> makeText() const;

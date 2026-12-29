@@ -49,7 +49,7 @@ namespace
                 member._id         = hashed_string( index == 0 ? "a" : ( index == 1 ? "b" : "c" ) );
                 member._weaponID   = hashed_string( "rifle" );
                 member._burstStage = index + 1;
-                _setup._members.push_back( member );
+                _setup._listMember.push_back( member );
             }
             SquadPartDef arm;
             arm._id          = hashed_string( "arm" );
@@ -59,8 +59,8 @@ namespace
             core._id    = hashed_string( "core" );
             core._hp    = 200;
             core._bCore = true;
-            _setup._parts.push_back( arm );
-            _setup._parts.push_back( core );
+            _setup._listPart.push_back( arm );
+            _setup._listPart.push_back( core );
             _setup._bossAttackInterval = sw::Duration::fromSeconds( 1000 );
             return true;
         }
@@ -157,12 +157,12 @@ SW_TEST_CASE( SquadBattleTest, SquadWipeLoses )
  */
 SW_TEST_CASE( SquadBattleTest, ChargeScalesAndIsDropped )
 {
-    int32 damages[2]{};
+    int32 arrDamage[2]{};
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         SquadBattleTestUtil fight;
         SW_REQUIRE_TRUE( fight.populate( 1 ) );
-        fight._setup._members[0]._chargeTime = sw::Duration::fromSeconds( 1 );
+        fight._setup._listMember[0]._chargeTime = sw::Duration::fromSeconds( 1 );
         SW_REQUIRE_TRUE( fight.start() );
         const int32 heldSteps = caseIndex == 0 ? 6 : 90; // 0.1 초에 뗌 / 다 모음
         for ( int32 stepIndex = 0; stepIndex < heldSteps && fight._battle.getTotalDamage() == 0; ++stepIndex )
@@ -171,14 +171,14 @@ SW_TEST_CASE( SquadBattleTest, ChargeScalesAndIsDropped )
         }
         if ( caseIndex == 0 )
             fight.step( false );
-        damages[caseIndex] = fight._battle.getTotalDamage();
+        arrDamage[caseIndex] = fight._battle.getTotalDamage();
     }
-    SW_EXPECT_TRUE( damages[0] > 0 );
-    SW_EXPECT_TRUE( damages[1] > damages[0] );
+    SW_EXPECT_TRUE( arrDamage[0] > 0 );
+    SW_EXPECT_TRUE( arrDamage[1] > arrDamage[0] );
 
     SquadBattleTestUtil reloading;
     SW_REQUIRE_TRUE( reloading.populate( 1 ) );
-    reloading._setup._members[0]._chargeTime = sw::Duration::fromSeconds( 1 );
+    reloading._setup._listMember[0]._chargeTime = sw::Duration::fromSeconds( 1 );
     SW_REQUIRE_TRUE( reloading.start() );
     reloading.step( true );
     reloading.step( false ); // 한 발을 써야 재장전이 받아들여진다
@@ -193,7 +193,7 @@ SW_TEST_CASE( SquadBattleTest, ChargeScalesAndIsDropped )
 
     SquadBattleTestUtil squad;
     SW_REQUIRE_TRUE( squad.populate( 2 ) );
-    squad._setup._members[1]._chargeTime = sw::Duration::fromSeconds( 100 );
+    squad._setup._listMember[1]._chargeTime = sw::Duration::fromSeconds( 100 );
     SW_REQUIRE_TRUE( squad.start() );
     for ( int32 stepIndex = 0; stepIndex < 6; ++stepIndex )
     {
@@ -214,29 +214,29 @@ SW_TEST_CASE( SquadBattleTest, PierceBlastAndFollowUpReachOtherParts )
         SquadBattleTestUtil fight;
         SW_REQUIRE_TRUE( fight.populate( 1 ) );
         if ( caseIndex == 0 )
-            fight._setup._members[0]._pierceCount = 1;
+            fight._setup._listMember[0]._pierceCount = 1;
         else
-            fight._setup._members[0]._blastScale = 0.5f;
+            fight._setup._listMember[0]._blastScale = 0.5f;
         SW_REQUIRE_TRUE( fight.start() );
         fight.step( true );
         SW_EXPECT_TRUE( fight._battle.getPartHP( 0 ) < 40 );
         SW_EXPECT_TRUE( fight._battle.getPartHP( 1 ) < 200 );
     }
 
-    int32 coreHPs[2]{};
+    int32 arrCoreHP[2]{};
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         SquadBattleTestUtil fight;
         SW_REQUIRE_TRUE( fight.populate( 1 ) );
-        fight._setup._members[0]._followUpScale = caseIndex == 0 ? 0.0f : 1.0f;
+        fight._setup._listMember[0]._followUpScale = caseIndex == 0 ? 0.0f : 1.0f;
         SW_REQUIRE_TRUE( fight.start() );
         for ( int32 stepIndex = 0; stepIndex < SquadBattleTestUtil::kMaxSteps && fight._battle.countBrokenParts() == 0; ++stepIndex )
         {
             fight.step( true );
         }
-        coreHPs[caseIndex] = fight._battle.getPartHP( 1 );
+        arrCoreHP[caseIndex] = fight._battle.getPartHP( 1 );
     }
-    SW_EXPECT_TRUE( coreHPs[1] < coreHPs[0] );
+    SW_EXPECT_TRUE( arrCoreHP[1] < arrCoreHP[0] );
 }
 
 /**
@@ -288,8 +288,8 @@ SW_TEST_CASE( SquadBattleTest, PelletsAndElementReaction )
     chart.addReaction( melt );
     SquadBattleTestUtil pair;
     SW_REQUIRE_TRUE( pair.populate( 2 ) );
-    pair._setup._members[0]._element = hashed_string( "Frost" );
-    pair._setup._members[1]._element = hashed_string( "Fire" );
+    pair._setup._listMember[0]._element = hashed_string( "Frost" );
+    pair._setup._listMember[1]._element = hashed_string( "Fire" );
     SW_REQUIRE_TRUE( pair.start() );
     pair._battle.update( pair._setup, &chart, true, GameSeconds{ SquadBattleTestUtil::kStep } );
     SW_EXPECT_EQUAL( 1, pair._battle.getReactionCount() );

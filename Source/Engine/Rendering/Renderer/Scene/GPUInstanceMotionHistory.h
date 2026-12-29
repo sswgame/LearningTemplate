@@ -48,11 +48,11 @@ namespace sw
         static bool isNoHistory( const float4x4& previousWorld ) { return previousWorld._44 == 0.0f; }
 
         /**
-         * @brief 칸 순 인스턴스 @p instances 의 지난 월드 행렬을 맞추고, 기록을 이번 행렬로 바꿉니다. 실제로 그리는 프레임마다 한 번 부른다(스냅샷이 그대로면 @p changedSlots 이 비었다).
-         * @param changedSlots 지난 `update` 뒤 내용이 바뀐 칸입니다(`GPUSceneSlotBuffer::takeChangedSlots` — 되풀이돼도 된다). 늘어난 칸은 여기 없어도 바뀐 칸으로 본다.
-         *        계산은 워커에서 돈다. @p changedSlots 은 돌아오기 전에 옮겨 담고, @p instances 는 `wait` 까지 빌린다(그 전에 고치지 않는다).
+         * @brief 칸 순 인스턴스 @p listInstance 의 지난 월드 행렬을 맞추고, 기록을 이번 행렬로 바꿉니다. 실제로 그리는 프레임마다 한 번 부른다(스냅샷이 그대로면 @p listChangedSlot 이 비었다).
+         * @param listChangedSlot 지난 `update` 뒤 내용이 바뀐 칸입니다(`GPUSceneSlotBuffer::takeChangedSlots` — 되풀이돼도 된다). 늘어난 칸은 여기 없어도 바뀐 칸으로 본다.
+         *        계산은 워커에서 돈다. @p listChangedSlot 은 돌아오기 전에 옮겨 담고, @p listInstance 는 `wait` 까지 빌린다(그 전에 고치지 않는다).
          */
-        void update( const vector<GPUInstance>& instances, const vector<uint32>& changedSlots );
+        void update( const vector<GPUInstance>& listInstance, const vector<uint32>& listChangedSlot );
         /** @brief 넘긴 `update` 를 기다립니다. `update` 에 넘긴 인스턴스 배열을 고치기 전에 부릅니다. */
         void wait() const { _job.wait(); }
         /** @brief 지난 `update` 에서 기록이 있는 인스턴스 가운데 지난 행렬이 이번 것과 비트로 다른 것이 하나라도 있었으면(물체가 움직였으면) true 입니다. */
@@ -65,7 +65,7 @@ namespace sw
         const vector<float4x4>& getPreviousWorlds() const
         {
             wait();
-            return _previousWorlds;
+            return _listPreviousWorld;
         }
         /** @brief 지난 월드 행렬의 올리지 않은 바뀐 칸입니다(올린 쪽이 `clear` 한다). */
         GPUSceneDirtySlots& getDirtySlots()
@@ -84,19 +84,19 @@ namespace sw
         void recordReleasedKey( uint32 slot );
         /** @brief 칸의 지난 행렬을 적습니다. 다르면 올릴 칸으로 적는다. */
         void writePrevious( uint32 slot, const float4x4& previousWorld );
-        /** @brief 병렬 본문의 표시(`_slotResults`)를 보고 @p slotList 가운데 지난 행렬이 바뀐 칸을 올릴 칸으로 적습니다. */
-        void markDirtyResults( const vector<uint32>& slotList );
+        /** @brief 병렬 본문의 표시(`_listSlotResult`)를 보고 @p listSlot 가운데 지난 행렬이 바뀐 칸을 올릴 칸으로 적습니다. */
+        void markDirtyResults( const vector<uint32>& listSlot );
 
     private:
-        vector<uint64>                  _keys;           ///< 칸의 열쇠(0 = 기록하지 않는 인스턴스)
-        vector<float4x4>                _worlds;         ///< 칸의 마지막으로 그린 월드 행렬
-        vector<float4x4>                _previousWorlds; ///< 셰이더가 읽는 지난 월드 행렬
+        vector<uint64>                  _listKey;           ///< 칸의 열쇠(0 = 기록하지 않는 인스턴스)
+        vector<float4x4>                _listWorld;         ///< 칸의 마지막으로 그린 월드 행렬
+        vector<float4x4>                _listPreviousWorld; ///< 셰이더가 읽는 지난 월드 행렬
         GPUSceneDirtySlots              _dirty;
-        vector<uint32>                  _lastChangedSlots;         ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
-        vector<uint32>                  _changedScratchList;       ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
-        unordered_map<uint64, float4x4> _releasedWorldMap;         ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
-        vector<GPUMotionSlotFlag>       _slotResults;              ///< 병렬 본문이 칸마다 남긴 표시
-        const vector<GPUInstance>*      _pJobInstances{ nullptr }; ///< 넘긴 계산이 읽는 인스턴스 배열(빌림)
+        vector<uint32>                  _listLastChangedSlot;         ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
+        vector<uint32>                  _listChangedScratch;          ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
+        unordered_map<uint64, float4x4> _mapReleasedWorld;            ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
+        vector<GPUMotionSlotFlag>       _listSlotResult;              ///< 병렬 본문이 칸마다 남긴 표시
+        const vector<GPUInstance>*      _pListJobInstance{ nullptr }; ///< 넘긴 계산이 읽는 인스턴스 배열(빌림)
         uint8                           _bObjectMotion{ SW_FALSE };
         mutable FrameJob                _job{ "GPUInstanceMotionHistory" }; ///< 위 멤버를 읽고 쓴다 — 마지막에 선언해 먼저 소멸(대기)한다. 읽는 접근자도 기다린다
     };

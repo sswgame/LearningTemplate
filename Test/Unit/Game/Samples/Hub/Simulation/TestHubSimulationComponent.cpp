@@ -32,7 +32,7 @@ namespace
 
         void            update( float32 ) override {}
         void            shutdown() override { ++_shutdownCount; }
-        void            collectAvatars( vector<HubAvatarSession>& outSessions ) const override { outSessions.clear(); }
+        void            collectAvatars( vector<HubAvatarSession>& outListSession ) const override { outListSession.clear(); }
         HubActionResult moveAvatar( uint32, const AbsolutePosition&, StepSeconds, bool ) override { return HubActionResult::Ok; }
         Subscription    registerEquipment( uint32, int32, CharacterEquipmentComponent& ) override { return Subscription{}; }
 
@@ -57,14 +57,14 @@ namespace
     NetSessionRole startHubAndReadRole( bool bTicketRequired, CountingHubServerFactory& factory, bool bCloseSession = false )
     {
         HubRules rules;
-        rules._levelExperiences = { 100 };
+        rules._listLevelExperience = { 100 };
         rules._moveSpeed        = 6.0f;
         rules._rideSpeed        = 12.0f;
-        rules._avatarStarts.push_back( RespawnSpawnPoint{} );
+        rules._listAvatarStart.push_back( RespawnSpawnPoint{} );
         rules._remoteCallBurstCount = 20;
         rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
-        rules._remoteCallRates.push_back( RemoteCallFunctionRate{ "CharacterEquipmentComponent", "sortItems", 2 } );
-        rules._placements.push_back( HubPlacement{} );
+        rules._listRemoteCallRate.push_back( RemoteCallFunctionRate{ "CharacterEquipmentComponent", "sortItems", 2 } );
+        rules._listPlacement.push_back( HubPlacement{} );
 
         SubsystemCollection scope;
         SW_EXPECT_TRUE( scope.registerBorrowed<IHubServerFactory>( &factory ) );

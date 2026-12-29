@@ -138,8 +138,8 @@ namespace sw
 
     private:
         float3        _gyroOffset;
-        float3        _gyroScale; ///< 원시 값에 곱하면 도/초
-        StickAxis     _sticks[4]; ///< 왼 X · Y, 오른 X · Y
+        float3        _gyroScale;   ///< 원시 값에 곱하면 도/초
+        StickAxis     _arrStick[4]; ///< 왼 X · Y, 오른 X · Y
         Duration      _waited;
         Duration      _sinceVibration;
         float32       _vibrationLow;

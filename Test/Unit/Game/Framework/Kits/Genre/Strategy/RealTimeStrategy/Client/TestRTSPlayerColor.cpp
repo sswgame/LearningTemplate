@@ -21,7 +21,7 @@ using namespace sw;
 namespace
 {
     // 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
-    constexpr const utf8* kPlayerColorField  = "_playerColors";
+    constexpr const utf8* kPlayerColorField  = "_listPlayerColor";
     constexpr const utf8* kNeutralColorField = "_neutralColor";
 } // namespace
 
@@ -34,20 +34,20 @@ SW_TEST_CASE( RTSPlayerColorTest, EveryPlayerHasItsOwnTint )
     RTSBattlefieldViewComponent* const pView = pObject->addComponent<RTSBattlefieldViewComponent>();
     SW_REQUIRE_NOT_NULL( pView );
 
-    const SRGBColor playerColorArray[] = { SRGBColor{ 0.0f, 0.0f, 1.0f, 1.0f }, SRGBColor{ 1.0f, 0.0f, 0.0f, 1.0f }, SRGBColor{ 0.0f, 1.0f, 0.0f, 1.0f } };
+    const SRGBColor arrPlayerColor[] = { SRGBColor{ 0.0f, 0.0f, 1.0f, 1.0f }, SRGBColor{ 1.0f, 0.0f, 0.0f, 1.0f }, SRGBColor{ 0.0f, 1.0f, 0.0f, 1.0f } };
     const SRGBColor neutral{ 0.5f, 0.5f, 0.5f, 1.0f };
-    vector<SRGBColor>& playerColorList = test::ReflectedFieldRead::edit<vector<SRGBColor>>( *pView, kPlayerColorField );
-    for ( const SRGBColor& color : playerColorArray )
+    vector<SRGBColor>& listPlayerColor = test::ReflectedFieldRead::edit<vector<SRGBColor>>( *pView, kPlayerColorField );
+    for ( const SRGBColor& color : arrPlayerColor )
     {
-        playerColorList.push_back( color );
+        listPlayerColor.push_back( color );
     }
     test::ReflectedFieldRead::write( *pView, kNeutralColorField, neutral );
 
     RTSUnit unit;
-    for ( int32 player = 0; player < static_cast<int32>( SW_COUNT_OF( playerColorArray ) ); ++player )
+    for ( int32 player = 0; player < static_cast<int32>( SW_COUNT_OF( arrPlayerColor ) ); ++player )
     {
         unit._owner = player;
-        SW_EXPECT_TRUE( pView->computeUnitTint( unit, false ) == playerColorArray[player] );
+        SW_EXPECT_TRUE( pView->computeUnitTint( unit, false ) == arrPlayerColor[player] );
     }
     unit._owner = RTSSimulation::kNoOwner;
     SW_EXPECT_TRUE( pView->computeUnitTint( unit, false ) == neutral );

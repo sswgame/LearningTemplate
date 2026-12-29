@@ -247,7 +247,7 @@ namespace sw
         [[nodiscard]] static constexpr const utf8* getMemoryTagName( MemoryTag tag )
         {
             const uint32 tagIndex = static_cast<uint32>( tag );
-            return tagIndex < kMemoryTagCount ? kMemoryTagNames[tagIndex] : "Invalid";
+            return tagIndex < kMemoryTagCount ? kArrMemoryTagName[tagIndex] : "Invalid";
         }
 
         /** @brief 이름(철자 그대로)으로 태그를 찾습니다. 데이터(예산 표)가 태그를 이름으로 적습니다. 모르는 이름이면 false 이고 @p outTag 는 그대로입니다. */
@@ -255,7 +255,7 @@ namespace sw
         {
             for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
             {
-                if ( name == kMemoryTagNames[tagIndex] )
+                if ( name == kArrMemoryTagName[tagIndex] )
                 {
                     outTag = static_cast<MemoryTag>( tagIndex );
                     return true;
@@ -673,7 +673,7 @@ namespace sw
         };
 
         /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
-        // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): `_storages` 는 값이 놓일 날 저장소다 — 생성자가 그 자리에 `T` 를 짓는다
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): `_arrStorage` 는 값이 놓일 날 저장소다 — 생성자가 그 자리에 `T` 를 짓는다
         template <typename T>
         class SharedCountInPlace final : public SharedCount
         {
@@ -684,7 +684,7 @@ namespace sw
                 sw_placement_new( getValue() ) T( std::forward<Args>( args )... );
             }
 
-            T* getValue() noexcept { return reinterpret_cast<T*>( _storages ); }
+            T* getValue() noexcept { return reinterpret_cast<T*>( _arrStorage ); }
 
         private:
             void destroyValue() noexcept override { getValue()->~T(); }
@@ -695,7 +695,7 @@ namespace sw
             }
 
         private:
-            alignas( T ) uint8 _storages[sizeof( T )];
+            alignas( T ) uint8 _arrStorage[sizeof( T )];
         };
         // NOLINTEND(cppcoreguidelines-pro-type-member-init)
 

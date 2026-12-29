@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.0,-3.4"
 					                 _localRotation="0.05,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.628882,0.93002,0"
 					                           _localScale="1,1,1"
@@ -36,12 +36,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="KnightAim">
 			<GameObject _schemaVersion="0" _name="KnightAim" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="0,0,0"
@@ -70,12 +70,12 @@
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"
 					                           _bPlayOnBegin="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="KnightMirrored">
 			<GameObject _schemaVersion="0" _name="KnightMirrored" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="0,0,0"
@@ -104,7 +104,7 @@
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"
 					                           _bPlayOnBegin="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

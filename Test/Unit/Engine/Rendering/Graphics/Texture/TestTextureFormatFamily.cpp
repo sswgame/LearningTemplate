@@ -36,19 +36,19 @@ namespace
         static TextureFormatSettings makeSettings()
         {
             TextureFormatSettings        settings;
-            TextureFormatFamilySettings& bc     = settings._familyMap["BC"];
+            TextureFormatFamilySettings& bc     = settings._mapFamily["BC"];
             bc._color                           = "BC7_UNORM";
             bc._normal                          = "BC5_UNORM";
             bc._mask                            = "BC4_UNORM";
             bc._hdr                             = "BC6H_UF16";
-            TextureFormatFamilySettings& astc   = settings._familyMap["ASTC"];
+            TextureFormatFamilySettings& astc   = settings._mapFamily["ASTC"];
             astc._color                      = "ASTC_4x4_UNORM";
             astc._normal                        = "ASTC_4x4_UNORM";
             astc._mask                          = "ASTC_4x4_UNORM";
             astc._hdr                           = "R16G16B16A16_FLOAT";
-            TextureFormatTargetSettings& target = settings._targetMap["Web"];
-            target._platforms                = { "Web" };
-            target._families                  = { "BC", "ASTC" };
+            TextureFormatTargetSettings& target = settings._mapTarget["Web"];
+            target._listPlatform                = { "Web" };
+            target._listFamily                  = { "BC", "ASTC" };
             return settings;
         }
     };
@@ -60,25 +60,25 @@ namespace
 SW_TEST_CASE( TextureFormatSelectionTest, SelectsTheFirstSupportedFamily )
 {
     const TextureFormatSettings settings = TextureFormatSelectionTestUtil::makeSettings();
-    vector<TextureFormatFamily> families;
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveTarget( settings, "Web", families ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), families.size() );
-    SW_EXPECT_TRUE( families[1].getFormat( TextureFormatUsage::HDR ) == RHIFormat::R16G16B16A16_FLOAT );
-    SW_EXPECT_TRUE( families[0].getFormat( TextureFormatUsage::Raw ) == RHIFormat::Unknown );
+    vector<TextureFormatFamily> listFamily;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveTarget( settings, "Web", listFamily ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listFamily.size() );
+    SW_EXPECT_TRUE( listFamily[1].getFormat( TextureFormatUsage::HDR ) == RHIFormat::R16G16B16A16_FLOAT );
+    SW_EXPECT_TRUE( listFamily[0].getFormat( TextureFormatUsage::Raw ) == RHIFormat::Unknown );
 
     test::FakeRHIDevice        device;
-    const TextureFormatFamily* pFamily = TextureFormatFamily::selectFamily( families, device );
+    const TextureFormatFamily* pFamily = TextureFormatFamily::selectFamily( listFamily, device );
     SW_REQUIRE_TRUE( pFamily != nullptr );
     SW_EXPECT_TRUE( pFamily->_suffix.empty() );
 
     // 한 용도라도 못 받으면 그 묶음을 쓰지 않는다(모바일 브라우저 — BC 없음).
-    device._unsupportedFormats = { RHIFormat::BC5_UNORM };
-    pFamily                       = TextureFormatFamily::selectFamily( families, device );
+    device._listUnsupportedFormat = { RHIFormat::BC5_UNORM };
+    pFamily                       = TextureFormatFamily::selectFamily( listFamily, device );
     SW_REQUIRE_TRUE( pFamily != nullptr );
     SW_EXPECT_EQUAL( string( ".astc" ), pFamily->_suffix );
 
-    device._unsupportedFormats.push_back( RHIFormat::ASTC_4x4_UNORM );
-    SW_EXPECT_TRUE( TextureFormatFamily::selectFamily( families, device ) == nullptr );
+    device._listUnsupportedFormat.push_back( RHIFormat::ASTC_4x4_UNORM );
+    SW_EXPECT_TRUE( TextureFormatFamily::selectFamily( listFamily, device ) == nullptr );
 }
 
 /**
@@ -88,20 +88,20 @@ SW_TEST_CASE( TextureFormatSelectionTest, ColorSRGBPairMustBeSupported )
 {
     SW_EXPECT_LOG( "TextureFormats.SRGBFormat" );
     TextureFormatSettings       settings = TextureFormatSelectionTestUtil::makeSettings();
-    vector<TextureFormatFamily> families;
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveTarget( settings, "Web", families ) );
+    vector<TextureFormatFamily> listFamily;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveTarget( settings, "Web", listFamily ) );
 
     test::FakeRHIDevice device;
-    device._unsupportedFormats      = { RHIFormat::BC7_UNORM_SRGB };
-    const TextureFormatFamily* pFamily = TextureFormatFamily::selectFamily( families, device );
+    device._listUnsupportedFormat      = { RHIFormat::BC7_UNORM_SRGB };
+    const TextureFormatFamily* pFamily = TextureFormatFamily::selectFamily( listFamily, device );
     SW_REQUIRE_TRUE( pFamily != nullptr );
     SW_EXPECT_EQUAL( string( ".astc" ), pFamily->_suffix );
 
-    device._unsupportedFormats.push_back( RHIFormat::ASTC_4x4_UNORM_SRGB );
-    SW_EXPECT_TRUE( TextureFormatFamily::selectFamily( families, device ) == nullptr );
+    device._listUnsupportedFormat.push_back( RHIFormat::ASTC_4x4_UNORM_SRGB );
+    SW_EXPECT_TRUE( TextureFormatFamily::selectFamily( listFamily, device ) == nullptr );
 
-    settings._familyMap["ASTC"]._color = "ASTC_4x4_UNORM_SRGB";
-    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", families ) );
+    settings._mapFamily["ASTC"]._color = "ASTC_4x4_UNORM_SRGB";
+    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", listFamily ) );
 }
 
 /**
@@ -114,9 +114,9 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformPicksExactlyOneTarget )
     SW_EXPECT_EQUAL( string( "Web" ), TextureFormatFamily::findPlatformTarget( settings, "Web" ) );
     SW_EXPECT_TRUE( TextureFormatFamily::findPlatformTarget( settings, "Android" ).empty() );
 
-    TextureFormatTargetSettings& other = settings._targetMap["Other"];
-    other._platforms                = { "Web" };
-    other._families                  = { "BC" };
+    TextureFormatTargetSettings& other = settings._mapTarget["Other"];
+    other._listPlatform                = { "Web" };
+    other._listFamily                  = { "BC" };
     SW_EXPECT_TRUE( TextureFormatFamily::findPlatformTarget( settings, "Web" ).empty() );
 }
 
@@ -126,13 +126,13 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformPicksExactlyOneTarget )
 SW_TEST_CASE( TextureFormatSelectionTest, CookFamiliesAreTheUnionOfSuffixedFamilies )
 {
     TextureFormatSettings        settings = TextureFormatSelectionTestUtil::makeSettings();
-    TextureFormatTargetSettings& mobile   = settings._targetMap["Mobile"];
-    mobile._platforms                  = { "Android" };
-    mobile._families                    = { "ASTC" };
-    vector<TextureFormatFamily> families;
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveCookFamilies( settings, families ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), families.size() );
-    SW_EXPECT_EQUAL( string( ".astc" ), families[0]._suffix );
+    TextureFormatTargetSettings& mobile   = settings._mapTarget["Mobile"];
+    mobile._listPlatform                  = { "Android" };
+    mobile._listFamily                    = { "ASTC" };
+    vector<TextureFormatFamily> listFamily;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveCookFamilies( settings, listFamily ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFamily.size() );
+    SW_EXPECT_EQUAL( string( ".astc" ), listFamily[0]._suffix );
 }
 
 /**
@@ -143,19 +143,19 @@ SW_TEST_CASE( TextureFormatSelectionTest, UnknownNamesAreErrors )
     SW_EXPECT_LOG( "TextureFormats.UnknownTarget" );
     SW_EXPECT_LOG( "TextureFormats.UnknownFamily" );
     SW_EXPECT_LOG( "TextureFormats.UnknownFormat" );
-    vector<TextureFormatFamily> families;
+    vector<TextureFormatFamily> listFamily;
 
     TextureFormatSettings settings = TextureFormatSelectionTestUtil::makeSettings();
-    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Console", families ) );
+    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Console", listFamily ) );
 
-    settings._targetMap["Web"]._families = { "BC", "PVRTC" };
-    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", families ) );
-    SW_EXPECT_TRUE( families.empty() );
+    settings._mapTarget["Web"]._listFamily = { "BC", "PVRTC" };
+    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", listFamily ) );
+    SW_EXPECT_TRUE( listFamily.empty() );
 
     settings                         = TextureFormatSelectionTestUtil::makeSettings();
-    settings._familyMap["ASTC"]._hdr = "ASTC_HDR";
-    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", families ) );
-    SW_EXPECT_TRUE( families.empty() );
+    settings._mapFamily["ASTC"]._hdr = "ASTC_HDR";
+    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", listFamily ) );
+    SW_EXPECT_TRUE( listFamily.empty() );
 }
 
 /**
@@ -169,30 +169,30 @@ SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), text ).has_value() );
     EngineConfig config;
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, text, "EngineConfig.json" ) );
-    vector<TextureFormatFamily> families;
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveCookFamilies( config._textureFormats, families ) );
-    SW_REQUIRE_TRUE( families.empty() == false );
+    vector<TextureFormatFamily> listFamily;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryResolveCookFamilies( config._textureFormats, listFamily ) );
+    SW_REQUIRE_TRUE( listFamily.empty() == false );
 
-    vector<string> companions;
-    AssetCompanionRule::appendCompanionPaths( "engine/textures/a.dds", companions );
-    for ( const TextureFormatFamily& family : families )
+    vector<string> listCompanion;
+    AssetCompanionRule::appendCompanionPaths( "engine/textures/a.dds", listCompanion );
+    for ( const TextureFormatFamily& family : listFamily )
     {
         const string&                           suffix  = family._suffix;
         const string                            variant = TextureFormatFamily::makeVariantPath( "engine/textures/a.dds", suffix );
         fixed_string<constant::buffer::kMax256> message;
         formatstring( message, "no SW_ASSET_COMPANION for the format suffix %#", suffix );
-        SW_EXPECT_TRUE_MSG( VectorUtil::contains( companions, variant ), message );
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( listCompanion, variant ), message );
         // 변형 자신은 곁 파일이 없다(`a.astc.astc.dds` 를 찾지 않는다).
-        vector<string> nestedList;
-        AssetCompanionRule::appendCompanionPaths( variant, nestedList );
-        SW_EXPECT_FALSE( VectorUtil::contains( nestedList, TextureFormatFamily::makeVariantPath( variant, suffix ) ) );
+        vector<string> listNested;
+        AssetCompanionRule::appendCompanionPaths( variant, listNested );
+        SW_EXPECT_FALSE( VectorUtil::contains( listNested, TextureFormatFamily::makeVariantPath( variant, suffix ) ) );
     }
     SW_EXPECT_TRUE( TextureFormatFamily::makeVariantPath( "engine/textures/a.png", ".astc" ).empty() );
 
     TextureFormatSettings settings         = TextureFormatSelectionTestUtil::makeSettings();
-    settings._familyMap["PVRTC"]           = settings._familyMap["ASTC"];
-    settings._targetMap["Web"]._families = { "BC", "PVRTC" };
-    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", families ) );
+    settings._mapFamily["PVRTC"]           = settings._mapFamily["ASTC"];
+    settings._mapTarget["Web"]._listFamily = { "BC", "PVRTC" };
+    SW_EXPECT_FALSE( TextureFormatFamily::tryResolveTarget( settings, "Web", listFamily ) );
 }
 
 /**
@@ -204,18 +204,18 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformOverrideChangesOneTargetOnly )
     string baseJSON;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), baseJSON ).has_value() );
     string merged;
-    SW_REQUIRE_TRUE( PlatformConfigOverride::apply( baseJSON, R"({ "_textureFormats": { "_targetMap": { "Android": { "_families": [ "ETC2" ] } } } })", "test override", merged ) );
+    SW_REQUIRE_TRUE( PlatformConfigOverride::apply( baseJSON, R"({ "_textureFormats": { "_mapTarget": { "Android": { "_listFamily": [ "ETC2" ] } } } })", "test override", merged ) );
     EngineConfig config;
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, merged, "merged" ) );
     const TextureFormatSettings& settings = config._textureFormats;
-    SW_REQUIRE_TRUE( settings._targetMap.count( "Android" ) == 1 && settings._targetMap.count( "Desktop" ) == 1 && settings._targetMap.count( "Web" ) == 1 );
-    SW_EXPECT_TRUE( settings._targetMap.at( "Android" )._families == vector<string>{ "ETC2" } );
-    SW_EXPECT_TRUE( settings._targetMap.at( "Android" )._platforms == vector<string>{ "Android" } ); // 대상 안의 다른 칸도 남는다
-    SW_EXPECT_TRUE( settings._targetMap.at( "Desktop" )._families == vector<string>{ "BC" } );
-    SW_EXPECT_EQUAL( size_t( 3 ), settings._familyMap.size() );
+    SW_REQUIRE_TRUE( settings._mapTarget.count( "Android" ) == 1 && settings._mapTarget.count( "Desktop" ) == 1 && settings._mapTarget.count( "Web" ) == 1 );
+    SW_EXPECT_TRUE( settings._mapTarget.at( "Android" )._listFamily == vector<string>{ "ETC2" } );
+    SW_EXPECT_TRUE( settings._mapTarget.at( "Android" )._listPlatform == vector<string>{ "Android" } ); // 대상 안의 다른 칸도 남는다
+    SW_EXPECT_TRUE( settings._mapTarget.at( "Desktop" )._listFamily == vector<string>{ "BC" } );
+    SW_EXPECT_EQUAL( size_t( 3 ), settings._mapFamily.size() );
 
     TextureFormatSettings oldForm;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( oldForm, R"({ "_targets": [ { "_name": "Web", "_platforms": [ "Web" ], "_families": [ "BC" ] } ] })", "old form" ) );
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( oldForm, R"({ "_listTarget": [ { "_name": "Web", "_listPlatform": [ "Web" ], "_listFamily": [ "BC" ] } ] })", "old form" ) );
 }
 
 /**
@@ -249,24 +249,24 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
 SW_TEST_CASE( TextureFormatSelectionTest, ExpandsThreeChannelFloatToFour )
 {
     constexpr uint32 kDXGIR32G32B32 = 6;
-    const float32    sources[]    = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
+    const float32    arrSource[]    = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
     DDSImageData     image;
     image._width      = 2;
     image._height     = 1;
     image._dxgiFormat = kDXGIR32G32B32;
-    image._bytes.resize( sizeof( sources ) );
-    Memory::copy( image._bytes.data(), sources, sizeof( sources ) );
+    image._bytes.resize( sizeof( arrSource ) );
+    Memory::copy( image._bytes.data(), arrSource, sizeof( arrSource ) );
 
     DDSImageData expanded;
     SW_REQUIRE_TRUE( Texture2D::expandToFourChannels( image, expanded ) );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( expanded._dxgiFormat ) == RHIFormat::R32G32B32A32_FLOAT );
     SW_REQUIRE_EQUAL( size_t{ 32 }, expanded._bytes.size() );
-    float32 results[8]{};
-    Memory::copy( results, expanded._bytes.data(), sizeof( results ) );
-    const float32 expectedArray[] = { 1.0f, 2.0f, 3.0f, 1.0f, 4.0f, 5.0f, 6.0f, 1.0f };
+    float32 arrResult[8]{};
+    Memory::copy( arrResult, expanded._bytes.data(), sizeof( arrResult ) );
+    const float32 arrExpected[] = { 1.0f, 2.0f, 3.0f, 1.0f, 4.0f, 5.0f, 6.0f, 1.0f };
     for ( size_t index = 0; index < 8; ++index )
     {
-        SW_EXPECT_EQUAL( expectedArray[index], results[index] );
+        SW_EXPECT_EQUAL( arrExpected[index], arrResult[index] );
     }
 
     DDSImageData notFloat = image;

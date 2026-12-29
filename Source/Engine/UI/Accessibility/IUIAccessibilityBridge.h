@@ -36,15 +36,15 @@ namespace sw
          * @brief @p previous 에서 @p current 로 옮긴 것을 알림 열로 폅니다. 옛 위젯의 잃음이 먼저, 새 위젯의 얻음이 다음이고, 없는 쪽은 빠진다. 반환은 알림 수(0~2)입니다.
          * @details 두 브리지가 같은 규칙을 쓴다. 잃음만 있는 옮김(포커스 해제)을 "얻음" 으로 알리면 스크린 리더가 포커스가 생겼다고 읽는다.
          */
-        static uint32 computeChanges( const UIAccessibleFocus& previous, const UIAccessibleFocus& current, UIAccessibleFocusChange ( &outChanges )[2] )
+        static uint32 computeChanges( const UIAccessibleFocus& previous, const UIAccessibleFocus& current, UIAccessibleFocusChange ( &outArrChange )[2] )
         {
             if ( previous._screen == current._screen && previous._widget == current._widget )
                 return 0;
             uint32 count = 0;
             if ( previous._widget != kInvalidWidgetID )
-                outChanges[count++] = UIAccessibleFocusChange{ previous._screen, previous._widget, false };
+                outArrChange[count++] = UIAccessibleFocusChange{ previous._screen, previous._widget, false };
             if ( current._widget != kInvalidWidgetID )
-                outChanges[count++] = UIAccessibleFocusChange{ current._screen, current._widget, true };
+                outArrChange[count++] = UIAccessibleFocusChange{ current._screen, current._widget, true };
             return count;
         }
     };

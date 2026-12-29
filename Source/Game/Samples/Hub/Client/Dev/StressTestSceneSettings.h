@@ -67,9 +67,9 @@ namespace sw
         AssetRef<UIDocumentAsset> _uiDemoDocument;
 
         // ---- 렌더 확장 시연 ----
-        PROPERTY( Required, Tooltip = "Shader of the fullscreen tint pass of the render extension demo (declared in the pipeline's _extensionShaders)" )
+        PROPERTY( Required, Tooltip = "Shader of the fullscreen tint pass of the render extension demo (declared in the pipeline's _listExtensionShader)" )
         DataPath _extensionTintShader;
-        PROPERTY( Required, Tooltip = "Shader of the cube pass of the render extension demo (declared in the pipeline's _extensionShaders)" )
+        PROPERTY( Required, Tooltip = "Shader of the cube pass of the render extension demo (declared in the pipeline's _listExtensionShader)" )
         DataPath _extensionDrawShader;
 
         // ---- 에셋 ----
@@ -104,9 +104,9 @@ namespace sw
         PROPERTY( Required, Category = "Assets", Tooltip = "Cube material of -gv_stressTestMaterialChurnKeyword - declares the runtime static switch the bench flips" )
         AssetRef<Material> _permutationMaterial;
         PROPERTY( Required, Category = "Assets", Tooltip = "Albedo maps the per-cube material instances cycle through with -gv_stressTestMaterialTextures=1 (instances differ only in texture)" )
-        vector<AssetRef<Texture2D>> _benchTextures{};
+        vector<AssetRef<Texture2D>> _listBenchTexture{};
         PROPERTY( Required, Category = "Assets", Tooltip = "Scanned props the mesh bench draws with -gv_stressTestScanProps=1 (one batch each)" )
-        vector<StressTestScanProp> _scanProps{};
+        vector<StressTestScanProp> _listScanProp{};
         PROPERTY( Required, Category = "Assets", Tooltip = "Animator state of the rig knights" )
         string _rigAimState{};
         PROPERTY( Required, Category = "Assets" )

@@ -17,8 +17,8 @@ namespace sw::test
             request._slot          = hashed_string( pSlot );
             request._itemID        = hashed_string( pVisual );
             request._visibleVisual = hashed_string( pVisual );
-            inoutSpec._slots.push_back( request );
-            return inoutSpec._slots.back();
+            inoutSpec._listSlot.push_back( request );
+            return inoutSpec._listSlot.back();
         }
     };
 } // namespace sw::test

@@ -130,7 +130,7 @@ namespace sw
     {
         using Internal = ShaderMessageTextInternal;
         outText.clear();
-        vector<ShaderMessageText> textList;
+        vector<ShaderMessageText> listText;
         string_view               source;
         TextCursor                cursor{ text };
         size_t                    copiedEnd  = 0;
@@ -169,17 +169,17 @@ namespace sw
                 return unexpected( message.error() );
             outText.append( text.substr( copiedEnd, start - copiedEnd ) ).append( to_string( message->_id ) ).append( "u" );
             copiedEnd                     = cursor.getPosition();
-            const ShaderMessageText* pOld = VectorUtil::findBy<&ShaderMessageText::_id>( textList, message->_id );
+            const ShaderMessageText* pOld = VectorUtil::findBy<&ShaderMessageText::_id>( listText, message->_id );
             if ( pOld == nullptr )
             {
-                textList.push_back( std::move( *message ) );
+                listText.push_back( std::move( *message ) );
                 continue;
             }
             if ( pOld->_source != message->_source || pOld->_format != message->_format )
                 return unexpected( Error{ ErrorType::InvalidArgument, "다른 셰이더 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message->_format } );
         }
         outText.append( text.substr( copiedEnd ) );
-        return textList;
+        return listText;
     }
 
     LogLevel ShaderMessageText::getSeverity( uint32 id )
@@ -220,10 +220,10 @@ namespace sw
             }
             if ( slot >= SW_GPU_MESSAGE_ARG_COUNT ) // `resolveAll` 이 막은 서식이다. DDC 항목이 망가졌을 때만 온다
                 continue;
-            utf8 arguments[ShaderMessageTextInternal::kArgumentTextCapacity];
-            ShaderMessageTextInternal::formatArgument( text[index], pArgument[slot], arguments, sizeof( arguments ) );
+            utf8 arrArgument[ShaderMessageTextInternal::kArgumentTextCapacity];
+            ShaderMessageTextInternal::formatArgument( text[index], pArgument[slot], arrArgument, sizeof( arrArgument ) );
             ++slot;
-            append( string_view{ arguments } );
+            append( string_view{ arrArgument } );
         }
         pOut[written] = '\0';
     }

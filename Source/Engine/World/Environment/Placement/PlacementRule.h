@@ -155,41 +155,41 @@ namespace sw
         static constexpr uint32 kMaxCandidateCount = 4u * 1024u * 1024u;
 
         /**
-         * @brief 규칙 @p rule 로 @p region 에 배치를 계산해 @p outInstances 에 채웁니다.
+         * @brief 규칙 @p rule 로 @p region 에 배치를 계산해 @p outListInstance 에 채웁니다.
          * @param pSurface nullptr 이면 평평한 높이 0 표면입니다.
-         * @param exclusions 아무것도 놓지 않는 모양입니다(`isExcluded`). 식생 · 소품은 Placement 채널 마스크 볼륨을 넘긴다(`MaskVolumeComponent::collectPlacedShapes`).
-         * @param entryWeights 항목별 비중입니다. 비었으면 항목 번호는 늘 0 입니다. 비중 합이 0 이면 아무것도 놓지 않습니다.
+         * @param listExclusion 아무것도 놓지 않는 모양입니다(`isExcluded`). 식생 · 소품은 Placement 채널 마스크 볼륨을 넘긴다(`MaskVolumeComponent::collectPlacedShapes`).
+         * @param listEntryWeight 항목별 비중입니다. 비었으면 항목 번호는 늘 0 입니다. 비중 합이 0 이면 아무것도 놓지 않습니다.
          */
         static void scatter( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
-                             const vector<PlacedVolumeShape>& exclusions, const vector<float32>& entryWeights,
-                             vector<PlacementInstance>& outInstances );
+                             const vector<PlacedVolumeShape>& listExclusion, const vector<float32>& listEntryWeight,
+                             vector<PlacementInstance>& outListInstance );
 
         /**
          * @brief `scatter` 의 앞 절반입니다. 후보마다 최소 거리 앞까지의 판정(제외 영역 · 표면 · 경사 · 높이 · 레이어 필터 · 밀도 레이어)과 표면 값을 채웁니다.
          * @details `sampleCandidates` 뒤 `resolveCandidates` 는 `scatter` 와 비트까지 같은 결과를 낸다. 표면을 고친 뒤에는 `resampleCandidates` 로 바뀐 곳만 다시 판정한다.
          */
         static void sampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
-                                      const vector<PlacedVolumeShape>& exclusions, vector<PlacementCandidate>& outCandidates );
+                                      const vector<PlacedVolumeShape>& listExclusion, vector<PlacementCandidate>& outListCandidate );
         /**
          * @brief 위치가 @p dirtyArea 안인 후보만 다시 판정합니다. 표면이 그 사각형 밖에서는 그대로일 때 `sampleCandidates` 를 다시 부른 것과 같습니다.
          * @return 후보 수가 이 규칙 · 영역의 후보 수와 다르면(다른 규칙이나 영역으로 판정한 목록) 아무것도 바꾸지 않고 false 입니다 — 쓰는 쪽은 `sampleCandidates` 로 처음부터 판정한다.
          */
         [[nodiscard]] static bool resampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
-                                                      const vector<PlacedVolumeShape>& exclusions, const AABB2D& dirtyArea,
-                                                      vector<PlacementCandidate>& inoutCandidates );
+                                                      const vector<PlacedVolumeShape>& listExclusion, const AABB2D& dirtyArea,
+                                                      vector<PlacementCandidate>& inoutListCandidate );
         /**
          * @brief `scatter` 의 뒤 절반입니다. 통과한 후보에 최소 거리(번호 순서의 다트 던지기)를 적용하고 항목 · 크기 · 요를 정합니다.
          * @details 최소 거리는 앞 번호가 이기는 순서 규칙이라 후보 하나의 판정이 바뀌면 그 뒤의 이웃이 연쇄로 바뀔 수 있다. 그래서 이 단계는 늘 전부 다시 푼다.
          */
-        static void resolveCandidates( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& candidates,
-                                       const vector<float32>& entryWeights, vector<PlacementInstance>& outInstances );
+        static void resolveCandidates( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& listCandidate,
+                                       const vector<float32>& listEntryWeight, vector<PlacementInstance>& outListInstance );
 
         /** @brief 노멀의 경사(위쪽과 이루는 각, 라디안)입니다. */
         static float32 computeSlope( const float3& normal );
         /** @brief 배치 자리 @p position(u, 표면 높이, v)이 제외 모양 하나라도 안이면 true 입니다. 3D 에서는 월드 (x, y, z) 그대로다. */
-        static bool isExcluded( const vector<PlacedVolumeShape>& exclusions, const float3& position );
+        static bool isExcluded( const vector<PlacedVolumeShape>& listExclusion, const float3& position );
         /** @brief 비중대로 고른 항목 번호입니다. @p unit 은 [0, 1) 입니다. 비중 합이 0 이면 비어 있습니다. */
-        static optional<int32> pickEntry( const vector<float32>& entryWeights, float32 unit );
+        static optional<int32> pickEntry( const vector<float32>& listEntryWeight, float32 unit );
         /** @brief (시드, 번호, 셀)을 섞은 32 비트 해시를 반환합니다. */
         static uint32 hashCandidate( uint32 seed, uint32 candidateIndex, uint32 stream );
         /** @brief 해시를 [0, 1) 실수로 바꿉니다(상위 24 비트). */

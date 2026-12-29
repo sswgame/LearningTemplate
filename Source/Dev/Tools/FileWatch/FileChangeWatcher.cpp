@@ -46,10 +46,10 @@ namespace sw
         ScanDepth _depth{ ScanDepth::Recursive };
 
         // 잡이 도는 동안 워커만 만진다.
-        unordered_map<string, Entry> _entryMap; ///< 키는 비교용 상대 경로(`makeComparableDiskPath` — Windows 는 대소문자를 접는다)
+        unordered_map<string, Entry> _mapEntry; ///< 키는 비교용 상대 경로(`makeComparableDiskPath` — Windows 는 대소문자를 접는다)
         uint32                       _mark{ 0 };
-        vector<FileChangeEvent>      _inputs;
-        vector<FileChangeEvent>      _outputs;
+        vector<FileChangeEvent>      _listInput;
+        vector<FileChangeEvent>      _listOutput;
         bool                         _bBuildOnly{ false };  ///< 첫 스냅숏만 짓고 사건은 내지 않는다
         bool                         _bFullRescan{ false }; ///< 알림을 잃었다
 
@@ -59,34 +59,34 @@ namespace sw
         /** @brief 워커 본문입니다. */
         void run()
         {
-            vector<FileChangeEvent> outputs;
+            vector<FileChangeEvent> listOutput;
             if ( _bBuildOnly )
             {
                 diffTree( nullptr );
             }
             else
             {
-                vector<FileChangeEvent> rawList;
-                vector<string>          addedFolders;
-                unordered_set<string>   removedFolderKeySet;
-                for ( FileChangeEvent& changeEvent : _inputs )
+                vector<FileChangeEvent> listRaw;
+                vector<string>          listAddedFolder;
+                unordered_set<string>   uniqueSetRemovedFolderKey;
+                for ( FileChangeEvent& changeEvent : _listInput )
                 {
-                    applyEvent( changeEvent, addedFolders, removedFolderKeySet );
-                    rawList.push_back( std::move( changeEvent ) );
+                    applyEvent( changeEvent, listAddedFolder, uniqueSetRemovedFolderKey );
+                    listRaw.push_back( std::move( changeEvent ) );
                 }
                 if ( _bFullRescan )
-                    diffTree( &rawList ); // 디스크 전체와 견준다 — 폴더 사건의 몫도 여기에 들어 있다
+                    diffTree( &listRaw ); // 디스크 전체와 견준다 — 폴더 사건의 몫도 여기에 들어 있다
                 else
-                    diffFolders( addedFolders, removedFolderKeySet, rawList );
-                collapseRepeats( rawList, outputs );
+                    diffFolders( listAddedFolder, uniqueSetRemovedFolderKey, listRaw );
+                collapseRepeats( listRaw, listOutput );
             }
-            _inputs.clear();
-            _outputs = std::move( outputs );
+            _listInput.clear();
+            _listOutput = std::move( listOutput );
             _bDone.store( true, std::memory_order_release );
         }
 
         /** @brief 사건 하나로 스냅숏을 고칩니다. 폴더가 생기거나 사라진 사건은 안의 파일을 OS 가 따로 알리지 않으므로(이동) 뒤에서 한 번에 견주게 모은다. */
-        void applyEvent( const FileChangeEvent& changeEvent, vector<string>& outAddedFolders, unordered_set<string>& outRemovedFolderKeySet )
+        void applyEvent( const FileChangeEvent& changeEvent, vector<string>& outListAddedFolder, unordered_set<string>& outUniqueSetRemovedFolderKey )
         {
             const string key = makeKey( changeEvent._filename );
             switch ( changeEvent._action )
@@ -94,8 +94,8 @@ namespace sw
                 case FileWatcherAction::Removed:
                 case FileWatcherAction::RenamedOldName:
                 {
-                    if ( _entryMap.erase( key ) == 0 && _depth == ScanDepth::Recursive )
-                        outRemovedFolderKeySet.insert( key ); // 파일로 모르는 경로 — 폴더였을 수 있다
+                    if ( _mapEntry.erase( key ) == 0 && _depth == ScanDepth::Recursive )
+                        outUniqueSetRemovedFolderKey.insert( key ); // 파일로 모르는 경로 — 폴더였을 수 있다
                     return;
                 }
                 case FileWatcherAction::Added:
@@ -107,13 +107,13 @@ namespace sw
                     {
                         // 폴더 안의 내용 변경(Modified)은 안의 파일 사건이 따로 온다. 생기거나 옮겨 온 폴더는 안을 훑는다(inotify 는 watch 를 걸기 전에 생긴 파일을 알리지 못한다).
                         if ( _depth == ScanDepth::Recursive && changeEvent._action != FileWatcherAction::Modified )
-                            outAddedFolders.push_back( changeEvent._filename );
+                            outListAddedFolder.push_back( changeEvent._filename );
                         return;
                     }
                     FileStat stat{};
                     if ( FileUtil::tryGetFileStat( path, stat ) == false )
                         return; // 그 사이 지워졌다 — 지운 사건이 뒤따른다(잃었으면 리스캔이 맞춘다)
-                    Entry& entry    = _entryMap[key];
+                    Entry& entry    = _mapEntry[key];
                     entry._relative = changeEvent._filename;
                     entry._stat     = stat;
                     return;
@@ -122,56 +122,56 @@ namespace sw
         }
 
         /** @brief 생긴 폴더 안을 디스크와 견주고, 사라진 폴더 아래 스냅숏 파일을 지운 사건으로 냅니다. 스냅숏을 한 번만 돈다(폴더 사건 수와 무관). */
-        void diffFolders( const vector<string>& addedFolders, const unordered_set<string>& removedFolderKeySet, vector<FileChangeEvent>& inoutEvents )
+        void diffFolders( const vector<string>& listAddedFolder, const unordered_set<string>& uniqueSetRemovedFolderKey, vector<FileChangeEvent>& inoutListEvent )
         {
-            if ( addedFolders.empty() && removedFolderKeySet.empty() )
+            if ( listAddedFolder.empty() && uniqueSetRemovedFolderKey.empty() )
                 return;
             ++_mark;
-            unordered_set<string> addedFolderKeySet;
-            for ( const string& folder : addedFolders )
+            unordered_set<string> uniqueSetAddedFolderKey;
+            for ( const string& folder : listAddedFolder )
             {
                 if ( _bCancel.load( std::memory_order_relaxed ) )
                     return;
-                if ( visitFolder( folder, &inoutEvents ) )
-                    addedFolderKeySet.insert( makeKey( folder ) ); // 끝까지 훑은 폴더만 사라진 파일을 가린다
+                if ( visitFolder( folder, &inoutListEvent ) )
+                    uniqueSetAddedFolderKey.insert( makeKey( folder ) ); // 끝까지 훑은 폴더만 사라진 파일을 가린다
             }
-            vector<string> removedKeys;
-            for ( const auto& [key, entry] : _entryMap )
+            vector<string> listRemovedKey;
+            for ( const auto& [key, entry] : _mapEntry )
             {
-                const bool bUnderRemoved  = isUnderAnyFolder( key, removedFolderKeySet );
-                const bool bUnseenInAdded = entry._mark != _mark && isUnderAnyFolder( key, addedFolderKeySet );
+                const bool bUnderRemoved  = isUnderAnyFolder( key, uniqueSetRemovedFolderKey );
+                const bool bUnseenInAdded = entry._mark != _mark && isUnderAnyFolder( key, uniqueSetAddedFolderKey );
                 if ( bUnderRemoved || bUnseenInAdded )
-                    removedKeys.push_back( key );
+                    listRemovedKey.push_back( key );
             }
-            removeEntries( removedKeys, inoutEvents );
+            removeEntries( listRemovedKey, inoutListEvent );
         }
 
-        /** @brief 디스크 전체(@p pOutEvents 가 없으면 첫 스냅숏)와 견줍니다. */
-        void diffTree( vector<FileChangeEvent>* pOutEvents )
+        /** @brief 디스크 전체(@p pOutListEvent 가 없으면 첫 스냅숏)와 견줍니다. */
+        void diffTree( vector<FileChangeEvent>* pOutListEvent )
         {
             ++_mark;
-            if ( visitFolder( {}, pOutEvents ) == false )
+            if ( visitFolder( {}, pOutListEvent ) == false )
                 return; // 끝까지 못 훑었다 — 안 본 파일을 지웠다고 내지 않는다
-            vector<string> removedKeys;
-            for ( const auto& [key, entry] : _entryMap )
+            vector<string> listRemovedKey;
+            for ( const auto& [key, entry] : _mapEntry )
             {
                 if ( entry._mark != _mark )
-                    removedKeys.push_back( key );
+                    listRemovedKey.push_back( key );
             }
-            if ( pOutEvents != nullptr )
-                removeEntries( removedKeys, *pOutEvents );
+            if ( pOutListEvent != nullptr )
+                removeEntries( listRemovedKey, *pOutListEvent );
         }
 
         /**
          * @brief 루트 아래 @p folder(빈 글이면 루트) 안의 파일을 훑어 스냅숏에 없던 파일은 Added, 크기 · 시각이 다르면 Modified 로 내고 이번 번호를 찍습니다.
          * @return 끝까지 훑었으면 true 입니다(폴더가 없으면 빈 폴더로 본다).
          */
-        bool visitFolder( string_view folder, vector<FileChangeEvent>* pOutEvents )
+        bool visitFolder( string_view folder, vector<FileChangeEvent>* pOutListEvent )
         {
             const DiskPath folderPath = folder.empty() ? _rootFolder : _rootFolder.join( folder );
             if ( FileUtil::isFolder( folderPath ) == false )
                 return true;
-            const bool bComplete = FileUtil::forEachFolderEntry( folderPath, _depth, [this, pOutEvents]( const FolderEntry& folderEntry )
+            const bool bComplete = FileUtil::forEachFolderEntry( folderPath, _depth, [this, pOutListEvent]( const FolderEntry& folderEntry )
             {
                 if ( _bCancel.load( std::memory_order_relaxed ) )
                     return false;
@@ -181,15 +181,15 @@ namespace sw
                 if ( PathUtil::tryMakePathUnderRoot( _rootPath, folderEntry._path, relative ) == false )
                     return true;
                 const string key = makeKey( relative );
-                const auto   it  = _entryMap.find( key );
-                if ( it == _entryMap.end() )
+                const auto   it  = _mapEntry.find( key );
+                if ( it == _mapEntry.end() )
                 {
-                    emit( FileWatcherAction::Added, relative, pOutEvents );
-                    _entryMap.emplace( key, Entry{ std::move( relative ), folderEntry._fileStat, _mark } );
+                    emit( FileWatcherAction::Added, relative, pOutListEvent );
+                    _mapEntry.emplace( key, Entry{ std::move( relative ), folderEntry._fileStat, _mark } );
                     return true;
                 }
                 if ( it->second._stat != folderEntry._fileStat )
-                    emit( FileWatcherAction::Modified, relative, pOutEvents );
+                    emit( FileWatcherAction::Modified, relative, pOutListEvent );
                 it->second._relative = std::move( relative );
                 it->second._stat     = folderEntry._fileStat;
                 it->second._mark     = _mark;
@@ -200,34 +200,34 @@ namespace sw
             return bComplete && _bCancel.load( std::memory_order_relaxed ) == false;
         }
 
-        /** @brief @p keys 의 파일을 스냅숏에서 빼고 지운 사건으로 냅니다. */
-        void removeEntries( const vector<string>& keys, vector<FileChangeEvent>& inoutEvents )
+        /** @brief @p listKey 의 파일을 스냅숏에서 빼고 지운 사건으로 냅니다. */
+        void removeEntries( const vector<string>& listKey, vector<FileChangeEvent>& inoutListEvent )
         {
-            for ( const string& key : keys )
+            for ( const string& key : listKey )
             {
-                const auto it = _entryMap.find( key );
-                if ( it == _entryMap.end() )
+                const auto it = _mapEntry.find( key );
+                if ( it == _mapEntry.end() )
                     continue;
-                emit( FileWatcherAction::Removed, it->second._relative, &inoutEvents );
-                _entryMap.erase( it );
+                emit( FileWatcherAction::Removed, it->second._relative, &inoutListEvent );
+                _mapEntry.erase( it );
             }
         }
 
-        void emit( FileWatcherAction action, string_view relative, vector<FileChangeEvent>* pOutEvents ) const
+        void emit( FileWatcherAction action, string_view relative, vector<FileChangeEvent>* pOutListEvent ) const
         {
-            if ( pOutEvents == nullptr )
+            if ( pOutListEvent == nullptr )
                 return;
             FileChangeEvent changeEvent{};
             changeEvent._action   = action;
             changeEvent._folder   = _rootPath; // 감시자의 사건과 같은 기준
             changeEvent._filename = string{ relative };
-            pOutEvents->push_back( std::move( changeEvent ) );
+            pOutListEvent->push_back( std::move( changeEvent ) );
         }
 
-        /** @brief @p key 가 @p folderKeySet 의 폴더 아래이면 true 입니다(조상 폴더를 하나씩 찾는다 — 경로 깊이만큼). */
-        static bool isUnderAnyFolder( const string& key, const unordered_set<string>& folderKeySet )
+        /** @brief @p key 가 @p uniqueSetFolderKey 의 폴더 아래이면 true 입니다(조상 폴더를 하나씩 찾는다 — 경로 깊이만큼). */
+        static bool isUnderAnyFolder( const string& key, const unordered_set<string>& uniqueSetFolderKey )
         {
-            if ( folderKeySet.empty() )
+            if ( uniqueSetFolderKey.empty() )
                 return false;
             string probe;
             for ( size_t index = 0; index < key.size(); ++index )
@@ -235,7 +235,7 @@ namespace sw
                 if ( key[index] != '/' )
                     continue;
                 probe.assign( key, 0, index );
-                if ( ContainerUtil::contains( folderKeySet, probe ) )
+                if ( ContainerUtil::contains( uniqueSetFolderKey, probe ) )
                     return true;
             }
             return false;
@@ -245,18 +245,18 @@ namespace sw
         static string makeKey( string_view relative ) { return PathUtil::makeComparableDiskPath( relative ).str(); }
 
         /** @brief 파일마다 직전 동작과 같은 동작은 한 번이다(저장 한 번에 다른 파일의 사건이 끼어 둘로 온다). 동작이 바뀌면(지움 → 만듦) 차례 그대로 남긴다. */
-        static void collapseRepeats( vector<FileChangeEvent>& inoutEvents, vector<FileChangeEvent>& outEvents )
+        static void collapseRepeats( vector<FileChangeEvent>& inoutListEvent, vector<FileChangeEvent>& outListEvent )
         {
-            unordered_map<string, FileWatcherAction> lastActionMap;
-            outEvents.reserve( inoutEvents.size() );
-            for ( FileChangeEvent& changeEvent : inoutEvents )
+            unordered_map<string, FileWatcherAction> mapLastAction;
+            outListEvent.reserve( inoutListEvent.size() );
+            for ( FileChangeEvent& changeEvent : inoutListEvent )
             {
                 const string key = makeKey( changeEvent._filename );
-                const auto   it  = lastActionMap.find( key );
-                if ( it != lastActionMap.end() && it->second == changeEvent._action )
+                const auto   it  = mapLastAction.find( key );
+                if ( it != mapLastAction.end() && it->second == changeEvent._action )
                     continue;
-                lastActionMap.insert_or_assign( key, changeEvent._action );
-                outEvents.push_back( std::move( changeEvent ) );
+                mapLastAction.insert_or_assign( key, changeEvent._action );
+                outListEvent.push_back( std::move( changeEvent ) );
             }
         }
     };
@@ -290,11 +290,11 @@ namespace sw
     uint32 FileChangeWatcher::getPendingRootCount() const
     {
         uint32 pendingRootCount{ 0 };
-        for ( const Root& root : _roots )
+        for ( const Root& root : _listRoot )
         {
             // 도는 잡의 `_bBuildOnly` 는 메인이 내기 전에 쓰고 워커는 읽기만 한다.
             const bool bDispatchScan = root._bScanRunning && root._pScan->_bBuildOnly == false;
-            const bool bHasPending   = root._pendingList.empty() == false || root._bRescanPending || bDispatchScan;
+            const bool bHasPending   = root._listPending.empty() == false || root._bRescanPending || bDispatchScan;
             if ( bHasPending )
                 ++pendingRootCount;
         }
@@ -311,8 +311,8 @@ namespace sw
         : _createWatcher{ SW_DELEGATE_LAMBDA( CreateWatcherDelegate, []()
     { return FileWatcher::createNative( FileWatcherKey{} ); } ) }
         , _policy{}
-        , _roots{}
-        , _watches{}
+        , _listRoot{}
+        , _listWatch{}
         , _idAllocator{}
         , _scanTaskGroup{}
     {
@@ -321,8 +321,8 @@ namespace sw
     FileChangeWatcher::FileChangeWatcher( CreateWatcherDelegate createWatcher, const FileWatchPolicy& policy )
         : _createWatcher{ std::move( createWatcher ) }
         , _policy{ policy }
-        , _roots{}
-        , _watches{}
+        , _listRoot{}
+        , _listWatch{}
         , _idAllocator{}
         , _scanTaskGroup{}
     {
@@ -331,7 +331,7 @@ namespace sw
     FileChangeWatcher::~FileChangeWatcher()
     {
         // 감시자의 소멸자가 워커를 멈추고 합류한다. 훑기 잡은 일감을 함께 들고 있어 먼저 사라져도 되지만, 모듈이 내려가기 전에 끝내게 멈추라고 알리고 기다린다.
-        for ( Root& root : _roots )
+        for ( Root& root : _listRoot )
         {
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
         }
@@ -340,7 +340,7 @@ namespace sw
             pTaskManager->waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::~FileChangeWatcher" );
     }
 
-    Subscription FileChangeWatcher::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& extensions, const FileChangeDelegate& onMatch )
+    Subscription FileChangeWatcher::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
     {
         const DiskPath normalizedFolder = folder.join( {} );
         if ( normalizedFolder.empty() )
@@ -357,11 +357,11 @@ namespace sw
         entry._folder           = normalizedFolder;
         entry._comparableFolder = PathUtil::makeComparableDiskPath( normalizedFolder.str() );
         entry._depth            = depth;
-        entry._extensions       = extensions;
+        entry._listExtension    = listExtension;
         entry._onMatch          = onMatch;
         const uint64 id         = entry._id;
-        _watches.push_back( std::move( entry ) );
-        SW_LOG_TRACE_ID( "FileChangeWatcher.RegisteredWatch", "Registered watch %# (ext count %#)", normalizedFolder.str(), static_cast<uint32>( extensions.size() ) );
+        _listWatch.push_back( std::move( entry ) );
+        SW_LOG_TRACE_ID( "FileChangeWatcher.RegisteredWatch", "Registered watch %# (ext count %#)", normalizedFolder.str(), static_cast<uint32>( listExtension.size() ) );
         return _subscriptions.issue( id );
     }
 
@@ -382,7 +382,7 @@ namespace sw
     optional<uint64> FileChangeWatcher::getOrCreateRoot( const DiskPath& folder, ScanDepth depth )
     {
         const ComparableDiskPath comparableFolder = PathUtil::makeComparableDiskPath( folder.str() );
-        for ( const Root& root : _roots )
+        for ( const Root& root : _listRoot )
         {
             // 감시를 잃은 루트(`collectEvents` 가 감시자를 내렸다)는 나눠 주지 않는다 — 붙으면 새 감시가 오류 없이 변경을 받지 못한다. 새 감시자를 띄워 본다.
             if ( root._pWatcher == nullptr )
@@ -419,15 +419,15 @@ namespace sw
         // 첫 스냅숏은 다음 `update` 가 워커에 낸다. 감시는 서브시스템 초기화에서도 걸려, 여기서 작업 시스템을 찾으면 그 서브시스템마다 Task 의존이 숨은 규칙이 된다.
         root._bBuildPending = true;
         const uint64 id     = root._id;
-        _roots.push_back( std::move( root ) );
+        _listRoot.push_back( std::move( root ) );
         return id;
     }
 
     void FileChangeWatcher::update( MonotonicNanoseconds now )
     {
         // 콜백이 감시를 걸고 뺄 수 있어(루트가 생기고 사라진다) 모두 꺼낸 뒤 나눠 준다.
-        vector<pair<uint64, vector<FileChangeEvent>>> batches;
-        for ( Root& root : _roots )
+        vector<pair<uint64, vector<FileChangeEvent>>> listBatch;
+        for ( Root& root : _listRoot )
         {
             if ( root._bBuildPending )
             {
@@ -441,21 +441,21 @@ namespace sw
                 if ( root._pScan->_bDone.load( std::memory_order_acquire ) == false )
                     continue;
                 root._bScanRunning = false;
-                if ( root._pScan->_outputs.empty() == false )
-                    batches.emplace_back( root._id, std::move( root._pScan->_outputs ) );
-                root._pScan->_outputs.clear();
+                if ( root._pScan->_listOutput.empty() == false )
+                    listBatch.emplace_back( root._id, std::move( root._pScan->_listOutput ) );
+                root._pScan->_listOutput.clear();
             }
             if ( isReadyToScan( root, now ) )
                 startScan( root, false );
         }
-        if ( batches.empty() )
+        if ( listBatch.empty() )
             return;
         // 감시 트리의 파일이 바뀌었다 — 바깥 도구(git, 바깥 편집기, 기다리지 않은 쿠커 자식)가 만들거나 지운 파일은 이 프로세스의 `FileUtil` 이 몰라 경로 캐시의
         // "없음" · "있음" 이 낡았을 수 있다. 받는 쪽이 새 경로를 묻기 전에 한 번 비운다.
         engine::EngineScopeUtil::getSubsystem<AssetPaths>().clearPathCache();
-        for ( auto& [rootID, events] : batches )
+        for ( auto& [rootID, listEvent] : listBatch )
         {
-            dispatch( rootID, events );
+            dispatch( rootID, listEvent );
         }
     }
 
@@ -469,8 +469,8 @@ namespace sw
     {
         if ( root._pWatcher == nullptr )
             return;
-        vector<FileChangeEvent>   events;
-        const FileWatchPollResult poll = root._pWatcher->pollEvents( events );
+        vector<FileChangeEvent>   listEvent;
+        const FileWatchPollResult poll = root._pWatcher->pollEvents( listEvent );
         if ( poll._bWatchLost )
         {
             // 워커가 이유를 이미 오류로 남겼다. 다시 걸어도 같은 실패가 되풀이되므로 감시를 내리고, 마지막 리스캔은 모은 사건과 함께 처리한다.
@@ -478,29 +478,29 @@ namespace sw
             root._pWatcher->stopWatching();
             root._pWatcher.reset();
         }
-        if ( events.empty() )
+        if ( listEvent.empty() )
             return;
-        if ( root._pendingList.empty() && root._bRescanPending == false )
+        if ( root._listPending.empty() && root._bRescanPending == false )
             root._firstPending = now;
         root._lastEvent = now;
-        for ( FileChangeEvent& changeEvent : events )
+        for ( FileChangeEvent& changeEvent : listEvent )
         {
             // 파일 이름이 빈 Modified 는 감시자의 리스캔 신호다(큐 상한 · OS 버퍼 넘침으로 개별 알림을 잃었다). OS 는 잃은 알림을 돌려주지 않으므로 스냅숏과 디스크를 견준다.
             if ( changeEvent.isRescan() )
                 root._bRescanPending = true;
             else
-                root._pendingList.push_back( std::move( changeEvent ) );
+                root._listPending.push_back( std::move( changeEvent ) );
         }
-        if ( root._pendingList.size() > FileChangeWatcherInternal::kMaxPendingEventCount )
+        if ( root._listPending.size() > FileChangeWatcherInternal::kMaxPendingEventCount )
         {
-            root._pendingList.clear();
+            root._listPending.clear();
             root._bRescanPending = true;
         }
     }
 
     bool FileChangeWatcher::isReadyToScan( const Root& root, MonotonicNanoseconds now ) const
     {
-        const bool bNothingQueued = root._pendingList.empty() && root._bRescanPending == false;
+        const bool bNothingQueued = root._listPending.empty() && root._bRescanPending == false;
         if ( root._bScanRunning || bNothingQueued )
             return false;
         const Duration quiet   = Duration::fromMilliseconds( _policy->_quietMilliseconds );
@@ -511,11 +511,11 @@ namespace sw
     void FileChangeWatcher::startScan( Root& root, bool bBuildOnly )
     {
         RootScan& scan    = *root._pScan;
-        scan._inputs      = std::move( root._pendingList );
+        scan._listInput   = std::move( root._listPending );
         scan._bBuildOnly  = bBuildOnly;
         scan._bFullRescan = root._bRescanPending;
         scan._bDone.store( false, std::memory_order_relaxed );
-        root._pendingList.clear();
+        root._listPending.clear();
         root._bRescanPending = false;
         root._bScanRunning   = true;
 
@@ -528,25 +528,25 @@ namespace sw
         handle.submit();
     }
 
-    void FileChangeWatcher::dispatch( uint64 rootID, vector<FileChangeEvent>& inoutEvents )
+    void FileChangeWatcher::dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent )
     {
         // 감시는 폴더 접두로 찾는다 — 사건 경로의 조상 폴더마다 표를 한 번 찾으므로 비용이 감시 수가 아니라 경로 깊이에 따른다.
-        unordered_map<string, vector<size_t>> folderToWatchIndex;
-        for ( size_t watchIndex = 0; watchIndex < _watches.size(); ++watchIndex )
+        unordered_map<string, vector<size_t>> mapFolderToWatchIndex;
+        for ( size_t watchIndex = 0; watchIndex < _listWatch.size(); ++watchIndex )
         {
-            if ( _watches[watchIndex]._rootID == rootID )
-                folderToWatchIndex[_watches[watchIndex]._comparableFolder.str()].push_back( watchIndex );
+            if ( _listWatch[watchIndex]._rootID == rootID )
+                mapFolderToWatchIndex[_listWatch[watchIndex]._comparableFolder.str()].push_back( watchIndex );
         }
         // 감시마다 맞는 사건의 번호를 먼저 모으고, 감시 하나에 묶음 하나로 부른다. 사건 글은 부를 때까지 복사하지 않는다.
-        vector<vector<uint32>> matchedIndices( _watches.size() );
-        vector<uint32>         useCounts( inoutEvents.size(), 0 ); ///< 사건마다 아직 받지 않은 감시 수 — 0 이 되는 감시에 사건을 옮겨 준다
+        vector<vector<uint32>> listMatchedIndex( _listWatch.size() );
+        vector<uint32>         listUseCount( inoutListEvent.size(), 0 ); ///< 사건마다 아직 받지 않은 감시 수 — 0 이 되는 감시에 사건을 옮겨 준다
         string                 probe;
         // 한 묶음의 사건은 대개 같은 폴더에서 온다 — 폴더 경로는 바뀔 때만 다시 만든다.
         const string* pLastFolder = nullptr;
         AbsolutePath  folderPath;
-        for ( uint32 eventIndex = 0; eventIndex < static_cast<uint32>( inoutEvents.size() ); ++eventIndex )
+        for ( uint32 eventIndex = 0; eventIndex < static_cast<uint32>( inoutListEvent.size() ); ++eventIndex )
         {
-            const FileChangeEvent& changeEvent = inoutEvents[eventIndex];
+            const FileChangeEvent& changeEvent = inoutListEvent[eventIndex];
             if ( pLastFolder == nullptr || *pLastFolder != changeEvent._folder )
             {
                 folderPath  = changeEvent.makeFolderPath();
@@ -562,67 +562,67 @@ namespace sw
                 if ( length != text.size() && text[length] != '/' )
                     continue;
                 probe.assign( text, 0, length );
-                const auto it = folderToWatchIndex.find( probe );
-                if ( it == folderToWatchIndex.end() )
+                const auto it = mapFolderToWatchIndex.find( probe );
+                if ( it == mapFolderToWatchIndex.end() )
                     continue;
                 const bool bParent = length == parentLength;
                 for ( const size_t watchIndex : it->second )
                 {
-                    const WatchEntry& entry    = _watches[watchIndex];
+                    const WatchEntry& entry    = _listWatch[watchIndex];
                     const bool        bInDepth = entry._depth == ScanDepth::Recursive || bParent;
                     if ( bInDepth && isExtensionAllowed( entry, changeEvent._filename ) )
                     {
-                        matchedIndices[watchIndex].push_back( eventIndex );
-                        ++useCounts[eventIndex];
+                        listMatchedIndex[watchIndex].push_back( eventIndex );
+                        ++listUseCount[eventIndex];
                     }
                 }
             }
         }
-        vector<pair<uint64, size_t>> targets;
-        for ( size_t watchIndex = 0; watchIndex < matchedIndices.size(); ++watchIndex )
+        vector<pair<uint64, size_t>> listTarget;
+        for ( size_t watchIndex = 0; watchIndex < listMatchedIndex.size(); ++watchIndex )
         {
-            if ( matchedIndices[watchIndex].empty() == false )
-                targets.emplace_back( _watches[watchIndex]._id, watchIndex );
+            if ( listMatchedIndex[watchIndex].empty() == false )
+                listTarget.emplace_back( _listWatch[watchIndex]._id, watchIndex );
         }
         // 콜백이 감시를 등록 · 해제할 수 있다 — 부르기 전에 번호로 다시 찾아(앞 콜백이 뺀 감시는 건너뛴다) 델리게이트를 복사한다.
         // 모든 사건이 맞은 감시(루트에 감시 하나 — 흔한 경우)는 받은 목록을 그대로 넘긴다. 아니면 묶음을 채우되, 그 사건을 받을 마지막 감시에는 옮겨 준다.
-        vector<FileChangeEvent> batches;
-        for ( const auto& [watchID, matchedIndex] : targets )
+        vector<FileChangeEvent> listBatch;
+        for ( const auto& [watchID, matchedIndex] : listTarget )
         {
-            const vector<uint32>& indices = matchedIndices[matchedIndex];
-            const bool            bAll    = indices.size() == inoutEvents.size();
+            const vector<uint32>& listIndex = listMatchedIndex[matchedIndex];
+            const bool            bAll      = listIndex.size() == inoutListEvent.size();
             if ( bAll == false )
             {
-                batches.clear();
-                batches.reserve( indices.size() );
+                listBatch.clear();
+                listBatch.reserve( listIndex.size() );
             }
-            for ( const uint32 eventIndex : indices )
+            for ( const uint32 eventIndex : listIndex )
             {
-                --useCounts[eventIndex];
+                --listUseCount[eventIndex];
                 if ( bAll )
                     continue;
-                if ( useCounts[eventIndex] == 0 )
-                    batches.push_back( std::move( inoutEvents[eventIndex] ) );
+                if ( listUseCount[eventIndex] == 0 )
+                    listBatch.push_back( std::move( inoutListEvent[eventIndex] ) );
                 else
-                    batches.push_back( inoutEvents[eventIndex] );
+                    listBatch.push_back( inoutListEvent[eventIndex] );
             }
-            const WatchEntry* const pWatch = VectorUtil::findBy<&WatchEntry::_id>( _watches, watchID );
+            const WatchEntry* const pWatch = VectorUtil::findBy<&WatchEntry::_id>( _listWatch, watchID );
             if ( pWatch == nullptr )
                 continue;
             const FileChangeDelegate onMatch = pWatch->_onMatch;
             if ( onMatch.isBound() )
-                onMatch( bAll ? inoutEvents : batches );
+                onMatch( bAll ? inoutListEvent : listBatch );
         }
     }
 
     void FileChangeWatcher::releaseWatch( uint64 id )
     {
-        VectorUtil::removeIf( _watches, [id]( const WatchEntry& entry )
+        VectorUtil::removeIf( _listWatch, [id]( const WatchEntry& entry )
         { return entry._id == id; } );
         // 감시가 하나도 남지 않은 루트는 감시자(핸들 · 스레드)를 내린다. 도는 훑기에는 멈추라고 알린다(일감은 잡이 함께 들고 있다).
-        VectorUtil::removeIf( _roots, [this]( const Root& root )
+        VectorUtil::removeIf( _listRoot, [this]( const Root& root )
         {
-            if ( VectorUtil::containsBy<&WatchEntry::_rootID>( _watches, root._id ) )
+            if ( VectorUtil::containsBy<&WatchEntry::_rootID>( _listWatch, root._id ) )
                 return false;
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
             return true;
@@ -631,12 +631,12 @@ namespace sw
 
     bool FileChangeWatcher::isExtensionAllowed( const WatchEntry& entry, string_view filename )
     {
-        if ( entry._extensions.empty() )
+        if ( entry._listExtension.empty() )
             return true;
 
         // 접미사로 본다. `hasExtension` 은 마지막 점 뒤만 보므로 `.prefab.xml` 같은 복합
         // 접미사가 걸리지 않는다(프리팹 핫 리로드가 등록은 되는데 이벤트를 받지 못한다).
-        return ContainerUtil::containsIf( entry._extensions, [filename]( const string& allowed )
+        return ContainerUtil::containsIf( entry._listExtension, [filename]( const string& allowed )
         { return StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ); } );
     }
 } // namespace sw

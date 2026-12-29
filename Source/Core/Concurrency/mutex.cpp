@@ -25,7 +25,7 @@ namespace sw
          */
         constexpr uint32 kMaxHeldLockCount = 64;
         /** @brief 이 스레드가 쥔 `mutex` · `shared_mutex` 입니다. 앞 `t_heldLockDepth` 칸만 쓴다. 쥔 수가 몇 개뿐이라 선형으로 찾는다. */
-        thread_local HeldLock t_heldLocks[kMaxHeldLockCount];
+        thread_local HeldLock t_arrHeldLock[kMaxHeldLockCount];
         /** @brief 이 스레드가 쥔 `mutex` · `shared_mutex` 수입니다(`mutex::getHeldLockDepth`). */
         thread_local uint32 t_heldLockDepth{ 0 };
         /** @brief 잎 잠금 규칙에서 뺀 범위의 깊이입니다(`ScopedLeafLockExemption`). 0 보다 크면 `getHeldLockDepth` 는 0 입니다. */
@@ -38,8 +38,8 @@ namespace sw
         {
             for ( uint32 index = 0; index < t_heldLockDepth; ++index )
             {
-                if ( t_heldLocks[index]._pLock == pLock )
-                    return &t_heldLocks[index];
+                if ( t_arrHeldLock[index]._pLock == pLock )
+                    return &t_arrHeldLock[index];
             }
             return nullptr;
         }
@@ -101,11 +101,11 @@ namespace sw
         return s_lockObserverSlot.get();
     }
 
-    atomic<bool> mutex::s_bLockTracking{ false };
+    atomic<bool> mutex::_s_bLockTracking{ false };
 
     void mutex::enableLockTracking()
     {
-        s_bLockTracking.store( true, std::memory_order_relaxed );
+        _s_bLockTracking.store( true, std::memory_order_relaxed );
     }
 #else
     void mutex::enableLockTracking()
@@ -149,7 +149,7 @@ namespace sw
             const ScopedLeafLockExemption exemption;
             SW_LOW_LEVEL_FATAL( "this thread holds %u sw::mutex / sw::shared_mutex at once - the held-lock list (%u) cannot check lock %p", t_heldLockDepth, kMaxHeldLockCount, pLock );
         }
-        t_heldLocks[t_heldLockDepth] = HeldLock{ pLock, access };
+        t_arrHeldLock[t_heldLockDepth] = HeldLock{ pLock, access };
         ++t_heldLockDepth;
         ScopedRealtimeSection::recordLock(); // 실시간 구간(오디오 장치 콜백)의 잠금을 센다 — 획득마다 여기를 지난다
     }
@@ -165,7 +165,7 @@ namespace sw
         }
         // 푸는 차례는 잡은 차례와 다를 수 있다(`ScopedLockPair` · `UniqueLock::unlock`). 마지막 칸을 빈자리로 옮긴다.
         --t_heldLockDepth;
-        *pHeld = t_heldLocks[t_heldLockDepth];
+        *pHeld = t_arrHeldLock[t_heldLockDepth];
     }
 #endif
 } // namespace sw

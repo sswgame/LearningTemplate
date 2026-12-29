@@ -82,10 +82,10 @@ namespace sw
         SceneFrameAccess getFrameAccess() const override;
 
         /** @brief 지금 보관한 스윕 기록 수입니다(테스트 · 진단). */
-        size_t getRecordCount() const { return _records.size(); }
+        size_t getRecordCount() const { return _listRecord.size(); }
 
         /** @brief 권위 있는 스윕 하나를 때린 쪽의 걸음(`MeleeHitParams::_step`)으로 적습니다. `MeleeHit::sweep` 이 부릅니다. */
-        void record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> previousList, vector_reference<const float3> currentList );
+        void record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent );
 
         /**
          * @brief 주장 @p claim 을 서버 기록과 맞춥니다.
@@ -97,19 +97,19 @@ namespace sw
         MeleeClaimResult verify( uint64 attackerID, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius, MeleeHitParams* pOutParams ) const;
 
         /**
-         * @brief 주장을 확인하고 인정되면 기록된 피해로 @p target 에 맞음을 전달합니다. @p inoutHitTargets 에 이미 있는 오브젝트는 전달하지 않고(창 하나에 한 번) 인정만 돌려줍니다.
+         * @brief 주장을 확인하고 인정되면 기록된 피해로 @p target 에 맞음을 전달합니다. @p inoutListHitTarget 에 이미 있는 오브젝트는 전달하지 않고(창 하나에 한 번) 인정만 돌려줍니다.
          * @return 인정 결과입니다. `Confirmed` 일 때만 전달이 일어날 수 있습니다.
          */
         MeleeClaimResult claimHit( GameObject& attacker, GameObject& target, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius,
-                                   vector<GameObjectHandle>& inoutHitTargets ) const;
+                                   vector<GameObjectHandle>& inoutListHitTarget ) const;
 
     private:
         /** @brief 스윕 하나의 기록입니다. 두 줄이 같은 길이일 때만 지난 칼날 토막을 쓴다(창의 첫 프레임은 지난 칼날이 없다). */
         struct SweepRecord
         {
             MeleeHitParams _params;
-            vector<float3> _previousList{};
-            vector<float3> _currentList{};
+            vector<float3> _listPrevious{};
+            vector<float3> _listCurrent{};
             uint64         _attackerID{ 0 };
             uint32         _frame{ 0 };
         };
@@ -121,8 +121,8 @@ namespace sw
                                                MeleeClaimResult& outResult ) const;
 
     private:
-        deque<SweepRecord>  _records;   ///< 프레임 순. 낡은 것을 앞에서 버린다
-        vector<SweepRecord> _spareList; ///< 버린 기록. 다음 기록이 칼날 배열의 용량을 다시 써서 스윕마다 할당하지 않는다
+        deque<SweepRecord>  _listRecord; ///< 프레임 순. 낡은 것을 앞에서 버린다
+        vector<SweepRecord> _listSpare;  ///< 버린 기록. 다음 기록이 칼날 배열의 용량을 다시 써서 스윕마다 할당하지 않는다
         uint32              _frame;
     };
 } // namespace sw

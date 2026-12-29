@@ -1,5 +1,5 @@
 <AssetMeta _guid="bf0e6bc84ff43d3fd030aafd4a30d212" _source="common_tree_4.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="0195bd9f5e82039d6394cc4e6dbbc4ca" />
 		<AssetImportOutput _name="/common_tree_4.impostor_albedo.astc.dds" _guid="750af309a0a15ec53affb405d9e5c370" />
 		<AssetImportOutput _name="/common_tree_4.impostor_albedo.dds" _guid="6a86c04d7a0cdb5dbddb8f233c23fb2e" />
@@ -10,5 +10,5 @@
 		<AssetImportOutput _name="/common_tree_4.prefab.xml" _guid="5f7b621fad1be486994aeeaf745b07ff" />
 		<AssetImportOutput _name="/materials/bark_normaltree.material" _guid="dcd4e2f1d4fe99a854ba0bf40f87146e" />
 		<AssetImportOutput _name="/materials/leaves_normaltree.material" _guid="8c33dfa2a77da54af0bb8b64fd6683a6" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

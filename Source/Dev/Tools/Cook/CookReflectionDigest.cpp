@@ -39,8 +39,8 @@ namespace sw
                 uint64 _value{ 0 };
             };
 
-            /** @brief @p pInstance 의 저작 칸(구조체 값 · 구조체 원소 안까지)을 바이트로 옮겨 @p outValues 에 담습니다. 소유 포인터 목록과 옮길 수 없는 칸은 뺍니다. */
-            static void collectValues( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry, vector<DefaultValue>& outValues )
+            /** @brief @p pInstance 의 저작 칸(구조체 값 · 구조체 원소 안까지)을 바이트로 옮겨 @p outListValue 에 담습니다. 소유 포인터 목록과 옮길 수 없는 칸은 뺍니다. */
+            static void collectValues( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry, vector<DefaultValue>& outListValue )
             {
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 ReflectVisitParams      params;
@@ -63,12 +63,12 @@ namespace sw
                         return ReflectVisitFlow::Continue;
                     if ( bStructValue && pSequence != nullptr )
                     {
-                        outValues.push_back( DefaultValue{ path, field._pValue != nullptr ? static_cast<uint64>( pSequence->getSize( field._pValue ) ) : 0u } );
+                        outListValue.push_back( DefaultValue{ path, field._pValue != nullptr ? static_cast<uint64>( pSequence->getSize( field._pValue ) ) : 0u } );
                         return ReflectVisitFlow::Continue;
                     }
                     bytes.clear();
                     if ( PropertySerializer::canCarryProperty( prop, context ) && PropertySerializer::writePropertyBinary( prop, ObjectAddress{ field._pObject }, bytes, context ) )
-                        outValues.push_back( DefaultValue{ path, Hash::compute( bytes.data(), bytes.size() ) } );
+                        outListValue.push_back( DefaultValue{ path, Hash::compute( bytes.data(), bytes.size() ) } );
                     return ReflectVisitFlow::SkipChildren;
                 } );
             }
@@ -77,17 +77,17 @@ namespace sw
              * @brief 두 기본 인스턴스에서 값이 같은 칸을 접습니다. 만들 때마다 다른 값(GUID · 런타임 id · 시각)은 기본값이 아니라 빠진다 — 접으면 쿠킹마다 키가 달라진다.
              * @return 접을 칸이 없으면 0 입니다.
              */
-            static uint64 foldCommonValues( const vector<DefaultValue>& firstList, const vector<DefaultValue>& seconds )
+            static uint64 foldCommonValues( const vector<DefaultValue>& listFirst, const vector<DefaultValue>& listSecond )
             {
                 Hasher       hasher;
                 bool         bFolded     = false;
-                const size_t commonCount = MathUtil::min( firstList.size(), seconds.size() );
+                const size_t commonCount = MathUtil::min( listFirst.size(), listSecond.size() );
                 for ( size_t index = 0; index < commonCount; ++index )
                 {
-                    const bool bSame = firstList[index]._path == seconds[index]._path && firstList[index]._value == seconds[index]._value;
+                    const bool bSame = listFirst[index]._path == listSecond[index]._path && listFirst[index]._value == listSecond[index]._value;
                     if ( bSame == false )
                         continue;
-                    hasher.add( firstList[index]._path ).add( firstList[index]._value );
+                    hasher.add( listFirst[index]._path ).add( listFirst[index]._value );
                     bFolded = true;
                 }
                 return bFolded ? hasher.finish() : 0;
@@ -107,8 +107,8 @@ namespace sw
                 }
                 if ( bHasAuthored == false )
                     return 0;
-                vector<DefaultValue> valueLists[2];
-                for ( vector<DefaultValue>& values : valueLists )
+                vector<DefaultValue> arrListValue[2];
+                for ( vector<DefaultValue>& listValue : arrListValue )
                 {
                     if ( type._addComponent != nullptr || &type == GameObject::StaticType() )
                     {
@@ -117,7 +117,7 @@ namespace sw
                         const void* const pInstance  = type._addComponent != nullptr ? pComponent : pOwner;
                         if ( pInstance == nullptr )
                             return 0;
-                        collectValues( type, pInstance, registry, values );
+                        collectValues( type, pInstance, registry, listValue );
                         continue;
                     }
                     if ( type.isDerivedFrom( Component::StaticType() ) )
@@ -130,61 +130,61 @@ namespace sw
                     const ReflectedInstance instance = type.canConstruct() ? ReflectedInstance::create( type ) : ReflectedInstance{};
                     if ( instance.isValid() == false )
                         return 0;
-                    collectValues( type, instance.get(), registry, values );
+                    collectValues( type, instance.get(), registry, listValue );
                 }
-                return foldCommonValues( valueLists[0], valueLists[1] );
+                return foldCommonValues( arrListValue[0], arrListValue[1] );
             }
         };
     } // namespace
 
     uint64 CookReflectionDigest::compute( const TypeRegistry& registry )
     {
-        vector<const TypeInfo*> types; // 기본 인스턴스를 만드는 일이 레지스트리를 다시 찾는다 — 순회 잠금 안에서 하지 않는다
-        registry.forEachType( [&types]( const TypeInfo& type )
-        { types.push_back( &type ); } );
+        vector<const TypeInfo*> listType; // 기본 인스턴스를 만드는 일이 레지스트리를 다시 찾는다 — 순회 잠금 안에서 하지 않는다
+        registry.forEachType( [&listType]( const TypeInfo& type )
+        { listType.push_back( &type ); } );
         // 이름 차례로 만든다 — 만든 차례에서 나오는 값(런타임 id)이 실행마다 같은 자리에 선다.
-        VectorUtil::sort( types, []( const TypeInfo* pLeft, const TypeInfo* pRight )
+        VectorUtil::sort( listType, []( const TypeInfo* pLeft, const TypeInfo* pRight )
         { return pLeft->_fullyQualifiedName.view() < pRight->_fullyQualifiedName.view(); } );
 
         GameObjectManager scratch{ GameObjectManager::TransientTag{} };
-        vector<string>    typeTexts;
-        typeTexts.reserve( types.size() );
-        for ( const TypeInfo* pType : types )
+        vector<string>    listTypeText;
+        listTypeText.reserve( listType.size() );
+        for ( const TypeInfo* pType : listType )
         {
             StringBuilder<constant::buffer::kMax1024> textBuilder;
             textBuilder.appendFormat( "%#|layout=%#|default=%#", pType->_fullyQualifiedName.view(), pType->getSchemaLayoutHash(),
                                       CookReflectionDigestInternal::computeDefaultHash( *pType, registry, scratch ) );
-            for ( const PropertyInfo& property : pType->_properties )
+            for ( const PropertyInfo& property : pType->_listProperty )
             {
                 const PropertyMetadata& metadata   = *property._metadata;
                 const uint32            mergeFlags = ( metadata.hasFlag( PropertyMetadataFlag::Required ) ? 1u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::InheritKey ) ? 2u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::AssetPath ) ? 4u : 0u );
                 textBuilder.appendFormat( "|%#:%#:%#:%#", property._name.view(), mergeFlags, metadata._assetType, metadata._defaultValue );
-                for ( const hashed_string& alias : property._aliases )
+                for ( const hashed_string& alias : property._listAlias )
                 {
                     textBuilder.append( '~' ).append( alias.view() );
                 }
             }
-            typeTexts.push_back( textBuilder.toString() );
+            listTypeText.push_back( textBuilder.toString() );
         }
-        registry.forEachEnum( [&typeTexts]( const EnumInfo& info )
+        registry.forEachEnum( [&listTypeText]( const EnumInfo& info )
         {
-            vector<string> entries;
-            for ( const auto& [name, value] : info._nameToValue )
+            vector<string> listEntry;
+            for ( const auto& [name, value] : info._mapNameToValue )
             {
-                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( entries, "%#=%#", name.toString(), value );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listEntry, "%#=%#", name.toString(), value );
             }
-            VectorUtil::sort( entries );
+            VectorUtil::sort( listEntry );
             StringBuilder<constant::buffer::kMax1024> textBuilder;
             textBuilder.appendFormat( "enum %#", info._fullyQualifiedName.view() );
-            for ( const string& entry : entries )
+            for ( const string& entry : listEntry )
             {
                 textBuilder.append( '|' ).append( entry );
             }
-            typeTexts.push_back( textBuilder.toString() );
+            listTypeText.push_back( textBuilder.toString() );
         } );
-        VectorUtil::sort( typeTexts );
+        VectorUtil::sort( listTypeText );
         string canonical;
-        for ( const string& text : typeTexts )
+        for ( const string& text : listTypeText )
         {
             canonical.append( text ).append( "\n" );
         }
@@ -197,14 +197,14 @@ namespace sw
                                          .add( PrefabAsset::kAssetType._formatVersion )
                                          .finish();
         // 이 지문을 설정 해시로 쓰는 작업의 쿠킹본 머리 형식 — 판을 올리면 지문이 바뀌어 옛 쿠킹본을 DDC 에서 다시 쓰지 않는다. 씬 형식은 DLL 밖 값이라 상수식이 아니다.
-        const FormatDesc cookedFormats[] = { SceneDocument::kBinFormat, PrefabAsset::kBinFormat, ScenePreloadList::kFormat, NavMeshAsset::kFormat };
-        return foldFormats( versionDigest, cookedFormats );
+        const FormatDesc arrCookedFormat[] = { SceneDocument::kBinFormat, PrefabAsset::kBinFormat, ScenePreloadList::kFormat, NavMeshAsset::kFormat };
+        return foldFormats( versionDigest, arrCookedFormat );
     }
 
-    uint64 CookReflectionDigest::foldFormats( uint64 digest, vector_reference<const FormatDesc> formats )
+    uint64 CookReflectionDigest::foldFormats( uint64 digest, vector_reference<const FormatDesc> listFormat )
     {
         Hasher hasher{ digest };
-        for ( const FormatDesc& format : formats )
+        for ( const FormatDesc& format : listFormat )
         {
             hasher.add( format._tag ).add( format._version );
         }

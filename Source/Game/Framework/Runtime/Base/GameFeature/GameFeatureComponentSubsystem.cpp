@@ -10,15 +10,15 @@
 namespace sw
 {
     GameFeatureComponentSubsystem::GameFeatureComponentSubsystem()
-        : _rules{}
-        , _receivers{}
+        : _listRule{}
+        , _listReceiver{}
         , _ruleIDAllocator{}
     {
     }
 
     GameFeatureComponentSubsystem::~GameFeatureComponentSubsystem()
     {
-        for ( GameFeatureReceiverComponent* pReceiver : _receivers )
+        for ( GameFeatureReceiverComponent* pReceiver : _listReceiver )
         {
             pReceiver->linkComponents( nullptr );
         }
@@ -31,8 +31,8 @@ namespace sw
         rule._receiver      = receiver;
         rule._componentType = componentType;
         rule._pConfigure    = pConfigure;
-        _rules.push_back( rule );
-        for ( GameFeatureReceiverComponent* pReceiver : _receivers )
+        _listRule.push_back( rule );
+        for ( GameFeatureReceiverComponent* pReceiver : _listReceiver )
         {
             if ( pReceiver->getReceiver() == receiver )
                 pReceiver->addFeatureComponent( rule );
@@ -42,9 +42,9 @@ namespace sw
 
     void GameFeatureComponentSubsystem::removeRule( uint32 ruleID )
     {
-        (void)VectorUtil::removeIf( _rules, [ruleID]( const GameFeatureComponentRule& rule ) // 없는 번호면 붙인 것도 없다
+        (void)VectorUtil::removeIf( _listRule, [ruleID]( const GameFeatureComponentRule& rule ) // 없는 번호면 붙인 것도 없다
         { return rule._ruleID == ruleID; } );
-        for ( GameFeatureReceiverComponent* pReceiver : _receivers )
+        for ( GameFeatureReceiverComponent* pReceiver : _listReceiver )
         {
             pReceiver->removeFeatureComponent( ruleID );
         }
@@ -52,10 +52,10 @@ namespace sw
 
     void GameFeatureComponentSubsystem::addReceiver( GameFeatureReceiverComponent& receiver )
     {
-        if ( VectorUtil::addUnique( _receivers, &receiver ) == false )
+        if ( VectorUtil::addUnique( _listReceiver, &receiver ) == false )
             return;
         receiver.linkComponents( this );
-        for ( const GameFeatureComponentRule& rule : _rules )
+        for ( const GameFeatureComponentRule& rule : _listRule )
         {
             if ( receiver.getReceiver() == rule._receiver )
                 receiver.addFeatureComponent( rule );
@@ -64,14 +64,14 @@ namespace sw
 
     void GameFeatureComponentSubsystem::removeReceiver( const GameFeatureReceiverComponent& receiver )
     {
-        (void)VectorUtil::removeIf( _receivers, [&receiver]( const GameFeatureReceiverComponent* pOther ) // 두 번 빼도 된다
+        (void)VectorUtil::removeIf( _listReceiver, [&receiver]( const GameFeatureReceiverComponent* pOther ) // 두 번 빼도 된다
         { return pOther == &receiver; } );
     }
 
     uint32 GameFeatureComponentSubsystem::countAddedComponents() const
     {
         uint32 count = 0;
-        for ( const GameFeatureReceiverComponent* pReceiver : _receivers )
+        for ( const GameFeatureReceiverComponent* pReceiver : _listReceiver )
         {
             count += pReceiver->getAddedCount();
         }

@@ -55,10 +55,10 @@ namespace sw::editor
             /** @brief 고칠 수 있는 결과면 true 입니다(고침이 있고 출처 오브젝트 · 컴포넌트가 있다). 그 오브젝트가 지금 씬에 있는지는 보지 않는다. */
             static bool canFix( const ValidationIssue& issue );
             /**
-             * @brief @p issues 중 고칠 수 있는 것을 모두 적용합니다. 되돌리기 한 단계(@p pUndoLabel)로 묶고, 고친 오브젝트를 다시 검증합니다.
+             * @brief @p listIssue 중 고칠 수 있는 것을 모두 적용합니다. 되돌리기 한 단계(@p pUndoLabel)로 묶고, 고친 오브젝트를 다시 검증합니다.
              * @return 적용한 고침 수. 오브젝트 · 컴포넌트 · 프로퍼티를 찾지 못했거나 값을 쓰지 못한 고침은 경고하고 건너뛴다.
              */
-            static uint32 applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& issues, const utf8* pUndoLabel );
+            static uint32 applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& listIssue, const utf8* pUndoLabel );
 
         private:
             /**
@@ -132,19 +132,19 @@ namespace sw::editor
             }
 
             /** @brief 활성 씬 표의 결과를 모읍니다. 씬이 없으면 비웁니다. */
-            static void collectActiveIssues( const SceneValidationIssuesSubsystem* pLog, vector<ValidationIssue>& outIssues )
+            static void collectActiveIssues( const SceneValidationIssuesSubsystem* pLog, vector<ValidationIssue>& outListIssue )
             {
-                outIssues.clear();
+                outListIssue.clear();
                 if ( pLog != nullptr )
-                    pLog->collectIssues( outIssues );
+                    pLog->collectIssues( outListIssue );
             }
         };
     } // namespace
 
-    MapCheckCounts MapCheckCounts::countIssues( const vector<ValidationIssue>& issues )
+    MapCheckCounts MapCheckCounts::countIssues( const vector<ValidationIssue>& listIssue )
     {
         MapCheckCounts counts{};
-        for ( const ValidationIssue& issue : issues )
+        for ( const ValidationIssue& issue : listIssue )
         {
             if ( issue._severity == LogLevel::Error )
                 ++counts._errorCount;
@@ -154,12 +154,12 @@ namespace sw::editor
         return counts;
     }
 
-    void MapCheckCounts::populate( const vector<ValidationIssue>& issues, const MapCheckFilter& filter, vector<ValidationIssue>& outRows, MapCheckCounts& outCounts )
+    void MapCheckCounts::populate( const vector<ValidationIssue>& listIssue, const MapCheckFilter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts )
     {
-        outRows.clear();
-        outCounts = countIssues( issues );
+        outListRow.clear();
+        outCounts = countIssues( listIssue );
         const EditorListFilter search{ filter._search };
-        for ( const ValidationIssue& issue : issues )
+        for ( const ValidationIssue& issue : listIssue )
         {
             const bool bShown = issue._severity == LogLevel::Error ? filter._bShowErrors : filter._bShowWarnings;
             if ( bShown == false )
@@ -167,13 +167,13 @@ namespace sw::editor
             const bool bMatched = search.matches( issue._sourceLabel ) || search.matches( issue._typeName.c_str() ) || search.matches( issue._propertyName.c_str() ) ||
                                   search.matches( issue._message );
             if ( bMatched )
-                outRows.push_back( issue );
+                outListRow.push_back( issue );
         }
-        VectorUtil::sort<SortStability::Stable>( outRows, &MapCheckViewModelInternal::isRowBefore );
+        VectorUtil::sort<SortStability::Stable>( outListRow, &MapCheckViewModelInternal::isRowBefore );
     }
 
     MapCheckViewModel::MapCheckViewModel()
-        : _issues{}
+        : _listIssue{}
         , _counts{}
         , _statusCounts{}
         , _search{}
@@ -197,13 +197,13 @@ namespace sw::editor
         const bool                            bChanged    = revisionKey != _builtRevisionKey || _builtSearch != _search;
         if ( bChanged == false && _bRowsDirty == SW_FALSE )
             return;
-        vector<ValidationIssue> issues;
-        MapCheckViewModelInternal::collectActiveIssues( pLog, issues );
+        vector<ValidationIssue> listIssue;
+        MapCheckViewModelInternal::collectActiveIssues( pLog, listIssue );
         MapCheckFilter filter{};
         filter._search        = _search;
         filter._bShowErrors   = _bShowErrors == SW_TRUE;
         filter._bShowWarnings = _bShowWarnings == SW_TRUE;
-        MapCheckCounts::populate( issues, filter, _issues, _counts );
+        MapCheckCounts::populate( listIssue, filter, _listIssue, _counts );
         _builtRevisionKey = revisionKey;
         _builtSearch      = _search;
         _bRowsDirty       = SW_FALSE;
@@ -226,18 +226,18 @@ namespace sw::editor
     void MapCheckViewModel::gather( MapCheckViewState& outState )
     {
         syncRows();
-        if ( outState._rowsGeneration != _rowsGeneration || outState._rows.size() != _issues.size() )
+        if ( outState._rowsGeneration != _rowsGeneration || outState._listRow.size() != _listIssue.size() )
         {
-            outState._rows.clear();
+            outState._listRow.clear();
             outState._fixableRowCount = 0;
-            for ( const ValidationIssue& issue : _issues )
+            for ( const ValidationIssue& issue : _listIssue )
             {
                 MapCheckRow row{};
                 row._issue      = issue;
                 row._bFixable   = MapCheckFixCommands::canFix( issue ) ? SW_TRUE : SW_FALSE;
                 row._bFromCheck = EditorMapCheck::isCheckSource( issue._sourceID ) ? SW_TRUE : SW_FALSE; // 결과 번호만의 함수라 줄을 지을 때 한 번만 정한다
                 outState._fixableRowCount += row._bFixable == SW_TRUE ? 1u : 0u;
-                outState._rows.push_back( std::move( row ) );
+                outState._listRow.push_back( std::move( row ) );
             }
             outState._rowsGeneration = _rowsGeneration;
         }
@@ -246,7 +246,7 @@ namespace sw::editor
         // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `EditorSceneUtil::findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
         const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         const GameObject*        pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-        for ( MapCheckRow& row : outState._rows )
+        for ( MapCheckRow& row : outState._listRow )
         {
             const GameObject* pObject = pManager != nullptr && row._issue._sourceID != 0 ? pManager->findGameObjectByID( row._issue._sourceID ) : nullptr;
             row._bInActiveScene       = pObject != nullptr ? SW_TRUE : SW_FALSE;
@@ -274,10 +274,10 @@ namespace sw::editor
 
     void MapCheckViewModel::requestAllFixes()
     {
-        const vector<ValidationIssue> issues = _issues;
-        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issues]( EditorTransaction& /*transaction*/ )
+        const vector<ValidationIssue> listIssue = _listIssue;
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listIssue]( EditorTransaction& /*transaction*/ )
         {
-            (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), issues, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
+            (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
         } );
     }
 
@@ -313,15 +313,15 @@ namespace sw::editor
         if ( pManager == nullptr )
             return 0;
         const Stopwatch     stopwatch;
-        vector<GameObject*> objects;
-        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
-        for ( const GameObject* pObject : objects )
+        vector<GameObject*> listObject;
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+        for ( const GameObject* pObject : listObject )
         {
             (void)ObjectValidation::reportGameObject( *pObject, false ); // 결과는 그 씬의 표(SceneValidationIssuesSubsystem)에 남고 테이블이 읽는다
         }
         (void)EditorMapCheck::runAll( *pManager ); // 오브젝트 밖의 검사(카탈로그 · 키트) — 결과는 같은 표에 남는다
-        SW_LOG_INFO_ID( "MapCheckPanel.MapCheckObjectChecked", "Map Check: %# object(s) checked in %# ms", objects.size(), stopwatch.getElapsed().toMilliseconds() );
-        return static_cast<uint32>( objects.size() );
+        SW_LOG_INFO_ID( "MapCheckPanel.MapCheckObjectChecked", "Map Check: %# object(s) checked in %# ms", listObject.size(), stopwatch.getElapsed().toMilliseconds() );
+        return static_cast<uint32>( listObject.size() );
     }
 
     MapCheckCounts MapCheckViewModel::updateStatusCounts()
@@ -330,9 +330,9 @@ namespace sw::editor
         const uint64                          revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
         if ( _bStatusCounted == SW_FALSE || revisionKey != _statusRevisionKey )
         {
-            vector<ValidationIssue> issues;
-            MapCheckViewModelInternal::collectActiveIssues( pLog, issues );
-            _statusCounts      = MapCheckCounts::countIssues( issues );
+            vector<ValidationIssue> listIssue;
+            MapCheckViewModelInternal::collectActiveIssues( pLog, listIssue );
+            _statusCounts      = MapCheckCounts::countIssues( listIssue );
             _statusRevisionKey = revisionKey;
             _bStatusCounted    = SW_TRUE;
         }
@@ -359,13 +359,13 @@ namespace sw::editor
         return issue._fix.isValid() && issue._sourceID != 0 && issue._componentID != 0;
     }
 
-    uint32 MapCheckFixCommands::applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& issues, const utf8* pUndoLabel )
+    uint32 MapCheckFixCommands::applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& listIssue, const utf8* pUndoLabel )
     {
         EditorTransaction transaction{ pUndoLabel };
         if ( pManager == nullptr || EditorPlaySessionSubsystem::validateSceneEdit( "Map Check fix" ) == false )
             return 0;
         uint32 fixedCount = 0;
-        for ( const ValidationIssue& issue : issues )
+        for ( const ValidationIssue& issue : listIssue )
         {
             if ( canFix( issue ) == false )
                 continue;

@@ -36,7 +36,7 @@ namespace sw
 
     RhythmPlaySession::RhythmPlaySession()
         : _settings{}
-        , _lanes{}
+        , _listLane{}
         , _eventBuffer{}
         , _judge{}
         , _pChart{ nullptr }
@@ -55,23 +55,23 @@ namespace sw
             return false;
         }
         // 등급 표는 데이터다 — 없으면 결과 화면이 늘 실패 등급을 낸다.
-        if ( settings._ranks.empty() )
+        if ( settings._listRank.empty() )
         {
-            SW_LOG_ERROR_ID( "RhythmPlaySession.NoRankThresholds", "RhythmPlaySession: refused - no rank thresholds (the director's _playSettings._ranks)" );
+            SW_LOG_ERROR_ID( "RhythmPlaySession.NoRankThresholds", "RhythmPlaySession: refused - no rank thresholds (the director's _playSettings._listRank)" );
             return false;
         }
         // 창이 없으면 어떤 누름도 노트에 닿지 않는다 — 오토플레이는 같은 노트를 끝없이 누르고 롱노트 끝은 줄 등급이 없다.
-        if ( settings._windows.empty() )
+        if ( settings._listWindow.empty() )
         {
             SW_LOG_ERROR_ID( "RhythmPlaySession.NoTimingWindows", "RhythmPlaySession: refused - the settings have no timing windows" );
             return false;
         }
-        vector<TimingWindow> windows;
-        for ( const RhythmJudgeWindow& window : settings._windows )
+        vector<TimingWindow> listWindow;
+        for ( const RhythmJudgeWindow& window : settings._listWindow )
         {
-            windows.push_back( window._window );
+            listWindow.push_back( window._window );
         }
-        _judge.setWindows( windows );
+        _judge.setWindows( listWindow );
         _pChart            = &chart;
         _settings          = settings;
         _bAutoPlay         = SW_FALSE;
@@ -85,16 +85,16 @@ namespace sw
         _judgedCount       = 0;
         _state             = MatchResult::Ongoing;
         _eventBuffer.clear();
-        _inputRecords.clear();
-        _gradeCounts.clear();
-        _gradeCounts.resize( settings._windows.size(), 0 );
+        _listInputRecord.clear();
+        _listGradeCount.clear();
+        _listGradeCount.resize( settings._listWindow.size(), 0 );
 
-        _lanes.clear();
-        _lanes.resize( static_cast<size_t>( _pChart->getLaneCount() ) );
-        const vector<RhythmNote>& notes = _pChart->getNotes();
-        for ( size_t noteIndex = 0; noteIndex < notes.size(); ++noteIndex )
+        _listLane.clear();
+        _listLane.resize( static_cast<size_t>( _pChart->getLaneCount() ) );
+        const vector<RhythmNote>& listNote = _pChart->getNotes();
+        for ( size_t noteIndex = 0; noteIndex < listNote.size(); ++noteIndex )
         {
-            _lanes[static_cast<size_t>( notes[noteIndex]._lane )]._noteIndices.push_back( static_cast<int32>( noteIndex ) );
+            _listLane[static_cast<size_t>( listNote[noteIndex]._lane )]._listNoteIndex.push_back( static_cast<int32>( noteIndex ) );
         }
         finishIfDone();
         return true;
@@ -104,8 +104,8 @@ namespace sw
     {
         if ( _pChart == nullptr || _state != MatchResult::Ongoing )
             return;
-        _now                            = MathUtil::max( _now, now );
-        const vector<RhythmNote>& notes = _pChart->getNotes();
+        _now                               = MathUtil::max( _now, now );
+        const vector<RhythmNote>& listNote = _pChart->getNotes();
         while ( _state == MatchResult::Ongoing )
         {
             // 레인마다 다음 일 하나를 보고 가장 이른 것부터 처리해, 콤보 순서가 시각 순이 되게 한다.
@@ -114,22 +114,22 @@ namespace sw
             int32                              dueLane = constant::invalid_index::kInt32;
             float32                            dueTime = 0.0f;
             float32                            dueKey  = 0.0f;
-            for ( size_t laneIndex = 0; laneIndex < _lanes.size(); ++laneIndex )
+            for ( size_t laneIndex = 0; laneIndex < _listLane.size(); ++laneIndex )
             {
-                const LaneQueue&                   lane     = _lanes[laneIndex];
+                const LaneQueue&                   lane     = _listLane[laneIndex];
                 RhythmPlaySessionInternal::DueType type     = RhythmPlaySessionInternal::DueType::None;
                 float32                            laneTime = 0.0f;
                 float32                            laneKey  = 0.0f;
                 if ( lane._holdingNote >= 0 )
                 {
-                    laneTime = computeTargetEndTime( notes[static_cast<size_t>( lane._holdingNote )] );
+                    laneTime = computeTargetEndTime( listNote[static_cast<size_t>( lane._holdingNote )] );
                     laneKey  = laneTime;
                     if ( laneTime <= _now )
                         type = RhythmPlaySessionInternal::DueType::TailComplete;
                 }
-                else if ( lane._cursor < lane._noteIndices.size() )
+                else if ( lane._cursor < lane._listNoteIndex.size() )
                 {
-                    laneTime = computeTargetTime( notes[static_cast<size_t>( lane._noteIndices[lane._cursor] )] );
+                    laneTime = computeTargetTime( listNote[static_cast<size_t>( lane._listNoteIndex[lane._cursor] )] );
                     laneKey  = laneTime;
                     if ( _bAutoPlay == SW_TRUE )
                     {
@@ -154,7 +154,7 @@ namespace sw
             if ( dueLane < 0 )
                 break;
 
-            LaneQueue& lane = _lanes[static_cast<size_t>( dueLane )];
+            LaneQueue& lane = _listLane[static_cast<size_t>( dueLane )];
             switch ( dueType )
             {
                 case RhythmPlaySessionInternal::DueType::None:
@@ -163,10 +163,10 @@ namespace sw
                 }
                 case RhythmPlaySessionInternal::DueType::Miss:
                 {
-                    const int32 noteIndex = lane._noteIndices[lane._cursor];
+                    const int32 noteIndex = lane._listNoteIndex[lane._cursor];
                     ++lane._cursor;
                     applyJudgment( noteIndex, nullptr, 0.0f, false );
-                    if ( notes[static_cast<size_t>( noteIndex )]._bLong == SW_TRUE && _state == MatchResult::Ongoing )
+                    if ( listNote[static_cast<size_t>( noteIndex )]._bLong == SW_TRUE && _state == MatchResult::Ongoing )
                         applyJudgment( noteIndex, nullptr, 0.0f, true ); // 머리를 놓친 롱노트는 끝도 놓친다
                     break;
                 }
@@ -190,7 +190,7 @@ namespace sw
 
     bool RhythmPlaySession::recordInputAndUpdate( int32 lane, float32 time, bool bPress )
     {
-        const bool bInputIgnored = _state != MatchResult::Ongoing || VectorUtil::isValidIndex( _lanes, lane ) == false || _bAutoPlay == SW_TRUE;
+        const bool bInputIgnored = _state != MatchResult::Ongoing || VectorUtil::isValidIndex( _listLane, lane ) == false || _bAutoPlay == SW_TRUE;
         if ( bInputIgnored )
             return false;
         recordInput( lane, time, bPress );
@@ -204,7 +204,7 @@ namespace sw
         record._time   = time;
         record._lane   = lane;
         record._bPress = bPress ? SW_TRUE : SW_FALSE;
-        _inputRecords.push_back( record );
+        _listInputRecord.push_back( record );
     }
 
     void RhythmPlaySession::press( int32 lane, float32 time )
@@ -219,7 +219,7 @@ namespace sw
     {
         if ( recordInputAndUpdate( lane, time, false ) == false )
             return;
-        LaneQueue& queue = _lanes[static_cast<size_t>( lane )];
+        LaneQueue& queue = _listLane[static_cast<size_t>( lane )];
         if ( queue._holdingNote < 0 )
             return;
         const int32 noteIndex = queue._holdingNote;
@@ -239,9 +239,9 @@ namespace sw
         finishIfDone();
     }
 
-    void RhythmPlaySession::pollEvents( vector<RhythmEvent>& outEvents )
+    void RhythmPlaySession::pollEvents( vector<RhythmEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void RhythmPlaySession::serializeState( StateIO& io )
@@ -251,39 +251,39 @@ namespace sw
         io.reflected( *this ); // 등급 수 · 입력 기록 · 점수 · 정확도 합 · 라이프 · 시각 · 콤보 · 놓침 · 판정 수 · 상태 — 바닥은 칸의 `PROPERTY( Min )`
         // 같은 채보(노트 수와 레인 수)로 `initialize` 한 판이어야 한다. 레인 대기열은 채보에서 다시 만든 것을 쓴다.
         io.expect( static_cast<uint32>( _pChart != nullptr ? _pChart->getNotes().size() : 0 ) );
-        io.expect( static_cast<uint32>( _lanes.size() ) );
+        io.expect( static_cast<uint32>( _listLane.size() ) );
         if ( io.isOk() == false )
             return;
         int64 cursorSum = 0;
-        for ( LaneQueue& lane : _lanes )
+        for ( LaneQueue& lane : _listLane )
         {
             uint32 cursor = static_cast<uint32>( lane._cursor );
             io.value( cursor );
             io.value( lane._holdingNote );
             if ( io.isWriting() )
                 continue;
-            if ( io.validate( cursor <= lane._noteIndices.size() && constant::invalid_index::kInt32 <= lane._holdingNote ) == false )
+            if ( io.validate( cursor <= lane._listNoteIndex.size() && constant::invalid_index::kInt32 <= lane._holdingNote ) == false )
                 return;
             // 누르고 있는 노트는 이 레인에서 방금 머리를 판정한 롱노트이다(`pressInternal`). 보통 노트나 아직 안 온 노트를 들면 끝 판정만 공짜로 받는다.
-            const bool bHoldsJudgedNote = lane._holdingNote >= 0 && cursor > 0 && lane._noteIndices[cursor - 1] == lane._holdingNote;
+            const bool bHoldsJudgedNote = lane._holdingNote >= 0 && cursor > 0 && lane._listNoteIndex[cursor - 1] == lane._holdingNote;
             const bool bHoldsLongNote   = bHoldsJudgedNote && _pChart->getNotes()[static_cast<size_t>( lane._holdingNote )]._bLong == SW_TRUE;
             if ( lane._holdingNote >= 0 && io.validate( bHoldsLongNote ) == false )
                 return;
             lane._cursor = cursor;
             cursorSum += cursor;
         }
-        if ( io.validate( _gradeCounts.size() == _judge.getWindows().size() ) == false )
+        if ( io.validate( _listGradeCount.size() == _judge.getWindows().size() ) == false )
             return; // 등급 수는 판정기의 창마다 하나다
         int64 gradeSum = 0;
-        for ( const int32 gradeCount : _gradeCounts )
+        for ( const int32 gradeCount : _listGradeCount )
         {
             gradeSum += gradeCount;
         }
         if ( io.isWriting() || io.validate( _combo <= _maxCombo ) == false )
             return;
-        for ( const RhythmInputRecord& record : _inputRecords )
+        for ( const RhythmInputRecord& record : _listInputRecord )
         {
-            io.validate( static_cast<size_t>( record._lane ) < _lanes.size() ); // 레인 수는 채보가 정한다
+            io.validate( static_cast<size_t>( record._lane ) < _listLane.size() ); // 레인 수는 채보가 정한다
         }
         // 판정 하나는 창 하나나 놓침 하나에 들어가고, 머리를 지난 노트마다 판정이 있었다. 합이 맞지 않으면 판정 없이 지나간 노트나 공짜 점수이다.
         io.validate( _judgedCount <= _pChart->getJudgmentCount() && gradeSum + _missCount == _judgedCount && cursorSum <= _judgedCount && _maxCombo <= _judgedCount );
@@ -312,7 +312,7 @@ namespace sw
     {
         if ( _state == MatchResult::Lose )
             return _settings._failedRank;
-        const GradeThreshold* pRank = GradeThreshold::find( _settings._ranks, computeAccuracy() );
+        const GradeThreshold* pRank = GradeThreshold::find( _settings._listRank, computeAccuracy() );
         return pRank != nullptr ? pRank->_grade : _settings._failedRank;
     }
 
@@ -325,33 +325,33 @@ namespace sw
 
     int32 RhythmPlaySession::findGradeCount( const hashed_string& grade ) const
     {
-        const vector<TimingWindow>& windows = _judge.getWindows();
-        for ( size_t windowIndex = 0; windowIndex < windows.size() && windowIndex < _gradeCounts.size(); ++windowIndex )
+        const vector<TimingWindow>& listWindow = _judge.getWindows();
+        for ( size_t windowIndex = 0; windowIndex < listWindow.size() && windowIndex < _listGradeCount.size(); ++windowIndex )
         {
-            if ( windows[windowIndex]._grade == grade )
-                return _gradeCounts[windowIndex];
+            if ( listWindow[windowIndex]._grade == grade )
+                return _listGradeCount[windowIndex];
         }
         return 0;
     }
 
     bool RhythmPlaySession::isHolding( int32 lane ) const
     {
-        return VectorUtil::isValidIndex( _lanes, lane ) && _lanes[static_cast<size_t>( lane )]._holdingNote >= 0;
+        return VectorUtil::isValidIndex( _listLane, lane ) && _listLane[static_cast<size_t>( lane )]._holdingNote >= 0;
     }
 
     void RhythmPlaySession::pressInternal( int32 lane, float32 time )
     {
-        LaneQueue&  queue = _lanes[static_cast<size_t>( lane )];
+        LaneQueue&  queue = _listLane[static_cast<size_t>( lane )];
         RhythmEvent emptyPress;
         emptyPress._type  = RhythmEvent::Type::EmptyPress;
         emptyPress._lane  = lane;
         emptyPress._combo = _combo;
-        if ( queue._holdingNote >= 0 || queue._cursor >= queue._noteIndices.size() )
+        if ( queue._holdingNote >= 0 || queue._cursor >= queue._listNoteIndex.size() )
         {
             _eventBuffer.push( emptyPress );
             return;
         }
-        const int32        noteIndex = queue._noteIndices[queue._cursor];
+        const int32        noteIndex = queue._listNoteIndex[queue._cursor];
         const RhythmNote&  note      = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
         const TimingResult result    = _judge.judge( computeTargetTime( note ), time );
         if ( result.isHit() == false )
@@ -386,9 +386,9 @@ namespace sw
         }
         else
         {
-            const vector<TimingWindow>& windows     = _judge.getWindows();
-            const size_t                windowIndex = static_cast<size_t>( pWindow - windows.data() );
-            ++_gradeCounts[windowIndex];
+            const vector<TimingWindow>& listWindow  = _judge.getWindows();
+            const size_t                windowIndex = static_cast<size_t>( pWindow - listWindow.data() );
+            ++_listGradeCount[windowIndex];
             event._grade = pWindow->_grade;
             _score += pWindow->_score;
             if ( pWindow->_bBreaksCombo == SW_TRUE )
@@ -404,13 +404,13 @@ namespace sw
             }
 
             // 판정기의 창은 설정의 창을 같은 순서로 옮긴 것이다(`initialize`).
-            const RhythmJudgeWindow& rule = _settings._windows[windowIndex];
+            const RhythmJudgeWindow& rule = _settings._listWindow[windowIndex];
             _life += rule._lifeDelta;
             float32 weight = 1.0f;
             if ( rule._accuracyWeight.has_value() )
                 weight = *rule._accuracyWeight;
-            else if ( windows.front()._score > 0 )
-                weight = static_cast<float32>( pWindow->_score ) / static_cast<float32>( windows.front()._score );
+            else if ( listWindow.front()._score > 0 )
+                weight = static_cast<float32>( pWindow->_score ) / static_cast<float32>( listWindow.front()._score );
             _accuracyWeightSum += static_cast<float64>( MathUtil::clamp( weight, 0.0f, 1.0f ) );
         }
         event._combo = _combo;

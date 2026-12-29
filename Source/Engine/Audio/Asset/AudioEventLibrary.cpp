@@ -33,29 +33,29 @@ namespace sw
 
     void AudioEventLibrary::validate( ValidationContext& context ) const
     {
-        AudioMixerDef::validateAttenuations( _attenuations, context );
-        for ( size_t parameterIndex = 0; parameterIndex < _parameters.size(); ++parameterIndex )
+        AudioMixerDef::validateAttenuations( _listAttenuation, context );
+        for ( size_t parameterIndex = 0; parameterIndex < _listParameter.size(); ++parameterIndex )
         {
-            const AudioParameterDef& parameter = _parameters[parameterIndex];
+            const AudioParameterDef& parameter = _listParameter[parameterIndex];
             if ( parameter._name.empty() )
                 context.addError( "AudioEventLibrary.ParameterNoName", "parameter %# has no name", parameterIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&AudioParameterDef::_name>( _parameters, parameterIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioParameterDef::_name>( _listParameter, parameterIndex ) )
                 context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
             const bool bRangeOrdered = parameter._minValue <= parameter._defaultValue && parameter._defaultValue <= parameter._maxValue;
             if ( bRangeOrdered == false )
                 context.addError( "AudioEventLibrary.ParameterNeedsMinDefault", "parameter '%#' needs min <= default <= max", parameter._name.c_str() );
         }
 
-        for ( size_t eventIndex = 0; eventIndex < _events.size(); ++eventIndex )
+        for ( size_t eventIndex = 0; eventIndex < _listEvent.size(); ++eventIndex )
         {
-            const AudioEventDef& event = _events[eventIndex];
+            const AudioEventDef& event = _listEvent[eventIndex];
             if ( event._name.empty() )
             {
                 context.addError( "AudioEventLibrary.EventNoName", "event %# has no name", eventIndex );
                 continue;
             }
             const utf8* pName = event._name.c_str();
-            if ( VectorUtil::hasLaterDuplicateBy<&AudioEventDef::_name>( _events, eventIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioEventDef::_name>( _listEvent, eventIndex ) )
                 context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
             if ( event._parentEvent.empty() == false )
             {
@@ -64,20 +64,20 @@ namespace sw
                 size_t               chainCount = 0;
                 while ( pParent != nullptr && pParent != &event )
                 {
-                    if ( pParent->_parentEvent.empty() || chainCount > _events.size() )
+                    if ( pParent->_parentEvent.empty() || chainCount > _listEvent.size() )
                         break;
                     pParent = findEvent( pParent->_parentEvent );
                     ++chainCount;
                 }
                 const bool bParentValid = pParent != nullptr && pParent != &event;
-                if ( bParentValid == false || chainCount > _events.size() )
+                if ( bParentValid == false || chainCount > _listEvent.size() )
                     context.addError( "AudioEventLibrary.EventPresetParentInvalid", "event '%#' has preset parent '%#' that is missing or loops back", pName, event._parentEvent.c_str() );
             }
-            if ( event._clips.empty() )
+            if ( event._listClip.empty() )
                 context.addError( "AudioEventLibrary.EventNoClips", "event '%#' has no clips", pName );
             bool bHasSubtitle = false;
             bool bHasWeight   = false;
-            for ( const AudioClipEntry& clip : event._clips )
+            for ( const AudioClipEntry& clip : event._listClip )
             {
                 if ( clip._path.empty() )
                     context.addError( "AudioEventLibrary.EventClipNoPath", "event '%#' has a clip with no path", pName );
@@ -86,7 +86,7 @@ namespace sw
                 bHasWeight   = bHasWeight || clip._weight > 0.0f;
                 bHasSubtitle = bHasSubtitle || clip._subtitleKey.empty() == false;
             }
-            const bool bNoCandidate = bHasWeight == false && event._clips.empty() == false;
+            const bool bNoCandidate = bHasWeight == false && event._listClip.empty() == false;
             if ( event._container == AudioContainerType::Random && bNoCandidate )
                 context.addError( "AudioEventLibrary.EventNoWeight", "무작위 이벤트 '%#' 에 가중치가 0 보다 큰 클립이 없다", pName );
             if ( event._subtitleSpeakerKey.empty() == false && bHasSubtitle == false )
@@ -95,11 +95,11 @@ namespace sw
                 context.addError( "AudioEventLibrary.EventLoopModePingPong", "event '%#' uses PingPong, which audio cannot play", pName );
             if ( event._volumeDbMax < event._volumeDbMin || event._pitchMax < event._pitchMin )
                 context.addError( "AudioEventLibrary.EventVolumePitchRange", "event '%#' has a volume or pitch range with max below min", pName );
-            for ( const AudioParameterMapping& mapping : event._parameterMaps )
+            for ( const AudioParameterMapping& mapping : event._listParameterMap )
             {
                 if ( findParameter( mapping._parameter ) == nullptr )
                     context.addError( "AudioEventLibrary.EventMapsUnknownParameter", "event '%#' maps unknown parameter '%#'", pName, mapping._parameter.c_str() );
-                if ( mapping._curve._keys.empty() || mapping._curve.isSorted() == false )
+                if ( mapping._curve._listKey.empty() || mapping._curve.isSorted() == false )
                     context.addError( "AudioEventLibrary.EventParameterCurveEmpty", "event '%#' parameter curve '%#' is empty or out of order", pName, mapping._parameter.c_str() );
             }
         }
@@ -107,18 +107,18 @@ namespace sw
 
     const AudioEventDef* AudioEventLibrary::findEvent( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AudioEventDef::_name>( _events, name );
+        return VectorUtil::findBy<&AudioEventDef::_name>( _listEvent, name );
     }
 
     AudioEventDef* AudioEventLibrary::findEvent( const hashed_string& name )
     {
-        return VectorUtil::findBy<&AudioEventDef::_name>( _events, name );
+        return VectorUtil::findBy<&AudioEventDef::_name>( _listEvent, name );
     }
 
     string AudioEventLibrary::saveToString() const
     {
         string     fullText = XMLSerializer::serialize( this, *StaticType() );
-        const bool bPreset  = ContainerUtil::containsIf( _events, []( const AudioEventDef& event )
+        const bool bPreset  = ContainerUtil::containsIf( _listEvent, []( const AudioEventDef& event )
         { return event._parentEvent.empty() == false; } );
         if ( bPreset == false )
             return fullText;
@@ -169,12 +169,12 @@ namespace sw
 
     const AudioParameterDef* AudioEventLibrary::findParameter( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AudioParameterDef::_name>( _parameters, name );
+        return VectorUtil::findBy<&AudioParameterDef::_name>( _listParameter, name );
     }
 
     const AudioAttenuationDef* AudioEventLibrary::findAttenuation( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&AudioAttenuationDef::_name>( _attenuations, name );
+        return VectorUtil::findBy<&AudioAttenuationDef::_name>( _listAttenuation, name );
     }
 
     /** @brief 오디오 이벤트 라이브러리 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */

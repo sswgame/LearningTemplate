@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="NileWalker">
 	<GameObject _schemaVersion="0" _name="NileWalker" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,-5,0"
@@ -19,6 +19,6 @@
 			                     _gameMode="0"
 			                     _walkerIndex="-1"
 			                     _height="0.35" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

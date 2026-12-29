@@ -46,7 +46,7 @@ namespace sw
             : _bHasRecord{ SW_FALSE }
         {
             SW_ASSERT( capacity >= 2 && "ClientPrediction needs room for the server tick and at least one predicted tick" );
-            _entries.initialize( capacity );
+            _listEntry.initialize( capacity );
         }
 
         /**
@@ -58,7 +58,7 @@ namespace sw
             const bool bContiguous = _bHasRecord == false || tick == _latestTick + 1u;
             if ( bContiguous == false )
                 return false;
-            Entry& entry      = _entries.claim( tick );
+            Entry& entry      = _listEntry.claim( tick );
             entry._input      = input;
             entry._stateAfter = stateAfter;
             _latestTick       = tick;
@@ -76,7 +76,7 @@ namespace sw
         {
             if ( _bHasRecord == false || serverTick > _latestTick )
                 return PredictionReconcileResult::TickAhead;
-            Entry* pEntry = _entries.find( serverTick );
+            Entry* pEntry = _listEntry.find( serverTick );
             if ( pEntry == nullptr )
                 return PredictionReconcileResult::TickOverwritten;
             if ( isClose( pEntry->_stateAfter, serverState ) )
@@ -86,7 +86,7 @@ namespace sw
             pEntry->_stateAfter = serverState;
             for ( uint64 tick = uint64{ serverTick } + 1u; tick <= _latestTick; ++tick ) // 64 비트 — 마지막 틱이 uint32 끝이면 32 비트 반복은 감긴다
             {
-                Entry& next      = ::sw::internal::LowLevelReportUtil::requireNonNull( _entries.find( static_cast<uint32>( tick ) ), SW_FUNCTION_SIGNATURE );
+                Entry& next      = ::sw::internal::LowLevelReportUtil::requireNonNull( _listEntry.find( static_cast<uint32>( tick ) ), SW_FUNCTION_SIGNATURE );
                 state            = simulate( state, next._input );
                 next._stateAfter = state;
             }
@@ -105,7 +105,7 @@ namespace sw
             TInput _input{};
         };
 
-        KeyedRingBuffer<Entry> _entries{};
+        KeyedRingBuffer<Entry> _listEntry{};
         uint32                 _latestTick{ 0 }; ///< 마지막으로 기록한 틱. 다시 시뮬레이션하는 범위가 여기까지이다
         uint32                 _correctionCount{ 0 };
         uint8                  _bHasRecord : 1;

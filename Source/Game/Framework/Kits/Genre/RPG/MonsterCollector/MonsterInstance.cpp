@@ -23,9 +23,9 @@ namespace sw
 
         /** @brief 레벨 @p level 의 기술을 배웁니다. 슬롯이 차면 막힘 알림을 냅니다. */
         void learnLevelMoves( const MonsterCollectorCatalog& catalog, const MonsterSpeciesDef& species, MonsterInstance& inoutMonster, int32 level,
-                              vector<MonsterGrowthEvent>& outEvents )
+                              vector<MonsterGrowthEvent>& outListEvent )
         {
-            for ( const MonsterLearnEntry& learn : species._learns )
+            for ( const MonsterLearnEntry& learn : species._listLearn )
             {
                 if ( learn._level != level || inoutMonster.findMoveSlot( learn._moveID ).has_value() )
                     continue;
@@ -36,7 +36,7 @@ namespace sw
                     event._type = MonsterGrowthEvent::Type::LearnedMove;
                 else
                     event._type = MonsterGrowthEvent::Type::MoveLearnBlocked;
-                outEvents.push_back( event );
+                outListEvent.push_back( event );
             }
         }
 
@@ -51,7 +51,7 @@ namespace sw
     int32 MonsterInstance::countMoves() const
     {
         int32 count = 0;
-        for ( const MonsterMoveSlot& slot : _moves )
+        for ( const MonsterMoveSlot& slot : _arrMove )
         {
             count += slot.isEmpty() ? 0 : 1;
         }
@@ -60,7 +60,7 @@ namespace sw
 
     bool MonsterInstance::hasUsableMove() const
     {
-        for ( const MonsterMoveSlot& slot : _moves )
+        for ( const MonsterMoveSlot& slot : _arrMove )
         {
             if ( slot.isEmpty() == false && slot._pp > 0 )
                 return true;
@@ -74,7 +74,7 @@ namespace sw
             return nullopt;
         for ( int32 slot = 0; slot < kMoveSlotCount; ++slot )
         {
-            if ( _moves[slot]._moveID == moveID )
+            if ( _arrMove[slot]._moveID == moveID )
                 return slot;
         }
         return nullopt;
@@ -88,7 +88,7 @@ namespace sw
 
     bool MonsterInstance::isStateConsistent() const
     {
-        for ( const MonsterMoveSlot& slot : _moves )
+        for ( const MonsterMoveSlot& slot : _arrMove )
         {
             if ( slot._pp > slot._ppMax )
                 return false;
@@ -103,7 +103,7 @@ namespace sw
         if ( odds <= 0 )
             return false;
         Hasher hasher;
-        for ( const int32 iv : _ivs )
+        for ( const int32 iv : _arrIv )
         {
             hasher.add( iv );
         }
@@ -113,7 +113,7 @@ namespace sw
     int32 MonsterInstance::getEvTotal() const
     {
         int32 total = 0;
-        for ( const int32 ev : _evs )
+        for ( const int32 ev : _arrEv )
         {
             total += ev;
         }
@@ -132,7 +132,7 @@ namespace sw
         const bool                   bUnknownItem = _heldItemID.empty() == false && ( pHeld == nullptr || pHeld->_bItem == false );
         if ( bUnknownItem )
             return false;
-        for ( const MonsterMoveSlot& slot : _moves )
+        for ( const MonsterMoveSlot& slot : _arrMove )
         {
             if ( slot.isEmpty() == false && catalog.findMove( slot._moveID ) == nullptr )
                 return false;
@@ -160,7 +160,7 @@ namespace sw
         {
             const MonsterStat stat          = static_cast<MonsterStat>( index );
             const int32       naturePercent = pNature != nullptr ? pNature->computePercent( stat ) : constant::ratio::kPercent<int32>;
-            inoutMonster._stats[index]      = computeStat( stat, pSpecies->_baseStats[index], inoutMonster._ivs[index], inoutMonster._evs[index],
+            inoutMonster._arrStat[index]    = computeStat( stat, pSpecies->_arrBaseStat[index], inoutMonster._arrIv[index], inoutMonster._arrEv[index],
                                                            inoutMonster._level, naturePercent );
         }
         if ( inoutMonster._hp > 0 )
@@ -186,16 +186,16 @@ namespace sw
 
         monster._friendship._value = catalog.getFriendshipRules()._startValue;
         monster._exp               = catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( monster._level );
-        for ( int32& iv : monster._ivs )
+        for ( int32& iv : monster._arrIv )
         {
             iv = random.nextInt( 0, kMaxIv );
         }
-        const vector<MonsterNatureDef>& natures = catalog.getNatures();
-        if ( natures.empty() == false )
-            monster._natureID = natures[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( natures.size() ) - 1 ) )]._id;
+        const vector<MonsterNatureDef>& listNature = catalog.getNatures();
+        if ( listNature.empty() == false )
+            monster._natureID = listNature[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( listNature.size() ) - 1 ) )]._id;
 
         // 그 레벨까지 배운 것 중 마지막 네 개를 앞에서부터 채우고, 슬롯이 차면 가장 오래된 슬롯부터 밀어낸다.
-        for ( const MonsterLearnEntry& learn : pSpecies->_learns )
+        for ( const MonsterLearnEntry& learn : pSpecies->_listLearn )
         {
             if ( learn._level > monster._level )
                 break;
@@ -210,11 +210,11 @@ namespace sw
                 // 가장 오래된 슬롯을 빼고 앞으로 당긴다. 그러면 슬롯 순서가 배운 순서를 유지한다.
                 for ( int32 slot = 0; slot + 1 < MonsterInstance::kMoveSlotCount; ++slot )
                 {
-                    monster._moves[slot] = monster._moves[slot + 1];
+                    monster._arrMove[slot] = monster._arrMove[slot + 1];
                 }
                 targetSlot = MonsterInstance::kMoveSlotCount - 1;
             }
-            monster._moves[targetSlot] = MonsterMoveSlot{ learn._moveID, pMove->_pp, pMove->_pp };
+            monster._arrMove[targetSlot] = MonsterMoveSlot{ learn._moveID, pMove->_pp, pMove->_pp };
         }
 
         monster._hp = 1;
@@ -228,9 +228,9 @@ namespace sw
         int32 total = inoutMonster.getEvTotal();
         for ( int32 index = 0; index < kMonsterStatCount; ++index )
         {
-            const int32 room = MathUtil::min( kMaxEvPerStat - inoutMonster._evs[index], kMaxEvTotal - total );
-            const int32 gain = MathUtil::clamp( defeated._evYields[index], 0, MathUtil::max( 0, room ) );
-            inoutMonster._evs[index] += gain;
+            const int32 room = MathUtil::min( kMaxEvPerStat - inoutMonster._arrEv[index], kMaxEvTotal - total );
+            const int32 gain = MathUtil::clamp( defeated._arrEvYield[index], 0, MathUtil::max( 0, room ) );
+            inoutMonster._arrEv[index] += gain;
             total += gain;
         }
         computeStats( catalog, inoutMonster );
@@ -242,7 +242,7 @@ namespace sw
         return bTrainer ? base * 3 / 2 : base;
     }
 
-    int32 MonsterInstance::addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outEvents )
+    int32 MonsterInstance::addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pSpecies       = catalog.findSpecies( inoutMonster._speciesID );
         const bool               bCannotGainExp = pSpecies == nullptr || amount <= 0 || inoutMonster._level >= MonsterCollectorCatalog::kMaxLevel;
@@ -263,14 +263,14 @@ namespace sw
             if ( pLevelUp != nullptr )
                 (void)inoutMonster._friendship.add( pLevelUp->_points, friendshipRules._minValue, friendshipRules._maxValue ); // 바뀐 양은 쓰지 않는다
             computeStats( catalog, inoutMonster );
-            outEvents.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Type::LevelUp } );
-            learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outEvents );
+            outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Type::LevelUp } );
+            learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outListEvent );
         }
         if ( gained > 0 )
         {
             const hashed_string evolution = findEvolution( catalog, inoutMonster, EvolutionContext{} );
             if ( evolution.empty() == false )
-                outEvents.push_back( MonsterGrowthEvent{ evolution, inoutMonster._level, MonsterGrowthEvent::Type::CanEvolve } );
+                outListEvent.push_back( MonsterGrowthEvent{ evolution, inoutMonster._level, MonsterGrowthEvent::Type::CanEvolve } );
         }
         return gained;
     }
@@ -283,7 +283,7 @@ namespace sw
         int32 targetSlot = constant::invalid_index::kInt32;
         for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
         {
-            if ( inoutMonster._moves[slot].isEmpty() )
+            if ( inoutMonster._arrMove[slot].isEmpty() )
             {
                 targetSlot = slot;
                 break;
@@ -295,7 +295,7 @@ namespace sw
                 return false;
             targetSlot = replaceSlot;
         }
-        inoutMonster._moves[targetSlot] = MonsterMoveSlot{ moveID, pMove->_pp, pMove->_pp };
+        inoutMonster._arrMove[targetSlot] = MonsterMoveSlot{ moveID, pMove->_pp, pMove->_pp };
         return true;
     }
 
@@ -308,7 +308,7 @@ namespace sw
             return hashed_string{};
         context._level      = monster._level;
         context._friendship = monster._friendship._value;
-        for ( const EvolutionDef& evolution : pSpecies->_evolutions )
+        for ( const EvolutionDef& evolution : pSpecies->_listEvolution )
         {
             if ( evolution.isMet( context ) && catalog.findSpecies( evolution._targetID ) != nullptr )
                 return evolution._targetID;
@@ -316,7 +316,7 @@ namespace sw
         return hashed_string{};
     }
 
-    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outEvents )
+    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pFrom = catalog.findSpecies( inoutMonster._speciesID );
         const MonsterSpeciesDef* pTo   = catalog.findSpecies( targetSpeciesID );
@@ -327,7 +327,7 @@ namespace sw
             inoutMonster._nickname = pTo->_name;
         inoutMonster._speciesID = targetSpeciesID;
         computeStats( catalog, inoutMonster );
-        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, outEvents );
+        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, outListEvent );
         return true;
     }
 
@@ -338,7 +338,7 @@ namespace sw
         inoutMonster._hp          = inoutMonster.getMaxHP();
         inoutMonster._status      = MonsterStatus::None;
         inoutMonster._statusTurns = 0;
-        for ( MonsterMoveSlot& slot : inoutMonster._moves )
+        for ( MonsterMoveSlot& slot : inoutMonster._arrMove )
         {
             slot._pp = slot._ppMax;
         }
@@ -354,9 +354,9 @@ namespace sw
         if ( bUnknown || bEgg )
             return nullopt;
         bool bSharedGroup = false;
-        for ( const hashed_string& group : pFirst->_eggGroups )
+        for ( const hashed_string& group : pFirst->_listEggGroup )
         {
-            bSharedGroup = bSharedGroup || VectorUtil::contains( pSecond->_eggGroups, group );
+            bSharedGroup = bSharedGroup || VectorUtil::contains( pSecond->_listEggGroup, group );
         }
         if ( bSharedGroup == false )
             return nullopt;
@@ -368,7 +368,7 @@ namespace sw
             const hashed_string previous = baseID;
             for ( const MonsterSpeciesDef& species : catalog.getSpecies() )
             {
-                if ( VectorUtil::findBy<&EvolutionDef::_targetID>( species._evolutions, previous ) != nullptr )
+                if ( VectorUtil::findBy<&EvolutionDef::_targetID>( species._listEvolution, previous ) != nullptr )
                 {
                     baseID = species._id;
                     break;
@@ -381,18 +381,18 @@ namespace sw
         MonsterInstance child = createMonster( catalog, baseID, 1, random );
         if ( child._speciesID.empty() )
             return nullopt;
-        int32 statIndices[kMonsterStatCount];
+        int32 arrStatIndex[kMonsterStatCount];
         for ( int32 index = 0; index < kMonsterStatCount; ++index )
         {
-            statIndices[index] = index;
+            arrStatIndex[index] = index;
         }
         for ( int32 pick = 0; pick < kInheritedIvCount; ++pick )
         {
             const int32 swapWith          = random.nextInt( pick, kMonsterStatCount - 1 );
-            const int32 stat              = statIndices[swapWith];
-            statIndices[swapWith]         = statIndices[pick];
+            const int32 stat              = arrStatIndex[swapWith];
+            arrStatIndex[swapWith]        = arrStatIndex[pick];
             const MonsterInstance& parent = random.nextInt( 0, 1 ) == 0 ? first : second;
-            child._ivs[stat]              = parent._ivs[stat];
+            child._arrIv[stat]            = parent._arrIv[stat];
         }
         // 한쪽만 진화 막이 물건을 지녔으면 그 부모의 성격이고, 아니면 부모 하나를 굴린다.
         const bool bFirstKeeps  = isEvolutionBlocked( catalog, first );
@@ -430,14 +430,14 @@ namespace sw
         if ( monster.isKnownTo( *_pCatalog ) == false )
             return MonsterStoragePlace::Refused;
         MonsterStoragePlace place = MonsterStoragePlace::Full;
-        if ( static_cast<int32>( _parties.size() ) < kPartySize )
+        if ( static_cast<int32>( _listParty.size() ) < kPartySize )
         {
-            _parties.push_back( monster );
+            _listParty.push_back( monster );
             place = MonsterStoragePlace::Party;
         }
-        else if ( static_cast<int32>( _boxes.size() ) < _boxCapacity )
+        else if ( static_cast<int32>( _listBox.size() ) < _boxCapacity )
         {
-            _boxes.push_back( monster );
+            _listBox.push_back( monster );
             place = MonsterStoragePlace::Box;
         }
         // 알의 종은 태어날 때(`stepEggs`) 도감에 적는다.
@@ -448,67 +448,67 @@ namespace sw
 
     void MonsterStorage::markSeen( const hashed_string& speciesID )
     {
-        (void)VectorUtil::addUnique( _seenList, speciesID ); // 이미 있으면 그대로다
+        (void)VectorUtil::addUnique( _listSeen, speciesID ); // 이미 있으면 그대로다
     }
 
     void MonsterStorage::markCaught( const hashed_string& speciesID )
     {
         markSeen( speciesID );
-        (void)VectorUtil::addUnique( _caughtList, speciesID );
+        (void)VectorUtil::addUnique( _listCaught, speciesID );
     }
 
     bool MonsterStorage::hasCaught( const hashed_string& speciesID ) const
     {
-        return VectorUtil::contains( _caughtList, speciesID );
+        return VectorUtil::contains( _listCaught, speciesID );
     }
 
     bool MonsterStorage::depositToBox( int32 partyIndex )
     {
-        const bool bCannotDeposit = VectorUtil::isValidIndex( _parties, partyIndex ) == false || static_cast<int32>( _boxes.size() ) >= _boxCapacity;
+        const bool bCannotDeposit = VectorUtil::isValidIndex( _listParty, partyIndex ) == false || static_cast<int32>( _listBox.size() ) >= _boxCapacity;
         if ( bCannotDeposit )
             return false;
         int32 usableOthers = 0;
-        for ( int32 index = 0; index < static_cast<int32>( _parties.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _listParty.size() ); ++index )
         {
-            usableOthers += ( index != partyIndex && _parties[static_cast<size_t>( index )].isFainted() == false ) ? 1 : 0;
+            usableOthers += ( index != partyIndex && _listParty[static_cast<size_t>( index )].isFainted() == false ) ? 1 : 0;
         }
         // 맨 앞(걷는 개체)은 알이 아니다.
-        const bool bEggWouldLead = partyIndex == 0 && _parties.size() > 1 && _parties[1].isEgg();
+        const bool bEggWouldLead = partyIndex == 0 && _listParty.size() > 1 && _listParty[1].isEgg();
         if ( usableOthers == 0 || bEggWouldLead )
             return false;
-        _boxes.push_back( _parties[static_cast<size_t>( partyIndex )] );
-        VectorUtil::removeAt( _parties, static_cast<size_t>( partyIndex ) );
+        _listBox.push_back( _listParty[static_cast<size_t>( partyIndex )] );
+        VectorUtil::removeAt( _listParty, static_cast<size_t>( partyIndex ) );
         return true;
     }
 
     bool MonsterStorage::withdrawFromBox( int32 boxIndex )
     {
-        const MonsterInstance* const pStored         = VectorUtil::findAt( _boxes, boxIndex );
-        const bool                   bCannotWithdraw = pStored == nullptr || static_cast<int32>( _parties.size() ) >= kPartySize;
+        const MonsterInstance* const pStored         = VectorUtil::findAt( _listBox, boxIndex );
+        const bool                   bCannotWithdraw = pStored == nullptr || static_cast<int32>( _listParty.size() ) >= kPartySize;
         if ( bCannotWithdraw )
             return false;
-        _parties.push_back( *pStored );
-        VectorUtil::removeAt( _boxes, static_cast<size_t>( boxIndex ) );
+        _listParty.push_back( *pStored );
+        VectorUtil::removeAt( _listBox, static_cast<size_t>( boxIndex ) );
         return true;
     }
 
     bool MonsterStorage::swapPartyOrder( int32 firstIndex, int32 secondIndex )
     {
-        const int32 count             = static_cast<int32>( _parties.size() );
+        const int32 count             = static_cast<int32>( _listParty.size() );
         const bool  bInvalidSwapIndex = firstIndex < 0 || secondIndex < 0 || firstIndex >= count || secondIndex >= count;
         if ( bInvalidSwapIndex )
             return false;
-        const bool bEggWouldLead = ( firstIndex == 0 && _parties[static_cast<size_t>( secondIndex )].isEgg() ) ||
-                                   ( secondIndex == 0 && _parties[static_cast<size_t>( firstIndex )].isEgg() );
+        const bool bEggWouldLead = ( firstIndex == 0 && _listParty[static_cast<size_t>( secondIndex )].isEgg() ) ||
+                                   ( secondIndex == 0 && _listParty[static_cast<size_t>( firstIndex )].isEgg() );
         if ( bEggWouldLead )
             return false;
-        std::swap( _parties[static_cast<size_t>( firstIndex )], _parties[static_cast<size_t>( secondIndex )] );
+        std::swap( _listParty[static_cast<size_t>( firstIndex )], _listParty[static_cast<size_t>( secondIndex )] );
         return true;
     }
 
     void MonsterStorage::restoreParty()
     {
-        for ( MonsterInstance& monster : _parties )
+        for ( MonsterInstance& monster : _listParty )
         {
             MonsterInstance::restore( monster );
         }
@@ -517,7 +517,7 @@ namespace sw
     int32 MonsterStorage::stepEggs()
     {
         int32 hatchCount = 0;
-        for ( MonsterInstance& monster : _parties )
+        for ( MonsterInstance& monster : _listParty )
         {
             if ( monster.isEgg() == false )
                 continue;
@@ -532,7 +532,7 @@ namespace sw
 
     bool MonsterStorage::hasUsableMonster() const
     {
-        return ContainerUtil::containsIf( _parties, [&]( const MonsterInstance& monster )
+        return ContainerUtil::containsIf( _listParty, [&]( const MonsterInstance& monster )
         { return monster.isFainted() == false; } );
     }
 
@@ -542,22 +542,22 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 여기서 한다. 박스 정원은 설정이다.
-        io.validate( _parties.size() <= static_cast<size_t>( kPartySize ) && _boxes.size() <= static_cast<size_t>( _boxCapacity ) );
-        for ( const MonsterInstance& monster : _parties )
+        io.validate( _listParty.size() <= static_cast<size_t>( kPartySize ) && _listBox.size() <= static_cast<size_t>( _boxCapacity ) );
+        for ( const MonsterInstance& monster : _listParty )
         {
             io.validate( monster.isKnownTo( *_pCatalog ) );
         }
-        for ( const MonsterInstance& monster : _boxes )
+        for ( const MonsterInstance& monster : _listBox )
         {
             io.validate( monster.isKnownTo( *_pCatalog ) );
         }
-        for ( const hashed_string& speciesID : _seenList )
+        for ( const hashed_string& speciesID : _listSeen )
         {
             io.validate( _pCatalog->findSpecies( speciesID ) != nullptr );
         }
-        for ( const hashed_string& speciesID : _caughtList )
+        for ( const hashed_string& speciesID : _listCaught )
         {
-            io.validate( VectorUtil::contains( _seenList, speciesID ) );
+            io.validate( VectorUtil::contains( _listSeen, speciesID ) );
         }
     }
 

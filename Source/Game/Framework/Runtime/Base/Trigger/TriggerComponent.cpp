@@ -63,7 +63,7 @@ namespace sw
 
     TriggerComponent::TriggerComponent( GameObject& owner, GameplayAuthority authority )
         : Component{ owner }
-        , _enterCalls{}
+        , _listEnterCall{}
         , _spawnInterval{}
         , _authority{ authority }
         , _bActivatorInside{ SW_FALSE }
@@ -146,7 +146,7 @@ namespace sw
 
     void TriggerComponent::compileEnterActions()
     {
-        _enterCalls.clear();
+        _listEnterCall.clear();
         _bEnterActionsBroken = false;
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
         sourceNameBuilder.appendFormat( "volume '%#'", getOwnerName().c_str() );
@@ -156,10 +156,10 @@ namespace sw
             if ( GameActionCall::compileText( token, sourceNameBuilder.view(), call ) == false )
                 _bEnterActionsBroken = true; // 로그는 읽기가 남겼다
             else
-                _enterCalls.push_back( std::move( call ) );
+                _listEnterCall.push_back( std::move( call ) );
         }
         if ( _bEnterActionsBroken )
-            _enterCalls.clear();
+            _listEnterCall.clear();
     }
 
     bool TriggerComponent::setEnterActions( string_view text )
@@ -176,7 +176,7 @@ namespace sw
 
     bool TriggerComponent::runEnterActions( const GameObject& activator ) const
     {
-        if ( _enterCalls.empty() )
+        if ( _listEnterCall.empty() )
             return true;
         GameObject* const pTarget = resolveMutableActivator( activator );
         const GameObject& owner   = getOwner();
@@ -190,7 +190,7 @@ namespace sw
         if ( GameFlags* const pFlags = IGameFlagsOwner::findOpen( findManager() ) ) // `flag.set` 이 적는 판 상태(감시 값 `Session.Flag` 와 같은 것)
             actionContext._world.set<GameFlagsWriteContextKey>( pFlags );
         bool bDone = false;
-        for ( const GameActionCall& call : _enterCalls )
+        for ( const GameActionCall& call : _listEnterCall )
         {
             // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 동작 추적(`action.trace`)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
             const ActionResult result = call.invoke( actionContext );
@@ -223,9 +223,9 @@ namespace sw
 
     void TriggerComponent::deliverOverlaps( GameObjectManager& manager, bool bBegin )
     {
-        vector<uint64> otherList;
-        manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().collectOverlappingBodies( getOwner().getObjectID(), otherList );
-        for ( const uint64 otherID : otherList )
+        vector<uint64> listOther;
+        manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().collectOverlappingBodies( getOwner().getObjectID(), listOther );
+        for ( const uint64 otherID : listOther )
         {
             // 앞 몸의 진입 동작이 볼륨을 끄거나 없앴을 수 있다.
             const bool bStopped = isPendingDestroy() || ( bBegin && isActiveInHierarchy() == false );

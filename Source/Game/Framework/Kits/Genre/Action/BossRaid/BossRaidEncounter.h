@@ -103,9 +103,9 @@ namespace sw
         PROPERTY( RuntimeState )
         AwakeningGauge _identity{};
         PROPERTY( RuntimeState )
-        vector<BossRaidSkillStats> _skills{};
+        vector<BossRaidSkillStats> _listSkill{};
         PROPERTY( RuntimeState )
-        vector<Countdown> _cooldowns{};
+        vector<Countdown> _listCooldown{};
         PROPERTY( RuntimeState )
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
@@ -173,7 +173,7 @@ namespace sw
 
         // ---- 읽기 ----
         BossRaidPhase                 getPhase() const { return _stage; }
-        const vector<BossRaidMember>& getMembers() const { return _members; }
+        const vector<BossRaidMember>& getMembers() const { return _listMember; }
         const HealthStateMachine&     getBossHealth() const { return _bossHealth; }
         const StrikeState&            getBossStrike() const { return _bossStrike; }
         const BossRaidGateDef*        findGate() const;
@@ -203,7 +203,7 @@ namespace sw
         const BossRaidMechanicDef* findGimmick() const;
         float32                    getGimmickRemaining() const { return _gimmickTimer.getRemaining(); }
         const float2&              getSafeSpot() const { return _safeSpot; }
-        const vector<int32>&       getOrder() const { return _orders; }
+        const vector<int32>&       getOrder() const { return _listOrder; }
         int32                      getOrderStep() const { return _orderStep; }
         static float2              computePillarPosition( int32 index );
         /** @brief 공격대원 @p memberIndex 가 @p position 에서 @p move 로 @p seconds 동안 걸은 자리입니다(전장 끝과 보스 몸에서 막힌다). 규칙과 클라이언트의 자기 몸 예측이 함께 쓴다. */
@@ -262,12 +262,12 @@ namespace sw
     private:
         const BossRaidCatalog* _pCatalog{ nullptr };
         PROPERTY( Transient )
-        array<BossRaidCommand, kPartySize> _remoteCommands{}; ///< 원격 사람이 맡은 공격대원의 명령(`commandMember`)
+        array<BossRaidCommand, kPartySize> _arrRemoteCommand{}; ///< 원격 사람이 맡은 공격대원의 명령(`commandMember`)
         PROPERTY( Transient )
         uint32 _remoteMask{ 0 }; ///< 비트 = 원격 사람이 맡은 공격대원 번호. 연결에 딸린 것이라 저장하지 않는다 — 다음 명령이 다시 켠다
 
         PROPERTY( RuntimeState )
-        vector<BossRaidMember> _members{};
+        vector<BossRaidMember> _listMember{};
         PROPERTY( RuntimeState )
         HealthStateMachine _bossHealth{};
         PROPERTY( RuntimeState )
@@ -285,7 +285,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _safeSpot{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
-        vector<int32> _orders{};
+        vector<int32> _listOrder{};
         PROPERTY( RuntimeState )
         Countdown _windup{};
         PROPERTY( RuntimeState )

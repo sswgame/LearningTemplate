@@ -84,7 +84,7 @@ namespace sw
         static constexpr uint32 kNoHabitat = 0; ///< 서식지 번호 없음. 번호는 1 부터 나간다
 
         hashed_string _habitatID{};
-        vector<int32> _tiles{};          ///< 차지한 타일이다(y x width + x)
+        vector<int32> _listTile{};       ///< 차지한 타일이다(y x width + x)
         int2          _origin{};         ///< 회전한 패턴의 왼쪽 아래 셀
         uint32        _id{ kNoHabitat }; ///< 사라질 때까지 같은 번호이다(생물이 가리킨다)
         int32         _rotation{ 0 };    ///< 0..3 범위이며 90° 단위이다
@@ -107,7 +107,7 @@ namespace sw
         PROPERTY()
         hashed_string _speciesID{};
         PROPERTY( Min = 0 )
-        vector<int32> _abilityUses{}; ///< 종의 `_abilities` 와 같은 순서이며 오늘 쓴 횟수이다(음수는 하루 횟수를 늘린다)
+        vector<int32> _listAbilityUse{}; ///< 종의 `_listAbility` 와 같은 순서이며 오늘 쓴 횟수이다(음수는 하루 횟수를 늘린다)
         PROPERTY()
         uint32 _habitat{ HabitatInstance::kNoHabitat }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 `kNoHabitat`)
         PROPERTY()
@@ -123,7 +123,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<hashed_string> _residentList{}; ///< 사는 생물이다(종 id)
+        vector<hashed_string> _listResident{}; ///< 사는 생물이다(종 id)
         PROPERTY()
         int2 _tile{};
         PROPERTY( Min = 1 )
@@ -192,9 +192,9 @@ namespace sw
         bool setObject( int32 x, int32 y, const hashed_string& object );
         /**
          * @brief 칸 여럿에 오브젝트를 놓고 서식지는 끝에 한 번만 맞춥니다(칸마다 맞추면 중간 모양이 서식지 생김 · 사라짐 알림과 번호를 쓴다).
-         * @param outRefusedList 놓지 못한 칸의 @p cells 안 번호입니다(앞 내용은 비운다). `setObject` 와 같은 까닭으로 거절한다.
+         * @param outListRefused 놓지 못한 칸의 @p listCell 안 번호입니다(앞 내용은 비운다). `setObject` 와 같은 까닭으로 거절한다.
          */
-        void setObjects( const vector<CreatureObjectCell>& cells, vector<size_t>& outRefusedList );
+        void setObjects( const vector<CreatureObjectCell>& listCell, vector<size_t>& outListRefused );
         /** @brief `setObject` 가 이 셀에 @p object 를 받는지 반환합니다. 마을 안이고, 같은 오브젝트 · 비우기이거나 그 셀의 공유 땅을 쓸 수 있어야 합니다. 값을 치르고 놓는 쪽이 치르기 전에 봅니다. */
         [[nodiscard]] bool canSetObject( int32 x, int32 y, const hashed_string& object ) const;
         /** @brief 날, 시, 시간대, 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */
@@ -220,7 +220,7 @@ namespace sw
 
         /** @brief 하루를 넘깁니다. 능력 횟수를 되돌리고 매력도를 다시 봅니다(우정 감쇠는 공유 평판의 주인이 한다, 대화와 선물의 횟수는 시계의 날로 센다). 디렉터가 시계의 날 넘김에 맞춰 호출합니다. */
         void advanceDay();
-        void pollEvents( vector<CreatureTownEvent>& outEvents );
+        void pollEvents( vector<CreatureTownEvent>& outListEvent );
         /**
          * @brief 셀, 서식지(번호 포함), 생물, 집, 받은 부탁을 씁니다(핫 리로드와 세이브용). 평판, 부탁 일지, 시계는 빌린 것이라 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 마을 크기가 다르거나, 없는 종 · 서식지 · 집, 겹친 항목, 범위 밖 값이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(카탈로그, 일지, 시계는 생성자에서 받은 것을 씁니다).
@@ -230,8 +230,8 @@ namespace sw
         const hashed_string*         findObject( int32 x, int32 y ) const;
         const TownCreature*          findCreature( const hashed_string& speciesID ) const;
         const HabitatInstance*       findHabitat( uint32 habitatInstanceID ) const;
-        const vector<TownCreature>&  getCreatures() const { return _creatures; }
-        const vector<CreatureHouse>& getHouses() const { return _houses; }
+        const vector<TownCreature>&  getCreatures() const { return _listCreature; }
+        const vector<CreatureHouse>& getHouses() const { return _listHouse; }
         /** @brief 그 레시피의 서식지 수를 반환합니다. */
         int32 countHabitats( const hashed_string& habitatID ) const;
         /** @brief 서식지에 머무는 생물 수를 반환합니다. */
@@ -259,9 +259,9 @@ namespace sw
         ChangeResult placeObject( int32 x, int32 y, const hashed_string& object );
         /** @brief 처음부터 다시 맞추고, 전 결과와 비교해 생기거나 없어진 서식지를 알립니다. */
         void refreshHabitats();
-        /** @brief 패턴을 그 위치와 회전에 맞춰 봅니다. 맞으면 차지할 타일을 @p outTiles 에 적습니다. */
-        bool                          matchesAt( const HabitatDef& habitat, int32 rotation, int32 originX, int32 originY, const vector<uint8>& claimedList,
-                                                 vector<int32>& outTiles ) const;
+        /** @brief 패턴을 그 위치와 회전에 맞춰 봅니다. 맞으면 차지할 타일을 @p outListTile 에 적습니다. */
+        bool                          matchesAt( const HabitatDef& habitat, int32 rotation, int32 originX, int32 originY, const vector<uint8>& listClaimed,
+                                                 vector<int32>& outListTile ) const;
         [[nodiscard]] optional<int32> findCreatureIndex( const hashed_string& speciesID ) const;
         bool                          hasRoom( const HabitatInstance& instance ) const;
         void                          notifyHabitatObjectives();
@@ -279,15 +279,15 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<hashed_string> _objects; ///< 셀마다의 오브젝트 id 이다(`_topology` 의 타일 번호). 빈 id 는 빈 셀이다
+        vector<hashed_string> _listObject; ///< 셀마다의 오브젝트 id 이다(`_topology` 의 타일 번호). 빈 id 는 빈 셀이다
         PROPERTY( CustomState )
-        vector<HabitatInstance> _habitats;
+        vector<HabitatInstance> _listHabitat;
         PROPERTY( RuntimeState )
-        vector<TownCreature> _creatures{}; ///< 온 순서
+        vector<TownCreature> _listCreature{}; ///< 온 순서
         PROPERTY( RuntimeState )
-        vector<CreatureHouse> _houses{};
+        vector<CreatureHouse> _listHouse{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _openRequests{}; ///< 이 마을이 받은 부탁 중 아직 끝나지 않은 것이다(퀘스트 id)
+        vector<hashed_string> _listOpenRequest{}; ///< 이 마을이 받은 부탁 중 아직 끝나지 않은 것이다(퀘스트 id)
         PROPERTY( Transient )
         NotificationBuffer<CreatureTownEvent> _eventBuffer;
         PROPERTY( Transient )

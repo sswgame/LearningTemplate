@@ -25,20 +25,20 @@ using namespace sw;
 SW_TEST_CASE( MeshVertexCheckTest, FindsTheVertexWhoseNormalWasLost )
 {
     constexpr uint32   kVertexCount = 8;
-    vector<MeshVertex> vertices( kVertexCount );
-    for ( MeshVertex& vertex : vertices )
+    vector<MeshVertex> listVertex( kVertexCount );
+    for ( MeshVertex& vertex : listVertex )
     {
-        vertex._normals[1] = 1.0f;
+        vertex._arrNormal[1] = 1.0f;
     }
-    vector<uint8> expectedList( RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat::Packed, kVertexCount ) );
-    RHIMeshVertexStreams::write( MeshVertexFormat::Packed, vertices.data(), kVertexCount, 0, kVertexCount, expectedList.data() );
-    vector<uint8> actualList = expectedList;
-    SW_EXPECT_FALSE( MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, expectedList.data(), actualList.data() ).has_value() );
+    vector<uint8> listExpected( RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat::Packed, kVertexCount ) );
+    RHIMeshVertexStreams::write( MeshVertexFormat::Packed, listVertex.data(), kVertexCount, 0, kVertexCount, listExpected.data() );
+    vector<uint8> listActual = listExpected;
+    SW_EXPECT_FALSE( MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, listExpected.data(), listActual.data() ).has_value() );
 
     constexpr uint32 kLostVertex                           = 6;
     const uint32     normalY                               = RHIMeshVertexStreams::computeAttributeOffset( kVertexCount ) + kLostVertex * constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) + 1u;
-    actualList[normalY]                                    = 0;
-    const optional<MeshVertexCheck::Difference> difference = MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, expectedList.data(), actualList.data() );
+    listActual[normalY]                                    = 0;
+    const optional<MeshVertexCheck::Difference> difference = MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, listExpected.data(), listActual.data() );
     SW_REQUIRE_TRUE( difference.has_value() );
     SW_EXPECT_TRUE( difference->_bAttribute != SW_FALSE );
     SW_EXPECT_EQUAL( kLostVertex, difference->_vertexIndex );
@@ -50,10 +50,10 @@ SW_TEST_CASE( MeshVertexCheckTest, FindsTheVertexWhoseNormalWasLost )
 SW_TEST_CASE( MeshVertexCheckTest, SeparatesPositionsFromAttributes )
 {
     constexpr uint32 kVertexCount = 4;
-    vector<uint8>    expectedList( RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat::Packed, kVertexCount ) );
-    vector<uint8>    actualList                                                   = expectedList;
-    actualList[RHIMeshVertexStreams::computeAttributeOffset( kVertexCount ) - 1u] = 1;
-    const optional<MeshVertexCheck::Difference> difference                        = MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, expectedList.data(), actualList.data() );
+    vector<uint8>    listExpected( RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat::Packed, kVertexCount ) );
+    vector<uint8>    listActual                                                   = listExpected;
+    listActual[RHIMeshVertexStreams::computeAttributeOffset( kVertexCount ) - 1u] = 1;
+    const optional<MeshVertexCheck::Difference> difference                        = MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, listExpected.data(), listActual.data() );
     SW_REQUIRE_TRUE( difference.has_value() );
     SW_EXPECT_TRUE( difference->_bAttribute == SW_FALSE );
     SW_EXPECT_EQUAL( kVertexCount - 1u, difference->_vertexIndex );

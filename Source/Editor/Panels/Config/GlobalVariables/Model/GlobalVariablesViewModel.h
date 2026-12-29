@@ -56,14 +56,14 @@ namespace sw::editor
          */
         const vector<GlobalVariableInfo*>& refreshVariableList( const GlobalVariableManager& gvm, string_view filterText );
         /** @brief 보일 목록의 모듈 구간입니다(목록을 지을 때 함께 짓는다). */
-        const vector<GlobalVariableModuleRange>& getModuleRanges() const { return _moduleRanges; }
+        const vector<GlobalVariableModuleRange>& getModuleRanges() const { return _listModuleRange; }
         /** @brief 테스트용을 뺀 변수 수(필터 전)입니다. */
         uint32 getTotalVariableCount() const { return _totalVariableCount; }
         /** @brief 보일 변수 목록을 다시 지은 횟수입니다(감시 값 `Editor.GlobalVariablesRebuildCount`). */
         uint32 getListRebuildCount() const { return _listRebuildCount; }
 
-        const unordered_set<string>& getPinnedVariables() const { return _pinnedVarSet; }
-        bool                         isPinned( const string& name ) const { return ContainerUtil::contains( _pinnedVarSet, name ); }
+        const unordered_set<string>& getPinnedVariables() const { return _uniquePinnedVar; }
+        bool                         isPinned( const string& name ) const { return ContainerUtil::contains( _uniquePinnedVar, name ); }
         /**
          * @brief 변수 @p name 의 핀을 꽂거나 뽑으라고 요청합니다. 다음 `refreshVariableList` 가 적용한다.
          * @details 핀 섹션은 핀 집합을 돌며 그리므로, 그리는 도중에 집합을 바꾸면 도는 반복자가 무효가 된다 — 그래서 미뤄 둔다.
@@ -109,8 +109,8 @@ namespace sw::editor
         const vector<GlobalVariableInfo*>& refreshVariableList( string_view filterText );
         /** @brief 지금 값을 세션 문서로 저장합니다(`EditorGlobalVariableCommands::saveSessionPreset`). 못 쓰면 false 이고 로그에 남는다. */
         [[nodiscard]] static bool saveSessionPreset( AssetWriter& writer );
-        /** @brief `saveSessionPreset` 가 쓸 세션 문서(디스크 경로)를 @p outPaths 에 더합니다(`EditorGlobalVariableCommands::getSessionPresetPath`). */
-        static void collectFilesToSave( vector<DiskPath>& outPaths );
+        /** @brief `saveSessionPreset` 가 쓸 세션 문서(디스크 경로)를 @p outListPath 에 더합니다(`EditorGlobalVariableCommands::getSessionPresetPath`). */
+        static void collectFilesToSave( vector<DiskPath>& outListPath );
         /** @brief @p absolutePath 가 세션 문서면 true 입니다. */
         [[nodiscard]] static bool isSessionFile( const DiskPath& absolutePath );
         /** @brief 세션 문서 글입니다(자동 저장 사본 — 저장할 글과 같다). */
@@ -125,19 +125,19 @@ namespace sw::editor
     private:
         /** @brief 에디터 범위의 전역 변수 관리자입니다. 없으면 멈춘다. Model 안에서만 쓴다. */
         static GlobalVariableManager& getVariableManager();
-        /** @brief 이름 @p names 의 변수를 되돌리기 대상으로 둡니다. 단계는 이 변수들의 값만 담는다 — 전부를 담으면 그 사이 콘솔이 고친 변수까지 되돌린다. */
-        void selectEdit( const vector<string>& names );
+        /** @brief 이름 @p listName 의 변수를 되돌리기 대상으로 둡니다. 단계는 이 변수들의 값만 담는다 — 전부를 담으면 그 사이 콘솔이 고친 변수까지 되돌린다. */
+        void selectEdit( const vector<string>& listName );
 
     private:
         EditorStateTextHistory& _history;  ///< 편집 되돌리기(패널이 든다)
         string                  _editName; ///< 쥔 편집의 변수(비면 쥐지 않았다)
 
-        unordered_set<string> _pinnedVarSet;
+        unordered_set<string> _uniquePinnedVar;
         string                _pendingPinToggle; ///< 다음 목록 갱신에서 꽂거나 뽑을 변수 이름(비면 없음)
         EditorFileCollectList _presetFiles;
         /** @brief 보일 변수입니다. 등록 세대(`GlobalVariableManager::getRegistrationGeneration`)나 검색 글이 바뀐 프레임에만 다시 채운다. */
-        vector<GlobalVariableInfo*>       _filteredVariables;
-        vector<GlobalVariableModuleRange> _moduleRanges;
+        vector<GlobalVariableInfo*>       _listFilteredVariable;
+        vector<GlobalVariableModuleRange> _listModuleRange;
         string                            _listFilterText;     ///< 목록을 지은 때의 검색 글
         uint64                            _listGeneration;     ///< 목록을 지은 때의 등록 세대(0 이면 아직 짓지 않았다 — 세대는 1 부터)
         uint32                            _totalVariableCount; ///< 테스트용을 뺀 변수 수(필터 전)

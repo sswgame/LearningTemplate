@@ -26,19 +26,19 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Start positions, one per survivor", Units = m )
-        vector<float3> _survivorStarts{};
+        vector<float3> _listSurvivorStart{};
         PROPERTY( Tooltip = "Generators in the order the killer patrols them", Units = m )
-        vector<float3> _generators{};
+        vector<float3> _listGenerator{};
         PROPERTY( Units = m )
-        vector<float3> _hooks{};
+        vector<float3> _listHook{};
         PROPERTY( Units = m )
-        vector<float3> _gates{};
+        vector<float3> _listGate{};
         PROPERTY( Units = m )
-        vector<float3> _pallets{};
+        vector<float3> _listPallet{};
         PROPERTY( Units = m )
-        vector<float3> _windows{};
+        vector<float3> _listWindow{};
         PROPERTY( Units = m )
-        vector<float3> _lockers{};
+        vector<float3> _listLocker{};
         PROPERTY( Units = m )
         float3 _killerStart{};
         PROPERTY( Units = m )
@@ -125,6 +125,6 @@ namespace sw
     private:
         AsymmetricHorrorBotRules _settings;
         AIPerception             _perception;
-        vector<AIStimulus>       _stimuli; ///< 걸음마다 비워 다시 쓰는 자극 그릇
+        vector<AIStimulus>       _listStimulus; ///< 걸음마다 비워 다시 쓰는 자극 그릇
     };
 } // namespace sw

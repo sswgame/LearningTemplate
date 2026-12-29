@@ -267,11 +267,11 @@ namespace sw
                 // 경로는 (화면, 위젯 키)로 짓는다 — 잃은 위젯은 이미 트리에서 빠졌을 수 있어 스냅샷 노드를 찾지 않는다.
                 // `StateChanged( state s, enabled i, … )` 의 둘째 인자가 상태의 새 값이다(1 얻음, 0 잃음 — 문서는 이름만 적어 실기 확인 대상).
                 // 출처: https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Event.Object.html
-                UIAccessibleFocusChange changes[2]{};
-                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, changes );
+                UIAccessibleFocusChange arrChange[2]{};
+                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
-                    const UIAccessibleFocusChange& change = changes[index];
+                    const UIAccessibleFocusChange& change = arrChange[index];
                     const string                   path   = makeNodePath( change._screen, change._widget.getKey() );
                     emitObjectEvent( path.c_str(), "StateChanged", "focused", change._bGained ? 1 : 0 );
                 }
@@ -478,7 +478,7 @@ namespace sw
 
             void appendNodeRef( DBusMessageIter* pIter, uint32 node )
             {
-                const string path = makeNodePath( getSnapshot()._nodes[node] );
+                const string path = makeNodePath( getSnapshot()._listNode[node] );
                 appendRef( pIter, _busName, path.c_str() );
             }
 
@@ -489,14 +489,14 @@ namespace sw
                     appendRef( pIter, string{}, kNullPath );
                     return;
                 }
-                const optional<uint32>& parent = getSnapshot()._nodes[target._node]._parent;
+                const optional<uint32>& parent = getSnapshot()._listNode[target._node]._parent;
                 if ( parent.has_value() == false )
                     appendRef( pIter, _busName, kRootPath );
                 else
                     appendNodeRef( pIter, *parent );
             }
 
-            const AccessibleNode& getNodeOf( const Target& target ) const { return getSnapshot()._nodes[target._node]; }
+            const AccessibleNode& getNodeOf( const Target& target ) const { return getSnapshot()._listNode[target._node]; }
 
             /** @brief 속성 @p pName 의 값을 변이로 덧붙입니다. 모르는 속성이면 false. */
             bool appendProperty( DBusMessageIter* pIter, const utf8* pIface, const utf8* pName, const Target& target )
@@ -653,7 +653,7 @@ namespace sw
                     {
                         int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
                         if ( target._bRoot == false )
-                            position = static_cast<int32>( getSnapshot()._nodes[target._node]._indexInParent );
+                            position = static_cast<int32>( getSnapshot()._listNode[target._node]._indexInParent );
                         appendInt( &iter, position );
                     }
                     else if ( member == "GetAttributes" )

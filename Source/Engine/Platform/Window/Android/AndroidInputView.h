@@ -41,8 +41,8 @@ namespace sw
         void detach();
         /** @brief 화면 키보드를 올리거나 내립니다(Java 뷰가 UI 스레드에서 포커스 + `InputMethodManager.showSoftInput`). 어느 스레드에서 불러도 된다. */
         void setSoftInputVisible( bool bVisible );
-        /** @brief 게임 스레드: 파이프를 비우고 모인 동작을 @p outActions 뒤에 옮깁니다. */
-        void takePendingActions( vector<AndroidTextAction>& outActions );
+        /** @brief 게임 스레드: 파이프를 비우고 모인 동작을 @p outListAction 뒤에 옮깁니다. */
+        void takePendingActions( vector<AndroidTextAction>& outListAction );
 
         /** @name JNI 가 부르는 자리(Java UI 스레드, 뷰의 잠금 안 — 한 번에 하나) */
         ///@{
@@ -55,7 +55,7 @@ namespace sw
 
     private:
         /** @brief 옮긴 동작을 목록에 더하고 게임 스레드를 깨웁니다. */
-        void publish( vector<AndroidTextAction>& actions );
+        void publish( vector<AndroidTextAction>& listAction );
 
     private:
         android_app*                       _pApp;

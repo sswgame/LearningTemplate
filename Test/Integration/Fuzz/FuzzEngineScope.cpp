@@ -28,7 +28,7 @@ namespace sw
             FuzzEngineScope()
                 : _host{}
                 , _engine{}
-                , _loadedModules{}
+                , _listLoadedModule{}
                 , _unloadSubscription{}
                 , _bEngineStarted{ SW_FALSE }
             {
@@ -55,9 +55,9 @@ namespace sw
                     return false;
                 }
                 _unloadSubscription = moduleLoader.registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
-                utf8* arguments[] = { pProgramName, nullptr };
+                utf8* arrArgument[] = { pProgramName, nullptr };
                 _bEngineStarted     = SW_TRUE;
-                return _engine.initialize( 1, arguments, EngineSubsystemHost::kServer, &_host );
+                return _engine.initialize( 1, arrArgument, EngineSubsystemHost::kServer, &_host );
             }
 
         private:
@@ -69,8 +69,8 @@ namespace sw
             [[nodiscard]] bool loadModules()
             {
 #if defined( SW_FUZZ_MODULES )
-                static constexpr const utf8* kModules[] = { SW_FUZZ_MODULES };
-                for ( const utf8* pModule : kModules )
+                static constexpr const utf8* kArrModule[] = { SW_FUZZ_MODULES };
+                for ( const utf8* pModule : kArrModule )
                 {
                     ModuleLibrary module = ModuleLibrary::load( pModule );
                     if ( module.isValid() == false )
@@ -79,7 +79,7 @@ namespace sw
                         return false;
                     }
                     module.keepLoadedForProcessLifetime(); // 정적 소멸자가 그 코드를 부른다(`unregisterModules` 는 등록만 거둔다)
-                    _loadedModules.push_back( std::move( module ) );
+                    _listLoadedModule.push_back( std::move( module ) );
                 }
 #endif
                 return true;
@@ -88,17 +88,17 @@ namespace sw
             /** @brief 올린 모듈의 등록을 역순으로 거둡니다. 라이브러리는 프로세스가 끝날 때까지 둔다. */
             void unregisterModules()
             {
-                for ( auto moduleIt = _loadedModules.rbegin(); moduleIt != _loadedModules.rend(); ++moduleIt )
+                for ( auto moduleIt = _listLoadedModule.rbegin(); moduleIt != _listLoadedModule.rend(); ++moduleIt )
                 {
                     moduleIt->unload();
                 }
-                _loadedModules.clear();
+                _listLoadedModule.clear();
             }
 
         private:
             SubsystemCollection   _host;
             Engine                _engine;
-            vector<ModuleLibrary> _loadedModules; ///< 올린 순서
+            vector<ModuleLibrary> _listLoadedModule; ///< 올린 순서
             Subscription          _unloadSubscription;
             uint8                 _bEngineStarted;
         };

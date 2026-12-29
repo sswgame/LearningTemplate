@@ -2,7 +2,7 @@
      걸음 · 캡슐 튜닝과 버튼 차례는 세운 뒤 씬의 Player 에서 옮긴다(여기 적지 않는다). -->
 <Prefab formatVersion="0" name="HubPawn">
 	<GameObject _schemaVersion="0" _name="HubPawn" _bActive="true">
-		<_components>
+		<_listComponent>
 			<CharacterControllerComponent _localID="1851894784675401076" _componentName="CharacterControllerComponent"
 			                              _bActive="true"
 			                              _localPosition="0,0.05,0"
@@ -53,8 +53,8 @@
 			               _maxPitch="80.21409"
 			               _autoPossess="None"
 			               _bLockMouse="false">
-				<_buttons />
-				<_analogList />
+				<_listButton />
+				<_listAnalog />
 			</PawnComponent>
 			<CharacterMovementComponent _localID="14594004469458933705" _componentName="CharacterMovementComponent"
 			                                _bActive="true"
@@ -82,6 +82,6 @@
 			                              _color="0.25,0.6,1,0.6"
 			                              _mode="Fill"
 			                              _bEnabled="true" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

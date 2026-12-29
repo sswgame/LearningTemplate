@@ -21,7 +21,7 @@
 
   <!-- 저격탄: 광선이 아니라 날아가서 낙차 · 바람 · 비행 시간이 있고, 30~60 m 에서 더 세다. 치트로 소총에 넣는다(시나리오 game.shooter_3d.shooter_3d_gun_handling). -->
   <Projectile id="marksman_round" _base="rifle_round" damage="40" speed="250" range="200" gravityScale="1" sweetStart="30" sweetEnd="60" sweetScale="1.5" tracerColor="3,3,2.4,1"/>
-  <!-- 사격장 투척물(ShooterPlayerComponent._throwableIDs): lifetime 이 신관 시간이고, 벽 · 바닥에서 튕긴다. blastRadius · damage 는 터진 자리의 값이다(소이탄은 0.5 초마다). -->
+  <!-- 사격장 투척물(ShooterPlayerComponent._listThrowableID): lifetime 이 신관 시간이고, 벽 · 바닥에서 튕긴다. blastRadius · damage 는 터진 자리의 값이다(소이탄은 0.5 초마다). -->
   <Projectile id="frag_grenade" tags="Ammo.Thrown" damage="90" blastRadius="5" speed="14" lifetime="2" range="0" radius="0.12" gravityScale="1" bounceCount="3" restitution="0.4" tracerColor="4,2,0.6,1"/>
   <Projectile id="flash_grenade" _base="frag_grenade" damage="1" blastRadius="6" tracerColor="6,6,6,1"/>
   <Projectile id="incendiary_grenade" _base="frag_grenade" damage="8" blastRadius="3" tracerColor="5,1.2,0.2,1"/>

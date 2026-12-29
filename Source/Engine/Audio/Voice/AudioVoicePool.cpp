@@ -11,20 +11,20 @@ namespace sw
 {
     void AudioVoicePool::reset( uint32 count, uint32 spareCount )
     {
-        _slots.clear();
-        _slots.resize( static_cast<size_t>( count ) + spareCount );
+        _listSlot.clear();
+        _listSlot.resize( static_cast<size_t>( count ) + spareCount );
         _liveCapacity = count;
-        _orders.clear();
-        _orders.reserve( _slots.size() );
+        _listOrder.clear();
+        _listOrder.reserve( _listSlot.size() );
     }
 
     void AudioVoicePool::growTo( uint32 count, uint32 spareCount )
     {
         const size_t slotCount = static_cast<size_t>( count ) + spareCount;
-        if ( _slots.size() < slotCount )
-            _slots.resize( slotCount );
+        if ( _listSlot.size() < slotCount )
+            _listSlot.resize( slotCount );
         _liveCapacity = MathUtil::max( _liveCapacity, count );
-        _orders.reserve( _slots.size() );
+        _listOrder.reserve( _listSlot.size() );
     }
 
     AudioVoiceSlot* AudioVoicePool::allocate( int32 priority, uint32 stealFadeFrames )
@@ -32,7 +32,7 @@ namespace sw
         AudioVoiceSlot* pFree     = nullptr;
         AudioVoiceSlot* pVictim   = nullptr;
         uint32          liveCount = 0;
-        for ( AudioVoiceSlot& slot : _slots )
+        for ( AudioVoiceSlot& slot : _listSlot )
         {
             if ( slot._bInUse == false )
             {
@@ -96,10 +96,10 @@ namespace sw
     void AudioVoicePool::selectRealVoices( float32 inaudible, uint32 maxRealCount )
     {
         uint32 keepCount = 0;
-        _orders.clear();
-        for ( uint32 voiceIndex = 0; voiceIndex < _slots.size(); ++voiceIndex )
+        _listOrder.clear();
+        for ( uint32 voiceIndex = 0; voiceIndex < _listSlot.size(); ++voiceIndex )
         {
-            AudioVoiceSlot& slot = _slots[voiceIndex];
+            AudioVoiceSlot& slot = _listSlot[voiceIndex];
             if ( slot._bInUse == false || slot._bWaitingForClip )
                 continue;
             slot._bVirtual          = false;
@@ -120,19 +120,19 @@ namespace sw
                     slot._bVirtual = true;
                 continue;
             }
-            _orders.push_back( voiceIndex );
+            _listOrder.push_back( voiceIndex );
         }
 
         const uint32 budget = maxRealCount > keepCount ? maxRealCount - keepCount : 0u;
-        if ( _orders.size() <= budget )
+        if ( _listOrder.size() <= budget )
             return;
 
         // 우선순위 → 들림 → 먼저 낸 것 → 슬롯 번호 순서로 앞의 budget 개만 섞는다. 같은 playingID 를 나눠 가진 슬롯(음악 레이어, 같은 이벤트의 보이스)이 있어
         // 슬롯 번호까지 보아야 전순서가 되고, 앞 budget 개의 집합이 하나로 정해진다. 뒤쪽은 아래에서 하나씩 따로 다루므로 nth_element O(n) 으로 충분하다.
-        std::nth_element( _orders.begin(), _orders.begin() + budget, _orders.end(), [this]( uint32 lhsIndex, uint32 rhsIndex )
+        std::nth_element( _listOrder.begin(), _listOrder.begin() + budget, _listOrder.end(), [this]( uint32 lhsIndex, uint32 rhsIndex )
         {
-            const AudioVoiceSlot& lhs = _slots[lhsIndex];
-            const AudioVoiceSlot& rhs = _slots[rhsIndex];
+            const AudioVoiceSlot& lhs = _listSlot[lhsIndex];
+            const AudioVoiceSlot& rhs = _listSlot[rhsIndex];
             if ( lhs._priority != rhs._priority )
                 return lhs._priority > rhs._priority;
             if ( lhs._audibility != rhs._audibility )
@@ -141,9 +141,9 @@ namespace sw
                 return lhs._playingID < rhs._playingID;
             return lhsIndex < rhsIndex;
         } );
-        for ( size_t orderIndex = budget; orderIndex < _orders.size(); ++orderIndex )
+        for ( size_t orderIndex = budget; orderIndex < _listOrder.size(); ++orderIndex )
         {
-            AudioVoiceSlot& slot = _slots[_orders[orderIndex]];
+            AudioVoiceSlot& slot = _listSlot[_listOrder[orderIndex]];
             if ( slot._virtualMode == AudioVirtualMode::Stop )
             {
                 // 들리는 원샷을 뺏을 때는 한 블록 동안 줄여서 끊는다(클릭 없음). 이 블록은 그대로 섞는다.

@@ -87,7 +87,7 @@ namespace sw
                 const GlNamespaceRow*   _pGlNamespace;
             };
 
-            static constexpr auto kBindingTypeRows = EnumArray<ShaderBindingType, BindingTypeRow>::makeKeyed( {
+            static constexpr auto kArrBindingTypeRow = EnumArray<ShaderBindingType, BindingTypeRow>::makeKeyed( {
                 {    ShaderBindingType::ConstantBuffer,  { &kRegisterClasses._constantBuffer, &kGlNamespaces._uniformBuffer }},
                 {           ShaderBindingType::Texture,    { &kRegisterClasses._shaderResource, &kGlNamespaces._textureUnit }},
                 {           ShaderBindingType::Sampler,           { &kRegisterClasses._sampler, &kGlNamespaces._textureUnit }},
@@ -97,8 +97,8 @@ namespace sw
                 {           ShaderBindingType::Unknown,                   { &kRegisterClasses._other, &kGlNamespaces._other }},
             } );
 
-            static const RegisterClassRow& getRegisterClassOf( ShaderBindingType type ) { return *kBindingTypeRows[type]._pRegisterClass; }
-            static const GlNamespaceRow&   getGlNamespaceOf( ShaderBindingType type ) { return *kBindingTypeRows[type]._pGlNamespace; }
+            static const RegisterClassRow& getRegisterClassOf( ShaderBindingType type ) { return *kArrBindingTypeRow[type]._pRegisterClass; }
+            static const GlNamespaceRow&   getGlNamespaceOf( ShaderBindingType type ) { return *kArrBindingTypeRow[type]._pGlNamespace; }
 
             static bool isSPIRV( RHIBackend target )
             {
@@ -117,14 +117,14 @@ namespace sw
             }
 
             /**
-             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kEngineConstants` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
+             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kArrEngineConstant` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
              *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
              */
             static bool isEngineBufferField( string_view name, EngineConstantBuffer buffer )
             {
                 for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
                 {
-                    if ( name == shaderslot::kEngineConstants[constant]._pName )
+                    if ( name == shaderslot::kArrEngineConstant[constant]._pName )
                         return EngineConstantInfo::getBuffer( constant ) == buffer;
                 }
                 shaderslot::BindlessIndexField indexField{};
@@ -184,12 +184,12 @@ namespace sw
             {
                 // 리소스 목록이 바인딩 위치의 1차 출처다(cbuffer 도 여기 들어 있다). CB 목록은 그 다음이다. 리플렉터가
                 // CB 쪽 bindPoint 를 못 채우는 경우가 있다(DXIL, move 뒤 이름 비교).
-                for ( const ShaderReflectedBinding& res : reflection._resources )
+                for ( const ShaderReflectedBinding& res : reflection._listResource )
                 {
                     const ShaderBindingType type = res._type;
                     appendUnique( outList, res._name, type, res._registerSpace, res._bindPoint, res._bindCount );
                 }
-                for ( const ShaderBufferInfo& cb : reflection._constantBuffers )
+                for ( const ShaderBufferInfo& cb : reflection._listConstantBuffer )
                 {
                     appendUnique( outList, cb._name, ShaderBindingType::ConstantBuffer, cb._registerSpace, cb._bindPoint, kUnknownCount );
                 }
@@ -212,16 +212,16 @@ namespace sw
                 outList.push_back( std::move( reflected ) );
             }
 
-            static void report( vector<ShaderBindingValidator>* pOutIssues, string_view shaderLabel, const string& resource, string&& message, uint32& inoutCount )
+            static void report( vector<ShaderBindingValidator>* pOutListIssue, string_view shaderLabel, const string& resource, string&& message, uint32& inoutCount )
             {
                 ++inoutCount;
                 SW_LOG_ERROR_ID( "ShaderBindingValidator.ContractViolated", "[Binding contract] %# - %#: %#", string( shaderLabel ).c_str(), resource.c_str(), message.c_str() );
-                if ( pOutIssues != nullptr )
+                if ( pOutListIssue != nullptr )
                 {
                     ShaderBindingValidator issue{};
                     issue._resource = resource;
                     issue._message  = std::move( message );
-                    pOutIssues->push_back( std::move( issue ) );
+                    pOutListIssue->push_back( std::move( issue ) );
                 }
             }
 
@@ -296,7 +296,7 @@ namespace sw
             // 엔진 구조 버퍼(네 백엔드 공통): 이름과 칸은 목록 engine_structured_buffers.hlsli 의 줄이다. 그림자 타일 · 데칼 · 지역 안개처럼 패스 전용 칸 t11 을 나눠 쓰는 버퍼도 든다.
             for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
             {
-                addSlot( list, shaderslot::kEngineStructuredBufferNames[buffer], ShaderBindingType::StructuredBuffer, shaderslot::kEngineStructuredBufferSlots[buffer] );
+                addSlot( list, shaderslot::kArrEngineStructuredBufferName[buffer], ShaderBindingType::StructuredBuffer, shaderslot::kArrEngineStructuredBufferSlot[buffer] );
             }
             // 패스 전용 버퍼 t11 (네 백엔드 공통): 캔버스 사각형(canvas.hlsl) · 입자(particle.hlsl). 정점 · 픽셀 셰이더가 (루트 상수의 시작 + SV_InstanceID) 번째를 읽는다.
             addSlot( list, shaderslot::resname::kCanvasQuads, ShaderBindingType::StructuredBuffer, shaderslot::kPassBuffer );
@@ -321,7 +321,7 @@ namespace sw
             for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
             {
                 const uint32 reg = RHITextureParameter( role ).getEmulatedRegister();
-                addReserved( list, string( shaderslot::emulated::kEngineTextureSlotNames[role] ), ShaderBindingType::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
+                addReserved( list, string( shaderslot::emulated::kArrEngineTextureSlotName[role] ), ShaderBindingType::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
             for ( const MaterialTextureSlot slot : EnumRange<MaterialTextureSlot>{} )
             {
@@ -365,13 +365,13 @@ namespace sw
         {
             using Internal = ShaderBindingValidatorInternal;
 
-            vector<ShaderBindingValidator>* _pOutIssues{ nullptr };
+            vector<ShaderBindingValidator>* _pOutListIssue{ nullptr };
             string_view                     _shaderLabel;
             string_view                     _shaderSource; ///< 셰이더 소스 에셋 경로 — 셰이더마다의 표 줄(루트 상수)을 찾는 열쇠
             RHIBackend                      _targetFormat{};
             uint32                          _issueCount{ 0 };
 
-            void report( const string& resource, string&& message ) { Internal::report( _pOutIssues, _shaderLabel, resource, std::move( message ), _issueCount ); }
+            void report( const string& resource, string&& message ) { Internal::report( _pOutListIssue, _shaderLabel, resource, std::move( message ), _issueCount ); }
 
             /** @brief `StringBuilder::appendFormat` 서식으로 글을 지어 보고합니다. 서식이 있는 보고마다 빌더를 따로 적지 않게 한다. */
             template <typename... Args>
@@ -402,10 +402,10 @@ namespace sw
             }
 
             /** @brief 1) 예약 리소스: 종류와 위치가 이 백엔드 계약과 같은가. */
-            void validateReservedBindings( const vector<ShaderReflectedBinding>& reflectedList )
+            void validateReservedBindings( const vector<ShaderReflectedBinding>& listReflected )
             {
                 const utf8* pLocationFormat = _targetFormat == RHIBackend::Vulkan ? "set/binding" : "space/register";
-                for ( const ShaderReflectedBinding& reflected : reflectedList )
+                for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     const ShaderReservedBinding* pReserved = VectorUtil::findIf( ShaderBindingValidator::getReservedBindings(), [&]( const ShaderReservedBinding& reserved )
                     { return reflected._name == reserved._name; } );
@@ -435,7 +435,7 @@ namespace sw
 
             /**
              * @brief 예약 이름이 아닌 텍스처 · 샘플러가 예약 텍스처 · 샘플러 자리(엔진 · 머티리얼 칸, 정적 샘플러)를 차지했는지 봅니다.
-             * @details 칸 이름은 C++ 표(`kEngineTextureSlotNames` · `kMaterialTextureNames` · `kStaticSamplerNames`)와 셰이더 선언이 따로 적는다. 한쪽 이름만 바뀌면
+             * @details 칸 이름은 C++ 표(`kArrEngineTextureSlotName` · `kMaterialTextureNames` · `kStaticSamplerNames`)와 셰이더 선언이 따로 적는다. 한쪽 이름만 바뀌면
              *          그 칸은 예약 검사를 비켜 가므로 자리로 다시 본다. SPIR-V(Vulkan · GL · WebGPU)는 결합 샘플러의 이름 보고가 백엔드마다 달라 보지 않는다 —
              *          Windows 쿠킹은 DX11 · DX12 를 늘 굽기 때문에 어긋남은 거기서 걸린다.
              */
@@ -457,7 +457,7 @@ namespace sw
             }
 
             /**
-             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kEngineConstants` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
+             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kArrEngineConstant` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
              * @details 표와 binding.hlsli 의 버퍼 몸통은 한 목록(engine_constants.hlsli)에서 나온다. 여기서 걸리는 것은 몸통에 손으로 적은 필드와 제 버퍼를 따로 선언한 셰이더다.
              *          바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
              *          필드마다 C++ 가 이 버퍼의 값으로 채우는지(`isEngineBufferField`)를 함께 본다. 다른 버퍼에 들어야 할 칸이 여기 있으면 그 칸은 뷰 · 프레임마다 한 번
@@ -469,31 +469,31 @@ namespace sw
             {
                 if ( Internal::isSPIRV( _targetFormat ) )
                     return;
-                for ( const ShaderBufferInfo& buffer : reflection._constantBuffers )
+                for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
                 {
                     EngineConstantBuffer engineBuffer{};
-                    if ( buffer._variables.empty() || shaderslot::ShaderFieldNameUtil::tryGetEngineConstantBuffer( string_view( buffer._name ), engineBuffer ) == false )
+                    if ( buffer._listVariable.empty() || shaderslot::ShaderFieldNameUtil::tryGetEngineConstantBuffer( string_view( buffer._name ), engineBuffer ) == false )
                         continue;
                     for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
                     {
                         if ( EngineConstantInfo::getBuffer( constant ) != engineBuffer )
                             continue;
-                        const string_view name( shaderslot::kEngineConstants[constant]._pName );
-                        const bool        bFound = ContainerUtil::containsIf( buffer._variables, [&]( const ShaderVariableInfo& variable )
+                        const string_view name( shaderslot::kArrEngineConstant[constant]._pName );
+                        const bool        bFound = ContainerUtil::containsIf( buffer._listVariable, [&]( const ShaderVariableInfo& variable )
                         { return string_view( variable._name ) == name; } );
                         if ( bFound )
                             continue;
                         reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (버퍼 몸통은 engine_constants.hlsli 의 그 버퍼 목록으로만 편다 — binding.hlsli 1 절)", buffer._name,
-                                      shaderslot::kEngineConstants[constant]._pName );
+                                      shaderslot::kArrEngineConstant[constant]._pName );
                     }
 
                     uint32 userParamsOffset = constant::invalid_index::kUint32;
-                    for ( const ShaderVariableInfo& variable : buffer._variables )
+                    for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
                         if ( engineBuffer == EngineConstantBuffer::Pass && string_view( variable._name ) == shaderslot::kPassUserParamsBegin )
                             userParamsOffset = variable._offset;
                     }
-                    for ( const ShaderVariableInfo& variable : buffer._variables )
+                    for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
                         if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
@@ -569,12 +569,12 @@ namespace sw
             }
 
             /** @brief 2) 리소스 @p indexA 가 뒤의 리소스와 같은 자리를 차지하는지 봅니다(백엔드마다 이름공간이 다르다). */
-            void validateCollisionsAfter( const vector<ShaderReflectedBinding>& reflectedList, size_t indexA )
+            void validateCollisionsAfter( const vector<ShaderReflectedBinding>& listReflected, size_t indexA )
             {
-                const ShaderReflectedBinding& reflectedA = reflectedList[indexA];
-                for ( size_t indexB = indexA + 1; indexB < reflectedList.size(); ++indexB )
+                const ShaderReflectedBinding& reflectedA = listReflected[indexA];
+                for ( size_t indexB = indexA + 1; indexB < listReflected.size(); ++indexB )
                 {
-                    const ShaderReflectedBinding& reflectedB = reflectedList[indexB];
+                    const ShaderReflectedBinding& reflectedB = listReflected[indexB];
                     if ( reflectedA._bindPoint != reflectedB._bindPoint )
                         continue;
 
@@ -607,11 +607,11 @@ namespace sw
             }
 
             /** @brief 2 · 3) 리소스마다 백엔드 자리 규칙(DX12 space / Vulkan set · 범위 / GL set 0)을 보고 뒤 리소스와의 충돌을 봅니다. */
-            void validateSlotRulesAndCollisions( const vector<ShaderReflectedBinding>& reflectedList )
+            void validateSlotRulesAndCollisions( const vector<ShaderReflectedBinding>& listReflected )
             {
-                for ( size_t indexA = 0; indexA < reflectedList.size(); ++indexA )
+                for ( size_t indexA = 0; indexA < listReflected.size(); ++indexA )
                 {
-                    const ShaderReflectedBinding& reflectedA = reflectedList[indexA];
+                    const ShaderReflectedBinding& reflectedA = listReflected[indexA];
                     if ( _targetFormat == RHIBackend::DirectX12 && reflectedA._type != ShaderBindingType::Unknown )
                         validateDx12Space( reflectedA );
                     if ( _targetFormat == RHIBackend::Vulkan && reflectedA._type != ShaderBindingType::Unknown )
@@ -619,7 +619,7 @@ namespace sw
                     if ( _targetFormat == RHIBackend::OpenGL && reflectedA._registerSpace != 0 )
                         reportFormat( reflectedA._name, "OpenGL 은 descriptor set 을 무시하는데 set %# 로 선언돼 있습니다 — binding %# 하나로 취급됩니다", reflectedA._registerSpace, reflectedA._bindPoint );
                     validateMessageSlot( reflectedA );
-                    validateCollisionsAfter( reflectedList, indexA );
+                    validateCollisionsAfter( listReflected, indexA );
                 }
             }
 
@@ -658,10 +658,10 @@ namespace sw
              */
             void validateStructuredElementLayouts( const ShaderReflectionData& reflection )
             {
-                for ( const ShaderBufferInfo& element : reflection._structuredElements )
+                for ( const ShaderBufferInfo& element : reflection._listStructuredElement )
                 {
                     uint32 structAlign = 4;
-                    for ( const ShaderVariableInfo& variable : element._variables )
+                    for ( const ShaderVariableInfo& variable : element._listVariable )
                     {
                         const uint32 align = computeStd430Alignment( variable );
                         structAlign        = MathUtil::max( structAlign, align );
@@ -677,7 +677,7 @@ namespace sw
             }
 
             /**
-             * @brief 4-1) 셰이더 구조체(구조 버퍼 원소 · 상수 버퍼)가 C++ 크기 표(`shaderslot::kGPUStructSizes`)의 줄과 같은 크기인가. 표에 없는 구조체는 DX 에서 위반이다.
+             * @brief 4-1) 셰이더 구조체(구조 버퍼 원소 · 상수 버퍼)가 C++ 크기 표(`shaderslot::kArrGPUStructSize`)의 줄과 같은 크기인가. 표에 없는 구조체는 DX 에서 위반이다.
              * @details 실행 중 stride 검사(`IBindlessIndexValidator::validateStride`)는 검증 개발 기능이 붙은 실행에서 그 패스가 돌 때만 걸린다. 쿠킹에서 막아 셰이더만 고친 경우도 잡는다.
              *          원소 크기는 모든 형식에서 본다(`-fvk-use-dx-layout` 이라 바이트가 같다). 상수 버퍼와 표에 없는 이름은 DX11 · DX12 만 본다 — SPIR-V 는 블록 크기를
              *          16 바이트로 올리지 않고, Windows 쿠킹은 DX 를 늘 굽는다. 기본형 원소(`StructuredBuffer<uint>` — DX 는 멤버 `$Element` 하나로 낸다)는 묻지 않는다.
@@ -685,15 +685,15 @@ namespace sw
             void validateGPUStructSizes( const ShaderReflectionData& reflection )
             {
                 const bool bDx = Internal::isSPIRV( _targetFormat ) == false;
-                for ( const ShaderBufferInfo& element : reflection._structuredElements )
+                for ( const ShaderBufferInfo& element : reflection._listStructuredElement )
                 {
-                    const bool bScalarElement = element._variables.size() == 1 && element._variables[0]._name == "$Element";
+                    const bool bScalarElement = element._listVariable.size() == 1 && element._listVariable[0]._name == "$Element";
                     if ( bScalarElement == false )
                         validateGPUStructSize( element, "원소", bDx );
                 }
                 if ( bDx == false )
                     return;
-                for ( const ShaderBufferInfo& buffer : reflection._constantBuffers )
+                for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
                 {
                     EngineConstantBuffer engineBuffer{};
                     if ( buffer._name == shaderslot::cbname::kRootConstants )
@@ -704,7 +704,7 @@ namespace sw
             }
 
             /**
-             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kGPUStructSizes` 의 (셰이더, SwRootConstants))과 같은가. 줄은 공유 구조체(root_constant_blocks.hlsli)의 sizeof 거나, 숫자면 C++ 형식이 static_assert 로 본다.
+             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kArrGPUStructSize` 의 (셰이더, SwRootConstants))과 같은가. 줄은 공유 구조체(root_constant_blocks.hlsli)의 sizeof 거나, 숫자면 C++ 형식이 static_assert 로 본다.
              * @details 블록은 셰이더마다 내용이 달라 셰이더 경로로 줄을 찾는다. 줄이 없는 셰이더(데이터로 블록을 정하는 패스 · 머티리얼 셰이더)는 개발 구성의 드로우별 검사
              *          (`RHIRootConstants::consumeForDraw`)가 본다. 크기는 cbuffer 의 16 바이트 올림을 빼고 마지막 멤버의 끝까지다(C++ 가 쓰는 칸 수와 같은 단위).
              */
@@ -718,7 +718,7 @@ namespace sw
                 if ( bytes == pRow->_bytes )
                     return;
                 reportFormat( string( shaderslot::cbname::kRootConstants ),
-                              "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.hlsli 의 구조체로 선언하거나, shaderslot::kGPUStructSizes 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes,
+                              "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.hlsli 의 구조체로 선언하거나, shaderslot::kArrGPUStructSize 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes,
                               pRow->_bytes, shader );
             }
 
@@ -729,12 +729,12 @@ namespace sw
                 {
                     if ( bReportUnknown == false )
                         return;
-                    reportFormat( buffer._name, "%# 가 C++ 크기 표(shaderslot::kGPUStructSizes)에 없습니다 — C++ 가 이 배치를 모른다(구조체를 두 언어 공유 헤더에 선언하고 sizeof 줄을 더할 것)", string( pWhat ) );
+                    reportFormat( buffer._name, "%# 가 C++ 크기 표(shaderslot::kArrGPUStructSize)에 없습니다 — C++ 가 이 배치를 모른다(구조체를 두 언어 공유 헤더에 선언하고 sizeof 줄을 더할 것)", string( pWhat ) );
                     return;
                 }
                 if ( pRow->_bytes == shaderslot::GPUStructSize::kLayoutFromReflection || buffer._totalSize == pRow->_bytes )
                     return;
-                reportFormat( buffer._name, "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes — 공유 선언이면 상수 버퍼 16 바이트 칸 · std430 배치 차이를 볼 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
+                reportFormat( buffer._name, "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kArrGPUStructSize — 공유 선언이면 상수 버퍼 16 바이트 칸 · std430 배치 차이를 볼 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
             }
 
             /** @brief 멤버 꼴(스칼라 · 벡터 · 행렬)의 std430 기본 정렬입니다. */
@@ -754,14 +754,14 @@ namespace sw
              * @details 단위는 텍스처 바인딩 자리 하나다 — GL 은 결합 샘플러라 같은 binding 의 텍스처 · 샘플러가 한 단위이고, 배열은 원소마다 한 단위다.
              *          넘어도 DXC 는 컴파일하고 드라이버마다 결과가 갈린다(Mesa 는 링크 실패, NVIDIA 는 통과) — 그래서 쿠킹이 모든 드라이버의 한도로 멈춘다.
              */
-            void validateStageTextureUnitLimit( const vector<ShaderReflectedBinding>& reflectedList )
+            void validateStageTextureUnitLimit( const vector<ShaderReflectedBinding>& listReflected )
             {
                 const optional<uint32> limit = ShaderBindingValidator::findStageTextureUnitLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
                 const bool     bCombined = _targetFormat == RHIBackend::OpenGL; // WebGPU 도 SPIR-V 를 거치지만 WGSL 은 샘플러를 따로 센다
-                vector<uint32> units;
-                for ( const ShaderReflectedBinding& reflected : reflectedList )
+                vector<uint32> listUnit;
+                for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     const bool bTextureUnit = reflected._type == ShaderBindingType::Texture || ( bCombined && reflected._type == ShaderBindingType::Sampler );
                     if ( bTextureUnit == false )
@@ -770,26 +770,26 @@ namespace sw
                     for ( uint32 element = 0; element < count; ++element )
                     {
                         const uint32 unit = reflected._bindPoint + element;
-                        VectorUtil::addUnique( units, unit );
+                        VectorUtil::addUnique( listUnit, unit );
                     }
                 }
-                if ( units.size() <= *limit )
+                if ( listUnit.size() <= *limit )
                     return;
                 reportFormat( "", "단계 하나가 텍스처 단위 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Build/CookContract.json stage_texture_unit_limit). 런타임 인덱스로 칸을 고르는 읽기를 역할 칸(SW_ENGINE_ROLE)으로 바꿀 것",
-                              static_cast<uint32>( units.size() ), *limit );
+                              static_cast<uint32>( listUnit.size() ), *limit );
             }
 
             /**
              * @brief 7) 단계 하나가 쓰는 저장 버퍼(읽기 · 쓰기 구조 버퍼, 바이트 주소 버퍼) 수가 형식 한도(`Config/Build/CookContract.json` 의 stage_storage_buffer_limit) 안인가.
              * @details WebGPU 는 read-only storage 도 maxStorageBuffersPerShaderStage 로 센다. 장치가 어댑터에 그 값을 요구하므로, 넘는 바이너리는 기본 한도만 주는 기기에서 파이프라인을 못 만든다.
              */
-            void validateStageStorageBufferLimit( const vector<ShaderReflectedBinding>& reflectedList )
+            void validateStageStorageBufferLimit( const vector<ShaderReflectedBinding>& listReflected )
             {
                 const optional<uint32> limit = ShaderBindingValidator::findStageStorageBufferLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
                 uint32 count = 0;
-                for ( const ShaderReflectedBinding& reflected : reflectedList )
+                for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     if ( Internal::isStorageBufferType( reflected._type ) == false )
                         continue;
@@ -808,9 +808,9 @@ namespace sw
              */
             void validateVertexInputs( const ShaderReflectionData& reflection )
             {
-                for ( const ShaderVertexInputInfo& input : reflection._vertexInputs )
+                for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
                 {
-                    const RHIVertexAttribute*               pAttribute = VectorUtil::findIf( constant::render::packedMeshVertexAttributes, [&]( const RHIVertexAttribute& attribute ) // 두 형식 표의 시맨틱 · location 은 같다
+                    const RHIVertexAttribute*               pAttribute = VectorUtil::findIf( constant::render::arrPackedMeshVertexAttribute, [&]( const RHIVertexAttribute& attribute ) // 두 형식 표의 시맨틱 · location 은 같다
                     { return input._semantic == attribute._pSemanticName; } );
                     StringBuilder<constant::buffer::kMax64> labelBuilder;
                     labelBuilder.appendFormat( "%#%#", input._semantic, input._semanticIndex );
@@ -835,29 +835,29 @@ namespace sw
     }
 
     uint32 ShaderBindingValidator::validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,
-                                             vector<ShaderBindingValidator>* pOutIssues )
+                                             vector<ShaderBindingValidator>* pOutListIssue )
     {
-        vector<ShaderReflectedBinding> reflectedList;
-        ShaderBindingValidatorInternal::collect( reflection, reflectedList );
+        vector<ShaderReflectedBinding> listReflected;
+        ShaderBindingValidatorInternal::collect( reflection, listReflected );
 
         ShaderBindingRuleChecks checks{};
-        checks._pOutIssues   = pOutIssues;
-        checks._shaderLabel  = shaderLabel;
-        checks._shaderSource = shaderSource;
-        checks._targetFormat = targetFormat;
+        checks._pOutListIssue = pOutListIssue;
+        checks._shaderLabel   = shaderLabel;
+        checks._shaderSource  = shaderSource;
+        checks._targetFormat  = targetFormat;
         if ( targetFormat == RHIBackend::Count )
         {
             checks.report( "", "알 수 없는 셰이더 형식이라 어느 백엔드 계약으로도 검사하지 않았습니다" );
             return checks._issueCount;
         }
-        checks.validateReservedBindings( reflectedList );
-        checks.validateSlotRulesAndCollisions( reflectedList );
+        checks.validateReservedBindings( listReflected );
+        checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );
         checks.validateStructuredElementLayouts( reflection );
         checks.validateGPUStructSizes( reflection );
         checks.validateEngineConstants( reflection );
-        checks.validateStageTextureUnitLimit( reflectedList );
-        checks.validateStageStorageBufferLimit( reflectedList );
+        checks.validateStageTextureUnitLimit( listReflected );
+        checks.validateStageStorageBufferLimit( listReflected );
         return checks._issueCount;
     }
 

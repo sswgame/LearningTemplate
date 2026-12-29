@@ -16,7 +16,7 @@ namespace sw
 {
     ClueSenseComponent::ClueSenseComponent( GameObject& owner )
         : Component{ owner }
-        , _markedList{}
+        , _listMarked{}
     {
     }
 
@@ -43,12 +43,12 @@ namespace sw
     void ClueSenseComponent::setSenseActive( GameObjectManager& manager, bool bActive )
     {
         _bApplied = bActive ? SW_TRUE : SW_FALSE;
-        for ( const TComponentHandle<InteractableComponent>& marked : _markedList )
+        for ( const TComponentHandle<InteractableComponent>& marked : _listMarked )
         {
             if ( InteractableComponent* pTarget = manager.resolveComponent( marked ) )
                 pTarget->setHighlightRequested( InteractionHighlightSource::Sense, false );
         }
-        _markedList.clear();
+        _listMarked.clear();
 
         const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
         if ( bActive == false || pScene == nullptr )
@@ -61,7 +61,7 @@ namespace sw
             if ( bOutOfUse || float3::getHorizontalDistance( position, pOther->getWorldPosition() ) > _radius )
                 continue;
             pTarget->setHighlightRequested( InteractionHighlightSource::Sense, true );
-            _markedList.push_back( TComponentHandle<InteractableComponent>{ pTarget } );
+            _listMarked.push_back( TComponentHandle<InteractableComponent>{ pTarget } );
         }
     }
 } // namespace sw

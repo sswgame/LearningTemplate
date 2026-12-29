@@ -15,16 +15,16 @@ namespace sw
         struct ScreenshotDevCommandsInternal
         {
             /** @brief `screenshot [file]`: 다음 프레임의 화면을 PNG 로 저장합니다(파일을 주지 않으면 `Screenshots/<시각>.png`). */
-            static DevCommandResult runScreenshot( const vector<string>& arguments )
+            static DevCommandResult runScreenshot( const vector<string>& listArgument )
             {
                 AbsolutePath path;
-                if ( arguments.empty() )
+                if ( listArgument.empty() )
                 {
                     path = RenderTargetImageFile::reserveScreenshotPath();
                 }
                 else
                 {
-                    const expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
+                    const expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                     if ( read.has_value() == false )
                         return DevCommandFailure::make( read.error() );
                     path = *read;

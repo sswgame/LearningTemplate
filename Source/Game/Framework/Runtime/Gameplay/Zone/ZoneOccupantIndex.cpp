@@ -25,10 +25,10 @@ namespace sw
         grid.removeLayerReader( PhysicsComponent::getBodySpatialLayer() );
     }
 
-    void ZoneOccupantIndex::queryCandidates( GameObjectManager& manager, float32 cellSize, float32 minX, float32 minZ, float32 maxX, float32 maxZ, vector<Component*>& inoutKeys,
-                                             vector<ZoneOccupantCandidate>& outCandidates )
+    void ZoneOccupantIndex::queryCandidates( GameObjectManager& manager, float32 cellSize, float32 minX, float32 minZ, float32 maxX, float32 maxZ, vector<Component*>& inoutListKey,
+                                             vector<ZoneOccupantCandidate>& outListCandidate )
     {
-        outCandidates.clear();
+        outListCandidate.clear();
         SceneSpatialGridSubsystem&  grid           = manager.getSubsystem<SceneSpatialGridSubsystem>();
         const SpatialGridLayerDesc& characterLayer = PhysicsComponent::getCharacterSpatialLayer();
         const SpatialGridLayerDesc& bodyLayer      = PhysicsComponent::getBodySpatialLayer();
@@ -40,17 +40,17 @@ namespace sw
             return;
 
         // 이 층들의 열쇠는 물리 컴포넌트 자신이다(`PhysicsComponent::onRegister`).
-        grid.query( characterLayer, minX, minZ, maxX, maxZ, inoutKeys );
-        for ( Component* pKey : inoutKeys )
+        grid.query( characterLayer, minX, minZ, maxX, maxZ, inoutListKey );
+        for ( Component* pKey : inoutListKey )
         {
             const CharacterControllerComponent* pController = static_cast<const CharacterControllerComponent*>( pKey );
             GameObject&                         owner       = pController->getOwner();
             // 시뮬레이션 밖(지워질 개체 · 바닥 없는 셀 위라 쥔 개체)은 이번 프레임부터 안에 없다 — 물리 트리거가 바디를 놓아 내는 이탈과 같은 규칙이다(꺼진 열쇠는 격자 질의가 이미 뺀다).
             if ( pController->isSimulated() )
-                outCandidates.push_back( ZoneOccupantCandidate{ &owner, pController, nullptr } );
+                outListCandidate.push_back( ZoneOccupantCandidate{ &owner, pController, nullptr } );
         }
-        grid.query( bodyLayer, minX, minZ, maxX, maxZ, inoutKeys );
-        for ( Component* pKey : inoutKeys )
+        grid.query( bodyLayer, minX, minZ, maxX, maxZ, inoutListKey );
+        for ( Component* pKey : inoutListKey )
         {
             const RigidBodyComponent* pBody       = static_cast<const RigidBodyComponent*>( pKey );
             GameObject&               ownerObject = pBody->getOwner();
@@ -59,7 +59,7 @@ namespace sw
             const bool                bLooseBody  = bSimulated && ownerObject.getComponent<CharacterControllerComponent>() == nullptr;
             if ( bLooseBody == false )
                 continue;
-            outCandidates.push_back( ZoneOccupantCandidate{ &ownerObject, nullptr, pBody } );
+            outListCandidate.push_back( ZoneOccupantCandidate{ &ownerObject, nullptr, pBody } );
         }
     }
 } // namespace sw

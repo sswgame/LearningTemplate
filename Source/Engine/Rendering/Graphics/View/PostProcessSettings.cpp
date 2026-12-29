@@ -111,13 +111,13 @@ namespace sw
         return _location == other._location && _materialPath.empty() == false && _materialPath == other._materialPath;
     }
 
-    bool PostProcessBlendable::hasActive( const vector<PostProcessBlendable>& blendableList, PostProcessBlendableLocation location )
+    bool PostProcessBlendable::hasActive( const vector<PostProcessBlendable>& listBlendable, PostProcessBlendableLocation location )
     {
-        return ContainerUtil::containsIf( blendableList, [location]( const PostProcessBlendable& blendable )
+        return ContainerUtil::containsIf( listBlendable, [location]( const PostProcessBlendable& blendable )
         { return blendable._location == location && blendable.isActive(); } );
     }
 
-    void PostProcessBlendable::blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& targets, float32 alpha, bool bFadeMissing )
+    void PostProcessBlendable::blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& listTarget, float32 alpha, bool bFadeMissing )
     {
         const float32 clamped = MathUtil::saturate( alpha );
         // 아래 목록에만 있는 항목 — 볼륨은 그대로 두고(더하기만), 포즈 블렌드는 넘어가는 만큼 줄인다.
@@ -125,14 +125,14 @@ namespace sw
         {
             for ( PostProcessBlendable& entry : inoutList )
             {
-                const bool bInTarget = ContainerUtil::containsIf( targets, [&entry]( const PostProcessBlendable& other )
+                const bool bInTarget = ContainerUtil::containsIf( listTarget, [&entry]( const PostProcessBlendable& other )
                 { return entry.isSameSlot( other ); } );
                 if ( bInTarget == false )
                     entry._weight *= 1.0f - clamped;
             }
         }
         // 위 목록의 항목 — 같은 (경로, 자리) 는 무게를 섞고, 없으면 무게 0 에서 섞여 들어온다.
-        for ( const PostProcessBlendable& other : targets )
+        for ( const PostProcessBlendable& other : listTarget )
         {
             if ( other._materialPath.empty() )
                 continue;
@@ -157,8 +157,8 @@ namespace sw
         PostProcessSettings values = from;
         blendOverrides( values, to, PostProcessOverrides::makeAll(), weight );
         // 포즈 블렌드는 다른 카메라로 넘어간다 — 앞 카메라에만 있던 머티리얼도 넘어가는 만큼 사라진다(볼륨 섞기는 더하기만 한다).
-        values._blendableList = from._blendableList;
-        PostProcessBlendable::blendList( values._blendableList, to._blendableList, weight, true );
+        values._listBlendable = from._listBlendable;
+        PostProcessBlendable::blendList( values._listBlendable, to._listBlendable, weight, true );
         return values;
     }
 
@@ -216,17 +216,17 @@ namespace sw
     void PostProcessSettings::blendOverrides( PostProcessSettings& inoutValues, const PostProcessSettings& target, const PostProcessOverrides& overrides, float32 weight )
     {
         // 값 칸과 표시 칸은 같은 차례다(단위 테스트 PostProcessVolumeTest.OverrideFlagsPairEveryValue 가 이름으로 대조한다). 칸을 더해도 이 함수는 그대로다.
-        const PropertyListView valueList    = PostProcessSettings::StaticType()->getProperties();
-        const PropertyListView overrideList = PostProcessOverrides::StaticType()->getProperties();
-        SW_ASSERT( valueList.size() == overrideList.size() );
+        const PropertyListView listValue    = PostProcessSettings::StaticType()->getProperties();
+        const PropertyListView listOverride = PostProcessOverrides::StaticType()->getProperties();
+        SW_ASSERT( listValue.size() == listOverride.size() );
         const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
         const float32       alpha    = MathUtil::saturate( weight );
-        const size_t        count    = MathUtil::min( valueList.size(), overrideList.size() );
+        const size_t        count    = MathUtil::min( listValue.size(), listOverride.size() );
         for ( size_t index = 0; index < count; ++index )
         {
-            if ( overrideList[index].getValue<bool>( &overrides ) == false )
+            if ( listOverride[index].getValue<bool>( &overrides ) == false )
                 continue;
-            const PropertyInfo& prop   = valueList[index];
+            const PropertyInfo& prop   = listValue[index];
             void*               pValue = prop.getRawPointer( static_cast<void*>( &inoutValues ) );
             // 레터박스 0 은 "없음" 이라 0 과 비율 사이를 섞으면 막대가 화면 밖에서 들어온다 — 양쪽에 있을 때만 섞고 아니면 투영처럼 절반에서 바꾼다.
             if ( pValue == &inoutValues._letterboxAspectRatio )
@@ -237,9 +237,9 @@ namespace sw
                 continue;
             }
             // 후처리 머티리얼 목록은 항목마다 무게를 섞는다(볼륨은 더하기만 — 아래 목록의 항목은 그대로 남는다).
-            if ( pValue == &inoutValues._blendableList )
+            if ( pValue == &inoutValues._listBlendable )
             {
-                PostProcessBlendable::blendList( inoutValues._blendableList, target._blendableList, alpha, false );
+                PostProcessBlendable::blendList( inoutValues._listBlendable, target._listBlendable, alpha, false );
                 continue;
             }
             // 컬러 그레이딩 LUT 는 두 장을 무게로 섞는다(언리얼 CombineLUTs 와 같은 셈 — blendColorGradingLUT).

@@ -51,7 +51,7 @@ namespace sw::editor
                 const CatalogXMLElement* pList = findList( parsed, listName );
                 if ( pList == nullptr )
                     return nullptr;
-                for ( const int32 itemIndex : pList->_children )
+                for ( const int32 itemIndex : pList->_listChild )
                 {
                     const CatalogXMLElement& item = parsed.getElement( itemIndex );
                     if ( item.getAttributeValue( keyAttribute ) == key )
@@ -300,7 +300,7 @@ namespace sw::editor
             return key.empty() ? nullptr : Internal::findByKey( _parsed, listName, findKeyAttribute( listName ), key );
         }
         const CatalogXMLElement* pList = Internal::findList( _parsed, listName );
-        return pList != nullptr && index < pList->_children.size() ? &_parsed.getElement( pList->_children[index] ) : nullptr;
+        return pList != nullptr && index < pList->_listChild.size() ? &_parsed.getElement( pList->_listChild[index] ) : nullptr;
     }
 
     string_view ReflectedXMLDocument::findKeyAttribute( string_view listName ) const
@@ -313,9 +313,9 @@ namespace sw::editor
     {
         const CatalogXMLElement* pList        = ReflectedXMLDocumentInternal::findList( _flatParsed, listName );
         const string_view        keyAttribute = pList != nullptr ? findKeyAttribute( listName ) : string_view{};
-        if ( keyAttribute.empty() || index >= pList->_children.size() )
+        if ( keyAttribute.empty() || index >= pList->_listChild.size() )
             return {};
-        return _flatParsed.getElement( pList->_children[index] ).getAttributeValue( keyAttribute );
+        return _flatParsed.getElement( pList->_listChild[index] ).getAttributeValue( keyAttribute );
     }
 
     const CatalogXMLElement* ReflectedXMLDocument::findParentItem( string_view listName, string_view key ) const
@@ -423,14 +423,14 @@ namespace sw::editor
             if ( bListReady == false )
                 return false;
             const CatalogXMLElement& list = *Internal::findList( parsed, listName );
-            copyIndex                     = static_cast<uint32>( list._children.size() ); // 이 파일의 목록 끝
+            copyIndex                     = static_cast<uint32>( list._listChild.size() ); // 이 파일의 목록 끝
             string indent                 = CatalogXMLText::readLineIndent( text, list._begin );
             indent += '\t';
             text                   = CatalogXMLText::appendChildText( text, list, parsed.getElements(), Internal::indentLines( string_view{ _flatText }.substr( pItem->_begin, pItem->_end - pItem->_begin ), indent ) );
             const bool bCopyParsed = parsed.parse( text ).has_value();
             if ( bCopyParsed == false )
                 return false;
-            const CatalogXMLElement* pCopied = &parsed.getElement( Internal::findList( parsed, listName )->_children[copyIndex] );
+            const CatalogXMLElement* pCopied = &parsed.getElement( Internal::findList( parsed, listName )->_listChild[copyIndex] );
             const expected<string>   placed  = CatalogXMLText::setAttributeValue( text, *pCopied, DataInheritance::kAfterAttribute, key );
             if ( placed.has_value() == false )
                 return false;
@@ -449,10 +449,10 @@ namespace sw::editor
         if ( key.empty() || parsed.parse( text ).has_value() == false )
             return false;
         const CatalogXMLElement* pList = Internal::findList( parsed, listName );
-        if ( pList == nullptr || copyIndex >= pList->_children.size() )
+        if ( pList == nullptr || copyIndex >= pList->_listChild.size() )
             return false;
         const string           newKey  = Internal::makeUniqueKey( isInherited() ? _flatParsed : parsed, listName, keyAttribute, key );
-        const expected<string> renamed = CatalogXMLText::setAttributeValue( text, parsed.getElement( pList->_children[copyIndex] ), keyAttribute, newKey );
+        const expected<string> renamed = CatalogXMLText::setAttributeValue( text, parsed.getElement( pList->_listChild[copyIndex] ), keyAttribute, newKey );
         if ( renamed.has_value() == false || acceptText( *renamed, true ) == false )
             return false;
         notifyEdited( "Duplicate Item" );

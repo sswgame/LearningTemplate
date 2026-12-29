@@ -16,7 +16,7 @@ namespace sw
 {
     CanvasTextureReferences::CanvasTextureReferences()
         : _pathTextures{}
-        , _targets{}
+        , _listTarget{}
     {
     }
 
@@ -24,18 +24,18 @@ namespace sw
 
     void CanvasTextureReferences::prepareTargets( IRHIDevice& device, const CanvasFrameData& frame, const RenderPSOCache& psoCache )
     {
-        for ( CanvasTargetReference& state : _targets )
+        for ( CanvasTargetReference& state : _listTarget )
         {
             state._bSeen = SW_FALSE;
         }
         const bool bServices = engine::EngineScopeUtil::isEveryEngineSubsystemBound();
-        for ( const CanvasTargetDrawList& target : frame._targets )
+        for ( const CanvasTargetDrawList& target : frame._listTarget )
         {
             CanvasTargetReference* pState = findTarget( target._targetPath );
             const bool             bNew   = pState == nullptr;
             if ( bNew )
             {
-                pState        = &_targets.emplace_back();
+                pState        = &_listTarget.emplace_back();
                 pState->_path = target._targetPath;
             }
             pState->_bSeen = SW_TRUE;
@@ -84,18 +84,18 @@ namespace sw
 
         // 이번 목록에 없는 대상(위젯 컴포넌트가 사라졌다)은 돌려준다.
         // 지운 칸의 핸들이 쥔 참조를 놓는다(캐시에 돌려준다).
-        VectorUtil::removeIf( _targets, []( const CanvasTargetReference& state )
+        VectorUtil::removeIf( _listTarget, []( const CanvasTargetReference& state )
         { return state._bSeen != SW_TRUE; } );
     }
 
     void CanvasTextureReferences::requestPathTextures( const CanvasDrawList& list )
     {
-        for ( const CanvasBatch& batch : list._batches )
+        for ( const CanvasBatch& batch : list._listBatch )
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {
-                const hashed_string& path = batch._textures[slot]._texturePath;
-                if ( path.empty() || batch._textures[slot]._texture != nullptr )
+                const hashed_string& path = batch._arrTexture[slot]._texturePath;
+                if ( path.empty() || batch._arrTexture[slot]._texture != nullptr )
                     continue;
                 // 다 읽기 전 프레임은 그 이미지를 빼고 그린다(`PathTextureSet`).
                 _pathTextures.request( path );
@@ -118,13 +118,13 @@ namespace sw
 
     CanvasTargetReference* CanvasTextureReferences::findTarget( const hashed_string& path )
     {
-        return VectorUtil::findBy<&CanvasTargetReference::_path>( _targets, path );
+        return VectorUtil::findBy<&CanvasTargetReference::_path>( _listTarget, path );
     }
 
     void CanvasTextureReferences::release()
     {
         // 경로 이미지 · 렌더 타깃의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다(`Material::releaseTextureAssets` 와 같다).
         _pathTextures.release();
-        _targets.clear();
+        _listTarget.clear();
     }
 } // namespace sw

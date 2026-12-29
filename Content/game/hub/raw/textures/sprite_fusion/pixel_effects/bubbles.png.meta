@@ -1,8 +1,8 @@
 <AssetMeta _guid="548b32f85ad34a898b105314a7dd1c85" _source="bubbles.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="c4904724a73e495ea9fdcacd180d5d7b" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

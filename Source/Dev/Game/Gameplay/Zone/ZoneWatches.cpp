@@ -110,11 +110,11 @@ namespace sw
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
                     return false;
-                vector<string> names;
-                forEachZone( *query._pManager, *pTarget, [&names]( const hashed_string& source, const ZoneSample& /*sample*/ )
-                { names.push_back( source.c_str() ); } );
-                VectorUtil::sort( names );
-                const string joined = StringUtil::join( names, "," );
+                vector<string> listName;
+                forEachZone( *query._pManager, *pTarget, [&listName]( const hashed_string& source, const ZoneSample& /*sample*/ )
+                { listName.push_back( source.c_str() ); } );
+                VectorUtil::sort( listName );
+                const string joined = StringUtil::join( listName, "," );
                 outValue.setText( joined.empty() ? string_view( "None" ) : string_view( joined ) );
                 return true;
             }

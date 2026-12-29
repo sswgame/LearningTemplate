@@ -39,10 +39,10 @@ namespace
 
         static uint32 countIssues( GameObjectManager& manager )
         {
-            vector<ValidationIssue> issues;
-            manager.getSubsystem<SceneValidationIssuesSubsystem>().collectIssues( issues );
+            vector<ValidationIssue> listIssue;
+            manager.getSubsystem<SceneValidationIssuesSubsystem>().collectIssues( listIssue );
             uint32 count = 0;
-            for ( const ValidationIssue& issue : issues )
+            for ( const ValidationIssue& issue : listIssue )
             {
                 count += issue._sourceID == EditorMapCheck::makeSourceID( kCheckID ) ? 1u : 0u;
             }
@@ -88,10 +88,10 @@ SW_TEST_CASE( EditorMapCheckTest, PackAssetsComeFromEveryFolderButAutomation )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/b.xml" ), "<Data/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "automation/broken.shops.xml" ), "<ShopCatalog>" ).has_value() );
 
-    const vector<string> assets = EditorMapCheck::collectPackAssets( { test::ScopedScratchDomain::kDomain } );
-    SW_EXPECT_EQUAL( size_t( 2 ), assets.size() );
-    SW_EXPECT_TRUE( VectorUtil::contains( assets, string_view{ "testproject/input/a.haptic.xml" } ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( assets, string_view{ "testproject/data/b.xml" } ) );
+    const vector<string> listAsset = EditorMapCheck::collectPackAssets( { test::ScopedScratchDomain::kDomain } );
+    SW_EXPECT_EQUAL( size_t( 2 ), listAsset.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listAsset, string_view{ "testproject/input/a.haptic.xml" } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listAsset, string_view{ "testproject/data/b.xml" } ) );
 }
 
 SW_TEST_FILE_END()

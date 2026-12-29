@@ -7,50 +7,50 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0.5,14,-14" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Guard">
 			<GameObject _schemaVersion="0" _name="Guard" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0.5,0,0.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<GuardDemoComponent _localID="372360266995641431" _team="1" _wallName="Wall" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Runner">
 			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0.5,0,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Smoke">
 			<GameObject _schemaVersion="0" _name="Smoke" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SmokeCloudComponent _localID="8231190457762031145" _localPosition="-60,0.5,4.5" _localRotation="0,0,0" _localScale="4,3,4" _attachOwner="None" _attachComponent="None" _color="0.8,0.8,0.82,1" _density="1.5" _growTime="0.1" _lifeTime="0" _windDrift="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="Fog">
 			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
-				<_components>
+				<_listComponent>
 					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9,1" _inscatterColor="1,0.9,0.7,1">
 						<_settings _density="0.005" _heightFalloff="0.05" _baseHeight="0" _startDistance="0" _maxOpacity="1" _inscatterIntensity="0" _inscatterExponent="8" _bVolumetric="true" _volumeDistance="64" _scattering="2" _anisotropy="0.3" />
 					</FogComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

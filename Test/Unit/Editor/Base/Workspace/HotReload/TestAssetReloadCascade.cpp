@@ -36,26 +36,26 @@ namespace
         return sw::StringUtil::endsWith( assetID, ".material" );
     }
 
-    /** @brief (참조자, 대상) 쌍으로 색인을 짓는다(디스크 없이 `applyText`). @p edges 는 `_base` 칸이고 @p plainEdges 는 경로만 적은 칸이다. 대상은 빈 파일로 넣는다. */
-    void rebuildIndex( EditorAssetIndex& outIndex, std::initializer_list<sw::pair<const char*, const char*>> edges, std::initializer_list<sw::pair<const char*, const char*>> plainEdges = {} )
+    /** @brief (참조자, 대상) 쌍으로 색인을 짓는다(디스크 없이 `applyText`). @p listEdge 는 `_base` 칸이고 @p listPlainEdge 는 경로만 적은 칸이다. 대상은 빈 파일로 넣는다. */
+    void rebuildIndex( EditorAssetIndex& outIndex, std::initializer_list<sw::pair<const char*, const char*>> listEdge, std::initializer_list<sw::pair<const char*, const char*>> listPlainEdge = {} )
     {
-        sw::unordered_map<sw::string, sw::string> textMap;
-        for ( const auto& [pReferrer, pTarget] : edges )
+        sw::unordered_map<sw::string, sw::string> mapText;
+        for ( const auto& [pReferrer, pTarget] : listEdge )
         {
             sw::StringBuilder<sw::constant::buffer::kMax256> itemText;
             itemText.appendFormat( "<I _base=\"%#\"/>\n", pTarget );
-            textMap[pReferrer] += itemText.view();
-            (void)textMap[pTarget];
+            mapText[pReferrer] += itemText.view();
+            (void)mapText[pTarget];
         }
-        for ( const auto& [pReferrer, pTarget] : plainEdges )
+        for ( const auto& [pReferrer, pTarget] : listPlainEdge )
         {
             sw::StringBuilder<sw::constant::buffer::kMax256> itemText;
             itemText.appendFormat( "<I path=\"%#\"/>\n", pTarget );
-            textMap[pReferrer] += itemText.view();
-            (void)textMap[pTarget];
+            mapText[pReferrer] += itemText.view();
+            (void)mapText[pTarget];
         }
         outIndex.assign( EditorAssetIndexData{} );
-        for ( const auto& [assetID, text] : textMap )
+        for ( const auto& [assetID, text] : mapText )
         {
             outIndex.applyText( assetID, text );
         }
@@ -114,11 +114,11 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "parent.material" ), makeMaterialText( "Parent", {}, "0.9" ) ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "0.5" ), readRoughness( *child ) ); // 다시 읽기 전에는 옛 부모 값이다
 
-    sw::vector<sw::string> orders;
-    SW_REQUIRE_TRUE( index.planDependents( parentID, &shouldInlineMaterial, orders ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, orders.size() );
-    SW_EXPECT_EQUAL( sw::PathUtil::normalizePath( childID ).str(), orders[0] );
-    SW_REQUIRE_TRUE( child->loadFromAsset( sw::AssetID{ orders[0] } ) );
+    sw::vector<sw::string> listOrder;
+    SW_REQUIRE_TRUE( index.planDependents( parentID, &shouldInlineMaterial, listOrder ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listOrder.size() );
+    SW_EXPECT_EQUAL( sw::PathUtil::normalizePath( childID ).str(), listOrder[0] );
+    SW_REQUIRE_TRUE( child->loadFromAsset( sw::AssetID{ listOrder[0] } ) );
     SW_EXPECT_EQUAL( sw::string( "0.9" ), readRoughness( *child ) );
 }
 
@@ -135,16 +135,16 @@ SW_TEST_CASE( AssetReloadCascadeTest, ThreeLevelChainReloadsInDependencyOrder )
                            { "game/t/a_child.material",    "game/t/grand.material"},
                            {  "game/t/statue.mesh.xml",    "game/t/grand.material"},
     } );
-    sw::vector<sw::string> orders;
-    SW_REQUIRE_TRUE( index.planDependents( "game/t/grand.material", &shouldInlineMaterial, orders ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, orders.size() );
-    SW_EXPECT_EQUAL( sw::string( "game/t/z_parent.material" ), orders[0] );
-    SW_EXPECT_EQUAL( sw::string( "game/t/a_child.material" ), orders[1] );
+    sw::vector<sw::string> listOrder;
+    SW_REQUIRE_TRUE( index.planDependents( "game/t/grand.material", &shouldInlineMaterial, listOrder ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listOrder.size() );
+    SW_EXPECT_EQUAL( sw::string( "game/t/z_parent.material" ), listOrder[0] );
+    SW_EXPECT_EQUAL( sw::string( "game/t/a_child.material" ), listOrder[1] );
 
     // 중간 고리만 바뀌면 그 아래만 다시 읽는다.
-    SW_REQUIRE_TRUE( index.planDependents( "game/t/z_parent.material", &shouldInlineMaterial, orders ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, orders.size() );
-    SW_EXPECT_EQUAL( sw::string( "game/t/a_child.material" ), orders[0] );
+    SW_REQUIRE_TRUE( index.planDependents( "game/t/z_parent.material", &shouldInlineMaterial, listOrder ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listOrder.size() );
+    SW_EXPECT_EQUAL( sw::string( "game/t/a_child.material" ), listOrder[0] );
 }
 
 /** @brief [AssetReloadCascadeTest] 참조자 사이의 순환은 오류이고 아무것도 다시 읽지 않는다(방문 집합 덕에 계획은 끝난다) */
@@ -156,10 +156,10 @@ SW_TEST_CASE( AssetReloadCascadeTest, ReferenceCycleIsAnError )
                            {"game/t/a.material",    "game/t/b.material"},
                            {"game/t/b.material",    "game/t/a.material"},
     } );
-    sw::vector<sw::string> orders{ "stale" };
+    sw::vector<sw::string> listOrder{ "stale" };
     SW_EXPECT_LOG( "AssetReloadCascade.ReferenceCycle" );
-    SW_EXPECT_FALSE( index.planDependents( "game/t/base.material", &shouldInlineMaterial, orders ) );
-    SW_EXPECT_TRUE( orders.empty() );
+    SW_EXPECT_FALSE( index.planDependents( "game/t/base.material", &shouldInlineMaterial, listOrder ) );
+    SW_EXPECT_TRUE( listOrder.empty() );
 }
 
 /** @brief [AssetReloadCascadeTest] 표에 없는 XML 은 그 경로를 가진 캐시가 다시 읽고 `_base` 로 연쇄한다(부모만 고쳐도 감시가 알린다). JSON 은 상속이 없어 대상이 아니다 */
@@ -182,15 +182,15 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogRouteInlinesReferences )
 /** @brief [AssetReloadCascadeTest] XML 주석에 적은 `_base="…"` 는 상속 참조가 아니다 - 주석이 닫힌 뒤의 칸은 그대로 상속이다 */
 SW_TEST_CASE( AssetReloadCascadeTest, IndexIgnoresBaseInsideXMLComment )
 {
-    sw::vector<EditorAssetLink> links;
+    sw::vector<EditorAssetLink> listLink;
     constexpr sw::string_view   kText = R"(<R><!-- <I _base="game/t/a.xml"/> --><I _base="game/t/b.xml"/></R>)";
-    EditorAssetIndex::extractLinks( kText, links );
-    for ( const EditorAssetLink& link : links )
+    EditorAssetIndex::extractLinks( kText, listLink );
+    for ( const EditorAssetLink& link : listLink )
     {
         SW_EXPECT_EQUAL( link._target == "game/t/b.xml", static_cast<bool>( link._bInlined ) );
     }
     bool bFoundInherited = false;
-    for ( const EditorAssetLink& link : links )
+    for ( const EditorAssetLink& link : listLink )
     {
         bFoundInherited = bFoundInherited || link._target == "game/t/b.xml";
     }
@@ -200,16 +200,16 @@ SW_TEST_CASE( AssetReloadCascadeTest, IndexIgnoresBaseInsideXMLComment )
 /** @brief [AssetReloadCascadeTest] 역색인은 `_base` 칸을 다른 경로 칸과 가른다 - 항목 상속은 `#` 앞 파일이 대상이고, 이름이 비슷한 칸(`my_base`)은 아니다 */
 SW_TEST_CASE( AssetReloadCascadeTest, IndexMarksBaseReferences )
 {
-    sw::vector<EditorAssetLink> links;
+    sw::vector<EditorAssetLink> listLink;
     constexpr sw::string_view   kText = R"(<R><I _base="game/t/a.xml#id"/><I _base='game/t/b.xml'/><I item="game/t/c.xml"/><I my_base="game/t/d.xml"/><I _base = "game/t/e.xml"/></R>)";
-    EditorAssetIndex::extractLinks( kText, links );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, links.size() );
-    SW_EXPECT_EQUAL( sw::string( "game/t/a.xml" ), links[0]._target );
-    SW_EXPECT_TRUE( links[0]._bInlined );
-    SW_EXPECT_TRUE( links[1]._bInlined );
-    SW_EXPECT_FALSE( links[2]._bInlined );
-    SW_EXPECT_FALSE( links[3]._bInlined );
-    SW_EXPECT_TRUE( links[4]._bInlined );
+    EditorAssetIndex::extractLinks( kText, listLink );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listLink.size() );
+    SW_EXPECT_EQUAL( sw::string( "game/t/a.xml" ), listLink[0]._target );
+    SW_EXPECT_TRUE( listLink[0]._bInlined );
+    SW_EXPECT_TRUE( listLink[1]._bInlined );
+    SW_EXPECT_FALSE( listLink[2]._bInlined );
+    SW_EXPECT_FALSE( listLink[3]._bInlined );
+    SW_EXPECT_TRUE( listLink[4]._bInlined );
 }
 
 /**
@@ -228,11 +228,11 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogFollowsOnlyBaseReferences )
     },
                 { { "game/t/quests.xml", "game/t/z_child.xml" },
                   { "game/t/z_child.xml", "game/t/quests.xml" } } );
-    sw::vector<sw::string> orders;
-    SW_REQUIRE_TRUE( index.planDependents( "common/data/base.xml", inlinesCatalog, orders ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, orders.size() );
-    SW_EXPECT_EQUAL( sw::string( "game/t/z_child.xml" ), orders[0] );
-    SW_EXPECT_EQUAL( sw::string( "game/t/a_grand.xml" ), orders[1] );
+    sw::vector<sw::string> listOrder;
+    SW_REQUIRE_TRUE( index.planDependents( "common/data/base.xml", inlinesCatalog, listOrder ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listOrder.size() );
+    SW_EXPECT_EQUAL( sw::string( "game/t/z_child.xml" ), listOrder[0] );
+    SW_EXPECT_EQUAL( sw::string( "game/t/a_grand.xml" ), listOrder[1] );
 }
 
 /** @brief [AssetReloadCascadeTest] 카탈로그 파일이 서로를 부모로 삼으면 오류로 알리고 아무것도 다시 읽지 않는다 */
@@ -246,10 +246,10 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogBaseCycleIsAnError )
                            {"game/t/a.xml",         "game/t/b.xml"},
                            {"game/t/b.xml",         "game/t/a.xml"},
     } );
-    sw::vector<sw::string> orders;
+    sw::vector<sw::string> listOrder;
     SW_EXPECT_LOG( "AssetReloadCascade.ReferenceCycle" );
-    SW_EXPECT_FALSE( index.planDependents( "common/data/base.xml", inlinesCatalog, orders ) );
-    SW_EXPECT_TRUE( orders.empty() );
+    SW_EXPECT_FALSE( index.planDependents( "common/data/base.xml", inlinesCatalog, listOrder ) );
+    SW_EXPECT_TRUE( listOrder.empty() );
 }
 
 SW_TEST_FILE_END()

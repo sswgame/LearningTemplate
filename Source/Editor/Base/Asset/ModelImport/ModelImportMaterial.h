@@ -35,14 +35,14 @@ namespace sw::editor
     {
         /**
          * @brief VRM 이면 glTF 머티리얼마다 툰 머티리얼 값을 읽습니다(0.x 는 `extensions.VRM.materialProperties`, 1.0 은 `VRMC_materials_mtoon`).
-         * @param outToons glTF 머티리얼 순서의 툰 머티리얼입니다. VRM 이 아니면 비어 있습니다.
+         * @param outListToon glTF 머티리얼 순서의 툰 머티리얼입니다. VRM 이 아니면 비어 있습니다.
          * @return 모르는 키나 값이 있으면 오류를 남기고 false 를 반환합니다.
          */
-        [[nodiscard]] static bool readToonMaterials( const cgltf_data& data, string_view sourcePath, vector<ToonMaterialDef>& outToons,
-                                                     vector<string>& outIgnoredList );
+        [[nodiscard]] static bool readToonMaterials( const cgltf_data& data, string_view sourcePath, vector<ToonMaterialDef>& outListToon,
+                                                     vector<string>& outListIgnored );
 
         /**
-         * @brief 일반 glTF(VRM 아님)에 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 것(`findPBRMaterial`)이 있으면 모든 머티리얼을 @p inoutResult 의 `_pbrMaterials` 에 읽습니다(glTF 순서).
+         * @brief 일반 glTF(VRM 아님)에 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 것(`findPBRMaterial`)이 있으면 모든 머티리얼을 @p inoutResult 의 `_listPBRMaterial` 에 읽습니다(glTF 순서).
          * @details 그런 모델은 머티리얼마다 구간이 된다(언리얼 · 유니티 · Godot 의 머티리얼 슬롯 · 서브메시 · 서피스와 같다 — 첫 머티리얼만 쓰면 나머지 면이 엉뚱한 텍스처로 그려진다).
          *          텍스처도 발광도 없는 머티리얼만 여럿이면 색을 정점에 구운 메시 하나다(구간 없음). 이름은 glTF 이름(없으면 `material<번호>`)의 파일 이름 꼴이다.
          * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하면 오류를 남기고 false 입니다.
@@ -51,24 +51,24 @@ namespace sw::editor
 
         /**
          * @brief 합친 메시의 삼각형을 (머티리얼, 1인칭 가시성) 묶음마다 이어 놓고 구간 표를 만듭니다. 메시는 한 벌이다 — 구간은 그 메시의 정점 범위다(`MeshSection`).
-         * @param materialNames glTF 머티리얼마다의 이름입니다(툰 · PBR 머티리얼 표의 이름). 이 표 밖의 머티리얼을 쓰는 삼각형은 어느 구간에도 들지 않는다.
+         * @param listMaterialName glTF 머티리얼마다의 이름입니다(툰 · PBR 머티리얼 표의 이름). 이 표 밖의 머티리얼을 쓰는 삼각형은 어느 구간에도 들지 않는다.
          * @details 1인칭 가시성은 VRM firstPerson 의 glTF 메시마다 값이다. Auto(적지 않은 메시 포함)는 UniVRM 과 같이 1인칭 본(머리) 아래 본에 가중치가 있는
          *          꼭짓점을 하나라도 가진 삼각형을 3인칭 전용으로, 나머지를 둘 다로 나눈다(VRM 이 아니면 아바타가 비어 모두 둘 다다). 묶음 안의 순서는 정점 캐시 ·
          *          오버드로 최적화를 묶음마다 따로 한다. 삼각형이 없는 묶음은 빠진다. 구간 이름은 머티리얼 파일 이름이고, 가시성이 둘 다가 아니면 `_tp` · `_fp` 를 붙인다.
          * @return 다른 두 머티리얼의 파일 이름이 겹치면 오류를 남기고 false 입니다(@p sourcePath 는 오류 글에만 쓴다).
          */
-        [[nodiscard]] static bool populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& materialNames, string_view sourcePath, ModelImportResult& inoutResult );
+        [[nodiscard]] static bool populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, string_view sourcePath, ModelImportResult& inoutResult );
 
         /** @brief glTF 메시의 VRM 1인칭 가시성을 찾습니다. 적지 않은 메시(와 nullptr)는 Auto 입니다. 이름은 `ModelImportUtil::makeMeshName` 입니다. */
         [[nodiscard]] static optional<MeshViewVisibility> findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh );
 
-        /** @brief 삼각형의 꼭짓점 중 머리 아래 본(`headBones[본] == SW_TRUE`)에 가중치가 있는 것이 하나라도 있는지 알려 줍니다. */
-        [[nodiscard]] static bool triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& headBones, size_t triangle );
+        /** @brief 삼각형의 꼭짓점 중 머리 아래 본(`listHeadBone[본] == SW_TRUE`)에 가중치가 있는 것이 하나라도 있는지 알려 줍니다. */
+        [[nodiscard]] static bool triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& listHeadBone, size_t triangle );
 
         /**
          * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 `writeEmbeddedImage` 가 바이트를 견준다).
          * @details 내장 이미지(bufferView)는 바이트 그대로, data URI 이미지(`data:image/…;base64,`)는 풀어서 가져오고, 바깥 파일(uri)은 원본 트리 안에서 읽는다(`readImageBytes`).
-         *          머티리얼의 텍스처 칸(`ToonMaterialDef::_textures`)을 모두 돈다.
+         *          머티리얼의 텍스처 칸(`ToonMaterialDef::_arrTexture`)을 모두 돈다.
          * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하거나 텍스처 번호가 파일 밖이면 오류를 남기고 false 입니다(임포트 실패).
          */
         [[nodiscard]] static bool collectSectionTextures( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult );
@@ -119,7 +119,7 @@ namespace sw::editor
         [[nodiscard]] static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
         /**
          * @brief 모델의 슬롯 머티리얼 하나(`makeSlotPath`)를 씁니다. 값은 견본과 다른 칸만 적는다(`tryMakeMaterialDeltaText`). 쓰지 못하면 false 입니다.
-         * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_materialRemaps`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼을 가리키고 만든 값은 쓰지 않는다(유니티 externalObjects).
+         * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼을 가리키고 만든 값은 쓰지 않는다(유니티 externalObjects).
          *          서술은 부른 쪽이 모델마다 한 번 읽고, 읽지 못하면 리맵을 버리지 않고 임포트를 멈춘다.
          */
         [[nodiscard]] static bool writeSlotMaterial( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta, const AbsolutePath& sideFolder );

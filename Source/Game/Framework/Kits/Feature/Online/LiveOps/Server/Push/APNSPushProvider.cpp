@@ -138,11 +138,11 @@ namespace sw
         request._timeout      = _settings._requestTimeout;
         request._protocolMode = HTTPProtocolMode::RequireHTTP2; // APNs 는 HTTP/2 끝점뿐이다. `h2` 가 협상되지 않은 연결로는 제공자 토큰을 보내지 않는다
         request._bodyBytes.append( makePayloadJSON( message ) );
-        request._headers.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
-        request._headers.push_back( HTTPHeader{ "apns-topic", _settings._topic } );
-        request._headers.push_back( HTTPHeader{ "apns-push-type", bAlert ? Internal::kPushTypeAlert : Internal::kPushTypeBackground } );
+        request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
+        request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );
+        request._listHeader.push_back( HTTPHeader{ "apns-push-type", bAlert ? Internal::kPushTypeAlert : Internal::kPushTypeBackground } );
         if ( bAlert == false )
-            request._headers.push_back( HTTPHeader{ "apns-priority", Internal::kBackgroundPriority } );
+            request._listHeader.push_back( HTTPHeader{ "apns-priority", Internal::kBackgroundPriority } );
         _deliveryQueue.trackRequest( _pHTTPClient->submitRequest( request ), deliveryID );
     }
 
@@ -160,9 +160,9 @@ namespace sw
     void APNSPushProvider::update( UnixMilliseconds now )
     {
         _pHTTPClient->update();
-        vector<HTTPClientResponse> responses;
-        (void)_pHTTPClient->pollResponses( responses );
-        for ( const HTTPClientResponse& response : responses )
+        vector<HTTPClientResponse> listResponse;
+        (void)_pHTTPClient->pollResponses( listResponse );
+        for ( const HTTPClientResponse& response : listResponse )
         {
             const optional<uint64> deliveryID = _deliveryQueue.takeDelivery( response._requestID );
             if ( deliveryID.has_value() )

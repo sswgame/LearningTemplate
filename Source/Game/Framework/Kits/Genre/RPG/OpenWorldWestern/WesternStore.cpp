@@ -71,7 +71,7 @@ namespace sw
     bool WesternStore::isStyle( const hashed_string& itemID ) const
     {
         const ItemDef* pDef = _pItemCatalog->find( itemID );
-        return pDef != nullptr && VectorUtil::contains( _pRules->_styleCategories, pDef->_category );
+        return pDef != nullptr && VectorUtil::contains( _pRules->_listStyleCategory, pDef->_category );
     }
 
     void WesternStore::dropSameStyle( const hashed_string& itemID, ItemStackList& inoutItems ) const
@@ -170,8 +170,8 @@ namespace sw
     void WesternStore::advanceDay()
     {
         _shop.advanceDay();
-        vector<ShopEvent> events; // 재입고 알림은 진열 메시가 대신한다 — 버퍼만 비운다
-        _shop.pollEvents( events );
+        vector<ShopEvent> listEvent; // 재입고 알림은 진열 메시가 대신한다 — 버퍼만 비운다
+        _shop.pollEvents( listEvent );
     }
 
     void WesternStore::computeShelf( ItemStackList& outItems ) const
@@ -180,7 +180,7 @@ namespace sw
         const ShopDef* pShop = _pShopCatalog->find( _basket.getShopID() );
         if ( pShop == nullptr )
             return;
-        for ( const ShopStockDef& stock : pShop->_stocks )
+        for ( const ShopStockDef& stock : pShop->_listStock )
         {
             const int32 count = getShelfCount( stock._itemID.key() );
             if ( count != 0 )

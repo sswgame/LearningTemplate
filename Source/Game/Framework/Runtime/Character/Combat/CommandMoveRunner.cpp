@@ -15,9 +15,9 @@ namespace sw
     } // namespace
 
     CommandMoveRunner::CommandMoveRunner()
-        : _moves{}
-        , _commands{}
-        , _frames{}
+        : _listMove{}
+        , _listCommand{}
+        , _listFrame{}
         , _buffer{}
         , _timeline{}
         , _playing{ CommandMoveRunnerInternal::kIdle }
@@ -26,37 +26,37 @@ namespace sw
     {
     }
 
-    bool CommandMoveRunner::setMoves( const vector<CommandMoveDef>& moveList, const MoveCatalog& moves )
+    bool CommandMoveRunner::setMoves( const vector<CommandMoveDef>& listMove, const MoveCatalog& moves )
     {
-        _moves.clear();
-        _commands.clear();
-        _frames.clear();
+        _listMove.clear();
+        _listCommand.clear();
+        _listFrame.clear();
         reset();
         const InputCommandParser parser;
-        for ( const CommandMoveDef& move : moveList )
+        for ( const CommandMoveDef& move : listMove )
         {
             InputCommand command;
             if ( parser.parse( move._command, command ) == false )
             {
                 SW_LOG_ERROR_ID( "CommandMove.BadCommand", "Command move '%#' has an unreadable command '%#' - no command moves are used", move._id.c_str(), move._command.c_str() );
-                _moves.clear();
-                _commands.clear();
-                _frames.clear();
+                _listMove.clear();
+                _listCommand.clear();
+                _listFrame.clear();
                 return false;
             }
             const MoveFrameData* const pFrame = moves.find( move._id );
             if ( pFrame == nullptr )
             {
                 SW_LOG_ERROR_ID( "CommandMove.UnknownMove", "Command move '%#' is not in the move table - no command moves are used", move._id.c_str() );
-                _moves.clear();
-                _commands.clear();
-                _frames.clear();
+                _listMove.clear();
+                _listCommand.clear();
+                _listFrame.clear();
                 return false;
             }
             command._id = move._id;
-            _moves.push_back( move );
-            _commands.push_back( command );
-            _frames.push_back( *pFrame );
+            _listMove.push_back( move );
+            _listCommand.push_back( command );
+            _listFrame.push_back( *pFrame );
         }
         return true;
     }
@@ -72,7 +72,7 @@ namespace sw
 
     const CommandMoveDef* CommandMoveRunner::getPlayingMove() const
     {
-        return _playing == CommandMoveRunnerInternal::kIdle ? nullptr : &_moves[static_cast<size_t>( _playing )];
+        return _playing == CommandMoveRunnerInternal::kIdle ? nullptr : &_listMove[static_cast<size_t>( _playing )];
     }
 
     optional<int32> CommandMoveRunner::step( const InputFrame& frame, int32 facing )
@@ -90,11 +90,11 @@ namespace sw
                 _playing = CommandMoveRunnerInternal::kIdle;
             }
         }
-        const InputCommand* pCommand = _buffer.findCompleted( _commands, facing );
+        const InputCommand* pCommand = _buffer.findCompleted( _listCommand, facing );
         if ( pCommand != nullptr )
         {
-            const int32          index    = static_cast<int32>( pCommand - _commands.data() );
-            const MoveFrameData& move     = _frames[static_cast<size_t>( index )];
+            const int32          index    = static_cast<int32>( pCommand - _listCommand.data() );
+            const MoveFrameData& move     = _listFrame[static_cast<size_t>( index )];
             const bool           bIdle    = _playing == CommandMoveRunnerInternal::kIdle;
             const bool           bCancels = bIdle == false && _timeline.canCancelInto( move );
             const bool           bAllowed = bIdle || bCancels;

@@ -39,7 +39,7 @@ namespace
 
     // 시작 자리에 쉬는 곳 · 날개가 있고 보스가 사거리 안 오른쪽에 선다. 보스는 준비 동작이 길어 한 방 전에 쓰러진다.
     constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
     <entry key="CorpseDropped"></entry>
@@ -48,11 +48,11 @@ namespace
     <entry key="FlaskUsed">MetroidvaniaFlask</entry>
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
-  </_eventSounds>
-  <_terrainRows><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_terrainRows>
-  <_enemyPlacements><MetroidvaniaEnemyPlacement _enemyID="warden" _position="4,1.5" /></_enemyPlacements>
-  <_pickupPlacements><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="vessel" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="notch" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="draught" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="edgeCharm" _position="2.5,1.5" /></_pickupPlacements>
-  <_sitePlacements><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_sitePlacements>
+  </_arrEventSound>
+  <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="4,1.5" /></_listEnemyPlacement>
+  <_listPickupPlacement><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="vessel" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="notch" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="draught" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="edgeCharm" _position="2.5,1.5" /></_listPickupPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
     // 갈무리 부위가 있는 보스(brute)가 손 닿는 곁에 서고, 이길 깃발의 보스(warden)는 칼이 닿지 않는 곳에 선다 — brute 를 쓰러뜨려도 판이 끝나지 않는다.
@@ -62,7 +62,7 @@ namespace
     </Strike>
   </Enemy>)";
     constexpr const utf8* kMetroidvaniaCarveDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _lootDataPath="game/definitions/metroidvania/caverns.loot.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
     <entry key="CorpseDropped"></entry>
@@ -71,15 +71,15 @@ namespace
     <entry key="FlaskUsed">MetroidvaniaFlask</entry>
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
-  </_eventSounds>
-  <_terrainRows><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_terrainRows>
-  <_enemyPlacements><MetroidvaniaEnemyPlacement _enemyID="brute" _position="3.3,1.5" /><MetroidvaniaEnemyPlacement _enemyID="warden" _position="8,1.5" /></_enemyPlacements>
-  <_sitePlacements><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_sitePlacements>
+  </_arrEventSound>
+  <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="brute" _position="3.3,1.5" /><MetroidvaniaEnemyPlacement _enemyID="warden" _position="8,1.5" /></_listEnemyPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
     // 플레이어(2.5)와 보스(6) 사이에 한 칸 두께의 벽(3..4)이 선다.
     constexpr const utf8* kMetroidvaniaThinWallDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyReach="0.1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
     <entry key="CorpseDropped"></entry>
@@ -88,10 +88,10 @@ namespace
     <entry key="FlaskUsed">MetroidvaniaFlask</entry>
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
-  </_eventSounds>
-  <_terrainRows><item>##########</item><item>#..#.....#</item><item>#..#.....#</item><item>##########</item></_terrainRows>
-  <_enemyPlacements><MetroidvaniaEnemyPlacement _enemyID="warden" _position="6,1.5" /></_enemyPlacements>
-  <_sitePlacements><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_sitePlacements>
+  </_arrEventSound>
+  <_listTerrainRow><item>##########</item><item>#..#.....#</item><item>#..#.....#</item><item>##########</item></_listTerrainRow>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="6,1.5" /></_listEnemyPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
     constexpr float32 kMetroidvaniaGameModeFrame = 1.0f / 60.0f;
@@ -170,7 +170,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
     SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
     <entry key="CorpseDropped"></entry>
@@ -179,7 +179,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
     <entry key="FlaskUsed">MetroidvaniaFlask</entry>
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
-  </_eventSounds>
+  </_arrEventSound>
 </MetroidvaniaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
@@ -224,10 +224,10 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     SW_EXPECT_FALSE( test._pGameMode->isEnemyAlive( 0 ) );
     SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Win );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
-    vector<MinigameResultValue> values;
-    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( values ); // 판 결과는 디렉터의 포트를 거쳐 모은다
-    SW_REQUIRE_EQUAL( size_t( 1 ), values.size() );
-    SW_EXPECT_EQUAL( int64{ 60 }, values[0]._amount );
+    vector<MinigameResultValue> listValue;
+    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
+    SW_REQUIRE_EQUAL( size_t( 1 ), listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 60 }, listValue[0]._amount );
     test._manager.endPlay();
 }
 
@@ -506,7 +506,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( test._pGameMode, *MetroidvaniaGameModeComponent::StaticType(), R"(<MetroidvaniaGameModeComponent _enemyStartup="0.1" _bossDamage="1000" _respawnDelayDuration="0.2" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
     <entry key="CorpseDropped"></entry>
@@ -515,7 +515,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     <entry key="FlaskUsed">MetroidvaniaFlask</entry>
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
-  </_eventSounds>
+  </_arrEventSound>
 </MetroidvaniaGameModeComponent>)" )
                          .isRead() );
     game::ScopedGameScope scopedScope( test._scope );

@@ -38,10 +38,10 @@ namespace sw
         [[maybe_unused]] uint8 _reserved  : 5;
 
         /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 함수를 읽는 줄입니다. */
-        template <auto pFirst, auto... rests>
+        template <auto pFirst, auto... listRest>
         [[nodiscard]] static constexpr XMLElementRow of( const utf8* pName )
         {
-            return XMLElementRow{ pName, nullptr, &readThrough<pFirst, rests...>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
+            return XMLElementRow{ pName, nullptr, &readThrough<pFirst, listRest...>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
         }
         /** @brief 이름이 @p pfnAccept 를 지나는 원소를 손 읽기 함수 @p pRead 로 읽는 줄입니다. 이름 줄을 먼저 보므로 표 끝에 둔다. */
         template <auto pRead>
@@ -71,7 +71,7 @@ namespace sw
 
     private:
         [[nodiscard]] static bool readNothing( TReader&, const XMLNode&, ValidationContext& ) { return true; }
-        template <auto pFirst, auto... rests>
+        template <auto pFirst, auto... listRest>
         [[nodiscard]] static bool readThrough( TReader& reader, const XMLNode& node, ValidationContext& context );
         template <auto pFirst, auto... rests, typename TObject>
         [[nodiscard]] static auto& findMember( TObject& object );
@@ -122,18 +122,18 @@ namespace sw
         template <auto pField>
         [[nodiscard]] XMLElementFieldValue<pField> addRequired( const utf8* pName );
 
-        /** @brief 칸 줄 뒤에 손 읽기 표 @p readRows 를 이은 목록입니다. */
+        /** @brief 칸 줄 뒤에 손 읽기 표 @p arrReadRow 를 이은 목록입니다. */
         template <size_t Count>
-        [[nodiscard]] XMLElementFieldList with( const Row ( &readRows )[Count] ) const;
+        [[nodiscard]] XMLElementFieldList with( const Row ( &arrReadRow )[Count] ) const;
 
-        [[nodiscard]] const Row* begin() const { return _rows.data(); }
-        [[nodiscard]] const Row* end() const { return _rows.data() + _rows.size(); }
+        [[nodiscard]] const Row* begin() const { return _listRow.data(); }
+        [[nodiscard]] const Row* end() const { return _listRow.data() + _listRow.size(); }
 
     private:
         template <auto pField>
         [[nodiscard]] XMLElementFieldValue<pField> addRow( const Row& row );
 
     private:
-        vector<Row> _rows{};
+        vector<Row> _listRow{};
     };
 } // namespace sw

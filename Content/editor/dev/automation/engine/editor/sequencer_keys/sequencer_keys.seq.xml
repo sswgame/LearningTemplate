@@ -6,41 +6,41 @@
                _cameraBlendIn="0"
                _cameraBlendOut="0"
                _cameraPrerollFrames="0">
-	<_bindings>
+	<_listBinding>
 		<SequenceBinding _id="1" _name="Mover" />
-	</_bindings>
-	<_items />
-	<_tracks>
+	</_listBinding>
+	<_listItem />
+	<_listTrack>
 		<SequenceKeyTrack _name="Move" _propertyPath="" _binding="1" _type="Transform">
-			<_channels>
+			<_listChannel>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
 				<FloatCurve>
-					<_keys />
+					<_listKey />
 				</FloatCurve>
-			</_channels>
+			</_listChannel>
 		</SequenceKeyTrack>
-	</_tracks>
+	</_listTrack>
 </SequenceAsset>

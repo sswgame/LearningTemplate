@@ -26,8 +26,8 @@ namespace
             SkillDef bulwark;
             bulwark._id   = hashed_string( "bulwark" );
             bulwark._cost = 150;
-            bulwark._requirements.push_back( SkillRequirement{ hashed_string( "vanguard" ), 1 } );
-            _tree._skills = { vanguard, bulwark };
+            bulwark._listRequirement.push_back( SkillRequirement{ hashed_string( "vanguard" ), 1 } );
+            _tree._listSkill = { vanguard, bulwark };
             _hangar.initialize( &_tree );
         }
     };
@@ -72,14 +72,14 @@ SW_TEST_CASE_F( MechHangarTest, BadBytesAreRefusedAndKeepState )
         {
             StateIO io( written );
             io.header( MechHangar::kStateFormat );
-            vector<hashed_string> mechIDs{ hashed_string( pMechID ) };
+            vector<hashed_string> listMechID{ hashed_string( pMechID ) };
             io.value( points );
-            io.list( mechIDs, []( StateIO& element, hashed_string& mechID )
+            io.list( listMechID, []( StateIO& element, hashed_string& mechID )
             { element.value( mechID ); } );
-            vector<MechLiveryChoice> liveries{
+            vector<MechLiveryChoice> listLivery{
                 MechLiveryChoice{ hashed_string( pMechID ), hashed_string( pLiveryID ) }
             };
-            io.list( liveries, []( StateIO& element, MechLiveryChoice& choice )
+            io.list( listLivery, []( StateIO& element, MechLiveryChoice& choice )
             {
                 element.value( choice._mechID );
                 element.value( choice._liveryID );

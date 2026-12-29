@@ -33,7 +33,7 @@ namespace sw
                 Requirement _requirement;
             };
 
-            static constexpr DataFile kDataFiles[] = {
+            static constexpr DataFile kArrDataFile[] = {
                 {               "appearance.slots.xml", Requirement::Required},
                 {       "appearance.equipmentsets.xml", Requirement::Optional},
                 { AppearanceDatabase::kItemVisualsFile, Requirement::Optional},
@@ -62,7 +62,7 @@ namespace sw
             [[nodiscard]] static bool containsPart( const ItemVisualCatalog& visuals, TPredicate predicate )
             {
                 return ContainerUtil::containsIf( visuals.getVisuals(), [&predicate]( const ItemVisualDef& visual )
-                { return ContainerUtil::containsIf( visual._parts, predicate ); } );
+                { return ContainerUtil::containsIf( visual._listPart, predicate ); } );
             }
         };
     } // namespace
@@ -106,7 +106,7 @@ namespace sw
 
     bool AppearanceDatabase::isDataFile( string_view fileName )
     {
-        return ContainerUtil::containsIf( AppearanceDatabaseInternal::kDataFiles, [fileName]( const AppearanceDatabaseInternal::DataFile& file )
+        return ContainerUtil::containsIf( AppearanceDatabaseInternal::kArrDataFile, [fileName]( const AppearanceDatabaseInternal::DataFile& file )
         { return fileName == file._pFileName; } );
     }
 
@@ -150,14 +150,14 @@ namespace sw
     bool AppearanceDatabase::finishFolderLoad( const ItemCatalog& itemCatalog )
     {
         // 몸 부품이 피팅 표를 가리키면 그 표들의 영역이 숨김 영역 이름의 기준이다 — 표가 하나도 없으면 영역을 대조할 근거가 없다(숨김 영역은 피팅 표 없이는 쓰이지 않는다).
-        vector<hashed_string> bodyRegions;
-        const bool            bHasFitTables = collectBodyRegions( bodyRegions );
-        return finishLoad( itemCatalog, bHasFitTables ? &bodyRegions : nullptr );
+        vector<hashed_string> listBodyRegion;
+        const bool            bHasFitTables = collectBodyRegions( listBodyRegion );
+        return finishLoad( itemCatalog, bHasFitTables ? &listBodyRegion : nullptr );
     }
 
     bool AppearanceDatabase::readFolder( string_view folder )
     {
-        for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kDataFiles )
+        for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kArrDataFile )
         {
             const string    path = PathUtil::joinPath( folder, file._pFileName );
             XMLDocument     doc;
@@ -176,37 +176,37 @@ namespace sw
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
         // 다른 파일(또는 *.characterpresets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
         const string     presetFolder = PathUtil::joinPath( folder, kPresetFolder );
-        vector<AssetID>  presetFiles;
+        vector<AssetID>  listPresetFile;
         bool             bPresetsRead = true;
-        const ReadResult listing      = AssetIO::collectAssets( AssetID{ presetFolder }, kPresetExtension, presetFiles );
+        const ReadResult listing      = AssetIO::collectAssets( AssetID{ presetFolder }, kPresetExtension, listPresetFile );
         if ( listing == ReadResult::Invalid )
         {
             _content._loadIssues.addError( "Appearance.PresetFolderUnreadable", "%#: cannot list the appearance preset folder", presetFolder );
             bPresetsRead = false;
         }
-        for ( const AssetID& presetFile : presetFiles )
+        for ( const AssetID& presetFile : listPresetFile )
         {
             bPresetsRead = readPresetFile( presetFile ) && bPresetsRead; // 검사는 `finishFolderLoad` 가 한 번 한다
         }
         return bPresetsRead;
     }
 
-    bool AppearanceDatabase::collectBodyRegions( vector<hashed_string>& outRegions )
+    bool AppearanceDatabase::collectBodyRegions( vector<hashed_string>& outListRegion )
     {
-        outRegions.clear();
+        outListRegion.clear();
         // 처음 나온 순서를 지키며 중복을 거른다 — 집합이 거르고 목록이 순서를 든다.
-        vector<hashed_string>        tablesPaths;
-        unordered_set<hashed_string> tablesPathSet;
+        vector<hashed_string>        listTablesPath;
+        unordered_set<hashed_string> uniqueSetTablesPath;
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
-            for ( const AppearancePartDef& part : visual._parts )
+            for ( const AppearancePartDef& part : visual._listPart )
             {
-                if ( part._fitTables.empty() == false && tablesPathSet.insert( part._fitTables.getKey() ).second )
-                    tablesPaths.push_back( part._fitTables.getKey() );
+                if ( part._fitTables.empty() == false && uniqueSetTablesPath.insert( part._fitTables.getKey() ).second )
+                    listTablesPath.push_back( part._fitTables.getKey() );
             }
         }
-        unordered_set<hashed_string> regionSet;
-        for ( const hashed_string& path : tablesPaths )
+        unordered_set<hashed_string> uniqueSetRegion;
+        for ( const hashed_string& path : listTablesPath )
         {
             const shared_ptr<const FitTables> tables = SharedAssetCache<FitTables>::load( path.view() ).snapshot();
             if ( tables == nullptr )
@@ -216,11 +216,11 @@ namespace sw
             }
             for ( const BodyRegionDef& region : tables->getRegions() )
             {
-                if ( regionSet.insert( region._name ).second )
-                    outRegions.push_back( region._name );
+                if ( uniqueSetRegion.insert( region._name ).second )
+                    outListRegion.push_back( region._name );
             }
         }
-        return tablesPaths.empty() == false;
+        return listTablesPath.empty() == false;
     }
 
     bool AppearanceDatabase::loadPresetFile( const AssetID& presetID )
@@ -259,9 +259,9 @@ namespace sw
     bool AppearanceDatabase::loadSectionFromDocument( const XMLDocument& document, string_view sourceName )
     {
         ++_revision;
-        using Internal                       = AppearanceDatabaseInternal;
-        using Element                        = XMLCatalogElement<Internal::SectionReader<Content>>;
-        static constexpr Element kElements[] = {
+        using Internal                         = AppearanceDatabaseInternal;
+        using Element                          = XMLCatalogElement<Internal::SectionReader<Content>>;
+        static constexpr Element kArrElement[] = {
             Element::of<&Internal::readSection<&Content::_slotCatalog, Content>>( "SlotCatalog" ),
             Element::of<&Internal::readSection<&Content::_sets, Content>>( "EquipmentSetCatalog" ),
             Element::of<&Internal::readSection<&Content::_visuals, Content>>( "ItemVisualCatalog" ),
@@ -273,19 +273,19 @@ namespace sw
         };
         const XMLSourceText              source{ sourceName, document.getSourceText() };
         Internal::SectionReader<Content> reader{ _content, source };
-        return XMLElementReadResult::readElement( reader, document.getRoot(), _content._loadIssues, kElements, source ).isClean();
+        return XMLElementReadResult::readElement( reader, document.getRoot(), _content._loadIssues, kArrElement, source ).isClean();
     }
 
-    bool AppearanceDatabase::finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pKnownBodyRegions )
+    bool AppearanceDatabase::finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pListKnownBodyRegion )
     {
         _content._pItemCatalog = &itemCatalog;
         if ( _content._slotCatalog.getSlots().empty() )
             _content._loadIssues.addError( "Appearance.SlotTableMissing", "appearance data has no slot table" );
         validateSchemas();
         validateSets();
-        validateVisuals( pKnownBodyRegions );
+        validateVisuals( pListKnownBodyRegion );
         validateItems();
-        validateRules( pKnownBodyRegions );
+        validateRules( pListKnownBodyRegion );
         validatePresets();
         for ( const SkinLayerDef& layer : _content._skinLayers.getLayers() )
         {
@@ -352,29 +352,29 @@ namespace sw
         {
             if ( item._visualID.empty() == false && _content._visuals.findVisual( item._visualID ) == nullptr )
                 _content._loadIssues.addError( "Appearance.VisualUnknown", "item '%#' names unknown visual '%#'", item._id.c_str(), item._visualID.c_str() );
-            for ( const EquipmentCondition& condition : item._equipConditions )
+            for ( const EquipmentCondition& condition : item._listEquipCondition )
             {
                 const bool bSetCondition = condition._type == EquipmentConditionType::SetComplete || condition._type == EquipmentConditionType::SetPieces;
                 if ( bSetCondition && _content._sets.hasSet( condition._uniqueID ) == false )
                     _content._loadIssues.addError( "Appearance.SetUnknown", "item '%#' requires unknown set '%#'", item._id.c_str(), condition._uniqueID.c_str() );
             }
         }
-        vector<hashed_string> cycles;
-        if ( EquipmentCondition::tryGetConditionCycle( itemCatalog, &_content._sets, cycles ) )
+        vector<hashed_string> listCycle;
+        if ( EquipmentCondition::tryGetConditionCycle( itemCatalog, &_content._sets, listCycle ) )
         {
             StringBuilder<constant::buffer::kMax512> chain;
-            StringUtil::appendJoined( chain, cycles, " -> ", []( const hashed_string& itemID )
+            StringUtil::appendJoined( chain, listCycle, " -> ", []( const hashed_string& itemID )
             { return itemID.c_str(); } );
             _content._loadIssues.addError( "Appearance.EquipmentConditionCycle", "equip conditions form a cycle: %#", chain.view() );
         }
     }
 
-    void AppearanceDatabase::reportHashClashes( const utf8* pType, const vector<hashed_string>& names )
+    void AppearanceDatabase::reportHashClashes( const utf8* pType, const vector<hashed_string>& listName )
     {
-        unordered_map<uint32, hashed_string> nameMap;
-        for ( const hashed_string& name : names )
+        unordered_map<uint32, hashed_string> mapName;
+        for ( const hashed_string& name : listName )
         {
-            const auto [it, bInserted] = nameMap.emplace( CustomizationSchemaDef::toSavedHash( name ), name );
+            const auto [it, bInserted] = mapName.emplace( CustomizationSchemaDef::toSavedHash( name ), name );
             if ( bInserted == false && it->second != name )
                 _content._loadIssues.addError( "Appearance.IDHashClash", "%# '%#' and '%#' share a 32-bit id hash - rename one", pType, it->second.c_str(), name.c_str() );
         }
@@ -383,56 +383,56 @@ namespace sw
     void AppearanceDatabase::validateNameHashes()
     {
         // `AppearanceSelection::writeSelection` 이 해시로 싣는 이름들 — 읽는 쪽이 같은 목록에서 해시로 되찾는다(`findByHash`). 매개변수 이름은 스키마 읽기가 본다.
-        vector<hashed_string> names;
-        const auto            collect = [&names]( const auto& defs, auto member )
+        vector<hashed_string> listName;
+        const auto            collect = [&listName]( const auto& listDef, auto member )
         {
-            names.clear();
-            for ( const auto& def : defs )
+            listName.clear();
+            for ( const auto& def : listDef )
             {
-                names.push_back( def.*member );
+                listName.push_back( def.*member );
             }
         };
         collect( requireItemCatalog().getAll(), &ItemDef::_id );
-        reportHashClashes( "items", names );
+        reportHashClashes( "items", listName );
         collect( _content._visuals.getVisuals(), &ItemVisualDef::_id );
-        reportHashClashes( "visuals", names );
+        reportHashClashes( "visuals", listName );
         collect( _content._presets.getPresets(), &CharacterAppearanceDef::_id );
-        reportHashClashes( "presets", names );
+        reportHashClashes( "presets", listName );
         collect( _content._schemas.getSchemas(), &CustomizationSchemaDef::_id );
-        reportHashClashes( "schemas", names );
+        reportHashClashes( "schemas", listName );
         collect( _content._slotCatalog.getSlots(), &AppearanceSlotDef::_name );
-        reportHashClashes( "slots", names );
+        reportHashClashes( "slots", listName );
         collect( _content._skinLayers.getLayers(), &SkinLayerDef::_id );
-        reportHashClashes( "skin layers", names );
-        names.clear(); // 몸 종류 · 체형 · 얼굴은 열린 이름이라 데이터에 나오는 것 전부가 후보다
+        reportHashClashes( "skin layers", listName );
+        listName.clear(); // 몸 종류 · 체형 · 얼굴은 열린 이름이라 데이터에 나오는 것 전부가 후보다
         for ( const CharacterAppearanceDef& preset : _content._presets.getPresets() )
         {
-            for ( const vector<hashed_string>* pList : { &preset._bodyTypes, &preset._bodyShapes, &preset._faces } )
+            for ( const vector<hashed_string>* pList : { &preset._listBodyType, &preset._listBodyShape, &preset._listFace } )
             {
-                names.insert( names.end(), pList->begin(), pList->end() );
+                listName.insert( listName.end(), pList->begin(), pList->end() );
             }
         }
         for ( const EquipmentSetDef& set : _content._sets.getSets() )
         {
-            for ( const EquipmentSetVariantDef& variant : set._variants )
+            for ( const EquipmentSetVariantDef& variant : set._listVariant )
             {
-                names.push_back( variant._bodyType );
+                listName.push_back( variant._bodyType );
             }
         }
-        reportHashClashes( "body names", names );
+        reportHashClashes( "body names", listName );
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
-            collect( visual._parts, &AppearancePartDef::_name );
-            reportHashClashes( "parts", names );
-            collect( visual._states, &AppearanceStateDef::_name );
-            reportHashClashes( "states", names );
+            collect( visual._listPart, &AppearancePartDef::_name );
+            reportHashClashes( "parts", listName );
+            collect( visual._listState, &AppearanceStateDef::_name );
+            reportHashClashes( "states", listName );
         }
         for ( const CustomizationSchemaDef& schema : _content._schemas.getSchemas() )
         {
-            for ( const CustomizationParamDef& param : schema._parameters )
+            for ( const CustomizationParamDef& param : schema._listParameter )
             {
-                collect( param._choices, &CustomizationOptionDef::_name );
-                reportHashClashes( "options", names );
+                collect( param._listChoice, &CustomizationOptionDef::_name );
+                reportHashClashes( "options", listName );
             }
         }
     }
@@ -441,14 +441,14 @@ namespace sw
     {
         for ( const EquipmentSetDef& set : _content._sets.getSets() )
         {
-            for ( const EquipmentSetPieceDef& piece : set._pieces )
+            for ( const EquipmentSetPieceDef& piece : set._listPiece )
             {
                 if ( _content._slotCatalog.hasSlot( piece._slot ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "set '%#' names unknown slot '%#'", set._id.c_str(), piece._slot.c_str() );
             }
-            vector<hashed_string> items;
-            _content._sets.collectSetItems( set._id, items );
-            for ( const hashed_string& itemID : items )
+            vector<hashed_string> listItem;
+            _content._sets.collectSetItems( set._id, listItem );
+            for ( const hashed_string& itemID : listItem )
             {
                 if ( requireItemCatalog().find( itemID ) == nullptr )
                     _content._loadIssues.addError( "Appearance.ItemUnknown", "set '%#' names unknown item '%#'", set._id.c_str(), itemID.c_str() );
@@ -456,9 +456,9 @@ namespace sw
             if ( set._completeVisual.empty() == false && _content._visuals.findVisual( set._completeVisual ) == nullptr )
                 _content._loadIssues.addError( "Appearance.VisualUnknown", "set '%#' complete visual '%#' is unknown", set._id.c_str(), set._completeVisual.c_str() );
         }
-        for ( const vector<hashed_string>& exclusiveList : _content._sets.getExclusiveGroups() )
+        for ( const vector<hashed_string>& listExclusive : _content._sets.getExclusiveGroups() )
         {
-            for ( const hashed_string& itemID : exclusiveList )
+            for ( const hashed_string& itemID : listExclusive )
             {
                 if ( requireItemCatalog().find( itemID ) == nullptr )
                     _content._loadIssues.addError( "Appearance.ItemUnknown", "<Exclusive> names unknown item '%#'", itemID.c_str() );
@@ -472,7 +472,7 @@ namespace sw
                 return ContainerUtil::containsIf( requireItemCatalog().getAll(), [&]( const ItemDef& item )
                 { return item._equipSlot == slot._accept && item.hasTagUnder( tagSet._tag ); } );
             } );
-            CountTierUtil::forEachProblem( tagSet._bonuses, maxWorn, [&]( const EquipmentSetBonusDef& bonus, const utf8* pReason )
+            CountTierUtil::forEachProblem( tagSet._listBonus, maxWorn, [&]( const EquipmentSetBonusDef& bonus, const utf8* pReason )
             {
                 _content._loadIssues.addError( "Appearance.TagSetBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(그 태그를 낄 수 있는 칸 %# 개): %#", tagSet._tag.c_str(), bonus._count, maxWorn, pReason );
             } );
@@ -480,18 +480,18 @@ namespace sw
         // 몸마다 다른 외형(`<ForBody>`)은 있는 외형을 가리키고 한 단계다 — 대응 외형이 다시 대응을 두면 어느 몸에서 멈출지 모른다.
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
-            for ( const ItemVisualBodyVariant& variant : visual._bodyVariants )
+            for ( const ItemVisualBodyVariant& variant : visual._listBodyVariant )
             {
                 const ItemVisualDef* pTarget = _content._visuals.findVisual( variant._visual );
                 if ( pTarget == nullptr )
                     _content._loadIssues.addError( "Appearance.VisualUnknown", "visual '%#' <ForBody> names unknown visual '%#'", visual._id.c_str(), variant._visual.c_str() );
-                else if ( pTarget->_bodyVariants.empty() == false )
+                else if ( pTarget->_listBodyVariant.empty() == false )
                     _content._loadIssues.addError( "Appearance.ForBodyChained", "visual '%#' <ForBody> names '%#' which has its own <ForBody> - one step only", visual._id.c_str(), variant._visual.c_str() );
             }
         }
     }
 
-    void AppearanceDatabase::validateVisuals( const vector<hashed_string>* pKnownBodyRegions )
+    void AppearanceDatabase::validateVisuals( const vector<hashed_string>* pListKnownBodyRegion )
     {
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
@@ -502,9 +502,9 @@ namespace sw
                 _content._loadIssues.addError( "Appearance.SchemaUnknown", "visual '%#' names unknown customization schema '%#'", visual._id.c_str(), visual._customization.c_str() );
             if ( pVisualSchema != nullptr )
                 validateSectionTags( *pVisualSchema, visual, string_view( visual._id.c_str(), visual._id.size() ) );
-            if ( pKnownBodyRegions == nullptr )
+            if ( pListKnownBodyRegion == nullptr )
                 continue;
-            for ( const AppearancePartDef& part : visual._parts )
+            for ( const AppearancePartDef& part : visual._listPart )
             {
                 // 몸은 피팅의 가장 안쪽 겹이어야 옷의 숨김 영역이 그 삼각형을 뺀다 — 표만 있고 피팅 데이터가 없으면 옷 밑의 몸을 통째로 그린다(언리얼 Mutable 의 숨김 마스크와 같은 자리).
                 if ( part._fitTables.empty() == false && part._fit.empty() )
@@ -512,9 +512,9 @@ namespace sw
                     _content._loadIssues.addError( "Appearance.BodyFitMissing", "visual '%#' part '%#' has fit tables but no fit data - clothes cannot hide the body under them", visual._id.c_str(),
                                                    part._name.c_str() );
                 }
-                for ( const hashed_string& region : part._hiddenRegions )
+                for ( const hashed_string& region : part._listHiddenRegion )
                 {
-                    if ( VectorUtil::contains( *pKnownBodyRegions, region ) == false )
+                    if ( VectorUtil::contains( *pListKnownBodyRegion, region ) == false )
                         _content._loadIssues.addError( "Appearance.BodyRegionUnknown", "visual '%#' part '%#' hides unknown body region '%#'", visual._id.c_str(), part._name.c_str(), region.c_str() );
                 }
             }
@@ -525,19 +525,19 @@ namespace sw
     {
         for ( const CustomizationSchemaDef& schema : _content._schemas.getSchemas() )
         {
-            for ( const CustomizationParamDef& param : schema._parameters )
+            for ( const CustomizationParamDef& param : schema._listParameter )
             {
                 // 고르기가 추가하는 외형의 주인은 매개변수 이름이다. 슬롯 이름과 겹치면 규칙 대상과 소켓 접두어가 둘 다 가리키게 되어 모호해진다.
                 if ( _content._slotCatalog.hasSlot( param._name ) )
                     _content._loadIssues.addError( "Appearance.ParameterNameIsSlot", "schema '%#' parameter '%#' has the name of a slot - owner names must be unique", schema._id.c_str(), param._name.c_str() );
-                for ( const CustomizationOptionDef& option : param._choices )
+                for ( const CustomizationOptionDef& option : param._listChoice )
                 {
                     if ( option._visual.empty() == false && _content._visuals.findVisual( option._visual ) == nullptr )
                         _content._loadIssues.addError( "Appearance.VisualUnknown", "schema '%#' option '%#.%#' names unknown visual '%#'", schema._id.c_str(), param._name.c_str(), option._name.c_str(), option._visual.c_str() );
                     if ( option._variant.empty() == false && isVariantDeclared( option._variant ) == false )
                         _content._loadIssues.addError( "Appearance.VisualUndeclared", "schema '%#' option '%#.%#' names variant '%#' no visual declares", schema._id.c_str(), param._name.c_str(), option._name.c_str(), option._variant.c_str() );
                 }
-                for ( const CustomizationDriveDef& drive : param._drives )
+                for ( const CustomizationDriveDef& drive : param._listDrive )
                 {
                     if ( drive._owner.empty() == false )
                         validateOwnerSectionTags( schema, param, drive );
@@ -546,16 +546,16 @@ namespace sw
         }
     }
 
-    void AppearanceDatabase::validateRules( const vector<hashed_string>* pKnownBodyRegions )
+    void AppearanceDatabase::validateRules( const vector<hashed_string>* pListKnownBodyRegion )
     {
         for ( const AppearanceRuleDef& rule : _content._rules.getRules() )
         {
-            for ( const AppearanceRuleCondition& condition : rule._conditions )
+            for ( const AppearanceRuleCondition& condition : rule._listCondition )
             {
                 if ( condition._target.empty() == false && isOwnerName( condition._target ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "rule '%#' condition names unknown slot '%#'", rule._id.c_str(), condition._target.c_str() );
             }
-            for ( const AppearanceRuleAction& action : rule._actions )
+            for ( const AppearanceRuleAction& action : rule._listAction )
             {
                 if ( action._target.empty() == false && isOwnerName( action._target ) == false )
                     _content._loadIssues.addError( "Appearance.RuleTargetUnknown", "rule '%#' %# names unknown target '%#'", rule._id.c_str(), EnumNameCache::getEnumName( action._type ), action._target.c_str() );
@@ -565,7 +565,7 @@ namespace sw
                     _content._loadIssues.addError( "Appearance.VisualUndeclared", "rule '%#' names part '%#' no visual declares", rule._id.c_str(), action._part.c_str() );
                 if ( action._section.empty() == false && isSectionDeclared( action._section ) == false )
                     _content._loadIssues.addError( "Appearance.VisualUndeclared", "rule '%#' names section '%#' no visual part lists", rule._id.c_str(), action._section.c_str() );
-                const bool bUnknownBodyRegion = action._type == AppearanceRuleActionType::HideRegion && pKnownBodyRegions != nullptr && VectorUtil::contains( *pKnownBodyRegions, action._name ) == false;
+                const bool bUnknownBodyRegion = action._type == AppearanceRuleActionType::HideRegion && pListKnownBodyRegion != nullptr && VectorUtil::contains( *pListKnownBodyRegion, action._name ) == false;
                 if ( bUnknownBodyRegion )
                     _content._loadIssues.addError( "Appearance.BodyRegionUnknown", "rule '%#' hides unknown body region '%#'", rule._id.c_str(), action._name.c_str() );
             }
@@ -574,13 +574,13 @@ namespace sw
 
     void AppearanceDatabase::validateSectionTags( const CustomizationSchemaDef& schema, const ItemVisualDef& visual, string_view where )
     {
-        for ( const CustomizationParamDef& param : schema._parameters )
+        for ( const CustomizationParamDef& param : schema._listParameter )
         {
-            for ( const CustomizationDriveDef& drive : param._drives )
+            for ( const CustomizationDriveDef& drive : param._listDrive )
             {
                 if ( drive._owner.empty() == false )
                     continue; // 구간은 주인 고르기가 낸 외형의 것이다(validateOwnerSectionTags 가 본다)
-                for ( const vector<hashed_string>* pList : { &drive._includes, &drive._excludes } )
+                for ( const vector<hashed_string>* pList : { &drive._listInclude, &drive._listExclude } )
                 {
                     for ( const hashed_string& tag : *pList )
                     {
@@ -601,11 +601,11 @@ namespace sw
         const CustomizationParamDef* pOwner = schema.findParameter( drive._owner );
         if ( pOwner == nullptr )
             return;
-        for ( const vector<hashed_string>* pList : { &drive._includes, &drive._excludes } )
+        for ( const vector<hashed_string>* pList : { &drive._listInclude, &drive._listExclude } )
         {
             for ( const hashed_string& tag : *pList )
             {
-                const bool bListed = ContainerUtil::containsIf( pOwner->_choices, [this, &tag]( const CustomizationOptionDef& option )
+                const bool bListed = ContainerUtil::containsIf( pOwner->_listChoice, [this, &tag]( const CustomizationOptionDef& option )
                 {
                     const ItemVisualDef* pVisual = _content._visuals.findVisual( option._visual );
                     return pVisual != nullptr && pVisual->hasSectionTag( tag );
@@ -644,13 +644,13 @@ namespace sw
         for ( const CharacterAppearanceDef& preset : _content._presets.getPresets() )
         {
             CharacterAppearanceDef                merged;
-            vector<const CharacterAppearanceDef*> chains;
+            vector<const CharacterAppearanceDef*> listChain;
             if ( preset._parent.empty() == false && _content._presets.findPreset( preset._parent ) == nullptr )
             {
                 _content._loadIssues.addError( "Appearance.PresetParentUnknown", "preset '%#' names unknown parent '%#'", preset._id.c_str(), preset._parent.c_str() );
                 continue;
             }
-            if ( _content._presets.mergeChain( preset._id, merged, chains ) == false )
+            if ( _content._presets.mergeChain( preset._id, merged, listChain ) == false )
             {
                 _content._loadIssues.addError( "Appearance.PresetParentCycle", "preset '%#' parent chain forms a cycle", preset._id.c_str() );
                 continue;
@@ -661,20 +661,20 @@ namespace sw
                 _content._loadIssues.addError( "Appearance.SchemaUnknown", "%# names unknown schema '%#'", where, preset._schema.c_str() );
             if ( preset._bodyProfile.empty() == false && _content._bodyProfiles.findProfile( preset._bodyProfile ) == nullptr )
                 _content._loadIssues.addError( "Appearance.BodyProfileUnknown", "%# names unknown body profile '%#'", where, preset._bodyProfile.c_str() );
-            for ( const SkinLayerValue& layer : preset._skinLayers )
+            for ( const SkinLayerValue& layer : preset._listSkinLayer )
             {
                 if ( _content._skinLayers.findLayer( layer._layer ) == nullptr )
                     _content._loadIssues.addError( "Appearance.SkinLayerUnknown", "%# names unknown skin layer '%#'", where, layer._layer.c_str() );
             }
             const CustomizationSchemaDef* pSchema = _content._schemas.findSchema( merged._schema );
             // 몸 외형의 구간 별칭도 캐릭터 스키마의 머티리얼 드라이브(피부 화장 · 홍채 · 머리 색)가 고른다.
-            for ( const hashed_string& bodyVisual : merged._bodies )
+            for ( const hashed_string& bodyVisual : merged._listBody )
             {
                 const ItemVisualDef* pBody = _content._visuals.findVisual( bodyVisual );
                 if ( pSchema != nullptr && pBody != nullptr )
                     validateSectionTags( *pSchema, *pBody, where );
             }
-            for ( const CharacterAppearanceValueDef& value : preset._values )
+            for ( const CharacterAppearanceValueDef& value : preset._listValue )
             {
                 const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
                 if ( pParam == nullptr )
@@ -685,29 +685,29 @@ namespace sw
                 const bool bOptionType = CustomizationParamDef::isOptionType( pParam->_type );
                 if ( CustomizationValueTypeInfo::find( pParam->_type )._isPresetValueFit( value ) == false )
                     _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), EnumNameCache::getEnumName( pParam->_type ) );
-                for ( const hashed_string& option : value._choices )
+                for ( const hashed_string& option : value._listChoice )
                 {
                     if ( bOptionType && pParam->findOption( option ) == nullptr )
                         _content._loadIssues.addError( "Appearance.OptionUnknown", "%# value '%#' names unknown option '%#'", where, value._parameter.c_str(), option.c_str() );
                 }
             }
-            for ( const hashed_string& setID : preset._sets )
+            for ( const hashed_string& setID : preset._listSet )
             {
                 if ( _content._sets.hasSet( setID ) == false )
                     _content._loadIssues.addError( "Appearance.SetUnknown", "%# equips unknown set '%#'", where, setID.c_str() );
             }
-            for ( const hashed_string& body : preset._bodies )
+            for ( const hashed_string& body : preset._listBody )
             {
                 if ( _content._visuals.findVisual( body ) == nullptr )
                     _content._loadIssues.addError( "Appearance.BodyVisualUnknown", "%# names unknown body visual '%#'", where, body.c_str() );
             }
-            for ( const CharacterAppearanceSlotDef& slot : preset._slots )
+            for ( const CharacterAppearanceSlotDef& slot : preset._listSlot )
             {
                 if ( _content._slotCatalog.hasSlot( slot._slot ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "%# equips unknown slot '%#'", where, slot._slot.c_str() );
                 if ( slot._visibleVisual.empty() == false && _content._visuals.findVisual( slot._visibleVisual ) == nullptr )
                     _content._loadIssues.addError( "Appearance.VisualUnknown", "%# slot '%#' shows unknown visual '%#'", where, slot._slot.c_str(), slot._visibleVisual.c_str() );
-                for ( const hashed_string& itemID : slot._items )
+                for ( const hashed_string& itemID : slot._listItem )
                 {
                     const ItemDef*       pItem   = requireItemCatalog().find( itemID );
                     const ItemVisualDef* pVisual = pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;

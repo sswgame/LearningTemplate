@@ -83,27 +83,27 @@ SW_TEST_CASE( PackedValueTraitsTest, ComponentsFollowMemoryOrderAndRestore )
 
     const sw::half3        halves     = sw::half3::fromFloat3( sw::float3{ 0.5f, -2.0f, 8.0f } );
     const sw::PackedFloats halfFloats = sw::PackedValueTraits<sw::half3>::toFloats( halves );
-    SW_EXPECT_EQUAL( 0.5f, halfFloats._values[0] );
-    SW_EXPECT_EQUAL( -2.0f, halfFloats._values[1] );
-    SW_EXPECT_EQUAL( 8.0f, halfFloats._values[2] );
-    SW_EXPECT_EQUAL( 0.0f, halfFloats._values[3] );
+    SW_EXPECT_EQUAL( 0.5f, halfFloats._arrValue[0] );
+    SW_EXPECT_EQUAL( -2.0f, halfFloats._arrValue[1] );
+    SW_EXPECT_EQUAL( 8.0f, halfFloats._arrValue[2] );
+    SW_EXPECT_EQUAL( 0.0f, halfFloats._arrValue[3] );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( halves ) );
 
     sw::unorm8x4 color{};
-    color._values[0]                 = sw::unorm8::fromRaw( 255 );
-    color._values[1]                 = sw::unorm8::fromRaw( 51 );
-    color._values[3]                 = sw::unorm8::fromRaw( 128 );
+    color._arrValue[0]                 = sw::unorm8::fromRaw( 255 );
+    color._arrValue[1]                 = sw::unorm8::fromRaw( 51 );
+    color._arrValue[3]                 = sw::unorm8::fromRaw( 128 );
     const sw::PackedFloats colorFloats = sw::PackedValueTraits<sw::unorm8x4>::toFloats( color );
-    SW_EXPECT_EQUAL( 1.0f, colorFloats._values[0] );
-    SW_EXPECT_EQUAL( 0.2f, colorFloats._values[1] );
-    SW_EXPECT_EQUAL( 0.0f, colorFloats._values[2] );
+    SW_EXPECT_EQUAL( 1.0f, colorFloats._arrValue[0] );
+    SW_EXPECT_EQUAL( 0.2f, colorFloats._arrValue[1] );
+    SW_EXPECT_EQUAL( 0.0f, colorFloats._arrValue[2] );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( color ) );
 
     // 옥타헤드럴의 성분은 방향이 아니라 저장된 좌표 (u, v) 다.
     const sw::OctahedralNormal normal{ sw::snorm16::fromRaw( 16384 ), sw::snorm16::fromRaw( -32767 ) };
     const sw::PackedFloats     normalFloats = sw::PackedValueTraits<sw::OctahedralNormal>::toFloats( normal );
-    SW_EXPECT_EQUAL( normal._u.toFloat(), normalFloats._values[0] );
-    SW_EXPECT_EQUAL( -1.0f, normalFloats._values[1] );
+    SW_EXPECT_EQUAL( normal._u.toFloat(), normalFloats._arrValue[0] );
+    SW_EXPECT_EQUAL( -1.0f, normalFloats._arrValue[1] );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( normal ) );
 
     SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::RGB10A2::fromRaw( 1023u, 512u, 3u, 2u ) ) );
@@ -123,27 +123,27 @@ SW_TEST_CASE( PackedValueTraitsTest, RangeCheckAcceptsBoundsAndRejectsEverything
 
     sw::PackedFloats floats{};
     SW_EXPECT_TRUE( floats.isInRange<sw::unorm8>() );
-    floats._values[0] = 1.0f;
+    floats._arrValue[0] = 1.0f;
     SW_EXPECT_TRUE( floats.isInRange<sw::unorm8>() );
-    floats._values[0] = 1.0001f;
+    floats._arrValue[0] = 1.0001f;
     SW_EXPECT_FALSE( floats.isInRange<sw::unorm8>() );
-    floats._values[0] = -0.0001f;
+    floats._arrValue[0] = -0.0001f;
     SW_EXPECT_FALSE( floats.isInRange<sw::unorm8>() );
-    floats._values[0] = -1.0f;
+    floats._arrValue[0] = -1.0f;
     SW_EXPECT_TRUE( floats.isInRange<sw::snorm16>() );
-    floats._values[0] = -65504.0f;
+    floats._arrValue[0] = -65504.0f;
     SW_EXPECT_TRUE( floats.isInRange<sw::half>() );
-    floats._values[0] = 65505.0f;
+    floats._arrValue[0] = 65505.0f;
     SW_EXPECT_FALSE( floats.isInRange<sw::half>() );
-    floats._values[0] = kInfinity;
+    floats._arrValue[0] = kInfinity;
     SW_EXPECT_FALSE( floats.isInRange<sw::half>() );
-    floats._values[0] = kNaN;
+    floats._arrValue[0] = kNaN;
     SW_EXPECT_FALSE( floats.isInRange<sw::half>() );
 
     // 앞쪽 `kComponentCount` 개만 본다 - 쓰지 않는 칸의 값은 상관없다.
     floats              = sw::PackedFloats{};
-    floats._values[0] = 0.5f;
-    floats._values[3] = 9.0f;
+    floats._arrValue[0] = 0.5f;
+    floats._arrValue[3] = 9.0f;
     SW_EXPECT_TRUE( floats.isInRange<sw::unorm16x2>() );
     SW_EXPECT_FALSE( floats.isInRange<sw::unorm8x4>() );
 }

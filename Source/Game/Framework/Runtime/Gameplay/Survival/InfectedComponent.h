@@ -57,9 +57,9 @@ namespace sw
         void onBeginPlay() override;
 
         /**
-         * @brief @p center 에서 평면 거리 @p radius 안일 수 있는 감염체(꺼진 것은 뺀다)를 등록 순서로 @p outKeys 에 담습니다. 열쇠는 감염체 자신이고, 거리는 부르는 쪽이 지금 자리로 봅니다.
+         * @brief @p center 에서 평면 거리 @p radius 안일 수 있는 감염체(꺼진 것은 뺀다)를 등록 순서로 @p outListKey 에 담습니다. 열쇠는 감염체 자신이고, 거리는 부르는 쪽이 지금 자리로 봅니다.
          */
-        static void collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outKeys );
+        static void collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outListKey );
 
         /** @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트). */
         void update( GameObjectManager& manager );
@@ -226,6 +226,6 @@ namespace sw
         PROPERTY( Transient )
         SlotHandle _spatialEntry{}; ///< 감염체 층의 항목
         PROPERTY( Transient )
-        vector<Component*> _nearScratchList{};
+        vector<Component*> _listNearScratch{};
     };
 } // namespace sw

@@ -83,7 +83,7 @@ namespace sw
         , _ghostPlayer{}
         , _ghostReadRequest{}
         , _ghostWriteRequest{}
-        , _events{}
+        , _listEvent{}
     {
     }
 
@@ -111,14 +111,14 @@ namespace sw
         // 트랙은 절대 자리다. 월드 곡선을 원점만큼 옮겨 다시 세운다(평행 이동이라 호 길이 표는 그대로다).
         const SplinePath&              worldPath = pSpline->getWorldPath();
         const GameObjectManager* const pManager  = findManager();
-        vector<float3>                 points;
-        points.reserve( worldPath.getControlPoints().size() );
+        vector<float3>                 listPoint;
+        listPoint.reserve( worldPath.getControlPoints().size() );
         for ( const float3& point : worldPath.getControlPoints() )
         {
-            points.push_back( pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( point ) : point );
+            listPoint.push_back( pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( point ) : point );
         }
         SplinePath absolutePath;
-        if ( absolutePath.initialize( points, worldPath.getType(), worldPath.isClosed(), pSpline->getSamplesPerSegment() ) == false )
+        if ( absolutePath.initialize( listPoint, worldPath.getType(), worldPath.isClosed(), pSpline->getSamplesPerSegment() ) == false )
             absolutePath.clear(); // 빈 곡선은 트랙이 거절하고 까닭을 남긴다
         return _track.initialize( resolvedDef, absolutePath );
     }
@@ -355,7 +355,7 @@ namespace sw
     optional<int32> KartGameModeComponent::findPlayerEventCount( const hashed_string& typeName ) const
     {
         const optional<KartRaceEventType> type = EnumNameCache::tryParseEnum<KartRaceEventType>( typeName.c_str() );
-        return type.has_value() && *type != KartRaceEventType::Count ? optional<int32>{ _playerEventCounts[*type] } : nullopt;
+        return type.has_value() && *type != KartRaceEventType::Count ? optional<int32>{ _arrPlayerEventCount[*type] } : nullopt;
     }
 
     bool KartGameModeComponent::giveRacerItem( int32 racer, const hashed_string& itemID )
@@ -403,7 +403,7 @@ namespace sw
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
     {
         using Internal              = KartGameModeComponentInternal;
-        const hashed_string* pSound = &_eventSounds[event._type];
+        const hashed_string* pSound = &_arrEventSound[event._type];
         if ( event._type == KartRaceEvent::Type::Finished )
             pSound = event._value == Internal::kFirstPlace ? &_finishFirstSound : &_finishBehindSound;
         else if ( event._type == KartRaceEvent::Type::WrongWay && event._value != 0 )
@@ -413,14 +413,14 @@ namespace sw
 
     void KartGameModeComponent::reportEvents()
     {
-        _events.clear();
-        _race.pollEvents( _events );
-        for ( const KartRaceEvent& event : _events )
+        _listEvent.clear();
+        _race.pollEvents( _listEvent );
+        for ( const KartRaceEvent& event : _listEvent )
         {
             if ( event._racer == optional<int32>{ kPlayerRacer } )
             {
                 queuePlayerSound( event );
-                ++_playerEventCounts[event._type];
+                ++_arrPlayerEventCount[event._type];
             }
             if ( event._type == KartRaceEvent::Type::RaceStarted )
             {
@@ -467,11 +467,11 @@ namespace sw
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
 
-    void KartGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
+    void KartGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         const int32 placesBehind = getPlayerFinishPlace() - KartGameModeComponentInternal::kFirstPlace;
         if ( placesBehind >= 0 ) // 순위가 정해지지 않았으면 음수다
-            MinigameResultValue::addMoney( outValues, _firstReward - _rewardStep * placesBehind );
+            MinigameResultValue::addMoney( outListValue, _firstReward - _rewardStep * placesBehind );
     }
 
     void KartGameModeComponent::serializeGameState( StateIO& io )

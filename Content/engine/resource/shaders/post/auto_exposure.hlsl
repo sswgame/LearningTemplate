@@ -83,11 +83,11 @@ static float2 AutoExposure::computeAdaptedEv( float meanLog )
 
 // 백분위 컷 평균(칸마다의 식은 temporal_math.hlsli, 고리는 CPU 기준 구현 TestAutoExposureHistogram 과 같은 모양) — 표본을 어두운 순으로 놓고 아래 LOW % 와 위 (100 − HIGH) % 를 버린 나머지의 칸 가운데 평균.
 // 칸이 컷 경계에 걸리면 걸친 몫만 센다. 남는 몫이 없으면 아래 경계가 든 칸의 가운데다. 히스토그램 그릇(그룹 공유 · 지역 배열)이 달라 매크로로 둔다 — HLSL 은 배열을 참조로 넘기지 못한다.
-#define SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( bins, outMeanLog )                                                                                  \
+#define SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( arrBin, outMeanLog )                                                                                \
     {                                                                                                                                             \
         float total = 0.0f;                                                                                                                       \
         for ( uint sumBin = 0u; sumBin < kHistogramBinCount; ++sumBin )                                                                           \
-            total += float( bins[sumBin] );                                                                                                       \
+            total += float( arrBin[sumBin] );                                                                                                     \
         const float lowCount     = TemporalMath::computeHistogramLowCount( total, SW_AUTO_EXPOSURE_LOW_PERCENT );                                 \
         const float highCount    = TemporalMath::computeHistogramHighCount( total, SW_AUTO_EXPOSURE_LOW_PERCENT, SW_AUTO_EXPOSURE_HIGH_PERCENT ); \
         float       sumLog       = 0.0f;                                                                                                          \
@@ -97,7 +97,7 @@ static float2 AutoExposure::computeAdaptedEv( float meanLog )
         bool        bLowBinFound = false;                                                                                                         \
         for ( uint bin = 0u; bin < kHistogramBinCount; ++bin )                                                                                    \
         {                                                                                                                                         \
-            const float count  = float( bins[bin] );                                                                                              \
+            const float count  = float( arrBin[bin] );                                                                                            \
             const float start  = cumulative;                                                                                                      \
             const float end    = cumulative + count;                                                                                              \
             const float center = AutoExposure::computeBinCenterLog( bin );                                                                        \
@@ -117,13 +117,13 @@ static float2 AutoExposure::computeAdaptedEv( float meanLog )
 static const uint kHistogramGroupSize  = 256u; // 스레드 수(16 x 16)
 static const uint kHistogramSampleGrid = 128u; // 화면을 128 x 128 칸으로 나눠 칸 가운데 텍셀 하나씩 읽는다(16384 표본 — 스레드마다 64)
 
-groupshared uint s_histogram[kHistogramBinCount];
+groupshared uint s_arrHistogram[kHistogramBinCount];
 
 SW_NUMTHREADS( 16, 16, 1 )
 void CSMain( uint groupIndex : SV_GroupIndex )
 {
     if ( groupIndex < kHistogramBinCount )
-        s_histogram[groupIndex] = 0u;
+        s_arrHistogram[groupIndex] = 0u;
     GroupMemoryBarrierWithGroupSync();
 
     const float2 size = AutoExposure::getSourceSize();
@@ -132,14 +132,14 @@ void CSMain( uint groupIndex : SV_GroupIndex )
         const uint2 grid      = uint2( sampleIndex % kHistogramSampleGrid, sampleIndex / kHistogramSampleGrid );
         const int2  texel     = int2( ( float2( grid ) + 0.5f ) * size / float( kHistogramSampleGrid ) );
         const float luminance = CommonMath::computeLuminance( AutoExposure::loadSource( texel ) );
-        InterlockedAdd( s_histogram[AutoExposure::computeBin( luminance )], 1u );
+        InterlockedAdd( s_arrHistogram[AutoExposure::computeBin( luminance )], 1u );
     }
     GroupMemoryBarrierWithGroupSync();
 
     if ( groupIndex != 0u )
         return;
     float meanLog = 0.0f;
-    SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( s_histogram, meanLog );
+    SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( s_arrHistogram, meanLog );
     const float2 ev = AutoExposure::computeAdaptedEv( meanLog );
     Bindless::storeRwTexture2D( SW_ROOT( g_Root )._output, uint2( 0, 0 ), float4( ev, 0.0f, 1.0f ) );
 }
@@ -150,9 +150,9 @@ static const uint kAutoExposureGrid = 32u; // 화면을 32 x 32 칸으로 나눠
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    uint bins[kHistogramBinCount];
+    uint arrBin[kHistogramBinCount];
     for ( uint clearBin = 0u; clearBin < kHistogramBinCount; ++clearBin )
-        bins[clearBin] = 0u;
+        arrBin[clearBin] = 0u;
     const float2 size = AutoExposure::getSourceSize();
     for ( uint gridY = 0u; gridY < kAutoExposureGrid; ++gridY )
     {
@@ -160,11 +160,11 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         {
             const int2  texel     = int2( ( float2( gridX, gridY ) + 0.5f ) * size / kAutoExposureGrid );
             const float luminance = CommonMath::computeLuminance( AutoExposure::loadSource( texel ) );
-            bins[AutoExposure::computeBin( luminance )] += 1u;
+            arrBin[AutoExposure::computeBin( luminance )] += 1u;
         }
     }
     float meanLog = 0.0f;
-    SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( bins, meanLog );
+    SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( arrBin, meanLog );
     return float4( AutoExposure::computeAdaptedEv( meanLog ), 0.0f, 1.0f );
 }
 

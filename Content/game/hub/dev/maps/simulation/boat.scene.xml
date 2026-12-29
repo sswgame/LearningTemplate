@@ -9,7 +9,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="22,14,-52"
 					                 _localRotation="0.35,0.6,0"
 					                 _localScale="1,1,1"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0"
 					                           _localRotation="0.448254,-2.221679,0"
 					                           _localScale="1,1,1"
@@ -39,29 +39,29 @@
 					                           _shadowExtent="40"
 					                           _shadowDistance="80"
 					                           _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
 					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:88cfd171d0e9113bd2c68a653fa0930e" _startWeather="calm" _seed="11" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
-				<_components>
+				<_listComponent>
 					<WindComponent _localID="486898894148715097" _direction="0">
 						<_settings _strength="0.3" _gustStrength="0.2" _gustFrequency="0.25" _swayFrequency="1.2" _speed="10" />
 					</WindComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Sea">
 			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
-				<_components>
+				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _localScale="1,1,1"
@@ -83,18 +83,18 @@
 					                    _bUnderwaterFog="true"
 					                    _fogColor="0.05,0.2,0.25,1"
 					                    _fogDensity="0.15">
-						<_waves>
+						<_listWave>
 							<GerstnerWave _direction="17.188735" _wavelength="14" _amplitude="0.15" _steepness="0.5" />
 							<GerstnerWave _direction="108.86198" _wavelength="9" _amplitude="0.08" _steepness="0.4" />
-						</_waves>
+						</_listWave>
 					</WaterBodyComponent>
 					<WeatherWaveComponent _localID="6309414266344956226" _weatherValue="wind" _stormScale="4" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="Strait">
 			<GameObject _schemaVersion="0" _name="Strait" _bActive="true">
-				<_components>
+				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _localScale="1,1,1"
@@ -116,13 +116,13 @@
 					                    _bUnderwaterFog="true"
 					                    _fogColor="0.05,0.2,0.25,1"
 					                    _fogDensity="0.15">
-						<_riverPoints>
+						<_listRiverPoint>
 							<item>-100,0,130</item>
 							<item>100,0,130</item>
-						</_riverPoints>
-						<_waves />
+						</_listRiverPoint>
+						<_listWave />
 					</WaterBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="Rowboat" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
@@ -166,7 +166,7 @@
 		</node>
 		<node id="20" name="Sailor">
 			<GameObject _schemaVersion="0" _name="Sailor" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.75,-39"
 					                              _localRotation="0,0,0"
 					                              _localScale="1,1,1"
@@ -190,15 +190,15 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons />
-						<_analogList />
+						<_listButton />
+						<_listAnalog />
 					</PawnComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="21" name="Helmsman">
 			<GameObject _schemaVersion="0" _name="Helmsman" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.75,-42.2"
 					                              _localRotation="0,0,0"
 					                              _localScale="1,1,1"
@@ -222,17 +222,17 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons />
-						<_analogList />
+						<_listButton />
+						<_listAnalog />
 					</PawnComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="22" name="Captain">
 			<GameObject _schemaVersion="0" _name="Captain" _bActive="true">
-				<_components>
+				<_listComponent>
 					<IntentTrackControllerComponent _localID="9773794673377413042" _trackFile="" _trackName="None" _bReleaseWhenDone="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

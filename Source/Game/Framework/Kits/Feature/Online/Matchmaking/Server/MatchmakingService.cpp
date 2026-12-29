@@ -15,18 +15,18 @@
 namespace sw
 {
     MatchmakingService::MatchmakingService()
-        : _partyCompletionScratchList{}
-        , _partyNotificationScratchList{}
-        , _lobbyStartScratchList{}
-        , _brokenTicketScratchList{}
-        , _queueCompletionScratchList{}
-        , _queueNotificationScratchList{}
-        , _topicChangeScratchList{}
-        , _topicSubscriptionMap{}
+        : _listPartyCompletionScratch{}
+        , _listPartyNotificationScratch{}
+        , _listLobbyStartScratch{}
+        , _listBrokenTicketScratch{}
+        , _listQueueCompletionScratch{}
+        , _listQueueNotificationScratch{}
+        , _listTopicChangeScratch{}
+        , _mapTopicSubscription{}
         , _pPartyLobby{ nullptr }
         , _pQueue{ nullptr }
         , _pAgent{ nullptr }
-        , _callToLobbyEntry{}
+        , _mapCallToLobbyEntry{}
         , _graceQueue{}
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
@@ -49,17 +49,17 @@ namespace sw
     void MatchmakingService::shutdown()
     {
         _presenceFinds.unlink(); // 기다리던 찾기가 이 객체를 부르지 않게 한다. 답을 못 받은 계정은 취소 완료가 유예를 지금 끝낸다(`handleGracePresenceResult`)
-        vector<AccountID> graces;
-        _graceQueue.takeAll( graces );
+        vector<AccountID> listGrace;
+        _graceQueue.takeAll( listGrace );
         if ( _pPartyLobby != nullptr )
         {
-            for ( const AccountID accountID : graces )
+            for ( const AccountID accountID : listGrace )
             {
                 _pPartyLobby->removeAccount( accountID ); // 종료하는 서버는 유예를 지킬 수 없다. 남기면 파티 기록의 시한(30분)까지 빈 슬롯이 된다
             }
         }
-        _callToLobbyEntry.clear();     // 늦게 온 확인 답은 태그를 찾지 못한다
-        _topicSubscriptionMap.clear(); // 구독이 사라지며 버스 구독을 끊는다
+        _mapCallToLobbyEntry.clear();  // 늦게 온 확인 답은 태그를 찾지 못한다
+        _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
         setReady( false );
         detachHost();
@@ -71,7 +71,7 @@ namespace sw
 
     void MatchmakingService::onHostShutdown( OnlineServiceHost& /*host*/ )
     {
-        _topicSubscriptionMap.clear();
+        _mapTopicSubscription.clear();
         detachHost();
     }
 
@@ -164,20 +164,20 @@ namespace sw
 
     void MatchmakingService::requestLobbyEntry( uint64 callID, LobbyEntry entry )
     {
-        const vector<AccountID> accounts{ entry._accountID };
-        const UnixMilliseconds  now = entry._now;
-        _callToLobbyEntry[callID]   = std::move( entry ); // 답이 부른 자리에서 올 수 있어 먼저 넣는다
-        _pQueue->getSanctionSource().requestMatchBan( callID, accounts, now,
+        const vector<AccountID> listAccount{ entry._accountID };
+        const UnixMilliseconds  now  = entry._now;
+        _mapCallToLobbyEntry[callID] = std::move( entry ); // 답이 부른 자리에서 올 수 있어 먼저 넣는다
+        _pQueue->getSanctionSource().requestMatchBan( callID, listAccount, now,
                                                       SW_DELEGATE_METHOD( IMatchSanctionSource::ReadDelegate, &MatchmakingService::onLobbyEntryBanRead, this ) );
     }
 
     void MatchmakingService::onLobbyEntryBanRead( uint64 callID, MatchmakingServiceResult result )
     {
-        const auto entryIt = _callToLobbyEntry.find( callID );
-        if ( entryIt == _callToLobbyEntry.end() )
+        const auto entryIt = _mapCallToLobbyEntry.find( callID );
+        if ( entryIt == _mapCallToLobbyEntry.end() )
             return; // 서비스가 내려갔다
         const LobbyEntry entry = std::move( entryIt->second );
-        _callToLobbyEntry.erase( entryIt );
+        _mapCallToLobbyEntry.erase( entryIt );
         StreamConnectionHandle         connection;
         const OnlineServiceHost* const pHost = getAttachedHost();
         if ( pHost != nullptr && pHost->tryGetConnection( entry._accountID, connection ) == false )
@@ -250,22 +250,22 @@ namespace sw
             _pAgent->update( now );
         expireGrace( now );
 
-        _lobbyStartScratchList.clear();
-        _pPartyLobby->pollLobbyStarts( _lobbyStartScratchList );
-        for ( const LobbySnapshot& lobby : _lobbyStartScratchList )
+        _listLobbyStartScratch.clear();
+        _pPartyLobby->pollLobbyStarts( _listLobbyStartScratch );
+        for ( const LobbySnapshot& lobby : _listLobbyStartScratch )
         {
             _pQueue->placeLobby( lobby, now );
         }
-        _brokenTicketScratchList.clear();
-        _pPartyLobby->pollBrokenTickets( _brokenTicketScratchList );
-        for ( const uint64 ticketID : _brokenTicketScratchList )
+        _listBrokenTicketScratch.clear();
+        _pPartyLobby->pollBrokenTickets( _listBrokenTicketScratch );
+        for ( const uint64 ticketID : _listBrokenTicketScratch )
         {
             _pQueue->cancelTicket( ticketID );
         }
 
-        _partyCompletionScratchList.clear();
-        _pPartyLobby->takeCompletions( _partyCompletionScratchList );
-        for ( PartyLobbyCompletion& completion : _partyCompletionScratchList )
+        _listPartyCompletionScratch.clear();
+        _pPartyLobby->takeCompletions( _listPartyCompletionScratch );
+        for ( PartyLobbyCompletion& completion : _listPartyCompletionScratch )
         {
             // 요청 태그가 0이면 서버가 낸 요청이라 아래 둘 다 조용히 버린다
             if ( completion._result.hasError( OnlineError::kRateLimited ) )
@@ -273,40 +273,40 @@ namespace sw
             else
                 (void)completeByMethod( completion._requestTag, completion );
         }
-        completeAllByMethod( *_pQueue, _queueCompletionScratchList );
+        completeAllByMethod( *_pQueue, _listQueueCompletionScratch );
 
-        _partyNotificationScratchList.clear();
-        _pPartyLobby->pollNotifications( _partyNotificationScratchList );
-        for ( const PartyLobbyNotification& notification : _partyNotificationScratchList )
+        _listPartyNotificationScratch.clear();
+        _pPartyLobby->pollNotifications( _listPartyNotificationScratch );
+        for ( const PartyLobbyNotification& notification : _listPartyNotificationScratch )
         {
             if ( notification._pushType == MatchmakingProtocol::Table::getPushTypeOf<MatchmakingPartyInvitePush>() )
             {
                 // 초대한 사람을 막은 계정에게는 가지 않는다. 초대한 쪽은 그대로 Ok 를 받아 막음을 알지 못한다(길드 초대와 같은 규칙)
-                sendPush<MatchmakingPartyInvitePush>( host, notification._invite._inviterID, notification._recipientIDs, notification._invite );
+                sendPush<MatchmakingPartyInvitePush>( host, notification._invite._inviterID, notification._listRecipientID, notification._invite );
             }
             else if ( notification._pushType == MatchmakingProtocol::Table::getPushTypeOf<MatchmakingLobbyPush>() )
             {
-                sendPush<MatchmakingLobbyPush>( host, kInvalidAccountID, notification._recipientIDs, notification._lobby );
+                sendPush<MatchmakingLobbyPush>( host, kInvalidAccountID, notification._listRecipientID, notification._lobby );
             }
             else
             {
-                sendPush<MatchmakingPartyPush>( host, kInvalidAccountID, notification._recipientIDs, notification._party );
-                for ( const AccountID recipientID : notification._recipientIDs )
+                sendPush<MatchmakingPartyPush>( host, kInvalidAccountID, notification._listRecipientID, notification._party );
+                for ( const AccountID recipientID : notification._listRecipientID )
                 {
                     syncPartyChannel( recipientID, notification._party );
                 }
             }
         }
-        _queueNotificationScratchList.clear();
-        _pQueue->pollNotifications( _queueNotificationScratchList );
-        for ( const MatchQueueNotification& notification : _queueNotificationScratchList )
+        _listQueueNotificationScratch.clear();
+        _pQueue->pollNotifications( _listQueueNotificationScratch );
+        for ( const MatchQueueNotification& notification : _listQueueNotificationScratch )
         {
             sendPush<MatchmakingMatchPush>( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), notification._assignment );
         }
 
-        _topicChangeScratchList.clear();
-        _pQueue->pollTopicChanges( _topicChangeScratchList );
-        host.applyServerBusTopicChanges( _topicChangeScratchList, this, _topicSubscriptionMap );
+        _listTopicChangeScratch.clear();
+        _pQueue->pollTopicChanges( _listTopicChangeScratch );
+        host.applyServerBusTopicChanges( _listTopicChangeScratch, this, _mapTopicSubscription );
     }
 
     void MatchmakingService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
@@ -332,9 +332,9 @@ namespace sw
 
     void MatchmakingService::expireGrace( UnixMilliseconds now )
     {
-        vector<AccountID> expiredList; // 찾기의 답이 유예를 다시 적을 수 있어(`handleGracePresenceResult`) 모두 꺼낸 뒤에 묻는다
-        _graceQueue.takeDue( now, expiredList );
-        for ( const AccountID accountID : expiredList )
+        vector<AccountID> listExpired; // 찾기의 답이 유예를 다시 적을 수 있어(`handleGracePresenceResult`) 모두 꺼낸 뒤에 묻는다
+        _graceQueue.takeDue( now, listExpired );
+        for ( const AccountID accountID : listExpired )
         {
             const bool bFinding = _presenceFinds.submitFindByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
             { handleGracePresenceResult( accountID, result, end ); } );
@@ -374,8 +374,8 @@ namespace sw
 
     void MatchmakingService::fillReply( MatchmakingLobbyListReply& reply, PartyLobbyCompletion& completion )
     {
-        reply._lobbies = std::move( completion._lobbies );
-        reply._result  = completion._result._result;
+        reply._listLobby = std::move( completion._listLobby );
+        reply._result    = completion._result._result;
     }
 
     void MatchmakingService::fillReply( MatchmakingTicketReply& reply, MatchQueueCompletion& completion )
@@ -399,7 +399,7 @@ namespace sw
         const bool                     bSyncHere = _pGroupChannels != nullptr && bLocal && party._partyID != 0;
         if ( bSyncHere == false )
             return; // 다른 서버의 멤버는 그 서버가 맞춘다
-        const bool bMember = VectorUtil::contains( party._memberIDs, recipientID );
+        const bool bMember = VectorUtil::contains( party._listMemberID, recipientID );
         if ( bMember )
             _pGroupChannels->addGroupMember( GroupChannelType::Party, party._partyID, recipientID, _now );
         else
@@ -423,17 +423,17 @@ namespace sw
         if ( _pAgent == nullptr || host.getServerBus() == nullptr )
             return; // 배정 받을 서버가 아니거나 서버가 한 대이다
         const string topic = _pAgent->getAssignTopic();
-        _topicSubscriptionMap.emplace( topic, host.subscribeServerBus( topic, this ) );
+        _mapTopicSubscription.emplace( topic, host.subscribeServerBus( topic, this ) );
     }
 
     template <typename TKey>
-    void MatchmakingService::sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, const typename MatchmakingProtocol::Table::PushOf<TKey>::Body& message )
+    void MatchmakingService::sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, const typename MatchmakingProtocol::Table::PushOf<TKey>::Body& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
             return; // write 가 범위 밖 값을 로그에 남겼다
         const uint16 type = MatchmakingProtocol::Table::getPushTypeOf<TKey>();
-        for ( const AccountID accountID : recipientIDs )
+        for ( const AccountID accountID : listRecipientID )
         {
             if ( host.sendPushFrom( senderID, accountID, type, body ) )
                 continue;

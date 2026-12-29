@@ -19,7 +19,7 @@
 namespace sw
 {
     /**
-     * @brief `FUNCTION( DevOnly )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kDevMethods`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
+     * @brief `FUNCTION( DevOnly )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kArrDevMethod`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
      * @details 비공개 메서드를 테스트 · 개발 코드가 부르게 하는 길이다(언리얼 `UFUNCTION` 이 비공개여도 `ProcessEvent` 로 불리는 자리). 일반 메서드(`FunctionDesc`)와 달리 인자를 `TaskArgs` 로
      *          복사하지 않고 인자 주소 배열을 선언 형식 그대로 넘기므로 반사되지 않은 형식 · 참조 · 이동 전용 형식도 된다. 호출 틀과 서명 키는 `DevMethodSignature.h`.
      */
@@ -115,7 +115,7 @@ namespace sw
     };
 
     /**
-     * @brief 프로퍼티 하나의 서술자 줄(`static constexpr ::sw::PropertyDesc kProperties[]`)입니다.
+     * @brief 프로퍼티 하나의 서술자 줄(`static constexpr ::sw::PropertyDesc kArrProperty[]`)입니다.
      * @details 글은 리터럴, 함수는 캡처 없는 람다의 포인터, 래퍼는 정적 객체 주소라 표가 상수 초기화된다. 이름 해시는 따로 싣지 않는다 —
      *          intern 항목이 이미 갖고 있어(`PropertyInfo::getNameHash`) 둘째 사본은 낡을 수만 있다. 드문 칸은 곁 표의 주소라 흔한 줄은 세 칸이다.
      */
@@ -259,9 +259,9 @@ namespace sw
         TypeDescFlag             _flags{ TypeDescFlag::None };              ///< `TypeDescFlag` 비트
         uint32                   _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
         // 배포에서도 칸은 있다(늘 비어 있다) — 표를 내는 생성 코드만 배포 분기를 갖는다(린트 `dev-macros`: 런타임 모듈의 배포 분기를 늘리지 않는다).
-        const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_devProperties`)
+        const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_listDevProperty`)
         uint32               _devPropertyCount{ 0 };
-        const DevMethodDesc* _pDevMethod{ nullptr }; ///< 개발 구성 메서드(`withDevMethods`, `TypeInfo::_devMethods`)
+        const DevMethodDesc* _pDevMethod{ nullptr }; ///< 개발 구성 메서드(`withDevMethods`, `TypeInfo::_listDevMethod`)
         uint32               _devMethodCount{ 0 };
 
         /** @brief C++ 타입 @p T 의 서술자입니다 — 크기 · 정렬과 소멸 함수를 채운다. */
@@ -311,10 +311,10 @@ namespace sw
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withProperties( const PropertyDesc ( &properties )[N] ) const
+        constexpr TypeDesc withProperties( const PropertyDesc ( &arrProperty )[N] ) const
         {
             TypeDesc copy       = *this;
-            copy._pProperty     = properties;
+            copy._pProperty     = arrProperty;
             copy._propertyCount = static_cast<uint32>( N );
             return copy;
         }
@@ -323,10 +323,10 @@ namespace sw
          * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
          */
         template <size_t N>
-        constexpr TypeDesc withDevProperties( const PropertyDesc ( &properties )[N] ) const
+        constexpr TypeDesc withDevProperties( const PropertyDesc ( &arrProperty )[N] ) const
         {
             TypeDesc copy          = *this;
-            copy._pDevProperty     = properties;
+            copy._pDevProperty     = arrProperty;
             copy._devPropertyCount = static_cast<uint32>( N );
             return copy;
         }
@@ -335,58 +335,58 @@ namespace sw
          * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
          */
         template <size_t N>
-        constexpr TypeDesc withDevMethods( const DevMethodDesc ( &methods )[N] ) const
+        constexpr TypeDesc withDevMethods( const DevMethodDesc ( &arrMethod )[N] ) const
         {
             TypeDesc copy        = *this;
-            copy._pDevMethod     = methods;
+            copy._pDevMethod     = arrMethod;
             copy._devMethodCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withMethods( const FunctionDesc ( &methods )[N] ) const
+        constexpr TypeDesc withMethods( const FunctionDesc ( &arrMethod )[N] ) const
         {
             TypeDesc copy     = *this;
-            copy._pMethod     = methods;
+            copy._pMethod     = arrMethod;
             copy._methodCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withEvents( const EventDesc ( &events )[N] ) const
+        constexpr TypeDesc withEvents( const EventDesc ( &arrEvent )[N] ) const
         {
             TypeDesc copy    = *this;
-            copy._pEvent     = events;
+            copy._pEvent     = arrEvent;
             copy._eventCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withInterfaces( const TypeInterfaceDesc ( &interfaces )[N] ) const
+        constexpr TypeDesc withInterfaces( const TypeInterfaceDesc ( &arrInterface )[N] ) const
         {
             TypeDesc copy        = *this;
-            copy._pInterface     = interfaces;
+            copy._pInterface     = arrInterface;
             copy._interfaceCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withRemovedFieldNames( const utf8* const ( &names )[N] ) const
+        constexpr TypeDesc withRemovedFieldNames( const utf8* const ( &arrName )[N] ) const
         {
             TypeDesc copy           = *this;
-            copy._ppRemovedField    = names;
+            copy._ppRemovedField    = arrName;
             copy._removedFieldCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withAliases( const utf8* const ( &names )[N] ) const
+        constexpr TypeDesc withAliases( const utf8* const ( &arrName )[N] ) const
         {
             TypeDesc copy    = *this;
-            copy._ppAlias    = names;
+            copy._ppAlias    = arrName;
             copy._aliasCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withRetiredTypeNames( const utf8* const ( &names )[N] ) const
+        constexpr TypeDesc withRetiredTypeNames( const utf8* const ( &arrName )[N] ) const
         {
             TypeDesc copy              = *this;
-            copy._ppRetiredTypeName    = names;
+            copy._ppRetiredTypeName    = arrName;
             copy._retiredTypeNameCount = static_cast<uint32>( N );
             return copy;
         }
@@ -413,8 +413,8 @@ namespace sw
         const utf8*                   _pName;
         const utf8*                   _pFullyQualifiedName;
         const utf8*                   _pModuleName;
-        span<const NamedValue<int64>> _entries;            ///< 선언 순서의 열거자 전부(표식 열거자 포함)
-        span<const NamedValue<int64>> _redirects;          ///< 옛 열거자 이름 → 지금 값(`ValueAlias` · `Removed`)
+        span<const NamedValue<int64>> _listEntry;          ///< 선언 순서의 열거자 전부(표식 열거자 포함)
+        span<const NamedValue<int64>> _listRedirect;       ///< 옛 열거자 이름 → 지금 값(`ValueAlias` · `Removed`)
         const utf8*                   _pInvalidName;       ///< `Invalid` 표식 열거자 이름. 없으면 nullptr
         const utf8*                   _pCountName;         ///< `Count` 표식 열거자 이름(끝 열거자 `Count` 는 생성기가 자동으로 넣는다). 없으면 nullptr
         bool                          _bIsBitFlag;         //
@@ -422,6 +422,6 @@ namespace sw
         bool                          _bSigned;            ///< 밑바탕 타입이 부호 있는 정수다
         const utf8* const*            _ppAlias{ nullptr }; ///< `ENUM( Alias = … )` 의 옛 이름 `_aliasCount` 개
         uint32                        _aliasCount{ 0 };
-        span<const NamedValue<int64>> _texts{}; ///< 열거자 고정 글 → 값(`ENUMERATOR( Text = … )`). 적은 열거형만 있고, 있으면 끝 표식을 뺀 열거자 전부다(생성기가 본다)
+        span<const NamedValue<int64>> _listText{}; ///< 열거자 고정 글 → 값(`ENUMERATOR( Text = … )`). 적은 열거형만 있고, 있으면 끝 표식을 뺀 열거자 전부다(생성기가 본다)
     };
 } // namespace sw

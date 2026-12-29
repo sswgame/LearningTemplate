@@ -27,7 +27,7 @@ namespace sw
         /** @brief 표를 비웁니다. 기록하는 스레드가 없을 때만 부른다. */
         void clear()
         {
-            for ( atomic<uint64>& slot : _slots )
+            for ( atomic<uint64>& slot : _arrSlot )
             {
                 slot.store( kEmpty, std::memory_order_relaxed );
             }
@@ -39,11 +39,11 @@ namespace sw
             size_t index = getHomeIndex( packed );
             for ( uint32 probe = 0; probe < kMaxProbe; ++probe )
             {
-                uint64 current = _slots[index].load( std::memory_order_relaxed );
+                uint64 current = _arrSlot[index].load( std::memory_order_relaxed );
                 if ( current == packed )
                     return true;
                 // 실패한 CAS 는 current 를 이긴 쪽의 값으로 채운다 — 같은 핸들이면 끝, 다른 핸들이면 다음 칸이다.
-                const bool bClaimed = current == kEmpty && _slots[index].compare_exchange_strong( current, packed, std::memory_order_release, std::memory_order_relaxed );
+                const bool bClaimed = current == kEmpty && _arrSlot[index].compare_exchange_strong( current, packed, std::memory_order_release, std::memory_order_relaxed );
                 if ( bClaimed || current == packed )
                     return true;
                 index = ( index + 1 ) & kMask;
@@ -57,10 +57,10 @@ namespace sw
             size_t index = getHomeIndex( packed );
             for ( uint32 probe = 0; probe < kMaxProbe; ++probe )
             {
-                const uint64 current = _slots[index].load( std::memory_order_acquire );
+                const uint64 current = _arrSlot[index].load( std::memory_order_acquire );
                 if ( current == packed )
                 {
-                    _slots[index].store( kTombstone, std::memory_order_relaxed );
+                    _arrSlot[index].store( kTombstone, std::memory_order_relaxed );
                     return;
                 }
                 if ( current == kEmpty )
@@ -74,7 +74,7 @@ namespace sw
             size_t index = getHomeIndex( packed );
             for ( uint32 probe = 0; probe < kMaxProbe; ++probe )
             {
-                const uint64 current = _slots[index].load( std::memory_order_acquire );
+                const uint64 current = _arrSlot[index].load( std::memory_order_acquire );
                 if ( current == packed )
                     return true;
                 if ( current == kEmpty )
@@ -94,7 +94,7 @@ namespace sw
 
         [[nodiscard]] static size_t getHomeIndex( uint64 packed ) { return static_cast<size_t>( ( packed * RandomMix::kGoldenRatio64 ) >> kHashShift ) & kMask; }
 
-        atomic<uint64> _slots[kCapacity]{};
+        atomic<uint64> _arrSlot[kCapacity]{};
         atomic<bool>   _bOverflow{ false }; // NOLINT(sw-bool-flag): atomic
     };
 
@@ -137,7 +137,7 @@ namespace sw
         [[nodiscard]] bool hasEarlierContentLocked( THandle handle ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        unordered_map<THandle, uint64> _contentFrameMap SW_GUARDED_BY( _mutex ); ///< 자원 → 첫 내용을 올린 프레임 번호
+        unordered_map<THandle, uint64> _mapContentFrame SW_GUARDED_BY( _mutex ); ///< 자원 → 첫 내용을 올린 프레임 번호
         RHIUsedHandleSet                                _usedThisFrame;          ///< 잠금 없음(`clear` 는 `beginFrame` 만 부른다)
         thread::id _frameThreadID                       SW_GUARDED_BY( _mutex ); ///< 프레임을 기록하는 스레드(프레임 밖이면 빈 값)
         uint64 _frameNumber                             SW_GUARDED_BY( _mutex ){ 0 };

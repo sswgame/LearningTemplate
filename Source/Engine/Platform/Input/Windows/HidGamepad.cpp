@@ -89,7 +89,7 @@ namespace sw
         if ( _seekingSlot.has_value() && *_seekingSlot < slotIndex )
             return false;
         _seekingSlot = slotIndex;
-        VectorUtil::removeIf( _rejectedList, []( Rejected& rejected )
+        VectorUtil::removeIf( _listRejected, []( Rejected& rejected )
         {
             --rejected._remainingScanCount;
             return rejected._remainingScanCount == 0;
@@ -131,29 +131,29 @@ namespace sw
 
     bool PadClaimTracker::isAvailable( const wstring& path ) const
     {
-        const bool bRejected = VectorUtil::findBy<&Rejected::_path>( _rejectedList, path ) != nullptr;
-        return bRejected == false && VectorUtil::contains( _claimedPaths, path ) == false;
+        const bool bRejected = VectorUtil::findBy<&Rejected::_path>( _listRejected, path ) != nullptr;
+        return bRejected == false && VectorUtil::contains( _listClaimedPath, path ) == false;
     }
 
     void PadClaimTracker::addClaim( const wstring& path )
     {
-        VectorUtil::addUnique( _claimedPaths, path );
+        VectorUtil::addUnique( _listClaimedPath, path );
     }
 
     void PadClaimTracker::removeClaim( uint32 slotIndex, const wstring& path )
     {
-        VectorUtil::removeValue( _claimedPaths, path );
+        VectorUtil::removeValue( _listClaimedPath, path );
         restartSeeking( slotIndex );
     }
 
     void PadClaimTracker::addRejected( const wstring& path )
     {
-        VectorUtil::upsertBy<&Rejected::_path>( _rejectedList, Rejected{ path, kRejectedScanCount } );
+        VectorUtil::upsertBy<&Rejected::_path>( _listRejected, Rejected{ path, kRejectedScanCount } );
     }
 
     HidGamepad::HidGamepad( uint32 slotIndex, shared_ptr<PadClaimTracker> pClaimTracker )
         : _pClaimTracker{ std::move( pClaimTracker ) }
-        , _channels{}
+        , _arrChannel{}
         , _sony{}
         , _slotIndex{ slotIndex }
         , _channelCount{ 0 }
@@ -176,7 +176,7 @@ namespace sw
             return isOpen() && _bSonyState == SW_TRUE;
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
-            if ( _channels[index]._switch.isReady() == false )
+            if ( _arrChannel[index]._switch.isReady() == false )
                 return false;
         }
         return isOpen();
@@ -186,7 +186,7 @@ namespace sw
     {
         if ( _channelCount == 0 )
             return false;
-        const bool bJoyCon = _type == Type::Switch && _channels[0]._switch.getType() != SwitchPadType::Pro;
+        const bool bJoyCon = _type == Type::Switch && _arrChannel[0]._switch.getType() != SwitchPadType::Pro;
         return bJoyCon == false || _channelCount == kMaxChannelCount;
     }
 
@@ -225,8 +225,8 @@ namespace sw
         api._pfnDestroyDeviceInfoList( deviceList );
         if ( _channelCount == kMaxChannelCount )
         {
-            _channels[0]._switch.setSideways( false );
-            _channels[1]._switch.setSideways( false );
+            _arrChannel[0]._switch.setSideways( false );
+            _arrChannel[1]._switch.setSideways( false );
         }
         return isOpen();
     }
@@ -262,7 +262,7 @@ namespace sw
         }
         bool bWanted = sonyModel.has_value() || switchType.has_value();
         if ( _channelCount > 0 )
-            bWanted = switchType.has_value() && SwitchPadProtocol::canPair( _channels[0]._switch.getType(), *switchType );
+            bWanted = switchType.has_value() && SwitchPadProtocol::canPair( _arrChannel[0]._switch.getType(), *switchType );
 
         PHIDP_PREPARSED_DATA pReportData = nullptr;
         if ( bWanted == false || api._pfnGetPreparsedData( device.get(), &pReportData ) == FALSE )
@@ -310,7 +310,7 @@ namespace sw
             _sony._bVibrationV2      = SonyPadProtocol::usesVibrationV2( attributes.ProductID, bVersionRead ? featureReport : span<const uint8>{} );
         }
 
-        Channel& channel    = _channels[_channelCount];
+        Channel& channel    = _arrChannel[_channelCount];
         channel._device     = std::move( device );
         channel._readEvent  = ScopedWindowsHandle{ CreateEventW( nullptr, TRUE, FALSE, nullptr ) };
         channel._writeEvent = ScopedWindowsHandle{ CreateEventW( nullptr, TRUE, FALSE, nullptr ) };
@@ -352,15 +352,15 @@ namespace sw
 
     void HidGamepad::writeResetReport( Channel& channel )
     {
-        uint8        reports[SonyPadProtocol::kMaxOutputReportSize];
-        const uint32 size = _sony.takeResetReport( span<uint8>{ reports, SonyPadProtocol::kMaxOutputReportSize } );
+        uint8        arrReport[SonyPadProtocol::kMaxOutputReportSize];
+        const uint32 size = _sony.takeResetReport( span<uint8>{ arrReport, SonyPadProtocol::kMaxOutputReportSize } );
         if ( size == 0 )
             return;
         if ( channel._bWritePending )
             HidGamepadInternal::cancelPending( channel._device.get(), channel._writeOverlapped );
         channel._bWritePending = false;
         // 끄는 보고가 나가야 닫는다. 시한을 넘긴 쓰기는 `closeChannel` 이 취소한다
-        if ( startWrite( channel, span<const uint8>{ reports, size } ) )
+        if ( startWrite( channel, span<const uint8>{ arrReport, size } ) )
             WaitForSingleObject( channel._writeEvent.get(), HidGamepadInternal::kResetWriteTimeout );
     }
 
@@ -369,8 +369,8 @@ namespace sw
         // 뽑힌 장치에는 쓸 수 없다 — 살아 있는 Sony 패드만 진동 · 방아쇠 효과를 끄고 닫는다
         const bool bSendReset = _type == Type::Sony && _channelCount > 0 && _bLost == SW_FALSE;
         if ( bSendReset )
-            writeResetReport( _channels[0] );
-        for ( Channel& channel : _channels )
+            writeResetReport( _arrChannel[0] );
+        for ( Channel& channel : _arrChannel )
         {
             closeChannel( channel );
         }
@@ -421,10 +421,10 @@ namespace sw
         }
 
         static_assert( SonyPadProtocol::kMaxOutputReportSize >= SwitchPadProtocol::kMaxCommandSize, "명령 버퍼 하나가 두 프로토콜의 출력 보고를 받는다" );
-        uint8             commands[SonyPadProtocol::kMaxOutputReportSize];
-        const span<uint8> command{ commands, SonyPadProtocol::kMaxOutputReportSize };
+        uint8             arrCommand[SonyPadProtocol::kMaxOutputReportSize];
+        const span<uint8> command{ arrCommand, SonyPadProtocol::kMaxOutputReportSize };
         const uint32      size = _type == Type::Sony ? _sony.takeOutputReport( command ) : channel._switch.takeCommand( deltaTime, command );
-        if ( size == 0 || startWrite( channel, span<const uint8>{ commands, size } ) )
+        if ( size == 0 || startWrite( channel, span<const uint8>{ arrCommand, size } ) )
             return true;
         if ( _type == Type::Sony )
         {
@@ -434,7 +434,7 @@ namespace sw
         }
         // 블루투스 Switch 패드에는 USB 명령(0x80)의 출력 보고가 없다 — 답이 없는 것으로 두고 초기화가 넘어가게 한다
         constexpr uint8 kUsbCommandReportID = 0x80;
-        return commands[0] == kUsbCommandReportID;
+        return arrCommand[0] == kUsbCommandReportID;
     }
 
     bool HidGamepad::readChannel( Channel& channel, float32 deltaTime, HidPadState& outState )
@@ -494,10 +494,10 @@ namespace sw
         if ( isOpen() == false )
             return false;
 
-        HidPadState states[kMaxChannelCount]{};
+        HidPadState arrState[kMaxChannelCount]{};
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
-            if ( readChannel( _channels[index], deltaTime, states[index] ) == false )
+            if ( readChannel( _arrChannel[index], deltaTime, arrState[index] ) == false )
             {
                 _bLost = SW_TRUE;
                 return false;
@@ -505,11 +505,11 @@ namespace sw
         }
         if ( _channelCount < kMaxChannelCount )
         {
-            outState = states[0];
+            outState = arrState[0];
             return true;
         }
-        const uint32 leftIndex = _channels[0]._switch.getType() == SwitchPadType::JoyConLeft ? 0 : 1;
-        outState               = SwitchPadProtocol::mergeJoyConStates( states[leftIndex], states[1 - leftIndex] );
+        const uint32 leftIndex = _arrChannel[0]._switch.getType() == SwitchPadType::JoyConLeft ? 0 : 1;
+        outState               = SwitchPadProtocol::mergeJoyConStates( arrState[leftIndex], arrState[1 - leftIndex] );
         return true;
     }
 
@@ -520,7 +520,7 @@ namespace sw
             return;
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
-            (void)writeCommand( _channels[index], deltaTime ); // 뽑힌 패드라면 다음 읽기가 알린다
+            (void)writeCommand( _arrChannel[index], deltaTime ); // 뽑힌 패드라면 다음 읽기가 알린다
         }
     }
 
@@ -533,7 +533,7 @@ namespace sw
         }
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
-            SwitchPadProtocol& protocol = _channels[index]._switch;
+            SwitchPadProtocol& protocol = _arrChannel[index]._switch;
             // 좌우 한 쌍이면 왼쪽은 저주파, 오른쪽은 고주파만 낸다(SDL)
             const bool bPair = _channelCount == kMaxChannelCount;
             const bool bLeft = protocol.getType() == SwitchPadType::JoyConLeft;

@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 위쪽 막대(실행 취소 · 다시 실행 · 지우기 · 위치 표시)를 그립니다. */
             static void drawToolbar( const HistoryViewState& state, HistoryViewModel& viewModel )
             {
-                const size_t commandCount = state._labels.size();
+                const size_t commandCount = state._listLabel.size();
                 const size_t currentIndex = state._currentIndex;
                 const bool   bCanUndo     = state._bCanUndo;
                 const bool   bCanRedo     = state._bCanRedo;
@@ -71,7 +71,7 @@ namespace sw::editor
             /** @brief 명령 내역 테이블을 그립니다. 줄을 누르면 그 시점으로 이동합니다. */
             static void drawTable( const HistoryViewState& state, HistoryViewModel& viewModel )
             {
-                const size_t commandCount = state._labels.size();
+                const size_t commandCount = state._listLabel.size();
                 const size_t currentIndex = state._currentIndex;
 
                 // 명령 히스토리 리스트 테이블
@@ -98,7 +98,7 @@ namespace sw::editor
                         for ( size_t commandIndex = static_cast<size_t>( virtualList.getBegin() ); commandIndex < static_cast<size_t>( virtualList.getEnd() ); ++commandIndex )
                         {
                             // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
-                            drawStepRow( commandIndex + 1, state._labels[commandIndex].c_str(), currentIndex, viewModel );
+                            drawStepRow( commandIndex + 1, state._listLabel[commandIndex].c_str(), currentIndex, viewModel );
                         }
                     }
                 }

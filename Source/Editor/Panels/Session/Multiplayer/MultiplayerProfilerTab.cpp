@@ -75,37 +75,37 @@ namespace sw::editor
         const float32 height = ImGui::GetTextLineHeight() * kGraphHeightInLines;
         for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
         {
-            const MultiplayerProfilerGraph&        graph = _viewState._graphs[channel];
+            const MultiplayerProfilerGraph&        graph = _viewState._arrGraph[channel];
             fixed_string<constant::buffer::kMax64> overlay;
             formatstring( overlay, "%.1f %# (peak %.1f)", graph._latest, EnumNameCache::getEnumeratorEditorMetadata( channel )._unit.c_str(),
                           graph._peak );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
             const ScopedEditorID idScope( static_cast<int32>( channel ) );
-            EditorWidgets::plotLines( "##Graph", graph._values.data(), static_cast<int32>( graph._values.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
+            EditorWidgets::plotLines( "##Graph", graph._listValue.data(), static_cast<int32>( graph._listValue.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
                                       EditorSize{ EditorWidth::fill(), EditorHeight::measured( height ) } );
         }
     }
 
     void MultiplayerProfilerTab::drawTypeShares()
     {
-        if ( _viewState._typeShares.empty() )
+        if ( _viewState._listTypeShare.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoTypes" ) );
             return;
         }
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerTypes", { { "Type" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
-            utf8 numbers[constant::buffer::kMax32];
-            for ( const EditorNetTypeShare& share : _viewState._typeShares )
+            utf8 arrNumber[constant::buffer::kMax32];
+            for ( const EditorNetTypeShare& share : _viewState._listTypeShare )
             {
                 ImGui::TableNextColumn();
                 ImGui::Text( "0x%02X", static_cast<uint32>( share._type ) );
                 ImGui::TableNextColumn();
-                (void)StringUtil::formatNumber( numbers, constant::buffer::kMax32, share._messageCount );
-                ImGui::TextUnformatted( numbers );
+                (void)StringUtil::formatNumber( arrNumber, constant::buffer::kMax32, share._messageCount );
+                ImGui::TextUnformatted( arrNumber );
                 ImGui::TableNextColumn();
-                (void)StringUtil::formatNumber( numbers, constant::buffer::kMax32, share._byteCount );
-                ImGui::TextUnformatted( numbers );
+                (void)StringUtil::formatNumber( arrNumber, constant::buffer::kMax32, share._byteCount );
+                ImGui::TextUnformatted( arrNumber );
                 ImGui::TableNextColumn();
                 EditorWidgets::progressBar( share._share, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } );
             }
@@ -114,14 +114,14 @@ namespace sw::editor
 
     void MultiplayerProfilerTab::drawReplicaRates()
     {
-        if ( _viewState._replicaRates.empty() )
+        if ( _viewState._listReplicaRate.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoReplicas" ) );
             return;
         }
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerReplicas", { { "Name" }, { "Updates/s" }, { "Bytes/s" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
-            for ( const EditorNetReplicaRate& rate : _viewState._replicaRates )
+            for ( const EditorNetReplicaRate& rate : _viewState._listReplicaRate )
             {
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( rate._name.c_str() );
@@ -152,7 +152,7 @@ namespace sw::editor
         }
         // 대상 번호는 모은 프로세스 목록에서 왔다(창의 대상 고르기가 그 수로 맞춘다). 자료가 있으면 대상도 있다(`gather`).
         const int32   targetIndex = *context._targetProcessIndex;
-        const string& label       = session._processes[static_cast<size_t>( targetIndex )]._label;
+        const string& label       = session._listProcess[static_cast<size_t>( targetIndex )]._label;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )

@@ -119,11 +119,11 @@ namespace sw
         PROPERTY( Category = "Run", DisplayName = "Run", Required, Tooltip = "Run id in the catalog" )
         CatalogKey<CardRunDef> _runID{};
         PROPERTY( Category = "Run", DisplayName = "Other Runs", Tooltip = "Runs the player can switch to before the first pick, in this order after the first run" )
-        vector<CatalogKey<CardRunDef>> _otherRuns{};
+        vector<CatalogKey<CardRunDef>> _listOtherRun{};
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Energy, draw and hand limit; player HP comes from the run" )
         CardBattleRules _battleSettings{};
         PROPERTY( Category = "Run", DisplayName = "Genre Minigames", Tooltip = "Minigames the safe cartridge switches to, one per play in this order" )
-        vector<hashed_string> _genreMinigames{};
+        vector<hashed_string> _listGenreMinigame{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
         hashed_string _playSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "End Turn Sound" )
@@ -137,7 +137,7 @@ namespace sw
         PROPERTY( CustomState )
         optional<CardBattle> _battle; ///< 전투 단계에만 있다
         PROPERTY( CustomState )
-        vector<int32> _tributes; ///< 제물로 표시한 손패 자리
+        vector<int32> _listTribute; ///< 제물로 표시한 손패 자리
         PROPERTY( CustomState )
         int32 _altarDonor{ CardRun::kNoSlot }; ///< 제단에서 바치기로 고른 덱 자리(-1 이면 아직)
     };

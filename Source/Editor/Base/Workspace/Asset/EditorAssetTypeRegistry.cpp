@@ -42,9 +42,9 @@ namespace sw::editor
             {
                 if ( rule._mode == EditorAssetMatchMode::CookableSource )
                 {
-                    vector<string_view> suffixList{};
-                    AssetCookPath::appendSourceSuffixes( *rule._pEngineType, suffixList );
-                    for ( const string_view suffix : suffixList )
+                    vector<string_view> listSuffix{};
+                    AssetCookPath::appendSourceSuffixes( *rule._pEngineType, listSuffix );
+                    for ( const string_view suffix : listSuffix )
                     {
                         func( suffix );
                     }
@@ -112,7 +112,7 @@ namespace sw::editor
                 for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
                 {
                     const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-                    for ( const EditorAssetMatchRule& rule : registration._rules )
+                    for ( const EditorAssetMatchRule& rule : registration._listRule )
                     {
                         // 이길 수 없는 규칙은 경로를 보지 않는다 — 우선순위가 뒤인 규칙이 대부분이다.
                         if ( best._pRule != nullptr && rule._priority > best._pRule->_priority )
@@ -129,23 +129,23 @@ namespace sw::editor
             /** @brief 종류의 규칙 하나에라도 맞으면 true 입니다. */
             static bool matchesAnyRule( const EditorAssetTypeRegistration& registration, string_view path )
             {
-                return ContainerUtil::containsIf( registration._rules, [&]( const EditorAssetMatchRule& rule )
+                return ContainerUtil::containsIf( registration._listRule, [&]( const EditorAssetMatchRule& rule )
                 { return matchRule( rule, path ) != 0; } );
             }
 
-            static bool containsSuffix( const vector<string>& suffixList, string_view suffix )
+            static bool containsSuffix( const vector<string>& listSuffix, string_view suffix )
             {
-                return ContainerUtil::containsIf( suffixList, [&]( const string& existing )
+                return ContainerUtil::containsIf( listSuffix, [&]( const string& existing )
                 { return StringUtil::equals( existing, suffix, TextCase::IgnoreCase ); } );
             }
 
-            /** @brief 규칙 하나의 접미사를 중복 없이 @p outSuffixes 에 추가합니다. */
-            static void appendUniqueRuleSuffixes( const EditorAssetMatchRule& rule, vector<string>& outSuffixes )
+            /** @brief 규칙 하나의 접미사를 중복 없이 @p outListSuffix 에 추가합니다. */
+            static void appendUniqueRuleSuffixes( const EditorAssetMatchRule& rule, vector<string>& outListSuffix )
             {
                 forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
-                    if ( containsSuffix( outSuffixes, suffix ) == false )
-                        outSuffixes.push_back( string{ suffix } );
+                    if ( containsSuffix( outListSuffix, suffix ) == false )
+                        outListSuffix.push_back( string{ suffix } );
                 } );
             }
 
@@ -291,7 +291,7 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._pPanelTitle == nullptr )
                 continue;
-            for ( const EditorAssetMatchRule& rule : registration._rules )
+            for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
                 EditorAssetTypeRegistryInternal::forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
@@ -305,28 +305,28 @@ namespace sw::editor
         return pBest != nullptr ? pBest->getType() : EditorAssetType{};
     }
 
-    void EditorAssetTypeRegistry::collectBrowserFilters( vector<EditorAssetBrowserFilter>& outFilters )
+    void EditorAssetTypeRegistry::collectBrowserFilters( vector<EditorAssetBrowserFilter>& outListFilter )
     {
-        outFilters.clear();
-        outFilters.push_back( EditorAssetBrowserFilter{ "All", EditorAssetType{}, false } );
+        outListFilter.clear();
+        outListFilter.push_back( EditorAssetBrowserFilter{ "All", EditorAssetType{}, false } );
         const uint32 typeCount = AssetTypeList::getCount();
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            outFilters.push_back( EditorAssetBrowserFilter{ registration._pBrowserLabel, registration.getType(), false } );
+            outListFilter.push_back( EditorAssetBrowserFilter{ registration._pBrowserLabel, registration.getType(), false } );
         }
-        outFilters.push_back( EditorAssetBrowserFilter{ "Other", EditorAssetType{}, true } );
+        outListFilter.push_back( EditorAssetBrowserFilter{ "Other", EditorAssetType{}, true } );
     }
 
-    void EditorAssetTypeRegistry::collectNewAssetTemplates( vector<const EditorNewAssetTemplate*>& outTemplates )
+    void EditorAssetTypeRegistry::collectNewAssetTemplates( vector<const EditorNewAssetTemplate*>& outListTemplate )
     {
-        outTemplates.clear();
+        outListTemplate.clear();
         const uint32 typeCount = AssetTypeList::getCount();
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._pNewAssetTemplate != nullptr )
-                outTemplates.push_back( registration._pNewAssetTemplate );
+                outListTemplate.push_back( registration._pNewAssetTemplate );
         }
     }
 
@@ -343,32 +343,32 @@ namespace sw::editor
         return best._pRule != nullptr ? best._pRule->_reload : AssetReloadRoute{};
     }
 
-    void EditorAssetTypeRegistry::appendReloadableSuffixes( vector<string>& outSuffixes )
+    void EditorAssetTypeRegistry::appendReloadableSuffixes( vector<string>& outListSuffix )
     {
         const uint32 typeCount = AssetTypeList::getCount();
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            for ( const EditorAssetMatchRule& rule : registration._rules )
+            for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
                 if ( EditorAssetTypeRegistryInternal::isReloadable( rule ) )
-                    EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outSuffixes );
+                    EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
             }
         }
     }
 
-    void EditorAssetTypeRegistry::appendSuffixes( const EditorAssetType& type, vector<string>& outSuffixes )
+    void EditorAssetTypeRegistry::appendSuffixes( const EditorAssetType& type, vector<string>& outListSuffix )
     {
         const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
         if ( pRegistration == nullptr )
             return;
-        for ( const EditorAssetMatchRule& rule : pRegistration->_rules )
+        for ( const EditorAssetMatchRule& rule : pRegistration->_listRule )
         {
-            EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outSuffixes );
+            EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
         }
     }
 
-    void EditorAssetTypeRegistry::appendImportExtensions( vector<string>& outExtensions )
+    void EditorAssetTypeRegistry::appendImportExtensions( vector<string>& outListExtension )
     {
         const uint32 typeCount = AssetTypeList::getCount();
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
@@ -376,15 +376,15 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._bImportable == false )
                 continue;
-            for ( const EditorAssetMatchRule& rule : registration._rules )
+            for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outExtensions );
+                EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListExtension );
             }
         }
-        if ( EditorAssetTypeRegistryInternal::containsSuffix( outExtensions, ".json" ) == false )
-            outExtensions.push_back( ".json" );
-        if ( EditorAssetTypeRegistryInternal::containsSuffix( outExtensions, ".txt" ) == false )
-            outExtensions.push_back( ".txt" );
+        if ( EditorAssetTypeRegistryInternal::containsSuffix( outListExtension, ".json" ) == false )
+            outListExtension.push_back( ".json" );
+        if ( EditorAssetTypeRegistryInternal::containsSuffix( outListExtension, ".txt" ) == false )
+            outListExtension.push_back( ".txt" );
     }
 
     string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& type )

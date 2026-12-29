@@ -13,7 +13,7 @@ namespace sw
     {
         struct JSONLinesLogOutputInternal
         {
-            static constexpr auto kLevelNames = EnumArray<LogLevel, const utf8*>::makeKeyed( {
+            static constexpr auto kArrLevelName = EnumArray<LogLevel, const utf8*>::makeKeyed( {
                 {  LogLevel::Error,   "error"},
                 {LogLevel::Warning, "warning"},
                 {   LogLevel::Info,    "info"},
@@ -23,7 +23,7 @@ namespace sw
             /** @brief JSON 칸 이름 · 따옴표 · 숫자처럼 줄마다 붙는 고정 몫의 어림(바이트)입니다. 한 번 잡아 두면 줄 하나가 다시 할당하지 않는다. */
             static constexpr size_t kFixedFieldReserve = 256;
 
-            static const utf8* findLevelName( LogLevel level ) { return level < LogLevel::Count ? kLevelNames[level] : "info"; }
+            static const utf8* findLevelName( LogLevel level ) { return level < LogLevel::Count ? kArrLevelName[level] : "info"; }
 
             /** @brief `"name":"escaped"` 칸을 쉼표와 함께 붙입니다. */
             static void appendTextField( string& outLine, const utf8* pName, string_view value )

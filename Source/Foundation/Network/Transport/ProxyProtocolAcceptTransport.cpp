@@ -85,13 +85,13 @@ namespace sw
         ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, destination._port );
     }
 
-    ProxyProtocolAcceptTransport::ProxyProtocolAcceptTransport( unique_ptr<IStreamTransport> pInner, vector<uint32> trustedProxies )
+    ProxyProtocolAcceptTransport::ProxyProtocolAcceptTransport( unique_ptr<IStreamTransport> pInner, vector<uint32> listTrustedProxy )
         : StreamTransportDecorator{ std::move( pInner ) }
         , _innerHandler{ *this }
         , _pHandler{ nullptr }
-        , _trustedProxies{ std::move( trustedProxies ) }
+        , _listTrustedProxy{ std::move( listTrustedProxy ) }
         , _mutex{}
-        , _connectionMap{}
+        , _mapConnection{}
     {
     }
 
@@ -111,22 +111,22 @@ namespace sw
         return _pInner->initialize( &_innerHandler, innerSettings );
     }
 
-    expected<vector<uint32>> ProxyProtocolAcceptTransport::parseTrustedProxies( const vector<string>& texts )
+    expected<vector<uint32>> ProxyProtocolAcceptTransport::parseTrustedProxies( const vector<string>& listText )
     {
-        vector<uint32> trustedProxies;
-        for ( const string& text : texts )
+        vector<uint32> listTrustedProxy;
+        for ( const string& text : listText )
         {
             NetAddress proxy;
             if ( NetAddress::parse( text, 0, proxy ) == false || proxy.isIpv6() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the trusted proxy list has an entry that is not an IPv4 address", text } );
-            trustedProxies.push_back( proxy.getIpv4() );
+            listTrustedProxy.push_back( proxy.getIpv4() );
         }
-        return trustedProxies;
+        return listTrustedProxy;
     }
 
     bool ProxyProtocolAcceptTransport::isTrustedProxy( const NetAddress& address ) const
     {
-        for ( const uint32 trusted : _trustedProxies )
+        for ( const uint32 trusted : _listTrustedProxy )
         {
             if ( address.isIpv6() == false && trusted == address.getIpv4() ) // 신뢰 목록은 IPv4 다(PROXY v2 해석기가 TCP over IPv4 만 받는다)
                 return true;
@@ -137,7 +137,7 @@ namespace sw
     shared_ptr<ProxyProtocolAcceptTransport::Connection> ProxyProtocolAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _connectionMap.find( handle );
+        return _mapConnection.find( handle );
     }
 
     NetAddress ProxyProtocolAcceptTransport::getRemoteAddress( StreamConnectionHandle handle ) const
@@ -164,7 +164,7 @@ namespace sw
         }
         {
             ScopedLock<mutex> lock{ _mutex };
-            _connectionMap.insert( handle, connection );
+            _mapConnection.insert( handle, connection );
         }
         if ( connection->_bRejected == SW_TRUE )
             _pInner->close( handle, StreamCloseMode::Abort );
@@ -220,7 +220,7 @@ namespace sw
         shared_ptr<Connection> connection;
         {
             ScopedLock<mutex> lock{ _mutex };
-            connection = _connectionMap.take( handle );
+            connection = _mapConnection.take( handle );
         }
         if ( connection != nullptr && connection->_bOpened == SW_FALSE )
             return; // 위로 열지 않은 연결의 닫힘은 알리지 않는다

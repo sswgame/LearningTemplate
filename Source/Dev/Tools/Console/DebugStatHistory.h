@@ -30,10 +30,10 @@ namespace sw
         /** @brief 담긴 표본 수입니다. */
         uint32 getSampleCount() const { return _sampleCount; }
         /**
-         * @brief 줄 @p label 의 값을 오래된 것부터 @p outValues 에 담습니다. 값이 없던 표본은 건너뜁니다.
+         * @brief 줄 @p label 의 값을 오래된 것부터 @p outListValue 에 담습니다. 값이 없던 표본은 건너뜁니다.
          * @return 그 줄의 값이 하나라도 있으면 true 입니다.
          */
-        bool collectSeries( string_view label, vector<float32>& outValues ) const;
+        bool collectSeries( string_view label, vector<float32>& outListValue ) const;
         /** @brief 표본마다 한 줄, 줄 이름마다 한 칸인 CSV 표입니다(첫 칸은 표본 번호, 없던 값은 빈 칸). */
         CSVTable makeTable() const;
 
@@ -41,10 +41,10 @@ namespace sw
         struct Series
         {
             string                    _label{};
-            vector<optional<float32>> _values{}; ///< 표본 번호 차례. 길이는 늘 `_sampleCount`
+            vector<optional<float32>> _listValue{}; ///< 표본 번호 차례. 길이는 늘 `_sampleCount`
         };
 
-        vector<Series> _seriesList{};
+        vector<Series> _listSeries{};
         uint32         _sampleCount{ 0 };
     };
 } // namespace sw

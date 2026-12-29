@@ -94,10 +94,10 @@ namespace
         AccountID          _linkedAccount{ kBuyer };
         ServiceStoreResult _read{ ServiceStoreResult::Ok };
 
-        ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& bOutLinked ) const override
+        ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& outbLinked ) const override
         {
             (void)connection;
-            bOutLinked = accountID == _linkedAccount && provider == "steam" && subject == "S1";
+            outbLinked = accountID == _linkedAccount && provider == "steam" && subject == "S1";
             return _read;
         }
     };
@@ -140,17 +140,17 @@ namespace
             input._accountID              = accountID;
             input._now                    = kNow;
             input._bAcceptSandbox         = bAcceptSandbox ? SW_TRUE : SW_FALSE;
-            input._receipt._items.push_back( ReceiptLineItem{ string( productID ), 1 } );
+            input._receipt._listItem.push_back( ReceiptLineItem{ string( productID ), 1 } );
             return redeemInput( connection, input );
         }
 
-        /** @brief 줄 @p items 을 산 주문을 지급합니다. */
-        EconomyRedeemReply redeemItems( AccountID accountID, vector<ReceiptLineItem> items )
+        /** @brief 줄 @p listItem 을 산 주문을 지급합니다. */
+        EconomyRedeemReply redeemItems( AccountID accountID, vector<ReceiptLineItem> listItem )
         {
             EconomyRedeemInput input;
             input._receipt._storeName     = "fake";
             input._receipt._transactionID = "tx1";
-            input._receipt._items      = std::move( items );
+            input._receipt._listItem      = std::move( listItem );
             input._receipt._status        = ReceiptStatus::Valid;
             input._accountID              = accountID;
             input._now                    = kNow;
@@ -179,28 +179,28 @@ namespace
             input._pExternalLinks                    = pLinks;
             input._accountID                         = accountID;
             input._now                               = kNow;
-            input._receipt._items.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
+            input._receipt._listItem.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             EconomyRedeemReply reply;
             return EconomyStoreLogic::redeemReceipt( _database, _currencies, _offers, input, reply );
         }
 
-        EconomyServiceResult refund( string_view transactionID = "tx1", vector<LedgerBalanceChange>* pOutChanges = nullptr )
+        EconomyServiceResult refund( string_view transactionID = "tx1", vector<LedgerBalanceChange>* pOutListChange = nullptr )
         {
-            return refundVia( _database, EconomyRefundRecoveryMode::Debt, transactionID, pOutChanges );
+            return refundVia( _database, EconomyRefundRecoveryMode::Debt, transactionID, pOutListChange );
         }
 
         /** @brief @p connection 으로 회수 정책 @p recovery 의 환불을 처리합니다. */
-        EconomyServiceResult refundVia( IServiceStoreConnection& connection, EconomyRefundRecoveryMode recovery, string_view transactionID = "tx1", vector<LedgerBalanceChange>* pOutChanges = nullptr ) const
+        EconomyServiceResult refundVia( IServiceStoreConnection& connection, EconomyRefundRecoveryMode recovery, string_view transactionID = "tx1", vector<LedgerBalanceChange>* pOutListChange = nullptr ) const
         {
             ReceiptRefundNotification notification;
             notification._storeName     = "fake";
             notification._transactionID = string( transactionID );
-            vector<LedgerBalanceChange> changes;
+            vector<LedgerBalanceChange> listChange;
             EconomyServiceResult        result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( connection, [&]( IServiceStoreConnection& entry )
-            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, kNow, changes ); } );
-            if ( pOutChanges != nullptr )
-                *pOutChanges = changes;
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, kNow, listChange ); } );
+            if ( pOutListChange != nullptr )
+                *pOutListChange = listChange;
             return result;
         }
 
@@ -208,10 +208,10 @@ namespace
         EconomyServiceResult refundUnits( string_view refundID, string_view productID, int64 quantity )
         {
             const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, kNow );
-            vector<LedgerBalanceChange>     changes;
+            vector<LedgerBalanceChange>     listChange;
             EconomyServiceResult            result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( _database, [&]( IServiceStoreConnection& entry )
-            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, kNow, changes ); } );
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, kNow, listChange ); } );
             return result;
         }
 
@@ -246,9 +246,9 @@ namespace
             ServiceTTLSweepReport sweepReport;
             SW_REQUIRE_TRUE( ServiceTTLRule::sweep( _database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
             SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
-            vector<ServiceRecord> journals;
-            SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( _database, LedgerStore::getJournalTable(), { "", "", 1000 }, journals ) == ServiceStoreResult::Ok );
-            SW_REQUIRE_TRUE( journals.empty() );
+            vector<ServiceRecord> listJournal;
+            SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( _database, LedgerStore::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
+            SW_REQUIRE_TRUE( listJournal.empty() );
         }
 
         /** @brief 계정 @p accountID 를 탈퇴 정리와 같은 원장 길(묘비 · 소각 대기, 그 뒤 소각)로 지웁니다. */
@@ -287,9 +287,9 @@ namespace
         ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _rig._database.readRecord( table, key, outRecord ); }
 
     protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return ServiceStoreTestAccess::listRecords( _rig._database, table, query, outRecords );
+            return ServiceStoreTestAccess::listRecords( _rig._database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
@@ -319,7 +319,7 @@ namespace
     class CursorRecordingValidator final : public IReceiptValidator
     {
     public:
-        vector<UnixMilliseconds> _restoredList{};
+        vector<UnixMilliseconds> _listRestored{};
         ReceiptBuyerRule         _buyerRule{};
         UnixMilliseconds         _moved{}; ///< 유닉스 시각 0 이 아니면 다음 `takeRefundCursor` 가 내준다
 
@@ -331,10 +331,10 @@ namespace
             (void)now;
         }
         void update( UnixMilliseconds now ) override { (void)now; }
-        void pollCompletions( vector<ReceiptValidationResult>& outResults ) override { (void)outResults; }
-        void pollRefunds( vector<ReceiptRefundNotification>& outNotifications ) override { (void)outNotifications; }
+        void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override { (void)outListResult; }
+        void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override { (void)outListNotification; }
         bool usesRefundCursor() const override { return true; }
-        void restoreRefundCursor( UnixMilliseconds lastRead ) override { _restoredList.push_back( lastRead ); }
+        void restoreRefundCursor( UnixMilliseconds lastRead ) override { _listRestored.push_back( lastRead ); }
         bool takeRefundCursor( UnixMilliseconds& outLastRead ) override
         {
             if ( _moved == UnixMilliseconds{} )
@@ -349,9 +349,9 @@ namespace
     class DeliveryRecordingValidator final : public IReceiptValidator
     {
     public:
-        vector<ReceiptDeliveryTask>     _askedList{};
-        vector<ReceiptDeliveryResult>   _serviceResults{};
-        vector<ReceiptValidationResult> _results{};
+        vector<ReceiptDeliveryTask>     _listAsked{};
+        vector<ReceiptDeliveryResult>   _listServiceResult{};
+        vector<ReceiptValidationResult> _listResult{};
         ReceiptBuyerRule                _buyerRule{};
         string                          _storeBuyerID{};
         UnixMilliseconds                _deadline{ kFarDeadline };
@@ -361,10 +361,10 @@ namespace
         void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now ) override
         {
             (void)now;
-            ReceiptValidationResult& result = _results.emplace_back();
+            ReceiptValidationResult& result = _listResult.emplace_back();
             result._storeName               = "fake";
             result._transactionID           = request._payload;
-            result._items.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
+            result._listItem.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             StringBuilder<constant::buffer::kMax256> deliveryKey;
             deliveryKey.appendFormat( "key.%#", request._payload );
             result._deliveryKey      = deliveryKey.toString();
@@ -375,34 +375,34 @@ namespace
             result._status           = ReceiptStatus::Valid;
         }
         void update( UnixMilliseconds now ) override { (void)now; }
-        void pollCompletions( vector<ReceiptValidationResult>& outResults ) override
+        void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override
         {
-            outResults.insert( outResults.end(), _results.begin(), _results.end() );
-            _results.clear();
+            outListResult.insert( outListResult.end(), _listResult.begin(), _listResult.end() );
+            _listResult.clear();
         }
-        void pollRefunds( vector<ReceiptRefundNotification>& outNotifications ) override { (void)outNotifications; }
+        void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override { (void)outListNotification; }
         bool usesDeliveryConfirmation() const override { return true; }
         void confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) override
         {
             (void)now;
-            _askedList.push_back( task );
+            _listAsked.push_back( task );
         }
-        void pollDeliveryResults( vector<ReceiptDeliveryResult>& outServiceResults ) override
+        void pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult ) override
         {
-            outServiceResults.insert( outServiceResults.end(), _serviceResults.begin(), _serviceResults.end() );
-            _serviceResults.clear();
+            outListServiceResult.insert( outListServiceResult.end(), _listServiceResult.begin(), _listServiceResult.end() );
+            _listServiceResult.clear();
         }
 
         /** @brief 맡은 알림 @p index 의 결과를 다음 회수에 냅니다. */
-        void answer( size_t index, ReceiptDeliveryStatus status ) { _serviceResults.push_back( ReceiptDeliveryResult{ "fake", _askedList[index]._recordKey, status } ); }
+        void answer( size_t index, ReceiptDeliveryStatus status ) { _listServiceResult.push_back( ReceiptDeliveryResult{ "fake", _listAsked[index]._recordKey, status } ); }
     };
 
     /** @brief 서비스 답을 받습니다. 원격 클라이언트와 같은 모양이다(공통 범주는 `_errorCode`). */
     struct EconomyReplySink
     {
-        vector<OnlineResult<EconomyCallReply>> _replies{};
+        vector<OnlineResult<EconomyCallReply>> _listReply{};
 
-        void onReply( const OnlineResult<EconomyCallReply>& reply ) { _replies.push_back( reply ); }
+        void onReply( const OnlineResult<EconomyCallReply>& reply ) { _listReply.push_back( reply ); }
 
         /** @brief 받은 답의 결과입니다. 공통 범주면 그 오류입니다. */
         static EconomyServiceResult toResult( const OnlineResult<EconomyCallReply>& reply )
@@ -480,9 +480,9 @@ namespace
             call._accountID  = accountID;
             _service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &_sink ) );
             poll();
-            SW_EXPECT_EQUAL( size_t( 1 ), _sink._replies.size() );
-            const OnlineResult<EconomyCallReply> result = _sink._replies.empty() ? OnlineResult<EconomyCallReply>{} : _sink._replies.back();
-            _sink._replies.clear();
+            SW_EXPECT_EQUAL( size_t( 1 ), _sink._listReply.size() );
+            const OnlineResult<EconomyCallReply> result = _sink._listReply.empty() ? OnlineResult<EconomyCallReply>{} : _sink._listReply.back();
+            _sink._listReply.clear();
             _lastServiceResult = EconomyReplySink::toResult( result );
             _lastRetryAfter    = OnlineError::readRetryAfter( result._errorDetail.data(), static_cast<int32>( result._errorDetail.size() ) );
             return result._reply;
@@ -561,9 +561,9 @@ namespace
             call._redeem._payload   = string( payload );
             _service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &_sink ) );
             poll();
-            SW_EXPECT_EQUAL( size_t( 1 ), _sink._replies.size() );
-            const EconomyServiceResult result = _sink._replies.empty() ? EconomyServiceResult::fail( OnlineError::kUnavailable ) : EconomyReplySink::toResult( _sink._replies.back() );
-            _sink._replies.clear();
+            SW_EXPECT_EQUAL( size_t( 1 ), _sink._listReply.size() );
+            const EconomyServiceResult result = _sink._listReply.empty() ? EconomyServiceResult::fail( OnlineError::kUnavailable ) : EconomyReplySink::toResult( _sink._listReply.back() );
+            _sink._listReply.clear();
             return result;
         }
     };
@@ -599,22 +599,22 @@ namespace
             input._pItemCatalog           = &_items;
             input._randomRoll             = randomRoll;
             input._bRandomReady           = SW_TRUE;
-            input._receipt._items.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
+            input._receipt._listItem.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
             return redeemInput( _database, input );
         }
 
         /** @brief @p holder 가 지금 가진 장비 개체입니다. */
         vector<LedgerAssetID> listOwnedItems( const LedgerHolder& holder )
         {
-            vector<LedgerBalance> balances;
-            SW_EXPECT_TRUE( LedgerStore::listBalances( _database, holder, balances ) == ServiceStoreResult::Ok );
-            vector<LedgerAssetID> blades;
-            for ( const LedgerBalance& balance : balances )
+            vector<LedgerBalance> listBalance;
+            SW_EXPECT_TRUE( LedgerStore::listBalances( _database, holder, listBalance ) == ServiceStoreResult::Ok );
+            vector<LedgerAssetID> listBlade;
+            for ( const LedgerBalance& balance : listBalance )
             {
                 if ( balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount == 1 )
-                    blades.push_back( balance._assetID );
+                    listBlade.push_back( balance._assetID );
             }
-            return blades;
+            return listBlade;
         }
 
         /** @brief 구매자의 개체 @p assetID 를 @p to 로 옮깁니다. 창고로 보낼 때만 @p bOwnerStorage 를 켠다(귀속 장비). */
@@ -636,31 +636,31 @@ namespace
     public:
         const utf8*             getStoreName() const override { return "hold"; }
         const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
-        void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds ) override { _heldList.push_back( request ); }
+        void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds ) override { _listHeld.push_back( request ); }
         void                    update( UnixMilliseconds ) override {}
-        void                    pollCompletions( vector<ReceiptValidationResult>& outResults ) override
+        void                    pollCompletions( vector<ReceiptValidationResult>& outListResult ) override
         {
-            for ( const ReceiptValidationRequest& request : _answeredList )
+            for ( const ReceiptValidationRequest& request : _listAnswered )
             {
-                ReceiptValidationResult& result = outResults.emplace_back();
+                ReceiptValidationResult& result = outListResult.emplace_back();
                 result._ticket                  = request._ticket;
                 result._accountID               = request._accountID;
                 result._status                  = ReceiptStatus::Retry;
             }
-            _answeredList.clear();
+            _listAnswered.clear();
         }
         void pollRefunds( vector<ReceiptRefundNotification>& ) override {}
         void shutdown() override { answerAll(); } // 실제 제공자(`StoreReceiptValidator::shutdown`)처럼 날아가던 검증을 Retry 로 끝낸다
         void answerAll()
         {
-            _answeredList.insert( _answeredList.end(), _heldList.begin(), _heldList.end() );
-            _heldList.clear();
+            _listAnswered.insert( _listAnswered.end(), _listHeld.begin(), _listHeld.end() );
+            _listHeld.clear();
         }
 
     private:
         ReceiptBuyerRule                 _buyerRule{};
-        vector<ReceiptValidationRequest> _heldList{};
-        vector<ReceiptValidationRequest> _answeredList{};
+        vector<ReceiptValidationRequest> _listHeld{};
+        vector<ReceiptValidationRequest> _listAnswered{};
     };
 
     /** @brief 계정 @p accountID 의 영수증 지급 거절 감사 줄(`economy.redeem.denied`) 수입니다. */
@@ -678,7 +678,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemGrantsOncePerTransaction )
     SW_EXPECT_TRUE( first._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( first._bReplayed == SW_FALSE );
     SW_EXPECT_EQUAL( string( "com.x.gem100" ), first._productID );
-    SW_EXPECT_EQUAL( size_t( 2 ), first._balances.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), first._listBalance.size() );
     SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
     SW_EXPECT_EQUAL( int64( 10 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
@@ -817,39 +817,39 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_REQUIRE_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 
     fixture.deleteAccount( kBuyer );
-    vector<LedgerBalance> balances;
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeAccount( kBuyer ), balances ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( balances.empty() );
+    vector<LedgerBalance> listBalance;
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listBalance.empty() );
     LedgerAuditReport audit;
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 
     // 영수증은 남지만(다시 내면 AlreadyRedeemed) 계정과 이어지는 값은 없다. 상태와 줄(상품 · 수 · 한 개마다 준 것)만 든 레코드를 인코딩한 바이트와 같다
-    vector<ServiceRecord> marks;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), marks.size() );
+    vector<ServiceRecord> listMark;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     EconomyReceiptRecord mark;
-    SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().decode( marks[0], mark ) );
+    SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().decode( listMark[0], mark ) );
     SW_EXPECT_TRUE( mark._state == EconomyReceiptState::Redeemed );
     EconomyReceiptRecord expectedRecord;
     expectedRecord._state    = EconomyReceiptState::Redeemed;
-    EconomyReceiptLine& line = expectedRecord._lines.emplace_back();
+    EconomyReceiptLine& line = expectedRecord._listLine.emplace_back();
     line._productID          = "com.x.gem100";
     line._quantity           = 1;
-    line._grants.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
-    line._grants.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
+    line._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
+    line._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
     SecretBytes expected;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
-    SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( marks[0] ) == expected.reveal() );
+    SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected.reveal() );
     SW_EXPECT_TRUE( fixture.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
 
     // 지운 계정의 환불: 거둘 이가 없어 회수하지 않고 영수증만 환불로 바꾼다 — 지운 계정에 빚 레코드가 생기지 않는다
-    vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( fixture.refund( "tx1", &changes ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( changes.empty() );
-    balances.clear();
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeAccount( kBuyer ), balances ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( balances.empty() );
+    vector<LedgerBalanceChange> listChange;
+    SW_EXPECT_TRUE( fixture.refund( "tx1", &listChange ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( listChange.empty() );
+    listBalance.clear();
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listBalance.empty() );
     SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
@@ -977,10 +977,10 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundRevokesOnceIntoDebt )
     SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
     fixture.spend( kBuyer, 70 );
 
-    vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( fixture.refund( "tx1", &changes ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), changes.size() );
-    SW_EXPECT_EQUAL( kBuyer, changes[0]._accountID );
+    vector<LedgerBalanceChange> listChange;
+    SW_EXPECT_TRUE( fixture.refund( "tx1", &listChange ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), listChange.size() );
+    SW_EXPECT_EQUAL( kBuyer, listChange[0]._accountID );
     SW_EXPECT_EQUAL( int64( -70 ), fixture.getBalanceOf( kBuyer ) );
 
     SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
@@ -1022,10 +1022,10 @@ SW_TEST_CASE( EconomyReceiptsTest, GrantBetweenReadAndCommitIsRevokedByTheRefund
 {
     ReceiptFixture              fixture;
     InterleavingConnection      cut( fixture, InterleavingConnection::Cut::Redeem );
-    vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( fixture.refundVia( cut, EconomyRefundRecoveryMode::Debt, "tx1", &changes ) == EconomyResult::Ok );
+    vector<LedgerBalanceChange> listChange;
+    SW_EXPECT_TRUE( fixture.refundVia( cut, EconomyRefundRecoveryMode::Debt, "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( cut._cutResult == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), changes.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listChange.size() );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
     SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
@@ -1044,9 +1044,9 @@ SW_TEST_CASE( EconomyReceiptsTest, UnspentRecoveryTakesOnlyWhatIsLeft )
     fixture.spend( kBuyer, 70 );
     fixture.spend( kBuyer, 10, "cur.gold" );
 
-    vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( fixture.refundVia( fixture._database, EconomyRefundRecoveryMode::Unspent, "tx1", &changes ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), changes.size() ); // 금은 다 썼으므로 보석만 움직인다
+    vector<LedgerBalanceChange> listChange;
+    SW_EXPECT_TRUE( fixture.refundVia( fixture._database, EconomyRefundRecoveryMode::Unspent, "tx1", &listChange ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), listChange.size() ); // 금은 다 썼으므로 보석만 움직인다
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
     SW_EXPECT_TRUE( fixture.refundVia( fixture._database, EconomyRefundRecoveryMode::Unspent ) == EconomyResult::AlreadyRefunded );
@@ -1060,11 +1060,11 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableReceiptRecordHoldsTheTransaction )
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     ReceiptFixture fixture;
     SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
-    vector<ServiceRecord> marks;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), marks.size() );
+    vector<ServiceRecord> listMark;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     ServiceTransaction broken;
-    ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getReceiptTable(), marks[0]._key, vector<uint8>{ 9 } );
+    ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getReceiptTable(), listMark[0]._key, vector<uint8>{ 9 } );
     SW_REQUIRE_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
 
     SW_EXPECT_TRUE( fixture.refund().hasError( OnlineError::kUnavailable ) );
@@ -1099,8 +1099,8 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesBackOnlyUnused )
 
     const EconomyWithdrawReply withdrawn = fixture.withdraw( kBuyer );
     SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), withdrawn._withdrawnList.size() );
-    SW_EXPECT_EQUAL( int64( 30 ), withdrawn._withdrawnList[0]._amount + withdrawn._withdrawnList[1]._amount - 10 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), withdrawn._listWithdrawn.size() );
+    SW_EXPECT_EQUAL( int64( 30 ), withdrawn._listWithdrawn[0]._amount + withdrawn._listWithdrawn[1]._amount - 10 );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
@@ -1155,19 +1155,19 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentIsBoundAndIssuedOnce )
     EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
     SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> firstList = fixture.listOwnedItems( buyer );
-    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
+    const vector<LedgerAssetID> listFirst = fixture.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "item.blade" ) );
     LedgerItemState state;
-    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture._database, firstList[0], state ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture._database, listFirst[0], state ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( state._bBound == SW_TRUE );
     SW_EXPECT_NEAR( 40.0f, state._durability, 1.0e-4f );
 
     const EconomyRedeemReply replayed = fixture.redeemBlade( 1, 0x2222 );
     SW_EXPECT_TRUE( replayed._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( replayed._bReplayed == SW_TRUE );
-    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ) == firstList );
-    SW_EXPECT_TRUE( fixture.moveBlade( firstList[0], LedgerHolder::makeAccount( kOther ), "test/move/other", false ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ) == listFirst );
+    SW_EXPECT_TRUE( fixture.moveBlade( listFirst[0], LedgerHolder::makeAccount( kOther ), "test/move/other", false ) == LedgerResult::Invalid );
 }
 
 /** @brief [EconomyReceiptsTest] 분개가 보존 정리로 지워진 뒤 같은 장비 영수증을 다시 내면 AlreadyRedeemed 이고 개체가 늘지 않는다(결함: 이미 있는 개체를 다시 발행하려 해 잘못된 요청이 나갔다) */
@@ -1176,12 +1176,12 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentStaysSpentAfterTheJournalIsS
     EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
     SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> firstList = fixture.listOwnedItems( buyer );
-    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
+    const vector<LedgerAssetID> listFirst = fixture.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
     fixture.sweepJournal();
 
     SW_EXPECT_TRUE( fixture.redeemBlade( 1, 0x2222 )._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ) == firstList );
+    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ) == listFirst );
     LedgerAuditReport audit;
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
@@ -1205,9 +1205,9 @@ SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundTakesOneInstancePerUnit )
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
     const LedgerHolder      stash = EconomyStoreLogic::makeStashHolder( kBuyer );
     SW_REQUIRE_TRUE( fixture.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> ownedList = fixture.listOwnedItems( buyer );
-    SW_REQUIRE_EQUAL( size_t( 2 ), ownedList.size() );
-    SW_REQUIRE_TRUE( fixture.moveBlade( ownedList[1], stash, "test/move/stash", true ) == LedgerResult::Ok );
+    const vector<LedgerAssetID> listOwned = fixture.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listOwned.size() );
+    SW_REQUIRE_TRUE( fixture.moveBlade( listOwned[1], stash, "test/move/stash", true ) == LedgerResult::Ok );
 
     SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.listOwnedItems( buyer ).size() + fixture.listOwnedItems( stash ).size() );
@@ -1227,13 +1227,13 @@ SW_TEST_CASE( EconomyReceiptsTest, MissingEquipmentIsNeverDebt )
     SW_EXPECT_LOG( "EconomyStoreLogic.EquipmentNotRecovered" );
     EquipmentReceiptFixture fixture;
     SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> ownedList = fixture.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), ownedList.size() );
-    SW_REQUIRE_TRUE( fixture.moveBlade( ownedList[0], LedgerHolder::makeSink(), "test/move/broken", false ) == LedgerResult::Ok );
+    const vector<LedgerAssetID> listOwned = fixture.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listOwned.size() );
+    SW_REQUIRE_TRUE( fixture.moveBlade( listOwned[0], LedgerHolder::makeSink(), "test/move/broken", false ) == LedgerResult::Ok );
 
     SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "item.blade" ) );
-    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, ownedList[0].getText() ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, listOwned[0].getText() ) );
     SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
 }
 
@@ -1243,22 +1243,22 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesOnlyUntouchedEquipment )
     EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
     SW_REQUIRE_TRUE( fixture.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> ownedList = fixture.listOwnedItems( buyer );
-    SW_REQUIRE_EQUAL( size_t( 2 ), ownedList.size() );
+    const vector<LedgerAssetID> listOwned = fixture.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listOwned.size() );
     LedgerItemState worn;
-    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture._database, ownedList[0], worn ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture._database, listOwned[0], worn ) == ServiceStoreResult::Ok );
     worn._durability = 12.0f;
     ServiceTransaction wear;
-    SW_REQUIRE_TRUE( LedgerStore::stageItemState( fixture._database, kBuyer, ownedList[0], worn, wear ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( fixture._database, kBuyer, listOwned[0], worn, wear ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( fixture._database.commit( wear ) == ServiceStoreResult::Ok );
 
     const EconomyWithdrawReply withdrawn = fixture.withdraw( kBuyer );
     SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._withdrawnList.size() );
-    SW_EXPECT_TRUE( withdrawn._withdrawnList[0]._assetID == ownedList[1] );
-    const vector<LedgerAssetID> leftList = fixture.listOwnedItems( buyer );
-    SW_REQUIRE_EQUAL( size_t( 1 ), leftList.size() );
-    SW_EXPECT_TRUE( leftList[0] == ownedList[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._listWithdrawn.size() );
+    SW_EXPECT_TRUE( withdrawn._listWithdrawn[0]._assetID == listOwned[1] );
+    const vector<LedgerAssetID> listLeft = fixture.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLeft.size() );
+    SW_EXPECT_TRUE( listLeft[0] == listOwned[0] );
 }
 
 /** @brief [EconomyReceiptsTest] 상품을 말하지 않는 부분 환불(구글)은 상품 하나짜리 주문에만 맞는다. 줄이 여럿이면 거두지 않고 오류 로그를 남긴다 */
@@ -1331,13 +1331,13 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptWithoutLinesIsRejected )
     SW_EXPECT_LOG( "EconomyStoreLogic.ReceiptRecordShape" );
     ReceiptFixture fixture;
     SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
-    vector<ServiceRecord> marks;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), marks.size() );
+    vector<ServiceRecord> listMark;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     EconomyReceiptRecord legacy;
     legacy._state = EconomyReceiptState::Redeemed;
     ServiceTransaction overwrite;
-    overwrite.put( EconomyStoreLogic::getReceiptTable(), marks[0]._key, legacy );
+    overwrite.put( EconomyStoreLogic::getReceiptTable(), listMark[0]._key, legacy );
     SW_REQUIRE_TRUE( fixture._database.commit( overwrite ) == ServiceStoreResult::Ok );
 
     SW_EXPECT_TRUE( fixture.refund().hasError( OnlineError::kUnavailable ) );
@@ -1371,17 +1371,17 @@ SW_TEST_CASE( EconomyReceiptsTest, WalletAndHistoryReflectMoves )
 
     EconomyWalletReply wallet;
     SW_EXPECT_TRUE( EconomyStoreLogic::readWallet( fixture._database, kBuyer, wallet ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), wallet._balances.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), wallet._listBalance.size() );
 
     EconomyHistoryRequest request;
     request._maxCount = 10;
     EconomyHistoryReply history;
     SW_EXPECT_TRUE( EconomyStoreLogic::readHistory( fixture._database, kBuyer, request, history ) == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), history._histories.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), history._listHistory.size() );
     int64 total = 0;
-    for ( const EconomyHistoryEntry& entry : history._histories )
+    for ( const EconomyHistoryEntry& entry : history._listHistory )
     {
-        for ( const LedgerBalance& change : entry._changes )
+        for ( const LedgerBalance& change : entry._listChange )
         {
             if ( change._assetID.getText() == "cur.gem_paid" )
                 total += change._amount;
@@ -1412,7 +1412,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
     (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>(), kInvalidAccountID );
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>(), kBuyer )._balances.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>(), kBuyer )._listBalance.size() );
 }
 
 /** @brief [EconomyReceiptsTest] 서비스: 창고를 바꾸는 요청은 멱등 키가 있어야 하고, 같은 키의 재시도는 한 번만 옮긴다. 로그인 전 요청은 거절한다 */
@@ -1444,12 +1444,12 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
     SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), kBuyer, &move )._bReplayed == SW_TRUE );
     SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
     const EconomyCallReply held = fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetStashMethod>(), kBuyer );
-    SW_REQUIRE_EQUAL( size_t( 1 ), held._stashes.size() );
-    SW_EXPECT_EQUAL( int64( 5 ), held._stashes[0]._amount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), held._listStash.size() );
+    SW_EXPECT_EQUAL( int64( 5 ), held._listStash[0]._amount );
     SW_EXPECT_EQUAL( 1, held._slotCount );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 2u };
-    SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>(), kBuyer, &move )._stashes.empty() );
+    SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>(), kBuyer, &move )._listStash.empty() );
     SW_EXPECT_EQUAL( int64( 5 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 3u };
@@ -1489,9 +1489,9 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryIsConfirmedAfterTheGrant )
     DeliveryServiceFixture fixture( data, store );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 100 ), data.getBalanceOf( kBuyer ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "key.tx1" ), fixture._validator._askedList[0]._deliveryKey );
-    SW_EXPECT_EQUAL( string( "fake" ), fixture._validator._askedList[0]._storeName );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
+    SW_EXPECT_EQUAL( string( "key.tx1" ), fixture._validator._listAsked[0]._deliveryKey );
+    SW_EXPECT_EQUAL( string( "fake" ), fixture._validator._listAsked[0]._storeName );
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
 
     fixture._validator.answer( 0, ReceiptDeliveryStatus::Confirmed );
@@ -1509,19 +1509,19 @@ SW_TEST_CASE( EconomyReceiptsTest, FailedGrantIsNotConfirmed )
 
     data._database.armFault( ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( fixture._validator._askedList.empty() );
+    SW_EXPECT_TRUE( fixture._validator._listAsked.empty() );
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
     SW_EXPECT_EQUAL( int64( 0 ), data.getBalanceOf( kBuyer ) );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
 
     SW_EXPECT_TRUE( fixture.redeem( kOther, "tx1" ) == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
 
     fixture._validator._buyerRule._binding = ReceiptBuyerBinding::AccountToken;
     fixture._validator._storeBuyerID       = ReceiptBuyerToken::make( kBuyer );
     SW_EXPECT_TRUE( fixture.redeem( kOther, "tx2" ) == EconomyResult::NotPurchaser );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
 }
 
@@ -1532,20 +1532,20 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRetriesUntilAnswered )
     MemoryServiceStore     store{ &data._database };
     DeliveryServiceFixture fixture( data, store );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
 
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() ); // 아직 날아가는 중이다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() ); // 아직 날아가는 중이다
 
     fixture._validator.answer( 0, ReceiptDeliveryStatus::Retry );
     fixture.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() ); // 간격 전이다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() ); // 간격 전이다
 
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._validator._listAsked.size() );
     fixture._validator.answer( 1, ReceiptDeliveryStatus::Refused );
     fixture.poll();
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
@@ -1562,9 +1562,9 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliverySurvivesARestart )
     }
     DeliveryServiceFixture after( data, store );
     after.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), after._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "key.tx1" ), after._validator._askedList[0]._deliveryKey );
-    SW_EXPECT_EQUAL( kFarDeadline.count(), after._validator._askedList[0]._deadline.count() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), after._validator._listAsked.size() );
+    SW_EXPECT_EQUAL( string( "key.tx1" ), after._validator._listAsked[0]._deliveryKey );
+    SW_EXPECT_EQUAL( kFarDeadline.count(), after._validator._listAsked[0]._deadline.count() );
 }
 
 /** @brief [EconomyReceiptsTest] 같은 거래를 다시 내면 재생이지만 스토어가 아직 확인 전이라 했으니 다시 알린다 */
@@ -1574,14 +1574,14 @@ SW_TEST_CASE( EconomyReceiptsTest, ReplayedGrantIsConfirmedAgain )
     MemoryServiceStore     store{ &data._database };
     DeliveryServiceFixture fixture( data, store );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
     fixture._validator.answer( 0, ReceiptDeliveryStatus::Confirmed );
     fixture.poll();
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
 
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 100 ), data.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._validator._listAsked.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
 }
 
@@ -1597,11 +1597,11 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryNearTheDeadlineAlarmsOnce )
     fixture._validator.answer( 0, ReceiptDeliveryStatus::Retry );
     fixture._now += Duration::fromMilliseconds( 1000 ); // 기한이 경고 폭(100) 안으로 왔다
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._validator._listAsked.size() );
     fixture._validator.answer( 1, ReceiptDeliveryStatus::Retry );
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 3 ), fixture._validator._askedList.size() ); // 기한이 지나도 스토어가 거절할 때까지 보낸다
+    SW_EXPECT_EQUAL( size_t( 3 ), fixture._validator._listAsked.size() ); // 기한이 지나도 스토어가 거절할 때까지 보낸다
 }
 
 /** @brief [EconomyReceiptsTest] 지급 알림 레코드: 판 번호가 다르거나 깨진 레코드는 오류와 함께 건너뛰고 나머지를 읽는다. 알림 키가 없는 결과는 일감을 만들지 않는다 */
@@ -1623,7 +1623,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     SW_EXPECT_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
     ServiceScanPage<ReceiptDeliveryTask> page;
     SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( fixture._database, "", 10, page ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( page._items.empty() );
+    SW_EXPECT_TRUE( page._listItem.empty() );
     SW_EXPECT_FALSE( page.hasMore() );
     SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( fixture._database, "a" ) == ServiceStoreResult::Ok );
 }
@@ -1642,21 +1642,21 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryScanResumesAfterTheLastKey )
     DeliveryTestUtil::putRecord( data, "d/2", "fake" );
     DeliveryServiceFixture fixture( data, store, kNow, 2 );
     fixture.poll(); // 기동 직후 훑기는 앞 두 자리(d/0 · d/1)만 읽는다
-    SW_EXPECT_TRUE( fixture._validator._askedList.empty() );
+    SW_EXPECT_TRUE( fixture._validator._listAsked.empty() );
 
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "d/2" ), fixture._validator._askedList[0]._recordKey );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
+    SW_EXPECT_EQUAL( string( "d/2" ), fixture._validator._listAsked[0]._recordKey );
 
     fixture._validator.answer( 0, ReceiptDeliveryStatus::Retry );
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll(); // d/2 의 쪽이 가득 차지 않아 이 훑기는 처음(d/0 · d/1)부터다
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._listAsked.size() );
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "d/2" ), fixture._validator._askedList[1]._recordKey );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._validator._listAsked.size() );
+    SW_EXPECT_EQUAL( string( "d/2" ), fixture._validator._listAsked[1]._recordKey );
 }
 
 /** @brief [EconomyReceiptsTest] 환불 조회 기준: 기동 때 저장소에서 읽어 넘기고, 옮겨진 기준을 쓰며, 다시 켠 서비스가 그 값을 받는다 — 전에는 메모리에만 있어 재시작이 구간을 비웠다 */
@@ -1696,8 +1696,8 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         EconomyService service{ metricRegistry };
         SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry, scheduler ) ) );
         poll( service, kNow );
-        SW_REQUIRE_EQUAL( size_t( 1 ), validator._restoredList.size() );
-        SW_EXPECT_EQUAL( int64( 0 ), validator._restoredList[0].count() ); // 첫 기동이라 기준이 없다
+        SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() );
+        SW_EXPECT_EQUAL( int64( 0 ), validator._listRestored[0].count() ); // 첫 기동이라 기준이 없다
         validator._moved = kNow + Duration::fromMilliseconds( 5 );
         poll( service, kNow );
         service.shutdown();
@@ -1710,8 +1710,8 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     EconomyService service{ metricRegistry };
     SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry, scheduler ) ) );
     poll( service, kNow + Duration::fromMilliseconds( 100 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), validator._restoredList.size() ); // 한 번만 넘긴다
-    SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 5 ) ).count(), validator._restoredList[0].count() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() ); // 한 번만 넘긴다
+    SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 5 ) ).count(), validator._listRestored[0].count() );
     service.shutdown();
 }
 
@@ -1748,13 +1748,13 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     while ( store.pollCompletions() > 0 )
     {
     }
-    SW_EXPECT_TRUE( validator._restoredList.empty() );
+    SW_EXPECT_TRUE( validator._listRestored.empty() );
 
     service.update( kNow + Duration::fromMilliseconds( 1000 ) );
     while ( store.pollCompletions() > 0 )
     {
     }
-    SW_EXPECT_EQUAL( size_t( 1 ), validator._restoredList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), validator._listRestored.size() );
     service.shutdown();
 }
 
@@ -1833,9 +1833,9 @@ SW_TEST_CASE( EconomyReceiptsTest, ValidationFloodIsBusyPerAccount )
     SW_EXPECT_TRUE( registry.submitValidation( "nope", "r", 9, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::UnknownStore );
 
     store.answerAll();
-    vector<ReceiptValidationResult> results;
-    registry.pollCompletions( results );
-    SW_EXPECT_EQUAL( size_t( kMaxPerAccount + 1 ), results.size() );
+    vector<ReceiptValidationResult> listResult;
+    registry.pollCompletions( listResult );
+    SW_EXPECT_EQUAL( size_t( kMaxPerAccount + 1 ), listResult.size() );
     SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
 }
 
@@ -1875,11 +1875,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     while ( store.pollCompletions() > 0 )
     {
     }
-    SW_EXPECT_TRUE( sink._replies.empty() ); // 스토어가 아직 답하지 않았다
+    SW_EXPECT_TRUE( sink._listReply.empty() ); // 스토어가 아직 답하지 않았다
 
     service.shutdown();
-    SW_REQUIRE_EQUAL( size_t( 1 ), sink._replies.size() );
-    SW_EXPECT_TRUE( EconomyReplySink::toResult( sink._replies[0] ) == EconomyResult::ReceiptPending );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._listReply.size() );
+    SW_EXPECT_TRUE( EconomyReplySink::toResult( sink._listReply[0] ) == EconomyResult::ReceiptPending );
 }
 
 /**

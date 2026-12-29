@@ -17,19 +17,19 @@ using namespace sw;
 SW_TEST_CASE( NetPrioritizerTest, PrioritizerOrderIsDeterministic )
 {
     NetPrioritizer prioritizer;
-    vector<uint32> orders;
+    vector<uint32> listOrder;
     prioritizer.beginAccumulate();
     prioritizer.accumulate( 30, 2.0f, 0.5f );
     prioritizer.accumulate( 10, 1.0f, 1.0f );
     prioritizer.accumulate( 20, 4.0f, 1.0f );
     prioritizer.accumulate( 5, 1.0f, 1.0f );
     prioritizer.removeUntouched();
-    prioritizer.collectOrder( orders );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, orders.size() );
-    SW_EXPECT_EQUAL( 20u, orders[0] );
-    SW_EXPECT_EQUAL( 5u, orders[1] ); // 1.0 셋 — id 순
-    SW_EXPECT_EQUAL( 10u, orders[2] );
-    SW_EXPECT_EQUAL( 30u, orders[3] );
+    prioritizer.collectOrder( listOrder );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listOrder.size() );
+    SW_EXPECT_EQUAL( 20u, listOrder[0] );
+    SW_EXPECT_EQUAL( 5u, listOrder[1] ); // 1.0 셋 — id 순
+    SW_EXPECT_EQUAL( 10u, listOrder[2] );
+    SW_EXPECT_EQUAL( 30u, listOrder[3] );
 
     // 이번 틱에 쌓이지 않은 것(더는 관련 없음)은 잊는다.
     prioritizer.beginAccumulate();
@@ -50,11 +50,11 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerOrderIsDeterministic )
         prioritizer.accumulate( 2, 10.0f, 1.0f );
         prioritizer.accumulate( 3, 1.0f, 1.0f );
         prioritizer.removeUntouched();
-        prioritizer.collectOrder( orders );
+        prioritizer.collectOrder( listOrder );
         for ( size_t index = 0; index < 2; ++index )
         {
-            prioritizer.markSent( orders[index] );
-            if ( orders[index] == 3 )
+            prioritizer.markSent( listOrder[index] );
+            if ( listOrder[index] == 3 )
                 firstLowRound = round;
         }
     }
@@ -109,7 +109,7 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
 SW_TEST_CASE( NetPrioritizerTest, NonFinitePriorityIsNotAccumulated )
 {
     NetPrioritizer prioritizer;
-    vector<uint32> orders;
+    vector<uint32> listOrder;
     prioritizer.beginAccumulate();
     prioritizer.accumulate( 1, std::numeric_limits<float32>::quiet_NaN(), 1.0f );
     prioritizer.accumulate( 2, std::numeric_limits<float32>::infinity(), 1.0f );
@@ -118,9 +118,9 @@ SW_TEST_CASE( NetPrioritizerTest, NonFinitePriorityIsNotAccumulated )
     SW_EXPECT_EQUAL( 3, prioritizer.getCount() ); // 쌓지는 않아도 이번 틱에 관련 있는 것이다
     SW_EXPECT_EQUAL( 0.0f, prioritizer.getAccumulated( 1 ) );
     SW_EXPECT_EQUAL( 0.0f, prioritizer.getAccumulated( 2 ) );
-    prioritizer.collectOrder( orders );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, orders.size() );
-    SW_EXPECT_EQUAL( 3u, orders[0] );
+    prioritizer.collectOrder( listOrder );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listOrder.size() );
+    SW_EXPECT_EQUAL( 3u, listOrder[0] );
 }
 
 /**
@@ -133,7 +133,7 @@ SW_TEST_CASE( NetPrioritizerBenchTest, CollectOrderCost, ._pTags = "bench", ._pD
     for ( const uint32 objectCount : { 256u, 1024u, 4096u } )
     {
         NetPrioritizer prioritizer;
-        vector<uint32> orders;
+        vector<uint32> listOrder;
         uint64         checksum = 0;
         const Stopwatch orderWatch;
         for ( int32 round = 0; round < kRoundCount; ++round )
@@ -144,13 +144,13 @@ SW_TEST_CASE( NetPrioritizerBenchTest, CollectOrderCost, ._pTags = "bench", ._pD
                 prioritizer.accumulate( id, static_cast<float32>( ( id * 7u + static_cast<uint32>( round ) ) % 97u ), 1.0f / 60.0f ); // 우선도를 고르게 흩는다
             }
             prioritizer.removeUntouched();
-            prioritizer.collectOrder( orders );
-            checksum += orders.empty() ? 0u : orders[0];
-            prioritizer.markSent( orders[0] );
+            prioritizer.collectOrder( listOrder );
+            checksum += listOrder.empty() ? 0u : listOrder[0];
+            prioritizer.markSent( listOrder[0] );
         }
         SW_LOG_INFO_ID( "NetPrioritizerBenchTest.CollectOrderCost", "NetPrioritizer: 오브젝트 %# 개, 틱마다 %# ns(accumulate + collectOrder, 검사합 %#)", objectCount,
                         orderWatch.getElapsed().toNanoseconds() / kRoundCount, checksum );
-        SW_EXPECT_EQUAL( objectCount, static_cast<uint32>( orders.size() ) );
+        SW_EXPECT_EQUAL( objectCount, static_cast<uint32>( listOrder.size() ) );
     }
 }
 

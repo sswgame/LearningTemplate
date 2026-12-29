@@ -2,7 +2,7 @@
 <!--
   에디터 시나리오 — 크기 손잡이 선언(Shapes, property_shapes 기본 켜짐): 셰이프 · 볼륨 형식의 메타만으로 손잡이가 서고, 끌면 값이 바뀌어 되돌리기 하나가 남으며
   (Editor.PropertyShapeCommitCount), Ctrl+Z 로 처음 값이 돌아온다. 끈 방향은 카메라에 따라 달라 늘었는지 줄었는지는 보지 않는다.
-  1) RigidBodyComponent: 3D 상자 셰이프(`PhysicsShapeDesc3D::_halfExtents`, Shape=Box) — 손잡이 여섯(표식 propertyshape.handle._shapes.0._halfExtents.<축><부호>), 반 크기 0.5.
+  1) RigidBodyComponent: 3D 상자 셰이프(`PhysicsShapeDesc3D::_halfExtents`, Shape=Box) — 손잡이 여섯(표식 propertyshape.handle._listShape.0._halfExtents.<축><부호>), 반 크기 0.5.
   2) RigidBody2DComponent: 2D 상자 셰이프(float2 반 크기) — XY 사각형이라 손잡이 넷, 반 크기 0.5.
   3) ZoneVolumeComponent: 상자 · 구 · 원기둥이 나눠 쓰는 반 크기 float3(Shape=Box|Sphere|Cylinder) — 기본 상자라 손잡이 여섯(표식 propertyshape.handle._halfExtents.x+), 반 크기 x 2.
   단계마다 컴포넌트 더하기까지 되돌려 다음 컴포넌트의 손잡이만 센다.
@@ -22,7 +22,7 @@
 	<Expect watch="Editor.PropertyShapeVectorX" near="0.5" tolerance="0.001"/>
 	<Store watch="Editor.PropertyShapeVectorX" as="halfExtentBefore"/>
 	<EditorWaitStable/>
-	<EditorDrag mark="propertyshape.handle._shapes.0._halfExtents.x+" dx="60" dy="0"/>
+	<EditorDrag mark="propertyshape.handle._listShape.0._halfExtents.x+" dx="60" dy="0"/>
 	<WaitUntil watch="Editor.PropertyShapeCommitCount" equals="1" timeoutFrames="150"/>
 	<Expect watch="Editor.PropertyShapeVectorX" differsFrom="halfExtentBefore"/>
 	<Expect watch="Editor.UndoCount" atLeast="1"/>
@@ -38,7 +38,7 @@
 	<WaitUntil watch="Editor.PropertyShapeHandleCount" equals="4" timeoutFrames="60"/>
 	<Expect watch="Editor.PropertyShapeVectorX" near="0.5" tolerance="0.001"/>
 	<EditorWaitStable/>
-	<EditorDrag mark="propertyshape.handle._shapes.0._halfExtents.x+" dx="60" dy="0"/>
+	<EditorDrag mark="propertyshape.handle._listShape.0._halfExtents.x+" dx="60" dy="0"/>
 	<WaitUntil watch="Editor.PropertyShapeCommitCount" equals="2" timeoutFrames="150"/>
 	<Expect watch="Editor.PropertyShapeVectorX" differsFrom="halfExtentBefore"/>
 	<EditorWaitStable/>

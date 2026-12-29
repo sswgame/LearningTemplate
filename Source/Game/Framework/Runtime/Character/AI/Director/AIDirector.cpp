@@ -40,7 +40,7 @@ namespace sw
     AIDirector::AIDirector()
         : _context{}
         , _eventBuffer{}
-        , _scratchWeights{}
+        , _listScratchWeight{}
         , _pProfile{ nullptr }
         , _pSpawnTable{ nullptr }
         , _pCustomModel{ nullptr }
@@ -71,15 +71,15 @@ namespace sw
         _pickSerial = 0;
         _phaseIndex = constant::invalid_index::kInt32;
         _cycle      = 0;
-        _poolStates.clear();
+        _listPoolState.clear();
         if ( _pProfile == nullptr || _pProfile->getPhases().empty() )
             return;
         for ( const AIDirectorPoolDef& pool : _pProfile->getPools() )
         {
             PoolState state;
-            state._encounters.resize( pool._encounters.size() );
+            state._listEncounter.resize( pool._listEncounter.size() );
             state._interval.start( pool._interval ); // 첫 뽑기도 한 간격 뒤다(예산 풀은 쓰지 않는다)
-            _poolStates.push_back( state );
+            _listPoolState.push_back( state );
         }
         enterPhase( _pProfile->getStartPhaseIndex().value(), constant::invalid_index::kInt32 ); // 읽은 프로필은 시작 단계가 늘 있다
     }
@@ -105,15 +105,15 @@ namespace sw
 
     float32 AIDirector::getPoolBudget( int32 poolIndex ) const
     {
-        return VectorUtil::isValidIndex( _poolStates, poolIndex ) ? _poolStates[static_cast<size_t>( poolIndex )]._budget : 0.0f;
+        return VectorUtil::isValidIndex( _listPoolState, poolIndex ) ? _listPoolState[static_cast<size_t>( poolIndex )]._budget : 0.0f;
     }
 
     optional<int32> AIDirector::findPoolIndex( const hashed_string& poolID ) const
     {
         if ( _pProfile == nullptr )
             return nullopt;
-        const vector<AIDirectorPoolDef>& pools = _pProfile->getPools();
-        return VectorUtil::findIndexBy<&AIDirectorPoolDef::_id, int32>( pools, poolID );
+        const vector<AIDirectorPoolDef>& listPool = _pProfile->getPools();
+        return VectorUtil::findIndexBy<&AIDirectorPoolDef::_id, int32>( listPool, poolID );
     }
 
     void AIDirector::update( float32 deltaTime )
@@ -134,7 +134,7 @@ namespace sw
             if ( exitIndex.has_value() == false )
                 break;
             const AIDirectorPhaseDef& phase = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
-            enterPhase( *phase._exits[static_cast<size_t>( *exitIndex )]._toIndex, *exitIndex ); // 만족한 길은 대상이 있다(`bTarget`)
+            enterPhase( *phase._listExit[static_cast<size_t>( *exitIndex )]._toIndex, *exitIndex ); // 만족한 길은 대상이 있다(`bTarget`)
         }
         updateSpawns( deltaTime );
         updatePools( deltaTime );
@@ -144,10 +144,10 @@ namespace sw
     {
         const AIDirectorPhaseDef&        phase       = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
         const optional<float32>          calmSeconds = getIntensityModel().getCalmSeconds();
-        const vector<AIDirectorExitDef>& exits       = phase._exits;
-        for ( size_t exitIndex = 0; exitIndex < exits.size(); ++exitIndex )
+        const vector<AIDirectorExitDef>& listExit    = phase._listExit;
+        for ( size_t exitIndex = 0; exitIndex < listExit.size(); ++exitIndex )
         {
-            const AIDirectorExitDef& exit               = exits[exitIndex];
+            const AIDirectorExitDef& exit               = listExit[exitIndex];
             const bool               bTime              = exit._minTime.toSecondsFloat32() <= _phaseTime;
             const bool               bAbove             = exit._intensityAbove.has_value() == false || _intensity >= *exit._intensityAbove;
             const bool               bBelow             = exit._intensityBelow.has_value() == false || _intensity <= *exit._intensityBelow;
@@ -171,16 +171,16 @@ namespace sw
 
     void AIDirector::enterPhase( int32 phaseIndex, int32 exitIndex )
     {
-        const vector<AIDirectorPhaseDef>& phases        = _pProfile->getPhases();
-        const hashed_string               previousPhase = _phaseIndex >= 0 ? phases[static_cast<size_t>( _phaseIndex )]._id : hashed_string{};
+        const vector<AIDirectorPhaseDef>& listPhase     = _pProfile->getPhases();
+        const hashed_string               previousPhase = _phaseIndex >= 0 ? listPhase[static_cast<size_t>( _phaseIndex )]._id : hashed_string{};
         const bool                        bLoopedBack   = _phaseIndex >= 0 && _pProfile->getStartPhaseIndex() == phaseIndex;
         _phaseIndex                                     = phaseIndex;
         _phaseTime                                      = 0.0f;
         // 바퀴 수 · 고른 수는 상한(`_minCycle` · 발동 상한)과 견주기만 하므로 int32 끝에서 멈춘다(세이브에서 읽은 값에 더해 넘치지 않게).
         if ( bLoopedBack && _cycle < MathUtil::kMaxInt32 )
             ++_cycle;
-        const AIDirectorPhaseDef& phase = phases[static_cast<size_t>( phaseIndex )];
-        _spawnDirector.setAllowedTags( phase._spawnTags );
+        const AIDirectorPhaseDef& phase = listPhase[static_cast<size_t>( phaseIndex )];
+        _spawnDirector.setAllowedTags( phase._listSpawnTag );
 
         AIDirectorEvent event;
         event._type      = AIDirectorEventType::PhaseChanged;
@@ -193,16 +193,16 @@ namespace sw
         pushEvent( event );
 
         // 들어선 단계를 기다리는 풀(호드 · 보급)은 이 자리에서 고른다.
-        const vector<AIDirectorPoolDef>& pools = _pProfile->getPools();
-        for ( size_t poolIndex = 0; poolIndex < pools.size(); ++poolIndex )
+        const vector<AIDirectorPoolDef>& listPool = _pProfile->getPools();
+        for ( size_t poolIndex = 0; poolIndex < listPool.size(); ++poolIndex )
         {
-            const AIDirectorPoolDef& pool               = pools[poolIndex];
+            const AIDirectorPoolDef& pool               = listPool[poolIndex];
             const bool               bNotPhaseEnterPool = pool._trigger != AIDirectorPoolTrigger::PhaseEnter || pool._phaseIndex != phaseIndex || isPoolActive( pool ) == false;
             if ( bNotPhaseEnterPool )
                 continue;
             for ( int32 pick = 0; pick < pool._picks; ++pick )
             {
-                if ( isPoolCooledDown( pool, _poolStates[poolIndex] ) == false )
+                if ( isPoolCooledDown( pool, _listPoolState[poolIndex] ) == false )
                     break;
                 const optional<int32> encounterIndex = pickEncounter( static_cast<int32>( poolIndex ) );
                 if ( encounterIndex.has_value() == false )
@@ -257,7 +257,7 @@ namespace sw
 
     bool AIDirector::isPoolActive( const AIDirectorPoolDef& pool ) const
     {
-        return pool._pacingList.empty() || VectorUtil::contains( pool._pacingList, getPhase() );
+        return pool._listPacing.empty() || VectorUtil::contains( pool._listPacing, getPhase() );
     }
 
     bool AIDirector::isPoolCooledDown( const AIDirectorPoolDef& pool, const PoolState& state ) const
@@ -267,10 +267,10 @@ namespace sw
 
     void AIDirector::updatePools( float32 deltaTime )
     {
-        const vector<AIDirectorPoolDef>& pools = _pProfile->getPools();
-        for ( size_t poolIndex = 0; poolIndex < pools.size(); ++poolIndex )
+        const vector<AIDirectorPoolDef>& listPool = _pProfile->getPools();
+        for ( size_t poolIndex = 0; poolIndex < listPool.size(); ++poolIndex )
         {
-            const AIDirectorPoolDef& pool = pools[poolIndex];
+            const AIDirectorPoolDef& pool = listPool[poolIndex];
             // 단계 밖의 풀은 시계 · 예산이 멈춘다 — 쉬는 동안 쌓인 것이 다음 쌓기 단계 첫 프레임에 몰려 나오지 않게.
             if ( isPoolActive( pool ) == false )
                 continue;
@@ -281,7 +281,7 @@ namespace sw
             }
             if ( pool._trigger != AIDirectorPoolTrigger::Interval )
                 continue;
-            PoolState&  state     = _poolStates[poolIndex];
+            PoolState&  state     = _listPoolState[poolIndex];
             const int32 tickCount = state._interval.updateRepeatCount( GameSeconds{ deltaTime }, pool._interval, kMaxPicksPerUpdate );
             for ( int32 tick = 0; tick < tickCount; ++tick )
             {
@@ -298,7 +298,7 @@ namespace sw
     {
         const AIDirectorPoolDef&  pool       = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
         const AIDirectorPhaseDef& phase      = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
-        PoolState&                state      = _poolStates[static_cast<size_t>( poolIndex )];
+        PoolState&                state      = _listPoolState[static_cast<size_t>( poolIndex )];
         const float32             phaseScale = pool._type == AIDirectorPoolType::Reward ? phase._rewardScale : phase._spawnScale;
         const float32             need       = pool._needSignal.empty() ? 0.0f : getIntensityModel().getSignal( pool._needSignal );
         const float32             needScale  = MathUtil::max( 0.0f, 1.0f + pool._needScale * need );
@@ -315,7 +315,7 @@ namespace sw
                 state._pendingIndex = pickEncounter( poolIndex ).value_or( PoolState::kNoPending );
             if ( state._pendingIndex < 0 )
                 break;
-            const AIDirectorEncounterDef& encounter = pool._encounters[static_cast<size_t>( state._pendingIndex )];
+            const AIDirectorEncounterDef& encounter = pool._listEncounter[static_cast<size_t>( state._pendingIndex )];
             if ( state._budget < encounter._cost )
                 break;
             state._budget -= encounter._cost;
@@ -333,19 +333,19 @@ namespace sw
 
     AIDirectorBlockReason AIDirector::computeBlockMask( int32 poolIndex, int32 encounterIndex ) const
     {
-        const bool bInvalidPoolIndex = _pProfile == nullptr || VectorUtil::isValidIndex( _poolStates, poolIndex ) == false;
+        const bool bInvalidPoolIndex = _pProfile == nullptr || VectorUtil::isValidIndex( _listPoolState, poolIndex ) == false;
         if ( bInvalidPoolIndex )
             return AIDirectorBlockReason::Weight;
         const AIDirectorPoolDef& pool = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
-        if ( VectorUtil::isValidIndex( pool._encounters, encounterIndex ) == false )
+        if ( VectorUtil::isValidIndex( pool._listEncounter, encounterIndex ) == false )
             return AIDirectorBlockReason::Weight;
-        const AIDirectorEncounterDef& encounter = pool._encounters[static_cast<size_t>( encounterIndex )];
-        const EncounterState&         state     = _poolStates[static_cast<size_t>( poolIndex )]._encounters[static_cast<size_t>( encounterIndex )];
+        const AIDirectorEncounterDef& encounter = pool._listEncounter[static_cast<size_t>( encounterIndex )];
+        const EncounterState&         state     = _listPoolState[static_cast<size_t>( poolIndex )]._listEncounter[static_cast<size_t>( encounterIndex )];
 
         AIDirectorBlockReason mask = AIDirectorBlockReason::None;
         if ( encounter._weight <= 0.0f )
             mask |= AIDirectorBlockReason::Weight;
-        if ( encounter._pacingList.empty() == false && VectorUtil::contains( encounter._pacingList, getPhase() ) == false )
+        if ( encounter._listPacing.empty() == false && VectorUtil::contains( encounter._listPacing, getPhase() ) == false )
             mask |= AIDirectorBlockReason::Pacing;
         if ( state._lastTime.has_value() && _time - *state._lastTime < encounter._cooldown.toSecondsFloat32() )
             mask |= AIDirectorBlockReason::Cooldown;
@@ -359,8 +359,8 @@ namespace sw
         const bool bAboveMax = encounter.isAboveMaxIntensity( _intensity );
         if ( bBelowMin || bAboveMax )
             mask |= AIDirectorBlockReason::Intensity;
-        if ( encounter._areas.empty() == false && ContainerUtil::containsIf( encounter._areas, [this]( const hashed_string& area )
-        { return VectorUtil::contains( _context._areaTags, area ); } ) == false )
+        if ( encounter._listArea.empty() == false && ContainerUtil::containsIf( encounter._listArea, [this]( const hashed_string& area )
+        { return VectorUtil::contains( _context._listAreaTag, area ); } ) == false )
             mask |= AIDirectorBlockReason::Area;
         if ( encounter._condition.isEmpty() == false )
         {
@@ -377,21 +377,21 @@ namespace sw
     optional<int32> AIDirector::pickEncounter( int32 poolIndex )
     {
         const AIDirectorPoolDef& pool = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
-        _scratchWeights.clear();
-        for ( size_t encounterIndex = 0; encounterIndex < pool._encounters.size(); ++encounterIndex )
+        _listScratchWeight.clear();
+        for ( size_t encounterIndex = 0; encounterIndex < pool._listEncounter.size(); ++encounterIndex )
         {
             const bool bEligible = computeBlockMask( poolIndex, static_cast<int32>( encounterIndex ) ) == AIDirectorBlockReason::None;
-            _scratchWeights.push_back( bEligible ? pool._encounters[encounterIndex]._weight : 0.0f );
+            _listScratchWeight.push_back( bEligible ? pool._listEncounter[encounterIndex]._weight : 0.0f );
         }
-        return _random.pickWeightedIndex( _scratchWeights, &AIDirectorInternal::identityWeight );
+        return _random.pickWeightedIndex( _listScratchWeight, &AIDirectorInternal::identityWeight );
     }
 
     void AIDirector::emitPick( int32 poolIndex, int32 encounterIndex )
     {
         const AIDirectorPoolDef&      pool      = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
-        const AIDirectorEncounterDef& encounter = pool._encounters[static_cast<size_t>( encounterIndex )];
-        PoolState&                    poolState = _poolStates[static_cast<size_t>( poolIndex )];
-        EncounterState&               state     = poolState._encounters[static_cast<size_t>( encounterIndex )];
+        const AIDirectorEncounterDef& encounter = pool._listEncounter[static_cast<size_t>( encounterIndex )];
+        PoolState&                    poolState = _listPoolState[static_cast<size_t>( poolIndex )];
+        EncounterState&               state     = poolState._listEncounter[static_cast<size_t>( encounterIndex )];
         state._lastTime                         = _time;
         if ( state._count < MathUtil::kMaxInt32 )
             ++state._count;
@@ -416,9 +416,9 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    void AIDirector::pollEvents( vector<AIDirectorEvent>& outEvents )
+    void AIDirector::pollEvents( vector<AIDirectorEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     uint64 AIDirector::computeStateHash() const
@@ -434,13 +434,13 @@ namespace sw
         builder.add( _spawnDirector.getBudget() );
         builder.add( _spawnDirector.getTotalAliveCount() );
         builder.add( _spawnDirector.getPendingEntry() );
-        for ( const PoolState& state : _poolStates )
+        for ( const PoolState& state : _listPoolState )
         {
             builder.add( state._interval._remaining );
             builder.add( state._budget );
             builder.add( state._lastPickTime.value_or( -1.0f ) ); // 빈 값은 -1 로 넣는다
             builder.add( state._pendingIndex );
-            for ( const EncounterState& encounter : state._encounters )
+            for ( const EncounterState& encounter : state._listEncounter )
             {
                 builder.add( encounter._lastTime.value_or( -1.0f ) );
                 builder.add( encounter._count );
@@ -463,12 +463,12 @@ namespace sw
         }
         // 칸 사이 검사 — 단계 · 풀 · 항목 수와 예산 상한은 프로필이 정한다
         const int32 phaseCount = static_cast<int32>( _pProfile->getPhases().size() );
-        bool        bShape     = _profilePhaseCount == phaseCount && _phaseIndex < phaseCount && _poolStates.size() == _pProfile->getPools().size();
-        for ( size_t poolIndex = 0; bShape && poolIndex < _poolStates.size(); ++poolIndex )
+        bool        bShape     = _profilePhaseCount == phaseCount && _phaseIndex < phaseCount && _listPoolState.size() == _pProfile->getPools().size();
+        for ( size_t poolIndex = 0; bShape && poolIndex < _listPoolState.size(); ++poolIndex )
         {
-            const PoolState&         state = _poolStates[poolIndex];
+            const PoolState&         state = _listPoolState[poolIndex];
             const AIDirectorPoolDef& pool  = _pProfile->getPools()[poolIndex];
-            bShape                         = state._encounters.size() == pool._encounters.size() && state._budget <= pool._maxBudget && state._pendingIndex < static_cast<int32>( state._encounters.size() );
+            bShape                         = state._listEncounter.size() == pool._listEncounter.size() && state._budget <= pool._maxBudget && state._pendingIndex < static_cast<int32>( state._listEncounter.size() );
         }
         if ( bShape == false )
             context.addError( "AI director state does not match the phases, pools or encounters of its profile" );

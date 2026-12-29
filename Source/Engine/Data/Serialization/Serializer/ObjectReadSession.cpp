@@ -21,14 +21,14 @@ namespace sw
         };
     } // namespace
 
-    bool ObjectReadSession::appendOrphan( vector<SchemaOrphanValue>& outOrphans, SchemaOrphanValue&& orphan )
+    bool ObjectReadSession::appendOrphan( vector<SchemaOrphanValue>& outListOrphan, SchemaOrphanValue&& orphan )
     {
         using Internal   = ObjectReadSessionInternal;
-        bool   bAllowed  = kOrphanLimits.allowsCounted( outOrphans.size() + 1 );
+        bool   bAllowed  = kOrphanLimits.allowsCounted( outListOrphan.size() + 1 );
         uint64 byteCount = Internal::getOrphanByteCount( orphan );
-        for ( size_t index = 0; bAllowed && index < outOrphans.size(); ++index )
+        for ( size_t index = 0; bAllowed && index < outListOrphan.size(); ++index )
         {
-            byteCount += Internal::getOrphanByteCount( outOrphans[index] );
+            byteCount += Internal::getOrphanByteCount( outListOrphan[index] );
         }
         bAllowed = bAllowed && kOrphanLimits.allowsByteCount( byteCount );
         if ( bAllowed == false )
@@ -37,21 +37,21 @@ namespace sw
                              kOrphanLimits._maxByteCount, orphan.getDisplayName() );
             return false;
         }
-        outOrphans.push_back( std::move( orphan ) );
+        outListOrphan.push_back( std::move( orphan ) );
         return true;
     }
 
     bool ObjectReadSession::keepOrphan( SchemaOrphanValue&& orphan ) const
     {
-        return _pOutOrphans == nullptr || appendOrphan( *_pOutOrphans, std::move( orphan ) );
+        return _pOutListOrphan == nullptr || appendOrphan( *_pOutListOrphan, std::move( orphan ) );
     }
 
-    ObjectReadSession::ObjectReadSession( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeContext& context, vector<SchemaOrphanValue>* pOutOrphans,
+    ObjectReadSession::ObjectReadSession( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan,
                                           const bool bContinuesAfterUnreadable )
         : _instance{ instance }
         , _typeInfo{ typeInfo }
         , _context{ context }
-        , _pOutOrphans{ pOutOrphans }
+        , _pOutListOrphan{ pOutListOrphan }
         , _bContinuesAfterUnreadable{ bContinuesAfterUnreadable ? SW_TRUE : SW_FALSE }
         , _bKeptOwnedPointerList{ SW_FALSE }
         , _bFieldError{ SW_FALSE }
@@ -94,7 +94,7 @@ namespace sw
         if ( PropertySerializer::applyPropertyBinary( *_pKeptProperty, _instance, _bytesBeforeRead.data(), _bytesBeforeRead.size(), restoreContext ) == FieldReadResult::Read )
         {
             if ( _pKeptProperty->_bIsBitField == SW_FALSE ) // 비트필드는 범위가 없다(주소도 없다)
-                _restoredList.push_back( RestoredPropertyValue{ _pKeptProperty->getRawPointer( _instance.get() ), _pKeptProperty } );
+                _listRestored.push_back( RestoredPropertyValue{ _pKeptProperty->getRawPointer( _instance.get() ), _pKeptProperty } );
             return true;
         }
         SW_LOG_ERROR_ID( "Serialization.RestoreFailed", "%#::%# (%#): the value before the failed read could not be put back - the object is not read", _typeInfo._name.c_str(),
@@ -140,12 +140,12 @@ namespace sw
 
     void ObjectReadSession::applyDefaultsToUnmatched() const
     {
-        const PropertyListView props = _typeInfo.getProperties();
-        for ( size_t propIndex = 0; propIndex < props.size(); ++propIndex )
+        const PropertyListView listProp = _typeInfo.getProperties();
+        for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
         {
-            if ( isMatched( propIndex ) || PropertySerializer::shouldSerializeProperty( _typeInfo, props[propIndex], _context ) == false )
+            if ( isMatched( propIndex ) || PropertySerializer::shouldSerializeProperty( _typeInfo, listProp[propIndex], _context ) == false )
                 continue;
-            PropertySerializer::applyPropertyDefault( props[propIndex], _instance );
+            PropertySerializer::applyPropertyDefault( listProp[propIndex], _instance );
         }
     }
 

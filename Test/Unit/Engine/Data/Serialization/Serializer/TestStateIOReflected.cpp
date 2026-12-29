@@ -80,9 +80,9 @@ SW_TEST_CASE( StateIOReflectedTest, EveryStateFieldRoundTripsAndOthersStay )
     state._phase        = sw::StateIOReflectedTestPhase::Done;
     state._part._count  = 3;
     state._part._weight = 2.5f;
-    state._parts.resize( 2 );
-    state._parts[1]._count = 9;
-    state._visitedList        = { 1, 4, 9 };
+    state._listPart.resize( 2 );
+    state._listPart[1]._count = 9;
+    state._listVisited        = { 1, 4, 9 };
     state._tuning             = 0.9f;
     state._bOpen              = SW_TRUE;
 
@@ -101,10 +101,10 @@ SW_TEST_CASE( StateIOReflectedTest, EveryStateFieldRoundTripsAndOthersStay )
     SW_EXPECT_TRUE( restored._phase == sw::StateIOReflectedTestPhase::Done );
     SW_EXPECT_EQUAL( 3, restored._part._count );
     SW_EXPECT_NEAR( 2.5f, restored._part._weight, 1.0e-6f );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._parts.size() );
-    SW_EXPECT_EQUAL( 9, restored._parts[1]._count );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, restored._visitedList.size() );
-    SW_EXPECT_EQUAL( 9, restored._visitedList[2] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listPart.size() );
+    SW_EXPECT_EQUAL( 9, restored._listPart[1]._count );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, restored._listVisited.size() );
+    SW_EXPECT_EQUAL( 9, restored._listVisited[2] );
     SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._bOpen } );
     SW_EXPECT_NEAR( 0.5f, restored._tuning, 1.0e-6f ); // 상태가 아닌 칸은 실리지 않는다
 }
@@ -207,11 +207,11 @@ SW_TEST_CASE( StateIOReflectedTest, BuiltinLayoutPropertiesRoundTrip )
     state._clock    = 12.25;
     state._ticket   = 0x1122334455667788ull;
     state._facing   = sw::quaternion{ 0.0f, 0.6f, 0.0f, 0.8f };
-    state._cells = {
+    state._listCell = {
         sw::int2{-1,   2},
         sw::int2{30, -40}
     };
-    state._tags = { sw::hashed_string( "Gate" ), sw::hashed_string( "Lever" ) };
+    state._listTag = { sw::hashed_string( "Gate" ), sw::hashed_string( "Lever" ) };
 
     sw::Archive written;
     state.writeState( written );
@@ -223,11 +223,11 @@ SW_TEST_CASE( StateIOReflectedTest, BuiltinLayoutPropertiesRoundTrip )
     SW_EXPECT_EQUAL( state._ticket, restored._ticket );
     SW_EXPECT_EQUAL( 0.6f, restored._facing._y );
     SW_EXPECT_EQUAL( 0.8f, restored._facing._w );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._cells.size() );
-    SW_EXPECT_EQUAL( 30, restored._cells[1]._x );
-    SW_EXPECT_EQUAL( -40, restored._cells[1]._y );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._tags.size() );
-    SW_EXPECT_TRUE( restored._tags[1] == sw::hashed_string( "Lever" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listCell.size() );
+    SW_EXPECT_EQUAL( 30, restored._listCell[1]._x );
+    SW_EXPECT_EQUAL( -40, restored._listCell[1]._y );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listTag.size() );
+    SW_EXPECT_TRUE( restored._listTag[1] == sw::hashed_string( "Lever" ) );
 }
 
 /** @brief 자식 역할: 오브젝트 핸들이 든 상태를 쓴다 — 여기서 멈춰야 한다(표식은 멈추지 않았을 때만 찍힌다). */
@@ -316,7 +316,7 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     state._arrival.add( 0.5f );
     state._random.setSeed( 77u );
     state._ticket._value = 8;
-    state._cooldowns  = { sw::Countdown{ sw::Duration::fromSeconds( 1 ) }, sw::Countdown{ sw::Duration::fromSeconds( 2 ) } };
+    state._listCooldown  = { sw::Countdown{ sw::Duration::fromSeconds( 1 ) }, sw::Countdown{ sw::Duration::fromSeconds( 2 ) } };
     sw::Archive written;
     state.writeState( written );
 
@@ -326,8 +326,8 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     sw::StateIO::writeRateAccumulator( expected, state._arrival );
     sw::StateIO::writeRandom( expected, state._random );
     expected << uint32{ 8 } << uint32{ 2 };
-    sw::StateIO::writeCountdown( expected, state._cooldowns[0] );
-    sw::StateIO::writeCountdown( expected, state._cooldowns[1] );
+    sw::StateIO::writeCountdown( expected, state._listCooldown[0] );
+    sw::StateIO::writeCountdown( expected, state._listCooldown[1] );
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
     SW_EXPECT_TRUE( Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
@@ -339,8 +339,8 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     SW_EXPECT_EQUAL( 0.5f, restored._arrival._fraction );
     SW_EXPECT_EQUAL( state._random.getState(), restored._random.getState() );
     SW_EXPECT_EQUAL( uint32{ 8 }, restored._ticket._value );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._cooldowns.size() );
-    SW_EXPECT_EQUAL( 2.0f, restored._cooldowns[1]._remaining );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listCooldown.size() );
+    SW_EXPECT_EQUAL( 2.0f, restored._listCooldown[1]._remaining );
 
     const uint64 hash        = computeLayoutHash<sw::StateIOReflectedTestValues>();
     const auto   craftValues = [&]( float32 remaining, uint32 randomState, uint32 ticket )
@@ -370,7 +370,7 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     state._cooldown = sw::Countdown{ sw::Duration::fromMilliseconds( 1250 ) };
     state._random.setSeed( 91u );
     state._ticket._value = 6;
-    state._cooldowns  = { sw::Countdown{ sw::Duration::fromSeconds( 3 ) } };
+    state._listCooldown  = { sw::Countdown{ sw::Duration::fromSeconds( 3 ) } };
 
     // 칸 글 경로(`formatPropertyText` · `applyPropertyText`)도 값 코덱을 탄다 — 묶음을 넘기지 않으면 "null" 이 나갔다
     const sw::PropertyInfo* pCooldown = pType->findProperty( sw::hashed_string( "_cooldown" ) );
@@ -394,8 +394,8 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     SW_EXPECT_EQUAL( 1.25f, fromBinary._cooldown._remaining );
     SW_EXPECT_EQUAL( state._random.getState(), fromBinary._random.getState() );
     SW_EXPECT_EQUAL( uint32{ 6 }, fromBinary._ticket._value );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, fromBinary._cooldowns.size() );
-    SW_EXPECT_EQUAL( 3.0f, fromBinary._cooldowns[0]._remaining );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fromBinary._listCooldown.size() );
+    SW_EXPECT_EQUAL( 3.0f, fromBinary._listCooldown[0]._remaining );
 
     const sw::string               json = sw::JSONSerializer::writeNestedText( &state, *pType, context );
     sw::StateIOReflectedTestValues fromText;
@@ -468,7 +468,7 @@ SW_TEST_CASE( StateIOReflectedTest, LayoutTextIsTheHashedCanonicalText )
     SW_REQUIRE_NOT_NULL( pState );
     sw::ValidationContext context;
     const sw::string      layout = sw::StateIO::describeReflectedLayout( *pState, true, context );
-    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_parts:[" ), layout.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_listPart:[" ), layout.c_str() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "{" ), layout.c_str() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_tuning" ) == false, layout.c_str() );
     SW_EXPECT_EQUAL( 0u, ValidationContextTestAccess::countWithLogID( context, "StateIO.UnsupportedStateField" ) );

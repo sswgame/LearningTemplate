@@ -68,23 +68,23 @@ SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
 {
     const WidgetID          oldWidget = WidgetID::make();
     const WidgetID          newWidget = WidgetID::make();
-    UIAccessibleFocusChange changes[2]{};
+    UIAccessibleFocusChange arrChange[2]{};
 
-    const uint32 clearedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, changes );
+    const uint32 clearedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
     SW_REQUIRE_EQUAL( 1u, clearedCount );
-    SW_EXPECT_TRUE( changes[0]._widget == oldWidget );
-    SW_EXPECT_EQUAL( 1u, changes[0]._screen );
-    SW_EXPECT_FALSE( changes[0]._bGained );
+    SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
+    SW_EXPECT_EQUAL( 1u, arrChange[0]._screen );
+    SW_EXPECT_FALSE( arrChange[0]._bGained );
 
-    const uint32 movedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, changes );
+    const uint32 movedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange );
     SW_REQUIRE_EQUAL( 2u, movedCount );
-    SW_EXPECT_TRUE( changes[0]._widget == oldWidget );
-    SW_EXPECT_FALSE( changes[0]._bGained );
-    SW_EXPECT_TRUE( changes[1]._widget == newWidget );
-    SW_EXPECT_EQUAL( 2u, changes[1]._screen );
-    SW_EXPECT_TRUE( changes[1]._bGained );
+    SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
+    SW_EXPECT_FALSE( arrChange[0]._bGained );
+    SW_EXPECT_TRUE( arrChange[1]._widget == newWidget );
+    SW_EXPECT_EQUAL( 2u, arrChange[1]._screen );
+    SW_EXPECT_TRUE( arrChange[1]._bGained );
 
-    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, changes ) );
+    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange ) );
 }
 
 /** @brief [UIAccessibilityTest] 숫자가 아닌 값은 슬라이더 값이 되지 않는다(결함: 스크린 리더가 보낸 NaN 이 범위 제한을 지나 설정 값이 됐다) */
@@ -142,7 +142,7 @@ SW_TEST_CASE( UIAccessibilityTest, NodeAtPointComesFromTheTopScreen )
         AccessibleNode node;
         node._screen = screen;
         node._bounds = bounds;
-        snapshot._nodes.push_back( std::move( node ) );
+        snapshot._listNode.push_back( std::move( node ) );
     };
     addNode( 2, float4{ 0.0f, 0.0f, 100.0f, 100.0f } );   // 위 화면의 바탕
     addNode( 2, float4{ 10.0f, 10.0f, 20.0f, 20.0f } );   // 위 화면의 단추
@@ -186,14 +186,14 @@ SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
     SW_EXPECT_TRUE( snapshot.findSibling( 1, true ) == 2u );
     SW_EXPECT_FALSE( snapshot.findSibling( 2, true ).has_value() );
     SW_EXPECT_FALSE( snapshot.findSibling( 1, false ).has_value() );
-    SW_EXPECT_EQUAL( 1u, snapshot._nodes[3]._indexInParent );
-    SW_EXPECT_EQUAL( 1u, snapshot._nodes[2]._indexInParent );
-    SW_EXPECT_EQUAL( 0u, snapshot._nodes[1]._indexInParent );
+    SW_EXPECT_EQUAL( 1u, snapshot._listNode[3]._indexInParent );
+    SW_EXPECT_EQUAL( 1u, snapshot._listNode[2]._indexInParent );
+    SW_EXPECT_EQUAL( 0u, snapshot._listNode[1]._indexInParent );
 
-    const vector<uint32> children = snapshot.collectChildren( optional<uint32>( 0u ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, children.size() );
-    SW_EXPECT_EQUAL( 1u, children[0] );
-    SW_EXPECT_EQUAL( 2u, children[1] );
+    const vector<uint32> listChild = snapshot.collectChildren( optional<uint32>( 0u ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_EQUAL( 1u, listChild[0] );
+    SW_EXPECT_EQUAL( 2u, listChild[1] );
     SW_EXPECT_EQUAL( size_t{ 2 }, snapshot.collectChildren( nullopt ).size() );
     SW_EXPECT_EQUAL( 2u, snapshot.countChildren( optional<uint32>( 0u ) ) );
     SW_EXPECT_EQUAL( 2u, snapshot.countChildren( nullopt ) );
@@ -215,22 +215,22 @@ SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
 /** @brief [UIAccessibilityTest] 시킬 수 있는 화면은 위에서 모달까지다 — 모달 아래 · 오버레이에는 시키지 못한다(결함: 쥐고 있던 요소로 모달 아래 단추를 눌렀다) */
 SW_TEST_CASE( UIAccessibilityTest, InteractiveScreensStopAtTheModal )
 {
-    vector<unique_ptr<UIScreen>> screens; // 그리기 순서(아래 → 위)
-    screens.push_back( makeAccessibilityScreen( UILayer::HUD, false ) );
-    screens.push_back( makeAccessibilityScreen( UILayer::Menu, false ) );
-    screens.push_back( makeAccessibilityScreen( UILayer::Menu, false ) );
-    screens.push_back( makeAccessibilityScreen( UILayer::Overlay, false ) );
-    vector<UIScreen*> interactiveList;
-    UIAccessibilitySubsystem::collectInteractiveScreens( screens, interactiveList );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, interactiveList.size() );
-    SW_EXPECT_TRUE( interactiveList[0] == screens[2].get() ); // 위에서 아래로
-    SW_EXPECT_TRUE( interactiveList[2] == screens[0].get() );
+    vector<unique_ptr<UIScreen>> listScreen; // 그리기 순서(아래 → 위)
+    listScreen.push_back( makeAccessibilityScreen( UILayer::HUD, false ) );
+    listScreen.push_back( makeAccessibilityScreen( UILayer::Menu, false ) );
+    listScreen.push_back( makeAccessibilityScreen( UILayer::Menu, false ) );
+    listScreen.push_back( makeAccessibilityScreen( UILayer::Overlay, false ) );
+    vector<UIScreen*> listInteractive;
+    UIAccessibilitySubsystem::collectInteractiveScreens( listScreen, listInteractive );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listInteractive.size() );
+    SW_EXPECT_TRUE( listInteractive[0] == listScreen[2].get() ); // 위에서 아래로
+    SW_EXPECT_TRUE( listInteractive[2] == listScreen[0].get() );
 
-    screens.insert( screens.begin() + 2, makeAccessibilityScreen( UILayer::Menu, true ) );
-    UIAccessibilitySubsystem::collectInteractiveScreens( screens, interactiveList );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, interactiveList.size() );
-    SW_EXPECT_TRUE( interactiveList[0] == screens[3].get() );
-    SW_EXPECT_TRUE( interactiveList[1] == screens[2].get() ); // 모달에서 멈춘다
+    listScreen.insert( listScreen.begin() + 2, makeAccessibilityScreen( UILayer::Menu, true ) );
+    UIAccessibilitySubsystem::collectInteractiveScreens( listScreen, listInteractive );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listInteractive.size() );
+    SW_EXPECT_TRUE( listInteractive[0] == listScreen[3].get() );
+    SW_EXPECT_TRUE( listInteractive[1] == listScreen[2].get() ); // 모달에서 멈춘다
 }
 
 SW_TEST_FILE_END()

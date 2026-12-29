@@ -83,11 +83,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<AllowanceDef> _allowances{};
+        vector<AllowanceDef> _listAllowance{};
         PROPERTY()
-        vector<MissionDef> _missions{};
+        vector<MissionDef> _listMission{};
         PROPERTY()
-        vector<hashed_string> _checkInRewards{}; ///< 누적 출석 날짜마다의 보상(끝까지 가면 처음부터)
+        vector<hashed_string> _listCheckInReward{}; ///< 누적 출석 날짜마다의 보상(끝까지 가면 처음부터)
         PROPERTY( Min = 0, Max = 23 )
         int32 _resetHour{ 0 };
         PROPERTY( Min = 0 )
@@ -101,7 +101,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _seasonPointsPerRank{ 100 };
         PROPERTY( Tooltip = "Reward of each season rank in order; the list length is the last rank" )
-        vector<hashed_string> _seasonRewards{};
+        vector<hashed_string> _listSeasonReward{};
 
         const AllowanceDef* findAllowance( const hashed_string& id ) const;
         const MissionDef*   findMission( const hashed_string& id ) const;
@@ -126,7 +126,7 @@ namespace sw
         [[nodiscard]] bool trySpend( const PeriodicProgressRules& rules, const hashed_string& allowanceID, int32 amount );
 
         void  addStat( const PeriodicProgressRules& rules, const hashed_string& stat, int32 amount );
-        int32 getMissionProgress( const hashed_string& missionID ) const { return NamedCount::get( _progressList, missionID ); }
+        int32 getMissionProgress( const hashed_string& missionID ) const { return NamedCount::get( _listProgress, missionID ); }
         /** @brief 다 채웠고 이번 주기에 받지 않았으면 받고 true 입니다. */
         [[nodiscard]] bool tryClaim( const PeriodicProgressRules& rules, const hashed_string& missionID );
 
@@ -145,20 +145,20 @@ namespace sw
         [[nodiscard]] optional<hashed_string> tryClaimSeasonReward( const PeriodicProgressRules& rules );
 
         bool  hasTitle( const hashed_string& title ) const;
-        int32 getTitleCount() const { return static_cast<int32>( _titles.size() ); }
+        int32 getTitleCount() const { return static_cast<int32>( _listTitle.size() ); }
         int32 getCheckInCount() const { return _checkInCount; }
 
     private:
         PROPERTY( RuntimeState )
-        vector<NamedCount> _usedList{}; ///< 횟수 id → 이번 주기에 쓴 양
+        vector<NamedCount> _listUsed{}; ///< 횟수 id → 이번 주기에 쓴 양
         PROPERTY( RuntimeState )
-        vector<NamedCount> _restedList{}; ///< 횟수 id → 이번 주기에 이월된 양(`AllowanceDef::_restCap`)
+        vector<NamedCount> _listRested{}; ///< 횟수 id → 이번 주기에 이월된 양(`AllowanceDef::_restCap`)
         PROPERTY( RuntimeState )
-        vector<NamedCount> _progressList{}; ///< 임무 id → 이번 주기 누적
+        vector<NamedCount> _listProgress{}; ///< 임무 id → 이번 주기 누적
         PROPERTY( RuntimeState )
-        vector<hashed_string> _claimedList{};
+        vector<hashed_string> _listClaimed{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _titles{};
+        vector<hashed_string> _listTitle{};
         PROPERTY( RuntimeState )
         int64 _day{ kNever };
         PROPERTY( RuntimeState )

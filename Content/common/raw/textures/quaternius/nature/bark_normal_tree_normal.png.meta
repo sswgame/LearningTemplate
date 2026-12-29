@@ -1,8 +1,8 @@
 <AssetMeta _guid="f2d5d19270380f8486e4aef903227220" _source="bark_normal_tree_normal.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="d135764279a95de0b79df7f7bf77f2aa" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<LedgerAssetID> _fundingAssets{}; ///< 비어 있지 않으면 가상 화폐이다. 차감 순서를 나타낸다(`<Funding>` 자식에서 읽고 원장 형식을 검증한다)
+        vector<LedgerAssetID> _listFundingAsset{}; ///< 비어 있지 않으면 가상 화폐이다. 차감 순서를 나타낸다(`<Funding>` 자식에서 읽고 원장 형식을 검증한다)
         PROPERTY( Required )
         string _id{};
         PROPERTY( Min = 0 )
@@ -50,7 +50,7 @@ namespace sw
         PROPERTY()
         bool _bPaid{ false }; ///< 결제로 산 재화이다. 청약 철회와 표시 구분에 쓴다
 
-        bool isVirtual() const { return _fundingAssets.empty() == false; }
+        bool isVirtual() const { return _listFundingAsset.empty() == false; }
     };
 
     /**
@@ -63,11 +63,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<CurrencyCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".currencies.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CurrencyCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "CurrencyCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "CurrencyCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         CurrencyCatalog();
 
@@ -77,7 +77,7 @@ namespace sw
         /** @brief 정의만 옮깁니다. 상한 정책은 이 객체에 묶인 채 둔다(카탈로그 읽기가 새 카탈로그에 읽어 옮긴다 — `XMLCatalog`). */
         CurrencyCatalog& operator=( CurrencyCatalog&& other ) noexcept
         {
-            _currencies = std::move( other._currencies );
+            _listCurrency = std::move( other._listCurrency );
             return *this;
         }
 
@@ -117,7 +117,7 @@ namespace sw
         [[nodiscard]] bool loadCurrency( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<CurrencyDef> _currencies;
+        vector<CurrencyDef> _listCurrency;
         LedgerPolicy        _ledgerPolicy; ///< 원장 상한 정책(`getLedgerPolicy`)
     };
 

@@ -75,7 +75,7 @@ namespace sw
         static constexpr int32 kMaxChannelCount = 32;
 
         PROPERTY( MaxCount = kMaxChannelCount )
-        vector<ChannelDef> _channels{};
+        vector<ChannelDef> _listChannel{};
         PROPERTY( Min = 0, Max = 100 )
         int32 _busyPercent{ 0 };
         PROPERTY( Min = 0, Max = 100 )
@@ -137,7 +137,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ChannelSettings::kMaxChannelCount )
-        vector<ChannelEntry> _channels{};
+        vector<ChannelEntry> _listChannel{};
         PROPERTY()
         uint32 _currentNumber{ 0 }; ///< 0 이면 채널에 없다
     };

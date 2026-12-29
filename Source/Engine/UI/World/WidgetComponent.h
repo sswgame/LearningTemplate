@@ -212,7 +212,7 @@ namespace sw
          */
         void updateWorldCanvas( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
         /** @brief World 목록을 렌더 텍스처 대상으로 덧붙입니다(`UIWidgetComponentSubsystem::appendWorldCanvases`). World 가 아니거나 트리가 없으면 아무것도 하지 않습니다. */
-        void appendWorldCanvas( vector<CanvasTargetDrawList>& inoutTargets ) const;
+        void appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const;
         /** @brief World 사각형 오브젝트입니다(없으면 무효이며, 시작할 때 오브젝트 아래에 만듭니다). */
         GameObjectHandle getWorldQuad() const { return _worldQuad; }
 

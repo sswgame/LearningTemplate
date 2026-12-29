@@ -56,16 +56,16 @@ from verify.scenario_bisect import (bisect_stages, choose_split_chain_stages, de
 def _write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str | None]]], mtime: float, results: dict[str, str] | None = None) -> None:
     """per-backend 폴더 하나: 부모 보고(`parent.json`)와 백엔드마다 단계 보고(결과가 None 인 단계는 보고를 쓰지 않는다 — 죽은 자식)."""
     folder.mkdir(parents=True)
-    backend_list = []
-    for backend, stage_list in stages_by_backend.items():
+    list_backend = []
+    for backend, list_stage in stages_by_backend.items():
         base = folder / f'{backend}.json'
-        for index, (name, result) in enumerate(stage_list):
+        for index, (name, result) in enumerate(list_stage):
             if result is not None:
-                make_stage_report_path(base, index, len(stage_list)).write_text(
+                make_stage_report_path(base, index, len(list_stage)).write_text(
                     json.dumps(make_scenario_report({'name': name, 'backend': backend, 'result': result, 'startedAtUnixMs': 1767229200000})), encoding='utf-8')
-        backend_list.append({'name': backend, 'result': (results or {}).get(backend, 'passed'), 'exitCode': 0, 'log': '', 'report': str(base),
-                             'startedAtUnixMs': 1767229100000, 'stages': [{'path': f'p/{name}.scenario.xml', 'name': name} for name, _ in stage_list]})
-    (folder / PARENT_REPORT_NAME).write_text(json.dumps(make_test_report(ReportType.ScenarioParent, {'scenario': 'x', 'exitCode': 0}, backend_list)), encoding='utf-8')
+        list_backend.append({'name': backend, 'result': (results or {}).get(backend, 'passed'), 'exitCode': 0, 'log': '', 'report': str(base),
+                             'startedAtUnixMs': 1767229100000, 'stages': [{'path': f'p/{name}.scenario.xml', 'name': name} for name, _ in list_stage]})
+    (folder / PARENT_REPORT_NAME).write_text(json.dumps(make_test_report(ReportType.ScenarioParent, {'scenario': 'x', 'exitCode': 0}, list_backend)), encoding='utf-8')
     os.utime(folder, (mtime, mtime))
 
 
@@ -214,9 +214,9 @@ class ScenarioRunsTest(unittest.TestCase):
         assert describe_stage_failures([failed_report, dict(failed_report)], 'a') == 'Assertion - frame 5 <Expect> #3: got 2', '같은 판정은 한 번'
         assert describe_stage_failures([{'name': 'b', 'result': 'Passed'}], 'a').startswith('보고 없음')
         # 진 단계 고르기: 보고 없는 단계(크래시 · 행)도 진 것이고, 백엔드마다 따로 본다.
-        report_list = [('dx12', {'name': 'a', 'result': 'Passed'}), ('dx12', {'name': 'b', 'result': 'Failed'}), ('vk', {'name': 'a', 'result': 'Skipped'})]
-        assert select_failed_stages({'dx12': ['a', 'b', 'c'], 'vk': ['a', 'b']}, report_list) == [('dx12', 'b'), ('dx12', 'c'), ('vk', 'b')]
-        assert select_failed_stages({'dx12': ['a']}, report_list) == []
+        list_report = [('dx12', {'name': 'a', 'result': 'Passed'}), ('dx12', {'name': 'b', 'result': 'Failed'}), ('vk', {'name': 'a', 'result': 'Skipped'})]
+        assert select_failed_stages({'dx12': ['a', 'b', 'c'], 'vk': ['a', 'b']}, list_report) == [('dx12', 'b'), ('dx12', 'c'), ('vk', 'b')]
+        assert select_failed_stages({'dx12': ['a']}, list_report) == []
         # 체인 보고 폴더 고르기 · 진 단계: 체인 로그보다 늦은 혼자 실행은 빼고, 백엔드 · 단계 목록은 부모 보고에서 읽는다.
         # 첫 단계 전에 죽은 백엔드(gl)는 보고 폴더에 아무것도 남기지 않는다 — 보고 파일로 세면 빠졌다.
         with tempfile.TemporaryDirectory() as temp:
@@ -235,10 +235,10 @@ class ScenarioRunsTest(unittest.TestCase):
             chain_log.write_text('', encoding='utf-8')
             os.utime(chain_log, (now - 90, now - 90))
             assert find_latest_per_backend_folder(root, {'a', 'b'}, chain_log) == chain_folder
-            failed, chain_reports = read_chain_failures(chain_folder / PARENT_REPORT_NAME)
+            failed, list_chain_report = read_chain_failures(chain_folder / PARENT_REPORT_NAME)
             assert failed == [('vk', 'b'), ('gl', 'a'), ('gl', 'b')], failed
-            assert [(report['backend'], report['name']) for report in chain_reports if report['result'] == 'Crash'] == [('vk', 'b'), ('gl', 'a')], chain_reports
-            assert describe_stage_failures(chain_reports, 'b').startswith('Crash - 보고 없이 끝났다(crashed'), describe_stage_failures(chain_reports, 'b')
+            assert [(report['backend'], report['name']) for report in list_chain_report if report['result'] == 'Crash'] == [('vk', 'b'), ('gl', 'a')], list_chain_report
+            assert describe_stage_failures(list_chain_report, 'b').startswith('Crash - 보고 없이 끝났다(crashed'), describe_stage_failures(list_chain_report, 'b')
         # 진행 분류: 뒤가 Expect watch 면 condition(같은 줄 주석이 까닭을 적었으면 judged), 사진이면 photo, 그 밖 other. render="true" 를 따로 적는다. 주석 안의 진행 · 조건 대기(WaitUntil)는 세지 않는다.
         advances = list_advance_steps('<Scenario name="x"><!-- <AdvanceSimulation frames="9"/> --><AdvanceSimulation frames="2"/><Expect watch="A" equals="1"/>'
                                  '<AdvanceSimulation frames="600"/><Screenshot name="s"/><WaitUntil watch="B" atLeast="1"/><AdvanceSimulation frames="5" render="true"/><Click x="1"/>'
@@ -266,10 +266,10 @@ class FakeApp:
         self._stray = stray
         self.launches = 0
 
-    def run(self, stage_list: Sequence[str]) -> SequenceResult:
+    def run(self, list_stage: Sequence[str]) -> SequenceResult:
         self.launches += 1
-        folder_list: list[Path] = []
-        for stage in stage_list:
+        list_folder: list[Path] = []
+        for stage in list_stage:
             if stage != "target":
                 continue
             self._count += 1
@@ -279,10 +279,10 @@ class FakeApp:
             if content is not None:
                 (folder / "view.ppm").write_bytes(content)
             if not self._skip_reason:
-                folder_list.append(folder)
+                list_folder.append(folder)
         if self._stray is not None:
             write_fixture_file(self._root / "name" / "other-run" / "view.ppm", self._stray.decode())
-        return SequenceResult(skip_reason=self._skip_reason, output_folders=tuple(folder_list))
+        return SequenceResult(skip_reason=self._skip_reason, list_output_folder=tuple(list_folder))
 
 
 class ScenarioDeterminismTest(unittest.TestCase):
@@ -306,10 +306,10 @@ class ScenarioDeterminismTest(unittest.TestCase):
         self.assertEqual(self.list_problems([b"x", b"x", b"x"]), [])
 
     def test_one_different_photo_is_named(self) -> None:
-        problem_list = self.list_problems([b"x", b"x", b"y"])
-        self.assertEqual(len(problem_list), 1)
-        self.assertIn("view.ppm", problem_list[0])
-        self.assertIn("앞 단계 하나", problem_list[0])
+        list_problem = self.list_problems([b"x", b"x", b"y"])
+        self.assertEqual(len(list_problem), 1)
+        self.assertIn("view.ppm", list_problem[0])
+        self.assertIn("앞 단계 하나", list_problem[0])
 
     def test_folder_of_another_run_is_not_read(self) -> None:
         """도는 사이 같은 시나리오 폴더에 다른 실행(손으로 띄운 판정 · 묶음 검증)이 폴더를 만들어도 판정은 제 보고가 적은 폴더만 본다."""
@@ -317,15 +317,15 @@ class ScenarioDeterminismTest(unittest.TestCase):
 
     def test_report_without_output_folder_is_a_problem(self) -> None:
         """보고가 폴더를 적지 않았으면(옛 앱 · 행 감시) 폴더를 짐작하지 않고 진다."""
-        problem_list = find_determinism_problems(["before", "target"], 1, lambda stage_list: SequenceResult()).problems
-        self.assertEqual(len(problem_list), 1)
-        self.assertIn(ReportKey.outputFolder, problem_list[0])
+        list_problem = find_determinism_problems(["before", "target"], 1, lambda list_stage: SequenceResult()).problems
+        self.assertEqual(len(list_problem), 1)
+        self.assertIn(ReportKey.outputFolder, list_problem[0])
 
     def test_output_folders_follow_the_run_order(self) -> None:
         def report(name: str, started: int, folder: str, result: str = "Passed") -> dict:
             return {ReportKey.name: name, ReportKey.result: result, ReportKey.startedAtUnixMs: started, ReportKey.outputFolder: folder}
-        report_list = [report("target", 30, "c"), report("before", 20, "x"), report("target", 10, "a"), report("target", 15, "", "Failed"), report("target", 40, "s", "Skipped")]
-        self.assertEqual(list_stage_output_folders(report_list, "target"), (Path("a"), Path("c")))
+        list_report = [report("target", 30, "c"), report("before", 20, "x"), report("target", 10, "a"), report("target", 15, "", "Failed"), report("target", 40, "s", "Skipped")]
+        self.assertEqual(list_stage_output_folders(list_report, "target"), (Path("a"), Path("c")))
 
     def test_scenario_without_images_is_not_a_pass(self) -> None:
         self.assertEqual(len(self.list_problems([None, None, None])), 1)
@@ -333,11 +333,11 @@ class ScenarioDeterminismTest(unittest.TestCase):
     def test_editor_ui_capture_is_not_compared(self) -> None:
         """에디터 창 캡처(`.png`)에는 출력 로그의 시각이 찍혀 실행마다 다르다 — `<Screenshot>` 사진만 견준다."""
         with tempfile.TemporaryDirectory() as temporary:
-            folder_list = [Path(temporary) / name for name in ("first", "second")]
-            for folder in folder_list:
+            list_folder = [Path(temporary) / name for name in ("first", "second")]
+            for folder in list_folder:
                 write_fixture_file(folder / "view.ppm", "같은 사진")
                 write_fixture_file(folder / "editor.png", folder.name)
-            verdict = find_determinism_problems(["target"], 0, lambda stage_list: SequenceResult(output_folders=tuple(folder_list)))
+            verdict = find_determinism_problems(["target"], 0, lambda list_stage: SequenceResult(list_output_folder=tuple(list_folder)))
         self.assertEqual(verdict.problems, [])
 
     def test_only_photo_steps_select_a_scenario(self) -> None:
@@ -368,7 +368,7 @@ class ScenarioDeterminismTest(unittest.TestCase):
 
     def test_failed_run_is_not_compared(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            verdict = find_determinism_problems(["target"], 0, lambda stage_list: SequenceResult(problem="GoldenMismatch"))
+            verdict = find_determinism_problems(["target"], 0, lambda list_stage: SequenceResult(problem="GoldenMismatch"))
             self.assertIn("GoldenMismatch", verdict.problems[0])
 
 
@@ -430,13 +430,13 @@ class GoldenReviewTest(unittest.TestCase):
                 folder = Path(temp) / backend
                 write_fixture_file(folder / "shots/sky.ppm", backend)
                 return {ReportKey.startedAtUnixMs: started, ReportKey.outputFolder: str(folder), ReportKey.goldenSamples: [{ReportKey.golden: GOLDEN.replace(".dx12.", f".{backend}.")}]}
-            report_list = [report("dx12", 10), report("vk", 20), {ReportKey.startedAtUnixMs: 30, ReportKey.outputFolder: "", ReportKey.goldenSamples: [{ReportKey.golden: GOLDEN}]}]
-            self.assertEqual(find_shot_path(root, report_list, GOLDEN_PATH, "shots/sky.ppm").read_text(encoding="utf-8"), "dx12")
-            self.assertEqual(find_shot_path(root, report_list, GOLDEN_PATH.replace(".dx12.", ".vk."), "shots/sky.ppm").read_text(encoding="utf-8"), "vk")
+            list_report = [report("dx12", 10), report("vk", 20), {ReportKey.startedAtUnixMs: 30, ReportKey.outputFolder: "", ReportKey.goldenSamples: [{ReportKey.golden: GOLDEN}]}]
+            self.assertEqual(find_shot_path(root, list_report, GOLDEN_PATH, "shots/sky.ppm").read_text(encoding="utf-8"), "dx12")
+            self.assertEqual(find_shot_path(root, list_report, GOLDEN_PATH.replace(".dx12.", ".vk."), "shots/sky.ppm").read_text(encoding="utf-8"), "vk")
             with self.assertRaises(CommandError):   # 견준 보고가 없는 골든은 다른 실행의 그림으로 때우지 않는다
-                find_shot_path(root, report_list, GOLDEN_PATH.replace(".dx12.", ".gl."), "shots/sky.ppm")
+                find_shot_path(root, list_report, GOLDEN_PATH.replace(".dx12.", ".gl."), "shots/sky.ppm")
             with self.assertRaises(CommandError):
-                find_shot_path(root, report_list, GOLDEN_PATH, "shots/missing.ppm")
+                find_shot_path(root, list_report, GOLDEN_PATH, "shots/missing.ppm")
 
     def test_expect_image_ignores_case(self) -> None:
         self.assertEqual(find_expect_image(SCENARIO, "sky"), {"golden": "sky", "file": "shots/sky.ppm", "region": "0.25, 0, 0.75 ,0.5"})
@@ -604,7 +604,7 @@ class RegenGoldensTest(unittest.TestCase):
 # qrenderdoc 안에서 도는 리플레이 스크립트가 액션 트리를 모으고 PNG 를 쓰는지(가짜 renderdoc 모듈).
 # ------------------------------------------------------------------------------
 RESULT = {"error": None, "png": None, "png_error": None, "api": "GraphicsAPI.D3D12", "event_count": 9, "draw_count": 2,
-          "actions": [[1, 0, "Frame"], [4, 1, "Draw"], [9, 1, "Draw"]], "markers": [[1, 0, "Frame", 2, 100, 1200]],
+          "list_action": [[1, 0, "Frame"], [4, 1, "Draw"], [9, 1, "Draw"]], "list_marker": [[1, 0, "Frame", 2, 100, 1200]],
           "uncounted_draw": 1, "last_draw": [9, "Draw"]}
 
 
@@ -619,10 +619,10 @@ def _make_action(event_id: int, name: str, flags: ActionFlags, children: list[ty
     return types.SimpleNamespace(eventId=event_id, flags=flags, children=children or [], outputs=(output,), GetName=lambda structured: name)
 
 
-def _make_controller(actions: list[types.SimpleNamespace]) -> mock.MagicMock:
+def _make_controller(list_action: list[types.SimpleNamespace]) -> mock.MagicMock:
     """`ReplayController` 흉내. SaveTexture 는 받은 경로에 파일을 쓴다."""
     controller = mock.MagicMock()
-    controller.GetRootActions.return_value = actions
+    controller.GetRootActions.return_value = list_action
     controller.GetAPIProperties.return_value = types.SimpleNamespace(pipelineType="GraphicsAPI.Vulkan")
     controller.SaveTexture.side_effect = lambda save, path: (Path(path).write_bytes(b"png"), "Succeeded")[1]
     return controller
@@ -756,7 +756,7 @@ class RenderDocInspectTest(unittest.TestCase):
         self.assertIsNone(result["error"])
         self.assertEqual(result["draw_count"], 2)
         self.assertEqual(result["event_count"], 7)
-        self.assertEqual(result["markers"], [[1, 0, "Frame", 2, 0, 0], [2, 1, "Shadow", 1, 0, 0]])
+        self.assertEqual(result["list_marker"], [[1, 0, "Frame", 2, 0, 0], [2, 1, "Shadow", 1, 0, 0]])
         self.assertEqual(result["last_draw"], [5, "Draw"])
         controller.SetFrameEvent.assert_called_once_with(5, True)
         controller.Shutdown.assert_called_once_with()
@@ -780,7 +780,7 @@ class RenderDocInspectTest(unittest.TestCase):
         controller.FetchCounters.return_value = [types.SimpleNamespace(eventId=event_id, value=types.SimpleNamespace(u64=100)) for event_id in (2, 4)]
         result = self._exec_replay_script(controller, "", vertices=True)
         self.assertIsNone(result["error"])
-        self.assertEqual(result["markers"], [[1, 0, "Shadow", 1, 100, 1200], [3, 0, "Main", 2, 100, 3600]])
+        self.assertEqual(result["list_marker"], [[1, 0, "Shadow", 1, 100, 1200], [3, 0, "Main", 2, 100, 3600]])
         self.assertEqual(result["uncounted_draw"], 1)
         controller.EnumerateCounters.return_value = []
         self.assertIn("세지 못한다", self._exec_replay_script(controller, "", vertices=True)["error"])

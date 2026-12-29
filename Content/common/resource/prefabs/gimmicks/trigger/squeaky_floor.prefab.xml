@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="SqueakyFloor">
 	<GameObject _schemaVersion="0" _name="SqueakyFloor" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -19,9 +19,9 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<NoiseEmitterComponent _localID="3368014348673673199" _componentName="NoiseEmitterComponent"
 			                       _bActive="true"
@@ -29,6 +29,6 @@
 			                       _interval="0"
 			                       _bOnStep="true" />
 			<AIStimulusSourceComponent _localID="7417170765597658317" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

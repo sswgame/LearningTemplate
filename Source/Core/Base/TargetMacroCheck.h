@@ -90,7 +90,7 @@
 // ------------------------------------------------------------------------------
 // 4) 빌드 타깃 종류 — 전처리 갈래가 없다. 값은 `BuildConfig.h` 의 상수(`kWithClientCode` · `kWithServerCode`)이고 그 판정도 거기서 static_assert 한다.
 //    옛 매크로 이름은 어디에도 정의되지 않아 `#if defined( … )` 가 모든 구성에서 조용히 거짓이 된다 — GCC · Clang 은 이름을 독으로 막아 쓰면 컴파일이 멈춘다
-//    (MSVC 는 독이 없어 Linux · Android · 웹 빌드가 잡는다). 클라이언트 일은 `Client/` 폴더 · 짓지 않는 엔진 폴더 · 모듈 `_targets` 으로 가른다.
+//    (MSVC 는 독이 없어 Linux · Android · 웹 빌드가 잡는다). 클라이언트 일은 `Client/` 폴더 · 짓지 않는 엔진 폴더 · 모듈 `_listTarget` 으로 가른다.
 // ------------------------------------------------------------------------------
 #if defined( __GNUC__ ) || defined( __clang__ )
     #pragma GCC poison SW_WITH_CLIENT_CODE SW_WITH_SERVER_CODE

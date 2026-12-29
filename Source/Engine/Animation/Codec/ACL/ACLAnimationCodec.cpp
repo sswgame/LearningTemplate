@@ -95,17 +95,17 @@ namespace sw
     {
         outBytes.clear();
         const uint32 trackCount      = rawClip.getTrackCount();
-        const bool   bInvalidRawClip = rawClip._sampleCount == 0 || trackCount == 0 || rawClip._samples.size() != static_cast<size_t>( rawClip._sampleCount ) * trackCount;
+        const bool   bInvalidRawClip = rawClip._sampleCount == 0 || trackCount == 0 || rawClip._listSample.size() != static_cast<size_t>( rawClip._sampleCount ) * trackCount;
         if ( bInvalidRawClip )
             return false;
 
         ACLAllocator          allocator;
-        acl::track_array_vqvf tracks( allocator, trackCount );
+        acl::track_array_vqvf listTrack( allocator, trackCount );
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
             acl::track_desc_transformf desc{};
             desc.output_index   = trackIndex;
-            const int32 parent  = trackIndex < rawClip._trackParents.size() ? rawClip._trackParents[trackIndex] : constant::invalid_index::kInt32;
+            const int32 parent  = trackIndex < rawClip._listTrackParent.size() ? rawClip._listTrackParent[trackIndex] : constant::invalid_index::kInt32;
             desc.parent_index   = parent >= 0 ? static_cast<uint32_t>( parent ) : acl::k_invalid_track_index;
             desc.precision      = settings._precision;
             desc.shell_distance = settings._shellDistance;
@@ -120,7 +120,7 @@ namespace sw
                 const rtm::vector4f scale       = rtm::vector_set( transform._scale._x, transform._scale._y, transform._scale._z );
                 track[sampleIndex]              = rtm::vqv_set( rotation, translation, scale );
             }
-            tracks[trackIndex] = std::move( track );
+            listTrack[trackIndex] = std::move( track );
         }
 
         acl::compression_settings compressionSettings = acl::get_default_compression_settings();
@@ -133,7 +133,7 @@ namespace sw
 
         acl::output_stats       stats;
         acl::compressed_tracks* pCompressed = nullptr;
-        const acl::error_result result      = acl::compress_track_list( allocator, tracks, compressionSettings, pCompressed, stats );
+        const acl::error_result result      = acl::compress_track_list( allocator, listTrack, compressionSettings, pCompressed, stats );
         if ( result.any() || pCompressed == nullptr )
         {
             SW_LOG_ERROR_ID( "ACLAnimationCodec.ACLCompressionFailed", "ACL compression failed: %#", result.c_str() );

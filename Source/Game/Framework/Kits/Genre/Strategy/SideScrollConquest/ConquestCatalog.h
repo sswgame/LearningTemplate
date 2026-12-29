@@ -59,7 +59,7 @@ namespace sw
         PROPERTY()
         hashed_string _produces{}; ///< 만드는 자원이다(비어 있으면 생산하지 않는다)
         PROPERTY( Name = "trains" )
-        vector<hashed_string> _trainableList{}; ///< 훈련할 수 있는 병종
+        vector<hashed_string> _listTrainable{}; ///< 훈련할 수 있는 병종
         PROPERTY( Min = 0.1, Units = s )
         Duration _cycleTime{ Duration::fromSeconds( 10 ) }; ///< 생산 한 주기의 길이
         PROPERTY( Name = "amount", Min = 0 )
@@ -121,7 +121,7 @@ namespace sw
         hashed_string _id{};
         StatBlock     _income{}; ///< 수입 주기마다 주인에게 준다(경제가 있는 쪽은 플레이어뿐이다)
         PROPERTY( Name = "garrison" )
-        vector<ConquestGarrisonDef> _garrisons{};
+        vector<ConquestGarrisonDef> _listGarrison{};
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY( Min = 0.5 )

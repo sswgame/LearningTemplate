@@ -42,7 +42,7 @@ namespace sw
         uint32 _id{ 0 };
         uint32 _x{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 x 또는 스레드 · 정점 · 프리미티브 번호
         uint32 _y{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 y 또는 번호의 종류(`SW_GPU_MESSAGE_NO_COORD` = 스레드, `SW_GPU_MESSAGE_Y_VERTEX`, `SW_GPU_MESSAGE_Y_PRIMITIVE`)
-        uint32 _arguments[SW_GPU_MESSAGE_ARG_COUNT]{};
+        uint32 _arrArgument[SW_GPU_MESSAGE_ARG_COUNT]{};
 
         /** @brief 픽셀 셰이더의 기록이면 true 입니다. 종류 표지 셋은 가장 큰 세 값이고 `SW_GPU_MESSAGE_Y_PRIMITIVE` 가 그 가운데 가장 작다. */
         bool isPixel() const { return _y < SW_GPU_MESSAGE_Y_PRIMITIVE; }
@@ -58,7 +58,7 @@ namespace sw
     {
         static constexpr uint32 kRecordBase = SW_GPU_MESSAGE_HEADER_UINTS + SW_GPU_MESSAGE_BUDGET_SLOTS; ///< 첫 기록 칸의 uint 위치
 
-        vector<GPUMessageRecord> _records;
+        vector<GPUMessageRecord> _listRecord;
         uint32                   _counter{ 0 }; ///< 읽은 사본의 누적 카운터 — 다음 읽기의 `processedCounter`
         uint32                   _dropped{ 0 }; ///< 한 바퀴 넘어 덮였거나 쓰다 만 칸의 수
 
@@ -153,9 +153,9 @@ namespace sw
             uint32           _count{ 0 };
         };
 
-        /** @brief 도착한 사본을 읽어 `_pendingList` 에 묶음을 더하고, 처음 보는 번호의 글 읽기를 워커에 맡깁니다. */
+        /** @brief 도착한 사본을 읽어 `_listPending` 에 묶음을 더하고, 처음 보는 번호의 글 읽기를 워커에 맡깁니다. */
         void collectArrived();
-        /** @brief 글이 온 묶음을 로그로 내고 `_pendingList` 에서 뺍니다. */
+        /** @brief 글이 온 묶음을 로그로 내고 `_listPending` 에서 뺍니다. */
         void                                      reportPending();
         static void                               reportGroup( const Group& group, const TextRead& textRead );
         [[nodiscard]] static shared_ptr<TextRead> launchTextRead( uint32 id );
@@ -164,14 +164,14 @@ namespace sw
         IRHIDevice*         _pDevice;
         RHIStructuredBuffer _buffer;
         AsyncBufferReadback _readback;
-        vector<uint8>       _pollBytes; ///< `poll` 이 되읽기와 맞바꾸는 그릇(프레임마다 다시 잡지 않게)
-        vector<uint32>      _pollWords; ///< `poll` 이 바이트를 32 비트 칸으로 옮겨 담는 버퍼(재사용)
+        vector<uint8>       _listPollByte; ///< `poll` 이 되읽기와 맞바꾸는 그릇(프레임마다 다시 잡지 않게)
+        vector<uint32>      _listPollWord; ///< `poll` 이 바이트를 32 비트 칸으로 옮겨 담는 버퍼(재사용)
         uint64              _frameSerial;
         uint32              _processedCounter; ///< 지난번까지 읽은 누적 기록 수(셰이더 카운터와 같은 축, 32 비트로 돈다)
         uint64              _droppedCount;
         /// @brief 지금까지 본 메시지 번호의 글입니다(DDC 를 번호마다 한 번만 찾는다). 찾지 못한 번호는 `Failed` 로 든다.
-        unordered_map<uint32, shared_ptr<TextRead>> _textMap;
-        vector<Group>                               _pendingList;    ///< 읽었지만 글을 기다리느라 아직 내지 않은 묶음(읽은 순서)
+        unordered_map<uint32, shared_ptr<TextRead>> _mapText;
+        vector<Group>                               _listPending;    ///< 읽었지만 글을 기다리느라 아직 내지 않은 묶음(읽은 순서)
         RingBarrierFunction                         _pfnRingBarrier; ///< `setRingBarrier`
     };
 } // namespace sw

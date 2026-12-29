@@ -141,10 +141,10 @@ namespace sw
         /** @brief 바닥(스트리밍 셀)이 없으면 떨어지는 물체면 true 입니다 — 물리가 그 동안 쥔다(`_bStreamingHeld`). 기본은 false(정적 · 키네마틱 · 관절은 떨어지지 않는다). */
         virtual bool needsStreamingFloor() const { return false; }
         /**
-         * @brief 바닥(스트리밍 셀)이 없는 자리에서 받쳐 줄 충돌을 찾을 몸 모양(오브젝트 로컬, 월드 배율 @p scale 을 먹인 것)을 @p outShapes 끝에 더합니다. `needsStreamingFloor` 가 true 인 형식이 낸다.
+         * @brief 바닥(스트리밍 셀)이 없는 자리에서 받쳐 줄 충돌을 찾을 몸 모양(오브젝트 로컬, 월드 배율 @p scale 을 먹인 것)을 @p outListShape 끝에 더합니다. `needsStreamingFloor` 가 true 인 형식이 낸다.
          * @details 몸 모양을 아래로 쓸어 찾는다(`ScenePhysicsSubsystem::updateStreamingHolds`) — 자리 하나의 광선은 비탈 · 가장자리에 걸친 큰 바디의 받침을 놓친다.
          */
-        virtual void collectStreamingFloorShapes( const float3& /*scale*/, vector<PhysicsShapeDesc3D>& /*outShapes*/ ) const {}
+        virtual void collectStreamingFloorShapes( const float3& /*scale*/, vector<PhysicsShapeDesc3D>& /*outListShape*/ ) const {}
         /** @brief `TeleportType::ResetPhysics` 순간이동이 부릅니다 — 이어받은 운동을 다음 물리 프레임에 지운다(틱 워커에서도 불리므로 입력 칸에 넘긴다). 기본은 할 일 없음. */
         virtual void resetMotion() {}
         /**
@@ -228,11 +228,11 @@ namespace sw
          */
         virtual void releasePhysics( ScenePhysicsSubsystem& /*physics*/ ) {}
         /**
-         * @brief 지금 트랜스폼 자리의 3D 정적 바디(막는 것, 트리거 아님)를 서술해 @p outBodies 에 붙입니다. 시작 전(편집 중)에도 불립니다.
+         * @brief 지금 트랜스폼 자리의 3D 정적 바디(막는 것, 트리거 아님)를 서술해 @p outListBody 에 붙입니다. 시작 전(편집 중)에도 불립니다.
          * @details `ScenePhysicsSubsystem::createStaticScene3D` 가 오프라인 베이크(라이트 프로브)의 가림 씬을 이것으로 세운다. 움직이는 바디는 내지 않는다 —
          *          베이크에는 정적인 것만 든다(유니티 Contribute GI · 언리얼 Lightmass 의 Static 과 같은 나눔).
          */
-        virtual void appendStaticBodies3D( const ScenePhysicsSubsystem& /*physics*/, vector<PhysicsBodyDesc3D>& /*outBodies*/ ) const
+        virtual void appendStaticBodies3D( const ScenePhysicsSubsystem& /*physics*/, vector<PhysicsBodyDesc3D>& /*outListBody*/ ) const
         {
         }
 
@@ -245,7 +245,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _physicsIndex; ///< `ScenePhysicsSubsystem` 의 단계 목록 자리. 없으면 `kNotRegistered`
         PROPERTY( Transient )
-        uint32 _floorMissingIndex; ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_missingList`)의 자리. 없으면 `kNotRegistered`
+        uint32 _floorMissingIndex; ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_listMissing`)의 자리. 없으면 `kNotRegistered`
         PROPERTY( Transient )
         uint32 _syncedTransformVersion; ///< 마지막으로 맞춘 월드 변경 번호(`consumeTransformChange`). 처음 0 — 칸의 번호는 받을 때 1 이상이라 첫 비교는 "바뀜"
         PROPERTY( Transient )

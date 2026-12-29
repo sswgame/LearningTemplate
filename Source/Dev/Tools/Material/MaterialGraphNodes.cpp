@@ -140,7 +140,7 @@ namespace sw
     SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferMetallic,  "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )" );
 
     // 출력 · 하위 그래프 — 역할이 컴파일을 정한다. 출력 핀 이름은 `material_graph.hlsli` 의 `MaterialGraphOutput` 칸과 같다.
-    // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kOutputPinUses — 언리얼 출력 핀 이름을 따른다).
+    // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kArrOutputPinUse — 언리얼 출력 핀 이름을 따른다).
     static const MaterialGraphNodeType sw_materialGraphNode_Output{ "Output", "Output",
         "BaseColor:float3!|Metallic:float=0|Roughness:float=0.5|Normal:float3=context._normal|Emissive:float3=0 0 0|Alpha:float=1"
         "|AmbientOcclusion:float=1|Specular:float=0.5|ClearCoat:float=0|ClearCoatRoughness:float=0.1"

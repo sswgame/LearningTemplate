@@ -19,7 +19,7 @@
 // 원본을 한 번만 읽어 그룹 공유 타일에 둔다: 픽셀 구현은 출력 텍셀마다 원본 16 텍셀을 샘플러로 읽고(이웃 출력과 겹친다), 여기는 타일 하나를 64 스레드가 나눠 한 번 읽는다.
 static const uint  kBloomGroupSize = 8u;
 static const uint  kBloomTileSize  = kBloomGroupSize * 2u + 2u;
-groupshared float3 s_bloomTiles[kBloomTileSize * kBloomTileSize];
+groupshared float3 s_arrBloomTile[kBloomTileSize * kBloomTileSize];
 
 SW_NUMTHREADS( 8, 8, 1 )
 void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID, uint groupIndex : SV_GroupIndex )
@@ -27,8 +27,8 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     const int2 tileOrigin = int2( groupID.xy * ( kBloomGroupSize * 2u ) ) - int2( 1, 1 );
     for ( uint slot = groupIndex; slot < kBloomTileSize * kBloomTileSize; slot += kBloomGroupSize * kBloomGroupSize )
     {
-        const int2 local   = int2( slot % kBloomTileSize, slot / kBloomTileSize );
-        s_bloomTiles[slot] = PostCompute::loadSource( tileOrigin + local ).rgb;
+        const int2 local     = int2( slot % kBloomTileSize, slot / kBloomTileSize );
+        s_arrBloomTile[slot] = PostCompute::loadSource( tileOrigin + local ).rgb;
     }
     GroupMemoryBarrierWithGroupSync();
 
@@ -41,7 +41,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     {
         SW_UNROLL for ( uint column = 0u; column < 4u; ++column )
         {
-            sum += s_bloomTiles[( blockOrigin.y + row ) * kBloomTileSize + blockOrigin.x + column];
+            sum += s_arrBloomTile[( blockOrigin.y + row ) * kBloomTileSize + blockOrigin.x + column];
         }
     }
     const float3 blur = sum * ( 1.0f / 16.0f );

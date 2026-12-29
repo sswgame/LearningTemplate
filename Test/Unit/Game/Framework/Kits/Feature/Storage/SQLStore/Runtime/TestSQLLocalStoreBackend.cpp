@@ -124,21 +124,21 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, ListIsARangeInNameOrder )
     SW_REQUIRE_TRUE( storage->writeSlot( "save2/x", SQLLocalStoreBackendTestUtil::makeBytes( "x" ) ) == LocalStoreResult::Ok );
     SW_REQUIRE_TRUE( storage->writeSlot( "cfg", SQLLocalStoreBackendTestUtil::makeBytes( "c" ) ) == LocalStoreResult::Ok );
 
-    vector<LocalSlotEntry> infos;
-    SW_REQUIRE_TRUE( storage->listSlots( "save/", infos ) == LocalStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), infos.size() );
-    SW_EXPECT_EQUAL( string( "save/a" ), infos[0]._slot );
-    SW_EXPECT_EQUAL( string( "save/b" ), infos[1]._slot );
-    SW_EXPECT_EQUAL( int64( 3 ), infos[1]._byteCount );
-    SW_EXPECT_TRUE( infos[1]._writtenAt > FileTimeMilliseconds{} );
+    vector<LocalSlotEntry> listInfo;
+    SW_REQUIRE_TRUE( storage->listSlots( "save/", listInfo ) == LocalStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listInfo.size() );
+    SW_EXPECT_EQUAL( string( "save/a" ), listInfo[0]._slot );
+    SW_EXPECT_EQUAL( string( "save/b" ), listInfo[1]._slot );
+    SW_EXPECT_EQUAL( int64( 3 ), listInfo[1]._byteCount );
+    SW_EXPECT_TRUE( listInfo[1]._writtenAt > FileTimeMilliseconds{} );
 
-    infos.clear();
-    SW_REQUIRE_TRUE( storage->listSlots( "", infos ) == LocalStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 4 ), infos.size() );
+    listInfo.clear();
+    SW_REQUIRE_TRUE( storage->listSlots( "", listInfo ) == LocalStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 4 ), listInfo.size() );
 
-    infos.clear();
-    SW_REQUIRE_TRUE( storage->listSlots( "%", infos ) == LocalStoreResult::Ok );
-    SW_EXPECT_TRUE( infos.empty() );
+    listInfo.clear();
+    SW_REQUIRE_TRUE( storage->listSlots( "%", listInfo ) == LocalStoreResult::Ok );
+    SW_EXPECT_TRUE( listInfo.empty() );
 }
 
 /** @brief 슬롯 이름은 바닥까지 값으로 간다 — 앞의 이름 규칙을 지나지 않고 바닥을 직접 불러도 표가 그대로다. */

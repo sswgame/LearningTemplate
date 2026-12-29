@@ -13,10 +13,10 @@
 namespace sw
 {
     GridPathfinder::GridPathfinder()
-        : _costSoFarList{}
-        , _parents{}
-        , _generations{}
-        , _openList{}
+        : _listCostSoFar{}
+        , _listParent{}
+        , _listGeneration{}
+        , _listOpen{}
         , _generation{ 0 }
         , _pCachedGrid{ nullptr }
         , _gridRevision{ 0xffffffffu }
@@ -33,9 +33,9 @@ namespace sw
         if ( cellCount != _gridCellCount )
         {
             _gridCellCount = cellCount;
-            _costSoFarList.assign( static_cast<size_t>( cellCount ), 0.0f );
-            _parents.assign( static_cast<size_t>( cellCount ), int32{ constant::invalid_index::kInt32 } );
-            _generations.assign( static_cast<size_t>( cellCount ), 0u );
+            _listCostSoFar.assign( static_cast<size_t>( cellCount ), 0.0f );
+            _listParent.assign( static_cast<size_t>( cellCount ), int32{ constant::invalid_index::kInt32 } );
+            _listGeneration.assign( static_cast<size_t>( cellCount ), 0u );
             _generation = 0;
         }
         if ( bOtherGrid || grid.getRevision() != _gridRevision )
@@ -56,10 +56,10 @@ namespace sw
         _generation += 2;
         if ( _generation < 2 )
         {
-            _generations.assign( _generations.size(), 0u );
+            _listGeneration.assign( _listGeneration.size(), 0u );
             _generation = 2;
         }
-        _openList.clear();
+        _listOpen.clear();
     }
 
     float32 GridPathfinder::computeHeuristic( const int2& from, const int2& to ) const
@@ -71,9 +71,9 @@ namespace sw
         return _minCellCost * ( static_cast<float32>( straight ) + MathUtil::kSqrt2 * static_cast<float32>( diagonal ) );
     }
 
-    GridPathResult GridPathfinder::buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outCells )
+    GridPathResult GridPathfinder::buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outListCell )
     {
-        outCells.clear();
+        outListCell.clear();
         _lastExpansionCount = 0;
         if ( grid.isWalkable( query._start ) == false )
             return GridPathResult::InvalidStart;
@@ -84,21 +84,21 @@ namespace sw
         const bool  bGoalInside = grid.isInside( query._goal );
         const int32 goalIndex   = bGoalInside ? grid.computeIndex( query._goal ) : int32{ constant::invalid_index::kInt32 };
 
-        _costSoFarList[static_cast<size_t>( startIndex )] = 0.0f;
-        _parents[static_cast<size_t>( startIndex )]       = constant::invalid_index::kInt32;
-        _generations[static_cast<size_t>( startIndex )]   = _generation;
-        _openList.push_back( OpenEntry{ computeHeuristic( query._start, query._goal ), startIndex } );
+        _listCostSoFar[static_cast<size_t>( startIndex )]  = 0.0f;
+        _listParent[static_cast<size_t>( startIndex )]     = constant::invalid_index::kInt32;
+        _listGeneration[static_cast<size_t>( startIndex )] = _generation;
+        _listOpen.push_back( OpenEntry{ computeHeuristic( query._start, query._goal ), startIndex } );
 
         int32       bestIndex      = startIndex;
         float32     bestHeuristic  = computeHeuristic( query._start, query._goal );
         bool        bReached       = false;
         const int32 directionCount = query._bAllowDiagonal != SW_FALSE ? 8 : 4;
-        while ( _openList.empty() == false )
+        while ( _listOpen.empty() == false )
         {
-            std::pop_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
-            const OpenEntry current = _openList.back();
-            _openList.pop_back();
-            uint32& currentGeneration = _generations[static_cast<size_t>( current._index )];
+            std::pop_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
+            const OpenEntry current = _listOpen.back();
+            _listOpen.pop_back();
+            uint32& currentGeneration = _listGeneration[static_cast<size_t>( current._index )];
             if ( currentGeneration == _generation + 1 )
                 continue; // 더 싼 길로 이미 닫혔다(힙의 낡은 항목)
             currentGeneration = _generation + 1;
@@ -120,7 +120,7 @@ namespace sw
             if ( query._maxExpansions > 0 && _lastExpansionCount >= query._maxExpansions )
                 break;
 
-            const float32 costSoFar = _costSoFarList[static_cast<size_t>( current._index )];
+            const float32 costSoFar = _listCostSoFar[static_cast<size_t>( current._index )];
             for ( int32 direction = 0; direction < directionCount; ++direction )
             {
                 if ( grid.canStep( cell, direction ) == false )
@@ -128,93 +128,93 @@ namespace sw
                 const int2  next           = GridTopology::getNeighbor( cell, direction ); // 앞 넷이 직교, 뒤 넷이 대각선
                 const bool  bDiagonal      = direction >= 4;
                 const int32 nextIndex      = grid.computeIndex( next );
-                uint32&     nextGeneration = _generations[static_cast<size_t>( nextIndex )];
+                uint32&     nextGeneration = _listGeneration[static_cast<size_t>( nextIndex )];
                 if ( nextGeneration == _generation + 1 )
                     continue;
                 const float32 stepCost = static_cast<float32>( grid.getCost( next._x, next._y ) ) * ( bDiagonal ? MathUtil::kSqrt2 : 1.0f );
                 const float32 newCost  = costSoFar + stepCost;
-                if ( nextGeneration == _generation && newCost >= _costSoFarList[static_cast<size_t>( nextIndex )] )
+                if ( nextGeneration == _generation && newCost >= _listCostSoFar[static_cast<size_t>( nextIndex )] )
                     continue;
                 nextGeneration                                   = _generation;
-                _costSoFarList[static_cast<size_t>( nextIndex )] = newCost;
-                _parents[static_cast<size_t>( nextIndex )]       = current._index;
-                _openList.push_back( OpenEntry{ newCost + computeHeuristic( next, query._goal ), nextIndex } );
-                std::push_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
+                _listCostSoFar[static_cast<size_t>( nextIndex )] = newCost;
+                _listParent[static_cast<size_t>( nextIndex )]    = current._index;
+                _listOpen.push_back( OpenEntry{ newCost + computeHeuristic( next, query._goal ), nextIndex } );
+                std::push_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
             }
         }
 
         if ( bReached == false && query._bAcceptPartial == SW_FALSE )
             return GridPathResult::NoPath;
 
-        for ( int32 index = bestIndex; index >= 0; index = _parents[static_cast<size_t>( index )] )
+        for ( int32 index = bestIndex; index >= 0; index = _listParent[static_cast<size_t>( index )] )
         {
-            outCells.push_back( int2{ index % width, index / width } );
+            outListCell.push_back( int2{ index % width, index / width } );
             if ( index == startIndex )
                 break;
         }
-        VectorUtil::reverse( outCells );
+        VectorUtil::reverse( outListCell );
         if ( query._bSmooth != SW_FALSE )
-            smoothPath( grid, outCells );
+            smoothPath( grid, outListCell );
         return bReached ? GridPathResult::Found : GridPathResult::Partial;
     }
 
-    void GridPathfinder::smoothPath( const NavGrid& grid, vector<int2>& inoutCells ) const
+    void GridPathfinder::smoothPath( const NavGrid& grid, vector<int2>& inoutListCell ) const
     {
         // 줄 당기기 — 지금 칸에서 시선이 닿는 가장 먼 칸으로 건너뛴다. 값이 다른 칸(길 · 늪)을 가로지를 수 있으므로 값이 다 같은 구간에서 가장 잘 맞는다.
-        if ( inoutCells.size() <= 2 )
+        if ( inoutListCell.size() <= 2 )
             return;
         // 앞으로 한 칸씩 — 기준점에서 다음 칸이 안 보이면 지금 칸을 꺾는 점으로 남긴다. 시선 검사가 칸 수만큼이라 긴 경로도 선형이다.
-        vector<int2> smoothedList;
-        smoothedList.reserve( inoutCells.size() );
-        smoothedList.push_back( inoutCells[0] );
+        vector<int2> listSmoothed;
+        listSmoothed.reserve( inoutListCell.size() );
+        listSmoothed.push_back( inoutListCell[0] );
         size_t anchor = 0;
-        for ( size_t cellIndex = 1; cellIndex + 1 < inoutCells.size(); ++cellIndex )
+        for ( size_t cellIndex = 1; cellIndex + 1 < inoutListCell.size(); ++cellIndex )
         {
-            if ( grid.hasLineOfSight( inoutCells[anchor], inoutCells[cellIndex + 1] ) )
+            if ( grid.hasLineOfSight( inoutListCell[anchor], inoutListCell[cellIndex + 1] ) )
                 continue;
-            smoothedList.push_back( inoutCells[cellIndex] );
+            listSmoothed.push_back( inoutListCell[cellIndex] );
             anchor = cellIndex;
         }
-        smoothedList.push_back( inoutCells.back() );
-        inoutCells.swap( smoothedList );
+        listSmoothed.push_back( inoutListCell.back() );
+        inoutListCell.swap( listSmoothed );
     }
 
-    void GridPathfinder::makeWorldPath( const NavGrid& grid, const vector<int2>& cells, vector<float3>& outPoints )
+    void GridPathfinder::makeWorldPath( const NavGrid& grid, const vector<int2>& listCell, vector<float3>& outListPoint )
     {
-        outPoints.clear();
-        outPoints.reserve( cells.size() );
-        for ( const int2& cell : cells )
+        outListPoint.clear();
+        outListPoint.reserve( listCell.size() );
+        for ( const int2& cell : listCell )
         {
-            outPoints.push_back( grid.computeCellCenter( cell ) );
+            outListPoint.push_back( grid.computeCellCenter( cell ) );
         }
     }
 
-    float32 GridPathfinder::computePathLength( const NavGrid& grid, const vector<int2>& cells )
+    float32 GridPathfinder::computePathLength( const NavGrid& grid, const vector<int2>& listCell )
     {
         float32 length = 0.0f;
-        for ( size_t cellIndex = 1; cellIndex < cells.size(); ++cellIndex )
+        for ( size_t cellIndex = 1; cellIndex < listCell.size(); ++cellIndex )
         {
-            length += float3::getDistance( grid.computeCellCenter( cells[cellIndex - 1] ), grid.computeCellCenter( cells[cellIndex] ) );
+            length += float3::getDistance( grid.computeCellCenter( listCell[cellIndex - 1] ), grid.computeCellCenter( listCell[cellIndex] ) );
         }
         return length;
     }
 
     GridPathSolver::GridPathSolver( const NavGrid& grid )
         : _pGrid{ &grid }
-        , _pathfinders{}
+        , _listPathfinder{}
         , _pChunkPathfinder{ nullptr }
     {
     }
 
-    void GridPathSolver::prepareBatch( vector<GridPathJob>& /*inoutJobs*/, uint32 chunkCount )
+    void GridPathSolver::prepareBatch( vector<GridPathJob>& /*inoutListJob*/, uint32 chunkCount )
     {
-        if ( _pathfinders.size() < chunkCount )
-            _pathfinders.resize( chunkCount );
-        _pChunkPathfinder = _pathfinders.data();
+        if ( _listPathfinder.size() < chunkCount )
+            _listPathfinder.resize( chunkCount );
+        _pChunkPathfinder = _listPathfinder.data();
     }
 
     void GridPathSolver::solve( GridPathJob& inoutJob, uint32 chunkIndex )
     {
-        inoutJob._result = NavAgent::planPath( *_pGrid, _pChunkPathfinder[chunkIndex], inoutJob._from, inoutJob._target, inoutJob._points );
+        inoutJob._result = NavAgent::planPath( *_pGrid, _pChunkPathfinder[chunkIndex], inoutJob._from, inoutJob._target, inoutJob._listPoint );
     }
 } // namespace sw

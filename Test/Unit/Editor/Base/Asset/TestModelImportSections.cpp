@@ -37,8 +37,8 @@ namespace
         if ( FileUtil::writeFile( textureFolder.join( "wood.png" ), "wood" ).has_value() == false )
             return false;
         // 위치 6 개(삼각형 둘) — 바닥면의 두 삼각형이다.
-        const float32 positions[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
-        if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( positions ), sizeof( positions ) ).has_value() == false )
+        const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
+        if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
             return false;
         const string                              texture = bTextured ? R"(, "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 }, "metallicFactor": 0 })" : "";
         StringBuilder<constant::buffer::kMax2048> json;
@@ -69,24 +69,24 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, result._pbrMaterials.size() );
-    SW_EXPECT_EQUAL( string( "wood" ), result._pbrMaterials[0]._name );
-    SW_EXPECT_EQUAL( string( "wood_albedo" ), result._pbrMaterials[0]._textures[PBRTextureSlot::Albedo]._fileStem );
-    SW_EXPECT_TRUE( result._pbrMaterials[0]._bAlphaCutoff == SW_TRUE ); // alphaMode MASK — 잎 · 꽃이 네모로 그려지지 않는다
-    SW_EXPECT_NEAR( 0.3f, result._pbrMaterials[0]._alphaCutoff, 1e-6f );
-    SW_EXPECT_TRUE( result._pbrMaterials[0]._bTwoSided == SW_TRUE );
-    SW_EXPECT_TRUE( result._pbrMaterials[1]._bAlphaCutoff == SW_FALSE );
-    SW_EXPECT_NEAR( 0.5f, result._pbrMaterials[1]._baseColor._x, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, result._listPBRMaterial.size() );
+    SW_EXPECT_EQUAL( string( "wood" ), result._listPBRMaterial[0]._name );
+    SW_EXPECT_EQUAL( string( "wood_albedo" ), result._listPBRMaterial[0]._arrTexture[PBRTextureSlot::Albedo]._fileStem );
+    SW_EXPECT_TRUE( result._listPBRMaterial[0]._bAlphaCutoff == SW_TRUE ); // alphaMode MASK — 잎 · 꽃이 네모로 그려지지 않는다
+    SW_EXPECT_NEAR( 0.3f, result._listPBRMaterial[0]._alphaCutoff, 1e-6f );
+    SW_EXPECT_TRUE( result._listPBRMaterial[0]._bTwoSided == SW_TRUE );
+    SW_EXPECT_TRUE( result._listPBRMaterial[1]._bAlphaCutoff == SW_FALSE );
+    SW_EXPECT_NEAR( 0.5f, result._listPBRMaterial[1]._baseColor._x, 1e-6f );
     SW_EXPECT_TRUE( result._pbrMaterial._bPresent == SW_FALSE ); // 구간 없는 메시의 머티리얼은 쓰지 않는다
-    SW_REQUIRE_EQUAL( size_t{ 2 }, result._sections.size() );
-    SW_EXPECT_EQUAL( string( "wood" ), result._sections[0]._fileStem );
-    SW_EXPECT_EQUAL( string( "stone" ), result._sections[1]._fileStem );
-    SW_EXPECT_EQUAL( uint32{ 3 }, result._sections[1]._firstIndex );
-    SW_EXPECT_EQUAL( uint32{ 3 }, result._sections[1]._indexCount );
-    SW_EXPECT_EQUAL( size_t{ 2 }, result._mesh._sections.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, result._listSection.size() );
+    SW_EXPECT_EQUAL( string( "wood" ), result._listSection[0]._fileStem );
+    SW_EXPECT_EQUAL( string( "stone" ), result._listSection[1]._fileStem );
+    SW_EXPECT_EQUAL( uint32{ 3 }, result._listSection[1]._firstIndex );
+    SW_EXPECT_EQUAL( uint32{ 3 }, result._listSection[1]._indexCount );
+    SW_EXPECT_EQUAL( size_t{ 2 }, result._mesh._listSection.size() );
     // 구간은 원본의 날 머티리얼 이름을 든다(파일 이름 꼴 "wood" 가 아니라 "Wood") — 다시 임포트할 때 이름을 지키는 열쇠다.
-    SW_EXPECT_EQUAL( string( "Wood" ), result._sections[0]._sourceMaterial );
-    SW_EXPECT_TRUE( result._mesh._sections[1]._sourceMaterial == hashed_string( "Stone" ) );
+    SW_EXPECT_EQUAL( string( "Wood" ), result._listSection[0]._sourceMaterial );
+    SW_EXPECT_TRUE( result._mesh._listSection[1]._sourceMaterial == hashed_string( "Stone" ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
@@ -99,13 +99,13 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
     const AbsolutePath modelFolder = test::TestRunner::makeScratchPath( "ModelImportJointOffset" ).join( "Content/engine/raw/models" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     // 위치 3 개(36 바이트) · 관절 번호 3 개(u8x4, 12 바이트) · 가중치 3 개(f32x4, 48 바이트).
-    vector<uint8> byteList( 96, 0 );
-    const float32 positions[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
-    const float32 weights[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
-    Memory::copy( byteList.data(), positions, sizeof( positions ) );
-    byteList[36 + 8] = 1; // 셋째 정점은 둘째 관절
-    Memory::copy( byteList.data() + 48, weights, sizeof( weights ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), byteList.data(), byteList.size() ).has_value() );
+    vector<uint8> listByte( 96, 0 );
+    const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+    const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
+    Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
+    listByte[36 + 8] = 1; // 셋째 정점은 둘째 관절
+    Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte.data(), listByte.size() ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 3 ] } ],
         "nodes": [ { "name": "Hips", "children": [ 1 ] }, { "name": "Offset", "translation": [ 0, 2, 0 ], "children": [ 2 ] }, { "name": "Spine", "translation": [ 0, 1, 0 ] },
                    { "name": "Body", "mesh": 0, "skin": 0 } ],
@@ -136,12 +136,12 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
     const test::EditorScratchDomain domain;
     const AbsolutePath              modelFolder = test::TestRunner::makeScratchPath( "ModelImportFailed" ).join( "Content/engine/raw/models" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
-    vector<uint8> byteList( 96, 0 );
-    const float32 positions[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
-    const float32 weights[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
-    Memory::copy( byteList.data(), positions, sizeof( positions ) );
-    Memory::copy( byteList.data() + 48, weights, sizeof( weights ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), byteList.data(), byteList.size() ).has_value() );
+    vector<uint8> listByte( 96, 0 );
+    const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+    const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
+    Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
+    Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte.data(), listByte.size() ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 1 ] } ],
         "nodes": [ { "name": "Hips" }, { "name": "Body", "mesh": 0, "skin": 0 } ],
         "skins": [ { "joints": [ 0 ] } ],
@@ -167,9 +167,9 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( sidePath, sideText ).has_value() );
     SW_EXPECT_TRUE( meshText == "previous mesh" );
     SW_EXPECT_TRUE( sideText == "previous clip" );
-    vector<AbsolutePath> sides;
-    SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( meshPath, sides ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, sides.size() );
+    vector<AbsolutePath> listSide;
+    SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( meshPath, listSide ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listSide.size() );
 }
 
 /**
@@ -190,7 +190,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     const uint64               before = ModelImporter::computeSourceHash( sourcePath, rule, input, recorded );
     SW_EXPECT_TRUE( before != 0 );
     // 몸 메시는 에셋 입력으로 기록된다(정체성이 없는 임시 에셋이라 경로 id — 정체성이 있으면 GUID 참조다)
-    SW_EXPECT_TRUE( ( recorded._assetIDs == vector<string>{ AssetPaths::normalizeAssetID( rule._bodySurface ) } ) );
+    SW_EXPECT_TRUE( ( recorded._listAssetID == vector<string>{ AssetPaths::normalizeAssetID( rule._bodySurface ) } ) );
     AssetImportInputList again;
     SW_EXPECT_EQUAL( before, ModelImporter::computeSourceHash( sourcePath, rule, input, again ) );
 
@@ -209,10 +209,10 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
-    SW_EXPECT_TRUE( result._pbrMaterials.empty() );
-    SW_EXPECT_TRUE( result._sections.empty() );
-    SW_EXPECT_TRUE( result._mesh._sections.empty() );
-    SW_EXPECT_EQUAL( size_t{ 6 }, result._mesh._vertices.size() );
+    SW_EXPECT_TRUE( result._listPBRMaterial.empty() );
+    SW_EXPECT_TRUE( result._listSection.empty() );
+    SW_EXPECT_TRUE( result._mesh._listSection.empty() );
+    SW_EXPECT_EQUAL( size_t{ 6 }, result._mesh._listVertex.size() );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
@@ -233,17 +233,17 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_REQUIRE_TRUE( write( root, "animation/hero/idle.animclip" ) && write( root, "animation/hero/sword/swing.animclip" ) );
 
     const AbsolutePath   heroMesh = root.join( "models/hero.mesh" );
-    vector<AbsolutePath> sides;
-    SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( heroMesh, sides ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, sides.size() );
-    SW_EXPECT_TRUE( sides[0].str().find( "animation/hero/idle.animclip" ) != string::npos );
-    SW_EXPECT_TRUE( sides[1].str().find( "hero/hero.animset.xml" ) != string::npos );
-    SW_EXPECT_TRUE( sides[2].str().find( "hero/parts/cape.mesh" ) != string::npos );
+    vector<AbsolutePath> listSide;
+    SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( heroMesh, listSide ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listSide.size() );
+    SW_EXPECT_TRUE( listSide[0].str().find( "animation/hero/idle.animclip" ) != string::npos );
+    SW_EXPECT_TRUE( listSide[1].str().find( "hero/hero.animset.xml" ) != string::npos );
+    SW_EXPECT_TRUE( listSide[2].str().find( "hero/parts/cape.mesh" ) != string::npos );
 
-    vector<AbsolutePath> importedList; // 결과 해시가 섞는 목록이다(`IAssetSourceImporter::computeImportedHash`)
-    ModelImporter::collectImportedFiles( heroMesh, importedList );
-    SW_EXPECT_EQUAL( size_t{ 4 }, importedList.size() );
-    for ( const AbsolutePath& file : importedList )
+    vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`IAssetSourceImporter::computeImportedHash`)
+    ModelImporter::collectImportedFiles( heroMesh, listImported );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listImported.size() );
+    for ( const AbsolutePath& file : listImported )
     {
         SW_EXPECT_TRUE( file.str().find( "sword" ) == string::npos );
     }
@@ -258,7 +258,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 SW_TEST_CASE( ModelImportSectionsTest, UnskinnedVrmHasNoFacialRig )
 {
     ModelImportResult result{};
-    result._avatar._expressions.emplace_back();
+    result._avatar._listExpression.emplace_back();
     result._bSkinned = SW_FALSE;
     SW_EXPECT_FALSE( ModelImportVrm::writesFacialRig( result ) );
     SW_EXPECT_FALSE( ModelImportVrm::writesSpringRig( result ) );

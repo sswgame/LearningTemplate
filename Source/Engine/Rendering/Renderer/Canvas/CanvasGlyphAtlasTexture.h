@@ -35,11 +35,11 @@ namespace sw
         CanvasGlyphAtlasTexture& operator=( const CanvasGlyphAtlasTexture& ) = delete;
 
         /**
-         * @brief 아틀라스 업로드를 미러에 반영하고 업로드할 구간으로 적은 뒤 @p inoutUploads 를 비웁니다(같은 프레임 묶음을 다시 그려도 두 번 올리지 않게).
+         * @brief 아틀라스 업로드를 미러에 반영하고 업로드할 구간으로 적은 뒤 @p inoutListUpload 를 비웁니다(같은 프레임 묶음을 다시 그려도 두 번 올리지 않게).
          * @details 업로드는 차분이다. 묶음 번호(`GlyphAtlasUpload::_sequence`)가 지난 번호 + 1 이 아니면 앞 묶음을 놓친 것이라(그리지 않고 버린 패킷 등)
          *          그 묶음을 버리고 @p pSource 에 전체 업로드를 청한다. 전체 묶음(`_bFullUpload`)이 오면 번호와 관계없이 받아 다시 맞는다. 청할 곳이 없으면 오류다.
          */
-        void applyUploads( vector<GlyphAtlasUpload>& inoutUploads, GlyphAtlas* pSource );
+        void applyUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource );
         /**
          * @brief 페이지 텍스처를 갖추고(없으면 만듭니다) 바뀐 구간의 업로드를 냅니다. GPU 완료를 기다리지 않습니다(새 페이지는 첫 업로드가 끝난 이후 프레임부터 그려진다).
          * @details 받아들여진 업로드 제출은 계측 `RT.Canvas.glyphUploads` 로 센다.
@@ -53,13 +53,13 @@ namespace sw
         void release( IRHIDevice* pDevice );
 
         /** @brief 지금 보관 중인 아틀라스 페이지 수입니다(미러 기준). */
-        uint32 getPageCount() const { return static_cast<uint32>( _pages.size() ); }
+        uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
 
         /**
          * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).
          * @details 구간이 적으면 그대로 둡니다. 작은 구간 여럿을 따로 업로드하는 것이 경계 상자 하나를 업로드하는 것보다 바이트가 적고, 넘으면 호출 수가 더 비쌉니다.
          */
-        static void mergeUploadRegions( vector<GlyphAtlasRect>& inoutRegions, uint32 maxRegionCount );
+        static void mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount );
 
     private:
         /**
@@ -71,7 +71,7 @@ namespace sw
             vector<uint8>          _bytes{};            ///< 미러(행 우선, `_pageSize` × 텍셀당 바이트 행)
             uint8                  _bytesPerTexel{ 1 }; ///< 미러의 텍셀당 바이트입니다(첫 업로드가 정하고, 페이지 텍스처 형식이 이것을 따른다).
             uint32                 _pageSize{ 0 };      ///< 미러 · 페이지 텍스처의 한 변(텍셀)입니다(첫 업로드의 `GlyphAtlasUpload::_pageSize`).
-            vector<GlyphAtlasRect> _dirtyList{};        ///< 아직 내지 못한 구간(미러 기준). `Busy` 로 못 낸 것은 다음 프레임까지 남는다
+            vector<GlyphAtlasRect> _listDirty{};        ///< 아직 내지 못한 구간(미러 기준). `Busy` 로 못 낸 것은 다음 프레임까지 남는다
             RHITextureHandle       _texture{ 0 };
             RHITransferTicket      _registerTicket{}; ///< 새 텍스처의 첫 전체 업로드 티켓. `Complete` 가 된 프레임에 SRV 를 등록하고 비운다
             RHITextureSRVIndex     _srv{ kInvalidDescriptorIndex };
@@ -102,8 +102,8 @@ namespace sw
         void destroyRetiredTextures( IRHIDevice* pDevice );
 
     private:
-        vector<AtlasPage>          _pages;
-        vector<RHIBindlessTexture> _retiredList;         ///< 다음 `uploadPages` 에서 놓을 옛 페이지 텍스처
+        vector<AtlasPage>          _listPage;
+        vector<RHIBindlessTexture> _listRetired;         ///< 다음 `uploadPages` 에서 놓을 옛 페이지 텍스처
         vector<uint8>              _regionScratchBytes;  ///< 구간 업로드용으로 행 사이의 빈틈을 없앤 사본
         uint64                     _appliedSequence;     ///< 마지막으로 받은 묶음 번호입니다(0 = 아직 없음).
         uint8                      _bAwaitingFullUpload; ///< 묶음을 놓쳐 전체 묶음을 기다린다 — 그때까지 차분 묶음은 버리고 다시 청한다

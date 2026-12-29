@@ -27,7 +27,7 @@ namespace sw::editor
         /** @brief 칸 @p sourceIndex 에 담을 이력을 프로세스 @p processIndex 에 묻습니다. 묻지 못하면(프로세스가 끝남) 경고를 남기고 false 입니다. */
         bool requestClientHistory( IEditorNetPlayProcesses& processes, const EditorStateHashComparer& compare, int32 sourceIndex, int32 processIndex );
         /** @brief 칸이 이 프로세스의 이력 답을 기다리는 중이면 true 입니다. */
-        bool isWaitingForHistory( int32 sourceIndex, int32 processIndex ) const { return _pendingProcesses[sourceIndex] == processIndex; }
+        bool isWaitingForHistory( int32 sourceIndex, int32 processIndex ) const { return _arrPendingProcess[sourceIndex] == processIndex; }
         /**
          * @brief "Which objects differ" 를 시작합니다. 채널에서 읽은 칸은 바로 받고, 클라이언트에서 읽은 칸은 표준 입력에 `state.objectline` 을 물어 답을 기다린다.
          * @details 두 칸의 답이 모이면 틱 머리 검증을 거치는 `EditorStateHashComparer::compareObjects` 하나로 견준다(서버 칸과 같은 규칙).
@@ -48,14 +48,14 @@ namespace sw::editor
         void pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
 
     private:
-        int32                  _pendingProcesses[EditorStateHashComparer::kSourceCount];       ///< 칸마다 답을 기다리는 클라이언트 프로세스 번호(-1 이면 없다)
-        uint32                 _pendingReportCounts[EditorStateHashComparer::kSourceCount];    ///< 물을 때의 그 프로세스 이력 답 수 — 늘면 새 답이다
-        int32                  _objectPendingProcesses[EditorStateHashComparer::kSourceCount]; ///< 칸마다 오브젝트 해시 답을 기다리는 프로세스 번호(-1 이면 안 기다린다)
-        uint32                 _objectPendingCounts[EditorStateHashComparer::kSourceCount];    ///< 물을 때의 그 프로세스 오브젝트 해시 답 수
-        uint64                 _objectTicks[EditorStateHashComparer::kSourceCount];            ///< 칸마다 받은 오브젝트 해시의 틱
-        vector<GameObjectHash> _objectLists[EditorStateHashComparer::kSourceCount];            ///< 칸마다 받은 오브젝트별 해시
-        Stopwatch              _pendingWatches[EditorStateHashComparer::kSourceCount];         ///< 칸마다 이력 질의를 보낸 뒤 지난 시간
-        Stopwatch              _objectWatch;                                                   ///< 오브젝트 해시 질의를 보낸 뒤 지난 시간
+        int32                  _arrPendingProcess[EditorStateHashComparer::kSourceCount];       ///< 칸마다 답을 기다리는 클라이언트 프로세스 번호(-1 이면 없다)
+        uint32                 _arrPendingReportCount[EditorStateHashComparer::kSourceCount];   ///< 물을 때의 그 프로세스 이력 답 수 — 늘면 새 답이다
+        int32                  _arrObjectPendingProcess[EditorStateHashComparer::kSourceCount]; ///< 칸마다 오브젝트 해시 답을 기다리는 프로세스 번호(-1 이면 안 기다린다)
+        uint32                 _arrObjectPendingCount[EditorStateHashComparer::kSourceCount];   ///< 물을 때의 그 프로세스 오브젝트 해시 답 수
+        uint64                 _arrObjectTick[EditorStateHashComparer::kSourceCount];           ///< 칸마다 받은 오브젝트 해시의 틱
+        vector<GameObjectHash> _arrObjectList[EditorStateHashComparer::kSourceCount];           ///< 칸마다 받은 오브젝트별 해시
+        Stopwatch              _arrPendingWatch[EditorStateHashComparer::kSourceCount];         ///< 칸마다 이력 질의를 보낸 뒤 지난 시간
+        Stopwatch              _objectWatch;                                                    ///< 오브젝트 해시 질의를 보낸 뒤 지난 시간
         string                 _errorText;
         uint8                  _bObjectRequest : 1; ///< "Which objects differ" 가 답을 기다리는 중이다
     };

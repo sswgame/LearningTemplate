@@ -20,9 +20,9 @@ namespace
 {
     struct DoneRecorder
     {
-        vector<uint16> _errorCodes{};
+        vector<uint16> _listErrorCode{};
 
-        void                   onResponse( const OnlineResponse& response ) { _errorCodes.push_back( response._errorCode ); }
+        void                   onResponse( const OnlineResponse& response ) { _listErrorCode.push_back( response._errorCode ); }
         OnlineResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineResponseDelegate, &DoneRecorder::onResponse, this ); }
     };
 
@@ -176,12 +176,12 @@ SW_TEST_CASE( OnlineServiceClientTest, QueuedCallsPastDeadlineAreFailedOnceEvenW
 
     SW_EXPECT_EQUAL( first._responseCount, 1 );
     SW_EXPECT_EQUAL( second._responseCount, 1 );
-    SW_EXPECT_TRUE( resendRecorder._errorCodes.empty() ); // 콜백이 보낸 새 요청은 시한(기본 10 초) 전이라 모여 있다
+    SW_EXPECT_TRUE( resendRecorder._listErrorCode.empty() ); // 콜백이 보낸 새 요청은 시한(기본 10 초) 전이라 모여 있다
 }
 
 /**
  * @brief [OnlineServiceClientTest] 시한 알림 중 콜백이 키트를 파괴하면 남은 그 키트의 지난 요청은 알리지 않는다
- * @details 지난 요청을 지역 목록으로 뺀 뒤에도 취소 표시(`_drainingCalls`)가 닿아야 한다. 닿지 않으면 파괴된 키트의 델리게이트를 부른다.
+ * @details 지난 요청을 지역 목록으로 뺀 뒤에도 취소 표시(`_listDrainingCall`)가 닿아야 한다. 닿지 않으면 파괴된 키트의 델리게이트를 부른다.
  */
 SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMoreCalls )
 {
@@ -240,8 +240,8 @@ SW_TEST_CASE( OnlineServiceClientTest, ImmediateFailureInsideSendStillReachesThe
     DoneRecorder        recorder;
     const uint64        requestID = client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineRequestParams{}, recorder.makeDelegate() );
     SW_EXPECT_TRUE( requestID != 0 );
-    SW_REQUIRE_EQUAL( recorder._errorCodes.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( recorder._errorCodes[0], OnlineError::kUnavailable );
+    SW_REQUIRE_EQUAL( recorder._listErrorCode.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( recorder._listErrorCode[0], OnlineError::kUnavailable );
 }
 
 SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback )
@@ -262,10 +262,10 @@ SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback
     (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, goodBody, OnlineRequestParams{}, goodRecorder.makeDelegate() );
     test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
-    SW_REQUIRE_EQUAL( badRecorder._errorCodes.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( badRecorder._errorCodes[0], OnlineError::kInvalidRequest );
-    SW_REQUIRE_EQUAL( goodRecorder._errorCodes.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( goodRecorder._errorCodes[0], OnlineError::kOk );
+    SW_REQUIRE_EQUAL( badRecorder._listErrorCode.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( badRecorder._listErrorCode[0], OnlineError::kInvalidRequest );
+    SW_REQUIRE_EQUAL( goodRecorder._listErrorCode.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( goodRecorder._listErrorCode[0], OnlineError::kOk );
     StreamConnectionHandle connection;
     SW_EXPECT_TRUE( fixture._server._host.tryGetConnection( 42, connection ) );
 }

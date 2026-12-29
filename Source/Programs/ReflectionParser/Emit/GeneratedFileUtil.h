@@ -78,16 +78,16 @@ namespace sw
         static string floatText( const float64 value );
 
         /** @brief 이름들로 문자열 리터럴 표 `static constexpr const ::utf8* <이름>[]` 을 씁니다(옛 이름 · 지운 이름). */
-        void textTable( const string_view tableName, const vector<string>& textList );
+        void textTable( const string_view tableName, const vector<string>& listText );
 
         /** @brief 플래그 이름들을 엔진 깃발 열거의 OR 식(`PropertyMetadataFlag::ReadOnly | …`)으로 만듭니다. 없으면 `<열거>::None` 입니다. */
-        static string flagExpr( const vector<string>& flags, const utf8* pFlagEnum );
+        static string flagExpr( const vector<string>& listFlag, const utf8* pFlagEnum );
 
         /** @brief 열거자를 생성 코드의 식(`sw::ContainerCategory::Map`)으로 씁니다. 열거자 글은 그 열거의 `toString` 이 준다(런타임 헤더에 식 변환을 따로 두지 않는다). */
         static string enumeratorExpr( const string_view qualifiedEnumName, const string_view enumeratorName );
 
         /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */
-        static string cellList( std::initializer_list<pair<string, string_view>> cells );
+        static string cellList( std::initializer_list<pair<string, string_view>> listCell );
 
     private:
         /** @brief 현재 들여쓰기만큼 탭을 출력합니다. */
@@ -149,7 +149,7 @@ namespace sw
 {
     /**
      * @brief 산출물이 기대는 파일 하나 — 입력이 include 한 헤더와 그것을 본 쓰기 시각입니다(스탬프의 `dep <시각> <경로>` 줄).
-     * @details 산출물은 입력 헤더만이 아니라 그 헤더가 include 한 헤더에도 기댄다 — `PROPERTY() ScoreList _scores;` 의 컨테이너 종류는 다른 헤더의
+     * @details 산출물은 입력 헤더만이 아니라 그 헤더가 include 한 헤더에도 기댄다 — `PROPERTY() ScoreList _listScore;` 의 컨테이너 종류는 다른 헤더의
      *          `using ScoreList = …` 가 정한다. 이것을 적지 않으면 그 헤더가 바뀌어도 ninja 도 파서도 다시 돌지 않아 생성 코드가 옛 컨테이너
      *          래퍼로 직렬화한다.
      */
@@ -168,11 +168,11 @@ namespace sw
     struct GeneratedManifest
     {
         AbsolutePath               _sourcePath;
-        vector<string>             _typeLines;
-        vector<string>             _layoutSchemas;   ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
-        vector<string>             _flagEnums;       ///< 트레이트를 켤 ENUM(Flags) 줄(`CodeGenerator::collectFlagEnums`)
-        vector<string>             _assetProperties; ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
-        vector<ManifestDependency> _dependencies;
+        vector<string>             _listTypeLine;
+        vector<string>             _listLayoutSchema;  ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
+        vector<string>             _listFlagEnum;      ///< 트레이트를 켤 ENUM(Flags) 줄(`CodeGenerator::collectFlagEnums`)
+        vector<string>             _listAssetProperty; ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
+        vector<ManifestDependency> _listDependency;
         uint64                     _inputWriteTime{ 0 };
         uint64                     _argsHash{ 0 }; ///< 산출물을 정한 명령줄의 해시. 다르면 최신이 아니다(UBT 가 UHT 매니페스트 변경으로 무효화하는 자리)
 
@@ -199,7 +199,7 @@ namespace sw
          */
         [[nodiscard]] static bool writeIfChanged( const AbsolutePath& path, const string_view content );
         /** @brief 줄마다 `\n` 을 붙여 이은 글을 씁니다(목록 파일 셋이 같은 꼴이다). 내용 형식만 다른 쓰기라 이름을 나누지 않고 오버로드로 둔다(`FileUtil::writeFile` 의 글 · 바이트와 같은 규칙). */
-        [[nodiscard]] static bool writeIfChanged( const AbsolutePath& path, const vector<string>& lines );
+        [[nodiscard]] static bool writeIfChanged( const AbsolutePath& path, const vector<string>& listLine );
 
         /**
          * @brief 이번 실행의 시작을 중간 폴더의 표식 파일(`ReflectionParser.run`)에 적고 그 쓰기 시각을 돌려줍니다.
@@ -250,9 +250,9 @@ namespace sw
     private:
         uint64 _newestToolWriteTime;
         uint64 _argsHash;
-        /** @brief `_dependencyWriteTimeMap` 을 지킨다. stat 은 잠금 밖에서 한다(워커가 stat 을 줄 서서 기다리지 않게). */
+        /** @brief `_mapDependencyWriteTime` 을 지킨다. stat 은 잠금 밖에서 한다(워커가 stat 을 줄 서서 기다리지 않게). */
         mutable mutex _dependencyTimeMutex;
         /** @brief 의존 파일의 쓰기 시각 캐시(한 실행 안에서만). */
-        mutable unordered_map<string, uint64> _dependencyWriteTimeMap;
+        mutable unordered_map<string, uint64> _mapDependencyWriteTime;
     };
 } // namespace sw

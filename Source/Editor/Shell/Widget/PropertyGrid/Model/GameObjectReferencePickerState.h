@@ -32,7 +32,7 @@ namespace sw::editor
     struct GameObjectReferenceScene
     {
         string                            _title;                ///< 씬 파일 이름. 비어 있으면 저장한 적 없는 씬이라 참조를 만들 수 없다(줄도 없다)
-        vector<GameObjectReferenceChoice> _choices;              ///< 이름 순
+        vector<GameObjectReferenceChoice> _listChoice;           ///< 이름 순
         uint64                            _currentObjectID{ 0 }; ///< 지금 값이 이 씬에서 가리키는 오브젝트(없으면 0) — 그 줄을 고른 줄로 보인다
     };
 
@@ -45,12 +45,12 @@ namespace sw::editor
         string                           _preview;     ///< 미리보기 글: `<씬 파일> / <오브젝트>` · `(scene not loaded) …` · `(missing) …` · `(none)`
         string                           _currentText; ///< 지금 값의 값 글(`gatherValueTexts` 뒤에만 유효) — 줄의 `_valueText` 와 같으면 지금 고른 줄이다
         string                           _noneText;    ///< 빈 참조의 값 글(`gatherValueTexts`). `_currentText` 와 같으면 아무것도 가리키지 않는다
-        vector<GameObjectReferenceScene> _scenes;      ///< 콤보가 열리는 프레임에만 채우고, 열린 동안은 그 줄을 그대로 그린다
+        vector<GameObjectReferenceScene> _listScene;   ///< 콤보가 열리는 프레임에만 채우고, 열린 동안은 그 줄을 그대로 그린다
         uint8                            _bWarn : 1;   ///< 씬은 올라와 있는데 오브젝트가 없다(결함) — 미리보기를 경고색으로
 
         GameObjectReferencePickerState();
 
-        /** @brief 그리드 값 행 @p rowID(`GameObjectReference`)의 미리보기 · 상태를 채웁니다. 씬 줄(`_scenes`)은 건드리지 않습니다. 값을 읽지 못하면 false 입니다. */
+        /** @brief 그리드 값 행 @p rowID(`GameObjectReference`)의 미리보기 · 상태를 채웁니다. 씬 줄(`_listScene`)은 건드리지 않습니다. 값을 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool gatherPreview( const PropertyGridViewModel& model, uint32 rowID, GameObjectReferencePickerState& outChoices );
         /** @brief `_currentText` · `_noneText` 를 채웁니다. 값 글 둘은 콤보가 열린 프레임과 끌어 놓은 프레임에만 쓰여 프레임마다 도는 `gatherPreview` 에서 뺐다. 값을 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool gatherValueTexts( const PropertyGridViewModel& model, uint32 rowID, GameObjectReferencePickerState& outChoices );

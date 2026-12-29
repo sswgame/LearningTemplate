@@ -101,15 +101,15 @@ namespace sw
         }
     }
 
-    float32 GPUFrameTimer::measureBusyMicro( const vector<float32>& micros, float32 beginMicro, float32 endMicro )
+    float32 GPUFrameTimer::measureBusyMicro( const vector<float32>& listMicro, float32 beginMicro, float32 endMicro )
     {
         float32 busyMicro = endMicro - beginMicro;
-        if ( micros.size() < GPUTimestampSlotLayout::kFrameEnd )
+        if ( listMicro.size() < GPUTimestampSlotLayout::kFrameEnd )
             return busyMicro;
         for ( uint32 gap = 0; gap < GPUTimestampSlotLayout::kQueueGapCapacity; ++gap )
         {
-            const float32 stopMicro   = micros[GPUTimestampSlotLayout::kQueueGapSlotBegin + gap * 2u];
-            const float32 resumeMicro = micros[GPUTimestampSlotLayout::kQueueGapSlotBegin + gap * 2u + 1u];
+            const float32 stopMicro   = listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + gap * 2u];
+            const float32 resumeMicro = listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + gap * 2u + 1u];
             if ( stopMicro < 0.0f || resumeMicro < 0.0f )
                 continue;
             const float32 gapBegin  = MathUtil::max( stopMicro, beginMicro );
@@ -118,8 +118,8 @@ namespace sw
             // 비동기 구간은 컴퓨트 큐 하나라 서로 겹치지 않는다.
             for ( uint32 span = 0; span < GPUTimestampSlotLayout::kAsyncSpanCapacity; ++span )
             {
-                const float32 spanBegin = micros[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + span * 2u];
-                const float32 spanEnd   = micros[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + span * 2u + 1u];
+                const float32 spanBegin = listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + span * 2u];
+                const float32 spanEnd   = listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + span * 2u + 1u];
                 if ( spanBegin < 0.0f || spanEnd < 0.0f )
                     continue;
                 idleMicro -= MathUtil::max( 0.0f, MathUtil::min( spanEnd, gapEnd ) - MathUtil::max( spanBegin, gapBegin ) );
@@ -175,16 +175,16 @@ namespace sw
 
     bool GPUFrameTimer::publishFrame( const RHITimestampFrame& frame )
     {
-        const vector<float32>& micros = frame._micros;
-        if ( kHighestClockSlot >= micros.size() )
+        const vector<float32>& listMicro = frame._listMicro;
+        if ( kHighestClockSlot >= listMicro.size() )
             return false;
-        const float32 beginMicro = micros[GPUTimestampSlotLayout::kFrameBegin];
-        const float32 endMicro   = micros[GPUTimestampSlotLayout::kFrameEnd];
+        const float32 beginMicro = listMicro[GPUTimestampSlotLayout::kFrameBegin];
+        const float32 endMicro   = listMicro[GPUTimestampSlotLayout::kFrameEnd];
         // 음수는 그 프레임에 기록되지 않았다는 표시다(백엔드 약속). 한쪽만 음수여도 구간이 서지 않는다.
         const bool bNotRecorded = beginMicro < 0.0f || endMicro < 0.0f;
         if ( bNotRecorded || endMicro < beginMicro )
             return false;
-        const float32 gpuMs = measureBusyMicro( micros, beginMicro, endMicro ) / static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
+        const float32 gpuMs = measureBusyMicro( listMicro, beginMicro, endMicro ) / static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
         _packedSample.store( packSample( _nextSerial, gpuMs ), std::memory_order_release );
         // 0 은 "아직 없음" 이라 돌아 넘을 때 건너뛴다.
         _nextSerial = _nextSerial == 0xFFFFFFFFu ? 1u : _nextSerial + 1u;

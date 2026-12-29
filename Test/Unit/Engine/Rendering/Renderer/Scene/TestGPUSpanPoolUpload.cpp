@@ -41,34 +41,34 @@ namespace
         /** @brief 정점 @p vertexCount 개, 삼각형 하나를 그리는 Packed 메시 @p count 개입니다. */
         static vector<shared_ptr<Mesh>> makeMeshes( uint32 count, uint32 vertexCount = kVertexCount )
         {
-            vector<shared_ptr<Mesh>> meshes;
+            vector<shared_ptr<Mesh>> listMesh;
             for ( uint32 index = 0; index < count; ++index )
             {
-                meshes.push_back( test::MeshTestShapes::makeWideMesh( vertexCount ) );
+                listMesh.push_back( test::MeshTestShapes::makeWideMesh( vertexCount ) );
             }
-            return meshes;
+            return listMesh;
         }
 
-        static vector<Mesh*> toPointers( const vector<shared_ptr<Mesh>>& meshes )
+        static vector<Mesh*> toPointers( const vector<shared_ptr<Mesh>>& listMesh )
         {
-            vector<Mesh*> pointers;
-            for ( const shared_ptr<Mesh>& mesh : meshes )
+            vector<Mesh*> listPointer;
+            for ( const shared_ptr<Mesh>& mesh : listMesh )
             {
-                pointers.push_back( mesh.get() );
+                listPointer.push_back( mesh.get() );
             }
-            return pointers;
+            return listPointer;
         }
 
-        /** @brief 스킨드 메시 없이 모프 메시 @p meshes 만으로 모프 풀을 맞춥니다. */
-        static void updateMorphOnly( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<Mesh*>& meshes )
+        /** @brief 스킨드 메시 없이 모프 메시 @p listMesh 만으로 모프 풀을 맞춥니다. */
+        static void updateMorphOnly( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
         {
-            pool.update( phase, meshes, vector<Mesh*>{}, vector<AnimationSkinAllocationKey>{}, vector<uint32>{}, vector<uint8>{}, kMaxPoolVertices );
+            pool.update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinAllocationKey>{}, vector<uint32>{}, vector<uint8>{}, kMaxPoolVertices );
         }
 
         /** @brief 메시 하나의 정점 애니메이션 테이블 단어 수(머리 + 원소)입니다. */
         static uint64 getTableWords( const Mesh& mesh )
         {
-            return shaderslot::kVertexAnimationHeaderWords + static_cast<uint64>( mesh.findVertexAnimation()->_frameVertices.size() ) * shaderslot::kVertexAnimationWordsPerElement;
+            return shaderslot::kVertexAnimationHeaderWords + static_cast<uint64>( mesh.findVertexAnimation()->_listFrameVertex.size() ) * shaderslot::kVertexAnimationWordsPerElement;
         }
     };
     using Util = GPUSpanPoolUploadTestUtil;
@@ -86,8 +86,8 @@ namespace
         static MeshSkinVertex makeSkinVertex( uint32 drawIndex )
         {
             MeshSkinVertex skin{};
-            skin._weights[0] = static_cast<float32>( 1u + drawIndex );
-            skin._joints[0]  = static_cast<uint16>( drawIndex % 2u );
+            skin._arrWeight[0] = static_cast<float32>( 1u + drawIndex );
+            skin._arrJoint[0]  = static_cast<uint16>( drawIndex % 2u );
             return skin;
         }
 
@@ -97,38 +97,38 @@ namespace
          */
         static shared_ptr<Mesh> makeSkinMesh( uint32 tag, uint32 vertexCount, uint32 lodVertexCount, uint32 targetCount )
         {
-            vector<MeshVertex>     vertices( vertexCount );
-            vector<MeshSkinVertex> skins( vertexCount );
+            vector<MeshVertex>     listVertex( vertexCount );
+            vector<MeshSkinVertex> listSkin( vertexCount );
             for ( uint32 index = 0; index < vertexCount; ++index )
             {
-                vertices[index]._positions[0] = getRestX( tag, index );
-                vertices[index]._normals[2]   = 1.0f;
-                skins[index]                   = makeSkinVertex( index );
+                listVertex[index]._arrPosition[0] = getRestX( tag, index );
+                listVertex[index]._arrNormal[2]   = 1.0f;
+                listSkin[index]                   = makeSkinVertex( index );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            SW_EXPECT_TRUE( mesh->setGeometry( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            SW_EXPECT_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             if ( lodVertexCount > 0 )
             {
                 MeshLODLevel level{};
-                level._vertices.resize( lodVertexCount );
-                level._skinVertices.resize( lodVertexCount );
+                level._listVertex.resize( lodVertexCount );
+                level._listSkinVertex.resize( lodVertexCount );
                 for ( uint32 index = 0; index < lodVertexCount; ++index )
                 {
-                    level._vertices[index]._positions[0] = getRestX( tag, vertexCount + index );
-                    level._vertices[index]._normals[2]   = 1.0f;
-                    level._skinVertices[index]             = makeSkinVertex( vertexCount + index );
+                    level._listVertex[index]._arrPosition[0] = getRestX( tag, vertexCount + index );
+                    level._listVertex[index]._arrNormal[2]   = 1.0f;
+                    level._listSkinVertex[index]             = makeSkinVertex( vertexCount + index );
                 }
-                Mesh::computeTangents( level._vertices );
-                level._indices = { 0, 1, 2 };
+                Mesh::computeTangents( level._listVertex );
+                level._listIndex = { 0, 1, 2 };
                 level._error     = 0.5f;
-                vector<MeshLODLevel> levels;
-                levels.push_back( std::move( level ) );
-                SW_EXPECT_TRUE( mesh->setLODs( std::move( levels ) ) );
+                vector<MeshLODLevel> listLevel;
+                listLevel.push_back( std::move( level ) );
+                SW_EXPECT_TRUE( mesh->setLODs( std::move( listLevel ) ) );
             }
             if ( targetCount > 0 )
             {
-                vector<MeshMorphTarget> targets( targetCount );
+                vector<MeshMorphTarget> listTarget( targetCount );
                 for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
                 {
                     for ( uint32 step = 0; step < vertexCount; ++step )
@@ -137,12 +137,12 @@ namespace
                         if ( ( vertexIndex * 7u + targetIndex ) % 5u != 0u )
                             continue;
                         const float32 x = static_cast<float32>( targetIndex * kTagStride + vertexIndex );
-                        targets[targetIndex]._deltas.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{} } );
+                        listTarget[targetIndex]._listDelta.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{} } );
                         if ( vertexIndex % 11u == 0u )
-                            targets[targetIndex]._deltas.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } } );
+                            listTarget[targetIndex]._listDelta.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } } );
                     }
                 }
-                SW_EXPECT_TRUE( mesh->setMorphTargets( std::move( targets ) ) );
+                SW_EXPECT_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
             }
             SW_EXPECT_TRUE( mesh->hasSkin() );
             return mesh;
@@ -163,13 +163,13 @@ namespace
                 float32 _x;
                 float32 _normalX;
             };
-            vector<vector<ExpectedDelta>> byVertexList( vertexCount );
+            vector<vector<ExpectedDelta>> listByVertex( vertexCount );
             uint32                        deltaTotal = 0;
             for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( mesh.getMorphTargets().size() ); ++targetIndex )
             {
-                for ( const MeshMorphDelta& delta : mesh.getMorphTargets()[targetIndex]._deltas )
+                for ( const MeshMorphDelta& delta : mesh.getMorphTargets()[targetIndex]._listDelta )
                 {
-                    byVertexList[delta._vertexIndex].push_back( ExpectedDelta{ targetIndex, delta._position._x, delta._normal._x } );
+                    listByVertex[delta._vertexIndex].push_back( ExpectedDelta{ targetIndex, delta._position._x, delta._normal._x } );
                     ++deltaTotal;
                 }
             }
@@ -182,7 +182,7 @@ namespace
             {
                 const MeshVertex&    vertex = drawIndex < vertexCount ? cpuView.getVertices()[drawIndex] : cpuView.getLODVertices()[drawIndex - vertexCount];
                 const GPUMorphVertex rest   = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._restBase + drawIndex ) * sizeof( GPUMorphVertex ) );
-                SW_EXPECT_EQUAL( vertex._positions[0], rest._position._x );
+                SW_EXPECT_EQUAL( vertex._arrPosition[0], rest._position._x );
 
                 const size_t weightOffset = static_cast<size_t>( row._sourceBase + drawIndex ) * kWeightStride;
                 const float4 weight       = device.read<float4>( weightBuffer, weightOffset );
@@ -190,12 +190,12 @@ namespace
                 const float4 range        = device.read<float4>( weightBuffer, weightOffset + 2u * sizeof( float4 ) );
                 SW_EXPECT_EQUAL( static_cast<float32>( 1u + drawIndex ), weight._x );
                 SW_EXPECT_EQUAL( static_cast<float32>( drawIndex % 2u ), joint._x );
-                const uint32 expectedCount = drawIndex < vertexCount ? static_cast<uint32>( byVertexList[drawIndex].size() ) : 0u;
+                const uint32 expectedCount = drawIndex < vertexCount ? static_cast<uint32>( listByVertex[drawIndex].size() ) : 0u;
                 SW_EXPECT_EQUAL( drawIndex < vertexCount ? static_cast<float32>( start ) : 0.0f, range._x );
                 SW_EXPECT_EQUAL( static_cast<float32>( expectedCount ), range._y );
                 for ( uint32 deltaIndex = 0; deltaIndex < expectedCount; ++deltaIndex )
                 {
-                    const ExpectedDelta& expected = byVertexList[drawIndex][deltaIndex];
+                    const ExpectedDelta& expected = listByVertex[drawIndex][deltaIndex];
                     const GPUMorphVertex delta    = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._deltaBase + start + deltaIndex ) * sizeof( GPUMorphVertex ) );
                     SW_EXPECT_EQUAL( expected._x, delta._position._x );
                     SW_EXPECT_EQUAL( static_cast<float32>( expected._target ), delta._position._w );
@@ -206,29 +206,29 @@ namespace
         }
 
         /** @brief 메시 목록을 한 갱신에 올리고 줄 i 가 메시 i 의 값과 같은지 봅니다(구간이 한 프레임 안에서 병렬로 채워진다). */
-        static void expectFilledTogether( const vector<shared_ptr<Mesh>>& ownedList )
+        static void expectFilledTogether( const vector<shared_ptr<Mesh>>& listOwned )
         {
             ContentRecordingRHIDevice    device;
             const RHIUploadPhase         phase = RHIUploadPhaseTestAccess::open( device );
-            vector<Mesh*>                meshes;
-            vector<AnimationSkinAllocationKey> slots;
-            vector<uint32>               lods;
-            for ( uint32 index = 0; index < static_cast<uint32>( ownedList.size() ); ++index )
+            vector<Mesh*>                listMesh;
+            vector<AnimationSkinAllocationKey> listSlot;
+            vector<uint32>               listLOD;
+            for ( uint32 index = 0; index < static_cast<uint32>( listOwned.size() ); ++index )
             {
-                meshes.push_back( ownedList[index].get() );
-                slots.push_back( AnimationSkinAllocationKey{ index, 0u } );
-                lods.push_back( kInvalidPoolBase );
+                listMesh.push_back( listOwned[index].get() );
+                listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
+                listLOD.push_back( kInvalidPoolBase );
             }
             GPUDeformPool pool;
-            pool.update( phase, vector<Mesh*>{}, meshes, slots, lods, vector<uint8>( meshes.size(), SW_FALSE ), GPUSpanPoolUploadTestUtil::kMaxPoolVertices );
+            pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), GPUSpanPoolUploadTestUtil::kMaxPoolVertices );
             const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
             const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
             const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
-            SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= ownedList.size() * sizeof( GPUSkinInstanceRow ) );
-            for ( uint32 index = 0; index < static_cast<uint32>( ownedList.size() ); ++index )
+            SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= listOwned.size() * sizeof( GPUSkinInstanceRow ) );
+            for ( uint32 index = 0; index < static_cast<uint32>( listOwned.size() ); ++index )
             {
                 const GPUSkinInstanceRow row = device.read<GPUSkinInstanceRow>( instanceBuffer, index * sizeof( GPUSkinInstanceRow ) );
-                expectSource( device, restBuffer, weightBuffer, row, *ownedList[index] );
+                expectSource( device, restBuffer, weightBuffer, row, *listOwned[index] );
             }
             pool.release( &device );
         }
@@ -239,28 +239,28 @@ namespace
     {
         static constexpr uint32 kInstanceCount = 3u;
 
-        vector<shared_ptr<Mesh>>           _ownedList;
-        vector<Mesh*>                      _meshes;
-        vector<AnimationSkinAllocationKey> _slots;
-        vector<uint32>                     _lods;
+        vector<shared_ptr<Mesh>>           _listOwned;
+        vector<Mesh*>                      _listMesh;
+        vector<AnimationSkinAllocationKey> _listSlot;
+        vector<uint32>                     _listLOD;
 
         static SkinBudgetTestInput make()
         {
             SkinBudgetTestInput input;
-            input._ownedList = Util::makeMeshes( kInstanceCount );
+            input._listOwned = Util::makeMeshes( kInstanceCount );
             for ( uint32 index = 0; index < kInstanceCount; ++index )
             {
-                SW_EXPECT_TRUE( input._ownedList[index]->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
-                input._meshes.push_back( input._ownedList[index].get() );
-                input._slots.push_back( AnimationSkinAllocationKey{ index, 0u } );
-                input._lods.push_back( kInvalidPoolBase );
+                SW_EXPECT_TRUE( input._listOwned[index]->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
+                input._listMesh.push_back( input._listOwned[index].get() );
+                input._listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
+                input._listLOD.push_back( kInvalidPoolBase );
             }
             return input;
         }
 
-        void update( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<uint8>& optionalList, uint32 budgetVertices ) const
+        void update( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<uint8>& listOptional, uint32 budgetVertices ) const
         {
-            pool.update( phase, vector<Mesh*>{}, _meshes, _slots, _lods, optionalList, budgetVertices );
+            pool.update( phase, vector<Mesh*>{}, _listMesh, _listSlot, _listLOD, listOptional, budgetVertices );
         }
     };
 } // namespace
@@ -278,8 +278,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
     const uint64        vertexBytes = static_cast<uint64>( Util::kVertexCount ) * ( constant::render::kMeshPositionStride + constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) );
     const uint64        indexBytes  = 3u * uint64{ sizeof( uint32 ) };
 
-    vector<shared_ptr<Mesh>> ownedList = Util::makeMeshes( 2000 );
-    vector<Mesh*>            meshes;
+    vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );
+    vector<Mesh*>            listMesh;
     GPUMeshVertexPool        pool{ MeshVertexFormat::Packed };
     uint32                   repackCount = 0;
     RHIBufferHandle          lastBuffer{ 0 };
@@ -290,10 +290,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
         lastBuffer = pool.getVertexBuffer();
     };
 
-    for ( const shared_ptr<Mesh>& mesh : ownedList )
+    for ( const shared_ptr<Mesh>& mesh : listOwned )
     {
-        meshes.push_back( mesh.get() );
-        SW_REQUIRE_TRUE( pool.update( &device, meshes, Util::kMaxPoolVertices ) );
+        listMesh.push_back( mesh.get() );
+        SW_REQUIRE_TRUE( pool.update( &device, listMesh, Util::kMaxPoolVertices ) );
         countRepack();
     }
     SW_EXPECT_EQUAL( 3u, repackCount );
@@ -304,13 +304,13 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
     for ( uint32 swap = 0; swap < 2; ++swap )
     {
         const uint64                   bytesBefore = device._bufferUpdateBytes;
-        const vector<shared_ptr<Mesh>> newList     = Util::makeMeshes( 200 );
+        const vector<shared_ptr<Mesh>> listNew     = Util::makeMeshes( 200 );
         for ( uint32 index = 0; index < 200; ++index )
         {
-            meshes[swap * 200u + index] = newList[index].get();
+            listMesh[swap * 200u + index] = listNew[index].get();
         }
-        ownedList.insert( ownedList.end(), newList.begin(), newList.end() );
-        SW_REQUIRE_TRUE( pool.update( &device, meshes, Util::kMaxPoolVertices ) );
+        listOwned.insert( listOwned.end(), listNew.begin(), listNew.end() );
+        SW_REQUIRE_TRUE( pool.update( &device, listMesh, Util::kMaxPoolVertices ) );
         countRepack();
         const uint64 expectedBytes = swap == 0 ? 200u * ( vertexBytes + indexBytes ) : 200u * vertexBytes;
         SW_EXPECT_EQUAL( expectedBytes, device._bufferUpdateBytes - bytesBefore );
@@ -321,16 +321,16 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
 
     // 가득 참.
     SW_EXPECT_LOG( "GPUMeshVertexPool.VertexPoolFullVertices" );
-    const vector<shared_ptr<Mesh>> fullList        = Util::makeMeshes( 1100 );
-    const vector<Mesh*>            fullPointers = Util::toPointers( fullList );
+    const vector<shared_ptr<Mesh>> listFull        = Util::makeMeshes( 1100 );
+    const vector<Mesh*>            listFullPointer = Util::toPointers( listFull );
     GPUMeshVertexPool              fullPool{ MeshVertexFormat::Packed };
     const uint64                   bytesBefore = device._bufferUpdateBytes;
-    SW_REQUIRE_TRUE( fullPool.update( &device, fullPointers, 65536u ) );
+    SW_REQUIRE_TRUE( fullPool.update( &device, listFullPointer, 65536u ) );
     SW_EXPECT_EQUAL( 65536u, fullPool.getCapacity() );
     SW_EXPECT_EQUAL( 1024u * Util::kVertexCount, fullPool.getVertexCount() );
     SW_EXPECT_EQUAL( 1024u * vertexBytes, device._bufferUpdateBytes - bytesBefore );
     const RHIBufferHandle fullBuffer = fullPool.getVertexBuffer();
-    SW_EXPECT_FALSE( fullPool.update( &device, fullPointers, 65536u ) );
+    SW_EXPECT_FALSE( fullPool.update( &device, listFullPointer, 65536u ) );
     SW_EXPECT_EQUAL( fullBuffer, fullPool.getVertexBuffer() );
     SW_EXPECT_EQUAL( 1024u * vertexBytes, device._bufferUpdateBytes - bytesBefore );
     fullPool.release( &device );
@@ -348,8 +348,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
     const RHIUploadPhase phase     = RHIUploadPhaseTestAccess::open( device );
     const uint64         restBytes = uint64{ sizeof( GPUMorphVertex ) };
 
-    vector<shared_ptr<Mesh>> ownedList = Util::makeMeshes( 2000 );
-    vector<Mesh*>            meshes;
+    vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );
+    vector<Mesh*>            listMesh;
     GPUDeformPool         pool;
     uint32                   repackCount  = 0;
     uint32                   lastCapacity = 0;
@@ -360,10 +360,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
         lastCapacity = pool.getMorphVertexCount();
     };
 
-    for ( const shared_ptr<Mesh>& mesh : ownedList )
+    for ( const shared_ptr<Mesh>& mesh : listOwned )
     {
-        meshes.push_back( mesh.get() );
-        Util::updateMorphOnly( pool, phase, meshes );
+        listMesh.push_back( mesh.get() );
+        Util::updateMorphOnly( pool, phase, listMesh );
         countRepack();
     }
     SW_EXPECT_EQUAL( 10u, repackCount );
@@ -371,12 +371,12 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
     SW_EXPECT_EQUAL( 480256u * restBytes + 1990u * Util::kVertexCount * restBytes, device._bufferUpdateBytes );
 
     const uint64                   bytesBefore = device._bufferUpdateBytes;
-    const vector<shared_ptr<Mesh>> newList     = Util::makeMeshes( 200 );
+    const vector<shared_ptr<Mesh>> listNew     = Util::makeMeshes( 200 );
     for ( uint32 index = 0; index < 200; ++index )
     {
-        meshes[index] = newList[index].get();
+        listMesh[index] = listNew[index].get();
     }
-    Util::updateMorphOnly( pool, phase, meshes );
+    Util::updateMorphOnly( pool, phase, listMesh );
     countRepack();
     SW_EXPECT_EQUAL( 10u, repackCount );
     SW_EXPECT_EQUAL( 200u * Util::kVertexCount * restBytes, device._bufferUpdateBytes - bytesBefore );
@@ -393,19 +393,19 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
     test::FakeRHIDevice  device;
     const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
 
-    const vector<shared_ptr<Mesh>> oldList = Util::makeMeshes( 40 );
-    vector<Mesh*>                  meshes;
+    const vector<shared_ptr<Mesh>> listOld = Util::makeMeshes( 40 );
+    vector<Mesh*>                  listMesh;
     GPUDeformPool               pool;
-    for ( const shared_ptr<Mesh>& mesh : oldList )
+    for ( const shared_ptr<Mesh>& mesh : listOld )
     {
-        meshes.push_back( mesh.get() );
-        Util::updateMorphOnly( pool, phase, meshes );
+        listMesh.push_back( mesh.get() );
+        Util::updateMorphOnly( pool, phase, listMesh );
     }
     SW_REQUIRE_EQUAL( 4096u, pool.getMorphVertexCount() );
     const RHIBufferHandle oldRest = pool.getRestBuffer()._buffer;
 
-    const vector<shared_ptr<Mesh>> newList = Util::makeMeshes( 40 );
-    Util::updateMorphOnly( pool, phase, Util::toPointers( newList ) );
+    const vector<shared_ptr<Mesh>> listNew = Util::makeMeshes( 40 );
+    Util::updateMorphOnly( pool, phase, Util::toPointers( listNew ) );
     SW_EXPECT_EQUAL( 4096u, pool.getMorphVertexCount() ); // 새 용량이 옛 버퍼에 들어가는 경우다
     SW_EXPECT_TRUE( pool.getRestBuffer()._buffer != oldRest );
     pool.release( &device );
@@ -420,20 +420,20 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolDoesNotRetryRejectedUpload )
     test::FakeRHIDevice  device;
     const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
 
-    const vector<shared_ptr<Mesh>> ownedList = Util::makeMeshes( 1 );
-    const vector<Mesh*>            meshes  = Util::toPointers( ownedList );
+    const vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 1 );
+    const vector<Mesh*>            listMesh  = Util::toPointers( listOwned );
     GPUDeformPool               pool;
     SW_EXPECT_LOG( "GPUDeformPool.UploadRejected" );
     device._bufferUpdateResult = RHISubmitResult::Rejected;
-    Util::updateMorphOnly( pool, phase, meshes );
+    Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
 
     device._bufferUpdateResult = RHISubmitResult::Accepted;
-    Util::updateMorphOnly( pool, phase, meshes );
+    Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
 
     pool.release( &device );
-    Util::updateMorphOnly( pool, phase, meshes );
+    Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_TRUE( device._bufferUpdateBytes > 0u );
     pool.release( &device );
 }
@@ -457,9 +457,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolUploadBytesAndRepacks )
     GPUVertexAnimationPool pool;
     uint32                 repackCount = 0;
     RHIBufferHandle        lastBuffer{ 0 };
-    const auto             rebuild = [&]( const vector<Mesh*>& meshes )
+    const auto             rebuild = [&]( const vector<Mesh*>& listMesh )
     {
-        pool.rebuild( phase, meshes );
+        pool.rebuild( phase, listMesh );
         if ( pool.getBuffer()._buffer != lastBuffer )
             ++repackCount;
         lastBuffer = pool.getBuffer()._buffer;
@@ -486,15 +486,15 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolRetriesBusyUpload )
     const RHIUploadPhase   phase = RHIUploadPhaseTestAccess::open( device );
     const shared_ptr<Mesh> mesh  = test::MeshTestShapes::makeAnimatedCube( 100 );
     SW_REQUIRE_NOT_NULL( mesh.get() );
-    const vector<Mesh*> meshes = { mesh.get() };
+    const vector<Mesh*> listMesh = { mesh.get() };
 
     GPUVertexAnimationPool pool;
     device._bufferUpdateResult = RHISubmitResult::Busy;
-    pool.rebuild( phase, meshes );
+    pool.rebuild( phase, listMesh );
     SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
 
     device._bufferUpdateResult = RHISubmitResult::Accepted;
-    pool.rebuild( phase, meshes );
+    pool.rebuild( phase, listMesh );
     SW_EXPECT_EQUAL( Util::getTableWords( *mesh ) * uint64{ sizeof( uint32 ) }, device._bufferUpdateBytes );
     pool.release( &device );
 }
@@ -512,26 +512,26 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     constexpr uint32         kMeshCount  = 150u;
     const uint64             sourceBytes = uint64{ Util::kVertexCount } * ( uint64{ sizeof( GPUMorphVertex ) } + shaderslot::kSkinFloat4PerVertex * uint64{ sizeof( float4 ) } );
     const uint64             rowBytes    = uint64{ sizeof( GPUSkinInstanceRow ) } + uint64{ sizeof( GPUSkinResultOffset ) };
-    const vector<Mesh*>      noMorphs = {};
-    vector<shared_ptr<Mesh>> ownedList   = Util::makeMeshes( kMeshCount );
-    for ( const shared_ptr<Mesh>& mesh : ownedList )
+    const vector<Mesh*>      listNoMorph = {};
+    vector<shared_ptr<Mesh>> listOwned   = Util::makeMeshes( kMeshCount );
+    for ( const shared_ptr<Mesh>& mesh : listOwned )
     {
         SW_REQUIRE_TRUE( mesh->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
         SW_REQUIRE_TRUE( mesh->hasSkin() );
     }
 
-    vector<Mesh*>                meshes;
-    vector<AnimationSkinAllocationKey> slots;
-    vector<uint32>               lods;
+    vector<Mesh*>                listMesh;
+    vector<AnimationSkinAllocationKey> listSlot;
+    vector<uint32>               listLOD;
     GPUDeformPool             pool;
     uint32                       repackCount = 0;
     RHIBufferHandle              lastBuffer{ 0 };
     for ( uint32 index = 0; index < kMeshCount; ++index )
     {
-        meshes.push_back( ownedList[index].get() );
-        slots.push_back( AnimationSkinAllocationKey{ index, 0u } );
-        lods.push_back( kInvalidPoolBase );
-        pool.update( phase, noMorphs, meshes, slots, lods, vector<uint8>( meshes.size(), SW_FALSE ), Util::kMaxPoolVertices );
+        listMesh.push_back( listOwned[index].get() );
+        listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
+        listLOD.push_back( kInvalidPoolBase );
+        pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), Util::kMaxPoolVertices );
         if ( pool.getSkinRestBuffer()._buffer != lastBuffer )
             ++repackCount;
         lastBuffer = pool.getSkinRestBuffer()._buffer;
@@ -552,7 +552,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     SW_EXPECT_EQUAL( sourceUploads * sourceBytes + rowUploads * rowBytes + tableBytes, device._bufferUpdateBytes );
 
     const uint64 bytesBefore = device._bufferUpdateBytes;
-    pool.update( phase, noMorphs, meshes, slots, lods, vector<uint8>( meshes.size(), SW_FALSE ), Util::kMaxPoolVertices );
+    pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), Util::kMaxPoolVertices );
     SW_EXPECT_EQUAL( bytesBefore, device._bufferUpdateBytes );
     SW_EXPECT_EQUAL( lastBuffer, pool.getSkinRestBuffer()._buffer );
     pool.release( &device );
@@ -570,10 +570,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
     constexpr uint32          kVertexCount = 4u;
     const shared_ptr<Mesh>    mesh         = test::MeshTestShapes::makeWideMesh( kVertexCount );
     SW_REQUIRE_TRUE( mesh->setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
-    vector<MeshMorphTarget> targets( 2 );
-    targets[0]._deltas = { MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 0u, float3{ 2.0f, 0.0f, 0.0f }, float3{} } };
-    targets[1]._deltas = { MeshMorphDelta{ 0u, float3{ 3.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 2u, float3{ 4.0f, 0.0f, 0.0f }, float3{} } };
-    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( targets ) ) );
+    vector<MeshMorphTarget> listTarget( 2 );
+    listTarget[0]._listDelta = { MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 0u, float3{ 2.0f, 0.0f, 0.0f }, float3{} } };
+    listTarget[1]._listDelta = { MeshMorphDelta{ 0u, float3{ 3.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 2u, float3{ 4.0f, 0.0f, 0.0f }, float3{} } };
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
     SW_REQUIRE_TRUE( mesh->hasSkin() );
 
     GPUDeformPool pool;
@@ -586,27 +586,27 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
     const GPUSkinInstanceRow row = device.read<GPUSkinInstanceRow>( instanceBuffer, 0 );
 
     // 차이: (위치 x, 타깃 번호) 차례.
-    const float32 expectedXs[4]      = { 2.0f, 3.0f, 1.0f, 4.0f };
-    const float32 expectedTargets[4] = { 0.0f, 1.0f, 0.0f, 1.0f };
+    const float32 arrExpectedX[4]      = { 2.0f, 3.0f, 1.0f, 4.0f };
+    const float32 arrExpectedTarget[4] = { 0.0f, 1.0f, 0.0f, 1.0f };
     SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= ( static_cast<size_t>( row._deltaBase ) + 4u ) * sizeof( GPUMorphVertex ) );
     for ( uint32 index = 0; index < 4u; ++index )
     {
         const GPUMorphVertex delta = device.read<GPUMorphVertex>( restBuffer, ( static_cast<size_t>( row._deltaBase ) + index ) * sizeof( GPUMorphVertex ) );
-        SW_EXPECT_EQUAL( expectedXs[index], delta._position._x );
-        SW_EXPECT_EQUAL( expectedTargets[index], delta._position._w );
+        SW_EXPECT_EQUAL( arrExpectedX[index], delta._position._x );
+        SW_EXPECT_EQUAL( arrExpectedTarget[index], delta._position._w );
         SW_EXPECT_EQUAL( 0.0f, delta._tangent._x ); // 차이의 탄젠트 칸은 비어 있다
     }
 
     // 가중치 셋째 원소: (차이 구간 시작, 수).
-    const float32 expectedStarts[kVertexCount] = { 0.0f, 2.0f, 2.0f, 4.0f };
-    const float32 expectedCounts[kVertexCount] = { 2.0f, 0.0f, 2.0f, 0.0f };
+    const float32 arrExpectedStart[kVertexCount] = { 0.0f, 2.0f, 2.0f, 4.0f };
+    const float32 arrExpectedCount[kVertexCount] = { 2.0f, 0.0f, 2.0f, 0.0f };
     constexpr size_t kWeightStride               = shaderslot::kSkinFloat4PerVertex * sizeof( float4 );
     SW_REQUIRE_TRUE( device.getContentBytes( weightBuffer ) >= ( static_cast<size_t>( row._sourceBase ) + kVertexCount ) * kWeightStride );
     for ( uint32 vertexIndex = 0; vertexIndex < kVertexCount; ++vertexIndex )
     {
         const float4 range = device.read<float4>( weightBuffer, ( static_cast<size_t>( row._sourceBase ) + vertexIndex ) * kWeightStride + 2u * sizeof( float4 ) );
-        SW_EXPECT_EQUAL( expectedStarts[vertexIndex], range._x );
-        SW_EXPECT_EQUAL( expectedCounts[vertexIndex], range._y );
+        SW_EXPECT_EQUAL( arrExpectedStart[vertexIndex], range._x );
+        SW_EXPECT_EQUAL( arrExpectedCount[vertexIndex], range._y );
     }
     pool.release( &device );
 }
@@ -622,24 +622,24 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
     const RHIUploadPhase      phase        = RHIUploadPhaseTestAccess::open( device );
     constexpr uint32          kVertexCount = 4u;
     constexpr uint32          kSourceCount = 24u;
-    vector<shared_ptr<Mesh>>  ownedList    = Util::makeMeshes( kSourceCount, kVertexCount );
-    vector<Mesh*>             meshes;
-    vector<AnimationSkinAllocationKey> slots;
-    vector<uint32>               lods;
+    vector<shared_ptr<Mesh>>  listOwned    = Util::makeMeshes( kSourceCount, kVertexCount );
+    vector<Mesh*>             listMesh;
+    vector<AnimationSkinAllocationKey> listSlot;
+    vector<uint32>               listLOD;
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
-        Mesh& mesh = *ownedList[index];
+        Mesh& mesh = *listOwned[index];
         SW_REQUIRE_TRUE( mesh.setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
-        vector<MeshMorphTarget> targets( 1 );
-        targets[0]._deltas = { MeshMorphDelta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} } };
-        SW_REQUIRE_TRUE( mesh.setMorphTargets( std::move( targets ) ) );
-        meshes.push_back( &mesh );
-        slots.push_back( AnimationSkinAllocationKey{ index, 0u } );
-        lods.push_back( kInvalidPoolBase );
+        vector<MeshMorphTarget> listTarget( 1 );
+        listTarget[0]._listDelta = { MeshMorphDelta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} } };
+        SW_REQUIRE_TRUE( mesh.setMorphTargets( std::move( listTarget ) ) );
+        listMesh.push_back( &mesh );
+        listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
+        listLOD.push_back( kInvalidPoolBase );
     }
 
     GPUDeformPool pool;
-    pool.update( phase, vector<Mesh*>{}, meshes, slots, lods, vector<uint8>( meshes.size(), SW_FALSE ), Util::kMaxPoolVertices );
+    pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), Util::kMaxPoolVertices );
     const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
     const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
     const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
@@ -669,9 +669,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceHugeSourceFilledInChunksMatchesSerial )
 {
-    vector<shared_ptr<Mesh>> ownedList;
-    ownedList.push_back( SkinFillTestUtil::makeSkinMesh( 1u, 20000u, 0u, 3u ) );
-    SkinFillTestUtil::expectFilledTogether( ownedList );
+    vector<shared_ptr<Mesh>> listOwned;
+    listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 1u, 20000u, 0u, 3u ) );
+    SkinFillTestUtil::expectFilledTogether( listOwned );
 }
 
 /**
@@ -680,18 +680,18 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceHugeSourceFilledInChunksMatchesSe
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesFilledTogetherMatchSerial )
 {
-    vector<shared_ptr<Mesh>> ownedList;
+    vector<shared_ptr<Mesh>> listOwned;
     for ( uint32 index = 0; index < 10u; ++index )
     {
-        ownedList.push_back( SkinFillTestUtil::makeSkinMesh( 10u + index, 50u, 0u, index % 2u == 0u ? 2u : 0u ) );
+        listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 10u + index, 50u, 0u, index % 2u == 0u ? 2u : 0u ) );
     }
-    ownedList.push_back( SkinFillTestUtil::makeSkinMesh( 2u, 4090u, 20u, 0u ) );
+    listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 2u, 4090u, 20u, 0u ) );
     for ( uint32 index = 10; index < 20u; ++index )
     {
-        ownedList.push_back( SkinFillTestUtil::makeSkinMesh( 10u + index, 50u, 0u, index % 2u == 0u ? 2u : 0u ) );
+        listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 10u + index, 50u, 0u, index % 2u == 0u ? 2u : 0u ) );
     }
-    ownedList.push_back( SkinFillTestUtil::makeSkinMesh( 3u, 9000u, 0u, 2u ) );
-    SkinFillTestUtil::expectFilledTogether( ownedList );
+    listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 3u, 9000u, 0u, 2u ) );
+    SkinFillTestUtil::expectFilledTogether( listOwned );
 }
 
 /**
@@ -700,38 +700,38 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesFilledTogether
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceTableFindsTheRowOfEveryVertex )
 {
-    const uint32               vertexCounts[] = { 3u, 5u, 100u, 20u, 64u, 1u, 200u, 7u };
-    vector<GPUSkinInstanceRow> rows;
+    const uint32               arrVertexCount[] = { 3u, 5u, 100u, 20u, 64u, 1u, 200u, 7u };
+    vector<GPUSkinInstanceRow> listRow;
     uint32                     vertexCount = 0;
-    for ( const uint32 count : vertexCounts )
+    for ( const uint32 count : arrVertexCount )
     {
         GPUSkinInstanceRow row{};
         row._resultOffset = vertexCount;
         row._vertexCount  = count;
-        rows.push_back( row );
+        listRow.push_back( row );
         vertexCount += count;
     }
-    vector<uint32> wordList;
-    GPUSkinInstanceRow::populateInstanceBuffer( rows, vertexCount, wordList );
+    vector<uint32> listWord;
+    GPUSkinInstanceRow::populateInstanceBuffer( listRow, vertexCount, listWord );
 
-    const size_t rowWordCount = rows.size() * ( sizeof( GPUSkinInstanceRow ) / sizeof( uint32 ) );
+    const size_t rowWordCount = listRow.size() * ( sizeof( GPUSkinInstanceRow ) / sizeof( uint32 ) );
     const uint32 groupCount   = ( vertexCount + shaderslot::kSkinVerticesPerGroup - 1u ) / shaderslot::kSkinVerticesPerGroup;
-    SW_REQUIRE_TRUE( wordList.size() >= rowWordCount + groupCount );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( wordList.size() % 4u ) );
-    SW_EXPECT_EQUAL( rows[1]._resultOffset, wordList[sizeof( GPUSkinInstanceRow ) / sizeof( uint32 )] );
+    SW_REQUIRE_TRUE( listWord.size() >= rowWordCount + groupCount );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listWord.size() % 4u ) );
+    SW_EXPECT_EQUAL( listRow[1]._resultOffset, listWord[sizeof( GPUSkinInstanceRow ) / sizeof( uint32 )] );
     for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
     {
-        uint32 instance = wordList[rowWordCount + vertexIndex / shaderslot::kSkinVerticesPerGroup];
-        while ( instance + 1u < rows.size() && rows[instance + 1u]._resultOffset <= vertexIndex )
+        uint32 instance = listWord[rowWordCount + vertexIndex / shaderslot::kSkinVerticesPerGroup];
+        while ( instance + 1u < listRow.size() && listRow[instance + 1u]._resultOffset <= vertexIndex )
         {
             ++instance;
         }
-        SW_REQUIRE_TRUE( rows[instance]._resultOffset <= vertexIndex );
-        SW_REQUIRE_TRUE( vertexIndex < rows[instance]._resultOffset + rows[instance]._vertexCount );
+        SW_REQUIRE_TRUE( listRow[instance]._resultOffset <= vertexIndex );
+        SW_REQUIRE_TRUE( vertexIndex < listRow[instance]._resultOffset + listRow[instance]._vertexCount );
     }
 
-    GPUSkinInstanceRow::populateInstanceBuffer( {}, 0u, wordList );
-    SW_EXPECT_TRUE( wordList.empty() );
+    GPUSkinInstanceRow::populateInstanceBuffer( {}, 0u, listWord );
+    SW_EXPECT_TRUE( listWord.empty() );
 }
 
 /**
@@ -740,10 +740,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceTableFindsTheRowOfEveryVertex )
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
 {
     constexpr float32    kStale = 7.0f;
-    const vector<float4> boneRows{ float4{ 9.0f, 9.0f, 9.0f, 9.0f }, float4{ 2.0f, 0.0f, 0.0f, 1.0f }, float4{ 0.0f, 2.0f, 0.0f, 2.0f }, float4{ 0.0f, 0.0f, 2.0f, 3.0f } };
-    const vector<float32> morphWeights{ 0.25f, 0.5f };
+    const vector<float4> listBoneRow{ float4{ 9.0f, 9.0f, 9.0f, 9.0f }, float4{ 2.0f, 0.0f, 0.0f, 1.0f }, float4{ 0.0f, 2.0f, 0.0f, 2.0f }, float4{ 0.0f, 0.0f, 2.0f, 3.0f } };
+    const vector<float32> listMorphWeight{ 0.25f, 0.5f };
     // 본 float4 아홉(A 본 둘 + B 본 하나) 뒤에 프레임 값: A = float 36 ~ 38(방식 + 타깃 둘), B = 39 ~ 40(방식 + 타깃 하나). 한 float4 를 둘이 나눠 쓴다.
-    vector<float4> palettes( 11u, float4{ kStale, kStale, kStale, kStale } );
+    vector<float4> listPalette( 11u, float4{ kStale, kStale, kStale, kStale } );
     GPUSkinInstanceRow rowA{};
     rowA._paletteBase      = 0u;
     rowA._frameValueBase   = 36u;
@@ -757,19 +757,19 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     entry._boneCount        = 1u; // 메시의 본 둘 가운데 하나만 있다
     entry._firstMorphWeight = 1u;
     entry._morphWeightCount = 2u; // 목록이 한 개뿐이다
-    rowA.writePalette( palettes.data(), 2u, &entry, &boneRows, &morphWeights );
-    rowB.writePalette( palettes.data(), 1u, nullptr, &boneRows, &morphWeights );
+    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, &listMorphWeight );
+    rowB.writePalette( listPalette.data(), 1u, nullptr, &listBoneRow, &listMorphWeight );
 
-    SW_EXPECT_EQUAL( 2.0f, palettes[0]._x );
-    SW_EXPECT_EQUAL( 3.0f, palettes[2]._w );
+    SW_EXPECT_EQUAL( 2.0f, listPalette[0]._x );
+    SW_EXPECT_EQUAL( 3.0f, listPalette[2]._w );
     for ( const uint32 boneRow : { 3u, 6u } ) // A 의 둘째 본과 B 의 본 — 선형 단위 행렬
     {
-        SW_EXPECT_EQUAL( 1.0f, palettes[boneRow]._x );
-        SW_EXPECT_EQUAL( 0.0f, palettes[boneRow]._y );
-        SW_EXPECT_EQUAL( 1.0f, palettes[boneRow + 1u]._y );
-        SW_EXPECT_EQUAL( 1.0f, palettes[boneRow + 2u]._z );
+        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow]._x );
+        SW_EXPECT_EQUAL( 0.0f, listPalette[boneRow]._y );
+        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow + 1u]._y );
+        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow + 2u]._z );
     }
-    const float32* pFrameValue = reinterpret_cast<const float32*>( palettes.data() ) + 36;
+    const float32* pFrameValue = reinterpret_cast<const float32*>( listPalette.data() ) + 36;
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[0] );
     SW_EXPECT_EQUAL( 0.5f, pFrameValue[1] );
     SW_EXPECT_EQUAL( 0.0f, pFrameValue[2] );
@@ -780,10 +780,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     // 듀얼 쿼터니언인데 행 목록이 모자라면 그 방식의 단위 변환이다.
     entry._bDualQuaternion = SW_TRUE;
     entry._firstRow        = 100u;
-    rowA.writePalette( palettes.data(), 2u, &entry, &boneRows, nullptr );
-    SW_EXPECT_EQUAL( 1.0f, palettes[0]._w );
-    SW_EXPECT_EQUAL( 0.0f, palettes[1]._x );
-    SW_EXPECT_EQUAL( 1.0f, palettes[2]._x );
+    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, nullptr );
+    SW_EXPECT_EQUAL( 1.0f, listPalette[0]._w );
+    SW_EXPECT_EQUAL( 0.0f, listPalette[1]._x );
+    SW_EXPECT_EQUAL( 1.0f, listPalette[2]._x );
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodDualQuaternion, pFrameValue[0] );
     SW_EXPECT_EQUAL( 0.0f, pFrameValue[1] );
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[3] );

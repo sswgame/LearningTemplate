@@ -17,7 +17,7 @@ namespace sw
     SW_GLOBAL_VARIABLE_RANGE( float32, gv_timeScale, 1.0f, "게임 시간 배율 (1=실시간, 0.25=슬로 모션, 0=멈춤)", GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale );
 
     GameTimeScaleSubsystem::GameTimeScaleSubsystem()
-        : _pauseRequestCounts{}
+        : _arrPauseRequestCount{}
         , _worldTimeShareCount{ 0 }
         , _unscaledDeltaSeconds{ -1.0f }
         , _stepHandler{}
@@ -38,9 +38,9 @@ namespace sw
 
     bool GameTimeScaleSubsystem::isPaused() const
     {
-        if ( _pauseRequestCounts[static_cast<uint32>( GamePauseReason::Host )].load( std::memory_order_relaxed ) > 0 )
+        if ( _arrPauseRequestCount[static_cast<uint32>( GamePauseReason::Host )].load( std::memory_order_relaxed ) > 0 )
             return true;
-        const bool bPlayerPause = _pauseRequestCounts[static_cast<uint32>( GamePauseReason::Player )].load( std::memory_order_relaxed ) > 0;
+        const bool bPlayerPause = _arrPauseRequestCount[static_cast<uint32>( GamePauseReason::Player )].load( std::memory_order_relaxed ) > 0;
         return bPlayerPause && _worldTimeShareCount.load( std::memory_order_relaxed ) == 0;
     }
 
@@ -53,7 +53,7 @@ namespace sw
 
     Subscription GameTimeScaleSubsystem::addPauseRequest( GamePauseReason reason )
     {
-        _pauseRequestCounts[static_cast<uint32>( reason )].fetch_add( 1, std::memory_order_relaxed );
+        _arrPauseRequestCount[static_cast<uint32>( reason )].fetch_add( 1, std::memory_order_relaxed );
         return _pauseSubscriptions.issue( static_cast<uint64>( reason ) );
     }
 
@@ -61,7 +61,7 @@ namespace sw
     {
         if ( reason >= kGamePauseReasonCount )
             FatalFormat::reportFatalError( "GameTimeScaleSubsystem: pause subscription carries reason %# outside GamePauseReason", reason );
-        releaseCount( _pauseRequestCounts[reason], "pause request" );
+        releaseCount( _arrPauseRequestCount[reason], "pause request" );
     }
 
     void GameTimeScaleSubsystem::releaseCount( atomic<uint32>& count, const utf8* pWhat )
@@ -89,7 +89,7 @@ namespace sw
     uint32 GameTimeScaleSubsystem::getPauseRequestCount() const
     {
         uint32 count = 0;
-        for ( const atomic<uint32>& reasonCount : _pauseRequestCounts )
+        for ( const atomic<uint32>& reasonCount : _arrPauseRequestCount )
         {
             count += reasonCount.load( std::memory_order_relaxed );
         }

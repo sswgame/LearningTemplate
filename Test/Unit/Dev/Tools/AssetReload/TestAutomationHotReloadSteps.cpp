@@ -24,7 +24,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVaria
     const auto parse = []( string_view variants )
     {
         StringBuilder<constant::buffer::kMax1024> text;
-        text.appendFormat( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 0\n" }, "_variantMap": { %# } })", variants );
+        text.appendFormat( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 0\n" }, "_mapVariant": { %# } })", variants );
         return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text.view(), "table.json" );
     };
     const expected<ModuleRebuildVariantTable> table = parse( R"("next": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 1\n" })" );
@@ -50,9 +50,9 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableNeedsABaseline )
     const auto parse = []( string_view text )
     { return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
     SW_EXPECT_LOG( "Serialization.RequiredMissing" ); // 선언 뒤에 남은 로그만 세므로 첫 읽기보다 앞에 둔다
-    SW_EXPECT_FALSE( parse( R"({ "_variantMap": { "next": { "_header": "sw/dev/Probe.h", "_text": "x" } } })" ).has_value() );
-    SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "" }, "_variantMap": {} })" ).has_value() );
-    SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "../Probe.h", "_text": "x" }, "_variantMap": {} })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"({ "_mapVariant": { "next": { "_header": "sw/dev/Probe.h", "_text": "x" } } })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "" }, "_mapVariant": {} })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "../Probe.h", "_text": "x" }, "_mapVariant": {} })" ).has_value() );
 }
 
 /** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/DevConfig.json:_moduleRebuildVariants)는 시나리오가 쓰는 세 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */

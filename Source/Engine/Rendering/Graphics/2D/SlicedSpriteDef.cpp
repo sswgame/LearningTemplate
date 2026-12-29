@@ -38,9 +38,9 @@ namespace sw
              * @param borderEnd   끝 쪽 테두리
              * @param bFlipUV     좌표가 축과 반대로 자라는가(세로: v 는 위가 0)
              */
-            static void makeSpans( float32 length, float32 borderStart, float32 borderEnd, bool bTiled, bool bFlipUV, vector<Span>& outSpans )
+            static void makeSpans( float32 length, float32 borderStart, float32 borderEnd, bool bTiled, bool bFlipUV, vector<Span>& outListSpan )
             {
-                outSpans.clear();
+                outListSpan.clear();
                 const float32 half       = length * 0.5f;
                 float32       worldStart = borderStart;
                 float32       worldEnd   = borderEnd;
@@ -49,7 +49,7 @@ namespace sw
                 float32 cursor = -half;
                 if ( worldStart > 0.0f )
                 {
-                    outSpans.push_back( Span{ cursor, cursor + worldStart, toUV( bFlipUV, 0.0f ), toUV( bFlipUV, borderStart ) } );
+                    outListSpan.push_back( Span{ cursor, cursor + worldStart, toUV( bFlipUV, 0.0f ), toUV( bFlipUV, borderStart ) } );
                     cursor += worldStart;
                 }
                 const float32 centerEnd    = half - worldEnd;
@@ -59,7 +59,7 @@ namespace sw
                 {
                     if ( bTiled == false || naturalTile <= MathUtil::kLooseEpsilon )
                     {
-                        outSpans.push_back( Span{ cursor, centerEnd, toUV( bFlipUV, borderStart ), toUV( bFlipUV, 1.0f - borderEnd ) } );
+                        outListSpan.push_back( Span{ cursor, centerEnd, toUV( bFlipUV, borderStart ), toUV( bFlipUV, 1.0f - borderEnd ) } );
                     }
                     else
                     {
@@ -72,14 +72,14 @@ namespace sw
                         {
                             const float32 step     = MathUtil::min( tileLength, centerEnd - cursor );
                             const float32 fraction = step / tileLength;
-                            outSpans.push_back( Span{ cursor, cursor + step, toUV( bFlipUV, borderStart ), toUV( bFlipUV, borderStart + naturalTile * fraction ) } );
+                            outListSpan.push_back( Span{ cursor, cursor + step, toUV( bFlipUV, borderStart ), toUV( bFlipUV, borderStart + naturalTile * fraction ) } );
                             cursor += step;
                         }
                     }
                 }
                 cursor = centerEnd;
                 if ( worldEnd > 0.0f )
-                    outSpans.push_back( Span{ cursor, half, toUV( bFlipUV, 1.0f - borderEnd ), toUV( bFlipUV, 1.0f ) } );
+                    outListSpan.push_back( Span{ cursor, half, toUV( bFlipUV, 1.0f - borderEnd ), toUV( bFlipUV, 1.0f ) } );
             }
 
             /** @brief 프레임 좌표(축 방향으로 자람)를 UV 로 옮깁니다. 세로는 v 가 위에서 0 이라 뒤집습니다. */
@@ -100,17 +100,17 @@ namespace sw
              * @brief 사각형 하나를 삼각형 둘로 붙입니다. @p mirror 가 -1 이면 X 를 거울에 비춘 뒷면입니다.
              * @details 감김은 내장 도형 "Sprite"(`PrimitiveMeshBuilder.cpp` 의 `createBuiltinSprite`)와 같다. 앞면은 (왼아래, 오른위, 오른아래), (왼아래, 왼위, 오른위) 순서이다. X 를 뒤집으면 감김이 뒤집혀 노멀이 +Z 가 된다.
              */
-            static void appendQuad( const Span& column, const Span& row, float32 mirror, vector<MeshVertex>& outVertices )
+            static void appendQuad( const Span& column, const Span& row, float32 mirror, vector<MeshVertex>& outListVertex )
             {
                 const float32 normalZ = ( mirror > 0.0f ) ? -1.0f : 1.0f;
                 const float32 left    = column._start * mirror;
                 const float32 right   = column._end * mirror;
-                outVertices.push_back( makeVertex( left, row._start, normalZ, column._uvStart, row._uvStart ) );
-                outVertices.push_back( makeVertex( right, row._end, normalZ, column._uvEnd, row._uvEnd ) );
-                outVertices.push_back( makeVertex( right, row._start, normalZ, column._uvEnd, row._uvStart ) );
-                outVertices.push_back( makeVertex( left, row._start, normalZ, column._uvStart, row._uvStart ) );
-                outVertices.push_back( makeVertex( left, row._end, normalZ, column._uvStart, row._uvEnd ) );
-                outVertices.push_back( makeVertex( right, row._end, normalZ, column._uvEnd, row._uvEnd ) );
+                outListVertex.push_back( makeVertex( left, row._start, normalZ, column._uvStart, row._uvStart ) );
+                outListVertex.push_back( makeVertex( right, row._end, normalZ, column._uvEnd, row._uvEnd ) );
+                outListVertex.push_back( makeVertex( right, row._start, normalZ, column._uvEnd, row._uvStart ) );
+                outListVertex.push_back( makeVertex( left, row._start, normalZ, column._uvStart, row._uvStart ) );
+                outListVertex.push_back( makeVertex( left, row._end, normalZ, column._uvStart, row._uvEnd ) );
+                outListVertex.push_back( makeVertex( right, row._end, normalZ, column._uvEnd, row._uvEnd ) );
             }
 
             /** @brief 9-슬라이스와 타일 메시 표의 정책입니다. 표는 에셋 매니저가 내장 캐시로 만들어 소유한다. 놓인 항목은 마지막 사용자가 놓을 때 칸을 지운다. */
@@ -126,12 +126,12 @@ namespace sw
             /** @brief 값에 맞는 정점을 만들어 메시 하나로 만듭니다. 정점이 없으면(크기 0) nullptr 입니다. */
             static shared_ptr<Mesh> createSlicedMesh( const SlicedSpriteDef& desc )
             {
-                vector<MeshVertex> vertices;
-                SlicedSpriteDef::makeSlicedVertices( desc, vertices );
-                if ( vertices.empty() )
+                vector<MeshVertex> listVertex;
+                SlicedSpriteDef::makeSlicedVertices( desc, listVertex );
+                if ( listVertex.empty() )
                     return {};
                 shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                mesh->setVertices( std::move( vertices ) );
+                mesh->setVertices( std::move( listVertex ) );
                 return mesh;
             }
 
@@ -148,11 +148,11 @@ namespace sw
 
     size_t SlicedSpriteDef::computeHash() const
     {
-        uint32 words[7]{};
-        Memory::copy( &words[0], &_size, sizeof( float32 ) * 2 );
-        Memory::copy( &words[2], &_border, sizeof( float32 ) * 4 );
-        words[6] = _bTiled;
-        return static_cast<size_t>( Hash::compute( words, sizeof( words ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
+        uint32 arrWord[7]{};
+        Memory::copy( &arrWord[0], &_size, sizeof( float32 ) * 2 );
+        Memory::copy( &arrWord[2], &_border, sizeof( float32 ) * 4 );
+        arrWord[6] = _bTiled;
+        return static_cast<size_t>( Hash::compute( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
     }
 
     void SlicedSpriteDef::fitBordersToLength( float32 length, float32& inoutStart, float32& inoutEnd )
@@ -165,10 +165,10 @@ namespace sw
         inoutEnd *= scale;
     }
 
-    void SlicedSpriteDef::makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outVertices )
+    void SlicedSpriteDef::makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outListVertex )
     {
         using Internal = SlicedSpriteDefInternal;
-        outVertices.clear();
+        outListVertex.clear();
         const float32 width  = MathUtil::max( desc._size._x, 0.0f );
         const float32 height = MathUtil::max( desc._size._y, 0.0f );
         if ( width <= 0.0f || height <= 0.0f )
@@ -182,21 +182,21 @@ namespace sw
         fitBordersToLength( 1.0f, left, right );
         fitBordersToLength( 1.0f, bottom, top );
 
-        vector<Internal::Span> columns;
-        vector<Internal::Span> rows;
-        Internal::makeSpans( width, left, right, desc._bTiled != SW_FALSE, false, columns );
+        vector<Internal::Span> listColumn;
+        vector<Internal::Span> listRow;
+        Internal::makeSpans( width, left, right, desc._bTiled != SW_FALSE, false, listColumn );
         // 세로는 아래에서 위로 자라고 v 는 위가 0 이므로 좌표를 뒤집는다. 아래 테두리가 시작 쪽이다.
-        Internal::makeSpans( height, bottom, top, desc._bTiled != SW_FALSE, true, rows );
+        Internal::makeSpans( height, bottom, top, desc._bTiled != SW_FALSE, true, listRow );
 
-        outVertices.reserve( columns.size() * rows.size() * SlicedSpriteDefInternal::kVertexReservePerCell );
-        const float32 mirrors[2] = { 1.0f, -1.0f };
-        for ( const float32 mirror : mirrors )
+        outListVertex.reserve( listColumn.size() * listRow.size() * SlicedSpriteDefInternal::kVertexReservePerCell );
+        const float32 arrMirror[2] = { 1.0f, -1.0f };
+        for ( const float32 mirror : arrMirror )
         {
-            for ( const Internal::Span& row : rows )
+            for ( const Internal::Span& row : listRow )
             {
-                for ( const Internal::Span& column : columns )
+                for ( const Internal::Span& column : listColumn )
                 {
-                    Internal::appendQuad( column, row, mirror, outVertices );
+                    Internal::appendQuad( column, row, mirror, outListVertex );
                 }
             }
         }

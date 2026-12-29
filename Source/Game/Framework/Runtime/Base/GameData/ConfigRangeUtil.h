@@ -35,9 +35,9 @@ namespace sw
             const TypeInfo* const pType = TConfig::StaticType();
             if ( pType == nullptr )
                 return string( "the reflection type is not registered in this process (no engine type registry), so the ranges cannot be checked" );
-            vector<string> errors;
-            PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ &config }, string(), errors );
-            return StringUtil::join( errors, "; " );
+            vector<string> listError;
+            PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ &config }, string(), listError );
+            return StringUtil::join( listError, "; " );
         }
 
         /**

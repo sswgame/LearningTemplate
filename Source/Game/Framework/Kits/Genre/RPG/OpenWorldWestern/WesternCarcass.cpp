@@ -29,7 +29,7 @@ namespace sw
         {
             if ( pWeapon->_bRuinsPelt != SW_FALSE )
                 return 0;
-            if ( VectorUtil::contains( pWeapon->_sizes, pAnimal->_size ) == false )
+            if ( VectorUtil::contains( pWeapon->_listSize, pAnimal->_size ) == false )
                 --stars;
         }
         const WesternHitZoneDef* pZone = catalog.findHitZone( kill._zoneID );

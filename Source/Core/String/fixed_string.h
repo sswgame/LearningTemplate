@@ -20,7 +20,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @class basic_fixed_string
-     * @brief 힙 할당 없이 최대 N 개의 문자를 내부 고정 배열(`_dataArray[N + 1]`)에 저장하는 널 종료 문자열입니다.
+     * @brief 힙 할당 없이 최대 N 개의 문자를 내부 고정 배열(`_arrData[N + 1]`)에 저장하는 널 종료 문자열입니다.
      * @tparam T 문자 타입(`utf8` 또는 `utf16`)
      * @tparam N 담을 수 있는 최대 문자 수(널 종료 문자 `\0` 자리 하나는 안에서 따로 잡습니다)
      * @details
@@ -30,7 +30,7 @@ namespace sw
      * - `data()` 로 바로 써도 됩니다:
      *   바깥(ImGui 입력 필드 · `formatstring` · Win32 API)은 `data()` 에 `max_size()` 자까지 널 종료 여부와 상관없이 쓸 수 있고, 그 뒤
      *   `size()` 가 맞습니다. 이를 위해 모든 생성자가 배열 전체를 0 으로 채우고, 길이를 정하는 연산(대입 · `clear` · `erase` ·
-     *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_dataArray[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
+     *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_arrData[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
      * - 기본 대입 · 생성 · 이어 붙이기 · 삽입이 용량을 넘으면 멈춥니다(`SW_LOW_LEVEL_FATAL`):
      *   이 형식은 코드가 길이 한도를 정한 글(상수 · 열거 이름 · 수)을 담는다. 데이터에서 온 글은 쓰임으로 이름을 고른다.
      *   표시 · 로그 · 보고 글은 `assignTruncated` · `appendTruncated`(잘라 표지를 붙인다), 넘치면 실패로 다룰 글은
@@ -73,7 +73,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 빈 문자열로 초기화합니다(배열 전체가 0). */
         constexpr basic_fixed_string() noexcept
-            : _dataArray{} {}
+            : _arrData{} {}
 
         /** @brief 소멸자입니다. */
         ~basic_fixed_string() = default;
@@ -96,10 +96,10 @@ namespace sw
         /** @brief 용량이 다른 고정 문자열을 복사해 만듭니다. */
         template <uint32 M>
         explicit basic_fixed_string( const basic_fixed_string<T, M>& rhs )
-            : _dataArray{}
+            : _arrData{}
         {
             const uint32 length = requireCapacity( rhs.size() );
-            Memory::copy( _dataArray, rhs.c_str(), sizeof( T ) * length );
+            Memory::copy( _arrData, rhs.c_str(), sizeof( T ) * length );
         }
 
         /** @brief 이동 생성자입니다. */
@@ -113,7 +113,7 @@ namespace sw
         basic_fixed_string& operator=( const basic_fixed_string<T, M>& rhs )
         {
             const uint32 length = requireCapacity( rhs.size() );
-            Memory::copy( _dataArray, rhs.c_str(), sizeof( T ) * length );
+            Memory::copy( _arrData, rhs.c_str(), sizeof( T ) * length );
             fillZeroFrom( length );
             return *this;
         }
@@ -150,33 +150,33 @@ namespace sw
         const_reference back() const;
 
         /** @brief 내부 버퍼 포인터를 반환합니다. */
-        pointer       data() noexcept { return _dataArray; }
-        const_pointer data() const noexcept { return _dataArray; }
+        pointer       data() noexcept { return _arrData; }
+        const_pointer data() const noexcept { return _arrData; }
 
         /** @brief 널 종료 C 문자열 포인터를 반환합니다. */
-        const_pointer c_str() const noexcept { return _dataArray; }
+        const_pointer c_str() const noexcept { return _arrData; }
 
         /** @brief 힙 할당 없는 string_view 를 반환합니다. */
-        std::basic_string_view<T> view() const noexcept { return { _dataArray, size() }; }
+        std::basic_string_view<T> view() const noexcept { return { _arrData, size() }; }
 
         /** @brief 내용을 소유 문자열로 복사해 반환합니다. */
-        [[nodiscard]] basic_string<T> toString() const { return basic_string<T>( _dataArray, size() ); }
+        [[nodiscard]] basic_string<T> toString() const { return basic_string<T>( _arrData, size() ); }
 
         /** @brief 첫 문자를 가리키는 이터레이터입니다. */
-        iterator       begin() noexcept { return _dataArray; }
-        const_iterator begin() const noexcept { return _dataArray; }
-        const_iterator cbegin() const noexcept { return _dataArray; }
+        iterator       begin() noexcept { return _arrData; }
+        const_iterator begin() const noexcept { return _arrData; }
+        const_iterator cbegin() const noexcept { return _arrData; }
 
         /** @brief 끝(마지막 문자 다음)을 가리키는 이터레이터입니다. */
-        iterator       end() noexcept { return _dataArray + size(); }
-        const_iterator end() const noexcept { return _dataArray + size(); }
-        const_iterator cend() const noexcept { return _dataArray + size(); }
+        iterator       end() noexcept { return _arrData + size(); }
+        const_iterator end() const noexcept { return _arrData + size(); }
+        const_iterator cend() const noexcept { return _arrData + size(); }
 
         // ------------------------------------------------------------------------------
         // 4) 용량 · 상태 조회
         // ------------------------------------------------------------------------------
         /** @brief 비어 있는지 반환합니다(O(1)). */
-        bool empty() const noexcept { return _dataArray[0] == T{ 0 }; }
+        bool empty() const noexcept { return _arrData[0] == T{ 0 }; }
 
         /**
          * @brief 현재 문자 수(널 제외)를 반환합니다.
@@ -184,8 +184,8 @@ namespace sw
          */
         uint32 size() const noexcept
         {
-            const T* pTerminator = std::char_traits<T>::find( _dataArray, N, T{ 0 } );
-            return ( pTerminator != nullptr ) ? static_cast<uint32>( pTerminator - _dataArray ) : N;
+            const T* pTerminator = std::char_traits<T>::find( _arrData, N, T{ 0 } );
+            return ( pTerminator != nullptr ) ? static_cast<uint32>( pTerminator - _arrData ) : N;
         }
         uint32 length() const noexcept { return size(); }
 
@@ -250,7 +250,7 @@ namespace sw
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
             assignKnownLength( str.data(), length );
             if ( length < str.length() )
-                fillZeroFrom( FormatString::writeTruncatedMarker( _dataArray, N + 1, length ) );
+                fillZeroFrom( FormatString::writeTruncatedMarker( _arrData, N + 1, length ) );
             return *this;
         }
 
@@ -261,10 +261,10 @@ namespace sw
             const uint32 currentSize = size();
             const uint32 length      = fitWithin( str.data(), str.length(), N - currentSize );
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
-            std::char_traits<T>::copy( _dataArray + currentSize, str.data(), length );
-            _dataArray[currentSize + length] = T{ 0 };
+            std::char_traits<T>::copy( _arrData + currentSize, str.data(), length );
+            _arrData[currentSize + length] = T{ 0 };
             if ( length < str.length() )
-                fillZeroFrom( FormatString::writeTruncatedMarker( _dataArray, N + 1, currentSize + length ) );
+                fillZeroFrom( FormatString::writeTruncatedMarker( _arrData, N + 1, currentSize + length ) );
             return *this;
         }
 
@@ -282,16 +282,16 @@ namespace sw
         // 6) 비교 · 연산자
         // ------------------------------------------------------------------------------
         /** @brief 사전순으로 비교합니다(같으면 0). */
-        int32 compare( const basic_fixed_string& other, TextCase textCase = TextCase::Exact ) const { return StringUtil::compare( _dataArray, other._dataArray, textCase ); }
+        int32 compare( const basic_fixed_string& other, TextCase textCase = TextCase::Exact ) const { return StringUtil::compare( _arrData, other._arrData, textCase ); }
         template <uint32 M>
-        int32 compare( const basic_fixed_string<T, M>& other, TextCase textCase = TextCase::Exact ) const { return StringUtil::compare( _dataArray, other.c_str(), textCase ); }
-        int32 compare( const T* pStr, TextCase textCase = TextCase::Exact ) const { return ( pStr != nullptr ) ? StringUtil::compare( _dataArray, pStr, textCase ) : 1; }
+        int32 compare( const basic_fixed_string<T, M>& other, TextCase textCase = TextCase::Exact ) const { return StringUtil::compare( _arrData, other.c_str(), textCase ); }
+        int32 compare( const T* pStr, TextCase textCase = TextCase::Exact ) const { return ( pStr != nullptr ) ? StringUtil::compare( _arrData, pStr, textCase ) : 1; }
 
         /** @brief 같은지 비교합니다(대소문자 무시 옵션). */
-        bool equals( const basic_fixed_string& other, TextCase textCase = TextCase::Exact ) const noexcept { return StringUtil::equals( _dataArray, other._dataArray, textCase ); }
+        bool equals( const basic_fixed_string& other, TextCase textCase = TextCase::Exact ) const noexcept { return StringUtil::equals( _arrData, other._arrData, textCase ); }
         template <uint32 M>
-        bool equals( const basic_fixed_string<T, M>& other, TextCase textCase = TextCase::Exact ) const noexcept { return StringUtil::equals( _dataArray, other.c_str(), textCase ); }
-        bool equals( const T* pStr, TextCase textCase = TextCase::Exact ) const noexcept { return pStr != nullptr && StringUtil::equals( _dataArray, pStr, textCase ); }
+        bool equals( const basic_fixed_string<T, M>& other, TextCase textCase = TextCase::Exact ) const noexcept { return StringUtil::equals( _arrData, other.c_str(), textCase ); }
+        bool equals( const T* pStr, TextCase textCase = TextCase::Exact ) const noexcept { return pStr != nullptr && StringUtil::equals( _arrData, pStr, textCase ); }
 
         basic_fixed_string& operator+=( const basic_fixed_string& other ) { return append( other ); }
         template <uint32 M>
@@ -327,17 +327,17 @@ namespace sw
         bool operator!=( const T* pStr ) const { return compare( pStr ) != 0; }
 
         /** @brief std::basic_string 으로 변환합니다(동적 할당이 생깁니다). */
-        operator std::basic_string<T>() const { return std::basic_string<T>{ _dataArray, size() }; } // NOLINT(misc-explicit-constructor): 글 형식 사이의 값 변환이다(아래 뷰 변환과 짝)
+        operator std::basic_string<T>() const { return std::basic_string<T>{ _arrData, size() }; } // NOLINT(misc-explicit-constructor): 글 형식 사이의 값 변환이다(아래 뷰 변환과 짝)
 
         /** @brief 힙 할당 없는 std::basic_string_view 로 암시적 변환합니다. */
-        operator std::basic_string_view<T>() const noexcept { return { _dataArray, size() }; } // NOLINT(misc-explicit-constructor): 뷰를 받는 자리에 그대로 넘긴다
+        operator std::basic_string_view<T>() const noexcept { return { _arrData, size() }; } // NOLINT(misc-explicit-constructor): 뷰를 받는 자리에 그대로 넘긴다
 
     private:
         /** @brief 대입이 배열 전체를 먼저 0 으로 채우는 크기 상한(바이트)입니다. */
         static constexpr size_t kWholeFillBytes = 256;
         /**
          * @brief 기본 대입 · 생성에 들어온 길이를 돌려주고, 용량 N 을 넘으면 멈춥니다.
-         * @details 잘라서 담으면 잘린 앞부분이 다른 키 · 경로가 되고, 넘친 채 복사하면 `_dataArray` 뒤를 덮는다. 데이터 글은 부르는 쪽이
+         * @details 잘라서 담으면 잘린 앞부분이 다른 키 · 경로가 되고, 넘친 채 복사하면 `_arrData` 뒤를 덮는다. 데이터 글은 부르는 쪽이
          *          `*Truncated` · `try_*` · `string` 으로 골라 넣으므로 여기까지 넘쳐 온 것은 용량을 잘못 잡은 코드다.
          *          멈추기 전에 로그로도 한 줄을 남기므로 로그 백엔드 안에서 부르면 재귀한다. 로그 백엔드는 데이터 글에 `*Truncated` 만 쓴다.
          */
@@ -373,12 +373,12 @@ namespace sw
         }
 
         /**
-         * @brief `length` 칸부터 끝 칸(`_dataArray[N]`)까지를 0 으로 채웁니다. 길이를 정하는 연산이 끝에 부릅니다.
+         * @brief `length` 칸부터 끝 칸(`_arrData[N]`)까지를 0 으로 채웁니다. 길이를 정하는 연산이 끝에 부릅니다.
          * @details 꼬리가 0 이어야 바깥이 `data()` 에 널 없이 짧게 써도 `size()` 가 맞습니다(클래스 주석의 계약). `Memory::set` 이 아니라
          *          `std::fill_n` 인 것은 컴파일러가 그 위치에 펼치게 하려는 것입니다 — `Memory::set` 은 Engine.dll 을 건너는 호출이라 짧은 꼬리에서
          *          대입 한 번이 눈에 띄게 느려집니다.
          */
-        void fillZeroFrom( uint32 length ) noexcept { std::fill_n( _dataArray + length, N + 1 - length, T{ 0 } ); }
+        void fillZeroFrom( uint32 length ) noexcept { std::fill_n( _arrData + length, N + 1 - length, T{ 0 } ); }
 
         /**
          * @brief 길이를 알고 있는 글을 대입합니다(`length` <= N). 자기 버퍼 안쪽일 수 있어 겹쳐도 맞는 `move`(memmove)로 옮깁니다.
@@ -387,23 +387,23 @@ namespace sw
          */
         void assignKnownLength( const T* pSource, uint32 length ) noexcept
         {
-            const bool bSourceInside = ( _dataArray <= pSource ) && ( pSource < _dataArray + N + 1 );
-            if constexpr ( sizeof( _dataArray ) <= kWholeFillBytes )
+            const bool bSourceInside = ( _arrData <= pSource ) && ( pSource < _arrData + N + 1 );
+            if constexpr ( sizeof( _arrData ) <= kWholeFillBytes )
             {
                 if ( bSourceInside == false )
                 {
-                    std::fill_n( _dataArray, N + 1, T{ 0 } );
-                    std::char_traits<T>::copy( _dataArray, pSource, length );
+                    std::fill_n( _arrData, N + 1, T{ 0 } );
+                    std::char_traits<T>::copy( _arrData, pSource, length );
                     return;
                 }
             }
-            if ( pSource != _dataArray )
-                std::char_traits<T>::move( _dataArray, pSource, length );
+            if ( pSource != _arrData )
+                std::char_traits<T>::move( _arrData, pSource, length );
             fillZeroFrom( length );
         }
 
     private:
-        T _dataArray[N + 1];
+        T _arrData[N + 1];
     };
 
     template <uint32 N>
@@ -425,44 +425,44 @@ namespace sw
     template <uint32 N, typename... Args>
     FormatResult formatstring( basic_fixed_string<utf8, N>& outValue, string_view format, const Args&... args ) noexcept
     {
-        const FormatString::Argument arguments[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
-        return FormatString::writeFixed( outValue.data(), N + 1, format, arguments, sizeof...( args ) );
+        const FormatString::Argument arrArgument[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
+        return FormatString::writeFixed( outValue.data(), N + 1, format, arrArgument, sizeof...( args ) );
     }
 
 #pragma region IMPLEMENTATION
 
     template <typename T, uint32 N>
     basic_fixed_string<T, N>::basic_fixed_string( const T* pStr )
-        : _dataArray{}
+        : _arrData{}
     {
         if ( pStr != nullptr )
         {
             const uint32 length = requireCapacity( StringUtil::strlen( pStr ) );
-            Memory::copy( _dataArray, pStr, sizeof( T ) * length );
+            Memory::copy( _arrData, pStr, sizeof( T ) * length );
         }
     }
 
     template <typename T, uint32 N>
     basic_fixed_string<T, N>::basic_fixed_string( const std::basic_string<T>& str )
-        : _dataArray{}
+        : _arrData{}
     {
         const uint32 length = requireCapacity( str.length() );
-        Memory::copy( _dataArray, str.data(), sizeof( T ) * length );
+        Memory::copy( _arrData, str.data(), sizeof( T ) * length );
     }
 
     template <typename T, uint32 N>
     basic_fixed_string<T, N>::basic_fixed_string( const std::basic_string_view<T>& str )
-        : _dataArray{}
+        : _arrData{}
     {
         const uint32 length = requireCapacity( str.length() );
-        Memory::copy( _dataArray, str.data(), sizeof( T ) * length );
+        Memory::copy( _arrData, str.data(), sizeof( T ) * length );
     }
 
     template <typename T, uint32 N>
     basic_fixed_string<T, N>::basic_fixed_string( const uint32 count, T ch )
-        : _dataArray{}
+        : _arrData{}
     {
-        std::fill_n( _dataArray, requireCapacity( count ), ch );
+        std::fill_n( _arrData, requireCapacity( count ), ch );
     }
 
     // 자기 대입은 `fs = fs.c_str()` 처럼 들어온다. 시작 주소가 같으면 옮길 것이 없고, 자기 버퍼 안쪽(`s = s.c_str() + 2`)은 겹치므로
@@ -500,56 +500,56 @@ namespace sw
     typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::operator[]( uint32 offset )
     {
         SW_LOW_LEVEL_ASSERT( offset < N, "basic_fixed_string::operator[] - position out of range" );
-        return _dataArray[offset];
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::operator[]( uint32 offset ) const
     {
         SW_LOW_LEVEL_ASSERT( offset < N, "basic_fixed_string::operator[] - position out of range" );
-        return _dataArray[offset];
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::at( uint32 offset )
     {
         SW_LOW_LEVEL_ASSERT( offset < size(), "basic_fixed_string::at - position out of range" );
-        return _dataArray[offset];
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::at( uint32 offset ) const
     {
         SW_LOW_LEVEL_ASSERT( offset < size(), "basic_fixed_string::at - position out of range" );
-        return _dataArray[offset];
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::front()
     {
         SW_LOW_LEVEL_ASSERT( empty() == false, "basic_fixed_string::front on empty string" );
-        return _dataArray[0];
+        return _arrData[0];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::front() const
     {
         SW_LOW_LEVEL_ASSERT( empty() == false, "basic_fixed_string::front on empty string" );
-        return _dataArray[0];
+        return _arrData[0];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::back()
     {
         SW_LOW_LEVEL_ASSERT( empty() == false, "basic_fixed_string::back on empty string" );
-        return _dataArray[size() - 1];
+        return _arrData[size() - 1];
     }
 
     template <typename T, uint32 N>
     typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::back() const
     {
         SW_LOW_LEVEL_ASSERT( empty() == false, "basic_fixed_string::back on empty string" );
-        return _dataArray[size() - 1];
+        return _arrData[size() - 1];
     }
 
     template <typename T, uint32 N>
@@ -576,17 +576,17 @@ namespace sw
         const uint32 fitLength = requireRemaining( currentSize, length );
 
         // 넣을 글자가 이 버퍼 안에 있으면(`s.insert( 1, s.c_str() )`) 아래에서 뒤를 미는 순간 원본이 바뀐다. 먼저 떠 둔다.
-        T          sources[N + 1];
-        const bool bSourceInside = ( _dataArray <= pStr ) && ( pStr < _dataArray + N + 1 );
+        T          arrSource[N + 1];
+        const bool bSourceInside = ( _arrData <= pStr ) && ( pStr < _arrData + N + 1 );
         if ( bSourceInside )
         {
-            Memory::copy( sources, pStr, sizeof( T ) * fitLength );
-            pStr = sources;
+            Memory::copy( arrSource, pStr, sizeof( T ) * fitLength );
+            pStr = arrSource;
         }
 
         // 종료 문자까지 민다(`currentSize + fitLength` <= N 이라 끝 슬롯 안이다).
-        Memory::move( _dataArray + offset + fitLength, _dataArray + offset, sizeof( T ) * ( currentSize - offset + 1 ) );
-        Memory::copy( _dataArray + offset, pStr, sizeof( T ) * fitLength );
+        Memory::move( _arrData + offset + fitLength, _arrData + offset, sizeof( T ) * ( currentSize - offset + 1 ) );
+        Memory::copy( _arrData + offset, pStr, sizeof( T ) * fitLength );
 
         return *this;
     }
@@ -601,7 +601,7 @@ namespace sw
             return *this;
 
         // 뺄셈으로 비교한다. `offset + length` 는 `uint32` 범위에서 오버플로할 수 있다. `npos` 가 아닌 큰 길이가 들어오면
-        // (끝과 시작을 거꾸로 뺀 계산 등) 합이 작은 수로 돌아와 아래 `else` 로 빠지고, 거기서 `_dataArray + offset + length` 라는
+        // (끝과 시작을 거꾸로 뺀 계산 등) 합이 작은 수로 돌아와 아래 `else` 로 빠지고, 거기서 `_arrData + offset + length` 라는
         // 엉뚱한 주소를 읽는다. `offset < currentSize` 는 위에서 걸렀으므로 이 뺄셈은 안전하다(형제 함수인 `substr` 도 같은 형태다).
         if ( length == npos || length >= currentSize - offset )
         {
@@ -609,7 +609,7 @@ namespace sw
         }
         else
         {
-            Memory::move( _dataArray + offset, _dataArray + offset + length, sizeof( T ) * ( currentSize - offset - length ) );
+            Memory::move( _arrData + offset, _arrData + offset + length, sizeof( T ) * ( currentSize - offset - length ) );
             fillZeroFrom( currentSize - length );
         }
 
@@ -622,8 +622,8 @@ namespace sw
         const uint32 currentSize = size();
         requireRemaining( currentSize, 1 );
 
-        _dataArray[currentSize]     = ch;
-        _dataArray[currentSize + 1] = T{ 0 };
+        _arrData[currentSize]     = ch;
+        _arrData[currentSize + 1] = T{ 0 };
     }
 
     template <typename T, uint32 N>
@@ -650,8 +650,8 @@ namespace sw
             return *this;
         const uint32 currentSize = size();
         const uint32 fitCount    = requireRemaining( currentSize, count );
-        std::fill_n( _dataArray + currentSize, fitCount, c );
-        _dataArray[currentSize + fitCount] = T{ 0 };
+        std::fill_n( _arrData + currentSize, fitCount, c );
+        _arrData[currentSize + fitCount] = T{ 0 };
         return *this;
     }
 
@@ -661,8 +661,8 @@ namespace sw
         // 붙일 글이 자기 버퍼면(`s.append( s.view() )`) 원본 [0, size) 와 대상 [size, size + length) 는 겹치지 않는다.
         const uint32 currentSize = size();
         const uint32 length      = requireRemaining( currentSize, str.length() );
-        Memory::copy( _dataArray + currentSize, str.data(), sizeof( T ) * length );
-        _dataArray[currentSize + length] = T{ 0 };
+        Memory::copy( _arrData + currentSize, str.data(), sizeof( T ) * length );
+        _arrData[currentSize + length] = T{ 0 };
         return *this;
     }
 
@@ -700,8 +700,8 @@ namespace sw
         const uint32 currentSize = size();
         if ( str.length() > static_cast<size_t>( N - currentSize ) )
             return false;
-        Memory::copy( _dataArray + currentSize, str.data(), sizeof( T ) * str.length() );
-        _dataArray[currentSize + str.length()] = T{ 0 };
+        Memory::copy( _arrData + currentSize, str.data(), sizeof( T ) * str.length() );
+        _arrData[currentSize + str.length()] = T{ 0 };
         return true;
     }
 
@@ -711,8 +711,8 @@ namespace sw
         const uint32 currentSize = size();
         if ( pStr == nullptr || currentSize <= offset )
             return npos;
-        const T* pResult = StringUtil::strstr( _dataArray + offset, pStr );
-        return pResult != nullptr ? static_cast<uint32>( pResult - _dataArray ) : npos;
+        const T* pResult = StringUtil::strstr( _arrData + offset, pStr );
+        return pResult != nullptr ? static_cast<uint32>( pResult - _arrData ) : npos;
     }
 
     template <typename T, uint32 N>
@@ -721,8 +721,8 @@ namespace sw
         const uint32 currentSize = size();
         if ( currentSize <= offset )
             return npos;
-        const T* pResult = StringUtil::strchr( _dataArray + offset, c );
-        return pResult != nullptr ? static_cast<uint32>( pResult - _dataArray ) : npos;
+        const T* pResult = StringUtil::strchr( _arrData + offset, c );
+        return pResult != nullptr ? static_cast<uint32>( pResult - _arrData ) : npos;
     }
 
     template <typename T, uint32 N>
@@ -736,7 +736,7 @@ namespace sw
 
         const uint32       actualLength = MathUtil::min( length, currentSize - offset );
         basic_fixed_string result{};
-        Memory::copy( result._dataArray, _dataArray + offset, sizeof( T ) * actualLength );
+        Memory::copy( result._arrData, _arrData + offset, sizeof( T ) * actualLength );
         return result;
     }
 

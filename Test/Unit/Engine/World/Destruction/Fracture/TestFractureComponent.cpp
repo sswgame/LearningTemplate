@@ -103,8 +103,8 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
 
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager, 2 );
-    const vector<BoneTransform> rests = pFracture->getPiecePoses(); // 온전한 동안은 이동이 곧 조각 중심이다
-    SW_REQUIRE_TRUE( rests.empty() == false );
+    const vector<BoneTransform> listRest = pFracture->getPiecePoses(); // 온전한 동안은 이동이 곧 조각 중심이다
+    SW_REQUIRE_TRUE( listRest.empty() == false );
     pFracture->applyRadialDamageAtWorld( float3{ 0.1f, 0.2f, 0.0f }, 0.06f, 100000.0f, 0.0f );
     bool    bSawCompound = false;
     float32 worstError   = 0.0f; // 조각 자세와 그룹 자세로 다시 구한 값의 가장 큰 차이(메시 공간)
@@ -112,31 +112,31 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     for ( uint32 frame = 0; frame < 300; ++frame )
     {
         test::PhysicsTestBodies::runFrames( manager, 1 );
-        for ( const FractureGroupState& runtime : test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_runtimes" ) )
+        for ( const FractureGroupState& runtime : test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" ) )
         {
             bSawCompound = bSawCompound || runtime._shape.isValid();
             SW_EXPECT_TRUE( runtime._body.isValid() || runtime._shape.isValid() == false );
         }
         if ( pFracture->isFractured() == false )
             continue;
-        const vector<FractureGroupState>& runtimes    = test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_runtimes" );
-        const vector<uint32>&             leafGroups  =test::ReflectedFieldRead::readReference<vector<uint32>>( *pFracture, "_runtimesOfLeaf" );
+        const vector<FractureGroupState>& listRuntime    = test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" );
+        const vector<uint32>&             listLeafGroup  =test::ReflectedFieldRead::readReference<vector<uint32>>( *pFracture, "_listRuntimeOfLeaf" );
         const float3                      objectPosition = test::ReflectedFieldRead::readReference<float3>( *pFracture, "_objectPosition" );
         const quaternion                  inverseObject  = test::ReflectedFieldRead::readReference<quaternion>( *pFracture, "_objectRotation" ).inverse();
         const float32                     objectScale    = test::ReflectedFieldRead::readReference<float32>( *pFracture, "_objectScale" );
-        const vector<BoneTransform>&      poses       = pFracture->getPiecePoses();
-        SW_REQUIRE_TRUE( poses.size() == rests.size() );
-        for ( size_t leaf = 0; leaf < poses.size() && leaf < leafGroups.size(); ++leaf )
+        const vector<BoneTransform>&      listPose       = pFracture->getPiecePoses();
+        SW_REQUIRE_TRUE( listPose.size() == listRest.size() );
+        for ( size_t leaf = 0; leaf < listPose.size() && leaf < listLeafGroup.size(); ++leaf )
         {
-            if ( leafGroups[leaf] >= runtimes.size() )
+            if ( listLeafGroup[leaf] >= listRuntime.size() )
                 continue;
-            const FractureGroupState& group    = runtimes[leafGroups[leaf]];
+            const FractureGroupState& group    = listRuntime[listLeafGroup[leaf]];
             const float3              offset   = float3::transform( group._position - objectPosition, inverseObject ) / objectScale;
-            const float3              expected = float3::transform( rests[leaf]._translation, inverseObject * group._rotation ) + offset;
+            const float3              expected = float3::transform( listRest[leaf]._translation, inverseObject * group._rotation ) + offset;
             const float32             scale    = group._bGone == SW_TRUE ? 0.0f : group._fade;
-            worstError                         = MathUtil::max( worstError, float3::getDistance( expected, poses[leaf]._translation ) );
-            worstError                         = MathUtil::max( worstError, MathUtil::abs( scale - poses[leaf]._scale._x ) );
-            farthestMove                       = MathUtil::max( farthestMove, float3::getDistance( rests[leaf]._translation, poses[leaf]._translation ) );
+            worstError                         = MathUtil::max( worstError, float3::getDistance( expected, listPose[leaf]._translation ) );
+            worstError                         = MathUtil::max( worstError, MathUtil::abs( scale - listPose[leaf]._scale._x ) );
+            farthestMove                       = MathUtil::max( farthestMove, float3::getDistance( listRest[leaf]._translation, listPose[leaf]._translation ) );
         }
     }
     SW_EXPECT_NEAR( 0.0f, worstError, 1.0e-3f );

@@ -59,11 +59,11 @@ namespace sw
     {
         if ( _bAttached == false )
             return;
-        vector<AccountClientReply> replies;
-        (void)_account.pollReplies( replies );
+        vector<AccountClientReply> listReply;
+        (void)_account.pollReplies( listReply );
         if ( _state == RunState::Idle )
             return; // 아직 보내지 않았다 — 앞 로그인의 늦은 답이거나 연결을 닫으며 온 취소 답이다
-        for ( const AccountClientReply& reply : replies )
+        for ( const AccountClientReply& reply : listReply )
         {
             const bool bLoginReply = reply.isReplyOf<AccountLoginMethod>() || reply.isReplyOf<AccountResumeMethod>();
             if ( bLoginReply == false )

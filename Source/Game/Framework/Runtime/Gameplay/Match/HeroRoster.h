@@ -50,9 +50,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<HeroDef> _heroes{};
+        vector<HeroDef> _listHero{};
         PROPERTY()
-        vector<HeroRoleLimit> _roleLimits{};
+        vector<HeroRoleLimit> _listRoleLimit{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _ultimateKeptOnSwap{ 0.3f };
         PROPERTY( Tooltip = "One of each hero per team" )
@@ -94,7 +94,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        void clear() { _seats.clear(); }
+        void clear() { _listSeat.clear(); }
         /** @brief 팀 @p team 의 빈 자리를 더하고 번호를 돌려줍니다. */
         int32 addSeat( int32 team );
         /** @brief 자리 @p seatIndex 가 @p hero 를 고르거나 바꿉니다. 거절하면 상태는 그대로입니다. */
@@ -105,7 +105,7 @@ namespace sw
         /** @brief 게이지가 가득이면 쓰고 true 입니다. */
         [[nodiscard]] bool tryUseUltimate( const HeroRosterRules& rules, int32 seatIndex );
 
-        int32           getSeatCount() const { return static_cast<int32>( _seats.size() ); }
+        int32           getSeatCount() const { return static_cast<int32>( _listSeat.size() ); }
         const HeroSeat* findSeat( int32 seatIndex ) const;
         /** @brief 게이지 채움(0..1)입니다. 자리 · 영웅이 없으면 0 입니다. */
         float32 getUltimateFill( const HeroRosterRules& rules, int32 seatIndex ) const;
@@ -115,6 +115,6 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<HeroSeat> _seats{};
+        vector<HeroSeat> _listSeat{};
     };
 } // namespace sw

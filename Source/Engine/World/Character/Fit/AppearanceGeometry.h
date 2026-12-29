@@ -27,8 +27,8 @@ namespace sw
     /** @brief 정점 하나의 스킨 가중치입니다. 가중치 합은 1 이고, 쓰지 않는 슬롯은 가중치가 0 입니다. */
     struct SW_API SkinInfluence
     {
-        uint16  _joints[CharacterGeometryConstant::kMaxSkinInfluence]{ 0, 0, 0, 0 };
-        float32 _weights[CharacterGeometryConstant::kMaxSkinInfluence]{ 0.0f, 0.0f, 0.0f, 0.0f };
+        uint16  _arrJoint[CharacterGeometryConstant::kMaxSkinInfluence]{ 0, 0, 0, 0 };
+        float32 _arrWeight[CharacterGeometryConstant::kMaxSkinInfluence]{ 0.0f, 0.0f, 0.0f, 0.0f };
 
         /** @brief 가중치가 가장 큰 본입니다. 가중치가 모두 0 이면 비어 있습니다. */
         optional<uint32> findDominantJoint() const;
@@ -38,8 +38,8 @@ namespace sw
     struct GeometryMorphTarget
     {
         hashed_string  _name{};
-        vector<float3> _positionDeltas{};
-        vector<float3> _normalDeltas{};
+        vector<float3> _listPositionDelta{};
+        vector<float3> _listNormalDelta{};
     };
 
     struct BodyMorphWeight;
@@ -47,29 +47,29 @@ namespace sw
 
     /**
      * @brief 외형 계산의 형상입니다. 바인드 공간(유닛 루트 기준)의 위치, 법선, UV, 삼각형 인덱스와 선택 필드들을 담습니다.
-     * @details 선택 필드는 비어 있으면 없는 것이다. 스킨(`_skins`, 비면 강체 부품), 칠한 정점 그룹(`_vertexGroups` 이 `_groupNames` 의
-     *          번호를 가리킨다), 삼각형마다 부품 번호(`_triangleParts`, 병합 결과가 채운다), 모프 대상이 있다.
+     * @details 선택 필드는 비어 있으면 없는 것이다. 스킨(`_listSkin`, 비면 강체 부품), 칠한 정점 그룹(`_listVertexGroup` 이 `_listGroupName` 의
+     *          번호를 가리킨다), 삼각형마다 부품 번호(`_listTrianglePart`, 병합 결과가 채운다), 모프 대상이 있다.
      */
     struct SW_API AppearanceGeometry
     {
-        vector<float3>              _positions{};
-        vector<float3>              _normals{};
-        vector<float2>              _uvs{};
-        vector<uint32>              _indices{};
-        vector<SkinInfluence>       _skins{};
-        vector<uint16>              _vertexGroups{};
-        vector<hashed_string>       _groupNames{};
-        vector<uint16>              _triangleParts{};
-        vector<GeometryMorphTarget> _morphs{};
+        vector<float3>              _listPosition{};
+        vector<float3>              _listNormal{};
+        vector<float2>              _listUV{};
+        vector<uint32>              _listIndex{};
+        vector<SkinInfluence>       _listSkin{};
+        vector<uint16>              _listVertexGroup{};
+        vector<hashed_string>       _listGroupName{};
+        vector<uint16>              _listTrianglePart{};
+        vector<GeometryMorphTarget> _listMorph{};
 
         /** @brief 정점 수입니다. */
-        uint32 getVertexCount() const { return static_cast<uint32>( _positions.size() ); }
+        uint32 getVertexCount() const { return static_cast<uint32>( _listPosition.size() ); }
         /** @brief 삼각형 수입니다. */
-        uint32 getTriangleCount() const { return static_cast<uint32>( _indices.size() / 3 ); }
+        uint32 getTriangleCount() const { return static_cast<uint32>( _listIndex.size() / 3 ); }
         /** @brief 삼각형 @p triangle 의 @p corner 번째(0..2) 꼭짓점 정점 번호입니다. */
-        uint32 getCornerVertexIndex( uint32 triangle, uint32 corner ) const { return _indices[static_cast<size_t>( triangle ) * 3 + corner]; }
+        uint32 getCornerVertexIndex( uint32 triangle, uint32 corner ) const { return _listIndex[static_cast<size_t>( triangle ) * 3 + corner]; }
         /** @brief 스킨 가중치가 있으면 true 입니다. */
-        bool isSkinned() const { return _skins.empty() == false && _skins.size() == _positions.size(); }
+        bool isSkinned() const { return _listSkin.empty() == false && _listSkin.size() == _listPosition.size(); }
         /** @brief 배열 길이가 서로 맞고 인덱스가 정점 안을 가리키면 true 를 반환합니다. */
         bool isValid() const;
         /** @brief 인덱스가 정점 안을 가리키고 모프 위치 델타가 정점 수와 같으면 true 입니다(정점 번호로 바로 읽어도 된다). 선택 배열의 길이는 보지 않습니다 — 맞지 않으면 없는 것으로 친다. */
@@ -81,7 +81,7 @@ namespace sw
         /** @brief 위치에서 면적 가중 정점 법선을 다시 계산합니다. */
         void computeVertexNormals();
         /** @brief 체형의 모프 가중치를 위치(와 법선)에 겁니다. 형상에 없는 모프는 건너뜁니다. GPU 모프 풀과 같은 일을 CPU 에서 해 피팅 · 소켓 보정이 체형을 본다. */
-        void applyMorphs( vector_reference<const BodyMorphWeight> morphWeights );
+        void applyMorphs( vector_reference<const BodyMorphWeight> listMorphWeight );
         /**
          * @brief 이 바인드 형상을 다른 포즈(본 비율을 적용한 레퍼런스 포즈나 애니메이션 포즈)로 선형 블렌드 스키닝해 @p outGeometry 에 씁니다.
          * @details 스킨 행렬 = 바인드 모델의 역 × 포즈 모델(행 벡터)이다. 스킨이 없는 형상은 그대로 복사한다. 법선도 같은 행렬로 돌린다.
@@ -91,27 +91,27 @@ namespace sw
         void clear();
 
         /**
-         * @brief @p triangleSelectedList 가 0 이 아닌 삼각형만 담은 형상을 만듭니다. 그 삼각형들이 쓰는 정점만 남기고 번호를 다시 매깁니다.
-         * @param pOutVertexRemaps 있으면 원본 정점 → 새 정점 번호(없으면 0xFFFFFFFF)를 채웁니다.
+         * @brief @p listTriangleSelected 가 0 이 아닌 삼각형만 담은 형상을 만듭니다. 그 삼각형들이 쓰는 정점만 남기고 번호를 다시 매깁니다.
+         * @param pOutListVertexRemap 있으면 원본 정점 → 새 정점 번호(없으면 0xFFFFFFFF)를 채웁니다.
          */
-        static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> triangleSelectedList, AppearanceGeometry& outGeometry,
-                                      vector<uint32>* pOutVertexRemaps = nullptr );
+        static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry,
+                                      vector<uint32>* pOutListVertexRemap = nullptr );
         /** @brief 마스크가 0 인 삼각형은 @p outKept 로, 0 이 아닌 삼각형은 @p outSevered 로 나눕니다. */
-        static void splitByTriangleMask( const AppearanceGeometry& source, vector_reference<const uint8> triangleSeveredList, AppearanceGeometry& outKept,
+        static void splitByTriangleMask( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSevered, AppearanceGeometry& outKept,
                                          AppearanceGeometry& outSevered );
         /** @brief @p source 를 @p inoutTarget 끝에 붙입니다(정점 그룹과 모프는 이름으로 합치고, 부품 번호는 @p trianglePart 로 채웁니다). */
         static void appendGeometry( AppearanceGeometry& inoutTarget, const AppearanceGeometry& source, uint16 trianglePart = CharacterGeometryConstant::kNoPart );
         /**
          * @brief 열린 경계(삼각형 하나만 쓰는 모서리)를 고리로 잇습니다. 고리마다 정점 번호가 감긴 방향(삼각형 감음 순서)으로 나옵니다.
          */
-        static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outLoops );
+        static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outListLoop );
         /**
          * @brief 경계 고리마다 중심에서 부채꼴로 구멍을 막는 캡 형상을 만듭니다(고리 정점은 복사하므로 캡은 따로 음영합니다). 감음은 원래 면과 맞아서 붙이면 닫힙니다.
          * @details 법선은 고리 평면의 바깥쪽, UV 는 고리 평면으로 [0, 1] 투영(상처 머티리얼), 스킨은 고리 정점 것을 복사하고 중심은 첫 정점 것입니다.
-         * @param pSeamVertexFlags 있으면 이 표시(정점마다)가 하나라도 선 고리만 막습니다. 자른 위치의 구멍만 막고, 원래 있던 구멍(목, 소매 끝)은 그대로 둡니다.
+         * @param pListSeamVertexFlag 있으면 이 표시(정점마다)가 하나라도 선 고리만 막습니다. 자른 위치의 구멍만 막고, 원래 있던 구멍(목, 소매 끝)은 그대로 둡니다.
          * @return 막은 고리 수입니다.
          */
-        static uint32 createCaps( const AppearanceGeometry& geometry, AppearanceGeometry& outCap, const vector<uint8>* pSeamVertexFlags = nullptr );
+        static uint32 createCaps( const AppearanceGeometry& geometry, AppearanceGeometry& outCap, const vector<uint8>* pListSeamVertexFlag = nullptr );
         /** @brief 같은 위치의 정점을 하나로 보고(용접), 모든 모서리를 정확히 두 삼각형이 나누면 true 를 반환합니다(닫힌 형상). */
         static bool isClosed( const AppearanceGeometry& geometry );
     };
@@ -122,10 +122,10 @@ namespace sw
      */
     struct SW_API CharacterBoneArray
     {
-        vector<hashed_string> _names{};
-        vector<int32>         _parents{};
-        vector<float4x4>      _localList{};
-        vector<float4x4>      _models{};
+        vector<hashed_string> _listName{};
+        vector<int32>         _listParent{};
+        vector<float4x4>      _listLocal{};
+        vector<float4x4>      _listModel{};
 
         /** @brief 본을 끝에 붙이고 번호를 돌려줍니다. 부모(루트는 스켈레톤 저장 형식대로 -1)가 이미 있는 본이 아니면 붙이지 않고 그 이유입니다. */
         [[nodiscard]] expected<int32> addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform );
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 이름의 본 모델 변환입니다. 없으면 비어 있습니다. */
         optional<float4x4> findModelTransform( const hashed_string& name ) const;
         /** @brief 본 수입니다. */
-        uint32 getBoneCount() const { return static_cast<uint32>( _names.size() ); }
+        uint32 getBoneCount() const { return static_cast<uint32>( _listName.size() ); }
         /** @brief 로컬 변환에서 모델 변환을 다시 계산합니다. */
         void computeModelTransforms();
     };
@@ -177,6 +177,6 @@ namespace sw
         /** @brief 0..1 을 부드럽게 1 → 0 으로 내리는 감쇠입니다(0 이하 1, 1 이상 0, 사이는 smoothstep 의 반대). */
         static float32 computeFalloff( float32 normalizedDistance );
         /** @brief 위치 배열과 인덱스로 면적 가중 정점 법선을 계산합니다. */
-        static void computeVertexNormals( vector_reference<const float3> positions, vector_reference<const uint32> indices, vector<float3>& outNormals );
+        static void computeVertexNormals( vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex, vector<float3>& outListNormal );
     };
 } // namespace sw

@@ -19,11 +19,11 @@ namespace sw
     void PhysicsSettings::validate( ValidationContext& context ) const
     {
         // 채널 · 프로필 · 재질 표는 데이터가 정한다. 비었다고 코드가 `Default` 를 채우지 않는다 — 빈 표는 데이터 오류다.
-        const bool bEmptyTable = _channels.empty() || _profiles.empty() || _materials.empty();
+        const bool bEmptyTable = _listChannel.empty() || _listProfile.empty() || _listMaterial.empty();
         if ( bEmptyTable )
-            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", _channels.size(), _profiles.size(), _materials.size() );
-        if ( _profiles.size() > kMaxLayerCount || _channels.size() > kMaxChannelCount )
-            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", _profiles.size(), _channels.size(), kMaxLayerCount );
+            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", _listChannel.size(), _listProfile.size(), _listMaterial.size() );
+        if ( _listProfile.size() > kMaxLayerCount || _listChannel.size() > kMaxChannelCount )
+            context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", _listProfile.size(), _listChannel.size(), kMaxLayerCount );
         if ( _subStepCount == 0 || _subStepCount2D == 0 )
             context.addError( "PhysicsSettings.PhysicsSettingsNeedPositive", "Physics settings need a positive fixed step, at least one step per frame and one 2D sub-step" );
         if ( _workerCount2D == 0 || _workerCount2D > kMaxWorkerCount2D )
@@ -37,43 +37,43 @@ namespace sw
         const bool bCapacityMissing = _maxBodyCount == 0 || _maxBodyPairCount == 0 || _maxContactCount == 0 || _tempAllocatorBytes == 0 || _maxDebrisBodyCount == 0;
         if ( bCapacityMissing )
             context.addError( "PhysicsSettings.PhysicsSettingsNeedCapacity", "Physics settings need positive _maxBodyCount (%#), _maxBodyPairCount (%#), _maxContactCount (%#), _tempAllocatorBytes (%#) and _maxDebrisBodyCount (%#)", _maxBodyCount, _maxBodyPairCount, _maxContactCount, _tempAllocatorBytes, _maxDebrisBodyCount );
-        for ( size_t channelIndex = 0; channelIndex < _channels.size(); ++channelIndex )
+        for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
         {
-            const CollisionChannelDef& channel = _channels[channelIndex];
+            const CollisionChannelDef& channel = _listChannel[channelIndex];
             if ( channel._name.empty() )
                 context.addError( "PhysicsSettings.CollisionChannelNoName", "Collision channel %# has no name", channelIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&CollisionChannelDef::_name>( _channels, channelIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&CollisionChannelDef::_name>( _listChannel, channelIndex ) )
                 context.addError( "PhysicsSettings.CollisionChannelDeclaredTwice", "Collision channel '%#' is declared twice", channel._name.c_str() );
         }
-        for ( size_t profileIndex = 0; profileIndex < _profiles.size(); ++profileIndex )
+        for ( size_t profileIndex = 0; profileIndex < _listProfile.size(); ++profileIndex )
         {
-            const CollisionProfileDef& profile = _profiles[profileIndex];
+            const CollisionProfileDef& profile = _listProfile[profileIndex];
             if ( profile._name.empty() )
                 context.addError( "PhysicsSettings.PhysicsLayerNoName", "Collision profile %# has no name", profileIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&CollisionProfileDef::_name>( _profiles, profileIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&CollisionProfileDef::_name>( _listProfile, profileIndex ) )
                 context.addError( "PhysicsSettings.PhysicsLayerDeclaredTwice", "Collision profile '%#' is declared twice", profile._name.c_str() );
             const CollisionChannelDef* pObjectChannel = findChannel( profile._objectChannel );
             if ( pObjectChannel == nullptr || pObjectChannel->_type != CollisionChannelType::Object )
                 context.addError( "PhysicsSettings.ProfileObjectChannel", "Collision profile '%#' names '%#' as its object channel - it must be a declared object channel", profile._name.c_str(), profile._objectChannel.c_str() );
-            for ( const CollisionResponseDef& response : profile._responses )
+            for ( const CollisionResponseDef& response : profile._listResponse )
             {
                 if ( findChannel( response._channel ) == nullptr )
                     context.addError( "PhysicsSettings.PhysicsLayerCollidesUnknown", "Collision profile '%#' gives a response to unknown channel '%#'", profile._name.c_str(), response._channel.c_str() );
             }
         }
-        if ( _groundQueryLayers.empty() )
-            context.addError( "PhysicsSettings.GroundQueryLayersMissing", "PhysicsSettings _groundQueryLayers is empty - name the layers foot IK stands on (Default, Static)" );
-        for ( const hashed_string& groundName : _groundQueryLayers )
+        if ( _listGroundQueryLayer.empty() )
+            context.addError( "PhysicsSettings.GroundQueryLayersMissing", "PhysicsSettings _listGroundQueryLayer is empty - name the layers foot IK stands on (Default, Static)" );
+        for ( const hashed_string& groundName : _listGroundQueryLayer )
         {
             if ( findLayerIndex( groundName ).has_value() == false )
-                context.addError( "PhysicsSettings.GroundQueryLayerUnknown", "PhysicsSettings _groundQueryLayers names unknown layer '%#'", groundName.c_str() );
+                context.addError( "PhysicsSettings.GroundQueryLayerUnknown", "PhysicsSettings _listGroundQueryLayer names unknown layer '%#'", groundName.c_str() );
         }
-        for ( size_t materialIndex = 0; materialIndex < _materials.size(); ++materialIndex )
+        for ( size_t materialIndex = 0; materialIndex < _listMaterial.size(); ++materialIndex )
         {
-            const PhysicsMaterialDef& material = _materials[materialIndex];
+            const PhysicsMaterialDef& material = _listMaterial[materialIndex];
             if ( material._name.empty() )
                 context.addError( "PhysicsSettings.PhysicsMaterialNoName", "Physics material %# has no name", materialIndex );
-            if ( VectorUtil::hasLaterDuplicateBy<&PhysicsMaterialDef::_name>( _materials, materialIndex ) )
+            if ( VectorUtil::hasLaterDuplicateBy<&PhysicsMaterialDef::_name>( _listMaterial, materialIndex ) )
                 context.addError( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "Physics material '%#' is declared twice", material._name.c_str() );
         }
         // 기본 재질은 이름으로 적는다. 목록 첫 줄을 기본으로 삼지 않는다.
@@ -84,7 +84,7 @@ namespace sw
     PhysicsLayerMask PhysicsSettings::makeGroundQueryLayerMask() const
     {
         PhysicsLayerMask mask = PhysicsLayerMask::makeEmpty();
-        for ( const hashed_string& groundName : _groundQueryLayers )
+        for ( const hashed_string& groundName : _listGroundQueryLayer )
         {
             if ( const optional<PhysicsLayerMask> layer = findLayerMask( groundName ) ) // 모르는 이름은 `validate` 가 오류로 알린다
                 mask = mask | *layer;
@@ -94,10 +94,10 @@ namespace sw
 
     optional<uint8> PhysicsSettings::findLayerIndex( const hashed_string& name ) const
     {
-        const size_t count = MathUtil::min<size_t>( _profiles.size(), kMaxLayerCount );
+        const size_t count = MathUtil::min<size_t>( _listProfile.size(), kMaxLayerCount );
         for ( size_t layerIndex = 0; layerIndex < count; ++layerIndex )
         {
-            if ( _profiles[layerIndex]._name == name )
+            if ( _listProfile[layerIndex]._name == name )
                 return static_cast<uint8>( layerIndex );
         }
         return nullopt;
@@ -110,12 +110,12 @@ namespace sw
 
     const CollisionChannelDef* PhysicsSettings::findChannel( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&CollisionChannelDef::_name>( _channels, name );
+        return VectorUtil::findBy<&CollisionChannelDef::_name>( _listChannel, name );
     }
 
     CollisionResponse PhysicsSettings::getProfileResponse( const CollisionProfileDef& profile, const hashed_string& channel ) const
     {
-        if ( const CollisionResponseDef* pResponse = VectorUtil::findBy<&CollisionResponseDef::_channel>( profile._responses, channel ) )
+        if ( const CollisionResponseDef* pResponse = VectorUtil::findBy<&CollisionResponseDef::_channel>( profile._listResponse, channel ) )
             return pResponse->_response;
         const CollisionChannelDef* pChannel = findChannel( channel );
         return pChannel != nullptr ? pChannel->_defaultResponse : CollisionResponse::Ignore;
@@ -130,10 +130,10 @@ namespace sw
             return nullopt;
         }
         PhysicsLayerMask mask  = PhysicsLayerMask::makeEmpty();
-        const size_t     count = MathUtil::min<size_t>( _profiles.size(), kMaxLayerCount );
+        const size_t     count = MathUtil::min<size_t>( _listProfile.size(), kMaxLayerCount );
         for ( size_t layerIndex = 0; layerIndex < count; ++layerIndex )
         {
-            const CollisionProfileDef& profile = _profiles[layerIndex];
+            const CollisionProfileDef& profile = _listProfile[layerIndex];
             if ( profile._bQueryEnabled && getProfileResponse( profile, traceChannel ) == CollisionResponse::Block )
                 mask = mask | PhysicsLayerMask::makeLayer( static_cast<uint8>( layerIndex ) );
         }
@@ -142,7 +142,7 @@ namespace sw
 
     const PhysicsMaterialDef* PhysicsSettings::findMaterial( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&PhysicsMaterialDef::_name>( _materials, name );
+        return VectorUtil::findBy<&PhysicsMaterialDef::_name>( _listMaterial, name );
     }
 
     const PhysicsMaterialDef* PhysicsSettings::resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const
@@ -166,13 +166,13 @@ namespace sw
             }
         }
         // 두 프로필의 응답은 서로의 오브젝트 채널에 준 응답 중 약한 쪽이다(언리얼과 같다 — 한쪽이 무시하면 둘 다 보지 않는다).
-        const size_t count = MathUtil::min<size_t>( _profiles.size(), kMaxLayerCount );
+        const size_t count = MathUtil::min<size_t>( _listProfile.size(), kMaxLayerCount );
         for ( size_t layerA = 0; layerA < count; ++layerA )
         {
-            const CollisionProfileDef& profileA = _profiles[layerA];
+            const CollisionProfileDef& profileA = _listProfile[layerA];
             for ( size_t layerB = layerA; layerB < count; ++layerB )
             {
-                const CollisionProfileDef& profileB = _profiles[layerB];
+                const CollisionProfileDef& profileB = _listProfile[layerB];
                 if ( profileA._bPhysicsEnabled == false || profileB._bPhysicsEnabled == false )
                     continue;
                 const CollisionResponse response =

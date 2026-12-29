@@ -95,50 +95,50 @@ namespace
 SW_TEST_CASE( ModuleHotReloadLogicTest, DependentClosure )
 {
     const DependsOnMap graph = makeGraph();
-    vector<string>     modules;
-    ModuleDependencyOrder::collectDependentClosure( graph, "A", modules );
-    SW_EXPECT_EQUAL( size_t( 4 ), modules.size() ); // A · B · C · D
-    SW_EXPECT_EQUAL( string( "A" ), modules[0] );
+    vector<string>     listModule;
+    ModuleDependencyOrder::collectDependentClosure( graph, "A", listModule );
+    SW_EXPECT_EQUAL( size_t( 4 ), listModule.size() ); // A · B · C · D
+    SW_EXPECT_EQUAL( string( "A" ), listModule[0] );
 
-    vector<string> leaves;
-    ModuleDependencyOrder::collectDependentClosure( graph, "C", leaves );
-    SW_REQUIRE_EQUAL( size_t( 1 ), leaves.size() );
+    vector<string> listLeaf;
+    ModuleDependencyOrder::collectDependentClosure( graph, "C", listLeaf );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLeaf.size() );
 
-    ModuleDependencyOrder::collectDependentClosure( graph, "C", leaves ); // 다시 넣지 않는다
-    SW_EXPECT_EQUAL( size_t( 1 ), leaves.size() );
+    ModuleDependencyOrder::collectDependentClosure( graph, "C", listLeaf ); // 다시 넣지 않는다
+    SW_EXPECT_EQUAL( size_t( 1 ), listLeaf.size() );
 
-    vector<string> noneList;
-    ModuleDependencyOrder::collectDependentClosure( graph, "Nothing", noneList );
-    SW_EXPECT_TRUE( noneList.empty() );
+    vector<string> listNone;
+    ModuleDependencyOrder::collectDependentClosure( graph, "Nothing", listNone );
+    SW_EXPECT_TRUE( listNone.empty() );
 
     DependsOnMap ring; // 순환이 있어도 끝난다
     ring["X"] = { "Y" };
     ring["Y"] = { "X" };
-    vector<string> rings;
-    ModuleDependencyOrder::collectDependentClosure( ring, "X", rings );
-    SW_EXPECT_EQUAL( size_t( 2 ), rings.size() );
+    vector<string> listRing;
+    ModuleDependencyOrder::collectDependentClosure( ring, "X", listRing );
+    SW_EXPECT_EQUAL( size_t( 2 ), listRing.size() );
 }
 
 /** @brief [ModuleHotReloadLogicTest] 정렬: 의존되는 쪽이 먼저이고, 준비된 것은 이름순이라(모듈 적재 순서와 같은 규칙) 입력 순서와 상관없다. 표에 없는 이름은 빠진다 */
 SW_TEST_CASE( ModuleHotReloadLogicTest, SortsByDependency )
 {
     const DependsOnMap graph = makeGraph();
-    vector<string>     firstList;
-    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "D", "C", "B", "A", "Nothing" }, firstList ) );
-    const vector<string> expectedList{ "A", "B", "C", "D" }; // B 를 꺼내면 C 와 D 가 함께 준비되고 이름이 앞인 C 가 먼저다
-    SW_EXPECT_TRUE( firstList == expectedList );
+    vector<string>     listFirst;
+    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "D", "C", "B", "A", "Nothing" }, listFirst ) );
+    const vector<string> listExpected{ "A", "B", "C", "D" }; // B 를 꺼내면 C 와 D 가 함께 준비되고 이름이 앞인 C 가 먼저다
+    SW_EXPECT_TRUE( listFirst == listExpected );
 
-    vector<string> seconds;
-    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "A", "B", "C", "D" }, seconds ) );
-    SW_EXPECT_TRUE( seconds == expectedList );
+    vector<string> listSecond;
+    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "A", "B", "C", "D" }, listSecond ) );
+    SW_EXPECT_TRUE( listSecond == listExpected );
 
-    vector<string> partialList;
-    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "C", "A" }, partialList ) ); // 고른 것 사이의 의존만 본다
-    SW_EXPECT_EQUAL( size_t( 2 ), partialList.size() );
+    vector<string> listPartial;
+    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "C", "A" }, listPartial ) ); // 고른 것 사이의 의존만 본다
+    SW_EXPECT_EQUAL( size_t( 2 ), listPartial.size() );
 
-    vector<string> emptyList{ "stale" };
-    SW_EXPECT_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "Nothing" }, emptyList ) );
-    SW_EXPECT_TRUE( emptyList.empty() );
+    vector<string> listEmpty{ "stale" };
+    SW_EXPECT_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "Nothing" }, listEmpty ) );
+    SW_EXPECT_TRUE( listEmpty.empty() );
 }
 
 /** @brief [ModuleHotReloadLogicTest] 순환이면 로그를 남기고 false 이며 결과는 비어 있다 */
@@ -149,9 +149,9 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
     graph["X"] = { "Y" };
     graph["Y"] = { "X" };
     graph["Z"] = {};
-    vector<string> orderedList{ "stale" };
-    SW_EXPECT_FALSE( ModuleDependencyOrder::sortByDependency( graph, { "X", "Y", "Z" }, orderedList ) );
-    SW_EXPECT_TRUE( orderedList.empty() );
+    vector<string> listOrdered{ "stale" };
+    SW_EXPECT_FALSE( ModuleDependencyOrder::sortByDependency( graph, { "X", "Y", "Z" }, listOrdered ) );
+    SW_EXPECT_TRUE( listOrdered.empty() );
 }
 
 /** @brief [ModuleHotReloadLogicTest] 섀도 복사본 자리: 이름에 프로세스 꼬리가 없고, 폴더는 실행 뿌리 아래다. 남은 복사본(파일 · Windows 의 복사본 폴더)을 치운다 */
@@ -165,9 +165,9 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "SWGame_1/SWGame.g1.dll" ), "copy" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "SWGame_2.so" ), "copy" ).has_value() );
     SW_EXPECT_EQUAL( 2u, ModuleShadowCopy::removeCopies( folder ) );
-    vector<AbsolutePath> leftList;
-    SW_EXPECT_TRUE( FileUtil::collectFiles( folder, "", leftList, ScanDepth::Recursive ) );
-    SW_EXPECT_TRUE( leftList.empty() );
+    vector<AbsolutePath> listLeft;
+    SW_EXPECT_TRUE( FileUtil::collectFiles( folder, "", listLeft, ScanDepth::Recursive ) );
+    SW_EXPECT_TRUE( listLeft.empty() );
     SW_EXPECT_EQUAL( 0u, ModuleShadowCopy::removeCopies( folder.join( "Missing" ) ) );
 }
 
@@ -352,13 +352,13 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
 SW_TEST_CASE( ModuleHotReloadLogicTest, SingleTargetBuildAlsoBuildsTheModuleMarker )
 {
     const AbsolutePath   buildDir     = test::TestRunner::makeScratchPath( "build" );
-    const vector<string> arguments = ModuleCompiler::makeBuildArguments( buildDir, "EditorAll" );
-    SW_REQUIRE_EQUAL( size_t( 5 ), arguments.size() );
-    SW_EXPECT_EQUAL( string( "--build" ), arguments[0] );
-    SW_EXPECT_EQUAL( string( buildDir.str() ), arguments[1] );
-    SW_EXPECT_EQUAL( string( "--target" ), arguments[2] );
-    SW_EXPECT_EQUAL( string( "EditorAll" ), arguments[3] );
-    SW_EXPECT_EQUAL( string( config::kTargetModuleBuildMarker ), arguments[4] );
+    const vector<string> listArgument = ModuleCompiler::makeBuildArguments( buildDir, "EditorAll" );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listArgument.size() );
+    SW_EXPECT_EQUAL( string( "--build" ), listArgument[0] );
+    SW_EXPECT_EQUAL( string( buildDir.str() ), listArgument[1] );
+    SW_EXPECT_EQUAL( string( "--target" ), listArgument[2] );
+    SW_EXPECT_EQUAL( string( "EditorAll" ), listArgument[3] );
+    SW_EXPECT_EQUAL( string( config::kTargetModuleBuildMarker ), listArgument[4] );
     SW_EXPECT_EQUAL( size_t( 2 ), ModuleCompiler::makeBuildArguments( buildDir, "" ).size() );
 }
 

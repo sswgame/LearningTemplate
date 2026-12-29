@@ -58,10 +58,10 @@ namespace sw
              * @brief 종 @p def 의 사격 줄마다 탄 정의를 찾아 풉니다. 쏘지 않는 종은 빈 목록으로 true 입니다.
              * @details 탄 카탈로그는 몬스터 카탈로그와 같은 길(게임 서비스)로 받는다. 방에는 벽이 없어 수명도 사거리도 없는 탄은 영원히 남으므로 받지 않는다.
              */
-            [[nodiscard]] static bool tryResolveShots( const MonsterDef& def, vector<ResolvedShot>& outShots )
+            [[nodiscard]] static bool tryResolveShots( const MonsterDef& def, vector<ResolvedShot>& outListShot )
             {
-                outShots.clear();
-                if ( def._shots.empty() )
+                outListShot.clear();
+                if ( def._listShot.empty() )
                     return true;
                 const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
                 if ( pProjectiles == nullptr )
@@ -69,7 +69,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ActionCombatRoom.ShooterNoProjectileCatalog", "Monster '%#' shoots but no ProjectileCatalog is registered as a game service - the action room does not spawn it", def._id );
                     return false;
                 }
-                for ( const MonsterShotDef& shot : def._shots )
+                for ( const MonsterShotDef& shot : def._listShot )
                 {
                     const ProjectileDef* pProjectile = pProjectiles->find( shot._projectileID );
                     const bool           bEndless    = pProjectile != nullptr && pProjectile->_lifetime <= Duration::zero() && pProjectile->_range <= 0.0f;
@@ -79,7 +79,7 @@ namespace sw
                                          def._id, shot._projectileID.c_str() );
                         return false;
                     }
-                    outShots.push_back( ResolvedShot::resolve( *pProjectile, {}, {} ) );
+                    outListShot.push_back( ResolvedShot::resolve( *pProjectile, {}, {} ) );
                 }
                 return true;
             }
@@ -91,10 +91,10 @@ namespace sw
         , _settings{}
         , _layout{}
         , _layers{}
-        , _monsterDefs{}
-        , _monsterShots{}
+        , _listMonsterDef{}
+        , _listMonsterShot{}
         , _pPatternTable{}
-        , _brains{}
+        , _listBrain{}
         , _bCleared{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -110,11 +110,11 @@ namespace sw
     void ActionCombatRoom::clear()
     {
         _type = ActionCombatRoomType::None;
-        _combatants.clear();
+        _listCombatant.clear();
         _projectiles.clear();
-        _monsterDefs.clear();
-        _monsterShots.clear();
-        _brains.clear(); // 표를 빌린 두뇌를 표보다 먼저 지운다
+        _listMonsterDef.clear();
+        _listMonsterShot.clear();
+        _listBrain.clear(); // 표를 빌린 두뇌를 표보다 먼저 지운다
         _pPatternTable.reset();
         _attackCooldown.clear();
         _dashCooldown.clear();
@@ -124,28 +124,28 @@ namespace sw
 
     void ActionCombatRoom::startEntrance()
     {
-        startFight( ActionCombatRoomType::Hall, _layout._entranceSpawns, "entrance" );
+        startFight( ActionCombatRoomType::Hall, _layout._listEntranceSpawn, "entrance" );
     }
 
     void ActionCombatRoom::startHall()
     {
-        startFight( ActionCombatRoomType::Hall, _layout._hallSpawns, "hall" );
+        startFight( ActionCombatRoomType::Hall, _layout._listHallSpawn, "hall" );
     }
 
     void ActionCombatRoom::startBoss()
     {
-        startFight( ActionCombatRoomType::Boss, _layout._bossSpawns, "boss" );
+        startFight( ActionCombatRoomType::Boss, _layout._listBossSpawn, "boss" );
     }
 
-    void ActionCombatRoom::startFight( ActionCombatRoomType type, const vector<ActionCombatRoomSpawnDef>& spawns, const utf8* pTypeName )
+    void ActionCombatRoom::startFight( ActionCombatRoomType type, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pTypeName )
     {
         clear();
         _type = type;
         // 들어오면 문이 닫힌다. 진입이 닫은 것이다(오버월드는 이 존의 워프를 막는다).
         sendGateState( true, true );
-        if ( spawns.empty() )
+        if ( listSpawn.empty() )
             SW_LOG_ERROR_ID( "Action.RoomLayoutNoSpawns", "Action room layout has no %# spawns - the fight starts without enemies (ActionCombatRoom::setLayout)", pTypeName );
-        for ( const ActionCombatRoomSpawnDef& spawn : spawns )
+        for ( const ActionCombatRoomSpawnDef& spawn : listSpawn )
         {
             spawnMonster( spawn._monsterID, spawn._position );
         }
@@ -186,42 +186,42 @@ namespace sw
         // 보스 룸 적 전부의 HP 합이다. 보스가 하나면 그 보스의 비율이고, 쓰러진 적은 0이다.
         float32 hp    = 0.0f;
         float32 hpMax = 0.0f;
-        for ( const Combatant& combatant : _combatants )
+        for ( const Combatant& combatant : _listCombatant )
         {
             hp += combatant._hp;
-            hpMax += static_cast<float32>( _monsterDefs[combatant._defIndex]._stats._maxHP );
+            hpMax += static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP );
         }
         return DepletionUtil::ratio( hp, hpMax );
     }
 
     int32 ActionCombatRoom::getAliveEnemyCount() const
     {
-        return ContainerUtil::countIf( _combatants, []( const Combatant& combatant )
+        return ContainerUtil::countIf( _listCombatant, []( const Combatant& combatant )
         { return combatant._bAlive == SW_TRUE; } );
     }
 
-    void ActionCombatRoom::collectLockCandidates( vector<LockOnCandidate>& outCandidates ) const
+    void ActionCombatRoom::collectLockCandidates( vector<LockOnCandidate>& outListCandidate ) const
     {
-        outCandidates.clear();
-        for ( size_t index = 0; index < _combatants.size(); ++index )
+        outListCandidate.clear();
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            const Combatant& combatant = _combatants[index];
+            const Combatant& combatant = _listCombatant[index];
             if ( combatant._bAlive == SW_FALSE )
                 continue;
             LockOnCandidate candidate;
             candidate._position = float3::fromHorizontal( combatant._position );
             candidate._id       = static_cast<uint64>( index ) + 1;
-            outCandidates.push_back( candidate );
+            outListCandidate.push_back( candidate );
         }
     }
 
-    void ActionCombatRoom::collectEnemies( vector<ActionCombatRoomEnemy>& outEnemies ) const
+    void ActionCombatRoom::collectEnemies( vector<ActionCombatRoomEnemy>& outListEnemy ) const
     {
-        outEnemies.clear();
-        for ( size_t index = 0; index < _combatants.size(); ++index )
+        outListEnemy.clear();
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            const Combatant&       combatant = _combatants[index];
-            const MonsterStatsDef& stats     = _monsterDefs[combatant._defIndex]._stats;
+            const Combatant&       combatant = _listCombatant[index];
+            const MonsterStatsDef& stats     = _listMonsterDef[combatant._defIndex]._stats;
             ActionCombatRoomEnemy  enemy;
             enemy._position    = combatant._position;
             enemy._healthRatio = combatant._bAlive == SW_TRUE && stats._maxHP > 0 ? combatant._hp / static_cast<float32>( stats._maxHP ) : 0.0f;
@@ -230,39 +230,39 @@ namespace sw
             enemy._bAlive      = combatant._bAlive == SW_TRUE;
             enemy._bHeld       = combatant._holdTimer.isActive();
             enemy._bDormant    = combatant._bDormant == SW_TRUE;
-            outEnemies.push_back( enemy );
+            outListEnemy.push_back( enemy );
         }
     }
 
     bool ActionCombatRoom::strikeEnemy( uint32 index, float32 damage, ActionCombatRoomFrameResult& outResult )
     {
-        const bool bHit = index < _combatants.size() && _combatants[index]._bAlive == SW_TRUE && damage > 0.0f;
+        const bool bHit = index < _listCombatant.size() && _listCombatant[index]._bAlive == SW_TRUE && damage > 0.0f;
         if ( bHit == false )
             return false;
-        Combatant&    combatant = _combatants[index];
-        const float32 defense   = static_cast<float32>( _monsterDefs[combatant._defIndex]._stats._def );
+        Combatant&    combatant = _listCombatant[index];
+        const float32 defense   = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
         ++outResult._hitCount;
         if ( DepletionUtil::take( combatant._hp, DamageMath::applyArmor( damage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
         {
-            if ( _brains[index].has_value() )
-                (void)_brains[index]->notifyHit(); // 상자 밖 타격은 맞은 뒤 무적을 걸지 않는다(위 설명) — 패턴의 `onHit` 만 알린다
+            if ( _listBrain[index].has_value() )
+                (void)_listBrain[index]->notifyHit(); // 상자 밖 타격은 맞은 뒤 무적을 걸지 않는다(위 설명) — 패턴의 `onHit` 만 알린다
             return true;
         }
         combatant._bAlive = SW_FALSE;
-        outResult._defeatedMonsters.push_back( _monsterDefs[combatant._defIndex]._id );
+        outResult._listDefeatedMonster.push_back( _listMonsterDef[combatant._defIndex]._id );
         return true;
     }
 
     void ActionCombatRoom::holdEnemy( uint32 index, Duration duration )
     {
-        if ( index < _combatants.size() )
-            _combatants[index]._holdTimer.extendTo( duration );
+        if ( index < _listCombatant.size() )
+            _listCombatant[index]._holdTimer.extendTo( duration );
     }
 
     void ActionCombatRoom::setEnemyDormant( uint32 index, bool bDormant )
     {
-        if ( index < _combatants.size() )
-            _combatants[index]._bDormant = bDormant ? SW_TRUE : SW_FALSE;
+        if ( index < _listCombatant.size() )
+            _listCombatant[index]._bDormant = bDormant ? SW_TRUE : SW_FALSE;
     }
 
     ActionCombatRoomFrameResult ActionCombatRoom::update( GameSeconds frameTime, const ActionCombatRoomFrameInput& input )
@@ -276,7 +276,7 @@ namespace sw
         _attackCooldown.update( frameTime );
         _dashCooldown.update( frameTime );
         _invulnerable.update( frameTime );
-        for ( Combatant& combatant : _combatants )
+        for ( Combatant& combatant : _listCombatant )
         {
             (void)combatant._invulnerableTimer.update( frameTime ); // 이번 걸음의 공격 판정이 보기 전에 흘린다
         }
@@ -292,8 +292,8 @@ namespace sw
 
         tryPlayerAttack( input, result );
         updateCombatant( frameTime, input._playerPosition._x, input._playerPosition._y, result );
-        const vector<ProjectileEvent>& projectileEvents = updateProjectiles( deltaTime );
-        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, projectileEvents, result );
+        const vector<ProjectileEvent>& listProjectileEvent = updateProjectiles( deltaTime );
+        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, listProjectileEvent, result );
         refreshCleared( result );
         return result;
     }
@@ -304,7 +304,7 @@ namespace sw
         if ( bCanSwing == false )
             return false;
         const AABB attackBox = playerAttackBox( input._playerPosition._x, input._playerPosition._y, input._facing );
-        return ContainerUtil::containsIf( _combatants, [&]( const Combatant& combatant )
+        return ContainerUtil::containsIf( _listCombatant, [&]( const Combatant& combatant )
         { return canStrike( attackBox, combatant, frameTime ); } );
     }
 
@@ -334,7 +334,7 @@ namespace sw
         const int32 defIndex = getOrCreateMonsterDef( monsterID );
         if ( defIndex < 0 )
             return;
-        const MonsterDef& def = _monsterDefs[static_cast<size_t>( defIndex )];
+        const MonsterDef& def = _listMonsterDef[static_cast<size_t>( defIndex )];
 
         Combatant combatant{};
         combatant._position = position;
@@ -352,18 +352,18 @@ namespace sw
             }
             combatant._attackTimer.start( ActionCombatRoomInternal::kPatternFrame ); // 첫 패턴 프레임은 한 프레임 뒤다
         }
-        else if ( def._shots.empty() == false )
+        else if ( def._listShot.empty() == false )
         {
             // 쏘는 종만 시간을 측정한다. 첫 발은 나타난 뒤 `_firstAttackDelay` 가 지나야 나간다.
             combatant._attackTimer.start( def._ai._firstAttackDelay );
         }
-        _combatants.push_back( combatant );
-        _brains.push_back( brain );
+        _listCombatant.push_back( combatant );
+        _listBrain.push_back( brain );
     }
 
     int32 ActionCombatRoom::getOrCreateMonsterDef( const hashed_string& monsterID )
     {
-        const optional<int32> found = VectorUtil::findIndexBy<&MonsterDef::_id, int32>( _monsterDefs, monsterID );
+        const optional<int32> found = VectorUtil::findIndexBy<&MonsterDef::_id, int32>( _listMonsterDef, monsterID );
         if ( found.has_value() )
             return *found;
 
@@ -380,8 +380,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Action.RoomMonsterNotInCatalog", "Monster '%#' is not in the monster catalog - the action room does not spawn it", monsterID.c_str() );
             return constant::invalid_index::kInt32;
         }
-        vector<ResolvedShot> shots;
-        if ( ActionCombatRoomInternal::tryResolveShots( *pFound, shots ) == false )
+        vector<ResolvedShot> listShot;
+        if ( ActionCombatRoomInternal::tryResolveShots( *pFound, listShot ) == false )
             return constant::invalid_index::kInt32;
         if ( pFound->_patternID.empty() == false )
         {
@@ -394,9 +394,9 @@ namespace sw
                 return constant::invalid_index::kInt32;
             }
         }
-        _monsterDefs.push_back( *pFound );
-        _monsterShots.push_back( std::move( shots ) );
-        return static_cast<int32>( _monsterDefs.size() - 1 );
+        _listMonsterDef.push_back( *pFound );
+        _listMonsterShot.push_back( std::move( listShot ) );
+        return static_cast<int32>( _listMonsterDef.size() - 1 );
     }
 
     void ActionCombatRoom::tryPlayerAttack( const ActionCombatRoomFrameInput& input, ActionCombatRoomFrameResult& outResult )
@@ -408,40 +408,40 @@ namespace sw
 
         _attackCooldown.start( _settings._attackCooldown );
         const AABB atk = playerAttackBox( input._playerPosition._x, input._playerPosition._y, input._facing );
-        for ( size_t index = 0; index < _combatants.size(); ++index )
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            Combatant& combatant = _combatants[index];
+            Combatant& combatant = _listCombatant[index];
             if ( canStrike( atk, combatant, GameSeconds{ 0.0f } ) == false ) // 무적은 이번 걸음만큼 이미 흘렀다
                 continue;
             // 방어 공식은 유닛 스탯과 같다(고정 방어를 빼고 최소 1을 보장한다). 같은 몬스터 정의를 두 곳이 다르게 읽지 않는다.
             ++outResult._hitCount;
-            const MonsterStatsDef& stats   = _monsterDefs[combatant._defIndex]._stats;
+            const MonsterStatsDef& stats   = _listMonsterDef[combatant._defIndex]._stats;
             const float32          defense = static_cast<float32>( stats._def );
             if ( DepletionUtil::take( combatant._hp, DamageMath::applyArmor( input._attackDamage.value_or( _settings._playerAttackDamage ), defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
             {
                 combatant._invulnerableTimer.start( Duration::fromSeconds( stats._invincibility ) );
-                if ( _brains[index].has_value() )
-                    (void)_brains[index]->notifyHit(); // 패턴의 `onHit`(경직)
+                if ( _listBrain[index].has_value() )
+                    (void)_listBrain[index]->notifyHit(); // 패턴의 `onHit`(경직)
                 continue;
             }
             combatant._bAlive = SW_FALSE;
-            outResult._defeatedMonsters.push_back( _monsterDefs[combatant._defIndex]._id );
+            outResult._listDefeatedMonster.push_back( _listMonsterDef[combatant._defIndex]._id );
         }
     }
 
     void ActionCombatRoom::updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult )
     {
         const float32 deltaTime = frameTime.count();
-        for ( size_t index = 0; index < _combatants.size(); ++index )
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            Combatant& combatant = _combatants[index];
+            Combatant& combatant = _listCombatant[index];
             if ( combatant._bAlive == SW_FALSE )
                 continue;
-            const MonsterDef& def = _monsterDefs[combatant._defIndex];
+            const MonsterDef& def = _listMonsterDef[combatant._defIndex];
             (void)combatant._holdTimer.update( frameTime );
             if ( combatant._holdTimer.isActive() || combatant._bDormant == SW_TRUE )
                 continue;
-            if ( _brains[index].has_value() )
+            if ( _listBrain[index].has_value() )
             {
                 updatePattern( index, frameTime, float2{ playerX, playerY }, outResult );
                 continue;
@@ -454,7 +454,7 @@ namespace sw
                 combatant._position._y += toPlayer._y * def._stats._speed * deltaTime;
             }
 
-            if ( def._shots.empty() )
+            if ( def._listShot.empty() )
                 continue;
             if ( combatant._attackTimer.updateRepeat( frameTime, def._ai._attackCoolTime, true ) == false )
                 continue;
@@ -466,26 +466,26 @@ namespace sw
     void ActionCombatRoom::fireVolley( const Combatant& combatant, const float2& player )
     {
         // 탄은 정의의 줄마다 한 발이다. 겨냥 방향을 `_angle` 만큼 돌린 쪽으로 난다(0은 겨냥 방향, π/2 는 (−y, x) 방향). 수치는 그 줄의 탄 정의다.
-        const MonsterDef&           def   = _monsterDefs[combatant._defIndex];
-        const float2                aim   = float2{ player._x - combatant._position._x, player._y - combatant._position._y }.normalized();
-        const vector<ResolvedShot>& shots = _monsterShots[combatant._defIndex];
-        for ( size_t shotIndex = 0; shotIndex < def._shots.size(); ++shotIndex )
+        const MonsterDef&           def      = _listMonsterDef[combatant._defIndex];
+        const float2                aim      = float2{ player._x - combatant._position._x, player._y - combatant._position._y }.normalized();
+        const vector<ResolvedShot>& listShot = _listMonsterShot[combatant._defIndex];
+        for ( size_t shotIndex = 0; shotIndex < def._listShot.size(); ++shotIndex )
         {
-            const float32 radian = def._shots[shotIndex]._angle.radians();
+            const float32 radian = def._listShot[shotIndex]._angle.radians();
             const float32 cosine = MathUtil::cos( radian );
             const float32 sine   = MathUtil::sin( radian );
             const float3  origin{ combatant._position._x, combatant._position._y, 0.0f };
             const float3  direction{ aim._x * cosine - aim._y * sine, aim._x * sine + aim._y * cosine, 0.0f };
             // 룸 평면(법선 Z)에는 중력이 없다 — −Y 중력을 넘기면 평면 안에서 탄을 끌어내린다.
-            (void)_projectiles.spawn( ProjectileState::launch( shots[shotIndex], origin, direction, 0.0f ) ); // 탄 id 는 쓰지 않는다
+            (void)_projectiles.spawn( ProjectileState::launch( listShot[shotIndex], origin, direction, 0.0f ) ); // 탄 id 는 쓰지 않는다
         }
     }
 
     void ActionCombatRoom::updatePattern( size_t index, GameSeconds frameTime, const float2& player, ActionCombatRoomFrameResult& outResult )
     {
-        Combatant&        combatant  = _combatants[index];
-        AIPatternBrain&   brain      = *_brains[index];
-        const MonsterDef& def        = _monsterDefs[combatant._defIndex];
+        Combatant&        combatant  = _listCombatant[index];
+        AIPatternBrain&   brain      = *_listBrain[index];
+        const MonsterDef& def        = _listMonsterDef[combatant._defIndex];
         const float32     frameWalk  = def._stats._speed * ActionCombatRoomInternal::kPatternFrame.toSecondsFloat32();
         const int32       frameCount = combatant._attackTimer.updateRepeatCount( frameTime, ActionCombatRoomInternal::kPatternFrame, ActionCombatRoomInternal::kMaxPatternFramesPerStep );
         for ( int32 frame = 0; frame < frameCount; ++frame )
@@ -511,13 +511,13 @@ namespace sw
 
     bool ActionCombatRoom::hasContactDamage( size_t index ) const
     {
-        const optional<AIPatternBrain>& brain = _brains[index];
+        const optional<AIPatternBrain>& brain = _listBrain[index];
         if ( brain.has_value() == false )
             return true;
         // 두뇌가 선 적의 패턴은 이번 싸움의 표에 있다(`spawnMonster`).
-        const AIPatternDef* const pPattern = _pPatternTable->find( _monsterDefs[_combatants[index]._defIndex]._patternID );
+        const AIPatternDef* const pPattern = _pPatternTable->find( _listMonsterDef[_listCombatant[index]._defIndex]._patternID );
         const optional<int32>     state    = pPattern != nullptr ? pPattern->findStateIndex( brain->getStateID() ) : optional<int32>{};
-        return state.has_value() && pPattern->_states[static_cast<size_t>( *state )]._bAttack;
+        return state.has_value() && pPattern->_listState[static_cast<size_t>( *state )]._bAttack;
     }
 
     const vector<ProjectileEvent>& ActionCombatRoom::updateProjectiles( float32 deltaTime )
@@ -526,7 +526,7 @@ namespace sw
         return _projectiles.step( deltaTime, query );
     }
 
-    void ActionCombatRoom::resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& projectileEvents,
+    void ActionCombatRoom::resolvePlayerHits( float32 playerX, float32 playerY, const vector<ProjectileEvent>& listProjectileEvent,
                                               ActionCombatRoomFrameResult& outResult )
     {
         if ( _invulnerable.isActive() )
@@ -534,14 +534,14 @@ namespace sw
 
         // 룸이 반환하는 피해는 방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다.
         const AABB hurt = playerHurtBox( playerX, playerY );
-        for ( size_t index = 0; index < _combatants.size(); ++index )
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            const Combatant& combatant = _combatants[index];
+            const Combatant& combatant = _listCombatant[index];
             if ( combatant._bAlive == SW_FALSE || hasContactDamage( index ) == false )
                 continue;
             if ( CollisionLayers::isOverlapping( hurt, kLayerPlayer, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
-            outResult._damageToPlayer += _monsterDefs[combatant._defIndex]._stats._atk;
+            outResult._damageToPlayer += _listMonsterDef[combatant._defIndex]._stats._atk;
             _invulnerable.start( _settings._hitInvulnerable );
             return;
         }
@@ -556,7 +556,7 @@ namespace sw
             return;
         }
         // 사거리 끝에 닿은 탄은 `step` 이 이미 뺐다. 끝나기 전에 지난 길은 사건의 탄으로 본다(수명이 다한 탄은 움직이지 않아 볼 길이 없다).
-        for ( const ProjectileEvent& event : projectileEvents )
+        for ( const ProjectileEvent& event : listProjectileEvent )
         {
             const ProjectileState& ended        = event._projectile;
             const bool             bMoved       = float3::getDistanceSquared( ended._previousPosition, ended._position ) > 0.0f;
@@ -578,7 +578,7 @@ namespace sw
         _bCleared                    = SW_TRUE;
         outResult._bClearedThisFrame = SW_TRUE;
         // 적을 하나도 세우지 못한 보스 룸(배치 없음 · 카탈로그 오류)은 비어서 끝난 것이지 보스를 쓰러뜨린 것이 아니다.
-        if ( _type == ActionCombatRoomType::Boss && _combatants.empty() == false )
+        if ( _type == ActionCombatRoomType::Boss && _listCombatant.empty() == false )
             outResult._bBossDefeated = SW_TRUE;
         // 이긴 방에서 남은 탄에 맞아 지지 않게 탄을 지운다(건전 · 하데스처럼 클리어가 탄을 거둔다).
         _projectiles.clear();
@@ -593,7 +593,7 @@ namespace sw
 
     AABB ActionCombatRoom::computeCombatantBounds( const Combatant& combatant ) const
     {
-        return ActionCombatRoomInternal::makeRoomBox( combatant._position._x, combatant._position._y, _monsterDefs[combatant._defIndex]._stats._radius );
+        return ActionCombatRoomInternal::makeRoomBox( combatant._position._x, combatant._position._y, _listMonsterDef[combatant._defIndex]._stats._radius );
     }
 
     AABB ActionCombatRoom::playerHurtBox( float32 x, float32 y ) const
@@ -613,20 +613,20 @@ namespace sw
         io.reflected( *this );
 
         // 종 정의는 id 로 다시 찾는다. 같은 순서로 추가하므로 적의 종 인덱스가 그대로 맞는다.
-        uint32 defCount = static_cast<uint32>( _monsterDefs.size() );
+        uint32 defCount = static_cast<uint32>( _listMonsterDef.size() );
         io.serializeCount( 4, defCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
         {
-            _monsterDefs.clear();
-            _monsterShots.clear();
-            _brains.clear();
+            _listMonsterDef.clear();
+            _listMonsterShot.clear();
+            _listBrain.clear();
             _pPatternTable.reset();
         }
         for ( uint32 defIndex = 0; defIndex < defCount; ++defIndex )
         {
-            hashed_string monsterID = io.isWriting() ? _monsterDefs[defIndex]._id : hashed_string{};
+            hashed_string monsterID = io.isWriting() ? _listMonsterDef[defIndex]._id : hashed_string{};
             io.value( monsterID );
             if ( io.isReading() == false )
                 continue;
@@ -637,20 +637,20 @@ namespace sw
         // 적 · 탄은 리플렉션 칸으로 이미 읽었다. 종 인덱스와 체력 범위는 다시 찾은 정의로 본다.
         // 패턴 두뇌는 패턴이 있는 종의 적만 싣는다(있고 없음은 종 정의가 정한다 — 패턴 종이 없는 싸움의 바이트는 그대로다). 두뇌는 위에서 다시 뜬 이번 싸움의 표를 빌린다.
         if ( io.isReading() )
-            _brains.resize( _combatants.size() );
-        for ( size_t index = 0; index < _combatants.size(); ++index )
+            _listBrain.resize( _listCombatant.size() );
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            const Combatant& combatant = _combatants[index];
+            const Combatant& combatant = _listCombatant[index];
             if ( io.validate( combatant._defIndex < defCount ) == false )
                 return;
-            const MonsterDef& def = _monsterDefs[combatant._defIndex];
+            const MonsterDef& def = _listMonsterDef[combatant._defIndex];
             if ( io.validate( 0.0f <= combatant._hp && combatant._hp <= static_cast<float32>( def._stats._maxHP ) ) == false )
                 return;
             if ( def._patternID.empty() )
                 continue;
             if ( io.isReading() )
-                _brains[index].emplace( *_pPatternTable );
-            io.value( *_brains[index] );
+                _listBrain[index].emplace( *_pPatternTable );
+            io.value( *_listBrain[index] );
             if ( io.isOk() == false )
                 return;
         }

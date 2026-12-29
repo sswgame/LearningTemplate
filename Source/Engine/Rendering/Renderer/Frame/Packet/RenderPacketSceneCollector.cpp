@@ -92,12 +92,12 @@ namespace sw
 
     RenderPacketSceneCollector::RenderPacketSceneCollector()
         : _gpuSceneBuilder{ nullptr }
-        , _lodViews{}
-        , _cutScratchList{}
-        , _shadowLights{}
+        , _listLODView{}
+        , _listCutScratch{}
+        , _listShadowLight{}
         , _localShadowAtlas{}
         , _lightProbeElement{}
-        , _lensFlareAssets{}
+        , _listLensFlareAsset{}
         , _bGPUInstanceLODCapable{ SW_FALSE }
     {
     }
@@ -118,7 +118,7 @@ namespace sw
 
     void RenderPacketSceneCollector::shutdown()
     {
-        _voxelUploadScenes.clear(); // 복셀 장면이 메시를 쥔다 — 디바이스가 살아 있을 때 놓는다
+        _listVoxelUploadScene.clear(); // 복셀 장면이 메시를 쥔다 — 디바이스가 살아 있을 때 놓는다
         _gpuSceneBuilder->clear();
     }
 
@@ -166,28 +166,28 @@ namespace sw
 
         // 씬의 모든 라이트다. 방향광 · 점광 · 스폿이 한 목록으로 간다. 위의 키라이트는 앰비언트의 출처이고, 목록이 비면
         // 그 씬은 환경광만 받는다(키라이트로 대신 비추지 않는다). 그림자를 켠 점광 · 스폿은 번호 · 정체를 따로 받아 아래에서 아틀라스 칸을 준다.
-        GPULightBuffer::collectSceneLights( &activeScene, packet._lights, &_shadowLights, &_lightProbeElement, &packet._lightCookies, &packet._realtimeProbes, pSkyLight );
+        GPULightBuffer::collectSceneLights( &activeScene, packet._listLight, &_listShadowLight, &_lightProbeElement, &packet._listLightCookie, &packet._listRealtimeProbe, pSkyLight );
         packet._pLightProbe = _lightProbeElement.getElements();
         packet._skyLight    = _lightProbeElement.getSkyLight();
         collectLensFlares( packet, activeScene );
-        RenderPacketSceneCollectorInternal::collectDrawData<DecalComponent>( activeScene, packet._decals );
+        RenderPacketSceneCollectorInternal::collectDrawData<DecalComponent>( activeScene, packet._listDecal );
         // 겹친 데칼은 차례가 큰 것이 위다(언리얼 Sort Order). 같은 차례는 등록 순서(안정 정렬).
-        VectorUtil::sort<SortStability::Stable>( packet._decals, []( const DecalDrawData& left, const DecalDrawData& right )
+        VectorUtil::sort<SortStability::Stable>( packet._listDecal, []( const DecalDrawData& left, const DecalDrawData& right )
         { return left._sortOrder < right._sortOrder; } );
         // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`).
-        RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._localFogVolumes );
-        RenderPacketSceneCollectorInternal::collectSmokeHoles( activeScene, packet._smokeHoles );
-        StrandHairColliderUtil::collectDrawData( activeScene, packet._strandHairs );
+        RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._listLocalFogVolume );
+        RenderPacketSceneCollectorInternal::collectSmokeHoles( activeScene, packet._listSmokeHole );
+        StrandHairColliderUtil::collectDrawData( activeScene, packet._listStrandHair );
         // 마스크 볼륨 — 라이트 버퍼 꼬리로 가서 효과의 픽셀이 읽는다(water.hlsl 등).
         if ( pActiveObjects != nullptr )
-            MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._maskVolumes );
+            MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );
         else
-            packet._maskVolumes.clear();
+            packet._listMaskVolume.clear();
         // 항적 원천 — 물 수면 가까이에 있는 것만 싣는다(수면 질의는 게임 스레드의 것이다).
         if ( pActiveObjects != nullptr )
-            WaterWakeComponent::collectDrawData( *pActiveObjects, packet._waterWakes );
+            WaterWakeComponent::collectDrawData( *pActiveObjects, packet._listWaterWake );
         else
-            packet._waterWakes.clear();
+            packet._listWaterWake.clear();
         // 표면 변형 층도 씬이 갖는다 — 없으면 빈 값이라 셰이더가 정점을 옮기지 않는다.
         if ( pEnvironment == nullptr || pEnvironment->tryGetSurfaceDeform( packet._surfaceDeform ) == false )
             packet._surfaceDeform = SurfaceDeformBinding{};
@@ -201,7 +201,7 @@ namespace sw
 
     void RenderPacketSceneCollector::collectLensFlares( RenderFramePacket& packet, const Scene& activeScene )
     {
-        packet._lensFlares.clear();
+        packet._listLensFlare.clear();
         const GameObjectManager* pObjects = activeScene.getObjectManager();
         if ( pObjects == nullptr )
             return;
@@ -217,12 +217,12 @@ namespace sw
                 if ( bInactive || pLight->getLensFlarePath().empty() )
                     continue;
                 const string& path    = pLight->getLensFlarePath();
-                auto*         pCached = VectorUtil::findIf( _lensFlareAssets, [&path]( const pair<string, SharedAssetRef<LensFlareAsset>>& entry )
+                auto*         pCached = VectorUtil::findIf( _listLensFlareAsset, [&path]( const pair<string, SharedAssetRef<LensFlareAsset>>& entry )
                 { return entry.first == path; } );
                 if ( pCached == nullptr )
                 {
-                    _lensFlareAssets.emplace_back( path, SharedAssetCache<LensFlareAsset>::load( path ) );
-                    pCached = &_lensFlareAssets.back();
+                    _listLensFlareAsset.emplace_back( path, SharedAssetCache<LensFlareAsset>::load( path ) );
+                    pCached = &_listLensFlareAsset.back();
                 }
                 // 렌더 스레드는 이번 프레임의 판을 스냅숏으로 쥔다(다시 읽기가 그리는 도중의 내용을 바꾸지 않는다).
                 shared_ptr<const LensFlareAsset> pAsset = pCached->second.snapshot();
@@ -237,7 +237,7 @@ namespace sw
                 request._color        = color;
                 request._bDirectional = type == LightType::Directional ? SW_TRUE : SW_FALSE;
                 request._pAsset       = std::move( pAsset );
-                packet._lensFlares.push_back( std::move( request ) );
+                packet._listLensFlare.push_back( std::move( request ) );
             }
         }
     }
@@ -252,13 +252,13 @@ namespace sw
     void RenderPacketSceneCollector::populateShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights )
     {
         FrameShadowData::populateFrame( lights.getShadowCaster(), packet._bHasViewProj == SW_TRUE ? &packet._viewProj : nullptr, packet._settings._shadowMapResolution,
-                                        engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render, _shadowLights, _localShadowAtlas, packet._lights, packet._shadow );
+                                        engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render, _listShadowLight, _localShadowAtlas, packet._listLight, packet._shadow );
     }
 
     void RenderPacketSceneCollector::populateViewShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights ) const
     {
         const RenderSettings& renderConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
-        for ( RenderViewRequest& view : packet._views )
+        for ( RenderViewRequest& view : packet._listView )
         {
             if ( view._bRender == SW_TRUE )
                 view._shadow = FrameShadowData::makeViewShadowFor( lights.getShadowCaster(), view._viewProj, renderConfig, packet._shadow );
@@ -272,16 +272,16 @@ namespace sw
         GameObjectManager* pObjects = activeScene.getObjectManager();
         if ( pObjects == nullptr )
             return;
-        _lodViews.clear();
+        _listLODView.clear();
         if ( packet._bHasViewProj == SW_TRUE )
-            _lodViews.push_back( LODView::make( packet._viewProj, packet._cameraPosition ) );
-        for ( const RenderViewRequest& view : packet._views )
+            _listLODView.push_back( LODView::make( packet._viewProj, packet._cameraPosition ) );
+        for ( const RenderViewRequest& view : packet._listView )
         {
             if ( view._bRender == SW_TRUE )
-                _lodViews.push_back( LODView::make( view._viewProj, view._position ) );
+                _listLODView.push_back( LODView::make( view._viewProj, view._position ) );
         }
-        pObjects->getSubsystem<AnimationSubsystem>().setLODViews( _lodViews );
-        pObjects->getSubsystem<MeshLODSubsystem>().setViews( _lodViews );
+        pObjects->getSubsystem<AnimationSubsystem>().setLODViews( _listLODView );
+        pObjects->getSubsystem<MeshLODSubsystem>().setViews( _listLODView );
         if ( bViewCut == false || packet._bHasViewProj == SW_FALSE )
             return;
         // 컷 · 순간 이동한 프레임은 LOD 이력을 지우고 스냅샷 앞에서 최종 단계를 고른다(언리얼 `bCameraCut` 이 LOD 이력을 버리는 자리).
@@ -289,9 +289,9 @@ namespace sw
         pObjects->flushSceneTransforms();
         pObjects->getSubsystem<MeshLODSubsystem>().selectForViewCut();
         // 지형 · 식생은 틱이 카메라 갱신 앞에서 옛 시점으로 골랐다.
-        pObjects->forEachActiveRegistered<TerrainComponent>( _cutScratchList, [&packet]( TerrainComponent& terrain )
+        pObjects->forEachActiveRegistered<TerrainComponent>( _listCutScratch, [&packet]( TerrainComponent& terrain )
         { (void)terrain.updateLODs( packet._cameraPosition, false ); } );
-        pObjects->forEachActiveRegistered<FoliageComponent>( _cutScratchList, [&packet]( FoliageComponent& foliage )
+        pObjects->forEachActiveRegistered<FoliageComponent>( _listCutScratch, [&packet]( FoliageComponent& foliage )
         { foliage.updateView( packet._cameraPosition, false ); } );
     }
 
@@ -323,7 +323,7 @@ namespace sw
     {
         _gpuSceneBuilder->populateFromScene( pScene, packet._cameraPosition );
         // 추가 뷰(CCTV · PiP)는 자기 눈으로 투명을 정렬한다 — 주 카메라 순서로 그리면 반대편을 보는 뷰에서 앞뒤가 뒤집힌다.
-        _gpuSceneBuilder->computeViewTransparentOrders( packet._views );
+        _gpuSceneBuilder->computeViewTransparentOrders( packet._listView );
 
         // 그릴 것이 정해졌으니 스냅샷을 내보내기 전에 GPU 쪽을 만들어 둔다. 렌더 스레드는 그리기만
         // 하면 된다(새 메시가 등장한 프레임에 RT 가 정점 버퍼 생성을 떠안지 않게).
@@ -342,11 +342,11 @@ namespace sw
     void RenderPacketSceneCollector::requestVoxelMeshUploads( const RenderFramePacket& packet, GPUUploadQueue& queue )
     {
         // 실시간 프로브의 복셀은 렌더 프록시의 GPU 정점으로 칠한다 — 화면 배치에 없는 가리개도 같은 큐가 넘기기 전에 만든다(만드는 쪽은 하나다). 장면이 바뀐 프레임에만 훑는다.
-        _voxelUploadScenes.resize( packet._realtimeProbes.size() );
-        for ( size_t index = 0; index < packet._realtimeProbes.size(); ++index )
+        _listVoxelUploadScene.resize( packet._listRealtimeProbe.size() );
+        for ( size_t index = 0; index < packet._listRealtimeProbe.size(); ++index )
         {
-            const shared_ptr<const SceneVoxelizeInput>& pVoxelScene = packet._realtimeProbes[index]._pVoxelScene;
-            if ( pVoxelScene == _voxelUploadScenes[index] )
+            const shared_ptr<const SceneVoxelizeInput>& pVoxelScene = packet._listRealtimeProbe[index]._pVoxelScene;
+            if ( pVoxelScene == _listVoxelUploadScene[index] )
                 continue;
             const auto requestSource = [&queue]( const SceneVoxelSource& source )
             {
@@ -354,8 +354,8 @@ namespace sw
                     queue.requestMesh( source._mesh );
             };
             // 정적 층을 나눠 든 장면(움직이는 것만 바뀐 프레임)은 움직이는 목록만 본다.
-            const bool bStaticSame    = _voxelUploadScenes[index] != nullptr && _voxelUploadScenes[index]->_pStaticSources == pVoxelScene->_pStaticSources;
-            _voxelUploadScenes[index] = pVoxelScene;
+            const bool bStaticSame       = _listVoxelUploadScene[index] != nullptr && _listVoxelUploadScene[index]->_pListStaticSource == pVoxelScene->_pListStaticSource;
+            _listVoxelUploadScene[index] = pVoxelScene;
             if ( bStaticSame == false )
             {
                 for ( const SceneVoxelSource& source : pVoxelScene->getStaticSources() )
@@ -363,7 +363,7 @@ namespace sw
                     requestSource( source );
                 }
             }
-            for ( const SceneVoxelMovingSource& moving : pVoxelScene->_movingSources )
+            for ( const SceneVoxelMovingSource& moving : pVoxelScene->_listMovingSource )
             {
                 requestSource( moving._source );
             }
@@ -372,13 +372,13 @@ namespace sw
 
     void RenderPacketSceneCollector::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const
     {
-        const bool bNoMarkerScene = packet._canvas._markers.empty() || pUISystem == nullptr || pActiveScene == nullptr;
+        const bool bNoMarkerScene = packet._canvas._listMarker.empty() || pUISystem == nullptr || pActiveScene == nullptr;
         if ( bNoMarkerScene || _gpuSceneBuilder == nullptr )
             return;
         // 기록이 다른 관리자(미리보기 씬)의 것이면 프리미티브 번호가 이 스냅샷의 것이 아니다 — 월드 점을 쓴다.
         if ( engine::EngineScopeUtil::getSubsystem<UIWidgetComponentSubsystem>().getMarkers().getGPUMarkerManager() != pActiveScene->getObjectManager() )
             return;
-        for ( CanvasMarkerRecord& record : packet._canvas._markers )
+        for ( CanvasMarkerRecord& record : packet._canvas._listMarker )
         {
             if ( record._bActive != 0 && record._primitiveIndex != constant::invalid_index::kUint32 )
                 record._instanceSlot = _gpuSceneBuilder->findOpaqueInstanceSlot( record._primitiveIndex );

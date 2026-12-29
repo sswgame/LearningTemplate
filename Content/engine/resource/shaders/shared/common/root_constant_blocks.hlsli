@@ -2,7 +2,7 @@
  * root_constant_blocks.hlsli: 엔진이 C++ 에서 채우는 루트 상수 블록의 구조체. 셰이더와 C++ 가 이 선언 하나를 컴파일한다.
  *
  * 셰이더는 `SW_ROOT_CONSTANTS_BEGIN { 구조체 g_Root; }; SW_ROOT_CONSTANTS_END` 로 받고 `SW_ROOT( g_Root )._칸` 으로 읽는다. C++ 는 `sw::shadermath::*RootConstants` 를 채워 올린다.
- * 굽기 크기 표(shaderslot::kGPUStructSizes)의 루트 상수 줄은 이 sizeof 로 채우고, 리플렉션은 구조체 하나로 감싼 블록을 한 겹 벗겨 마지막 칸 끝을 잰다.
+ * 굽기 크기 표(shaderslot::kArrGPUStructSize)의 루트 상수 줄은 이 sizeof 로 채우고, 리플렉션은 구조체 하나로 감싼 블록을 한 겹 벗겨 마지막 칸 끝을 잰다.
  * 상수 버퍼 배치(16 바이트 경계)를 C++ 와 같게 두려고 스칼라 배열 대신 uint4 를 쓴다. 두 언어 갈래는 shader_shared.hlsli 가 고른다(C++ 의 uint4 는 uint32[4]).
  * 블록을 데이터로 정하는 셰이더(compute_pass · post_compute · 머티리얼)와 단어 하나짜리 블록 · 에디터 셰이더(imgui.hlsl)는 여기 두지 않는다.
  */

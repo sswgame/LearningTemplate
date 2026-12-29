@@ -50,10 +50,10 @@ namespace
                     for ( int32 x = 0; x < kGridCount; ++x )
                     {
                         const float32 step = 2.0f / static_cast<float32>( kGridCount - 1 );
-                        mesh._positions.push_back( float3{ -1.0f + step * static_cast<float32>( x ), -1.0f + step * static_cast<float32>( y ), -1.0f + step * static_cast<float32>( z ) } );
-                        mesh._normals.push_back( float3{ 0.0f, 1.0f, 0.0f } );
-                        mesh._uvs.push_back( float2{ static_cast<float32>( x ) * 0.25f, static_cast<float32>( y ) * 0.25f } );
-                        mesh._colors.push_back( float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+                        mesh._listPosition.push_back( float3{ -1.0f + step * static_cast<float32>( x ), -1.0f + step * static_cast<float32>( y ), -1.0f + step * static_cast<float32>( z ) } );
+                        mesh._listNormal.push_back( float3{ 0.0f, 1.0f, 0.0f } );
+                        mesh._listUV.push_back( float2{ static_cast<float32>( x ) * 0.25f, static_cast<float32>( y ) * 0.25f } );
+                        mesh._listColor.push_back( float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
                     }
                 }
             }
@@ -80,11 +80,11 @@ namespace
 
         static bool isSamePositions( const MeshModifierMesh& lhs, const MeshModifierMesh& rhs )
         {
-            if ( lhs._positions.size() != rhs._positions.size() )
+            if ( lhs._listPosition.size() != rhs._listPosition.size() )
                 return false;
-            for ( size_t index = 0; index < lhs._positions.size(); ++index )
+            for ( size_t index = 0; index < lhs._listPosition.size(); ++index )
             {
-                const float3 delta  = lhs._positions[index] - rhs._positions[index];
+                const float3 delta  = lhs._listPosition[index] - rhs._listPosition[index];
                 const bool   bMoved = MathUtil::abs( delta._x ) > 1e-4f || MathUtil::abs( delta._y ) > 1e-4f || MathUtil::abs( delta._z ) > 1e-4f;
                 if ( bMoved )
                     return false;
@@ -95,10 +95,10 @@ namespace
         /** @brief @p pName 매개변수에 값을 넣습니다. */
         static void setParam( MeshModifier& modifier, string_view name, float32 value )
         {
-            const vector<MeshModifierParamDef>& defs = modifier.getParamDefs();
-            for ( uint32 index = 0; index < static_cast<uint32>( defs.size() ); ++index )
+            const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
+            for ( uint32 index = 0; index < static_cast<uint32>( listDef.size() ); ++index )
             {
-                if ( name == defs[index]._pName )
+                if ( name == listDef[index]._pName )
                 {
                     modifier.setScalar( index, value );
                     modifier.onParamsChanged();
@@ -108,8 +108,8 @@ namespace
             SW_REQUIRE_TRUE( false );
         }
 
-        /** @brief @p pID 하나짜리 스택의 @p name 수 목록을 @p numbers 로 두고 격자에 건 결과입니다. */
-        static MeshModifierMesh applyNumberList( const utf8* pID, string_view name, const vector<float32>& numbers )
+        /** @brief @p pID 하나짜리 스택의 @p name 수 목록을 @p listNumber 로 두고 격자에 건 결과입니다. */
+        static MeshModifierMesh applyNumberList( const utf8* pID, string_view name, const vector<float32>& listNumber )
         {
             MeshModifierStack stack;
             makeStack( stack, pID );
@@ -119,7 +119,7 @@ namespace
             SW_EXPECT_TRUE( bFound ); // REQUIRE 는 케이스 본문에서만 쓴다(값을 돌려주는 도우미에서는 빈 메시로 끝낸다)
             if ( bFound == false )
                 return MeshModifierMesh{};
-            pModifier->setNumberList( index, numbers );
+            pModifier->setNumberList( index, listNumber );
             pModifier->onParamsChanged();
             MeshModifierMesh mesh = makeGridMesh();
             stack.apply( mesh, MeshModifierEvaluation{} );
@@ -128,7 +128,7 @@ namespace
 
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
 
-        static bool isSameList( const vector<float32>& lhsList, const vector<float32>& rhsList ) { return lhsList.size() == rhsList.size() && std::equal( lhsList.begin(), lhsList.end(), rhsList.begin() ); }
+        static bool isSameList( const vector<float32>& listLhs, const vector<float32>& listRhs ) { return listLhs.size() == listRhs.size() && std::equal( listLhs.begin(), listLhs.end(), listRhs.begin() ); }
 
         /** @brief 묶음 @p groupCount 개를 겹친 맨 안쪽에 2 배 Scale 을 두고 @p inoutMesh 에 겁니다. */
         static void applyNestedScale( uint32 groupCount, MeshModifierMesh& inoutMesh )
@@ -155,11 +155,11 @@ namespace
         for ( int32 corner = 0; corner < 3; ++corner )
         {
             MeshVertex vertex{};
-            vertex._positions[0] = corner == 1 ? 1.0f : 0.0f;
-            vertex._positions[1] = corner == 2 ? 1.0f : 0.0f;
-            vertex._positions[2] = 0.0f;
-            data._vertices.push_back( vertex );
-            data._indices.push_back( static_cast<uint32>( corner ) );
+            vertex._arrPosition[0] = corner == 1 ? 1.0f : 0.0f;
+            vertex._arrPosition[1] = corner == 2 ? 1.0f : 0.0f;
+            vertex._arrPosition[2] = 0.0f;
+            data._listVertex.push_back( vertex );
+            data._listIndex.push_back( static_cast<uint32>( corner ) );
         }
         return data;
     }
@@ -168,11 +168,11 @@ namespace
 // 등록된 모디파이어마다: 기본값으로 걸어도 정점 수가 그대로이고, 값이 유한하며, 같은 입력은 같은 결과다(문서가 약속한 결정성).
 SW_TEST_CASE( MeshModifierSweepTest, EveryModifierIsFiniteAndDeterministic )
 {
-    vector<const MeshModifierRegistration*> registrations;
-    MeshModifierRegistry::getRegistrations( registrations );
-    SW_REQUIRE_TRUE( registrations.empty() == false );
+    vector<const MeshModifierRegistration*> listRegistration;
+    MeshModifierRegistry::getRegistrations( listRegistration );
+    SW_REQUIRE_TRUE( listRegistration.empty() == false );
     const MeshModifierEvaluation evaluation{};
-    for ( const MeshModifierRegistration* pRegistration : registrations )
+    for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         MeshModifierStack stack;
         MeshModifierSweepTestUtil::makeStack( stack, pRegistration->_pID );
@@ -186,7 +186,7 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryModifierIsFiniteAndDeterministic )
         const string context{ contextBuilder.view() };
         SW_EXPECT_TRUE_MSG( count == first.getVertexCount(), context.c_str() );
         SW_EXPECT_TRUE_MSG( MeshModifierSweepTestUtil::isSamePositions( first, again ), context.c_str() );
-        for ( const float3& position : first._positions )
+        for ( const float3& position : first._listPosition )
         {
             const bool bFinite = position.isFinite();
             SW_EXPECT_TRUE_MSG( bFinite, context.c_str() );
@@ -199,10 +199,10 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryModifierIsFiniteAndDeterministic )
 // 저장 문서로 왕복해도 같은 결과다 — 문서에 빠지는 칸이 있으면 다시 열 때 모양이 바뀐다.
 SW_TEST_CASE( MeshModifierSweepTest, EveryModifierSurvivesTheDocumentRoundTrip )
 {
-    vector<const MeshModifierRegistration*> registrations;
-    MeshModifierRegistry::getRegistrations( registrations );
+    vector<const MeshModifierRegistration*> listRegistration;
+    MeshModifierRegistry::getRegistrations( listRegistration );
     const MeshModifierEvaluation evaluation{};
-    for ( const MeshModifierRegistration* pRegistration : registrations )
+    for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         MeshModifierStack stack;
         MeshModifierSweepTestUtil::makeStack( stack, pRegistration->_pID );
@@ -230,11 +230,11 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryCurveInterpolationSurvivesTheDocumentR
     uint32              paramIndex = 0;
     SW_REQUIRE_TRUE( pModifier->tryGetParamIndex( "Falloff", paramIndex ) );
     MeshModifierParamValue value = pModifier->getParamValue( paramIndex );
-    value._curve._keys.clear();
+    value._curve._listKey.clear();
     for ( const CurveInterpolation interpolation : EnumRange<CurveInterpolation>{} )
     {
-        (void)value._curve.addKey( 0.25f * static_cast<float32>( value._curve._keys.size() ), 0.5f, interpolation );
-        value._curve._keys.back()._easing = interpolation == CurveInterpolation::Eased ? BlendCurve::BackOut : BlendCurve::Linear;
+        (void)value._curve.addKey( 0.25f * static_cast<float32>( value._curve._listKey.size() ), 0.5f, interpolation );
+        value._curve._listKey.back()._easing = interpolation == CurveInterpolation::Eased ? BlendCurve::BackOut : BlendCurve::Linear;
     }
     pModifier->setParamValue( paramIndex, value );
 
@@ -242,12 +242,12 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryCurveInterpolationSurvivesTheDocumentR
     SW_REQUIRE_TRUE( text.has_value() );
     MeshModifierStack loaded;
     SW_REQUIRE_TRUE( loaded.readJSONText( *text ) );
-    const vector<FloatCurveKey>& keys = loaded.findModifier( 0 )->getParamValue( paramIndex )._curve._keys;
-    SW_REQUIRE_EQUAL( kEnumCount<CurveInterpolation>, keys.size() );
-    for ( size_t index = 0; index < keys.size(); ++index )
+    const vector<FloatCurveKey>& listKey = loaded.findModifier( 0 )->getParamValue( paramIndex )._curve._listKey;
+    SW_REQUIRE_EQUAL( kEnumCount<CurveInterpolation>, listKey.size() );
+    for ( size_t index = 0; index < listKey.size(); ++index )
     {
-        SW_EXPECT_TRUE( keys[index]._interpolation == value._curve._keys[index]._interpolation );
-        SW_EXPECT_TRUE( keys[index]._easing == value._curve._keys[index]._easing );
+        SW_EXPECT_TRUE( listKey[index]._interpolation == value._curve._listKey[index]._interpolation );
+        SW_EXPECT_TRUE( listKey[index]._easing == value._curve._listKey[index]._easing );
     }
 }
 
@@ -277,14 +277,14 @@ SW_TEST_CASE( MeshModifierSweepTest, RangeTypeIsDeclaredNotGuessed )
 {
     MeshModifierStack stack;
     MeshModifierSweepTestUtil::makeStack( stack, "bend" );
-    vector<ModifierRangeType> types;
+    vector<ModifierRangeType> listType;
     for ( const MeshModifierParamDef& def : stack.findModifier( 0 )->getParamDefs() )
     {
-        types.push_back( def._rangeType );
+        listType.push_back( def._rangeType );
     }
-    SW_EXPECT_TRUE( VectorUtil::contains( types, ModifierRangeType::Direction ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( types, ModifierRangeType::LowerLimit ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( types, ModifierRangeType::UpperLimit ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listType, ModifierRangeType::Direction ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listType, ModifierRangeType::LowerLimit ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listType, ModifierRangeType::UpperLimit ) );
 
     const MeshModifierParamDef named{
         "Radius",
@@ -307,10 +307,10 @@ SW_TEST_CASE( MeshModifierSweepTest, TwistKeepsHeightAndRadius )
     MeshModifierMesh       mesh     = original;
     stack.apply( mesh, MeshModifierEvaluation{} );
     SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( mesh, original ) );
-    for ( size_t index = 0; index < mesh._positions.size(); ++index )
+    for ( size_t index = 0; index < mesh._listPosition.size(); ++index )
     {
-        const float3& before       = original._positions[index];
-        const float3& after        = mesh._positions[index];
+        const float3& before       = original._listPosition[index];
+        const float3& after        = mesh._listPosition[index];
         const float32 radiusBefore = MathUtil::sqrt( before._x * before._x + before._z * before._z );
         const float32 radiusAfter  = MathUtil::sqrt( after._x * after._x + after._z * after._z );
         SW_EXPECT_TRUE( MathUtil::abs( before._y - after._y ) < 1e-3f );
@@ -325,22 +325,22 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
     const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
     // 반지름 2 구: 격자는 모두 안(가장 먼 꼭짓점이 √3)이라 겉면으로 나가고, 중심과 겹친 원점은 +Y 로 간다
     const MeshModifierMesh sphere = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f } );
-    for ( const float3& position : sphere._positions )
+    for ( const float3& position : sphere._listPosition )
     {
         SW_EXPECT_TRUE( MathUtil::abs( position.getLength() - 2.0f ) < 1e-4f );
     }
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( sphere._positions[62], float3{ 0.0f, 2.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( sphere._listPosition[62], float3{ 0.0f, 2.0f, 0.0f } ) );
     // 반 크기 0.5 상자: 안에 든 점은 원점뿐이다. 세 축 깊이가 같아 첫 축(X)의 + 면으로 가고, 면 위의 점(0.5, 0, 0)은 밖이라 그대로다
     const MeshModifierMesh box = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f } );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._positions[62], float3{ 0.5f, 0.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._positions[63], original._positions[63] ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._listPosition[62], float3{ 0.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._listPosition[63], original._listPosition[63] ) );
     // +Y 법선 평면: 아래 점은 y = 0 으로 오르고 x · z 는 그대로다
     const MeshModifierMesh plane = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f } );
-    for ( size_t index = 0; index < plane._positions.size(); ++index )
+    for ( size_t index = 0; index < plane._listPosition.size(); ++index )
     {
-        const float3& before = original._positions[index];
+        const float3& before = original._listPosition[index];
         const float3  lifted{ before._x, MathUtil::max( before._y, 0.0f ), before._z };
-        SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( plane._positions[index], lifted ) );
+        SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( plane._listPosition[index], lifted ) );
     }
 }
 
@@ -349,10 +349,10 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
 // 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 번호가 없다.
 SW_TEST_CASE( MeshModifierSweepTest, GPUTypesAreClaimedOncePerRegistration )
 {
-    vector<const MeshModifierRegistration*> registrations;
-    MeshModifierRegistry::getRegistrations( registrations );
-    vector<uint32> claimCounts( MeshModifierGPUProgram::getTypeCount(), 0u );
-    for ( const MeshModifierRegistration* pRegistration : registrations )
+    vector<const MeshModifierRegistration*> listRegistration;
+    MeshModifierRegistry::getRegistrations( listRegistration );
+    vector<uint32> listClaimCount( MeshModifierGPUProgram::getTypeCount(), 0u );
+    for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
         SW_REQUIRE_TRUE( modifier != nullptr );
@@ -363,13 +363,13 @@ SW_TEST_CASE( MeshModifierSweepTest, GPUTypesAreClaimedOncePerRegistration )
             SW_EXPECT_TRUE_MSG( type.has_value(), pRegistration->_pID );
         if ( pRegistration->_gpuType.has_value() )
         {
-            const bool bInRange = *pRegistration->_gpuType < claimCounts.size();
+            const bool bInRange = *pRegistration->_gpuType < listClaimCount.size();
             SW_EXPECT_TRUE_MSG( bInRange, pRegistration->_pID );
             if ( bInRange )
-                ++claimCounts[*pRegistration->_gpuType];
+                ++listClaimCount[*pRegistration->_gpuType];
         }
     }
-    for ( const uint32 claimCount : claimCounts )
+    for ( const uint32 claimCount : listClaimCount )
     {
         SW_EXPECT_EQUAL( 1u, claimCount );
     }
@@ -380,9 +380,9 @@ SW_TEST_CASE( MeshModifierSweepTest, HitDeformFallsOffWithDistance )
 {
     const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
     const MeshModifierMesh mesh     = MeshModifierSweepTestUtil::applyNumberList( "hitdeform", "Hits", { 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f, 0.0f } );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positions[62], float3{ 0.0f, -1.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positions[63], float3{ 0.5f, -0.5f, 0.0f } ) );
-    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._positions[0], original._positions[0] ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[62], float3{ 0.0f, -1.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[63], float3{ 0.5f, -0.5f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[0], original._listPosition[0] ) );
 }
 
 // 묶음 깊이 상한: 상한만큼 겹친 묶음 안의 Scale 은 걸리고, 한 단계 더 깊으면 하위를 걸지 않는다(저를 가리키는 워프가 끝없이 돌지 않는다).
@@ -475,7 +475,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
     MeshComponent* const pMeshComp = pObject->addComponent<MeshComponent>();
     SW_REQUIRE_NOT_NULL( pMeshComp );
     const shared_ptr<Mesh> original = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( original->setGeometry( makeTriangleData()._vertices, vector<uint32>{ 0, 1, 2 } ) );
+    SW_REQUIRE_TRUE( original->setGeometry( makeTriangleData()._listVertex, vector<uint32>{ 0, 1, 2 } ) );
     pMeshComp->setMesh( original );
 
     MeshModifierEditorSubsystem session;
@@ -532,21 +532,21 @@ SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
 // 낸 이름은 선언의 글을 그대로 가리켜 '\0' 으로 끝난다(패널이 위젯에 그대로 넘긴다).
 SW_TEST_CASE( MeshModifierParamEditTest, GroupOrderKeepsFirstSeenOrderAndMergesSameText )
 {
-    const utf8                   shapeCopies[] = "Shape"; // 리터럴 "Shape" 와 글은 같고 주소는 다르다
-    vector<MeshModifierParamDef> defs( 5 );
-    defs[0]._pGroup = "Falloff";
-    defs[1]._pGroup = "Shape";
-    defs[2]._pGroup = nullptr;
-    defs[3]._pGroup = shapeCopies;
-    defs[4]._pGroup = "";
-    vector<const utf8*> groups{ "stale" };
-    MeshModifierParamUtil::makeGroupOrder( defs, groups );
-    SW_REQUIRE_TRUE( groups.size() == 3 );
-    SW_EXPECT_TRUE( string_view( groups[0] ).empty() );
-    SW_EXPECT_TRUE( groups[1] == defs[0]._pGroup );
-    SW_EXPECT_TRUE( groups[2] == defs[1]._pGroup );
-    SW_EXPECT_TRUE( MeshModifierParamUtil::isInGroup( defs[3], groups[2] ) );
-    SW_EXPECT_TRUE( MeshModifierParamUtil::isInGroup( defs[2], groups[0] ) );
+    const utf8                   arrShapeCopy[] = "Shape"; // 리터럴 "Shape" 와 글은 같고 주소는 다르다
+    vector<MeshModifierParamDef> listDef( 5 );
+    listDef[0]._pGroup = "Falloff";
+    listDef[1]._pGroup = "Shape";
+    listDef[2]._pGroup = nullptr;
+    listDef[3]._pGroup = arrShapeCopy;
+    listDef[4]._pGroup = "";
+    vector<const utf8*> listGroup{ "stale" };
+    MeshModifierParamUtil::makeGroupOrder( listDef, listGroup );
+    SW_REQUIRE_TRUE( listGroup.size() == 3 );
+    SW_EXPECT_TRUE( string_view( listGroup[0] ).empty() );
+    SW_EXPECT_TRUE( listGroup[1] == listDef[0]._pGroup );
+    SW_EXPECT_TRUE( listGroup[2] == listDef[1]._pGroup );
+    SW_EXPECT_TRUE( MeshModifierParamUtil::isInGroup( listDef[3], listGroup[2] ) );
+    SW_EXPECT_TRUE( MeshModifierParamUtil::isInGroup( listDef[2], listGroup[0] ) );
 }
 
 SW_TEST_FILE_END()

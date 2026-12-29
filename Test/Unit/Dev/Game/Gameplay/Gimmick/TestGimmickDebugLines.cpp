@@ -29,11 +29,11 @@ SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
     GimmickNodeType     trigger;
     trigger._name       = hashed_string( "Trigger" );
     trigger._category   = GimmickNodeCategory::Trigger;
-    trigger._outputs = { hashed_string( "Out" ) };
+    trigger._listOutput = { hashed_string( "Out" ) };
     GimmickParamInfo threshold;
     threshold._name        = hashed_string( "Threshold" );
     threshold._defaultText = "1";
-    trigger._params     = { threshold };
+    trigger._listParam     = { threshold };
     trigger._pStep         = &stepTrigger;
     SW_REQUIRE_TRUE( registry.registerType( trigger ) );
 

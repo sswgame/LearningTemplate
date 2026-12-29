@@ -92,7 +92,7 @@ namespace sw
     /** @brief 만료 정리 한 번의 처리 수입니다. */
     struct MailboxSweepStats
     {
-        vector<LedgerBalanceChange> _changes{}; ///< 보낸 쪽에 돌려준 재화로 잔액이 바뀐 계정이다. 서비스가 그 계정에 알린다
+        vector<LedgerBalanceChange> _listChange{}; ///< 보낸 쪽에 돌려준 재화로 잔액이 바뀐 계정이다. 서비스가 그 계정에 알린다
         int32                       _discardedCount{ 0 };
         int32                       _returnedCount{ 0 };
         int32                       _removedCount{ 0 }; ///< 발행 재원, 받은 뒤 보관 기간이 지난 우편, 없는 우편이며 지우기만 한 수이다
@@ -103,7 +103,7 @@ namespace sw
     struct SW_KIT_SERVER_API MailboxStoreLogic
     {
         /** @brief 개인 우편을 최근 것부터 @p outReply 에 채우고, 활성이고 받지 않은 캠페인은 첫 페이지의 맨 앞에 채웁니다. 만료된 것은 뺍니다. */
-        static MailboxServiceResult listMail( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, const vector<ServiceMailCampaign>& activeCampaigns,
+        static MailboxServiceResult listMail( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, const vector<ServiceMailCampaign>& listActiveCampaign,
                                               const MailboxListRequest& request, MailboxListReply& outReply );
         static MailboxServiceResult markRead( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
         static MailboxServiceResult claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
@@ -124,8 +124,8 @@ namespace sw
          */
         static MailboxServiceResult sendParcel( IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxParcelInput& input, const ILedgerPolicy& ledgerPolicy,
                                                 MailboxParcelReply& outReply );
-        /** @brief 도착한 소포를 받지 않고 보낸 계정에 돌려보냅니다. @param outChanges 잔액이 바뀐 보낸 계정입니다. */
-        static MailboxServiceResult returnParcel( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, UnixMilliseconds now, vector<LedgerBalanceChange>& outChanges );
+        /** @brief 도착한 소포를 받지 않고 보낸 계정에 돌려보냅니다. @param outListChange 잔액이 바뀐 보낸 계정입니다. */
+        static MailboxServiceResult returnParcel( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange );
         /** @brief 바퀴 @p pass 의 다음 묶음입니다. 만료 인덱스를 시각 순서로 @p maxCount 줄까지 처리합니다. 돌려줄 보낸 계정이 탈퇴로 지워졌으면 첨부를 소각합니다. */
         static void sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, const ServiceTTLDuePass& pass, MailboxSweepStats& outStats );
         /**

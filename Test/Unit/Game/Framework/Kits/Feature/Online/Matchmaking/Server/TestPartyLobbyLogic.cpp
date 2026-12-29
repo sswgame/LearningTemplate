@@ -138,11 +138,11 @@ namespace
         PartyLobbyCompletion take( uint64 tag )
         {
             poll();
-            vector<PartyLobbyCompletion> completions;
-            _service.takeCompletions( completions );
+            vector<PartyLobbyCompletion> listCompletion;
+            _service.takeCompletions( listCompletion );
             PartyLobbyCompletion found;
             int32                count = 0;
-            for ( PartyLobbyCompletion& completion : completions )
+            for ( PartyLobbyCompletion& completion : listCompletion )
             {
                 if ( completion._requestTag != tag )
                     continue;
@@ -238,7 +238,7 @@ namespace
         vector<LobbySnapshot> list( string_view modeID = "duel" )
         {
             _service.listLobbies( modeID, 8 );
-            return take( 8 )._lobbies;
+            return take( 8 )._listLobby;
         }
     };
 
@@ -270,11 +270,11 @@ namespace
             while ( _router.poll() > 0 )
             {
             }
-            vector<PartyLobbyCompletion> completions;
-            _service.takeCompletions( completions );
+            vector<PartyLobbyCompletion> listCompletion;
+            _service.takeCompletions( listCompletion );
             MatchmakingServiceResult result = MatchmakingResult::Ok;
             int32                    count  = 0;
-            for ( const PartyLobbyCompletion& completion : completions )
+            for ( const PartyLobbyCompletion& completion : listCompletion )
             {
                 if ( completion._requestTag != 2 )
                     continue;
@@ -366,7 +366,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
 {
     PartyFixture               fixture;
     test::FakeAccountBlockList blockList;
-    blockList._blockedList.push_back( { kDave, kAlice } ); // 데이브가 앨리스를 막았다. 방향이 있다
+    blockList._listBlocked.push_back( { kDave, kAlice } ); // 데이브가 앨리스를 막았다. 방향이 있다
     fixture._service.setBlockList( &blockList );
     const uint64 alicePartyID = fixture.makeParty( kAlice );
     const uint64 bobPartyID   = fixture.makeParty( kBob );
@@ -380,10 +380,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
     SW_EXPECT_TRUE( fixture.accept( kDave, alicePartyID ) == MatchmakingResult::InviteMissing ); // 초대 기록도 없다
 
     SW_EXPECT_TRUE( fixture.invite( kBob, kDave ) == MatchmakingResult::Ok );
-    const vector<PartyLobbyNotification> invites = fixture.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), invites.size() );
-    SW_EXPECT_TRUE( invites[0]._recipientIDs == vector<AccountID>{ kDave } );
-    SW_EXPECT_EQUAL( bobPartyID, invites[0]._invite._partyID );
+    const vector<PartyLobbyNotification> listInvite = fixture.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listInvite.size() );
+    SW_EXPECT_TRUE( listInvite[0]._listRecipientID == vector<AccountID>{ kDave } );
+    SW_EXPECT_EQUAL( bobPartyID, listInvite[0]._invite._partyID );
 
     for ( int32 index = 0; index < kInviteReceivedLimit._limit; ++index )
     {
@@ -416,9 +416,9 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateAndFindParty )
     PartyFixture fixture;
     const uint64 partyID = fixture.makeParty( kAlice );
     SW_EXPECT_EQUAL( uint64( 1 ), partyID >> 32 );
-    const vector<PartyLobbyNotification> notifications = fixture.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() ); // 만든 사람도 받는다 — "내 파티" 의 원본이 알림이다
-    SW_EXPECT_TRUE( notifications[0]._recipientIDs == vector<AccountID>{ kAlice } );
+    const vector<PartyLobbyNotification> listNotification = fixture.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() ); // 만든 사람도 받는다 — "내 파티" 의 원본이 알림이다
+    SW_EXPECT_TRUE( listNotification[0]._listRecipientID == vector<AccountID>{ kAlice } );
 
     const PartyFoundSink found = fixture.find( kAlice );
     SW_EXPECT_EQUAL( 1, found._count );
@@ -446,14 +446,14 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
 
     (void)fixture.takeNotifications();
     SW_EXPECT_TRUE( fixture.invite( kAlice, kBob ) == MatchmakingResult::Ok );
-    const vector<PartyLobbyNotification> invites = fixture.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), invites.size() );
-    SW_EXPECT_TRUE( invites[0]._recipientIDs == vector<AccountID>{ kBob } );
-    SW_EXPECT_EQUAL( partyID, invites[0]._invite._partyID );
-    SW_EXPECT_EQUAL( kAlice, invites[0]._invite._inviterID );
+    const vector<PartyLobbyNotification> listInvite = fixture.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listInvite.size() );
+    SW_EXPECT_TRUE( listInvite[0]._listRecipientID == vector<AccountID>{ kBob } );
+    SW_EXPECT_EQUAL( partyID, listInvite[0]._invite._partyID );
+    SW_EXPECT_EQUAL( kAlice, listInvite[0]._invite._inviterID );
 
     SW_EXPECT_TRUE( fixture.accept( kBob, partyID ) == MatchmakingResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture.find( kAlice )._party._memberIDs.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.find( kAlice )._party._listMemberID.size() );
     SW_EXPECT_TRUE( fixture.invite( kBob, kStranger ) == MatchmakingResult::NotPartyLeader );
     SW_EXPECT_TRUE( fixture.invite( kAlice, kBob ) == MatchmakingResult::AlreadyInParty );
 
@@ -487,10 +487,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, QueuedPartyLocksMembership )
 
     fixture._service.leaveParty( kBob, 2 );
     SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
-    vector<uint64> brokenList;
-    fixture._service.pollBrokenTickets( brokenList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), brokenList.size() );
-    SW_EXPECT_EQUAL( kTicket, brokenList[0] );
+    vector<uint64> listBroken;
+    fixture._service.pollBrokenTickets( listBroken );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBroken.size() );
+    SW_EXPECT_EQUAL( kTicket, listBroken[0] );
     SW_EXPECT_EQUAL( uint64( 0 ), fixture.find( kAlice )._party._queuedTicketID );
 }
 
@@ -521,11 +521,11 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeaderLeavingPromotesNextMember )
     SW_EXPECT_TRUE( left._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kBob, left._party.getLeaderID() );
 
-    const vector<PartyLobbyNotification> notifications = fixture.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 2 ), notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._recipientIDs == vector<AccountID>{ kBob } );
-    SW_EXPECT_TRUE( notifications[1]._recipientIDs == vector<AccountID>{ kAlice } );
-    SW_EXPECT_TRUE( notifications[1]._party._memberIDs.empty() );
+    const vector<PartyLobbyNotification> listNotification = fixture.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._listRecipientID == vector<AccountID>{ kBob } );
+    SW_EXPECT_TRUE( listNotification[1]._listRecipientID == vector<AccountID>{ kAlice } );
+    SW_EXPECT_TRUE( listNotification[1]._party._listMemberID.empty() );
 
     SW_EXPECT_TRUE( fixture.find( kAlice )._result == MatchmakingResult::NotInParty );
     SW_EXPECT_EQUAL( kBob, fixture.find( kBob )._party.getLeaderID() );
@@ -546,10 +546,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, PartyChangeIsOneNotificationForAllMembers )
     (void)fixture.takeNotifications();
 
     SW_EXPECT_TRUE( fixture.accept( kCarol, partyID ) == MatchmakingResult::Ok );
-    const vector<PartyLobbyNotification> notifications = fixture.takeNotifications();
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
-    SW_EXPECT_TRUE( ( notifications[0]._recipientIDs == vector<AccountID>{ kAlice, kBob, kCarol } ) );
-    SW_EXPECT_EQUAL( size_t( 3 ), notifications[0]._party._memberIDs.size() );
+    const vector<PartyLobbyNotification> listNotification = fixture.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_TRUE( ( listNotification[0]._listRecipientID == vector<AccountID>{ kAlice, kBob, kCarol } ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), listNotification[0]._party._listMemberID.size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 내보내기: 파티장만, 자신은 안 되고, 멤버가 아니면 NotInParty 다. 내보내진 사람의 인덱스가 지워진다 */
@@ -568,7 +568,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, KickRules )
     fixture._service.kickFromParty( kAlice, kBob, 2 );
     SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture.find( kAlice )._party._memberIDs.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.find( kAlice )._party._listMemberID.size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티 기록이 시한으로 사라지면 인덱스도 끝나 파티가 없는 것으로 본다 */
@@ -603,22 +603,22 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
     fixture._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad = request;
-    bad._settings.push_back( LobbySetting{ "Bad Key", "v" } );
+    bad._listSetting.push_back( LobbySetting{ "Bad Key", "v" } );
     fixture._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
 
-    request._settings.push_back( LobbySetting{ "map.name", "desert" } );
+    request._listSetting.push_back( LobbySetting{ "map.name", "desert" } );
     fixture._service.createLobby( kAlice, request, kNow, 4 );
     const PartyLobbyCompletion created = fixture.take( 4 );
     SW_EXPECT_TRUE( created._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kAlice, created._lobby.getOwnerID() );
     SW_EXPECT_EQUAL( kNow.count(), created._lobby._created.count() );
 
-    const vector<LobbySnapshot> lobbies = fixture.list();
-    SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
-    SW_EXPECT_EQUAL( created._lobby._lobbyID, lobbies[0]._lobbyID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), lobbies[0]._settings.size() );
-    SW_EXPECT_EQUAL( string( "desert" ), lobbies[0]._settings[0]._value );
+    const vector<LobbySnapshot> listLobby = fixture.list();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
+    SW_EXPECT_EQUAL( created._lobby._lobbyID, listLobby[0]._lobbyID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLobby[0]._listSetting.size() );
+    SW_EXPECT_EQUAL( string( "desert" ), listLobby[0]._listSetting[0]._value );
 
     SW_EXPECT_TRUE( fixture.list( "other" ).empty() );
     fixture._service.listLobbies( "Bad Mode", 8 );
@@ -633,14 +633,14 @@ SW_TEST_CASE( PartyLobbyLogicTest, JoinBalancesTeamsAndHonoursCapacity )
 
     const PartyLobbyCompletion second = fixture.join( kBob, lobbyID );
     SW_EXPECT_TRUE( second._result == MatchmakingResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), second._lobby._members.size() );
-    SW_EXPECT_EQUAL( 0, second._lobby._members[0]._team );
-    SW_EXPECT_EQUAL( 1, second._lobby._members[1]._team );
+    SW_REQUIRE_EQUAL( size_t( 2 ), second._lobby._listMember.size() );
+    SW_EXPECT_EQUAL( 0, second._lobby._listMember[0]._team );
+    SW_EXPECT_EQUAL( 1, second._lobby._listMember[1]._team );
 
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture.join( kBob, lobbyID )._lobby._members.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.join( kBob, lobbyID )._lobby._listMember.size() );
     const PartyLobbyCompletion third = fixture.join( kCarol, lobbyID );
-    SW_REQUIRE_EQUAL( size_t( 3 ), third._lobby._members.size() );
-    SW_EXPECT_EQUAL( 0, third._lobby._members[2]._team );
+    SW_REQUIRE_EQUAL( size_t( 3 ), third._lobby._listMember.size() );
+    SW_EXPECT_EQUAL( 0, third._lobby._listMember[2]._team );
 
     SW_EXPECT_TRUE( fixture.join( kDave, lobbyID )._result == MatchmakingResult::LobbyFull );
     SW_EXPECT_TRUE( fixture.join( kDave, 999 )._result == MatchmakingResult::NotInLobby );
@@ -662,14 +662,14 @@ SW_TEST_CASE( PartyLobbyLogicTest, StartRequiresReadyAndReopens )
     SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady );
     SW_EXPECT_TRUE( fixture.ready( kBob, lobbyID ) == MatchmakingResult::Ok );
 
-    vector<LobbySnapshot> starts;
-    fixture._service.pollLobbyStarts( starts );
-    SW_EXPECT_TRUE( starts.empty() );
+    vector<LobbySnapshot> listStart;
+    fixture._service.pollLobbyStarts( listStart );
+    SW_EXPECT_TRUE( listStart.empty() );
     SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
-    fixture._service.pollLobbyStarts( starts );
-    SW_REQUIRE_EQUAL( size_t( 1 ), starts.size() );
-    SW_EXPECT_EQUAL( lobbyID, starts[0]._lobbyID );
-    SW_EXPECT_TRUE( starts[0]._state == LobbyState::Starting );
+    fixture._service.pollLobbyStarts( listStart );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
+    SW_EXPECT_EQUAL( lobbyID, listStart[0]._lobbyID );
+    SW_EXPECT_TRUE( listStart[0]._state == LobbyState::Starting );
 
     SW_EXPECT_TRUE( fixture.join( kCarol, lobbyID )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ).hasError( OnlineError::kInvalidRequest ) );
@@ -763,15 +763,15 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeavingExpiredLobbyForgetsIt )
     request._maxMemberCount = 4;
     fixture._service.createLobby( kAlice, request, kNow, 11 );
     fixture.poll();
-    vector<PartyLobbyCompletion> completions;
-    fixture._service.takeCompletions( completions );
+    vector<PartyLobbyCompletion> listCompletion;
+    fixture._service.takeCompletions( listCompletion );
     int32 leaveCount = 0;
-    for ( const PartyLobbyCompletion& completion : completions )
+    for ( const PartyLobbyCompletion& completion : listCompletion )
     {
         leaveCount += completion._operation == PartyLobbyOperation::LobbyLeave ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 0, leaveCount );
-    SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 계정이 떠나면 파티와 로비에서 함께 빠진다 */
@@ -786,10 +786,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, RemoveAccountLeavesPartyAndLobby )
     fixture._service.removeAccount( kBob );
     fixture.poll();
     SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture.find( kAlice )._party._memberIDs.size() );
-    const vector<LobbySnapshot> lobbies = fixture.list();
-    SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
-    SW_EXPECT_FALSE( lobbies[0].hasMember( kBob ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.find( kAlice )._party._listMemberID.size() );
+    const vector<LobbySnapshot> listLobby = fixture.list();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
+    SW_EXPECT_FALSE( listLobby[0].hasMember( kBob ) );
 }
 
 /** @brief [PartyLobbyLogicTest] 방장만 내보내고, 내보낸 계정은 다시 들어오지 못한다. 사유는 빠진 계정의 알림에만 실리고 차단 목록은 밖으로 나가지 않는다 */
@@ -806,21 +806,21 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     const PartyLobbyCompletion kicked = fixture.kick( kAlice, lobbyID, kBob );
     SW_EXPECT_TRUE( kicked._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( kicked._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( kicked._lobby._voteKickState._bannedIDs.empty() );
+    SW_EXPECT_TRUE( kicked._lobby._voteKickState._listBannedID.empty() );
 
     bool bToldReason = false;
     for ( const PartyLobbyNotification& notification : fixture.takeNotifications() )
     {
-        SW_EXPECT_TRUE( notification._lobby._voteKickState._bannedIDs.empty() );
-        if ( notification._lobby._members.empty() )
+        SW_EXPECT_TRUE( notification._lobby._voteKickState._listBannedID.empty() );
+        if ( notification._lobby._listMember.empty() )
             bToldReason = notification._lobby._removedReason == KickReason::Abuse;
     }
     SW_EXPECT_TRUE( bToldReason );
 
     SW_EXPECT_TRUE( fixture.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
-    const vector<LobbySnapshot> lobbies = fixture.list();
-    SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
-    SW_EXPECT_TRUE( lobbies[0]._voteKickState._bannedIDs.empty() );
+    const vector<LobbySnapshot> listLobby = fixture.list();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
+    SW_EXPECT_TRUE( listLobby[0]._voteKickState._listBannedID.empty() );
 }
 
 /** @brief [PartyLobbyLogicTest] 투표 추방은 과반이고 두 표 이상일 때만 통과한다. 방장과 자신은 대상이 아니다 */
@@ -840,7 +840,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
     const PartyLobbyCompletion passed = fixture.voteKick( kCarol, lobbyID, kBob );
     SW_EXPECT_TRUE( passed._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( passed._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( passed._lobby._voteKickState._votes.empty() );
+    SW_EXPECT_TRUE( passed._lobby._voteKickState._listVote.empty() );
     SW_EXPECT_TRUE( fixture.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
 }
 
@@ -867,7 +867,7 @@ SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
     {
         service.onServiceTick( host, now );
         (void)fixture.takeNotifications();
-        return fixture.find( kAlice )._party._memberIDs.size();
+        return fixture.find( kAlice )._party._listMemberID.size();
     };
     SW_EXPECT_EQUAL( size_t( 3 ), tickAndCountMembers( kNow ) );
     service.onAccountLeft( host, kAlice );

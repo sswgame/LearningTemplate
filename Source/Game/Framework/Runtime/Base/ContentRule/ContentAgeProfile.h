@@ -38,13 +38,13 @@ namespace sw
         /** @brief 생년 · 생월의 만 나이입니다. 날짜가 아니거나 미래 · 150 세 넘음이면 `kUnknown` 입니다. */
         static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today );
         /** @brief @p age 이하에서 가장 큰 구간 시작 나이입니다. 구간 표가 비면 `kUnknown` 입니다. */
-        static int32 findBand( const vector<ContentAgeBand>& bands, int32 age );
+        static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age );
 
         /** @brief 구간과 상한 가운데 작은 쪽입니다. 둘 다 없으면 `kUnknown` 입니다. */
         int32 getPlayerAge() const;
         bool  hasPin() const { return _pinHash.empty() == false; }
         /** @brief 생년월일을 받아 구간만 남깁니다. 이미 답했거나 날짜가 틀리면 false 입니다. */
-        [[nodiscard]] bool submitBirthDate( int32 birthYear, int32 birthMonth, const CalendarDate& today, const vector<ContentAgeBand>& bands );
+        [[nodiscard]] bool submitBirthDate( int32 birthYear, int32 birthMonth, const CalendarDate& today, const vector<ContentAgeBand>& listBand );
         /** @brief PIN 을 만들거나 바꿉니다. 있는 PIN 을 바꾸려면 @p oldPin 이 맞아야 합니다. */
         [[nodiscard]] bool setPin( INetSecurityProvider& provider, string_view oldPin, string_view newPin, const ContentRatingPolicy& policy, int64 unixSeconds );
         /** @brief PIN 을 확인합니다. 틀린 횟수가 정책에 닿으면 잠금 시간 동안 맞는 PIN 도 거절합니다. */

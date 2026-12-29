@@ -78,7 +78,7 @@ namespace sw::editor
     struct PropertyGridGroup
     {
         string                   _category;
-        vector<PropertyGridItem> _items;
+        vector<PropertyGridItem> _listItem;
     };
 
     /**
@@ -94,10 +94,10 @@ namespace sw::editor
         /**
          * @brief 상속한 프로퍼티까지 리플렉션 프로퍼티를 카테고리로 묶습니다.
          * @details 카테고리는 기반 클래스부터 처음 나온 순서이고(트랜스폼처럼 기반의 그룹이 먼저 온다), 그룹 안의 프로퍼티도 같은 순서다.
-         *          인스펙터에서 숨긴 프로퍼티, 인스펙터 확장이 직접 그린 프로퍼티(@p drawnNames), 검색어(@p filter)에 맞지 않는 프로퍼티는 뺀다.
+         *          인스펙터에서 숨긴 프로퍼티, 인스펙터 확장이 직접 그린 프로퍼티(@p listDrawnName), 검색어(@p filter)에 맞지 않는 프로퍼티는 뺀다.
          */
-        static void collectPropertyGroups( const TypeInfo& type, const vector<hashed_string>& drawnNames, const EditorListFilter& filter,
-                                           vector<PropertyGridGroup>& outGroups );
+        static void collectPropertyGroups( const TypeInfo& type, const vector<hashed_string>& listDrawnName, const EditorListFilter& filter,
+                                           vector<PropertyGridGroup>& outListGroup );
 
         /**
          * @brief @p prop 의 `EditCondition` 을 @p instance 값으로 판정해 보일 상태를 돌려줍니다. 조건이 없거나 인스턴스가 없으면 `Enabled` 입니다.
@@ -143,7 +143,7 @@ namespace sw::editor
         static string appendUnitSuffix( const utf8* pNumberFormat, const string& suffix );
 
         /** @brief 함수나 이벤트의 인자 목록을 `int32 amount, float32 scale = 1.5f` 형태로 만듭니다. 이름이나 기본 인자가 없으면 생략합니다. */
-        static string formatParameterList( const vector<FunctionParameterInfo>& parameters );
+        static string formatParameterList( const vector<FunctionParameterInfo>& listParameter );
 
         /**
          * @brief 숫자 프로퍼티의 위젯 범위와 허용 범위를 구합니다(`PropertyGridNumericRange`).

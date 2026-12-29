@@ -64,7 +64,7 @@ namespace sw
          * @details 지운 사건은 건너뛴다. 저장한 쪽이 이미 반영한 그대로인 파일(`reloadChangedFile`)도 건너뛴다 — 저장 한 번에 설정을 두 번 읽고 두 번 알리지 않는다.
          *          바깥 도구의 저장은 내용이 같아도 다시 읽는다 — 쓰기 시각이 다르다. 다른 파일(덮어쓰기 · 품질 표)을 고친 뒤 같은 내용으로 다시 저장하면 앞선 실패가 풀린다.
          */
-        void onConfigFileChanged( const vector<FileChangeEvent>& events );
+        void onConfigFileChanged( const vector<FileChangeEvent>& listEvent );
 
     private:
         /**
@@ -91,6 +91,6 @@ namespace sw
         /** @brief 처리기 목록입니다 — 공용 멀티캐스트라 처리기가 순회 중 자기 구독을 놓아도 순회가 끝난 뒤 빠진다. 먼저 맡은 처리기에서 멈춘다(`broadcastUntil`). */
         MulticastDelegate<ReloadResult( string_view )> _fileHandlers;
         /** @brief 저장한 쪽이 반영한 파일(키는 비교용 디스크 경로)입니다. */
-        unordered_map<string, SavedFileState> _savedFileMap;
+        unordered_map<string, SavedFileState> _mapSavedFile;
     };
 } // namespace sw

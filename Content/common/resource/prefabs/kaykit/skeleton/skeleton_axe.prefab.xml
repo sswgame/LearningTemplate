@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="SkeletonAxe">
 	<GameObject _schemaVersion="0" _name="SkeletonAxe" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -33,7 +33,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_shapes>
+				<_listShape>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="0.494,0.626,0.141"
 					                    _radius="0.5"
@@ -41,11 +41,11 @@
 					                    _localPosition="0,0.375,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_points />
-						<_indices />
+						<_listPoint />
+						<_listIndex />
 					</PhysicsShapeDesc3D>
-				</_shapes>
+				</_listShape>
 			</RigidBodyComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

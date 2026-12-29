@@ -103,7 +103,7 @@ SW_TEST_CASE( EstateStateTest, TradeLevelRaisesSalePrice )
 
     EstateState state;
     Wallet      wallet;
-    state._stocks.push_back( EstateStock{ kHarbor, kHerb, 1 } );
+    state._listStock.push_back( EstateStock{ kHarbor, kHerb, 1 } );
     // 10 G, 10 km x 0.1 이라 두 배(20 G)에 무역 보너스 1 마다 절반을 더한다.
     const int32 expected = 20 + 10 * bonus;
     SW_EXPECT_EQUAL( expected, state.computePrice( catalog, kHarbor, kHerb, pLife ) );
@@ -200,8 +200,8 @@ SW_TEST_CASE( EstateStateTest, TopicPickRulesAndCombo )
     SW_EXPECT_TRUE( state.pickTopic( catalog, coast ) == EstateResult::NoKnowledge );
     SW_EXPECT_EQUAL( 3, state._talkTurns ); // 거절은 차례를 쓰지 않는다
 
-    state._knowledges.push_back( coast );
-    state._knowledges.push_back( ores );
+    state._listKnowledge.push_back( coast );
+    state._listKnowledge.push_back( ores );
     SW_REQUIRE_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Ok );
     SW_EXPECT_EQUAL( 0, state.getAffinity( person ) ); // 흥미 1 < 2
     SW_EXPECT_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Already );
@@ -227,7 +227,7 @@ SW_TEST_CASE( EstateStateTest, RefusedSaleKeepsStockAndDemand )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
     EstateState state;
     Wallet      wallet;
-    state._stocks.push_back( EstateStock{ kHarbor, kHerb, 2 } );
+    state._listStock.push_back( EstateStock{ kHarbor, kHerb, 2 } );
     wallet.setBalance( hashed_string( "Silver" ), MathUtil::kMaxInt64 );
     SW_EXPECT_LOG( "Wallet.BalanceOverflow" );
     SW_EXPECT_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::NoRoom );
@@ -260,7 +260,7 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
     SW_REQUIRE_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::Ok );
     state.advanceHours( catalog, 4 );
     SW_REQUIRE_TRUE( state.ship( catalog, kVillage, kHarbor, kHerb, 1 ) == EstateResult::Ok );
-    state._bonds.push_back( EstateBond{ hashed_string( "pierre" ), 7 } );
+    state._listBond.push_back( EstateBond{ hashed_string( "pierre" ), 7 } );
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( StateIO::writeBytes( *pFrom, bytes ) );
@@ -269,11 +269,11 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
 
     const EstateState& restored = pTo->getState();
     SW_EXPECT_TRUE( restored.isConnected( catalog, kHerbField ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), restored._hires.size() );
-    SW_EXPECT_EQUAL( 2, restored._hires[0]._stamina );
+    SW_REQUIRE_EQUAL( size_t( 1 ), restored._listHire.size() );
+    SW_EXPECT_EQUAL( 2, restored._listHire[0]._stamina );
     SW_EXPECT_EQUAL( 1, restored.getStock( kVillage, kHerb ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), restored._shipments.size() );
-    SW_EXPECT_EQUAL( 2, restored._shipments[0]._left );
+    SW_REQUIRE_EQUAL( size_t( 1 ), restored._listShipment.size() );
+    SW_EXPECT_EQUAL( 2, restored._listShipment[0]._left );
     SW_EXPECT_EQUAL( 7, restored.getAffinity( hashed_string( "pierre" ) ) );
 }
 

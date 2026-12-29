@@ -83,10 +83,10 @@ namespace sw
          * @details 순서가 아니라 집합을 봅니다. 배치 정렬이 바뀌어도 메시가 같으면 아무것도 올리지 않습니다. 항목의 키가 주소가 아니라
          *          내용 토큰(`Mesh::getContentID`)이라, 지워진 자리에 새 메시가 생기거나 정점이 바뀐 메시는 저절로 나간 메시 + 들어온 메시입니다.
          *          예산(@p maxVertexCount — `RenderSettings::_meshPoolMaxVertices`, 인덱스는 그 `kIndicesPerVertex` 배)을 넘는 메시는 들어가지 못하고 `kInvalidPoolBase` 를 받습니다.
-         * @param meshes 소유하지 않는 포인터들. 스냅샷 배치가 소유권을 보관하는 동안에만 유효합니다.
+         * @param listMesh 소유하지 않는 포인터들. 스냅샷 배치가 소유권을 보관하는 동안에만 유효합니다.
          * @return 어느 메시의 시작 오프셋이라도 바뀌었으면(들어옴, 나감, 다시 채움) true 입니다. 배치 테이블을 다시 올려야 합니다.
          */
-        bool update( IRHIDevice* pDevice, const vector<Mesh*>& meshes, uint32 maxVertexCount );
+        bool update( IRHIDevice* pDevice, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
 
         /**
          * @brief 풀에 든 동적 메시의 이번 벌을 그 구간에 덮어 올립니다. `update` 바로 뒤에 부릅니다(동적 메시의 구간은 여기서만 채운다).
@@ -94,7 +94,7 @@ namespace sw
          *          (`updateBufferRegions`). `Busy` 면 다음 프레임에 다시 올리고, 새 구간에 처음 올리는 것이 `Busy` 면 자리를 놓는다.
          * @return 올렸거나 자리를 놓았으면 true 입니다 — 배치 표의 경계 · 자리를 다시 올려야 합니다.
          */
-        bool uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& dynamicMeshes );
+        bool uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh );
 
         /** @brief 메시의 풀 자리(정점 · 인덱스 시작)를 반환합니다. 풀에 없으면 둘 다 `kInvalidPoolBase` 입니다. */
         Placement getPlacementOf( const Mesh* pMesh ) const;
@@ -171,7 +171,7 @@ namespace sw
         /** @brief 들어온 메시에 구간을 주고 그 정점만 한 번에 올립니다. 자리가 없는 메시가 있으면 false 이고, 부르는 쪽이 다시 채운다(`repack`). */
         [[nodiscard]] bool placeAddedMeshes( IRHIDevice* pDevice );
 
-        /** @brief 메시의 그릴 정점 흐름(LOD 0 뒤에 낮은 단계)을 `_scratchBytes`([위치 구간 @p vertexCapacity 칸][속성 구간])의 @p firstVertex 칸부터 원본에서 바로 씁니다. */
+        /** @brief 메시의 그릴 정점 흐름(LOD 0 뒤에 낮은 단계)을 `_listScratchByte`([위치 구간 @p vertexCapacity 칸][속성 구간])의 @p firstVertex 칸부터 원본에서 바로 씁니다. */
         void writeDrawVertices( const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity );
         /**
          * @brief 메시 하나를 풀의 @p firstVertex 칸에 채울 일을 쌓습니다 — 렌더 프록시 정점 버퍼가 있으면 GPU 복사(위치 · 속성 두 구간), 없으면(동적 메시) CPU 정점을 스테이징으로 올린다.
@@ -186,17 +186,17 @@ namespace sw
         SpanPool              _spans; ///< 메시 내용 토큰 → 정점 · 인덱스 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         RHIGeometryBuffer     _vertexBuffer;
         RHIGeometryBuffer     _indexBuffer;
-        vector<IdentityToken> _scratchBusyList; ///< 다시 꾸리는 중 갱신이 `Busy` 였던 메시(루프가 끝난 뒤 자리를 놓는다)
+        vector<IdentityToken> _listScratchBusy; ///< 다시 꾸리는 중 갱신이 `Busy` 였던 메시(루프가 끝난 뒤 자리를 놓는다)
         /// @brief `repack` 안에서만 사는 옛 풀의 메시 → 정점 구간 시작입니다. 호출마다 비우고 칸은 다시 쓴다(맵의 메시는 모두 그 update 에서 본 것이라 살아 있다).
-        unordered_map<const Mesh*, uint32> _scratchOldBaseMap;
+        unordered_map<const Mesh*, uint32> _mapScratchOldBase;
         /// @brief 올릴 정점 · 인덱스와 조각입니다. 프레임마다 할당하지 않습니다.
-        vector<uint8>               _scratchBytes; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
-        vector<uint32>              _scratchIndices;
-        vector<RHIBufferCopyRegion> _scratchIndexRegions;
+        vector<uint8>               _listScratchByte; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
+        vector<uint32>              _listScratchIndex;
+        vector<RHIBufferCopyRegion> _listScratchIndexRegion;
         uint32                      _liveVertexCount;
         PROPERTY( Transient )
-        vector<PendingCopy>       _pendingCopies;  ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
-        vector<RHIGeometryBuffer> _retiredBuffers; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
-        RHIBusyRetry              _uploadRetry;    ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
+        vector<PendingCopy>       _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
+        vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
+        RHIBusyRetry              _uploadRetry;       ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
     };
 } // namespace sw

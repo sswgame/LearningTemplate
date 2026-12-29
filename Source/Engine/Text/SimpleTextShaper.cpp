@@ -26,7 +26,7 @@ namespace sw
     class SimpleTextShaper final : public ITextShaper
     {
     public:
-        void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutGlyphs ) const override;
+        void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const override;
     };
 
     unique_ptr<ITextShaper> ITextShaper::createDefault()
@@ -43,7 +43,7 @@ namespace sw
         return make_unique<SimpleTextShaper>();
     }
 
-    void SimpleTextShaper::shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutGlyphs ) const
+    void SimpleTextShaper::shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const
     {
         size_t offset         = 0;
         uint32 previousGlyph  = 0;
@@ -71,11 +71,11 @@ namespace sw
             if ( bKerns && run._direction == TextDirection::RightToLeft )
                 glyph._advance += rasterizer.getKerning( run._face, glyph._glyphIndex, previousGlyph );
             else if ( bKerns )
-                inoutGlyphs[previousOutput]._advance += rasterizer.getKerning( run._face, previousGlyph, glyph._glyphIndex );
+                inoutListGlyph[previousOutput]._advance += rasterizer.getKerning( run._face, previousGlyph, glyph._glyphIndex );
             previousGlyph  = glyph._glyphIndex;
-            previousOutput = inoutGlyphs.size();
+            previousOutput = inoutListGlyph.size();
             bHasPrevious   = true;
-            inoutGlyphs.push_back( glyph );
+            inoutListGlyph.push_back( glyph );
         }
     }
 } // namespace sw

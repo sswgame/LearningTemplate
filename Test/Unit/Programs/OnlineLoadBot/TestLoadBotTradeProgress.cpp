@@ -18,8 +18,8 @@ namespace
     TradeSnapshot makeSnapshot( uint64 tradeID, TradeState state )
     {
         TradeSnapshot snapshot;
-        snapshot._sides[0]._accountID = kInviterID;
-        snapshot._sides[1]._accountID = kPeerID;
+        snapshot._arrSide[0]._accountID = kInviterID;
+        snapshot._arrSide[1]._accountID = kPeerID;
         snapshot._tradeID               = tradeID;
         snapshot._state                 = state;
         return snapshot;

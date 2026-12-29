@@ -6,7 +6,7 @@
  * 레지스트리는 등록 · 해제 · 더티 표시에 번호 하나와 트랜스폼 칸만 씁니다. 그것만 코어에 두면 레지스트리가 메시 헤더를 include 할
  * 이유가 없어집니다(`Object/Component/3D` 는 그래픽스를 알고, 코어가 그것을 include 하면 코어 → 기능 화살표가 생깁니다).
  * 가상 함수를 더하지 않습니다. 트랜스폼 전파가 레지스트리에 더티를 알리는 핫 패스는 지금처럼 슬롯 번호로 가고, 간접 호출이 없습니다
- * (`SceneTransformPage::_primitiveIndices`). 메시를 읽어야 하는 곳(`GPUSceneBuilder`)은 레지스트리가 내주는 `MeshComponent*` 칸을 그대로 씁니다(`PrimitiveRegistry::getAll`).
+ * (`SceneTransformPage::_arrPrimitiveIndex`). 메시를 읽어야 하는 곳(`GPUSceneBuilder`)은 레지스트리가 내주는 `MeshComponent*` 칸을 그대로 씁니다(`PrimitiveRegistry::getAll`).
  *
  * [불변식: 들어오는 것은 메시 계열뿐]
  * 두 기반의 생성자는 private 이고 friend 는 `MeshComponent` 와 `MeshInstanceBatch` 하나씩입니다. 그래서 실제 타입은 그 둘(과 그 파생)뿐이고,

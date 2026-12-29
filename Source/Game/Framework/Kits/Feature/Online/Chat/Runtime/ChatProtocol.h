@@ -142,7 +142,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ChatLimit::kMaxHistoryPage )
-        vector<ChatMessage> _histories{}; ///< 최근 것부터 담는다. 상한은 `ChatLimit::kMaxHistoryPage` 와 같다
+        vector<ChatMessage> _listHistory{}; ///< 최근 것부터 담는다. 상한은 `ChatLimit::kMaxHistoryPage` 와 같다
         PROPERTY( MaxCount = ChatProtocol::kMaxCursorSize )
         string _nextCursor{}; ///< 다음 커서이다. 비어 있으면 끝이다
         PROPERTY()

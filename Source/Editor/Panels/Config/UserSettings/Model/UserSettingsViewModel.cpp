@@ -30,7 +30,7 @@ namespace sw::editor
             static const utf8* findFailureReason( UserSettingSetResult result ) { return UserSettingsSchema::isTaken( result ) ? nullptr : EnumNameCache::getEnumText( result ); }
 
             /** @brief 설정 @p def 의 한 줄을 @p outRow 에 채웁니다. 줄은 프레임마다 다시 쓰므로 종류에 없는 칸도 비운다. */
-            static void fillRow( const UserSettingsSubsystem& userSettings, const UserSettingDef& def, vector<UserSettingOption>& choices, UserSettingsRow& outRow )
+            static void fillRow( const UserSettingsSubsystem& userSettings, const UserSettingDef& def, vector<UserSettingOption>& listChoice, UserSettingsRow& outRow )
             {
                 outRow._id          = def._id;
                 outRow._label       = resolveText( def._textKey, def._id );
@@ -71,9 +71,9 @@ namespace sw::editor
                 else if ( traits._bChoices )
                 {
                     // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다. 저장 · 비교는 값으로 한다.
-                    userSettings.collectChoices( def._id, choices );
+                    userSettings.collectChoices( def._id, listChoice );
                     outRow._valueLabel = outRow._value.empty() ? "(default)" : outRow._value.c_str();
-                    for ( const UserSettingOption& option : choices )
+                    for ( const UserSettingOption& option : listChoice )
                     {
                         if ( option._value == outRow._value )
                             outRow._valueLabel = resolveText( option._textKey, option._value );
@@ -102,27 +102,27 @@ namespace sw::editor
 
     UserSettingsViewModel::UserSettingsViewModel()
         : _status{}
-        , _defs{}
-        , _choices{}
+        , _listDef{}
+        , _listChoice{}
     {
     }
 
     void UserSettingsViewModel::gather( UserSettingsViewState& outState )
     {
         const UserSettingsSubsystem&          userSettings = getUserSettings();
-        const vector<UserSettingCategoryDef>& categories   = userSettings.getCategories();
-        outState._categories.resize( categories.size() ); // 줄 · 글의 저장 공간을 프레임마다 다시 쓴다
-        for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( categories.size() ); ++categoryIndex )
+        const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
+        outState._listCategory.resize( listCategory.size() ); // 줄 · 글의 저장 공간을 프레임마다 다시 쓴다
+        for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( listCategory.size() ); ++categoryIndex )
         {
-            const UserSettingCategoryDef& category = categories[categoryIndex];
-            UserSettingsCategoryRow&      row      = outState._categories[categoryIndex];
+            const UserSettingCategoryDef& category = listCategory[categoryIndex];
+            UserSettingsCategoryRow&      row      = outState._listCategory[categoryIndex];
             row._id                                = category._id;
             row._label                             = getCategoryLabel( category );
-            userSettings.collectSettings( category._id, _defs );
-            row._rows.resize( _defs.size() );
-            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _defs.size() ); ++rowIndex )
+            userSettings.collectSettings( category._id, _listDef );
+            row._listRow.resize( _listDef.size() );
+            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listDef.size() ); ++rowIndex )
             {
-                UserSettingsViewModelInternal::fillRow( userSettings, *_defs[rowIndex], _choices, row._rows[rowIndex] );
+                UserSettingsViewModelInternal::fillRow( userSettings, *_listDef[rowIndex], _listChoice, row._listRow[rowIndex] );
             }
         }
         outState._status             = _status;
@@ -132,15 +132,15 @@ namespace sw::editor
         outState._bAwaitingConfirm   = userSettings.isAwaitingConfirm();
     }
 
-    void UserSettingsViewModel::collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outChoices )
+    void UserSettingsViewModel::collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outListChoice )
     {
-        getUserSettings().collectChoices( id, _choices );
-        outChoices.resize( _choices.size() );
-        for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( _choices.size() ); ++optionIndex )
+        getUserSettings().collectChoices( id, _listChoice );
+        outListChoice.resize( _listChoice.size() );
+        for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( _listChoice.size() ); ++optionIndex )
         {
-            const UserSettingOption& option = _choices[optionIndex];
-            outChoices[optionIndex]._value  = option._value;
-            outChoices[optionIndex]._label  = UserSettingsViewModelInternal::resolveText( option._textKey, option._value );
+            const UserSettingOption& option   = _listChoice[optionIndex];
+            outListChoice[optionIndex]._value = option._value;
+            outListChoice[optionIndex]._label = UserSettingsViewModelInternal::resolveText( option._textKey, option._value );
         }
     }
 

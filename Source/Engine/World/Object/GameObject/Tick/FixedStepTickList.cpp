@@ -12,10 +12,10 @@
 namespace sw
 {
     FixedStepTickList::FixedStepTickList()
-        : _memberLists{}
-        , _locationMap{}
-        , _componentLists{}
-        , _runLists{}
+        : _arrListMember{}
+        , _mapLocation{}
+        , _arrListComponent{}
+        , _arrListRun{}
         , _bStale{ SW_TRUE }
     {
     }
@@ -27,11 +27,11 @@ namespace sw
         SW_CHECK_INDEX( bucket, kPhaseBucketCount );
         if ( pFunction == nullptr )
             return false;
-        vector<Member>& members           = _memberLists[bucket];
-        const auto [found, bNewComponent] = _locationMap.try_emplace( &component, Location{ bucket, static_cast<uint32>( members.size() ) } );
+        vector<Member>& listMember        = _arrListMember[bucket];
+        const auto [found, bNewComponent] = _mapLocation.try_emplace( &component, Location{ bucket, static_cast<uint32>( listMember.size() ) } );
         if ( bNewComponent )
         {
-            members.push_back( Member{ &component, {}, scope, SW_TRUE } );
+            listMember.push_back( Member{ &component, {}, scope, SW_TRUE } );
         }
         else if ( found->second._bucket != bucket )
         {
@@ -40,7 +40,7 @@ namespace sw
                              found->second._bucket, bucket );
             return false;
         }
-        FixedStepBatchFunction& slot = _memberLists[found->second._bucket][found->second._index]._functions[group];
+        FixedStepBatchFunction& slot = _arrListMember[found->second._bucket][found->second._index]._arrFunction[group];
         if ( slot != nullptr )
             return false;
         slot    = pFunction;
@@ -50,44 +50,44 @@ namespace sw
 
     bool FixedStepTickList::isRegistered( const Component& component, FixedStepGroup group ) const
     {
-        const auto found = _locationMap.find( &component );
-        return found != _locationMap.end() && _memberLists[found->second._bucket][found->second._index]._functions[group] != nullptr;
+        const auto found = _mapLocation.find( &component );
+        return found != _mapLocation.end() && _arrListMember[found->second._bucket][found->second._index]._arrFunction[group] != nullptr;
     }
 
     bool FixedStepTickList::remove( const Component& component )
     {
-        const auto found = _locationMap.find( &component );
-        if ( found == _locationMap.end() )
+        const auto found = _mapLocation.find( &component );
+        if ( found == _mapLocation.end() )
             return false;
-        const Location  location = found->second;
-        vector<Member>& members  = _memberLists[location._bucket];
-        _locationMap.erase( found );
+        const Location  location   = found->second;
+        vector<Member>& listMember = _arrListMember[location._bucket];
+        _mapLocation.erase( found );
         // 끝 구성원을 그 자리로 옮긴다(물리 단계 목록과 같은 차례 규칙 — 파일 머리말).
-        if ( location._index + 1 != members.size() )
+        if ( location._index + 1 != listMember.size() )
         {
-            members[location._index]                                  = members.back();
-            _locationMap[members[location._index]._pComponent]._index = location._index;
+            listMember[location._index]                                  = listMember.back();
+            _mapLocation[listMember[location._index]._pComponent]._index = location._index;
         }
-        members.pop_back();
+        listMember.pop_back();
         _bStale = SW_TRUE; // 구간이 지운 구성원을 가리키지 않게 다음 그룹 전에 다시 짓는다
         return true;
     }
 
     bool FixedStepTickList::setEnabled( const Component& component, bool bEnabled )
     {
-        const auto found = _locationMap.find( &component );
-        if ( found == _locationMap.end() )
+        const auto found = _mapLocation.find( &component );
+        if ( found == _mapLocation.end() )
             return false;
         // 지금 값과 견주어 일찍 돌아가지 않는다 — 구간을 지을 때의 값만 본다(늦은 비교 결함이 없다).
-        _memberLists[found->second._bucket][found->second._index]._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
-        _bStale                                                             = SW_TRUE;
+        _arrListMember[found->second._bucket][found->second._index]._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
+        _bStale                                                               = SW_TRUE;
         return true;
     }
 
     bool FixedStepTickList::isEnabled( const Component& component ) const
     {
-        const auto found = _locationMap.find( &component );
-        return found != _locationMap.end() && _memberLists[found->second._bucket][found->second._index]._bEnabled == SW_TRUE;
+        const auto found = _mapLocation.find( &component );
+        return found != _mapLocation.end() && _arrListMember[found->second._bucket][found->second._index]._bEnabled == SW_TRUE;
     }
 
     void FixedStepTickList::refresh()
@@ -97,25 +97,25 @@ namespace sw
         _bStale = SW_FALSE;
         for ( const FixedStepGroup group : EnumRange<FixedStepGroup>{} )
         {
-            vector<Component*>& components = _componentLists[group];
-            vector<Run>&        runs       = _runLists[group];
-            components.clear();
-            runs.clear();
-            for ( const vector<Member>& members : _memberLists )
+            vector<Component*>& listComponent = _arrListComponent[group];
+            vector<Run>&        listRun       = _arrListRun[group];
+            listComponent.clear();
+            listRun.clear();
+            for ( const vector<Member>& listMember : _arrListMember )
             {
-                for ( const Member& member : members )
+                for ( const Member& member : listMember )
                 {
-                    const FixedStepBatchFunction pFunction = member._functions[group];
+                    const FixedStepBatchFunction pFunction = member._arrFunction[group];
                     if ( member._bEnabled == SW_FALSE || pFunction == nullptr )
                         continue;
                     // 차례 그대로 이어진 같은 함수(같은 메서드)만 한 구간이다(차례를 지킨다 — 파일 머리말).
-                    const bool bExtend = runs.empty() == false && runs.back()._pFunction == pFunction && runs.back()._scope == member._scope &&
-                                         runs.back()._start + runs.back()._count == static_cast<uint32>( components.size() );
+                    const bool bExtend = listRun.empty() == false && listRun.back()._pFunction == pFunction && listRun.back()._scope == member._scope &&
+                                         listRun.back()._start + listRun.back()._count == static_cast<uint32>( listComponent.size() );
                     if ( bExtend )
-                        ++runs.back()._count;
+                        ++listRun.back()._count;
                     else
-                        runs.push_back( Run{ pFunction, static_cast<uint32>( components.size() ), 1, member._scope } );
-                    components.push_back( member._pComponent );
+                        listRun.push_back( Run{ pFunction, static_cast<uint32>( listComponent.size() ), 1, member._scope } );
+                    listComponent.push_back( member._pComponent );
                 }
             }
         }
@@ -125,15 +125,15 @@ namespace sw
     {
         refresh();
         // 구간은 이 그룹을 도는 동안 다시 짓지 않는다 — 훅 안의 켜고 끄기 · 빼기는 다음 그룹부터 맞다(파일 머리말).
-        const vector<Component*>&  components  = _componentLists[group];
-        const FixedStepClockGroup& clockGroup  = context.getClockGroup();
-        const bool                 bEveryClock = clockGroup._fastClocks.empty();
-        uint32                     calledCount = 0;
-        for ( const Run& run : _runLists[group] )
+        const vector<Component*>&  listComponent = _arrListComponent[group];
+        const FixedStepClockGroup& clockGroup    = context.getClockGroup();
+        const bool                 bEveryClock   = clockGroup._listFastClock.empty();
+        uint32                     calledCount   = 0;
+        for ( const Run& run : _arrListRun[group] )
         {
             if ( bEveryClock || run._scope == FixedStepScope::EveryClockGroup )
             {
-                run._pFunction( context, components.data() + run._start, run._count );
+                run._pFunction( context, listComponent.data() + run._start, run._count );
                 calledCount += run._count;
                 continue;
             }
@@ -142,11 +142,11 @@ namespace sw
             uint32       start = run._start;
             for ( uint32 index = run._start; index <= end; ++index )
             {
-                if ( index < end && clockGroup.contains( components[index]->getOwner().getTimeClock() ) )
+                if ( index < end && clockGroup.contains( listComponent[index]->getOwner().getTimeClock() ) )
                     continue;
                 if ( index > start )
                 {
-                    run._pFunction( context, components.data() + start, index - start );
+                    run._pFunction( context, listComponent.data() + start, index - start );
                     calledCount += index - start;
                 }
                 start = index + 1u;

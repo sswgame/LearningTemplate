@@ -75,9 +75,9 @@ namespace sw::editor
          * @brief 컴포넌트가 저장한 목록으로 모델을 채웁니다. 대상 목록이 노드보다 짧으면 빈 대상으로 채웁니다.
          * @details 노드 자리는 저장된 `_editorPosition` 이다. 모두 (0, 0) 이면(자리를 싣기 전의 씬) `autoLayout` 이 처음 배치를 한다 — 소리 그래프(`AudioGraphViewModel::layoutIfUnplaced`)와 같은 규칙.
          */
-        void populate( const vector<GimmickNodeDesc>& nodes, const vector<GameObjectHandle>& targets, const vector<GimmickWireDesc>& wires, const vector<GraphCommentBox>& comments );
+        void populate( const vector<GimmickNodeDesc>& listNode, const vector<GameObjectHandle>& listTarget, const vector<GimmickWireDesc>& listWire, const vector<GraphCommentBox>& listComment );
         /** @brief 컴포넌트가 저장하는 목록으로 내보냅니다(가리키는 노드가 없던 배선도 그대로 냅니다). */
-        void exportTo( vector<GimmickNodeDesc>& outNodes, vector<GameObjectHandle>& outTargets, vector<GimmickWireDesc>& outWires, vector<GraphCommentBox>& outComments ) const;
+        void exportTo( vector<GimmickNodeDesc>& outListNode, vector<GameObjectHandle>& outListTarget, vector<GimmickWireDesc>& outListWire, vector<GraphCommentBox>& outListComment ) const;
         /** @brief 내보낼 내용의 해시입니다(노드 자리 · 주석 포함 — 옮기기도 되돌리기 단계다). 컴포넌트가 바깥에서 바뀌었는지(되돌리기) 알아볼 때 씁니다. */
         uint64 computeSignature() const;
 
@@ -87,11 +87,11 @@ namespace sw::editor
         /** @brief 종류 @p type 의 새 노드를 더하고 그래프 번호를 반환합니다. 모르는 종류이면 이유를 돌려줍니다. 이름은 `<종류>_<n>` 입니다. */
         [[nodiscard]] expected<uint32> addNode( const hashed_string& type );
         /**
-         * @brief 노드 @p graphIDs 를 @p offset 만큼 비켜 복제하고, 그 노드끼리의 배선도 복제합니다(언리얼 그래프 Duplicate · 붙여 넣기).
+         * @brief 노드 @p listGraphID 를 @p offset 만큼 비켜 복제하고, 그 노드끼리의 배선도 복제합니다(언리얼 그래프 Duplicate · 붙여 넣기).
          * @details 이름은 종류의 새 이름(`<종류>_<n>`)이고 매개변수 · 대상 · 반전은 원본과 같다. 없는 노드 번호는 건너뛴다.
          * @return 새 노드의 그래프 번호입니다(원본 순서).
          */
-        vector<uint32> duplicateNodes( const vector<uint32>& graphIDs, const float2& offset );
+        vector<uint32> duplicateNodes( const vector<uint32>& listGraphID, const float2& offset );
         /** @brief 노드와 그 노드에 닿은 배선을 지웁니다. */
         [[nodiscard]] bool removeNode( uint32 graphID );
         /** @brief 노드 이름을 바꿉니다. 비었거나 다른 노드가 이미 쓰면 거절합니다. 배선은 따라갑니다. */
@@ -117,11 +117,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 새 노드를 놓을 자리입니다. 가장 아래 노드의 한 줄 아래이고, 노드가 없으면 원점입니다. */
         float2                          computeNewNodePosition() const;
-        const vector<GimmickGraphNode>& getNodes() const { return _nodes; }
-        vector<GimmickGraphNode>&       getMutableNodes() { return _nodes; } ///< 위치와 `_bPlaced` 만 고칩니다(캔버스가 끌린 위치를 되돌려 줍니다)
-        const vector<GimmickGraphWire>& getWires() const { return _wires; }
-        const vector<GimmickWireDesc>&  getOrphanWires() const { return _orphanWires; }
-        vector<GraphCommentBox>&        getMutableComments() { return _comments; }          ///< 캔버스가 주석 상자를 더하고 옮기고 지운다(고치면 패널이 편집으로 남긴다)
+        const vector<GimmickGraphNode>& getNodes() const { return _listNode; }
+        vector<GimmickGraphNode>&       getMutableNodes() { return _listNode; } ///< 위치와 `_bPlaced` 만 고칩니다(캔버스가 끌린 위치를 되돌려 줍니다)
+        const vector<GimmickGraphWire>& getWires() const { return _listWire; }
+        const vector<GimmickWireDesc>&  getOrphanWires() const { return _listOrphanWire; }
+        vector<GraphCommentBox>&        getMutableComments() { return _listComment; }       ///< 캔버스가 주석 상자를 더하고 옮기고 지운다(고치면 패널이 편집으로 남긴다)
         [[nodiscard]] optional<uint32>  findNodeIndex( uint32 graphID ) const;              ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
@@ -132,9 +132,9 @@ namespace sw::editor
         /** @brief 매개변수 @p paramInfo 의 보일 값입니다. 적혀 있지 않으면 빈 문자열입니다. 에셋 매개변수는 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(문제는 `validate` 가 알린다). */
         static string readParam( string_view params, const GimmickParamInfo& paramInfo );
         /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
-        static void parseParams( string_view params, vector<string>& outNames, vector<string>& outValues );
+        static void parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue );
         /** @brief 이름과 값 쌍을 "a=1; b=2" 로 잇습니다. */
-        static string formatParams( const vector<string>& names, const vector<string>& values );
+        static string formatParams( const vector<string>& listName, const vector<string>& listValue );
 
         // 회로 검증 문제: 컴포넌트가 로드할 때 쓰는 검증(`Gimmick::validate`)과 가리키는 노드가 없는 배선. 노드 번호는 그래프 번호(`_graphID`)다.
         /**
@@ -142,24 +142,24 @@ namespace sw::editor
          */
         void validate( ValidationContext& context ) const;
         /** @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 회로 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다. */
-        void collectNodeIssues( vector<EditorGraphNodeIssue>& outIssues ) const;
+        void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
 
     private:
         /** @brief 정의로 옮깁니다. 매개변수 글이 깨진 노드는 @p context 에 그 노드 번호로 적는다. */
         void exportDef( GimmickDef& outDef, ValidationContext& context ) const;
         /** @brief 지금 노드들의 이름입니다. */
         unordered_set<hashed_string> collectNodeIDs() const;
-        /** @brief @p usedSet 에 없는 `<종류>_<n>` 이름입니다. */
-        hashed_string makeUniqueID( const hashed_string& type, const unordered_set<hashed_string>& usedSet ) const;
+        /** @brief @p uniqueUsed 에 없는 `<종류>_<n>` 이름입니다. */
+        hashed_string makeUniqueID( const hashed_string& type, const unordered_set<hashed_string>& uniqueUsed ) const;
         string        makePortReference( const GimmickGraphNode& node, string_view port ) const;
 
     private:
         const GimmickNodeRegistry* _pRegistry;
         // 두 목록은 늘 `_graphID` 오름차순이다(번호는 늘기만 하고, 끝에 더하고, 지울 때 순서를 지킨다) — 번호 찾기가 이분 탐색한다.
-        vector<GimmickGraphNode> _nodes;
-        vector<GimmickGraphWire> _wires;
-        vector<GimmickWireDesc>  _orphanWires;
-        vector<GraphCommentBox>  _comments;
+        vector<GimmickGraphNode> _listNode;
+        vector<GimmickGraphWire> _listWire;
+        vector<GimmickWireDesc>  _listOrphanWire;
+        vector<GraphCommentBox>  _listComment;
         uint32                   _nextNodeGraphID;
         uint32                   _nextWireGraphID;
     };

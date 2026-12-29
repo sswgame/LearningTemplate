@@ -125,8 +125,8 @@ namespace sw
     } // namespace
 
     UIBindingManager::UIBindingManager( UIScreen& screen )
-        : _bindings{}
-        , _errors{}
+        : _listBinding{}
+        , _listError{}
         , _pScreen{ &screen }
         , _pViewModel{ nullptr }
         , _viewModelSubscription{}
@@ -187,13 +187,13 @@ namespace sw
         _bBound = SW_FALSE;
     }
 
-    void UIBindingManager::update( const vector<UIBindingDef>& bindings, const UIBindingContext& context )
+    void UIBindingManager::update( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
     {
         _polledCount = 0;
         if ( _bBound == false )
         {
-            bind( bindings, context );
-            for ( ActiveBinding& binding : _bindings )
+            bind( listBinding, context );
+            for ( ActiveBinding& binding : _listBinding )
             {
                 apply( binding, context );
             }
@@ -201,7 +201,7 @@ namespace sw
         }
         const uint64 viewModelSerial = _pViewModel != nullptr ? _pViewModel->getChangeSerial() : 0;
         const bool   bViewModelMoved = viewModelSerial != _seenSerial;
-        for ( ActiveBinding& binding : _bindings )
+        for ( ActiveBinding& binding : _listBinding )
         {
             const bool bReformat = context._bTextRevisionChanged && binding._expression._format.empty() == false;
             switch ( binding._expression._source )
@@ -239,13 +239,13 @@ namespace sw
         _bSettingsChanged = SW_FALSE;
     }
 
-    void UIBindingManager::bind( const vector<UIBindingDef>& bindings, const UIBindingContext& context )
+    void UIBindingManager::bind( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
     {
-        _bindings.clear();
-        _errors.clear();
+        _listBinding.clear();
+        _listError.clear();
         _seenSerial       = _pViewModel != nullptr ? _pViewModel->getChangeSerial() : 0;
         _bSettingsChanged = SW_FALSE;
-        for ( const UIBindingDef& desc : bindings )
+        for ( const UIBindingDef& desc : listBinding )
         {
             const expected<void> bound = bindOne( desc, context );
             if ( bound.has_value() )
@@ -254,10 +254,10 @@ namespace sw
             string        message      = documentPath.empty() ? string( "(code)" ) : documentPath;
             StringBuilder<>::appendFormatTo( message, ":%#: binding '%#' on %#: %#", desc._sourceLine, desc._expression, desc._propertyPath, bound.error() );
             SW_LOG_ERROR_ID( "UIBindingManager.BindingInvalid", "[UI] %#", message.c_str() );
-            _errors.push_back( std::move( message ) );
+            _listError.push_back( std::move( message ) );
         }
         bool bUsesSettings = false;
-        for ( const ActiveBinding& binding : _bindings )
+        for ( const ActiveBinding& binding : _listBinding )
         {
             bUsesSettings = bUsesSettings || binding._expression._source == UIBindingSource::Setting;
         }
@@ -350,7 +350,7 @@ namespace sw
             SW_LOG_WARNING_ID( "UIBindingManager.PollBindingShippedBuild", "[UI] %#:%#: poll binding '%#' in a shipped build - use {bind:} with field notification", _pScreen->getDocumentPath().c_str(),
                                desc._sourceLine, desc._expression.c_str() );
         }
-        _bindings.push_back( std::move( binding ) );
+        _listBinding.push_back( std::move( binding ) );
         return {};
     }
 
@@ -436,9 +436,9 @@ namespace sw
         if ( traits._bChoices == false )
             return UIBindingValue::makeText( text );
 
-        vector<UserSettingOption> choices;
-        pSettings->collectChoices( binding._sourceField, choices );
-        const UserSettingOption* const pOption = UserSettingOption::find( choices, text );
+        vector<UserSettingOption> listChoice;
+        pSettings->collectChoices( binding._sourceField, listChoice );
+        const UserSettingOption* const pOption = UserSettingOption::find( listChoice, text );
         if ( binding._target._type != ReflectBuiltinType::Number )
             return UIBindingValue::makeText( pOption != nullptr ? string_view{ UIBindingManagerInternal::getOptionText( *pOption ) } : text );
         // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
@@ -448,18 +448,18 @@ namespace sw
         if ( bTextChoices )
         {
             vector<string>* pList = binding._choices.getLeafProperty().getValuePointer<vector<string>>( binding._choices.findLeafOwner( &widget ) );
-            vector<string>  texts;
-            for ( const UserSettingOption& option : choices )
+            vector<string>  listText;
+            for ( const UserSettingOption& option : listChoice )
             {
-                texts.push_back( UIBindingManagerInternal::getOptionText( option ) );
+                listText.push_back( UIBindingManagerInternal::getOptionText( option ) );
             }
-            if ( pList != nullptr && *pList != texts )
+            if ( pList != nullptr && *pList != listText )
             {
-                *pList = std::move( texts );
+                *pList = std::move( listText );
                 widget.notifyPropertyWritten( binding._choices.getRootProperty() );
             }
         }
-        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - choices.data() ) : constant::invalid_index::kUint32;
+        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - listChoice.data() ) : constant::invalid_index::kUint32;
         return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
     }
 
@@ -485,11 +485,11 @@ namespace sw
         }
         else if ( traits._bChoices && value._type == ReflectBuiltinType::Number )
         {
-            vector<UserSettingOption> choices;
-            _pSettings->collectChoices( binding._sourceField, choices );
+            vector<UserSettingOption> listChoice;
+            _pSettings->collectChoices( binding._sourceField, listChoice );
             const float64 index = value.toNumber();
-            if ( 0.0 <= index && index < static_cast<float64>( choices.size() ) )
-                (void)_pSettings->setPendingValue( binding._sourceField, choices[static_cast<uint32>( index )]._value );
+            if ( 0.0 <= index && index < static_cast<float64>( listChoice.size() ) )
+                (void)_pSettings->setPendingValue( binding._sourceField, listChoice[static_cast<uint32>( index )]._value );
         }
         else
         {
@@ -527,7 +527,7 @@ namespace sw
     {
         if ( _bApplying )
             return;
-        for ( ActiveBinding& binding : _bindings )
+        for ( ActiveBinding& binding : _listBinding )
         {
             const bool bMatches = binding._widget == widget.getID() && binding._expression._mode == UIBindingMode::TwoWay &&
                                   binding._target.isValid() && binding._target.getRootProperty()._name == propertyName; // 낡은 경로(타입 재등록)는 맞추지 않는다

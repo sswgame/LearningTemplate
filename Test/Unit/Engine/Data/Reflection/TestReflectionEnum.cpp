@@ -46,18 +46,18 @@ namespace
     using sw::test::ScopedTestModule;
 
     /** @brief @p pFullyQualifiedName 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
-    sw::EnumInfo makeTestEnum( const utf8* pFullyQualifiedName, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> enumerators )
+    sw::EnumInfo makeTestEnum( const utf8* pFullyQualifiedName, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> listEnumerator )
     {
         sw::EnumInfo info;
         info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
         info._name               = info._fullyQualifiedName;
         info._moduleName         = sw::hashed_string( pModuleName );
         info._size               = 1;
-        for ( const auto& [pName, value] : enumerators )
+        for ( const auto& [pName, value] : listEnumerator )
         {
             const sw::hashed_string name( pName );
-            info._nameToValue.insert_or_assign( name, value );
-            info._valueToName.try_emplace( value, name );
+            info._mapNameToValue.insert_or_assign( name, value );
+            info._mapValueToName.try_emplace( value, name );
         }
         return info;
     }
@@ -112,13 +112,13 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoFlagsStringConversion )
     sw::EnumInfo info;
     info._name           = sw::hashed_string( "ESampleFlags" );
     info._bIsBitFlag     = SW_TRUE;
-    info._nameToValue = {
+    info._mapNameToValue = {
         { sw::hashed_string( "None" ), 0},
         {sw::hashed_string( "FlagA" ), 1},
         {sw::hashed_string( "FlagB" ), 2},
         {sw::hashed_string( "FlagC" ), 4}
     };
-    info._valueToName = {
+    info._mapValueToName = {
         {0,  sw::hashed_string( "None" )},
         {1, sw::hashed_string( "FlagA" )},
         {2, sw::hashed_string( "FlagB" )},
@@ -280,7 +280,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
             }
         };
         int64 allBits = 0;
-        for ( const auto& [enumValue, name] : info._valueToName )
+        for ( const auto& [enumValue, name] : info._mapValueToName )
         {
             if ( info.isEndMarker( enumValue ) )
                 continue;
@@ -323,8 +323,8 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
             sw::fixed_string<sw::constant::buffer::kMax32> valueName;
             formatstring( valueName, "V%#", value );
             const sw::hashed_string name( valueName.c_str() );
-            info._nameToValue.insert_or_assign( name, value );
-            info._valueToName.insert_or_assign( value, name );
+            info._mapNameToValue.insert_or_assign( name, value );
+            info._mapValueToName.insert_or_assign( value, name );
         }
         return info;
     };
@@ -347,9 +347,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     const sw::EnumInfo* pGrowthNew = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowthNew );
     SW_EXPECT_TRUE( pGrowthNew != pGrowth );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pGrowth->_valueToName.size() ) ); // 옛 판은 옛 내용 그대로다
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pGrowth->_mapValueToName.size() ) ); // 옛 판은 옛 내용 그대로다
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldGrowthEnum0" ) ) == pGrowthNew );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pGrowthNew->_valueToName.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pGrowthNew->_mapValueToName.size() ) );
 
     // 모듈이 내려가면 이름으로는 못 찾고, 다시 오르면 새 판으로 선다.
     registry.unregisterTypesByModule( "TestEnumGrowth" );
@@ -358,7 +358,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     registry.registerEnum( makeEnum( "swtest::GrowthEnum0", 2 ) );
     const sw::EnumInfo* pGrowthRevived = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowthRevived );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pGrowthRevived->_valueToName.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pGrowthRevived->_mapValueToName.size() ) );
 }
 
 /**
@@ -441,16 +441,16 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorsWhoseNameHashesClashAreReported
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, CurrentEnumeratorNameWinsOverItsRedirect )
 {
-    static constexpr sw::NamedValue<int64> kEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrEntry[] = {
         {  "Red", 0},
         {"Green", 1},
     };
-    static constexpr sw::NamedValue<int64> kRedirects[] = {
+    static constexpr sw::NamedValue<int64> kArrRedirect[] = {
         {"Green", 0},
         { "Lime", 1},
     };
     const sw::EnumInfo info = sw::EnumInfo::createFromDesc(
-        { "RedirectOrderColor", "RedirectOrderColor", "TestRedirectOrder", kEntries, kRedirects, nullptr, nullptr, false, 4, true } );
+        { "RedirectOrderColor", "RedirectOrderColor", "TestRedirectOrder", kArrEntry, kArrRedirect, nullptr, nullptr, false, 4, true } );
 
     int64 value{ -1 };
     SW_EXPECT_TRUE( info.tryGetValueByNameHash( sw::hashed_string( "Green" ).getHash(), value ) );
@@ -473,14 +473,14 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CurrentEnumeratorNameWinsOverItsRedirect )
 
 /**
  * @brief [ReflectionEnumInfoTest] 값이 `0..N-1` 로 빈틈없는 열거형만 이름 배열을 받고, 이름 조회는 배열과 이름 맵이 같은 포인터를 돌려준다
- * @details 생성기가 빈틈없는 열거형의 이름을 `EnumInfo::_denseNames` 에 채웁니다. 빈틈 · 음수 · 비트 플래그는 목록 없이 이름 맵을 씁니다.
+ * @details 생성기가 빈틈없는 열거형의 이름을 `EnumInfo::_listDenseName` 에 채웁니다. 빈틈 · 음수 · 비트 플래그는 목록 없이 이름 맵을 씁니다.
  *          `EnumNameCache::getEnumName<E>` 는 찾은 EnumInfo 를 함수 지역 캐시에 두므로 두 번째 호출도 같은 답이어야 합니다.
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
 {
     const sw::EnumInfo* pDense = findEnum( "sw::SampleStatus" );
     SW_REQUIRE_NOT_NULL( pDense );
-    SW_EXPECT_EQUAL( size_t( 3 ), pDense->_denseNames.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), pDense->_listDenseName.size() );
     SW_EXPECT_TRUE( pDense->getCStringByValue( 1 ) == pDense->toString( 1 ).data() );
     SW_EXPECT_TRUE( pDense->getCStringByValue( 3 ) == nullptr );
     SW_EXPECT_TRUE( pDense->getCStringByValue( -1 ) == nullptr );
@@ -493,7 +493,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
     {
         const sw::EnumInfo* pSparse = findEnum( pFullyQualifiedName );
         SW_REQUIRE_NOT_NULL( pSparse );
-        SW_EXPECT_TRUE_MSG( pSparse->_denseNames.empty(), pFullyQualifiedName );
+        SW_EXPECT_TRUE_MSG( pSparse->_listDenseName.empty(), pFullyQualifiedName );
     }
     SW_EXPECT_EQUAL( sw::string_view( "High" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::TestHighBitEnum::High ) ) );
     SW_EXPECT_EQUAL( sw::string_view( "Negative" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::TestSignedNarrowEnum::Negative ) ) );
@@ -514,22 +514,22 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo 
         source._name               = sw::hashed_string( "OwnedDenseEnum" );
         source._fullyQualifiedName = fullyQualifiedName;
         source._moduleName         = sw::hashed_string( "TestOwnedDenseEnum" );
-        source._nameToValue     = {
+        source._mapNameToValue     = {
             { sw::hashed_string( "First" ), 0},
             {sw::hashed_string( "Second" ), 1}
         };
-        source._valueToName = {
+        source._mapValueToName = {
             {0,  sw::hashed_string( "First" )},
             {1, sw::hashed_string( "Second" )}
         };
-        source._denseNames = { sw::hashed_string( "First" ), sw::hashed_string( "Second" ) };
+        source._listDenseName = { sw::hashed_string( "First" ), sw::hashed_string( "Second" ) };
         registry.registerEnum( source );
-        source._denseNames.clear(); // 등록이 복사했으면 원본을 비워도 등록된 쪽은 그대로다
+        source._listDenseName.clear(); // 등록이 복사했으면 원본을 비워도 등록된 쪽은 그대로다
     }
 
     const sw::EnumInfo* pInfo = registry.findEnum( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pInfo );
-    SW_EXPECT_EQUAL( size_t( 2 ), pInfo->_denseNames.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pInfo->_listDenseName.size() );
     SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
 
     registry.unregisterTypesByModule( "TestOwnedDenseEnum" );
@@ -557,10 +557,10 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
     info._name               = sw::hashed_string( "CachedNameEnum" );
     info._fullyQualifiedName = fullyQualifiedName;
     info._moduleName         = sw::hashed_string( "TestEnumNameCache" );
-    info._nameToValue     = {
+    info._mapNameToValue     = {
         { sw::hashed_string( "Only" ), 0 }
     };
-    info._valueToName = {
+    info._mapValueToName = {
         { 0, sw::hashed_string( "Only" ) }
     };
     const uint32 generationBefore = sw::TypeRegistry::getGeneration();
@@ -582,17 +582,17 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
 {
-    static constexpr sw::NamedValue<int64> kEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrEntry[] = {
         {"Unknown", 0},
         {  "First", 1},
         { "Second", 2},
         {"Primary", 1},
         {  "Count", 3},
     };
-    static constexpr sw::NamedValue<int64> kRedirects[] = {
+    static constexpr sw::NamedValue<int64> kArrRedirect[] = {
         { "OldFirst", 1 },
     };
-    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TableEnum", "swtest::TableEnum", "TestTableEnum", kEntries, kRedirects, "Unknown", "Count", false, 1, false } );
+    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TableEnum", "swtest::TableEnum", "TestTableEnum", kArrEntry, kArrRedirect, "Unknown", "Count", false, 1, false } );
 
     SW_EXPECT_TRUE( info._fullyQualifiedName == sw::hashed_string( "swtest::TableEnum" ) );
     SW_EXPECT_EQUAL( uint32( 1 ), static_cast<uint32>( info._size ) );
@@ -610,18 +610,18 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
     SW_EXPECT_TRUE( info.tryParseText( "Unknown", value ) && value == 0 ); // `Invalid` 표식은 왕복한다(`Key::Unknown`)
     SW_EXPECT_TRUE( info.findCaseVariantName( "count" ).empty() );         // 읽히지 않는 이름은 제안하지 않는다
 
-    SW_EXPECT_EQUAL( size_t( 4 ), info._enumerators.size() ); // Count 만 빠진다
-    SW_EXPECT_TRUE( info._enumerators.front()._name == sw::hashed_string( "Unknown" ) );
-    SW_EXPECT_TRUE( info._enumerators.back()._name == sw::hashed_string( "Primary" ) );
-    SW_EXPECT_TRUE( info._denseNames.empty() ); // 표식을 빼면 1, 2, 1 — 겹쳐서 인덱스 목록이 없다
+    SW_EXPECT_EQUAL( size_t( 4 ), info._listEnumerator.size() ); // Count 만 빠진다
+    SW_EXPECT_TRUE( info._listEnumerator.front()._name == sw::hashed_string( "Unknown" ) );
+    SW_EXPECT_TRUE( info._listEnumerator.back()._name == sw::hashed_string( "Primary" ) );
+    SW_EXPECT_TRUE( info._listDenseName.empty() ); // 표식을 빼면 1, 2, 1 — 겹쳐서 인덱스 목록이 없다
 
-    static constexpr sw::NamedValue<int64> kDenseEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrDenseEntry[] = {
         {"Zero", 0},
         { "One", 1},
         { "Max", 2},
     };
-    const sw::EnumInfo dense = sw::EnumInfo::createFromDesc( { "DenseEnum", "swtest::DenseEnum", "TestTableEnum", kDenseEntries, {}, nullptr, "Max", false, 4, true } );
-    SW_EXPECT_EQUAL( size_t( 2 ), dense._denseNames.size() );
+    const sw::EnumInfo dense = sw::EnumInfo::createFromDesc( { "DenseEnum", "swtest::DenseEnum", "TestTableEnum", kArrDenseEntry, {}, nullptr, "Max", false, 4, true } );
+    SW_EXPECT_EQUAL( size_t( 2 ), dense._listDenseName.size() );
     SW_EXPECT_TRUE( dense.getCStringByValue( 1 ) == dense.toString( 1 ).data() );
     SW_EXPECT_TRUE( dense.getCStringByValue( 2 ) == nullptr );
 }
@@ -632,16 +632,16 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorTextRoundTripsBySpelling )
 {
-    static constexpr sw::NamedValue<int64> kEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrEntry[] = {
         {  "None", 0},
         {"Viewer", 1},
         { "Count", 2},
     };
-    static constexpr sw::NamedValue<int64> kTexts[] = {
+    static constexpr sw::NamedValue<int64> kArrText[] = {
         {  "none", 0},
         {"viewer", 1},
     };
-    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TextEnum", "swtest::TextEnum", "TestTextEnum", kEntries, {}, nullptr, "Count", false, 1, false, nullptr, 0, kTexts } );
+    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TextEnum", "swtest::TextEnum", "TestTextEnum", kArrEntry, {}, nullptr, "Count", false, 1, false, nullptr, 0, kArrText } );
 
     SW_EXPECT_TRUE( sw::string_view( info.findTextByValue( 1 ) ) == "viewer" );
     SW_EXPECT_TRUE( sw::string_view( info.findTextByValue( 0 ) ) == "none" );
@@ -654,7 +654,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorTextRoundTripsBySpelling )
     SW_EXPECT_TRUE( info.tryParse( "viewer", value ) == false && value == 1 );             // 글은 이름이 아니다
 
     // 글을 적지 않은 열거형은 어느 값도 글이 없다.
-    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestTextEnum", kEntries, {}, nullptr, "Count", false, 1, false } );
+    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestTextEnum", kArrEntry, {}, nullptr, "Count", false, 1, false } );
     SW_EXPECT_TRUE( plain.findTextByValue( 1 ) == nullptr );
     SW_EXPECT_TRUE( plain.tryParseDeclaredText( "viewer", value ) == false );
 }
@@ -664,13 +664,13 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorTextRoundTripsBySpelling )
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, ValueChecksRejectSentinelsAndUndeclaredValues )
 {
-    static constexpr sw::NamedValue<int64> kMarkedEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrMarkedEntry[] = {
         {"Unknown", 0},
         {  "First", 1},
         { "Second", 2},
         {  "Count", 3},
     };
-    const sw::EnumInfo marked = sw::EnumInfo::createFromDesc( { "MarkedEnum", "swtest::MarkedEnum", "TestValueCheck", kMarkedEntries, {}, "Unknown", "Count", false, 1, false } );
+    const sw::EnumInfo marked = sw::EnumInfo::createFromDesc( { "MarkedEnum", "swtest::MarkedEnum", "TestValueCheck", kArrMarkedEntry, {}, "Unknown", "Count", false, 1, false } );
     SW_EXPECT_FALSE( marked.isValidValue( 0 ) );
     SW_EXPECT_TRUE( marked.isValidValue( 1 ) );
     SW_EXPECT_FALSE( marked.isValidValue( 3 ) );
@@ -679,22 +679,22 @@ SW_TEST_CASE( ReflectionEnumInfoTest, ValueChecksRejectSentinelsAndUndeclaredVal
     SW_EXPECT_TRUE( marked.isDeclaredValue( 2 ) );
     SW_EXPECT_FALSE( marked.isDeclaredValue( 3 ) );
 
-    static constexpr sw::NamedValue<int64> kPlainEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrPlainEntry[] = {
         {"Zero", 0},
         {"Five", 5},
     };
-    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestValueCheck", kPlainEntries, {}, nullptr, nullptr, false, 1, false } );
+    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestValueCheck", kArrPlainEntry, {}, nullptr, nullptr, false, 1, false } );
     SW_EXPECT_TRUE( plain.isValidValue( 9 ) ); // 표식이 없으면 거절할 것이 없다
     SW_EXPECT_TRUE( plain.isDeclaredValue( 5 ) );
     SW_EXPECT_FALSE( plain.isDeclaredValue( 3 ) );
     SW_EXPECT_FALSE( plain.isDeclaredValue( 9 ) );
 
-    static constexpr sw::NamedValue<int64> kFlagEntries[] = {
+    static constexpr sw::NamedValue<int64> kArrFlagEntry[] = {
         { "Read", 1},
         {"Write", 2},
         {  "Run", 4},
     };
-    const sw::EnumInfo flags = sw::EnumInfo::createFromDesc( { "FlagEnum", "swtest::FlagEnum", "TestValueCheck", kFlagEntries, {}, nullptr, nullptr, true, 1, false } );
+    const sw::EnumInfo flags = sw::EnumInfo::createFromDesc( { "FlagEnum", "swtest::FlagEnum", "TestValueCheck", kArrFlagEntry, {}, nullptr, nullptr, true, 1, false } );
     SW_EXPECT_TRUE( flags.isDeclaredValue( 0 ) );
     SW_EXPECT_TRUE( flags.isDeclaredValue( 5 ) );
     SW_EXPECT_FALSE( flags.isDeclaredValue( 8 ) );
@@ -737,11 +737,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_TRUE( pInfo->_bHasCount != SW_FALSE );
     SW_EXPECT_EQUAL( static_cast<int64>( sw::TestTrailingCountEnum::Count ), pInfo->_countValue );
-    SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_enumerators.size() );
-    SW_EXPECT_TRUE( pInfo->_enumerators[2]._name == sw::hashed_string( "Gamma" ) );
-    SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_denseNames.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listEnumerator.size() );
+    SW_EXPECT_TRUE( pInfo->_listEnumerator[2]._name == sw::hashed_string( "Gamma" ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listDenseName.size() );
     SW_EXPECT_TRUE( pInfo->getCStringByValue( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
-    SW_EXPECT_EQUAL( sw::kEnumCount<sw::TestTrailingCountEnum>, pInfo->_enumerators.size() ); // Core EnumArray 와 같은 개수
+    SW_EXPECT_EQUAL( sw::kEnumCount<sw::TestTrailingCountEnum>, pInfo->_listEnumerator.size() ); // Core EnumArray 와 같은 개수
 }
 
 /**
@@ -778,8 +778,8 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
 
     sw::NestedTypeLight light;
     light._type     = sw::NestedTypeLight::Type::Green;
-    light._types = { sw::NestedTypeLight::Type::Red, sw::NestedTypeLight::Type::Off };
-    light._typeCountMap[sw::NestedTypeLight::Type::Red] = 3;
+    light._listType = { sw::NestedTypeLight::Type::Red, sw::NestedTypeLight::Type::Off };
+    light._mapTypeCount[sw::NestedTypeLight::Type::Red] = 3;
     const sw::expected<sw::string> lightSerialized = sw::JSONSerializer::serialize( &light, *pLightType );
     SW_REQUIRE_TRUE( lightSerialized.has_value() );
     const sw::string& lightText = *lightSerialized;
@@ -787,18 +787,18 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
     sw::NestedTypeLight loadedLight;
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &loadedLight, *pLightType, lightText ).isRead() );
     SW_EXPECT_TRUE( loadedLight._type == light._type );
-    SW_EXPECT_TRUE( loadedLight._types == light._types );
-    SW_EXPECT_EQUAL( 3, loadedLight._typeCountMap[sw::NestedTypeLight::Type::Red] );
+    SW_EXPECT_TRUE( loadedLight._listType == light._listType );
+    SW_EXPECT_EQUAL( 3, loadedLight._mapTypeCount[sw::NestedTypeLight::Type::Red] );
 
     sw::NestedTypeDoor door;
     door._type                = sw::NestedTypeDoor::Type::Open;
-    door._types            = { sw::NestedTypeDoor::Type::Open, sw::NestedTypeDoor::Type::Shut };
+    door._listType            = { sw::NestedTypeDoor::Type::Open, sw::NestedTypeDoor::Type::Shut };
     const sw::string doorText = sw::XMLSerializer::serialize( &door, *pDoorType );
     SW_EXPECT_TRUE_MSG( doorText.find( "Open" ) != sw::string::npos, doorText.c_str() );
     sw::NestedTypeDoor loadedDoor;
     SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &loadedDoor, *pDoorType, doorText ).isRead() );
     SW_EXPECT_TRUE( loadedDoor._type == door._type );
-    SW_EXPECT_TRUE( loadedDoor._types == door._types );
+    SW_EXPECT_TRUE( loadedDoor._listType == door._listType );
 }
 
 /**
@@ -818,9 +818,9 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, FlagTextUsesSingleBitNames )
     SW_EXPECT_TRUE( allText.find( "Cyan" ) == sw::string::npos );
     SW_EXPECT_EQUAL( sw::string( "Pair" ), sw::string( pInfo->getFlagsStringByValue( 0x30 ) ) );
 
-    sw::vector<sw::hashed_string> names;
-    SW_EXPECT_EQUAL( int64( 0 ), pInfo->collectFlagNames( 0x37, names ) ); // 값을 잃지 않는다
-    SW_EXPECT_EQUAL( size_t( 4 ), names.size() );
+    sw::vector<sw::hashed_string> listName;
+    SW_EXPECT_EQUAL( int64( 0 ), pInfo->collectFlagNames( 0x37, listName ) ); // 값을 잃지 않는다
+    SW_EXPECT_EQUAL( size_t( 4 ), listName.size() );
 
     int64 value{ 0 };
     SW_EXPECT_TRUE( pInfo->tryParseText( allText, value ) && value == 0x07 ); // 쓴 글을 그대로 읽는다

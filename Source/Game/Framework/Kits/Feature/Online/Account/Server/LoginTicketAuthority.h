@@ -44,13 +44,13 @@ namespace sw
          * @details 변수 이름이 비면 개발 키(경고 — 개발 기능 DLL `DevFeature_Server_Account` 가 확장점 `AccountDevExtension` 에 올린다)이고, 그 DLL 이 없는 구성(배포)은 실패다. 값은 16 진수 64 자다.
          *          읽은 비밀 글은 바로 지운다. 실패하면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<void> readMasterKey( const string& environment, uint8 ( &outKeys )[kMasterKeySize] );
+        [[nodiscard]] static expected<void> readMasterKey( const string& environment, uint8 ( &outArrKey )[kMasterKeySize] );
         /** @brief 16 진수 64 자를 32 바이트로 읽습니다(앞이 높은 자리). 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseMasterKeyHex( string_view text, uint8 ( &outKeys )[kMasterKeySize] );
+        [[nodiscard]] static bool parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] );
 
         LoginTicketAuthority();
 
-        void initialize( ILoginCrypto* pCrypto, const uint8 ( &masterKeys )[kMasterKeySize] );
+        void initialize( ILoginCrypto* pCrypto, const uint8 ( &arrMasterKey )[kMasterKeySize] );
         void shutdown();
 
         [[nodiscard]] bool issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const;
@@ -63,6 +63,6 @@ namespace sw
 
     private:
         ILoginCrypto* _pCrypto;
-        uint8         _masterKeys[kMasterKeySize];
+        uint8         _arrMasterKey[kMasterKeySize];
     };
 } // namespace sw

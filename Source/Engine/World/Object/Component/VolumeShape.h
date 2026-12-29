@@ -176,7 +176,7 @@ namespace sw
      */
     struct PlacedVolumeShape
     {
-        float4 _rows[3]{};
+        float4 _arrRow[3]{};
         uint8  _bSphere{ SW_FALSE };
 
         /**
@@ -189,11 +189,11 @@ namespace sw
             shape._bSphere = _bSphere;
             for ( int32 rowIndex = 0; rowIndex < 3; ++rowIndex )
             {
-                const float4& row        = _rows[rowIndex];
-                shape._rows[rowIndex]._x = row._x * frameToWorld._11 + row._y * frameToWorld._12 + row._z * frameToWorld._13;
-                shape._rows[rowIndex]._y = row._x * frameToWorld._21 + row._y * frameToWorld._22 + row._z * frameToWorld._23;
-                shape._rows[rowIndex]._z = row._x * frameToWorld._31 + row._y * frameToWorld._32 + row._z * frameToWorld._33;
-                shape._rows[rowIndex]._w = row._x * frameToWorld._41 + row._y * frameToWorld._42 + row._z * frameToWorld._43 + row._w;
+                const float4& row          = _arrRow[rowIndex];
+                shape._arrRow[rowIndex]._x = row._x * frameToWorld._11 + row._y * frameToWorld._12 + row._z * frameToWorld._13;
+                shape._arrRow[rowIndex]._y = row._x * frameToWorld._21 + row._y * frameToWorld._22 + row._z * frameToWorld._23;
+                shape._arrRow[rowIndex]._z = row._x * frameToWorld._31 + row._y * frameToWorld._32 + row._z * frameToWorld._33;
+                shape._arrRow[rowIndex]._w = row._x * frameToWorld._41 + row._y * frameToWorld._42 + row._z * frameToWorld._43 + row._w;
             }
             return shape;
         }
@@ -202,7 +202,7 @@ namespace sw
         {
             auto toUnit = [&worldPosition]( const float4& row )
             { return row._x * worldPosition._x + row._y * worldPosition._y + row._z * worldPosition._z + row._w; };
-            const float3 unit{ toUnit( _rows[0] ), toUnit( _rows[1] ), toUnit( _rows[2] ) };
+            const float3 unit{ toUnit( _arrRow[0] ), toUnit( _arrRow[1] ), toUnit( _arrRow[2] ) };
             if ( _bSphere == SW_TRUE )
                 return unit.getLengthSquared() <= 1.0f;
             return MathUtil::abs( unit._x ) <= 1.0f && MathUtil::abs( unit._y ) <= 1.0f && MathUtil::abs( unit._z ) <= 1.0f;

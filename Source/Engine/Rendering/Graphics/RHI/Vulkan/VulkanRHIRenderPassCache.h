@@ -43,19 +43,19 @@ namespace sw
         struct VulkanRenderPassKey
         {
             uint32 _colorCount{ 0 };
-            uint32 _sampleCount{ 1 };                            ///< 첨부의 샘플 수(`RHITextureDesc::_sampleCount`)
-            uint32 _colorFormats[kMaxColorAttachments]{};        ///< VkFormat
-            uint32 _colorLoadOps[kMaxColorAttachments]{};        ///< VkAttachmentLoadOp
-            uint32 _colorStoreOps[kMaxColorAttachments]{};       ///< VkAttachmentStoreOp
-            uint32 _colorInitialLayouts[kMaxColorAttachments]{}; ///< VkImageLayout
-            uint32 _colorFinalLayouts[kMaxColorAttachments]{};   ///< VkImageLayout
-            uint32 _depthFormat{ 0 };                            ///< VkFormat; 0 = 깊이 없음
-            uint32 _depthLoadOp{ 0 };                            ///< VkAttachmentLoadOp
-            uint32 _depthStoreOp{ 0 };                           ///< VkAttachmentStoreOp. 기본 0 은 STORE 이고, 다르게 쓰려면 `setDepth` 뒤에 고칩니다
-            uint32 _depthInitialLayout{ 0 };                     ///< VkImageLayout
-            uint32 _depthFinalLayout{ 0 };                       ///< VkImageLayout
+            uint32 _sampleCount{ 1 };                              ///< 첨부의 샘플 수(`RHITextureDesc::_sampleCount`)
+            uint32 _arrColorFormat[kMaxColorAttachments]{};        ///< VkFormat
+            uint32 _arrColorLoadOp[kMaxColorAttachments]{};        ///< VkAttachmentLoadOp
+            uint32 _arrColorStoreOp[kMaxColorAttachments]{};       ///< VkAttachmentStoreOp
+            uint32 _arrColorInitialLayout[kMaxColorAttachments]{}; ///< VkImageLayout
+            uint32 _arrColorFinalLayout[kMaxColorAttachments]{};   ///< VkImageLayout
+            uint32 _depthFormat{ 0 };                              ///< VkFormat; 0 = 깊이 없음
+            uint32 _depthLoadOp{ 0 };                              ///< VkAttachmentLoadOp
+            uint32 _depthStoreOp{ 0 };                             ///< VkAttachmentStoreOp. 기본 0 은 STORE 이고, 다르게 쓰려면 `setDepth` 뒤에 고칩니다
+            uint32 _depthInitialLayout{ 0 };                       ///< VkImageLayout
+            uint32 _depthFinalLayout{ 0 };                         ///< VkImageLayout
 
-            /** @brief 컬러 첨부 하나를 덧붙입니다(storeOp 은 STORE. 다르게 쓰려면 `_colorStoreOps` 을 뒤에 고칩니다). */
+            /** @brief 컬러 첨부 하나를 덧붙입니다(storeOp 은 STORE. 다르게 쓰려면 `_arrColorStoreOp` 을 뒤에 고칩니다). */
             void addColor( uint32 vkFormat, uint32 loadOp, uint32 initialLayout, uint32 finalLayout );
             /** @brief 깊이 첨부를 둡니다. */
             void setDepth( uint32 vkFormat, uint32 loadOp, uint32 initialLayout, uint32 finalLayout );
@@ -64,16 +64,16 @@ namespace sw
         /// @brief 합성 프레임버퍼 캐시 키입니다(컬러와 깊이 핸들 + loadOp).
         struct CompositeKey
         {
-            RHITextureHandle _colors[kMaxColorAttachments]{};
+            RHITextureHandle _arrColor[kMaxColorAttachments]{};
             uint32           _colorCount{ 0 };
             RHITextureHandle _depth{ 0 };
-            uint8            _colorLoadOps[kMaxColorAttachments]{};
+            uint8            _arrColorLoadOp[kMaxColorAttachments]{};
             uint8            _depthLoadOp{ 0 };
-            uint8            _colorStoreOps[kMaxColorAttachments]{}; ///< `RHIRenderPassStoreOp`
-            uint8            _depthStoreOp{ 0 };                     ///< `RHIRenderPassStoreOp`
-            uint16           _colorSlices[kMaxColorAttachments]{};   ///< 첨부마다 그릴 면
+            uint8            _arrColorStoreOp[kMaxColorAttachments]{}; ///< `RHIRenderPassStoreOp`
+            uint8            _depthStoreOp{ 0 };                       ///< `RHIRenderPassStoreOp`
+            uint16           _arrColorSlice[kMaxColorAttachments]{};   ///< 첨부마다 그릴 면
             uint16           _depthSlice{ 0 };
-            uint8            _colorMips[kMaxColorAttachments]{}; ///< 첨부마다 그릴 밉(R-10)
+            uint8            _arrColorMip[kMaxColorAttachments]{}; ///< 첨부마다 그릴 밉(R-10)
             uint8            _depthMip{ 0 };
 
             /** @brief 해시와 비교가 함께 쓰는 칸 나열입니다(깊이 쪽). 칸을 더하면 여기만 고친다. */
@@ -81,7 +81,7 @@ namespace sw
             /** @brief 같은 나열의 색 첨부 하나입니다. */
             auto getColorKey( uint32 colorIndex ) const
             {
-                return std::make_tuple( _colors[colorIndex].getPacked(), _colorLoadOps[colorIndex], _colorStoreOps[colorIndex], _colorSlices[colorIndex], _colorMips[colorIndex] );
+                return std::make_tuple( _arrColor[colorIndex].getPacked(), _arrColorLoadOp[colorIndex], _arrColorStoreOp[colorIndex], _arrColorSlice[colorIndex], _arrColorMip[colorIndex] );
             }
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const CompositeKey& other ) const;
@@ -145,9 +145,9 @@ namespace sw
         struct PipelineKey
         {
             uint32 _colorCount{ 1 };
-            uint32 _colorFormats[kMaxColorAttachments]{}; ///< VkFormat
-            uint32 _depthFormat{ 0 };                     ///< VkFormat; 0 = 깊이 없음
-            uint32 _sampleCount{ 1 };                     ///< 샘플 수가 다른 렌더패스는 호환되지 않는다
+            uint32 _arrColorFormat[kMaxColorAttachments]{}; ///< VkFormat
+            uint32 _depthFormat{ 0 };                       ///< VkFormat; 0 = 깊이 없음
+            uint32 _sampleCount{ 1 };                       ///< 샘플 수가 다른 렌더패스는 호환되지 않는다
 
             /** @brief 해시와 비교가 함께 쓰는 칸 나열입니다(색 형식 밖). 칸을 더하면 여기만 고친다. */
             auto getHeadKey() const { return std::make_tuple( _depthFormat, _colorCount, _sampleCount ); }
@@ -182,7 +182,7 @@ namespace sw
          * @brief 이 텍스처를 쓰는 합성 프레임버퍼를 캐시에서 분리해 반환합니다. 파괴는 부르는 쪽이 GPU 펜스 뒤로 미룹니다.
          * @details 실행 중인 커맨드버퍼가 아직 참조할 수 있어 여기서 바로 부수면 안 됩니다(게임뷰 리사이즈가 대표 경로).
          */
-        void detachCompositesUsing( RHITextureHandle texture, vector<CompositeEntry>& outDetachedList );
+        void detachCompositesUsing( RHITextureHandle texture, vector<CompositeEntry>& outListDetached );
 
         /** @brief 모두 파괴하고 비웁니다(디바이스가 살아 있을 때 — 장치 종료가 부른다). */
         void destroyAll();
@@ -190,9 +190,9 @@ namespace sw
     private:
         /// @brief 합성 프레임버퍼 캐시를 보호합니다. 여러 스레드가 동시에 beginRenderPass 를 부릅니다.
         mutable mutex                                             _compositeMutex;
-        unordered_map<CompositeKey, CompositeEntry> _compositeMap SW_GUARDED_BY( _compositeMutex );
+        unordered_map<CompositeKey, CompositeEntry> _mapComposite SW_GUARDED_BY( _compositeMutex );
         /// @brief PSO 호환 렌더패스 맵을 보호합니다(PSO 생성이 워커 스레드에서 불릴 수 있다).
         mutable mutex                                                                _pipelineMutex;
-        unordered_map<PipelineKey, VulkanOwned<VkRenderPass>> _pipelineRenderPassMap SW_GUARDED_BY( _pipelineMutex );
+        unordered_map<PipelineKey, VulkanOwned<VkRenderPass>> _mapPipelineRenderPass SW_GUARDED_BY( _pipelineMutex );
     };
 } // namespace sw

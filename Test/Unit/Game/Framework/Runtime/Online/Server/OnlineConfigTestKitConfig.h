@@ -21,7 +21,7 @@ namespace sw
         PROPERTY()
         bool _bDebug{ false };
         PROPERTY()
-        vector<string> _modes{};
+        vector<string> _listMode{};
         PROPERTY()
         int32 _untouched{ 42 };
     };

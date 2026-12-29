@@ -324,8 +324,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( TickStepRecorderTestComponent );
 
-        vector<float32>                _deltaSecondsList;
-        vector<uint32>                 _leaderTickCounts; ///< 틱마다 본 `_pLeader` 의 틱 수
+        vector<float32>                _listDeltaSeconds;
+        vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
         TickStepRecorderTestComponent* _pLeader{ nullptr };
         uint32                         _extraStepTickCount    = 0; ///< 객체 시계만 도는 추가 걸음(`SceneTimeClocks::isExtraStep`)에서 받은 틱 수
         uint32                         _deferredCount      = 0; ///< 틱이 미룬 일이 돈 수
@@ -348,9 +348,9 @@ namespace sw
 
         void onTick( TickContext& context ) override
         {
-            _deltaSecondsList.push_back( context.getDeltaTime().count() );
+            _listDeltaSeconds.push_back( context.getDeltaTime().count() );
             if ( _pLeader != nullptr )
-                _leaderTickCounts.push_back( static_cast<uint32>( _pLeader->_deltaSecondsList.size() ) );
+                _listLeaderTickCount.push_back( static_cast<uint32>( _pLeader->_listDeltaSeconds.size() ) );
             if ( getOwner().getManager()->getTimeClocks().isExtraStep() )
                 ++_extraStepTickCount;
             context.deferPostTickOnComponent( *this, []( TickStepRecorderTestComponent& self )
@@ -380,7 +380,7 @@ namespace sw
         static constexpr uint32   kSlowSubTick      = 1;
         static constexpr Duration kSlowTickInterval = Duration::fromMilliseconds( 500 );
 
-        vector<uint32> _tickFrames;             ///< 주 틱이 돈 프레임(주기 수만큼 되풀이해 적는다)
+        vector<uint32> _listTickFrame;             ///< 주 틱이 돈 프레임(주기 수만큼 되풀이해 적는다)
         uint32*        _pFrame{ nullptr };         ///< 테스트가 세는 프레임
         float32        _tickElapsedSeconds = 0.0f; ///< 주 틱이 받은 시간의 합
         uint32         _tickCount          = 0;    ///< 주 틱이 불린 수
@@ -397,7 +397,7 @@ namespace sw
             _tickElapsedSeconds += context.getDeltaTime().count();
             for ( int32 index = 0; index < context.getIntervalCount( *this ); ++index )
             {
-                _tickFrames.push_back( *_pFrame );
+                _listTickFrame.push_back( *_pFrame );
             }
         }
 
@@ -522,7 +522,7 @@ namespace sw
         static constexpr uint32 kConsumeSubTick = 1;
 
         GameObjectHandle _target{};              ///< 지울 표적(테스트가 넣는다)
-        vector<uint64>*  _pRunOrders{ nullptr }; ///< 돈 차례대로 제 오브젝트 id 를 적는 테스트의 목록
+        vector<uint64>*  _pListRunOrder{ nullptr }; ///< 돈 차례대로 제 오브젝트 id 를 적는 테스트의 목록
         thread::id       _runThread{};
         uint32           _runCount      = 0;
         uint32           _consumedCount = 0; ///< 표적을 지운 수
@@ -548,8 +548,8 @@ namespace sw
             ++_runCount;
             _runThread  = ThreadUtil::getCurrentThreadID();
             _bRanFrozen = pManager->isStructuralMutationFrozen() ? SW_TRUE : SW_FALSE;
-            if ( _pRunOrders != nullptr )
-                _pRunOrders->push_back( getOwner().getObjectID() );
+            if ( _pListRunOrder != nullptr )
+                _pListRunOrder->push_back( getOwner().getObjectID() );
             GameObject* const pTarget = pManager->resolveGameObject( _target );
             if ( pTarget == nullptr || pTarget->isDestroyed() )
                 return;

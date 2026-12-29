@@ -21,29 +21,29 @@ namespace sw
         /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `visuallog.*`)입니다. */
         struct DebugDrawDevCommandsInternal
         {
-            static DevCommandResult runDebugDrawCategory( const vector<string>& arguments )
+            static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
                 DebugDrawQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
                 if ( pQueue == nullptr )
                     return DevCommandFailure::make( "debugdraw.category: no debug draw queue" );
                 DebugDrawQueueSubsystem& queue = *pQueue;
-                if ( arguments.empty() )
+                if ( listArgument.empty() )
                 {
-                    vector<hashed_string> categories;
-                    queue.collectCategories( categories );
+                    vector<hashed_string> listCategory;
+                    queue.collectCategories( listCategory );
                     DevCommandReply reply = DevCommandReply::ok();
                     reply.append( "categories:" );
-                    for ( const hashed_string& category : categories )
+                    for ( const hashed_string& category : listCategory )
                     {
                         reply.appendFormat( " %#%#", category.c_str(), queue.isCategoryEnabled( category ) ? "(on)" : "(off)" );
                     }
                     return reply;
                 }
                 bool bOn{ false };
-                if ( StringUtil::tryParseBool( arguments[1], bOn ) == false )
+                if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                queue.setCategoryEnabled( hashed_string( arguments[0] ), bOn );
-                return DevCommandReply::okFormat( "%# %#", arguments[0], bOn ? "on" : "off" );
+                queue.setCategoryEnabled( hashed_string( listArgument[0] ), bOn );
+                return DevCommandReply::okFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
             }
 
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 입니다(감시 값은 읽지 못함으로, 명령은 `findLoggerOrFailure` 로 실패). */
@@ -58,7 +58,7 @@ namespace sw
                 return pLogger;
             }
 
-            static DevCommandResult runOn( const vector<string>& /*arguments*/ )
+            static DevCommandResult runOn( const vector<string>& /*listArgument*/ )
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = findLoggerOrFailure();
                 if ( logger.has_value() == false )
@@ -68,7 +68,7 @@ namespace sw
                 return DevCommandReply::ok( "vlog: recording" );
             }
 
-            static DevCommandResult runOff( const vector<string>& /*arguments*/ )
+            static DevCommandResult runOff( const vector<string>& /*listArgument*/ )
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = findLoggerOrFailure();
                 if ( logger.has_value() == false )
@@ -78,7 +78,7 @@ namespace sw
                 return DevCommandReply::ok( "vlog: stopped (the recorded entries are kept)" );
             }
 
-            static DevCommandResult runClear( const vector<string>& /*arguments*/ )
+            static DevCommandResult runClear( const vector<string>& /*listArgument*/ )
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = findLoggerOrFailure();
                 if ( logger.has_value() == false )
@@ -88,7 +88,7 @@ namespace sw
                 return DevCommandReply::ok( "vlog: cleared" );
             }
 
-            static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = findLoggerOrFailure();
                 if ( logger.has_value() == false )
@@ -101,9 +101,9 @@ namespace sw
                                                   static_cast<uint64>( pLogger->getEntryCount() ), bHasRange ? firstFrame : uint64{ 0 }, bHasRange ? lastFrame : uint64{ 0 }, pLogger->getFrame() );
             }
 
-            static DevCommandResult runSave( const vector<string>& arguments )
+            static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                const expected<AbsolutePath, DevCommandFailure> filePath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
+                const expected<AbsolutePath, DevCommandFailure> filePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( filePath.has_value() == false )
                     return DevCommandFailure::make( filePath.error() );
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = findLoggerOrFailure();
@@ -115,10 +115,10 @@ namespace sw
                 return DevCommandReply::ok( "vlog: saved" );
             }
 
-            static DevCommandResult runReplay( const vector<string>& arguments )
+            static DevCommandResult runReplay( const vector<string>& listArgument )
             {
                 int32 frame = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, MathUtil::kMaxInt32, frame ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, frame ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = findLoggerOrFailure();
                 if ( logger.has_value() == false )

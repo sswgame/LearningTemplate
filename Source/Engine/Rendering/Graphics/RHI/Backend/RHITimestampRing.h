@@ -32,8 +32,8 @@ namespace sw
         RHITimestampRing()
             : _currentMask{}
             , _currentComputeQueueMask{}
-            , _slotMasks{}
-            , _computeQueueMasks{}
+            , _arrSlotMask{}
+            , _arrComputeQueueMask{}
         {
         }
 
@@ -61,8 +61,8 @@ namespace sw
         {
             SW_CHECK_INDEX( ringSlot, kSlotCount );
             const GPUTimestampSlotMask mask = _currentMask.load();
-            _slotMasks[ringSlot]            = mask;
-            _computeQueueMasks[ringSlot]    = _currentComputeQueueMask.load();
+            _arrSlotMask[ringSlot]          = mask;
+            _arrComputeQueueMask[ringSlot]  = _currentComputeQueueMask.load();
             return mask;
         }
 
@@ -70,30 +70,30 @@ namespace sw
         const GPUTimestampSlotMask& getSlotMask( uint32 ringSlot ) const
         {
             SW_CHECK_INDEX( ringSlot, kSlotCount );
-            return _slotMasks[ringSlot];
+            return _arrSlotMask[ringSlot];
         }
 
         /** @brief 칸 @p ringSlot 에 굳힌 슬롯 가운데 비동기 컴퓨트 큐 리스트가 적은 것입니다(`getSlotMask` 의 부분 집합). */
         const GPUTimestampSlotMask& getComputeQueueMask( uint32 ringSlot ) const
         {
             SW_CHECK_INDEX( ringSlot, kSlotCount );
-            return _computeQueueMasks[ringSlot];
+            return _arrComputeQueueMask[ringSlot];
         }
 
         /** @brief 칸 @p ringSlot 을 다시 씁니다 — 지난 결과를 읽은 뒤 그 칸 마스크와 이번 프레임 마스크를 비운다. */
         void beginFrame( uint32 ringSlot )
         {
             SW_CHECK_INDEX( ringSlot, kSlotCount );
-            _slotMasks[ringSlot]         = GPUTimestampSlotMask{};
-            _computeQueueMasks[ringSlot] = GPUTimestampSlotMask{};
+            _arrSlotMask[ringSlot]         = GPUTimestampSlotMask{};
+            _arrComputeQueueMask[ringSlot] = GPUTimestampSlotMask{};
             _currentMask.clear();
             _currentComputeQueueMask.clear();
         }
 
     private:
-        GPUTimestampSlotAtomicMask _currentMask;                   ///< 이번 프레임에 적은 슬롯(기록 스레드가 올린다)
-        GPUTimestampSlotAtomicMask _currentComputeQueueMask;       ///< 그 가운데 비동기 컴퓨트 큐 리스트가 적은 슬롯
-        GPUTimestampSlotMask       _slotMasks[kSlotCount];         ///< 칸마다 굳힌 마스크(렌더 스레드만)
-        GPUTimestampSlotMask       _computeQueueMasks[kSlotCount]; ///< 칸마다 굳힌 컴퓨트 큐 마스크(렌더 스레드만)
+        GPUTimestampSlotAtomicMask _currentMask;                     ///< 이번 프레임에 적은 슬롯(기록 스레드가 올린다)
+        GPUTimestampSlotAtomicMask _currentComputeQueueMask;         ///< 그 가운데 비동기 컴퓨트 큐 리스트가 적은 슬롯
+        GPUTimestampSlotMask       _arrSlotMask[kSlotCount];         ///< 칸마다 굳힌 마스크(렌더 스레드만)
+        GPUTimestampSlotMask       _arrComputeQueueMask[kSlotCount]; ///< 칸마다 굳힌 컴퓨트 큐 마스크(렌더 스레드만)
     };
 } // namespace sw

@@ -73,9 +73,9 @@ namespace sw
             template <typename... Args>
             [[maybe_unused]] static void printLeakMessage( const utf8* pFormat, Args&&... args )
             {
-                utf8 buffers[constant::buffer::kMax1024]{};
-                formatstring( buffers, static_cast<uint32>( sizeof( buffers ) ), pFormat, std::forward<Args>( args )... );
-                internal::LowLevelReportUtil::writeStandardError( "%s\n", buffers );
+                utf8 arrBuffer[constant::buffer::kMax1024]{};
+                formatstring( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), pFormat, std::forward<Args>( args )... );
+                internal::LowLevelReportUtil::writeStandardError( "%s\n", arrBuffer );
             }
 
             /** @brief @p counter 를 @p value 까지 올립니다(더 크면 그대로). 새 최고치가 아니면 읽기 한 번으로 끝난다. */
@@ -148,7 +148,7 @@ namespace sw
             }
 
             /** @brief 스택 첫 프레임에서 거를 프레임의 표지(줄 어디에 있어도 된다)입니다 — 할당기 · 컨테이너 안쪽 프레임은 누가 할당했는지 말해 주지 않는다. */
-            static constexpr const utf8* kAllocatorFrameMarkers[] = {
+            static constexpr const utf8* kArrAllocatorFrameMarker[] = {
                 "Core/Memory/",
                 "Core\\Memory\\",
                 "Core/Container/",
@@ -159,7 +159,7 @@ namespace sw
              * @brief 함수 이름이 이것으로 시작하면 거르는 표지입니다. 줄 정보가 없는 기호(Linux `backtrace_symbols` 의 `함수 + 0x…`)는 경로가 없어 이름으로 거른다.
              * @details 이름의 앞만 본다. Linux 의 demangle 이름은 인자 형식을 달아(`sw::Foo::load(std::string const&)`) 줄 어디서나 찾으면 게임 함수까지 걸렀다.
              */
-            static constexpr const utf8* kAllocatorNamePrefixes[] = {
+            static constexpr const utf8* kArrAllocatorNamePrefix[] = {
                 "sw::Memory::",
                 "sw::Allocator<",
                 "sw::basic_string<",
@@ -173,14 +173,14 @@ namespace sw
             /** @brief 심볼 글 한 줄이 할당기 · 컨테이너 안쪽 프레임이면 true 입니다. */
             static bool isAllocatorFrameText( string_view text )
             {
-                for ( const utf8* pMarker : kAllocatorFrameMarkers )
+                for ( const utf8* pMarker : kArrAllocatorFrameMarker )
                 {
                     if ( StringUtil::contains( text, pMarker ) )
                         return true;
                 }
                 const size_t      nameStart = text.find( kFrameIndexClose );
                 const string_view name      = nameStart == string_view::npos ? StringUtil::trim( text ) : text.substr( nameStart + kFrameIndexClose.size() );
-                for ( const utf8* pPrefix : kAllocatorNamePrefixes )
+                for ( const utf8* pPrefix : kArrAllocatorNamePrefix )
                 {
                     if ( StringUtil::startsWith( name, pPrefix ) )
                         return true;
@@ -194,9 +194,9 @@ namespace sw
                 for ( uint32 frameIndex = 0; frameIndex < stack._frameCount; ++frameIndex )
                 {
                     CallStack singleFrame;
-                    singleFrame._frames[0]  = stack._frames[frameIndex];
-                    singleFrame._frameCount = 1;
-                    const string text       = CallStackCapture::symbolize( singleFrame );
+                    singleFrame._arrFrame[0] = stack._arrFrame[frameIndex];
+                    singleFrame._frameCount  = 1;
+                    const string text        = CallStackCapture::symbolize( singleFrame );
                     if ( isAllocatorFrameText( text ) == false )
                         return string( StringUtil::trim( text ) );
                 }
@@ -368,7 +368,7 @@ namespace sw
         , _bTrackingEnabled{ true }
         , _bDetailedTrackingEnabled{ false }
         , _shard{}
-        , _tagSummaries{}
+        , _arrTagSummary{}
         , _leakSpan{ _shard }
     {
     }
@@ -420,7 +420,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         // 지금 스레드 슬롯에만 더한다 — 다른 스레드와 캐시 라인을 다투지 않는다. 최고치는 합을 읽는 쪽이 올린다(`computeTagLive`).
-        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._tags[tagSlot];
+        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._arrTag[tagSlot];
         counter._liveBytes.fetch_add( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_add( 1, std::memory_order_relaxed );
         counter._totalAllocatedBytes.fetch_add( size, std::memory_order_relaxed );
@@ -451,7 +451,7 @@ namespace sw
 
                 const ScopedRollback      insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
                 ScopedLock<mutex>         lock{ _stackMapMutex };
-                CallStackAllocationStats& info = _callStackStatsMap[outHash];
+                CallStackAllocationStats& info = _mapCallStackStats[outHash];
                 if ( info._stack._frameCount == 0 )
                 {
                     info._stack = stack;
@@ -477,7 +477,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         // 지금 스레드 칸에서 뺀다. 할당한 스레드의 칸과 달라 이 칸은 음수가 될 수 있지만 합은 맞다.
-        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._tags[tagSlot];
+        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._arrTag[tagSlot];
         counter._totalFreedBytes.fetch_add( size, std::memory_order_relaxed );
         counter._liveBytes.fetch_sub( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_sub( 1, std::memory_order_relaxed );
@@ -495,8 +495,8 @@ namespace sw
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
             ScopedLock<mutex>    lock{ _stackMapMutex };
-            auto                 it = _callStackStatsMap.find( callStackHash );
-            if ( it != _callStackStatsMap.end() )
+            auto                 it = _mapCallStackStats.find( callStackHash );
+            if ( it != _mapCallStackStats.end() )
             {
                 if ( it->second._currentBytes >= size )
                     it->second._currentBytes -= size;
@@ -515,14 +515,14 @@ namespace sw
         int64 liveCountSum = 0;
         for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
-            const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._tags[tagIndex];
+            const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagIndex];
             liveBytesSum += counter._liveBytes.load( std::memory_order_relaxed );
             liveCountSum += counter._liveCount.load( std::memory_order_relaxed );
         }
         outLiveBytes = MemoryProfilerInternal::clampLiveSum( liveBytesSum );
         outLiveCount = MemoryProfilerInternal::clampLiveSum( liveCountSum );
 
-        MemoryTagSummary& summary = _tagSummaries[tagIndex];
+        MemoryTagSummary& summary = _arrTagSummary[tagIndex];
         MemoryProfilerInternal::raiseToAtLeast( summary._peakAllocatedBytes, outLiveBytes );
         MemoryProfilerInternal::raiseToAtLeast( summary._peakAllocationCount, outLiveCount );
     }
@@ -534,14 +534,14 @@ namespace sw
         MemoryProfileStats stats{};
         for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
-            const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._tags[tagSlot];
+            const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagSlot];
             stats._totalAllocatedBytes += counter._totalAllocatedBytes.load( std::memory_order_relaxed );
             stats._totalAllocationCount += counter._totalAllocationCount.load( std::memory_order_relaxed );
             stats._totalFreedBytes += counter._totalFreedBytes.load( std::memory_order_relaxed );
         }
         computeTagLive( tagSlot, stats._currentAllocatedBytes, stats._currentAllocationCount );
 
-        const MemoryTagSummary& summary = _tagSummaries[tagSlot];
+        const MemoryTagSummary& summary = _arrTagSummary[tagSlot];
         stats._peakAllocatedBytes       = summary._peakAllocatedBytes.load( std::memory_order_relaxed );
         stats._peakAllocationCount      = summary._peakAllocationCount.load( std::memory_order_relaxed );
         stats._budgetBytes              = summary._budgetBytes.load( std::memory_order_relaxed );
@@ -568,7 +568,7 @@ namespace sw
         uint64 total = 0;
         for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
-            for ( const MemoryTagShardCounter& counter : _shard.getShard( shardIndex )._tags )
+            for ( const MemoryTagShardCounter& counter : _shard.getShard( shardIndex )._arrTag )
             {
                 total += ( counter.*pCounter ).load( std::memory_order_relaxed );
             }
@@ -587,17 +587,17 @@ namespace sw
     array<MemoryTag, kMemoryTagCount> MemoryProfiler::makeTagOrderByLiveBytes() const
     {
         // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
-        array<uint64, kMemoryTagCount>    liveBytesArray{};
-        array<MemoryTag, kMemoryTagCount> tags{};
+        array<uint64, kMemoryTagCount>    arrLiveBytes{};
+        array<MemoryTag, kMemoryTagCount> arrTag{};
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
             uint64 liveCount = 0;
-            computeTagLive( tagIndex, liveBytesArray[tagIndex], liveCount );
-            tags[tagIndex] = static_cast<MemoryTag>( tagIndex );
+            computeTagLive( tagIndex, arrLiveBytes[tagIndex], liveCount );
+            arrTag[tagIndex] = static_cast<MemoryTag>( tagIndex );
         }
-        VectorUtil::sort<SortStability::Stable>( tags, [&liveBytesArray]( MemoryTag lhs, MemoryTag rhs )
-        { return liveBytesArray[static_cast<uint32>( lhs )] > liveBytesArray[static_cast<uint32>( rhs )]; } );
-        return tags;
+        VectorUtil::sort<SortStability::Stable>( arrTag, [&arrLiveBytes]( MemoryTag lhs, MemoryTag rhs )
+        { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
+        return arrTag;
     }
 
     void MemoryProfiler::resetPeaks()
@@ -607,7 +607,7 @@ namespace sw
             uint64 liveBytes = 0;
             uint64 liveCount = 0;
             computeTagLive( tagIndex, liveBytes, liveCount );
-            MemoryTagSummary& summary = _tagSummaries[tagIndex];
+            MemoryTagSummary& summary = _arrTagSummary[tagIndex];
             summary._peakAllocatedBytes.store( liveBytes, std::memory_order_relaxed );
             summary._peakAllocationCount.store( liveCount, std::memory_order_relaxed );
         }
@@ -615,17 +615,17 @@ namespace sw
 
     void MemoryProfiler::setBudget( MemoryTag tag, uint64 budgetBytes )
     {
-        MemoryTagSummary& summary = _tagSummaries[MemoryProfilerInternal::toTagSlot( tag )];
+        MemoryTagSummary& summary = _arrTagSummary[MemoryProfilerInternal::toTagSlot( tag )];
         summary._budgetBytes.store( budgetBytes, std::memory_order_relaxed );
         summary._bOverBudget.store( false, std::memory_order_relaxed );
     }
 
     uint64 MemoryProfiler::getBudget( MemoryTag tag ) const
     {
-        return _tagSummaries[MemoryProfilerInternal::toTagSlot( tag )]._budgetBytes.load( std::memory_order_relaxed );
+        return _arrTagSummary[MemoryProfilerInternal::toTagSlot( tag )]._budgetBytes.load( std::memory_order_relaxed );
     }
 
-    uint32 MemoryProfiler::reportExceededBudgets( vector<MemoryTag>* pOutNewlyExceededList )
+    uint32 MemoryProfiler::reportExceededBudgets( vector<MemoryTag>* pOutListNewlyExceeded )
     {
         uint32 newlyExceededCount{ 0 };
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
@@ -634,7 +634,7 @@ namespace sw
             uint64 liveBytes = 0;
             uint64 liveCount = 0;
             computeTagLive( tagIndex, liveBytes, liveCount );
-            MemoryTagSummary& summary = _tagSummaries[tagIndex];
+            MemoryTagSummary& summary = _arrTagSummary[tagIndex];
             const uint64      budget  = summary._budgetBytes.load( std::memory_order_relaxed );
             if ( budget == 0 )
                 continue;
@@ -643,9 +643,9 @@ namespace sw
             {
                 summary._bOverBudget.store( true, std::memory_order_relaxed );
                 ++newlyExceededCount;
-                if ( pOutNewlyExceededList != nullptr )
-                    pOutNewlyExceededList->push_back( static_cast<MemoryTag>( tagIndex ) );
-                SW_LOG_WARNING_ID( "MemoryProfiler.OverBudget", "[MemoryBudget] %# is over budget: %# KB live (peak %# KB) > %# KB budget", kMemoryTagNames[tagIndex],
+                if ( pOutListNewlyExceeded != nullptr )
+                    pOutListNewlyExceeded->push_back( static_cast<MemoryTag>( tagIndex ) );
+                SW_LOG_WARNING_ID( "MemoryProfiler.OverBudget", "[MemoryBudget] %# is over budget: %# KB live (peak %# KB) > %# KB budget", kArrMemoryTagName[tagIndex],
                                    liveBytes / constant::memory::kBytesPerKilobyte, summary._peakAllocatedBytes.load( std::memory_order_relaxed ) / constant::memory::kBytesPerKilobyte, budget / constant::memory::kBytesPerKilobyte );
             }
             else if ( bWasOver && liveBytes * constant::ratio::kPercent<uint64> < budget * MemoryProfilerInternal::kBudgetRearmPercent )
@@ -681,26 +681,26 @@ namespace sw
         size_t entryCount{ 0 };
         {
             ScopedLock<mutex> lock{ _stackMapMutex };
-            entryCount = _callStackStatsMap.size();
+            entryCount = _mapCallStackStats.size();
         }
-        vector<CallStackAllocationStats> results;
-        results.reserve( entryCount + entryCount / 4 + MemoryProfilerInternal::kCallStackStatsReserveSlack );
+        vector<CallStackAllocationStats> listResult;
+        listResult.reserve( entryCount + entryCount / 4 + MemoryProfilerInternal::kCallStackStatsReserveSlack );
 
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
             ScopedLock<mutex>    lock{ _stackMapMutex };
-            for ( const auto& [hash, info] : _callStackStatsMap )
+            for ( const auto& [hash, info] : _mapCallStackStats )
             {
                 const bool bIncluded = ( order == TopCallStackOrder::LiveBytes ) ? ( info._currentBytes > 0 ) : ( info._totalCount > 0 );
-                if ( bIncluded && results.size() < results.capacity() )
-                    results.push_back( info );
+                if ( bIncluded && listResult.size() < listResult.capacity() )
+                    listResult.push_back( info );
             }
         }
         if ( order == TopCallStackOrder::LiveBytes )
-            VectorUtil::sort( results, Descending<&CallStackAllocationStats::_currentBytes>{} );
+            VectorUtil::sort( listResult, Descending<&CallStackAllocationStats::_currentBytes>{} );
         else
-            VectorUtil::sort( results, Descending<&CallStackAllocationStats::_totalCount>{} );
-        return results;
+            VectorUtil::sort( listResult, Descending<&CallStackAllocationStats::_totalCount>{} );
+        return listResult;
     }
 
     MemoryLeakSpan::MemoryLeakSpan( ShardArray<MemoryProfilerShard>& tagShard )
@@ -770,8 +770,8 @@ namespace sw
             collectTagTotals( report );
         }
 
-        VectorUtil::sort( report._entries, Descending<&LeakSpanEntry::_bytes>{} );
-        for ( const LeakSpanEntry& entry : report._entries )
+        VectorUtil::sort( report._listEntry, Descending<&LeakSpanEntry::_bytes>{} );
+        for ( const LeakSpanEntry& entry : report._listEntry )
         {
             report._totalBytes += entry._bytes;
             report._totalBlockCount += entry._blockCount;
@@ -786,8 +786,8 @@ namespace sw
         // 테이블이 할당할 때(노드 · 버킷)의 재귀를 막는다. 세지 않으므로 그 해제도 오지 않는다.
         const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
         ScopedLock<mutex>    lock{ shard._mutex };
-        shard._blockMap[pPointer] = LeakSpanBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
-        (void)shard._stackMap.try_emplace( stack._hash, stack ); // 있으면 그대로(조회 한 번으로 끝난다)
+        shard._mapBlock[pPointer] = LeakSpanBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
+        (void)shard._mapStack.try_emplace( stack._hash, stack ); // 있으면 그대로(조회 한 번으로 끝난다)
     }
 
     void MemoryLeakSpan::releaseBlock( void* pPointer, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
@@ -810,10 +810,10 @@ namespace sw
         LeakSpanShard&       shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
         const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
         ScopedLock<mutex>    lock{ shard._mutex };
-        auto                 it = shard._blockMap.find( pPointer );
+        auto                 it = shard._mapBlock.find( pPointer );
         // 같은 주소를 다른 회차 · 다른 창이 다시 받았을 수 있다 — 스탬프가 같은 블록만 지운다.
-        if ( it != shard._blockMap.end() && it->second._allocationRound == allocationRound )
-            shard._blockMap.erase( it );
+        if ( it != shard._mapBlock.end() && it->second._allocationRound == allocationRound )
+            shard._mapBlock.erase( it );
     }
 
     void MemoryLeakSpan::clearData()
@@ -823,10 +823,10 @@ namespace sw
             LeakSpanShard& shard = _blockShard.getShard( shardIndex );
             {
                 ScopedLock<mutex> lock{ shard._mutex };
-                shard._blockMap.clear();
-                shard._stackMap.clear();
+                shard._mapBlock.clear();
+                shard._mapStack.clear();
             }
-            for ( MemoryTagShardCounter& counter : _tagShard.getShard( shardIndex )._tags )
+            for ( MemoryTagShardCounter& counter : _tagShard.getShard( shardIndex )._arrTag )
             {
                 counter._windowLiveBytes.store( 0, std::memory_order_relaxed );
                 counter._windowLiveCount.store( 0, std::memory_order_relaxed );
@@ -843,7 +843,7 @@ namespace sw
             int64 sumCount = 0;
             for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
             {
-                MemoryTagShardCounter& counter = _tagShard.getShard( shardIndex )._tags[tagIndex];
+                MemoryTagShardCounter& counter = _tagShard.getShard( shardIndex )._arrTag[tagIndex];
                 sumBytes += counter._windowLiveBytes.exchange( 0, std::memory_order_relaxed );
                 sumCount += counter._windowLiveCount.exchange( 0, std::memory_order_relaxed );
             }
@@ -857,7 +857,7 @@ namespace sw
             entry._bornRound  = 1;
             entry._bytes      = bytes;
             entry._blockCount = count;
-            outReport._entries.push_back( std::move( entry ) );
+            outReport._listEntry.push_back( std::move( entry ) );
         }
     }
 
@@ -867,73 +867,73 @@ namespace sw
         const uint64 ownerKey  = _ownerThreadKey.load( std::memory_order_relaxed );
 
         // 테이블을 도는 동안 모으는 임시 그릇은 세지 않는다(가드). 슬롯마다 잠금을 짧게 잡고 비운다.
-        vector<LeakBlockSample>          samples;
-        unordered_map<uint64, CallStack> stackMap;
+        vector<LeakBlockSample>          listSample;
+        unordered_map<uint64, CallStack> mapStack;
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
             for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
             {
                 LeakSpanShard&    shard = _blockShard.getShard( shardIndex );
                 ScopedLock<mutex> lock{ shard._mutex };
-                for ( const auto& blockPair : shard._blockMap )
+                for ( const auto& blockPair : shard._mapBlock )
                 {
                     const LeakSpanBlock& block = blockPair.second;
                     // 닫히기 전에 늦게 들어온 낡은 스탬프는 이 창의 블록이 아니다.
                     if ( block._allocationRound < firstRound || lastRound < block._allocationRound )
                         continue;
-                    samples.push_back( LeakBlockSample{ block._stackHash, block._size, block._allocationRound - firstRound + 1, block._tag } );
+                    listSample.push_back( LeakBlockSample{ block._stackHash, block._size, block._allocationRound - firstRound + 1, block._tag } );
                     if ( block._threadKey != ownerKey )
                     {
                         ++outReport._foreignThreadBlockCount;
                         outReport._foreignThreadBytes += block._size;
                     }
                 }
-                for ( const auto& stackPair : shard._stackMap )
+                for ( const auto& stackPair : shard._mapStack )
                 {
-                    (void)stackMap.try_emplace( stackPair.first, stackPair.second );
+                    (void)mapStack.try_emplace( stackPair.first, stackPair.second );
                 }
-                shard._blockMap.clear();
-                shard._stackMap.clear();
+                shard._mapBlock.clear();
+                shard._mapStack.clear();
             }
         }
 
-        VectorUtil::sort( samples, Ascending<&LeakBlockSample::_tag, &LeakBlockSample::_stackHash, &LeakBlockSample::_round>{} );
+        VectorUtil::sort( listSample, Ascending<&LeakBlockSample::_tag, &LeakBlockSample::_stackHash, &LeakBlockSample::_round>{} );
 
         // 같은 (태그, 스택, 회차) 가 이웃해 있으니 한 줄로 합친다. 첫 프레임은 스택마다 한 번만 심볼로 바꾼다(전역 잠금을 잡는 느린 길).
-        unordered_map<uint64, string> firstFrameMap;
-        for ( const LeakBlockSample& sample : samples )
+        unordered_map<uint64, string> mapFirstFrame;
+        for ( const LeakBlockSample& sample : listSample )
         {
-            const bool bSameGroup = outReport._entries.empty() == false && outReport._entries.back()._tag == sample._tag &&
-                                    outReport._entries.back()._stackHash == sample._stackHash && outReport._entries.back()._bornRound == sample._round;
+            const bool bSameGroup = outReport._listEntry.empty() == false && outReport._listEntry.back()._tag == sample._tag &&
+                                    outReport._listEntry.back()._stackHash == sample._stackHash && outReport._listEntry.back()._bornRound == sample._round;
             if ( bSameGroup == false )
             {
-                if ( ContainerUtil::contains( firstFrameMap, sample._stackHash ) == false )
+                if ( ContainerUtil::contains( mapFirstFrame, sample._stackHash ) == false )
                 {
-                    const auto itStack = stackMap.find( sample._stackHash );
-                    firstFrameMap.emplace( sample._stackHash, MemoryProfilerInternal::describeFirstCallerFrame( itStack != stackMap.end() ? itStack->second : CallStack{} ) );
+                    const auto itStack = mapStack.find( sample._stackHash );
+                    mapFirstFrame.emplace( sample._stackHash, MemoryProfilerInternal::describeFirstCallerFrame( itStack != mapStack.end() ? itStack->second : CallStack{} ) );
                 }
                 LeakSpanEntry entry;
                 entry._tag        = sample._tag;
                 entry._bornRound  = sample._round;
                 entry._stackHash  = sample._stackHash;
-                entry._firstFrame = firstFrameMap.find( sample._stackHash )->second;
-                outReport._entries.push_back( std::move( entry ) );
+                entry._firstFrame = mapFirstFrame.find( sample._stackHash )->second;
+                outReport._listEntry.push_back( std::move( entry ) );
             }
-            LeakSpanEntry& group = outReport._entries.back();
+            LeakSpanEntry& group = outReport._listEntry.back();
             group._bytes += sample._size;
             ++group._blockCount;
         }
     }
 
-    LeakCurveResult LeakCurveCriteria::evaluate( const vector<LeakCurvePoint>& points ) const
+    LeakCurveResult LeakCurveCriteria::evaluate( const vector<LeakCurvePoint>& listPoint ) const
     {
         LeakCurveResult result;
         const size_t    warmup = _warmupRounds;
-        if ( points.size() < warmup + 2 )
+        if ( listPoint.size() < warmup + 2 )
             return result; // 기울기에 점이 둘은 있어야 한다 — 모자라면 평평하다고 말하지 않는다
 
         // x 는 워밍업 뒤 첫 점을 0 으로 둔 회차 번호입니다. 최소제곱 기울기 = (n·Σxy − Σx·Σy) / (n·Σxx − (Σx)²)
-        const size_t  count = points.size() - warmup;
+        const size_t  count = listPoint.size() - warmup;
         const float64 n     = static_cast<float64>( count );
         float64       sumX{ 0 };
         float64       sumXX{ 0 };
@@ -944,8 +944,8 @@ namespace sw
         for ( size_t index = 0; index < count; ++index )
         {
             const float64 x      = static_cast<float64>( index );
-            const float64 bytes  = static_cast<float64>( points[warmup + index]._bytes );
-            const float64 blocks = static_cast<float64>( points[warmup + index]._blockCount );
+            const float64 bytes  = static_cast<float64>( listPoint[warmup + index]._bytes );
+            const float64 blocks = static_cast<float64>( listPoint[warmup + index]._blockCount );
             sumX += x;
             sumXX += x * x;
             sumBytes += bytes;
@@ -971,19 +971,19 @@ namespace sw
             MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - ERROR: no leak window was open, so leaks cannot be told from live startup blocks", pPhase );
             return 0;
         }
-        if ( _entries.empty() )
+        if ( _listEntry.empty() )
         {
             MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - nothing born in the leak window is still alive (%# rounds).", pPhase, _roundCount );
             return 0;
         }
 
         uint32 printedCount{ 0 };
-        for ( const LeakSpanEntry& entry : _entries )
+        for ( const LeakSpanEntry& entry : _listEntry )
         {
             if ( printedCount == maxPrintedEntry )
             {
                 MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - ... %# more lines not shown.", pPhase,
-                                                          static_cast<uint32>( _entries.size() ) - printedCount );
+                                                          static_cast<uint32>( _listEntry.size() ) - printedCount );
                 break;
             }
             ++printedCount;
@@ -1003,6 +1003,6 @@ namespace sw
             MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - %# of these blocks (%# bytes) were allocated by threads other than the one that opened the window.", pPhase,
                                                       _foreignThreadBlockCount, _foreignThreadBytes );
         }
-        return static_cast<uint32>( _entries.size() );
+        return static_cast<uint32>( _listEntry.size() );
     }
 } // namespace sw

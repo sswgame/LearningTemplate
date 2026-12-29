@@ -55,7 +55,7 @@ namespace sw::editor
     struct VrmExpression
     {
         string                    _name;
-        vector<VrmExpressionBind> _binds;
+        vector<VrmExpressionBind> _listBind;
         VrmExpressionOverride     _overrideBlink{ VrmExpressionOverride::None };
         VrmExpressionOverride     _overrideLookAt{ VrmExpressionOverride::None };
         VrmExpressionOverride     _overrideMouth{ VrmExpressionOverride::None };
@@ -73,11 +73,11 @@ namespace sw::editor
         uint8   _bCapsule{ SW_FALSE };
     };
 
-    /** @brief 스프링 하나가 함께 피하는 충돌체 그룹입니다. `_colliders` 는 `VrmAvatarDef::_colliders` 의 번호입니다. */
+    /** @brief 스프링 하나가 함께 피하는 충돌체 그룹입니다. `_listCollider` 는 `VrmAvatarDef::_listCollider` 의 번호입니다. */
     struct VrmSpringColliderGroup
     {
         string         _name;
-        vector<uint32> _colliders;
+        vector<uint32> _listCollider;
     };
 
     /** @brief 스프링의 관절 하나와 그 물리 값입니다(VRM 1.0 joints 의 값). 중력 방향은 엔진 공간입니다. */
@@ -99,8 +99,8 @@ namespace sw::editor
     {
         string                 _name;
         string                 _centerBone; ///< 비면 월드 기준이다
-        vector<VrmSpringJoint> _joints;
-        vector<uint32>         _colliderGroups; ///< `VrmAvatarDef::_colliderGroups` 의 번호
+        vector<VrmSpringJoint> _listJoint;
+        vector<uint32>         _listColliderGroup; ///< `VrmAvatarDef::_listColliderGroup` 의 번호
     };
 
     /** @brief 1인칭에서 보일지를 정한 glTF 메시 하나입니다. 메시 이름은 원본의 것입니다(본 메시는 메시들을 합치므로 런타임이 구간으로 다시 찾아야 한다). */
@@ -282,17 +282,17 @@ namespace sw::editor
     /** @brief VRM 모델 하나의 아바타 정보 전부입니다. VRM 이 아니면 비어 있습니다(`isEmpty`). */
     struct VrmAvatarDef
     {
-        vector<VrmHumanBone>           _humanBones;
-        vector<VrmExpression>          _expressions;
-        vector<VrmSpringCollider>      _colliders;
-        vector<VrmSpringColliderGroup> _colliderGroups;
-        vector<VrmSpring>              _springs;
-        vector<VrmFirstPersonMesh>     _firstPersonMeshes;
+        vector<VrmHumanBone>           _listHumanBone;
+        vector<VrmExpression>          _listExpression;
+        vector<VrmSpringCollider>      _listCollider;
+        vector<VrmSpringColliderGroup> _listColliderGroup;
+        vector<VrmSpring>              _listSpring;
+        vector<VrmFirstPersonMesh>     _listFirstPersonMesh;
         string                         _firstPersonBone;         ///< 1인칭 카메라가 붙는 본(보통 머리)
         float3                         _firstPersonOffset{};     ///< 그 본 기준의 눈 위치(엔진 공간)
         uint8                          _sourceMajorVersion{ 0 }; ///< 원본 VRM 판(0 · 1)
 
-        bool isEmpty() const { return _humanBones.empty() && _expressions.empty() && _springs.empty() && _firstPersonBone.empty(); }
+        bool isEmpty() const { return _listHumanBone.empty() && _listExpression.empty() && _listSpring.empty() && _firstPersonBone.empty(); }
         /** @brief humanoid 본 이름(1.0)의 스켈레톤 본 이름입니다. 없으면 빈 문자열입니다. */
         string findBone( string_view humanBone ) const;
 
@@ -306,7 +306,7 @@ namespace sw::editor
             string_view _vrmPreset;
             string_view _viseme;
         };
-        static constexpr VisemeMapping kVisemeMappings[] = {
+        static constexpr VisemeMapping kArrVisemeMapping[] = {
             {"aa", "AA"},
             {"ee", "EE"},
             {"ou", "OO"},
@@ -319,9 +319,9 @@ namespace sw::editor
         /**
          * @brief 얼굴 리그 XML(`FacialRig` 의 리플렉션 형식)을 만듭니다. 모든 VRM 표정이 같은 이름의 표정이고, aa · ee · ou 는 비즘으로도, blink 는 깜빡임으로도 옮깁니다.
          * @details 깜빡임 타깃은 blink 표정의 타깃, 없으면 blinkLeft · blinkRight 의 타깃을 모은다. 시선(눈 본)은 넣지 않는다(VRM 시선은 옮기지 않는다).
-         *          옮기지 못한 값의 이름은 @p pOutIgnoredList 에 모은다(부르는 쪽이 경고로 알린다).
+         *          옮기지 못한 값의 이름은 @p pOutListIgnored 에 모은다(부르는 쪽이 경고로 알린다).
          */
-        string makeFacialRigXML( vector<string>* pOutIgnoredList ) const;
+        string makeFacialRigXML( vector<string>* pOutListIgnored ) const;
         /** @brief 두 본 이상의 스프링 사슬이 하나라도 나오면 리그가 있다 — 없으면 파일을 쓰지 않습니다. */
         bool hasSpringRig( const Skeleton& skeleton ) const;
         /**
@@ -329,11 +329,11 @@ namespace sw::editor
          * @details 사슬은 스켈레톤 부모를 따라 끊는다. 두 본 미만의 사슬과 스켈레톤에 없는 본은 넣지 않고 무시 목록에 모은다.
          *          충돌체는 그 스프링의 충돌체 묶음 전부다(구는 offset, 캡슐은 offset → tail).
          */
-        string makeSpringRigXML( const Skeleton& skeleton, vector<string>* pOutIgnoredList ) const;
+        string makeSpringRigXML( const Skeleton& skeleton, vector<string>* pOutListIgnored ) const;
 
         // 아래는 VRM 아바타 정보 읽기다(정적 함수).
         // 번호가 범위를 벗어나면(없는 노드 · 메시 · 모프 타깃) 오류다. 모르는 키와, 알지만 옮기지 않는 값(시선 · 머티리얼 표정 · humanoid 관절 한계)은
-        // 오류로 멈추지 않고 무시 목록(`pOutIgnoredList`)에 모아 임포터가 경고로 알린다.
+        // 오류로 멈추지 않고 무시 목록(`pOutListIgnored`)에 모아 임포터가 경고로 알린다.
         /** @brief VRM 아바타 읽기 · 런타임 형식 변환 규칙의 버전입니다. 바꾸면 올립니다. VRM 원본의 해시에 섞여 다시 임포트하게 합니다. */
         static constexpr uint32 kVersion = 0;
 
@@ -343,13 +343,13 @@ namespace sw::editor
          *          blendShape 가중치(0..100)는 0..1 로 바꾼다.
          * @return 읽은 정의. 번호가 범위를 벗어나거나 값의 형식이 틀리면 그 이유(대상은 어느 원소 · 값)입니다.
          */
-        [[nodiscard]] static expected<VrmAvatarDef> readVrm0Avatar( const JSONValue& vrm, const VrmGltfNames& names, vector<string>* pOutIgnoredList );
+        [[nodiscard]] static expected<VrmAvatarDef> readVrm0Avatar( const JSONValue& vrm, const VrmGltfNames& names, vector<string>* pOutListIgnored );
 
         /**
          * @brief VRM 1.0 의 `extensions.VRMC_vrm` 과 `extensions.VRMC_springBone`(없으면 무효 값)을 읽습니다. 벡터는 glTF 공간이라 X 만 뒤집습니다.
          * @return 읽은 정의. 번호가 범위를 벗어나거나 값의 형식이 틀리면 그 이유(대상은 어느 원소 · 값)입니다.
          */
-        [[nodiscard]] static expected<VrmAvatarDef> readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutIgnoredList );
+        [[nodiscard]] static expected<VrmAvatarDef> readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutListIgnored );
     };
 
     /**
@@ -358,10 +358,10 @@ namespace sw::editor
      */
     struct VrmGltfNames
     {
-        vector<string>         _nodeNames;
-        vector<int32>          _nodeMeshes; ///< 노드의 메시 번호(-1 이면 없음)
-        vector<vector<uint32>> _nodeChildren;
-        vector<string>         _meshNames;
-        vector<vector<string>> _meshMorphNames; ///< 메시마다 모프 타깃 이름(번호 순)
+        vector<string>         _listNodeName;
+        vector<int32>          _listNodeMesh; ///< 노드의 메시 번호(-1 이면 없음)
+        vector<vector<uint32>> _listNodeChild;
+        vector<string>         _listMeshName;
+        vector<vector<string>> _listMeshMorphName; ///< 메시마다 모프 타깃 이름(번호 순)
     };
 } // namespace sw::editor

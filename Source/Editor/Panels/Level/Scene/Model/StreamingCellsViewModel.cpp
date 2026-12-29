@@ -39,13 +39,13 @@ namespace sw::editor
     {
         // 위반 줄의 오브젝트 이름 글은 (미리보기, 씬 편집) 번호가 같은 동안 그대로다 — 프레임마다 다시 만들지 않게 쥐었다가 돌려준다(이름을 고치거나 오브젝트를 지우면 편집 번호가 올라 다시 만든다). 위반 상태를 벗어나면 버린다.
         // 창 상태는 패널 멤버 하나다 — 이 모델의 `gather` 는 한 상태 객체에만 부른다.
-        const EditorWorkspaceSubsystem*   pWorkspace       = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
-        const uint32                      editSerial       = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
-        vector<StreamingCellViolationRow> keptViolations   = std::move( outState._violations );
-        const bool                        bViolationCached = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
-        _gatheredViolationSerial                           = 0;
-        outState._violations.clear();
-        outState._cells.clear();
+        const EditorWorkspaceSubsystem*   pWorkspace        = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const uint32                      editSerial        = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
+        vector<StreamingCellViolationRow> listKeptViolation = std::move( outState._listViolation );
+        const bool                        bViolationCached  = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
+        _gatheredViolationSerial                            = 0;
+        outState._listViolation.clear();
+        outState._listCell.clear();
         outState._content          = StreamingCellsContent::NoActiveScene;
         outState._bLastSplitFailed = _bLastFailed;
         outState._bHasGameCamera   = SW_FALSE;
@@ -85,19 +85,19 @@ namespace sw::editor
         }
 
         const StreamingCellPreview& preview = *_pPreview;
-        if ( preview._violations.empty() == false )
+        if ( preview._listViolation.empty() == false )
         {
             outState._content = StreamingCellsContent::Violations;
             if ( bViolationCached )
             {
-                outState._violations = std::move( keptViolations );
+                outState._listViolation = std::move( listKeptViolation );
             }
             else
             {
-                outState._violations.reserve( preview._violations.size() );
-                for ( const StreamingCellReference& violation : preview._violations )
+                outState._listViolation.reserve( preview._listViolation.size() );
+                for ( const StreamingCellReference& violation : preview._listViolation )
                 {
-                    outState._violations.push_back( StreamingCellViolationRow{ findObjectName( *pScene, violation._fromObjectID ), findObjectName( *pScene, violation._toObjectID ) } );
+                    outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( *pScene, violation._fromObjectID ), findObjectName( *pScene, violation._toObjectID ) } );
                 }
             }
             _gatheredViolationSerial     = _previewSerial;
@@ -121,12 +121,12 @@ namespace sw::editor
         const CameraComponent* pCamera = pScene->getActiveGameCamera();
         outState._content              = StreamingCellsContent::Cells;
         outState._bHasGameCamera       = pCamera != nullptr ? SW_TRUE : SW_FALSE;
-        outState._alwaysLoadedCount    = static_cast<uint32>( preview._alwaysLoadedIDs.size() );
-        outState._cells.reserve( preview._cells.size() );
-        for ( const StreamingCellPreviewCell& cell : preview._cells )
+        outState._alwaysLoadedCount    = static_cast<uint32>( preview._listAlwaysLoadedID.size() );
+        outState._listCell.reserve( preview._listCell.size() );
+        for ( const StreamingCellPreviewCell& cell : preview._listCell )
         {
-            outState._cells.push_back( StreamingCellRow{ cell._cell._x, cell._cell._z, static_cast<uint32>( cell._objectIDs.size() ),
-                                                         computeState( grid, sceneSettings, cell._cell, pCamera ) } );
+            outState._listCell.push_back( StreamingCellRow{ cell._cell._x, cell._cell._z, static_cast<uint32>( cell._listObjectID.size() ),
+                                                            computeState( grid, sceneSettings, cell._cell, pCamera ) } );
         }
     }
 
@@ -150,24 +150,24 @@ namespace sw::editor
 
     void StreamingCellsViewModel::selectViolationObjects( uint32 rowIndex )
     {
-        if ( _bHasPreview == SW_FALSE || rowIndex >= _pPreview->_violations.size() )
+        if ( _bHasPreview == SW_FALSE || rowIndex >= _pPreview->_listViolation.size() )
             return;
-        const StreamingCellReference& violation = _pPreview->_violations[rowIndex];
+        const StreamingCellReference& violation = _pPreview->_listViolation[rowIndex];
         selectObjects( vector<uint64>{ violation._fromObjectID, violation._toObjectID } );
     }
 
     void StreamingCellsViewModel::selectCellObjects( uint32 rowIndex )
     {
-        if ( _bHasPreview == SW_FALSE || rowIndex >= _pPreview->_cells.size() )
+        if ( _bHasPreview == SW_FALSE || rowIndex >= _pPreview->_listCell.size() )
             return;
-        selectObjects( _pPreview->_cells[rowIndex]._objectIDs );
+        selectObjects( _pPreview->_listCell[rowIndex]._listObjectID );
     }
 
     void StreamingCellsViewModel::selectAlwaysLoadedObjects()
     {
         if ( _bHasPreview == SW_FALSE )
             return;
-        selectObjects( _pPreview->_alwaysLoadedIDs );
+        selectObjects( _pPreview->_listAlwaysLoadedID );
     }
 
     StreamingCellPreviewState StreamingCellsViewModel::computeState( const StreamingCellGrid& grid, const SceneSettings& sceneSettings, const StreamingCellCoord& cell, const CameraComponent* pCamera )
@@ -180,14 +180,14 @@ namespace sw::editor
         return StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius(), sceneSettings._unloadMargin ) ? StreamingCellPreviewState::Keep : StreamingCellPreviewState::Unload;
     }
 
-    void StreamingCellsViewModel::selectObjects( const vector<uint64>& objectIDs )
+    void StreamingCellsViewModel::selectObjects( const vector<uint64>& listObjectID )
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        vector<GameObject*> objects;
-        editor::EditorSceneUtil::collectObjectsByID( *pManager, objectIDs, objects );
-        editor::EditorFocusUtil::getMainSceneSelection().selectObjects( objects );
+        vector<GameObject*> listObject;
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, listObjectID, listObject );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listObject );
     }
 
     string StreamingCellsViewModel::findObjectName( const Scene& scene, uint64 objectID )

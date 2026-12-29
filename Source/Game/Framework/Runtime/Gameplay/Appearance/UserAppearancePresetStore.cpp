@@ -35,29 +35,29 @@ namespace sw
 
     void UserAppearancePresetFile::validate( ValidationContext& context ) const
     {
-        for ( size_t index = 0; index < _presets.size(); ++index )
+        for ( size_t index = 0; index < _listPreset.size(); ++index )
         {
-            if ( _presets[index]._name.empty() )
+            if ( _listPreset[index]._name.empty() )
                 context.addError( "UserAppearancePresetStore.EmptyName", "%#번째 프리셋의 이름이 비었다", static_cast<uint32>( index ) );
         }
-        const UserAppearancePresetRecord* pDuplicate = VectorUtil::findDuplicateBy<&UserAppearancePresetRecord::_name>( _presets );
+        const UserAppearancePresetRecord* pDuplicate = VectorUtil::findDuplicateBy<&UserAppearancePresetRecord::_name>( _listPreset );
         if ( pDuplicate != nullptr )
             context.addError( "UserAppearancePresetStore.DuplicateName", "프리셋 이름 '%#' 이 두 번 있다", pDuplicate->_name.c_str() );
     }
 
     UserAppearancePresetStore::UserAppearancePresetStore()
-        : _presets{}
+        : _listPreset{}
     {
     }
 
     UserAppearancePresetRecord* UserAppearancePresetStore::findMutablePreset( string_view name )
     {
-        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _presets, name ); // 뷰와 직접 견준다(찾기마다 임시 글을 할당하지 않는다)
+        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, name ); // 뷰와 직접 견준다(찾기마다 임시 글을 할당하지 않는다)
     }
 
     const UserAppearancePresetRecord* UserAppearancePresetStore::findPresetByName( string_view name ) const
     {
-        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _presets, name );
+        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, name );
     }
 
     bool UserAppearancePresetStore::savePreset( string_view name, const AppearanceSelection& selection, const AppearanceDatabase& database )
@@ -68,8 +68,8 @@ namespace sw
         UserAppearancePresetRecord* pPreset = findMutablePreset( cleanName );
         if ( pPreset == nullptr )
         {
-            _presets.push_back( UserAppearancePresetRecord{} );
-            pPreset        = &_presets.back();
+            _listPreset.push_back( UserAppearancePresetRecord{} );
+            pPreset        = &_listPreset.back();
             pPreset->_name = cleanName;
         }
         pPreset->_code = AppearanceSelection::encode( selection, database );
@@ -86,7 +86,7 @@ namespace sw
 
     bool UserAppearancePresetStore::removePreset( string_view name )
     {
-        return VectorUtil::removeSingleBy<&UserAppearancePresetRecord::_name>( _presets, name ) > 0;
+        return VectorUtil::removeSingleBy<&UserAppearancePresetRecord::_name>( _listPreset, name ) > 0;
     }
 
     bool UserAppearancePresetStore::renamePreset( string_view fromName, string_view toName )
@@ -118,13 +118,13 @@ namespace sw
         return true;
     }
 
-    void UserAppearancePresetStore::collectFavorites( vector<const UserAppearancePresetRecord*>& outPresets ) const
+    void UserAppearancePresetStore::collectFavorites( vector<const UserAppearancePresetRecord*>& outListPreset ) const
     {
-        outPresets.clear();
-        for ( const UserAppearancePresetRecord& preset : _presets )
+        outListPreset.clear();
+        for ( const UserAppearancePresetRecord& preset : _listPreset )
         {
             if ( preset._bFavorite )
-                outPresets.push_back( &preset );
+                outListPreset.push_back( &preset );
         }
     }
 
@@ -132,7 +132,7 @@ namespace sw
     {
         UserAppearancePresetFile file;
         file._formatVersion = static_cast<int32>( kFormat._version );
-        file._presets       = _presets;
+        file._listPreset    = _listPreset;
         return JSONSerializer::serialize( &file, *UserAppearancePresetFile::StaticType(), SerializeWriteParams().withIndent( 4 ) );
     }
 
@@ -144,7 +144,7 @@ namespace sw
             return false;
         if ( kFormat.accept( static_cast<uint32>( file._formatVersion ), "appearance presets" ) == false )
             return false;
-        _presets = std::move( file._presets );
+        _listPreset = std::move( file._listPreset );
         return true;
     }
 

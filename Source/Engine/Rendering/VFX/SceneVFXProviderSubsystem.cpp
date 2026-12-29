@@ -71,10 +71,10 @@ namespace sw
                         sink.addGPUParticles( *pRequest, desc );
                     continue;
                 }
-                const shared_ptr<const vector<GPUParticle>>& pParticles   = pVFX->getEmitterParticles( emitterIndex );
-                const size_t                                 minParticles = bRibbon ? 2u : 1u;
-                if ( pParticles != nullptr && pParticles->size() >= minParticles )
-                    sink.addCPUParticles( pParticles, desc );
+                const shared_ptr<const vector<GPUParticle>>& pListParticle = pVFX->getEmitterParticles( emitterIndex );
+                const size_t                                 minParticles  = bRibbon ? 2u : 1u;
+                if ( pListParticle != nullptr && pListParticle->size() >= minParticles )
+                    sink.addCPUParticles( pListParticle, desc );
             }
         }
     }

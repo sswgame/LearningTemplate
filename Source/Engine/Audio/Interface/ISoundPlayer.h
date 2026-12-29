@@ -79,7 +79,7 @@ namespace sw
         virtual void setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) = 0;
         /** @brief 전역 게임 파라미터(RTPC)를 겁니다. 라이브러리의 범위로 묶고 `_seekSpeed` 로 따라갑니다. 날씨 · 시간대처럼 자리 없는 값이 2D 소리를 움직입니다. */
         virtual void setParameter( const hashed_string& name, float32 value ) = 0;
-        /** @brief 믹서 스냅숏(`*.audiomixer.xml` `_snapshots`)의 세기(0..1)를 겁니다. 0 이면 풉니다. 섬광탄의 이명 같은 게임 상태가 씁니다. */
+        /** @brief 믹서 스냅숏(`*.audiomixer.xml` `_listSnapshot`)의 세기(0..1)를 겁니다. 0 이면 풉니다. 섬광탄의 이명 같은 게임 상태가 씁니다. */
         virtual void setSnapshotIntensity( const hashed_string& name, float32 intensity ) = 0;
         /** @brief 낸 소리를 멈춥니다. @p fadeSeconds 가 음수면 이벤트의 페이드입니다. 0 이나 끝난 번호는 아무 일도 하지 않습니다. */
         virtual void stop( SoundPlayingID playingID, Duration fadeSeconds ) = 0;

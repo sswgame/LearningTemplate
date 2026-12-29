@@ -32,7 +32,7 @@ namespace sw
     int32 CoopPawnNetSessionComponent::getHiddenPickupCount() const
     {
         int32 count = 0;
-        for ( const ScenePickup& pickup : _pickups )
+        for ( const ScenePickup& pickup : _listPickup )
         {
             count += pickup._bHidden == SW_TRUE ? 1 : 0;
         }
@@ -57,14 +57,14 @@ namespace sw
         publishDroppedPickups( manager, server );
         const int32 seatCount = getSeatCount();
         _replicationServer.beginUpdate( server.takeActions(), seatCount );
-        _coopSeats.assign( static_cast<size_t>( seatCount ), CoopPawnNetState::kNoSeat );
+        _listCoopSeat.assign( static_cast<size_t>( seatCount ), CoopPawnNetState::kNoSeat );
         for ( int32 seat = kHostSeat + 1; seat < seatCount; ++seat )
         {
             const optional<int32>            connectionID = server.findConnection( seat );
             const optional<uint32>           coopSeat     = connectionID.has_value() ? pGroup->findSeatOf( *connectionID ) : nullopt;
             RemoteControllerComponent* const pRemote      = coopSeat.has_value() ? pGroup->findRemoteController( *coopSeat ) : nullptr;
             const PawnComponent* const       pPawn        = coopSeat.has_value() ? pGroup->findPawn( *coopSeat ) : nullptr;
-            _coopSeats[static_cast<size_t>( seat )]       = coopSeat.value_or( CoopPawnNetState::kNoSeat );
+            _listCoopSeat[static_cast<size_t>( seat )]    = coopSeat.value_or( CoopPawnNetState::kNoSeat );
             _replicationServer.driveSeat( seat, pRemote, pPawn, server.findInput( seat ), 0u );
         }
     }
@@ -78,15 +78,15 @@ namespace sw
         CoopPawnNetState state;
         state._serverTick = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
         state._inputAck   = _replicationServer.getAppliedInput( seat );
-        state._ownSeat    = slot < _coopSeats.size() ? _coopSeats[slot] : CoopPawnNetState::kNoSeat;
-        state._bodies.resize( pGroup->getSeatCount() );
+        state._ownSeat    = slot < _listCoopSeat.size() ? _listCoopSeat[slot] : CoopPawnNetState::kNoSeat;
+        state._listBody.resize( pGroup->getSeatCount() );
         for ( uint32 coopSeat = 0; coopSeat < pGroup->getSeatCount(); ++coopSeat )
         {
             const PawnComponent* const  pPawn  = pGroup->findPawn( coopSeat );
             const SceneComponent* const pScene = pPawn != nullptr ? pPawn->getOwner().getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr )
                 continue;
-            CoopPawnNetBody& body = state._bodies[coopSeat];
+            CoopPawnNetBody& body = state._listBody[coopSeat];
             body._position        = pScene->getWorldPosition();
             body._yaw             = OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() );
             body._bPresent        = SW_TRUE;
@@ -141,7 +141,7 @@ namespace sw
             _replicationClient.sendLocal( manager, client, *pOwnBody, *pOwnPawn );
         }
         _replicationClient.advanceClock( manager );
-        for ( size_t seat = 0; seat < _bodyIDs.size(); ++seat )
+        for ( size_t seat = 0; seat < _listBodyID.size(); ++seat )
         {
             GameObject* const pBody = findBody( manager, seat );
             if ( seat != _ownSeat && pBody != nullptr )
@@ -154,16 +154,16 @@ namespace sw
         _replicationClient.observeState( state._serverTick );
         _ownSeat               = state._ownSeat;
         const string_view path = group.getPawnPrefab().path();
-        _bodyIDs.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._bodies.size() ), 0u );
-        for ( size_t seat = 0; seat < _bodyIDs.size(); ++seat )
+        _listBodyID.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._listBody.size() ), 0u );
+        for ( size_t seat = 0; seat < _listBodyID.size(); ++seat )
         {
-            const CoopPawnNetBody& served = state._bodies[seat];
+            const CoopPawnNetBody& served = state._listBody[seat];
             GameObject*            pBody  = findBody( manager, seat );
             if ( served._bPresent == SW_FALSE )
             {
                 if ( pBody != nullptr )
                     manager.destroyGameObject( pBody );
-                _bodyIDs[seat] = 0;
+                _listBodyID[seat] = 0;
                 continue;
             }
             if ( pBody == nullptr )
@@ -173,7 +173,7 @@ namespace sw
                 if ( pBody == nullptr )
                     continue;
                 pBody->setTransient( true ); // 존재는 서버가 정한다
-                _bodyIDs[seat] = pBody->getObjectID();
+                _listBodyID[seat] = pBody->getObjectID();
                 if ( InteractorComponent* const pInteractor = pBody->getComponent<InteractorComponent>() )
                     pInteractor->setActive( false ); // 완료 판정은 서버 — 클라이언트가 끝내면 일지 · 쿨다운이 갈린다
                 if ( SceneComponent* const pScene = pBody->getPrimarySceneComponent() )
@@ -188,8 +188,8 @@ namespace sw
 
     GameObject* CoopPawnNetSessionComponent::findBody( GameObjectManager& manager, size_t seat ) const
     {
-        const bool bSpawned = seat < _bodyIDs.size() && _bodyIDs[seat] != 0;
-        return bSpawned ? manager.findGameObjectByID( _bodyIDs[seat] ) : nullptr;
+        const bool bSpawned = seat < _listBodyID.size() && _listBodyID[seat] != 0;
+        return bSpawned ? manager.findGameObjectByID( _listBodyID[seat] ) : nullptr;
     }
 
     void CoopPawnNetSessionComponent::capturePickups( GameObjectManager& manager )
@@ -205,10 +205,10 @@ namespace sw
             ScenePickup       pickup;
             pickup._sceneID  = NetObjectTableSubsystem::computeSceneID( object );
             pickup._objectID = object.getObjectID();
-            _pickups.push_back( pickup );
+            _listPickup.push_back( pickup );
         }
-        if ( _pickups.size() > CoopPickupNetState::kMaxPickups )
-            SW_LOG_ERROR_ID( "Coop.TooManyPickups", "씬 픽업 %# 개가 상한 %# 를 넘어 픽업 소멸을 복제하지 않습니다", _pickups.size(), CoopPickupNetState::kMaxPickups );
+        if ( _listPickup.size() > CoopPickupNetState::kMaxPickups )
+            SW_LOG_ERROR_ID( "Coop.TooManyPickups", "씬 픽업 %# 개가 상한 %# 를 넘어 픽업 소멸을 복제하지 않습니다", _listPickup.size(), CoopPickupNetState::kMaxPickups );
     }
 
     GameObject* CoopPawnNetSessionComponent::findPickup( GameObjectManager& manager, const ScenePickup& pickup )
@@ -221,13 +221,13 @@ namespace sw
     void CoopPawnNetSessionComponent::publishPickups( GameObjectManager& manager, SeatSessionServer& server ) const
     {
         // 상한을 넘으면 잘라 보내지 않는다 — 빠진 픽업을 클라이언트가 감춘다
-        if ( _pickups.size() > CoopPickupNetState::kMaxPickups )
+        if ( _listPickup.size() > CoopPickupNetState::kMaxPickups )
             return;
         CoopPickupNetState state;
-        for ( const ScenePickup& pickup : _pickups )
+        for ( const ScenePickup& pickup : _listPickup )
         {
             if ( findPickup( manager, pickup ) != nullptr )
-                state._aliveIDs.push_back( pickup._sceneID );
+                state._listAliveID.push_back( pickup._sceneID );
         }
         vector<uint8> bytes;
         if ( StateIO::writeBytes( state, bytes ) )
@@ -236,9 +236,9 @@ namespace sw
 
     void CoopPawnNetSessionComponent::applyPickups( GameObjectManager& manager, const CoopPickupNetState& state )
     {
-        for ( ScenePickup& pickup : _pickups )
+        for ( ScenePickup& pickup : _listPickup )
         {
-            pickup._bGone = VectorUtil::contains( state._aliveIDs, pickup._sceneID ) ? SW_FALSE : SW_TRUE;
+            pickup._bGone = VectorUtil::contains( state._listAliveID, pickup._sceneID ) ? SW_FALSE : SW_TRUE;
             if ( pickup._bGone == SW_TRUE || pickup._bHidden == SW_FALSE )
                 continue;
             pickup._bHidden = SW_FALSE;
@@ -249,7 +249,7 @@ namespace sw
 
     void CoopPawnNetSessionComponent::hideGonePickups( GameObjectManager& manager )
     {
-        for ( ScenePickup& pickup : _pickups )
+        for ( ScenePickup& pickup : _listPickup )
         {
             GameObject* const pObject = pickup._bGone == SW_TRUE ? findPickup( manager, pickup ) : nullptr;
             if ( pObject == nullptr || pObject->isActiveSelf() == false )
@@ -268,9 +268,9 @@ namespace sw
                 server.publishRecord( CoopDroppedPickupNetState::kFirstRecordKey + static_cast<uint32>( slot ), bytes );
         };
         // 사라진 것의 칸을 먼저 비운다 — 이번에 떨군 것이 그 칸을 이어 쓴다
-        for ( size_t slot = 0; slot < _droppedList.size(); ++slot )
+        for ( size_t slot = 0; slot < _listDropped.size(); ++slot )
         {
-            uint64&                 objectID = _droppedList[slot]._serverObjectID;
+            uint64&                 objectID = _listDropped[slot]._serverObjectID;
             const GameObject* const pObject  = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
             const bool              bGone    = pObject == nullptr || pObject->isDestroyed();
             if ( objectID == 0 || bGone == false )
@@ -282,12 +282,12 @@ namespace sw
         {
             const GameObject& object   = pPickup->getOwner();
             const bool        bDropped = pPickup->getSpawnPrefab().empty() == false && pPickup->getItem().isEmpty() == false;
-            const bool        bKnown   = VectorUtil::findBy<&DroppedSlot::_serverObjectID>( _droppedList, object.getObjectID() ) != nullptr;
+            const bool        bKnown   = VectorUtil::findBy<&DroppedSlot::_serverObjectID>( _listDropped, object.getObjectID() ) != nullptr;
             const bool        bNew     = bDropped && bKnown == false;
             if ( bNew == false || object.isDestroyed() )
                 continue;
             size_t slot = 0;
-            while ( slot < _droppedList.size() && _droppedList[slot]._serverObjectID != 0 )
+            while ( slot < _listDropped.size() && _listDropped[slot]._serverObjectID != 0 )
             {
                 ++slot;
             }
@@ -298,9 +298,9 @@ namespace sw
                 _bDroppedOverflowReported = SW_TRUE;
                 return;
             }
-            if ( slot == _droppedList.size() )
-                _droppedList.emplace_back();
-            _droppedList[slot]._serverObjectID = object.getObjectID();
+            if ( slot == _listDropped.size() )
+                _listDropped.emplace_back();
+            _listDropped[slot]._serverObjectID = object.getObjectID();
             const SceneComponent* const pScene = object.getPrimarySceneComponent();
             CoopDroppedPickupNetState   state;
             state._serverObjectID = object.getObjectID();
@@ -314,9 +314,9 @@ namespace sw
 
     void CoopPawnNetSessionComponent::applyDroppedPickup( GameObjectManager& manager, size_t slot, const CoopDroppedPickupNetState& state )
     {
-        if ( slot >= _droppedList.size() )
-            _droppedList.resize( slot + 1 );
-        DroppedSlot& entry = _droppedList[slot];
+        if ( slot >= _listDropped.size() )
+            _listDropped.resize( slot + 1 );
+        DroppedSlot& entry = _listDropped[slot];
         if ( entry._serverObjectID == state._serverObjectID )
             return;
         GameObject* const pOld = entry._localObjectID != 0 ? manager.findGameObjectByID( entry._localObjectID ) : nullptr;

@@ -90,12 +90,12 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
 
     constexpr uint32 kSampleX    = 30;
     constexpr uint32 kSampleZ    = 30;
-    vector<float32>  heights  = pTerrain->getHeightfield().getHeightSamples();
+    vector<float32>  listHeight  = pTerrain->getHeightfield().getHeightSamples();
     const size_t     sampleIndex = static_cast<size_t>( kSampleZ ) * Internal::kResolution + kSampleX;
-    heights[sampleIndex] += 3.0f;
+    listHeight[sampleIndex] += 3.0f;
     TerrainSampleRect editedRect{};
     editedRect.include( kSampleX, kSampleZ );
-    SW_REQUIRE_TRUE( pTerrain->writeHeights( heights, editedRect ) );
+    SW_REQUIRE_TRUE( pTerrain->writeHeights( listHeight, editedRect ) );
     uint32 restart = 0;
     for ( uint32 frame = 0; frame < 5; ++frame )
     {

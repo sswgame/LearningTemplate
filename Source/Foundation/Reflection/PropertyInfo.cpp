@@ -47,20 +47,20 @@ namespace sw
             {
                 ++levelCount;
             }
-            shared_ptr<vector<NestedContainerInfo>> pLevels = make_shared<vector<NestedContainerInfo>>();
-            pLevels->resize( levelCount ); // 단계끼리 주소로 잇는다 — 채우기 전에 한 번만 잡는다
+            shared_ptr<vector<NestedContainerInfo>> pListLevel = make_shared<vector<NestedContainerInfo>>();
+            pListLevel->resize( levelCount ); // 단계끼리 주소로 잇는다 — 채우기 전에 한 번만 잡는다
             size_t levelIndex = 0;
             for ( const NestedContainerDesc* pLevel = pOuter; pLevel != nullptr; pLevel = pLevel->_pElementNested )
             {
-                NestedContainerInfo& info = ( *pLevels )[levelIndex++];
+                NestedContainerInfo& info = ( *pListLevel )[levelIndex++];
                 info._category            = pLevel->_category;
                 info._typeName            = hashed_string( pLevel->_pTypeName );
                 info._elementTypeName     = hashed_string( pLevel->_pElementTypeName );
                 info._keyTypeName         = hashed_string( pLevel->_pKeyTypeName );
                 info._pWrapper            = pLevel->_pWrapper;
-                info._pElementNested      = levelIndex < levelCount ? &( *pLevels )[levelIndex] : nullptr;
+                info._pElementNested      = levelIndex < levelCount ? &( *pListLevel )[levelIndex] : nullptr;
             }
-            return pLevels;
+            return pListLevel;
         }
 
         /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 세는 길이를 읽습니다. */
@@ -90,7 +90,7 @@ namespace sw
         };
 
         /** @brief `ReflectBuiltinLayout` 순서의 성분 읽기 표입니다(열거와 같은 목록으로 펼칩니다). ticks 의 int64 는 표준 배치 틱 수 하나입니다(`ReflectedValue.cpp` 가 컴파일 때 봅니다). 경계는 float32 라 2^53 을 넘는 틱의 정밀도는 상관없습니다. */
-        constexpr RangeComponentReadFunction kRangeComponentReaders[] = {
+        constexpr RangeComponentReadFunction kArrRangeComponentReader[] = {
 #define SW_PROPERTY_RANGE_READER_ROW( id, spelling, componentCount, stateForm, bInterp, bMembers, rangeType ) RangeComponentReader<rangeType>::kRead,
             SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_PROPERTY_RANGE_READER_ROW )
 #undef SW_PROPERTY_RANGE_READER_ROW
@@ -99,7 +99,7 @@ namespace sw
         /** @brief 내장 타입의 모양이 가진 성분 읽기입니다. 성분 범위가 없으면 nullptr 입니다. */
         RangeComponentReadFunction findRangeComponentReader( const ReflectBuiltinIndex builtinIndex )
         {
-            return kRangeComponentReaders[static_cast<size_t>( ReflectBuiltinTraitTable::get( builtinIndex )._layout )];
+            return kArrRangeComponentReader[static_cast<size_t>( ReflectBuiltinTraitTable::get( builtinIndex )._layout )];
         }
 
         MaxCountLengthReadFunction findMaxCountLengthReader( const ReflectBuiltinIndex builtinIndex, const hashed_string& typeName )
@@ -124,10 +124,10 @@ namespace sw
         , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
-        , _aliases{}
+        , _listAlias{}
         , _metadata{}
         , _pValueBindings{}
-        , _pNestedLevels{}
+        , _pListNestedLevel{}
         , _bitOffset{ 0 }
         , _bIsContainer{ SW_FALSE }
         , _bIsBitField{ SW_FALSE }
@@ -239,21 +239,21 @@ namespace sw
         return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
     }
 
-    uint8 PropertyInfo::readRangeComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outComponents )[kMaxRangeComponentCount] ) const
+    uint8 PropertyInfo::readRangeComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outArrComponent )[kMaxRangeComponentCount] ) const
     {
         const uint8 count = pValue != nullptr ? getRangeComponentCount( builtinIndex ) : uint8{ 0 };
         if ( count == 0 )
             return 0;
         if ( isNumber( builtinIndex ) )
         {
-            if ( readNumber( builtinIndex, pValue, outComponents[0] ) == false )
+            if ( readNumber( builtinIndex, pValue, outArrComponent[0] ) == false )
                 return 0;
             return 1;
         }
         const RangeComponentReadFunction pRead = findRangeComponentReader( builtinIndex ); // count != 0 이면 있다
         for ( uint8 index = 0; index < count; ++index )
         {
-            outComponents[index] = pRead( pValue, index ); // f32 · i32 는 빈틈 없는 성분이다
+            outArrComponent[index] = pRead( pValue, index ); // f32 · i32 는 빈틈 없는 성분이다
         }
         return count;
     }
@@ -416,8 +416,8 @@ namespace sw
             if ( container._pNested != nullptr )
             {
                 _container._typeName       = hashed_string( container._pNested->_pTypeName );
-                _pNestedLevels             = makeNestedLevels( container._pNested->_pElementNested );
-                _container._pElementNested = _pNestedLevels != nullptr ? _pNestedLevels->data() : nullptr;
+                _pListNestedLevel          = makeNestedLevels( container._pNested->_pElementNested );
+                _container._pElementNested = _pListNestedLevel != nullptr ? _pListNestedLevel->data() : nullptr;
             }
         }
         if ( desc._pBinding == nullptr )
@@ -431,10 +431,10 @@ namespace sw
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
         _bExternalKey = binding._bExternalKey != SW_FALSE ? SW_TRUE : SW_FALSE;
-        _aliases.reserve( binding._aliasCount );
+        _listAlias.reserve( binding._aliasCount );
         for ( uint32 aliasIndex = 0; aliasIndex < binding._aliasCount; ++aliasIndex )
         {
-            _aliases.push_back( hashed_string( binding._ppAlias[aliasIndex] ) );
+            _listAlias.push_back( hashed_string( binding._ppAlias[aliasIndex] ) );
         }
         // 파서가 측정한 바이트를 박지 않는다. 파서는 Debug 정의를 모르고 측정한다(`resolveBitField` 설명).
         // 못 찾은 칸을 "읽기 false · 쓰기 무시" 로 두면 세이브 · 씬 저장이 그 칸을 빼고 성공하므로 멈춘다(`TypeRegistry` 의 Min/Max 검사와 같은 규칙).

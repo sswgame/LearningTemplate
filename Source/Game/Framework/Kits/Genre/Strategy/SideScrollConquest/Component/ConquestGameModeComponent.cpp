@@ -31,7 +31,7 @@ namespace sw
         , _pCatalog{}
         , _simulation{}
         , _eventToken{}
-        , _events{}
+        , _listEvent{}
     {
     }
 
@@ -47,7 +47,7 @@ namespace sw
     bool ConquestGameModeComponent::validateLayout() const
     {
         const ConquestBuildingDef* const pBuilding   = _pCatalog->findBuilding( _startBuilding.key() );
-        const bool                       bTrainable  = pBuilding != nullptr && VectorUtil::contains( pBuilding->_trainableList, _trainUnit.key() );
+        const bool                       bTrainable  = pBuilding != nullptr && VectorUtil::contains( pBuilding->_listTrainable, _trainUnit.key() );
         const bool                       bStartKnown = _pCatalog->findSite( _startSite.key() ) != nullptr && _pCatalog->findUnit( _trainUnit.key() ) != nullptr;
         const bool                       bBuildKnown = _pCatalog->findBuilding( _buildBuilding.key() ) != nullptr;
         const bool                       bUsable     = bTrainable && bStartKnown && bBuildKnown;
@@ -77,7 +77,7 @@ namespace sw
         }
         if ( _simulation->makeEventPoller().claim( _eventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
-        _events.clear();
+        _listEvent.clear();
         return true;
     }
 
@@ -201,11 +201,11 @@ namespace sw
 
     void ConquestGameModeComponent::reportEvents()
     {
-        _events.clear();
-        requireSimulation().makeEventPoller().takeAll( _eventToken, _events );
-        for ( const ConquestEvent& event : _events )
+        _listEvent.clear();
+        requireSimulation().makeEventPoller().takeAll( _eventToken, _listEvent );
+        for ( const ConquestEvent& event : _listEvent )
         {
-            const hashed_string* pSound = &_eventSounds[event._type];
+            const hashed_string* pSound = &_arrEventSound[event._type];
             if ( event._type == ConquestEvent::Type::SiteCaptured )
                 pSound = event._team == kPlayerTeam ? &_siteTakenSound : &_siteLostSound;
             getSoundQueue().queueEvent( *pSound );

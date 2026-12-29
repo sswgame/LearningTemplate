@@ -13,7 +13,7 @@
  * Kavan 2007 DLB). 본 행의 뜻도 그 방식을 따른다(binding_slots.hlsli 10 절).
  *
  * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 읽기 t0..t3, 쓰기 u0.
- * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( rest, 0 ) / ( weights, 1 ) / ( palette, 2 ) / ( instances, 3 ) / bindComputeUAV( morph, 0 ).
+ * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( rest, 0 ) / ( arrWeight, 1 ) / ( palette, 2 ) / ( instances, 3 ) / bindComputeUAV( morph, 0 ).
  */
 
 // 결과 · 레스트 · 가중치 · 팔레트 · 인스턴스 표의 원소 배치(SW_MORPH_FLOAT4_PER_VERTEX · SW_SKIN_*)는 binding_slots.hlsli 10 절 — C++ 와 같은 정의다.
@@ -114,7 +114,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     float3       position   = g_RestVertices[restSource * SW_MORPH_FLOAT4_PER_VERTEX].xyz;
     float3       normal     = g_RestVertices[restSource * SW_MORPH_FLOAT4_PER_VERTEX + 1u].xyz;
     const float4 tangent    = g_RestVertices[restSource * SW_MORPH_FLOAT4_PER_VERTEX + 2u];
-    const float4 weights    = g_SkinWeights[source * SW_SKIN_FLOAT4_PER_VERTEX];
+    const float4 arrWeight  = g_SkinWeights[source * SW_SKIN_FLOAT4_PER_VERTEX];
     const float4 joints     = g_SkinWeights[source * SW_SKIN_FLOAT4_PER_VERTEX + 1u];
     const float4 deltaRange = g_SkinWeights[source * SW_SKIN_FLOAT4_PER_VERTEX + 2u];
 
@@ -150,10 +150,10 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
             const uint   bone     = min( paletteBase + (uint)joints[influence], g_Skin._skinBoneCount - 1u );
             const uint   row      = bone * SW_SKIN_FLOAT4_PER_BONE;
             const float4 boneReal = g_SkinPalette[row];
-            const float  weight   = weights[influence] * ( dot( boneReal, pivot ) < 0.0f ? -1.0f : 1.0f );
+            const float  weight   = arrWeight[influence] * ( dot( boneReal, pivot ) < 0.0f ? -1.0f : 1.0f );
             real += boneReal * weight;
             dual += g_SkinPalette[row + 1u] * weight;
-            scale += g_SkinPalette[row + 2u].xyz * weights[influence];
+            scale += g_SkinPalette[row + 2u].xyz * arrWeight[influence];
         }
         const float4 unitReal = real * rsqrt( max( dot( real, real ), 1e-12f ) );
         skinnedPosition       = transformPointDualQuaternion( real, dual, scale, position );
@@ -166,7 +166,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         SW_UNROLL for ( uint influence = 0u; influence < 4u; ++influence )
         {
             const uint  bone   = min( paletteBase + (uint)joints[influence], g_Skin._skinBoneCount - 1u );
-            const float weight = weights[influence];
+            const float weight = arrWeight[influence];
             skinnedPosition += transformPoint( bone, position ) * weight;
             skinnedNormal += transformDirection( bone, normal ) * weight;
             skinnedTangent += transformDirection( bone, tangent.xyz ) * weight;

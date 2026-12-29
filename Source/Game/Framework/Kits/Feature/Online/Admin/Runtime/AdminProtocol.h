@@ -85,9 +85,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<LedgerAssetAmount> _attachments{}; ///< SendMail, BulkMail, CreateCampaign 에서 쓴다. 상한은 `ServiceMailConstant::kMaxAttachmentCount` 와 같다
+        vector<LedgerAssetAmount> _listAttachment{}; ///< SendMail, BulkMail, CreateCampaign 에서 쓴다. 상한은 `ServiceMailConstant::kMaxAttachmentCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxBulkCount )
-        vector<AccountID> _accountIDs{}; ///< BulkMail 에서 쓰며 12개 이하이다. 우편 하나가 쓰기 넷이라 감사와 멱등 기록까지 한 트랜잭션(64) 안에 들어간다
+        vector<AccountID> _listAccountID{}; ///< BulkMail 에서 쓰며 12개 이하이다. 우편 하나가 쓰기 넷이라 감사와 멱등 기록까지 한 트랜잭션(64) 안에 들어간다
         PROPERTY( MaxCount = AdminProtocol::kMaxTextSize )
         string _displayName{}; ///< LookupAccount 에서 계정 id 대신 쓴다. 계정 키트의 이름 색인으로 찾으므로 접속하지 않은 계정도 찾는다
         PROPERTY( MaxCount = ServiceAuditEntry::kMaxSubjectSize )
@@ -162,7 +162,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
-        vector<LedgerPosting> _postings{}; ///< 되돌릴 때 적는(적은) 다리
+        vector<LedgerPosting> _listPosting{}; ///< 되돌릴 때 적는(적은) 다리
         PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
         string _journalKey{}; ///< 원 분개 키
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
@@ -181,7 +181,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _changes{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listChange{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
@@ -209,17 +209,17 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxListCount )
-        vector<AdminJournalLine> _journals{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
+        vector<AdminJournalLine> _listJournal{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxListCount )
-        vector<ServiceAuditEntry> _audits{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
+        vector<ServiceAuditEntry> _listAudit{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxLiveEventCount )
-        vector<AdminLiveEventView> _liveEvents{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같다
+        vector<AdminLiveEventView> _listLiveEvent{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxReportListCount )
-        vector<ServiceReport> _reports{}; ///< ListReports 의 결과이며 ResolveReport 는 닫힌 신고 하나이다. 상한은 `AdminProtocol::kMaxReportListCount` 와 같다
+        vector<ServiceReport> _listReport{}; ///< ListReports 의 결과이며 ResolveReport 는 닫힌 신고 하나이다. 상한은 `AdminProtocol::kMaxReportListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxRollbackCount )
-        vector<AdminRollbackLine> _rollbacks{}; ///< PreviewRollback · ApplyRollback 의 대상이다. 다음 쪽은 `_nextCursor`
+        vector<AdminRollbackLine> _listRollback{}; ///< PreviewRollback · ApplyRollback 의 대상이다. 다음 쪽은 `_nextCursor`
         PROPERTY()
         uint64 _previewDigest{ 0 }; ///< 이 쪽의 대상 요약
         PROPERTY()
@@ -268,7 +268,7 @@ namespace sw
                                                      OnlineMethodDesc<struct AdminListReportsMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
                                                      // 열린 신고 `_reportKey` 를 `_reportStatus` 로 닫는다. 메모가 처리 메모다
                                                      OnlineMethodDesc<struct AdminResolveReportMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     // 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_accountIDs`)
+                                                     // 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_listAccountID`)
                                                      OnlineMethodDesc<struct AdminSetMaintenanceMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
                                                      // 점검 창 `_scope` 를 푼다
                                                      OnlineMethodDesc<struct AdminClearMaintenanceMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
@@ -276,7 +276,7 @@ namespace sw
                                                      OnlineMethodDesc<struct AdminPostAnnouncementMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
                                                      // 공지 `_announcementID` 를 삭제한다
                                                      OnlineMethodDesc<struct AdminRemoveAnnouncementMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     // 라이브 이벤트 정의를 JSON 글로 돌려준다(`_liveEvents`)
+                                                     // 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
                                                      OnlineMethodDesc<struct AdminListLiveEventsMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
                                                      // `_eventJSON` 정의 하나를 올리거나 덮어쓴다
                                                      OnlineMethodDesc<struct AdminSetLiveEventMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,

@@ -30,7 +30,7 @@ namespace sw
             static void addPropertyNames( TMap& inoutMap, const PropertyInfo& prop )
             {
                 inoutMap[prop._name] = &prop;
-                for ( const hashed_string& alias : prop._aliases )
+                for ( const hashed_string& alias : prop._listAlias )
                 {
                     if ( alias.empty() == false )
                         inoutMap[alias] = &prop;
@@ -129,35 +129,35 @@ namespace sw
         }
         for ( uint32 index = 0; index < desc._removedFieldCount; ++index )
         {
-            _removedProperties.push_back( hashed_string( desc._ppRemovedField[index] ) );
+            _listRemovedProperty.push_back( hashed_string( desc._ppRemovedField[index] ) );
         }
-        _properties.reserve( desc._propertyCount );
+        _listProperty.reserve( desc._propertyCount );
         for ( uint32 index = 0; index < desc._propertyCount; ++index )
         {
-            _properties.emplace_back( desc._pProperty[index] );
+            _listProperty.emplace_back( desc._pProperty[index] );
         }
-        _devProperties.reserve( desc._devPropertyCount );
+        _listDevProperty.reserve( desc._devPropertyCount );
         for ( uint32 index = 0; index < desc._devPropertyCount; ++index )
         {
-            _devProperties.emplace_back( desc._pDevProperty[index] );
+            _listDevProperty.emplace_back( desc._pDevProperty[index] );
         }
-        _devMethods.reserve( desc._devMethodCount );
+        _listDevMethod.reserve( desc._devMethodCount );
         for ( uint32 index = 0; index < desc._devMethodCount; ++index )
         {
             const DevMethodDesc& method = desc._pDevMethod[index];
-            _devMethods.push_back( DevMethodInfo{ hashed_string( method._pName ), method._signatureKey, method._pInvoke } );
+            _listDevMethod.push_back( DevMethodInfo{ hashed_string( method._pName ), method._signatureKey, method._pInvoke } );
         }
-        _events.reserve( desc._eventCount );
+        _listEvent.reserve( desc._eventCount );
         for ( uint32 index = 0; index < desc._eventCount; ++index )
         {
-            _events.emplace_back( desc._pEvent[index] );
+            _listEvent.emplace_back( desc._pEvent[index] );
         }
-        _methods.reserve( desc._methodCount );
+        _listMethod.reserve( desc._methodCount );
         for ( uint32 index = 0; index < desc._methodCount; ++index )
         {
             const FunctionDesc& method = desc._pMethod[index];
             if ( method._pInvoke != nullptr || method._pConstruct != nullptr )
-                _methods.emplace_back( method );
+                _listMethod.emplace_back( method );
         }
     }
 
@@ -220,12 +220,12 @@ namespace sw
         , _fullyQualifiedName{}
         , _parentFullyQualifiedName{}
         , _moduleName{}
-        , _properties{}
-        , _methods{}
-        , _events{}
-        , _removedProperties{}
-        , _devProperties{}
-        , _devMethods{}
+        , _listProperty{}
+        , _listMethod{}
+        , _listEvent{}
+        , _listRemovedProperty{}
+        , _listDevProperty{}
+        , _listDevMethod{}
         , _ownInterfaces{}
         , _metadata{}
         , _derived{}
@@ -263,17 +263,17 @@ namespace sw
         // 잠금 없이 읽는 맵을 제자리에서 비우고 채우지 않는다.
         if ( _derived._bIsCacheBuilt == SW_FALSE )
         {
-            _derived._nameToProperty.clear();
-            _derived._nameToMethod.clear();
-            _derived._nameToProperty.reserve( _properties.size() * 2 );
-            _derived._nameToMethod.reserve( _methods.size() );
-            for ( const PropertyInfo& propertyInfo : _properties )
+            _derived._mapNameToProperty.clear();
+            _derived._mapNameToMethod.clear();
+            _derived._mapNameToProperty.reserve( _listProperty.size() * 2 );
+            _derived._mapNameToMethod.reserve( _listMethod.size() );
+            for ( const PropertyInfo& propertyInfo : _listProperty )
             {
-                TypeInfoInternal::addPropertyNames( _derived._nameToProperty, propertyInfo );
+                TypeInfoInternal::addPropertyNames( _derived._mapNameToProperty, propertyInfo );
             }
-            for ( const FunctionInfo& method : _methods )
+            for ( const FunctionInfo& method : _listMethod )
             {
-                _derived._nameToMethod[method._hashName] = &method;
+                _derived._mapNameToMethod[method._hashName] = &method;
             }
             _derived._bIsCacheBuilt = SW_TRUE;
         }
@@ -288,25 +288,25 @@ namespace sw
         const TypeChain                                 chain     = getTypeChain();
         const uint32                                    depth     = chain.isLoop() ? 1 : chain.size();
 
-        vector<const PropertyInfo*>&         properties = pSnapshot->_properties;
-        unordered_map<hashed_string, uint32> nameToIndex;
+        vector<const PropertyInfo*>&         listProperty = pSnapshot->_listProperty;
+        unordered_map<hashed_string, uint32> mapNameToIndex;
         for ( uint32 level = depth; level > 0; --level )
         {
-            for ( const PropertyInfo& prop : chain[level - 1]->_properties )
+            for ( const PropertyInfo& prop : chain[level - 1]->_listProperty )
             {
-                const auto [iter, bInserted] = nameToIndex.emplace( prop._name, static_cast<uint32>( properties.size() ) );
+                const auto [iter, bInserted] = mapNameToIndex.emplace( prop._name, static_cast<uint32>( listProperty.size() ) );
                 if ( bInserted )
-                    properties.push_back( &prop );
+                    listProperty.push_back( &prop );
                 else
-                    properties[iter->second] = &prop; // 파생이 같은 이름을 제자리에서 덮는다
+                    listProperty[iter->second] = &prop; // 파생이 같은 이름을 제자리에서 덮는다
             }
         }
 
         // 이름과 별칭에서 항목으로 가는 맵을 목록과 함께 만든다. 뒤의 항목(파생)이 앞(기반)을 덮는다.
-        pSnapshot->_nameToProperty.reserve( properties.size() * 2 );
-        for ( const PropertyInfo* pProp : properties )
+        pSnapshot->_mapNameToProperty.reserve( listProperty.size() * 2 );
+        for ( const PropertyInfo* pProp : listProperty )
         {
-            TypeInfoInternal::addPropertyNames( pSnapshot->_nameToProperty, *pProp );
+            TypeInfoInternal::addPropertyNames( pSnapshot->_mapNameToProperty, *pProp );
         }
         // 인터페이스 표도 기반부터 접는다. 같은 인터페이스가 두 번이면 앞(기반)의 것을 두고, 칸이 차면 멈춘다 — 둘 다 등록 검사가 오류로 알린다
         // (`TypeRegistry::reportInterfaceProblems` — 여기는 독점 잠금 안이라 로그를 남기지 않는다).
@@ -317,7 +317,7 @@ namespace sw
                 (void)pSnapshot->_interfaces.add( entry._interfaceName, entry._portOffset );
             }
             if ( chain[level - 1]->hasFlag( TypeDescFlag::RegisteredComponent ) )
-                pSnapshot->_registeredComponentTypes.push_back( chain[level - 1]->_fullyQualifiedName );
+                pSnapshot->_listRegisteredComponentType.push_back( chain[level - 1]->_fullyQualifiedName );
         }
         _derived._inheritedProperties.publish( std::move( pSnapshot ) );
     }
@@ -344,12 +344,12 @@ namespace sw
         _fullyQualifiedName       = other._fullyQualifiedName;
         _parentFullyQualifiedName = other._parentFullyQualifiedName;
         _moduleName               = other._moduleName;
-        _properties               = std::forward<TSource>( source )._properties;
-        _methods                  = std::forward<TSource>( source )._methods;
-        _events                   = std::forward<TSource>( source )._events;
-        _removedProperties        = std::forward<TSource>( source )._removedProperties;
-        _devProperties            = std::forward<TSource>( source )._devProperties;
-        _devMethods               = std::forward<TSource>( source )._devMethods;
+        _listProperty             = std::forward<TSource>( source )._listProperty;
+        _listMethod               = std::forward<TSource>( source )._listMethod;
+        _listEvent                = std::forward<TSource>( source )._listEvent;
+        _listRemovedProperty      = std::forward<TSource>( source )._listRemovedProperty;
+        _listDevProperty          = std::forward<TSource>( source )._listDevProperty;
+        _listDevMethod            = std::forward<TSource>( source )._listDevMethod;
         _ownInterfaces            = other._ownInterfaces;
         _metadata                 = std::forward<TSource>( source )._metadata;
         _typeID                   = other._typeID;
@@ -417,7 +417,7 @@ namespace sw
 
     void TypeInfo::computeDerivedFlags( const TypeResolver& resolver )
     {
-        static const hashed_string kDynamicTypes[] = {
+        static const hashed_string kArrDynamicType[] = {
             hashed_string{ PredefinedNameType::NameType_string },
             hashed_string{ PredefinedNameType::NameType_hashed_string },
         };
@@ -444,7 +444,7 @@ namespace sw
                 bPOD = false;
                 continue;
             }
-            for ( const hashed_string& dynamicType : kDynamicTypes )
+            for ( const hashed_string& dynamicType : kArrDynamicType )
             {
                 if ( resolver.isSameType( prop._typeName, dynamicType ) ) // 잠금 안에서도 부르므로 찾기는 @p resolver 로 한다
                 {
@@ -474,9 +474,9 @@ namespace sw
     PropertyListView TypeInfo::getProperties( TypeScope scope ) const
     {
         if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
-            return PropertyListView{ _properties.data(), _properties.size() };
+            return PropertyListView{ _listProperty.data(), _listProperty.size() };
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
-        return PropertyListView{ snapshot._properties.data(), snapshot._properties.size() };
+        return PropertyListView{ snapshot._listProperty.data(), snapshot._listProperty.size() };
     }
 
     const TypeInterfaceTable& TypeInfo::getInterfaces( TypeScope scope ) const
@@ -491,9 +491,9 @@ namespace sw
     const vector<hashed_string>& TypeInfo::getRegisteredComponentTypes() const
     {
         // 컴포넌트 형식은 모두 부모(`Component`)가 있다 — 판이 없는 것은 레지스트리 밖 사본(테스트 목의 손 `TypeInfo`)뿐이고, 올릴 목록이 없다.
-        static const vector<hashed_string>               s_emptyList;
+        static const vector<hashed_string>               s_listEmpty;
         const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
-        return pSnapshot != nullptr ? pSnapshot->_registeredComponentTypes : s_emptyList;
+        return pSnapshot != nullptr ? pSnapshot->_listRegisteredComponentType : s_listEmpty;
     }
 
     const PropertyInfo* TypeInfo::findPropertyByNameText( string_view nameText ) const
@@ -588,8 +588,8 @@ namespace sw
         if ( selfDepth < constant::reflection::kAncestorDisplayDepth && targetDepth < constant::reflection::kAncestorDisplayDepth )
         {
             // pTarget 의 자기 슬롯이 곧 pTarget 의 이름이다. 이름을 다시 계산하지 않는다.
-            return targetDepth <= selfDepth && _castHeader._ancestorNameIndices[targetDepth].load( std::memory_order_relaxed ) ==
-                                                   pTarget->_castHeader._ancestorNameIndices[targetDepth].load( std::memory_order_relaxed );
+            return targetDepth <= selfDepth && _castHeader._arrAncestorNameIndex[targetDepth].load( std::memory_order_relaxed ) ==
+                                                   pTarget->_castHeader._arrAncestorNameIndex[targetDepth].load( std::memory_order_relaxed );
         }
 
         // 테이블이 없는 쪽(이름 없음, 순환, 테이블보다 깊은 체인)은 부모 포인터를 따라간다.
@@ -603,14 +603,14 @@ namespace sw
 
     void TypeInfo::clearContent()
     {
-        _properties.clear();
-        _devProperties.clear(); // 비트 필드 · 컨테이너 함수가 내린 모듈 코드를 가리킨다
-        _devMethods.clear();    // 호출 함수가 내린 모듈 코드를 가리킨다
-        _methods.clear();
-        _events.clear();
+        _listProperty.clear();
+        _listDevProperty.clear(); // 비트 필드 · 컨테이너 함수가 내린 모듈 코드를 가리킨다
+        _listDevMethod.clear();   // 호출 함수가 내린 모듈 코드를 가리킨다
+        _listMethod.clear();
+        _listEvent.clear();
         clearInheritedProperties();
-        _derived._nameToProperty.clear();
-        _derived._nameToMethod.clear();
+        _derived._mapNameToProperty.clear();
+        _derived._mapNameToMethod.clear();
         _metadata               = {};
         _destroyInstance        = nullptr;
         _addComponent           = nullptr;
@@ -627,7 +627,7 @@ namespace sw
         // 자기부터 위로 이름을 모은다. 순환은 테이블 깊이에서 걸린다. 찾을 수 없는 부모는 체인의 끝이다. `Component`
         // 처럼 등록되지 않은 기반은 이름만 적혀 있으므로, 그 이름을 실패한 캐스트마다 잠그고 레지스트리에서 찾지 않는다.
         // 부모가 나중에 등록되면 registerClass 가 테이블을 모두 비우므로 그때 다시 이어진다.
-        uint32          chains[constant::reflection::kAncestorDisplayDepth];
+        uint32          arrChain[constant::reflection::kAncestorDisplayDepth];
         uint32          chainCount = 0;
         const TypeChain chain      = getTypeChain();
         // 고리 · 상한에서 끝난 사슬은 표를 만들지 않는다.
@@ -637,7 +637,7 @@ namespace sw
             const uint32 nameIndex = TypeInfoInternal::getCanonicalNameIndex( *chain[level] );
             bTableable             = chainCount < constant::reflection::kAncestorDisplayDepth && nameIndex != kNone;
             if ( bTableable )
-                chains[chainCount++] = nameIndex;
+                arrChain[chainCount++] = nameIndex;
         }
         if ( bTableable == false )
         {
@@ -648,7 +648,7 @@ namespace sw
         // 루트가 0 번 슬롯이 되도록 뒤집어 적고, 깊이는 마지막에 publish 한다. 깊이를 본 쪽은 슬롯이 다 채워진 뒤에 보게 된다.
         for ( uint32 index = 0; index < chainCount; ++index )
         {
-            _castHeader._ancestorNameIndices[index].store( chains[chainCount - 1 - index], std::memory_order_relaxed );
+            _castHeader._arrAncestorNameIndex[index].store( arrChain[chainCount - 1 - index], std::memory_order_relaxed );
         }
         _castHeader._ancestorDepth.store( static_cast<uint8>( chainCount - 1 ), std::memory_order_release );
         return true;
@@ -663,7 +663,7 @@ namespace sw
         {
             for ( uint32 seen = 0; seen < chain._count && chain._bLoop == SW_FALSE; ++seen )
             {
-                chain._bLoop = chain._types[seen] == pCurrent ? SW_TRUE : SW_FALSE;
+                chain._bLoop = chain._arrType[seen] == pCurrent ? SW_TRUE : SW_FALSE;
             }
             if ( chain._bLoop != SW_FALSE )
                 break;
@@ -672,7 +672,7 @@ namespace sw
                 chain._bCapped = SW_TRUE;
                 break;
             }
-            chain._types[chain._count++] = pCurrent;
+            chain._arrType[chain._count++] = pCurrent;
             if ( pCurrent->_parentFullyQualifiedName.empty() )
                 break;
             pCurrent = pCurrent->getParentType();
@@ -683,7 +683,7 @@ namespace sw
     const EventInfo* TypeInfo::findEvent( const hashed_string& eventName, TypeScope scope ) const
     {
         if ( scope == TypeScope::Own )
-            return VectorUtil::findBy<&EventInfo::_name>( _events, eventName );
+            return VectorUtil::findBy<&EventInfo::_name>( _listEvent, eventName );
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
             const EventInfo* pEvent = pLevel->findEvent( eventName, TypeScope::Own );
@@ -697,11 +697,11 @@ namespace sw
     {
         if ( scope == TypeScope::Own )
         {
-            if ( _derived._bIsCacheBuilt == SW_FALSE || _methods.size() <= constant::reflection::kLinearSearchThreshold )
-                return VectorUtil::findBy<&FunctionInfo::_hashName>( _methods, methodName );
+            if ( _derived._bIsCacheBuilt == SW_FALSE || _listMethod.size() <= constant::reflection::kLinearSearchThreshold )
+                return VectorUtil::findBy<&FunctionInfo::_hashName>( _listMethod, methodName );
 
-            const auto it = _derived._nameToMethod.find( methodName );
-            return it != _derived._nameToMethod.end() ? it->second : nullptr;
+            const auto it = _derived._mapNameToMethod.find( methodName );
+            return it != _derived._mapNameToMethod.end() ? it->second : nullptr;
         }
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
@@ -717,33 +717,33 @@ namespace sw
         // 부모가 없으면 기반까지 보는 조회도 자기 목록만 본다.
         if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
         {
-            if ( _derived._bIsCacheBuilt == SW_FALSE || _properties.size() <= constant::reflection::kLinearSearchThreshold )
+            if ( _derived._bIsCacheBuilt == SW_FALSE || _listProperty.size() <= constant::reflection::kLinearSearchThreshold )
             {
-                return VectorUtil::findIf( _properties, [&]( const PropertyInfo& propertyInfo )
+                return VectorUtil::findIf( _listProperty, [&]( const PropertyInfo& propertyInfo )
                 { return propertyInfo.matchesName( propertyNameOrAlias ); } );
             }
 
-            const auto it = _derived._nameToProperty.find( propertyNameOrAlias );
-            return it != _derived._nameToProperty.end() ? it->second : nullptr;
+            const auto it = _derived._mapNameToProperty.find( propertyNameOrAlias );
+            return it != _derived._mapNameToProperty.end() ? it->second : nullptr;
         }
         // 목록과 맵을 같은 판에서 읽는다 — 그 사이 다른 판이 발행돼도 섞이지 않는다.
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
-        const PropertyListView                     withBaseList{ snapshot._properties.data(), snapshot._properties.size() };
+        const PropertyListView                     listWithBase{ snapshot._listProperty.data(), snapshot._listProperty.size() };
 
         // 작으면 선형으로 찾는다. 뒤(파생)부터 보아 병합 규칙(파생이 이긴다)과 같은 결과를 낸다.
-        if ( withBaseList.size() <= constant::reflection::kLinearSearchThreshold )
+        if ( listWithBase.size() <= constant::reflection::kLinearSearchThreshold )
         {
-            for ( size_t index = withBaseList.size(); index > 0; --index )
+            for ( size_t index = listWithBase.size(); index > 0; --index )
             {
-                const PropertyInfo& prop = withBaseList[index - 1];
+                const PropertyInfo& prop = listWithBase[index - 1];
                 if ( prop.matchesName( propertyNameOrAlias ) )
                     return &prop;
             }
             return nullptr;
         }
 
-        const auto it = snapshot._nameToProperty.find( propertyNameOrAlias );
-        return it != snapshot._nameToProperty.end() ? it->second : nullptr;
+        const auto it = snapshot._mapNameToProperty.find( propertyNameOrAlias );
+        return it != snapshot._mapNameToProperty.end() ? it->second : nullptr;
     }
 
     const PropertyInfo& TypeInfo::requireCodeProperty( const hashed_string& propertyNameOrAlias ) const
@@ -754,7 +754,7 @@ namespace sw
         {
             if ( pProperty != nullptr )
                 break;
-            pProperty = VectorUtil::findIf( pLevel->_devProperties, [&propertyNameOrAlias]( const PropertyInfo& prop )
+            pProperty = VectorUtil::findIf( pLevel->_listDevProperty, [&propertyNameOrAlias]( const PropertyInfo& prop )
             { return prop.matchesName( propertyNameOrAlias ); } );
         }
         if ( pProperty == nullptr )
@@ -767,7 +767,7 @@ namespace sw
         const DevMethodInfo* pMethod = nullptr;
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
-            pMethod = VectorUtil::findIf( pLevel->_devMethods, [&methodName]( const DevMethodInfo& method )
+            pMethod = VectorUtil::findIf( pLevel->_listDevMethod, [&methodName]( const DevMethodInfo& method )
             { return method._name == methodName; } );
             if ( pMethod != nullptr )
                 break;

@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="5027716480339210341" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="14,34,-28"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="8143302279110457226" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -42,12 +42,12 @@
 					                           _shadowExtent="40"
 					                           _shadowDistance="80"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RuinTrialGameModeComponent _localID="3316098245510097463" _componentName="RuinTrialGameModeComponent" _bActive="true"
 					                            _seed="7"
 					                            _autoPlayInterval="0.5"
@@ -86,7 +86,7 @@
 					                        _windColor="0.8,0.95,0.85,1" />
 					<HUDControllerComponent _localID="1904482037716653189" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

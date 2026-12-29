@@ -40,30 +40,30 @@ namespace
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             if ( mesh->setGeometry( test::MeshTestShapes::makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) == false )
                 return nullptr;
-            vector<MeshLODLevel> levelList;
+            vector<MeshLODLevel> listLevel;
             for ( const float32 error : { firstError, secondError } )
             {
                 MeshLODLevel level{};
-                level._vertices = test::MeshTestShapes::makeQuadVertices();
-                level._vertices.resize( 3 );
-                Mesh::computeTangents( level._vertices );
-                level._indices = vector<uint32>{ 0, 1, 2 };
+                level._listVertex = test::MeshTestShapes::makeQuadVertices();
+                level._listVertex.resize( 3 );
+                Mesh::computeTangents( level._listVertex );
+                level._listIndex = vector<uint32>{ 0, 1, 2 };
                 level._error     = error;
-                levelList.push_back( std::move( level ) );
+                listLevel.push_back( std::move( level ) );
             }
-            return mesh->setLODs( std::move( levelList ) ) ? mesh : nullptr;
+            return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
         }
 
         /** @brief 사각형 꼭짓점을 돌려 이은 삼각형 목록 정점 @p vertexCount 개(3 의 배수)입니다. 어느 세 연속 정점도 다른 꼭짓점이다. */
         static vector<MeshVertex> makeTriangleListVertices( uint32 vertexCount )
         {
-            const vector<MeshVertex> quads = test::MeshTestShapes::makeQuadVertices();
-            vector<MeshVertex>       vertices;
+            const vector<MeshVertex> listQuad = test::MeshTestShapes::makeQuadVertices();
+            vector<MeshVertex>       listVertex;
             for ( uint32 index = 0; index < vertexCount; ++index )
             {
-                vertices.push_back( quads[index % quads.size()] );
+                listVertex.push_back( listQuad[index % listQuad.size()] );
             }
-            return vertices;
+            return listVertex;
         }
 
         /** @brief 정점 12 · 6 · 3 개의 세 단계(거친 단계 오차 0.1 · 0.2)를 가진 메시입니다. 예산 맞추기가 단계마다 줄어드는 정점을 센다. */
@@ -72,42 +72,42 @@ namespace
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             if ( mesh->setGeometry( makeTriangleListVertices( 12 ), Mesh::makeTriangleListIndices( 12 ) ) == false )
                 return nullptr;
-            vector<MeshLODLevel> levelList;
-            const uint32         vertexCounts[] = { 6, 3 };
-            const float32        errors[]       = { 0.1f, 0.2f };
-            for ( size_t levelIndex = 0; levelIndex < SW_COUNT_OF( errors ); ++levelIndex )
+            vector<MeshLODLevel> listLevel;
+            const uint32         arrVertexCount[] = { 6, 3 };
+            const float32        arrError[]       = { 0.1f, 0.2f };
+            for ( size_t levelIndex = 0; levelIndex < SW_COUNT_OF( arrError ); ++levelIndex )
             {
                 MeshLODLevel level{};
-                level._vertices = makeTriangleListVertices( vertexCounts[levelIndex] );
-                Mesh::computeTangents( level._vertices );
-                level._indices = Mesh::makeTriangleListIndices( vertexCounts[levelIndex] );
-                level._error     = errors[levelIndex];
-                levelList.push_back( std::move( level ) );
+                level._listVertex = makeTriangleListVertices( arrVertexCount[levelIndex] );
+                Mesh::computeTangents( level._listVertex );
+                level._listIndex = Mesh::makeTriangleListIndices( arrVertexCount[levelIndex] );
+                level._error     = arrError[levelIndex];
+                listLevel.push_back( std::move( level ) );
             }
-            return mesh->setLODs( std::move( levelList ) ) ? mesh : nullptr;
+            return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
         }
 
         static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }
 
-        /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p currentArray 입니다. */
-        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &currentArray )[3] )
+        /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p arrCurrent 입니다. */
+        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &arrCurrent )[3] )
         {
             const float32                                 hysteresis   = getRefineHysteresis();
-            const float32                                 allowedArray[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
-            vector<MeshLODSubsystem::SkinBudgetCandidate> candidates;
-            for ( size_t index = 0; index < SW_COUNT_OF( allowedArray ); ++index )
+            const float32                                 arrAllowed[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
+            vector<MeshLODSubsystem::SkinBudgetCandidate> listCandidate;
+            for ( size_t index = 0; index < SW_COUNT_OF( arrAllowed ); ++index )
             {
                 // 들어오는 단계는 `update` 가 화면 오차로 고른 것과 같다.
-                candidates.push_back( MeshLODSubsystem::SkinBudgetCandidate{ &levels, allowedArray[index], currentArray[index], MeshLODSubsystem::selectNextLOD( levels, allowedArray[index], currentArray[index], hysteresis ) } );
+                listCandidate.push_back( MeshLODSubsystem::SkinBudgetCandidate{ &levels, arrAllowed[index], arrCurrent[index], MeshLODSubsystem::selectNextLOD( levels, arrAllowed[index], arrCurrent[index], hysteresis ) } );
             }
-            return candidates;
+            return listCandidate;
         }
 
-        static void expectLevels( const vector<MeshLODSubsystem::SkinBudgetCandidate>& candidates, uint32 nearLOD, uint32 middleLOD, uint32 farLOD )
+        static void expectLevels( const vector<MeshLODSubsystem::SkinBudgetCandidate>& listCandidate, uint32 nearLOD, uint32 middleLOD, uint32 farLOD )
         {
-            SW_EXPECT_EQUAL( nearLOD, candidates[0]._lodIndex );
-            SW_EXPECT_EQUAL( middleLOD, candidates[1]._lodIndex );
-            SW_EXPECT_EQUAL( farLOD, candidates[2]._lodIndex );
+            SW_EXPECT_EQUAL( nearLOD, listCandidate[0]._lodIndex );
+            SW_EXPECT_EQUAL( middleLOD, listCandidate[1]._lodIndex );
+            SW_EXPECT_EQUAL( farLOD, listCandidate[2]._lodIndex );
         }
     };
 } // namespace
@@ -139,8 +139,8 @@ SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
     const float32 shrunk = allowed * 0.99f / ( 1.0f + settings._refineHysteresis );
     SW_EXPECT_EQUAL( 0u, MeshLODSubsystem::selectNextLOD( levels, shrunk, 2u, settings._refineHysteresis ) );
     // 허용이 오차와 꼭 같은 경계는 그 단계를 그린다.
-    SW_EXPECT_EQUAL( 1u, levels.selectLOD( levels._errors[0] ) );
-    SW_EXPECT_EQUAL( 2u, levels.selectLOD( levels._errors[1] ) );
+    SW_EXPECT_EQUAL( 1u, levels.selectLOD( levels._listError[0] ) );
+    SW_EXPECT_EQUAL( 2u, levels.selectLOD( levels._listError[1] ) );
 
     SW_EXPECT_EQUAL( 0.0f, LODView::computeAllowedError( view, float3{ 0.0f, 0.0f, -10.0f }, 0.5f, settings.computeErrorNDC() ) );
     SW_EXPECT_EQUAL( MathUtil::kMaxFloat, LODView::computeAllowedError( view, float3{ 0.0f, 0.0f, -50.0f }, 0.5f, settings.computeErrorNDC() ) );
@@ -159,7 +159,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     SW_REQUIRE_TRUE( mesh->getLODCount() > 1 );
 
     GameObjectManager      manager;
-    vector<MeshComponent*> components;
+    vector<MeshComponent*> listComponent;
     for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -168,7 +168,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
         SW_REQUIRE_NOT_NULL( pMesh );
         pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 0.5f * static_cast<float32>( meshIndex ) } ); // 눈에서 10 ~ 265 m
         pMesh->setMesh( mesh );
-        components.push_back( pMesh );
+        listComponent.push_back( pMesh );
     }
     manager.mergePendingAdds();
     manager.flushSceneTransforms();
@@ -179,24 +179,24 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
     const MeshLODTable levels{ *mesh };
     const float32      refineHysteresis = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
-    vector<uint32>     expectedList;
-    for ( const MeshComponent* pMesh : components )
+    vector<uint32>     listExpected;
+    for ( const MeshComponent* pMesh : listComponent )
     {
         const optional<float32> allowedError = lodSystem.computeAllowedError( *pMesh );
         SW_REQUIRE_TRUE( allowedError.has_value() );
-        expectedList.push_back( MeshLODSubsystem::selectNextLOD( levels, *allowedError, pMesh->getLODIndex(), refineHysteresis ) );
+        listExpected.push_back( MeshLODSubsystem::selectNextLOD( levels, *allowedError, pMesh->getLODIndex(), refineHysteresis ) );
     }
 
     lodSystem.update( GameSeconds{ 0.0f } );
     lodSystem.completeFrameJob();
 
-    unordered_set<uint32> lodSet;
+    unordered_set<uint32> uniqueSetLOD;
     for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
     {
-        SW_EXPECT_EQUAL( expectedList[meshIndex], components[meshIndex]->getLODIndex() );
-        lodSet.insert( components[meshIndex]->getLODIndex() );
+        SW_EXPECT_EQUAL( listExpected[meshIndex], listComponent[meshIndex]->getLODIndex() );
+        uniqueSetLOD.insert( listComponent[meshIndex]->getLODIndex() );
     }
-    SW_EXPECT_TRUE( lodSet.size() >= 2u );
+    SW_EXPECT_TRUE( uniqueSetLOD.size() >= 2u );
 }
 
 /**
@@ -209,7 +209,7 @@ SW_TEST_CASE( MeshLODSystemTest, LODListSurvivesRemovalFromTheMiddle )
     SW_REQUIRE_NOT_NULL( mesh.get() );
 
     GameObjectManager      manager;
-    vector<MeshComponent*> components;
+    vector<MeshComponent*> listComponent;
     for ( uint32 meshIndex = 0; meshIndex < 4; ++meshIndex )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -218,21 +218,21 @@ SW_TEST_CASE( MeshLODSystemTest, LODListSurvivesRemovalFromTheMiddle )
         SW_REQUIRE_NOT_NULL( pMesh );
         pMesh->setMesh( mesh );
         pMesh->setMesh( mesh );
-        components.push_back( pMesh );
+        listComponent.push_back( pMesh );
     }
     manager.mergePendingAdds();
 
-    const vector<MeshComponent*>& lods = manager.getPrimitiveRegistry().getLODPrimitives();
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( lods.size() ) );
+    const vector<MeshComponent*>& listLOD = manager.getPrimitiveRegistry().getLODPrimitives();
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listLOD.size() ) );
 
-    components[1]->setMesh( nullptr );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( lods.size() ) );
-    SW_EXPECT_TRUE( lods[1] == components[3] );
+    listComponent[1]->setMesh( nullptr );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listLOD.size() ) );
+    SW_EXPECT_TRUE( listLOD[1] == listComponent[3] );
 
-    components[3]->setMesh( nullptr );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( lods.size() ) );
-    SW_EXPECT_TRUE( lods[0] == components[0] );
-    SW_EXPECT_TRUE( lods[1] == components[2] );
+    listComponent[3]->setMesh( nullptr );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listLOD.size() ) );
+    SW_EXPECT_TRUE( listLOD[0] == listComponent[0] );
+    SW_EXPECT_TRUE( listLOD[1] == listComponent[2] );
 }
 
 /**
@@ -491,11 +491,11 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
     lodSystem.update( GameSeconds{ 0.0f } );
     const uint32 slot = pMesh->getPrimitiveIndex();
 
-    vector<uint32> stateSlots;
-    vector<uint32> transformSlots;
+    vector<uint32> listStateSlot;
+    vector<uint32> listTransformSlot;
     pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 50.0f } );
     manager.flushSceneTransforms();
-    manager.getPrimitiveRegistry().consumeDirty( stateSlots, transformSlots ); // GPUScene 빌더 자리
+    manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot ); // GPUScene 빌더 자리
     lodSystem.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( slot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
     SW_EXPECT_NEAR( 50.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
@@ -509,7 +509,7 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
     lodSystem.completeFrameJob();
     const uint32 changedLOD = pMesh->getLODIndex() == 0 ? 1u : 0u;
     pMesh->setLODIndex( changedLOD );
-    manager.getPrimitiveRegistry().consumeDirty( stateSlots, transformSlots );
+    manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot );
     lodSystem.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( changedLOD, static_cast<uint32>( lodSystem.getSlotCopies()[slot]._lodIndex ) );
 }
@@ -539,10 +539,10 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForMeshContentChangeInPlace
     pMesh->setLODIndex( 0 );
 
     MeshLODLevel level{};
-    level._vertices = test::MeshTestShapes::makeQuadVertices();
-    level._vertices.resize( 3 );
-    Mesh::computeTangents( level._vertices );
-    level._indices = vector<uint32>{ 0, 1, 2 };
+    level._listVertex = test::MeshTestShapes::makeQuadVertices();
+    level._listVertex.resize( 3 );
+    Mesh::computeTangents( level._listVertex );
+    level._listIndex = vector<uint32>{ 0, 1, 2 };
     level._error     = 0.05f;
     SW_REQUIRE_TRUE( mesh->setLODs( vector<MeshLODLevel>{ level } ) );
 
@@ -598,29 +598,29 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
 {
     using Internal                          = MeshLODSubsystemTestInternal;
     const shared_ptr<Mesh> mesh             = MeshLODSubsystemTestInternal::makeCountedLODMesh();
-    const uint32           starts[3]      = { 0, 0, 0 };
+    const uint32           arrStart[3]      = { 0, 0, 0 };
     const float32          refineHysteresis = Internal::getRefineHysteresis();
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( 0.0f < refineHysteresis && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
     const MeshLODTable levels{ *mesh };
 
-    vector<MeshLODSubsystem::SkinBudgetCandidate> fits = Internal::makeCandidates( levels, starts );
-    SW_EXPECT_EQUAL( 30u, MeshLODSubsystem::fitSkinDeformBudget( fits, 30, refineHysteresis ) ); // 12 + 12 + 6
-    Internal::expectLevels( fits, 0, 0, 1 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listFit = Internal::makeCandidates( levels, arrStart );
+    SW_EXPECT_EQUAL( 30u, MeshLODSubsystem::fitSkinDeformBudget( listFit, 30, refineHysteresis ) ); // 12 + 12 + 6
+    Internal::expectLevels( listFit, 0, 0, 1 );
 
     // 문턱 바로 안쪽의 캐릭터가 가장 적은 배율로 내려간다.
-    vector<MeshLODSubsystem::SkinBudgetCandidate> oneSteps = Internal::makeCandidates( levels, starts );
-    SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( oneSteps, 24, refineHysteresis ) );
-    Internal::expectLevels( oneSteps, 0, 1, 1 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listOneStep = Internal::makeCandidates( levels, arrStart );
+    SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( listOneStep, 24, refineHysteresis ) );
+    Internal::expectLevels( listOneStep, 0, 1, 1 );
 
     // 그다음은 먼 캐릭터다(배율 0.2 / 0.15). 가까운 캐릭터(배율 5)는 그대로다.
-    vector<MeshLODSubsystem::SkinBudgetCandidate> twoSteps = Internal::makeCandidates( levels, starts );
-    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( twoSteps, 21, refineHysteresis ) );
-    Internal::expectLevels( twoSteps, 0, 1, 2 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listTwoStep = Internal::makeCandidates( levels, arrStart );
+    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( listTwoStep, 21, refineHysteresis ) );
+    Internal::expectLevels( listTwoStep, 0, 1, 2 );
 
-    vector<MeshLODSubsystem::SkinBudgetCandidate> overList = Internal::makeCandidates( levels, starts );
-    SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( overList, 5, refineHysteresis ) );
-    Internal::expectLevels( overList, 2, 2, 2 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listOver = Internal::makeCandidates( levels, arrStart );
+    SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( listOver, 5, refineHysteresis ) );
+    Internal::expectLevels( listOver, 2, 2, 2 );
 }
 
 /**
@@ -632,26 +632,26 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
 {
     using Internal                          = MeshLODSubsystemTestInternal;
     const shared_ptr<Mesh> mesh             = MeshLODSubsystemTestInternal::makeCountedLODMesh();
-    const uint32           starts[3]      = { 0, 0, 0 };
+    const uint32           arrStart[3]      = { 0, 0, 0 };
     const float32          refineHysteresis = Internal::getRefineHysteresis();
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( refineHysteresis < 0.3f );
     const MeshLODTable levels{ *mesh };
 
-    vector<MeshLODSubsystem::SkinBudgetCandidate> firstList = Internal::makeCandidates( levels, starts );
-    (void)MeshLODSubsystem::fitSkinDeformBudget( firstList, 21, refineHysteresis );
-    Internal::expectLevels( firstList, 0, 1, 2 );
-    const uint32 afterBudgets[3] = { firstList[0]._lodIndex, firstList[1]._lodIndex, firstList[2]._lodIndex };
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listFirst = Internal::makeCandidates( levels, arrStart );
+    (void)MeshLODSubsystem::fitSkinDeformBudget( listFirst, 21, refineHysteresis );
+    Internal::expectLevels( listFirst, 0, 1, 2 );
+    const uint32 arrAfterBudget[3] = { listFirst[0]._lodIndex, listFirst[1]._lodIndex, listFirst[2]._lodIndex };
 
     // 같은 예산 · 같은 허용이면 같은 단계다.
-    vector<MeshLODSubsystem::SkinBudgetCandidate> sameList = Internal::makeCandidates( levels, afterBudgets );
-    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( sameList, 21, refineHysteresis ) );
-    Internal::expectLevels( sameList, 0, 1, 2 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listSame = Internal::makeCandidates( levels, arrAfterBudget );
+    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( listSame, 21, refineHysteresis ) );
+    Internal::expectLevels( listSame, 0, 1, 2 );
 
     // 예산이 풀렸다(여유 없이 고른 합 30 이 든다).
-    vector<MeshLODSubsystem::SkinBudgetCandidate> relaxedList = Internal::makeCandidates( levels, afterBudgets );
-    SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( relaxedList, 30, refineHysteresis ) );
-    Internal::expectLevels( relaxedList, 0, 1, 1 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listRelaxed = Internal::makeCandidates( levels, arrAfterBudget );
+    SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( listRelaxed, 30, refineHysteresis ) );
+    Internal::expectLevels( listRelaxed, 0, 1, 1 );
 }
 
 /**
@@ -673,11 +673,11 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetTieFollowsPrimitiveIndexNotListOrder 
 
     for ( const bool bEarlyFirst : { true, false } )
     {
-        vector<MeshLODSubsystem::SkinBudgetCandidate> candidates;
-        candidates.push_back( bEarlyFirst ? earlySlot : lateSlot );
-        candidates.push_back( bEarlyFirst ? lateSlot : earlySlot );
-        SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( candidates, 9, refineHysteresis ) );
-        for ( const MeshLODSubsystem::SkinBudgetCandidate& candidate : candidates )
+        vector<MeshLODSubsystem::SkinBudgetCandidate> listCandidate;
+        listCandidate.push_back( bEarlyFirst ? earlySlot : lateSlot );
+        listCandidate.push_back( bEarlyFirst ? lateSlot : earlySlot );
+        SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( listCandidate, 9, refineHysteresis ) );
+        for ( const MeshLODSubsystem::SkinBudgetCandidate& candidate : listCandidate )
         {
             SW_EXPECT_EQUAL( candidate._primitiveIndex == 3u ? 2u : 1u, candidate._lodIndex );
         }

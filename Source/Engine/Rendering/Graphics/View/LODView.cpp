@@ -24,10 +24,10 @@ namespace sw
 
             static SphereProjection projectSphere( const LODView& view, const float3& center, float32 radius )
             {
-                float32          depthRows[4];
+                float32          arrDepthRow[4];
                 SphereProjection result{};
-                LODView::computeProjectionTerms( view._viewProj, depthRows, result._scaleY );
-                result._clipW       = center._x * depthRows[0] + center._y * depthRows[1] + center._z * depthRows[2] + depthRows[3];
+                LODView::computeProjectionTerms( view._viewProj, arrDepthRow, result._scaleY );
+                result._clipW       = center._x * arrDepthRow[0] + center._y * arrDepthRow[1] + center._z * arrDepthRow[2] + arrDepthRow[3];
                 result._eyeDistance = ( center - view._position ).getLength();
                 result._bEyeInside  = result._eyeDistance <= radius;
                 result._bMeasurable = result._bEyeInside == false && result._clipW > SW_LOD_MIN_CLIP_W;
@@ -59,7 +59,7 @@ namespace sw
     float32 LODViewSet::computeScreenSize( const float3& center, float32 radius ) const
     {
         float32 screenSize = 0.0f;
-        for ( const LODView& view : _views )
+        for ( const LODView& view : _listView )
         {
             screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( view, center, radius ) );
         }
@@ -79,7 +79,7 @@ namespace sw
             const float32                           depth      = projection._bMeasurable ? projection._clipW : MathUtil::max( projection._eyeDistance, radius );
             screenSize                                         = MathUtil::max( screenSize, depth > MathUtil::kEpsilon ? radius * projection._scaleY / depth : 1.0f );
         };
-        for ( const LODView& view : _views )
+        for ( const LODView& view : _listView )
         {
             measure( view );
         }
@@ -91,7 +91,7 @@ namespace sw
     float32 LODViewSet::computeAllowedError( const float3& center, float32 radius, float32 errorNDC ) const
     {
         float32 allowed = MathUtil::kMaxFloat;
-        for ( const LODView& view : _views )
+        for ( const LODView& view : _listView )
         {
             allowed = MathUtil::min( allowed, LODView::computeAllowedError( view, center, radius, errorNDC ) );
         }
@@ -100,12 +100,12 @@ namespace sw
         return allowed;
     }
 
-    void LODView::computeProjectionTerms( const float4x4& viewProj, float32 ( &outDepthRows )[4], float32& outScaleY )
+    void LODView::computeProjectionTerms( const float4x4& viewProj, float32 ( &outArrDepthRow )[4], float32& outScaleY )
     {
-        outDepthRows[0] = viewProj._14;
-        outDepthRows[1] = viewProj._24;
-        outDepthRows[2] = viewProj._34;
-        outDepthRows[3] = viewProj._44;
-        outScaleY       = MathUtil::sqrt( viewProj._12 * viewProj._12 + viewProj._22 * viewProj._22 + viewProj._32 * viewProj._32 );
+        outArrDepthRow[0] = viewProj._14;
+        outArrDepthRow[1] = viewProj._24;
+        outArrDepthRow[2] = viewProj._34;
+        outArrDepthRow[3] = viewProj._44;
+        outScaleY         = MathUtil::sqrt( viewProj._12 * viewProj._12 + viewProj._22 * viewProj._22 + viewProj._32 * viewProj._32 );
     }
 } // namespace sw

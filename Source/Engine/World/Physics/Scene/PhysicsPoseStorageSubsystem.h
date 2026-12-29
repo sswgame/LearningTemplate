@@ -21,7 +21,7 @@ namespace sw
     class PhysicsComponent;
 
     /**
-     * @brief 컴포넌트가 다음 물리 프레임에 바디에 줄 명령입니다. 틱 중 어느 워커에서든 쌓고(칸의 잠금 `PhysicsBodyPage::_commandLocks` 아래), 물리 프레임이 게임 스레드에서 씁니다.
+     * @brief 컴포넌트가 다음 물리 프레임에 바디에 줄 명령입니다. 틱 중 어느 워커에서든 쌓고(칸의 잠금 `PhysicsBodyPage::_arrCommandLock` 아래), 물리 프레임이 게임 스레드에서 씁니다.
      * @details 물리 씬은 한 스레드에서만 만집니다(Box2D 는 동시 호출을 막는다) — 병렬 틱의 `addForce` 가 씬을 바로 부르지 않는 이유입니다.
      *          힘 · 토크는 그 프레임의 모든 스텝에, 충격량은 첫 스텝에 한 번 줍니다.
      */
@@ -63,24 +63,24 @@ namespace sw
         static constexpr uint32    kSlotCount = 1u << kSlotShift;
         static constexpr uint32    kSlotMask  = kSlotCount - 1u;
 
-        Command           _commands[kSlotCount];     ///< 다음 물리 프레임 입력(`_commandLocks` 아래)
-        SpinLock          _commandLocks[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
-        PhysicsComponent* _owners[kSlotCount]{};     ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
+        Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
+        SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
+        PhysicsComponent* _arrOwner[kSlotCount]{};     ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
         {
-            _commands[pageIndex] = Command{};
-            _owners[pageIndex]   = pOwner;
+            _arrCommand[pageIndex] = Command{};
+            _arrOwner[pageIndex]   = pOwner;
         }
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. */
-        void releaseSlot( uint32 pageIndex ) { _owners[pageIndex] = nullptr; }
+        void releaseSlot( uint32 pageIndex ) { _arrOwner[pageIndex] = nullptr; }
         /** @brief 입력 칸을 잠그고 @p function( Command& ) 을 부릅니다(어느 스레드든 — 읽기도 이 길로 한다). */
         template <typename TFunction>
         void editCommand( uint32 pageIndex, TFunction&& function )
         {
-            ScopedLock<SpinLock> lock{ _commandLocks[pageIndex] };
-            function( _commands[pageIndex] );
+            ScopedLock<SpinLock> lock{ _arrCommandLock[pageIndex] };
+            function( _arrCommand[pageIndex] );
         }
     };
 
@@ -89,7 +89,7 @@ namespace sw
      * @brief 강체 칸 256 개의 바디 핸들 · 앞뒤 스텝 자세 · 속도 · 명령입니다. 값마다 배열 하나라, 스텝마다 움직인 바디를 읽는 일괄 쓰기(`ScenePhysicsSubsystem::readMovedBodies`)가
      *        컴포넌트를 거치지 않고 칸에 바로 쓴다(`applySteppedPose`).
      * @details 칸은 강체 컴포넌트의 수명(만들어질 때 받고 없어질 때 놓는다)이라 바디를 다시 지어도(속성 변경 · 끄고 켜기) 쌓인 명령이 남는다 — 바디 칸 번호로
-     *          두면 다시 지을 때 명령을 옮겨야 한다. 바디 칸 → 강체 칸 표는 씬(`ScenePhysicsSubsystem::registerBodyOwner`)이 들고, 세대 확인은 이 페이지의 `_bodies` 로 한다.
+     *          두면 다시 지을 때 명령을 옮겨야 한다. 바디 칸 → 강체 칸 표는 씬(`ScenePhysicsSubsystem::registerBodyOwner`)이 들고, 세대 확인은 이 페이지의 `_arrBody` 로 한다.
      *
      *          스레드 계약: 자세 · 속도 · 바디 핸들은 게임 스레드(물리 프레임)와 그 프레임의 일괄 읽기 워커(칸끼리 겹치지 않는다)만 쓴다. 명령은 어느 틱
      *          워커든 칸의 스핀락 아래에서 쌓는다.
@@ -107,32 +107,32 @@ namespace sw
 
         static constexpr uint32 kSlotCount = CommandBase::kSlotCount;
 
-        PhysicsBodyHandle _bodies[kSlotCount];            ///< 칸 주인의 바디(없으면 무효). 움직인 바디 목록의 세대 확인에 쓴다
-        Vector            _previousPositions[kSlotCount]; ///< 보간의 앞 스텝 자리
-        Vector            _currentPositions[kSlotCount];  ///< 마지막 스텝 자리
-        Rotation          _previousRotations[kSlotCount];
-        Rotation          _currentRotations[kSlotCount];
-        Vector            _linearVelocities[kSlotCount];    ///< 마지막 스텝 뒤 선속도
-        Angular           _angularVelocities[kSlotCount]{}; ///< 마지막 스텝 뒤 각속도
-        uint64            _movedSteps[kSlotCount]{};        ///< 바디가 마지막으로 깨어 있던 스텝의 일련번호(`FixedStepClockGroup::_lastStepSerial` 과 견준다)
+        PhysicsBodyHandle _arrBody[kSlotCount];             ///< 칸 주인의 바디(없으면 무효). 움직인 바디 목록의 세대 확인에 쓴다
+        Vector            _arrPreviousPosition[kSlotCount]; ///< 보간의 앞 스텝 자리
+        Vector            _arrCurrentPosition[kSlotCount];  ///< 마지막 스텝 자리
+        Rotation          _arrPreviousRotation[kSlotCount];
+        Rotation          _arrCurrentRotation[kSlotCount];
+        Vector            _arrLinearVelocity[kSlotCount];    ///< 마지막 스텝 뒤 선속도
+        Angular           _arrAngularVelocity[kSlotCount]{}; ///< 마지막 스텝 뒤 각속도
+        uint64            _arrMovedStep[kSlotCount]{};       ///< 바디가 마지막으로 깨어 있던 스텝의 일련번호(`FixedStepClockGroup::_lastStepSerial` 과 견준다)
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
         {
-            _bodies[pageIndex]            = PhysicsBodyHandle{};
-            _previousPositions[pageIndex] = Vector{};
-            _currentPositions[pageIndex]  = Vector{};
-            _previousRotations[pageIndex] = Rotation{};
-            _currentRotations[pageIndex]  = Rotation{};
-            _linearVelocities[pageIndex]  = Vector{};
-            _angularVelocities[pageIndex] = Angular{};
-            _movedSteps[pageIndex]        = 0;
+            _arrBody[pageIndex]             = PhysicsBodyHandle{};
+            _arrPreviousPosition[pageIndex] = Vector{};
+            _arrCurrentPosition[pageIndex]  = Vector{};
+            _arrPreviousRotation[pageIndex] = Rotation{};
+            _arrCurrentRotation[pageIndex]  = Rotation{};
+            _arrLinearVelocity[pageIndex]   = Vector{};
+            _arrAngularVelocity[pageIndex]  = Angular{};
+            _arrMovedStep[pageIndex]        = 0;
             CommandBase::initializeSlot( pageIndex, pOwner );
         }
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. */
         void releaseSlot( uint32 pageIndex )
         {
-            _bodies[pageIndex] = PhysicsBodyHandle{};
+            _arrBody[pageIndex] = PhysicsBodyHandle{};
             CommandBase::releaseSlot( pageIndex );
         }
         /** @brief 앞뒤 스텝 자세를 둘 다 @p position · @p rotation 으로 둡니다(바디를 만들거나 순간이동 — 보간을 끊는다). */
@@ -144,38 +144,38 @@ namespace sw
         /** @brief 앞뒤 스텝 자리만 @p position 으로 둡니다(회전의 보간은 잇는다). */
         void resetPosition( uint32 pageIndex, const Vector& position )
         {
-            _previousPositions[pageIndex] = position;
-            _currentPositions[pageIndex]  = position;
+            _arrPreviousPosition[pageIndex] = position;
+            _arrCurrentPosition[pageIndex]  = position;
         }
         /** @brief 앞뒤 스텝 회전만 @p rotation 으로 둡니다(자리의 보간은 잇는다). */
         void resetRotation( uint32 pageIndex, const Rotation& rotation )
         {
-            _previousRotations[pageIndex] = rotation;
-            _currentRotations[pageIndex]  = rotation;
+            _arrPreviousRotation[pageIndex] = rotation;
+            _arrCurrentRotation[pageIndex]  = rotation;
         }
         /** @brief 잠든 바디의 앞 스텝 자세를 지금 자세로 당깁니다(보간할 사이가 없다). */
         void holdPose( uint32 pageIndex )
         {
-            _previousPositions[pageIndex] = _currentPositions[pageIndex];
-            _previousRotations[pageIndex] = _currentRotations[pageIndex];
+            _arrPreviousPosition[pageIndex] = _arrCurrentPosition[pageIndex];
+            _arrPreviousRotation[pageIndex] = _arrCurrentRotation[pageIndex];
         }
         /** @brief 이 스텝에 깨어 있던 바디의 자세 · 속도 @p state 를 받습니다(일괄 읽기 워커 구간 — 칸끼리 겹치지 않는다). */
         void applySteppedPose( uint32 pageIndex, const State& state, uint64 stepCount )
         {
-            _previousPositions[pageIndex] = _currentPositions[pageIndex];
-            _previousRotations[pageIndex] = _currentRotations[pageIndex];
-            _currentPositions[pageIndex]  = state._position;
-            _currentRotations[pageIndex]  = state._rotation;
-            _linearVelocities[pageIndex]  = state._linearVelocity;
-            _angularVelocities[pageIndex] = state._angularVelocity;
-            _movedSteps[pageIndex]        = stepCount;
+            _arrPreviousPosition[pageIndex] = _arrCurrentPosition[pageIndex];
+            _arrPreviousRotation[pageIndex] = _arrCurrentRotation[pageIndex];
+            _arrCurrentPosition[pageIndex]  = state._position;
+            _arrCurrentRotation[pageIndex]  = state._rotation;
+            _arrLinearVelocity[pageIndex]   = state._linearVelocity;
+            _arrAngularVelocity[pageIndex]  = state._angularVelocity;
+            _arrMovedStep[pageIndex]        = stepCount;
         }
     };
 
     /**
      * @struct CharacterCommand3D
      * @brief 3D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다 — 이동 요청과 아직 스텝에 넘기지 않은 대기(점프 · 루트 모션 · 면 속도 · 이동 계수 · 발사 · 필드).
-     * @details 아무 틱 워커든 칸의 잠금(`PhysicsCommandPage::_commandLocks`) 아래에서 쌓고, 물리 프레임(`onPhysicsFrameBegin` · `onPrePhysicsStep`)이 꺼낸다.
+     * @details 아무 틱 워커든 칸의 잠금(`PhysicsCommandPage::_arrCommandLock`) 아래에서 쌓고, 물리 프레임(`onPhysicsFrameBegin` · `onPrePhysicsStep`)이 꺼낸다.
      */
     struct CharacterCommand3D
     {

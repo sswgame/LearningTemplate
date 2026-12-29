@@ -16,7 +16,7 @@ namespace sw
 {
     SceneMoveQueue::SceneMoveQueue()
         : _sharedLock{}
-        , _queues{}
+        , _arrQueue{}
     {
     }
 
@@ -24,7 +24,7 @@ namespace sw
     {
         if ( component._pManager == nullptr )
             return;
-        uint8& queued = component._pTransformPage->_moveQueuedArray[component.getPageIndex()];
+        uint8& queued = component._pTransformPage->_arrMoveQueued[component.getPageIndex()];
         queued        = static_cast<uint8>( queued | consumerMask );
         component._pManager->getMoveDispatch().push( component._transformSlot, consumerMask );
     }
@@ -36,14 +36,14 @@ namespace sw
         {
             if ( ( consumerMask & ( 1u << index ) ) == 0 )
                 continue;
-            ConsumerQueue& queue = _queues[index];
-            if ( scratch < queue._scratchList.size() )
+            ConsumerQueue& queue = _arrQueue[index];
+            if ( scratch < queue._listScratch.size() )
             {
-                queue._scratchList.data()[scratch].push_back( slot ); // 스레드마다 제 칸만 — 바깥 목록은 구독 때 잡고 바뀌지 않는다
+                queue._listScratch.data()[scratch].push_back( slot ); // 스레드마다 제 칸만 — 바깥 목록은 구독 때 잡고 바뀌지 않는다
                 continue;
             }
             ScopedLock<SpinLock> lock{ _sharedLock };
-            queue._sharedList.push_back( slot );
+            queue._listShared.push_back( slot );
         }
     }
 
@@ -51,12 +51,12 @@ namespace sw
     {
         for ( uint32 index = 0; index < kMaxConsumerCount; ++index )
         {
-            ConsumerQueue& queue = _queues[index];
+            ConsumerQueue& queue = _arrQueue[index];
             if ( queue._bUsed )
                 continue;
             queue._bUsed = true;
-            queue._scratchList.clear();
-            queue._scratchList.resize( EngineThreadAccess::getParallelScratchSlotCount() ); // 워커마다 자기 칸만 쓴다 — 여기서 한 번 잡고 도는 동안 바뀌지 않는다
+            queue._listScratch.clear();
+            queue._listScratch.resize( EngineThreadAccess::getParallelScratchSlotCount() ); // 워커마다 자기 칸만 쓴다 — 여기서 한 번 잡고 도는 동안 바뀌지 않는다
             return index;
         }
         FatalFormat::reportFatalError( "SceneMoveQueue is out of consumer slots (%# per manager)", kMaxConsumerCount );
@@ -65,7 +65,7 @@ namespace sw
 
     void SceneMoveQueue::removeConsumer( uint32 consumerIndex )
     {
-        _queues[consumerIndex] = ConsumerQueue{};
+        _arrQueue[consumerIndex] = ConsumerQueue{};
     }
 
     SceneMoveListener::SceneMoveListener( GameObjectManager& manager )
@@ -83,13 +83,13 @@ namespace sw
     void SceneMoveListener::track( const SceneComponent& component )
     {
         SW_ASSERT( component._pManager == _pManager );
-        const uint8         bit    = static_cast<uint8>( 1u << _index );
-        const uint32        index  = component.getPageIndex();
-        SceneTransformPage& page   = *component._pTransformPage;
-        page._moveInterests[index] = static_cast<uint8>( page._moveInterests[index] | bit );
-        if ( ( page._moveQueuedArray[index] & bit ) != 0 )
+        const uint8         bit      = static_cast<uint8>( 1u << _index );
+        const uint32        index    = component.getPageIndex();
+        SceneTransformPage& page     = *component._pTransformPage;
+        page._arrMoveInterest[index] = static_cast<uint8>( page._arrMoveInterest[index] | bit );
+        if ( ( page._arrMoveQueued[index] & bit ) != 0 )
             return;
-        page._moveQueuedArray[index] = static_cast<uint8>( page._moveQueuedArray[index] | bit );
+        page._arrMoveQueued[index] = static_cast<uint8>( page._arrMoveQueued[index] | bit );
         _pDispatch->push( component._transformSlot, bit );
     }
 
@@ -100,45 +100,45 @@ namespace sw
         const uint8         keep     = static_cast<uint8>( ~( 1u << _index ) );
         const uint32        index    = slot & SceneTransformPage::kSlotMask;
         SceneTransformPage& page     = *engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
-        page._moveInterests[index]   = static_cast<uint8>( page._moveInterests[index] & keep );
-        page._moveQueuedArray[index] = static_cast<uint8>( page._moveQueuedArray[index] & keep ); // 줄에 남은 칸 번호는 꺼낼 때 건너뛴다
+        page._arrMoveInterest[index] = static_cast<uint8>( page._arrMoveInterest[index] & keep );
+        page._arrMoveQueued[index]   = static_cast<uint8>( page._arrMoveQueued[index] & keep ); // 줄에 남은 칸 번호는 꺼낼 때 건너뛴다
     }
 
     bool SceneMoveListener::isAlive( uint32 slot, const SceneComponent* pComponent )
     {
         const SceneTransformPage* pPage = engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
-        return pPage != nullptr && pComponent != nullptr && pPage->_owners[slot & SceneTransformPage::kSlotMask] == pComponent;
+        return pPage != nullptr && pComponent != nullptr && pPage->_arrOwner[slot & SceneTransformPage::kSlotMask] == pComponent;
     }
 
-    void SceneMoveListener::takeMoved( vector<SceneComponent*>& outMovedList )
+    void SceneMoveListener::takeMoved( vector<SceneComponent*>& outListMoved )
     {
-        outMovedList.clear();
+        outListMoved.clear();
         const uint8                           bit       = static_cast<uint8>( 1u << _index );
         const SceneTransformStorageSubsystem& storage   = engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
         const uint8                           keep      = static_cast<uint8>( ~bit );
-        const auto                            takeSlots = [&]( vector<uint32>& slots )
+        const auto                            takeSlots = [&]( vector<uint32>& listSlot )
         {
-            for ( const uint32 slot : slots )
+            for ( const uint32 slot : listSlot )
             {
                 SceneTransformPage* pPage  = storage.findPage( slot );
                 const uint32        index  = slot & SceneTransformPage::kSlotMask;
-                SceneComponent*     pOwner = pPage != nullptr ? pPage->_owners[index] : nullptr;
+                SceneComponent*     pOwner = pPage != nullptr ? pPage->_arrOwner[index] : nullptr;
                 // 끊었거나 사라졌거나(비트가 없다) 다른 매니저의 컴포넌트가 그 칸을 다시 받았다 — 그 매니저의 줄을 건드리지 않는다.
-                const bool bMine = pOwner != nullptr && pOwner->_pManager == _pManager && ( pPage->_moveQueuedArray[index] & bit ) != 0;
+                const bool bMine = pOwner != nullptr && pOwner->_pManager == _pManager && ( pPage->_arrMoveQueued[index] & bit ) != 0;
                 if ( bMine == false )
                     continue;
-                pPage->_moveQueuedArray[index] = static_cast<uint8>( pPage->_moveQueuedArray[index] & keep );
-                if ( ( pPage->_moveInterests[index] & bit ) != 0 )
-                    outMovedList.push_back( pOwner );
+                pPage->_arrMoveQueued[index] = static_cast<uint8>( pPage->_arrMoveQueued[index] & keep );
+                if ( ( pPage->_arrMoveInterest[index] & bit ) != 0 )
+                    outListMoved.push_back( pOwner );
             }
-            slots.clear();
+            listSlot.clear();
         };
-        SceneMoveQueue::ConsumerQueue& queue = _pDispatch->_queues[_index];
-        for ( vector<uint32>& slots : queue._scratchList )
+        SceneMoveQueue::ConsumerQueue& queue = _pDispatch->_arrQueue[_index];
+        for ( vector<uint32>& listSlot : queue._listScratch )
         {
-            takeSlots( slots );
+            takeSlots( listSlot );
         }
         ScopedLock<SpinLock> lock{ _pDispatch->_sharedLock };
-        takeSlots( queue._sharedList );
+        takeSlots( queue._listShared );
     }
 } // namespace sw

@@ -33,7 +33,7 @@ namespace
         {
             model.selectSystem( index );
             model.gather( state );
-            for ( const string& npc : state._npcs )
+            for ( const string& npc : state._listNPC )
             {
                 if ( npc == "schedule_debug_test_npc" )
                     return true;
@@ -55,9 +55,9 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     ScheduleDebugViewState state;
     SW_REQUIRE_TRUE( selectTestSystem( model, state ) );
     SW_EXPECT_TRUE( state._bHasSystem == SW_TRUE );
-    SW_EXPECT_EQUAL( size_t{ 2 }, state._npcs.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, state._listNPC.size() );
     SW_EXPECT_FALSE( state._selectedNPC.has_value() );
-    SW_EXPECT_TRUE( state._rows.empty() );
+    SW_EXPECT_TRUE( state._listRow.empty() );
     SW_EXPECT_EQUAL( 8 * 60, state._nowMinute );
     SW_EXPECT_EQUAL( state._nowMinute, state._previewMinute ); // 시계를 따라간다
 
@@ -66,15 +66,15 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     model.setPreviewMinute( 10 * 60 );
     model.gather( state );
     SW_REQUIRE_TRUE( state._selectedNPC.has_value() );
-    SW_EXPECT_EQUAL( string( "schedule_debug_test_npc" ), state._npcs[static_cast<size_t>( *state._selectedNPC )] );
-    SW_EXPECT_FALSE( state._rows.empty() );
+    SW_EXPECT_EQUAL( string( "schedule_debug_test_npc" ), state._listNPC[static_cast<size_t>( *state._selectedNPC )] );
+    SW_EXPECT_FALSE( state._listRow.empty() );
     SW_EXPECT_FALSE( state._explanation.empty() );
     SW_EXPECT_FALSE( state._rawTimeline.empty() );
     SW_EXPECT_EQUAL( 10 * 60, state._previewMinute );
     SW_EXPECT_TRUE( state._bFollowClock == SW_FALSE );
-    SW_EXPECT_EQUAL( static_cast<uint32>( state._rows.size() ), model.getPublished()._timelineRowCount );
+    SW_EXPECT_EQUAL( static_cast<uint32>( state._listRow.size() ), model.getPublished()._timelineRowCount );
     // 시간축 트랙의 구간은 행의 분 범위다. 미리 보는 시각을 덮는 행이 그 시각을 품는다
-    for ( const ScheduleTimelineRow& row : state._rows )
+    for ( const ScheduleTimelineRow& row : state._listRow )
     {
         SW_EXPECT_TRUE( row._startMinute <= row._endMinute );
         if ( row._bActive )

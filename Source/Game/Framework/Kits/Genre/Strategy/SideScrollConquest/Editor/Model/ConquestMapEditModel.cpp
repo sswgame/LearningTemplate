@@ -19,27 +19,27 @@ namespace sw::editor
 
     ConquestMapEditModel::ConquestMapEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<ConquestCatalog>{ stack, std::move( readInteraction ) }
-        , _siteElements{}
+        , _listSiteElement{}
     {
     }
 
     void ConquestMapEditModel::rebuildRows()
     {
-        _siteElements.clear();
+        _listSiteElement.clear();
         if ( isRuntimeLoaded() == false )
             return;
-        collectChildren( getDocument().getParsed().getRootIndex(), ConquestMapEditModelInternal::kSiteElement, _siteElements );
-        if ( matchRuntimeCount( _siteElements.size(), _runtime.getSites().size() ) == false )
-            _siteElements.clear();
+        collectChildren( getDocument().getParsed().getRootIndex(), ConquestMapEditModelInternal::kSiteElement, _listSiteElement );
+        if ( matchRuntimeCount( _listSiteElement.size(), _runtime.getSites().size() ) == false )
+            _listSiteElement.clear();
     }
 
     float2 ConquestMapEditModel::computeFrontRange() const
     {
-        const vector<ConquestSiteDef>& sites = _runtime.getSites();
-        if ( sites.empty() )
+        const vector<ConquestSiteDef>& listSite = _runtime.getSites();
+        if ( listSite.empty() )
             return float2{ 0.0f, 0.0f };
-        float2 range{ sites.front()._x, sites.front()._x };
-        for ( const ConquestSiteDef& site : sites )
+        float2 range{ listSite.front()._x, listSite.front()._x };
+        for ( const ConquestSiteDef& site : listSite )
         {
             range._x = MathUtil::min( range._x, site._x - site._captureRadius );
             range._y = MathUtil::max( range._y, site._x + site._captureRadius );
@@ -49,8 +49,8 @@ namespace sw::editor
 
     bool ConquestMapEditModel::setSitePosition( uint32 site, float32 x )
     {
-        if ( site >= _siteElements.size() || x == _runtime.getSites()[site]._x )
+        if ( site >= _listSiteElement.size() || x == _runtime.getSites()[site]._x )
             return false;
-        return setAttributes( _siteElements[site], { makeNumber( XMLFields::getFieldAttributeName( &ConquestSiteDef::_x ), x ) } );
+        return setAttributes( _listSiteElement[site], { makeNumber( XMLFields::getFieldAttributeName( &ConquestSiteDef::_x ), x ) } );
     }
 } // namespace sw::editor

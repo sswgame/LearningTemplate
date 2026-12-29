@@ -138,7 +138,7 @@ namespace sw
          * @brief 이 뼈들의 바디를 래그돌에서 분리합니다. 시뮬레이션에서 빼고, 그 바디에 걸린 관절(부모와 자식 쪽)을 지웁니다.
          *        잘려 나간 영역에서 보이지 않는 바디가 부딪히거나, 빠진 바디를 잇는 관절이 남지 않게 하려는 것입니다. 되돌리기는 풀 반환(`resetToSpawnState`)이 물리 에셋을 다시 읽어 바디째 다시 세운다.
          */
-        void detachBoneBodies( const vector<hashed_string>& bones );
+        void detachBoneBodies( const vector<hashed_string>& listBone );
         /** @brief 맞은 에셋 바디 번호입니다 — 히트가 실어 온 번호(`HitInfo::_bodyIndex`)가 먼저, 없으면 바디 핸들로 찾습니다. 이 래그돌의 바디가 아니면 없음입니다. */
         optional<uint32> findHitBodyIndex( const HitInfo& hit ) const;
         /** @brief 바디 핸들의 에셋 바디 번호입니다. 이 래그돌의 바디가 아니면 없음입니다. */
@@ -184,17 +184,17 @@ namespace sw
         void refreshBoneNames( const Skeleton& skeleton );
         /** @brief 유닛의 현재 포즈 뷰입니다(이름, 부모, 모델 공간). */
         PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit ) const;
-        /** @brief 유닛의 뼈 이름 · 부모와 모델 공간 @p models(애니메이션 목표 등)의 뷰입니다. */
-        PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& models ) const;
-        /** @brief 바디 @p bodyIndex 와 그 아래 바디들에 @p value 를 표시합니다(@p inoutMasks). */
-        void markSubtree( uint32 bodyIndex, vector<uint8>& inoutMasks ) const;
+        /** @brief 유닛의 뼈 이름 · 부모와 모델 공간 @p listModel(애니메이션 목표 등)의 뷰입니다. */
+        PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const;
+        /** @brief 바디 @p bodyIndex 와 그 아래 바디들에 @p value 를 표시합니다(@p inoutListMask). */
+        void markSubtree( uint32 bodyIndex, vector<uint8>& inoutListMask ) const;
         /** @brief 게임 스레드에서 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. */
         void updateWeights( SkeletalMeshComponent& unit, float32 deltaSeconds );
         /** @brief 후처리 단계에서 애니메이션 포즈와 물리 자세를 뼈 가중치로 섞습니다(워커). */
         void blendPhysicsPose( SkeletalMeshComponent& unit );
         /** @brief 이 오브젝트의 캐릭터 컨트롤러를 시뮬레이션에서 뺍니다(래그돌 동안 캡슐이 막지 않게). 놓기는 `_controllerSuspension` 을 비우는 것이다 — 남이 세운 것은 그대로다. */
         void suspendController();
-        /** @brief 떼어 낸 뼈(`_detachedBones`)의 바디와 관절을 시뮬레이션에서 뺍니다. 바디를 지을 때마다 부릅니다. */
+        /** @brief 떼어 낸 뼈(`_listDetachedBone`)의 바디와 관절을 시뮬레이션에서 뺍니다. 바디를 지을 때마다 부릅니다. */
         void applyDetachedBones( IPhysicsScene3D& scene );
         /** @brief 래그돌 동안 관절 모터를 섞기 전 애니메이션 포즈로 끌고(`_poweredMaxTorque` > 0), 벗어나면 끕니다. */
         void drivePoweredMotors( IPhysicsScene3D& scene );
@@ -236,40 +236,40 @@ namespace sw
         PROPERTY( Transient )
         PhysicsRagdoll _ragdoll;
         PROPERTY( Transient )
-        vector<hashed_string> _boneNames;
+        vector<hashed_string> _listBoneName;
         PROPERTY( Transient )
-        vector<float32> _bodyWeights; ///< 바디마다 물리 섞임 가중치다.
+        vector<float32> _listBodyWeight; ///< 바디마다 물리 섞임 가중치다.
         PROPERTY( CustomState )
-        vector<Countdown> _reactionTimes; ///< 바디마다 남은 맞음 반응 시간이다.
+        vector<Countdown> _listReactionTime; ///< 바디마다 남은 맞음 반응 시간이다.
         PROPERTY( Transient )
-        vector<uint8> _bodyDynamicList; ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
+        vector<uint8> _listBodyDynamic; ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
         PROPERTY( Transient )
-        vector<uint8> _appliedDynamicList; ///< 바디에 실제로 적용된 종류다.
+        vector<uint8> _listAppliedDynamic; ///< 바디에 실제로 적용된 종류다.
         PROPERTY( CustomState )
-        vector<uint8> _partialMasks; ///< 부분 래그돌에 속한 바디다.
+        vector<uint8> _listPartialMask; ///< 부분 래그돌에 속한 바디다.
         PROPERTY( CustomState )
-        vector<float32> _blendStartWeights; ///< 돌아가기를 시작할 때의 바디 가중치다.
+        vector<float32> _listBlendStartWeight; ///< 돌아가기를 시작할 때의 바디 가중치다.
         PROPERTY( Transient )
-        vector<float32> _boneWeights; ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
+        vector<float32> _listBoneWeight; ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
         PROPERTY( Transient )
-        vector<float4x4> _physicsModels; ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
+        vector<float4x4> _listPhysicsModel; ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
         PROPERTY( Transient )
-        vector<float4x4> _animationModels; ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
+        vector<float4x4> _listAnimationModel; ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
         PROPERTY( Transient )
-        vector<float3> _kinematicStartPositions;
+        vector<float3> _listKinematicStartPosition;
         PROPERTY( Transient )
-        vector<float3> _kinematicTargetPositions;
+        vector<float3> _listKinematicTargetPosition;
         PROPERTY( Transient )
-        vector<quaternion> _kinematicStartRotations;
+        vector<quaternion> _listKinematicStartRotation;
         PROPERTY( Transient )
-        vector<quaternion> _kinematicTargetRotations;
+        vector<quaternion> _listKinematicTargetRotation;
         PROPERTY( Transient )
-        vector<PendingImpulse> _pendingImpulses;
+        vector<PendingImpulse> _listPendingImpulse;
         PROPERTY( Transient )
-        vector<hashed_string> _detachedBones; ///< 떼어 낸 뼈(절단) — 바디를 다시 지어도 떼어 둔다
+        vector<hashed_string> _listDetachedBone; ///< 떼어 낸 뼈(절단) — 바디를 다시 지어도 떼어 둔다
         PROPERTY( Transient )
         Pose                   _physicsPose;        ///< 후처리용 스크래치 버퍼다.
-        IdentityToken          _boneNameSkeletonID; ///< `_boneNames` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
+        IdentityToken          _boneNameSkeletonID; ///< `_listBoneName` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         AnimationPhaseTaskLink _phaseTaskLink;      ///< 같은 오브젝트의 유닛에 건 단계 작업
         PROPERTY( Transient )
         AssetReloadWatch<PhysicsAsset> _assetReload;

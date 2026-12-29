@@ -47,10 +47,10 @@ namespace sw
         uint64               _settingsHash{ 0 }; ///< `NavMeshSettings::computeAgentTypeHash`
         uint64               _inputHash{ 0 };    ///< `NavMeshGeometry::computeHash`
         AABB                 _bounds{};
-        vector<NavTileData>  _tiles;           ///< 타일 자리와 바이트. 머리만 읽은 쿠킹본(`loadHeadFromAsset`)은 바이트가 비어 있다 — `_tileRanges` 로 읽는다
-        vector<NavTileRange> _tileRanges;      ///< 쿠킹본에서 읽었으면 타일마다 파일 안 구간(`_tiles` 과 같은 순서). 쓰기는 보지 않는다
-        vector<uint64>       _tileInputHashes; ///< 타일마다 그 베이크 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`, `_tiles` 과 같은 순서). 비었거나 0 이면 모른다 — 런타임이 그 타일을 다시 굽는다
-        NavClusterGraph      _clusterGraph;    ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
+        vector<NavTileData>  _listTile;          ///< 타일 자리와 바이트. 머리만 읽은 쿠킹본(`loadHeadFromAsset`)은 바이트가 비어 있다 — `_listTileRange` 로 읽는다
+        vector<NavTileRange> _listTileRange;     ///< 쿠킹본에서 읽었으면 타일마다 파일 안 구간(`_listTile` 과 같은 순서). 쓰기는 보지 않는다
+        vector<uint64>       _listTileInputHash; ///< 타일마다 그 베이크 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`, `_listTile` 과 같은 순서). 비었거나 0 이면 모른다 — 런타임이 그 타일을 다시 굽는다
+        NavClusterGraph      _clusterGraph;      ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
     };
 
     struct NavMeshBakeStats;
@@ -62,24 +62,24 @@ namespace sw
         // 내비메시 하나를 통째로 베이크하거나 쿠킹본에서 채우는 도우미입니다.
         /**
          * @brief 타일 격자의 모든 타일을 워커로 나눠 베이크하고(`EngineThreadAccess::parallelFor`) 끼웁니다. @p geometry 의 색인은 여기서 짓습니다.
-         * @param pOutTiles 있으면 끼운 타일(걸을 곳이 있는 것)을 끼우기 전 바이트 그대로 옮겨 받습니다. `installTiles` 로 같은 내비메시가 선다
+         * @param pOutListTile 있으면 끼운 타일(걸을 곳이 있는 것)을 끼우기 전 바이트 그대로 옮겨 받습니다. `installTiles` 로 같은 내비메시가 선다
          * @return 실패한 타일이 하나라도 있으면 false 입니다(나머지 타일은 끼운다).
          */
-        static bool bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes = nullptr,
-                                  NavMeshBakeStats* pOutStats = nullptr, vector<NavTileData>* pOutTiles = nullptr );
+        static bool bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pListExtraVolume = nullptr,
+                                  NavMeshBakeStats* pOutStats = nullptr, vector<NavTileData>* pOutListTile = nullptr );
         /** @brief 쿠킹본의 항목을 끼웁니다(격자는 먼저 `initialize` 해 둔다). 하나라도 거절되면 false 입니다. */
-        static bool installTiles( INavMesh& navMesh, const vector<NavTileData>& tiles );
+        static bool installTiles( INavMesh& navMesh, const vector<NavTileData>& listTile );
         /** @brief 베이크 경계입니다. 입력 경계를 그대로 씁니다(비었으면 원점의 작은 상자입니다). */
         static AABB computeBakeBounds( const NavMeshGeometry& geometry );
 
         /** @brief 쿠킹본의 확장자입니다. */
         static constexpr string_view kExtension = ".navmesh";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `NavMeshAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "NavMeshAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "NavMeshAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /** @brief 형식 버전입니다. 바꾸면 쿠킹본을 다시 만듭니다. */
         static constexpr FormatDesc kFormat{ "SWNV" };
 
@@ -96,7 +96,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
          * @brief 에셋 경로의 쿠킹본에서 머리(항목 · 타일 자리 · 구간)만 구간으로 읽습니다 — 타일 바이트는 읽지 않는다(`hasTileBytes` 가 false).
-         * @details 스트리밍 씬의 내비게이션이 쓴다 — 타일은 원점 둘레에서 `NavMeshAssetEntry::_tileRanges` 의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync`).
+         * @details 스트리밍 씬의 내비게이션이 쓴다 — 타일은 원점 둘레에서 `NavMeshAssetEntry::_listTileRange` 의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync`).
          */
         [[nodiscard]] bool loadHeadFromAsset( const AssetID& assetID );
         /** @brief 타일 바이트가 메모리에 있으면 true 입니다(`readBytes` · `setEntry` 로 채웠다). 머리만 읽었으면 false 입니다. */
@@ -109,7 +109,7 @@ namespace sw
         /** @brief 항목을 더하거나(같은 종류면) 바꿉니다. */
         void setEntry( NavMeshAssetEntry entry );
 
-        const vector<NavMeshAssetEntry>& getEntries() const { return _entries; }
+        const vector<NavMeshAssetEntry>& getEntries() const { return _listEntry; }
 
     private:
         /**
@@ -119,7 +119,7 @@ namespace sw
         [[nodiscard]] bool readHead( const uint8* pHead, size_t headSize, uint64 contentSize, const uint8* pContent, string_view sourceLabel );
 
     private:
-        vector<NavMeshAssetEntry> _entries;
+        vector<NavMeshAssetEntry> _listEntry;
         uint8                     _bHeadOnly : 1; ///< 머리만 읽었다(`loadHeadFromAsset`) — 타일 바이트가 없다
     };
 

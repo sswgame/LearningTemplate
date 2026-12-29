@@ -403,10 +403,10 @@ namespace sw
 
     string Engine::describeSubsystemInitTimings() const
     {
-        vector<SubsystemCollection::SubsystemTiming>        timings  = _sharedScope.getInitTimings();
-        const vector<SubsystemCollection::SubsystemTiming>& startups = _startup.getInitTimings();
-        timings.insert( timings.end(), startups.begin(), startups.end() );
-        return SubsystemTimingReport::describe( std::move( timings ) );
+        vector<SubsystemCollection::SubsystemTiming>        listTiming  = _sharedScope.getInitTimings();
+        const vector<SubsystemCollection::SubsystemTiming>& listStartup = _startup.getInitTimings();
+        listTiming.insert( listTiming.end(), listStartup.begin(), listStartup.end() );
+        return SubsystemTimingReport::describe( std::move( listTiming ) );
     }
 
     void Engine::shutdown( SubsystemCollection& hostScope )
@@ -564,17 +564,17 @@ namespace sw
 
     void Engine::Frame::runBegin()
     {
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<MemoryTag::EngineMisc>( &Frame::notifyFrameBegin ),
             Step::of<InputSubsystem::kSubsystemMemoryTag>( &Frame::beginInput ),
             Step::of<MemoryTag::UI>( &Frame::processUIInput ), // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다)
         };
-        (void)Step::run( *this, kSteps );
+        (void)Step::run( *this, kArrStep );
     }
 
     GameStepFlow Engine::Frame::runGameStep()
     {
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::finishDeterministicAssetJobs ),
             Step::of<AssetStreamingQueueSubsystem::kSubsystemMemoryTag>( &Frame::updateAssetStreaming ),
             Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::updateSceneTransitions ),
@@ -582,13 +582,13 @@ namespace sw
             Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::tickGameStepScene ),
             Step::of<MemoryTag::EngineMisc>( &Frame::finishGameStep ),
         };
-        return Step::run( *this, kSteps );
+        return Step::run( *this, kArrStep );
     }
 
     void Engine::Frame::runUpdate()
     {
         // 프레임 순서가 곧 의미다: 공용 서브시스템 → 씬 틱 → 관찰자 → 런타임 UI → 렌더 패킷.
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<FontSubsystem::kSubsystemMemoryTag>( &Frame::beginGlyphFrame ),
             Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::finishDeterministicAssetJobs ),
             Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::reloadDependentAssets ),
@@ -603,19 +603,19 @@ namespace sw
             Step::of<MemoryTag::RenderCPU>( &Frame::submitRenderFrame ),
             Step::of<MemoryTag::UI>( &Frame::completeRuntimeUI ),
         };
-        (void)Step::run( *this, kSteps );
+        (void)Step::run( *this, kArrStep );
     }
 
     void Engine::Frame::runEnd()
     {
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<FrameProfilerSubsystem::kSubsystemMemoryTag>( &Frame::endProfiler ),
             Step::of<MemoryBudgetSubsystem::kSubsystemMemoryTag>( &Frame::updateMemoryBudget ),
             Step::of<MemoryTag::EngineMisc>( &Frame::notifyFrameEnd ),
             Step::of<InputSubsystem::kSubsystemMemoryTag>( &Frame::endInput ),
             Step::of<MemoryTag::RenderCPU>( &Frame::endDebugDraw ),
         };
-        (void)Step::run( *this, kSteps );
+        (void)Step::run( *this, kArrStep );
     }
 
     void Engine::Frame::notifyFrameBegin()
@@ -760,18 +760,18 @@ namespace sw
             return;
         // 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 자기 정책으로 돈다(에디터가 멈춘 중에도 애니메이션 창은 돈다).
         // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.
-        SceneKey     drawnSceneKeys[kMaxPreviewSceneView]{};
+        SceneKey     arrDrawnSceneKey[kMaxPreviewSceneView]{};
         uint32       drawnSceneCount = 0;
         const uint32 requestCount    = MathUtil::min( _pViews->_previewViewCount, kMaxPreviewSceneView );
         for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            const PreviewSceneView& request = _pViews->_previewViews[requestIndex];
+            const PreviewSceneView& request = _pViews->_arrPreviewView[requestIndex];
             if ( request._target.isValid() )
-                drawnSceneKeys[drawnSceneCount++] = request._sceneKey;
+                arrDrawnSceneKey[drawnSceneCount++] = request._sceneKey;
         }
         // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
         // 미리보기마다의 배속은 그 씬의 세계 시계(`SceneTimeClocks`)가 곱한다.
-        pSceneManager->updatePreviewScenes( _engine._frameUnscaledDeltaTime, vector_reference<const SceneKey>( drawnSceneKeys, drawnSceneCount ) );
+        pSceneManager->updatePreviewScenes( _engine._frameUnscaledDeltaTime, vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
     }
 
     void Engine::Frame::notifyAfterSceneTick()

@@ -88,12 +88,12 @@ namespace sw
                 return RHIViewport{ static_cast<float32>( column ), 0.0f, 1.0f, 1.0f };
             }
 
-            static bool isPixel( const vector<uint8>& byteList, uint32 column, const uint8 ( &expectedArray )[kColorChannels] )
+            static bool isPixel( const vector<uint8>& listByte, uint32 column, const uint8 ( &arrExpected )[kColorChannels] )
             {
-                const uint8* const pPixel = byteList.data() + static_cast<size_t>( column ) * kBytesPerPixel;
+                const uint8* const pPixel = listByte.data() + static_cast<size_t>( column ) * kBytesPerPixel;
                 for ( uint32 channel = 0; channel < kColorChannels; ++channel )
                 {
-                    if ( MathUtil::abs( static_cast<int32>( pPixel[channel] ) - static_cast<int32>( expectedArray[channel] ) ) > kPixelTolerance )
+                    if ( MathUtil::abs( static_cast<int32>( pPixel[channel] ) - static_cast<int32>( arrExpected[channel] ) ) > kPixelTolerance )
                         return false;
                 }
                 return true;
@@ -158,11 +158,11 @@ namespace sw
         device.unregisterBindlessResource( index ); // 두 번째 해제는 알린다(RHI.BindlessIndexNotOwned)
 
         // 메모리 추적: 방금 만든 대상이 이름 · 크기와 함께 올라 있다.
-        vector<RHIMemoryResourceEntry> entries;
-        device.getMemoryTracker().collectResources( entries );
+        vector<RHIMemoryResourceEntry> listEntry;
+        device.getMemoryTracker().collectResources( listEntry );
         const RHIMemoryKey key      = RHIMemoryKey::makeTexture( _target._texture );
         bool               bTracked = false;
-        for ( const RHIMemoryResourceEntry& entry : entries )
+        for ( const RHIMemoryResourceEntry& entry : listEntry )
         {
             bTracked = bTracked || ( entry._key._space == key._space && entry._key._id == key._id && entry._bytes != kRHIMemoryUnknownBytes && entry._label == "RHIContractCheck" );
         }
@@ -196,8 +196,8 @@ namespace sw
         cmd.draw( Internal::kVertexCount, 0 );
 
         // 칸 1: 블록을 넘는 쓰기는 통째로 버린다 — 앞 색 그대로다(들어가는 만큼만 쓰면 파랑이 찬다).
-        const float32 overflows[shaderslot::kRootConstantDwords]{ 0.0f, Internal::kFull };
-        cmd.setGraphicsRootConstants( shaderslot::kRootConstantDwords, overflows, 1 );
+        const float32 arrOverflow[shaderslot::kRootConstantDwords]{ 0.0f, Internal::kFull };
+        cmd.setGraphicsRootConstants( shaderslot::kRootConstantDwords, arrOverflow, 1 );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kOverflowColumn ) );
         cmd.draw( Internal::kVertexCount, 0 );
 
@@ -223,20 +223,20 @@ namespace sw
         cmd.transitionTextureToShaderRead( _target._texture );
     }
 
-    void RHIContractCheck::comparePixels( const vector<uint8>& byteList )
+    void RHIContractCheck::comparePixels( const vector<uint8>& listByte )
     {
         using Internal = RHIContractCheckInternal;
-        if ( byteList.size() < static_cast<size_t>( Internal::kTargetWidth ) * Internal::kBytesPerPixel )
+        if ( listByte.size() < static_cast<size_t>( Internal::kTargetWidth ) * Internal::kBytesPerPixel )
         {
             expect( false, "the target readback is too short" );
             return;
         }
-        expect( Internal::isPixel( byteList, Internal::kScissorColumn, Internal::kFirstPixel ), "scissor column: a viewport set after a scissor did not reset the scissor" );
-        expect( Internal::isPixel( byteList, Internal::kFirstColumn, Internal::kFirstPixel ), "first column: the first draw did not read its root constants and buffer" );
-        expect( Internal::isPixel( byteList, Internal::kOverflowColumn, Internal::kFirstPixel ), "overflow column: a root constant write past the block changed the constants" );
-        expect( Internal::isPixel( byteList, Internal::kRebindColumn, Internal::kRebindPixel ), "rebind column: binding the same buffer after a pipeline change did not take effect" );
-        expect( Internal::isPixel( byteList, Internal::kReturnColumn, Internal::kReturnPixel ), "return column: the draw read a stale buffer or stale root constants" );
-        expect( Internal::isPixel( byteList, Internal::kRoleColumn, Internal::kRolePixel ), "role column: 64 번째 뒤의 엔진 텍스처 칸이 걸리지 않았다" );
+        expect( Internal::isPixel( listByte, Internal::kScissorColumn, Internal::kFirstPixel ), "scissor column: a viewport set after a scissor did not reset the scissor" );
+        expect( Internal::isPixel( listByte, Internal::kFirstColumn, Internal::kFirstPixel ), "first column: the first draw did not read its root constants and buffer" );
+        expect( Internal::isPixel( listByte, Internal::kOverflowColumn, Internal::kFirstPixel ), "overflow column: a root constant write past the block changed the constants" );
+        expect( Internal::isPixel( listByte, Internal::kRebindColumn, Internal::kRebindPixel ), "rebind column: binding the same buffer after a pipeline change did not take effect" );
+        expect( Internal::isPixel( listByte, Internal::kReturnColumn, Internal::kReturnPixel ), "return column: the draw read a stale buffer or stale root constants" );
+        expect( Internal::isPixel( listByte, Internal::kRoleColumn, Internal::kRolePixel ), "role column: 64 번째 뒤의 엔진 텍스처 칸이 걸리지 않았다" );
     }
 
     void RHIContractCheck::update( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry )
@@ -256,9 +256,9 @@ namespace sw
             const AsyncLoadState status = _readback.poll();
             if ( status == AsyncLoadState::Pending )
                 return;
-            vector<uint8> byteList;
-            if ( status == AsyncLoadState::Ready && _readback.take( byteList ) )
-                comparePixels( byteList );
+            vector<uint8> listByte;
+            if ( status == AsyncLoadState::Ready && _readback.take( listByte ) )
+                comparePixels( listByte );
             else
                 expect( false, "the target readback failed" );
             SW_LOG_INFO_ID( "RHIContractCheck.Done", "RHI contract on %#: %# of %# expectations failed", device.getBackendName(), _failureCount, _expectCount );

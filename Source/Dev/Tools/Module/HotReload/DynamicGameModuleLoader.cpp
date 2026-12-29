@@ -35,19 +35,19 @@ namespace sw
         : _loop{ loop }
         , _reloadManager{ reloadManager }
         , _moduleCompiler{ nullptr }
-        , _gameScopeModules{}
-        , _reloadSubscriptions{}
+        , _listGameScopeModule{}
+        , _listReloadSubscription{}
     {
     }
 
     bool DynamicGameModuleLoader::loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution )
     {
         const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
-        vector<string>        gameModules;
+        vector<string>        listGameModule;
 
         // 로드 순서는 매니페스트의 의존이 정한다(의존이 먼저, 동점은 이름 순). 공용 모듈(GameFramework)은 그것을 링크하는 키트와 SWGame 보다 먼저
         // 로드되므로 제 이름으로 등록된다(`ModuleHotReloadManager::loadSharedModule` 의 이유).
-        for ( const string& moduleName : resolution._loadOrders )
+        for ( const string& moduleName : resolution._listLoadOrder )
         {
             const ModuleManifest* pManifest = catalog.findManifest( moduleName );
             if ( pManifest == nullptr )
@@ -59,40 +59,40 @@ namespace sw
                     SW_LOG_ERROR_ID( "DynamicGameModuleLoader.SharedModuleLoadFailed", "Shared module load failed (%#)", moduleName );
                     return false;
                 }
-                gameModules.push_back( moduleName );
+                listGameModule.push_back( moduleName );
                 continue;
             }
             if ( pManifest->_type == ModuleType::DevFeature )
             {
                 // 개발 기능은 게임 범위가 아니다. 게임이 의존하지 않고 리로드가 게임을 내리지 않는다. 주인 창구 없이 등록자(`SW_DEV_FEATURE`)로만 붙고 떨어지며,
                 // 못 올리면 그 기능만 없이 돈다(에디터 확장과 같다 — 언리얼도 Developer 모듈 하나가 지면 그 플러그인만 끈다).
-                if ( _reloadManager.registerModule( moduleName, pManifest->_dependencies ) == false )
+                if ( _reloadManager.registerModule( moduleName, pManifest->_listDependency ) == false )
                     SW_LOG_ERROR_ID( "DynamicGameModuleLoader.DevFeatureRegisterFailed", "Dev feature module %# could not be loaded - the game runs without it", moduleName );
                 continue;
             }
             if ( pManifest->_type != ModuleType::Kit )
                 continue;
 
-            if ( _reloadManager.registerModule( moduleName, pManifest->_dependencies ) == false )
+            if ( _reloadManager.registerModule( moduleName, pManifest->_listDependency ) == false )
             {
                 SW_LOG_ERROR_ID( "DynamicGameModuleLoader.KitModuleRegisterFailed", "Kit module register failed (%#)", moduleName );
                 return false;
             }
-            _reloadSubscriptions.push_back( _reloadManager.registerModuleClient( moduleName, _kitReloadClient ) );
-            gameModules.push_back( moduleName );
+            _listReloadSubscription.push_back( _reloadManager.registerModuleClient( moduleName, _kitReloadClient ) );
+            listGameModule.push_back( moduleName );
         }
 
         // 게임 모듈은 라이브러리만 로드한다(타입 등록까지). 등록이 곧 첫 로드의 "리로드 직후" 를 부르므로 주인 창구는 등록 뒤에 건다 —
         // 인스턴스 생성은 기동(`startGameInstance` 의 `runAfterReload`)이 하고, 첫 로드의 API 표 대조는 그 바인딩(`linkGameAPI`)이 같은 검사로 한다.
-        _gameScopeModules = gameModules; // SWGame 은 이름으로 따로 본다(onBeforeCommitBatch)
+        _listGameScopeModule = listGameModule; // SWGame 은 이름으로 따로 본다(onBeforeCommitBatch)
         if ( resolution.isActive( sw::config::kTargetGameModule ) == false )
             return true; // 테스트 자식이 연 모듈에 게임이 없다(`ModuleResolution::keepOnly`)
-        if ( _reloadManager.registerModule( sw::config::kTargetGameModule, gameModules ) == false )
+        if ( _reloadManager.registerModule( sw::config::kTargetGameModule, listGameModule ) == false )
         {
             SW_LOG_ERROR_ID( "DynamicGameModuleLoader.SWGameModuleRegisterFailed", "SWGame module register failed" );
             return false;
         }
-        _reloadSubscriptions.push_back( _reloadManager.registerModuleClient( sw::config::kTargetGameModule, _gameReloadClient ) );
+        _listReloadSubscription.push_back( _reloadManager.registerModuleClient( sw::config::kTargetGameModule, _gameReloadClient ) );
 
         if ( _reloadManager.isGraphBroken() )
         {
@@ -100,7 +100,7 @@ namespace sw
             return false;
         }
 
-        _reloadSubscriptions.push_back( _reloadManager.addOnBeforeCommitBatch(
+        _listReloadSubscription.push_back( _reloadManager.addOnBeforeCommitBatch(
             SW_DELEGATE_METHOD( ModuleHotReloadManager::OnBeforeCommitBatchDelegate, &DynamicGameModuleLoader::onBeforeCommitBatch, this ) ) );
         return true;
     }
@@ -110,7 +110,7 @@ namespace sw
         _moduleCompiler = make_unique<ModuleCompiler>( _reloadManager.getBuildWatch() ); // 빌드 시작 · 끝을 리로드 매니저에 알리는 구현
 
         // 매니저가 비우기를 부르는 것은 모듈을 내리기 직전(리로드)뿐이다 — 종료는 루프의 `shutdown` 이 이 콜백을 놓은 뒤 매니저를 내린다.
-        _reloadSubscriptions.push_back( _reloadManager.registerFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
+        _listReloadSubscription.push_back( _reloadManager.registerFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
         { _loop.flushRenderWorkers( FlushReason::Reload ); } ) ) );
 
         BLOCK( "SWGame 인스턴스 생성" )
@@ -148,11 +148,11 @@ namespace sw
     // HotReload 콜백. 리로드 매니저에 건 주인 창구(`GameReloadClient` · `KitReloadClient`)와 배치 직전 콜백이 부른다.
     // ======================================================================
 
-    bool DynamicGameModuleLoader::onBeforeCommitBatch( const vector<string>& moduleNames )
+    bool DynamicGameModuleLoader::onBeforeCommitBatch( const vector<string>& listModuleName )
     {
-        for ( const string& name : moduleNames )
+        for ( const string& name : listModuleName )
         {
-            const bool bGameScope = name == sw::config::kTargetGameModule || VectorUtil::contains( _gameScopeModules, name );
+            const bool bGameScope = name == sw::config::kTargetGameModule || VectorUtil::contains( _listGameScopeModule, name );
             if ( bGameScope == false )
                 continue;
             if ( _loop.suspendGameForReload() == false )
@@ -175,9 +175,9 @@ namespace sw
         SceneSubsystem* const pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
-        vector<Scene*> scenes;
-        pSceneManager->collectAllScenes( scenes );
-        for ( Scene* const pScene : scenes )
+        vector<Scene*> listScene;
+        pSceneManager->collectAllScenes( listScene );
+        for ( Scene* const pScene : listScene )
         {
             if ( pScene->getObjectManager() != nullptr )
                 pScene->getObjectManager()->markTickStagesDirty(); // 기본값은 다시 저장하지 않는다(ModuleTypeRegistry 의 같은 위치 참고).

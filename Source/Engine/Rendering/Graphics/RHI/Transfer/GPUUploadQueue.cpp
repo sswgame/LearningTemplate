@@ -15,8 +15,8 @@ namespace sw
     void GPUUploadQueue::linkDevice( IRHIDevice* pDevice, TaskSubsystem* pTaskManager )
     {
         // 쌓여 있던 요청은 옛 디바이스의 것이므로 버린다. 필요한 메시는 다음 프레임 GT 가 다시 요청한다.
-        _pendingMeshes.clear();
-        _pendingMeshSet.clear();
+        _listPendingMesh.clear();
+        _uniquePendingMesh.clear();
 
         _pDevice      = pDevice;
         _pTaskManager = pTaskManager;
@@ -50,31 +50,31 @@ namespace sw
 
         // 같은 프레임에 같은 메시가 여러 배치로 들어온다(메시 하나를 여러 오브젝트가 쓴다). 중복은 여기서 거른다.
         // 안 거르면 워커 둘이 같은 메시를 동시에 만들어 한쪽 버퍼가 누수된다.
-        if ( _pendingMeshSet.insert( mesh.get() ).second )
-            _pendingMeshes.push_back( mesh );
+        if ( _uniquePendingMesh.insert( mesh.get() ).second )
+            _listPendingMesh.push_back( mesh );
     }
 
     uint32 GPUUploadQueue::flush()
     {
-        _pendingMeshSet.clear();
-        if ( _pendingMeshes.empty() || _pDevice == nullptr )
+        _uniquePendingMesh.clear();
+        if ( _listPendingMesh.empty() || _pDevice == nullptr )
         {
-            _pendingMeshes.clear();
+            _listPendingMesh.clear();
             return 0;
         }
 
         SW_PROFILE_SCOPE( "GT.GPUUpload.flush" );
 
-        const uint32 count = static_cast<uint32>( _pendingMeshes.size() );
+        const uint32 count = static_cast<uint32>( _listPendingMesh.size() );
         SW_PROFILE_COUNT( "GT.GPUUpload.meshCount", count );
 
         IRHIDevice*                     pDevice     = _pDevice;
-        const vector<shared_ptr<Mesh>>& meshes      = _pendingMeshes;
-        auto                            uploadBlock = [pDevice, &meshes]( uint32 start, uint32 end )
+        const vector<shared_ptr<Mesh>>& listMesh    = _listPendingMesh;
+        auto                            uploadBlock = [pDevice, &listMesh]( uint32 start, uint32 end )
         {
             for ( uint32 index = start; index < end; ++index )
             {
-                const shared_ptr<Mesh>& mesh = meshes[index];
+                const shared_ptr<Mesh>& mesh = listMesh[index];
                 if ( mesh != nullptr )
                     (void)mesh->getRenderData().initRHI( pDevice ); // 실패는 메시가 자기 코드에서 로그로 남긴다(RHIRenderResource::initRHI 와 같다)
             }
@@ -85,7 +85,7 @@ namespace sw
         SW_ASSERT( _bParallel == SW_TRUE && _pTaskManager != nullptr );
         TaskSubsystem::parallelFor( _pTaskManager, count, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_LAMBDA( ParallelBlockDelegate, uploadBlock ) );
 
-        _pendingMeshes.clear();
+        _listPendingMesh.clear();
         return count;
     }
 } // namespace sw

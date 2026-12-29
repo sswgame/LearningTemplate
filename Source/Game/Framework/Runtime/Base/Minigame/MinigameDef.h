@@ -57,11 +57,11 @@ namespace sw
         PROPERTY()
         string _roomMode{}; ///< 매치형에서 방 설정을 바꾸고 들어가면 쓰는 로비 모드(`MatchModeCatalog` 의 id, `roomRules` 를 선언한 모드). 비우면 방 설정 없이 대기열만 선다
         PROPERTY( Name = "features" )
-        vector<hashed_string> _features{}; ///< 켤 게임 기능 이름(`SW_GAME_FEATURE` 의 이름, 적은 순서로 켜고 역순으로 끈다)
+        vector<hashed_string> _listFeature{}; ///< 켤 게임 기능 이름(`SW_GAME_FEATURE` 의 이름, 적은 순서로 켜고 역순으로 끈다)
         PROPERTY( Name = "inputContexts" )
-        vector<hashed_string> _inputContexts{}; ///< 켤 입력 맵 레이어(게임 입력 맵 묶음에 있어야 한다 — 켤 때 본다)
+        vector<hashed_string> _listInputContext{}; ///< 켤 입력 맵 레이어(게임 입력 맵 묶음에 있어야 한다 — 켤 때 본다)
         PROPERTY( Name = "ui" )
-        vector<DataPath> _uis{}; ///< 열 UI 문서(에셋 id) — 있는지는 `validate` 가 본다
+        vector<DataPath> _listUI{}; ///< 열 UI 문서(에셋 id) — 있는지는 `validate` 가 본다
         PROPERTY()
         hashed_string _uiTheme{}; ///< 켜 있는 동안의 UI 테마(테마 목록 `UIThemeCatalog` 의 이름, 글꼴 · 색을 정하고 자막에도 걸린다). 비우면 기본 테마, 사용자가 고른 고대비가 이긴다. 이름은 켤 때 본다(서버에는 테마 목록이 없다)
         // 언리얼 · 유니티에는 이 자리의 엔진 기능이 없고 게임마다 "세이브 가능?" 깃발을 둔다(RDR2 · 용과 같이는 미니게임 동안 막고, 농장 · 도시 건설처럼 긴 판은 안에서 저장한다).
@@ -76,8 +76,8 @@ namespace sw
 
         /** @brief 허브 입구를 가지면 true 입니다(`_portalSlot` 을 적었다). */
         bool hasPortal() const { return _portalSlot >= 0; }
-        /** @brief 입구를 가진 정의를 자리 순 목록 @p inoutPortals 의 제자리에 넣습니다. 자리 겹침은 정의 목록의 읽기가 막습니다(`MinigameCatalog`). */
-        static void insertPortal( vector<MinigameDef>& inoutPortals, MinigameDef definition );
+        /** @brief 입구를 가진 정의를 자리 순 목록 @p inoutListPortal 의 제자리에 넣습니다. 자리 겹침은 정의 목록의 읽기가 막습니다(`MinigameCatalog`). */
+        static void insertPortal( vector<MinigameDef>& inoutListPortal, MinigameDef definition );
 
         /** @brief 매치형이면 true 입니다 — 매칭 줄에 서고 배정받아 매치 세션으로 들어간다. */
         bool isMatch() const { return _matchMode.empty() == false; }

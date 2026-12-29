@@ -12,16 +12,16 @@
 
 namespace sw
 {
-    HashedStringPoolStorage* HashedStringPool::s_pInstance = nullptr;
+    HashedStringPoolStorage* HashedStringPool::_s_pInstance = nullptr;
 
     HashedStringPoolStorage& HashedStringPool::getPoolStorage() noexcept
     {
         // 이름 풀은 이름 풀 서브시스템이 세운다(`initialize` → `shutdown` 이 표를 비운다) — 그 앞에 만든 이름은 풀이 없다. 정적 초기화 중의 이름
         // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
         // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             FatalFormat::reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
-        return *s_pInstance;
+        return *_s_pInstance;
     }
 
     // ------------------------------------------------------------------------------
@@ -48,12 +48,12 @@ namespace sw
 
     void HashedStringPoolStorage::clear() noexcept
     {
-        for ( Shard& shard : _shards )
+        for ( Shard& shard : _arrShard )
         {
             shard._mutex.lock();
             // `clear()` 는 버킷과 밀집 배열을 남긴다. 빈 맵을 대입해야 종료 뒤 남는 블록이 없다. `= {}` 는 쓰지 않는다(STL 구성에서 initializer_list 대입이 선택되어 버킷이 남는다).
-            shard._keyToIndex      = Shard::NameIndexMap{};
-            shard._exactKeyToIndex = Shard::SpellingIndexMap{};
+            shard._mapKeyToIndex      = Shard::NameIndexMap{};
+            shard._mapExactKeyToIndex = Shard::SpellingIndexMap{};
         }
 
         {
@@ -62,30 +62,30 @@ namespace sw
             _entryTable.releaseChunks();
 
             // 블록은 목록이 소유한다. 빈 목록을 대입하면 블록과 목록 저장소가 함께 풀린다.
-            _arenaBlocks        = vector<MemoryBlock>{};
+            _listArenaBlock     = vector<MemoryBlock>{};
             _pCurrentArenaBlock = nullptr;
             _arenaOffset        = 0;
 
-            _largeAllocations = vector<MemoryBlock>{};
+            _listLargeAllocation = vector<MemoryBlock>{};
 
             _entryCount.store( 0, std::memory_order_release );
             _numberedNameCount.store( 0, std::memory_order_release );
         }
-        for ( HashedStringPool::DeclaredNameTable& table : _declaredNameTables )
+        for ( HashedStringPool::DeclaredNameTable& table : _arrDeclaredNameTable )
         {
             UniqueLock<shared_mutex> tableLock{ table._mutex };
-            table._entryMap = unordered_map<uint64, HashedStringPool::DeclaredNameEntry>{};
+            table._mapEntry = unordered_map<uint64, HashedStringPool::DeclaredNameEntry>{};
         }
-        for ( auto& cells : _nativeNames )
+        for ( auto& arrCell : _arrNativeName )
         {
-            for ( NativeNameCell& cell : cells )
+            for ( NativeNameCell& cell : arrCell )
             {
                 cell.reset();
             }
         }
         for ( uint32 shardIndex = hashed_string::kShardCount; shardIndex > 0; --shardIndex )
         {
-            _shards[shardIndex - 1]._mutex.unlock();
+            _arrShard[shardIndex - 1]._mutex.unlock();
         }
     }
 
@@ -101,7 +101,7 @@ namespace sw
             utf8*       pLargeBuffer = largeBlock.getAs<utf8>();
             std::char_traits<utf8>::copy( pLargeBuffer, pStr, length );
             pLargeBuffer[length] = static_cast<utf8>( 0 );
-            _largeAllocations.push_back( std::move( largeBlock ) );
+            _listLargeAllocation.push_back( std::move( largeBlock ) );
             return pLargeBuffer;
         }
 
@@ -110,7 +110,7 @@ namespace sw
         {
             MemoryBlock arenaBlock = MemoryBlock::allocate( hashed_string::kArenaBlockSize );
             _pCurrentArenaBlock    = arenaBlock.getAs<utf8>();
-            _arenaBlocks.push_back( std::move( arenaBlock ) );
+            _listArenaBlock.push_back( std::move( arenaBlock ) );
             _arenaOffset = 0;
         }
 
@@ -181,11 +181,11 @@ namespace sw
 
         ScopedSharedLock<shared_mutex> readLock{ shard._mutex };
         // 그 철자가 있으면 그것을, 없고 이름만 있으면 이름의 첫 철자를 반환한다(철자를 새로 넣지 않고 찾기만 한다).
-        const auto exactIter = shard._exactKeyToIndex.find( lookupKey );
-        if ( exactIter != shard._exactKeyToIndex.end() )
+        const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
+        if ( exactIter != shard._mapExactKeyToIndex.end() )
             return hashed_string{ makeFoundIndex( storage, exactIter->second ) };
-        const auto iter = shard._keyToIndex.find( lookupKey );
-        if ( iter != shard._keyToIndex.end() )
+        const auto iter = shard._mapKeyToIndex.find( lookupKey );
+        if ( iter != shard._mapKeyToIndex.end() )
         {
             result._comparisonIndex = iter->second;
             result._displayIndex    = iter->second;
@@ -223,8 +223,8 @@ namespace sw
         // 1단계: 샤드 공유 락으로 빠르게 조회한다(이미 등록된 철자는 대부분 여기서 끝난다).
         {
             ScopedSharedLock<shared_mutex> readLock{ shard._mutex };
-            const auto                     iter = shard._exactKeyToIndex.find( lookupKey );
-            if ( iter != shard._exactKeyToIndex.end() )
+            const auto                     iter = shard._mapExactKeyToIndex.find( lookupKey );
+            if ( iter != shard._mapExactKeyToIndex.end() )
                 return makeFoundIndex( storage, iter->second );
         }
 
@@ -233,13 +233,13 @@ namespace sw
         const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
 
         // 다시 확인한다(double-check).
-        const auto exactIter = shard._exactKeyToIndex.find( lookupKey );
-        if ( exactIter != shard._exactKeyToIndex.end() )
+        const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
+        if ( exactIter != shard._mapExactKeyToIndex.end() )
             return makeFoundIndex( storage, exactIter->second );
 
         // 같은 이름(대소문자 무시)이 이미 있으면 이 철자는 그 이름의 표시 엔트리다.
-        const auto   nameIter       = shard._keyToIndex.find( lookupKey );
-        const bool   bKnownName     = nameIter != shard._keyToIndex.end();
+        const auto   nameIter       = shard._mapKeyToIndex.find( lookupKey );
+        const bool   bKnownName     = nameIter != shard._mapKeyToIndex.end();
         const uint32 knownNameIndex = bKnownName ? nameIter->second : 0;
         // "none" · "NONE" 도 빈 이름이다. 표시 엔트리를 더하면 그 철자가 `view()` 로 새어 경로 자리에 간다.
         if ( bKnownName && knownNameIndex == static_cast<uint32>( PredefinedNameType::NameType_None ) )
@@ -266,9 +266,9 @@ namespace sw
         storage._entryCount.store( newIndex + 1, std::memory_order_release );
 
         const HashedStringPoolStorage::StringKey internedKey{ hash, pInternedString, length };
-        shard._exactKeyToIndex.emplace( internedKey, newIndex );
+        shard._mapExactKeyToIndex.emplace( internedKey, newIndex );
         if ( bKnownName == false )
-            shard._keyToIndex.emplace( internedKey, newIndex );
+            shard._mapKeyToIndex.emplace( internedKey, newIndex );
 
         return InternedIndex{ nameIndex, newIndex };
     }
@@ -312,13 +312,13 @@ namespace sw
 
     void HashedStringPool::initialize() noexcept
     {
-        SW_ASSERT( s_pInstance == nullptr );
+        SW_ASSERT( _s_pInstance == nullptr );
 
         // 테이블의 수명은 `initialize` · `shutdown`(이름 풀 서브시스템)이 정하고 프로세스 종료의 정적 소멸에 맡기지 않는다. 함수 지역 static 객체로 두면
         // `exit()` 중 정적 소멸이 그것을 먼저 지우고, 뒤이어 도는 엔진 정리(`shutdown`)가 지워진 테이블을 읽는다. 그래서 정적 저장소에 한 번 세우고 소멸자는 부르지
         // 않는다(블록은 `shutdown` 의 `clear` 가 모두 돌려준다).
-        alignas( HashedStringPoolStorage ) static uint8 s_storages[sizeof( HashedStringPoolStorage )];
-        static HashedStringPoolStorage&                 s_instance = *sw_placement_new( s_storages ) HashedStringPoolStorage();
+        alignas( HashedStringPoolStorage ) static uint8 s_arrStorage[sizeof( HashedStringPoolStorage )];
+        static HashedStringPoolStorage&                 s_instance = *sw_placement_new( s_arrStorage ) HashedStringPoolStorage();
 
         // 함수 지역 static 은 한 번만 생성된다. shutdown 이 `clear()` 로 0번 청크와 미리 정의된 이름까지 돌려주므로, 두 번째
         // initialize 에서는 생성자가 돌지 않아 빈 테이블을 가리키게 된다. 그러면 `hashed_string( NameType_float3 )` 의
@@ -327,18 +327,18 @@ namespace sw
         if ( s_instance._entryTable.find( 0 ) == nullptr )
             s_instance.initializeStorage();
 
-        s_pInstance = &s_instance;
+        _s_pInstance = &s_instance;
     }
 
     void HashedStringPool::shutdown() noexcept
     {
         // 단언만으로는 부족하다. Shipping 에서는 SW_ASSERT 가 사라지므로, initialize 전에 불리거나 두 번 불리면 nullptr 을
         // 역참조한다. shutdown 은 여러 번 불려도 안전해야 한다.
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return;
 
-        s_pInstance->clear();
-        s_pInstance = nullptr;
+        _s_pInstance->clear();
+        _s_pInstance = nullptr;
     }
 
     namespace
@@ -350,12 +350,12 @@ namespace sw
             for ( size_t slot = 0; slot < HashedStringPool::kMaxDeclaredNameTableCount; ++slot )
             {
                 // 먼저 읽는다: 잡힌 자리를 매번 CAS 로 두드리면 읽기마다 캐시 줄을 독점한다(잠금 없는 읽기 길도 이 함수를 지난다).
-                uint32 heldKey = storage._declaredNameDomainKeys[slot].load( std::memory_order_acquire );
+                uint32 heldKey = storage._arrDeclaredNameDomainKey[slot].load( std::memory_order_acquire );
                 if ( heldKey == domainKey )
                     return slot;
                 if ( heldKey != 0 )
                     continue;
-                const bool bClaimed = storage._declaredNameDomainKeys[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ); // 지면 heldKey 에 그 사이 잡은 키가 든다
+                const bool bClaimed = storage._arrDeclaredNameDomainKey[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ); // 지면 heldKey 에 그 사이 잡은 키가 든다
                 if ( bClaimed || heldKey == domainKey )
                     return slot;
             }
@@ -365,16 +365,16 @@ namespace sw
 
     HashedStringPool::DeclaredNameTable* HashedStringPool::findDeclaredNameTable( const uint32 domainKey ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return nullptr;
-        return &s_pInstance->_declaredNameTables[claimDeclaredNameSlot( *s_pInstance, domainKey )];
+        return &_s_pInstance->_arrDeclaredNameTable[claimDeclaredNameSlot( *_s_pInstance, domainKey )];
     }
 
     bool HashedStringPool::tryReadNativeName( const uint32 domainKey, const uint32 hash, uint64& outID, const utf8*& outpName ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return false;
-        const HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_nativeNames[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
+        const HashedStringPoolStorage::NativeNameCell& cell = _s_pInstance->_arrNativeName[claimDeclaredNameSlot( *_s_pInstance, domainKey )][hash % kNativeNameSlotCount];
         HashedStringPoolStorage::NativeNameSlot        slot;
         if ( cell.readRetrying( slot ) == false || slot._pName == nullptr ) // 빈 글자는 비운 칸(`clearNativeNames`)이다
             return false;
@@ -385,17 +385,17 @@ namespace sw
 
     void HashedStringPool::cacheNativeName( const uint32 domainKey, const uint32 hash, const uint64 id, const utf8* pName ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return;
-        HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_nativeNames[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
+        HashedStringPoolStorage::NativeNameCell& cell = _s_pInstance->_arrNativeName[claimDeclaredNameSlot( *_s_pInstance, domainKey )][hash % kNativeNameSlotCount];
         (void)cell.tryWrite( HashedStringPoolStorage::NativeNameSlot{ id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
     }
 
     void HashedStringPool::clearNativeNames( const uint32 domainKey ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return;
-        for ( HashedStringPoolStorage::NativeNameCell& cell : s_pInstance->_nativeNames[claimDeclaredNameSlot( *s_pInstance, domainKey )] )
+        for ( HashedStringPoolStorage::NativeNameCell& cell : _s_pInstance->_arrNativeName[claimDeclaredNameSlot( *_s_pInstance, domainKey )] )
         {
             cell.writeRetrying( HashedStringPoolStorage::NativeNameSlot{} ); // reset 은 순번을 0 으로 되돌려 읽는 쪽이 옛 순번과 같은 순번을 다시 만날 수 있다. 빈 값을 쓰면 순번이 늘기만 한다
         }
@@ -403,9 +403,9 @@ namespace sw
 
     bool HashedStringPool::tryClaimNumberedName() noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             FatalFormat::reportFatalError( "HashedStringPool: 이름 풀이 서기 전에 번호 이름 몫을 셌다" );
-        atomic<uint32>& count   = s_pInstance->_numberedNameCount;
+        atomic<uint32>& count   = _s_pInstance->_numberedNameCount;
         uint32          current = count.load( std::memory_order_relaxed );
         while ( current < kNumberedNameBudget )
         {

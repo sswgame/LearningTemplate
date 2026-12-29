@@ -60,8 +60,8 @@ namespace sw
     class AnimationFrameHookRegistry : public NamedEntryRegistry<AnimationFrameHookRegistration>
     {
     public:
-        /** @brief 등록마다 관찰자 하나를 만들어 @p outHooks 에 붙입니다(이름 순). */
-        SW_API static void createAll( vector<unique_ptr<IAnimationFrameHook>>& outHooks );
+        /** @brief 등록마다 관찰자 하나를 만들어 @p outListHook 에 붙입니다(이름 순). */
+        SW_API static void createAll( vector<unique_ptr<IAnimationFrameHook>>& outListHook );
     };
 
     /** @brief `SW_ANIMATION_FRAME_HOOK` 가 두는 정적 등록자입니다. */

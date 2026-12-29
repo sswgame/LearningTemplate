@@ -94,9 +94,9 @@ namespace sw
         , _view{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::MMOView>() }
         , _bagUpdates{ *this }
         , _bag{}
-        , _rejectScratchList{}
-        , _eventScratchList{}
-        , _subscriptions{}
+        , _listRejectScratch{}
+        , _listEventScratch{}
+        , _listSubscription{}
         , _targetSubscription{}
         , _lastBagCallSequence{ 0 }
         , _bActive{ SW_FALSE }
@@ -109,15 +109,15 @@ namespace sw
         _targetSubscription = _remoteCalls.registerTarget( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), &_agent );
         if ( _targetSubscription.isActive() == false )
             return false;
-        _subscriptions.push_back( router.registerHandler( &_remoteCalls ) );
-        _subscriptions.push_back( router.registerHandler( &_view ) );
-        _subscriptions.push_back( router.registerHandler( &_bagUpdates ) );
-        for ( const Subscription& subscription : _subscriptions )
+        _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
+        _listSubscription.push_back( router.registerHandler( &_view ) );
+        _listSubscription.push_back( router.registerHandler( &_bagUpdates ) );
+        for ( const Subscription& subscription : _listSubscription )
         {
             if ( subscription.isActive() )
                 continue;
             SW_LOG_ERROR_ID( "Hub.ClientRouterTaken", "[Hub] a message range of the hub client is already handled - the client link does not start" );
-            _subscriptions.clear();
+            _listSubscription.clear();
             _targetSubscription.reset();
             return false;
         }
@@ -127,7 +127,7 @@ namespace sw
 
     void HubClientLink::shutdown()
     {
-        _subscriptions.clear();
+        _listSubscription.clear();
         _targetSubscription.reset();
         if ( CharacterEquipmentComponent* const pBag = _bag.get() )
             pBag->setRemoteSender( nullptr );
@@ -136,7 +136,7 @@ namespace sw
         // 같은 링크를 새 세션에 다시 세우므로(매치 서버로 옮길 때) 앞 세션의 아바타 값 · 보이던 객체를 남기지 않는다
         _agent = HubPlayerController{};
         _view.onWorldOpened( 0 );
-        _eventScratchList.clear();
+        _listEventScratch.clear();
         _bActive = SW_FALSE;
     }
 
@@ -144,31 +144,31 @@ namespace sw
     {
         if ( _bActive == SW_FALSE )
             return;
-        _rejectScratchList.clear();
-        _remoteCalls.pollRejections( _rejectScratchList );
-        for ( const RemoteCallRejectedBody& notification : _rejectScratchList )
+        _listRejectScratch.clear();
+        _remoteCalls.pollRejections( _listRejectScratch );
+        for ( const RemoteCallRejectedBody& notification : _listRejectScratch )
         {
             SW_LOG_WARNING_ID( "Hub.CallRejected", "[Hub] the server did not take call %# (%#)", notification._sequence, static_cast<int32>( notification._error ) );
             CharacterEquipmentComponent* const pBag = notification._sequence == _lastBagCallSequence ? _bag.get() : nullptr;
             if ( pBag != nullptr )
                 pBag->recordCommandResult( InventoryCommandResult::Refused, EnhanceResult::None ); // 몸이 불리지 않아 서버의 결과가 따로 오지 않는다
         }
-        _eventScratchList.clear();
-        _view.pollEvents( _eventScratchList ); // 보이는 목록은 `getView` 가 읽는다. 알림은 쌓이지 않게 비운다
+        _listEventScratch.clear();
+        _view.pollEvents( _listEventScratch ); // 보이는 목록은 `getView` 가 읽는다. 알림은 쌓이지 않게 비운다
     }
 
-    uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments )
+    uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument )
     {
         if ( _bActive == SW_FALSE )
             return 0;
-        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), functionName, arguments );
+        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), functionName, listArgument );
     }
 
-    uint32 HubClientLink::callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments )
+    uint32 HubClientLink::callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& listArgument )
     {
         if ( _bActive == SW_FALSE || _agent._avatarID == 0 )
             return 0;
-        return _remoteCalls.callServer( _agent._avatarID, *CharacterEquipmentComponent::StaticType(), functionName, arguments );
+        return _remoteCalls.callServer( _agent._avatarID, *CharacterEquipmentComponent::StaticType(), functionName, listArgument );
     }
 
     void HubClientLink::bindBag( CharacterEquipmentComponent& bag )
@@ -177,9 +177,9 @@ namespace sw
         bag.setRemoteSender( SW_DELEGATE_METHOD( Delegate<bool( string_view, const vector<ReflectedValue>& )>, &HubClientLink::sendBagCommand, this ) );
     }
 
-    bool HubClientLink::sendBagCommand( string_view functionName, const vector<ReflectedValue>& arguments )
+    bool HubClientLink::sendBagCommand( string_view functionName, const vector<ReflectedValue>& listArgument )
     {
-        const uint32 sequence = callEquipmentFunction( functionName, arguments );
+        const uint32 sequence = callEquipmentFunction( functionName, listArgument );
         if ( sequence == 0 )
             return false;
         _lastBagCallSequence = sequence;

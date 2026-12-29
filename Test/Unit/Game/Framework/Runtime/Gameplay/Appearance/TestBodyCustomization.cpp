@@ -95,7 +95,7 @@ namespace
 
         float32 findChannel( const utf8* pName ) const
         {
-            for ( const ResolvedBoneProportion& proportion : _resolved._boneProportions )
+            for ( const ResolvedBoneProportion& proportion : _resolved._listBoneProportion )
             {
                 if ( proportion._owner.empty() && proportion._name == hashed_string( pName ) )
                     return proportion._value;
@@ -110,28 +110,28 @@ namespace
  */
 SW_TEST_CASE( BodyChannelTest, LayersBlendByPriorityAndMode )
 {
-    vector<BodyChannelLayerDef> layers;
-    const auto                  addLayer = [&layers]( const utf8* pName, float32 value, int32 priority, BodyChannelBlend blend )
+    vector<BodyChannelLayerDef> listLayer;
+    const auto                  addLayer = [&listLayer]( const utf8* pName, float32 value, int32 priority, BodyChannelBlend blend )
     {
         BodyChannelLayerDef layer;
         layer._name     = hashed_string( pName );
         layer._value    = value;
         layer._priority = priority;
         layer._blend    = blend;
-        layers.push_back( layer );
+        listLayer.push_back( layer );
     };
     addLayer( "Bust", 0.6f, 10, BodyChannelBlend::Override );
     addLayer( "Bust", 0.1f, 20, BodyChannelBlend::Additive );
     addLayer( "Bust", 0.3f, 0, BodyChannelBlend::Additive );
     addLayer( "Heel", 0.08f, 0, BodyChannelBlend::Max );
     addLayer( "Heel", 0.03f, 0, BodyChannelBlend::Max );
-    vector<BodyChannelValue> values{
+    vector<BodyChannelValue> listValue{
         BodyChannelValue{ hashed_string( "Bust" ), 0.5f }
     };
-    BodyChannelLayerDef::blendLayers( span<const BodyChannelLayerDef>( layers.data(), layers.size() ), values );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, values.size() );
-    SW_EXPECT_NEAR( 0.7f, values[0]._value, 1e-6f ); // 0.5 + 0.3(우선 0) → 0.6 덮음(10) → + 0.1(20)
-    SW_EXPECT_NEAR( 0.08f, values[1]._value, 1e-6f );
+    BodyChannelLayerDef::blendLayers( span<const BodyChannelLayerDef>( listLayer.data(), listLayer.size() ), listValue );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
+    SW_EXPECT_NEAR( 0.7f, listValue[0]._value, 1e-6f ); // 0.5 + 0.3(우선 0) → 0.6 덮음(10) → + 0.1(20)
+    SW_EXPECT_NEAR( 0.08f, listValue[1]._value, 1e-6f );
 }
 
 /**
@@ -162,19 +162,19 @@ SW_TEST_CASE_F( BodyCustomizationTest, DyeTargetsSectionAliasesWithExclusion )
 {
     equip( "Torso", "corset" );
     resolve();
-    vector<hashed_string> dyedList;
-    vector<hashed_string> shines;
-    for ( const ResolvedMaterialValue& value : _resolved._materialValues )
+    vector<hashed_string> listDyed;
+    vector<hashed_string> listShine;
+    for ( const ResolvedMaterialValue& value : _resolved._listMaterialValue )
     {
         if ( value._target == ResolvedMaterialTarget::DyeChannel )
-            dyedList.push_back( value._section );
+            listDyed.push_back( value._section );
         if ( value._name == hashed_string( "_dyeRoughness0" ) )
-            shines.push_back( value._section );
+            listShine.push_back( value._section );
     }
-    SW_REQUIRE_EQUAL( size_t{ 1 }, dyedList.size() );
-    SW_EXPECT_TRUE( dyedList[0] == hashed_string( "mi_coat" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, shines.size() );
-    SW_EXPECT_TRUE( shines[0] == hashed_string( "mi_coat" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listDyed.size() );
+    SW_EXPECT_TRUE( listDyed[0] == hashed_string( "mi_coat" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listShine.size() );
+    SW_EXPECT_TRUE( listShine[0] == hashed_string( "mi_coat" ) );
 }
 
 /**
@@ -209,23 +209,23 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DyeChannelsNameMaskParameters )
 
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
-    vector<hashed_string> names;
-    for ( const ResolvedMaterialValue& value : resolved._materialValues )
+    vector<hashed_string> listName;
+    for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
     {
         if ( value._target != ResolvedMaterialTarget::DyeChannel )
             continue;
         SW_EXPECT_TRUE( value._section == hashed_string( "mi_cloth" ) );
         SW_EXPECT_NEAR( value._name == hashed_string( "_dye1" ) ? 1.0f : 0.0f, value._value._w, 1e-5f );
-        names.push_back( value._name );
+        listName.push_back( value._name );
     }
-    SW_REQUIRE_EQUAL( size_t{ 3 }, names.size() );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, hashed_string( "_dye0" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, hashed_string( "_dye1" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, hashed_string( "_dye2" ) ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listName.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "_dye0" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "_dye1" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "_dye2" ) ) );
 
     spec._customization.setOption( hashed_string( "Dyed" ), hashed_string( "Off" ) );
     ResolvedAppearance::resolve( database, spec, resolved );
-    for ( const ResolvedMaterialValue& value : resolved._materialValues )
+    for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
     {
         SW_EXPECT_TRUE( value._target != ResolvedMaterialTarget::DyeChannel );
     }
@@ -286,11 +286,11 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     SW_REQUIRE_TRUE( catalog.load( document.getRoot( "BodyProfileCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ) );
     const CharacterBodyProfileDef* pHeroine = catalog.findProfile( hashed_string( "Heroine" ) );
     SW_REQUIRE_NOT_NULL( pHeroine );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pHeroine->_jiggles.size() );
-    SW_EXPECT_NEAR( 0.4f, pHeroine->_jiggles[0]._stiffness, 1e-6f );
-    SW_EXPECT_NEAR( 0.2f, pHeroine->_jiggles[0]._damping, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pHeroine->_listJiggle.size() );
+    SW_EXPECT_NEAR( 0.4f, pHeroine->_listJiggle[0]._stiffness, 1e-6f );
+    SW_EXPECT_NEAR( 0.2f, pHeroine->_listJiggle[0]._damping, 1e-6f );
     SW_EXPECT_NEAR( 0.5f, pHeroine->_wrinkleIntensity, 1e-6f );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pHeroine->_fluids.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pHeroine->_listFluid.size() );
     SW_EXPECT_TRUE( pHeroine->_bHasPupil == SW_TRUE );
 
     TagContainer tags;
@@ -305,14 +305,14 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
  */
 SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
 {
-    const pair<const utf8*, uint32> cases[] = {
+    const pair<const utf8*, uint32> arrCase[] = {
         {                                                                                                        "<BodyProfile id=\"A\" wrinkleIntensity=\"2\"/>", 0u},
         {                                                                                                      "<BodyProfile id=\"A\" wrinkleIntensity=\"2.5\"/>", 1u},
         {                         "<BodyProfile id=\"A\"><Wrinkle region=\"Brow\" mask=\"1\"><Source expression=\"Angry\" weight=\"3\"/></Wrinkle></BodyProfile>", 1u},
         {"<BodyProfile id=\"A\"><Fluid name=\"T\" channel=\"C\" trigger=\"Cry\" path=\"0 0; 1 1\" ratePerSecond=\"10\" speed=\"10\" radius=\"1\"/></BodyProfile>", 0u},
         {"<BodyProfile id=\"A\"><Fluid name=\"T\" channel=\"C\" trigger=\"Cry\" path=\"0 0; 1 1\" ratePerSecond=\"11\" speed=\"-1\" radius=\"2\"/></BodyProfile>", 3u}
     };
-    for ( const pair<const utf8*, uint32>& row : cases )
+    for ( const pair<const utf8*, uint32>& row : arrCase )
     {
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "<BodyProfileCatalog>%#</BodyProfileCatalog>", row.first );
@@ -348,7 +348,7 @@ SW_TEST_CASE( BodyProfileTest, PupilConstrictsFastDilatesSlow )
 SW_TEST_CASE( BodyProfileTest, FluidPathSamplesByDistance )
 {
     BodyFluidDef fluid;
-    fluid._pathPoints = {
+    fluid._listPathPoint = {
         float2{0.4f, 0.4f},
         float2{0.4f, 0.5f},
         float2{0.5f, 0.5f}
@@ -390,7 +390,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
     spec._customization.setColor( hashed_string( "HairRoot" ), float4{ 0.5f, 0.25f, 0.1f, 1.0f } );
     const auto findValue = []( const ResolvedAppearance& resolved, const utf8* pName ) -> const ResolvedMaterialValue*
     {
-        for ( const ResolvedMaterialValue& value : resolved._materialValues )
+        for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
         {
             if ( value._name == hashed_string( pName ) )
                 return &value;
@@ -406,7 +406,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
     SW_EXPECT_TRUE( pLength->_part == hashed_string( "Hair" ) );
     SW_EXPECT_TRUE( pLength->_shape == ResolvedMaterialShape::Scalar );
     SW_EXPECT_NEAR( 0.85f, pLength->_value._x, 1e-5f ); // -0.25 → 0.4 + 0.6 × 0.75
-    SW_EXPECT_TRUE( VectorUtil::contains( resolved._materialChannels, hashed_string( "Hair.Length" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( resolved._listMaterialChannel, hashed_string( "Hair.Length" ) ) );
     const ResolvedMaterialValue* pRoot = findValue( resolved, "_rootColor" );
     SW_REQUIRE_NOT_NULL( pRoot );
     SW_EXPECT_TRUE( pRoot->_owner == hashed_string( "Hair" ) );

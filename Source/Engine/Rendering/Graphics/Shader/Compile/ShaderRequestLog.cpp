@@ -62,7 +62,7 @@ namespace sw
     } // namespace
 
     ShaderRequestLog::ShaderRequestLog()
-        : _lineMap{}
+        : _mapLine{}
     {
     }
 
@@ -73,7 +73,7 @@ namespace sw
         line.append( ShaderCooker::getSubfolderForFormat( desc._targetFormat ) ).append( Internal::kFieldSeparator );
         line.append( ShaderStageInfo::find( desc._stage )._pTag ).append( Internal::kFieldSeparator );
         line.append( desc._source.str() ).append( Internal::kFieldSeparator ).append( desc._entryPoint );
-        for ( const ShaderMacroDefine& define : desc._defines )
+        for ( const ShaderMacroDefine& define : desc._listDefine )
         {
             line.append( Internal::kFieldSeparator ).append( define.makeText() );
         }
@@ -83,27 +83,27 @@ namespace sw
     expected<ShaderCompileDesc> ShaderRequestLog::parseLine( string_view line )
     {
         using Internal                       = ShaderRequestLogInternal;
-        const vector<string_view> columns    = StringUtil::split( line, string_view( &Internal::kFieldSeparator, 1 ) );
-        const bool                bWellSized = columns.size() >= Internal::kFixedFieldCount;
+        const vector<string_view> listColumn = StringUtil::split( line, string_view( &Internal::kFieldSeparator, 1 ) );
+        const bool                bWellSized = listColumn.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
-        const optional<RHIBackend>  format       = ShaderCooker::findFormatForSubfolder( columns[0] );
-        const optional<ShaderStage> stage        = Internal::findStage( columns[1] );
+        const optional<RHIBackend>  format       = ShaderCooker::findFormatForSubfolder( listColumn[0] );
+        const optional<ShaderStage> stage        = Internal::findStage( listColumn[1] );
         const bool                  bKnownTarget = format.has_value() && stage.has_value();
-        if ( bKnownTarget == false || columns[2].empty() )
+        if ( bKnownTarget == false || listColumn[2].empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
         desc._targetFormat = *format;
         desc._stage        = *stage;
-        desc._source       = ShaderSourceID{ columns[2] };
-        desc._entryPoint   = string( columns[3] );
-        ShaderMacroDefine::appendParsed( columns, desc._defines, Internal::kFixedFieldCount );
+        desc._source       = ShaderSourceID{ listColumn[2] };
+        desc._entryPoint   = string( listColumn[3] );
+        ShaderMacroDefine::appendParsed( listColumn, desc._listDefine, Internal::kFixedFieldCount );
         return desc;
     }
 
     bool ShaderRequestLog::add( const ShaderCompileDesc& desc, uint64 dependencyKey )
     {
-        const auto [iter, bNew] = _lineMap.try_emplace( makeLine( desc ) );
+        const auto [iter, bNew] = _mapLine.try_emplace( makeLine( desc ) );
         iter->second.clear();
         iter->second.push_back( dependencyKey );
         return bNew;
@@ -121,7 +121,7 @@ namespace sw
         using Internal = ShaderRequestLogInternal;
         string text{ kHeaderLine };
         text += '\n';
-        for ( const auto& entry : _lineMap )
+        for ( const auto& entry : _mapLine )
         {
             for ( const uint64 dependencyKey : entry.second )
             {
@@ -137,8 +137,8 @@ namespace sw
     expected<void> ShaderRequestLog::mergeText( string_view text )
     {
         using Internal = ShaderRequestLogInternal;
-        vector<string> lines;
-        vector<uint64> dependencyKeys;
+        vector<string> listLine;
+        vector<uint64> listDependencyKey;
         bool           bHeaderSeen = false;
         expected<void> parsed      = {};
         StringUtil::forEachLine( text, [&]( string_view line )
@@ -170,30 +170,30 @@ namespace sw
                 parsed = unexpected( desc.error() );
                 return false;
             }
-            lines.push_back( makeLine( *desc ) ); // 읽은 줄을 다시 적어 같은 요청은 같은 키가 된다
-            dependencyKeys.push_back( dependencyKey );
+            listLine.push_back( makeLine( *desc ) ); // 읽은 줄을 다시 적어 같은 요청은 같은 키가 된다
+            listDependencyKey.push_back( dependencyKey );
             return true;
         } );
         if ( parsed.has_value() && bHeaderSeen == false )
             parsed = unexpected( Error{ ErrorType::InvalidArgument, "a shader request log is empty (no header line)" } );
         if ( parsed.has_value() == false )
             return parsed;
-        for ( size_t index = 0; index < lines.size(); ++index )
+        for ( size_t index = 0; index < listLine.size(); ++index )
         {
-            VectorUtil::addUnique( _lineMap[std::move( lines[index] )], dependencyKeys[index] );
+            VectorUtil::addUnique( _mapLine[std::move( listLine[index] )], listDependencyKey[index] );
         }
         return {};
     }
 
     vector<ShaderCompileDesc> ShaderRequestLog::collectDescs() const
     {
-        vector<ShaderCompileDesc> descs;
-        descs.reserve( _lineMap.size() );
-        for ( const auto& entry : _lineMap )
+        vector<ShaderCompileDesc> listDesc;
+        listDesc.reserve( _mapLine.size() );
+        for ( const auto& entry : _mapLine )
         {
-            descs.push_back( *parseLine( entry.first ) ); // 이 기록이 적은 줄이라 늘 읽힌다
+            listDesc.push_back( *parseLine( entry.first ) ); // 이 기록이 적은 줄이라 늘 읽힌다
         }
-        return descs;
+        return listDesc;
     }
 
     AbsolutePath ShaderRequestLog::getFolderPath()
@@ -201,16 +201,16 @@ namespace sw
         return ProcessRoots::get()._cache.join( "ShaderRequests" );
     }
 
-    expected<ShaderRequestLog> ShaderRequestLog::readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutFiles )
+    expected<ShaderRequestLog> ShaderRequestLog::readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile )
     {
         ShaderRequestLog requestLog;
         if ( FileUtil::isFolder( folder ) == false )
             return requestLog; // 기록한 실행이 아직 없다
-        vector<AbsolutePath>  localFiles;
-        vector<AbsolutePath>& files = pOutFiles != nullptr ? *pOutFiles : localFiles;
-        if ( FileUtil::collectFiles( folder, kFileExtension, files, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath>  listLocalFile;
+        vector<AbsolutePath>& listFile = pOutListFile != nullptr ? *pOutListFile : listLocalFile;
+        if ( FileUtil::collectFiles( folder, kFileExtension, listFile, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "could not list the shader request logs", folder.str() } );
-        for ( const AbsolutePath& path : files )
+        for ( const AbsolutePath& path : listFile )
         {
             string text;
             if ( FileUtil::readTextFile( path, text ).has_value() == false )
@@ -222,33 +222,33 @@ namespace sw
         return requestLog;
     }
 
-    void ShaderRequestLog::removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outMissingList )
+    void ShaderRequestLog::removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outListMissing )
     {
-        vector<ShaderCompileDesc> presents;
-        presents.reserve( inoutList.size() );
-        set<string> missingSet;
+        vector<ShaderCompileDesc> listPresent;
+        listPresent.reserve( inoutList.size() );
+        set<string> uniqueMissing;
         for ( ShaderCompileDesc& desc : inoutList )
         {
             if ( resolver.resolve( desc._source ).has_value() )
-                presents.push_back( std::move( desc ) );
+                listPresent.push_back( std::move( desc ) );
             else
-                missingSet.insert( desc._source.str() );
+                uniqueMissing.insert( desc._source.str() );
         }
-        inoutList = std::move( presents );
-        outMissingList.assign( missingSet.begin(), missingSet.end() );
+        inoutList = std::move( listPresent );
+        outListMissing.assign( uniqueMissing.begin(), uniqueMissing.end() );
     }
 
     bool ShaderRequestLog::isStale( const ShaderCompileDesc& desc, uint64 currentDependencyKey ) const
     {
-        const auto it = _lineMap.find( makeLine( desc ) );
-        if ( it == _lineMap.end() || currentDependencyKey == 0 )
+        const auto it = _mapLine.find( makeLine( desc ) );
+        if ( it == _mapLine.end() || currentDependencyKey == 0 )
             return false;
         return VectorUtil::contains( it->second, currentDependencyKey ) == false;
     }
 
     void ShaderRequestLog::appendOtherBackends( vector<ShaderCompileDesc>& inoutList ) const
     {
-        set<string>  lineSet;
+        set<string>  uniqueLine;
         const size_t recordedCount = inoutList.size();
         for ( size_t index = 0; index < recordedCount; ++index )
         {
@@ -257,7 +257,7 @@ namespace sw
                 ShaderCompileDesc desc = inoutList[index];
                 desc._targetFormat     = backend;
                 string     line        = makeLine( desc );
-                const bool bNewLine    = ContainerUtil::contains( _lineMap, line ) == false && lineSet.insert( std::move( line ) ).second;
+                const bool bNewLine    = ContainerUtil::contains( _mapLine, line ) == false && uniqueLine.insert( std::move( line ) ).second;
                 if ( bNewLine )
                     inoutList.push_back( std::move( desc ) );
             }
@@ -268,39 +268,39 @@ namespace sw
     {
         using Internal = ShaderRequestLogInternal;
         ShaderWarmSummary summary{};
-        summary._requestCount                         = static_cast<uint32>( _lineMap.size() );
+        summary._requestCount                         = static_cast<uint32>( _mapLine.size() );
         const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
         if ( resolver.has_value() == false )
         {
             summary._failedCount = summary._requestCount; // 해석기가 까닭을 남겼다
             return summary;
         }
-        vector<ShaderCompileDesc> descs = collectDescs();
-        vector<string>            missingList;
-        removeMissingSources( descs, *resolver, missingList );
-        for ( const string& source : missingList )
+        vector<ShaderCompileDesc> listDesc = collectDescs();
+        vector<string>            listMissing;
+        removeMissingSources( listDesc, *resolver, listMissing );
+        for ( const string& source : listMissing )
         {
             SW_LOG_WARNING_ID( "ShaderRequestLog.SourceGone", "A recorded shader request names a source that is gone now - skipped: '%#'", source );
         }
-        const size_t recordedCount  = descs.size();
+        const size_t recordedCount  = listDesc.size();
         summary._missingSourceCount = summary._requestCount - static_cast<uint32>( recordedCount );
-        appendOtherBackends( descs );
-        for ( ShaderCompileDesc& desc : descs )
+        appendOtherBackends( listDesc );
+        for ( ShaderCompileDesc& desc : listDesc )
         {
             desc._enginePolicy = enginePolicy;
         }
 
-        const vector<Internal::WarmResult> warmResults =
-            ShaderCompiler::compileBatch( ShaderCompileKey{}, descs, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
-        for ( size_t index = 0; index < warmResults.size(); ++index )
+        const vector<Internal::WarmResult> listWarmResult =
+            ShaderCompiler::compileBatch( ShaderCompileKey{}, listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
+        for ( size_t index = 0; index < listWarmResult.size(); ++index )
         {
-            const ShaderCompileDesc& desc      = descs[index];
+            const ShaderCompileDesc& desc      = listDesc[index];
             const bool               bRecorded = index < recordedCount;
-            if ( warmResults[index]._bFailed == 0 )
+            if ( listWarmResult[index]._bFailed == 0 )
             {
                 ++summary._bakedCount;
                 if ( bRecorded )
-                    (void)outKept.add( desc, warmResults[index]._dependencyKey ); // 빈 기록에 더하므로 늘 새 요청이다
+                    (void)outKept.add( desc, listWarmResult[index]._dependencyKey ); // 빈 기록에 더하므로 늘 새 요청이다
                 continue;
             }
             const string_view formatName = ShaderCooker::getSubfolderForFormat( desc._targetFormat );
@@ -311,7 +311,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "ShaderRequestLog.OtherBackendFailed", "A shader request recorded on another backend does not compile here - skipped: '%#' %# (%#)", desc._source.str(), desc._entryPoint, formatName );
                 continue;
             }
-            if ( isStale( desc, warmResults[index]._dependencyKey ) )
+            if ( isStale( desc, listWarmResult[index]._dependencyKey ) )
             {
                 ++summary._staleCount;
                 SW_LOG_WARNING_ID( "ShaderRequestLog.SourceChanged", "A recorded shader request no longer compiles and its source or includes changed after the record - skipped as stale: '%#' %# (%#)",
@@ -328,8 +328,8 @@ namespace sw
     bool ShaderRequestLog::warmFromFolder( const AbsolutePath& folder )
     {
         using Internal = ShaderRequestLogInternal;
-        vector<AbsolutePath>             files;
-        const expected<ShaderRequestLog> requestLog = readFolder( folder, &files );
+        vector<AbsolutePath>             listFile;
+        const expected<ShaderRequestLog> requestLog = readFolder( folder, &listFile );
         if ( requestLog.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderRequestLog.ReadFailed", "%#", requestLog.error() );
@@ -354,7 +354,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderRequestLog.WriteFailed", "Could not write the merged shader request log '%#'", keptPath.str() );
             return false;
         }
-        for ( const AbsolutePath& path : files )
+        for ( const AbsolutePath& path : listFile )
         {
             // 읽은 파일만 지운다. 굽는 동안 다른 실행이 쓴 기록은 다음 굽기가 읽는다.
             if ( path != keptPath && FileUtil::removeFile( path ).has_value() == false )

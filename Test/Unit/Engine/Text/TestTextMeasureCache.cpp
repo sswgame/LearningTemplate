@@ -55,9 +55,9 @@ namespace
         /** @brief 칸 @p name 의 스냅샷입니다. 없으면 빈 값입니다. */
         static sw::CacheStatsSnapshot readSnapshot( sw::string_view name )
         {
-            sw::vector<sw::CacheStatsSnapshot> snapshots;
-            sw::CacheStats::collect( snapshots );
-            for ( const sw::CacheStatsSnapshot& snapshot : snapshots )
+            sw::vector<sw::CacheStatsSnapshot> listSnapshot;
+            sw::CacheStats::collect( listSnapshot );
+            for ( const sw::CacheStatsSnapshot& snapshot : listSnapshot )
             {
                 if ( sw::string_view{ snapshot._name } == name )
                     return snapshot;

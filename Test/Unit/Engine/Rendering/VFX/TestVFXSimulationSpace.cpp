@@ -64,17 +64,17 @@ namespace
         class RenderFlagsSink final : public ISceneParticleSink
         {
         public:
-            vector<PrimitiveRenderFlags> _renderFlagsList;
+            vector<PrimitiveRenderFlags> _listRenderFlags;
 
-            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pParticles, const SceneParticleBatchDesc& desc ) override
+            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const SceneParticleBatchDesc& desc ) override
             {
-                (void)pParticles;
-                _renderFlagsList.push_back( desc._renderFlags );
+                (void)pListParticle;
+                _listRenderFlags.push_back( desc._renderFlags );
             }
             void addGPUParticles( const VFXGPUEmitterRequest& request, const SceneParticleBatchDesc& desc ) override
             {
                 (void)request;
-                _renderFlagsList.push_back( desc._renderFlags );
+                _listRenderFlags.push_back( desc._renderFlags );
             }
             void addGPUMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, float32 meshRadius ) override
             {
@@ -101,12 +101,12 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ParticlesSpawnInsideTheBox )
     {
         simulation.step( Util::kStep, nullptr );
     }
-    vector<GPUParticle> particles;
-    simulation.writeParticles( particles );
-    SW_REQUIRE_FALSE( particles.empty() );
+    vector<GPUParticle> listParticle;
+    simulation.writeParticles( listParticle );
+    SW_REQUIRE_FALSE( listParticle.empty() );
     float32 minimumX = MathUtil::kMaxFloat;
     float32 maximumX = -MathUtil::kMaxFloat;
-    for ( const GPUParticle& particle : particles )
+    for ( const GPUParticle& particle : listParticle )
     {
         SW_EXPECT_TRUE( MathUtil::abs( particle._positionSize._x ) <= 2.0f );
         SW_EXPECT_TRUE( MathUtil::abs( particle._positionSize._y ) <= 0.5f );
@@ -142,15 +142,15 @@ SW_TEST_CASE( VFXSimulationSpaceTest, WorldSpaceParticlesStayWhereTheyWereBorn )
     moved.setEmitterTransform( emitterToSimulation );
     moved.step( Util::kStep, nullptr );
     still.step( Util::kStep, nullptr );
-    vector<GPUParticle> movedList;
-    vector<GPUParticle> stillList;
-    moved.writeParticles( movedList );
-    still.writeParticles( stillList );
-    SW_REQUIRE_TRUE( movedList.size() == stillList.size() && movedList.size() > bornCount );
-    for ( size_t index = 0; index < movedList.size(); ++index )
+    vector<GPUParticle> listMoved;
+    vector<GPUParticle> listStill;
+    moved.writeParticles( listMoved );
+    still.writeParticles( listStill );
+    SW_REQUIRE_TRUE( listMoved.size() == listStill.size() && listMoved.size() > bornCount );
+    for ( size_t index = 0; index < listMoved.size(); ++index )
     {
-        const float4& movedPosition = movedList[index]._positionSize;
-        const float4& stillPosition = stillList[index]._positionSize;
+        const float4& movedPosition = listMoved[index]._positionSize;
+        const float4& stillPosition = listStill[index]._positionSize;
         if ( index < bornCount )
         {
             SW_EXPECT_NEAR( stillPosition._x, movedPosition._x, 1.0e-6f );
@@ -185,16 +185,16 @@ SW_TEST_CASE( VFXSimulationSpaceTest, OpenSkyEmitterIsNotBornUnderARoof )
     {
         simulation.step( Util::kStep, &scene );
     }
-    vector<GPUParticle> particles;
-    simulation.writeParticles( particles );
-    SW_REQUIRE_FALSE( particles.empty() );
-    for ( const GPUParticle& particle : particles )
+    vector<GPUParticle> listParticle;
+    simulation.writeParticles( listParticle );
+    SW_REQUIRE_FALSE( listParticle.empty() );
+    for ( const GPUParticle& particle : listParticle )
     {
         SW_EXPECT_TRUE( particle._positionSize._x >= 0.0f );
     }
-    vector<uint32> slots;
-    simulation.writeInstanceSlots( slots );
-    SW_EXPECT_EQUAL( particles.size(), slots.size() ); // 태어나지 않은 입자는 칸을 쓰지 않는다
+    vector<uint32> listSlot;
+    simulation.writeInstanceSlots( listSlot );
+    SW_EXPECT_EQUAL( listParticle.size(), listSlot.size() ); // 태어나지 않은 입자는 칸을 쓰지 않는다
 }
 
 /**
@@ -206,7 +206,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ReplayFollowsTheEffectsQuality )
     GlobalVariableInfo* const pScale = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-    pEffect->_emitters.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
 
     GameObjectManager manager;
     GameObject* const pObject = manager.createGameObject( hashed_string( "Effect" ) );
@@ -236,8 +236,8 @@ SW_TEST_CASE( VFXSimulationSpaceTest, LoopingEffectFollowsTheEffectsQuality )
     GlobalVariableInfo* const pScale = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-    pEffect->_emitters.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
-    pEffect->_emitters.back()._loopMode = LoopMode::Loop;
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+    pEffect->_listEmitter.back()._loopMode = LoopMode::Loop;
 
     GameObjectManager manager;
     GameObject* const pObject = manager.createGameObject( hashed_string( "Effect" ) );
@@ -267,7 +267,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, BillboardBatchCarriesComponentRenderFlags 
     SW_REQUIRE_NOT_NULL( pScale );
     const test::ScopedGlobalVariableValue full{ *pScale, "1" };
     shared_ptr<VFXEffectDef>              pEffect = make_shared<VFXEffectDef>();
-    pEffect->_emitters.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
 
     GameObjectManager manager;
     GameObject* const pObject = manager.createGameObject( hashed_string( "Effect" ) );
@@ -287,8 +287,8 @@ SW_TEST_CASE( VFXSimulationSpaceTest, BillboardBatchCarriesComponentRenderFlags 
     Util::RenderFlagsSink           sink;
     const SceneVFXProviderSubsystem provider{ manager };
     provider.contributeParticles( sink );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, sink._renderFlagsList.size() );
-    SW_EXPECT_TRUE( sink._renderFlagsList[0] == hidden );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sink._listRenderFlags.size() );
+    SW_EXPECT_TRUE( sink._listRenderFlags[0] == hidden );
 }
 
 SW_TEST_FILE_END()

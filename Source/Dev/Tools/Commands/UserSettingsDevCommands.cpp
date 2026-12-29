@@ -18,10 +18,10 @@ namespace sw
          */
         struct UserSettingsDevCommandsInternal
         {
-            static DevCommandResult runApply( const vector<string>& arguments )
+            static DevCommandResult runApply( const vector<string>& listArgument )
             {
                 UserSettingsSubsystem* const pSettings = &engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
-                for ( const string& argument : arguments )
+                for ( const string& argument : listArgument )
                 {
                     string_view key;
                     string_view value;
@@ -40,7 +40,7 @@ namespace sw
                                                            applied._bAwaitingConfirm ? "pending" : "not needed" );
             }
 
-            static DevCommandResult runConfirm( const vector<string>& /*arguments*/ )
+            static DevCommandResult runConfirm( const vector<string>& /*listArgument*/ )
             {
                 UserSettingsSubsystem& settings = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
                 if ( settings.isAwaitingConfirm() == false )

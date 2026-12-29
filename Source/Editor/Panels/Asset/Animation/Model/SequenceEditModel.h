@@ -36,11 +36,11 @@ namespace sw::editor
      */
     struct SequenceCopiedKey
     {
-        FloatCurveKey _channelKeys[kSequenceMaxChannelCount]{}; ///< 채널마다의 키(`_channelMask` 의 비트가 선 채널만 뜻이 있다)
-        int32         _trackOffset{ 0 };                        ///< 맨 위 복사 트랙에서 몇 줄 아래인지
-        int32         _frameOffset{ 0 };                        ///< 맨 앞 복사 키에서 몇 프레임 뒤인지
-        uint32        _channelCount{ 0 };                       ///< 복사한 트랙의 채널 수 — 다른 채널 수의 트랙에는 붙이지 않는다
-        uint32        _channelMask{ 0 };                        ///< 키가 있던 채널의 비트
+        FloatCurveKey _arrChannelKey[kSequenceMaxChannelCount]{}; ///< 채널마다의 키(`_channelMask` 의 비트가 선 채널만 뜻이 있다)
+        int32         _trackOffset{ 0 };                          ///< 맨 위 복사 트랙에서 몇 줄 아래인지
+        int32         _frameOffset{ 0 };                          ///< 맨 앞 복사 키에서 몇 프레임 뒤인지
+        uint32        _channelCount{ 0 };                         ///< 복사한 트랙의 채널 수 — 다른 채널 수의 트랙에는 붙이지 않는다
+        uint32        _channelMask{ 0 };                          ///< 키가 있던 채널의 비트
     };
 
     /** @brief 키 트랙이 저장 · 재생에서 어긋나는 모양입니다(트랙 줄의 오류 배지 · `SequenceEditModel::findTrackIssue`). 하나만 알린다 — 먼저 고칠 것부터다. */
@@ -106,7 +106,7 @@ namespace sw::editor
         /** @brief 트랙 글 칸(프로퍼티 경로 · 리그 슬롯)을 다 고쳤습니다 — "Edit Sequence Track" 으로 알립니다. */
         void commitTrackEdit() const;
         /** @brief 트랙 @p track 의 @p frame 에 채널마다 값 @p values 로 키를 찍고 "Add Sequence Key" 로 알립니다. 값 수가 채널 수와 다르면 찍지 않고 false 입니다(`SequenceKeyTrack::setKey`). */
-        [[nodiscard]] bool addKey( SequenceKeyTrack& track, float32 frame, span<const float32> values );
+        [[nodiscard]] bool addKey( SequenceKeyTrack& track, float32 frame, span<const float32> listValue );
         /** @brief 트랙 @p track 의 @p frame 키를 지우고(키 선택도 비운다) "Delete Sequence Key" 로 알립니다. 지운 키가 없으면 false 입니다. */
         bool removeKeysAt( SequenceKeyTrack& track, float32 frame );
         /** @brief 프로퍼티 트랙의 채널 수를 대상 값의 성분 수에 맞춥니다. 새 채널은 키가 없고, 남는 채널은 키와 함께 지웁니다. */
@@ -161,7 +161,7 @@ namespace sw::editor
 
         // 카메라 컷 차선
         /** @brief 카메라 컷 항목의 번호를 시작 프레임 순으로 채웁니다(컷 차선이 그 순서로 그린다). */
-        void collectCameraCutTrack( vector<int32>& outItemIndices ) const;
+        void collectCameraCutTrack( vector<int32>& outListItemIndex ) const;
         /**
          * @brief @p frame 에서 고른 바인딩의 카메라로 컷을 시작합니다(언리얼 Camera Cut 트랙에 컷을 더하는 것과 같다). 새 컷은 다음 컷 앞(없으면 끝)까지이고,
          *        @p frame 을 덮던 앞 컷은 @p frame 앞에서 끝나게 줄인다. 새 컷을 고르고 번호를 돌려줍니다. 고른 바인딩이 없거나 @p frame 이 타임라인 밖이거나 그 프레임에서 시작하는 컷이 있으면 그 이유입니다.
@@ -187,7 +187,7 @@ namespace sw::editor
         [[nodiscard]] bool removeSelectedTrack();
         /**
          * @brief 트랙 @p fromIndex 를 @p toIndex 자리로 옮깁니다(사이의 트랙은 한 칸씩 밀린다). 고른 트랙 · 커브 편집기 · 고른 키가 같은 트랙을 계속 가리킨다.
-         * @details 순서는 파일의 `_tracks` 순서이고 재생 결과는 바뀌지 않는다(트랙은 서로 다른 값을 몬다). 범위 밖이거나 같은 자리면 false 입니다.
+         * @details 순서는 파일의 `_listTrack` 순서이고 재생 결과는 바뀌지 않는다(트랙은 서로 다른 값을 몬다). 범위 밖이거나 같은 자리면 false 입니다.
          */
         [[nodiscard]] bool moveTrack( int32 fromIndex, int32 toIndex );
         /** @brief 트랙 @p trackIndex 의 어긋난 모양입니다. 범위 밖이면 `None` 입니다(그릴 줄이 없다). */
@@ -209,9 +209,9 @@ namespace sw::editor
         /** @brief 그 키를 골랐으면 true 입니다. */
         [[nodiscard]] bool isKeySelected( int32 trackIndex, float32 frame ) const;
         /** @brief 키 선택을 비웁니다. */
-        void clearKeySelection() { _selectedKeys.clear(); }
+        void clearKeySelection() { _listSelectedKey.clear(); }
         /** @brief 고른 키입니다. */
-        const vector<SequenceKeyRef>& getSelectedKeys() const { return _selectedKeys; }
+        const vector<SequenceKeyRef>& getSelectedKeys() const { return _listSelectedKey; }
         /**
          * @brief 고른 키를 모두 @p frameDelta 프레임 옮깁니다(정수 프레임 — 스냅). 하나라도 타임라인 밖으로 나가면 옮기지 않고 false 입니다.
          * @details 한 트랙의 키 여럿을 같은 쪽으로 옮길 때 앞선 키가 아직 옮기지 않은 키를 덮지 않게 옮기는 쪽 끝부터 옮긴다. 놓은 자리의 고르지 않은 키는 덮인다.
@@ -229,7 +229,7 @@ namespace sw::editor
          */
         uint32 pasteKeys( int32 frame );
         /** @brief 담은 키가 있으면 true 입니다. */
-        [[nodiscard]] bool hasCopiedKeys() const { return _copiedKeys.empty() == false; }
+        [[nodiscard]] bool hasCopiedKeys() const { return _listCopiedKey.empty() == false; }
         /** @brief 고른 구간 항목을 클립보드에 담습니다. 고른 항목이 없으면 false 입니다. */
         [[nodiscard]] bool copySelectedItem();
         /**
@@ -260,10 +260,10 @@ namespace sw::editor
         void fitView() { _viewFrameSpan = 0; }
 
         // 키 이동 · 프레임 환산
-        /** @brief @p frame 앞의 가장 가까운 키의 프레임입니다(@p keyFrames 은 시각 순). 타임라인 밖의 키는 건너뜁니다 — 시간 막대가 갈 수 없는 자리입니다. 없으면 비어 있습니다. */
-        [[nodiscard]] optional<int32> findPreviousKeyFrame( const vector<float32>& keyFrames, int32 frame ) const;
+        /** @brief @p frame 앞의 가장 가까운 키의 프레임입니다(@p listKeyFrame 은 시각 순). 타임라인 밖의 키는 건너뜁니다 — 시간 막대가 갈 수 없는 자리입니다. 없으면 비어 있습니다. */
+        [[nodiscard]] optional<int32> findPreviousKeyFrame( const vector<float32>& listKeyFrame, int32 frame ) const;
         /** @brief @p frame 뒤의 가장 가까운 키의 프레임입니다. 나머지는 `findPreviousKeyFrame` 과 같습니다. */
-        [[nodiscard]] optional<int32> findNextKeyFrame( const vector<float32>& keyFrames, int32 frame ) const;
+        [[nodiscard]] optional<int32> findNextKeyFrame( const vector<float32>& listKeyFrame, int32 frame ) const;
         /** @brief 타임라인 띠의 비율(0..1, 밖은 자른다)이 가리키는 프레임입니다. 띠는 보이는 범위(`getViewFirstFrame` · `getViewFrameSpan`)를 그린다. */
         [[nodiscard]] int32 findFrameAtRatio( float32 ratio ) const;
         /** @brief @p frame 의 타임라인 띠 비율입니다. 보이는 범위 밖이면 0..1 을 벗어납니다. */
@@ -294,8 +294,8 @@ namespace sw::editor
         ListSelection             _itemSelection;   ///< 고른 구간 항목
         ListSelection             _trackSelection;  ///< 고른 키 트랙
         uint32                    _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
-        vector<SequenceKeyRef>    _selectedKeys;    ///< 고른 키(트랙 · 프레임)
-        vector<SequenceCopiedKey> _copiedKeys;      ///< 복사한 키(`copySelectedKeys`)
+        vector<SequenceKeyRef>    _listSelectedKey; ///< 고른 키(트랙 · 프레임)
+        vector<SequenceCopiedKey> _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
         SequenceTrackItem         _copiedItem;      ///< 복사한 항목(`copySelectedItem`)
         int32                     _viewFirstFrame;  ///< 보이는 첫 프레임(맞춘 상태면 쓰지 않는다)
         int32                     _viewFrameSpan;   ///< 보이는 폭(0 이하면 타임라인 전체 — 타임라인 길이가 바뀌어도 따라간다)

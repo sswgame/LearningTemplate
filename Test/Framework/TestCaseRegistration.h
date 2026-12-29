@@ -137,9 +137,9 @@ namespace sw::test
             return nullptr;
     }
     private:
-        vector<string>                        _names;
-        vector<TestCaseRegistration>          _registrations; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
-        vector<unique_ptr<TestCaseAutoRegister>> _autoRegisters;
+        vector<string>                        _listName;
+        vector<TestCaseRegistration>          _listRegistration; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
+        vector<unique_ptr<TestCaseAutoRegister>> _listAutoRegister;
     };
 
     /**
@@ -275,7 +275,7 @@ using SwTestFileScope = std::false_type;
         void                                          sw_testFixture_##fixture##_##name::runBody()
 
     /**
-     * @brief 매개변수 케이스 — `static constexpr int32 kSizes[] = { 1, 2, 4 }; SW_TEST_CASE_EACH( Pool, Grows, kSizes ) { … param … }`.
+     * @brief 매개변수 케이스 — `static constexpr int32 kArrSize[] = { 1, 2, 4 }; SW_TEST_CASE_EACH( Pool, Grows, kArrSize ) { … param … }`.
      * @details 원소마다 케이스 `<스위트>.<케이스>/<번호>` 가 따로 돌고(거르개 · 보고 · 실패가 원소 단위) 본문은 그 원소를 `param` 으로 받는다. 배열은 이 줄보다 앞에 둔다.
      */
     #define SW_TEST_CASE_EACH( suite, name, values, ... )                                                                                        \

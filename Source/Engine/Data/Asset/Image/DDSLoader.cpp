@@ -47,7 +47,7 @@ namespace sw
         struct DDSLoaderInternal
         {
             /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(테스트 `DDSLoaderTest.FormatSizeTableCoversTheLegacyTables`). */
-            static constexpr DDSLegacyFourCC kFourCCRows[] = {
+            static constexpr DDSLegacyFourCC kArrFourCCRow[] = {
                 {            kFourCC_DXT1,          DDSFormat::kDXGIFormatBC1Unorm},
                 {            kFourCC_DXT2,          DDSFormat::kDXGIFormatBC2Unorm},
                 {            kFourCC_DXT3,          DDSFormat::kDXGIFormatBC2Unorm},
@@ -68,7 +68,7 @@ namespace sw
             /** @brief 압축 계열 FourCC 와 D3DFMT 정수 코드를 DXGI 포맷으로 바꿉니다. 모르는 코드는 `DDSFormat::kDXGIFormatUnknown`(호출한 쪽의 포맷 검사가 실패로 끝낸다)입니다. */
             static uint32 findDXGIFormatOfFourCC( uint32 fourCC )
             {
-                for ( const DDSLegacyFourCC& row : kFourCCRows )
+                for ( const DDSLegacyFourCC& row : kArrFourCCRow )
                 {
                     if ( row._fourCC == fourCC )
                         return row._dxgiFormat;
@@ -81,7 +81,7 @@ namespace sw
              * @details 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(위 표와 같은 테스트가 본다). 알파 마스크가 0 인 RGB 순서는 X 채널 형식이 DXGI 에 없어
              *          R8G8B8A8 로 읽고 알파 바이트를 255 로 채운다(`fillOpaqueAlpha`).
              */
-            static constexpr DDSLegacyRGBMask kRGBMaskRows[] = {
+            static constexpr DDSLegacyRGBMask kArrRGBMaskRow[] = {
                 {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, DDSFormat::kDXGIFormatR8G8B8A8Unorm},
                 {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000, DDSFormat::kDXGIFormatR8G8B8A8Unorm},
                 {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000, DDSFormat::kDXGIFormatB8G8R8A8Unorm},
@@ -94,7 +94,7 @@ namespace sw
              */
             static uint32 findDXGIFormatOfRGBMasks( const DDSPixelFormatHeader& pixelFormat )
             {
-                for ( const DDSLegacyRGBMask& row : kRGBMaskRows )
+                for ( const DDSLegacyRGBMask& row : kArrRGBMaskRow )
                 {
                     const bool bSame = row._bitCount == pixelFormat._rgbBitCount && row._rMask == pixelFormat._rBitMask && row._gMask == pixelFormat._gBitMask &&
                                        row._bMask == pixelFormat._bBitMask && row._aMask == pixelFormat._aBitMask;
@@ -342,11 +342,11 @@ namespace sw
 
     span<const DDSLegacyFourCC> DDSLoader::getLegacyFourCCTable()
     {
-        return DDSLoaderInternal::kFourCCRows;
+        return DDSLoaderInternal::kArrFourCCRow;
     }
 
     span<const DDSLegacyRGBMask> DDSLoader::getLegacyRGBMaskTable()
     {
-        return DDSLoaderInternal::kRGBMaskRows;
+        return DDSLoaderInternal::kArrRGBMaskRow;
     }
 } // namespace sw

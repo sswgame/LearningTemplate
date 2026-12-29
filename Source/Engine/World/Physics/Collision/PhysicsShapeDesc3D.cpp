@@ -56,11 +56,11 @@ namespace sw
                     const float32 signA = ( index & 1u ) != 0 ? kHalf : -kHalf;
                     const float32 signB = ( index & 2u ) != 0 ? kHalf : -kHalf;
                     if ( bShortX )
-                        samples._offsets[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
+                        samples._arrOffset[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
                     else if ( bShortZ )
-                        samples._offsets[index] = float3{ signA * halfExtents._x, signB * halfExtents._y, 0.0f };
+                        samples._arrOffset[index] = float3{ signA * halfExtents._x, signB * halfExtents._y, 0.0f };
                     else
-                        samples._offsets[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
+                        samples._arrOffset[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
                 }
                 return samples;
             }
@@ -76,9 +76,9 @@ namespace sw
                 // shortcut: 껍질 부피 대신 점 상자의 절반으로 본다. 껍질 뜨기가 어긋나면 백엔드의 질량 속성(부피)을 읽는다.
                 float3 low{};
                 float3 high{};
-                for ( size_t index = 0; index < shape._points.size(); ++index )
+                for ( size_t index = 0; index < shape._listPoint.size(); ++index )
                 {
-                    const float3& point = shape._points[index];
+                    const float3& point = shape._listPoint[index];
                     low                 = index == 0 ? point : float3{ MathUtil::min( low._x, point._x ), MathUtil::min( low._y, point._y ), MathUtil::min( low._z, point._z ) };
                     high                = index == 0 ? point : float3{ MathUtil::max( high._x, point._x ), MathUtil::max( high._y, point._y ), MathUtil::max( high._z, point._z ) };
                 }
@@ -98,10 +98,10 @@ namespace sw
             {
                 const float32             radius = shape._radius;
                 PhysicsShapeVolumeSamples samples;
-                samples._volume     = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + PhysicsShapeVolumeSamples::kSphereVolumeFactor * radius );
-                samples._count      = 2;
-                samples._offsets[0] = float3{ 0.0f, kHalf * shape._halfHeight, 0.0f };
-                samples._offsets[1] = -samples._offsets[0];
+                samples._volume       = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + PhysicsShapeVolumeSamples::kSphereVolumeFactor * radius );
+                samples._count        = 2;
+                samples._arrOffset[0] = float3{ 0.0f, kHalf * shape._halfHeight, 0.0f };
+                samples._arrOffset[1] = -samples._arrOffset[0];
                 return samples;
             }
 
@@ -133,8 +133,8 @@ namespace sw
                 IPhysicsDebugRenderer::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
                 IPhysicsDebugRenderer::drawCircle( renderer, frame, top, axisZ, axisY, shape._radius, color );
                 IPhysicsDebugRenderer::drawCircle( renderer, frame, bottom, axisZ, axisY, shape._radius, color );
-                const float3 sides[4] = { axisX, -axisX, axisZ, -axisZ };
-                for ( const float3& side : sides )
+                const float3 arrSide[4] = { axisX, -axisX, axisZ, -axisZ };
+                for ( const float3& side : arrSide )
                 {
                     renderer.drawLine( frame.transformPosition( top + side * shape._radius ), frame.transformPosition( bottom + side * shape._radius ), color );
                 }
@@ -145,13 +145,13 @@ namespace sw
                 // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
                 const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
                 float3                     center{};
-                for ( const float3& point : geometry._points )
+                for ( const float3& point : geometry._listPoint )
                 {
                     center += point;
                 }
-                if ( geometry._points.empty() == false )
-                    center = center * ( 1.0f / static_cast<float32>( geometry._points.size() ) );
-                for ( const float3& point : geometry._points )
+                if ( geometry._listPoint.empty() == false )
+                    center = center * ( 1.0f / static_cast<float32>( geometry._listPoint.size() ) );
+                for ( const float3& point : geometry._listPoint )
                 {
                     renderer.drawLine( frame.transformPosition( center ), frame.transformPosition( point ), color );
                 }
@@ -160,18 +160,18 @@ namespace sw
             static void drawMeshWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
                 const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::loadGeometry( shape );
-                const size_t               pointCount = geometry._points.size();
-                for ( size_t index = 0; index + 2 < geometry._indices.size(); index += 3 )
+                const size_t               pointCount = geometry._listPoint.size();
+                for ( size_t index = 0; index + 2 < geometry._listIndex.size(); index += 3 )
                 {
-                    const uint32 indexA           = geometry._indices[index];
-                    const uint32 indexB           = geometry._indices[index + 1];
-                    const uint32 indexC           = geometry._indices[index + 2];
+                    const uint32 indexA           = geometry._listIndex[index];
+                    const uint32 indexB           = geometry._listIndex[index + 1];
+                    const uint32 indexC           = geometry._listIndex[index + 2];
                     const bool   bIndexOutOfRange = indexA >= pointCount || indexB >= pointCount || indexC >= pointCount;
                     if ( bIndexOutOfRange )
                         continue;
-                    const float3 pointA = frame.transformPosition( geometry._points[indexA] );
-                    const float3 pointB = frame.transformPosition( geometry._points[indexB] );
-                    const float3 pointC = frame.transformPosition( geometry._points[indexC] );
+                    const float3 pointA = frame.transformPosition( geometry._listPoint[indexA] );
+                    const float3 pointB = frame.transformPosition( geometry._listPoint[indexB] );
+                    const float3 pointC = frame.transformPosition( geometry._listPoint[indexC] );
                     renderer.drawLine( pointA, pointB, color );
                     renderer.drawLine( pointB, pointC, color );
                     renderer.drawLine( pointC, pointA, color );
@@ -180,14 +180,14 @@ namespace sw
 
             static const PhysicsShapeTypeRow3D& getRow( PhysicsShapeType3D type )
             {
-                static constexpr auto kRows = EnumArray<PhysicsShapeType3D, PhysicsShapeTypeRow3D>::makeKeyed( {
+                static constexpr auto kArrRow = EnumArray<PhysicsShapeType3D, PhysicsShapeTypeRow3D>::makeKeyed( {
                     {         PhysicsShapeType3D::Box,                                { &findBoxHalfExtents, nullptr, &makeBoxSamples, &drawBoxWireframe, false, false }},
                     {      PhysicsShapeType3D::Sphere,      { &findSphereHalfExtents, &findSphereCoreHalfLength, &makeSphereSamples, &drawSphereWireframe, false, true }},
                     {     PhysicsShapeType3D::Capsule, { &findCapsuleHalfExtents, &findCapsuleCoreHalfLength, &makeCapsuleSamples, &drawCapsuleWireframe, false, false }},
                     {  PhysicsShapeType3D::ConvexHull,                                          { nullptr, nullptr, &makeHullSamples, &drawHullWireframe, false, false }},
                     {PhysicsShapeType3D::TriangleMesh,                                                    { nullptr, nullptr, nullptr, &drawMeshWireframe, true, false }},
                 } );
-                return kRows[type];
+                return kArrRow[type];
             }
         };
     } // namespace

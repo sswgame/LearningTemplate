@@ -172,7 +172,7 @@ namespace sw::editor
 
         ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "LODVerticesTriangles", TextArgumentList().addInteger( "vertexCount", static_cast<int64>( _lodState._vertexCount ) ).addInteger( "indexCount", static_cast<int64>( _lodState._triangleCount ) ) ).c_str() );
         uint32 lod = 1;
-        for ( const MeshPreviewLODRow& level : _lodState._lods )
+        for ( const MeshPreviewLODRow& level : _lodState._listLOD )
         {
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "LODVerticesTrianglesFrom", TextArgumentList().addInteger( "lod", static_cast<int64>( lod ) ).addInteger( "vertexCount", static_cast<int64>( level._vertexCount ) ).addInteger( "indexCount", static_cast<int64>( level._triangleCount ) ).addDecimal( "error", static_cast<float64>( level._error ), 4 ) ).c_str() );
             ++lod;

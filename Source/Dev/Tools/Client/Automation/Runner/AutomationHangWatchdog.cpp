@@ -50,10 +50,10 @@ namespace sw
             static_assert( kMaxHang < AutomationTimeLimits::kProcessStall, "the hang command must end before the stall kill" );
 
             /** @brief `automation.hang <seconds>`: 호출한 게임 스레드를 그만큼 붙잡습니다(프레임 경계를 지나지 않는다). */
-            static DevCommandResult runHang( const vector<string>& arguments )
+            static DevCommandResult runHang( const vector<string>& listArgument )
             {
                 int32 seconds = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, static_cast<int32>( TimeLimitConfig::kMaxHangCommandSeconds ), seconds ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( TimeLimitConfig::kMaxHangCommandSeconds ), seconds ) == false )
                     return DevCommandFailure::makeFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds ); // 성공 답이면 행 감시 시나리오가 멈추지 않은 실행을 멈춘 것으로 읽는다
                 SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 return DevCommandReply::okFormat( "the game thread was held for %# s", seconds );
@@ -121,8 +121,8 @@ namespace sw
     AutomationHangWatchdog::AutomationHangWatchdog()
         : _snapshot{}
         , _settings{}
-        , _resultNames{}
-        , _failureTypeNames{}
+        , _arrResultName{}
+        , _arrFailureTypeName{}
         , _thread{}
         , _state{ static_cast<uint32>( State::Idle ) }
     {
@@ -138,8 +138,8 @@ namespace sw
         if ( _thread.joinable() )
             return;
         _settings = settings;
-        AutomationHangPayload::assign( _resultNames, AutomationHangPayload::kResultBytes, EnumNameCache::getEnumName( AutomationResult::TimedOut ) );
-        AutomationHangPayload::assign( _failureTypeNames, AutomationHangPayload::kResultBytes, EnumNameCache::getEnumName( AutomationFailureType::Hang ) );
+        AutomationHangPayload::assign( _arrResultName, AutomationHangPayload::kResultBytes, EnumNameCache::getEnumName( AutomationResult::TimedOut ) );
+        AutomationHangPayload::assign( _arrFailureTypeName, AutomationHangPayload::kResultBytes, EnumNameCache::getEnumName( AutomationFailureType::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
         _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]
         { run(); } );
@@ -184,12 +184,12 @@ namespace sw
         // 게임 스레드의 갱신과 겹치면 몇 번만 다시 읽는다. 한 번도 쓰지 못했거나 갱신 도중에 멈췄으면 빈 값으로 쓴다.
         if ( _snapshot.readRetrying( payload ) == false )
             payload = AutomationHangPayload{};
-        utf8         reports[Internal::kReportCapacity]{};
-        const uint32 length = AutomationHangPayload::format( payload, _resultNames, _failureTypeNames, elapsedMilliseconds, reports, Internal::kReportCapacity );
+        utf8         arrReport[Internal::kReportCapacity]{};
+        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureTypeName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )
             internal::LowLevelReportUtil::writeStandardError( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n" );
         else if ( payload._reportPath[0] != '\0' )
-            (void)FileUtil::writeCrashFile( payload._reportPath, reports, length ); // 행 경로 — 못 써도 문맥 · 덤프를 이어 남긴다
+            (void)FileUtil::writeCrashFile( payload._reportPath, arrReport, length ); // 행 경로 — 못 써도 문맥 · 덤프를 이어 남긴다
         // 크래시와 같은 할당 없는 기록 — 컨텍스트 파일(`Scenario` 키)과 빵부스러기 파일.
         if ( _settings._pCrashHandler != nullptr )
         {

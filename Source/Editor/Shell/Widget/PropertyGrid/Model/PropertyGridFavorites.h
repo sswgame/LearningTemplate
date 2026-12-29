@@ -69,9 +69,9 @@ namespace sw::editor
         /** @brief 이 타입 이름으로 시작하는 키가 하나라도 있으면 true 입니다. */
         bool hasAnyForType( string_view typeName ) const;
         /** @brief 키가 없으면 true 입니다. */
-        bool isEmpty() const { return _keySet.empty(); }
+        bool isEmpty() const { return _uniqueKey.empty(); }
         /** @brief 정렬된 키 집합입니다. */
-        const set<string, KeyLess>& getKeys() const { return _keySet; }
+        const set<string, KeyLess>& getKeys() const { return _uniqueKey; }
 
         /** @brief 줄마다 키 하나인 텍스트로 만듭니다. */
         string toText() const;
@@ -86,7 +86,7 @@ namespace sw::editor
         AbsolutePath getFilePath() const;
 
     private:
-        set<string, KeyLess> _keySet;
+        set<string, KeyLess> _uniqueKey;
         const utf8*          _pFileName; ///< 에디터 상태 폴더 안의 저장 파일 이름(`kPropertyFileName` · `kActionFileName`)
     };
 } // namespace sw::editor

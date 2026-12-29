@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="16,32,-8"
@@ -27,14 +27,14 @@
 					                         _initialPreset="frontier"
 					                         _focusPoint="16,0,16"
 					                         _bReadInput="false">
-						<_groupTargets />
+						<_listGroupTarget />
 					</CameraDirectorComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -49,21 +49,21 @@
 					                           _shadowExtent="40"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
 		<node id="4" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 					<WalletComponent _localID="4858843171092172793" _componentName="WalletComponent" _bActive="true" _currency="Deben" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="TownState">
 			<GameObject _schemaVersion="0" _name="TownState" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<SharedCityGameModeComponent _localID="3335784716462595506" _componentName="SharedCityGameModeComponent"
 					                       _bActive="true"
@@ -89,11 +89,11 @@
 					                   _roadPrefab="guid:59f6516016cff9babb0b7078e9c7f8c5"
 					                   _blockBuildingPrefab="guid:6ffbb9e47d363839f0cb28b54880c9d6"
 					                   _roadColor="0.45,0.42,0.38,1">
-						<_walkerColors>
+						<_arrWalkerColor>
 							<entry key="Service">0.6,0.6,0.6,1</entry>
 							<entry key="Trader">1,0.6,0.2,1</entry>
 							<entry key="Cart">0.45,0.3,0.15,1</entry>
-						</_walkerColors>
+						</_arrWalkerColor>
 					</CityViewComponent>
 					<CityFastForwardInputComponent _localID="9109597637461480568" _componentName="CityFastForwardInputComponent"
 					                               _bActive="true"
@@ -121,12 +121,12 @@
 					                             _mineralColor="0.35,0.85,1,1"
 					                             _gasColor="0.3,0.8,0.4,1">
 						<_unitPool _maxIdleCount="8" />
-						<_playerColors>
+						<_listPlayerColor>
 							<item>0.25,0.45,0.95,1</item>
 							<item>0.9,0.25,0.2,1</item>
-						</_playerColors>
+						</_listPlayerColor>
 					</RTSBattlefieldViewComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

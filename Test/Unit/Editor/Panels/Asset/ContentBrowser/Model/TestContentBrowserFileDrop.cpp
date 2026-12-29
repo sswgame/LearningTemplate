@@ -45,14 +45,14 @@ SW_TEST_CASE( ContentBrowserFileDropTest, DroppedFilesAreFilteredBeforeImport )
 {
     using Internal = ContentBrowserFileDropTestInternal;
     ContentBrowserFileDropRules rules{};
-    rules._extensions = { ".png", ".txt" };
+    rules._listExtension = { ".png", ".txt" };
     rules._maxBytes      = 1024;
     rules._maxCount      = 8;
 
     const string texture = Internal::makeAbsolute( "rock.PNG" );
     string       textureWindowsPath{ texture };
     StringUtil::replaceChar( textureWindowsPath, '/', '\\' );
-    vector<ContentBrowserDroppedFile> files{
+    vector<ContentBrowserDroppedFile> listFile{
         Internal::makeFile( texture, 100, true ),
         Internal::makeFile( texture, 100, true ),                                       // 같은 파일을 두 번 — 한 번만 받는다
         Internal::makeFile( textureWindowsPath, 100, true ),                        // Windows 가 놓는 `\` 표기도 같은 파일이다
@@ -63,15 +63,15 @@ SW_TEST_CASE( ContentBrowserFileDropTest, DroppedFilesAreFilteredBeforeImport )
         Internal::makeFile( Internal::makeAbsolute( "huge.png" ), 4096, true ),         // 크기 한도
     };
     ContentBrowserFileDropPlan plan;
-    ContentBrowserFileDropPlan::make( files, rules, plan );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, plan._imports.size() );
-    SW_EXPECT_TRUE( plan._imports[0].str() == texture );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, plan._rejectedList.size() );
-    SW_EXPECT_TRUE( plan._rejectedList[0]._reason == ContentBrowserFileDropRejection::NotAbsolute );
-    SW_EXPECT_TRUE( plan._rejectedList[1]._reason == ContentBrowserFileDropRejection::ParentReference );
-    SW_EXPECT_TRUE( plan._rejectedList[2]._reason == ContentBrowserFileDropRejection::NotRegularFile );
-    SW_EXPECT_TRUE( plan._rejectedList[3]._reason == ContentBrowserFileDropRejection::UnknownExtension );
-    SW_EXPECT_TRUE( plan._rejectedList[4]._reason == ContentBrowserFileDropRejection::TooLarge );
+    ContentBrowserFileDropPlan::make( listFile, rules, plan );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, plan._listImport.size() );
+    SW_EXPECT_TRUE( plan._listImport[0].str() == texture );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, plan._listRejected.size() );
+    SW_EXPECT_TRUE( plan._listRejected[0]._reason == ContentBrowserFileDropRejection::NotAbsolute );
+    SW_EXPECT_TRUE( plan._listRejected[1]._reason == ContentBrowserFileDropRejection::ParentReference );
+    SW_EXPECT_TRUE( plan._listRejected[2]._reason == ContentBrowserFileDropRejection::NotRegularFile );
+    SW_EXPECT_TRUE( plan._listRejected[3]._reason == ContentBrowserFileDropRejection::UnknownExtension );
+    SW_EXPECT_TRUE( plan._listRejected[4]._reason == ContentBrowserFileDropRejection::TooLarge );
 }
 
 /**
@@ -81,19 +81,19 @@ SW_TEST_CASE( ContentBrowserFileDropTest, CountLimitRejectsTheRest )
 {
     using Internal = ContentBrowserFileDropTestInternal;
     ContentBrowserFileDropRules rules{};
-    rules._extensions = { ".txt" };
+    rules._listExtension = { ".txt" };
     rules._maxBytes      = 1024;
     rules._maxCount      = 2;
-    const vector<ContentBrowserDroppedFile> files{
+    const vector<ContentBrowserDroppedFile> listFile{
         Internal::makeFile( Internal::makeAbsolute( "a.txt" ), 1, true ),
         Internal::makeFile( Internal::makeAbsolute( "b.txt" ), 1, true ),
         Internal::makeFile( Internal::makeAbsolute( "c.txt" ), 1, true ),
     };
     ContentBrowserFileDropPlan plan;
-    ContentBrowserFileDropPlan::make( files, rules, plan );
-    SW_EXPECT_EQUAL( size_t{ 2 }, plan._imports.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, plan._rejectedList.size() );
-    SW_EXPECT_TRUE( plan._rejectedList[0]._reason == ContentBrowserFileDropRejection::TooMany );
+    ContentBrowserFileDropPlan::make( listFile, rules, plan );
+    SW_EXPECT_EQUAL( size_t{ 2 }, plan._listImport.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, plan._listRejected.size() );
+    SW_EXPECT_TRUE( plan._listRejected[0]._reason == ContentBrowserFileDropRejection::TooMany );
 }
 
 SW_TEST_FILE_END()

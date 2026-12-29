@@ -31,11 +31,11 @@ namespace
 SW_TEST_CASE( WebGPUConstantRingPolicyTest, FindReusableRingSkipsBusyAndSmallRings )
 {
     constexpr uint64       kRing = WebGPUConstantRingPolicy::kRingBytes;
-    const vector<FakeRing> rings{ FakeRing{ kRing, 9 }, FakeRing{ kRing, 3 }, FakeRing{ kRing * 2, 2 } };
-    SW_EXPECT_EQUAL( 0u, WebGPUConstantRingPolicy::findReusableRing( rings, 9, 0 ) );
-    SW_EXPECT_EQUAL( 1u, WebGPUConstantRingPolicy::findReusableRing( rings, 5, 256 ) );     // 프레임 9 는 아직 GPU 에 있다
-    SW_EXPECT_EQUAL( 2u, WebGPUConstantRingPolicy::findReusableRing( rings, 5, kRing + 1 ) ); // 큰 칸은 큰 링에만
-    SW_EXPECT_EQUAL( 3u, WebGPUConstantRingPolicy::findReusableRing( rings, 1, 0 ) );       // 끝난 링이 없으면 링 수
+    const vector<FakeRing> listRing{ FakeRing{ kRing, 9 }, FakeRing{ kRing, 3 }, FakeRing{ kRing * 2, 2 } };
+    SW_EXPECT_EQUAL( 0u, WebGPUConstantRingPolicy::findReusableRing( listRing, 9, 0 ) );
+    SW_EXPECT_EQUAL( 1u, WebGPUConstantRingPolicy::findReusableRing( listRing, 5, 256 ) );     // 프레임 9 는 아직 GPU 에 있다
+    SW_EXPECT_EQUAL( 2u, WebGPUConstantRingPolicy::findReusableRing( listRing, 5, kRing + 1 ) ); // 큰 칸은 큰 링에만
+    SW_EXPECT_EQUAL( 3u, WebGPUConstantRingPolicy::findReusableRing( listRing, 1, 0 ) );       // 끝난 링이 없으면 링 수
 }
 
 /**

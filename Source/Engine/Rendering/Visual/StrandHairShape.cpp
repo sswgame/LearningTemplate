@@ -25,10 +25,10 @@ namespace sw
         _droop       = MathUtil::max( _droop, 0.0f );
     }
 
-    void StrandHairShape::computeRestPoints( vector<float4>& outPoints ) const
+    void StrandHairShape::computeRestPoints( vector<float4>& outListPoint ) const
     {
-        outPoints.clear();
-        outPoints.reserve( static_cast<size_t>( _strandCount ) * _pointCount );
+        outListPoint.clear();
+        outListPoint.reserve( static_cast<size_t>( _strandCount ) * _pointCount );
         const float32 capHeight     = 1.0f - MathUtil::cos( _capAngle );
         const float32 segmentCount  = static_cast<float32>( _pointCount - 1 );
         const float32 segmentLength = _length / segmentCount;
@@ -45,7 +45,7 @@ namespace sw
             for ( uint32 pointIndex = 0; pointIndex < _pointCount; ++pointIndex )
             {
                 const float3 position = root + direction * ( segmentLength * static_cast<float32>( pointIndex ) );
-                outPoints.emplace_back( position, static_cast<float32>( pointIndex ) / segmentCount );
+                outListPoint.emplace_back( position, static_cast<float32>( pointIndex ) / segmentCount );
             }
         }
     }

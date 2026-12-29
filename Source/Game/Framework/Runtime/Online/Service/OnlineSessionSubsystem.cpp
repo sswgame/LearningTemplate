@@ -51,7 +51,7 @@ namespace sw
         , _tlsContext{}
         , _transport{}
         , _client{}
-        , _clients{}
+        , _listClient{}
     {
     }
 
@@ -62,9 +62,9 @@ namespace sw
 
     SubsystemInitResult OnlineSessionSubsystem::initializeSubsystem()
     {
-        const OnlineSessionDesc                  desc      = OnlineSessionSubsystemInternal::makeDesc( _settings );
-        const vector<const OnlineClientFactory*> factories = OnlineClientFactory::getEntries().getItems(); // 사본 — 만드는 동안 표가 바뀌어도 훑기가 깨지지 않는다
-        for ( const OnlineClientFactory* pFactory : factories )
+        const OnlineSessionDesc                  desc        = OnlineSessionSubsystemInternal::makeDesc( _settings );
+        const vector<const OnlineClientFactory*> listFactory = OnlineClientFactory::getEntries().getItems(); // 사본 — 만드는 동안 표가 바뀌어도 훑기가 깨지지 않는다
+        for ( const OnlineClientFactory* pFactory : listFactory )
         {
             ClientEntry entry;
             entry._client   = pFactory->_pCreate( _client, desc );
@@ -74,7 +74,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "OnlineSessionSubsystem.ClientNotRegistered", "Online client '%#' could not be registered (no client or its method range is taken)", pFactory->_pName );
                 return SubsystemInitResult::Failed;
             }
-            _clients.push_back( std::move( entry ) );
+            _listClient.push_back( std::move( entry ) );
         }
         return SubsystemInitResult::Succeeded;
     }
@@ -82,7 +82,7 @@ namespace sw
     void OnlineSessionSubsystem::shutdownSubsystem()
     {
         disconnect();
-        _clients.clear();
+        _listClient.clear();
     }
 
     expected<void> OnlineSessionSubsystem::connect()
@@ -178,7 +178,7 @@ namespace sw
 
     OnlineClientService* OnlineSessionSubsystem::findByType( uint64 typeHash ) const
     {
-        const ClientEntry* pEntry = VectorUtil::findBy<&ClientEntry::_typeHash>( _clients, typeHash );
+        const ClientEntry* pEntry = VectorUtil::findBy<&ClientEntry::_typeHash>( _listClient, typeHash );
         return pEntry != nullptr ? pEntry->_client.get() : nullptr;
     }
 } // namespace sw

@@ -38,15 +38,15 @@ def _list_command_classes(text: str) -> list[str]:
 
 class CommandTableTest(unittest.TestCase):
     def test_every_command_class_has_one_table_row(self) -> None:
-        found_list = sorted((name, ".".join(path.relative_to(SCRIPTS_DIR).with_suffix("").parts))
+        list_found = sorted((name, ".".join(path.relative_to(SCRIPTS_DIR).with_suffix("").parts))
                             for path in SCRIPTS_DIR.rglob("*.py") if "Test" not in path.relative_to(SCRIPTS_DIR).parts
                             for name in _list_command_classes(path.read_text(encoding="utf-8")))
-        self.assertEqual(found_list, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
+        self.assertEqual(list_found, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
 
     def test_every_command_package_is_a_regular_package(self) -> None:
         # `__init__.py` 가 없는 폴더는 이름 공간 패키지라, 다른 `sys.path` 자리의 같은 이름 정규 패키지(Ubuntu 의 `python3-packaging`)가 이긴다 — Linux 에서만 import 가 졌다.
-        packages = sorted({entry.module.split(".", 1)[0] for entry in command.COMMANDS.values()})
-        self.assertEqual([package for package in packages if not (SCRIPTS_DIR / package / "__init__.py").is_file()], [])
+        list_package = sorted({entry.module.split(".", 1)[0] for entry in command.COMMANDS.values()})
+        self.assertEqual([package for package in list_package if not (SCRIPTS_DIR / package / "__init__.py").is_file()], [])
 
     def test_command_classes_are_read_by_base(self) -> None:
         self.assertEqual(_list_command_classes('class A(Command):\n    name = "a"\nclass B(script_command.Command):\n    pass\nclass C(Other):\n    name = "c"\n'), ["a", ""])
@@ -77,9 +77,9 @@ class PresetNameTest(unittest.TestCase):
     def test_server_and_client_share_the_unit_test_shard_count(self) -> None:
         """App 의 ctest 항목(`UnitTests.<i>`)과 묶음 검증의 서버 단위가 같은 몫 수를 상속 사슬에서 읽는다."""
         root = get_project_root()
-        count_list = [int(read_preset_variables(root, name)["SW_UNIT_TEST_SHARDS"]) for name in (RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET)]
-        self.assertGreater(count_list[0], 1)
-        self.assertEqual(count_list[0], count_list[1])
+        list_count = [int(read_preset_variables(root, name)["SW_UNIT_TEST_SHARDS"]) for name in (RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET)]
+        self.assertGreater(list_count[0], 1)
+        self.assertEqual(list_count[0], list_count[1])
 
     def test_windows_presets_with_a_linux_pair_are_limited_to_windows_host(self) -> None:
         """Linux 에서 Linux 짝이 있는 Windows 프리셋(배포 Client · 서버)을 고르면 구성이 멈춘다(clang-cl · 유니티 빌드를 물려받는다). Linux 쌍은 `base-linux` 가 한정한다."""

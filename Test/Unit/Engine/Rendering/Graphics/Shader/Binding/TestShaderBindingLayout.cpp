@@ -44,8 +44,8 @@ namespace
             buffer._name      = pName;
             buffer._bindPoint = bindPoint;
             buffer._totalSize = totalSize;
-            reflection._constantBuffers.push_back( buffer );
-            return reflection._constantBuffers.back();
+            reflection._listConstantBuffer.push_back( buffer );
+            return reflection._listConstantBuffer.back();
         }
 
         static void addStructuredElement( ShaderReflectionData& reflection, const utf8* pName, uint32 totalSize )
@@ -53,21 +53,21 @@ namespace
             ShaderBufferInfo element{};
             element._name      = pName;
             element._totalSize = totalSize;
-            element._variables.push_back( makeVariable( "albedoMap", 0, 4 ) );
-            reflection._structuredElements.push_back( element );
+            element._listVariable.push_back( makeVariable( "albedoMap", 0, 4 ) );
+            reflection._listStructuredElement.push_back( element );
         }
 
         static ShaderBindingLayout makeSingleStage( const ShaderReflectionData& reflection )
         {
-            StageList stages;
-            stages.push_back( { ShaderStage::Pixel, &reflection } );
-            return ShaderBindingLayout::make( stages );
+            StageList listStage;
+            listStage.push_back( { ShaderStage::Pixel, &reflection } );
+            return ShaderBindingLayout::make( listStage );
         }
 
         static const ShaderEngineCbMember* findCbMember( const ShaderBindingLayout& layout, const utf8* pName, EngineConstantBuffer buffer = EngineConstantBuffer::Pass )
         {
             const hashed_string key{ string_view( pName ) };
-            for ( const ShaderEngineCbMember& member : layout.getEngineCbPlan( buffer )._members )
+            for ( const ShaderEngineCbMember& member : layout.getEngineCbPlan( buffer )._listMember )
             {
                 if ( member._valueKey == key )
                     return &member;
@@ -91,9 +91,9 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EmptyInputsMakeEmptyLayout )
     SW_EXPECT_EQUAL( 0u, noStage.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
 
     const ShaderReflectionData* pNoReflection{ nullptr };
-    Util::StageList             nullList;
-    nullList.push_back( { ShaderStage::Vertex, pNoReflection } );
-    SW_EXPECT_TRUE( ShaderBindingLayout::make( nullList ).isEmpty() );
+    Util::StageList             listNull;
+    listNull.push_back( { ShaderStage::Vertex, pNoReflection } );
+    SW_EXPECT_TRUE( ShaderBindingLayout::make( listNull ).isEmpty() );
 
     ShaderReflectionData reflection;
     Util::addResource( reflection, "g_Strange", "OtherResource", 0, 0 );
@@ -111,10 +111,10 @@ SW_TEST_CASE( ShaderBindingLayoutTest, SameLocationMergesAcrossStages )
     Util::addResource( vertex, "g_Tex", "Texture", 0, 3 );
     Util::addResource( pixel, "g_Tex", "Texture", 0, 3 );
 
-    Util::StageList stages;
-    stages.push_back( { ShaderStage::Vertex, &vertex } );
-    stages.push_back( { ShaderStage::Pixel, &pixel } );
-    const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
+    Util::StageList listStage;
+    listStage.push_back( { ShaderStage::Vertex, &vertex } );
+    listStage.push_back( { ShaderStage::Pixel, &pixel } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
 
     SW_EXPECT_EQUAL( size_t{ 1 }, layout.getSlots().size() );
 }
@@ -150,7 +150,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ArrayCountAndConstantBufferMerge )
     Util::addResource( reflection, "g_Array", "Texture", 0, 4, 8 );
     Util::addResource( reflection, "g_Unbounded", "Texture", 1, 0, 0 );
     Util::addResource( reflection, "PassCB", "ConstantBuffer", 0, 0, 5 );
-    Util::addConstantBuffer( reflection, "PassCB", 0, 32 )._variables.push_back( Util::makeVariable( "g_Time", 0, 4 ) );
+    Util::addConstantBuffer( reflection, "PassCB", 0, 32 )._listVariable.push_back( Util::makeVariable( "g_Time", 0, 4 ) );
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
     SW_REQUIRE_EQUAL( size_t{ 3 }, layout.getSlots().size() );
@@ -166,7 +166,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ArrayCountAndConstantBufferMerge )
     SW_REQUIRE_NOT_NULL( pCb );
     SW_EXPECT_EQUAL( 1u, pCb->_arrayCount );
     SW_EXPECT_EQUAL( 32u, pCb->_cbTotalSize );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pCb->_cbMembers.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pCb->_listCbMember.size() );
 }
 
 /**
@@ -178,27 +178,27 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ConstantBufferMembersFillOnlyEmpty )
     ShaderReflectionData first;
     ShaderReflectionData second;
     Util::addConstantBuffer( first, "EmptyFirst", 0, 0 );
-    Util::addConstantBuffer( second, "EmptyFirst", 0, 48 )._variables.push_back( Util::makeVariable( "g_A", 0, 4 ) );
-    Util::addConstantBuffer( first, "FullFirst", 1, 16 )._variables.push_back( Util::makeVariable( "g_B", 0, 4 ) );
+    Util::addConstantBuffer( second, "EmptyFirst", 0, 48 )._listVariable.push_back( Util::makeVariable( "g_A", 0, 4 ) );
+    Util::addConstantBuffer( first, "FullFirst", 1, 16 )._listVariable.push_back( Util::makeVariable( "g_B", 0, 4 ) );
     ShaderBufferInfo& fullSecond = Util::addConstantBuffer( second, "FullFirst", 1, 64 );
-    fullSecond._variables.push_back( Util::makeVariable( "g_C", 0, 4 ) );
-    fullSecond._variables.push_back( Util::makeVariable( "g_D", 4, 4 ) );
+    fullSecond._listVariable.push_back( Util::makeVariable( "g_C", 0, 4 ) );
+    fullSecond._listVariable.push_back( Util::makeVariable( "g_D", 4, 4 ) );
 
-    Util::StageList stages;
-    stages.push_back( { ShaderStage::Vertex, &first } );
-    stages.push_back( { ShaderStage::Pixel, &second } );
-    const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
+    Util::StageList listStage;
+    listStage.push_back( { ShaderStage::Vertex, &first } );
+    listStage.push_back( { ShaderStage::Pixel, &second } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
 
     const ShaderBindingSlot* pEmptyFirst = layout.find( Util::name( "EmptyFirst" ) );
     SW_REQUIRE_NOT_NULL( pEmptyFirst );
     SW_EXPECT_EQUAL( 48u, pEmptyFirst->_cbTotalSize );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pEmptyFirst->_cbMembers.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pEmptyFirst->_listCbMember.size() );
 
     const ShaderBindingSlot* pFullFirst = layout.find( Util::name( "FullFirst" ) );
     SW_REQUIRE_NOT_NULL( pFullFirst );
     SW_EXPECT_EQUAL( 16u, pFullFirst->_cbTotalSize );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pFullFirst->_cbMembers.size() );
-    SW_EXPECT_TRUE( pFullFirst->_cbMembers[0]._name == "g_B" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pFullFirst->_listCbMember.size() );
+    SW_EXPECT_TRUE( pFullFirst->_listCbMember[0]._name == "g_B" );
 }
 
 /**
@@ -221,15 +221,15 @@ SW_TEST_CASE( ShaderBindingLayoutTest, StructuredStrideAttachesByName )
     Util::addStructuredElement( pixel, "g_NotBuffer", 32 );
     Util::addStructuredElement( pixel, "g_Other", 32 );
 
-    Util::StageList stages;
-    stages.push_back( { ShaderStage::Vertex, &vertex } );
-    stages.push_back( { ShaderStage::Pixel, &pixel } );
-    const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
+    Util::StageList listStage;
+    listStage.push_back( { ShaderStage::Vertex, &vertex } );
+    listStage.push_back( { ShaderStage::Pixel, &pixel } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
 
     const ShaderBindingSlot* pRead = layout.find( Util::name( "g_Read" ) );
     SW_REQUIRE_NOT_NULL( pRead );
     SW_EXPECT_EQUAL( 48u, pRead->_elementStride );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pRead->_elementMembers.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pRead->_listElementMember.size() );
 
     const ShaderBindingSlot* pWrite = layout.find( Util::name( "g_Write" ) );
     SW_REQUIRE_NOT_NULL( pWrite );
@@ -238,7 +238,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, StructuredStrideAttachesByName )
     const ShaderBindingSlot* pZero = layout.find( Util::name( "g_Zero" ) );
     SW_REQUIRE_NOT_NULL( pZero );
     SW_EXPECT_EQUAL( 0u, pZero->_elementStride );
-    SW_EXPECT_TRUE( pZero->_elementMembers.empty() );
+    SW_EXPECT_TRUE( pZero->_listElementMember.empty() );
 
     const ShaderBindingSlot* pNotBuffer = layout.find( Util::name( "g_NotBuffer" ) );
     SW_REQUIRE_NOT_NULL( pNotBuffer );
@@ -248,7 +248,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, StructuredStrideAttachesByName )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 이름 찾기는 선언 이름 그대로이고, 엔진 구조 버퍼는 선언 표(`shaderslot::kEngineStructuredBufferNames`)와 똑같은 선언만 열거자로 찾는다
+ * @brief [ShaderBindingLayoutTest] 이름 찾기는 선언 이름 그대로이고, 엔진 구조 버퍼는 선언 표(`shaderslot::kArrEngineStructuredBufferName`)와 똑같은 선언만 열거자로 찾는다
  * @details 변이: 선언 이름에서 `g_` 를 떼어 별칭을 두면 `SwMaterials` · `FooIndex` 이름 찾기가 슬롯을 돌려주고, 이름 끝 · 앞으로 가르면 `SwInstances`(앞말 없는 선언)가 엔진 버퍼가 된다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, FindByDeclaredNameAndEngineBuffer )
@@ -320,8 +320,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbSizeSkipsMaterialAndTakesMaximum 
 {
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
-    Util::addConstantBuffer( reflection, shaderslot::cbname::kMaterial, 1, 1024 )._variables.push_back( Util::makeVariable( "g_MaterialValue", 0, 4 ) );
-    Util::addConstantBuffer( reflection, shaderslot::cbname::kPass, 0, 16 )._variables.push_back( Util::makeVariable( "g_Past", 32, 16 ) ); // 크기(16)보다 멤버 끝(48)이 크다
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kMaterial, 1, 1024 )._listVariable.push_back( Util::makeVariable( "g_MaterialValue", 0, 4 ) );
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kPass, 0, 16 )._listVariable.push_back( Util::makeVariable( "g_Past", 32, 16 ) ); // 크기(16)보다 멤버 끝(48)이 크다
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
     SW_EXPECT_EQUAL( 48u, layout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
@@ -333,8 +333,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbSizeSkipsMaterialAndTakesMaximum 
     SW_EXPECT_EQUAL( 16u, pPast->_size );
 
     ShaderReflectionData sizeWins;
-    Util::addConstantBuffer( sizeWins, shaderslot::cbname::kPass, 0, 256 )._variables.push_back( Util::makeVariable( "g_Time", 0, 4 ) );
-    Util::addConstantBuffer( sizeWins, "Other", 2, 64 )._variables.push_back( Util::makeVariable( "g_Other", 0, 4 ) );
+    Util::addConstantBuffer( sizeWins, shaderslot::cbname::kPass, 0, 256 )._listVariable.push_back( Util::makeVariable( "g_Time", 0, 4 ) );
+    Util::addConstantBuffer( sizeWins, "Other", 2, 64 )._listVariable.push_back( Util::makeVariable( "g_Other", 0, 4 ) );
     const ShaderBindingLayout sizeLayout = Util::makeSingleStage( sizeWins );
     SW_EXPECT_EQUAL( 256u, sizeLayout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
     SW_EXPECT_TRUE( Util::findCbMember( sizeLayout, "g_Other" ) == nullptr ); // 엔진 버퍼가 아닌 cbuffer(컴퓨트 매개변수 · 루트 상수 에뮬)는 채우지 않는다
@@ -347,8 +347,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
 {
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
-    Util::addConstantBuffer( reflection, shaderslot::cbname::kView, shaderslot::kViewConstantBuffer, 64 )._variables.push_back( Util::makeVariable( "g_ViewProj", 0, 64 ) );
-    Util::addConstantBuffer( reflection, shaderslot::cbname::kPass, shaderslot::kPassConstantBuffer, 16 )._variables.push_back( Util::makeVariable( "g_Flags", 0, 4 ) );
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kView, shaderslot::kViewConstantBuffer, 64 )._listVariable.push_back( Util::makeVariable( "g_ViewProj", 0, 64 ) );
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kPass, shaderslot::kPassConstantBuffer, 16 )._listVariable.push_back( Util::makeVariable( "g_Flags", 0, 4 ) );
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
     SW_EXPECT_TRUE( Util::findCbMember( layout, "g_ViewProj", EngineConstantBuffer::View ) != nullptr );
@@ -371,14 +371,14 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
     ShaderBufferInfo&    cb = Util::addConstantBuffer( reflection, "PassCB", 0, 64 );
-    cb._variables.push_back( Util::makeVariable( "g_ShadowMapIndex", 0, 4 ) );
-    cb._variables.push_back( Util::makeVariable( "g_IndexCount", 4, 4 ) );
-    cb._variables.push_back( Util::makeVariable( "g_Index", 8, 4 ) );
-    cb._variables.push_back( Util::makeVariable( "g_FirstIndexOffset", 12, 4 ) );
-    cb._variables.push_back( Util::makeVariable( "g_WideIndex", 16, 8 ) );
-    cb._variables.push_back( Util::makeVariable( "g_Time", 24, 4 ) );
-    cb._variables.push_back( Util::makeVariable( "g_SwPreviousInstanceWorldsIndex", 28, 4 ) );
-    cb._variables.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_ShadowMapIndex", 0, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_IndexCount", 4, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_Index", 8, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_FirstIndexOffset", 12, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_WideIndex", 16, 8 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_Time", 24, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_SwPreviousInstanceWorldsIndex", 28, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
     const ShaderBindingLayout layout        = Util::makeSingleStage( reflection );
     const auto                findMember    = [&layout]( const utf8* pField ) { return Util::findCbMember( layout, pField ); };
@@ -433,16 +433,16 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     Util::addResource( reflection, "PassCB", "ConstantBuffer", 0, 0 );
 
     const ShaderBindingLayout           layout = Util::makeSingleStage( reflection );
-    const vector<ShaderResourceBindOp>& ops = layout.getResourceBindOps();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, ops.size() );
+    const vector<ShaderResourceBindOp>& listOp = layout.getResourceBindOps();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listOp.size() );
 
-    SW_EXPECT_TRUE( ops[0]._buffer == EngineStructuredBuffer::Materials );
-    SW_EXPECT_TRUE( ops[0]._lookupKey == Util::name( "g_SwMaterials" ) );
-    SW_EXPECT_EQUAL( 5u, ops[0]._registerIndex );
+    SW_EXPECT_TRUE( listOp[0]._buffer == EngineStructuredBuffer::Materials );
+    SW_EXPECT_TRUE( listOp[0]._lookupKey == Util::name( "g_SwMaterials" ) );
+    SW_EXPECT_EQUAL( 5u, listOp[0]._registerIndex );
 
-    SW_EXPECT_TRUE( ops[1]._buffer == EngineStructuredBuffer::PreviousInstanceWorlds );
-    SW_EXPECT_TRUE( ops[1]._lookupKey == Util::name( "g_SwPreviousInstanceWorlds" ) );
-    SW_EXPECT_EQUAL( 15u, ops[1]._registerIndex );
+    SW_EXPECT_TRUE( listOp[1]._buffer == EngineStructuredBuffer::PreviousInstanceWorlds );
+    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "g_SwPreviousInstanceWorlds" ) );
+    SW_EXPECT_EQUAL( 15u, listOp[1]._registerIndex );
     SW_EXPECT_TRUE( layout.usesMaterialData() );
 }
 
@@ -455,8 +455,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
     using Util                                    = ShaderBindingLayoutTestUtil;
     ShaderBindingLayout                  layout   = ShaderBindingLayout::make( Util::StageList{} );
     const ShaderBindingLayout* const     pAddress = &layout;
-    unordered_map<IdentityToken, uint32> byLayoutMap;
-    byLayoutMap.emplace( layout.getIdentity(), 7u );
+    unordered_map<IdentityToken, uint32> mapByLayout;
+    mapByLayout.emplace( layout.getIdentity(), 7u );
 
     const ShaderBindingLayout copy = layout; // 사본은 같은 내용이라 정체성을 나눠 든다
     SW_EXPECT_TRUE( copy.getIdentity() == layout.getIdentity() );
@@ -464,7 +464,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
     layout = ShaderBindingLayout::make( Util::StageList{} );
     SW_REQUIRE_TRUE( &layout == pAddress ); // 같은 주소
     SW_EXPECT_TRUE( layout.getIdentity().isValid() );
-    SW_EXPECT_FALSE( ContainerUtil::contains( byLayoutMap, layout.getIdentity() ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( mapByLayout, layout.getIdentity() ) );
 }
 
 /**
@@ -479,8 +479,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefineBoundariesAndEntryPoin
     RHIPipelineStateDesc joined = base;
     RHIPipelineStateDesc split  = base;
     RHIPipelineStateDesc other  = base;
-    joined._shaderDefines    = { "A=1|B=1" };
-    split._shaderDefines     = { "A=1", "B=1" };
+    joined._listShaderDefine    = { "A=1|B=1" };
+    split._listShaderDefine     = { "A=1", "B=1" };
     other._pixelEntryPoint      = "PSOther";
     SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( joined, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( split, RHIBackend::Vulkan ) );
     SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( other, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( base, RHIBackend::Vulkan ) );
@@ -498,8 +498,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefinesPastBuilderCapacity )
     first._vertexShaderPath     = longPath;
     first._pixelShaderPath      = longPath;
     RHIPipelineStateDesc second = first;
-    first._shaderDefines     = { "VARIANT=1" };
-    second._shaderDefines    = { "VARIANT=2" };
+    first._listShaderDefine     = { "VARIANT=1" };
+    second._listShaderDefine    = { "VARIANT=2" };
     SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( first, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( second, RHIBackend::Vulkan ) );
 }
 
@@ -530,11 +530,11 @@ SW_TEST_CASE( ShaderBindingLayoutTest, UsesMaterialDataOnlyWhenBound )
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData depth{};
     Util::addConstantBuffer( depth, shaderslot::cbname::kPass, shaderslot::kPassConstantBuffer, 64 );
-    Util::addResource( depth, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], "StructuredBuffer", 0, 4 );
+    Util::addResource( depth, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Instances], "StructuredBuffer", 0, 4 );
     SW_EXPECT_FALSE( Util::makeSingleStage( depth ).usesMaterialData() );
 
     ShaderReflectionData materials = depth;
-    Util::addResource( materials, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], "StructuredBuffer", 0, 5 );
+    Util::addResource( materials, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials], "StructuredBuffer", 0, 5 );
     SW_EXPECT_TRUE( Util::makeSingleStage( materials ).usesMaterialData() );
     SW_EXPECT_FALSE( Util::makeSingleStage( materials ).usesMaterialCb() );
 
@@ -555,30 +555,30 @@ SW_TEST_CASE( ShaderBindingLayoutTest, UsesMaterialDataOnlyWhenBound )
 SW_TEST_CASE( ShaderBindingLayoutTest, ReadsMaterialDataOnlyWithTheSameStruct )
 {
     using Util                   = ShaderBindingLayoutTestUtil;
-    const utf8* const pMaterials = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
-    const auto        makeLayout = [pMaterials]( uint32 totalSize, const vector<ShaderVariableInfo>& members )
+    const utf8* const pMaterials = shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials];
+    const auto        makeLayout = [pMaterials]( uint32 totalSize, const vector<ShaderVariableInfo>& listMember )
     {
         ShaderReflectionData reflection;
         Util::addResource( reflection, pMaterials, "StructuredBuffer", 0, 5 );
         ShaderBufferInfo element{};
         element._name         = pMaterials;
         element._totalSize    = totalSize;
-        element._variables = members;
-        reflection._structuredElements.push_back( element );
+        element._listVariable = listMember;
+        reflection._listStructuredElement.push_back( element );
         return Util::makeSingleStage( reflection );
     };
-    const vector<ShaderVariableInfo> members{ Util::makeVariable( "_roughness", 0, 4 ), Util::makeVariable( "_metallic", 4, 4 ) };
-    vector<ShaderVariableInfo>       otherTypes = members;
-    otherTypes[1]._scalar                       = ShaderScalarType::Uint;
-    vector<ShaderVariableInfo> usedList            = members;
-    usedList[0]._usage                             = ShaderVariableUsage::Used;
+    const vector<ShaderVariableInfo> listMember{ Util::makeVariable( "_roughness", 0, 4 ), Util::makeVariable( "_metallic", 4, 4 ) };
+    vector<ShaderVariableInfo>       listOtherType = listMember;
+    listOtherType[1]._scalar                       = ShaderScalarType::Uint;
+    vector<ShaderVariableInfo> listUsed            = listMember;
+    listUsed[0]._usage                             = ShaderVariableUsage::Used;
 
-    const ShaderBindingLayout previous = makeLayout( 16, members );
-    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, members ) ) );
-    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, usedList ) ) ); // 읽는지는 바이트 배치와 무관하다
-    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 32, members ) ) );
+    const ShaderBindingLayout previous = makeLayout( 16, listMember );
+    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listMember ) ) );
+    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listUsed ) ) ); // 읽는지는 바이트 배치와 무관하다
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 32, listMember ) ) );
     SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, { Util::makeVariable( "_metallic", 0, 4 ), Util::makeVariable( "_roughness", 4, 4 ) } ) ) );
-    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, otherTypes ) ) );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listOtherType ) ) );
 
     const ShaderBindingLayout noMaterial = Util::makeSingleStage( ShaderReflectionData{} );
     SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( noMaterial ) );

@@ -29,9 +29,9 @@ namespace
             inoutList.insert( inoutList.begin() + static_cast<ptrdiff_t>( position ), pObject );
         }
 
-        static void applyEdits( const sw::vector<sw::editor::EditorSiblingOrder::SiblingOrderEdit>& edits )
+        static void applyEdits( const sw::vector<sw::editor::EditorSiblingOrder::SiblingOrderEdit>& listEdit )
         {
-            for ( const sw::editor::EditorSiblingOrder::SiblingOrderEdit& edit : edits )
+            for ( const sw::editor::EditorSiblingOrder::SiblingOrderEdit& edit : listEdit )
             {
                 edit._pObject->setSiblingOrder( edit._key );
             }
@@ -47,29 +47,29 @@ SW_TEST_CASE( EditorSiblingOrderTest, MoveRecordsOneObject )
     using Order    = sw::editor::EditorSiblingOrder;
     using Internal = EditorSiblingOrderTestInternal;
     sw::GameObjectManager       manager;
-    sw::vector<sw::GameObject*> siblings;
+    sw::vector<sw::GameObject*> listSibling;
     for ( const utf8* pName : { "A", "B", "C", "D" } )
     {
         sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
         SW_REQUIRE_NOT_NULL( pObject );
-        pObject->setSiblingOrder( static_cast<uint32>( siblings.size() + 1 ) * sw::editor::SiblingOrderKey::kAppendStep );
-        siblings.push_back( pObject );
+        pObject->setSiblingOrder( static_cast<uint32>( listSibling.size() + 1 ) * sw::editor::SiblingOrderKey::kAppendStep );
+        listSibling.push_back( pObject );
     }
-    sw::GameObject* pMoved = siblings[3];
-    Internal::moveInList( siblings, pMoved, 1 ); // D 를 A 뒤로
+    sw::GameObject* pMoved = listSibling[3];
+    Internal::moveInList( listSibling, pMoved, 1 ); // D 를 A 뒤로
 
-    sw::vector<Order::SiblingOrderEdit> edits;
-    Order::planKeys( siblings, 1, edits );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( edits.size() ), 1u );
-    SW_EXPECT_TRUE( edits[0]._pObject == pMoved );
-    Internal::applyEdits( edits );
+    sw::vector<Order::SiblingOrderEdit> listEdit;
+    Order::planKeys( listSibling, 1, listEdit );
+    SW_REQUIRE_EQUAL( static_cast<uint32>( listEdit.size() ), 1u );
+    SW_EXPECT_TRUE( listEdit[0]._pObject == pMoved );
+    Internal::applyEdits( listEdit );
 
-    sw::vector<sw::GameObject*> sortedList = siblings;
-    Order::sortSiblings( sortedList );
-    SW_EXPECT_TRUE( sortedList == siblings ); // 키 순서가 끌어 놓은 순서다
+    sw::vector<sw::GameObject*> listSorted = listSibling;
+    Order::sortSiblings( listSorted );
+    SW_EXPECT_TRUE( listSorted == listSibling ); // 키 순서가 끌어 놓은 순서다
 
-    Order::planKeys( siblings, 1, edits ); // 이미 그 자리면 바꿀 것이 없다
-    SW_EXPECT_TRUE( edits.empty() );
+    Order::planKeys( listSibling, 1, listEdit ); // 이미 그 자리면 바꿀 것이 없다
+    SW_EXPECT_TRUE( listEdit.empty() );
 }
 
 /**
@@ -80,26 +80,26 @@ SW_TEST_CASE( EditorSiblingOrderTest, TiesKeepObjectIDOrder )
     using Order    = sw::editor::EditorSiblingOrder;
     using Internal = EditorSiblingOrderTestInternal;
     sw::GameObjectManager       manager;
-    sw::vector<sw::GameObject*> siblings;
+    sw::vector<sw::GameObject*> listSibling;
     for ( const utf8* pName : { "A", "B", "C" } )
     {
         sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
         SW_REQUIRE_NOT_NULL( pObject );
-        siblings.push_back( pObject ); // 키 0 — 옛 씬
+        listSibling.push_back( pObject ); // 키 0 — 옛 씬
     }
-    sw::vector<sw::GameObject*> sortedList = siblings;
-    Order::sortSiblings( sortedList );
-    SW_EXPECT_TRUE( sortedList == siblings ); // 같은 키는 만든 순서(오브젝트 id 순)
+    sw::vector<sw::GameObject*> listSorted = listSibling;
+    Order::sortSiblings( listSorted );
+    SW_EXPECT_TRUE( listSorted == listSibling ); // 같은 키는 만든 순서(오브젝트 id 순)
 
-    sw::GameObject* pMoved = siblings[2];
-    Internal::moveInList( siblings, pMoved, 0 ); // C 를 맨 앞으로
-    sw::vector<Order::SiblingOrderEdit> edits;
-    Order::planKeys( siblings, 0, edits );
-    SW_EXPECT_EQUAL( static_cast<uint32>( edits.size() ), 3u ); // 같은 키 사이에는 틈이 없다 — 다시 편다
-    Internal::applyEdits( edits );
-    sortedList = siblings;
-    Order::sortSiblings( sortedList );
-    SW_EXPECT_TRUE( sortedList == siblings ); // C, A, B
+    sw::GameObject* pMoved = listSibling[2];
+    Internal::moveInList( listSibling, pMoved, 0 ); // C 를 맨 앞으로
+    sw::vector<Order::SiblingOrderEdit> listEdit;
+    Order::planKeys( listSibling, 0, listEdit );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listEdit.size() ), 3u ); // 같은 키 사이에는 틈이 없다 — 다시 편다
+    Internal::applyEdits( listEdit );
+    listSorted = listSibling;
+    Order::sortSiblings( listSorted );
+    SW_EXPECT_TRUE( listSorted == listSibling ); // C, A, B
 }
 
 SW_TEST_FILE_END()

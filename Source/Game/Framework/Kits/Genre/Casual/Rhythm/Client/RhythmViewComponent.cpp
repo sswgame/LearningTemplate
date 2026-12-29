@@ -86,7 +86,7 @@ namespace sw
         PROPERTY( Category = "Song", DisplayName = "Music", Required, Tooltip = "Adaptive music (*.music.xml) whose start segment is the song" )
         AssetRef<AudioMusicAsset> _music{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lane Actions", Tooltip = "InputMap action of each lane, left to right (one per chart lane)" )
-        vector<hashed_string> _laneActions{};
+        vector<hashed_string> _listLaneAction{};
         PROPERTY( Category = "View", DisplayName = "Note Prefab", Required, Tooltip = "Unit piece used for lanes, the judge line and notes" )
         AssetRef<PrefabAsset> _notePrefab{};
         PROPERTY( Category = "View", DisplayName = "Lane Width", Min = 0.1, Units = m )
@@ -109,11 +109,11 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _noteViews;
         PROPERTY( Transient )
-        vector<uint8> _laneHeldList; ///< 레인마다 지난 프레임에 눌려 있었는가
+        vector<uint8> _listLaneHeld; ///< 레인마다 지난 프레임에 눌려 있었는가
         PROPERTY( Transient )
-        vector<float32> _barBeats; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
+        vector<float32> _listBarBeat; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
         PROPERTY( Transient )
-        uint32 _firstBarIndex; ///< `_barBeats` 에서 판정선 아래로 지나지 않은 첫 마디선 — 지난 선을 프레임마다 다시 계산하지 않는다
+        uint32 _firstBarIndex; ///< `_listBarBeat` 에서 판정선 아래로 지나지 않은 첫 마디선 — 지난 선을 프레임마다 다시 계산하지 않는다
         PROPERTY( Transient )
         uint32 _firstNoteIndex; ///< 채보 노트에서 판정선 아래로 모두 지나지 않은 첫 노트(`_firstBarIndex` 와 같은 까닭)
         PROPERTY( Transient )
@@ -131,8 +131,8 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
         , _laneViews{ *this }
         , _noteViews{ *this }
-        , _laneHeldList{}
-        , _barBeats{}
+        , _listLaneHeld{}
+        , _listBarBeat{}
         , _firstBarIndex{ 0 }
         , _firstNoteIndex{ 0 }
         , _lastShownTime{ MathUtil::kMinFloat }
@@ -148,8 +148,8 @@ namespace sw
     void RhythmViewComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _laneHeldList.assign( _laneActions.size(), SW_FALSE );
-        _barBeats.clear();
+        _listLaneHeld.assign( _listLaneAction.size(), SW_FALSE );
+        _listBarBeat.clear();
         _firstBarIndex  = 0;
         _firstNoteIndex = 0;
         _lastShownTime  = MathUtil::kMinFloat;
@@ -216,12 +216,12 @@ namespace sw
 
     void RhythmViewComponent::submitInput( const GameModeInput& input, RhythmGameModeComponent& director )
     {
-        for ( size_t laneIndex = 0; laneIndex < _laneActions.size(); ++laneIndex )
+        for ( size_t laneIndex = 0; laneIndex < _listLaneAction.size(); ++laneIndex )
         {
-            const uint8 bHeld = input.isActionDown( _laneActions[laneIndex] ) ? SW_TRUE : SW_FALSE;
-            if ( bHeld == _laneHeldList[laneIndex] )
+            const uint8 bHeld = input.isActionDown( _listLaneAction[laneIndex] ) ? SW_TRUE : SW_FALSE;
+            if ( bHeld == _listLaneHeld[laneIndex] )
                 continue;
-            _laneHeldList[laneIndex] = bHeld;
+            _listLaneHeld[laneIndex] = bHeld;
             // 채보에 없는 레인은 디렉터가 거절한다 — 액션이 레인보다 많은 씬에서 남는 키다.
             if ( bHeld == SW_TRUE )
                 (void)director.pressLane( static_cast<int32>( laneIndex ) );
@@ -237,8 +237,8 @@ namespace sw
         const float32            firstX    = -0.5f * _laneWidth * static_cast<float32>( laneCount - 1 );
         const RhythmPlaySession& session   = director.getSession();
         const float32            now       = director.getMusicTime();
-        if ( _barBeats.empty() )
-            pChart->fillMeasureLineBeats( pChart->convertSecondsToBeat( pChart->getEndTime() ), _barBeats );
+        if ( _listBarBeat.empty() )
+            pChart->fillMeasureLineBeats( pChart->convertSecondsToBeat( pChart->getEndTime() ), _listBarBeat );
         // 박 순서가 곧 시각 순서라 지나간 앞쪽은 다시 지나지 않는다. 시각이 뒤로 가면 처음부터 다시 본다.
         if ( now < _lastShownTime )
         {
@@ -248,7 +248,7 @@ namespace sw
         _lastShownTime = now;
         for ( int32 lane = 0; lane < laneCount; ++lane )
         {
-            const bool    bHeld = static_cast<size_t>( lane ) < _laneHeldList.size() && _laneHeldList[static_cast<size_t>( lane )] == SW_TRUE;
+            const bool    bHeld = static_cast<size_t>( lane ) < _listLaneHeld.size() && _listLaneHeld[static_cast<size_t>( lane )] == SW_TRUE;
             const float32 x     = firstX + _laneWidth * static_cast<float32>( lane );
             (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
                                                              float3{ x, -kLaneThickness, _viewLength * 0.5f }
@@ -260,9 +260,9 @@ namespace sw
         },
                                float3{ _laneWidth * static_cast<float32>( laneCount ), kLaneThickness, kLineLength }, 0.0f, _heldColor );
         // 마디선은 노트와 같은 자리 계산(`computeNoteY`)이다. 박 순서가 곧 시각 순서라 화면 위로 벗어난 첫 선에서 멈춘다.
-        for ( size_t barIndex = _firstBarIndex; barIndex < _barBeats.size(); ++barIndex )
+        for ( size_t barIndex = _firstBarIndex; barIndex < _listBarBeat.size(); ++barIndex )
         {
-            const float32 barZ = session.computeNoteY( _barBeats[barIndex], now, _hiSpeed );
+            const float32 barZ = session.computeNoteY( _listBarBeat[barIndex], now, _hiSpeed );
             if ( barZ > _viewLength )
                 break;
             if ( barZ < 0.0f )
@@ -278,11 +278,11 @@ namespace sw
 
         // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
         // 자리는 판이 정한다(스크롤 방식 · 전역 오프셋을 판정과 같게 쓴다).
-        const vector<RhythmNote>& notes        = pChart->getNotes();
+        const vector<RhythmNote>& listNote     = pChart->getNotes();
         bool                      bLeadingPast = true; // 앞에서부터 이어 지난 노트만 커서를 민다(긴 노트는 뒤 노트보다 늦게 지난다)
-        for ( size_t noteIndex = _firstNoteIndex; noteIndex < notes.size(); ++noteIndex )
+        for ( size_t noteIndex = _firstNoteIndex; noteIndex < listNote.size(); ++noteIndex )
         {
-            const RhythmNote& note   = notes[noteIndex];
+            const RhythmNote& note   = listNote[noteIndex];
             const float32     startZ = session.computeNoteY( note._beat, now, _hiSpeed );
             if ( startZ > _viewLength )
                 break;

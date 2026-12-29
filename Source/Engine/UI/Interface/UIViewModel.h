@@ -126,7 +126,7 @@ namespace sw
     private:
         using DestroyedFunction = Delegate<void( UIViewModel& )>;
 
-        vector<FieldChange> _fieldChanges; ///< 필드마다 한 줄입니다(중복 없이 필드 수만큼만 늘어납니다).
+        vector<FieldChange> _listFieldChange; ///< 필드마다 한 줄입니다(중복 없이 필드 수만큼만 늘어납니다).
         uint64              _changeSerial;
         /// 이 뷰모델을 보는 쪽의 `onViewModelDestroyed` 입니다. 알림 안에서 다른 관찰자를 풀어도 풀린 쪽은 불리지 않는다(멀티캐스트 델리게이트의 순회 중 해제 규칙, 언리얼 `TMulticastDelegate` 와 같은 자리).
         /// 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다.

@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="female_ranger_arms">
 	<GameObject _schemaVersion="0" _name="female_ranger_arms" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
 			                       _localID="1"
 			                       _bActive="true"
@@ -14,6 +14,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:160d915c8e92f97669f3a5020ffa1baa"
 			                      _sectionName="mi_regular_female" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

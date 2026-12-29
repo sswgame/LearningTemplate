@@ -212,10 +212,10 @@ SW_TEST_CASE( ScavengerGameModeTest, BotFillsTheQuota )
         manager.update( GameSeconds{ kScavengerGameModeStep } );
     }
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
-    vector<MinigameResultValue> values;
-    pDirector->collectMinigameResult( values );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
-    SW_EXPECT_EQUAL( int64{ 51 }, values[0]._amount ); // 날씨로 두 배가 된 볼트 셋(60) + 넘긴 30 의 보너스(6) - 자물쇠 따개(15)
+    vector<MinigameResultValue> listValue;
+    pDirector->collectMinigameResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 51 }, listValue[0]._amount ); // 날씨로 두 배가 된 볼트 셋(60) + 넘긴 30 의 보너스(6) - 자물쇠 따개(15)
     SW_EXPECT_TRUE( pDirector->canUnlockDoor() );
     manager.endPlay();
 }

@@ -167,7 +167,7 @@ namespace sw
     /** @brief 전송 통계(누계)입니다. */
     struct StreamTransportStats
     {
-        EnumArray<StreamTransportStat, uint64> _totals{};
+        EnumArray<StreamTransportStat, uint64> _arrTotal{};
         int32                                  _openCount{ 0 }; ///< 지금 열린 연결
 
         /** @brief 리슨마다 전송을 둔 호스트가 합칠 때 씁니다. */
@@ -175,7 +175,7 @@ namespace sw
         {
             for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
             {
-                _totals[stat] += other._totals[stat];
+                _arrTotal[stat] += other._arrTotal[stat];
             }
             _openCount += other._openCount;
             return *this;

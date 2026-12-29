@@ -46,10 +46,10 @@ namespace
         /** @brief 변경 기록 @p log 의 세대 @p since 뒤에 @p pOwner 가 적혔으면 true 입니다. */
         static bool wasRecordedSince( const MaterialChangeLog& log, uint64 since, const void* pOwner )
         {
-            vector<const void*> owners;
-            if ( log.collectChangedOwners( since, log.getGeneration(), owners ) == false )
+            vector<const void*> listOwner;
+            if ( log.collectChangedOwners( since, log.getGeneration(), listOwner ) == false )
                 return false;
-            for ( const void* pChanged : owners )
+            for ( const void* pChanged : listOwner )
             {
                 if ( pChanged == pOwner )
                     return true;

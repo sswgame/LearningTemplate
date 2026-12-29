@@ -57,13 +57,13 @@ namespace
         /** @brief 도메인 `game` 의 팩을 항목 @p entryCount 개로 씁니다. 앞 @p changedCount 개는 @p revision 판이고 나머지는 0 판입니다. */
         static bool writeBuild( const AbsolutePath& folder, uint32 entryCount, uint32 changedCount, uint32 revision )
         {
-            vector<pair<string, string>> entries;
-            entries.reserve( entryCount );
+            vector<pair<string, string>> listEntry;
+            listEntry.reserve( entryCount );
             for ( uint32 index = 0; index < entryCount; ++index )
             {
-                entries.emplace_back( makeEntryPath( index ), makeEntryText( index, index < changedCount ? revision : 0 ) );
+                listEntry.emplace_back( makeEntryPath( index ), makeEntryText( index, index < changedCount ? revision : 0 ) );
             }
-            return PackTestUtil::writeTextPack( folder.join( PackFolderLayout::findDomainFolder( "game" ) ).join( "game.pack" ), "game", entries );
+            return PackTestUtil::writeTextPack( folder.join( PackFolderLayout::findDomainFolder( "game" ) ).join( "game.pack" ), "game", listEntry );
         }
 
         /** @brief 항목 @p entryCount 개의 팩 쓰기와 몫 나누기 시간을 로그로 남깁니다. 팩을 썼고 나누기가 됐으면 true 입니다. */
@@ -76,19 +76,19 @@ namespace
             const bool         bWritten    = writeBuild( folder, entryCount, 0, 0 );
             const int64        writeMicros = writeWatch.getElapsed().toMicroseconds();
 
-            vector<PackSplitEntry> splitEntries;
-            splitEntries.reserve( entryCount );
+            vector<PackSplitEntry> listSplitEntry;
+            listSplitEntry.reserve( entryCount );
             for ( uint32 index = 0; index < entryCount; ++index )
             {
-                splitEntries.push_back( PackSplitEntry{ makeEntryPath( index ), kEntryBytes } );
+                listSplitEntry.push_back( PackSplitEntry{ makeEntryPath( index ), kEntryBytes } );
             }
             PackSplitSettings split;
             split._maxPackBytes = uint64{ 1024 } * 1024; // 1 MiB — 항목 1 만 개가 열 몫쯤으로 갈린다
             const Stopwatch                  splitWatch;
-            const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( splitEntries, split, {} );
-            SW_LOG_INFO_ID( "CookBenchTest.PackWriteCost", "%# files: write %# us / split %# us (%# parts)", entryCount, writeMicros, splitWatch.getElapsed().toMicroseconds(),
-                            parts.has_value() ? parts->size() : size_t{ 0 } );
-            return bWritten && parts.has_value();
+            const expected<vector<PackPart>> listPart = PackCooker::splitIntoParts( listSplitEntry, split, {} );
+            SW_LOG_INFO_ID( "CookBenchTest.PackWriteCost", "%# files: write %# us / split %# us (%# listPart)", entryCount, writeMicros, splitWatch.getElapsed().toMicroseconds(),
+                            listPart.has_value() ? listPart->size() : size_t{ 0 } );
+            return bWritten && listPart.has_value();
         }
 
         /**

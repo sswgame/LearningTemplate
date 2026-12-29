@@ -67,19 +67,19 @@ namespace sw
         void requestCorrupt() { _bCorruptRequested = SW_TRUE; }
         /** @brief 후보 번호 @p choice 를 고르는 입력 바이트입니다. 번호가 없으면(`constant::invalid_index::kInt32`) 아무것도 고르지 않습니다. */
         static uint8 makeDraftByte( int32 choice ) { return static_cast<uint8>( kDraftMark | ( ( choice + 1 ) & kDraftChoiceMask ) ); }
-        /** @brief 모든 입력이 확인된 프레임의 알림을 @p outEvents 에 더하고 들고 있던 것에서 뺍니다. 열려 있지 않으면 할 일이 없습니다. */
-        void collectConfirmedEvents( vector<FightingEvent>& outEvents );
+        /** @brief 모든 입력이 확인된 프레임의 알림을 @p outListEvent 에 더하고 들고 있던 것에서 뺍니다. 열려 있지 않으면 할 일이 없습니다. */
+        void collectConfirmedEvents( vector<FightingEvent>& outListEvent );
 
         const RollbackSession& getSession() const { return _session; }
 
         // ---- IRollbackGame ----
         void saveState( vector<uint8>& outStateBuffer ) override;
         void loadState( const vector<uint8>& stateBuffer ) override;
-        void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override;
+        void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override;
 
     private:
         /** @brief 준비(무대 투표 · 밴픽 · 스타일)의 한 프레임입니다. 단계가 끝날 때마다 고른 것으로 대전을 다시 엽니다. */
-        void                    advanceSetup( const vector<uint8>& inputs );
+        void                    advanceSetup( const vector<uint8>& listInput );
         static constexpr size_t kSetupDigestCount = 6; ///< 차례 · 고른 무대 · 두 캐릭터 · 두 스타일
         /** @brief 상태 바이트에 넣는 준비 상태의 요약입니다. */
         void computeSetupDigest( uint64 ( &outDigest )[kSetupDigestCount] );
@@ -103,11 +103,11 @@ namespace sw
         RollbackSession        _session;
         NetLockstepDuelLink    _link;             ///< `_session` 의 주소를 구독하므로 그 뒤에 둔다
         Subscription           _hashSubscription; ///< 해시 이력의 줄 `rollback`(이력이 켜진 판만)
-        vector<HeldEvent>      _heldEvents;
-        vector<FightingEvent>  _polledList;        ///< 한 프레임에 난 알림(버퍼 재사용)
-        vector<uint8>          _stateScratchBytes; ///< 저장 상태에서 프레임 번호를 뺀 판 바이트(버퍼 재사용)
-        vector<uint8>          _inputScratchBytes; ///< 준비 입력을 지운 대전 입력(버퍼 재사용)
-        vector<SetupSnapshot>  _setupSnapshots;    ///< 프레임 번호 % `RollbackSession::kHistorySize` 칸
+        vector<HeldEvent>      _listHeldEvent;
+        vector<FightingEvent>  _listPolled;        ///< 한 프레임에 난 알림(버퍼 재사용)
+        vector<uint8>          _listStateScratch;  ///< 저장 상태에서 프레임 번호를 뺀 판 바이트(버퍼 재사용)
+        vector<uint8>          _listInputScratch;  ///< 준비 입력을 지운 대전 입력(버퍼 재사용)
+        vector<SetupSnapshot>  _listSetupSnapshot; ///< 프레임 번호 % `RollbackSession::kHistorySize` 칸
         FightingMatch*         _pMatch;            ///< `advance` 가 도는 동안만 판을 가리킨다(롤백이 저장 · 불러오기 · 진행을 부르는 때)
         FightingMatchSetup*    _pSetup;            ///< `_pMatch` 와 같은 때만 가리킨다
         float32                _stepSeconds;

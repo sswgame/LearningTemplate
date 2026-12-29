@@ -26,13 +26,13 @@ namespace
     struct RectLightTestUtil
     {
         /** @brief 셰이더 RectLight::integrateQuad 와 같은 고리 — 꼭짓점 넷(셰이딩 점 기준)의 벡터 폼 팩터입니다. */
-        static float3 integrateQuad( const float3 ( &corners )[4] )
+        static float3 integrateQuad( const float3 ( &arrCorner )[4] )
         {
             float3 sum{};
             for ( uint32 index = 0; index < 4; ++index )
             {
-                const float3 from = corners[index].normalized();
-                const float3 to   = corners[( index + 1 ) % 4].normalized();
+                const float3 from = arrCorner[index].normalized();
+                const float3 to   = arrCorner[( index + 1 ) % 4].normalized();
                 sum               = sum + from.cross( to ) * ShadingMath::computeLTCEdgeWeight( from.dot( to ) );
             }
             return sum;
@@ -47,9 +47,9 @@ namespace
             const float3  heightAxis   = lightNormal.cross( widthAxis );
             const float3  width        = widthAxis * halfWidth;
             const float3  height       = heightAxis * halfHeight;
-            const float3  corners[4] = { center - width - height, center + width - height, center + width + height, center - width + height };
+            const float3  arrCorner[4] = { center - width - height, center + width - height, center + width + height, center - width + height };
             const bool    bFront       = ( float3::Zero - center ).dot( lightNormal ) > 0.0f;
-            const float3  vector       = integrateQuad( corners ) * ( bFront ? -1.0f : 1.0f );
+            const float3  vector       = integrateQuad( arrCorner ) * ( bFront ? -1.0f : 1.0f );
             const float32 factor       = ShadingMath::computeLTCClippedSphereFormFactor( vector.getLength(), vector._z );
             return factor * MathUtil::kPi * intensity / ( 4.0f * halfWidth * halfHeight );
         }
@@ -99,12 +99,12 @@ SW_TEST_CASE( RectLightTest, BuilderAppendsTheTableOnceAndKeepsProbeUnits )
     SW_EXPECT_EQUAL( 0u, first );
     SW_EXPECT_EQUAL( first, again );
     SW_EXPECT_TRUE( volume._probeBase * shaderslot::kLightProbeFloat4Count >= LTCTable::kFloat4Count );
-    const shared_ptr<const vector<float4>> pElements = builder.getElements();
-    SW_REQUIRE_NOT_NULL( pElements );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilder::computeRealtimeElementCount( 1 ) ), pElements->size() );
+    const shared_ptr<const vector<float4>> pListElement = builder.getElements();
+    SW_REQUIRE_NOT_NULL( pListElement );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilder::computeRealtimeElementCount( 1 ) ), pListElement->size() );
     const float4 expected = LTCTable::getElement( LTCTable::kFloat4Count - 1u );
-    SW_EXPECT_NEAR( expected._x, ( *pElements )[LTCTable::kFloat4Count - 1u]._x, 0.0f );
-    SW_EXPECT_NEAR( expected._w, ( *pElements )[LTCTable::kFloat4Count - 1u]._w, 0.0f );
+    SW_EXPECT_NEAR( expected._x, ( *pListElement )[LTCTable::kFloat4Count - 1u]._x, 0.0f );
+    SW_EXPECT_NEAR( expected._w, ( *pListElement )[LTCTable::kFloat4Count - 1u]._w, 0.0f );
 }
 
 /** @brief [RectLightTest] 면광원이 있는 씬만 표를 붙이고, 원소는 binding_slots.hlsli 8 절 배치(경계 구 = 반경 + 반 대각선, 반 크기, 양면, 표 자리)다 */
@@ -113,9 +113,9 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     Scene              scene( "RectLight" );
     GameObjectManager* pObjects = scene.getObjectManager();
     SW_REQUIRE_NOT_NULL( pObjects );
-    vector<GPULight>         lights;
+    vector<GPULight>         listLight;
     LightProbeElementBuilder builder;
-    GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
     SW_EXPECT_NULL( builder.getElements() ); // 면광원이 없으면 표도 없다(비용 0)
 
     GameObject* pObject = pObjects->createGameObject( hashed_string( "Panel" ) );
@@ -127,10 +127,10 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     pLight->setRadius( 5.0f );
     pLight->setTwoSided( true );
     pLight->setLocalPosition( float3{ 1.0f, 2.0f, 3.0f } );
-    GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), lights.size() );
-    const GPULight& light      = lights[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLight.size() );
+    const GPULight& light      = listLight[0];
     const float32   halfWidth  = 1.0f;
     const float32   halfHeight = RectLightComponent::kMinSourceSize * 0.5f;
     SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightTypeRect ), light._directionType._w, 0.0f );

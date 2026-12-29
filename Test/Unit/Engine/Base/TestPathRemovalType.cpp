@@ -36,7 +36,7 @@ struct PathRemovalTypeTestInternal
     }
 
     /** @brief @p root 아래 @p count 개의 경로를 담습니다. 네 번째마다 없는 경로로 둔다(@p bFolder 면 나머지는 파일이 든 폴더). */
-    static void makeSet( const AbsolutePath& root, uint32 count, bool bFolder, vector<AbsolutePath>& outPaths )
+    static void makeSet( const AbsolutePath& root, uint32 count, bool bFolder, vector<AbsolutePath>& outListPath )
     {
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
         const uint8 byte = 7;
@@ -44,7 +44,7 @@ struct PathRemovalTypeTestInternal
         {
             const utf8   name[] = { 'p', '_', static_cast<utf8>( 'a' + index / 26 ), static_cast<utf8>( 'a' + index % 26 ), 0 };
             AbsolutePath path   = root.join( name );
-            outPaths.push_back( path );
+            outListPath.push_back( path );
             if ( index % 4 == 3 )
                 continue;
             const AbsolutePath file = bFolder ? path.join( "inner.bin" ) : path;
@@ -56,34 +56,34 @@ struct PathRemovalTypeTestInternal
     static void expectSameAsSerial( const utf8* pBulkName, const utf8* pOneName, engine::PathRemovalType type, uint32 count, bool bReadOnlyFirst )
     {
         const bool           bFolder = type == engine::PathRemovalType::Folder;
-        vector<AbsolutePath> bulks;
-        vector<AbsolutePath> oneList;
-        makeSet( test::TestRunner::makeScratchPath( pBulkName ), count, bFolder, bulks );
-        makeSet( test::TestRunner::makeScratchPath( pOneName ), count, bFolder, oneList );
-        SW_REQUIRE_EQUAL( size_t( count ), bulks.size() );
-        SW_REQUIRE_EQUAL( size_t( count ), oneList.size() );
+        vector<AbsolutePath> listBulk;
+        vector<AbsolutePath> listOne;
+        makeSet( test::TestRunner::makeScratchPath( pBulkName ), count, bFolder, listBulk );
+        makeSet( test::TestRunner::makeScratchPath( pOneName ), count, bFolder, listOne );
+        SW_REQUIRE_EQUAL( size_t( count ), listBulk.size() );
+        SW_REQUIRE_EQUAL( size_t( count ), listOne.size() );
         if ( bReadOnlyFirst )
         {
-            SW_REQUIRE_TRUE( FileUtil::setWritable( bulks[0], false ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::setWritable( oneList[0], false ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::setWritable( listBulk[0], false ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::setWritable( listOne[0], false ).has_value() );
         }
 
-        vector<uint8> removedList;
-        const uint32  removedCount = engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( bulks ), type, removedList );
-        SW_REQUIRE_EQUAL( bulks.size(), removedList.size() );
+        vector<uint8> listRemoved;
+        const uint32  removedCount = engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listBulk ), type, listRemoved );
+        SW_REQUIRE_EQUAL( listBulk.size(), listRemoved.size() );
 
         uint32 expectedCount = 0;
-        for ( size_t index = 0; index < oneList.size(); ++index )
+        for ( size_t index = 0; index < listOne.size(); ++index )
         {
-            const bool bOne = removeSerial( oneList[index], type );
+            const bool bOne = removeSerial( listOne[index], type );
             expectedCount += bOne ? 1u : 0u;
-            SW_EXPECT_EQUAL( bOne, removedList[index] == SW_TRUE );
-            SW_EXPECT_EQUAL( FileUtil::exists( oneList[index] ), FileUtil::exists( bulks[index] ) );
+            SW_EXPECT_EQUAL( bOne, listRemoved[index] == SW_TRUE );
+            SW_EXPECT_EQUAL( FileUtil::exists( listOne[index] ), FileUtil::exists( listBulk[index] ) );
         }
         SW_EXPECT_EQUAL( expectedCount, removedCount );
         if ( bReadOnlyFirst ) // 남은 읽기 전용 파일이 뒷정리를 막지 않게 한다(지워진 파일에 속성을 쓰면 경고가 남는다)
         {
-            for ( const AbsolutePath* pPath : { &bulks[0], &oneList[0] } )
+            for ( const AbsolutePath* pPath : { &listBulk[0], &listOne[0] } )
             {
                 if ( FileUtil::exists( *pPath ) )
                     (void)FileUtil::setWritable( *pPath, true );
@@ -111,22 +111,22 @@ SW_TEST_CASE( PathRemovalTest, ReadOnlyFileMatchesRemovingOneByOne )
 SW_TEST_CASE( PathRemovalTest, CountsEveryRemovedPathAndResizesTheOutput )
 {
     const uint32         count = 64;
-    vector<AbsolutePath> paths;
-    PathRemovalTypeTestInternal::makeSet( test::TestRunner::makeScratchPath( "SwPathRemovalCount" ), count, false, paths );
-    vector<uint8> removedList( 5, SW_FALSE ); // 길이가 다른 앞선 값
-    SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( paths ), engine::PathRemovalType::File, removedList ) );
-    SW_REQUIRE_EQUAL( size_t( count ), removedList.size() );
-    for ( size_t index = 0; index < paths.size(); ++index )
+    vector<AbsolutePath> listPath;
+    PathRemovalTypeTestInternal::makeSet( test::TestRunner::makeScratchPath( "SwPathRemovalCount" ), count, false, listPath );
+    vector<uint8> listRemoved( 5, SW_FALSE ); // 길이가 다른 앞선 값
+    SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listPath ), engine::PathRemovalType::File, listRemoved ) );
+    SW_REQUIRE_EQUAL( size_t( count ), listRemoved.size() );
+    for ( size_t index = 0; index < listPath.size(); ++index )
     {
-        SW_EXPECT_EQUAL( SW_TRUE, removedList[index] );
-        SW_EXPECT_FALSE( FileUtil::exists( paths[index] ) );
+        SW_EXPECT_EQUAL( SW_TRUE, listRemoved[index] );
+        SW_EXPECT_FALSE( FileUtil::exists( listPath[index] ) );
     }
     // 이미 없는 것을 다시 지워도 모두 지운 칸이다
-    SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( paths ), engine::PathRemovalType::File, removedList ) );
+    SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listPath ), engine::PathRemovalType::File, listRemoved ) );
     // 빈 목록은 0 이고 출력도 빈다
-    vector<AbsolutePath> emptyList;
-    SW_EXPECT_EQUAL( 0u, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( emptyList ), engine::PathRemovalType::Folder, removedList ) );
-    SW_EXPECT_TRUE( removedList.empty() );
+    vector<AbsolutePath> listEmpty;
+    SW_EXPECT_EQUAL( 0u, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listEmpty ), engine::PathRemovalType::Folder, listRemoved ) );
+    SW_EXPECT_TRUE( listRemoved.empty() );
 }
 
 SW_TEST_FILE_END()

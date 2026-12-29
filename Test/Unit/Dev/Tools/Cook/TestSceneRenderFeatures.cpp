@@ -42,19 +42,19 @@ SW_TEST_CASE( SceneRenderFeatureTest, ComponentsReportTheirVolumetricFeatures )
 
     pSky->setCloudMode( SkyCloudMode::Layer );
     pFog->setVolumetric( false );
-    vector<RenderPipelineFeature> features;
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_TRUE( features.empty() );
+    vector<RenderPipelineFeature> listFeature;
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( listFeature.empty() );
 
     pSky->setCloudMode( SkyCloudMode::Volumetric );
     pFog->setVolumetric( true );
     GameObject* pSecondSky = manager.createGameObject( hashed_string( "SecondSky" ) );
     SW_REQUIRE_NOT_NULL( pSecondSky );
     pSecondSky->addComponent<SkyComponent>()->setCloudMode( SkyCloudMode::Volumetric );
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_EQUAL( size_t{ 2 }, features.size() );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::VolumetricClouds ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::VolumetricFog ) );
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listFeature.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::VolumetricClouds ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::VolumetricFog ) );
 }
 
 /**
@@ -76,9 +76,9 @@ SW_TEST_CASE( SceneRenderFeatureTest, PrefabNestedDecalIsAFeature )
 
     PrefabAsset asset;
     SW_REQUIRE_TRUE( asset.setNameAndState( "Gun", *rootState, SerializeFormat::XML ) );
-    vector<RenderPipelineFeature> features;
-    SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, features ) );
-    SW_EXPECT_TRUE( features.empty() );
+    vector<RenderPipelineFeature> listFeature;
+    SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
+    SW_EXPECT_TRUE( listFeature.empty() );
 
     PrefabInstanceNode node{};
     node._name             = "Scorch";
@@ -86,16 +86,16 @@ SW_TEST_CASE( SceneRenderFeatureTest, PrefabNestedDecalIsAFeature )
     node._partPath         = "0";
     node._localID          = 1;
     SW_REQUIRE_TRUE( asset.setNestedInstances( { node } ) );
-    SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, features ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::DBufferDecal ) );
+    SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::DBufferDecal ) );
 
     PrefabInstanceNode authored{};
     authored._name       = "Scorch";
     authored._prefabPath = "game/prefabs/hub/scorch.prefab.xml";
     authored._localID    = 2;
     SW_REQUIRE_TRUE( asset.setNestedInstances( { authored } ) );
-    features.clear();
-    SW_EXPECT_FALSE( PrefabCooker::collectRenderFeatures( asset, features ) );
+    listFeature.clear();
+    SW_EXPECT_FALSE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
 }
 
 /** @brief [SceneRenderFeatureTest] 카메라는 모션 블러를 쓰고, 조리개를 연 원근 카메라만 피사계 심도를 쓴다 */
@@ -107,21 +107,21 @@ SW_TEST_CASE( SceneRenderFeatureTest, CameraReportsMotionBlurAndLensDepthOfField
     CameraComponent* pCamera = pCameraObject->addComponent<CameraComponent>();
     SW_REQUIRE_NOT_NULL( pCamera );
 
-    vector<RenderPipelineFeature> features;
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_TRUE( features.size() == 1 && features.front() == RenderPipelineFeature::MotionBlur ); // 기본 렌즈는 핀홀(조리개 0)
+    vector<RenderPipelineFeature> listFeature;
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( listFeature.size() == 1 && listFeature.front() == RenderPipelineFeature::MotionBlur ); // 기본 렌즈는 핀홀(조리개 0)
 
     DepthOfFieldSettings lens{};
     lens._aperture = 2.8f;
     pCamera->setDepthOfField( lens );
-    features.clear();
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::DepthOfField ) );
+    listFeature.clear();
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::DepthOfField ) );
 
     pCamera->setOrthographic( true ); // 직교는 피사계 심도 패스가 돌지 않는다
-    features.clear();
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_FALSE( VectorUtil::contains( features, RenderPipelineFeature::DepthOfField ) );
+    listFeature.clear();
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_FALSE( VectorUtil::contains( listFeature, RenderPipelineFeature::DepthOfField ) );
 }
 
 /**
@@ -130,22 +130,22 @@ SW_TEST_CASE( SceneRenderFeatureTest, CameraReportsMotionBlurAndLensDepthOfField
  */
 SW_TEST_CASE( SceneRenderFeatureTest, ShaderLODCapsAreTheUniqueLayerValues )
 {
-    vector<ShippedRenderLayer> probes( 3 );
-    probes[0]._render._maxShaderLOD = 600;
-    probes[1]._render._maxShaderLOD = 300;
-    probes[2]._render._maxShaderLOD = 600;
-    vector<uint32> caps;
-    ShippedRenderLayer::collectShaderLODCaps( probes, caps );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( caps.size() ) );
-    SW_EXPECT_EQUAL( 600u, caps[0] );
-    SW_EXPECT_EQUAL( 300u, caps[1] );
+    vector<ShippedRenderLayer> listProbe( 3 );
+    listProbe[0]._render._maxShaderLOD = 600;
+    listProbe[1]._render._maxShaderLOD = 300;
+    listProbe[2]._render._maxShaderLOD = 600;
+    vector<uint32> listCap;
+    ShippedRenderLayer::collectShaderLODCaps( listProbe, listCap );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listCap.size() ) );
+    SW_EXPECT_EQUAL( 600u, listCap[0] );
+    SW_EXPECT_EQUAL( 300u, listCap[1] );
 
-    vector<ShippedRenderLayer> layers;
-    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( layers ) );
-    vector<uint32> projectCaps;
-    ShippedRenderLayer::collectShaderLODCaps( layers, projectCaps );
-    SW_REQUIRE_FALSE( projectCaps.empty() );
-    SW_EXPECT_EQUAL( layers.front()._render._maxShaderLOD, projectCaps.front() );
+    vector<ShippedRenderLayer> listLayer;
+    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
+    vector<uint32> listProjectCap;
+    ShippedRenderLayer::collectShaderLODCaps( listLayer, listProjectCap );
+    SW_REQUIRE_FALSE( listProjectCap.empty() );
+    SW_EXPECT_EQUAL( listLayer.front()._render._maxShaderLOD, listProjectCap.front() );
 }
 
 /**
@@ -154,8 +154,8 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShaderLODCapsAreTheUniqueLayerValues )
  */
 SW_TEST_CASE( SceneRenderFeatureTest, CheckCoversOnlyReachedSources )
 {
-    const unordered_set<string>     reachedSet{ "game/maps/hub/hub.scene.xml" };
-    const ShippedRenderFeatureCheck check{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, &reachedSet };
+    const unordered_set<string>     uniqueReached{ "game/maps/hub/hub.scene.xml" };
+    const ShippedRenderFeatureCheck check{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, &uniqueReached };
     SW_EXPECT_TRUE( check.shouldCheck( "game/maps/hub/hub.scene.xml" ) );
     SW_EXPECT_FALSE( check.shouldCheck( "engine/scenes/preview.scene.xml" ) );
     SW_EXPECT_NOT_EQUAL( check.mixSettingsHash( 7u, "game/maps/hub/hub.scene.xml" ), check.mixSettingsHash( 7u, "engine/scenes/preview.scene.xml" ) );
@@ -192,9 +192,9 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     PostProcessSettings values{};
     values._screenSpaceReflectionIntensity = 1.0f;
     pVolume->setSettings( values, PostProcessOverrides{} ); // 덮어쓰지 않는 칸의 값은 섞이지 않는다
-    vector<RenderPipelineFeature> features;
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_TRUE( features.empty() );
+    vector<RenderPipelineFeature> listFeature;
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( listFeature.empty() );
 
     PostProcessOverrides overrides{};
     overrides._bScreenSpaceReflectionIntensity = SW_TRUE;
@@ -202,9 +202,9 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     LightShadowSettings shadow  = *pSpot->findShadowSettings();
     shadow._contactShadowLength = 0.1f;
     pSpot->setShadowSettings( shadow );
-    SceneCooker::collectRenderFeatures( manager, features );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::ScreenSpaceReflection ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::ContactShadow ) );
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ScreenSpaceReflection ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ContactShadow ) );
 
     GameObjectManager cameraOnly;
     GameObject*       pCameraObject = cameraOnly.createGameObject( hashed_string( "Camera" ) );
@@ -212,9 +212,9 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     CameraComponent* pCamera = pCameraObject->addComponent<CameraComponent>();
     SW_REQUIRE_NOT_NULL( pCamera );
     pCamera->setPostProcess( values );
-    features.clear();
-    SceneCooker::collectRenderFeatures( cameraOnly, features );
-    SW_EXPECT_TRUE( VectorUtil::contains( features, RenderPipelineFeature::ScreenSpaceReflection ) );
+    listFeature.clear();
+    SceneCooker::collectRenderFeatures( cameraOnly, listFeature );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ScreenSpaceReflection ) );
 }
 
 SW_TEST_FILE_END()

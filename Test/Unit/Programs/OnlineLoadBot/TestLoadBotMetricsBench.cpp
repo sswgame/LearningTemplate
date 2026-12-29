@@ -29,8 +29,8 @@ namespace
 {
     struct LoadBotMetricsBenchInternal
     {
-        static constexpr LoadBotAction kActions[] = { LoadBotAction::Login, LoadBotAction::ChatSend, LoadBotAction::EconomyWallet, LoadBotAction::Logout };
-        static constexpr uint32        kActionCount = static_cast<uint32>( SW_COUNT_OF( kActions ) );
+        static constexpr LoadBotAction kArrAction[] = { LoadBotAction::Login, LoadBotAction::ChatSend, LoadBotAction::EconomyWallet, LoadBotAction::Logout };
+        static constexpr uint32        kActionCount = static_cast<uint32>( SW_COUNT_OF( kArrAction ) );
         static constexpr uint32        kLatencyStep = 7919;   ///< 소수 — 표본이 정렬된 차례로 들어가지 않게 섞는다(실행마다 같은 입력)
         static constexpr uint32        kLatencySpan = 100000; ///< 지연 범위(마이크로초)
 
@@ -41,24 +41,24 @@ namespace
             for ( uint32 index = 0; index < sampleCount; ++index )
             {
                 const int64 latencyMicros = static_cast<int64>( ( static_cast<uint64>( index ) * kLatencyStep ) % kLatencySpan );
-                metrics.recordLatency( kActions[index % kActionCount], Duration::fromMicroseconds( latencyMicros ), "" );
+                metrics.recordLatency( kArrAction[index % kActionCount], Duration::fromMicroseconds( latencyMicros ), "" );
             }
-            vector<LoadBotActionSummary> summaries;
+            vector<LoadBotActionSummary> listSummary;
             const Stopwatch              summarizeWatch;
-            metrics.summarize( summaries );
+            metrics.summarize( listSummary );
             const int64     summarizeMicros = summarizeWatch.getElapsed().toMicroseconds();
             const Stopwatch tableWatch;
             const string    table = metrics.formatTable( Duration::fromSeconds( 60 ) );
             SW_LOG_INFO_ID( "LoadBotMetricsBenchTest.SummaryCost", "%# samples: summarize %# us / formatTable %# us (rows %#, table %# bytes)", sampleCount, summarizeMicros,
-                            tableWatch.getElapsed().toMicroseconds(), summaries.size(), table.size() );
-            return summaries.size();
+                            tableWatch.getElapsed().toMicroseconds(), listSummary.size(), table.size() );
+            return listSummary.size();
         }
 
         /** @brief 봇 @p botCount 개를 한 번에 띄우는 틱과 그 뒤 한 틱의 시간을 로그로 남깁니다(서버가 없는 주소라 봇은 연결하지 못한다). 띄운 봇 수를 돌려줍니다. */
         static int32 measureRunnerUpdate( int32 botCount )
         {
             expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-                R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 60 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ { "_action": "logout" } ] })" );
+                R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 60 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })" );
             if ( scenario.has_value() == false )
                 return 0;
             scenario->_botCount = botCount;

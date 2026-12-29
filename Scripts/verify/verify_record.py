@@ -158,49 +158,49 @@ def read_parent_report(parent_path: Path) -> list[BackendRun]:
     for entry in parent[ReportKey.items]:
         if ReportKey.stages not in entry or ReportKey.startedAtUnixMs not in entry:
             raise StaleReportError(f"{parent_path}: 백엔드 {entry.get(ReportKey.name)} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
-        stage_list = read_stage_runs(entry)
-        list_run.append(BackendRun(str(entry[ReportKey.name]), str(entry.get(ReportKey.result, "")), entry.get(ReportKey.exitCode), str(entry.get(ReportKey.log, "")), stage_list))
+        list_stage = read_stage_runs(entry)
+        list_run.append(BackendRun(str(entry[ReportKey.name]), str(entry.get(ReportKey.result, "")), entry.get(ReportKey.exitCode), str(entry.get(ReportKey.log, "")), list_stage))
     return list_run
 
 
-def read_reports(root_list: Iterable[Path]) -> list[dict]:
+def read_reports(list_root: Iterable[Path]) -> list[dict]:
     """
     폴더 아래 실행의 보고. 부모 보고가 있는 실행은 `read_parent_report` 가 정한 단계마다 하나(보고 없이 끝난 단계는 `Crash`),
     부모 없이 혼자 돈 실행은 제 단계 보고(편 사전)다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다).
     옛 앱의 보고는 건너뛰고 몇 개였는지 한 줄로 알린다 — 지난 실행의 기록이라 다시 돌려 고칠 수 없고, 새 실행이 쌓이면 밀려난다.
     """
-    parents: list[Path] = []
-    stage_map: dict[Path, dict] = {}
+    list_parent: list[Path] = []
+    map_stage: dict[Path, dict] = {}
     stale_count = 0
-    for root in root_list:
+    for root in list_root:
         for path in sorted(root.rglob("*.json")):
             document = read_json_object(path)
             if document is None:
                 continue
             try:
                 if _is_parent_report(document):
-                    parents.append(path)
+                    list_parent.append(path)
                 elif (stage_report := to_stage_report(document, path)) is not None:
-                    stage_map[path.resolve()] = stage_report
+                    map_stage[path.resolve()] = stage_report
             except StaleReportError:
                 stale_count += 1
-    report_list: list[dict] = []
-    claimed_set: set[Path] = set()
-    runs_by_parent: list[list] = []
-    for parent_path in parents:
+    list_report: list[dict] = []
+    set_claimed: set[Path] = set()
+    list_run_by_parent: list[list] = []
+    for parent_path in list_parent:
         try:
-            runs_by_parent.append(read_parent_report(parent_path))
+            list_run_by_parent.append(read_parent_report(parent_path))
         except StaleReportError:
             stale_count += 1
     if stale_count > 0:
         print(f"[history] 옛 앱이 쓴 보고 {stale_count} 개를 건너뛰었다(지난 실행 기록)", file=sys.stderr)
-    for list_run in runs_by_parent:
+    for list_run in list_run_by_parent:
         for run in list_run:
             for stage in run.stages:
-                claimed_set.add(stage.report_path.resolve())
+                set_claimed.add(stage.report_path.resolve())
                 if stage.report is not None:
-                    report_list.append(stage.report)
-    return report_list + [document for path, document in stage_map.items() if path not in claimed_set]
+                    list_report.append(stage.report)
+    return list_report + [document for path, document in map_stage.items() if path not in set_claimed]
 
 
 def open_database(path: Path) -> sqlite3.Connection:
@@ -213,14 +213,14 @@ def open_database(path: Path) -> sqlite3.Connection:
     return connection
 
 
-def ingest(connection: sqlite3.Connection, report_list: Iterable[dict], commit_sha: str, run_type: str = "manual", since_unix_ms: int | None = None) -> int:
+def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_sha: str, run_type: str = "manual", since_unix_ms: int | None = None) -> int:
     """
     보고를 쌓는다. 같은 (이름, 백엔드, 시작 시각)은 한 번만 — 같은 폴더를 두 번 넣어도 늘지 않는다. 새로 넣은 수를 돌려준다.
     `since_unix_ms` 가 있으면 그 앞에 시작한 보고는 이 실행의 것이 아니다 — sha 없이 `manual` 로 넣는다.
     """
     before = connection.total_changes
     rows = []
-    for report in report_list:
+    for report in list_report:
         started = int(report[ReportKey.startedAtUnixMs])
         is_this_run = since_unix_ms is None or started >= since_unix_ms
         rows.append((report[ReportKey.name], report.get(ReportKey.backend, ""), report.get(ReportKey.game, ""), report[ReportKey.result], int(report.get(ReportKey.exitCode, 0)),
@@ -231,11 +231,11 @@ def ingest(connection: sqlite3.Connection, report_list: Iterable[dict], commit_s
     return connection.total_changes - before
 
 
-def find_report_commits(connection: sqlite3.Connection, report_list: Iterable[dict]) -> set[str]:
+def find_report_commits(connection: sqlite3.Connection, list_report: Iterable[dict]) -> set[str]:
     """보고들이 돈 커밋 — 묶음 검증이 쌓을 때 붙인 것(손으로 돈 실행은 없다)."""
-    row_list = [connection.execute("SELECT commitSha FROM run WHERE name = ? AND backend = ? AND startedAtUnixMs = ?",
-                                   (report[ReportKey.name], report.get(ReportKey.backend, ""), int(report[ReportKey.startedAtUnixMs]))).fetchone() for report in report_list]
-    return {row[0] for row in row_list if row is not None and row[0]}
+    list_row = [connection.execute("SELECT commitSha FROM run WHERE name = ? AND backend = ? AND startedAtUnixMs = ?",
+                                   (report[ReportKey.name], report.get(ReportKey.backend, ""), int(report[ReportKey.startedAtUnixMs]))).fetchone() for report in list_report]
+    return {row[0] for row in list_row if row is not None and row[0]}
 
 
 def record_stage(connection: sqlite3.Connection, name: str, commit_sha: str, result: str, seconds: float, now_unix_ms: int) -> None:
@@ -249,35 +249,35 @@ def compute_stage_p50(connection: sqlite3.Connection) -> dict[str, float]:
     groups: dict[str, list[float]] = {}
     for name, seconds in connection.execute("SELECT name, seconds FROM stage WHERE result = 'passed'"):
         groups.setdefault(name, []).append(float(seconds))
-    return {name: compute_percentile(seconds_list, 0.5) for name, seconds_list in groups.items()}
+    return {name: compute_percentile(list_seconds, 0.5) for name, list_seconds in groups.items()}
 
 
-def find_flaky(connection: sqlite3.Connection, commit_window: int, excluded_set: set[str]) -> tuple[list[tuple[str, str, str]], int]:
+def find_flaky(connection: sqlite3.Connection, commit_window: int, set_excluded: set[str]) -> tuple[list[tuple[str, str, str]], int]:
     """
     최근 검증 커밋 `commit_window` 개에서 통과와 실패가 함께 있는 (이름, 백엔드, 커밋) 목록과, 그 창의 (이름, 백엔드, 커밋) 묶음 수.
-    `excluded_set`(격리 표의 이름)는 목록에서 뺀다 — 묶음 수에는 남긴다(분모는 그 창에서 돈 것 전부).
+    `set_excluded`(격리 표의 이름)는 목록에서 뺀다 — 묶음 수에는 남긴다(분모는 그 창에서 돈 것 전부).
     """
-    commits = [row[0] for row in connection.execute(
+    list_commit = [row[0] for row in connection.execute(
         "SELECT commitSha FROM run WHERE runType = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
     groups: dict[tuple[str, str, str], set[bool]] = {}
     for name, backend, sha, result in connection.execute(
-            f"SELECT name, backend, commitSha, result FROM run WHERE runType = 'verify' AND commitSha IN ({','.join('?' * len(commits))})", commits):
+            f"SELECT name, backend, commitSha, result FROM run WHERE runType = 'verify' AND commitSha IN ({','.join('?' * len(list_commit))})", list_commit):
         groups.setdefault((name, backend, sha), set()).add(result in PASSED_RESULTS)
-    return sorted(key for key, outcomes in groups.items() if len(outcomes) == 2 and key[0] not in excluded_set), len(groups)
+    return sorted(key for key, outcomes in groups.items() if len(outcomes) == 2 and key[0] not in set_excluded), len(groups)
 
 
-def decide_flaky(flaky_list: Sequence[tuple[str, str, str]], group_count: int, rate_limit: float, commit_window: int) -> tuple[bool, str]:
+def decide_flaky(list_flaky: Sequence[tuple[str, str, str]], group_count: int, rate_limit: float, commit_window: int) -> tuple[bool, str]:
     """(통과인가, 끝 줄 `FLAKY=<수> …`)."""
-    rate = len(flaky_list) / group_count if group_count else 0.0
+    rate = len(list_flaky) / group_count if group_count else 0.0
     passed = rate <= rate_limit
-    return passed, f"FLAKY={len(flaky_list)} rate={rate:.2%} limit={rate_limit:.2%} groups={group_count} commits<={commit_window}{'' if passed else ' - 격리 표에 적거나 고친다'}"
+    return passed, f"FLAKY={len(list_flaky)} rate={rate:.2%} limit={rate_limit:.2%} groups={group_count} commits<={commit_window}{'' if passed else ' - 격리 표에 적거나 고친다'}"
 
 
-def compute_percentile(value_list: Sequence[float], ratio: float) -> float:
+def compute_percentile(list_value: Sequence[float], ratio: float) -> float:
     """가장 가까운 순위 백분위(표본이 적어도 실제 값 하나를 고른다). 비면 0."""
-    if not value_list:
+    if not list_value:
         return 0.0
-    ordered = sorted(value_list)
+    ordered = sorted(list_value)
     # 순위는 ceil(비율 × n) 이다. round(x + 0.5) 는 은행가 반올림이라 홀수 정수 x 에서 한 칸 올라갔다. 9 자리 반올림은 0.07 × 100 = 7.000000000000001 같은 부동소수 꼬리를 지운다.
     index = max(0, min(len(ordered) - 1, math.ceil(round(ratio * len(ordered), 9)) - 1))
     return float(ordered[index])
@@ -288,13 +288,13 @@ def parse_scenario_renames(log_text: str) -> dict[str, str]:
     `git log --reverse -M -U0 -G<Scenario name> --format=%x00%H` 출력에서 시나리오 이름 바꿈(옛 → 새). 파일 diff 하나의 `-<Scenario name="A"` 와 `+<Scenario name="B"` 가 짝이다.
     옮기면서 바꾼 파일(rename)도 diff 하나다. 차례는 오래된 커밋부터라 같은 옛 이름은 마지막 바꿈이 이긴다.
     """
-    rename_map: dict[str, str] = {}
+    map_rename: dict[str, str] = {}
     for file_diff in re.split(r"^diff --git ", log_text, flags=re.M)[1:]:
-        old_list = [match.group(1) for line in file_diff.splitlines() if line.startswith("-") and (match := SCENARIO_NAME.search(line))]
-        new_list = [match.group(1) for line in file_diff.splitlines() if line.startswith("+") and (match := SCENARIO_NAME.search(line))]
-        if len(old_list) == 1 and len(new_list) == 1 and old_list[0] != new_list[0]:
-            rename_map[old_list[0]] = new_list[0]
-    return rename_map
+        list_old = [match.group(1) for line in file_diff.splitlines() if line.startswith("-") and (match := SCENARIO_NAME.search(line))]
+        list_new = [match.group(1) for line in file_diff.splitlines() if line.startswith("+") and (match := SCENARIO_NAME.search(line))]
+        if len(list_old) == 1 and len(list_new) == 1 and list_old[0] != list_new[0]:
+            map_rename[list_old[0]] = list_new[0]
+    return map_rename
 
 
 def read_scenario_renames(project_root: Path) -> dict[str, str]:
@@ -302,36 +302,36 @@ def read_scenario_renames(project_root: Path) -> dict[str, str]:
     return parse_scenario_renames(run_git_or_raise(["log", "--reverse", "-M", "-U0", "--format=%x00%H", "-G<Scenario[^>]* name=", "--", "*.scenario.xml"], cwd=project_root))
 
 
-def resolve_name(rename_map: Mapping[str, str], name: str) -> str:
+def resolve_name(map_rename: Mapping[str, str], name: str) -> str:
     """바꿈을 끝까지 따라간 지금 이름. 되돌린 바꿈(A → B → A)에서는 처음 다시 만난 이름에서 멈춘다."""
-    seen_set = {name}
-    while (renamed := rename_map.get(name)) is not None and renamed not in seen_set:
-        seen_set.add(renamed)
+    set_seen = {name}
+    while (renamed := map_rename.get(name)) is not None and renamed not in set_seen:
+        set_seen.add(renamed)
         name = renamed
     return name
 
 
-def compute_stats(connection: sqlite3.Connection, min_runs: int, rename_map: Mapping[str, str] | None = None) -> list[TestStats]:
+def compute_stats(connection: sqlite3.Connection, min_runs: int, map_rename: Mapping[str, str] | None = None) -> list[TestStats]:
     """
     (지금 이름, 백엔드)마다 흔들림 · 걸린 시간 p95 추세. 묶음 검증의 실행(`runType = 'verify'`)만 본다 — 손 · 다시 돌리기 실행은 다른 코드 · 다른 부하에서 돌아
-    흔들림 판정(`find_flaky`)과 같은 까닭으로 뺀다. 옛 이름의 실행은 @p rename_map(`read_scenario_renames`)으로 지금 이름에 모은다.
+    흔들림 판정(`find_flaky`)과 같은 까닭으로 뺀다. 옛 이름의 실행은 @p map_rename(`read_scenario_renames`)으로 지금 이름에 모은다.
     """
-    stats_list: list[TestStats] = []
+    list_stats: list[TestStats] = []
     rows = connection.execute("SELECT name, backend, result, wallMilliseconds FROM run WHERE runType = 'verify' ORDER BY startedAtUnixMs").fetchall()
     groups: dict[tuple[str, str], list[tuple[str, int]]] = {}
     for name, backend, result, wall in rows:
-        groups.setdefault((resolve_name(rename_map or {}, name), backend), []).append((result, wall))
+        groups.setdefault((resolve_name(map_rename or {}, name), backend), []).append((result, wall))
     for (name, backend), list_run in sorted(groups.items()):
         if len(list_run) < min_runs:
             continue
-        passed_list = [result in PASSED_RESULTS for result, _ in list_run]
-        flips = sum(1 for previous, current in zip(passed_list, passed_list[1:]) if previous != current)
-        walls = [float(wall) for result, wall in list_run if result == PASSED_RESULT]
-        half = len(walls) // 2
-        previous = compute_percentile(walls[:half], 0.95) if half >= MIN_TREND_SAMPLES else 0.0
-        stats_list.append(TestStats(name, backend, len(list_run), passed_list.count(False), flips / max(1, len(list_run) - 1),
-                                   compute_percentile(walls[half:], 0.95), previous))
-    return sorted(stats_list, key=lambda stats: (-stats.flakiness, -(stats.get_trend() or 1.0), stats.name))
+        list_passed = [result in PASSED_RESULTS for result, _ in list_run]
+        flips = sum(1 for previous, current in zip(list_passed, list_passed[1:]) if previous != current)
+        list_wall = [float(wall) for result, wall in list_run if result == PASSED_RESULT]
+        half = len(list_wall) // 2
+        previous = compute_percentile(list_wall[:half], 0.95) if half >= MIN_TREND_SAMPLES else 0.0
+        list_stats.append(TestStats(name, backend, len(list_run), list_passed.count(False), flips / max(1, len(list_run) - 1),
+                                   compute_percentile(list_wall[half:], 0.95), previous))
+    return sorted(list_stats, key=lambda stats: (-stats.flakiness, -(stats.get_trend() or 1.0), stats.name))
 
 
 @dataclass(frozen=True)
@@ -342,35 +342,35 @@ class ScenarioCost:
     milliseconds: float
 
 
-def compute_costs(connection: sqlite3.Connection, commit_window: int, rename_map: Mapping[str, str] | None = None) -> list[ScenarioCost]:
+def compute_costs(connection: sqlite3.Connection, commit_window: int, map_rename: Mapping[str, str] | None = None) -> list[ScenarioCost]:
     """
     (지금 이름)마다 검증 한 번에 드는 시간, 큰 것부터. 최근 검증 커밋 `commit_window` 개에서 통과한 실행의 (이름, 백엔드) p50 을 백엔드에 걸쳐 더한다.
     실행 하나의 값은 그때의 부하 · 창 표시로 몇 배씩 다르다(창을 보이며 돈 2026-12-27 전체 실행은 숨긴 실행의 3.45 배였다). 그래서 한 실행이 아니라 창의 p50 으로 본다.
     백엔드 수가 1 보다 크면 판정이 백엔드에 달린 시나리오다(`-scenario-backend-split=independent`) — 긴 시나리오가 그 줄에 있으면 렌더 판정을 작은 시나리오로 뗀다.
     """
-    commits = [row[0] for row in connection.execute(
+    list_commit = [row[0] for row in connection.execute(
         "SELECT commitSha FROM run WHERE runType = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
     groups: dict[str, dict[str, list[float]]] = {}
     for name, backend, wall in connection.execute(
-            f"SELECT name, backend, wallMilliseconds FROM run WHERE runType = 'verify' AND result = ? AND commitSha IN ({','.join('?' * len(commits))})", (PASSED_RESULT, *commits)):
-        groups.setdefault(resolve_name(rename_map or {}, name), {}).setdefault(backend, []).append(float(wall))
-    costs = [ScenarioCost(name, len(backend_map), sum(compute_percentile(walls, 0.5) for walls in backend_map.values())) for name, backend_map in groups.items()]
-    return sorted(costs, key=lambda cost: (-cost.milliseconds, cost.name))
+            f"SELECT name, backend, wallMilliseconds FROM run WHERE runType = 'verify' AND result = ? AND commitSha IN ({','.join('?' * len(list_commit))})", (PASSED_RESULT, *list_commit)):
+        groups.setdefault(resolve_name(map_rename or {}, name), {}).setdefault(backend, []).append(float(wall))
+    list_cost = [ScenarioCost(name, len(map_backend), sum(compute_percentile(list_wall, 0.5) for list_wall in map_backend.values())) for name, map_backend in groups.items()]
+    return sorted(list_cost, key=lambda cost: (-cost.milliseconds, cost.name))
 
 
-def format_costs(costs: Sequence[ScenarioCost], top: int) -> list[str]:
+def format_costs(list_cost: Sequence[ScenarioCost], top: int) -> list[str]:
     """`verify-history cost` 의 줄 — 상위 @p top 개(시간 · 백엔드 수 · 비율 · 누적 비율)와 끝 줄(합, 여러 백엔드에서 도는 몫과 하나에서 도는 몫)."""
-    total = sum(cost.milliseconds for cost in costs) or 1.0   # 이력이 비면 비율은 0 이다
-    line_list: list[str] = []
+    total = sum(cost.milliseconds for cost in list_cost) or 1.0   # 이력이 비면 비율은 0 이다
+    list_line: list[str] = []
     accumulated = 0.0
-    for cost in costs[:top]:
+    for cost in list_cost[:top]:
         accumulated += cost.milliseconds
-        line_list.append(f"  {cost.milliseconds / 1000:7.1f} 초 x{cost.backends} {cost.milliseconds / total:6.1%} (누적 {accumulated / total:6.1%}) {cost.name}")
-    every_list = [cost for cost in costs if cost.backends > 1]
-    every_time = sum(cost.milliseconds for cost in every_list)
-    line_list.append(f"COST 합 {total / 60000:.1f} 분 · 시나리오 {len(costs)} · 여러 백엔드 {len(every_list)} 개 {every_time / 60000:.1f} 분 · "
-                     f"백엔드 하나 {len(costs) - len(every_list)} 개 {(total - every_time) / 60000:.1f} 분")
-    return line_list
+        list_line.append(f"  {cost.milliseconds / 1000:7.1f} 초 x{cost.backends} {cost.milliseconds / total:6.1%} (누적 {accumulated / total:6.1%}) {cost.name}")
+    list_every = [cost for cost in list_cost if cost.backends > 1]
+    every_time = sum(cost.milliseconds for cost in list_every)
+    list_line.append(f"COST 합 {total / 60000:.1f} 분 · 시나리오 {len(list_cost)} · 여러 백엔드 {len(list_every)} 개 {every_time / 60000:.1f} 분 · "
+                     f"백엔드 하나 {len(list_cost) - len(list_every)} 개 {(total - every_time) / 60000:.1f} 분")
+    return list_line
 
 
 @dataclass(frozen=True)
@@ -386,30 +386,30 @@ def read_quarantine(project_root: Path, today: datetime.date) -> tuple[list[Quar
     (지난 격리는 풀든 사유를 새로 적든 사람이 정한다).
     """
     path = project_root / QUARANTINE_PATH
-    entry_list: list[QuarantineEntry] = []
-    problem_list: list[str] = []
+    list_entry: list[QuarantineEntry] = []
+    list_problem: list[str] = []
     for item in require_value(require_table(path), "_quarantined", list, path):
         test, reason, expires = (require_value(item, key, str, path) for key in ("test", "reason", "expires"))
         try:
             expiry = datetime.date.fromisoformat(expires)
         except ValueError:
-            problem_list.append(f"{QUARANTINE_PATH}: `{test}` 의 expires '{expires}' 는 YYYY-MM-DD 가 아니다")
+            list_problem.append(f"{QUARANTINE_PATH}: `{test}` 의 expires '{expires}' 는 YYYY-MM-DD 가 아니다")
             continue
         if expiry < today:
-            problem_list.append(f"{QUARANTINE_PATH}: `{test}` 의 격리가 {expires} 에 끝났다 — 고쳐서 빼거나 사유와 새 만료를 적는다")
+            list_problem.append(f"{QUARANTINE_PATH}: `{test}` 의 격리가 {expires} 에 끝났다 — 고쳐서 빼거나 사유와 새 만료를 적는다")
             continue
-        entry_list.append(QuarantineEntry(test, reason, expiry))
-    return entry_list, problem_list
+        list_entry.append(QuarantineEntry(test, reason, expiry))
+    return list_entry, list_problem
 
 
-def make_ctest_name_regex(name_list: Iterable[str]) -> str:
+def make_ctest_name_regex(list_name: Iterable[str]) -> str:
     """ctest `-R` · `-E` 정규식(테스트 이름 그대로, 정규식 글자는 이스케이프). 비면 빈 글."""
-    return "|".join(f"^{re.escape(name)}$" for name in name_list)
+    return "|".join(f"^{re.escape(name)}$" for name in list_name)
 
 
-def make_ctest_exclude(entry_list: Sequence[QuarantineEntry]) -> str:
+def make_ctest_exclude(list_entry: Sequence[QuarantineEntry]) -> str:
     """격리 표의 ctest `-E` 정규식."""
-    return make_ctest_name_regex(entry.test for entry in entry_list)
+    return make_ctest_name_regex(entry.test for entry in list_entry)
 
 
 # ------------------------------------------------------------------------------
@@ -458,10 +458,10 @@ class VerifyFailure:
                              str(report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
 
     @staticmethod
-    def from_quarantine_problems(stage: str, problem_list: Sequence[str]) -> list[VerifyFailure]:
+    def from_quarantine_problems(stage: str, list_problem: Sequence[str]) -> list[VerifyFailure]:
         """격리 표(Quarantine.json) 검사의 문제 줄. 표를 고친 뒤 같은 검사는 `--dry-run` 이 몇 초 만에 다시 돈다."""
         return [VerifyFailure(stage, QUARANTINE_TABLE, "Quarantine", problem, log=QUARANTINE_TABLE, rerun="bash Scripts/verify/preflight.sh --dry-run")
-                for problem in problem_list]
+                for problem in list_problem]
 
     def format_row(self) -> str:
         cells = (self.time, self.stage, self.item, self.backend or "-", self.category, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
@@ -496,17 +496,17 @@ def reset_failures(root: Path) -> None:
     (root / FAILURES_SEEN).unlink(missing_ok=True)
 
 
-def append_failures(root: Path, failure_list: Sequence[VerifyFailure]) -> None:
+def append_failures(root: Path, list_failure: Sequence[VerifyFailure]) -> None:
     """실패를 두 파일 끝에 덧붙인다. 표가 없으면(묶음 검증 밖에서 돈 changed) 머리 줄부터 쓴다."""
-    if not failure_list:
+    if not list_failure:
         return
     with _FAILURES_LOCK:
         (root / FAILURES_FILE).parent.mkdir(parents=True, exist_ok=True)
         with open(root / FAILURES_FILE, "a", encoding="utf-8", newline="\n") as stream:
-            stream.write("".join(json.dumps(asdict(failure), ensure_ascii=False) + "\n" for failure in failure_list))
+            stream.write("".join(json.dumps(asdict(failure), ensure_ascii=False) + "\n" for failure in list_failure))
         head = "" if (root / FAILURES_TABLE).is_file() else "\n".join(FAILURES_HEAD) + "\n"
         with open(root / FAILURES_TABLE, "a", encoding="utf-8", newline="\n") as stream:
-            stream.write(head + "".join(failure.format_row() + "\n" for failure in failure_list))
+            stream.write(head + "".join(failure.format_row() + "\n" for failure in list_failure))
 
 
 def read_failures(root: Path) -> list[VerifyFailure]:
@@ -519,16 +519,16 @@ def read_failures(root: Path) -> list[VerifyFailure]:
 def run_failures(project_root: Path, new_only: bool) -> int:
     """실패 요약을 찍는다. `new_only` 면 지난 `--new` 뒤에 덧붙은 줄만 찍고 본 줄 수를 적는다(검증이 도는 동안 되풀이해 부른다)."""
     main_tree = get_main_working_tree(project_root)
-    failure_list = read_failures(main_tree)
+    list_failure = read_failures(main_tree)
     seen_path = main_tree / FAILURES_SEEN
     seen = _read_seen_count(seen_path) if new_only else 0
-    shown_list = failure_list[seen:]
-    for line in (*FAILURES_HEAD, *(failure.format_row() for failure in shown_list)) if shown_list else ():
+    list_shown = list_failure[seen:]
+    for line in (*FAILURES_HEAD, *(failure.format_row() for failure in list_shown)) if list_shown else ():
         print(line)
     if new_only:
         seen_path.parent.mkdir(parents=True, exist_ok=True)
-        replace_text_atomically(seen_path, str(len(failure_list)))   # 다른 `--new` 가 쓰는 도중의 빈 글을 읽지 않게
-    print(f"실패 {len(failure_list)} 건{f' (새것 {len(shown_list)})' if new_only else ''} — {main_tree / FAILURES_TABLE}")
+        replace_text_atomically(seen_path, str(len(list_failure)))   # 다른 `--new` 가 쓰는 도중의 빈 글을 읽지 않게
+    print(f"실패 {len(list_failure)} 건{f' (새것 {len(list_shown)})' if new_only else ''} — {main_tree / FAILURES_TABLE}")
     return ExitCode.PASSED
 
 
@@ -549,19 +549,19 @@ def format_progress_line(label: str, text: str) -> str:
     return f"[{time.strftime('%H:%M:%S')}] [{label}] {text}" if label else f"[{time.strftime('%H:%M:%S')}] {text}"
 
 
-def _is_listed_path(path: str, prefixes: Sequence[str]) -> bool:
-    """@p path 가 경로 줄 @p prefixes 에 드나 — 줄은 `/` 로 끝나면 폴더, `*` 가 있으면 글롭, 아니면 파일 하나다."""
-    return any(fnmatch.fnmatchcase(path, prefix) if "*" in prefix else path.startswith(prefix) if prefix.endswith("/") else path == prefix for prefix in prefixes)
+def _is_listed_path(path: str, list_prefix: Sequence[str]) -> bool:
+    """@p path 가 경로 줄 @p list_prefix 에 드나 — 줄은 `/` 로 끝나면 폴더, `*` 가 있으면 글롭, 아니면 파일 하나다."""
+    return any(fnmatch.fnmatchcase(path, prefix) if "*" in prefix else path.startswith(prefix) if prefix.endswith("/") else path == prefix for prefix in list_prefix)
 
 
-def is_non_input(path: str, prefixes: Sequence[str]) -> bool:
-    """`.md` 는 어느 폴더든 입력이 아니다(사용자 결정 2026-12-22: 문서는 검증 없이 push). 나머지는 `prefixes` 에 든 경로다(`_is_listed_path`)."""
-    return path.endswith(".md") or _is_listed_path(path, prefixes)
+def is_non_input(path: str, list_prefix: Sequence[str]) -> bool:
+    """`.md` 는 어느 폴더든 입력이 아니다(사용자 결정 2026-12-22: 문서는 검증 없이 push). 나머지는 `list_prefix` 에 든 경로다(`_is_listed_path`)."""
+    return path.endswith(".md") or _is_listed_path(path, list_prefix)
 
 
-def find_input_changes(list_changed: Iterable[str], prefixes: Sequence[str]) -> list[str]:
+def find_input_changes(list_changed: Iterable[str], list_prefix: Sequence[str]) -> list[str]:
     """바뀐 파일 가운데 입력일 수 있는 것(목록 밖 — 모르는 경로는 입력으로 본다)."""
-    return [path for path in list_changed if not is_non_input(path, prefixes)]
+    return [path for path in list_changed if not is_non_input(path, list_prefix)]
 
 
 def _read_record(path: Path) -> dict:
@@ -596,43 +596,43 @@ def list_changed_between(project_root: Path, recorded: str, sha: str) -> tuple[s
     return tuple(list_changed_files(project_root, recorded, sha))
 
 
-def decide_skip(stage: str, sha: str, stage_map: dict[str, str], list_changed: Sequence[str] | None, prefixes: Sequence[str]) -> tuple[bool, str]:
+def decide_skip(stage: str, sha: str, map_stage: dict[str, str], list_changed: Sequence[str] | None, list_prefix: Sequence[str]) -> tuple[bool, str]:
     """(건너뛰나, 까닭). `list_changed` 가 None 이면 기록한 sha 와 비교하지 못했다(지운 커밋 · 다른 저장소)."""
-    recorded = stage_map.get(stage)
+    recorded = map_stage.get(stage)
     if not recorded:
         return False, f"{stage}: 통과 기록이 없다"
     if recorded == sha:
         return True, f"{stage}: 이 커밋({sha[:10]})에서 이미 통과했다"
     if list_changed is None:
         return False, f"{stage}: 기록한 커밋 {recorded[:10]} 과 견주지 못했다"
-    input_list = find_input_changes(list_changed, prefixes)
-    if input_list:
-        return False, f"{stage}: {recorded[:10]} 뒤 입력이 바뀌었다({len(input_list)} 개 — 예: {input_list[0]})"
+    list_input = find_input_changes(list_changed, list_prefix)
+    if list_input:
+        return False, f"{stage}: {recorded[:10]} 뒤 입력이 바뀌었다({len(list_input)} 개 — 예: {list_input[0]})"
     return True, f"{stage}: {recorded[:10]} 에서 통과했고 그 뒤 입력이 아닌 경로만 바뀌었다({len(list_changed)} 개)"
 
 
-def decide_scope_base(stage_map: dict[str, str], record_list: Sequence[str], fallback: str, sha: str, is_ancestor: Callable[[str, str], bool],
+def decide_scope_base(map_stage: dict[str, str], list_record: Sequence[str], fallback: str, sha: str, is_ancestor: Callable[[str, str], bool],
                       gates_push: bool = True) -> tuple[str, str]:
     """
-    (변경 범위의 기준, 까닭). @p record_list 단계가 통과한 커밋 가운데 @p fallback 의 자손이고 @p sha 의 조상인 것에서 가장 새것, 없으면 @p fallback 이다.
+    (변경 범위의 기준, 까닭). @p list_record 단계가 통과한 커밋 가운데 @p fallback 의 자손이고 @p sha 의 조상인 것에서 가장 새것, 없으면 @p fallback 이다.
     통과한 커밋까지 바뀐 파일은 그 단계가 이미 봤다. origin/main 을 기준으로 두면 push 가 밀린 만큼 범위가 커져 본 파일을 다시 본다
     (2026-11-29 325 커밋이 밀려 tidy 1556 TU · 헤더 단독 820 TU · std 컨테이너 1331 TU). CI 의 마지막 통과 커밋(last known good) 자리다.
     `is_ancestor(a, b)` 는 a 가 b 의 조상(같은 커밋 포함)인가.
     @p gates_push 가 거짓인 단계(push 뒤에 도는 tidy · periodic)는 push 된 커밋을 통과한 적이 없을 수 있다. @p fallback 보다 앞선 기록도 기준으로 쓴다 —
     push 가 origin/main 을 HEAD 로 옮긴 뒤 기록을 버리면 범위가 비어, 아무 파일도 보지 않고 통과했다(2026-12-28 b613f3d585 의 tidy 가 TU 0).
     """
-    valid_list = [recorded for recorded in dict.fromkeys(stage_map[record] for record in record_list if stage_map.get(record))
+    list_valid = [recorded for recorded in dict.fromkeys(map_stage[record] for record in list_record if map_stage.get(record))
                   if (not gates_push or is_ancestor(fallback, recorded)) and is_ancestor(recorded, sha)]
-    newest = next((recorded for recorded in valid_list if not any(other != recorded and is_ancestor(recorded, other) for other in valid_list)), None)
+    newest = next((recorded for recorded in list_valid if not any(other != recorded and is_ancestor(recorded, other) for other in list_valid)), None)
     if newest is None:
-        return fallback, f"{'·'.join(record_list)} 통과 기록이 {fallback} 뒤 · 이 커밋 앞에 없다 - {fallback} 뒤를 본다"
-    record = next(record for record in record_list if stage_map.get(record) == newest)
+        return fallback, f"{'·'.join(list_record)} 통과 기록이 {fallback} 뒤 · 이 커밋 앞에 없다 - {fallback} 뒤를 본다"
+    record = next(record for record in list_record if map_stage.get(record) == newest)
     return newest, f"{record} 가 {newest[:10]} 에서 통과했다 - 그 뒤 바뀐 것만 본다"
 
 
-def find_scope_base(project_root: Path, sha: str, record_list: Sequence[str], fallback: str, gates_push: bool = True) -> tuple[str, str]:
+def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fallback: str, gates_push: bool = True) -> tuple[str, str]:
     """`decide_scope_base` 를 기록 파일 · git 으로 부른다."""
-    return decide_scope_base(read_stages(get_main_working_tree(project_root)), record_list, fallback, sha,
+    return decide_scope_base(read_stages(get_main_working_tree(project_root)), list_record, fallback, sha,
                              lambda ancestor, descendant: run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0, gates_push)
 
 
@@ -649,11 +649,11 @@ def list_resume_records(project_root: Path, sha: str, stage: str, floor: str) ->
     def is_ancestor(ancestor: str, descendant: str) -> bool:
         return run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0
 
-    resume_map: dict[str, tuple[str, tuple[str, ...]]] = {}
+    map_resume: dict[str, tuple[str, tuple[str, ...]]] = {}
     for record, failure in read_failed_tests(get_main_working_tree(project_root)).items():
         if (record == stage or record.startswith(f"{stage}.")) and failure.get("tests") and is_ancestor(floor, failure["sha"]) and is_ancestor(failure["sha"], sha):
-            resume_map[record] = (failure["sha"], tuple(failure["tests"]))
-    return resume_map
+            map_resume[record] = (failure["sha"], tuple(failure["tests"]))
+    return map_resume
 
 
 def find_resume_point(project_root: Path, sha: str, record: str, floor: str) -> tuple[str, tuple[str, ...]] | None:
@@ -670,17 +670,17 @@ def read_passed_stages(project_root: Path, record: str, failed_sha: str) -> tupl
     return tuple(failure.get("passed_stages", ())) if failure.get("sha") == failed_sha else ()
 
 
-def write_failed_tests(project_root: Path, stage: str, sha: str, test_list: Sequence[str], passed_stages: Sequence[str] = ()) -> int:
+def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str], list_passed_stage: Sequence[str] = ()) -> int:
     """
     기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과).
-    @p passed_stages 는 이 커밋까지 통과가 유효한 체인 단계(시나리오 경로)다 — 진 실행이 통과를 확인했거나, 앞선 통과가 덮어 그 실행의 범위에서 뺀 단계.
+    @p list_passed_stage 는 이 커밋까지 통과가 유효한 체인 단계(시나리오 경로)다 — 진 실행이 통과를 확인했거나, 앞선 통과가 덮어 그 실행의 범위에서 뺀 단계.
     진 이름과 같은 커밋에 묶여, 다음 실행이 진 체인에서 나머지 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(`stage_scope.merge_pending`).
     """
-    def change(failure_map: dict) -> None:
-        if test_list:
-            failure_map[stage] = {"sha": sha, "tests": sorted(set(test_list)), **({"passed_stages": sorted(set(passed_stages))} if passed_stages else {})}
+    def change(map_failure: dict) -> None:
+        if list_test:
+            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test)), **({"passed_stages": sorted(set(list_passed_stage))} if list_passed_stage else {})}
         else:
-            failure_map.pop(stage, None)
+            map_failure.pop(stage, None)
 
     _update_record(get_main_working_tree(project_root) / FAILED_TESTS_FILE, change)
     return ExitCode.PASSED
@@ -690,53 +690,53 @@ def read_passed_items(project_root: Path) -> dict[str, dict[str, str]]:
     return _read_record(get_main_working_tree(project_root) / PASSED_ITEMS_FILE)
 
 
-def update_passed_items(project_root: Path, digest_map: Mapping[str, Mapping[str, str] | None]) -> None:
+def update_passed_items(project_root: Path, map_digest: Mapping[str, Mapping[str, str] | None]) -> None:
     """항목마다 통과한 입력(`item_inputs.PassedItems`)을 적는다. None 이면 그 항목을 지운다."""
-    def change(passed_map: dict) -> None:
-        for key, digest in digest_map.items():
+    def change(map_passed: dict) -> None:
+        for key, digest in map_digest.items():
             if digest is None:
-                passed_map.pop(key, None)
+                map_passed.pop(key, None)
             else:
-                passed_map[key] = digest
+                map_passed[key] = digest
 
     _update_record(get_main_working_tree(project_root) / PASSED_ITEMS_FILE, change)
 
 
-def find_unverified_pushes(line_list: Iterable[str], verified_sha: str, protected_list: Sequence[str],
+def find_unverified_pushes(list_line: Iterable[str], verified_sha: str, list_protected: Sequence[str],
                            is_covered: Callable[[str], bool] = lambda sha: False) -> list[str]:
     """pre-push 표준 입력 줄 가운데 보호 ref 로 가는데 검증한 sha 가 아닌 것(지우기 포함)의 까닭. `is_covered` 는 검증한 sha 를 덮는 후손(입력이 아닌 파일만 바뀜)을 통과시킨다."""
-    problem_list: list[str] = []
-    for line in line_list:
+    list_problem: list[str] = []
+    for line in list_line:
         parts = line.split()
-        if len(parts) != 4 or parts[2] not in protected_list:
+        if len(parts) != 4 or parts[2] not in list_protected:
             continue
         local_sha, remote_ref = parts[1], parts[2]
         if set(local_sha) <= ZERO_SHA_CHARACTERS:
-            problem_list.append(f"{remote_ref} 를 지우는 push 는 막는다")
+            list_problem.append(f"{remote_ref} 를 지우는 push 는 막는다")
         elif local_sha != verified_sha and not is_covered(local_sha):
-            problem_list.append(f"{remote_ref} 로 가는 {local_sha[:10]} 는 검증한 커밋({verified_sha[:10] or '없음'})이 아니다")
-    return problem_list
+            list_problem.append(f"{remote_ref} 로 가는 {local_sha[:10]} 는 검증한 커밋({verified_sha[:10] or '없음'})이 아니다")
+    return list_problem
 
 
-def run_pre_push(project_root: Path, line_list: Sequence[str]) -> int:
+def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
     main_tree = get_main_working_tree(project_root)
     ok_path = main_tree / OK_FILE
     verified_sha = ok_path.read_text(encoding="utf-8").strip() if ok_path.is_file() else ""
-    non_inputs = read_verify_list("_nonInputPaths", main_tree)
+    list_non_input = read_verify_list("_nonInputPaths", main_tree)
 
     def is_covered(sha: str) -> bool:
         """검증한 커밋의 후손이고 그 뒤 바뀐 파일이 모두 입력이 아닌 경로(단계 건너뛰기와 같은 목록)면 같은 검증이 덮는다."""
         if not verified_sha or run_git(["merge-base", "--is-ancestor", verified_sha, sha], cwd=main_tree).return_code != 0:
             return False
         try:
-            return not find_input_changes(list_changed_files(main_tree, verified_sha, sha), non_inputs)
+            return not find_input_changes(list_changed_files(main_tree, verified_sha, sha), list_non_input)
         except RuntimeError:
             return False
 
-    problem_list = find_unverified_pushes(line_list, verified_sha, read_verify_list("_verifiedPushRefs", main_tree), is_covered)
-    for problem in problem_list:
+    list_problem = find_unverified_pushes(list_line, verified_sha, read_verify_list("_verifiedPushRefs", main_tree), is_covered)
+    for problem in list_problem:
         print(f"[pre-push] {problem} — `bash Scripts/verify/preflight.sh --no-linux` 의 끝 줄 WINDOWS_OK=<sha> 를 push 한다({ok_path})", file=sys.stderr)
-    return ExitCode.FAILURE if problem_list else ExitCode.PASSED
+    return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
 
 VERIFY_SCRIPT_FOLDER = "Scripts/verify/"
@@ -759,23 +759,23 @@ def _read_stage_scripts(stage: str) -> tuple[Mapping[str, frozenset[str]], tuple
     from lint.lint_rule import find_used_definitions
     from verify.preflight_stages import list_stages   # 단계 표가 이 모듈을 import 한다
 
-    stage_list = [item for item in list_stages() if item.record == stage]
-    if not stage_list:
+    list_stage = [item for item in list_stages() if item.record == stage]
+    if not list_stage:
         return None
     find_file = functools.cache(get_module_file)
-    set_root = {(COMMANDS["preflight"].module, "*"), *((type(item).__module__, type(item).__name__) for item in stage_list)}
+    set_root = {(COMMANDS["preflight"].module, "*"), *((type(item).__module__, type(item).__name__) for item in list_stage)}
     while True:
-        used_map = find_used_definitions(set_root)
-        command_set = {(COMMANDS[name].module, "*") for (module, _), definition in used_map.items() if find_file(module).startswith(VERIFY_SCRIPT_FOLDER)
+        map_used = find_used_definitions(set_root)
+        set_command = {(COMMANDS[name].module, "*") for (module, _), definition in map_used.items() if find_file(module).startswith(VERIFY_SCRIPT_FOLDER)
                        for name in COMMAND_LITERAL.findall(definition.code) if name in COMMANDS}
-        if command_set <= set_root:
+        if set_command <= set_root:
             break
-        set_root |= command_set
-    name_map: dict[str, set[str]] = {}
-    for module, name in used_map:
-        name_map.setdefault(find_file(module), set()).add(name)
-    return ({path: frozenset(name_set) for path, name_set in name_map.items() if path.startswith(VERIFY_SCRIPT_FOLDER)},
-            tuple(path for item in stage_list for path in item.script_inputs))
+        set_root |= set_command
+    map_name: dict[str, set[str]] = {}
+    for module, name in map_used:
+        map_name.setdefault(find_file(module), set()).add(name)
+    return ({path: frozenset(set_name) for path, set_name in map_name.items() if path.startswith(VERIFY_SCRIPT_FOLDER)},
+            tuple(path for item in list_stage for path in item.script_inputs))
 
 
 def _is_stage_script(path: str) -> bool:
@@ -783,10 +783,10 @@ def _is_stage_script(path: str) -> bool:
     return path.startswith((VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER)) and path.endswith(".py") and not path.endswith("/__init__.py")
 
 
-def _list_unused_scripts(stage: str, path_list: Iterable[str]) -> list[str]:
-    """@p path_list 가운데 단계 @p stage 가 정의 하나도 쓰지 않고 코드 밖에서도 실행하지 않는 검증 스크립트."""
+def _list_unused_scripts(stage: str, list_path: Iterable[str]) -> list[str]:
+    """@p list_path 가운데 단계 @p stage 가 정의 하나도 쓰지 않고 코드 밖에서도 실행하지 않는 검증 스크립트."""
     scripts = _read_stage_scripts(stage)
-    return [] if scripts is None else [path for path in path_list if _is_stage_script(path) and path not in scripts[0] and not _is_listed_path(path, scripts[1])]
+    return [] if scripts is None else [path for path in list_path if _is_stage_script(path) and path not in scripts[0] and not _is_listed_path(path, scripts[1])]
 
 
 def _list_unchanged_scripts(project_root: Path, stage: str, recorded: str, sha: str, list_changed: Sequence[str]) -> list[str]:
@@ -795,38 +795,38 @@ def _list_unchanged_scripts(project_root: Path, stage: str, recorded: str, sha: 
     (`preflight_stages.py` 의 load 단계만 고친 커밋은 build · cpu · gpu-release 를 다시 돌지 않는다). 어느 판이든 읽지 못한 파일은 바뀐 것으로 둔다.
     """
     scripts = _read_stage_scripts(stage)
-    path_list = [] if scripts is None else [path for path in list_changed if _is_stage_script(path) and path in scripts[0]]
-    if not path_list:
+    list_path = [] if scripts is None else [path for path in list_changed if _is_stage_script(path) and path in scripts[0]]
+    if not list_path:
         return []
     from lint.lint_rule import read_definitions
 
-    blob_map = read_blobs(project_root, [f"{commit}:{path}" for path in path_list for commit in (recorded, sha)])
+    map_blob = read_blobs(project_root, [f"{commit}:{path}" for path in list_path for commit in (recorded, sha)])
 
     def read_codes(commit: str, path: str) -> dict[str, str] | None:
-        blob = blob_map[f"{commit}:{path}"]
+        blob = map_blob[f"{commit}:{path}"]
         try:
             return None if blob is None else {name: definition.code for name, definition in read_definitions(path.removeprefix("Scripts/").removesuffix(".py").replace("/", "."), blob.decode("utf-8")).items()}
         except (SyntaxError, UnicodeDecodeError):
             return None
 
-    same_list: list[str] = []
-    for path in path_list:
+    list_same: list[str] = []
+    for path in list_path:
         old, new = read_codes(recorded, path), read_codes(sha, path)
         if old is not None and new is not None and all(name in old and name in new and old[name] == new[name] for name in scripts[0][path]):
-            same_list.append(path)
-    return same_list
+            list_same.append(path)
+    return list_same
 
 
 def _read_listed_non_inputs(project_root: Path, stage: str) -> list[str]:
     """`_nonInputPaths` 에 `_stageNonInputPaths` 가운데 단계 @p stage 의 것을 더한 것."""
-    stage_path_map = read_verify_list_table("_stageNonInputPaths", project_root)
-    return [*read_verify_list("_nonInputPaths", project_root), *(path for path, stage_list in stage_path_map.items() if stage in stage_list)]
+    map_stage_path = read_verify_list_table("_stageNonInputPaths", project_root)
+    return [*read_verify_list("_nonInputPaths", project_root), *(path for path, list_stage in map_stage_path.items() if stage in list_stage)]
 
 
 def read_non_input_paths(project_root: Path, stage: str) -> list[str]:
     """단계 @p stage 의 입력이 아닌 경로 — Scripts/verify/Verify.json 의 두 표와, 그 단계가 실행하지 않는 검증 스크립트 파일(`_read_stage_scripts`)."""
-    scripts = [path.relative_to(project_root).as_posix() for folder in (VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER) for path in sorted((project_root / folder).rglob("*.py"))]
-    return [*_read_listed_non_inputs(project_root, stage), *_list_unused_scripts(stage, scripts)]
+    list_script = [path.relative_to(project_root).as_posix() for folder in (VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER) for path in sorted((project_root / folder).rglob("*.py"))]
+    return [*_read_listed_non_inputs(project_root, stage), *_list_unused_scripts(stage, list_script)]
 
 
 def _read_changed_non_inputs(project_root: Path, stage: str, recorded: str, sha: str, list_changed: Sequence[str]) -> list[str]:
@@ -835,10 +835,10 @@ def _read_changed_non_inputs(project_root: Path, stage: str, recorded: str, sha:
     바뀐 검증 스크립트 가운데 이 단계가 실행하지 않거나 쓰는 정의가 그대로인 것. 스크립트를 가르는 일(`_read_stage_scripts`, 처음에 몇 초)은 검증 스크립트가 바뀐 때만 한다.
     """
     owner = stage.partition(".")[0]
-    prefixes = _read_listed_non_inputs(project_root, owner)
+    list_prefix = _read_listed_non_inputs(project_root, owner)
     if any(_is_stage_script(path) for path in list_changed):
-        prefixes += [*_list_unused_scripts(owner, list_changed), *_list_unchanged_scripts(project_root, owner, recorded, sha, list_changed)]
-    return prefixes
+        list_prefix += [*_list_unused_scripts(owner, list_changed), *_list_unchanged_scripts(project_root, owner, recorded, sha, list_changed)]
+    return list_prefix
 
 
 def list_stage_input_changes(project_root: Path, stage: str, recorded: str, sha: str) -> list[str]:
@@ -853,15 +853,15 @@ def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, 
     입력이 아닌 경로는 `_read_changed_non_inputs` 다.
     """
     main_tree = get_main_working_tree(project_root)
-    stage_map = read_stages(main_tree)
+    map_stage = read_stages(main_tree)
     list_changed: Sequence[str] | None = None
-    recorded = stage_map.get(stage)
+    recorded = map_stage.get(stage)
     if recorded and recorded != sha:
         try:
             list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
-    return decide_skip(stage, sha, stage_map, list_changed, _read_changed_non_inputs(project_root, stage, recorded or "", sha, list_changed or ()))
+    return decide_skip(stage, sha, map_stage, list_changed, _read_changed_non_inputs(project_root, stage, recorded or "", sha, list_changed or ()))
 
 
 def run_skip(project_root: Path, stage: str, sha: str) -> int:
@@ -871,13 +871,13 @@ def run_skip(project_root: Path, stage: str, sha: str) -> int:
 
 
 def write_stage(project_root: Path, stage: str, sha: str) -> int:
-    _update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda stage_map: stage_map.__setitem__(stage, sha))
+    _update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.__setitem__(stage, sha))
     return ExitCode.PASSED
 
 
 def clear_stage(project_root: Path, stage: str) -> int:
     """단계 통과 기록을 지운다 — 다시 돌기 시작한 하위 일(preflight_run `_is_step_covered`)이 지거나 끊겨도 옛 기록으로 건너뛰지 않게."""
-    _update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda stage_map: stage_map.pop(stage, None))
+    _update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.pop(stage, None))
     return ExitCode.PASSED
 
 

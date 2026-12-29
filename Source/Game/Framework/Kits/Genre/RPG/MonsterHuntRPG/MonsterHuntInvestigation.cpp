@@ -33,20 +33,20 @@ namespace sw
         return MonsterHuntInvestigation{ catalog, *pContract, questLog };
     }
 
-    void MonsterHuntInvestigation::senseClues( const float3& position, float32 senseRadius, vector<const MonsterHuntClueDef*>& outClues ) const
+    void MonsterHuntInvestigation::senseClues( const float3& position, float32 senseRadius, vector<const MonsterHuntClueDef*>& outListClue ) const
     {
-        outClues.clear();
+        outListClue.clear();
         if ( isSolved() || senseRadius < 0.0f ) // 음수 반지름은 제곱하면 양수가 되어 그 거리까지 보인다
             return;
         const optional<int32> openOrder = computeOpenOrder();
         if ( openOrder.has_value() == false )
             return;
-        for ( const MonsterHuntClueDef& clue : _pContract->_steps[static_cast<size_t>( _stepIndex )]._clues )
+        for ( const MonsterHuntClueDef& clue : _pContract->_listStep[static_cast<size_t>( _stepIndex )]._listClue )
         {
             if ( clue._order > *openOrder || _clueBoard.hasClue( clue._id ) )
                 continue;
             if ( float3::isWithinDistance( position, clue._position, senseRadius ) )
-                outClues.push_back( &clue );
+                outListClue.push_back( &clue );
         }
     }
 
@@ -54,8 +54,8 @@ namespace sw
     {
         if ( isSolved() )
             return MonsterHuntClueResult::Solved;
-        const MonsterHuntContractStepDef& step  = _pContract->_steps[static_cast<size_t>( _stepIndex )];
-        const MonsterHuntClueDef*         pClue = VectorUtil::findBy<&MonsterHuntClueDef::_id>( step._clues, clueID );
+        const MonsterHuntContractStepDef& step  = _pContract->_listStep[static_cast<size_t>( _stepIndex )];
+        const MonsterHuntClueDef*         pClue = VectorUtil::findBy<&MonsterHuntClueDef::_id>( step._listClue, clueID );
         if ( pClue == nullptr )
             return MonsterHuntClueResult::UnknownClue;
         if ( _clueBoard.hasClue( clueID ) )
@@ -80,9 +80,9 @@ namespace sw
     void MonsterHuntInvestigation::advanceFinishedSteps()
     {
         // 단계의 단서를 모두 찾았다. 일지에 알리고 다음 단계로 넘어간다. 단서가 없는 단계는 바로 넘긴다.
-        while ( _stepIndex < static_cast<int32>( _pContract->_steps.size() ) && computeOpenOrder().has_value() == false )
+        while ( _stepIndex < static_cast<int32>( _pContract->_listStep.size() ) && computeOpenOrder().has_value() == false )
         {
-            const hashed_string           stepID = _pContract->_steps[static_cast<size_t>( _stepIndex )]._id;
+            const hashed_string           stepID = _pContract->_listStep[static_cast<size_t>( _stepIndex )]._id;
             MonsterHuntInvestigationEvent completed;
             completed._type   = MonsterHuntInvestigationEvent::Type::StepCompleted;
             completed._stepID = stepID;
@@ -104,9 +104,9 @@ namespace sw
         if ( _clueBoard.hasClue( clueID ) )
             return true;
         // 지난 단계의 단서는 모두 찾았다.
-        for ( int32 stepIndex = 0; stepIndex < _stepIndex && stepIndex < static_cast<int32>( _pContract->_steps.size() ); ++stepIndex )
+        for ( int32 stepIndex = 0; stepIndex < _stepIndex && stepIndex < static_cast<int32>( _pContract->_listStep.size() ); ++stepIndex )
         {
-            if ( VectorUtil::containsBy<&MonsterHuntClueDef::_id>( _pContract->_steps[static_cast<size_t>( stepIndex )]._clues, clueID ) )
+            if ( VectorUtil::containsBy<&MonsterHuntClueDef::_id>( _pContract->_listStep[static_cast<size_t>( stepIndex )]._listClue, clueID ) )
                 return true;
         }
         return false;
@@ -114,24 +114,24 @@ namespace sw
 
     bool MonsterHuntInvestigation::isSolved() const
     {
-        return _stepIndex >= static_cast<int32>( _pContract->_steps.size() );
+        return _stepIndex >= static_cast<int32>( _pContract->_listStep.size() );
     }
 
     hashed_string MonsterHuntInvestigation::getStepID() const
     {
-        return isSolved() ? hashed_string{} : _pContract->_steps[static_cast<size_t>( _stepIndex )]._id;
+        return isSolved() ? hashed_string{} : _pContract->_listStep[static_cast<size_t>( _stepIndex )]._id;
     }
 
-    void MonsterHuntInvestigation::pollEvents( vector<MonsterHuntInvestigationEvent>& outEvents )
+    void MonsterHuntInvestigation::pollEvents( vector<MonsterHuntInvestigationEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     optional<int32> MonsterHuntInvestigation::computeOpenOrder() const
     {
         if ( isSolved() )
             return nullopt;
-        return _clueBoard.findOpenOrder( _pContract->_steps[static_cast<size_t>( _stepIndex )]._clues );
+        return _clueBoard.findOpenOrder( _pContract->_listStep[static_cast<size_t>( _stepIndex )]._listClue );
     }
 
     MonsterHuntHaggle::MonsterHuntHaggle( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract )
@@ -191,17 +191,17 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         const MonsterHuntContractDef* pRead = _pCatalog->findContract( contractID );
-        if ( io.validate( pRead != nullptr && _stepIndex <= static_cast<int32>( pRead->_steps.size() ) ) == false )
+        if ( io.validate( pRead != nullptr && _stepIndex <= static_cast<int32>( pRead->_listStep.size() ) ) == false )
             return;
         _pContract                              = pRead;
-        const MonsterHuntContractStepDef* pStep = _stepIndex < static_cast<int32>( _pContract->_steps.size() ) ? &_pContract->_steps[static_cast<size_t>( _stepIndex )] : nullptr;
+        const MonsterHuntContractStepDef* pStep = _stepIndex < static_cast<int32>( _pContract->_listStep.size() ) ? &_pContract->_listStep[static_cast<size_t>( _stepIndex )] : nullptr;
         // 찾은 단서는 지금 단계의 것이고 겹치지 않으며 하나는 남아 있어야 한다. 다 찾은 단계에 멈춘 상태는 넘어갈 길이 없어 조사가 영영 끝나지 않는다.
         for ( const ClueEntry& found : _clueBoard.getClues() )
         {
-            io.validate( pStep != nullptr && VectorUtil::containsBy<&MonsterHuntClueDef::_id>( pStep->_clues, found._id ) );
+            io.validate( pStep != nullptr && VectorUtil::containsBy<&MonsterHuntClueDef::_id>( pStep->_listClue, found._id ) );
         }
         const size_t foundCount = _clueBoard.getClues().size();
-        io.validate( _clueBoard.isConsistent() && _clueBoard.getLinks().empty() && ( pStep != nullptr ? foundCount < pStep->_clues.size() : foundCount == 0 ) );
+        io.validate( _clueBoard.isConsistent() && _clueBoard.getLinks().empty() && ( pStep != nullptr ? foundCount < pStep->_listClue.size() : foundCount == 0 ) );
         _eventBuffer.clear();
     }
 

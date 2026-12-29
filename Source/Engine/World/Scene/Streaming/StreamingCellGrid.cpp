@@ -85,9 +85,9 @@ namespace sw
         return ( static_cast<int64>( maxCell._x ) - minCell._x + 1 ) * ( static_cast<int64>( maxCell._z ) - minCell._z + 1 );
     }
 
-    void StreamingCellGrid::collectCoveredCells( const StreamingCellBounds& bounds, vector<StreamingCellCoord>& outCells ) const
+    void StreamingCellGrid::collectCoveredCells( const StreamingCellBounds& bounds, vector<StreamingCellCoord>& outListCell ) const
     {
-        outCells.clear();
+        outListCell.clear();
         if ( bounds.isValid() == false )
             return;
         StreamingCellCoord minCell{};
@@ -97,7 +97,7 @@ namespace sw
         {
             for ( int32 x = minCell._x; x <= maxCell._x; ++x )
             {
-                outCells.push_back( StreamingCellCoord{ x, z } );
+                outListCell.push_back( StreamingCellCoord{ x, z } );
             }
         }
     }
@@ -107,9 +107,9 @@ namespace sw
         return computeCellBounds( cell ).computeDistanceSquared( position );
     }
 
-    void StreamingCellGrid::computeCellsInRadius( const float3& origin, const float32 radius, vector<StreamingCellCoord>& outCells ) const
+    void StreamingCellGrid::computeCellsInRadius( const float3& origin, const float32 radius, vector<StreamingCellCoord>& outListCell ) const
     {
-        outCells.clear();
+        outListCell.clear();
         const float3             minCorner{ origin._x - radius, origin._y, origin._z - radius };
         const float3             maxCorner{ origin._x + radius, origin._y, origin._z + radius };
         const StreamingCellCoord minCell       = computeCell( minCorner );
@@ -121,37 +121,37 @@ namespace sw
             {
                 const StreamingCellCoord cell{ x, z };
                 if ( computeCellDistanceSquared( cell, origin ) <= radiusSquared )
-                    outCells.push_back( cell );
+                    outListCell.push_back( cell );
             }
         }
     }
 
-    void StreamingCellGrid::findCrossCellReferences( const vector<StreamingCellObjectRecord>& objects, const vector<StreamingCellReference>& references,
-                                                     vector<StreamingCellReference>& outViolations )
+    void StreamingCellGrid::findCrossCellReferences( const vector<StreamingCellObjectRecord>& listObject, const vector<StreamingCellReference>& listReference,
+                                                     vector<StreamingCellReference>& outListViolation )
     {
-        outViolations.clear();
-        unordered_map<uint64, size_t> objectIndexMap;
-        objectIndexMap.reserve( objects.size() );
-        for ( size_t index = 0; index < objects.size(); ++index )
+        outListViolation.clear();
+        unordered_map<uint64, size_t> mapObjectIndex;
+        mapObjectIndex.reserve( listObject.size() );
+        for ( size_t index = 0; index < listObject.size(); ++index )
         {
-            objectIndexMap.emplace( objects[index]._objectID, index );
+            mapObjectIndex.emplace( listObject[index]._objectID, index );
         }
-        for ( const StreamingCellReference& reference : references )
+        for ( const StreamingCellReference& reference : listReference )
         {
-            const auto fromIt = objectIndexMap.find( reference._fromObjectID );
-            const auto toIt   = objectIndexMap.find( reference._toObjectID );
-            if ( fromIt == objectIndexMap.end() || toIt == objectIndexMap.end() )
+            const auto fromIt = mapObjectIndex.find( reference._fromObjectID );
+            const auto toIt   = mapObjectIndex.find( reference._toObjectID );
+            if ( fromIt == mapObjectIndex.end() || toIt == mapObjectIndex.end() )
             {
-                outViolations.push_back( reference );
+                outListViolation.push_back( reference );
                 continue;
             }
-            const StreamingCellObjectRecord& from = objects[fromIt->second];
-            const StreamingCellObjectRecord& to   = objects[toIt->second];
+            const StreamingCellObjectRecord& from = listObject[fromIt->second];
+            const StreamingCellObjectRecord& to   = listObject[toIt->second];
             // 늘 올라 있는 쪽은 셀이 아니라 기본 묶음에 실린다 — 같은 셀 자리여도 셀의 오브젝트를 가리키면 그 셀이 내려갈 때 끊긴다.
             const bool bSameCell = from._bAlwaysLoaded == false && from._cell == to._cell;
             const bool bAllowed  = to._bAlwaysLoaded || bSameCell;
             if ( bAllowed == false )
-                outViolations.push_back( reference );
+                outListViolation.push_back( reference );
         }
     }
 } // namespace sw

@@ -1,8 +1,8 @@
 <AssetMeta _guid="6f3fd96b81181a24ef26805c44b218e1" _source="industrial_pastic_container_diff_2k.jpg">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="0b0a931291817172fb49f738137eba38" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

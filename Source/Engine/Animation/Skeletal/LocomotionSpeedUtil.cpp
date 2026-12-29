@@ -29,11 +29,11 @@ namespace sw
         if ( bInvalidFootSampling )
             return 0.0f;
 
-        vector<optional<uint32>> trackToBone;
-        (void)clip.tryMakeTrackToBoneMap( skeleton, trackToBone ); // 오류는 함수가 남겼고 있는 본은 쓴다
+        vector<optional<uint32>> listTrackToBone;
+        (void)clip.tryMakeTrackToBoneMap( skeleton, listTrackToBone ); // 오류는 함수가 남겼고 있는 본은 쓴다
         Pose             pose;
         Pose             scratchTrackPose;
-        vector<float4x4> models;
+        vector<float4x4> listModel;
         const float32    step             = duration / static_cast<float32>( sampleCount - 1 );
         float32          plantedDistance  = 0.0f;
         float32          plantedSeconds   = 0.0f;
@@ -42,11 +42,11 @@ namespace sw
         for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
         {
             pose.setToReference( skeleton );
-            if ( clip.samplePose( skeleton, step * static_cast<float32>( sampleIndex ), trackToBone, pose, scratchTrackPose, true ) == false )
+            if ( clip.samplePose( skeleton, step * static_cast<float32>( sampleIndex ), listTrackToBone, pose, scratchTrackPose, true ) == false )
                 return 0.0f;
-            pose.computeModelSpace( skeleton.getParentIndices(), models );
-            const float3 leftPosition  = models[*leftBone].getTranslation();
-            const float3 rightPosition = models[*rightBone].getTranslation();
+            pose.computeModelSpace( skeleton.getParentIndices(), listModel );
+            const float3 leftPosition  = listModel[*leftBone].getTranslation();
+            const float3 rightPosition = listModel[*rightBone].getTranslation();
             const bool   bLeftPlanted  = leftPosition._y <= rightPosition._y;
             const uint32 plantBone     = bLeftPlanted ? *leftBone : *rightBone;
             const float3 plantPosition = bLeftPlanted ? leftPosition : rightPosition;
@@ -63,16 +63,16 @@ namespace sw
         return ( plantedSeconds > 0.0f ) ? plantedDistance / plantedSeconds : 0.0f;
     }
 
-    float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, const Pose& localPose, const vector<float4x4>& models, const hashed_string& leftFoot,
+    float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, const Pose& localPose, const vector<float4x4>& listModel, const hashed_string& leftFoot,
                                                         const hashed_string& rightFoot )
     {
-        float32             ratioSum = 0.0f;
-        uint32              legCount = 0;
-        const hashed_string feet[]   = { leftFoot, rightFoot };
-        for ( const hashed_string& footName : feet )
+        float32             ratioSum  = 0.0f;
+        uint32              legCount  = 0;
+        const hashed_string arrFoot[] = { leftFoot, rightFoot };
+        for ( const hashed_string& footName : arrFoot )
         {
             const optional<uint32>  foot  = skeleton.findBoneIndex( footName );
-            const optional<float32> ratio = foot.has_value() ? localPose.findLimbLengthRatio( skeleton.getParentIndices(), models, *foot ) : nullopt;
+            const optional<float32> ratio = foot.has_value() ? localPose.findLimbLengthRatio( skeleton.getParentIndices(), listModel, *foot ) : nullopt;
             if ( ratio.has_value() == false )
                 continue;
             ratioSum += *ratio;

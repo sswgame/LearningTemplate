@@ -77,8 +77,8 @@ namespace sw
         Selected     = BitUtil::bit( 6 ), ///< 선택한 항목입니다(목록, 콤보 선택지).
     };
     /** @brief 선택자의 상태 이름입니다(`:` 를 뺀 글). `UIStyleState` 비트 번호 순서이고, 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
-    inline constexpr const utf8* kUIStyleStateNames[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
-    static_assert( static_cast<uint32>( UIStyleState::Selected ) == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( kUIStyleStateNames ) ) - 1 ), "상태 이름은 비트마다 하나다" );
+    inline constexpr const utf8* kArrUIStyleStateName[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
+    static_assert( static_cast<uint32>( UIStyleState::Selected ) == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( kArrUIStyleStateName ) ) - 1 ), "상태 이름은 비트마다 하나다" );
 
     /**
      * @struct UIRect

@@ -111,11 +111,11 @@ namespace sw
         (void)FileUtil::setCurrentPath( ProcessRoots::get()._binary );
         WindowsServiceHostInternal::s_argc   = argc;
         WindowsServiceHostInternal::s_ppArgv = pArgv;
-        SERVICE_TABLE_ENTRYW entries[]       = {
+        SERVICE_TABLE_ENTRYW arrEntry[]      = {
             {const_cast<LPWSTR>( WindowsServiceHostInternal::kServiceName ), &WindowsServiceHostInternal::serviceMain},
             {                                                       nullptr,                                  nullptr}
         };
-        if ( StartServiceCtrlDispatcherW( entries ) == FALSE )
+        if ( StartServiceCtrlDispatcherW( arrEntry ) == FALSE )
             return static_cast<int32>( ProcessExitCode::UsageError ); // SCM 이 띄운 것이 아니다(콘솔에서 --service)
         return WindowsServiceHostInternal::getExitCode();
     }

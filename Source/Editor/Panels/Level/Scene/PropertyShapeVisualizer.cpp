@@ -40,17 +40,17 @@ namespace sw::editor
 
             /**
              * @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`propertyshape.handle.<프로퍼티>.<축><부호>`, 점 목록은 `propertyshape.handle.<프로퍼티>.<자리>`).
-             * @details 시퀀스 원소의 필드면 프로퍼티 앞에 `<시퀀스>.<원소 자리>.` 가 붙는다(`propertyshape.handle._shapes.0._halfExtents.x+`).
+             * @details 시퀀스 원소의 필드면 프로퍼티 앞에 `<시퀀스>.<원소 자리>.` 가 붙는다(`propertyshape.handle._listShape.0._halfExtents.x+`).
              */
             static void recordHandle( const PropertyShapeHandle& handle, const ImVec2& screen )
             {
                 if ( EditorAutomationTags::isEnabled() == false )
                     return;
-                static const utf8* const                 axisNames[3] = { "x", "y", "z" };
+                static const utf8* const                 arrAxisName[3] = { "x", "y", "z" };
                 StringBuilder<constant::buffer::kMax256> keyBuilder;
                 if ( handle._listProperty.empty() == false )
                 {
-                    keyBuilder.appendFormat( "propertyshape.handle.%#.%#.%#.%#%#", handle._listProperty.c_str(), handle._listIndex, handle._property.c_str(), axisNames[handle._axis],
+                    keyBuilder.appendFormat( "propertyshape.handle.%#.%#.%#.%#%#", handle._listProperty.c_str(), handle._listIndex, handle._property.c_str(), arrAxisName[handle._axis],
                                              ( handle._sign > 0.0f ? "+" : "-" ) );
                 }
                 else if ( handle._type == PropertyShapeHandleType::Point )
@@ -59,7 +59,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), axisNames[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
+                    keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
                 }
                 EditorAutomationTags::recordRect( keyBuilder.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
@@ -69,17 +69,17 @@ namespace sw::editor
             {
                 PropertyShapeHandleSession& session = EditorSubsystem::getInEditorScope<SceneViewSubsystem>().getPropertyShapeSession();
                 session._drawnHandleCount           = 0;
-                session._commands.clear();
+                session._listCommand.clear();
 
                 PropertyShapeHandleDragTracker& tracker = session._tracker;
                 PropertyShapeHandleViewModel::gather( session, tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
-                const bool bAvailable = session._state._handles.empty() == false && args._pViewProj != nullptr && args._pDrawList != nullptr;
+                const bool bAvailable = session._state._listHandle.empty() == false && args._pViewProj != nullptr && args._pDrawList != nullptr;
                 Ray        ray{};
                 const bool bRay   = bAvailable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
-                const bool bDrawn = tracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, session._commands );
-                if ( session._commands.empty() == false )
+                const bool bDrawn = tracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, session._listCommand );
+                if ( session._listCommand.empty() == false )
                 {
-                    session._viewModel.apply( session._commands );
+                    session._viewModel.apply( session._listCommand );
                     if ( bDrawn )
                         PropertyShapeHandleViewModel::gather( session, tracker.getObject(), session._state );
                 }
@@ -97,7 +97,7 @@ namespace sw::editor
                 const PropertyShapeHandle& active          = tracker.getActive();
                 const PropertyShapeHandle* pHovered        = nullptr;
                 float32                    hoveredDistance = kPickRadius;
-                for ( const PropertyShapeHandle& handle : session._state._handles )
+                for ( const PropertyShapeHandle& handle : session._state._listHandle )
                 {
                     ImVec2 screen;
                     if ( EditorViewportProjectionUtil::projectHandle( *args._pViewProj, handle._center, handle._direction, handle._position, args._canvasPosition, args._canvasSize, screen ) == false )
@@ -132,9 +132,9 @@ namespace sw::editor
                 args._pTools->getMouseCapture().acquire( &session ); // 손잡이 위에서는 클릭 선택 · 변환 기즈모가 물러난다
                 if ( EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) == false )
                     return;
-                session._commands.clear();
-                tracker.press( session._state._object, *pHovered, session._commands );
-                session._viewModel.apply( session._commands );
+                session._listCommand.clear();
+                tracker.press( session._state._object, *pHovered, session._listCommand );
+                session._viewModel.apply( session._listCommand );
             }
         };
     } // namespace

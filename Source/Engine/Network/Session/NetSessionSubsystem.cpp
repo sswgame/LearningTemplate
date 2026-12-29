@@ -100,8 +100,8 @@ namespace sw
             static unique_ptr<INetTransport> createListenStream( const NetSessionParams& params, uint16 port )
             {
                 unique_ptr<IStreamTransport> stream = StreamTransportFactory::createPlatformTransport();
-                if ( params._streamTrustedProxies.empty() == false )
-                    stream = make_unique<ProxyProtocolAcceptTransport>( std::move( stream ), params._streamTrustedProxies );
+                if ( params._listStreamTrustedProxy.empty() == false )
+                    stream = make_unique<ProxyProtocolAcceptTransport>( std::move( stream ), params._listStreamTrustedProxy );
                 stream                                   = make_unique<WebSocketAcceptTransport>( std::move( stream ) );
                 unique_ptr<StreamNetTransport> transport = make_unique<StreamNetTransport>( std::move( stream ) );
                 const bool                     bIpv6     = params._listenFamily == NetAddressFamily::Ipv6;
@@ -135,10 +135,10 @@ namespace sw
             static NetStatsReport sumConnectionStats( const ShardedNetPeers& peers )
             {
                 NetStatsReport report;
-                vector<int32>  connections;
-                peers.collectConnected( connections );
-                report._connectionCount = static_cast<int32>( connections.size() );
-                for ( const int32 connectionID : connections )
+                vector<int32>  listConnection;
+                peers.collectConnected( listConnection );
+                report._connectionCount = static_cast<int32>( listConnection.size() );
+                for ( const int32 connectionID : listConnection )
                 {
                     NetConnectionStats stats;
                     if ( peers.tryGetConnectionStats( connectionID, stats ) == false )
@@ -198,7 +198,7 @@ namespace sw
     };
 
     NetSessionSubsystem::NetSessionSubsystem( const AssetComposition& composition )
-        : _shards{}
+        : _listShard{}
         , _transportDecorator{}
         , _launchOverride{}
         , _peers{}
@@ -208,8 +208,8 @@ namespace sw
         , _connectSecurity{}
         , _tickWriter{}
         , _state{}
-        , _eventScratchList{}
-        , _replicaStats{}
+        , _listEventScratch{}
+        , _listReplicaStat{}
         , _runWireContent{}
         , _pMetricRegistry{ nullptr }
         , _digestComparer{ composition }
@@ -308,17 +308,17 @@ namespace sw
             outParams = NetSessionParams{};
             return false;
         }
-        outParams._streamListenPort                   = static_cast<uint16>( config._gameStreamPort );
-        outParams._maxStreamConnectionsPerRemote      = config._maxGameStreamConnectionsPerRemote;
-        outParams._streamHandshakeTimeout             = config._gameStreamHandshakeTimeout;
-        const expected<vector<uint32>> trustedProxies = ProxyProtocolAcceptTransport::parseTrustedProxies( config._gameStreamTrustedProxies );
-        if ( trustedProxies.has_value() == false )
+        outParams._streamListenPort                     = static_cast<uint16>( config._gameStreamPort );
+        outParams._maxStreamConnectionsPerRemote        = config._maxGameStreamConnectionsPerRemote;
+        outParams._streamHandshakeTimeout               = config._gameStreamHandshakeTimeout;
+        const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( config._listGameStreamTrustedProxy );
+        if ( listTrustedProxy.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamProxy", "Server config _gameStreamTrustedProxies: %# - the game port stays closed", trustedProxies.error() );
+            SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamProxy", "Server config _listGameStreamTrustedProxy: %# - the game port stays closed", listTrustedProxy.error() );
             outParams = NetSessionParams{};
             return false;
         }
-        outParams._streamTrustedProxies = *trustedProxies;
+        outParams._listStreamTrustedProxy = *listTrustedProxy;
         if ( NetSessionSubsystemInternal::validateShardLayout( outParams ) == false )
         {
             outParams = NetSessionParams{};
@@ -434,7 +434,7 @@ namespace sw
         }
         const bool           bServer          = params._role == NetSessionRole::Server;
         const int32          streamShardCount = NetSessionSubsystemInternal::getStreamShardCount( params );
-        vector<NetEndpoint*> hosts;
+        vector<NetEndpoint*> listHost;
         for ( int32 shardIndex = 0; shardIndex < params._shardCount + streamShardCount; ++shardIndex )
         {
             // 샤드 n 은 첫 포트 + n(한 포트를 나누면 모두 첫 포트). 클라이언트는 운영체제가 고른 포트 하나다.
@@ -454,24 +454,24 @@ namespace sw
                 shutdown();
                 return false;
             }
-            hosts.push_back( &shard->_host );
-            _shards.push_back( std::move( shard ) );
+            listHost.push_back( &shard->_host );
+            _listShard.push_back( std::move( shard ) );
         }
-        if ( _peers.initialize( hosts, params._hostSettings._maxConnections ) == false )
+        if ( _peers.initialize( listHost, params._hostSettings._maxConnections ) == false )
         {
             shutdown();
             return false;
         }
         if ( bServer )
         {
-            _state._listenPort = _shards.front()->_transport->getLocalAddress()._port;
+            _state._listenPort = _listShard.front()->_transport->getLocalAddress()._port;
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
             const NetSecurityDesc& security = params._hostSettings._security;
             _state._bTicketBound            = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
             _state._bLocalPlayer            = params._bLocalPlayer ? SW_TRUE : SW_FALSE;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
-                _shards[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );
+                _listShard[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );
             }
         }
         // 엔진 영역은 역할마다 맡는 종류가 다르다(클라이언트: 서버 틱 · 종료 통지, 서버: 합성 해시). 키트 · 게임 영역과 겹치지 않으므로 거절되면 이 라우터를 다른 누가 엔진 영역에 썼다는 결함이다.
@@ -543,7 +543,7 @@ namespace sw
     {
         if ( params._role == NetSessionRole::Server )
         {
-            for ( const unique_ptr<Shard>& shard : _shards )
+            for ( const unique_ptr<Shard>& shard : _listShard )
             {
                 if ( shard->_host.listen() == false )
                 {
@@ -555,7 +555,7 @@ namespace sw
         // 장벽으로 도는 동안은 `pollTransport` 가 엔진 시계로 갱신한다. 스레드를 띄우면 첫 갱신이 벽시계 시각을 연결에 찍어 두 시계가 섞인다
         if ( DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr )
             return true;
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             if ( shard->_thread.start( &shard->_host ) == false )
             {
@@ -650,13 +650,13 @@ namespace sw
         // 이 세션이 정한 전역 로그 시계(`finishServerTick` · 리슨 호스트 프레임)를 거둔다 — 남기면 세션 뒤의 줄에 옛 `[tick=N]` 이 붙는다
         if ( _state._bServerTickKnown == SW_TRUE || _state._bFrameClockShown == SW_TRUE )
             Logger::clearClockNumber();
-        if ( _state._role == NetSessionRole::None && _shards.empty() )
+        if ( _state._role == NetSessionRole::None && _listShard.empty() )
         {
             _state = SessionState{};
             return;
         }
         // 스레드를 먼저 멈춘다 — 끊기 패킷은 disconnectAll 이 바로 보낸다(update 를 돌 스레드가 없어도).
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             shard->_thread.stop();
         }
@@ -664,22 +664,22 @@ namespace sw
         // 처리기에는 나눠 주지 않는다(키트 처리기는 onShutdown 에서 내려갔다).
         if ( _state._role != NetSessionRole::None )
         {
-            _eventScratchList.clear();
-            vector<NetEndpointEvent> shardEvents;
+            _listEventScratch.clear();
+            vector<NetEndpointEvent> listShardEvent;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
-                shardEvents.clear();
-                _shards[static_cast<size_t>( shardIndex )]->_host.pollEvents( shardEvents );
-                for ( NetEndpointEvent event : shardEvents )
+                listShardEvent.clear();
+                _listShard[static_cast<size_t>( shardIndex )]->_host.pollEvents( listShardEvent );
+                for ( NetEndpointEvent event : listShardEvent )
                 {
                     event._connectionID = _peers.makeConnectionID( shardIndex, event._connectionID );
-                    _eventScratchList.push_back( event );
+                    _listEventScratch.push_back( event );
                 }
             }
             logEvents( EventPhase::Closing );
             recordMetrics();
         }
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             shard->_host.disconnectAll();
         }
@@ -690,9 +690,9 @@ namespace sw
         if ( _state._role != NetSessionRole::None )
             _router.closeSession(); // 씬의 컴포넌트가 쥔 처리기 등록 · 링크가 여기서 함께 끝난다 — 다음 세션이 닫힌 세션의 처리기를 부르지 않는다
         _peers.shutdown();
-        _shards.clear(); // 샤드마다 스레드 → 호스트 → 흉내 → 소켓 순으로 내린다(`Shard` 의 선언 순서)
+        _listShard.clear(); // 샤드마다 스레드 → 호스트 → 흉내 → 소켓 순으로 내린다(`Shard` 의 선언 순서)
         _digestComparer.clear();
-        _eventScratchList.clear();
+        _listEventScratch.clear();
         _state = SessionState{}; // 연결 대기 · 티켓 · 서버 주소 · 시간 공유까지 한 번에 비운다
     }
 
@@ -702,8 +702,8 @@ namespace sw
             return;
         pollTransport(); // 장벽이 풀린 뒤에 받는다 — 상대가 이 시각까지 보낸 것이 소켓에 있다
         reportConnectResult();
-        _eventScratchList.clear();
-        (void)_router.poll( _peers, nullptr, &_eventScratchList ); // 처리기가 없는 메시지는 버린다(맡은 키트가 없다)
+        _listEventScratch.clear();
+        (void)_router.poll( _peers, nullptr, &_listEventScratch ); // 처리기가 없는 메시지는 버린다(맡은 키트가 없다)
         recordServerLoss();
         logEvents( EventPhase::Running );
         recordMetrics();
@@ -718,7 +718,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         _router.setClock( &NetSessionSubsystemInternal::readRunClock );
         const MonotonicNanoseconds now = policy.getClock().now();
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             shard->_host.update( now );
         }
@@ -728,7 +728,7 @@ namespace sw
     {
         if ( _state._role != NetSessionRole::Client )
             return;
-        for ( const NetEndpointEvent& event : _eventScratchList )
+        for ( const NetEndpointEvent& event : _listEventScratch )
         {
             const bool bConnected = event._type == NetEndpointEvent::Type::Connected;
             if ( bConnected )
@@ -741,7 +741,7 @@ namespace sw
 
     void NetSessionSubsystem::logEvents( EventPhase phase ) const
     {
-        for ( const NetEndpointEvent& event : _eventScratchList )
+        for ( const NetEndpointEvent& event : _listEventScratch )
         {
             if ( _state._role == NetSessionRole::Server )
             {
@@ -785,7 +785,7 @@ namespace sw
         // 셈의 기준(`_reported`)은 두고 시리즈만 바꾼다 — 같은 레지스트리를 다시 걸어도 같은 시리즈라 두 번 세지 않는다.
         for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
         {
-            _shards[static_cast<size_t>( shardIndex )]->_metrics = bServer ? registerShardMetrics( shardIndex ) : ShardMetrics{};
+            _listShard[static_cast<size_t>( shardIndex )]->_metrics = bServer ? registerShardMetrics( shardIndex ) : ShardMetrics{};
         }
     }
 
@@ -794,24 +794,24 @@ namespace sw
         ShardMetrics metrics;
         if ( _pMetricRegistry == nullptr )
             return metrics;
-        const vector<MetricLabel> shardLabels{
+        const vector<MetricLabel> listShardLabel{
             MetricLabel{ "shard", to_string( shardIndex ) }
         };
-        metrics._pConnectionGauge = _pMetricRegistry->registerGauge( "net_connections", "Game UDP connections per port shard", shardLabels );
+        metrics._pConnectionGauge = _pMetricRegistry->registerGauge( "net_connections", "Game UDP connections per port shard", listShardLabel );
         metrics._pRejectedCounter =
-            _pMetricRegistry->registerCounter( "net_rejected_packets_total", "Game UDP packets dropped for a wrong header, checksum, type or challenge (other version, other game, forged)", shardLabels );
+            _pMetricRegistry->registerCounter( "net_rejected_packets_total", "Game UDP packets dropped for a wrong header, checksum, type or challenge (other version, other game, forged)", listShardLabel );
         metrics._pAuthenticationFailureCounter =
-            _pMetricRegistry->registerCounter( "net_authentication_failures_total", "Game UDP packets dropped because decryption, the session proof or the key confirmation failed", shardLabels );
-        metrics._pReplayRejectedCounter = _pMetricRegistry->registerCounter( "net_replay_rejected_packets_total", "Game UDP packets dropped by the replay window", shardLabels );
+            _pMetricRegistry->registerCounter( "net_authentication_failures_total", "Game UDP packets dropped because decryption, the session proof or the key confirmation failed", listShardLabel );
+        metrics._pReplayRejectedCounter = _pMetricRegistry->registerCounter( "net_replay_rejected_packets_total", "Game UDP packets dropped by the replay window", listShardLabel );
         // 사유는 열거에서 만든다(None 은 끊김 사유가 아니다) — 사유를 더하면 손대지 않아도 시리즈가 는다.
         for ( const NetDisconnectReason reason : EnumRange<NetDisconnectReason>{} )
         {
             if ( reason == NetDisconnectReason::None )
                 continue;
-            const vector<MetricLabel> labels{
-                shardLabels.front(), MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
+            const vector<MetricLabel> listLabel{
+                listShardLabel.front(), MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
             };
-            metrics._disconnectCounters[reason] = _pMetricRegistry->registerCounter( "net_disconnects_total", "Game UDP connections closed, by reason", labels );
+            metrics._arrDisconnectCounter[reason] = _pMetricRegistry->registerCounter( "net_disconnects_total", "Game UDP connections closed, by reason", listLabel );
         }
         return metrics;
     }
@@ -820,17 +820,17 @@ namespace sw
     {
         if ( _state._role != NetSessionRole::Server || _pMetricRegistry == nullptr )
             return;
-        for ( const NetEndpointEvent& event : _eventScratchList )
+        for ( const NetEndpointEvent& event : _listEventScratch )
         {
             const optional<int32> shardIndex       = _peers.findShardIndex( event._connectionID );
             const bool            bShardDisconnect = event._type == NetEndpointEvent::Type::Disconnected && shardIndex.has_value();
             if ( bShardDisconnect == false || event._reason >= NetDisconnectReason::Count )
                 continue;
-            MetricCounter* pCounter = _shards[static_cast<size_t>( *shardIndex )]->_metrics._disconnectCounters[event._reason];
+            MetricCounter* pCounter = _listShard[static_cast<size_t>( *shardIndex )]->_metrics._arrDisconnectCounter[event._reason];
             if ( pCounter != nullptr )
                 pCounter->add();
         }
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             const ShardMetrics& metrics     = shard->_metrics;
             const bool          bRegistered = metrics._pConnectionGauge != nullptr && metrics._pRejectedCounter != nullptr && metrics._pAuthenticationFailureCounter != nullptr && metrics._pReplayRejectedCounter != nullptr;
@@ -853,7 +853,7 @@ namespace sw
     int32 NetSessionSubsystem::getUnfinishedConnectionCount() const
     {
         int32 count = 0;
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             count += shard->_host.getCounters()._occupiedCount;
         }
@@ -863,12 +863,12 @@ namespace sw
     INetTransport* NetSessionSubsystem::findTransportDecorator( int32 shardIndex )
     {
         const bool bOutOfRange = shardIndex < 0 || getShardCount() <= shardIndex;
-        return bOutOfRange ? nullptr : _shards[static_cast<size_t>( shardIndex )]->_decorator.get();
+        return bOutOfRange ? nullptr : _listShard[static_cast<size_t>( shardIndex )]->_decorator.get();
     }
 
     NetEndpoint& NetSessionSubsystem::getClientHost()
     {
-        return _shards.front()->_host;
+        return _listShard.front()->_host;
     }
 
     TaskFuture<NetConnectResult> NetSessionSubsystem::startClientConnect()
@@ -993,10 +993,10 @@ namespace sw
                 sendAssetDigest( _state._digestServerConnection );
             return;
         }
-        vector<AssetDigestMismatch> mismatches;
+        vector<AssetDigestMismatch> listMismatch;
         const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
-        _digestComparer.update( DeterministicRunUtil::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), mismatches );
-        for ( const AssetDigestMismatch& mismatch : mismatches )
+        _digestComparer.update( DeterministicRunUtil::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
+        for ( const AssetDigestMismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
             SW_LOG_ERROR_ID( "Net.AssetDigestMismatch", "Net session client %# composed '%#' differently from the server (load-axis conditions or asset layers differ) - disconnecting it",
@@ -1008,13 +1008,13 @@ namespace sw
 
     void NetSessionSubsystem::sendAssetDigest( int32 connectionID )
     {
-        vector<AssetDigestEntry> entries;
-        engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( _state._digestSentRevision, entries );
-        if ( entries.empty() )
+        vector<AssetDigestEntry> listEntry;
+        engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( _state._digestSentRevision, listEntry );
+        if ( listEntry.empty() )
             return;
         const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
         int32             sentCount  = 0;
-        for ( const AssetDigestEntry& entry : entries )
+        for ( const AssetDigestEntry& entry : listEntry )
         {
             if ( assetPaths.isLocalOnlyID( entry._assetID ) )
                 continue; // 붙인 디스크 도메인(테스트 · 도구 작업 폴더)은 GUID 가 없고 원본 뿌리(raw)는 서버가 갖지 않아, 서버가 그 줄을 찾을 수 없다
@@ -1084,7 +1084,7 @@ namespace sw
         if ( _state._role == NetSessionRole::None )
             return;
         _state._connectFuture = TaskFuture<NetConnectResult>{}; // 붙는 중이던 것도 버린다 — 끊긴 채로 남는다
-        for ( const unique_ptr<Shard>& shard : _shards )
+        for ( const unique_ptr<Shard>& shard : _listShard )
         {
             shard->_host.disconnectAll();
         }
@@ -1133,44 +1133,44 @@ namespace sw
         {
             return stat._entry._byteCount > stat._reportedByteCount ? stat._entry._byteCount - stat._reportedByteCount : uint64{ 0 };
         };
-        vector<const ReplicaStat*> orders;
-        for ( const ReplicaStat& stat : _replicaStats )
+        vector<const ReplicaStat*> listOrder;
+        for ( const ReplicaStat& stat : _listReplicaStat )
         {
-            orders.push_back( &stat );
+            listOrder.push_back( &stat );
         }
         const size_t cap = static_cast<size_t>( NetStatsReport::kMaxReplicaEntry );
-        VectorUtil::sort( orders, [&getIncreaseOf]( const ReplicaStat* pLeft, const ReplicaStat* pRight )
+        VectorUtil::sort( listOrder, [&getIncreaseOf]( const ReplicaStat* pLeft, const ReplicaStat* pRight )
         {
             const uint64 leftIncrease  = getIncreaseOf( *pLeft );
             const uint64 rightIncrease = getIncreaseOf( *pRight );
             return leftIncrease != rightIncrease ? leftIncrease > rightIncrease : pLeft->_entry._name < pRight->_entry._name;
         } );
         const size_t                      recentCount = ( cap + 1 ) / 2;
-        vector<const ReplicaStat*>        pickedList;
-        unordered_set<const ReplicaStat*> pickedSet;
-        for ( size_t index = 0; index < orders.size() && pickedList.size() < recentCount; ++index )
+        vector<const ReplicaStat*>        listPicked;
+        unordered_set<const ReplicaStat*> uniqueSetPicked;
+        for ( size_t index = 0; index < listOrder.size() && listPicked.size() < recentCount; ++index )
         {
-            if ( getIncreaseOf( *orders[index] ) > 0 && pickedSet.insert( orders[index] ).second )
-                pickedList.push_back( orders[index] );
+            if ( getIncreaseOf( *listOrder[index] ) > 0 && uniqueSetPicked.insert( listOrder[index] ).second )
+                listPicked.push_back( listOrder[index] );
         }
-        VectorUtil::sort( orders, []( const ReplicaStat* pLeft, const ReplicaStat* pRight )
+        VectorUtil::sort( listOrder, []( const ReplicaStat* pLeft, const ReplicaStat* pRight )
         {
             return pLeft->_entry._byteCount != pRight->_entry._byteCount ? pLeft->_entry._byteCount > pRight->_entry._byteCount : pLeft->_entry._name < pRight->_entry._name;
         } );
-        for ( size_t index = 0; index < orders.size() && pickedList.size() < cap; ++index )
+        for ( size_t index = 0; index < listOrder.size() && listPicked.size() < cap; ++index )
         {
-            if ( pickedSet.insert( orders[index] ).second )
-                pickedList.push_back( orders[index] );
+            if ( uniqueSetPicked.insert( listOrder[index] ).second )
+                listPicked.push_back( listOrder[index] );
         }
-        for ( const ReplicaStat* pStat : pickedList )
+        for ( const ReplicaStat* pStat : listPicked )
         {
-            report._replicaEntries.push_back( pStat->_entry );
+            report._listReplicaEntry.push_back( pStat->_entry );
         }
-        VectorUtil::sort( report._replicaEntries, []( const NetStatsReplicaEntry& left, const NetStatsReplicaEntry& right )
+        VectorUtil::sort( report._listReplicaEntry, []( const NetStatsReplicaEntry& left, const NetStatsReplicaEntry& right )
         {
             return left._byteCount != right._byteCount ? left._byteCount > right._byteCount : left._name < right._name;
         } );
-        for ( ReplicaStat& stat : _replicaStats )
+        for ( ReplicaStat& stat : _listReplicaStat )
         {
             stat._reportedByteCount = stat._entry._byteCount;
         }
@@ -1184,7 +1184,7 @@ namespace sw
             SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionReplicaStats", "Net session: replica stats name '%#' is not [a-z0-9_.-] - the entry is not reported", name );
             return false;
         }
-        for ( ReplicaStat& stat : _replicaStats )
+        for ( ReplicaStat& stat : _listReplicaStat )
         {
             if ( stat._entry._name == name )
             {
@@ -1193,12 +1193,12 @@ namespace sw
                 return true;
             }
         }
-        if ( _replicaStats.size() >= kMaxReplicaSources )
+        if ( _listReplicaStat.size() >= kMaxReplicaSources )
         {
             SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionMoreReplica", "Net session: more than %# replica stats names - '%#' is not reported", static_cast<int32>( kMaxReplicaSources ), name );
             return false;
         }
-        _replicaStats.push_back( ReplicaStat{
+        _listReplicaStat.push_back( ReplicaStat{
             NetStatsReplicaEntry{ string( name ), updateCount, byteCount },
             0
         } );

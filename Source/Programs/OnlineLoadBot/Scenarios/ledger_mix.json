@@ -6,14 +6,14 @@
     "_executor": "constant_arrival_rate",
     "_arrivalRatePerSecond": 5,
     "_gracefulStop": 60000,
-    "_steps": [
+    "_listStep": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "economy_redeem", "_product": "loadbot.gold_pack" },
         { "_action": "mailbox_claim_all" },
         { "_action": "guild_create" },
         { "_action": "guild_deposit", "_asset": "cur.gold", "_amount": 20 },
-        { "_action": "repeat", "_count": 20, "_steps": [
-            { "_action": "pick", "_steps": [
+        { "_action": "repeat", "_count": 20, "_listStep": [
+            { "_action": "pick", "_listStep": [
                 { "_action": "economy_purchase", "_offer": "gem_from_gold", "_weight": 30 },
                 { "_action": "economy_wallet", "_weight": 20 },
                 { "_action": "guild_deposit", "_asset": "cur.gold", "_amount": 3, "_weight": 15 },

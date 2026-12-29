@@ -79,17 +79,17 @@ namespace sw
             _batch->setSortKey( _sortKey );
     }
 
-    void SpriteInstanceBatch::shutdownAll( GameObjectManager& manager, vector<unique_ptr<SpriteInstanceBatch>>& batches )
+    void SpriteInstanceBatch::shutdownAll( GameObjectManager& manager, vector<unique_ptr<SpriteInstanceBatch>>& listBatch )
     {
-        vector<PrimitiveBatch*> primitives;
-        primitives.reserve( batches.size() );
-        for ( const unique_ptr<SpriteInstanceBatch>& pBatch : batches )
+        vector<PrimitiveBatch*> listPrimitive;
+        listPrimitive.reserve( listBatch.size() );
+        for ( const unique_ptr<SpriteInstanceBatch>& pBatch : listBatch )
         {
             if ( pBatch != nullptr && pBatch->_batch != nullptr )
-                primitives.push_back( pBatch->_batch.get() );
+                listPrimitive.push_back( pBatch->_batch.get() );
         }
-        manager.getPrimitiveRegistry().removeInstanceBatches( vector_reference<PrimitiveBatch* const>( primitives.data(), primitives.size() ) );
-        for ( const unique_ptr<SpriteInstanceBatch>& pBatch : batches )
+        manager.getPrimitiveRegistry().removeInstanceBatches( vector_reference<PrimitiveBatch* const>( listPrimitive.data(), listPrimitive.size() ) );
+        for ( const unique_ptr<SpriteInstanceBatch>& pBatch : listBatch )
         {
             if ( pBatch != nullptr )
                 pBatch->shutdown(); // 이미 빠진 배치의 소멸자는 레지스트리를 건드리지 않는다

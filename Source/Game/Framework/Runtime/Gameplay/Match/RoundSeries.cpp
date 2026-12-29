@@ -27,7 +27,7 @@ namespace sw
     {
         if ( applySettings( settings ) == false )
             return false;
-        _totals.clear();
+        _listTotal.clear();
         _roundIndex                 = 0;
         _roundTicksRemaining        = 0;
         _intermissionTicksRemaining = 0;
@@ -40,7 +40,7 @@ namespace sw
     {
         if ( participantCount < 1 )
             return false;
-        _totals.assign( static_cast<size_t>( participantCount ), 0 );
+        _listTotal.assign( static_cast<size_t>( participantCount ), 0 );
         _winner = kNoWinner;
         startRound( 0 );
         return true;
@@ -71,21 +71,21 @@ namespace sw
         return _roundTicksRemaining > 0 ? RoundSeriesStepResult::None : RoundSeriesStepResult::TimeUp;
     }
 
-    RoundSeriesResult RoundSeries::reportRound( const vector<int32>& roundScores )
+    RoundSeriesResult RoundSeries::reportRound( const vector<int32>& listRoundScore )
     {
-        if ( _phase != RoundSeriesPhase::RoundActive || roundScores.size() != _totals.size() )
+        if ( _phase != RoundSeriesPhase::RoundActive || listRoundScore.size() != _listTotal.size() )
             return RoundSeriesResult::Rejected;
         const int32 participantCount = getParticipantCount();
         for ( int32 participant = 0; participant < participantCount; ++participant )
         {
-            _totals[static_cast<size_t>( participant )] += getPlacementPoint( computeRank( roundScores, participant ) );
+            _listTotal[static_cast<size_t>( participant )] += getPlacementPoint( computeRank( listRoundScore, participant ) );
         }
         return finishRound();
     }
 
     RoundSeriesResult RoundSeries::reportRoundWinner( int32 winner )
     {
-        const bool bKnownWinner = winner == kNoWinner || VectorUtil::isValidIndex( _totals, winner );
+        const bool bKnownWinner = winner == kNoWinner || VectorUtil::isValidIndex( _listTotal, winner );
         if ( _phase != RoundSeriesPhase::RoundActive || bKnownWinner == false )
             return RoundSeriesResult::Rejected;
         // 무승부 라운드는 모두 1 위이고, 아니면 이긴 쪽이 1 위, 나머지가 2 위이다.
@@ -93,7 +93,7 @@ namespace sw
         for ( int32 participant = 0; participant < participantCount; ++participant )
         {
             const int32 rank = winner == kNoWinner || winner == participant ? 1 : 2;
-            _totals[static_cast<size_t>( participant )] += getPlacementPoint( rank );
+            _listTotal[static_cast<size_t>( participant )] += getPlacementPoint( rank );
         }
         return finishRound();
     }
@@ -104,9 +104,9 @@ namespace sw
         const MaxIndexResult best = VectorUtil::findMaxIndex(
             getParticipantCount(),
             [this]( int32 participant )
-        { return _totals[static_cast<size_t>( participant )]; },
+        { return _listTotal[static_cast<size_t>( participant )]; },
             [this]( int32 participant )
-        { return _totals[static_cast<size_t>( participant )] >= _settings._winScore; } );
+        { return _listTotal[static_cast<size_t>( participant )] >= _settings._winScore; } );
         const bool bDecided = best._index >= 0 && ( best._bTied == false || _settings._tieRule == RoundSeriesTieRule::Draw );
         if ( bDecided )
         {
@@ -130,12 +130,12 @@ namespace sw
             context.addError( "round series winner is not a participant" );
     }
 
-    int32 RoundSeries::computeRank( const vector<int32>& roundScores, int32 participant )
+    int32 RoundSeries::computeRank( const vector<int32>& listRoundScore, int32 participant )
     {
-        if ( VectorUtil::isValidIndex( roundScores, participant ) == false )
+        if ( VectorUtil::isValidIndex( listRoundScore, participant ) == false )
             return 0;
-        const int32 score = roundScores[static_cast<size_t>( participant )];
-        return 1 + ContainerUtil::countIf( roundScores, [score]( const int32 other )
+        const int32 score = listRoundScore[static_cast<size_t>( participant )];
+        return 1 + ContainerUtil::countIf( listRoundScore, [score]( const int32 other )
         { return other > score; } );
     }
 
@@ -143,15 +143,15 @@ namespace sw
     {
         if ( rank < 1 )
             return 0;
-        const vector<int32>& points = _settings._placementPoints;
-        if ( points.empty() )
+        const vector<int32>& listPoint = _settings._listPlacementPoint;
+        if ( listPoint.empty() )
             return rank == 1 ? 1 : 0;
         const size_t placement = static_cast<size_t>( rank - 1 );
-        return placement < points.size() ? points[placement] : 0;
+        return placement < listPoint.size() ? listPoint[placement] : 0;
     }
 
     int32 RoundSeries::getTotal( int32 participant ) const
     {
-        return VectorUtil::isValidIndex( _totals, participant ) ? _totals[static_cast<size_t>( participant )] : 0;
+        return VectorUtil::isValidIndex( _listTotal, participant ) ? _listTotal[static_cast<size_t>( participant )] : 0;
     }
 } // namespace sw

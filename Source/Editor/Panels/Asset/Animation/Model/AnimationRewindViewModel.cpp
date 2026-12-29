@@ -52,21 +52,21 @@ namespace sw::editor
             static float64 getViewTime( const AnimationRewindRecorder& rewind ) { return rewind.isScrubbing() ? rewind.getScrubTime() : rewind.getLatestTime(); }
 
             /** @brief 기록된 뼈대(부모 → 자식 선)와 상태 이름을 그립니다(이번 프레임만). */
-            static void drawSkeleton( DebugDrawQueueSubsystem& queue, const WorldOrigin& origin, const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& inoutPositions,
+            static void drawSkeleton( DebugDrawQueueSubsystem& queue, const WorldOrigin& origin, const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& inoutListPosition,
                                       const float4& color, bool bLabel )
             {
-                AnimationRewindRecorder::computeAbsoluteBonePositions( track, frame, inoutPositions );
-                if ( inoutPositions.empty() )
+                AnimationRewindRecorder::computeAbsoluteBonePositions( track, frame, inoutListPosition );
+                if ( inoutListPosition.empty() )
                     return;
                 const hashed_string category( kDrawCategory );
-                for ( size_t boneIndex = 0; boneIndex < inoutPositions.size(); ++boneIndex )
+                for ( size_t boneIndex = 0; boneIndex < inoutListPosition.size(); ++boneIndex )
                 {
-                    const int32 parentIndex = track._parentIndices[boneIndex];
+                    const int32 parentIndex = track._listParentIndex[boneIndex];
                     if ( parentIndex >= 0 )
-                        queue.drawLine( origin, inoutPositions[static_cast<size_t>( parentIndex )], inoutPositions[boneIndex], color, Duration::zero(), category );
+                        queue.drawLine( origin, inoutListPosition[static_cast<size_t>( parentIndex )], inoutListPosition[boneIndex], color, Duration::zero(), category );
                 }
                 if ( bLabel && frame._state._stateName.empty() == false )
-                    queue.drawText( origin, inoutPositions[0] + float3{ 0.0f, kLabelLift, 0.0f }, frame._state._stateName.c_str(), color, Duration::zero(), category );
+                    queue.drawText( origin, inoutListPosition[0] + float3{ 0.0f, kLabelLift, 0.0f }, frame._state._stateName.c_str(), color, Duration::zero(), category );
             }
 
             [[nodiscard]] static bool tryGetTrackCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -106,7 +106,7 @@ namespace sw::editor
                          &AnimationRewindViewModelInternal::tryGetScrubbing, Simulation );
 
     AnimationRewindViewModel::AnimationRewindViewModel()
-        : _scratchPositions{}
+        : _listScratchPosition{}
     {
     }
 
@@ -202,7 +202,7 @@ namespace sw::editor
                 continue;
             const AnimationRewindFrame* pFrame = track.findFrame( viewTime );
             if ( pFrame != nullptr )
-                Internal::drawSkeleton( queue, origin, track, *pFrame, _scratchPositions, bSelected ? selectedColor : otherColor, bSelected );
+                Internal::drawSkeleton( queue, origin, track, *pFrame, _listScratchPosition, bSelected ? selectedColor : otherColor, bSelected );
         }
     }
 } // namespace sw::editor

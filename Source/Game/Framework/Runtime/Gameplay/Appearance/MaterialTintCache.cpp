@@ -9,7 +9,7 @@
 namespace sw
 {
     MaterialTintCache::MaterialTintCache()
-        : _entries{}
+        : _listEntry{}
     {
     }
 
@@ -17,7 +17,7 @@ namespace sw
     {
         if ( pMaterial == nullptr )
             return nullptr;
-        for ( const Entry& entry : _entries )
+        for ( const Entry& entry : _listEntry )
         {
             const float4& cached     = entry._linearColor;
             const bool    bSameColor = cached._x == linearColor._x && cached._y == linearColor._y && cached._z == linearColor._z && cached._w == linearColor._w;
@@ -30,8 +30,8 @@ namespace sw
             return nullptr;
         entry._instance->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), linearColor );
         entry._linearColor = linearColor;
-        _entries.push_back( std::move( entry ) );
-        return &_entries.back()._instance;
+        _listEntry.push_back( std::move( entry ) );
+        return &_listEntry.back()._instance;
     }
 
     shared_ptr<MaterialInstance> MaterialTintCache::getOrCreateLinearInstance( Material* pMaterial, const float4& linearColor )

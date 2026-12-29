@@ -56,7 +56,7 @@ namespace sw
         /** @brief 열린 판의 밭입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
         const FarmField& getField() const { return requireField(); }
         // 밭이 바뀔 때마다 베이스의 판 번호(`getViewRevision`)를 올린다 — 뷰가 견주어 바뀐 때만 맞춘다.
-        void collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;

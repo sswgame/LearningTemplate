@@ -18,19 +18,19 @@
 namespace sw
 {
     FlagCatalog::FlagCatalog()
-        : _entries{}
+        : _listEntry{}
     {
     }
 
     bool FlagCatalog::loadFromAsset( const AssetID& assetID )
     {
-        _entries.clear();
+        _listEntry.clear();
         return XMLReadUtil::loadAssetDocument( assetID, "Flags", *this, &FlagCatalog::readRoot );
     }
 
     bool FlagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        _entries.clear();
+        _listEntry.clear();
         return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagCatalog::readRoot );
     }
 
@@ -47,20 +47,20 @@ namespace sw
             if ( bParamsRead == false )
                 continue;
             const hashed_string name = params._name;
-            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _entries, FlagCatalogEntryParams{ params } ) == false )
+            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _listEntry, FlagCatalogEntryParams{ params } ) == false )
             {
                 context.addError( "FlagCatalog.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", name.c_str() );
                 continue;
             }
         }
         if ( context.hasError() )
-            _entries.clear();
+            _listEntry.clear();
         return context.hasError() == false;
     }
 
-    bool FlagCatalog::declareAll( string_view sourceName, vector<FlagName>* pOutAddedList ) const
+    bool FlagCatalog::declareAll( string_view sourceName, vector<FlagName>* pOutListAdded ) const
     {
-        for ( const FlagCatalogEntryParams& entry : _entries )
+        for ( const FlagCatalogEntryParams& entry : _listEntry )
         {
             const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( entry._name, entry._lifetime );
             if ( declared.has_value() == false )
@@ -68,8 +68,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "FlagCatalog.DeclareFailed", "%#: flag '%#' could not be declared: %#", sourceName, entry._name.c_str(), declared.error() );
                 return false;
             }
-            if ( pOutAddedList != nullptr && declared->_bAdded )
-                pOutAddedList->push_back( declared->_name );
+            if ( pOutListAdded != nullptr && declared->_bAdded )
+                pOutListAdded->push_back( declared->_name );
         }
         return true;
     }

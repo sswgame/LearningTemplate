@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _from{};
         PROPERTY( Name = "to" )
-        vector<hashed_string> _toList{};
+        vector<hashed_string> _listTo{};
     };
 
     /** @brief `<Remove parameter>` 의 칸입니다. */
@@ -99,8 +99,8 @@ namespace sw
             return false;
         const auto matches = [&section]( const hashed_string& tag )
         { return section.matchesTag( tag ); };
-        const bool bIncluded = _includes.empty() || ContainerUtil::containsIf( _includes, matches );
-        return bIncluded && ContainerUtil::containsIf( _excludes, matches ) == false;
+        const bool bIncluded = _listInclude.empty() || ContainerUtil::containsIf( _listInclude, matches );
+        return bIncluded && ContainerUtil::containsIf( _listExclude, matches ) == false;
     }
 
     namespace
@@ -116,7 +116,7 @@ namespace sw
 
             static const DriveTypeRow& getDriveTypeRow( CustomizationDriveType type )
             {
-                static constexpr auto kRows = EnumArray<CustomizationDriveType, DriveTypeRow>::makeKeyed( {
+                static constexpr auto kArrRow = EnumArray<CustomizationDriveType, DriveTypeRow>::makeKeyed( {
                     {         CustomizationDriveType::Morph, { CustomizationValueType::Number, false }},
                     {CustomizationDriveType::BoneProportion, { CustomizationValueType::Number, false }},
                     {CustomizationDriveType::MaterialScalar,  { CustomizationValueType::Number, true }},
@@ -124,7 +124,7 @@ namespace sw
                     {    CustomizationDriveType::DyeChannel,   { CustomizationValueType::Color, true }},
                     {   CustomizationDriveType::PaletteSwap,  { CustomizationValueType::Color, false }},
                 } );
-                return kRows[type];
+                return kArrRow[type];
             }
 
             static constexpr int32 kColorBits = 8; ///< 공유 코드 · 세이브의 색 채널 하나
@@ -223,26 +223,26 @@ namespace sw
             static void makeDefaultColor( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._number = param._defaultColor; }
             static void snapColor( const CustomizationParamDef& param, CustomizationValue& inoutValue )
             {
-                inoutValue._number = CustomizationParamDef::snapToSwatch( param._swatches, inoutValue._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
-                inoutValue._number = unorm8x4::fromFloat4( inoutValue._number ).toFloat4();                      // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
+                inoutValue._number = CustomizationParamDef::snapToSwatch( param._listSwatch, inoutValue._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
+                inoutValue._number = unorm8x4::fromFloat4( inoutValue._number ).toFloat4();                        // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
             }
             static void pickColor( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
             {
-                if ( value._colors.empty() == false )
+                if ( value._listColor.empty() == false )
                 {
                     inoutValues.setColor( value._parameter,
-                                          value._colors[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._colors.size() ) )] );
+                                          value._listColor[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._listColor.size() ) )] );
                 }
             }
-            static void storeColor( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._colors.push_back( value._number ); }
-            static bool hasPresetColor( const CharacterAppearanceValueDef& value ) { return value._colors.empty() == false; }
+            static void storeColor( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._listColor.push_back( value._number ); }
+            static bool hasPresetColor( const CharacterAppearanceValueDef& value ) { return value._listColor.empty() == false; }
 
             // ---------------------------------------------------------------- 값 꼴: 항목 이름
             static void writeOption( BitWriter& writer, const CustomizationValue& value ) { writer.writeUint32( CustomizationSchemaDef::toSavedHash( value._option ) ); }
             static bool readOptionValue( BitReader& reader, const CustomizationParamDef* pParam, CustomizationValue& outValue )
             {
                 const uint32 optionHash = reader.readUint32();
-                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_choices )
+                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_listChoice )
                                                             : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
                 return reader.hasFailed() == false;
             }
@@ -250,14 +250,14 @@ namespace sw
             static void snapOption( const CustomizationParamDef&, CustomizationValue& ) {} // 항목 이름은 격자가 없다
             static void pickOption( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
             {
-                if ( value._choices.empty() == false )
+                if ( value._listChoice.empty() == false )
                 {
                     inoutValues.setOption( value._parameter,
-                                           value._choices[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._choices.size() ) )] );
+                                           value._listChoice[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._listChoice.size() ) )] );
                 }
             }
-            static void storeOption( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._choices.push_back( value._option ); }
-            static bool hasPresetOption( const CharacterAppearanceValueDef& value ) { return value._choices.empty() == false; }
+            static void storeOption( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._listChoice.push_back( value._option ); }
+            static bool hasPresetOption( const CharacterAppearanceValueDef& value ) { return value._listChoice.empty() == false; }
 
             static void readDrive( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
@@ -286,7 +286,7 @@ namespace sw
                     context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), EnumNameCache::getEnumName( drive._type ), drive._target.c_str() );
                     return;
                 }
-                inoutParam._drives.push_back( drive );
+                inoutParam._listDrive.push_back( drive );
             }
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
@@ -314,15 +314,15 @@ namespace sw
                 else if ( prefab.empty() == false && sprite.empty() == false )
                     context.addError( "Appearance.OptionAssetTypeInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", source._path, schemaID.c_str(), option._name.c_str() );
                 else
-                    inoutParam._choices.push_back( option );
+                    inoutParam._listChoice.push_back( option );
             }
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
             {
                 const CustomizationConditionParams params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
                 CustomizationConditionDef          condition;
-                condition._parameter = params._parameter;
-                condition._choices   = params._choices;
+                condition._parameter  = params._parameter;
+                condition._listChoice = params._listChoice;
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
                 if ( pTarget == nullptr )
@@ -349,13 +349,13 @@ namespace sw
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on non-slider '%#' cannot have min/max", source._path, schema._id.c_str(), inoutParam._name.c_str(), condition._parameter.c_str() );
                     return;
                 }
-                else if ( CustomizationParamDef::isOptionType( pTarget->_type ) == false || condition._choices.empty() )
+                else if ( CustomizationParamDef::isOptionType( pTarget->_type ) == false || condition._listChoice.empty() )
                 {
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' needs options (choice) or min/max (slider)", source._path, schema._id.c_str(), inoutParam._name.c_str(),
                                       condition._parameter.c_str() );
                     return;
                 }
-                for ( const hashed_string& option : condition._choices )
+                for ( const hashed_string& option : condition._listChoice )
                 {
                     if ( pTarget->findOption( option ) == nullptr )
                     {
@@ -363,7 +363,7 @@ namespace sw
                                           condition._parameter.c_str() );
                     }
                 }
-                inoutParam._conditions.push_back( condition );
+                inoutParam._listCondition.push_back( condition );
             }
 
             /** @brief 매개변수 하나의 자식(`<Drive>` · `<Option>` · `<Condition>`)을 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
@@ -405,30 +405,30 @@ namespace sw
                 if ( type == CustomizationType::Attachment && param._socket.empty() )
                     context.addError( "Appearance.AttachmentNeedsSocket", "%#: schema '%#' attachment '%#' needs a socket", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                 // 고르기 · 부착은 선택지를, 슬라이더 · 색은 드라이브를 받는다.
-                using Element                              = XMLCatalogElement<ParameterReader>;
-                static constexpr Element kOptionElements[] = {
+                using Element                                = XMLCatalogElement<ParameterReader>;
+                static constexpr Element kArrOptionElement[] = {
                     Element::of<&ParameterReader::readOption>( "Option" ),
                     Element::of<&ParameterReader::readCondition>( "Condition" ),
                 };
-                static constexpr Element kDriveElements[] = {
+                static constexpr Element kArrDriveElement[] = {
                     Element::of<&ParameterReader::readDrive>( "Drive" ),
                     Element::of<&ParameterReader::readCondition>( "Condition" ),
                 };
                 ParameterReader reader{ inoutSchema, param, source };
                 const bool      bOptionType = CustomizationParamDef::isOptionType( type );
                 if ( bOptionType )
-                    XMLElementReadResult::readChildren( reader, node, context, kOptionElements, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kArrOptionElement, source ).relayTo( context );
                 else
-                    XMLElementReadResult::readChildren( reader, node, context, kDriveElements, source ).relayTo( context );
+                    XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source ).relayTo( context );
                 if ( bOptionType )
                 {
-                    if ( param._choices.empty() )
+                    if ( param._listChoice.empty() )
                     {
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                     }
                     else if ( param._defaultOption.empty() )
                     {
-                        param._defaultOption = param._choices.front()._name;
+                        param._defaultOption = param._listChoice.front()._name;
                     }
                     else if ( param.findOption( param._defaultOption ) == nullptr )
                     {
@@ -436,7 +436,7 @@ namespace sw
                                           param._defaultOption.c_str() );
                     }
                 }
-                inoutSchema._parameters.push_back( param );
+                inoutSchema._listParameter.push_back( param );
             }
 
             /** @brief 견본 묶음의 `<Swatch name color/>` 를 읽는 쪽입니다. */
@@ -451,8 +451,8 @@ namespace sw
                     if ( params._name.empty() )
                         return true; // 빠진 이름은 위 읽기가 보고서에 남겼다
                     // 색 목록은 이름 목록과 순서가 같다. 이름을 더했을 때만 색을 더한다.
-                    if ( GameDataXML::addUnique<nullptr>( params._name, node, _source, context, _palette._swatchNames, _palette._id.c_str() ) )
-                        _palette._swatches.push_back( params._color );
+                    if ( GameDataXML::addUnique<nullptr>( params._name, node, _source, context, _palette._listSwatchName, _palette._id.c_str() ) )
+                        _palette._listSwatch.push_back( params._color );
                     return true;
                 }
             };
@@ -461,16 +461,16 @@ namespace sw
             static void readPalette( const XMLNode& node, GameCatalog<CustomizationSchemaCatalog::Palette>& inoutPaletteCatalog, ValidationContext& context, const XMLSourceText& source )
             {
                 CustomizationSchemaCatalog::Palette palette;
-                palette._id                          = GameDataXML::readDef<CustomizationPaletteParams>( node, source, context )._value._id;
-                using Element                        = XMLCatalogElement<PaletteReader>;
-                static constexpr Element kElements[] = {
+                palette._id                            = GameDataXML::readDef<CustomizationPaletteParams>( node, source, context )._value._id;
+                using Element                          = XMLCatalogElement<PaletteReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&PaletteReader::readSwatch>( "Swatch" ),
                 };
                 PaletteReader reader{ palette, source };
-                XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
                 if ( palette._id.empty() )
                     return;
-                if ( palette._swatches.empty() )
+                if ( palette._listSwatch.empty() )
                 {
                     context.addError( "Appearance.PaletteInvalid", "%#: palette '%#' needs at least one <Swatch>", source._path, palette._id.c_str() );
                     return;
@@ -493,9 +493,9 @@ namespace sw
                     CustomizationMigrationOp               op;
                     op._type              = type;
                     op._from              = params._from;
-                    op._toList            = params._toList;
-                    const bool bCountFits = type == CustomizationMigrationType::Rename ? op._toList.size() == 1 : op._toList.size() >= 2;
-                    if ( bCountFits == false || VectorUtil::contains( op._toList, op._from ) )
+                    op._listTo            = params._listTo;
+                    const bool bCountFits = type == CustomizationMigrationType::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
+                    if ( bCountFits == false || VectorUtil::contains( op._listTo, op._from ) )
                     {
                         context.addError( "Appearance.MigrationTargets", "%#: schema '%#' <%#> from '%#' needs %# new name(s) other than itself in 'to'", _source._path, _schema._id.c_str(), node.getName(),
                                           op._from.c_str(), type == CustomizationMigrationType::Rename ? "one" : "two or more" );
@@ -522,7 +522,7 @@ namespace sw
                 bool add( const CustomizationMigrationOp& op )
                 {
                     if ( op._from.empty() == false )
-                        _migration._ops.push_back( op );
+                        _migration._listOp.push_back( op );
                     return true;
                 }
             };
@@ -534,7 +534,7 @@ namespace sw
             static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, ValidationContext& context, const XMLSourceText& source )
             {
                 CustomizationMigrationDef migration;
-                const int32               expectedVersion = static_cast<int32>( inoutSchema._migrations.size() + CustomizationMigrationDef::kFirstVersion );
+                const int32               expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationMigrationDef::kFirstVersion );
                 const int32               toVersion       = GameDataXML::readDef<CustomizationMigrationParams>( node, source, context )._value._toVersion;
                 if ( toVersion != expectedVersion || toVersion > inoutSchema._version )
                 {
@@ -542,21 +542,21 @@ namespace sw
                                       expectedVersion, inoutSchema._version );
                     return;
                 }
-                migration._toVersion                 = static_cast<uint32>( toVersion );
-                using Element                        = XMLCatalogElement<MigrationReader>;
-                static constexpr Element kElements[] = {
+                migration._toVersion                   = static_cast<uint32>( toVersion );
+                using Element                          = XMLCatalogElement<MigrationReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&MigrationReader::readRename>( "Rename" ),
                     Element::of<&MigrationReader::readSplit>( "Split" ),
                     Element::of<&MigrationReader::readPaletteIndexToColor>( "PaletteIndexToColor" ),
                     Element::of<&MigrationReader::readRemove>( "Remove" ),
                 };
                 MigrationReader reader{ inoutSchema, migration, source };
-                XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
-                inoutSchema._migrations.push_back( migration );
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
+                inoutSchema._listMigration.push_back( migration );
             }
 
-            /** @brief 단계 하나를 값 목록에 겁니다. 옮길 수 없는 값(견본 번호가 묶음 밖 · 수가 아님)은 그 값만 빼고 @p inoutDroppedList 에 이름을 담습니다. */
-            static void applyMigrationOp( const CustomizationMigrationOp& op, vector<CustomizationValue>& inoutValueList, vector<hashed_string>& inoutDroppedList )
+            /** @brief 단계 하나를 값 목록에 겁니다. 옮길 수 없는 값(견본 번호가 묶음 밖 · 수가 아님)은 그 값만 빼고 @p inoutListDropped 에 이름을 담습니다. */
+            static void applyMigrationOp( const CustomizationMigrationOp& op, vector<CustomizationValue>& inoutListValue, vector<hashed_string>& inoutListDropped )
             {
                 const auto isFrom = [&op]( const CustomizationValue& value )
                 { return CustomizationSchemaDef::matchesStoredName( value._parameter, op._from ); };
@@ -564,29 +564,29 @@ namespace sw
                 {
                     case CustomizationMigrationType::Remove:
                     {
-                        (void)VectorUtil::removeIf( inoutValueList, isFrom );
+                        (void)VectorUtil::removeIf( inoutListValue, isFrom );
                         return;
                     }
                     case CustomizationMigrationType::Rename:
                     case CustomizationMigrationType::Split:
                     {
-                        vector<CustomizationValue> movedList;
-                        for ( const CustomizationValue& value : inoutValueList )
+                        vector<CustomizationValue> listMoved;
+                        for ( const CustomizationValue& value : inoutListValue )
                         {
                             if ( isFrom( value ) )
-                                movedList.push_back( value );
+                                listMoved.push_back( value );
                         }
-                        (void)VectorUtil::removeIf( inoutValueList, isFrom );
-                        for ( const CustomizationValue& moved : movedList )
+                        (void)VectorUtil::removeIf( inoutListValue, isFrom );
+                        for ( const CustomizationValue& moved : listMoved )
                         {
-                            for ( const hashed_string& to : op._toList )
+                            for ( const hashed_string& to : op._listTo )
                             {
                                 // 새 이름의 값이 이미 있으면 그것이 뒤에 정한 값이다 — 옛 값으로 덮지 않는다
-                                if ( VectorUtil::containsBy<&CustomizationValue::_parameter>( inoutValueList, to ) )
+                                if ( VectorUtil::containsBy<&CustomizationValue::_parameter>( inoutListValue, to ) )
                                     continue;
                                 CustomizationValue copied = moved;
                                 copied._parameter         = to;
-                                inoutValueList.push_back( copied );
+                                inoutListValue.push_back( copied );
                             }
                         }
                         return;
@@ -597,21 +597,21 @@ namespace sw
                         const auto isOutside = [&op, &isFrom]( const CustomizationValue& value )
                         {
                             const float32 index = value._number._x;
-                            return isFrom( value ) && ( ( index >= 0.0f ) == false || index + 0.5f >= static_cast<float32>( op._swatches.size() ) );
+                            return isFrom( value ) && ( ( index >= 0.0f ) == false || index + 0.5f >= static_cast<float32>( op._listSwatch.size() ) );
                         };
-                        for ( const CustomizationValue& value : inoutValueList )
+                        for ( const CustomizationValue& value : inoutListValue )
                         {
                             if ( isOutside( value ) )
-                                inoutDroppedList.push_back( op._from );
+                                inoutListDropped.push_back( op._from );
                         }
-                        (void)VectorUtil::removeIf( inoutValueList, isOutside );
-                        for ( CustomizationValue& value : inoutValueList )
+                        (void)VectorUtil::removeIf( inoutListValue, isOutside );
+                        for ( CustomizationValue& value : inoutListValue )
                         {
                             if ( isFrom( value ) == false )
                                 continue;
                             value._parameter = op._from; // 공유 코드의 자리 이름도 지금 이름으로
                             value._option    = hashed_string{};
-                            value._number    = op._swatches[MathUtil::roundToInt<size_t>( value._number._x )];
+                            value._number    = op._listSwatch[MathUtil::roundToInt<size_t>( value._number._x )];
                         }
                         return;
                     }
@@ -624,21 +624,21 @@ namespace sw
 
     const CustomizationTypeInfo& CustomizationTypeInfo::find( CustomizationType type )
     {
-        using Internal                                                              = CustomizationSchemaDefInternal;
-        using Value                                                                 = CustomizationValueType;
-        static constexpr EnumArray<CustomizationType, CustomizationTypeInfo> kInfos = EnumArray<CustomizationType, CustomizationTypeInfo>::makeKeyed( {
+        using Internal                                                                = CustomizationSchemaDefInternal;
+        using Value                                                                   = CustomizationValueType;
+        static constexpr EnumArray<CustomizationType, CustomizationTypeInfo> kArrInfo = EnumArray<CustomizationType, CustomizationTypeInfo>::makeKeyed( {
             {    CustomizationType::Slider,    { Value::Number, false, &Internal::readSliderParams }},
             {     CustomizationType::Color,      { Value::Color, false, &Internal::readColorParams }},
             {    CustomizationType::Choice,    { Value::Option, false, &Internal::readChoiceParams }},
             {CustomizationType::Attachment, { Value::Option, true, &Internal::readAttachmentParams }},
         } );
-        return kInfos[type];
+        return kArrInfo[type];
     }
 
     const CustomizationValueTypeInfo& CustomizationValueTypeInfo::find( CustomizationType type )
     {
-        using Internal                                                                        = CustomizationSchemaDefInternal;
-        static constexpr EnumArray<CustomizationValueType, CustomizationValueTypeInfo> kInfos = EnumArray<CustomizationValueType, CustomizationValueTypeInfo>::makeKeyed( {
+        using Internal                                                                          = CustomizationSchemaDefInternal;
+        static constexpr EnumArray<CustomizationValueType, CustomizationValueTypeInfo> kArrInfo = EnumArray<CustomizationValueType, CustomizationValueTypeInfo>::makeKeyed( {
             {CustomizationValueType::Number,
              { 1, 1, &Internal::writeNumber, &Internal::readNumberValue, &Internal::makeDefaultNumber, &Internal::snapNumber, &Internal::pickNumber, &Internal::storeNumber, &Internal::hasPresetNumber }},
             { CustomizationValueType::Color,
@@ -647,7 +647,7 @@ namespace sw
              { 0, 0, &Internal::writeOption, &Internal::readOptionValue, &Internal::makeDefaultOption, &Internal::snapOption, &Internal::pickOption, &Internal::storeOption,
              &Internal::hasPresetOption }                                                                                                                                                                },
         } );
-        return kInfos[CustomizationTypeInfo::find( type )._valueType];
+        return kArrInfo[CustomizationTypeInfo::find( type )._valueType];
     }
 
     void CustomizationParamDef::writeColorChannel( BitWriter& writer, float32 value )
@@ -662,7 +662,7 @@ namespace sw
 
     const CustomizationOptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
     {
-        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _choices, option );
+        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _listChoice, option );
     }
 
     CustomizationValue CustomizationParamDef::makeDefaultValue() const
@@ -675,7 +675,7 @@ namespace sw
 
     const CustomizationParamDef* CustomizationSchemaDef::findParameter( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&CustomizationParamDef::_name>( _parameters, name );
+        return VectorUtil::findBy<&CustomizationParamDef::_name>( _listParameter, name );
     }
 
     bool CustomizationSchemaCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
@@ -687,7 +687,7 @@ namespace sw
         struct CatalogReader
         {
             CustomizationSchemaCatalog&     _catalog;
-            vector<CustomizationSchemaDef>& _schemas; ///< 견본을 이은 뒤 카탈로그에 더한다(카탈로그의 정의는 더한 뒤 고치지 않는다)
+            vector<CustomizationSchemaDef>& _listSchema; ///< 견본을 이은 뒤 카탈로그에 더한다(카탈로그의 정의는 더한 뒤 고치지 않는다)
             const XMLSourceText&            _source;
 
             bool readPalette( const XMLNode& node, ValidationContext& context )
@@ -719,50 +719,50 @@ namespace sw
                     }
                 }
                 // 판 n 의 값은 판 n+1 .. 지금 판의 단계를 모두 지나야 한다 — 빠진 판이 있으면 그 판의 세이브를 올릴 수 없다.
-                if ( schema._migrations.size() + CustomizationMigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )
+                if ( schema._listMigration.size() + CustomizationMigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )
                 {
                     context.addError( "Appearance.MigrationMissing", "%#: schema '%#' is version %# but has %# <Migration> step(s) - versions 1..%# each need one", _source._path, schema._id.c_str(), schema._version,
-                                      schema._migrations.size(), schema._version );
+                                      schema._listMigration.size(), schema._version );
                 }
                 // 공유 코드와 네트워크는 매개변수 이름을 32 비트 해시로 싣는다. 한 스키마 안에서 해시가 겹치면 안 된다.
-                for ( size_t lhs = 0; lhs < schema._parameters.size(); ++lhs )
+                for ( size_t lhs = 0; lhs < schema._listParameter.size(); ++lhs )
                 {
-                    for ( size_t rhs = lhs + 1; rhs < schema._parameters.size(); ++rhs )
+                    for ( size_t rhs = lhs + 1; rhs < schema._listParameter.size(); ++rhs )
                     {
-                        if ( static_cast<uint32>( schema._parameters[lhs]._name.getHash() ) == static_cast<uint32>( schema._parameters[rhs]._name.getHash() ) )
+                        if ( static_cast<uint32>( schema._listParameter[lhs]._name.getHash() ) == static_cast<uint32>( schema._listParameter[rhs]._name.getHash() ) )
                         {
                             context.addError( "Appearance.IDHashClash", "%#: schema '%#' parameters '%#' and '%#' share a 32-bit name hash - rename one", _source._path, schema._id.c_str(),
-                                              schema._parameters[lhs]._name.c_str(), schema._parameters[rhs]._name.c_str() );
+                                              schema._listParameter[lhs]._name.c_str(), schema._listParameter[rhs]._name.c_str() );
                         }
                     }
                 }
-                _schemas.push_back( schema );
+                _listSchema.push_back( schema );
                 return true;
             }
         };
-        using Element                        = XMLCatalogElement<CatalogReader>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
             Element::of<&CatalogReader::readPalette>( "Palette" ),
             Element::of<&CatalogReader::readSchema>( "Schema" ),
         };
-        vector<CustomizationSchemaDef> schemas;
-        CatalogReader                  reader{ *this, schemas, source };
-        XMLElementReadResult::readChildren( reader, root, context, kElements, source ).relayTo( context );
+        vector<CustomizationSchemaDef> listSchema;
+        CatalogReader                  reader{ *this, listSchema, source };
+        XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ).relayTo( context );
         // 견본 묶음은 파일 어디에 적어도 된다 — 스키마를 다 읽은 뒤 이름으로 잇는다. 모르는 묶음은 오류다(자유 색으로 조용히 풀지 않는다).
-        const auto linkPalette = [this]( const hashed_string& id, vector<float4>& outSwatches )
+        const auto linkPalette = [this]( const hashed_string& id, vector<float4>& outListSwatch )
         {
             const Palette* pPalette = findPalette( id );
             if ( pPalette != nullptr )
-                outSwatches = pPalette->_swatches;
+                outListSwatch = pPalette->_listSwatch;
             return pPalette != nullptr;
         };
-        for ( CustomizationSchemaDef& schema : schemas )
+        for ( CustomizationSchemaDef& schema : listSchema )
         {
-            for ( CustomizationMigrationDef& migration : schema._migrations )
+            for ( CustomizationMigrationDef& migration : schema._listMigration )
             {
-                for ( CustomizationMigrationOp& op : migration._ops )
+                for ( CustomizationMigrationOp& op : migration._listOp )
                 {
-                    const bool bUnknownPalette = op._type == CustomizationMigrationType::PaletteIndexToColor && linkPalette( op._palette, op._swatches ) == false;
+                    const bool bUnknownPalette = op._type == CustomizationMigrationType::PaletteIndexToColor && linkPalette( op._palette, op._listSwatch ) == false;
                     if ( bUnknownPalette )
                     {
                         context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' migration to version %# names unknown palette '%#'", source._path, schema._id.c_str(), migration._toVersion,
@@ -770,10 +770,10 @@ namespace sw
                     }
                 }
             }
-            for ( CustomizationParamDef& param : schema._parameters )
+            for ( CustomizationParamDef& param : schema._listParameter )
             {
                 // 드라이브의 주인은 같은 스키마의 고르기여야 한다 — 그 고르기가 낸 부품만 그 이름을 주인으로 가진다.
-                for ( const CustomizationDriveDef& drive : param._drives )
+                for ( const CustomizationDriveDef& drive : param._listDrive )
                 {
                     if ( drive._owner.empty() )
                         continue;
@@ -784,7 +784,7 @@ namespace sw
                                           param._name.c_str(), drive._owner.c_str() );
                     }
                 }
-                if ( param._palette.empty() == false && linkPalette( param._palette, param._swatches ) == false )
+                if ( param._palette.empty() == false && linkPalette( param._palette, param._listSwatch ) == false )
                     context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' color '%#' names unknown palette '%#'", source._path, schema._id.c_str(), param._name.c_str(), param._palette.c_str() );
             }
             // 겹친 id 는 더하지 않고 오류로 남는다. 스키마 원소는 여기서 모르므로 줄 없이 경로만 단다.
@@ -793,13 +793,13 @@ namespace sw
         return context.getIssues().size() == errorCountBefore;
     }
 
-    float4 CustomizationParamDef::snapToSwatch( const vector<float4>& swatches, const float4& color )
+    float4 CustomizationParamDef::snapToSwatch( const vector<float4>& listSwatch, const float4& color )
     {
-        if ( swatches.empty() )
+        if ( listSwatch.empty() )
             return color;
-        const float4* pBest    = &swatches.front();
+        const float4* pBest    = &listSwatch.front();
         float32       bestDist = MathUtil::kMaxFloat;
-        for ( const float4& swatch : swatches )
+        for ( const float4& swatch : listSwatch )
         {
             const float4  delta = swatch - color;
             const float32 dist  = delta._x * delta._x + delta._y * delta._y + delta._z * delta._z + delta._w * delta._w;
@@ -830,18 +830,18 @@ namespace sw
         return unorm8::fromRaw( static_cast<uint8>( MathUtil::min<uint32>( step, unorm8::kMaxRaw ) ) ).toFloat();
     }
 
-    expected<void> CustomizationSchemaDef::normalize( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutDroppedList ) const
+    expected<void> CustomizationSchemaDef::normalize( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutListDropped ) const
     {
         // 값을 쓰는 입구는 하나다 — 옛 판 값은 여기서 지금 판으로 올린다(해석기 · 편집 창 · 감시 값이 같은 길). 더 새 판이면 기본값만 담고 까닭을 돌려준다.
         CustomizationValueSet upgraded;
-        vector<hashed_string> droppedList;
-        const expected<void>  result = migrate( values, upgraded, &droppedList );
-        if ( pOutDroppedList != nullptr )
-            pOutDroppedList->insert( pOutDroppedList->end(), droppedList.begin(), droppedList.end() );
+        vector<hashed_string> listDropped;
+        const expected<void>  result = migrate( values, upgraded, &listDropped );
+        if ( pOutListDropped != nullptr )
+            pOutListDropped->insert( pOutListDropped->end(), listDropped.begin(), listDropped.end() );
         if ( result.has_value() == false )
             upgraded.clear();
         outValues.clear();
-        for ( const CustomizationParamDef& param : _parameters )
+        for ( const CustomizationParamDef& param : _listParameter )
         {
             CustomizationValue        value       = param.makeDefaultValue();
             const CustomizationValue* pGiven      = upgraded.findValue( param._name );
@@ -850,8 +850,8 @@ namespace sw
                 value._number = pGiven->_number;
             else if ( pGiven != nullptr && param.findOption( pGiven->_option ) != nullptr )
                 value._option = pGiven->_option;
-            else if ( pGiven != nullptr && pOutDroppedList != nullptr )
-                pOutDroppedList->push_back( pGiven->_option );
+            else if ( pGiven != nullptr && pOutListDropped != nullptr )
+                pOutListDropped->push_back( pGiven->_option );
             // 기본값도 같은 격자로 맞춘다. 정규화를 두 번 해도 결과가 같아야 하고, 전송한 값과 기본값이 비트까지 같아야 하기 때문이다.
             CustomizationValueTypeInfo::find( param._type )._snap( param, value );
             outValues.setValue( value );
@@ -860,35 +860,35 @@ namespace sw
         return result;
     }
 
-    expected<void> CustomizationSchemaDef::migrate( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutDroppedList ) const
+    expected<void> CustomizationSchemaDef::migrate( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutListDropped ) const
     {
         const uint32 current = getVersion();
         const uint32 stored  = values.getSchemaVersion().value_or( current ); // 판을 찍지 않은 값은 지금 판의 값이다
         if ( stored > current )
             return unexpected( Error{ ErrorType::Unsupported, "customization values are from a newer schema version than this content", _id.view() } );
-        vector<CustomizationValue> valueList = values.getValues();
-        vector<hashed_string>      droppedList;
+        vector<CustomizationValue> listValue = values.getValues();
+        vector<hashed_string>      listDropped;
         for ( uint32 version = stored + 1; version <= current; ++version )
         {
             const size_t stepIndex = static_cast<size_t>( version - CustomizationMigrationDef::kFirstVersion );
-            if ( stepIndex >= _migrations.size() )
+            if ( stepIndex >= _listMigration.size() )
                 return unexpected( Error{ ErrorType::NotFound, "the schema has no migration step to this version", _id.view() } ); // 읽기가 이미 오류로 알린 스키마
-            for ( const CustomizationMigrationOp& op : _migrations[stepIndex]._ops )
+            for ( const CustomizationMigrationOp& op : _listMigration[stepIndex]._listOp )
             {
-                CustomizationSchemaDefInternal::applyMigrationOp( op, valueList, droppedList );
+                CustomizationSchemaDefInternal::applyMigrationOp( op, listValue, listDropped );
             }
         }
         // 단계를 다 지나고도 이 판에 없는 이름은 뜻이 없다 — 그 값만 뺀다(쿠킹 검사가 단계 없는 제거 · 이름 바꾸기를 막으므로 정상 콘텐츠에서는 생기지 않는다)
         outValues.clear();
-        for ( const CustomizationValue& value : valueList )
+        for ( const CustomizationValue& value : listValue )
         {
             if ( findParameter( value._parameter ) != nullptr )
                 outValues.setValue( value );
             else
-                droppedList.push_back( value._parameter );
+                listDropped.push_back( value._parameter );
         }
-        if ( pOutDroppedList != nullptr )
-            pOutDroppedList->insert( pOutDroppedList->end(), droppedList.begin(), droppedList.end() );
+        if ( pOutListDropped != nullptr )
+            pOutListDropped->insert( pOutListDropped->end(), listDropped.begin(), listDropped.end() );
         outValues.setSchemaVersion( current );
         return {};
     }
@@ -906,9 +906,9 @@ namespace sw
     {
         if ( hash == 0 )
             return hashed_string{};
-        utf8               buffers[constant::buffer::kMax16];
-        const FormatResult result = formatstring( buffers, constant::buffer::kMax16, "#%08x", hash );
-        return hashed_string( string_view( buffers, result.getLength() ) );
+        utf8               arrBuffer[constant::buffer::kMax16];
+        const FormatResult result = formatstring( arrBuffer, constant::buffer::kMax16, "#%08x", hash );
+        return hashed_string( string_view( arrBuffer, result.getLength() ) );
     }
 
     uint32 CustomizationSchemaDef::toSavedHash( const hashed_string& name )
@@ -923,7 +923,7 @@ namespace sw
 
     bool CustomizationParamDef::isActive( const CustomizationSchemaDef& schema, const CustomizationValueSet& normalizedValues ) const
     {
-        for ( const CustomizationConditionDef& condition : _conditions )
+        for ( const CustomizationConditionDef& condition : _listCondition )
         {
             const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
             const CustomizationValue*    pValue  = normalizedValues.findValue( condition._parameter );
@@ -938,7 +938,7 @@ namespace sw
                 if ( bInRange == false )
                     return false;
             }
-            else if ( VectorUtil::contains( condition._choices, pValue->_option ) == false )
+            else if ( VectorUtil::contains( condition._listChoice, pValue->_option ) == false )
             {
                 return false;
             }
@@ -958,7 +958,7 @@ namespace sw
         inoutValues.setValue( value );
         if ( bSymmetric == false || pParam->_symmetry.empty() )
             return true;
-        for ( const CustomizationParamDef& partner : _parameters )
+        for ( const CustomizationParamDef& partner : _listParameter )
         {
             const bool bNotMirrorPartner = partner._symmetry != pParam->_symmetry || partner._name == pParam->_name || partner._type != pParam->_type;
             if ( bNotMirrorPartner )

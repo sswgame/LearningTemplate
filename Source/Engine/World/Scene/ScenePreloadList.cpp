@@ -41,40 +41,40 @@ namespace sw
         return SceneDocument::kAssetType.makeCompanionPath( scenePath, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked }, kExtension );
     }
 
-    void ScenePreloadList::collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outPaths )
+    void ScenePreloadList::collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outListPath )
     {
-        outPaths.clear();
-        objects.forEachGameObject( key, [&outPaths]( const GameObject* pObject )
+        outListPath.clear();
+        objects.forEachGameObject( key, [&outListPath]( const GameObject* pObject )
         {
             for ( Component* pComponent : pObject->getComponents() )
             {
                 if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                     continue;
-                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&outPaths]( const AssetPathValue& value )
+                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&outListPath]( const AssetPathValue& value )
                 {
                     const string_view path = value.getPath();
                     if ( ScenePreloadListInternal::isPreloadable( path ) )
-                        outPaths.push_back( PathUtil::normalizeSeparators( path ) );
+                        outListPath.push_back( PathUtil::normalizeSeparators( path ) );
                 } ) );
             }
         } );
-        VectorUtil::sortUnique( outPaths );
+        VectorUtil::sortUnique( outListPath );
     }
 
-    bool ScenePreloadList::write( const AbsolutePath& diskPath, const vector<string>& pathList )
+    bool ScenePreloadList::write( const AbsolutePath& diskPath, const vector<string>& listPath )
     {
         // 읽는 형식에 담아 쓴다 — 칸을 고치면 읽기와 쓰기가 함께 따라온다.
         ScenePreloadListFile file{};
-        file._version = kFormat._version;
-        file._paths   = pathList;
+        file._version  = kFormat._version;
+        file._listPath = listPath;
         JSONDocument document;
         JSONFields::writeProperties( document.makeObject(), file );
         return document.saveToFile( diskPath, 2 );
     }
 
-    bool ScenePreloadList::read( const AssetID& assetID, vector<string>& outPaths )
+    bool ScenePreloadList::read( const AssetID& assetID, vector<string>& outListPath )
     {
-        outPaths.clear();
+        outListPath.clear();
         auto [file, bValid] = JSONFields::readAsset<ScenePreloadListFile>( assetID );
         if ( bValid == false )
         {
@@ -83,7 +83,7 @@ namespace sw
         }
         if ( kFormat.accept( file._version, assetID.view() ) == false )
             return false;
-        outPaths = std::move( file._paths );
+        outListPath = std::move( file._listPath );
         return true;
     }
 } // namespace sw

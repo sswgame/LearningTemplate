@@ -45,8 +45,8 @@ namespace sw
          * @brief 줄 머리에 오는 리플렉션 매크로 철자 전부입니다(ENUMERATOR 는 열거자 이름 뒤에 온다).
          * @details `#if` 아래 매크로 검사(`AstVisitor::startsWithReflectMacro`)와 libclang 파싱을 건너뛸지 보는 키워드 찾기(`ReflectionPipeline`)가 함께 쓴다.
          */
-        inline constexpr const utf8* kLeadingMacroNames[] = { kReflect._pMacroName, kEnum._pMacroName, kProperty._pMacroName, kFunction._pMacroName,
-                                                              kReflectContainer._pMacroName, kReflectBodyMacro };
+        inline constexpr const utf8* kArrLeadingMacroName[] = { kReflect._pMacroName, kEnum._pMacroName, kProperty._pMacroName, kFunction._pMacroName,
+                                                                kReflectContainer._pMacroName, kReflectBodyMacro };
         /** @brief `REFLECT_BODY( … )` 표식 함수의 annotate 머리 글입니다. 뒤에 지정자(`DevOnly`)가 붙고, 없으면 비어 있다. */
         inline constexpr const utf8* kReflectBodyAnnotation = SW_REFLECT_ANNOTATION_REFLECT_BODY;
         inline constexpr const utf8* kReflectBodyMarkerFn   = "__sw_reflect_body";
@@ -100,7 +100,7 @@ namespace sw
          * @brief 남는 비트를 뜻하는 속성 철자입니다(`[[maybe_unused]]` · `__attribute__( ( unused ) )`). 이 속성이 붙은 비트 필드는 값이 없어 상태 선언을 묻지 않는다.
          * @details libclang 은 이 속성을 종류로 드러내지 않고(`CXCursor_UnexposedAttr`) 속성 범위의 토큰으로만 보인다. 멤버 이름(`_reserved`)으로 가르면 그 이름의 값 멤버가 조용히 빠진다.
          */
-        inline constexpr const utf8* kUnusedAttributes[] = { "maybe_unused", "unused" };
+        inline constexpr const utf8* kArrUnusedAttribute[] = { "maybe_unused", "unused" };
     } // namespace annotation
 
     /**
@@ -117,32 +117,32 @@ namespace sw
 #undef REGISTER_TYPE_IDENTITY
 
         /** @brief 글(문자 원소가 `char`)로 싣는 문자열 템플릿입니다. */
-        inline constexpr const utf8* kStringTemplates[] = { kString, "std::basic_string" };
+        inline constexpr const utf8* kArrStringTemplate[] = { kString, "std::basic_string" };
         /** @brief 글 뷰 템플릿입니다. 인자로는 글로 담아 가리키고(`ReflectTypeOpsOf<string_view>`), 반환으로는 막는다. */
         inline constexpr const utf8* kStringView = "std::basic_string_view";
         /**
          * @brief 반사 인자로 만들 수 없는 형식입니다(글 · 네트워크 값으로 지을 수 없는 호출 대상). 기본값이 있으면 반사 인자 목록에서 빠지고
          *        호출기가 C++ 기본값을 쓴다(`MemberCollectorInternal::fillParameters`). 없으면 생성 오류다.
          */
-        inline constexpr const utf8* kNonArgumentTypes[] = { kDelegate, kMulticastDelegate };
+        inline constexpr const utf8* kArrNonArgumentType[] = { kDelegate, kMulticastDelegate };
         /** @brief 가변 길이 시퀀스로 싣는 템플릿입니다. */
-        inline constexpr const utf8* kVectorTemplates[] = { kVector, "std::vector" };
+        inline constexpr const utf8* kArrVectorTemplate[] = { kVector, "std::vector" };
         /** @brief 고정 길이 시퀀스로 싣는 템플릿입니다. */
-        inline constexpr const utf8* kArrayTemplates[] = { kArray, "std::array" };
+        inline constexpr const utf8* kArrArrayTemplate[] = { kArray, "std::array" };
         /**
-         * @brief 이름 · 경로 칸 형식입니다(글 형식 `kStringTemplates` 과 함께) — 다른 데이터를 가리키는 칸이라 C++ 문자열 기본값이 엔진이 정한 기본값인지 묻는다
+         * @brief 이름 · 경로 칸 형식입니다(글 형식 `kArrStringTemplate` 과 함께) — 다른 데이터를 가리키는 칸이라 C++ 문자열 기본값이 엔진이 정한 기본값인지 묻는다
          *        (`PROPERTY( DefaultName )` · `Required`). 이것들의 `vector` 도 같다.
          */
-        inline constexpr const utf8* kNameFieldTypes[] = { kHashedString, kDataPath, kAssetID, kTagID, kFlagName, kAssetRef };
+        inline constexpr const utf8* kArrNameFieldType[] = { kHashedString, kDataPath, kAssetID, kTagID, kFlagName, kAssetRef };
         /**
          * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CustomState )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorInternal::hasStateValue`).
          */
-        inline constexpr const utf8* kNonStateTypes[] = { kSubscription, kSubscriptionList, kDelegate, kMulticastDelegate,
-                                                          kDelegateSlot, kSharedAssetRef, kSharedAssetBinding, kAssetHandle, kBoundAssetRef, kAssetReloadWatch,
-                                                          kConsumerToken, kMaterialCacheHandle, kPhysicsCommandSlot, kAnimationPhaseTaskLink,
-                                                          kDevCounter, kIdentityToken, kThreadRole, kMutex, kWeakPointer, "std::weak_ptr" };
+        inline constexpr const utf8* kArrNonStateType[] = { kSubscription, kSubscriptionList, kDelegate, kMulticastDelegate,
+                                                            kDelegateSlot, kSharedAssetRef, kSharedAssetBinding, kAssetHandle, kBoundAssetRef, kAssetReloadWatch,
+                                                            kConsumerToken, kMaterialCacheHandle, kPhysicsCommandSlot, kAnimationPhaseTaskLink,
+                                                            kDevCounter, kIdentityToken, kThreadRole, kMutex, kWeakPointer, "std::weak_ptr" };
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */
-        inline constexpr const utf8* kSharedPointerTemplates[] = { kSharedPointer, "std::shared_ptr" };
+        inline constexpr const utf8* kArrSharedPointerTemplate[] = { kSharedPointer, "std::shared_ptr" };
     } // namespace typeidentity
 } // namespace sw

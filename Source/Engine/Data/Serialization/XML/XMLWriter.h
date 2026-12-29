@@ -81,7 +81,7 @@ namespace sw
     private:
         string      _ownedText; ///< `XMLWriter()` 가 쓰는 버퍼
         string*     _pString;
-        OpenElement _openArray[WriteLimits::kMaxWriterDepth];
+        OpenElement _arrOpen[WriteLimits::kMaxWriterDepth];
         size_t      _startSize;
         uint32      _depth;
         uint8       _bStartTagOpen : 1;

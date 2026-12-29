@@ -23,9 +23,9 @@ namespace sw::editor
     {
         struct CatalogDocumentInternal
         {
-            static const CatalogDocument::Group* findGroup( const vector<CatalogDocument::Group>& groups, string_view name )
+            static const CatalogDocument::Group* findGroup( const vector<CatalogDocument::Group>& listGroup, string_view name )
             {
-                for ( const CatalogDocument::Group& group : groups )
+                for ( const CatalogDocument::Group& group : listGroup )
                 {
                     if ( string_view( group._name ) == name )
                         return &group;
@@ -38,7 +38,7 @@ namespace sw::editor
             {
                 const auto isTaken = [&document, &group, column]( string_view candidate )
                 {
-                    for ( const int32 rowIndex : group._rows )
+                    for ( const int32 rowIndex : group._listRow )
                     {
                         const string* pValue = document.findCellValue( rowIndex, column );
                         if ( pValue != nullptr && string_view( *pValue ) == candidate )
@@ -55,13 +55,13 @@ namespace sw::editor
                 if ( pKey == nullptr )
                     return string();
                 // 행마다 앞 값들을 훑으면 그룹의 행 수의 제곱이다(원문을 고칠 때마다 돈다). 값은 문서가 든 글이라 복사하지 않는다.
-                unordered_set<string_view> valueSet;
-                valueSet.reserve( group._rows.size() );
-                for ( const int32 rowIndex : group._rows )
+                unordered_set<string_view> uniqueValue;
+                uniqueValue.reserve( group._listRow.size() );
+                for ( const int32 rowIndex : group._listRow )
                 {
                     const string* pValue    = document.findCellValue( rowIndex, *pKey );
                     const bool    bHasValue = pValue != nullptr && pValue->empty() == false;
-                    if ( bHasValue && valueSet.insert( string_view{ *pValue } ).second == false )
+                    if ( bHasValue && uniqueValue.insert( string_view{ *pValue } ).second == false )
                         return *pValue;
                 }
                 return string();
@@ -77,9 +77,9 @@ namespace sw::editor
             /** @brief 원소에 열쇠 말고 적은 것이 없으면 true 입니다. 작업 칸(`_before` 등)도 적은 것이다. */
             static bool isEmptyWritten( const CatalogXMLElement& element, const string& keyAttribute )
             {
-                if ( element._children.empty() == false )
+                if ( element._listChild.empty() == false )
                     return false;
-                for ( const CatalogXMLAttribute& attribute : element._attributes )
+                for ( const CatalogXMLAttribute& attribute : element._listAttribute )
                 {
                     if ( attribute._name != keyAttribute )
                         return false;
@@ -113,12 +113,12 @@ namespace sw::editor
                 if ( parentOwner.isValid() == false )
                     return false;
                 XMLNode parentChild = parentOwner.findChild( name.c_str() );
-                for ( const int32 childIndex : draft.get( ownerIndex )._children )
+                for ( const int32 childIndex : draft.get( ownerIndex )._listChild )
                 {
                     const CatalogXMLElement& written = draft.get( childIndex );
                     if ( written._name != name )
                         continue;
-                    const bool bLeafInBoth = parentChild.isValid() && written._children.empty() && parentChild.findChild().isValid() == false;
+                    const bool bLeafInBoth = parentChild.isValid() && written._listChild.empty() && parentChild.findChild().isValid() == false;
                     if ( bLeafInBoth == false )
                         return false;
                     size_t parentCount = 0;
@@ -126,10 +126,10 @@ namespace sw::editor
                     {
                         ++parentCount;
                         const optional<uint32> writtenAttribute = written.findAttribute( attribute.getName() );
-                        if ( writtenAttribute.has_value() == false || string_view( written._attributes[*writtenAttribute]._value ) != string_view( attribute.getValue() ) )
+                        if ( writtenAttribute.has_value() == false || string_view( written._listAttribute[*writtenAttribute]._value ) != string_view( attribute.getValue() ) )
                             return false;
                     }
-                    if ( parentCount != written._attributes.size() )
+                    if ( parentCount != written._listAttribute.size() )
                         return false;
                     parentChild = parentChild.findNextSibling( name.c_str() );
                 }
@@ -143,7 +143,7 @@ namespace sw::editor
         , _state{ stack }
         , _error{}
         , _parsed{}
-        , _groups{}
+        , _listGroup{}
         , _inheritance{}
         , _onUndoApplied{}
         , _generation{ 0 }
@@ -220,9 +220,9 @@ namespace sw::editor
     uint32 CatalogDocument::countRows() const
     {
         uint32 rowCount = 0;
-        for ( const Group& group : _groups )
+        for ( const Group& group : _listGroup )
         {
-            rowCount += static_cast<uint32>( group._rows.size() );
+            rowCount += static_cast<uint32>( group._listRow.size() );
         }
         return rowCount;
     }
@@ -248,11 +248,11 @@ namespace sw::editor
         return _inheritance.findInherited( _parsed.getElement( elementIndex ), column );
     }
 
-    void CatalogDocument::collectChildSections( int32 elementIndex, vector<CatalogChildSection>& outSections ) const
+    void CatalogDocument::collectChildSections( int32 elementIndex, vector<CatalogChildSection>& outListSection ) const
     {
-        outSections.clear();
+        outListSection.clear();
         if ( canCreateVariant( elementIndex ) )
-            _inheritance.collectChildSections( _parsed, elementIndex, outSections );
+            _inheritance.collectChildSections( _parsed, elementIndex, outListSection );
     }
 
     bool CatalogDocument::canCreateVariant( int32 elementIndex ) const
@@ -264,22 +264,22 @@ namespace sw::editor
         return pKey != nullptr && row.findAttribute( *pKey ).has_value();
     }
 
-    void CatalogDocument::collectVisibleRows( const Group& group, string_view filter, vector<int32>& outRows ) const
+    void CatalogDocument::collectVisibleRows( const Group& group, string_view filter, vector<int32>& outListRow ) const
     {
-        outRows.clear();
-        const EditorListFilter filters{ filter };
-        if ( filters.isActive() == false )
+        outListRow.clear();
+        const EditorListFilter listFilter{ filter };
+        if ( listFilter.isActive() == false )
         {
-            outRows = group._rows;
+            outListRow = group._listRow;
             return;
         }
-        for ( const int32 rowIndex : group._rows )
+        for ( const int32 rowIndex : group._listRow )
         {
-            for ( const CatalogXMLAttribute& attribute : _parsed.getElement( rowIndex )._attributes )
+            for ( const CatalogXMLAttribute& attribute : _parsed.getElement( rowIndex )._listAttribute )
             {
-                if ( filters.matches( attribute._value ) )
+                if ( listFilter.matches( attribute._value ) )
                 {
-                    outRows.push_back( rowIndex );
+                    outListRow.push_back( rowIndex );
                     break;
                 }
             }
@@ -291,14 +291,14 @@ namespace sw::editor
         const bool bSame = _pDocument == &document && _generation == document.getGeneration() && string_view{ _filter } == filter;
         if ( bSame )
             return;
-        _pDocument                                   = &document;
-        _generation                                  = document.getGeneration();
-        _filter                                      = string{ filter };
-        const vector<CatalogDocument::Group>& groups = document.getGroups();
-        _groupRows.resize( groups.size() );
-        for ( size_t groupIndex = 0; groupIndex < groups.size(); ++groupIndex )
+        _pDocument                                      = &document;
+        _generation                                     = document.getGeneration();
+        _filter                                         = string{ filter };
+        const vector<CatalogDocument::Group>& listGroup = document.getGroups();
+        _listGroupRow.resize( listGroup.size() );
+        for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
         {
-            document.collectVisibleRows( groups[groupIndex], filter, _groupRows[groupIndex] );
+            document.collectVisibleRows( listGroup[groupIndex], filter, _listGroupRow[groupIndex] );
         }
     }
 
@@ -315,7 +315,7 @@ namespace sw::editor
     void CatalogDocument::rebuildFromText()
     {
         ++_generation;
-        _groups.clear();
+        _listGroup.clear();
         _error.clear();
         const expected<void> parsed = _parsed.parse( _text );
         if ( parsed.has_value() == false )
@@ -327,7 +327,7 @@ namespace sw::editor
         {
             const CatalogXMLElement& row    = _parsed.getElement( rowIndex );
             Group*                   pGroup = nullptr;
-            for ( Group& group : _groups )
+            for ( Group& group : _listGroup )
             {
                 if ( group._name == row._name )
                 {
@@ -337,20 +337,20 @@ namespace sw::editor
             }
             if ( pGroup == nullptr )
             {
-                _groups.emplace_back();
-                pGroup        = &_groups.back();
+                _listGroup.emplace_back();
+                pGroup        = &_listGroup.back();
                 pGroup->_name = row._name;
             }
-            pGroup->_rows.push_back( rowIndex );
-            for ( const CatalogXMLAttribute& attribute : row._attributes )
+            pGroup->_listRow.push_back( rowIndex );
+            for ( const CatalogXMLAttribute& attribute : row._listAttribute )
             {
-                pGroup->_columns.push_back( attribute._name ); // 겹침은 아래서 한 번에 거른다(행마다 열을 훑으면 행 x 열 제곱이다)
+                pGroup->_listColumn.push_back( attribute._name ); // 겹침은 아래서 한 번에 거른다(행마다 열을 훑으면 행 x 열 제곱이다)
             }
-            _inheritance.collectInheritedColumns( row, pGroup->_columns ); // 물려받은 칸도 보이고 고칠 수 있어야 한다
+            _inheritance.collectInheritedColumns( row, pGroup->_listColumn ); // 물려받은 칸도 보이고 고칠 수 있어야 한다
         }
-        for ( Group& group : _groups )
+        for ( Group& group : _listGroup )
         {
-            (void)VectorUtil::removeRepeated<unordered_set<string>>( group._columns );                                                   // 처음 나온 순서를 지킨다
+            (void)VectorUtil::removeRepeated<unordered_set<string>>( group._listColumn );                                                // 처음 나온 순서를 지킨다
             group._duplicateID = CatalogDocumentInternal::findDuplicateID( *this, group, _inheritance.findKeyAttribute( group._name ) ); // 그리기마다 세면 행 수의 제곱이다 — 원문이 바뀔 때만 센다
         }
     }
@@ -425,34 +425,34 @@ namespace sw::editor
         using Internal = CatalogDocumentInternal;
         if ( _parsed.isParsed() == false )
             return failNotParsed();
-        vector<CatalogXMLNewAttribute> attributes;
-        const Group*                   pGroup  = Internal::findGroup( _groups, groupName );
+        vector<CatalogXMLNewAttribute> listAttribute;
+        const Group*                   pGroup  = Internal::findGroup( _listGroup, groupName );
         const string*                  pKey    = _inheritance.findKeyAttribute( groupName );
         bool                           bHasKey = false;
         if ( pGroup != nullptr )
         {
-            for ( const string& column : pGroup->_columns )
+            for ( const string& column : pGroup->_listColumn )
             {
-                const string* pLastValue = findCellValue( pGroup->_rows.back(), column );
+                const string* pLastValue = findCellValue( pGroup->_listRow.back(), column );
                 const bool    bKey       = pKey != nullptr && column == *pKey;
                 bHasKey                  = bHasKey || bKey;
                 if ( bKey )
-                    attributes.push_back( CatalogXMLNewAttribute{ column, Internal::makeUniqueValue( *this, *pGroup, column, "new" ) } );
+                    listAttribute.push_back( CatalogXMLNewAttribute{ column, Internal::makeUniqueValue( *this, *pGroup, column, "new" ) } );
                 else if ( pLastValue != nullptr )
-                    attributes.push_back( CatalogXMLNewAttribute{ column, *pLastValue } );
+                    listAttribute.push_back( CatalogXMLNewAttribute{ column, *pLastValue } );
             }
         }
         // 열쇠는 규칙 표의 선언만 채운다. 선언이 없는 종류의 첫 행은 칸 없이 시작한다(칸 이름으로 id 를 짐작하지 않는다).
         if ( pKey != nullptr && bHasKey == false )
-            attributes.insert( attributes.begin(), CatalogXMLNewAttribute{ *pKey, pGroup != nullptr ? Internal::makeUniqueValue( *this, *pGroup, *pKey, "new" ) : string( "new" ) } );
-        return applyEdit( CatalogXMLText::appendChildElement( _text, _parsed.getElement( _parsed.getRootIndex() ), _parsed.getElements(), groupName, attributes ) );
+            listAttribute.insert( listAttribute.begin(), CatalogXMLNewAttribute{ *pKey, pGroup != nullptr ? Internal::makeUniqueValue( *this, *pGroup, *pKey, "new" ) : string( "new" ) } );
+        return applyEdit( CatalogXMLText::appendChildElement( _text, _parsed.getElement( _parsed.getRootIndex() ), _parsed.getElements(), groupName, listAttribute ) );
     }
 
-    bool CatalogDocument::addChild( int32 parentIndex, string_view name, const vector<CatalogXMLNewAttribute>& attributes )
+    bool CatalogDocument::addChild( int32 parentIndex, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )
     {
         if ( validateElement( parentIndex ) == false )
             return false;
-        return applyEdit( CatalogXMLText::appendChildElement( _text, _parsed.getElement( parentIndex ), _parsed.getElements(), name, attributes ) );
+        return applyEdit( CatalogXMLText::appendChildElement( _text, _parsed.getElement( parentIndex ), _parsed.getElements(), name, listAttribute ) );
     }
 
     bool CatalogDocument::removeRow( int32 elementIndex )
@@ -468,7 +468,7 @@ namespace sw::editor
         if ( validateElement( elementIndex ) == false )
             return false;
         const CatalogXMLElement& original = _parsed.getElement( elementIndex );
-        const Group*             pGroup   = Internal::findGroup( _groups, original._name );
+        const Group*             pGroup   = Internal::findGroup( _listGroup, original._name );
         if ( pGroup == nullptr || original._parent != _parsed.getRootIndex() )
         {
             _error = "only a table row can be duplicated";
@@ -493,12 +493,12 @@ namespace sw::editor
             setError( draftParsed.error() );
             return false;
         }
-        const vector<int32>& rows = draft.getRowIndices();
+        const vector<int32>& listRow = draft.getRowIndices();
         optional<int32>      copyIndex;
-        for ( size_t rowPosition = 0; rowPosition + 1 < rows.size(); ++rowPosition )
+        for ( size_t rowPosition = 0; rowPosition + 1 < listRow.size(); ++rowPosition )
         {
-            if ( rows[rowPosition] == elementIndex )
-                copyIndex = rows[rowPosition + 1];
+            if ( listRow[rowPosition] == elementIndex )
+                copyIndex = listRow[rowPosition + 1];
         }
         if ( copyIndex.has_value() == false )
         {
@@ -506,7 +506,7 @@ namespace sw::editor
             return false;
         }
         StringBuilder<constant::buffer::kMax256> copyBase; // 파일에 저장되는 id 의 바탕이라 자르지 않는다
-        copyBase.appendFormat( "%#_copy", original._attributes[*keyIndex]._value );
+        copyBase.appendFormat( "%#_copy", original._listAttribute[*keyIndex]._value );
         const string           copiedValue = Internal::makeUniqueValue( *this, *pGroup, *pKey, copyBase.view() );
         const expected<string> editedAgain = CatalogXMLText::setAttributeValue( edited, draft.getElement( *copyIndex ), *pKey, copiedValue );
         if ( editedAgain.has_value() == false )
@@ -526,8 +526,8 @@ namespace sw::editor
         }
         const CatalogXMLElement& row    = _parsed.getElement( elementIndex );
         const string&            key    = *_inheritance.findKeyAttribute( row._name );
-        const string&            id     = row._attributes[row.findAttribute( key ).value()]._value; // 변형을 만들 수 있는 행은 열쇠 속성이 있다(canCreateVariant)
-        const Group*             pGroup = CatalogDocumentInternal::findGroup( _groups, row._name );
+        const string&            id     = row._listAttribute[row.findAttribute( key ).value()]._value; // 변형을 만들 수 있는 행은 열쇠 속성이 있다(canCreateVariant)
+        const Group*             pGroup = CatalogDocumentInternal::findGroup( _listGroup, row._name );
         if ( pGroup == nullptr )
         {
             _error = "only a table row can have a variant";
@@ -535,11 +535,11 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax256> variantBase; // 파일에 저장되는 id 의 바탕이라 자르지 않는다
         variantBase.appendFormat( "%#_variant", id );
-        const vector<CatalogXMLNewAttribute> attributes{
+        const vector<CatalogXMLNewAttribute> listAttribute{
             CatalogXMLNewAttribute{ key, CatalogDocumentInternal::makeUniqueValue( *this, *pGroup, key, variantBase.view() ) },
             CatalogXMLNewAttribute{ DataInheritance::kBaseAttribute, id }
         };
-        return addChild( _parsed.getRootIndex(), row._name, attributes );
+        return addChild( _parsed.getRootIndex(), row._name, listAttribute );
     }
 
     void CatalogDocument::replaceText( string_view text )
@@ -619,7 +619,7 @@ namespace sw::editor
             return false;
         }
         const optional<uint32> opIndex   = written.has_value() ? draft.get( *written ).findAttribute( DataInheritance::kOpAttribute ) : nullopt;
-        const bool             bReplaced = opIndex.has_value() && draft.get( *written )._attributes[*opIndex]._value == DataInheritance::kOpReplace;
+        const bool             bReplaced = opIndex.has_value() && draft.get( *written )._listAttribute[*opIndex]._value == DataInheritance::kOpReplace;
         const string           columnName{ column };
         const utf8*            pInherited = parentNode.isValid() && bReplaced == false && bKey == false ? parentNode.findAttribute( columnName.c_str() ) : nullptr;
         if ( pInherited != nullptr && value == string_view( pInherited ) )
@@ -687,10 +687,10 @@ namespace sw::editor
         if ( ensuredOwner.has_value() == false )
             return false;
         const int32                    ownerIndex = *ensuredOwner;
-        vector<CatalogXMLNewAttribute> attributes;
+        vector<CatalogXMLNewAttribute> listAttribute;
         bool                           bWrote   = false;
         bool                           bCleared = false;
-        for ( const int32 childIndex : draft.get( ownerIndex )._children )
+        for ( const int32 childIndex : draft.get( ownerIndex )._listChild )
         {
             const CatalogXMLElement& child = draft.get( childIndex );
             if ( child._name != nameText )
@@ -701,10 +701,10 @@ namespace sw::editor
                 continue;
             }
             bWrote = true;
-            attributes.clear();
-            for ( const CatalogXMLAttribute& attribute : child._attributes )
+            listAttribute.clear();
+            for ( const CatalogXMLAttribute& attribute : child._listAttribute )
             {
-                attributes.push_back( CatalogXMLNewAttribute{ attribute._name, attribute._value } );
+                listAttribute.push_back( CatalogXMLNewAttribute{ attribute._name, attribute._value } );
             }
         }
         if ( bCleared && draft.removeGroup( ownerIndex, name ) == false )
@@ -716,14 +716,14 @@ namespace sw::editor
             {
                 if ( draft.copyNode( ownerIndex, child ) == false )
                     return false;
-                attributes.clear();
+                listAttribute.clear();
                 for ( XMLAttribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    attributes.push_back( CatalogXMLNewAttribute{ string( attribute.getName() ), string( attribute.getValue() ) } );
+                    listAttribute.push_back( CatalogXMLNewAttribute{ string( attribute.getName() ), string( attribute.getValue() ) } );
                 }
             }
         }
-        if ( draft.appendChild( ownerIndex, name, attributes ) == false )
+        if ( draft.appendChild( ownerIndex, name, listAttribute ) == false )
             return false;
         return commitChildEdit( draft.getText() );
     }
@@ -751,7 +751,7 @@ namespace sw::editor
             // 마지막 원소를 지우면 다시 물려받게 된다 - 지운 뜻대로 비운다.
             const int32   ownerIndex     = draft.find( ownerPath ).value(); // 지운 원소를 담던 원소다
             const XMLNode parentOwner    = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
-            const bool    bAnyLeft       = ContainerUtil::containsIf( draft.get( ownerIndex )._children, [&]( int32 childIndex )
+            const bool    bAnyLeft       = ContainerUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
             { return draft.get( childIndex )._name == path.back()._name; } );
             const bool    bParentHasType = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
             if ( bParentHasType &&
@@ -799,23 +799,23 @@ namespace sw::editor
         const bool              bEarlier  = direction == StepDirection::Previous;
         const CatalogChildStep& leaf      = path.back();
         const XMLNode           flatOwner = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( _parsed.getElement( rowIndex ) ), CatalogDocumentInternal::makeOwnerPath( path ) );
-        vector<string>          keys;
+        vector<string>          listKey;
         for ( const XMLNode child : flatOwner.children( leaf._name.c_str() ) )
         {
-            keys.push_back( string( child.getAttributeText( leaf._keyAttribute.c_str() ) ) );
+            listKey.push_back( string( child.getAttributeText( leaf._keyAttribute.c_str() ) ) );
         }
         size_t position = 0;
-        while ( position < keys.size() && keys[position] != leaf._key )
+        while ( position < listKey.size() && listKey[position] != leaf._key )
         {
             ++position;
         }
-        if ( position >= keys.size() )
+        if ( position >= listKey.size() )
         {
             _error = "the element to move is not in the merged list";
             return false;
         }
         const bool bAtFirst = bEarlier && position == 0;
-        const bool bAtLast  = bEarlier == false && position + 1 == keys.size();
+        const bool bAtLast  = bEarlier == false && position + 1 == listKey.size();
         if ( bAtFirst || bAtLast )
             return true;
 
@@ -829,7 +829,7 @@ namespace sw::editor
         if ( draft.moveToEnd( draft.find( path ).value() ) == false )
             return false;
         const int32 target = draft.find( path ).value();
-        const bool  bSet   = bEarlier ? draft.setAttribute( target, DataInheritance::kBeforeAttribute, keys[position - 1] ) : draft.setAttribute( target, DataInheritance::kAfterAttribute, keys[position + 1] );
+        const bool  bSet   = bEarlier ? draft.setAttribute( target, DataInheritance::kBeforeAttribute, listKey[position - 1] ) : draft.setAttribute( target, DataInheritance::kAfterAttribute, listKey[position + 1] );
         return bSet && commitChildEdit( draft.getText() );
     }
 

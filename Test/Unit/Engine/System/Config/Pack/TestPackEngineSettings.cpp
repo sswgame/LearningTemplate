@@ -47,22 +47,22 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 {
     using Internal             = PackEngineSettingsTestInternal;
     const sw::string       xml = Internal::makeText( "_windowTitle=\"Probe Game\" _uiPauseMenu=\"engine/ui/screens/pause.ui.xml\"",
-                                                     "<_userSettingDefaultMap><entry key=\"gameplay.fieldOfView\">80</entry></_userSettingDefaultMap>",
+                                                     "<_mapUserSettingDefault><entry key=\"gameplay.fieldOfView\">80</entry></_mapUserSettingDefault>",
                                                      "<inputMap path=\"game/probe/data/probe.input.xml\" />" );
     sw::PackEngineSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( xml, "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "Probe Game" ), settings._windowTitle );
     SW_EXPECT_EQUAL( sw::string( "engine/ui/screens/pause.ui.xml" ), settings._uiPauseMenu.get() );
     SW_EXPECT_EQUAL( sw::string( "engine/settings/ui_themes.xml" ), settings._uiThemes.get() );
-    SW_EXPECT_EQUAL( sw::string( "80" ), settings._userSettingDefaultMap["gameplay.fieldOfView"] );
-    SW_EXPECT_TRUE( settings._requiredRenderFeatures.empty() );
+    SW_EXPECT_EQUAL( sw::string( "80" ), settings._mapUserSettingDefault["gameplay.fieldOfView"] );
+    SW_EXPECT_TRUE( settings._listRequiredRenderFeature.empty() );
     SW_EXPECT_FALSE( settings._userSettingsSchema.isSet() );
 
     // 팩은 파이프라인 파일이 아니라 렌더 기능을 요구한다(계열은 엔진 렌더 설정의 몫).
     sw::PackEngineSettings withDecals;
-    SW_REQUIRE_TRUE( withDecals.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_requiredRenderFeatures><item>DBufferDecal</item></_requiredRenderFeatures>" ), "probe" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), withDecals._requiredRenderFeatures.size() );
-    SW_EXPECT_TRUE( withDecals._requiredRenderFeatures[0] == sw::RenderPipelineFeature::DBufferDecal );
+    SW_REQUIRE_TRUE( withDecals.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBufferDecal</item></_listRequiredRenderFeature>" ), "probe" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), withDecals._listRequiredRenderFeature.size() );
+    SW_EXPECT_TRUE( withDecals._listRequiredRenderFeature[0] == sw::RenderPipelineFeature::DBufferDecal );
 
     // 일시정지 메뉴를 적지 않은 팩은 메뉴가 없다(엔진 문서로 대신하지 않는다).
     sw::PackEngineSettings noPause;
@@ -120,7 +120,7 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _bUIPauseMenu=\"true\"" ), "old pause switch" ) );                               // 일시정지 메뉴는 문서 칸 하나로 켠다
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipelines/forward/forward_pipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_requiredRenderFeatures><item>DBuferDecal</item></_requiredRenderFeatures>" ), "feature typo" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBuferDecal</item></_listRequiredRenderFeature>" ), "feature typo" ) );
     SW_EXPECT_LOG( "PackSettings.FileMissing" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _uiPauseMenu=\"game/probe/data/missing.pause.ui.xml\"" ), "missing file" ) );
 }
@@ -132,10 +132,10 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
 SW_TEST_CASE( PackEngineSettingsTest, EveryGamePackHasReadableEngineSettings )
 {
     const sw::AbsolutePath       presetFolder = sw::ProcessRoots::get()._project.join( "Config/Game" );
-    sw::vector<sw::AbsolutePath> presets;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( presetFolder, ".json", presets, sw::ScanDepth::TopOnly ) );
-    SW_REQUIRE_TRUE( presets.empty() == false );
-    for ( const sw::AbsolutePath& presetPath : presets )
+    sw::vector<sw::AbsolutePath> listPreset;
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( presetFolder, ".json", listPreset, sw::ScanDepth::TopOnly ) );
+    SW_REQUIRE_TRUE( listPreset.empty() == false );
+    for ( const sw::AbsolutePath& presetPath : listPreset )
     {
         sw::GameConfig preset;
         SW_REQUIRE_TRUE_MSG( sw::ConfigSubsystem::readConfigFile( preset, presetPath ) == sw::ReadResult::Read, presetPath.c_str() );

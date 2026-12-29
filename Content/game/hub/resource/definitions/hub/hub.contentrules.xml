@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 방 설정으로 고르는 콘텐츠 규칙(ContentRuleCatalog). 아레나 맵(arena.scene.xml), 허브의 방 설정 화면(hub.scene.xml), 매치 모드의 설정 검사(hub.matchmodes.xml roomRules)가 이 한 벌을 읽는다.
-     difficulty: 아레나에서 사람이 받는 피해 배율 표(ShooterGameModeComponent _difficultyScales)의 줄을 고른다. -->
+     difficulty: 아레나에서 사람이 받는 피해 배율 표(ShooterGameModeComponent _listDifficultyScale)의 줄을 고른다. -->
 <ContentRuleCatalog>
-	<Rule id="difficulty" name="Room difficulty" category="Room" minValue="0" maxValue="2" defaultValue="1" choices="Easy, Normal, Hard"/>
+	<Rule id="difficulty" name="Room difficulty" category="Room" minValue="0" maxValue="2" defaultValue="1" listChoice="Easy, Normal, Hard"/>
 </ContentRuleCatalog>

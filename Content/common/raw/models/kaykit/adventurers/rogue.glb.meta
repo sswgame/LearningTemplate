@@ -1,5 +1,5 @@
 <AssetMeta _guid="6cab097e9d1b5e063184f8a0933394b9" _source="rogue.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="280e04fea2b71b78b96d6d5cfc90a04c" />
 		<AssetImportOutput _name="/animation/1h_melee_attack_chop.animclip" _guid="3842205a6a4322d08acf24be60cbc9ea" />
 		<AssetImportOutput _name="/animation/1h_melee_attack_slice_diagonal.animclip"
@@ -90,5 +90,5 @@
 		<AssetImportOutput _name="/parts/throwable.mesh" _guid="f23408e566e86cb2b63d5b8d48c361b4" />
 		<AssetImportOutput _name="/rigs/rogue.skeleton.xml" _guid="da44ca46ec3e5fa38917b725d5eb227d" />
 		<AssetImportOutput _name="/rogue.animset.xml" _guid="0890a390ebbfedf85104f7440cb1f98b" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

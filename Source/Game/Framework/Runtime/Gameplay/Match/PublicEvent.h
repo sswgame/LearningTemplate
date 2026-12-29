@@ -30,7 +30,7 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Hidden side objective; 0 means the event has no bonus tier" )
         int32 _bonusGoal{ 0 };
         PROPERTY( Tooltip = "Contribution needed for reward tier 1, 2, 3 (ascending)" )
-        vector<int32> _tierContributions{};
+        vector<int32> _listTierContribution{};
     };
 
     /** @brief 참가자 한 명의 기여입니다. */
@@ -71,7 +71,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<PublicEventContribution> _contributions{};
+        vector<PublicEventContribution> _listContribution{};
         PROPERTY( RuntimeState )
         Countdown _timeLeft{};
         PROPERTY( RuntimeState, Min = 0 )

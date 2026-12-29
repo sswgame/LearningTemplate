@@ -88,7 +88,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
         PROPERTY( Name = "cost" )
-        vector<RTSResourceAmount> _costs{}; ///< 비면 공짜다
+        vector<RTSResourceAmount> _listCost{}; ///< 비면 공짜다
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };
         PROPERTY( Name = "provides", Min = 0 )
@@ -116,7 +116,7 @@ namespace sw
         PROPERTY()
         bool _bNaval{ false }; ///< 유닛: 물 위에서만 다닌다. 이 유닛을 만드는 건물은 물에 닿은 곳에만 짓는다
         PROPERTY( Name = "targets" )
-        vector<RTSAttackTarget> _targets{ RTSAttackTarget::Ground }; ///< 적으면 그것만 공격한다. 읽기가 아래 두 깃발을 만든다
+        vector<RTSAttackTarget> _listTarget{ RTSAttackTarget::Ground }; ///< 적으면 그것만 공격한다. 읽기가 아래 두 깃발을 만든다
         bool                    _bTargetsGround{ true };
         bool                    _bTargetsAir{ false };
         PROPERTY()
@@ -124,7 +124,7 @@ namespace sw
         PROPERTY()
         hashed_string _faction{}; ///< 적었으면 그 진영만 만든다(비면 모두). 진영 id 와 같은 Research 는 그 진영의 시작 보너스다
         PROPERTY( Name = "affects" )
-        vector<hashed_string> _affects{}; ///< Research 가 바꾸는 유닛 · 건물 id(비면 그 플레이어의 모든 것)
+        vector<hashed_string> _listAffects{}; ///< Research 가 바꾸는 유닛 · 건물 id(비면 그 플레이어의 모든 것)
         PROPERTY( Min = 0.0 )
         float32 _damageBonus{ 0.0f }; ///< Research: 공격력에 더한다
         PROPERTY( Min = 0.0 )
@@ -206,7 +206,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _bucketSize{}; ///< 이웃 탐색 버킷의 한 변 길이(셀 수)
         PROPERTY( Required, Name = "resources" )
-        vector<hashed_string> _resources{}; ///< 판의 자원(지갑 통화). 첫 줄이 기본 자원(시작 자원 · AI 채취)이다
+        vector<hashed_string> _listResource{}; ///< 판의 자원(지갑 통화). 첫 줄이 기본 자원(시작 자원 · AI 채취)이다
         PROPERTY( Min = 0 )
         int32 _tradeSellAmount{ 0 }; ///< 교역 한 번에 파는 양(0 은 교역 없음)
         PROPERTY( Min = 0 )
@@ -230,7 +230,7 @@ namespace sw
 
         bool hasResource( const hashed_string& resource ) const
         {
-            for ( const hashed_string& known : _resources )
+            for ( const hashed_string& known : _listResource )
             {
                 if ( known == resource )
                     return true;
@@ -275,7 +275,7 @@ namespace sw
         RTSCatalog();
 
         /** @brief @p producerID 가 만드는(짓는) 정의를 읽은 순서대로 모읍니다. */
-        void  findProducts( const hashed_string& producerID, vector<const RTSUnitDef*>& outDefs ) const;
+        void  findProducts( const hashed_string& producerID, vector<const RTSUnitDef*>& outListDef ) const;
         int32 getSupplyMax() const { return _supplyMax; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const RTSRules& getRules() const { return _rules; }

@@ -33,9 +33,9 @@ namespace
     constexpr float32 kSnapBeats = 0.25f; ///< 맞춤 걸음이자 롱노트의 가장 짧은 길이(16 분음표)
 
     /** @brief 반사 칸 줄 @p rows 에서 속성 이름이 @p name 인 줄입니다. 없으면 nullptr 입니다. */
-    const CatalogFieldRow* findFieldRow( const vector<CatalogFieldRow>& rows, string_view name )
+    const CatalogFieldRow* findFieldRow( const vector<CatalogFieldRow>& listRow, string_view name )
     {
-        for ( const CatalogFieldRow& row : rows )
+        for ( const CatalogFieldRow& row : listRow )
         {
             if ( row._name == name )
                 return &row;
@@ -44,9 +44,9 @@ namespace
     }
 
     /** @brief 마디선 박 @p beats 에 @p beat 가 있으면 true 입니다. */
-    bool containsBeat( const vector<float32>& beats, float32 beat )
+    bool containsBeat( const vector<float32>& listBeat, float32 beat )
     {
-        for ( const float32 lineBeat : beats )
+        for ( const float32 lineBeat : listBeat )
         {
             if ( MathUtil::abs( lineBeat - beat ) <= kTolerance )
                 return true;
@@ -238,7 +238,7 @@ SW_TEST_CASE( RhythmChartEditModelTest, TimingMarkersAreAddedMovedEditedAndRemov
     SW_REQUIRE_EQUAL( 3u, RhythmChartEditModel::getTimingTypeCount() );
     SW_EXPECT_TRUE( RhythmChartEditModel::getTimingTypeAt( 2 ) == RhythmTimingType::Measure );
     SW_EXPECT_NEAR( 3.0f, model.getChart().getEndTime(), kTolerance ); // 120 BPM 의 박 6
-    vector<CatalogFieldRow> rows;
+    vector<CatalogFieldRow> listRow;
 
     // 변속: 박 4 에 놓으면 그 박의 지금 빠르기(120)라 곡 길이가 그대로다. 240 으로 고치면 박 4 ~ 6 이 반으로 준다.
     const optional<uint32> bpm = model.addTiming( RhythmTimingType::Bpm, 4.0f );
@@ -247,8 +247,8 @@ SW_TEST_CASE( RhythmChartEditModelTest, TimingMarkersAreAddedMovedEditedAndRemov
     SW_EXPECT_NEAR( 3.0f, model.getChart().getEndTime(), kTolerance );
     const optional<CatalogFieldSource> bpmParams = model.findTimingParams( *bpm );
     SW_REQUIRE_TRUE( bpmParams.has_value() );
-    model.collectFieldRows( bpmParams->_element, *bpmParams->_pType, bpmParams->_pValue, rows );
-    const CatalogFieldRow* pBpmRow = findFieldRow( rows, "bpm" );
+    model.collectFieldRows( bpmParams->_element, *bpmParams->_pType, bpmParams->_pValue, listRow );
+    const CatalogFieldRow* pBpmRow = findFieldRow( listRow, "bpm" );
     SW_REQUIRE_TRUE( pBpmRow != nullptr );
     SW_EXPECT_EQUAL( string( "120" ), pBpmRow->_text );
     const CatalogFieldRow bpmRow = *pBpmRow; // 명령이 행을 다시 지어도 줄은 남는다
@@ -277,15 +277,15 @@ SW_TEST_CASE( RhythmChartEditModelTest, TimingMarkersAreAddedMovedEditedAndRemov
     SW_EXPECT_EQUAL( 3u, *measure );
     const optional<CatalogFieldSource> measureParams = model.findTimingParams( *measure );
     SW_REQUIRE_TRUE( measureParams.has_value() );
-    model.collectFieldRows( measureParams->_element, *measureParams->_pType, measureParams->_pValue, rows );
-    const CatalogFieldRow* pMeasureRow = findFieldRow( rows, "beatsPerMeasure" );
+    model.collectFieldRows( measureParams->_element, *measureParams->_pType, measureParams->_pValue, listRow );
+    const CatalogFieldRow* pMeasureRow = findFieldRow( listRow, "beatsPerMeasure" );
     SW_REQUIRE_TRUE( pMeasureRow != nullptr );
     const CatalogFieldRow measureRow = *pMeasureRow;
     SW_REQUIRE_TRUE( model.commitField( measureParams->_element, measureRow, "3" ) );
-    vector<float32> measureBeats;
-    model.getChart().fillMeasureLineBeats( 12.0f, measureBeats );
-    SW_EXPECT_TRUE( containsBeat( measureBeats, 7.0f ) );
-    SW_EXPECT_FALSE( containsBeat( measureBeats, 8.0f ) );
+    vector<float32> listMeasureBeat;
+    model.getChart().fillMeasureLineBeats( 12.0f, listMeasureBeat );
+    SW_EXPECT_TRUE( containsBeat( listMeasureBeat, 7.0f ) );
+    SW_EXPECT_FALSE( containsBeat( listMeasureBeat, 8.0f ) );
 
     SW_REQUIRE_TRUE( model.removeTiming( *stop ) );
     SW_EXPECT_EQUAL( size_t( 3 ), model.getTimingRows().size() );

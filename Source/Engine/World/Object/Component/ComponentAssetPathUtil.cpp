@@ -71,11 +71,11 @@ namespace sw
             /** @brief 형식 @p typeName 이 에셋 경로 값의 형식이면 그 줄입니다. 아니면 nullptr 입니다. 형식 표는 여기 하나다. */
             static const AssetPathValueTypeInfo* findValueType( const hashed_string& typeName )
             {
-                static constexpr AssetPathValueTypeInfo kTypes[] = {
+                static constexpr AssetPathValueTypeInfo kArrType[] = {
                     {&getAssetRefType, &getAssetRefPath, &assignAssetRef},
                     {&getDataPathType,     &getDataPath, &assignDataPath},
                 };
-                for ( const AssetPathValueTypeInfo& type : kTypes )
+                for ( const AssetPathValueTypeInfo& type : kArrType )
                 {
                     if ( typeName == type._pGetTypeName() )
                         return &type;

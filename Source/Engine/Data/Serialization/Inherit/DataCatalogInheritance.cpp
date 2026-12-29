@@ -52,13 +52,13 @@ namespace sw
             [[nodiscard]] static bool wrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
             {
                 copyOwnValues( sourceNode, outValue, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
-                vector<string> seenList;
+                vector<string> listSeen;
                 for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
                     const string name{ child.getName() };
-                    if ( VectorUtil::addUnique( seenList, name ) == false )
+                    if ( VectorUtil::addUnique( listSeen, name ) == false )
                         continue;
                     const DataInheritanceSchema* pField = schema.findField( name );
                     if ( pField != nullptr && pField->_keyAttribute.empty() )
@@ -181,7 +181,7 @@ namespace sw
                 ParentFiles( const DataInheritanceSchema& schema, DataInheritanceSource& source )
                     : _schema{ schema }
                     , _source{ source }
-                    , _files{}
+                    , _listFile{}
                 {
                 }
 
@@ -191,7 +191,7 @@ namespace sw
                 /** @brief @p assetID 의 파일 상속을 펼친 루트입니다. 읽지 못하면 무효입니다. */
                 XMLNode loadRoot( string_view assetID )
                 {
-                    for ( const LoadedFile& file : _files )
+                    for ( const LoadedFile& file : _listFile )
                     {
                         if ( string_view( file._assetID ) == assetID )
                             return file._doc.getRoot();
@@ -201,8 +201,8 @@ namespace sw
                     if ( _source.readText( assetID, text ) == false || flattenFile( text, assetID, _schema, _source, file._doc ) == false )
                         return {};
                     file._assetID = string{ assetID };
-                    _files.push_back( std::move( file ) );
-                    return _files.back()._doc.getRoot();
+                    _listFile.push_back( std::move( file ) );
+                    return _listFile.back()._doc.getRoot();
                 }
 
             private:
@@ -214,7 +214,7 @@ namespace sw
 
                 const DataInheritanceSchema& _schema;
                 DataInheritanceSource&       _source;
-                vector<LoadedFile>           _files;
+                vector<LoadedFile>           _listFile;
             };
 
             /** @brief 항목 하나의 부모를 `<id>` 또는 `<에셋 id>#<id>` 로 찾아 래퍼 꼴의 글로 돌려줍니다. */
@@ -325,15 +325,15 @@ namespace sw
                     DataInheritanceSchema field{ def._name };
                     field._keyAttribute = std::move( def._key );
                     bValid              = readSchemaProperties( element, kFieldElement, field, false ) && bValid;
-                    outValue._children.push_back( std::move( field ) );
+                    outValue._listChild.push_back( std::move( field ) );
                 }
                 return bValid;
             }
 
             /** @brief 표 글에서 @p pRowElement 줄 중 루트가 @p rootName 인 줄을 규칙으로 읽습니다. */
-            [[nodiscard]] static bool readRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
+            [[nodiscard]] static bool readRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
             {
-                bOutListed = false;
+                outbListed = false;
                 XMLDocument doc;
                 if ( doc.parse( tableText, DataCatalogInheritance::kTableAssetID ) == false )
                 {
@@ -354,7 +354,7 @@ namespace sw
                     if ( bCatalogRow && readSchemaProperties( row, kFieldElement, schema, false ) == false )
                         return false;
                     outSchema  = std::move( schema );
-                    bOutListed = true;
+                    outbListed = true;
                     return true;
                 }
                 return true;
@@ -362,20 +362,20 @@ namespace sw
         };
     } // namespace
 
-    bool DataCatalogInheritance::parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
+    bool DataCatalogInheritance::parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         using Internal      = DataCatalogInheritanceInternal;
         const bool bCatalog = type == DataInheritanceRuleType::Catalog;
         return Internal::readRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
-                                  outSchema, bOutListed );
+                                  outSchema, outbListed );
     }
 
-    bool DataCatalogInheritance::loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
+    bool DataCatalogInheritance::loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
-        bOutListed = false;
+        outbListed = false;
         // 표는 에셋이다 — 쿠킹 작업 안이면 그 작업의 입력이 되고, 배포 구성은 엔진 팩에서 읽는다.
         string text;
-        return AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 상속 규칙 표", text ) && parseRule( type, text, rootName, outSchema, bOutListed );
+        return AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 상속 규칙 표", text ) && parseRule( type, text, rootName, outSchema, outbListed );
     }
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
@@ -429,9 +429,9 @@ namespace sw
         return true;
     }
 
-    bool DataCatalogInheritance::flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& bOutFlattened, string& outText )
+    bool DataCatalogInheritance::flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& outbFlattened, string& outText )
     {
-        bOutFlattened = false;
+        outbFlattened = false;
         if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos )
             return true; // 거의 모든 파일이 여기서 끝난다 — 런타임 읽기 · 팩 쿠커가 모든 파일을 지나 보내는 자리다
         if ( DataInheritance::isLikelyXMLText( text ) == false )
@@ -453,7 +453,7 @@ namespace sw
             return false;
         if ( bListed == false )
             return true; // 파이프라인 · 머티리얼 · 프리팹은 자기 입구가 펼친다
-        bOutFlattened = true;
+        outbFlattened = true;
         return flatten( text, sourceName, schema, source, outText );
     }
 } // namespace sw

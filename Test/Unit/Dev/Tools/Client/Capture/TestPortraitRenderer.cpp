@@ -11,11 +11,11 @@ using namespace sw;
 /** @brief [PortraitStudioTest] 목록은 쉼표로 나뉘고 앞뒤 공백 · 빈 칸을 버린다 */
 SW_TEST_CASE( PortraitStudioTest, PrefabListSplitsOnCommas )
 {
-    const expected<vector<string>> paths = PortraitRenderer::parsePrefabList( " game/a/hero.prefab.xml ,, game/b/villain.prefab.xml" );
-    SW_REQUIRE_TRUE( paths.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), paths->size() );
-    SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), ( *paths )[0] );
-    SW_EXPECT_EQUAL( string( "game/b/villain.prefab.xml" ), ( *paths )[1] );
+    const expected<vector<string>> listPath = PortraitRenderer::parsePrefabList( " game/a/hero.prefab.xml ,, game/b/villain.prefab.xml" );
+    SW_REQUIRE_TRUE( listPath.has_value() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listPath->size() );
+    SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), ( *listPath )[0] );
+    SW_EXPECT_EQUAL( string( "game/b/villain.prefab.xml" ), ( *listPath )[1] );
 }
 
 /**
@@ -24,10 +24,10 @@ SW_TEST_CASE( PortraitStudioTest, PrefabListSplitsOnCommas )
  */
 SW_TEST_CASE( PortraitStudioTest, SameFileStemIsRejected )
 {
-    const expected<vector<string>> paths = PortraitRenderer::parsePrefabList( "game/a/hero.prefab.xml,game/b/hero.prefab.xml" );
-    SW_REQUIRE_FALSE( paths.has_value() );
-    SW_EXPECT_TRUE( paths.error().type() == ErrorType::AlreadyExists );
-    SW_EXPECT_TRUE( paths.error().detail() == "game/b/hero.prefab.xml" );
+    const expected<vector<string>> listPath = PortraitRenderer::parsePrefabList( "game/a/hero.prefab.xml,game/b/hero.prefab.xml" );
+    SW_REQUIRE_FALSE( listPath.has_value() );
+    SW_EXPECT_TRUE( listPath.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( listPath.error().detail() == "game/b/hero.prefab.xml" );
 }
 
 SW_TEST_FILE_END()

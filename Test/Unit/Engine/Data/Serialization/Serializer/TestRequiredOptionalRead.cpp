@@ -57,14 +57,14 @@ SW_TEST_CASE( RequiredOptionalReadTest, XMLAttributeAndChild )
     SW_EXPECT_FALSE( unit.readChild( "Shield", Requirement::Required, child, context ) );
 
     // 없음 둘(missing · Shield), 속성 형식 셋(bad · huge · bad), 자식 형식 하나(Broken) — 로그 id 가 결과의 id 다.
-    const sw::vector<sw::ValidationIssue>& issues = context.getIssues();
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( issues.size() ) );
-    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( issues[0]._pLogID ) );
-    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( issues[1]._pLogID ) );
-    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( issues[2]._pLogID ) );
-    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( issues[3]._pLogID ) );
-    SW_EXPECT_EQUAL( sw::string( "Xml.ChildTypeMismatch" ), sw::string( issues[4]._pLogID ) );
-    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( issues[5]._pLogID ) );
+    const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listIssue.size() ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( listIssue[0]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( listIssue[1]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( listIssue[2]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeTypeMismatch" ), sw::string( listIssue[3]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.ChildTypeMismatch" ), sw::string( listIssue[4]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( listIssue[5]._pLogID ) );
     SW_EXPECT_TRUE( context.hasError() );
 }
 

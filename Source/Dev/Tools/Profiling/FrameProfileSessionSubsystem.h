@@ -42,8 +42,8 @@ namespace sw
          */
         static constexpr uint64 kWarmupFrames = 60;
 
-        /** @brief 히치로 세는 프레임 간격 임계값(마이크로초) — 60 Hz 한 주기 · 두 주기 · 100 ms 입니다. 보고(`FrameProfileReport::_hitchCounts`)와 로그 줄이 이 배열을 돌아, 임계값을 더하면 여기 한 곳이다. */
-        static constexpr int64 kHitchThresholdMicros[] = { 16667, 33333, 100000 };
+        /** @brief 히치로 세는 프레임 간격 임계값(마이크로초) — 60 Hz 한 주기 · 두 주기 · 100 ms 입니다. 보고(`FrameProfileReport::_listHitchCount`)와 로그 줄이 이 배열을 돌아, 임계값을 더하면 여기 한 곳이다. */
+        static constexpr int64 kArrHitchThresholdMicro[] = { 16667, 33333, 100000 };
 
         /** @brief 프레임 간격 히스토그램의 고운 칸 너비(마이크로초)입니다. 165 Hz 한 주기(6.06 ms)를 60 칸으로 나눌 만큼 잘다. */
         static constexpr int64 kPacingBinMicro = 100;
@@ -60,7 +60,7 @@ namespace sw
          * @struct FramePacing
          * @brief 측정 창의 프레임 페이싱 — 중앙 간격과 그 1.5 배 · 2.5 배를 넘은 프레임 수입니다.
          * @details VSync 를 켜면 중앙 간격이 곧 화면 주기다. 1.5 배를 넘은 프레임은 주기를 하나 이상, 2.5 배는 둘 이상 놓쳤다(Candidates-graphics
-         *          VulkanVsyncFrameMiss). 고정 문턱(`kHitchThresholdMicros`, 60 Hz 기준)은 165 Hz 에서 주기 둘을 놓쳐도 세지 않는다 — 주사율을
+         *          VulkanVsyncFrameMiss). 고정 문턱(`kArrHitchThresholdMicro`, 60 Hz 기준)은 165 Hz 에서 주기 둘을 놓쳐도 세지 않는다 — 주사율을
          *          묻지 않고 측정에서 주기를 얻는다. VSync 를 끄면 중앙 간격은 프레임 비용이고 이 수는 그 대비 튐이다.
          */
         struct FramePacing
@@ -84,7 +84,7 @@ namespace sw
         /** @struct MemoryCurve @brief 메모리 태그 하나의 회차별 최솟값입니다. 프레임마다 지금 살아 있는 양을 넣는다. */
         struct MemoryCurve
         {
-            vector<LeakCurvePoint> _rounds{};       ///< 회차마다 살아 있는 바이트 · 블록 수의 최솟값
+            vector<LeakCurvePoint> _listRound{};    ///< 회차마다 살아 있는 바이트 · 블록 수의 최솟값
             uint64                 _peakBytes{ 0 }; ///< 넣은 값의 최고치
 
             /** @brief 회차 @p roundIndex 의 프레임 하나에서 본 값 @p live 를 넣습니다. */
@@ -137,7 +137,7 @@ namespace sw
         /** @brief 칸 @p binIndex 의 아래 끝(마이크로초)입니다. */
         static int64 getPacingBinLowerMicro( uint32 binIndex );
         /** @brief 간격 히스토그램(@p binCount 칸, 칸 폭은 `getPacingBinLowerMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
-        static FramePacing computePacing( const uint32* pBins, uint32 binCount );
+        static FramePacing computePacing( const uint32* pArrBin, uint32 binCount );
 
     private:
         /**
@@ -179,17 +179,17 @@ namespace sw
              *          빨라져 렌더 스레드의 구간이 늘어 보일 때(경합인지 회귀인지) 가르려면 측정 구간 전체의 벽시계가 필요합니다.
              */
             MonotonicNanoseconds _measureStart{};
-            MonotonicNanoseconds _lastFrameEnd{};                                           ///< 앞 프레임이 끝난 단조 시각
-            int64                _worstFrameMicros[FrameProfileReport::kWorstFrameCount]{}; ///< 가장 긴 프레임 간격들(마이크로초, 큰 순)
-            uint32               _hitchCounts[SW_COUNT_OF( kHitchThresholdMicros )]{};      ///< `kHitchThresholdMicros` 의 임계값마다 넘은 프레임 수
-            uint32               _pacingBins[kPacingBinCount]{};                            ///< 프레임 간격 히스토그램(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다
-            vector<MemoryCurve>  _tagCurves{};                                              ///< CPU 메모리 태그마다의 회차 곡선(태그 순서, 할당을 세지 않으면 비어 있다)
-            MemoryCurve          _gpuCurve{};                                               ///< GPU 자원의 회차 곡선(디바이스가 없으면 비어 있다)
-            bool                 _bWarmedUp{ false };                                       ///< 워밍업 구간을 이미 버렸다
-            bool                 _bAllocationTrackingStarted{ false };                      ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
-            bool                 _bTraceRecordingStarted{ false };                          ///< 트레이스 기록(`-gv_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
-            bool                 _bTrackingWasEnabled{ false };                             ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
-            bool                 _bDetailedTrackingWasOn{ false };                          ///< 측정 전 콜스택 추적이 켜져 있었다
+            MonotonicNanoseconds _lastFrameEnd{};                                             ///< 앞 프레임이 끝난 단조 시각
+            int64                _arrWorstFrameMicro[FrameProfileReport::kWorstFrameCount]{}; ///< 가장 긴 프레임 간격들(마이크로초, 큰 순)
+            uint32               _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )]{};    ///< `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수
+            uint32               _arrPacingBin[kPacingBinCount]{};                            ///< 프레임 간격 히스토그램(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다
+            vector<MemoryCurve>  _listTagCurve{};                                             ///< CPU 메모리 태그마다의 회차 곡선(태그 순서, 할당을 세지 않으면 비어 있다)
+            MemoryCurve          _gpuCurve{};                                                 ///< GPU 자원의 회차 곡선(디바이스가 없으면 비어 있다)
+            bool                 _bWarmedUp{ false };                                         ///< 워밍업 구간을 이미 버렸다
+            bool                 _bAllocationTrackingStarted{ false };                        ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
+            bool                 _bTraceRecordingStarted{ false };                            ///< 트레이스 기록(`-gv_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
+            bool                 _bTrackingWasEnabled{ false };                               ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
+            bool                 _bDetailedTrackingWasOn{ false };                            ///< 측정 전 콜스택 추적이 켜져 있었다
         };
 
         /** @brief GPU 메모리 표 · RHI 이름을 묻는 창구입니다. 렌더러가 없는 호스트는 nullptr 입니다. */

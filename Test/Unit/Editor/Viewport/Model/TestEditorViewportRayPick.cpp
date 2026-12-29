@@ -122,18 +122,18 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::createPrimitive( "Cube" );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     const uint32           vertexCount = mesh->getVertexCount();
-    sw::vector<sw::float3> positions;
-    sw::vector<sw::float3> normals;
+    sw::vector<sw::float3> listPosition;
+    sw::vector<sw::float3> listNormal;
     for ( const sw::MeshVertex& vertex : mesh->getCPUView().getVertices() )
     {
-        positions.push_back( sw::float3{ vertex._positions[0] + 5.0f, vertex._positions[1], vertex._positions[2] } );
-        normals.push_back( vertex.getNormal() );
+        listPosition.push_back( sw::float3{ vertex._arrPosition[0] + 5.0f, vertex._arrPosition[1], vertex._arrPosition[2] } );
+        listNormal.push_back( vertex.getNormal() );
     }
     sw::shared_ptr<sw::MeshVertexAnimation> animation = sw::make_shared<sw::MeshVertexAnimation>();
     animation->_frameCount                            = 1;
     animation->_vertexCount                           = vertexCount;
     animation->_duration                              = sw::Duration::fromSeconds( 1 );
-    SW_REQUIRE_TRUE( animation->quantize( positions, normals ) );
+    SW_REQUIRE_TRUE( animation->quantize( listPosition, listNormal ) );
     mesh->setVertexAnimation( animation );
 
     sw::GameObjectManager manager;

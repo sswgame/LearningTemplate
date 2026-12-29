@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Torch">
 	<GameObject _schemaVersion="0" _name="Torch" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 			                _bActive="true"
 			                _localPosition="0,0,0"
@@ -27,9 +27,9 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<ElementStatusComponent _localID="11244445018458652199" _componentName="ElementStatusComponent"
 			                        _bActive="true"
@@ -49,18 +49,18 @@
 			                     _intensity="2"
 			                     _radius="6" />
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-				<_nodes>
+				<_listNode>
 					<GimmickNodeDesc _id="flame" _type="Signal" _params="" />
 					<GimmickNodeDesc _id="light" _type="Light" _params="intensity=1" />
-				</_nodes>
-				<_nodeTargets>
+				</_listNode>
+				<_listNodeTarget>
 					<item>0</item>
 					<item>0</item>
-				</_nodeTargets>
-				<_wires>
+				</_listNodeTarget>
+				<_listWire>
 					<GimmickWireDesc _from="flame.Active" _to="light.On" _bInvert="false" />
-				</_wires>
+				</_listWire>
 			</GimmickComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -46,10 +46,10 @@ namespace sw
             {
                 {
                     ScopedLock<mutex> lock{ _mutex };
-                    if ( _idleList.empty() == false )
+                    if ( _listIdle.empty() == false )
                     {
-                        unique_ptr<TContext> pContext = std::move( _idleList.back() );
-                        _idleList.pop_back();
+                        unique_ptr<TContext> pContext = std::move( _listIdle.back() );
+                        _listIdle.pop_back();
                         return pContext;
                     }
                 }
@@ -59,12 +59,12 @@ namespace sw
             void release( unique_ptr<TContext> pContext )
             {
                 ScopedLock<mutex> lock{ _mutex };
-                _idleList.push_back( std::move( pContext ) );
+                _listIdle.push_back( std::move( pContext ) );
             }
 
         private:
             mutex                                  _mutex{};
-            vector<unique_ptr<TContext>> _idleList SW_GUARDED_BY( _mutex );
+            vector<unique_ptr<TContext>> _listIdle SW_GUARDED_BY( _mutex );
         };
 
         struct CompressionCodecInfoInternal

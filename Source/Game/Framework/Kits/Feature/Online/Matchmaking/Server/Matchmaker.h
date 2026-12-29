@@ -55,13 +55,13 @@ namespace sw
         [[nodiscard]] bool initialize( const MatchModeDef& definition );
 
         /**
-         * @brief 경기를 만듭니다. 만든 경기는 @p outMatches 뒤에, 시한을 넘긴 티켓은 @p outTimedOutList 뒤에 덧붙입니다.
+         * @brief 경기를 만듭니다. 만든 경기는 @p outListMatch 뒤에, 시한을 넘긴 티켓은 @p outListTimedOut 뒤에 덧붙입니다.
          * @details 경기 id 는 비워 둡니다(0). 대기열마다 세면 다른 모드 · 재시작 앞뒤의 id 가 겹쳐 명단 기록을 덮으므로, 서버에 하나인 발급기(`MatchQueueLogic`)가 매긴다.
          */
-        void process( UnixMilliseconds now, vector<MatchFormed>& outMatches, vector<MatchTicket>& outTimedOutList );
+        void process( UnixMilliseconds now, vector<MatchFormed>& outListMatch, vector<MatchTicket>& outListTimedOut );
 
-        /** @brief 빈 슬롯을 채워 @p outBackfilledList 뒤에 덧붙입니다. 다 찼거나 시한이 지난 요청은 지웁니다. `process` 보다 먼저 부릅니다. */
-        void processBackfills( UnixMilliseconds now, vector<MatchBackfilled>& outBackfilledList );
+        /** @brief 빈 슬롯을 채워 @p outListBackfilled 뒤에 덧붙입니다. 다 찼거나 시한이 지난 요청은 지웁니다. `process` 보다 먼저 부릅니다. */
+        void processBackfills( UnixMilliseconds now, vector<MatchBackfilled>& outListBackfilled );
         /** @brief 빈 슬롯 요청을 넣습니다. 같은 경기 id 가 있으면 바꿉니다. 모드가 다르거나 팀 수가 다르거나 빈 슬롯이 음수면 Invalid 입니다. */
         MatchmakingServiceResult addBackfill( const MatchBackfillRequest& request );
         /** @brief @p request 가 모드 @p mode 의 모양(모드 id, 팀 수, 팀마다 0 ~ 팀 인원의 빈 슬롯, 경기 id)에 맞으면 true 입니다. 권한 서버의 `addBackfill` 과 버스로 보내기 전의 확인이 같은 규칙을 쓴다. */
@@ -74,15 +74,15 @@ namespace sw
         /** @brief 티켓을 모두 뺍니다. 규칙은 그대로입니다. 권한을 잃은 대기열이 씁니다. */
         void clearTickets();
 
-        int32               getTicketCount() const { return static_cast<int32>( _tickets.size() ); }
+        int32               getTicketCount() const { return static_cast<int32>( _listTicket.size() ); }
         const MatchModeDef& getDefinition() const { return _definition; }
         /** @brief 티켓의 현재 실력 허용 범위입니다. 테스트와 클라이언트의 "넓히는 중" 표시에 씁니다. */
         int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const;
 
     private:
-        /** @brief 앵커 하나로 경기를 짭니다. 짜지 못하면 그 앵커의 다시 볼 시각을 적고 false 입니다. 쓴 티켓은 `_usedList` 에 표시한다. */
+        /** @brief 앵커 하나로 경기를 짭니다. 짜지 못하면 그 앵커의 다시 볼 시각을 적고 false 입니다. 쓴 티켓은 `_listUsed` 에 표시한다. */
         [[nodiscard]] bool tryFormMatch( int32 anchorIndex, UnixMilliseconds now, MatchFormed& outMatch );
-        [[nodiscard]] bool partitionIntoTeams( const vector<int32>& ticketIndices, MatchFormed& outMatch ) const;
+        [[nodiscard]] bool partitionIntoTeams( const vector<int32>& listTicketIndex, MatchFormed& outMatch ) const;
         /** @brief 티켓의 실력 허용 범위가 @p distance 에 닿는 시각입니다. 처음부터 닿으면 `min`, 끝내 닿지 않으면 `max` 입니다. */
         UnixMilliseconds computeWindowTime( const MatchTicket& ticket, int64 distance ) const;
         /** @brief 두 티켓을 한 경기에 넣을 수 있게 되는 시각입니다(실력 거리와 지역 완화). 두 티켓을 바꿔도 같습니다. */
@@ -92,17 +92,17 @@ namespace sw
         /** @brief 티켓이 바뀌었으면 실력 색인을 다시 만듭니다. */
         void refreshRatingOrder();
         /** @brief 표시한 티켓을 빼고 순서 · id 집합 · 다시 볼 시각을 맞춥니다. 표시가 없으면 아무것도 하지 않습니다. */
-        void removeMarkedTickets( const vector<uint8>& markedList );
+        void removeMarkedTickets( const vector<uint8>& listMarked );
         /** @brief 티켓이 빠진 뒤입니다. 빠지면 결과가 달라질 수 있는 앵커를 다시 보게 합니다. */
         void onTicketsRemoved();
 
     private:
-        vector<MatchQueuedTicket> _tickets;      ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
-        vector<int32>             _ratingOrders; ///< (실력, 티켓 번호) 오름차순의 티켓 번호다. `_bRatingOrderDirty` 면 낡았다
-        vector<uint8>             _usedList;     ///< `process` 가 경기에 쓴 티켓 표시다. 용량을 이어 쓴다
-        unordered_set<uint64>     _ticketIDSet;  ///< `_tickets` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
+        vector<MatchQueuedTicket> _listTicket;      ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
+        vector<int32>             _listRatingOrder; ///< (실력, 티켓 번호) 오름차순의 티켓 번호다. `_bRatingOrderDirty` 면 낡았다
+        vector<uint8>             _listUsed;        ///< `process` 가 경기에 쓴 티켓 표시다. 용량을 이어 쓴다
+        unordered_set<uint64>     _uniqueTicketID;  ///< `_listTicket` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
         PROPERTY( Transient )
-        vector<MatchBackfillRequest> _backfills; ///< 들어온 순서(오래된 것 먼저)이다
+        vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
         PROPERTY( Transient )
         DevCounter       _anchorAttemptCount; ///< 앵커로 경기를 짜 본 수다. 테스트가 헛돌지 않는지 본다
         MatchModeDef     _definition;

@@ -70,8 +70,8 @@ namespace sw::editor
             {
             }
 
-            int32 getHitboxCount() const { return static_cast<int32>( _move._hitboxes.size() ); }
-            int32 getRowCount() const override { return 1 + getHitboxCount() + static_cast<int32>( _move._cancels.size() ); }
+            int32 getHitboxCount() const { return static_cast<int32>( _move._listHitbox.size() ); }
+            int32 getRowCount() const override { return 1 + getHitboxCount() + static_cast<int32>( _move._listCancel.size() ); }
 
             void drawRowLabel( int32 row, float32 /*width*/ ) override
             {
@@ -83,27 +83,27 @@ namespace sw::editor
                     ImGui::Text( "%s %d", SW_LOCKEY( "EdMoveCatalog", "Cancel" ), row - getHitboxCount() );
             }
 
-            void collectRow( int32 row, vector<EditorTimelineKey>& /*outKeys*/, vector<EditorTimelineSection>& outSections ) override
+            void collectRow( int32 row, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& outListSection ) override
             {
                 // 프레임 f 는 시간축의 [f - 1, f) 칸이다(프레임 번호는 1 부터).
                 if ( row == 0 )
                 {
                     const float64 activeBegin = static_cast<float64>( _move._startup - 1 );
                     const float64 activeEnd   = static_cast<float64>( _move.getLastActiveFrame() );
-                    outSections.emplace_back( 0.0, activeBegin, ImGui::GetColorU32( ImGuiCol_FrameBgHovered ), SW_LOCKEY( "EdMoveCatalog", "Startup" ), false );
-                    outSections.emplace_back( activeBegin, activeEnd, ImGui::GetColorU32( ImGuiCol_PlotHistogram ), SW_LOCKEY( "EdMoveCatalog", "Active" ), false );
-                    outSections.emplace_back( activeEnd, static_cast<float64>( _move.getTotalFrames() ), ImGui::GetColorU32( ImGuiCol_Header ), SW_LOCKEY( "EdMoveCatalog", "Recovery" ), false );
+                    outListSection.emplace_back( 0.0, activeBegin, ImGui::GetColorU32( ImGuiCol_FrameBgHovered ), SW_LOCKEY( "EdMoveCatalog", "Startup" ), false );
+                    outListSection.emplace_back( activeBegin, activeEnd, ImGui::GetColorU32( ImGuiCol_PlotHistogram ), SW_LOCKEY( "EdMoveCatalog", "Active" ), false );
+                    outListSection.emplace_back( activeEnd, static_cast<float64>( _move.getTotalFrames() ), ImGui::GetColorU32( ImGuiCol_Header ), SW_LOCKEY( "EdMoveCatalog", "Recovery" ), false );
                     return;
                 }
                 const int32 hitbox = row - 1;
                 if ( hitbox < getHitboxCount() )
                 {
-                    const MoveHitbox& box = _move._hitboxes[static_cast<size_t>( hitbox )];
-                    outSections.emplace_back( static_cast<float64>( box._fromFrame - 1 ), static_cast<float64>( box._toFrame ), ImGui::GetColorU32( ImGuiCol_Header ), nullptr, hitbox == _selectedHitbox );
+                    const MoveHitbox& box = _move._listHitbox[static_cast<size_t>( hitbox )];
+                    outListSection.emplace_back( static_cast<float64>( box._fromFrame - 1 ), static_cast<float64>( box._toFrame ), ImGui::GetColorU32( ImGuiCol_Header ), nullptr, hitbox == _selectedHitbox );
                     return;
                 }
-                const MoveCancelWindow& window = _move._cancels[static_cast<size_t>( hitbox - getHitboxCount() )];
-                outSections.emplace_back( static_cast<float64>( window._fromFrame - 1 ), static_cast<float64>( window._toFrame ), ImGui::GetColorU32( ImGuiCol_Header ), nullptr, false );
+                const MoveCancelWindow& window = _move._listCancel[static_cast<size_t>( hitbox - getHitboxCount() )];
+                outListSection.emplace_back( static_cast<float64>( window._fromFrame - 1 ), static_cast<float64>( window._toFrame ), ImGui::GetColorU32( ImGuiCol_Header ), nullptr, false );
             }
 
             void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
@@ -216,10 +216,10 @@ namespace sw::editor
     bool MoveCatalogPanel::tryGetHitboxWidth( float32& outValue ) const
     {
         const MoveFrameData* pMove      = findSelectedMove();
-        const bool           bHasHitbox = pMove != nullptr && 0 <= _selectedHitbox && static_cast<size_t>( _selectedHitbox ) < pMove->_hitboxes.size();
+        const bool           bHasHitbox = pMove != nullptr && 0 <= _selectedHitbox && static_cast<size_t>( _selectedHitbox ) < pMove->_listHitbox.size();
         if ( bHasHitbox == false )
             return false;
-        outValue = pMove->_hitboxes[static_cast<size_t>( _selectedHitbox )]._width;
+        outValue = pMove->_listHitbox[static_cast<size_t>( _selectedHitbox )]._width;
         return true;
     }
 
@@ -257,7 +257,7 @@ namespace sw::editor
     void MoveCatalogPanel::drawCatalogList()
     {
         const uint32 moveCount = _model.getMoveCount();
-        if ( const ScopedEditorChild scopes = EditorWidgets::beginChild( "##moveList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##moveList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             for ( uint32 move = 0; move < moveCount; ++move )
             {
@@ -354,11 +354,11 @@ namespace sw::editor
             return;
         }
         const MoveFrameData& data        = _model.getCatalog().getAt( move );
-        const int32          hitboxCount = static_cast<int32>( data._hitboxes.size() );
+        const int32          hitboxCount = static_cast<int32>( data._listHitbox.size() );
         const bool           bHitbox     = drag._row <= hitboxCount;
         const uint32         index       = static_cast<uint32>( bHitbox ? drag._row - 1 : drag._row - 1 - hitboxCount );
-        int32                fromFrame   = bHitbox ? data._hitboxes[index]._fromFrame : data._cancels[index]._fromFrame;
-        int32                toFrame     = bHitbox ? data._hitboxes[index]._toFrame : data._cancels[index]._toFrame;
+        int32                fromFrame   = bHitbox ? data._listHitbox[index]._fromFrame : data._listCancel[index]._fromFrame;
+        int32                toFrame     = bHitbox ? data._listHitbox[index]._toFrame : data._listCancel[index]._toFrame;
         // 구간을 통째로 끌면 두 끝이, 가장자리를 끌면 그 끝만 움직인다. 시작은 첫 프레임 앞으로, 끝은 시작 앞으로 가지 않는다.
         if ( drag._target != EditorTimelineDragTarget::SectionEnd )
         {
@@ -384,8 +384,8 @@ namespace sw::editor
             string _attribute{};
             int32  _value{ 0 };
         };
-        const MoveFrameData& data   = _model.getCatalog().getAt( move );
-        const IntegerField   rows[] = {
+        const MoveFrameData& data     = _model.getCatalog().getAt( move );
+        const IntegerField   arrRow[] = {
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_startup ),   data._startup},
             {   XMLFields::getFieldAttributeName( &MoveFrameData::_active ),    data._active},
             { XMLFields::getFieldAttributeName( &MoveFrameData::_recovery ),  data._recovery},
@@ -393,7 +393,7 @@ namespace sw::editor
             {XMLFields::getFieldAttributeName( &MoveFrameData::_blockstun ), data._blockstun},
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_hitstop ),   data._hitstop},
         };
-        for ( const IntegerField& field : rows )
+        for ( const IntegerField& field : arrRow )
         {
             const ScopedEditorID idScope( field._attribute.c_str() );
             int32                value = field._value;
@@ -417,7 +417,7 @@ namespace sw::editor
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdMoveCatalog", "Hitbox" ) );
         const MoveFrameData& data        = _model.getCatalog().getAt( move );
-        const uint32         hitboxCount = static_cast<uint32>( data._hitboxes.size() );
+        const uint32         hitboxCount = static_cast<uint32>( data._listHitbox.size() );
         if ( hitboxCount == 0 )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMoveCatalog", "NoHitboxHint" ) );
@@ -432,7 +432,7 @@ namespace sw::editor
         // 보이는 범위는 쓰는 쪽의 발밑(원점)과 모든 히트박스를 담고 가장자리에 여유를 둔다. 좌표는 앞이 +x, 위가 +y 다.
         float2 viewMin{};
         float2 viewMax{};
-        for ( const MoveHitbox& box : data._hitboxes )
+        for ( const MoveHitbox& box : data._listHitbox )
         {
             viewMin._x = MathUtil::min( viewMin._x, box._x - box._width * 0.5f );
             viewMin._y = MathUtil::min( viewMin._y, box._y - box._height * 0.5f );
@@ -443,7 +443,7 @@ namespace sw::editor
         viewMin           = float2{ viewMin._x - pad, viewMin._y - pad };
         viewMax           = float2{ viewMax._x + pad, viewMax._y + pad };
 
-        const MoveHitbox        box = data._hitboxes[selected]; // 아래 명령이 카탈로그를 다시 읽으므로 사본으로 든다
+        const MoveHitbox        box = data._listHitbox[selected]; // 아래 명령이 카탈로그를 다시 읽으므로 사본으로 든다
         const float2            boxMin{ box._x - box._width * 0.5f, box._y - box._height * 0.5f };
         const float2            boxMax{ box._x + box._width * 0.5f, box._y + box._height * 0.5f };
         EditorPlaneHandleResult centerHandle{};
@@ -455,7 +455,7 @@ namespace sw::editor
             {
                 if ( index == selected )
                     continue;
-                const MoveHitbox& other = data._hitboxes[index];
+                const MoveHitbox& other = data._listHitbox[index];
                 canvas.drawRectangle( float2{ other._x - other._width * 0.5f, other._y - other._height * 0.5f }, float2{ other._x + other._width * 0.5f, other._y + other._height * 0.5f },
                                       ImGui::GetColorU32( ImGuiCol_TextDisabled ) );
             }

@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief 겹친 메시지를 건너뛰며 구분 문자로 나눕니다. */
-            static void split( string_view body, vector<string_view>& outParts )
+            static void split( string_view body, vector<string_view>& outListPart )
             {
                 uint32 depth = 0;
                 size_t start = 0;
@@ -72,11 +72,11 @@ namespace sw
                     }
                     else if ( character == kSeparator && depth == 0 )
                     {
-                        outParts.push_back( body.substr( start, index - start ) );
+                        outListPart.push_back( body.substr( start, index - start ) );
                         start = index + 1;
                     }
                 }
-                outParts.push_back( body.substr( start ) );
+                outListPart.push_back( body.substr( start ) );
             }
 
             static string resolveText( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
@@ -124,23 +124,23 @@ namespace sw
             static string resolveMessage( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
             {
                 const utf8          type = text[1];
-                vector<string_view> parts;
-                split( text.substr( 2, text.size() - 3 ), parts );
+                vector<string_view> listPart;
+                split( text.substr( 2, text.size() - 3 ), listPart );
                 if ( type == kTypeLiteral )
-                    return string( parts[0] );
+                    return string( listPart[0] );
                 if ( type == kTypeList )
                 {
                     string joined;
-                    StringUtil::appendJoined( joined, span<const string_view>( parts ).subspan( 1 ), parts[0], [pLocalization, depth]( string_view field )
+                    StringUtil::appendJoined( joined, span<const string_view>( listPart ).subspan( 1 ), listPart[0], [pLocalization, depth]( string_view field )
                     { return resolveText( pLocalization, field, depth + 1 ); } );
                     return joined;
                 }
                 TextArgumentList arguments;
-                for ( size_t index = 1; index + 1 < parts.size(); index += 2 )
+                for ( size_t index = 1; index + 1 < listPart.size(); index += 2 )
                 {
-                    addArgument( pLocalization, arguments, parts[index], parts[index + 1], depth );
+                    addArgument( pLocalization, arguments, listPart[index], listPart[index + 1], depth );
                 }
-                const string_view key = parts[0];
+                const string_view key = listPart[0];
                 if ( pLocalization == nullptr )
                 {
                     string formatted;
@@ -150,7 +150,7 @@ namespace sw
                 const utf8* pPattern = pLocalization->findStringByText( key );
                 if ( pPattern == nullptr )
                     pLocalization->reportMissingKey( key );
-                if ( parts.size() == 1 )
+                if ( listPart.size() == 1 )
                     return pPattern != nullptr ? string( pPattern ) : string( key ); // 인자가 없으면 패턴이 아니라 글이다(중괄호 · 따옴표가 그대로 보인다)
                 return pLocalization->formatText( pPattern != nullptr ? string_view( pPattern ) : key, arguments );
             }
@@ -283,7 +283,7 @@ namespace sw
         return text;
     }
 
-    string LocalizedMessage::join( string_view separator, const vector<string>& texts )
+    string LocalizedMessage::join( string_view separator, const vector<string>& listText )
     {
         string text;
         text.push_back( LocalizedTextInternal::kBegin );
@@ -291,7 +291,7 @@ namespace sw
         LocalizedTextInternal::appendPlain( text, separator );
         size_t        partCount = 0;
         const string* pLast     = nullptr;
-        for ( const string& part : texts )
+        for ( const string& part : listText )
         {
             if ( part.empty() )
                 continue;

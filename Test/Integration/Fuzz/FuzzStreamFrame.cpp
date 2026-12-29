@@ -11,9 +11,9 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
         return 0; // 받는 쪽도 한 번에 이보다 많이 붙이지 않는다(int32 크기)
     sw::StreamFrameDecoder decoder;
     const size_t           split       = size / 2;
-    const size_t           chunkEnds[] = { split, size };
+    const size_t           arrChunkEnd[] = { split, size };
     size_t                 chunkStart  = 0;
-    for ( const size_t chunkEnd : chunkEnds )
+    for ( const size_t chunkEnd : arrChunkEnd )
     {
         decoder.append( pData + chunkStart, static_cast<int32>( chunkEnd - chunkStart ) );
         chunkStart = chunkEnd;

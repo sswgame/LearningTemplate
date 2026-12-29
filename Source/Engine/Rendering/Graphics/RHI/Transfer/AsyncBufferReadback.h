@@ -97,10 +97,10 @@ namespace sw
             const uint64 next = _serial + 1;
             if ( _readback.request( commands, source, stateAfter, next ) == false )
                 return false;
-            const uint32 index  = static_cast<uint32>( next % kMetaCount );
-            _metas[index]       = std::move( meta );
-            _metaSerials[index] = next;
-            _serial             = next;
+            const uint32 index    = static_cast<uint32>( next % kMetaCount );
+            _arrMeta[index]       = std::move( meta );
+            _arrMetaSerial[index] = next;
+            _serial               = next;
             return true;
         }
 
@@ -115,16 +115,16 @@ namespace sw
             if ( _readback.takeLatest( outBytes, serial ) == false )
                 return nullptr;
             const uint32 index = static_cast<uint32>( serial % kMetaCount );
-            if ( _metaSerials[index] != serial )
+            if ( _arrMetaSerial[index] != serial )
                 return nullptr;
             outSerial = serial;
-            return &_metas[index];
+            return &_arrMeta[index];
         }
 
         /** @brief 지금까지 한 요청의 내용은 도착해도 받지 않습니다(그 뒤의 값을 이미 다른 길로 냈을 때). */
         void discardPending()
         {
-            for ( uint64& rSerial : _metaSerials )
+            for ( uint64& rSerial : _arrMetaSerial )
             {
                 rSerial = 0;
             }
@@ -132,8 +132,8 @@ namespace sw
 
     private:
         AsyncBufferReadback _readback{};
-        TMeta               _metas[kMetaCount]{};
-        uint64              _metaSerials[kMetaCount]{}; ///< 칸을 채운 요청 번호(번호는 1 부터라 0 은 빈 칸)
-        uint64              _serial{ 0 };               ///< 마지막으로 성공한 요청 번호
+        TMeta               _arrMeta[kMetaCount]{};
+        uint64              _arrMetaSerial[kMetaCount]{}; ///< 칸을 채운 요청 번호(번호는 1 부터라 0 은 빈 칸)
+        uint64              _serial{ 0 };                 ///< 마지막으로 성공한 요청 번호
     };
 } // namespace sw

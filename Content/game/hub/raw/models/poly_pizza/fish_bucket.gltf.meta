@@ -1,5 +1,5 @@
 <AssetMeta _guid="e5e9d9746db84d8aadd2319c63e22162" _source="fish_bucket.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="8b810e76a4244571a476d3e1b56b1b2d" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

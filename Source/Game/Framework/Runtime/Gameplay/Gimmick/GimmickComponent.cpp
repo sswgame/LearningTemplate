@@ -95,7 +95,7 @@ namespace sw
             return true;
         const expected<TagID> tag = TagRegistry::resolve( tagText, self._circuit.getNodeID( node ).c_str() );
         if ( tag.has_value() )
-            self._nodeTags[static_cast<size_t>( node )].addTag( *tag );
+            self._listNodeTag[static_cast<size_t>( node )].addTag( *tag );
         return tag.has_value();
     }
 
@@ -124,8 +124,8 @@ namespace sw
     void GimmickSceneOps::readPressurePlate( GimmickComponent& self, const GimmickTriggerContext& context )
     {
         const size_t index = static_cast<size_t>( context._node );
-        if ( context._pTrigger != nullptr && index < self._plateWeights.size() )
-            self._circuit.setTriggerValue( context._node, self._plateWeights[index] );
+        if ( context._pTrigger != nullptr && index < self._listPlateWeight.size() )
+            self._circuit.setTriggerValue( context._node, self._listPlateWeight[index] );
     }
 
     void GimmickSceneOps::readDamage( GimmickComponent& self, const GimmickTriggerContext& context )
@@ -172,13 +172,13 @@ namespace sw
     {
         const size_t          index        = static_cast<size_t>( context._node );
         const SceneComponent* pScene       = context._target.getPrimarySceneComponent();
-        const bool            bNoTagFilter = index >= self._nodeTags.size() || self._nodeTags[index].getTagCount() == 0 || pScene == nullptr;
+        const bool            bNoTagFilter = index >= self._listNodeTag.size() || self._listNodeTag[index].getTagCount() == 0 || pScene == nullptr;
         float32               distance     = GimmickComponentInternal::kFarDistance;
         if ( bNoTagFilter == false )
         {
             const bool              bPlanar = self._circuit.getParamNumber( self.getBoundParam( context._node, 1 ) ) != 0.0f;
-            const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( context._manager, self._nodeTags[index], pScene->getWorldPosition(),
-                                                                                      context._target.getObjectID(), bPlanar, self._taggedList );
+            const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( context._manager, self._listNodeTag[index], pScene->getWorldPosition(),
+                                                                                      context._target.getObjectID(), bPlanar, self._listTagged );
             if ( nearest.has_value() )
                 distance = *nearest;
         }
@@ -329,15 +329,15 @@ namespace sw
         : Component{ owner }
         , _circuit{}
         , _restore{}
-        , _bindings{}
-        , _boundParams{}
-        , _nodeTags{}
-        , _taggedList{}
-        , _pulsePorts{}
-        , _pendingPulses{}
-        , _triggerReads{}
-        , _plateWeights{}
-        , _flagBindings{}
+        , _listBinding{}
+        , _listBoundParam{}
+        , _listNodeTag{}
+        , _listTagged{}
+        , _listPulsePort{}
+        , _listPendingPulse{}
+        , _listTriggerRead{}
+        , _listPlateWeight{}
+        , _listFlagBinding{}
         , _issues{}
         , _contentRevision{ IdentityToken::make() }
         , _bFlagOwnerMissingReported{ SW_FALSE }
@@ -346,7 +346,7 @@ namespace sw
 
     bool GimmickComponent::linkParams()
     {
-        _boundParams.assign( static_cast<size_t>( _circuit.getNodeCount() ), BoundParams{} );
+        _listBoundParam.assign( static_cast<size_t>( _circuit.getNodeCount() ), BoundParams{} );
         bool       bBound           = true;
         const auto reportUndeclared = [this, &bBound]( int32 node, const utf8* pWhat, const utf8* pName )
         {
@@ -361,15 +361,15 @@ namespace sw
             const GimmickSceneBinding* pInfo = _circuit.getType( node ).findScene();
             if ( pInfo == nullptr )
                 continue;
-            BoundParams& bound = _boundParams[static_cast<size_t>( node )];
+            BoundParams& bound = _listBoundParam[static_cast<size_t>( node )];
             for ( uint32 index = 0; index < GimmickSceneBinding::kMaxParam; ++index )
             {
-                const utf8* pName = pInfo->_paramNames[index];
+                const utf8* pName = pInfo->_arrParamName[index];
                 if ( pName == nullptr )
                     continue;
                 const optional<GimmickParamSlot> slot = _circuit.resolveParam( node, hashed_string( pName ) );
                 if ( slot.has_value() )
-                    bound._slots[index] = *slot;
+                    bound._arrSlot[index] = *slot;
                 else
                     reportUndeclared( node, "parameter", pName );
             }
@@ -390,10 +390,10 @@ namespace sw
         node._id     = id;
         node._type   = type;
         node._params = string( params );
-        _nodes.push_back( node );
-        _nodeTargets.resize( _nodes.size() );
-        _nodeTargets.back() = target;
-        _contentRevision    = IdentityToken::make();
+        _listNode.push_back( node );
+        _listNodeTarget.resize( _listNode.size() );
+        _listNodeTarget.back() = target;
+        _contentRevision       = IdentityToken::make();
     }
 
     void GimmickComponent::addWire( string_view from, string_view to, bool bInvert )
@@ -402,20 +402,20 @@ namespace sw
         wire._from    = string( from );
         wire._to      = string( to );
         wire._bInvert = bInvert;
-        _wires.push_back( wire );
+        _listWire.push_back( wire );
         _contentRevision = IdentityToken::make();
     }
 
     void GimmickComponent::clearCircuit()
     {
-        _nodes.clear();
-        _nodeTargets.clear();
-        _wires.clear();
-        _restPoses.clear();
+        _listNode.clear();
+        _listNodeTarget.clear();
+        _listWire.clear();
+        _listRestPose.clear();
         _state      = GimmickState{};
         _checkpoint = GimmickState{};
         _circuit.clear();
-        _flagBindings.clear(); // 빈 회로의 노드 번호를 가리키지 않게
+        _listFlagBinding.clear(); // 빈 회로의 노드 번호를 가리키지 않게
         _contentRevision = IdentityToken::make();
     }
 
@@ -427,19 +427,19 @@ namespace sw
         sourceName.appendFormat( "%#.Gimmick", owner.getName().c_str() );
         outDef.setSourceName( sourceName.view() );
         outDef.setStepTime( _stepTime );
-        vector<string_view> badPairs;
-        for ( const GimmickNodeDesc& desc : _nodes )
+        vector<string_view> listBadPair;
+        for ( const GimmickNodeDesc& desc : _listNode )
         {
-            badPairs.clear();
-            outDef.addNode( desc._id, desc._type ).applyParamsText( desc._params, badPairs );
-            for ( const string_view pair : badPairs )
+            listBadPair.clear();
+            outDef.addNode( desc._id, desc._type ).applyParamsText( desc._params, listBadPair );
+            for ( const string_view pair : listBadPair )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: node '%#' has a parameter without name=value: '%#'", outDef.getSourceName(), desc._id.c_str(), pair );
                 context.addError( message.view() );
             }
         }
-        for ( const GimmickWireDesc& wire : _wires )
+        for ( const GimmickWireDesc& wire : _listWire )
         {
             if ( outDef.addWire( wire._from, wire._to, wire._bInvert ) == false )
             {
@@ -458,28 +458,28 @@ namespace sw
         makeDef( def, _issues );
         const bool bParsed = _issues.getIssues().empty();
         // 매개변수 이름은 로드에서 한 번 대조한다(`linkParams`). 모르는 이름이 있거나 `Flag` 노드를 다 묶지 못하면 회로를 돌리지 않는다.
-        optional<vector<GimmickFlagBinding>> flagBindings;
+        optional<vector<GimmickFlagBinding>> listFlagBinding;
         const bool                           bCircuitReady = _circuit.populate( def, GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed;
         if ( bCircuitReady && linkParams() )
-            flagBindings = GimmickFlagBinding::collect( _circuit, _issues ); // 묶지 못한 노드는 `getIssues` 에 오른다(아래에서 로그로도 남긴다)
-        const bool bBuilt = flagBindings.has_value();
+            listFlagBinding = GimmickFlagBinding::collect( _circuit, _issues ); // 묶지 못한 노드는 `getIssues` 에 오른다(아래에서 로그로도 남긴다)
+        const bool bBuilt = listFlagBinding.has_value();
         if ( bBuilt == false )
         {
             _circuit.clear();
-            _boundParams.clear();
+            _listBoundParam.clear();
         }
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {
             SW_LOG_ERROR_ID( "GimmickComponent.CircuitInvalid", "%#", issue._message );
         }
-        _bindings.clear();
-        _nodeTags.clear();
-        _pulsePorts.clear();
-        _pendingPulses.clear();
-        _triggerReads.clear();
-        _flagBindings.clear();
+        _listBinding.clear();
+        _listNodeTag.clear();
+        _listPulsePort.clear();
+        _listPendingPulse.clear();
+        _listTriggerRead.clear();
+        _listFlagBinding.clear();
         if ( bBuilt )
-            _flagBindings = std::move( *flagBindings );
+            _listFlagBinding = std::move( *listFlagBinding );
         _bFlagOwnerMissingReported = SW_FALSE;
         return bBuilt;
     }
@@ -547,8 +547,8 @@ namespace sw
     const GameObject* GimmickComponent::resolveTarget( const GameObjectManager& manager, int32 node ) const
     {
         const size_t index = static_cast<size_t>( node );
-        if ( index < _nodeTargets.size() && _nodeTargets[index].isValid() )
-            return manager.resolveGameObject( _nodeTargets[index] );
+        if ( index < _listNodeTarget.size() && _listNodeTarget[index].isValid() )
+            return manager.resolveGameObject( _listNodeTarget[index] );
         return &getOwner();
     }
 
@@ -561,25 +561,25 @@ namespace sw
     void GimmickComponent::resolveNodeBindings()
     {
         const GameObjectManager* pManager = findManager();
-        _bindings.assign( static_cast<size_t>( _circuit.getNodeCount() ), nullptr );
-        _nodeTags.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
-        _pulsePorts.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
-        _restPoses.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
-        _plateWeights.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
+        _listBinding.assign( static_cast<size_t>( _circuit.getNodeCount() ), nullptr );
+        _listNodeTag.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
+        _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
+        _listRestPose.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
+        _listPlateWeight.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
         if ( pManager == nullptr )
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const GimmickSceneBinding* pInfo       = _circuit.getType( node ).findScene();
-            _bindings[static_cast<size_t>( node )] = pInfo;
+            const GimmickSceneBinding* pInfo          = _circuit.getType( node ).findScene();
+            _listBinding[static_cast<size_t>( node )] = pInfo;
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
             if ( pInfo != nullptr && pInfo->_bPulse )
-                _pulsePorts[static_cast<size_t>( node )] = getBoundOutput( node );
+                _listPulsePort[static_cast<size_t>( node )] = getBoundOutput( node );
             const GameObject* pTarget = resolveTarget( *pManager, node );
             const bool        bBound  = pInfo == nullptr || pInfo->_pBind == nullptr || pInfo->_pBind( *this, node, pTarget );
             if ( bBound == false )
             {
-                _bindings[static_cast<size_t>( node )] = nullptr;
+                _listBinding[static_cast<size_t>( node )] = nullptr;
                 continue;
             }
             if ( pTarget == nullptr )
@@ -601,7 +601,7 @@ namespace sw
             // 겹친 것을 읽는 노드는 대상에 감지 트리거도 있어야 한다(트리거 컴포넌트가 없는 것은 위에서 알렸다).
             if ( targetNeed == GimmickSceneBinding::TargetNeed::OverlapSensor && bHasTrigger )
                 OccupantIndex::requireOverlapSensor( *pTarget, _circuit.getType( node )._name.c_str() );
-            GimmickRestPose&      pose   = _restPoses[static_cast<size_t>( node )];
+            GimmickRestPose&      pose   = _listRestPose[static_cast<size_t>( node )];
             const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
             if ( pose._bCaptured == false && pScene != nullptr )
             {
@@ -623,7 +623,7 @@ namespace sw
         const TComponentHandle<GimmickTriggerComponent> handle{ &trigger };
         if ( bFirstStep == false )
             return 0.0f;
-        for ( const TriggerRead& read : _triggerReads )
+        for ( const TriggerRead& read : _listTriggerRead )
         {
             if ( read._trigger == handle && read._pAcknowledge == pAcknowledge )
                 return 0.0f;
@@ -632,7 +632,7 @@ namespace sw
         read._trigger      = handle;
         read._read         = ( trigger.*pPeek )();
         read._pAcknowledge = pAcknowledge;
-        _triggerReads.push_back( read );
+        _listTriggerRead.push_back( read );
         return read._read._amount;
     }
 
@@ -648,7 +648,7 @@ namespace sw
             if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, nodeID ) )
                 ++count;
         }
-        for ( const int32 pendingNode : _pendingPulses )
+        for ( const int32 pendingNode : _listPendingPulse )
         {
             if ( pendingNode == node )
                 ++count;
@@ -658,9 +658,9 @@ namespace sw
 
     void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )
     {
-        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindings.size(); ++node )
+        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _listBinding.size(); ++node )
         {
-            const GimmickSceneBinding* pInfo  = _bindings[static_cast<size_t>( node )];
+            const GimmickSceneBinding* pInfo  = _listBinding[static_cast<size_t>( node )];
             const bool                 bReads = pInfo != nullptr && pInfo->_pRead != nullptr;
             if ( bReads == false )
                 continue;
@@ -682,22 +682,22 @@ namespace sw
 
     void GimmickComponent::refreshPlateWeights( const GameObjectManager& manager )
     {
-        _plateWeights.resize( _bindings.size(), 0.0f );
-        for ( size_t node = 0; node < _bindings.size(); ++node )
+        _listPlateWeight.resize( _listBinding.size(), 0.0f );
+        for ( size_t node = 0; node < _listBinding.size(); ++node )
         {
-            const GimmickSceneBinding* pInfo    = _bindings[node];
+            const GimmickSceneBinding* pInfo    = _listBinding[node];
             const bool                 bSamples = pInfo != nullptr && pInfo->_pSampleOffTick != nullptr;
             if ( bSamples == false )
                 continue;
             const GameObject*              pTarget  = resolveTarget( manager, static_cast<int32>( node ) );
             const GimmickTriggerComponent* pTrigger = pTarget != nullptr ? pTarget->getComponent<GimmickTriggerComponent>() : nullptr;
-            _plateWeights[node]                     = pTrigger != nullptr ? pInfo->_pSampleOffTick( *pTrigger ) : 0.0f;
+            _listPlateWeight[node]                  = pTrigger != nullptr ? pInfo->_pSampleOffTick( *pTrigger ) : 0.0f;
         }
     }
 
     void GimmickComponent::recordPulse()
     {
-        _circuit.appendRaisedOutputs( _pulsePorts, _pendingPulses );
+        _circuit.appendRaisedOutputs( _listPulsePort, _listPendingPulse );
     }
 
     void GimmickComponent::applyActuators( GameObjectManager& manager )
@@ -709,7 +709,7 @@ namespace sw
 
     void GimmickComponent::applyFlags( const GameObjectManager& manager, bool bReportMissingOwner )
     {
-        if ( _flagBindings.empty() )
+        if ( _listFlagBinding.empty() )
             return;
         GameFlags* pFlags = IGameFlagsOwner::findOpen( &manager );
         if ( pFlags == nullptr )
@@ -718,11 +718,11 @@ namespace sw
             {
                 _bFlagOwnerMissingReported = SW_TRUE;
                 SW_LOG_ERROR_ID( "GimmickComponent.FlagOwnerMissing", "Gimmick '%#' has Flag node '%#' but the scene has no open GameStateComponent - the flag is not written",
-                                 getOwnerName().c_str(), _circuit.getNodeID( _flagBindings.front()._node ).c_str() );
+                                 getOwnerName().c_str(), _circuit.getNodeID( _listFlagBinding.front()._node ).c_str() );
             }
             return;
         }
-        for ( const GimmickFlagBinding& binding : _flagBindings )
+        for ( const GimmickFlagBinding& binding : _listFlagBinding )
         {
             (void)binding.apply( _circuit, *pFlags );
         }
@@ -730,36 +730,36 @@ namespace sw
 
     void GimmickComponent::applyPendingActuators( GameObjectManager& manager )
     {
-        for ( const TriggerRead& read : _triggerReads )
+        for ( const TriggerRead& read : _listTriggerRead )
         {
             GimmickTriggerComponent* pTrigger = manager.resolveComponent( read._trigger );
             if ( pTrigger != nullptr )
                 ( pTrigger->*read._pAcknowledge )( read._read );
         }
-        _triggerReads.clear();
+        _listTriggerRead.clear();
         // 펄스는 켜진 (스텝, 노드) 순서대로 모두, 상태 작동기는 마지막 스텝의 값으로 한 번(앞 스텝의 자세는 같은 틱 안에서 덮였다).
-        for ( const int32 node : _pendingPulses )
+        for ( const int32 node : _listPendingPulse )
         {
             applyActuator( manager, node );
         }
-        _pendingPulses.clear();
-        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _bindings.size(); ++node )
+        _listPendingPulse.clear();
+        for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _listBinding.size(); ++node )
         {
-            if ( _pulsePorts[static_cast<size_t>( node )] < 0 )
+            if ( _listPulsePort[static_cast<size_t>( node )] < 0 )
                 applyActuator( manager, node );
         }
     }
 
     void GimmickComponent::applyActuator( GameObjectManager& manager, int32 node )
     {
-        const GimmickSceneBinding* pInfo     = _bindings[static_cast<size_t>( node )];
+        const GimmickSceneBinding* pInfo     = _listBinding[static_cast<size_t>( node )];
         const bool                 bActuator = pInfo != nullptr && pInfo->_pApply != nullptr;
         if ( bActuator == false )
             return;
         GameObject* pTarget = resolveTarget( manager, node );
         if ( pTarget == nullptr )
             return;
-        pInfo->_pApply( *this, GimmickActuatorContext{ manager, *pTarget, pTarget->getPrimarySceneComponent(), _restPoses[static_cast<size_t>( node )], node,
+        pInfo->_pApply( *this, GimmickActuatorContext{ manager, *pTarget, pTarget->getPrimarySceneComponent(), _listRestPose[static_cast<size_t>( node )], node,
                                                        _circuit.getActuatorValue( node ) } );
     }
 
@@ -777,12 +777,12 @@ namespace sw
         {
             // 같은 id 인데 종류나 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 노드다. 슬롯의 뜻을 메울 수 없으므로 처음 상태로 바꾸지 않고 멈춘다.
             const utf8* pNode = loaded._changedNode.has_value() ? _circuit.getNodeID( *loaded._changedNode ).c_str() : "(duplicate node id in the saved state)";
-            utf8        buffers[constant::buffer::kMax512]{};
-            formatstring( buffers, constant::buffer::kMax512,
+            utf8        arrBuffer[constant::buffer::kMax512]{};
+            formatstring( arrBuffer, constant::buffer::kMax512,
                           "Saved gimmick state of '%#' does not fit node '%#' (its type or state version changed, or a slot value is out of range) - the circuit does not run until the saved state is cleared",
                           pName, pNode );
-            SW_LOG_ERROR_ID( "GimmickComponent.SavedStateMismatch", "%#", buffers );
-            _issues.addError( "GimmickComponent.SavedStateMismatch", "%#", buffers );
+            SW_LOG_ERROR_ID( "GimmickComponent.SavedStateMismatch", "%#", arrBuffer );
+            _issues.addError( "GimmickComponent.SavedStateMismatch", "%#", arrBuffer );
             _circuit.clear();
             return;
         }
@@ -804,7 +804,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _circuit.isBuilt() == false )
             return;
-        if ( _bindings.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
+        if ( _listBinding.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
             resolveNodeBindings();
         refreshPlateWeights( *pManager );
         pullTriggers( *pManager, true );

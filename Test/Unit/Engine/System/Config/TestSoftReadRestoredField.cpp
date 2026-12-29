@@ -59,9 +59,9 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, JSONUnknownKeyInStructFieldIsOneOrphan 
     SW_REQUIRE_TRUE( edited.has_value() );
 
     RenderSettings            fresh{};
-    vector<SchemaOrphanValue> orphans;
-    SW_EXPECT_TRUE( JSONSerializer::deserialize( &fresh, *RenderSettings::StaticType(), *edited, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read );
-    SW_EXPECT_EQUAL( size_t{ 1 }, orphans.size() );
+    vector<SchemaOrphanValue> listOrphan;
+    SW_EXPECT_TRUE( JSONSerializer::deserialize( &fresh, *RenderSettings::StaticType(), *edited, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( render._shadowLocalCullSlotLimit, fresh._shadowLocalCullSlotLimit ); // 다른 칸은 읽혔다
 }
 
@@ -81,9 +81,9 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, XMLUnreadableValueIsOneOrphan )
     text.replace( at, before.size(), "_shadowLocalMinTileResolution=\"abc\"" );
 
     RenderSettings            fresh{};
-    vector<SchemaOrphanValue> orphans;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fresh, *RenderSettings::StaticType(), text, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read );
-    SW_EXPECT_EQUAL( size_t{ 1 }, orphans.size() );
+    vector<SchemaOrphanValue> listOrphan;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fresh, *RenderSettings::StaticType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( 0u, fresh._shadowLocalMinTileResolution ); // 읽기 전 값(새 객체)으로 남았다
 }
 
@@ -114,9 +114,9 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, BinaryUnknownTagInStructFieldIsOneOrpha
     SW_REQUIRE_TRUE( bReplaced );
 
     RenderSettings            fresh{};
-    vector<SchemaOrphanValue> orphans;
-    SW_EXPECT_TRUE( BinarySerializer::deserialize( &fresh, *RenderSettings::StaticType(), bytes.data(), bytes.size(), SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read );
-    SW_EXPECT_EQUAL( size_t{ 1 }, orphans.size() );
+    vector<SchemaOrphanValue> listOrphan;
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &fresh, *RenderSettings::StaticType(), bytes.data(), bytes.size(), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( 0u, fresh._textureStreaming._poolMegabytes ); // 칸째 읽기 전 값(새 객체)으로 남았다
 }
 

@@ -106,7 +106,7 @@ namespace sw
         /** @brief 로비 @p lobbyID 에 들어갑니다. @p minigame 은 만들기와 같습니다. */
         void requestJoinLobby( OnlineSessionSubsystem& session, uint64 lobbyID, string_view minigame );
         /** @brief 마지막으로 받은 로비 목록입니다. */
-        const vector<LobbySnapshot>& getOpenLobbies() const { return _openLobbies; }
+        const vector<LobbySnapshot>& getOpenLobbies() const { return _listOpenLobby; }
         /** @brief 지금 로비에서 준비를 알립니다. */
         void requestReadyLobby( OnlineSessionSubsystem& session );
         /** @brief 지금 로비를 시작합니다(방장). 배정은 멤버마다 알림으로 옵니다. */
@@ -132,7 +132,7 @@ namespace sw
         /** @brief 마지막으로 세션에서 밀려난 까닭입니다(다른 곳에서 로그인 · 운영 조치 …). 밀려난 적이 없으면 None 입니다. */
         LoginRevokeReason getRevokeReason() const { return _revokeReason; }
         /** @brief 마지막으로 받은 걸린 제재입니다. */
-        const vector<AccountSanctionView>& getSanctions() const { return _sanctions; }
+        const vector<AccountSanctionView>& getSanctions() const { return _listSanction; }
 
         // 게임 서버 세션의 추방 — 투표(방장이면 바로). 명단과 내보낸 사유는 씬을 떠난 뒤에도 남는다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
         /** @brief 세션 명단(자기를 뺀 멤버, 계정 번호 차례)의 @p memberIndex 번째를 내보내 달라고 청합니다. 그런 멤버가 없으면 false 입니다. */
@@ -194,7 +194,7 @@ namespace sw
         /** @brief 매치 세션의 걸음입니다. */
         HubMatchState getMatchState() const { return _matchState; }
         /** @brief 마지막으로 받은 순위표 상위 목록입니다. */
-        const vector<LeaderboardEntry>& getTopKills() const { return _topKills; }
+        const vector<LeaderboardEntry>& getTopKills() const { return _listTopKills; }
         /** @brief 서버가 적용했다고 답한 점수 제출 수입니다. */
         int32 getSubmittedScoreCount() const { return _submittedScoreCount; }
         /** @brief 순위표가 클라이언트 제출이라 거절한 수입니다. */
@@ -267,26 +267,26 @@ namespace sw
         void clearMatch();
 
     private:
-        vector<AccountClientReply>              _replyScratchList;
-        vector<AccountRevokedPush>              _revokedScratchList;
-        vector<MatchAssignment>                 _assignmentScratchList;
-        vector<LeaderboardEntry>                _topKills;
-        vector<AccountSanctionView>             _sanctions;
+        vector<AccountClientReply>              _listReplyScratch;
+        vector<AccountRevokedPush>              _listRevokedScratch;
+        vector<MatchAssignment>                 _listAssignmentScratch;
+        vector<LeaderboardEntry>                _listTopKills;
+        vector<AccountSanctionView>             _listSanction;
         HubSessionKickClient                    _sessionKick; ///< 게임 서버 세션의 명단 · 내보낸 사유
         LoginServiceResult                      _lastAccountResult;
         shared_ptr<const OfferCatalog>          _offers;       ///< 상점 상품(처음 상점을 열 때 읽는다)
         unique_ptr<EconomyShopPurchaseProvider> _shopProvider; ///< 상점 화면의 온라인 공급자(`findShopProvider`)
         FriendList                              _friends;      ///< 친구 목록 모델(`update` 가 친구 클라이언트에 붙인다)
         HubGuildModel                           _guildModel;   ///< 길드 창의 모델
-        vector<TradeClientReply>                _tradeReplyScratchList;
-        vector<TradeClientUpdate>               _tradeUpdateScratchList;
-        vector<MailboxNewMail>                  _newMailScratchList;
+        vector<TradeClientReply>                _listTradeReplyScratch;
+        vector<TradeClientUpdate>               _listTradeUpdateScratch;
+        vector<MailboxNewMail>                  _listNewMailScratch;
         ConsumerToken                           _mailToken;  ///< 우편 클라이언트의 새 우편 알림 표
         ConsumerToken                           _matchToken; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
-        vector<LobbySnapshot>                   _lobbyScratchList;
+        vector<LobbySnapshot>                   _listLobbyScratch;
         ConsumerToken                           _lobbyToken;    ///< 매칭 클라이언트의 로비 알림 표
         LobbySnapshot                           _lobby;         ///< 지금 든 로비(멤버가 비어 있으면 없다)
-        vector<LobbySnapshot>                   _openLobbies;   ///< 마지막으로 받은 로비 목록
+        vector<LobbySnapshot>                   _listOpenLobby; ///< 마지막으로 받은 로비 목록
         uint64                                  _lobbyRevision; ///< 로비 · 로비 목록이 바뀔 때마다 커진다
         MatchmakingServiceResult                _lastLobbyResult;
         MatchmakingServiceResult                _lastQueueResult;

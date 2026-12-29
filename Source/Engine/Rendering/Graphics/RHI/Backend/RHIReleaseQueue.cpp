@@ -5,10 +5,10 @@
 namespace sw
 {
     RHIReleaseQueue::RHIReleaseQueue()
-        : _gpuEntries{}
-        , _completionEntries{}
-        , _readyScratchList{}
-        , _completionScratchList{}
+        : _listGPUEntry{}
+        , _listCompletionEntry{}
+        , _listReadyScratch{}
+        , _listCompletionScratch{}
         , _spinLock{}
         , _pTracker{ nullptr }
     {
@@ -31,19 +31,19 @@ namespace sw
             return;
 
         ScopedLock<SpinLock> lock{ _spinLock };
-        _gpuEntries.push( ReleaseEntry{ std::move( releaseDelegate ), RHIMemoryKey{} }, fenceValue );
+        _listGPUEntry.push( ReleaseEntry{ std::move( releaseDelegate ), RHIMemoryKey{} }, fenceValue );
     }
 
     void RHIReleaseQueue::enqueueResource( RHIResourceReleaseDelegate release, const RHIMemoryKey& key, uint64 fenceValue )
     {
         SW_ASSERT( _pTracker != nullptr && "a tracked release needs the tracker given at construction" );
         ScopedLock<SpinLock> lock{ _spinLock };
-        _gpuEntries.push( ReleaseEntry{ std::move( release ), key }, fenceValue );
+        _listGPUEntry.push( ReleaseEntry{ std::move( release ), key }, fenceValue );
     }
 
-    void RHIReleaseQueue::runReleases( const vector<ReleaseEntry>& entries )
+    void RHIReleaseQueue::runReleases( const vector<ReleaseEntry>& listEntry )
     {
-        for ( const ReleaseEntry& entry : entries )
+        for ( const ReleaseEntry& entry : listEntry )
         {
             if ( entry._release.isBound() )
                 entry._release();
@@ -58,7 +58,7 @@ namespace sw
             return;
 
         ScopedLock<SpinLock> lock{ _spinLock };
-        _completionEntries.push( std::move( completionDelegate ), fenceValue );
+        _listCompletionEntry.push( std::move( completionDelegate ), fenceValue );
     }
 
     void RHIReleaseQueue::releaseCompleted( uint64 completedFence )
@@ -67,29 +67,29 @@ namespace sw
         // 꺼내고 돌려놓는 것도 잠금 안에서 한다. DX12 는 렌더 스레드의 endFrame 과 리소스를 만드는 스레드의
         // 업로드 펜스 대기(D3D12RHIDevice)가 releaseCompleted 를 동시에 부를 수 있다.
         // 잠금 안에서는 할당하지 않는다. 두 목록은 한 잠금 구간에서 함께 꺼낸다 — 사이에 잠금을 놓으면 다른 스레드가 같은 펜스의 해제만 꺼내 통지보다 먼저 실행한다.
-        vector<ReleaseEntry>               readyList;
-        vector<RHIFrameCompletionDelegate> completions;
+        vector<ReleaseEntry>               listReady;
+        vector<RHIFrameCompletionDelegate> listCompletion;
         {
             UniqueLock<SpinLock> lock{ _spinLock };
-            readyList.swap( _readyScratchList );
-            completions.swap( _completionScratchList );
-            _completionEntries.extractReadyTogetherReserving( lock, completedFence, completions, _gpuEntries, readyList );
+            listReady.swap( _listReadyScratch );
+            listCompletion.swap( _listCompletionScratch );
+            _listCompletionEntry.extractReadyTogetherReserving( lock, completedFence, listCompletion, _listGPUEntry, listReady );
         }
 
         // 통지를 먼저 부른다 — 같은 프레임에 놓인 되읽기 버퍼를 읽은 뒤에 놓는다.
-        for ( const RHIFrameCompletionDelegate& callback : completions )
+        for ( const RHIFrameCompletionDelegate& callback : listCompletion )
         {
             callback( RHIFrameCompletion::Completed );
         }
-        runReleases( readyList );
-        readyList.clear();
-        completions.clear();
+        runReleases( listReady );
+        listReady.clear();
+        listCompletion.clear();
         ScopedLock<SpinLock> lock{ _spinLock };
         // 그사이 다른 tick 이 돌려놓은 것이 더 크면 그것을 둔다.
-        if ( readyList.capacity() > _readyScratchList.capacity() )
-            _readyScratchList.swap( readyList );
-        if ( completions.capacity() > _completionScratchList.capacity() )
-            _completionScratchList.swap( completions );
+        if ( listReady.capacity() > _listReadyScratch.capacity() )
+            _listReadyScratch.swap( listReady );
+        if ( listCompletion.capacity() > _listCompletionScratch.capacity() )
+            _listCompletionScratch.swap( listCompletion );
     }
 
     void RHIReleaseQueue::releaseAllCompleted()
@@ -104,30 +104,30 @@ namespace sw
 
     void RHIReleaseQueue::flushAll( RHIFrameCompletion result )
     {
-        RetireList<ReleaseEntry>               gpuFlushList;
-        RetireList<RHIFrameCompletionDelegate> completionFlushList;
+        RetireList<ReleaseEntry>               listGPUFlush;
+        RetireList<RHIFrameCompletionDelegate> listCompletionFlush;
         {
             ScopedLock<SpinLock> lock{ _spinLock };
-            gpuFlushList.swap( _gpuEntries );
-            completionFlushList.swap( _completionEntries );
+            listGPUFlush.swap( _listGPUEntry );
+            listCompletionFlush.swap( _listCompletionEntry );
         }
 
-        vector<RHIFrameCompletionDelegate> completions;
-        completions.reserve( completionFlushList.size() );
-        completionFlushList.takeAll( completions );
-        for ( const RHIFrameCompletionDelegate& callback : completions )
+        vector<RHIFrameCompletionDelegate> listCompletion;
+        listCompletion.reserve( listCompletionFlush.size() );
+        listCompletionFlush.takeAll( listCompletion );
+        for ( const RHIFrameCompletionDelegate& callback : listCompletion )
         {
             callback( result );
         }
-        vector<ReleaseEntry> flushes;
-        flushes.reserve( gpuFlushList.size() );
-        gpuFlushList.takeAll( flushes );
-        runReleases( flushes );
+        vector<ReleaseEntry> listFlush;
+        listFlush.reserve( listGPUFlush.size() );
+        listGPUFlush.takeAll( listFlush );
+        runReleases( listFlush );
     }
 
     uint32 RHIReleaseQueue::getPendingReleaseCount() const
     {
         ScopedLock<SpinLock> lock{ _spinLock };
-        return static_cast<uint32>( _gpuEntries.size() + _completionEntries.size() );
+        return static_cast<uint32>( _listGPUEntry.size() + _listCompletionEntry.size() );
     }
 } // namespace sw

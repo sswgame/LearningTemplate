@@ -36,7 +36,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
 {
     const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
-    for ( const EnumeratorInfo& enumerator : pFormatInfo->_enumerators )
+    for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
         const TextureImportFormat format = static_cast<TextureImportFormat>( enumerator._value );
         for ( const bool bSRGB : { false, true } )
@@ -57,7 +57,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, SRGBNumbersLoadAsTheFormatPair )
 {
     const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
-    for ( const EnumeratorInfo& enumerator : pFormatInfo->_enumerators )
+    for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
         const TextureImportFormat format     = static_cast<TextureImportFormat>( enumerator._value );
         const uint32              linearDXGI = TextureImportFormatTable::getDXGIFormat( format, false );
@@ -290,42 +290,42 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
         base[index * 4 + 3] = 4;
     }
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "packed.tga" ), kSize, kSize, base, 4 ) );
-    vector<uint8> grays[3] = { vector<uint8>( kPixelCount ), vector<uint8>( kPixelCount ), vector<uint8>( kPixelCount ) };
-    const utf8*   names[3] = { "rough.tga", "metal.tga", "ao.tga" };
+    vector<uint8> arrGray[3] = { vector<uint8>( kPixelCount ), vector<uint8>( kPixelCount ), vector<uint8>( kPixelCount ) };
+    const utf8*   arrName[3] = { "rough.tga", "metal.tga", "ao.tga" };
     for ( size_t map = 0; map < 3; ++map )
     {
         for ( size_t index = 0; index < kPixelCount; ++index )
         {
-            grays[map][index] = static_cast<uint8>( 10 * map + index * 7 + 3 );
+            arrGray[map][index] = static_cast<uint8>( 10 * map + index * 7 + 3 );
         }
-        SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( names[map] ), kSize, kSize, grays[map], 1 ) );
+        SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( arrName[map] ), kSize, kSize, arrGray[map], 1 ) );
     }
 
     TextureImportRule rule        = makeRawRule( false );
-    rule._channelSources       = { "rough.tga", "metal.tga", "", "ao.tga" };
+    rule._listChannelSource       = { "rough.tga", "metal.tga", "", "ao.tga" };
     const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/packed.dds" );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "packed.tga" ), outputPath, rule ) );
     const vector<uint8> pixels = readImportedPixels( outputPath, kPixelCount * 4 );
     SW_REQUIRE_EQUAL( kPixelCount * 4, pixels.size() );
     for ( size_t index = 0; index < kPixelCount; ++index )
     {
-        SW_EXPECT_EQUAL( grays[0][index], pixels[index * 4 + 0] );
-        SW_EXPECT_EQUAL( grays[1][index], pixels[index * 4 + 1] );
+        SW_EXPECT_EQUAL( arrGray[0][index], pixels[index * 4 + 0] );
+        SW_EXPECT_EQUAL( arrGray[1][index], pixels[index * 4 + 1] );
         SW_EXPECT_EQUAL( base[index * 4 + 2], pixels[index * 4 + 2] );
-        SW_EXPECT_EQUAL( grays[2][index], pixels[index * 4 + 3] );
+        SW_EXPECT_EQUAL( arrGray[2][index], pixels[index * 4 + 3] );
     }
     // 팩 입력은 원본 해시에 들고 입력 기록에 오른다 — 입력만 바뀌어도 다시 임포트한다
-    vector<AbsolutePath> inputs;
-    const uint64         packedHash = TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule, inputs );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), inputs.size() );
-    SW_EXPECT_TRUE( inputs[0] == rawFolder.join( "rough.tga" ) );
-    SW_EXPECT_TRUE( inputs[1] == rawFolder.join( "metal.tga" ) );
-    SW_EXPECT_TRUE( inputs[2] == rawFolder.join( "ao.tga" ) );
-    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "ao.tga" ), kSize, kSize, grays[0], 1 ) );
-    SW_EXPECT_NOT_EQUAL( packedHash, TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule, inputs ) );
+    vector<AbsolutePath> listInput;
+    const uint64         packedHash = TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule, listInput );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listInput.size() );
+    SW_EXPECT_TRUE( listInput[0] == rawFolder.join( "rough.tga" ) );
+    SW_EXPECT_TRUE( listInput[1] == rawFolder.join( "metal.tga" ) );
+    SW_EXPECT_TRUE( listInput[2] == rawFolder.join( "ao.tga" ) );
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "ao.tga" ), kSize, kSize, arrGray[0], 1 ) );
+    SW_EXPECT_NOT_EQUAL( packedHash, TextureImporter::computeSourceHash( rawFolder.join( "packed.tga" ), rule, listInput ) );
 
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "small.tga" ), 2, 2, vector<uint8>( 4, 0 ), 1 ) );
-    rule._channelSources = { "small.tga" };
+    rule._listChannelSource = { "small.tga" };
     SW_EXPECT_LOG( "TextureImporter.ChannelSourceUnusable" );
     SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "packed.tga" ), outputPath, rule ) );
 
@@ -366,11 +366,11 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), mips[16 + 2] );
 
     // 노멀 맵은 원본 해시에 들고 입력 기록에 오른다. 짝을 찾지 못하면 임포트 오류다
-    vector<AbsolutePath> inputs;
-    const uint64         hash = TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), rule, inputs );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), inputs.size() );
-    SW_EXPECT_TRUE( inputs[0] == rawFolder.join( "crate_normal.tga" ) );
-    SW_EXPECT_NOT_EQUAL( hash, TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), plainRule, inputs ) );
+    vector<AbsolutePath> listInput;
+    const uint64         hash = TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), rule, listInput );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
+    SW_EXPECT_TRUE( listInput[0] == rawFolder.join( "crate_normal.tga" ) );
+    SW_EXPECT_NOT_EQUAL( hash, TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), plainRule, listInput ) );
     rule._normalRoughnessSource = "crate_missing.tga";
     SW_EXPECT_LOG( "RawImageData.FailedReadImageFile" );
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
@@ -436,15 +436,15 @@ SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs 
     const AbsolutePath   root      = test::TestRunner::makeScratchPath( "HeightfieldInputs" );
     const AbsolutePath   rawFolder = root.join( "Content/engine/raw/terrain/heightfields" );
     const vector<uint8>  gray( 4, 7 );
-    vector<AbsolutePath> inputs;
+    vector<AbsolutePath> listInput;
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill.png" ), 2, 2, gray, 1 ) ); // 해시는 바이트만 본다 — 확장자만 맞으면 된다
-    (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill.png" ), inputs );
-    SW_EXPECT_TRUE( ( inputs == vector<AbsolutePath>{ rawFolder.join( "hill_holes.png" ) } ) );
+    (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill.png" ), listInput );
+    SW_EXPECT_TRUE( ( listInput == vector<AbsolutePath>{ rawFolder.join( "hill_holes.png" ) } ) );
 
-    inputs.clear();
+    listInput.clear();
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill_splat.png" ), 2, 2, gray, 1 ) );
-    (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill_splat.png" ), inputs );
-    SW_EXPECT_TRUE( ( inputs == vector<AbsolutePath>{ rawFolder.join( "hill_splat1.png" ) } ) );
+    (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill_splat.png" ), listInput );
+    SW_EXPECT_TRUE( ( listInput == vector<AbsolutePath>{ rawFolder.join( "hill_splat1.png" ) } ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
@@ -455,15 +455,15 @@ SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs 
 SW_TEST_CASE( TexturePipelineTest, OversizedImageHeaderIsRefusedBeforeDecoding )
 {
     // PNG 서명 + IHDR(너비 20000 · 높이 1 · 8 비트 RGBA, CRC 는 stb 가 보지 않는다) + 빈 IDAT 머리(머리 훑기가 거기서 멈춘다). 한 변이 `kMaxDimension2D`(16384)를 넘는다.
-    const uint8 pngs[] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0x4E, 0x20, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'I', 'D', 'A', 'T' };
+    const uint8 arrPNG[] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0x4E, 0x20, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'I', 'D', 'A', 'T' };
     int32       width  = 0;
     int32       height = 0;
     SW_EXPECT_LOG( "RawImageData.ImageTooLarge" );
-    SW_EXPECT_FALSE( RawImageData::tryReadImageSize( pngs, sizeof( pngs ), width, height ) );
+    SW_EXPECT_FALSE( RawImageData::tryReadImageSize( arrPNG, sizeof( arrPNG ), width, height ) );
     RawImageData image;
-    SW_EXPECT_FALSE( RawImageData::loadImageFromMemory( pngs, sizeof( pngs ), image ) );
-    vector<uint16> samples;
-    SW_EXPECT_FALSE( RawImageData::loadGray16FromMemory( pngs, sizeof( pngs ), samples, width, height ) );
+    SW_EXPECT_FALSE( RawImageData::loadImageFromMemory( arrPNG, sizeof( arrPNG ), image ) );
+    vector<uint16> listSample;
+    SW_EXPECT_FALSE( RawImageData::loadGray16FromMemory( arrPNG, sizeof( arrPNG ), listSample, width, height ) );
 }
 
 /**
@@ -478,10 +478,10 @@ SW_TEST_CASE( EditorTexturePipelineTest, ResizeAndChannelCopyKeepTheChosenChanne
     narrow._bytes              = { 7, 0, 9, 255, 7, 200, 9, 255 };
     const RawImageData wide    = narrow.makeResized( 4, 2 );
     SW_REQUIRE_EQUAL( size_t{ 4 * 2 * 4 }, wide._bytes.size() );
-    const uint8 expectedArray[4]{ 0, 50, 150, 200 };
+    const uint8 arrExpected[4]{ 0, 50, 150, 200 };
     for ( size_t texel = 0; texel < 8; ++texel )
     {
-        SW_EXPECT_EQUAL( expectedArray[texel % 4], wide._bytes[texel * 4 + 1] );
+        SW_EXPECT_EQUAL( arrExpected[texel % 4], wide._bytes[texel * 4 + 1] );
         SW_EXPECT_EQUAL( uint8{ 7 }, wide._bytes[texel * 4] );
     }
 

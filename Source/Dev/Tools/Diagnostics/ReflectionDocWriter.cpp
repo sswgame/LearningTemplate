@@ -61,11 +61,11 @@ namespace sw
                 return anchor;
             }
 
-            static void appendParameterList( MarkdownBuilder& outValue, const vector<FunctionParameterInfo>& parameters )
+            static void appendParameterList( MarkdownBuilder& outValue, const vector<FunctionParameterInfo>& listParameter )
             {
-                for ( size_t paramIndex = 0; paramIndex < parameters.size(); ++paramIndex )
+                for ( size_t paramIndex = 0; paramIndex < listParameter.size(); ++paramIndex )
                 {
-                    const FunctionParameterInfo& parameter = parameters[paramIndex];
+                    const FunctionParameterInfo& parameter = listParameter[paramIndex];
                     if ( paramIndex > 0 )
                         outValue.append( ", " );
                     outValue.append( parameter._typeName );
@@ -182,7 +182,7 @@ namespace sw
         if ( type._pReadValidate != nullptr )
             out.append( "- 읽기 검사 함수가 있다(배포에서도 읽은 값을 거절한다)\n" );
 
-        if ( type._properties.empty() == false )
+        if ( type._listProperty.empty() == false )
         {
             out.append( "\n| 프로퍼티 | 타입 | 기본값 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|---|\n" );
             // 타입마다 절이 따로라 선언한 칸만 적는다(기반 칸은 기반 타입의 절) — 걷기 한 곳(`ReflectPropertyVisitor`)의 선언 칸 걷기다.
@@ -201,7 +201,7 @@ namespace sw
         }
 
         bool bFunctionHeader = false;
-        for ( const FunctionInfo& function : type._methods )
+        for ( const FunctionInfo& function : type._listMethod )
         {
             if ( function._metadata->hasFlag( FunctionMetadataFlag::Constructor ) )
                 continue;
@@ -211,20 +211,20 @@ namespace sw
                 bFunctionHeader = true;
             }
             out.appendFormat( "- `%# %#(", function._returnTypeName.empty() ? string_view( "void" ) : string_view( function._returnTypeName ), function._name );
-            ReflectionDocWriterInternal::appendParameterList( out, function._parameters );
+            ReflectionDocWriterInternal::appendParameterList( out, function._listParameter );
             out.append( ")`" );
             if ( function._metadata->_netRole != FunctionNetRole::Local )
                 out.appendFormat( " — %#", ReflectionNameUtil::toString( function._metadata->_netRole ) );
             out.append( '\n' );
         }
 
-        if ( type._events.empty() == false )
+        if ( type._listEvent.empty() == false )
         {
             out.append( "\n**이벤트**\n\n" );
-            for ( const EventInfo& event : type._events )
+            for ( const EventInfo& event : type._listEvent )
             {
                 out.appendFormat( "- `%#(", event._name.c_str() );
-                ReflectionDocWriterInternal::appendParameterList( out, event._parameters );
+                ReflectionDocWriterInternal::appendParameterList( out, event._listParameter );
                 out.append( ")`\n" );
             }
         }
@@ -236,14 +236,14 @@ namespace sw
     {
         ReflectionDocWriterInternal::MarkdownBuilder out;
         out.appendFormat( "## %#%#\n\n| 이름 | 값 |\n|---|---|\n", info._fullyQualifiedName.c_str(), info._bIsBitFlag == SW_TRUE ? " (Flags)" : "" );
-        vector<pair<int64, hashed_string>> entries;
-        for ( const auto& [value, name] : info._valueToName )
+        vector<pair<int64, hashed_string>> listEntry;
+        for ( const auto& [value, name] : info._mapValueToName )
         {
-            entries.emplace_back( value, name );
+            listEntry.emplace_back( value, name );
         }
-        VectorUtil::sort( entries, []( const pair<int64, hashed_string>& lhs, const pair<int64, hashed_string>& rhs )
+        VectorUtil::sort( listEntry, []( const pair<int64, hashed_string>& lhs, const pair<int64, hashed_string>& rhs )
         { return lhs.first < rhs.first || ( lhs.first == rhs.first && lhs.second.lexicalLess( rhs.second ) ); } );
-        for ( const auto& [value, name] : entries )
+        for ( const auto& [value, name] : listEntry )
         {
             out.appendFormat( "| `%#` | %# |\n", name, value );
         }
@@ -260,36 +260,36 @@ namespace sw
         }
 
         // 모듈마다 타입 · 열거형을 이름 순으로 모은다 — 같은 등록이면 같은 문서다.
-        vector<const TypeInfo*> types;
-        registry.forEachType( [&types]( const TypeInfo& type )
+        vector<const TypeInfo*> listType;
+        registry.forEachType( [&listType]( const TypeInfo& type )
         {
             if ( type.isPrimitive() == false )
-                types.push_back( &type );
+                listType.push_back( &type );
         } );
-        vector<const EnumInfo*> enums;
-        registry.forEachEnum( [&enums]( const EnumInfo& info )
-        { enums.push_back( &info ); } );
-        VectorUtil::sort( types, []( const TypeInfo* pLhs, const TypeInfo* pRhs )
+        vector<const EnumInfo*> listEnum;
+        registry.forEachEnum( [&listEnum]( const EnumInfo& info )
+        { listEnum.push_back( &info ); } );
+        VectorUtil::sort( listType, []( const TypeInfo* pLhs, const TypeInfo* pRhs )
         { return pLhs->_fullyQualifiedName.lexicalLess( pRhs->_fullyQualifiedName ); } );
-        VectorUtil::sort( enums, []( const EnumInfo* pLhs, const EnumInfo* pRhs )
+        VectorUtil::sort( listEnum, []( const EnumInfo* pLhs, const EnumInfo* pRhs )
         { return pLhs->_fullyQualifiedName.lexicalLess( pRhs->_fullyQualifiedName ); } );
 
-        vector<hashed_string> modules;
-        for ( const TypeInfo* pType : types )
+        vector<hashed_string> listModule;
+        for ( const TypeInfo* pType : listType )
         {
-            VectorUtil::addUnique( modules, pType->_moduleName );
+            VectorUtil::addUnique( listModule, pType->_moduleName );
         }
-        for ( const EnumInfo* pEnum : enums )
+        for ( const EnumInfo* pEnum : listEnum )
         {
-            VectorUtil::addUnique( modules, pEnum->_moduleName );
+            VectorUtil::addUnique( listModule, pEnum->_moduleName );
         }
-        VectorUtil::sort( modules, HashedStringLexicalLess{} );
+        VectorUtil::sort( listModule, HashedStringLexicalLess{} );
 
         ReflectionDocWriterInternal::MarkdownBuilder index;
         index.append( "# 리플렉션 API\n\n`App --write-reflection-docs` 가 등록된 타입에서 만든 문서입니다(손으로 고치지 않습니다).\n\n| 모듈 | 타입 | 열거형 |\n|---|---|---|\n" );
         uint32 fileCount   = 0;
         bool   bAllWritten = true; // 한 장이라도 못 쓰면 목록의 타입 링크가 없는 파일을 가리킨다 — 명령을 성공으로 끝내지 않는다
-        for ( const hashed_string& moduleName : modules )
+        for ( const hashed_string& moduleName : listModule )
         {
             const string                                 fileName   = makeModuleFileName( moduleName );
             const utf8*                                  pShownName = moduleName.empty() ? "Unknown" : moduleName.c_str();
@@ -297,14 +297,14 @@ namespace sw
             page.appendFormat( "# %#\n\n[목록으로](index.md)\n\n", pShownName );
             uint32 typeCount = 0;
             uint32 enumCount = 0;
-            for ( const TypeInfo* pType : types )
+            for ( const TypeInfo* pType : listType )
             {
                 if ( pType->_moduleName != moduleName )
                     continue;
                 page.append( makeTypeMarkdown( *pType ) );
                 ++typeCount;
             }
-            for ( const EnumInfo* pEnum : enums )
+            for ( const EnumInfo* pEnum : listEnum )
             {
                 if ( pEnum->_moduleName != moduleName )
                     continue;
@@ -320,7 +320,7 @@ namespace sw
             index.appendFormat( "| [%#](%#) | %# | %# |\n", pShownName, fileName, typeCount, enumCount );
         }
         index.append( "\n## 타입\n\n" );
-        for ( const TypeInfo* pType : types )
+        for ( const TypeInfo* pType : listType )
         {
             index.appendFormat( "- [`%#`](%#", pType->_fullyQualifiedName.c_str(), makeModuleFileName( pType->_moduleName ) );
             index.appendFormat( "#%#)\n", ReflectionDocWriterInternal::makeAnchor( pType->_fullyQualifiedName.view() ) );
@@ -334,8 +334,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectionDocWriter.SomeFilesNotWritten", "리플렉션 문서 '%#' 에 쓰지 못한 파일이 있어 실패로 끝냅니다(쓴 파일 %# 개)", outputDir.str(), fileCount );
             return 0;
         }
-        SW_LOG_INFO_ID( "ReflectionDocWriter.WroteReflectionDocsFiles", "Wrote reflection docs: %# files, %# types, %# enums -> %#", fileCount, static_cast<uint32>( types.size() ),
-                        static_cast<uint32>( enums.size() ), outputDir.str() );
+        SW_LOG_INFO_ID( "ReflectionDocWriter.WroteReflectionDocsFiles", "Wrote reflection docs: %# files, %# types, %# enums -> %#", fileCount, static_cast<uint32>( listType.size() ),
+                        static_cast<uint32>( listEnum.size() ), outputDir.str() );
         return fileCount;
     }
 } // namespace sw

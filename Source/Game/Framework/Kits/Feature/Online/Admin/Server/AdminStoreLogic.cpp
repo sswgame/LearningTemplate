@@ -100,7 +100,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> text;
                 for ( const ServiceSanctionType type : EnumRange<ServiceSanctionType>{} )
                 {
-                    text.appendFormat( "%#=%# ", EnumNameCache::getEnumText( type ), state._untilByType[type].count() );
+                    text.appendFormat( "%#=%# ", EnumNameCache::getEnumText( type ), state._arrUntilByType[type].count() );
                 }
                 text.appendFormat( "reason=%#", state._reasonCode );
                 return text.toString();
@@ -110,7 +110,7 @@ namespace sw
             {
                 const AdminRequest& request = command._request;
                 ServiceMailMessage  message = ServiceMailStore::makeMintMessage( recipient, std::move( idempotencyKey ), command._now );
-                message._attachments        = request._attachments;
+                message._listAttachment     = request._listAttachment;
                 message._titleKey           = request._titleKey;
                 message._body               = request._body;
                 message._senderName         = kGMSenderName;
@@ -173,12 +173,12 @@ namespace sw
                 if ( staged != LedgerResult::Ok )
                     return LedgerStore::toRequestResult<AdminResult>( staged );
                 int64 after = before._amount;
-                for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._holderBalances )
+                for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
                 {
-                    outReply._balances.push_back( holderBalance._balance );
+                    outReply._listBalance.push_back( holderBalance._balance );
                     after = holderBalance._balance._amount;
                 }
-                if ( transfer._mintItems.empty() == false )
+                if ( transfer._listMintItem.empty() == false )
                     after = before._amount + magnitude; // 잔액은 개체마다 1 이다. 감사에는 발행한 수를 적고 개체 id 는 같은 분개에 있다
                 inoutAudit._action = transfer._reason;
                 inoutAudit._before = formatAmount( request._assetID.getText(), before._amount );
@@ -209,12 +209,12 @@ namespace sw
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before = formatSanction( state );
                 // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
-                if ( instigatorRole < AdminRole::Super && state._untilByType[request._sanctionType] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionType ) )
+                if ( instigatorRole < AdminRole::Super && state._arrUntilByType[request._sanctionType] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionType ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
                 // 풀렸거나 끝난 종류를 새로 거는 것은 새 제재라 이의 신청 횟수를 다시 센다. 걸린 채 늘리거나 줄이면 같은 제재다.
                 if ( ServiceSanctionStore::isActive( state, request._sanctionType, command._now ) == false )
-                    state._appealCounts[request._sanctionType] = 0;
-                state._untilByType[request._sanctionType] = getStoredUntil( request );
+                    state._arrAppealCount[request._sanctionType] = 0;
+                state._arrUntilByType[request._sanctionType] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanctionStore::stageWrite( inoutTransaction, request._accountID, state );
@@ -277,16 +277,16 @@ namespace sw
                 uint64                       version = 0;
                 if ( ServiceSanctionStore::readOperator( connection, request._accountID, record, version ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                const bool bHas = VectorUtil::contains( record._channels, request._channelNumber );
+                const bool bHas = VectorUtil::contains( record._listChannel, request._channelNumber );
                 if ( request._bAssign == SW_TRUE && bHas == false )
                 {
-                    if ( static_cast<int32>( record._channels.size() ) >= ServiceChannelOperatorRecord::kMaxChannelCount )
+                    if ( static_cast<int32>( record._listChannel.size() ) >= ServiceChannelOperatorRecord::kMaxChannelCount )
                         return AdminServiceResult::fail( OnlineError::kCapExceeded );
-                    record._channels.push_back( request._channelNumber );
+                    record._listChannel.push_back( request._channelNumber );
                 }
                 else if ( request._bAssign == SW_FALSE )
                 {
-                    VectorUtil::removeValue( record._channels, request._channelNumber );
+                    VectorUtil::removeValue( record._listChannel, request._channelNumber );
                 }
                 ServiceSanctionStore::stageOperator( inoutTransaction, request._accountID, record, version );
                 inoutAudit._action = "admin.channel.operator";
@@ -300,7 +300,7 @@ namespace sw
                                                      ServiceAuditEntry& inoutAudit )
             {
                 const AdminRequest& request = command._request;
-                for ( const AccountID recipient : request._accountIDs )
+                for ( const AccountID recipient : request._listAccountID )
                 {
                     // 받는 계정마다 배치 키를 둔다. 중간에 끊긴 뒤 다시 돌리면 이미 보낸 계정은 건너뛴다.
                     StringBuilder<constant::buffer::kMax64> keyBuilder;
@@ -367,7 +367,7 @@ namespace sw
                 inoutAudit._subject = ServiceAuditLog::makeAccountInstigator( report._targetID );
                 inoutAudit._before  = request._reportKey;
                 inoutAudit._after   = report._reportKey;
-                outReply._reports.push_back( std::move( report ) );
+                outReply._listReport.push_back( std::move( report ) );
                 return AdminResult::Ok;
             }
 
@@ -421,7 +421,7 @@ namespace sw
                         return true;
                 }
                 int64 equipTotal = 0;
-                for ( const LedgerAssetAmount& attachment : request._attachments )
+                for ( const LedgerAssetAmount& attachment : request._listAttachment )
                 {
                     if ( attachment._amount > 0 && command._policy.needsInstance( attachment._assetID.getText() ) )
                     {
@@ -430,7 +430,7 @@ namespace sw
                         equipTotal += attachment._amount;
                     }
                     int64 total = 0;
-                    for ( const LedgerAssetAmount& sameAsset : request._attachments )
+                    for ( const LedgerAssetAmount& sameAsset : request._listAttachment )
                     {
                         if ( sameAsset._assetID != attachment._assetID || sameAsset._amount <= 0 )
                             continue;
@@ -459,7 +459,7 @@ namespace sw
             static const utf8* findSelfTargetRefusal( const AdminCommand& command )
             {
                 const AdminRequest& request   = command._request;
-                const bool          bHasGrant = ContainerUtil::containsIf( request._attachments, []( const LedgerAssetAmount& attachment )
+                const bool          bHasGrant = ContainerUtil::containsIf( request._listAttachment, []( const LedgerAssetAmount& attachment )
                 { return attachment._amount > 0; } );
                 switch ( command._method )
                 {
@@ -470,7 +470,7 @@ namespace sw
                     case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
                         return bHasGrant && request._accountID == command._adminID ? "self-grant" : nullptr;
                     case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
-                        return bHasGrant && VectorUtil::contains( request._accountIDs, command._adminID ) ? "self-grant" : nullptr;
+                        return bHasGrant && VectorUtil::contains( request._listAccountID, command._adminID ) ? "self-grant" : nullptr;
                     default:
                         return nullptr;
                 }
@@ -503,7 +503,7 @@ namespace sw
                     }
                     case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
                     {
-                        for ( const AccountID recipient : command._request._accountIDs )
+                        for ( const AccountID recipient : command._request._listAccountID )
                         {
                             const AdminServiceResult checked = validateTargetExists( connection, command, recipient );
                             if ( checked != AdminResult::Ok )
@@ -527,7 +527,7 @@ namespace sw
                 if ( checked != AdminResult::Ok )
                     return checked;
                 // 장비 첨부는 받을 때 한 개가 다리 하나로 발행된다. 한 이동에 다 들지 않는 우편 · 캠페인은 받을 때마다 거절돼 함께 든 것까지 못 받는다 — 만들 때 거절한다
-                if ( LedgerTransferRequest::computeIssuePostingCount( command._policy, request._attachments ) > LedgerConstant::kMaxPostingCount )
+                if ( LedgerTransferRequest::computeIssuePostingCount( command._policy, request._listAttachment ) > LedgerConstant::kMaxPostingCount )
                     return AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 ServiceAuditEntry audit;
                 audit._instigator         = ServiceAuditLog::makeOperatorInstigator( command._adminID );
@@ -577,17 +577,17 @@ namespace sw
                     case AdminProtocol::Table::getIDOf<AdminCreateCampaignMethod>():
                     {
                         ServiceMailCampaign campaign;
-                        campaign._campaignID   = request._batchID;
-                        campaign._attachments  = request._attachments;
-                        campaign._titleKey     = request._titleKey;
-                        campaign._body         = request._body;
-                        campaign._senderName   = kGMSenderName;
-                        campaign._bLiteralText = SW_TRUE;
-                        campaign._start        = request._start;
-                        campaign._end          = request._end;
-                        campaign._instigatorID = command._adminID;
-                        staged                 = ServiceMailCampaign::stageCreate( campaign, inoutTransaction ) ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kInvalidRequest );
-                        audit._action          = "admin.campaign";
+                        campaign._campaignID     = request._batchID;
+                        campaign._listAttachment = request._listAttachment;
+                        campaign._titleKey       = request._titleKey;
+                        campaign._body           = request._body;
+                        campaign._senderName     = kGMSenderName;
+                        campaign._bLiteralText   = SW_TRUE;
+                        campaign._start          = request._start;
+                        campaign._end            = request._end;
+                        campaign._instigatorID   = command._adminID;
+                        staged                   = ServiceMailCampaign::stageCreate( campaign, inoutTransaction ) ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kInvalidRequest );
+                        audit._action            = "admin.campaign";
                         StringBuilder<constant::buffer::kMax32> subject;
                         subject.appendFormat( "campaign.%#", ServiceKeyUtil::makeHex64( request._batchID ) );
                         audit._subject = subject.toString();
@@ -655,7 +655,7 @@ namespace sw
                     }
                     case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
                     {
-                        return request._accountIDs.empty() == false && static_cast<int32>( request._accountIDs.size() ) <= AdminProtocol::kMaxBulkCount &&
+                        return request._listAccountID.empty() == false && static_cast<int32>( request._listAccountID.size() ) <= AdminProtocol::kMaxBulkCount &&
                                request._batchID != 0;
                     }
                     case AdminProtocol::Table::getIDOf<AdminSetRoleMethod>():
@@ -724,30 +724,30 @@ namespace sw
                 }
                 outReply._identity._accountID = accountID;
                 const LedgerHolder account    = LedgerHolder::makeAccount( accountID );
-                if ( LedgerStore::listBalances( connection, account, outReply._balances ) != ServiceStoreResult::Ok )
+                if ( LedgerStore::listBalances( connection, account, outReply._listBalance ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 if ( ServiceSanctionStore::readState( connection, accountID, outReply._sanction ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 uint64 roleVersion = 0;
                 if ( AdminStoreLogic::readRole( connection, accountID, outReply._targetRole, roleVersion ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                vector<LedgerJournalEntry> entries;
+                vector<LedgerJournalEntry> listEntry;
                 string                     ignoredCursor;
-                if ( LedgerStore::listHistory( connection, account, "", AdminProtocol::kMaxLookupCount, entries, ignoredCursor ) != ServiceStoreResult::Ok )
+                if ( LedgerStore::listHistory( connection, account, "", AdminProtocol::kMaxLookupCount, listEntry, ignoredCursor ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                for ( const LedgerJournalEntry& entry : entries )
+                for ( const LedgerJournalEntry& entry : listEntry )
                 {
-                    AdminJournalLine& line = outReply._journals.emplace_back();
+                    AdminJournalLine& line = outReply._listJournal.emplace_back();
                     line._reason           = entry._reason;
                     line._memo             = entry._memo;
                     line._time             = entry._time;
                     line._instigatorID     = entry._instigatorID;
                     line._instigatorType   = entry._instigatorType;
-                    entry.collectChanges( account, line._changes );
+                    entry.collectChanges( account, line._listChange );
                 }
                 StringBuilder<constant::buffer::kMax32> subject;
                 subject.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( accountID ) );
-                const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, subject.view(), "", AdminProtocol::kMaxLookupCount, outReply._audits, ignoredCursor );
+                const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, subject.view(), "", AdminProtocol::kMaxLookupCount, outReply._listAudit, ignoredCursor );
                 return listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );
             }
 
@@ -766,7 +766,7 @@ namespace sw
              * @brief 한 쪽의 대상 분개(최대 `kMaxRollbackCount`)를 최근 것부터 모읍니다. 롤백이 적은 분개는 대상이 아닙니다.
              * @details 자산 조건은 분개를 고르기만 한다. 고른 분개는 다리를 모두 되돌린다(산 물건만 두고 값만 돌려주면 공짜가 된다).
              */
-            static ServiceStoreResult collectRollback( IServiceStoreConnection& connection, const AdminCommand& command, vector<LedgerJournalEntry>& outEntries, string& outNextCursor )
+            static ServiceStoreResult collectRollback( IServiceStoreConnection& connection, const AdminCommand& command, vector<LedgerJournalEntry>& outListEntry, string& outNextCursor )
             {
                 const AdminRequest& request = command._request;
                 const LedgerHolder  account = LedgerHolder::makeAccount( request._accountID );
@@ -780,25 +780,25 @@ namespace sw
                 }
                 for ( int32 pageIndex = 0; pageIndex < kMaxRollbackScanPages; ++pageIndex )
                 {
-                    vector<LedgerJournalEntry> entries;
+                    vector<LedgerJournalEntry> listEntry;
                     string                     nextCursor;
-                    const ServiceStoreResult   listed = LedgerStore::listHistory( connection, account, cursor, AdminProtocol::kMaxRollbackCount, entries, nextCursor );
+                    const ServiceStoreResult   listed = LedgerStore::listHistory( connection, account, cursor, AdminProtocol::kMaxRollbackCount, listEntry, nextCursor );
                     if ( listed != ServiceStoreResult::Ok )
                         return listed;
-                    for ( LedgerJournalEntry& entry : entries )
+                    for ( LedgerJournalEntry& entry : listEntry )
                     {
                         if ( entry._time < request._start )
                             return ServiceStoreResult::Ok; // 최근 것부터라 뒤는 모두 기간 앞이다
                         if ( entry._time >= request._end || LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Rollback )
                             continue;
                         const bool bHasAsset = request._assetID.getText().empty() ||
-                                               ContainerUtil::containsIf( entry._postings, [&request]( const LedgerPosting& posting )
+                                               ContainerUtil::containsIf( entry._listPosting, [&request]( const LedgerPosting& posting )
                         { return posting._assetID == request._assetID; } );
                         if ( bHasAsset )
-                            outEntries.push_back( std::move( entry ) );
+                            outListEntry.push_back( std::move( entry ) );
                     }
                     cursor = std::move( nextCursor );
-                    if ( cursor.empty() || outEntries.empty() == false )
+                    if ( cursor.empty() || outListEntry.empty() == false )
                         break;
                 }
                 outNextCursor = std::move( cursor );
@@ -806,12 +806,12 @@ namespace sw
             }
 
             /** @brief 미리 본 대상의 요약입니다. 상태는 넣지 않아, 끊긴 적용을 같은 요약으로 마저 돌린다. */
-            static uint64 computeRollbackDigest( const AdminCommand& command, const vector<LedgerJournalEntry>& entries )
+            static uint64 computeRollbackDigest( const AdminCommand& command, const vector<LedgerJournalEntry>& listEntry )
             {
                 const AdminRequest& request = command._request;
                 Hasher              hasher;
                 hasher.add( request._accountID ).add( request._start.count() ).add( request._end.count() ).add( request._assetID.getText(), TextCase::Exact );
-                for ( const LedgerJournalEntry& entry : entries )
+                for ( const LedgerJournalEntry& entry : listEntry )
                 {
                     hasher.add( entry._journalKey, TextCase::Exact );
                 }
@@ -854,7 +854,7 @@ namespace sw
                 if ( found != ServiceStoreResult::NotFound )
                     return false;
                 const LedgerHolder adminAccount = LedgerHolder::makeAccount( command._adminID );
-                for ( const LedgerPosting& posting : transfer._postings )
+                for ( const LedgerPosting& posting : transfer._listPosting )
                 {
                     if ( posting._to == adminAccount )
                     {
@@ -884,14 +884,14 @@ namespace sw
                 int64         _amount{ 0 };
             };
 
-            /** @brief 최근 것부터 차례로 되돌릴 때 @p transfer 를 낼 잔액이 있으면 @p inoutBalances 에 반영합니다. 저장소를 읽지 못하면 false 입니다. */
-            static bool simulateRollback( IServiceStoreConnection& connection, const LedgerTransferRequest& transfer, vector<RollbackBalance>& inoutBalances,
+            /** @brief 최근 것부터 차례로 되돌릴 때 @p transfer 를 낼 잔액이 있으면 @p inoutListBalance 에 반영합니다. 저장소를 읽지 못하면 false 입니다. */
+            static bool simulateRollback( IServiceStoreConnection& connection, const LedgerTransferRequest& transfer, vector<RollbackBalance>& inoutListBalance,
                                           AdminRollbackStatus& inoutStatus )
             {
-                vector<RollbackBalance> nextList = inoutBalances;
+                vector<RollbackBalance> listNext = inoutListBalance;
                 const auto              findSlot = [&]( const LedgerHolder& holder, const LedgerAssetID& assetID ) -> RollbackBalance*
                 {
-                    for ( RollbackBalance& balance : nextList )
+                    for ( RollbackBalance& balance : listNext )
                     {
                         if ( balance._accountID == holder._accountID && balance._assetID == assetID )
                             return &balance;
@@ -899,10 +899,10 @@ namespace sw
                     LedgerBalance stored;
                     if ( LedgerStore::readBalance( connection, holder, assetID, stored ) != ServiceStoreResult::Ok )
                         return nullptr;
-                    nextList.push_back( RollbackBalance{ assetID, holder._accountID, stored._amount } );
-                    return &nextList.back();
+                    listNext.push_back( RollbackBalance{ assetID, holder._accountID, stored._amount } );
+                    return &listNext.back();
                 };
-                for ( const LedgerPosting& posting : transfer._postings )
+                for ( const LedgerPosting& posting : transfer._listPosting )
                 {
                     if ( posting._from._type == LedgerHolderType::Account )
                     {
@@ -924,7 +924,7 @@ namespace sw
                         pTo->_amount += posting._amount;
                     }
                 }
-                inoutBalances = std::move( nextList );
+                inoutListBalance = std::move( listNext );
                 return true;
             }
 
@@ -997,23 +997,23 @@ namespace sw
                     if ( targetCheck != AdminResult::Ok )
                         return targetCheck;
                 }
-                vector<LedgerJournalEntry> entries;
-                const ServiceStoreResult   collected = collectRollback( connection, command, entries, outReply._nextCursor );
+                vector<LedgerJournalEntry> listEntry;
+                const ServiceStoreResult   collected = collectRollback( connection, command, listEntry, outReply._nextCursor );
                 if ( collected != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( collected == ServiceStoreResult::Invalid ? OnlineError::kInvalidRequest : OnlineError::kUnavailable );
-                outReply._previewDigest = computeRollbackDigest( command, entries );
+                outReply._previewDigest = computeRollbackDigest( command, listEntry );
                 if ( bApply && outReply._previewDigest != command._request._previewDigest )
                     return AdminResult::PreviewChanged;
 
-                vector<RollbackBalance> balances;
-                for ( const LedgerJournalEntry& entry : entries )
+                vector<RollbackBalance> listBalance;
+                for ( const LedgerJournalEntry& entry : listEntry )
                 {
                     const LedgerTransferRequest transfer = makeRevertTransfer( command, entry );
-                    AdminRollbackLine&          line     = outReply._rollbacks.emplace_back();
+                    AdminRollbackLine&          line     = outReply._listRollback.emplace_back();
                     line._journalKey                     = entry._journalKey;
                     line._reason                         = entry._reason;
                     line._time                           = entry._time;
-                    line._postings                       = transfer._postings;
+                    line._listPosting                    = transfer._listPosting;
                     if ( bApply )
                     {
                         const AdminServiceResult reverted = revertJournal( connection, command, required, entry, line, outReply );
@@ -1023,10 +1023,10 @@ namespace sw
                     }
                     if ( classifyRollback( connection, command, instigatorRole, entry, transfer, line ) == false )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
-                    if ( line._status == AdminRollbackStatus::Ready && simulateRollback( connection, transfer, balances, line._status ) == false )
+                    if ( line._status == AdminRollbackStatus::Ready && simulateRollback( connection, transfer, listBalance, line._status ) == false )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
                 }
-                if ( bApply && LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._balances ) != ServiceStoreResult::Ok )
+                if ( bApply && LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 return AdminResult::Ok;
             }
@@ -1130,14 +1130,14 @@ namespace sw
         if ( command._method == AdminProtocol::Table::getIDOf<AdminListAuditMethod>() )
         {
             const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, command._request._subject, command._request._cursor, command._request._maxCount,
-                                                                            outReply._audits, outReply._nextCursor );
+                                                                            outReply._listAudit, outReply._nextCursor );
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
         if ( command._method == AdminProtocol::Table::getIDOf<AdminListReportsMethod>() )
         {
             const bool               bOpen    = command._request._reportStatus == ServiceReportStatus::Open;
             const int32              maxCount = MathUtil::min( command._request._maxCount, AdminProtocol::kMaxReportListCount );
-            const ServiceStoreResult listed   = ServiceReportStore::listReports( connection, bOpen, command._request._cursor, maxCount, outReply._reports, outReply._nextCursor );
+            const ServiceStoreResult listed   = ServiceReportStore::listReports( connection, bOpen, command._request._cursor, maxCount, outReply._listReport, outReply._nextCursor );
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
@@ -1157,16 +1157,16 @@ namespace sw
             // 등급의 상한(제재 길이 · 지급 양)도 이 시도의 등급으로 본다. 시도 밖의 등급으로 보면 그사이 강등된 Super 의 큰 지급이 Operator 로 들어간다.
             if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
                 return AdminStoreLogicInternal::rejectForRole( attempt, command, "role-limit", outReply );
-            vector<uint8>            storedReplyBytes;
-            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, storedReplyBytes );
+            vector<uint8>            listStoredReply;
+            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listStoredReply );
             if ( found == ServiceStoreResult::Invalid )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) ); // 같은 키로 다른 명령을 보냈다
             if ( found == ServiceStoreResult::Ok )
             {
                 // 지난 결과이다. 멱등 기록에는 결과 한 바이트만 있고 세션 끊기 표시는 실리지 않으므로 재시도가 두 번 끊지 않는다.
                 outReply._bReplayed  = SW_TRUE;
-                const bool bStoredOk = storedReplyBytes.size() == 1 && storedReplyBytes[0] < static_cast<uint8>( AdminResult::Count );
-                return AdminStoreLogicInternal::finish( outReply, bStoredOk ? AdminServiceResult{ static_cast<AdminResult>( storedReplyBytes[0] ) } : AdminServiceResult{ AdminResult::Ok } );
+                const bool bStoredOk = listStoredReply.size() == 1 && listStoredReply[0] < static_cast<uint8>( AdminResult::Count );
+                return AdminStoreLogicInternal::finish( outReply, bStoredOk ? AdminServiceResult{ static_cast<AdminResult>( listStoredReply[0] ) } : AdminServiceResult{ AdminResult::Ok } );
             }
             if ( found != ServiceStoreResult::NotFound )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );

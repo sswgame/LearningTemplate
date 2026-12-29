@@ -39,7 +39,7 @@ namespace sw::editor
                     label._colorRole = EditorVisualizerColorRole::ThemeToken;
                     label._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Label" );
                     label._bShadow   = false;
-                    outDrawList._texts.push_back( label );
+                    outDrawList._listText.push_back( label );
                 }
             }
         };

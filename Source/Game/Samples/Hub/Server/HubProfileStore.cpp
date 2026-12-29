@@ -92,8 +92,8 @@ namespace sw
     HubProfileStore::HubProfileStore()
         : _source{}
         , _pInbox{ make_shared<Inbox>() }
-        , _accountMap{}
-        , _completionScratchList{}
+        , _mapAccount{}
+        , _listCompletionScratch{}
         , _savedCount{ 0 }
         , _skippedSaveCount{ 0 }
         , _pendingJobCount{ 0 }
@@ -152,7 +152,7 @@ namespace sw
 
     void HubProfileStore::requestLoad( uint64 accountID )
     {
-        AccountState& state = _accountMap[accountID];
+        AccountState& state = _mapAccount[accountID];
         state._bReleased    = SW_FALSE; // 다시 들어왔다 — 읽기가 기억을 다시 채운다
         if ( state._bWriting )
         {
@@ -173,8 +173,8 @@ namespace sw
 
     bool HubProfileStore::requestSave( uint64 accountID, const HubProfile& profile )
     {
-        const auto iter = _accountMap.find( accountID );
-        if ( iter == _accountMap.end() || iter->second._bKnown == SW_FALSE )
+        const auto iter = _mapAccount.find( accountID );
+        if ( iter == _mapAccount.end() || iter->second._bKnown == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "Hub.ProfileSaveUnread", "[Hub] profile of account %# was not saved - it was never read, so its stored version is unknown", accountID );
             return false;
@@ -219,12 +219,12 @@ namespace sw
 
     void HubProfileStore::releaseAccount( uint64 accountID )
     {
-        const auto iter = _accountMap.find( accountID );
-        if ( iter == _accountMap.end() )
+        const auto iter = _mapAccount.find( accountID );
+        if ( iter == _mapAccount.end() )
             return;
         iter->second._bReleased = SW_TRUE;
         if ( settleAccount( accountID, iter->second ) )
-            _accountMap.erase( iter );
+            _mapAccount.erase( iter );
     }
 
     bool HubProfileStore::settleAccount( uint64 accountID, AccountState& state )
@@ -241,20 +241,20 @@ namespace sw
         return false;
     }
 
-    void HubProfileStore::poll( vector<HubProfileLoad>& outLoads )
+    void HubProfileStore::poll( vector<HubProfileLoad>& outListLoad )
     {
-        _completionScratchList.clear();
+        _listCompletionScratch.clear();
         {
             ScopedLock<mutex> lock{ _pInbox->_mutex };
-            _completionScratchList.swap( _pInbox->_completions );
+            _listCompletionScratch.swap( _pInbox->_listCompletion );
         }
-        for ( Completion& completion : _completionScratchList )
+        for ( Completion& completion : _listCompletionScratch )
         {
             --_pendingJobCount;
-            const auto iter = _accountMap.find( completion._accountID );
+            const auto iter = _mapAccount.find( completion._accountID );
             if ( completion._bWrite == SW_TRUE )
             {
-                if ( iter == _accountMap.end() )
+                if ( iter == _mapAccount.end() )
                     continue; // 링크가 다시 서며 기억을 비웠다
                 AccountState& state = iter->second;
                 state._bWriting     = SW_FALSE;
@@ -277,7 +277,7 @@ namespace sw
                     continue;
                 }
                 if ( settleAccount( completion._accountID, state ) )
-                    _accountMap.erase( iter );
+                    _mapAccount.erase( iter );
                 continue;
             }
             HubProfileLoad load;
@@ -292,7 +292,7 @@ namespace sw
                 load._bFound  = SW_TRUE;
                 load._profile = completion._profile;
             }
-            if ( load._bOk == SW_TRUE && iter != _accountMap.end() )
+            if ( load._bOk == SW_TRUE && iter != _mapAccount.end() )
             {
                 AccountState& state = iter->second;
                 state._bKnown       = SW_TRUE;
@@ -304,7 +304,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Hub.ProfileLoadFailed", "[Hub] profile of account %# could not be read (store result %#) - the login is refused so the stored progress is not overwritten",
                                  load._accountID, static_cast<int32>( completion._result ) );
             }
-            outLoads.push_back( load );
+            outListLoad.push_back( load );
         }
     }
 } // namespace sw

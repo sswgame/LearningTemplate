@@ -40,10 +40,10 @@ namespace sw
         return send<TradeRespondMethod>( request, key );
     }
 
-    uint64 TradeClient::setOffer( uint64 tradeID, const vector<LedgerAssetAmount>& legs, const NetIdempotencyKey& key )
+    uint64 TradeClient::setOffer( uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, const NetIdempotencyKey& key )
     {
         TradeOfferRequest request;
-        request._legs    = legs;
+        request._listLeg = listLeg;
         request._tradeID = tradeID;
         return send<TradeSetOfferMethod>( request, key );
     }
@@ -56,8 +56,8 @@ namespace sw
     uint64 TradeClient::confirm( uint64 tradeID, const NetIdempotencyKey& key )
     {
         const optional<int32> sideIndex    = _snapshot._tradeID == tradeID ? _snapshot.findSideIndex( _accountID ) : optional<int32>{};
-        const uint32          ownRevision  = sideIndex.has_value() ? _snapshot._sides[*sideIndex]._offerRevision : 0;
-        const uint32          peerRevision = sideIndex.has_value() ? _snapshot._sides[1 - *sideIndex]._offerRevision : 0;
+        const uint32          ownRevision  = sideIndex.has_value() ? _snapshot._arrSide[*sideIndex]._offerRevision : 0;
+        const uint32          peerRevision = sideIndex.has_value() ? _snapshot._arrSide[1 - *sideIndex]._offerRevision : 0;
         return confirmSeen( tradeID, ownRevision, peerRevision, key );
     }
 
@@ -75,14 +75,14 @@ namespace sw
         return send<TradeCancelMethod>( TradeIDRequest{ tradeID }, key );
     }
 
-    int32 TradeClient::pollReplies( vector<TradeClientReply>& outReplies )
+    int32 TradeClient::pollReplies( vector<TradeClientReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.takeAll( outReplies ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
-    int32 TradeClient::pollUpdates( vector<TradeClientUpdate>& outUpdates )
+    int32 TradeClient::pollUpdates( vector<TradeClientUpdate>& outListUpdate )
     {
-        return static_cast<int32>( _updateBuffer.takeAll( outUpdates ) );
+        return static_cast<int32>( _updateBuffer.takeAll( outListUpdate ) );
     }
 
     void TradeClient::onPush( NetMessageKey<TradeInvitedPush>, const TradeNotification& body )
@@ -119,9 +119,9 @@ namespace sw
     void TradeClient::recordUpdate( uint16 type, const TradeNotification& body )
     {
         TradeClientUpdate update;
-        update._type     = type;
-        update._snapshot = body._snapshot;
-        update._balances = body._balances;
+        update._type        = type;
+        update._snapshot    = body._snapshot;
+        update._listBalance = body._listBalance;
         observe( update._snapshot );
         _updateBuffer.push( std::move( update ) );
     }
@@ -142,8 +142,8 @@ namespace sw
         reply._result         = result._reply._result; // 공통 범주면 기본값이고 `_errorCode` 가 이유다
         if ( result._errorCode == OnlineError::kOk )
         {
-            reply._snapshot = result._reply._snapshot;
-            reply._balances = result._reply._balances;
+            reply._snapshot    = result._reply._snapshot;
+            reply._listBalance = result._reply._listBalance;
             observe( reply._snapshot );
         }
         _replyBuffer.push( std::move( reply ) );
@@ -155,13 +155,13 @@ namespace sw
             _snapshot = snapshot;
     }
 
-    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& slots, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outLegs )
+    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
     {
-        outLegs.clear();
-        const bool bDuplicateSlot = VectorUtil::findDuplicate( slots ) != nullptr;
+        outListLeg.clear();
+        const bool bDuplicateSlot = VectorUtil::findDuplicate( listSlot ) != nullptr;
         if ( pAssetIDFromItem == nullptr || bDuplicateSlot )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-        for ( const int32 slot : slots )
+        for ( const int32 slot : listSlot )
         {
             if ( slot < 0 || slot >= inventory.getSlotCount() )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
@@ -181,15 +181,15 @@ namespace sw
                                                                 : LedgerAssetID::tryParse( assetText );
             if ( assetID.has_value() == false )
                 return TradeResult::NotTradable;
-            LedgerAssetAmount* pLeg = VectorUtil::findBy<&LedgerAssetAmount::_assetID>( outLegs, *assetID );
+            LedgerAssetAmount* pLeg = VectorUtil::findBy<&LedgerAssetAmount::_assetID>( outListLeg, *assetID );
             if ( pLeg == nullptr )
             {
-                pLeg           = &outLegs.emplace_back();
+                pLeg           = &outListLeg.emplace_back();
                 pLeg->_assetID = *assetID;
             }
             pLeg->_amount += stack._count;
         }
-        return static_cast<int32>( outLegs.size() ) > TradeConstant::kMaxLegsPerSide ? TradeServiceResult{ TradeResult::TooManyLegs } : TradeServiceResult{ TradeResult::Ok };
+        return static_cast<int32>( outListLeg.size() ) > TradeConstant::kMaxLegsPerSide ? TradeServiceResult{ TradeResult::TooManyLegs } : TradeServiceResult{ TradeResult::Ok };
     }
 
     SW_GAME_REGISTER_ONLINE_CLIENT( TradeClient );

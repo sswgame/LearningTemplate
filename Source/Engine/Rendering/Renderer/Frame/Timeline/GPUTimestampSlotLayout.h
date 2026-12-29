@@ -14,7 +14,7 @@ namespace sw
      * @struct GPUTimestampSlotLayout
      * @brief 타임스탬프 슬롯 번호의 배치입니다 — 쓰는 쪽(`FrameRecorder` · `GPUFrameTimer`)과 읽는 쪽(`GPUPassTimeline` · `GPUTimelineExporter`)이 같은 번호를 본다.
      * @details [뷰 패스 쌍 × kTimedPassCapacity][프레임 패스 쌍 × kTimedFramePassCapacity][빈 칸][조각 사이 쌍 × kQueueGapCapacity][비동기 구간 쌍 × kAsyncSpanCapacity][예약 넷].
-     *          뷰 패스는 앞에서부터 인덱스 × 2 쌍, 프레임 패스(`_framePasses`)는 그 뒤에서부터 인덱스 × 2 쌍을 쓴다(병렬 기록이라 흐르는 카운터가 아니라 고정 슬롯).
+     *          뷰 패스는 앞에서부터 인덱스 × 2 쌍, 프레임 패스(`_listFramePass`)는 그 뒤에서부터 인덱스 × 2 쌍을 쓴다(병렬 기록이라 흐르는 카운터가 아니라 고정 슬롯).
      *          조각 사이(그래픽스 제출 조각의 끝 · 다음 조각의 처음)와 비동기 구간은 큐 경계마다 `GPUFrameTimer` 이 차례로 쓴다. 프레임 전체와 프레임 그래프는 뒤쪽 네 슬롯을 쓴다. 백엔드는 가장 이른 시각을 기준점으로 삼으므로 뒤쪽 슬롯이 먼저 기록되어도 값이 잘리지 않는다.
      *          프레임 시작 · 끝 쌍은 `GPUFrameTimer` 이 늘(Shipping 포함) 쓰고, 프레임 그래프 쌍은 프로파일러가 기록 중일 때만 쓴다.
      */
@@ -45,7 +45,7 @@ namespace sw
             return passIndex < kTimedPassCapacity ? static_cast<uint32>( passIndex ) * 2u : constant::invalid_index::kUint32;
         }
 
-        /** @brief 프레임 패스 @p framePassIndex(`_framePasses` 의 번호)의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::invalid_index::kUint32` 입니다. */
+        /** @brief 프레임 패스 @p framePassIndex(`_listFramePass` 의 번호)의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::invalid_index::kUint32` 입니다. */
         static constexpr uint32 findFramePassSlot( size_t framePassIndex )
         {
             return framePassIndex < kTimedFramePassCapacity ? kFramePassSlotBegin + static_cast<uint32>( framePassIndex ) * 2u : constant::invalid_index::kUint32;

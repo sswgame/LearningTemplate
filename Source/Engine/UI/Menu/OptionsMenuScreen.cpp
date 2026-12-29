@@ -44,9 +44,9 @@ namespace sw
 
     OptionsMenuScreen::OptionsMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
-        , _categories{}
-        , _tabButtons{}
-        , _rows{}
+        , _listCategory{}
+        , _listTabButton{}
+        , _listRow{}
         , _pSettings{ nullptr }
         , _promptScreen{ kInvalidUIScreenHandle }
         , _settingsSubscription{}
@@ -90,16 +90,16 @@ namespace sw
 
     void OptionsMenuScreen::defaults()
     {
-        if ( _pSettings != nullptr && _selectedTab < _categories.size() )
-            _pSettings->resetCategoryToDefaults( _categories[_selectedTab] );
+        if ( _pSettings != nullptr && _selectedTab < _listCategory.size() )
+            _pSettings->resetCategoryToDefaults( _listCategory[_selectedTab] );
     }
 
     void OptionsMenuScreen::selectSourceTab()
     {
         const Widget* const pSource = getCommandSource();
-        for ( uint32 index = 0; pSource != nullptr && index < static_cast<uint32>( _tabButtons.size() ); ++index )
+        for ( uint32 index = 0; pSource != nullptr && index < static_cast<uint32>( _listTabButton.size() ); ++index )
         {
-            if ( _tabButtons[index] == pSource->getID() )
+            if ( _listTabButton[index] == pSource->getID() )
                 selectTab( index );
         }
     }
@@ -111,7 +111,7 @@ namespace sw
         const bool          bUnbound = pUI == nullptr || _pSettings == nullptr;
         if ( pSource == nullptr || bUnbound )
             return;
-        for ( const RowEntry& row : _rows )
+        for ( const RowEntry& row : _listRow )
         {
             if ( row._value == pSource->getID() && isPromptOpen() == false )
                 _promptScreen = KeyRebindScreen::open( *pUI, *_pSettings, row._settingID, pUI->getEngineDefaultAssets()._uiKeyRebind.get() );
@@ -163,19 +163,19 @@ namespace sw
             return;
         _selectedTab     = index;
         WidgetTree& tree = getTree();
-        for ( uint32 tabIndex = 0; tabIndex < static_cast<uint32>( _tabButtons.size() ); ++tabIndex )
+        for ( uint32 tabIndex = 0; tabIndex < static_cast<uint32>( _listTabButton.size() ); ++tabIndex )
         {
-            Widget* pButton = tree.findWidgetByID( _tabButtons[tabIndex] );
+            Widget* pButton = tree.findWidgetByID( _listTabButton[tabIndex] );
             if ( pButton != nullptr )
                 pButton->setStyleClass( tabIndex == index ? OptionsMenuScreenInternal::kSelectedTabClass : OptionsMenuScreenInternal::kTabClass );
         }
         populateRows();
         // 탐색 방식이면 첫 행으로 간다. 탭을 바꾼 패드 사용자가 바로 행을 고를 수 있다.
         UISubsystem* pUI                = getUISubsystem();
-        const bool   bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _rows.empty() || pUI->getActiveScreen() != this;
+        const bool   bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _listRow.empty() || pUI->getActiveScreen() != this;
         if ( bNoNavigationFocus )
             return;
-        (void)pUI->getInputRouter().getFocusManager().setFocus( tree, _rows.front()._value );
+        (void)pUI->getInputRouter().getFocusManager().setFocus( tree, _listRow.front()._value );
     }
 
     void OptionsMenuScreen::apply()
@@ -213,20 +213,20 @@ namespace sw
         WidgetTree&  tree  = getTree();
         PanelWidget* pTabs = tree.findWidget<PanelWidget>( OptionsMenuScreenInternal::kTabsName );
         _bRowsDirty        = SW_TRUE; // 문서를 새로 읽었다 — 행 · 다시 시작 알림 줄을 다음 틱에 맞춘다(탭이 없어도)
-        _categories.clear();
-        _tabButtons.clear();
+        _listCategory.clear();
+        _listTabButton.clear();
         if ( _pSettings == nullptr || pTabs == nullptr )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuDocumentNo", "[UI] Options menu document %# has no '%#' panel", getDocumentPath().c_str(), OptionsMenuScreenInternal::kTabsName );
             return;
         }
         pTabs->clearChildren();
-        vector<const UserSettingDef*> settings;
+        vector<const UserSettingDef*> listSetting;
         for ( const UserSettingCategoryDef& category : _pSettings->getCategories() )
         {
-            settings.clear();
-            _pSettings->collectSettings( category._id, settings );
-            if ( settings.empty() )
+            listSetting.clear();
+            _pSettings->collectSettings( category._id, listSetting );
+            if ( listSetting.empty() )
                 continue; // 이 게임이나 플랫폼에 보일 설정이 없는 탭은 뺀다
             unique_ptr<ButtonWidget>                 button = make_unique<ButtonWidget>();
             StringBuilder<constant::buffer::kMax256> tabName;
@@ -237,8 +237,8 @@ namespace sw
             unique_ptr<TextWidget> label = make_unique<TextWidget>();
             label->setText( category._textKey.empty() ? string_view( category._id.c_str() ) : string_view( category._textKey ) );
             (void)button->addChild( std::move( label ) );
-            _tabButtons.push_back( button->getID() );
-            _categories.push_back( category._id );
+            _listTabButton.push_back( button->getID() );
+            _listCategory.push_back( category._id );
             (void)pTabs->addChild( std::move( button ) );
         }
         selectTab( _selectedTab < getTabCount() ? _selectedTab : 0 );
@@ -253,13 +253,13 @@ namespace sw
             return;
         }
         pRows->clearChildren();
-        _rows.clear();
+        _listRow.clear();
         removeOrphanBindings(); // 지운 행의 설정 바인딩을 정리한다
-        if ( _selectedTab >= _categories.size() )
+        if ( _selectedTab >= _listCategory.size() )
             return;
-        vector<const UserSettingDef*> settings;
-        _pSettings->collectSettings( _categories[_selectedTab], settings );
-        for ( const UserSettingDef* pSetting : settings )
+        vector<const UserSettingDef*> listSetting;
+        _pSettings->collectSettings( _listCategory[_selectedTab], listSetting );
+        for ( const UserSettingDef* pSetting : listSetting )
         {
             createRow( *pRows, *pSetting ); // 실패는 createRow 가 오류로 남기고, 남은 행은 계속 만든다
         }
@@ -274,8 +274,8 @@ namespace sw
             return;
         const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
         const string                 prefix( setting._id.c_str() );
-        vector<UIBindingDef>         bindings;
-        expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, bindings );
+        vector<UIBindingDef>         listBinding;
+        expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, listBinding );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %#", setting._id.c_str(), built.error() );
@@ -284,7 +284,7 @@ namespace sw
         (void)rows.addChild( std::move( *built ) );
         WidgetTree& tree = getTree();
         // 템플릿에 적힌 바인딩(게임이 덮어쓴 행 템플릿)도 그대로 연결한다.
-        for ( const UIBindingDef& binding : bindings )
+        for ( const UIBindingDef& binding : listBinding )
         {
             addBinding( binding );
         }
@@ -318,7 +318,7 @@ namespace sw
         Widget* pGlyph = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kGlyphName ) ) );
         if ( pGlyph != nullptr )
             entry._glyph = pGlyph->getID();
-        _rows.push_back( entry );
+        _listRow.push_back( entry );
     }
 
     void OptionsMenuScreen::refreshGlyphs()
@@ -333,7 +333,7 @@ namespace sw
         _bRowsDirty                 = SW_FALSE;
         _seenGlyphRevision          = glyphRevision;
         const InputGlyphStyle style = pUI->getInputSubsystem() != nullptr ? pUI->getInputSubsystem()->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
-        for ( const RowEntry& row : _rows )
+        for ( const RowEntry& row : _listRow )
         {
             TextWidget* pGlyph = TypeCastUtil::castTo<TextWidget>( getTree().findWidgetByID( row._glyph ) );
             if ( pGlyph == nullptr )
@@ -372,8 +372,8 @@ namespace sw
         const UIScreenHandle menuHandle = getHandle();
         const auto           findMenu   = [pUI, menuHandle]
         { return static_cast<OptionsMenuScreen*>( pUI->findScreen( menuHandle ) ); };
-        _promptCommands.clear(); // 앞서 연 창의 구독(창이 닫혔으면 이미 무효)
-        _promptCommands.push_back( pPrompt->registerCommand( "Apply", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt, findMenu]( const hashed_string&, Widget& )
+        _listPromptCommand.clear(); // 앞서 연 창의 구독(창이 닫혔으면 이미 무효)
+        _listPromptCommand.push_back( pPrompt->registerCommand( "Apply", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt, findMenu]( const hashed_string&, Widget& )
         {
             pPrompt->close();
             OptionsMenuScreen* pMenu = findMenu();
@@ -383,7 +383,7 @@ namespace sw
                 pMenu->close();
             }
         } ) ) );
-        _promptCommands.push_back( pPrompt->registerCommand( "Discard", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt, findMenu]( const hashed_string&, Widget& )
+        _listPromptCommand.push_back( pPrompt->registerCommand( "Discard", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt, findMenu]( const hashed_string&, Widget& )
         {
             pPrompt->close();
             OptionsMenuScreen* pMenu = findMenu();
@@ -394,7 +394,7 @@ namespace sw
                 pMenu->close();
             }
         } ) ) );
-        _promptCommands.push_back( pPrompt->registerCommand( hashed_string( ConfirmDialogScreen::kCancelCommand ), SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt]( const hashed_string&, Widget& )
+        _listPromptCommand.push_back( pPrompt->registerCommand( hashed_string( ConfirmDialogScreen::kCancelCommand ), SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt]( const hashed_string&, Widget& )
         { pPrompt->close(); } ) ) );
     }
 

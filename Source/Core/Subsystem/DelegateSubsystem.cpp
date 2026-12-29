@@ -4,12 +4,12 @@
 
 namespace sw
 {
-    DelegateSubsystem::DelegateSubsystem( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> dependencies, StartDelegate onStart, StopDelegate onStop,
-                                          span<const utf8* const> dependentList )
+    DelegateSubsystem::DelegateSubsystem( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop,
+                                          span<const utf8* const> listDependent )
         : Subsystem{ memoryTag }
         , _pName{ pName }
-        , _dependencies{ dependencies }
-        , _dependentList{ dependentList }
+        , _listDependency{ listDependency }
+        , _listDependent{ listDependent }
         , _onStart{ std::move( onStart ) }
         , _onStop{ std::move( onStop ) }
     {
@@ -28,9 +28,9 @@ namespace sw
             _onStop();
     }
 
-    DelegateGameInstanceSubsystem::DelegateGameInstanceSubsystem( const utf8* pName, span<const utf8* const> dependencies, SubsystemHostMask host, ResetDelegate onReset, FindDelegate onFind )
+    DelegateGameInstanceSubsystem::DelegateGameInstanceSubsystem( const utf8* pName, span<const utf8* const> listDependency, SubsystemHostMask host, ResetDelegate onReset, FindDelegate onFind )
         : _pName{ pName }
-        , _dependencies{ dependencies }
+        , _listDependency{ listDependency }
         , _onReset{ std::move( onReset ) }
         , _onFind{ std::move( onFind ) }
         , _host{ host }

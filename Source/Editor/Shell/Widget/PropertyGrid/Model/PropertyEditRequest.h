@@ -53,7 +53,7 @@ namespace sw::editor
     struct PropertyEditPath
     {
         hashed_string            _root{};
-        vector<PropertyPathNode> _nodes{};
+        vector<PropertyPathNode> _listNode{};
     };
 
     /** @brief 편집 종류입니다 — 그리드 모델의 쓰기 명령 하나에 하나. */

@@ -221,12 +221,12 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     const sw::ActionBinding* pJump    = reread.getBinding( jump, 0 );
     const sw::ActionBinding* pDefault = reread.getDefaultBinding( jump, 0 );
     SW_REQUIRE_TRUE( pJump != nullptr && pDefault != nullptr );
-    SW_EXPECT_TRUE( pJump->_slots[0] == sw::InputKey::fromKey( sw::Key::J ) );
-    SW_EXPECT_TRUE( pDefault->_slots[0] == sw::InputKey::fromKey( sw::Key::Space ) );
+    SW_EXPECT_TRUE( pJump->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::J ) );
+    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_EQUAL( first, saveText( reread, sw::test::TestRunner::makeScratchPath( "remapped_again.xml" ) ) );
 
     SW_EXPECT_TRUE( reread.resetActionToDefault( jump ) );
-    SW_EXPECT_TRUE( reread.getBinding( jump, 0 )->_slots[0] == sw::InputKey::fromKey( sw::Key::Space ) );
+    SW_EXPECT_TRUE( reread.getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_FALSE( reread.isActionRemapped( jump ) );
 }
 
@@ -353,7 +353,7 @@ SW_TEST_CASE( InputMapXMLTest, FailedLoadLeavesTheMapUnchanged )
     map.bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, path ) );
-    SW_EXPECT_TRUE( map.getBinding( jump, 0 )->_slots[0] == sw::InputKey::fromKey( sw::Key::Space ) );
+    SW_EXPECT_TRUE( map.getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Broken" ) ) );
 }
 
@@ -371,7 +371,7 @@ SW_TEST_CASE( InputMapXMLTest, RemoveBindingKeepsDefaultsPaired )
     map.bind( jump, sw::Key::K, sw::ActionTrigger::Pressed, layer );
     SW_REQUIRE_TRUE( map.removeBinding( jump, 1 ) );
     SW_REQUIRE_TRUE( map.getBindingCount( jump ) == uint32{ 2 } );
-    SW_EXPECT_TRUE( map.getDefaultBinding( jump, 1 )->_slots[0] == sw::InputKey::fromKey( sw::Key::K ) );
+    SW_EXPECT_TRUE( map.getDefaultBinding( jump, 1 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::K ) );
     SW_EXPECT_FALSE( map.isActionRemapped( jump ) );
 }
 
@@ -398,14 +398,14 @@ SW_TEST_CASE( InputMapXMLTest, WriteRejectsSlotTheElementCannotName )
     sw::ActionBinding chord;
     chord._layer      = sw::hashed_string( "Debug" );
     chord._type       = sw::BindingType::Chord;
-    chord._slots[0] = sw::InputKey::fromKey( sw::Key::LeftControl );
-    chord._slots[1] = sw::InputKey::fromGamepadButton( sw::GamepadButton::A, 0 );
-    sw::vector<sw::ActionBinding> bindings;
-    bindings.push_back( chord );
+    chord._arrSlot[0] = sw::InputKey::fromKey( sw::Key::LeftControl );
+    chord._arrSlot[1] = sw::InputKey::fromGamepadButton( sw::GamepadButton::A, 0 );
+    sw::vector<sw::ActionBinding> listBinding;
+    listBinding.push_back( chord );
 
     sw::XMLDocument   doc;
     const sw::XMLNode root = doc.appendRoot( "UserBindings" );
-    SW_EXPECT_FALSE( sw::InputMapXML::writeActionElement( root, "action", sw::hashed_string( "Reload" ), sw::InputActionValueType::Boolean, bindings ) );
+    SW_EXPECT_FALSE( sw::InputMapXML::writeActionElement( root, "action", sw::hashed_string( "Reload" ), sw::InputActionValueType::Boolean, listBinding ) );
 }
 
 SW_TEST_FILE_END()

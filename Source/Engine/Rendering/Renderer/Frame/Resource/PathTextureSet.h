@@ -70,12 +70,12 @@ namespace sw
         optional<size_t> findIndexByText( string_view text ) const;
         /** @brief 항목 순서가 바뀐 뒤(`pruneUnused`) 글 해시 색인을 다시 짓습니다. */
         void rebuildHashIndex();
-        /** @brief `_entries[index]` 를 색인에 올립니다. 해시가 겹친 항목은 올리지 않고 겹침 표시만 켭니다. */
+        /** @brief `_listEntry[index]` 를 색인에 올립니다. 해시가 겹친 항목은 올리지 않고 겹침 표시만 켭니다. */
         void addToHashIndex( size_t index );
 
     private:
-        vector<Entry>                   _entries;
-        NameHashIndex<NameHash, uint32> _hashIndex;                  ///< 글 해시에서 `_entries` 인덱스로 가는 색인(해시가 겹친 항목은 색인에 못 올리고 선형으로 찾는다)
+        vector<Entry>                   _listEntry;
+        NameHashIndex<NameHash, uint32> _hashIndex;                  ///< 글 해시에서 `_listEntry` 인덱스로 가는 색인(해시가 겹친 항목은 색인에 못 올리고 선형으로 찾는다)
         uint8                           _bHashCollision{ SW_FALSE }; ///< 색인에 못 오른 항목이 있다 — 못 찾았을 때만 선형으로 한 번 더 본다
     };
 } // namespace sw

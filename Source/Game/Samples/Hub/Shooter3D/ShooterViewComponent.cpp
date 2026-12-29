@@ -74,7 +74,7 @@ namespace sw
         : Component{ owner }
         , _hitPause{ Duration::fromMilliseconds( 450 ) }
         , _locomotion{ Duration::fromSeconds( 0.25 ) }
-        , _clipFootSpeedMap{}
+        , _mapClipFootSpeed{}
         , _aimWeight{ 0.0f }
         , _shootWeight{ 0.0f }
         , _hitTimer{}
@@ -97,7 +97,7 @@ namespace sw
     void ShooterViewComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _clipFootSpeedMap.clear(); // 클립을 다시 읽었을 수 있다(핫 리로드)
+        _mapClipFootSpeed.clear(); // 클립을 다시 읽었을 수 있다(핫 리로드)
         // 정하지 않은 슬롯의 가중치는 1 이다 — 플레이어가 이어지기 전(틱이 값을 넣기 전)의 몸이 다 밀린 손으로 서지 않게 한다.
         PoseModifierComponent* const pRig = getOwner().getComponent<PoseModifierComponent>();
         if ( pRig != nullptr )
@@ -212,8 +212,8 @@ namespace sw
             return nullopt;
         const Skeleton&     skeleton = pUnit->getSkeleton();
         optional<float32>   smallest;
-        const hashed_string hands[] = { _leftHandBone, _rightHandBone };
-        for ( const hashed_string& handName : hands )
+        const hashed_string arrHand[] = { _leftHandBone, _rightHandBone };
+        for ( const hashed_string& handName : arrHand )
         {
             const optional<uint32>  hand  = skeleton.findBoneIndex( handName );
             const optional<float32> ratio = hand.has_value() ? pose.findLimbLengthRatio( skeleton.getParentIndices(), pUnit->getModelSpaceTransforms(), *hand ) : nullopt;
@@ -248,13 +248,13 @@ namespace sw
         const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pClip == nullptr || pUnit == nullptr )
             return 0.0f;
-        auto found = _clipFootSpeedMap.find( pClip );
-        if ( found == _clipFootSpeedMap.end() )
+        auto found = _mapClipFootSpeed.find( pClip );
+        if ( found == _mapClipFootSpeed.end() )
         {
             // 클립마다 한 번만 측정한다(표본 수만큼 디코드한다). 상태가 처음 바뀌는 프레임에만 든다.
             const float32 footSpeed = LocomotionSpeedUtil::computeFootSpeed( *pClip, pUnit->getSkeleton(), _leftFootBone, _rightFootBone,
                                                                              LocomotionSpeedUtil::kDefaultSampleCount );
-            found                   = _clipFootSpeedMap.emplace( pClip, footSpeed ).first;
+            found                   = _mapClipFootSpeed.emplace( pClip, footSpeed ).first;
         }
         if ( found->second < _minLocomotionFootSpeed )
             return 0.0f;

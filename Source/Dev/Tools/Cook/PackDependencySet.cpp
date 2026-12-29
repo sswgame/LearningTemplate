@@ -56,13 +56,13 @@ namespace sw
             {
                 const bool bPlainName = id.empty() == false && id.find( '/' ) == string_view::npos;
                 if ( bPlainName && AssetIndex::isReferenceText( id ) == false )
-                    inoutText._namedKeys.push_back( makeTabKey( type, id ) );
+                    inoutText._listNamedKey.push_back( makeTabKey( type, id ) );
             }
 
             /** @brief 값 @p value 를 낱말로 갈라 @p type 의 항목으로 부릅니다. */
             static void appendNamedTokens( string_view type, string_view value, PackDependencyText& inoutText )
             {
-                StringUtil::forEachToken( value, XMLReadUtil::kSeparators, [&]( string_view token )
+                StringUtil::forEachToken( value, XMLReadUtil::kListSeparators, [&]( string_view token )
                 { appendNamedKey( type, token, inoutText ); } );
             }
 
@@ -77,31 +77,31 @@ namespace sw
             struct ReachTraversal
             {
                 PackDependencyGraph&                             _graph;
-                const unordered_set<string>&                     _deferredRootSet;
-                unordered_set<string>&                           _includedSet;
-                unordered_set<string>&                           _referencedExcludedSet;
-                vector<string>                                   _pendingList;     ///< 담았고 아직 걷지 않은 파일
-                unordered_set<string>                            _wholeCatalogSet; ///< 모든 항목이 쓰이는 카탈로그 파일
-                unordered_set<string>                            _namedKeySet;     ///< 불린 항목(`<이름 공간>\t<id>`)
-                vector<string>                                   _pendingKeys;     ///< 불렸고 아직 찾아보지 않은 항목
-                unordered_set<const PackDependencyEntry*>        _visitedEntrySet;
-                unordered_map<string, vector<OpenEntry>>         _openEntryMap;   ///< 항목 열쇠 → 열린 카탈로그의 그 항목들(연 순서)
-                unordered_map<string, const PackDependencyFile*> _openCatalogMap; ///< 카탈로그 파일 id → 그 사실(주소는 그래프가 고정한다)
+                const unordered_set<string>&                     _uniqueDeferredRoot;
+                unordered_set<string>&                           _uniqueIncluded;
+                unordered_set<string>&                           _uniqueReferencedExcluded;
+                vector<string>                                   _listPending;        ///< 담았고 아직 걷지 않은 파일
+                unordered_set<string>                            _uniqueWholeCatalog; ///< 모든 항목이 쓰이는 카탈로그 파일
+                unordered_set<string>                            _uniqueNamedKey;     ///< 불린 항목(`<이름 공간>\t<id>`)
+                vector<string>                                   _listPendingKey;     ///< 불렸고 아직 찾아보지 않은 항목
+                unordered_set<const PackDependencyEntry*>        _uniqueVisitedEntry;
+                unordered_map<string, vector<OpenEntry>>         _mapOpenEntry;   ///< 항목 열쇠 → 열린 카탈로그의 그 항목들(연 순서)
+                unordered_map<string, const PackDependencyFile*> _mapOpenCatalog; ///< 카탈로그 파일 id → 그 사실(주소는 그래프가 고정한다)
                 uint8                                            _bFailed       : 1;
                 uint8                                            _bBaseGameOnly : 1; ///< DLC 의 뿌리를 쓰지 않는다(`PackDependencySet::collectBaseGame`)
 
-                ReachTraversal( PackDependencyGraph& graph, const unordered_set<string>& deferredRootSet, unordered_set<string>& includedSet, unordered_set<string>& referencedExcludedSet )
+                ReachTraversal( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, unordered_set<string>& uniqueIncluded, unordered_set<string>& uniqueReferencedExcluded )
                     : _graph{ graph }
-                    , _deferredRootSet{ deferredRootSet }
-                    , _includedSet{ includedSet }
-                    , _referencedExcludedSet{ referencedExcludedSet }
-                    , _pendingList{}
-                    , _wholeCatalogSet{}
-                    , _namedKeySet{}
-                    , _pendingKeys{}
-                    , _visitedEntrySet{}
-                    , _openEntryMap{}
-                    , _openCatalogMap{}
+                    , _uniqueDeferredRoot{ uniqueDeferredRoot }
+                    , _uniqueIncluded{ uniqueIncluded }
+                    , _uniqueReferencedExcluded{ uniqueReferencedExcluded }
+                    , _listPending{}
+                    , _uniqueWholeCatalog{}
+                    , _uniqueNamedKey{}
+                    , _listPendingKey{}
+                    , _uniqueVisitedEntry{}
+                    , _mapOpenEntry{}
+                    , _mapOpenCatalog{}
                     , _bFailed{ SW_FALSE }
                     , _bBaseGameOnly{ SW_FALSE }
                 {
@@ -113,12 +113,12 @@ namespace sw
                 /** @brief 글 하나의 참조와 부르는 항목을 따라갑니다. */
                 void follow( const PackDependencyText& text, const string& referrer )
                 {
-                    for ( const string& key : text._namedKeys )
+                    for ( const string& key : text._listNamedKey )
                     {
-                        if ( _namedKeySet.insert( key ).second )
-                            _pendingKeys.push_back( key );
+                        if ( _uniqueNamedKey.insert( key ).second )
+                            _listPendingKey.push_back( key );
                     }
-                    for ( const PackDependencyReference& reference : text._references )
+                    for ( const PackDependencyReference& reference : text._listReference )
                     {
                         resolve( reference._path, referrer, reference._field, reference._reach );
                     }
@@ -127,35 +127,35 @@ namespace sw
                 /** @brief 항목 하나를 따라갑니다(한 번만). */
                 void visitEntry( const PackDependencyEntry& entry, const string& catalogID )
                 {
-                    if ( _visitedEntrySet.insert( &entry ).second )
+                    if ( _uniqueVisitedEntry.insert( &entry ).second )
                         follow( entry._text, catalogID );
                 }
 
                 /** @brief 닿은 카탈로그를 엽니다. 항목 밖의 글은 늘 따라가고, 이미 불린 항목 · 통째로 쓰는 파일의 항목을 따라간다. */
                 void openCatalog( const PackDependencyFile& file )
                 {
-                    _openCatalogMap[file._assetID] = &file;
+                    _mapOpenCatalog[file._assetID] = &file;
                     follow( file._text, file._assetID );
-                    const bool bWhole = ContainerUtil::contains( _wholeCatalogSet, file._assetID );
-                    for ( const PackDependencyEntry& entry : file._entries )
+                    const bool bWhole = ContainerUtil::contains( _uniqueWholeCatalog, file._assetID );
+                    for ( const PackDependencyEntry& entry : file._listEntry )
                     {
-                        if ( bWhole || ContainerUtil::contains( _namedKeySet, entry._key ) )
+                        if ( bWhole || ContainerUtil::contains( _uniqueNamedKey, entry._key ) )
                             visitEntry( entry, file._assetID );
                     }
-                    for ( const PackDependencyEntry& entry : file._entries )
+                    for ( const PackDependencyEntry& entry : file._listEntry )
                     {
-                        _openEntryMap[entry._key].push_back( OpenEntry{ &entry, &file } );
+                        _mapOpenEntry[entry._key].push_back( OpenEntry{ &entry, &file } );
                     }
                 }
 
-                /** @brief 불린 항목을 열린 카탈로그에서 찾아 따라갑니다. 아직 열지 않은 파일은 열 때 `_namedKeySet` 로 본다. 없는 id 는 담을 것이 없다. */
+                /** @brief 불린 항목을 열린 카탈로그에서 찾아 따라갑니다. 아직 열지 않은 파일은 열 때 `_uniqueNamedKey` 로 본다. 없는 id 는 담을 것이 없다. */
                 void visitNamedKey( const string& key )
                 {
-                    const auto entryIter = _openEntryMap.find( key );
-                    if ( entryIter == _openEntryMap.end() )
+                    const auto entryIter = _mapOpenEntry.find( key );
+                    if ( entryIter == _mapOpenEntry.end() )
                         return;
-                    const vector<OpenEntry> openList = entryIter->second; // 따라가는 동안 새 카탈로그가 열려 색인이 자랄 수 있다 — 지금 연 것까지만 본다
-                    for ( const OpenEntry& open : openList )
+                    const vector<OpenEntry> listOpen = entryIter->second; // 따라가는 동안 새 카탈로그가 열려 색인이 자랄 수 있다 — 지금 연 것까지만 본다
+                    for ( const OpenEntry& open : listOpen )
                     {
                         visitEntry( *open._pEntry, open._pCatalog->_assetID );
                     }
@@ -164,13 +164,13 @@ namespace sw
                 /** @brief 통째로 쓰게 된 카탈로그를 표시합니다. 이미 열었으면 모든 항목을 따라간다. */
                 void markWholeCatalog( const string& assetID )
                 {
-                    if ( _wholeCatalogSet.insert( assetID ).second == false )
+                    if ( _uniqueWholeCatalog.insert( assetID ).second == false )
                         return;
-                    const auto catalogIter = _openCatalogMap.find( assetID );
-                    if ( catalogIter == _openCatalogMap.end() )
+                    const auto catalogIter = _mapOpenCatalog.find( assetID );
+                    if ( catalogIter == _mapOpenCatalog.end() )
                         return;
                     const PackDependencyFile& file = *catalogIter->second;
-                    for ( const PackDependencyEntry& entry : file._entries )
+                    for ( const PackDependencyEntry& entry : file._listEntry )
                     {
                         visitEntry( entry, assetID );
                     }
@@ -181,8 +181,8 @@ namespace sw
                 {
                     if ( reach == PackCatalogDependency::Whole && _graph.findCatalogRule( assetID ) != nullptr )
                         markWholeCatalog( assetID );
-                    if ( _includedSet.insert( assetID ).second )
-                        _pendingList.push_back( assetID );
+                    if ( _uniqueIncluded.insert( assetID ).second )
+                        _listPending.push_back( assetID );
                 }
 
                 /**
@@ -192,22 +192,22 @@ namespace sw
                  */
                 void resolve( const string& path, string_view referrer, string_view field, PackCatalogDependency reach )
                 {
-                    if ( ContainerUtil::contains( _graph.getFiles()._packableSet, path ) )
+                    if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, path ) )
                     {
                         include( path, reach );
                         return;
                     }
                     // 제외 규칙이 뺀 원본(백엔드 쿠킹본이 스테이징에 있는 셰이더 원본, 생성 머티리얼이 담기는 머티리얼 그래프 원본)은 빠진 것이 아니다.
-                    if ( ContainerUtil::contains( _graph.getFiles()._existingSet, path ) )
+                    if ( ContainerUtil::contains( _graph.getFiles()._uniqueExisting, path ) )
                     {
-                        _referencedExcludedSet.insert( path );
+                        _uniqueReferencedExcluded.insert( path );
                         return;
                     }
-                    const vector<string>* const pUnderList = _graph.findPackableUnder( path );
-                    if ( pUnderList != nullptr )
+                    const vector<string>* const pListUnder = _graph.findPackableUnder( path );
+                    if ( pListUnder != nullptr )
                     {
                         // 폴더를 가리키는 참조는 런타임이 그 폴더를 훑는다는 뜻이다(외형 데이터 폴더 · 시나리오 사본 원본) — 그 아래 전부가 쓰인다.
-                        for ( const string& assetID : *pUnderList )
+                        for ( const string& assetID : *pListUnder )
                         {
                             include( assetID, reach );
                         }
@@ -224,13 +224,13 @@ namespace sw
                 bool matchesAlwaysCook( const string& matched ) const
                 {
                     const string patternID = PackDependencyGraph::makeRuleMatchID( matched );
-                    for ( const PackAlwaysCookRule& rule : _graph.getRules()._alwaysCooks )
+                    for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
                         if ( rule._bAutomationOnly && _graph.getFiles()._bIncludeAutomation == false )
                             continue; // 자동화 없는 배포 - 시나리오는 읽히지 않는다
                         if ( rule._scope.isApplicableTo( matched ) == false )
                             continue; // 이 팩에는 닿지 않는 규칙이다(다른 게임의 규칙 · 이 게임이 덮은 엔진 규칙)
-                        if ( StringUtil::matchesAnyPathPattern( rule._patterns, patternID ) && StringUtil::matchesAnyPathPattern( rule._excludePatterns, patternID ) == false )
+                        if ( StringUtil::matchesAnyPathPattern( rule._listPattern, patternID ) && StringUtil::matchesAnyPathPattern( rule._listExcludePattern, patternID ) == false )
                             return true;
                     }
                     return false;
@@ -241,10 +241,10 @@ namespace sw
                 {
                     if ( _graph.getFiles()._bIncludeAutomation )
                         return false;
-                    for ( const PackAlwaysCookRule& rule : _graph.getRules()._alwaysCooks )
+                    for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
                         const bool bAutomationRule = rule._bAutomationOnly && rule._scope.isApplicableTo( assetID );
-                        if ( bAutomationRule && StringUtil::matchesAnyPathPattern( rule._patterns, assetID ) )
+                        if ( bAutomationRule && StringUtil::matchesAnyPathPattern( rule._listPattern, assetID ) )
                             return true;
                     }
                     return false;
@@ -254,16 +254,16 @@ namespace sw
                 uint32 addAlwaysCookRoots()
                 {
                     uint32 rootCount = 0;
-                    for ( const string& assetID : _graph.getFiles()._existingSet )
+                    for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
-                        const bool bHeldBack = ContainerUtil::contains( _deferredRootSet, assetID ) || isSkippedRoot( assetID );
+                        const bool bHeldBack = ContainerUtil::contains( _uniqueDeferredRoot, assetID ) || isSkippedRoot( assetID );
                         if ( bHeldBack || matchesAlwaysCook( assetID ) == false )
                             continue;
                         ++rootCount;
-                        if ( ContainerUtil::contains( _graph.getFiles()._packableSet, assetID ) )
+                        if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) )
                             include( assetID, PackCatalogDependency::Whole );
                         else
-                            _referencedExcludedSet.insert( assetID );
+                            _uniqueReferencedExcluded.insert( assetID );
                     }
                     return rootCount;
                 }
@@ -271,21 +271,21 @@ namespace sw
                 /** @brief 코드가 상수로 읽는 에셋을 뿌리로 담습니다. 뿌리 수를 돌려준다. */
                 uint32 addCodeRoots()
                 {
-                    for ( const string& root : _graph.getFiles()._codeRoots )
+                    for ( const string& root : _graph.getFiles()._listCodeRoot )
                     {
                         resolve( PathUtil::normalizePath( root ).str(), "SW_ASSET_COOK_ROOT", root, PackCatalogDependency::Whole );
                     }
-                    return static_cast<uint32>( _graph.getFiles()._codeRoots.size() );
+                    return static_cast<uint32>( _graph.getFiles()._listCodeRoot.size() );
                 }
 
-                /** @brief 배포 엔진 설정 층이 읽는 에셋(`PackDependencyFiles::_configRoots`)을 뿌리로 담습니다. 뿌리 수를 돌려준다. */
+                /** @brief 배포 엔진 설정 층이 읽는 에셋(`PackDependencyFiles::_listConfigRoot`)을 뿌리로 담습니다. 뿌리 수를 돌려준다. */
                 uint32 addConfigRoots()
                 {
-                    for ( const string& root : _graph.getFiles()._configRoots )
+                    for ( const string& root : _graph.getFiles()._listConfigRoot )
                     {
-                        resolve( PathUtil::normalizePath( root ).str(), "EngineConfig", "_renderPipelines", PackCatalogDependency::Whole );
+                        resolve( PathUtil::normalizePath( root ).str(), "EngineConfig", "_listRenderPipeline", PackCatalogDependency::Whole );
                     }
-                    return static_cast<uint32>( _graph.getFiles()._configRoots.size() );
+                    return static_cast<uint32>( _graph.getFiles()._listConfigRoot.size() );
                 }
 
                 /**
@@ -299,19 +299,19 @@ namespace sw
                     uint32 rootCount = 0;
                     // 디스크에 있는 도메인 표를 본다 — 담을 수 있는 집합만 보면 제외 규칙(`PackConfig.json`)이 뺀 표가 조용히 빠지고, 색인은 "표가 없는 도메인" 을
                     // 정상으로 본다(설계 2026-11-17 X1). 그 표는 쿠킹 오류다.
-                    for ( const string& assetID : _graph.getFiles()._existingSet )
+                    for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
                         const bool bDomainTable = AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID ) == assetID;
                         if ( bDomainTable == false || isSkippedRoot( assetID ) )
                             continue;
-                        if ( ContainerUtil::contains( _graph.getFiles()._packableSet, assetID ) == false )
+                        if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackCooker.RedirectTableExcluded", "Pack cook: the redirect table '%#' is excluded by the pack rules - replaced GUIDs would not resolve at runtime (keep it in the pack)",
                                              assetID );
                             _bFailed = SW_TRUE;
                             continue;
                         }
-                        _includedSet.insert( assetID );
+                        _uniqueIncluded.insert( assetID );
                         ++rootCount;
                     }
                     return rootCount;
@@ -325,7 +325,7 @@ namespace sw
                 uint32 addDeclarationTableRoots()
                 {
                     uint32 rootCount = 0;
-                    for ( const string& domain : _graph.getFiles()._domains )
+                    for ( const string& domain : _graph.getFiles()._listDomain )
                     {
                         if ( isSkippedRoot( domain ) )
                             continue;
@@ -333,7 +333,7 @@ namespace sw
                         const optional<ContentPackManifest> manifest = loadManifest( domain, bEngine ? Requirement::Required : Requirement::Optional );
                         if ( manifest.has_value() == false )
                             continue;
-                        for ( const DeclarationCatalogFile& file : DeclarationCatalogSubsystem::kTableFiles )
+                        for ( const DeclarationCatalogFile& file : DeclarationCatalogSubsystem::kArrTableFile )
                         {
                             bool bListed = false;
                             for ( const ContentPackEntry& entry : manifest->getEntries() )
@@ -344,7 +344,7 @@ namespace sw
                                 const string tableID = makeEntryID( domain, entry );
                                 if ( tableID.empty() )
                                     continue;
-                                if ( ContainerUtil::contains( _graph.getFiles()._packableSet, tableID ) == false )
+                                if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, tableID ) == false )
                                 {
                                     SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
                                                      tableID );
@@ -373,13 +373,13 @@ namespace sw
                 uint32 addLayerRoots()
                 {
                     uint32 rootCount = 0;
-                    for ( const vector<string>& roots : _graph.getFiles()._gameLayerRoots )
+                    for ( const vector<string>& listRoot : _graph.getFiles()._listGameLayerRoot )
                     {
-                        for ( const string& root : roots )
+                        for ( const string& root : listRoot )
                         {
                             if ( isSkippedRoot( root ) )
                                 continue;
-                            resolve( root, "_assetLayers", root, PackCatalogDependency::Whole );
+                            resolve( root, "_listAssetLayer", root, PackCatalogDependency::Whole );
                             ++rootCount;
                         }
                     }
@@ -402,7 +402,7 @@ namespace sw
                 /** @brief 매니페스트 @p manifestID 를 담습니다. 담는 규칙이 빼면 오류를 남기고 false 다(배포본이 그 팩의 데이터를 찾지 못한다). */
                 bool includeManifest( const string& manifestID )
                 {
-                    if ( ContainerUtil::contains( _graph.getFiles()._packableSet, manifestID ) == false )
+                    if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, manifestID ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.ManifestExcluded", "Pack cook: the pack manifest '%#' is excluded by the pack rules - a shipped build could not find its data (keep it in the pack)", manifestID );
                         _bFailed = SW_TRUE;
@@ -416,7 +416,7 @@ namespace sw
                 optional<ContentPackManifest> loadManifest( string_view packRoot, Requirement need = Requirement::Required )
                 {
                     const string manifestID = makeManifestID( packRoot );
-                    if ( need == Requirement::Optional && ContainerUtil::contains( _graph.getFiles()._existingSet, manifestID ) == false )
+                    if ( need == Requirement::Optional && ContainerUtil::contains( _graph.getFiles()._uniqueExisting, manifestID ) == false )
                         return nullopt;
                     expected<ContentPackManifest> manifest = readManifest( packRoot );
                     if ( manifest.has_value() == false )
@@ -438,9 +438,9 @@ namespace sw
                 optional<ContentPackList> loadPackList( string_view packRoot ) const
                 {
                     // DLC 는 게임 팩의 목록에만 붙는다 — 공용 팩의 목록(`<RequiredData pack>`)에는 없다(`ContentPackList::load` 와 같은 규칙).
-                    const bool                bGame        = VectorUtil::contains( _graph.getFiles()._gameDomains, string{ packRoot } );
-                    const vector<string>      dlcPackRoots = bGame ? ContentPackList::selectDLCPackRoots( _graph.getFiles()._domains ) : vector<string>{};
-                    expected<ContentPackList> list         = ContentPackList::loadWith( packRoot, dlcPackRoots, [this]( string_view listedRoot )
+                    const bool                bGame           = VectorUtil::contains( _graph.getFiles()._listGameDomain, string{ packRoot } );
+                    const vector<string>      listDLCPackRoot = bGame ? ContentPackList::selectDLCPackRoots( _graph.getFiles()._listDomain ) : vector<string>{};
+                    expected<ContentPackList> list            = ContentPackList::loadWith( packRoot, listDLCPackRoot, [this]( string_view listedRoot )
                     { return readManifest( listedRoot ); } );
                     if ( list.has_value() )
                         return std::move( *list );
@@ -474,7 +474,7 @@ namespace sw
                 uint32 addRequiredDataRoots()
                 {
                     uint32 rootCount = 0;
-                    for ( const string& gameDomain : _graph.getFiles()._gameDomains )
+                    for ( const string& gameDomain : _graph.getFiles()._listGameDomain )
                     {
                         const optional<ContentPackList> packs = loadPackList( gameDomain );
                         if ( packs.has_value() == false )
@@ -581,7 +581,7 @@ namespace sw
                     const PackDependencyFile& file = _graph.loadFile( assetID );
                     if ( file._bFailed == SW_TRUE )
                         _bFailed = SW_TRUE;
-                    for ( const string& companion : file._companions )
+                    for ( const string& companion : file._listCompanion )
                     {
                         include( companion, PackCatalogDependency::Whole );
                     }
@@ -607,17 +607,17 @@ namespace sw
 
                 void run()
                 {
-                    while ( _pendingList.empty() == false || _pendingKeys.empty() == false )
+                    while ( _listPending.empty() == false || _listPendingKey.empty() == false )
                     {
-                        if ( _pendingList.empty() == false )
+                        if ( _listPending.empty() == false )
                         {
-                            const string assetID = std::move( _pendingList.back() );
-                            _pendingList.pop_back();
+                            const string assetID = std::move( _listPending.back() );
+                            _listPending.pop_back();
                             visit( assetID );
                             continue;
                         }
-                        const string key = std::move( _pendingKeys.back() );
-                        _pendingKeys.pop_back();
+                        const string key = std::move( _listPendingKey.back() );
+                        _listPendingKey.pop_back();
                         visitNamedKey( key );
                     }
                 }
@@ -631,10 +631,10 @@ namespace sw
     bool PackDependencyFiles::collectConfigRoots()
     {
         // 모든 플랫폼 층을 담는다. 셰이더 쿠킹(`ShaderCookRequestCollector`)도 같은 합집합으로 굽는다.
-        vector<ShippedRenderLayer> layers;
-        if ( ShippedRenderLayer::collect( layers ) == false )
+        vector<ShippedRenderLayer> listLayer;
+        if ( ShippedRenderLayer::collect( listLayer ) == false )
             return false;
-        ShippedRenderLayer::collectPipelinePaths( layers, _configRoots );
+        ShippedRenderLayer::collectPipelinePaths( listLayer, _listConfigRoot );
         return true;
     }
 
@@ -648,36 +648,36 @@ namespace sw
         , _rules{ rules }
         , _files{ files }
         , _source{ source }
-        , _unfollowedFieldSet{}
-        , _idFieldTypeMap{}
-        , _tagTypeMap{}
-        , _packableUnderMap{}
-        , _existingFolderSet{}
-        , _fileMap{}
+        , _uniqueUnfollowedField{}
+        , _mapIDFieldType{}
+        , _mapTagType{}
+        , _mapPackableUnder{}
+        , _uniqueExistingFolder{}
+        , _mapFile{}
     {
         // 파일마다 조상 폴더(`a/b/c.x` → `a/b` · `a`)를 한 번 색인한다 — 폴더 참조마다 파일 목록 전체를 훑지 않는다.
-        for ( const string& assetID : files._packableSet )
+        for ( const string& assetID : files._uniquePackable )
         {
             PathRules::forEachAncestorFolder( assetID, [this, &assetID]( string_view folder )
-            { _packableUnderMap[string( folder )].push_back( assetID ); } );
+            { _mapPackableUnder[string( folder )].push_back( assetID ); } );
         }
-        for ( const string& assetID : files._existingSet )
+        for ( const string& assetID : files._uniqueExisting )
         {
             PathRules::forEachAncestorFolder( assetID, [this]( string_view folder )
-            { _existingFolderSet.insert( string( folder ) ); } );
+            { _uniqueExistingFolder.insert( string( folder ) ); } );
         }
-        for ( const string& field : rules._unfollowedProperties )
+        for ( const string& field : rules._listUnfollowedProperty )
         {
-            _unfollowedFieldSet.insert( field );
+            _uniqueUnfollowedField.insert( field );
         }
-        for ( const PackEntryIDField& idField : rules._entryIDProperties )
+        for ( const PackEntryIDField& idField : rules._listEntryIDProperty )
         {
-            _idFieldTypeMap[idField._field].push_back( &idField );
+            _mapIDFieldType[idField._field].push_back( &idField );
         }
-        for ( const PackEntryCatalog& catalog : rules._entryCatalogs )
+        for ( const PackEntryCatalog& catalog : rules._listEntryCatalog )
         {
             if ( catalog._catalogKeyTag.empty() == false )
-                _tagTypeMap.try_emplace( catalog._catalogKeyTag, &catalog._type );
+                _mapTagType.try_emplace( catalog._catalogKeyTag, &catalog._type );
         }
     }
 
@@ -685,7 +685,7 @@ namespace sw
 
     const PackDependencyFile& PackDependencyGraph::loadFile( const string& assetID )
     {
-        const auto [fileIter, bInserted] = _fileMap.try_emplace( assetID, nullptr );
+        const auto [fileIter, bInserted] = _mapFile.try_emplace( assetID, nullptr );
         if ( bInserted )
         {
             fileIter->second           = make_unique<PackDependencyFile>();
@@ -697,13 +697,13 @@ namespace sw
 
     const vector<string>* PackDependencyGraph::findPackableUnder( const string& path ) const
     {
-        const auto underIter = _packableUnderMap.find( path );
-        return underIter != _packableUnderMap.end() ? &underIter->second : nullptr;
+        const auto underIter = _mapPackableUnder.find( path );
+        return underIter != _mapPackableUnder.end() ? &underIter->second : nullptr;
     }
 
     const PackEntryCatalog* PackDependencyGraph::findCatalogRule( string_view assetID ) const
     {
-        for ( const PackEntryCatalog& rule : _rules._entryCatalogs )
+        for ( const PackEntryCatalog& rule : _rules._listEntryCatalog )
         {
             if ( StringUtil::endsWith( assetID, rule._suffix ) )
                 return &rule;
@@ -713,8 +713,8 @@ namespace sw
 
     const string* PackDependencyGraph::findIDFieldType( string_view fieldName, string_view assetID ) const
     {
-        const auto itField = ContainerUtil::find( _idFieldTypeMap, fieldName );
-        if ( itField == _idFieldTypeMap.end() )
+        const auto itField = ContainerUtil::find( _mapIDFieldType, fieldName );
+        if ( itField == _mapIDFieldType.end() )
             return nullptr;
         for ( const PackEntryIDField* pField : itField->second )
         {
@@ -750,18 +750,18 @@ namespace sw
 
     void PackDependencyGraph::appendKeyUse( const DataCatalogKeyUse& use, PackDependencyText& inoutText ) const
     {
-        const auto itType = ContainerUtil::find( _tagTypeMap, use._pField->_tag );
-        if ( itType != _tagTypeMap.end() )
+        const auto itType = ContainerUtil::find( _mapTagType, use._pField->_tag );
+        if ( itType != _mapTagType.end() )
             PackDependencySetInternal::appendNamedTokens( *itType->second, use._id, inoutText );
     }
 
     void PackDependencyGraph::collectReferences( string_view text, const string& assetID, PackDependencyText& inoutText ) const
     {
-        vector<AssetReference> references;
-        _params.extract( text, AssetReferenceFields::getSyntaxOf( assetID ), references );
-        for ( AssetReference& reference : references )
+        vector<AssetReference> listReference;
+        _params.extract( text, AssetReferenceFields::getSyntaxOf( assetID ), listReference );
+        for ( AssetReference& reference : listReference )
         {
-            if ( ContainerUtil::contains( _unfollowedFieldSet, reference._field ) || _params.isChecked( reference._path ) == false )
+            if ( ContainerUtil::contains( _uniqueUnfollowedField, reference._field ) || _params.isChecked( reference._path ) == false )
                 continue;
             const size_t after  = reference._offset + reference._length;
             const bool   bEntry = after < text.size() && text[after] == '#';
@@ -774,19 +774,19 @@ namespace sw
                     PackDependencySetInternal::appendNamedKey( pRule->_type, rest.substr( 0, MathUtil::min( rest.find_first_of( ",; \t\r\n\"'<" ), rest.size() ) ), inoutText );
                 }
             }
-            inoutText._references.push_back( PackDependencyReference{ std::move( reference._path ), std::move( reference._field ), bEntry ? PackCatalogDependency::Named : PackCatalogDependency::Whole } );
+            inoutText._listReference.push_back( PackDependencyReference{ std::move( reference._path ), std::move( reference._field ), bEntry ? PackCatalogDependency::Named : PackCatalogDependency::Whole } );
         }
     }
 
     void PackDependencyGraph::loadFile( const string& assetID, PackDependencyFile& outFile )
     {
-        vector<string> companions;
-        AssetCompanionRule::appendCompanionPaths( assetID, companions );
-        for ( const string& companion : companions )
+        vector<string> listCompanion;
+        AssetCompanionRule::appendCompanionPaths( assetID, listCompanion );
+        for ( const string& companion : listCompanion )
         {
             string normalized = PathUtil::normalizePath( companion ).str();
-            if ( ContainerUtil::contains( _files._packableSet, normalized ) )
-                outFile._companions.push_back( std::move( normalized ) ); // 곁 파일은 선택 파일이다 — 없으면 넘어간다
+            if ( ContainerUtil::contains( _files._uniquePackable, normalized ) )
+                outFile._listCompanion.push_back( std::move( normalized ) ); // 곁 파일은 선택 파일이다 — 없으면 넘어간다
         }
         if ( _params.isTextAsset( assetID ) == false )
             return;
@@ -804,7 +804,7 @@ namespace sw
             return;
         }
         collectReferences( text, assetID, outFile._text );
-        const bool bNoTypeTables = _idFieldTypeMap.empty() && _tagTypeMap.empty();
+        const bool bNoTypeTables = _mapIDFieldType.empty() && _mapTagType.empty();
         if ( bNoTypeTables || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
             return;
         XMLDocument document;
@@ -812,9 +812,9 @@ namespace sw
         if ( document.parse( text, assetID ) == false )
             return;
         collectNamedEntries( document.getRoot(), assetID, outFile._text );
-        vector<DataCatalogKeyUse> uses;
-        _catalogKeys.collectKeyUses( document.getRoot(), uses );
-        for ( const DataCatalogKeyUse& use : uses )
+        vector<DataCatalogKeyUse> listUse;
+        _catalogKeys.collectKeyUses( document.getRoot(), listUse );
+        for ( const DataCatalogKeyUse& use : listUse )
         {
             appendKeyUse( use, outFile._text );
         }
@@ -837,7 +837,7 @@ namespace sw
             size_t  _start;
         };
         const string_view allText = text;
-        vector<Span>      spans;
+        vector<Span>      listSpan;
         for ( const XMLNode child : document.getRoot().children() )
         {
             const optional<size_t> offset = child.getSourceOffset();
@@ -845,29 +845,29 @@ namespace sw
                 continue; // 글 노드
             // 위치는 요소 이름을 가리킨다 — 태그의 `<` 부터 잘라야 뽑기가 태그로 읽는다.
             const size_t start = allText.rfind( '<', *offset );
-            spans.push_back( Span{ child, start == string_view::npos ? 0 : start } );
+            listSpan.push_back( Span{ child, start == string_view::npos ? 0 : start } );
         }
         // 키 칸 값은 주인 원소의 원문 위치로 그 원소를 품은 항목에 붙인다(위치 순으로 한 번 훑는다).
-        vector<DataCatalogKeyUse> uses;
-        _catalogKeys.collectKeyUses( document.getRoot(), uses );
-        VectorUtil::sort<SortStability::Stable>( uses, []( const DataCatalogKeyUse& left, const DataCatalogKeyUse& right )
+        vector<DataCatalogKeyUse> listUse;
+        _catalogKeys.collectKeyUses( document.getRoot(), listUse );
+        VectorUtil::sort<SortStability::Stable>( listUse, []( const DataCatalogKeyUse& left, const DataCatalogKeyUse& right )
         { return left._ownerOffset < right._ownerOffset; } );
         size_t     useCursor        = 0;
         const auto appendUsesBefore = [&]( size_t end, PackDependencyText& inoutText )
         {
-            for ( ; useCursor < uses.size() && uses[useCursor]._ownerOffset < end; ++useCursor )
+            for ( ; useCursor < listUse.size() && listUse[useCursor]._ownerOffset < end; ++useCursor )
             {
-                appendKeyUse( uses[useCursor], inoutText );
+                appendKeyUse( listUse[useCursor], inoutText );
             }
         };
         // 첫 자식 앞(루트 태그)까지가 항목 밖의 글이다.
-        const size_t firstStart = spans.empty() ? allText.size() : spans.front()._start;
+        const size_t firstStart = listSpan.empty() ? allText.size() : listSpan.front()._start;
         collectReferences( allText.substr( 0, firstStart ), assetID, outFile._text );
         appendUsesBefore( firstStart, outFile._text );
-        for ( size_t index = 0; index < spans.size(); ++index )
+        for ( size_t index = 0; index < listSpan.size(); ++index )
         {
-            const Span&       span    = spans[index];
-            const size_t      end     = index + 1 < spans.size() ? spans[index + 1]._start : allText.size();
+            const Span&       span    = listSpan[index];
+            const size_t      end     = index + 1 < listSpan.size() ? listSpan[index + 1]._start : allText.size();
             const string_view element = allText.substr( span._start, end - span._start );
             if ( span._node.isNamed( rule._entryElement.c_str() ) == false )
             {
@@ -876,7 +876,7 @@ namespace sw
                 appendUsesBefore( end, outFile._text );
                 continue;
             }
-            PackDependencyEntry& entry = outFile._entries.emplace_back();
+            PackDependencyEntry& entry = outFile._listEntry.emplace_back();
             entry._key                 = Internal::makeTabKey( rule._type, span._node.getAttributeText( rule._idAttribute.c_str() ) );
             collectReferences( element, assetID, entry._text );
             collectNamedEntries( span._node, assetID, entry._text );
@@ -884,15 +884,15 @@ namespace sw
             // 항목의 부모 칸이다 — 같은 카탈로그의 id 이고, 다른 파일이면 `파일#id` 로 참조 칸이 푼다.
             Internal::appendNamedKey( rule._type, span._node.getAttributeText( DataInheritance::kBaseAttribute ), entry._text );
         }
-        for ( ; useCursor < uses.size(); ++useCursor )
+        for ( ; useCursor < listUse.size(); ++useCursor )
         {
-            appendKeyUse( uses[useCursor], outFile._text ); // 위치를 모르는 값은 항목 밖(늘 쓰이는 글)에 붙인다 - 더 담을 뿐 빠뜨리지 않는다
+            appendKeyUse( listUse[useCursor], outFile._text ); // 위치를 모르는 값은 항목 밖(늘 쓰이는 글)에 붙인다 - 더 담을 뿐 빠뜨리지 않는다
         }
     }
 
     bool PackDependencyGraph::hasDLC() const
     {
-        return ContainerUtil::containsIf( _files._domains, []( const string& domain )
+        return ContainerUtil::containsIf( _files._listDomain, []( const string& domain )
         { return AssetPaths::findDLCDomain( domain ).empty() == false; } );
     }
 
@@ -907,20 +907,20 @@ namespace sw
     // ------------------------------------------------------------------------------
     // PackDependencySet
     // ------------------------------------------------------------------------------
-    bool PackDependencySet::collect( PackDependencyGraph& graph, const unordered_set<string>& deferredRootSet, PackDependencySet& outResult )
+    bool PackDependencySet::collect( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackDependencySet& outResult )
     {
-        outResult._includedSet.clear();
-        outResult._referencedExcludedSet.clear();
-        PackDependencySetInternal::ReachTraversal traversal( graph, deferredRootSet, outResult._includedSet, outResult._referencedExcludedSet );
+        outResult._uniqueIncluded.clear();
+        outResult._uniqueReferencedExcluded.clear();
+        PackDependencySetInternal::ReachTraversal traversal( graph, uniqueDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
         outResult._rootCount = traversal.runFromCookRoots();
         return traversal._bFailed == SW_FALSE;
     }
 
-    bool PackDependencySet::collectBaseGame( PackDependencyGraph& graph, const unordered_set<string>& deferredRootSet, PackDependencySet& outResult )
+    bool PackDependencySet::collectBaseGame( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackDependencySet& outResult )
     {
-        outResult._includedSet.clear();
-        outResult._referencedExcludedSet.clear();
-        PackDependencySetInternal::ReachTraversal traversal( graph, deferredRootSet, outResult._includedSet, outResult._referencedExcludedSet );
+        outResult._uniqueIncluded.clear();
+        outResult._uniqueReferencedExcluded.clear();
+        PackDependencySetInternal::ReachTraversal traversal( graph, uniqueDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
         traversal._bBaseGameOnly = SW_TRUE;
         outResult._rootCount     = traversal.runFromCookRoots();
         return traversal._bFailed == SW_FALSE;
@@ -930,77 +930,77 @@ namespace sw
     {
         if ( collectBaseGame( graph, {}, outBaseReach ) == false )
             return false;
-        vector<string> dlcsInBase;     // 본편이 가리킨 DLC 에셋
-        vector<string> basesInDLCOnly; // DLC 만 닿는 본편 에셋
-        const auto     compare = [&]( const unordered_set<string>& baseSet, const unordered_set<string>& allSet )
+        vector<string> listDLCInBase;     // 본편이 가리킨 DLC 에셋
+        vector<string> listBaseInDLCOnly; // DLC 만 닿는 본편 에셋
+        const auto     compare = [&]( const unordered_set<string>& uniqueBase, const unordered_set<string>& uniqueAll )
         {
-            for ( const string& assetID : baseSet )
+            for ( const string& assetID : uniqueBase )
             {
                 if ( AssetPaths::findDLCDomain( assetID ).empty() == false )
-                    dlcsInBase.push_back( assetID );
+                    listDLCInBase.push_back( assetID );
             }
-            for ( const string& assetID : allSet )
+            for ( const string& assetID : uniqueAll )
             {
-                if ( ContainerUtil::contains( baseSet, assetID ) == false && AssetPaths::findDLCDomain( assetID ).empty() )
-                    basesInDLCOnly.push_back( assetID );
+                if ( ContainerUtil::contains( uniqueBase, assetID ) == false && AssetPaths::findDLCDomain( assetID ).empty() )
+                    listBaseInDLCOnly.push_back( assetID );
             }
         };
-        compare( outBaseReach._includedSet, reach._includedSet );
-        compare( outBaseReach._referencedExcludedSet, reach._referencedExcludedSet );
-        VectorUtil::sort( dlcsInBase );
-        VectorUtil::sort( basesInDLCOnly );
-        for ( const string& assetID : dlcsInBase )
+        compare( outBaseReach._uniqueIncluded, reach._uniqueIncluded );
+        compare( outBaseReach._uniqueReferencedExcluded, reach._uniqueReferencedExcluded );
+        VectorUtil::sort( listDLCInBase );
+        VectorUtil::sort( listBaseInDLCOnly );
+        for ( const string& assetID : listDLCInBase )
         {
             SW_LOG_ERROR_ID( "PackReachability.BaseGameUsesDLC", "팩 쿠킹: 본편이 DLC 의 에셋 '%#' 을 가리킨다 - 그 DLC 를 사지 않은 플레이어에게는 없다. 가리키는 쪽을 DLC 로 옮긴다", assetID );
         }
-        for ( const string& assetID : basesInDLCOnly )
+        for ( const string& assetID : listBaseInDLCOnly )
         {
-            SW_LOG_ERROR_ID( "PackReachability.DLCAddsToBaseGame", "팩 쿠킹: 본편 도메인의 '%#' 을 DLC 만 쓴다 - 지금 소스로 구운 본편 팩에 없는 에셋이다. DLC 로 옮기거나 게임 쿠킹 규칙(_alwaysCooks)에 넣어 본편이 늘 싣게 한다", assetID );
+            SW_LOG_ERROR_ID( "PackReachability.DLCAddsToBaseGame", "팩 쿠킹: 본편 도메인의 '%#' 을 DLC 만 쓴다 - 지금 소스로 구운 본편 팩에 없는 에셋이다. DLC 로 옮기거나 게임 쿠킹 규칙(_listAlwaysCook)에 넣어 본편이 늘 싣게 한다", assetID );
         }
-        return dlcsInBase.empty() && basesInDLCOnly.empty();
+        return listDLCInBase.empty() && listBaseInDLCOnly.empty();
     }
 
-    bool PackDependencySet::validateReleasedBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, string_view dlcDomain, const vector<PackContentEntry>& releasedEntries )
+    bool PackDependencySet::validateReleasedBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry )
     {
         // DLC 의 파일은 DLC 의 뿌리로만 닿는다(본편이 가리키면 `validateBaseGame` 이 막는다) — 그 파일들에서 다시 걸은 닿음이 DLC 가 쓰는 것이다.
-        vector<string> dlcFiles;
-        for ( const string& assetID : reach._includedSet )
+        vector<string> listDLCFile;
+        for ( const string& assetID : reach._uniqueIncluded )
         {
             if ( StringUtil::equals( AssetPaths::findDLCDomain( assetID ), dlcDomain, TextCase::IgnoreCase ) )
-                dlcFiles.push_back( assetID );
+                listDLCFile.push_back( assetID );
         }
-        VectorUtil::sort( dlcFiles );
+        VectorUtil::sort( listDLCFile );
         PackDependencySet use;
-        if ( collectFromRoots( graph, dlcFiles, use ) == false )
+        if ( collectFromRoots( graph, listDLCFile, use ) == false )
             return false;
-        unordered_set<PathKey> releasedSet;
-        for ( const PackContentEntry& entry : releasedEntries )
+        unordered_set<PathKey> uniqueReleased;
+        for ( const PackContentEntry& entry : listReleasedEntry )
         {
-            releasedSet.insert( PackContentEntry::makePathKey( entry._path ) );
+            uniqueReleased.insert( PackContentEntry::makePathKey( entry._path ) );
         }
-        vector<string> missingList;
-        for ( const string& assetID : use._includedSet )
+        vector<string> listMissing;
+        for ( const string& assetID : use._uniqueIncluded )
         {
-            const bool bPackedBaseAsset = AssetPaths::findDLCDomain( assetID ).empty() && ContainerUtil::contains( reach._includedSet, assetID );
-            if ( bPackedBaseAsset && ContainerUtil::contains( releasedSet, PackContentEntry::makePathKey( assetID ) ) == false )
-                missingList.push_back( assetID );
+            const bool bPackedBaseAsset = AssetPaths::findDLCDomain( assetID ).empty() && ContainerUtil::contains( reach._uniqueIncluded, assetID );
+            if ( bPackedBaseAsset && ContainerUtil::contains( uniqueReleased, PackContentEntry::makePathKey( assetID ) ) == false )
+                listMissing.push_back( assetID );
         }
-        VectorUtil::sort( missingList );
-        for ( const string& assetID : missingList )
+        VectorUtil::sort( listMissing );
+        for ( const string& assetID : listMissing )
         {
             SW_LOG_ERROR_ID( "PackReachability.DLCUsesUnreleasedBaseAsset", "팩 쿠킹: DLC %# 가 쓰는 본편 에셋 '%#' 이 출시한 본편 빌드의 내용 목록에 없다 - 그 에셋을 실은 본편 패치를 먼저 내보내거나 DLC 로 옮긴다", dlcDomain, assetID );
         }
-        return missingList.empty();
+        return listMissing.empty();
     }
 
-    bool PackDependencySet::collectFromRoots( PackDependencyGraph& graph, const vector<string>& roots, PackDependencySet& outResult )
+    bool PackDependencySet::collectFromRoots( PackDependencyGraph& graph, const vector<string>& listRoot, PackDependencySet& outResult )
     {
-        outResult._includedSet.clear();
-        outResult._referencedExcludedSet.clear();
-        outResult._rootCount = static_cast<uint32>( roots.size() );
-        const unordered_set<string>               noDeferredRootSet{};
-        PackDependencySetInternal::ReachTraversal traversal( graph, noDeferredRootSet, outResult._includedSet, outResult._referencedExcludedSet );
-        for ( const string& root : roots )
+        outResult._uniqueIncluded.clear();
+        outResult._uniqueReferencedExcluded.clear();
+        outResult._rootCount = static_cast<uint32>( listRoot.size() );
+        const unordered_set<string>               uniqueNoDeferredRoot{};
+        PackDependencySetInternal::ReachTraversal traversal( graph, uniqueNoDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
+        for ( const string& root : listRoot )
         {
             traversal.resolve( root, "PackSceneChunk", root, PackCatalogDependency::Whole );
         }
@@ -1016,24 +1016,24 @@ namespace sw
         return builder.toString();
     }
 
-    void PackStagedSelection::rebuild( const vector<PackDomainSources>& sourceList, const PackDependencySet& reach, const PackShaderBinaryMap& shaderBinaryMap )
+    void PackStagedSelection::rebuild( const vector<PackDomainSources>& listSource, const PackDependencySet& reach, const PackShaderBinaryMap& mapShaderBinary )
     {
         const auto isUsed = [&reach]( const string& assetID )
-        { return ContainerUtil::contains( reach._includedSet, assetID ) || ContainerUtil::contains( reach._referencedExcludedSet, assetID ); };
-        _sourceStemMap.clear();
-        _unusedShaderBinarySet.clear();
-        for ( const PackDomainSources& sources : sourceList )
+        { return ContainerUtil::contains( reach._uniqueIncluded, assetID ) || ContainerUtil::contains( reach._uniqueReferencedExcluded, assetID ); };
+        _mapSourceStem.clear();
+        _uniqueUnusedShaderBinary.clear();
+        for ( const PackDomainSources& sources : listSource )
         {
-            for ( const string& assetID : sources._existingIDs )
+            for ( const string& assetID : sources._listExistingID )
             {
-                bool& bStemUsed = _sourceStemMap.try_emplace( makeStemKey( assetID ), false ).first->second;
+                bool& bStemUsed = _mapSourceStem.try_emplace( makeStemKey( assetID ), false ).first->second;
                 bStemUsed       = bStemUsed || isUsed( assetID );
             }
         }
-        for ( const auto& [binaryID, binary] : shaderBinaryMap )
+        for ( const auto& [binaryID, binary] : mapShaderBinary )
         {
             if ( isUsed( binary._sourceID ) == false )
-                _unusedShaderBinarySet.insert( binaryID );
+                _uniqueUnusedShaderBinary.insert( binaryID );
         }
     }
 
@@ -1041,8 +1041,8 @@ namespace sw
     {
         const string assetID = AssetPaths::makeAssetID( domain, relativePath );
         if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
-            return ContainerUtil::contains( _unusedShaderBinarySet, assetID ) == false; // 요청 밖(스탬프 · 반사 목록)은 담는다
-        const auto itSource = _sourceStemMap.find( makeStemKey( assetID ) );
-        return itSource == _sourceStemMap.end() || itSource->second;
+            return ContainerUtil::contains( _uniqueUnusedShaderBinary, assetID ) == false; // 요청 밖(스탬프 · 반사 목록)은 담는다
+        const auto itSource = _mapSourceStem.find( makeStemKey( assetID ) );
+        return itSource == _mapSourceStem.end() || itSource->second;
     }
 } // namespace sw

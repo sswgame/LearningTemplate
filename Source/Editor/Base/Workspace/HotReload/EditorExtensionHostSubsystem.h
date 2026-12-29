@@ -75,7 +75,7 @@ namespace sw::editor
         /** @brief 모두 역순으로 종료합니다. 다음 `syncWithRegistry` 가 다시 만듭니다. */
         void releaseAll();
         /** @brief 지금 살아 있는 기여 서브시스템 수입니다. */
-        uint32 getSubsystemCount() const { return static_cast<uint32>( _entries.size() ); }
+        uint32 getSubsystemCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
         /** @brief 기여 서브시스템 하나입니다. */
@@ -85,12 +85,12 @@ namespace sw::editor
             unique_ptr<EditorSubsystem>        _pSubsystem;
         };
 
-        /** @brief @p entries 를 뒤에서부터 범위에서 해제하고 종료한 뒤 소멸시켜 비웁니다(이 객체의 목록에서 먼저 뺀 몫만 받는다). */
-        void releaseBackToFront( vector<Entry>& entries );
+        /** @brief @p listEntry 를 뒤에서부터 범위에서 해제하고 종료한 뒤 소멸시켜 비웁니다(이 객체의 목록에서 먼저 뺀 몫만 받는다). */
+        void releaseBackToFront( vector<Entry>& listEntry );
 
     private:
         SubsystemCollection& _scope;
-        vector<Entry>        _entries;
+        vector<Entry>        _listEntry;
         uint32               _syncedGeneration;
     };
 } // namespace sw::editor

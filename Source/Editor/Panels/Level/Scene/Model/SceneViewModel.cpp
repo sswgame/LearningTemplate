@@ -28,39 +28,39 @@ namespace sw::editor
     {
         struct SceneViewModelInternal
         {
-            static DevCommandResult runCameraReset( const vector<string>& /*arguments*/ )
+            static DevCommandResult runCameraReset( const vector<string>& /*listArgument*/ )
             {
                 SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestType::CameraReset } );
                 return DevCommandReply::ok( "scene view camera reset" );
             }
 
             /** @brief `camera.set <x> <y> <z> <pitch> <yaw>` — 씬 뷰 카메라를 그 위치 · 방향(도)에 둡니다(언리얼 `BugReportGoto x y z pitch yaw` 와 같은 쓰임). */
-            static DevCommandResult runCameraSet( const vector<string>& arguments )
+            static DevCommandResult runCameraSet( const vector<string>& listArgument )
             {
                 SceneViewRequest request{ SceneViewRequestType::CameraSet };
                 for ( uint32 index = 0; index < 5; ++index )
                 {
-                    if ( StringUtil::parseFloat( arguments[index], request._poses[index] ) == false )
+                    if ( StringUtil::parseFloat( listArgument[index], request._arrPose[index] ) == false )
                         return DevCommandFailure::invalidArguments();
                 }
                 SceneViewModel::postRequest( request );
                 return DevCommandReply::ok( "scene view camera set" );
             }
 
-            static DevCommandResult runOverlayReset( const vector<string>& /*arguments*/ )
+            static DevCommandResult runOverlayReset( const vector<string>& /*listArgument*/ )
             {
                 editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().resetToDefault();
                 return DevCommandReply::ok( "scene view overlays reset" );
             }
 
-            static DevCommandResult runOverlayShow( const vector<string>& arguments )
+            static DevCommandResult runOverlayShow( const vector<string>& listArgument )
             {
                 bool       bVisible{ false };
-                const bool bInvalid = DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( arguments[0] ) == false;
+                const bool bInvalid = DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
                 if ( bInvalid )
                     return DevCommandFailure::invalidArguments();
-                (void)editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( arguments[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
-                return DevCommandReply::okFormat( "overlay %#%#", arguments[0], ( bVisible ? " shown" : " hidden" ) );
+                (void)editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
+                return DevCommandReply::okFormat( "overlay %#%#", listArgument[0], ( bVisible ? " shown" : " hidden" ) );
             }
         };
     } // namespace
@@ -75,10 +75,10 @@ namespace sw::editor
         if ( EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
             return false;
         SceneViewRequest request{ SceneViewRequestType::CameraFocus };
-        request._poses[0] = target._x;
-        request._poses[1] = target._y;
-        request._poses[2] = target._z;
-        request._poses[3] = radius;
+        request._arrPose[0] = target._x;
+        request._arrPose[1] = target._y;
+        request._arrPose[2] = target._z;
+        request._arrPose[3] = radius;
         postRequest( request );
         return true;
     }
@@ -123,15 +123,15 @@ namespace sw::editor
         return editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
     }
 
-    void SceneViewModel::gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outRows )
+    void SceneViewModel::gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outListRow )
     {
-        outRows.clear();
+        outListRow.clear();
         const DebugDrawQueueSubsystem& queue = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
-        vector<hashed_string>          categories;
-        queue.collectCategories( categories );
-        for ( const hashed_string& category : categories )
+        vector<hashed_string>          listCategory;
+        queue.collectCategories( listCategory );
+        for ( const hashed_string& category : listCategory )
         {
-            outRows.push_back( SceneViewDebugCategoryRow{ category, queue.isCategoryEnabled( category ) } );
+            outListRow.push_back( SceneViewDebugCategoryRow{ category, queue.isCategoryEnabled( category ) } );
         }
     }
 

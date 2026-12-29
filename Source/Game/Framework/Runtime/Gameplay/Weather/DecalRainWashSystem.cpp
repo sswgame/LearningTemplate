@@ -16,7 +16,7 @@
 namespace sw
 {
     DecalRainWashSystem::DecalRainWashSystem()
-        : _handleScratchList{}
+        : _listHandleScratch{}
         , _pendingSeconds{ 0.0f }
         , _precipitationValue{ WeatherState::kWetnessValueName } // 이름은 생성자가 만든다(정적 초기화에는 이름 풀이 없다)
     {
@@ -53,7 +53,7 @@ namespace sw
         if ( precipitation <= 0.0f || seconds <= 0.0f )
             return;
         // 씻김이 데칼을 지울 수 있다 — 도는 목록은 핸들 사본이라 지워진 데칼을 다시 찾지 않는다.
-        manager.forEachActiveRegistered<DecalComponent>( _handleScratchList, [&manager, precipitation, seconds]( DecalComponent& decal )
+        manager.forEachActiveRegistered<DecalComponent>( _listHandleScratch, [&manager, precipitation, seconds]( DecalComponent& decal )
         {
             if ( decal.getRainWashPerSecond() <= 0.0f )
                 return; // 비가 씻지 않는 데칼(칠한 선 · 그을음)

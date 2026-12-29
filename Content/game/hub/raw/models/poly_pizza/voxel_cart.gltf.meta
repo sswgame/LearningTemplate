@@ -1,5 +1,5 @@
 <AssetMeta _guid="275b3fba0de9a90123888359131a38e1" _source="voxel_cart.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="543bdb48996dbf93def96e798ca9c4fc" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

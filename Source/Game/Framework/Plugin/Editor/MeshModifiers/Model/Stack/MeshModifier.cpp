@@ -44,13 +44,13 @@ namespace sw::editor
                 float4x4 _pointMatrix{};
                 float4x4 _normalMatrix{};
 
-                void operator()( uint32 start, uint32 end, span<float3> inoutPositions, span<float3> inoutNormals ) const
+                void operator()( uint32 start, uint32 end, span<float3> inoutListPosition, span<float3> inoutListNormal ) const
                 {
                     for ( uint32 local = 0; local < end - start; ++local )
                     {
-                        inoutPositions[local] = float3::transform( inoutPositions[local], _pointMatrix );
-                        if ( inoutNormals.empty() == false )
-                            inoutNormals[local] = float3::transformVector( inoutNormals[local], _normalMatrix ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
+                        inoutListPosition[local] = float3::transform( inoutListPosition[local], _pointMatrix );
+                        if ( inoutListNormal.empty() == false )
+                            inoutListNormal[local] = float3::transformVector( inoutListNormal[local], _normalMatrix ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
                     }
                 }
             };
@@ -71,7 +71,7 @@ namespace sw::editor
                 float32                    _step{ 0.0f };
 
                 /** @brief 정점 [start, end) 를 변형합니다. 조각의 0 번이 정점 @p start 다(법선 조각이 비면 법선 채널이 없다). */
-                void operator()( uint32 start, uint32 end, span<float3> inoutPositions, span<float3> inoutNormals ) const
+                void operator()( uint32 start, uint32 end, span<float3> inoutListPosition, span<float3> inoutListNormal ) const
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
@@ -80,8 +80,8 @@ namespace sw::editor
                         if ( weight <= 0.0f )
                             continue;
                         MeshModifierPoint point{};
-                        point._position    = inoutPositions[local];
-                        point._normal      = inoutNormals.empty() == false ? inoutNormals[local] : float3::UnitY;
+                        point._position    = inoutListPosition[local];
+                        point._normal      = inoutListNormal.empty() == false ? inoutListNormal[local] : float3::UnitY;
                         point._uv          = _pUV != nullptr ? _pUV[index] : float2{ 0.0f, 0.0f };
                         point._color       = _pColor != nullptr ? _pColor[index] : float4{ 1.0f, 1.0f, 1.0f, 1.0f };
                         point._vertexIndex = index;
@@ -91,9 +91,9 @@ namespace sw::editor
                             point._bHasOriginalPosition = true;
                         }
 
-                        const float3 moved    = float3::lerpDelta( point._position, _pModifier->deformPoint( point, *_pContext ), weight );
-                        inoutPositions[local] = moved;
-                        if ( inoutNormals.empty() )
+                        const float3 moved       = float3::lerpDelta( point._position, _pModifier->deformPoint( point, *_pContext ), weight );
+                        inoutListPosition[local] = moved;
+                        if ( inoutListNormal.empty() )
                             continue;
 
                         // 법선에 수직인 접선 둘을 조금 밀어 변형된 접선을 얻고, 그 외적이 새 법선이다(t1 × t2 = n 이 되게 고른다)
@@ -106,7 +106,7 @@ namespace sw::editor
                         const float3 edge1         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
                         shifted._position          = point._position + tangent2 * _step;
                         const float3 edge2         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
-                        inoutNormals[local]        = edge1.cross( edge2 ).normalizedOr( normal, MathUtil::kEpsilon );
+                        inoutListNormal[local]     = edge1.cross( edge2 ).normalizedOr( normal, MathUtil::kEpsilon );
                     }
                 }
             };
@@ -115,8 +115,8 @@ namespace sw::editor
             {
                 const TransformJob job{ pointMatrix, normalMatrix };
                 // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다.
-                TaskSubsystem::parallelFor( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job, span<float3>( inoutMesh._positions ),
-                                            inoutMesh.hasNormal() ? span<float3>( inoutMesh._normals ) : span<float3>{} );
+                TaskSubsystem::parallelFor( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job, span<float3>( inoutMesh._listPosition ),
+                                            inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
             }
 
             /** @brief 선형 키 하나입니다(자동 접선 없음 - 보간이 Linear 면 접선은 안 쓰인다). */
@@ -133,15 +133,15 @@ namespace sw::editor
             static void makeDefaultValue( const MeshModifierParamDef& def, MeshModifierParamValue& outValue )
             {
                 outValue._value = def._default;
-                outValue._curve._keys.clear();
-                outValue._curves.clear();
-                outValue._numbers.clear();
+                outValue._curve._listKey.clear();
+                outValue._listCurve.clear();
+                outValue._listNumber.clear();
                 outValue._text.clear();
-                outValue._texts.clear();
+                outValue._listText.clear();
                 if ( def._type == MeshModifierParamType::Curve )
                 {
-                    outValue._curve._keys.push_back( makeLinearKey( 0.0f, def._default._x ) );
-                    outValue._curve._keys.push_back( makeLinearKey( 1.0f, def._default._y ) );
+                    outValue._curve._listKey.push_back( makeLinearKey( 0.0f, def._default._x ) );
+                    outValue._curve._listKey.push_back( makeLinearKey( 1.0f, def._default._y ) );
                 }
             }
         };
@@ -171,9 +171,9 @@ namespace sw::editor
     bool MeshModifierParamDef::hasAcceptedRangeType() const
     {
         // 범위 종류마다 그릴 수 있는 값 종류. 범위가 없으면(None) 어느 값 종류든 받는다.
-        constexpr uint32                                      kFloat             = EnumUtil::bit<uint32>( MeshModifierParamType::Float );
-        constexpr uint32                                      kVector3           = EnumUtil::bit<uint32>( MeshModifierParamType::Vector3 );
-        static constexpr EnumArray<ModifierRangeType, uint32> kAcceptedTypeMasks = EnumArray<ModifierRangeType, uint32>::makeKeyed( {
+        constexpr uint32                                      kFloat               = EnumUtil::bit<uint32>( MeshModifierParamType::Float );
+        constexpr uint32                                      kVector3             = EnumUtil::bit<uint32>( MeshModifierParamType::Vector3 );
+        static constexpr EnumArray<ModifierRangeType, uint32> kArrAcceptedTypeMask = EnumArray<ModifierRangeType, uint32>::makeKeyed( {
             {      ModifierRangeType::None,               ~0u},
             {    ModifierRangeType::Radius,            kFloat},
             {ModifierRangeType::LowerLimit,            kFloat},
@@ -181,7 +181,7 @@ namespace sw::editor
             {    ModifierRangeType::Center,          kVector3},
             { ModifierRangeType::Direction, kFloat | kVector3},
         } );
-        return ( kAcceptedTypeMasks[_rangeType] & EnumUtil::bit<uint32>( _type ) ) != 0;
+        return ( kArrAcceptedTypeMask[_rangeType] & EnumUtil::bit<uint32>( _type ) ) != 0;
     }
 
     MeshModifierParamDef MeshModifierParamDef::withRange( ModifierRangeType rangeType ) const
@@ -229,14 +229,14 @@ namespace sw::editor
         child._pTaskManager = getTaskManager();
         child._groupDepth   = childDepth;
         // GPU 프로그램이 하위 모디파이어마다 입력 상자 · 가중치를 받도록 같은 수집 목록을 잇는다(묶음 자신의 것이 먼저 들어가 있다)
-        child._pInputBoundsList = _pEvaluation != nullptr ? _pEvaluation->_pInputBoundsList : nullptr;
-        child._pInputWeights    = _pEvaluation != nullptr ? _pEvaluation->_pInputWeights : nullptr;
+        child._pListInputBounds = _pEvaluation != nullptr ? _pEvaluation->_pListInputBounds : nullptr;
+        child._pListInputWeight = _pEvaluation != nullptr ? _pEvaluation->_pListInputWeight : nullptr;
         return child;
     }
 
     MeshModifier::MeshModifier()
-        : _paramDefs{}
-        , _paramValues{}
+        : _listParamDef{}
+        , _listParamValue{}
         , _typeID{}
         , _name{}
         , _gpuType{}
@@ -250,7 +250,7 @@ namespace sw::editor
 
     void MeshModifier::apply( MeshModifierMesh& inoutMesh, const MeshModifierEvaluation& evaluation ) const
     {
-        if ( _bEnabled == false || inoutMesh._positions.empty() )
+        if ( _bEnabled == false || inoutMesh._listPosition.empty() )
             return;
 
         // 공간은 여기 한 곳에서만 다룬다 — 모디파이어 공간으로 옮겨 걸고 되돌린다. 파생은 공간을 모른다
@@ -262,26 +262,26 @@ namespace sw::editor
         MeshModifierContext context = makeContext( evaluation, modifierToLocal, static_cast<uint32>( inoutMesh.getVertexCount() ) );
 
         // 변형 전 원본 위치도 같은 공간 변환으로 모디파이어 공간에 둔다(스택 입력이 없으면 이 모디파이어의 입력 위치)
-        vector<float3> originalPositions;
+        vector<float3> listOriginalPosition;
         if ( needsOriginalPosition() )
         {
-            const vector<float3>* pSources = evaluation._pStackInputPositions;
-            if ( pSources == nullptr || pSources->size() != inoutMesh._positions.size() )
-                pSources = &inoutMesh._positions;
-            originalPositions.reserve( pSources->size() );
-            for ( const float3& position : *pSources )
+            const vector<float3>* pListSource = evaluation._pListStackInputPosition;
+            if ( pListSource == nullptr || pListSource->size() != inoutMesh._listPosition.size() )
+                pListSource = &inoutMesh._listPosition;
+            listOriginalPosition.reserve( pListSource->size() );
+            for ( const float3& position : *pListSource )
             {
-                originalPositions.push_back( float3::transform( position, localToModifier ) );
+                listOriginalPosition.push_back( float3::transform( position, localToModifier ) );
             }
-            context._pOriginalPositions = &originalPositions;
+            context._pListOriginalPosition = &listOriginalPosition;
         }
 
         MeshModifierInternal::transformMesh( evaluation._pTaskManager, inoutMesh, localToModifier, localToModifierNormal );
-        context._bounds = AABB::fromPoints( inoutMesh._positions );
-        if ( evaluation._pInputBoundsList != nullptr )
-            evaluation._pInputBoundsList->push_back( context._bounds );
-        if ( evaluation._pInputWeights != nullptr )
-            evaluation._pInputWeights->push_back( inoutMesh.hasWeight() ? inoutMesh._weights : vector<float32>{} );
+        context._bounds = AABB::fromPoints( inoutMesh._listPosition );
+        if ( evaluation._pListInputBounds != nullptr )
+            evaluation._pListInputBounds->push_back( context._bounds );
+        if ( evaluation._pListInputWeight != nullptr )
+            evaluation._pListInputWeight->push_back( inoutMesh.hasWeight() ? inoutMesh._listWeight : vector<float32>{} );
         applyToMesh( inoutMesh, context );
         MeshModifierInternal::transformMesh( evaluation._pTaskManager, inoutMesh, modifierToLocal, modifierToLocalNormal );
     }
@@ -307,14 +307,14 @@ namespace sw::editor
         MeshModifierInternal::DeformJob job{};
         job._pModifier         = this;
         job._pContext          = &context;
-        job._pUV               = inoutMesh.hasUV() ? inoutMesh._uvs.data() : nullptr;
-        job._pColor            = inoutMesh.hasColor() ? inoutMesh._colors.data() : nullptr;
-        job._pWeights          = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
-        job._pOriginalPosition = context._pOriginalPositions != nullptr ? context._pOriginalPositions->data() : nullptr;
+        job._pUV               = inoutMesh.hasUV() ? inoutMesh._listUV.data() : nullptr;
+        job._pColor            = inoutMesh.hasColor() ? inoutMesh._listColor.data() : nullptr;
+        job._pWeights          = inoutMesh.hasWeight() ? inoutMesh._listWeight.data() : nullptr;
+        job._pOriginalPosition = context._pListOriginalPosition != nullptr ? context._pListOriginalPosition->data() : nullptr;
         job._step              = MeshDeformProgram::computeJacobianStep( context._bounds );
         // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다. 위치 · 법선은 출력 조각으로, 나머지 채널은 읽기 전용 포인터로 건넨다.
         TaskSubsystem::parallelFor( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job,
-                                    span<float3>( inoutMesh._positions ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._normals ) : span<float3>{} );
+                                    span<float3>( inoutMesh._listPosition ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
     }
 
     void MeshModifier::fitToBounds( const AABB& localBounds )
@@ -322,22 +322,22 @@ namespace sw::editor
         if ( localBounds.isValid() == false )
             return;
         _gizmo._center = localBounds.getCenter();
-        vector<float3> corners;
-        corners.reserve( 8 );
+        vector<float3> listCorner;
+        listCorner.reserve( 8 );
         for ( uint32 corner = 0; corner < 8; ++corner )
         {
             const float3 local{ ( corner & 1u ) != 0 ? localBounds._max._x : localBounds._min._x, ( corner & 2u ) != 0 ? localBounds._max._y : localBounds._min._y,
                                 ( corner & 4u ) != 0 ? localBounds._max._z : localBounds._min._z };
-            corners.push_back( _gizmo.toModifierSpace( local ) );
+            listCorner.push_back( _gizmo.toModifierSpace( local ) );
         }
-        onFitToBounds( AABB::fromPoints( corners ) );
+        onFitToBounds( AABB::fromPoints( listCorner ) );
     }
 
     void MeshModifier::resetParams()
     {
-        for ( size_t index = 0; index < _paramDefs.size(); ++index )
+        for ( size_t index = 0; index < _listParamDef.size(); ++index )
         {
-            MeshModifierInternal::makeDefaultValue( _paramDefs[index], _paramValues[index] );
+            MeshModifierInternal::makeDefaultValue( _listParamDef[index], _listParamValue[index] );
         }
         onParamsChanged();
     }
@@ -361,24 +361,24 @@ namespace sw::editor
         return _gpuType.has_value();
     }
 
-    bool MeshModifier::packGPUParams( vector<float4>& outValues ) const
+    bool MeshModifier::packGPUParams( vector<float4>& outListValue ) const
     {
         if ( supportsGPU() == false )
             return false;
         // 수 목록은 고정 매개변수 뒤에 모은다 - 길이가 가변이라 앞에 두면 뒤따르는 매개변수의 번호가 밀린다(셰이더는 번호를 컴파일 때 안다).
         for ( const bool bAfterFixed : { false, true } )
         {
-            for ( size_t index = 0; index < _paramDefs.size(); ++index )
+            for ( size_t index = 0; index < _listParamDef.size(); ++index )
             {
-                const MeshModifierStorageInfo& info = MeshModifierStorageInfo::find( _paramDefs[index]._type );
+                const MeshModifierStorageInfo& info = MeshModifierStorageInfo::find( _listParamDef[index]._type );
                 if ( info._bPackedAfterFixed == bAfterFixed && info._packGPU != nullptr )
-                    info._packGPU( _paramDefs[index], _paramValues[index], outValues );
+                    info._packGPU( _listParamDef[index], _listParamValue[index], outListValue );
             }
         }
         return true;
     }
 
-    bool MeshModifier::packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& /*outValues*/ ) const
+    bool MeshModifier::packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& /*outListValue*/ ) const
     {
         return true;
     }
@@ -407,9 +407,9 @@ namespace sw::editor
 
     bool MeshModifier::tryGetParamIndex( string_view name, uint32& outIndex ) const
     {
-        for ( size_t index = 0; index < _paramDefs.size(); ++index )
+        for ( size_t index = 0; index < _listParamDef.size(); ++index )
         {
-            if ( name == string_view( _paramDefs[index]._pName ) )
+            if ( name == string_view( _listParamDef[index]._pName ) )
             {
                 outIndex = static_cast<uint32>( index );
                 return true;
@@ -420,7 +420,7 @@ namespace sw::editor
 
     int32 MeshModifier::getInt( uint32 paramIndex ) const
     {
-        return MathUtil::roundToIntClamped<int32>( MathUtil::floor( _paramValues[paramIndex]._value._x + 0.5f ) );
+        return MathUtil::roundToIntClamped<int32>( MathUtil::floor( _listParamValue[paramIndex]._value._x + 0.5f ) );
     }
 
     uint32 MeshModifier::getAxisIndex( uint32 paramIndex ) const
@@ -432,13 +432,13 @@ namespace sw::editor
     float32 MeshModifier::evaluateCurve( uint32 paramIndex, float32 x ) const
     {
         // 키가 없는 모양 커브는 모양을 주지 않는다(높이 · 무게 0) — 빈 커브의 뜻은 이 수정자가 정한다.
-        const optional<float32> value = _paramValues[paramIndex]._curve.evaluate( x );
+        const optional<float32> value = _listParamValue[paramIndex]._curve.evaluate( x );
         return value.has_value() ? *value : 0.0f;
     }
 
     void MeshModifier::setScalar( uint32 paramIndex, float32 value )
     {
-        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Scalar )
+        if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::Scalar )
             return;
         MeshModifierParamValue source{};
         source._value._x = value;
@@ -447,38 +447,38 @@ namespace sw::editor
 
     void MeshModifier::setVector3( uint32 paramIndex, const float3& value )
     {
-        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Vector3 )
+        if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::Vector3 )
             return;
         MeshModifierParamValue source{};
         source._value = value;
         setParamValue( paramIndex, source );
     }
 
-    void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& keys )
+    void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& listKey )
     {
-        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Curve )
+        if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::Curve )
             return;
         MeshModifierParamValue source{};
-        source._curve._keys.reserve( keys.size() );
-        for ( const float2& key : keys )
+        source._curve._listKey.reserve( listKey.size() );
+        for ( const float2& key : listKey )
         {
-            source._curve._keys.push_back( MeshModifierInternal::makeLinearKey( key._x, key._y ) );
+            source._curve._listKey.push_back( MeshModifierInternal::makeLinearKey( key._x, key._y ) );
         }
         setParamValue( paramIndex, source );
     }
 
-    void MeshModifier::setNumberList( uint32 paramIndex, const vector<float32>& numbers )
+    void MeshModifier::setNumberList( uint32 paramIndex, const vector<float32>& listNumber )
     {
-        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::NumberList )
+        if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::NumberList )
             return;
         MeshModifierParamValue source{};
-        source._numbers = numbers;
+        source._listNumber = listNumber;
         setParamValue( paramIndex, source );
     }
 
     void MeshModifier::setText( uint32 paramIndex, string_view text )
     {
-        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Text )
+        if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::Text )
             return;
         MeshModifierParamValue source{};
         source._text = string( text );
@@ -487,8 +487,8 @@ namespace sw::editor
 
     void MeshModifier::setParamValue( uint32 paramIndex, const MeshModifierParamValue& value )
     {
-        const MeshModifierParamDef& def = _paramDefs[paramIndex];
-        MeshModifierStorageInfo::find( def._type )._conform( def, value, _paramValues[paramIndex] );
+        const MeshModifierParamDef& def = _listParamDef[paramIndex];
+        MeshModifierStorageInfo::find( def._type )._conform( def, value, _listParamValue[paramIndex] );
     }
 
     MeshModifierParamDef MeshModifier::makeLimitParam( ModifierRangeType type, const utf8* pTooltip )
@@ -508,11 +508,11 @@ namespace sw::editor
     {
         if ( def.hasAcceptedRangeType() == false )
             FatalFormat::reportFatalError( "모디파이어 매개변수 '%#' 의 범위 종류를 그 값 종류로는 그릴 수 없다", def._pName );
-        _paramDefs.push_back( def );
+        _listParamDef.push_back( def );
         MeshModifierParamValue value{};
         MeshModifierInternal::makeDefaultValue( def, value );
-        _paramValues.push_back( std::move( value ) );
-        return static_cast<uint32>( _paramDefs.size() - 1 );
+        _listParamValue.push_back( std::move( value ) );
+        return static_cast<uint32>( _listParamDef.size() - 1 );
     }
 
     uint32 MeshModifier::computeChunkCount( size_t vertexCount )
@@ -542,43 +542,43 @@ namespace sw::editor
         }
     }
 
-    bool MeshModifier::packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outValues )
+    bool MeshModifier::packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outListValue )
     {
         const IMeshModifierInputs* pInputs = context.getInputs();
-        const size_t               start   = outValues.size();
-        outValues.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+        const size_t               start   = outListValue.size();
+        outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
         if ( pInputs == nullptr )
             return false;
         const shared_ptr<const MeshModifierTexture> pTexture = pInputs->loadTexture( assetPath );
         if ( pTexture == nullptr ) // 경로가 비었거나 에셋을 못 읽었다 - 헤더만 남긴다
             return false;
         constexpr uint32 kTexelCount = MeshModifier::kGPUTextureResolution * MeshModifier::kGPUTextureResolution;
-        vector<float32>  heights;
-        heights.reserve( kTexelCount );
+        vector<float32>  listHeight;
+        listHeight.reserve( kTexelCount );
         for ( uint32 row = 0; row < MeshModifier::kGPUTextureResolution; ++row )
         {
             for ( uint32 column = 0; column < MeshModifier::kGPUTextureResolution; ++column )
             {
                 const float2 uv{ ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ),
                                  ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ) };
-                heights.push_back( pickTextureChannel( pTexture->sample( uv ), channel ) );
+                listHeight.push_back( pickTextureChannel( pTexture->sample( uv ), channel ) );
             }
         }
-        outValues[start]._x = 1.0f;
-        packFloats( heights.data(), heights.size(), outValues );
+        outListValue[start]._x = 1.0f;
+        packFloats( listHeight.data(), listHeight.size(), outListValue );
         return true;
     }
 
-    void MeshModifier::packFloats( const float32* pValue, size_t count, vector<float4>& outValues )
+    void MeshModifier::packFloats( const float32* pValue, size_t count, vector<float4>& outListValue )
     {
         for ( size_t first = 0; first < count; first += 4 )
         {
-            float32 values[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            float32 arrValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
             for ( size_t lane = 0; lane < 4 && first + lane < count; ++lane )
             {
-                values[lane] = pValue[first + lane];
+                arrValue[lane] = pValue[first + lane];
             }
-            outValues.push_back( float4{ values[0], values[1], values[2], values[3] } );
+            outListValue.push_back( float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
         }
     }
 
@@ -657,24 +657,24 @@ namespace sw::editor
         return fromAxisPoint( point, 0 );
     }
 
-    void MeshModifier::computeFaceNormals( const vector<float3>& positions, vector<float3>& inoutNormals )
+    void MeshModifier::computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )
     {
-        if ( inoutNormals.size() != positions.size() )
-            inoutNormals.assign( positions.size(), float3::UnitY );
-        const size_t triangleCount = positions.size() / 3;
+        if ( inoutListNormal.size() != listPosition.size() )
+            inoutListNormal.assign( listPosition.size(), float3::UnitY );
+        const size_t triangleCount = listPosition.size() / 3;
         for ( size_t triangle = 0; triangle < triangleCount; ++triangle )
         {
             const size_t  first  = triangle * 3;
-            const float3  edge1  = positions[first + 1] - positions[first];
-            const float3  edge2  = positions[first + 2] - positions[first];
+            const float3  edge1  = listPosition[first + 1] - listPosition[first];
+            const float3  edge2  = listPosition[first + 2] - listPosition[first];
             const float3  cross  = edge1.cross( edge2 );
             const float32 length = cross.getLength();
             if ( length <= MathUtil::kEpsilon )
                 continue;
-            const float3 normal     = cross / length;
-            inoutNormals[first]     = normal;
-            inoutNormals[first + 1] = normal;
-            inoutNormals[first + 2] = normal;
+            const float3 normal        = cross / length;
+            inoutListNormal[first]     = normal;
+            inoutListNormal[first + 1] = normal;
+            inoutListNormal[first + 2] = normal;
         }
     }
 } // namespace sw::editor

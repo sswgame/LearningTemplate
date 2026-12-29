@@ -9,7 +9,7 @@
  *          스레드에서) → 그 그룹의 선행 조건 스테이지. 디스패치마다 순번(`TickThreadState::_dispatchOrdinal`)을 매겨 다른 오브젝트에 쓴 건의 선후를 가린다.
  *          기다리는 스테이지(`TickStage::_bApplyBefore`) 앞에서는 그때까지의 틱 중 트랜스폼 쓰기를 적용하고 플러시합니다 — 선행 조건이 옮긴
  *          자리를 같은 프레임에 읽게 합니다. 그 단계에 계층 변경이 미뤄졌으면(`StructuralChangeBuffer::hasDeferredHierarchyChange`) 앞당기지 않습니다.
- *          순서만 간선(`TickStage::_edges`)이 있는 스테이지는 항목마다 태스크를 띄워 간선을 `TaskHandle::runAfter` 로 겁니다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다.
+ *          순서만 간선(`TickStage::_listEdge`)이 있는 스테이지는 항목마다 태스크를 띄워 간선을 `TaskHandle::runAfter` 로 겁니다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -35,8 +35,8 @@ namespace sw
         SceneTransformHierarchy*  _pHierarchy{ nullptr };
         uint32                    _dispatchOrdinal{ 0 }; ///< `TickThreadState::_dispatchOrdinal`
         TickFrameTime             _time{};
-        uint8                     _group{ 0 };   ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
-        span<const TickFrameTime> _clockTimes{}; ///< 시계별 시간(`SceneTimeClocks::getFrameTimes`) — 컴포넌트는 소유 오브젝트의 시계를 읽는다
+        uint8                     _group{ 0 };      ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
+        span<const TickFrameTime> _listClockTime{}; ///< 시계별 시간(`SceneTimeClocks::getFrameTimes`) — 컴포넌트는 소유 오브젝트의 시계를 읽는다
     };
 
     /** @class SceneTickScheduler @brief 씬 하나의 컴포넌트 틱 디스패치입니다. 파일 머리말 참고. */
@@ -55,7 +55,7 @@ namespace sw
         SceneTickScheduler& operator=( const SceneTickScheduler& ) = delete;
 
         /** @brief 이번 프레임의 시계별 시간을 받습니다(프레임마다 첫 틱 단계 앞에 한 번, `SceneTimeClocks::getFrameTimes`). 두 틱 단계가 이 시간을 봅니다. */
-        void setFrameTimes( span<const TickFrameTime> clockTimes );
+        void setFrameTimes( span<const TickFrameTime> listClockTime );
         /**
          * @brief 컴포넌트 틱 단계 하나입니다 — 플러시 → 쓰기 큐 준비 → 동결 → 그룹 [@p firstGroup, @p endGroup) → 동결 해제.
          * @details 쌓인 구조 변경 · 쓰기는 비우지 않습니다(`StructuralChangeBuffer::drain`).
@@ -113,7 +113,7 @@ namespace sw
         /** @brief 이번 프레임 · 이 씬의 디스패치 문맥입니다. */
         TickDispatchContext makeDispatch( uint32 dispatchOrdinal, uint8 group ) const
         {
-            return TickDispatchContext{ _pHierarchy, dispatchOrdinal, _frameTime, group, _clockTimes };
+            return TickDispatchContext{ _pHierarchy, dispatchOrdinal, _frameTime, group, _listClockTime };
         }
 
         /** @brief 레지스트리의 오브젝트를 그룹 순으로 틱합니다(그룹마다 모드 → 그 그룹의 선행 조건 스테이지). */
@@ -124,7 +124,7 @@ namespace sw
          * @brief 일괄 목록들(파도 하나 또는 선행 조건 스테이지 하나)을 한 번의 포크-조인으로 돕니다. 목록을 이어 붙인 번호 공간을 나누고, 겹친 목록마다 그 함수를 한 번 부릅니다.
          * @return 돈 원소 수입니다(0 이면 디스패치하지 않았다).
          */
-        uint32 dispatchBatchLists( const vector<TickBatchList>& batches, uint32 group );
+        uint32 dispatchBatchLists( const vector<TickBatchList>& listBatch, uint32 group );
         /**
          * @brief 순서만 간선이 있는 스테이지를 항목마다 태스크로 돕니다 — 간선은 `runAfter`, 끝은 자기 태스크 그룹만 기다린다. 작업 풀이 없으면 위상 순으로 차례로 돈다.
          * @details 디스패치 순번을 항목의 위상 순으로 하나씩 매긴다 — 남의 오브젝트 쓰기 · 미룬 일이 (순번, 쓴 오브젝트, 넣은 순서) 로 합쳐지므로 선행 항목의 쓰기가 늘 먼저다.
@@ -138,13 +138,13 @@ namespace sw
         SceneTransformHierarchy*  _pHierarchy;
         PrimitiveRegistry*        _pPrimitiveRegistry;
         StructuralChangeBuffer*   _pStructuralChangeBuffer;
-        TickFrameTime             _frameTime;  ///< 세계 시계의 이번 프레임(`setFrameTimes`)
-        span<const TickFrameTime> _clockTimes; ///< 시계별 이번 프레임(`setFrameTimes`)
+        TickFrameTime             _frameTime;     ///< 세계 시계의 이번 프레임(`setFrameTimes`)
+        span<const TickFrameTime> _listClockTime; ///< 시계별 이번 프레임(`setFrameTimes`)
         TickRegistry              _tickRegistry;
         FixedStepTickList         _fixedStepTickList; ///< 고정 스텝 그룹의 구성원 · 구간(`tickFixedStepGroup`)
-        vector<uint32>            _batchStarts;       ///< 한 일괄 디스패치(파도 · 스테이지)에서 일괄 목록마다 시작 번호(끝에 전체 수). 할당을 재사용한다
-        vector<EntryTask>         _entryTasks;        ///< 한 그룹의 Task 모드 태스크(할당을 재사용한다)
-        vector<StageItemTask>     _stageItemTasks;    ///< 간선 있는 스테이지 하나의 항목 태스크(할당을 재사용한다)
+        vector<uint32>            _listBatchStart;    ///< 한 일괄 디스패치(파도 · 스테이지)에서 일괄 목록마다 시작 번호(끝에 전체 수). 할당을 재사용한다
+        vector<EntryTask>         _listEntryTask;     ///< 한 그룹의 Task 모드 태스크(할당을 재사용한다)
+        vector<StageItemTask>     _listStageItemTask; ///< 간선 있는 스테이지 하나의 항목 태스크(할당을 재사용한다)
         uint32                    _dispatchOrdinal;   ///< 디스패치마다 오르는 순번(`TickThreadState::_dispatchOrdinal` — 같은 오브젝트가 디스패치마다 다른 스레드에서 쓴 건의 선후). 되감지 않는다
     };
 } // namespace sw

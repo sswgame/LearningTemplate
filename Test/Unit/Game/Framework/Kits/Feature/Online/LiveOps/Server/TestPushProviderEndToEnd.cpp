@@ -69,7 +69,7 @@ namespace
     class FakeAPNSServer final : public IStreamHandler
     {
     public:
-        vector<APNSRequestRecord> _requests{};
+        vector<APNSRequestRecord> _listRequest{};
         int32                     _status{ 200 };
         uint8                     _bOfferHTTP2{ SW_TRUE }; ///< SW_FALSE 면 ALPN 을 모르는 서버로 선다(`start` 전에 정한다)
 
@@ -84,7 +84,7 @@ namespace
             INetSecurityProvider& security = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
             if ( _bOfferHTTP2 == SW_TRUE )
-                settings._alpnProtocols.push_back( HTTPClient::kHTTP2ProtocolID );
+                settings._listALPNProtocol.push_back( HTTPClient::kHTTP2ProtocolID );
             SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePEM, settings._privateKeyPEM ) );
             _trustFile                                = test::ProviderEndpointTestUtil::writeScratchText( "apns-trust.pem", settings._certificatePEM );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
@@ -109,13 +109,13 @@ namespace
             unique_ptr<Peer> peer = make_unique<Peer>();
             peer->_link           = StreamPeer::open( handle, _tlsContext.get() );
             SW_REQUIRE_TRUE( peer->_link != nullptr );
-            _peerMap[handle.getPacked()] = std::move( peer );
+            _mapPeer[handle.getPacked()] = std::move( peer );
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
-            const auto peerIt = _peerMap.find( handle.getPacked() );
-            if ( peerIt == _peerMap.end() )
+            const auto peerIt = _mapPeer.find( handle.getPacked() );
+            if ( peerIt == _mapPeer.end() )
                 return;
             Peer&      peer  = *peerIt->second;
             const bool bRead = peer._link->readReceived( *_transport, pData, size, peer._inBytes );
@@ -131,13 +131,13 @@ namespace
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
             (void)reason;
-            _peerMap.erase( handle.getPacked() );
+            _mapPeer.erase( handle.getPacked() );
         }
 
     private:
         struct Stream
         {
-            vector<HTTPHeader> _headers{};
+            vector<HTTPHeader> _listHeader{};
             string             _body{};
         };
 
@@ -146,13 +146,13 @@ namespace
             unique_ptr<StreamPeer>        _link{};
             HPACKDecoder                  _decoder{};
             SecretBuffer                  _inBytes{};
-            unordered_map<uint32, Stream> _streamMap{};
+            unordered_map<uint32, Stream> _mapStream{};
             uint8                         _bPrefaceRead{ SW_FALSE };
         };
 
-        static string findHeaderValue( const vector<HTTPHeader>& headers, string_view name )
+        static string findHeaderValue( const vector<HTTPHeader>& listHeader, string_view name )
         {
-            for ( const HTTPHeader& header : headers )
+            for ( const HTTPHeader& header : listHeader )
             {
                 if ( header._name == name )
                     return header._value;
@@ -194,21 +194,21 @@ namespace
             }
             if ( type == HTTP2FrameType::Ping )
             {
-                uint8 opaqueArray[8] = {};
-                Memory::copy( opaqueArray, pBody, sizeof( opaqueArray ) );
-                SW_EXPECT_TRUE( HTTP2FrameHeader::writePing( opaqueArray, true, outBytes ) );
+                uint8 arrOpaque[8] = {};
+                Memory::copy( arrOpaque, pBody, sizeof( arrOpaque ) );
+                SW_EXPECT_TRUE( HTTP2FrameHeader::writePing( arrOpaque, true, outBytes ) );
                 return;
             }
             if ( type == HTTP2FrameType::Headers )
             {
                 {
-                    const expected<void> result = peer._decoder.decode( pBody, header._length, peer._streamMap[header._streamID]._headers );
+                    const expected<void> result = peer._decoder.decode( pBody, header._length, peer._mapStream[header._streamID]._listHeader );
                     SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
                 }
             }
             else if ( type == HTTP2FrameType::Data )
             {
-                peer._streamMap[header._streamID]._body.append( reinterpret_cast<const utf8*>( pBody ), header._length );
+                peer._mapStream[header._streamID]._body.append( reinterpret_cast<const utf8*>( pBody ), header._length );
             }
             else
             {
@@ -220,17 +220,17 @@ namespace
 
         void respond( Peer& peer, uint32 streamID, SecretBuffer& outBytes )
         {
-            const auto streamIt = peer._streamMap.find( streamID );
-            if ( streamIt == peer._streamMap.end() )
+            const auto streamIt = peer._mapStream.find( streamID );
+            if ( streamIt == peer._mapStream.end() )
                 return;
-            const vector<HTTPHeader>& headers = streamIt->second._headers;
-            APNSRequestRecord&        record     = _requests.emplace_back();
-            record._path                         = findHeaderValue( headers, ":path" );
-            record._authorization                = findHeaderValue( headers, "authorization" );
-            record._topic                        = findHeaderValue( headers, "apns-topic" );
-            record._pushType                     = findHeaderValue( headers, "apns-push-type" );
+            const vector<HTTPHeader>& listHeader = streamIt->second._listHeader;
+            APNSRequestRecord&        record     = _listRequest.emplace_back();
+            record._path                         = findHeaderValue( listHeader, ":path" );
+            record._authorization                = findHeaderValue( listHeader, "authorization" );
+            record._topic                        = findHeaderValue( listHeader, "apns-topic" );
+            record._pushType                     = findHeaderValue( listHeader, "apns-push-type" );
             record._body                         = streamIt->second._body;
-            peer._streamMap.erase( streamIt );
+            peer._mapStream.erase( streamIt );
             SecretBuffer block;
             SW_EXPECT_TRUE( HPACKEncoder::encode( {
                                                       HTTPHeader{ ":status", to_string( _status ) }
@@ -240,7 +240,7 @@ namespace
         }
 
     private:
-        unordered_map<uint64, unique_ptr<Peer>> _peerMap{};
+        unordered_map<uint64, unique_ptr<Peer>> _mapPeer{};
         unique_ptr<ITLSContext>                 _tlsContext{};
         unique_ptr<IStreamTransport>            _transport{};
         string                                  _trustFile{};
@@ -251,8 +251,8 @@ namespace
     {
         SystemMonotonicClock _clock{}; ///< 실제 소켓을 기다린다. `_server` 가 빌리므로 먼저 선언한다
         HTTPServer           _server{ _clock };
-        vector<string> _authorizations{};
-        vector<string> _sendBodies{};
+        vector<string> _listAuthorization{};
+        vector<string> _listSendBody{};
         int32          _tokenRequestCount{ 0 };
 
         void start()
@@ -282,8 +282,8 @@ namespace
             else
             {
                 const HTTPHeader* const pAuthorization = request.findHeader( "Authorization" );
-                _authorizations.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
-                _sendBodies.emplace_back( request.getBodyText() );
+                _listAuthorization.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
+                _listSendBody.emplace_back( request.getBodyText() );
                 body = R"({"name":"projects/proj/messages/1"})";
             }
             outResponse._bodyBytes.assign( body.begin(), body.end() );
@@ -416,16 +416,16 @@ namespace
         request._bodyBytes.append( "{}" );
         SW_EXPECT_TRUE( client.registerHostTLS( request._url, server.getTrustFile(), "pushTrustFile" ).has_value() );
         (void)client.get().submitRequest( request );
-        vector<HTTPClientResponse> responses;
-        SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [&client, &server, &responses]()
+        vector<HTTPClientResponse> listResponse;
+        SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [&client, &server, &listResponse]()
         {
             client.get().update();
             server.update();
-            (void)client.get().pollResponses( responses );
-        }, [&responses]()
-        { return responses.empty() == false; } ) );
+            (void)client.get().pollResponses( listResponse );
+        }, [&listResponse]()
+        { return listResponse.empty() == false; } ) );
         client.shutdown();
-        return responses.empty() ? HTTPClientResponse{} : std::move( responses.front() );
+        return listResponse.empty() ? HTTPClientResponse{} : std::move( listResponse.front() );
     }
 } // namespace
 
@@ -443,16 +443,16 @@ SW_TEST_CASE_F( PushEndToEndTest, ProvidersReachTheirEndpoints )
 
     SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( _dispatcher )._deliveredCount );
     SW_EXPECT_EQUAL( 1, _fcm._tokenRequestCount );
-    SW_REQUIRE_EQUAL( size_t( 1 ), _fcm._sendBodies.size() );
-    SW_EXPECT_EQUAL( string( "Bearer fcm-token" ), _fcm._authorizations[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), _fcm._listSendBody.size() );
+    SW_EXPECT_EQUAL( string( "Bearer fcm-token" ), _fcm._listAuthorization[0] );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.tryParse( _fcm._sendBodies[0] ) );
+    SW_REQUIRE_TRUE( document.tryParse( _fcm._listSendBody[0] ) );
     string fcmDeviceToken;
     SW_EXPECT_TRUE( document.getRoot().tryGetPathText( "message.token", fcmDeviceToken ) );
     SW_EXPECT_EQUAL( string( kFCMToken ), fcmDeviceToken );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), _apns._requests.size() );
-    const APNSRequestRecord&               request = _apns._requests[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), _apns._listRequest.size() );
+    const APNSRequestRecord&               request = _apns._listRequest[0];
     fixed_string<constant::buffer::kMax64> expectedPath;
     formatstring( expectedPath, "/3/device/%#", kAPNSToken );
     SW_EXPECT_EQUAL( expectedPath.toString(), request._path );
@@ -473,10 +473,10 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSGoneRemovesTheDevice )
     _apns._status = 410;
     notifyAndWait();
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( _dispatcher )._invalidTokenCount );
-    SW_EXPECT_EQUAL( size_t( 1 ), _apns._requests.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), _apns._listRequest.size() );
 
     notifyAndWait();
-    SW_EXPECT_EQUAL( size_t( 1 ), _apns._requests.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), _apns._listRequest.size() );
 }
 
 /**
@@ -495,7 +495,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     _apns._status = 403;
     notifyAndWait();
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( _dispatcher )._droppedCount );
-    SW_REQUIRE_EQUAL( size_t( 1 ), _apns._requests.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), _apns._listRequest.size() );
 
     _apns._status = 200;
     PushNotificationMessage message;
@@ -508,7 +508,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     {
         poll();
     }
-    SW_EXPECT_EQUAL( size_t( 1 ), _apns._requests.size() );                                   // 다시 서명하지 않아 보내지도 않았다
+    SW_EXPECT_EQUAL( size_t( 1 ), _apns._listRequest.size() );                                   // 다시 서명하지 않아 보내지도 않았다
     SW_EXPECT_EQUAL( 1, PushNotificationDispatcherTestAccess::getInFlightCount( _dispatcher ) ); // 버리지 않고 간격 뒤에 다시 보낸다
     SW_EXPECT_EQUAL( uint64( 0 ), PushNotificationDispatcherTestAccess::getStats( _dispatcher )._deliveredCount );
 }
@@ -538,7 +538,7 @@ SW_TEST_CASE( HTTPClientALPNTest, RequireHTTP2FailsWithoutNegotiatedH2 )
     const HTTPClientResponse response = sendToFakeAPNS( server, HTTPProtocolMode::RequireHTTP2 );
     SW_EXPECT_TRUE( response.getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( string( "server did not negotiate h2" ), response.getFailureText() );
-    SW_EXPECT_EQUAL( size_t( 0 ), server._requests.size() );
+    SW_EXPECT_EQUAL( size_t( 0 ), server._listRequest.size() );
 }
 
 /** @brief [HTTPClientALPNTest] 프로토콜을 협상하는 클라이언트는 `h2` · `http/1.1` 을 제시하고, `h2` 를 고른 서버와는 HTTP/2 로 주고받는다 */
@@ -548,8 +548,8 @@ SW_TEST_CASE( HTTPClientALPNTest, NegotiatedClientUsesHTTP2WhenTheServerPicksIt 
     server.start();
     const HTTPClientResponse response = sendToFakeAPNS( server, HTTPProtocolMode::Negotiated );
     SW_EXPECT_EQUAL( 200, response.getStatusCode() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), server._requests.size() );
-    SW_EXPECT_EQUAL( string( "{}" ), server._requests[0]._body );
+    SW_REQUIRE_EQUAL( size_t( 1 ), server._listRequest.size() );
+    SW_EXPECT_EQUAL( string( "{}" ), server._listRequest[0]._body );
 }
 
 /** @brief [PushKitAssemblyTest] 라이브 운영 키트 조립: 설정 옵션이 고른 제공자로 서버가 서고 오프라인 푸시 창을 내놓는다. 신뢰 파일이 빠지면 서지 않는다 */
@@ -565,11 +565,11 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     textBuilder2.appendFormat( R"({"providers":[{"type":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
     const string providersFile = test::ProviderEndpointTestUtil::writeScratchText( "kit-push.json", textBuilder2.toString() );
 
-    constexpr const utf8* kServerJSON    = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
+    constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
         StringBuilder<constant::buffer::kMax2048> resultBuilder; // 경로 두 개가 붙는다. 잘리면 JSON 이 깨진다
-        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoff": 1000, "_eventReloadPeriod": 30000, "_eventStartGrace": 600000, "_pushAccountBurst": 6, "_pushAccountRefillInterval": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
+        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoff": 1000, "_eventReloadPeriod": 30000, "_eventStartGrace": 600000, "_pushAccountBurst": 6, "_pushAccountRefillInterval": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );
     };
     const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
@@ -599,10 +599,10 @@ SW_TEST_CASE( PushKitAssemblyTest, ExternalSampleConfigReads )
 {
     const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Hub.push.json", ProcessRoots::get()._project );
     SW_REQUIRE_TRUE( providersFile.has_value() );
-    vector<PushProviderConfig> configs;
-    const expected<void>       read = OnlineProviderFile::read<PushProviderConfig>( providersFile, sw::nullopt, "pushProvidersFile", "pushTrustFile", &PushProviderConfig::readEntry, configs );
+    vector<PushProviderConfig> listConfig;
+    const expected<void>       read = OnlineProviderFile::read<PushProviderConfig>( providersFile, sw::nullopt, "pushProvidersFile", "pushTrustFile", &PushProviderConfig::readEntry, listConfig );
     SW_REQUIRE_TRUE_MSG( read.has_value(), read.has_value() ? string_view{} : read.error().message() );
-    SW_EXPECT_EQUAL( size_t( 2 ), configs.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listConfig.size() );
 }
 
 SW_TEST_FILE_END()

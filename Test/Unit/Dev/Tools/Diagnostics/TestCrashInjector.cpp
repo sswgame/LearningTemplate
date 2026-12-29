@@ -35,10 +35,10 @@ namespace
     /** @brief @p folder 에서 이름이 @p suffix 로 끝나는 첫 파일입니다. 없으면 빈 글입니다. */
     string findReportFile( const string& folder, string_view suffix )
     {
-        vector<AbsolutePath> files;
-        if ( FileUtil::collectFiles( FileUtil::toDiskPath( folder ), "", files, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath> listFile;
+        if ( FileUtil::collectFiles( FileUtil::toDiskPath( folder ), "", listFile, ScanDepth::TopOnly ) == false )
             return {};
-        for ( const AbsolutePath& filePath : files )
+        for ( const AbsolutePath& filePath : listFile )
         {
             if ( StringUtil::endsWith( filePath.str(), suffix ) )
                 return filePath.str();
@@ -75,7 +75,7 @@ namespace
         CrashInjectionType _type;
         const utf8*        _pName;
     };
-    constexpr CrashCase kCrashCases[] = {
+    constexpr CrashCase kArrCrashCase[] = {
         {    CrashInjectionType::AccessViolation,      "access-violation"},
         {      CrashInjectionType::StackOverflow,        "stack-overflow"},
         {CrashInjectionType::WorkerStackOverflow, "worker-stack-overflow"},
@@ -90,15 +90,15 @@ namespace
 SW_TEST_CHILD_ROLE( CrashInjectionTest, ChildCrashesAsRequested )
 {
     const string              argument = test::TestRunner::getChildRoleArgument();
-    const vector<string_view> parts = StringUtil::split( argument, "|" );
+    const vector<string_view> listPart = StringUtil::split( argument, "|" );
     int32                     typeCode = 0;
-    SW_REQUIRE_TRUE_MSG( parts.size() >= 2 && StringUtil::parseInt( parts[0], typeCode ), argument );
+    SW_REQUIRE_TRUE_MSG( listPart.size() >= 2 && StringUtil::parseInt( listPart[0], typeCode ), argument );
     CrashHandler handler;
-    handler.setReportFolder( parts[1] );
-    if ( parts.size() >= 3 )
+    handler.setReportFolder( listPart[1] );
+    if ( listPart.size() >= 3 )
     {
         uint64 deadlineSeconds = 0;
-        SW_REQUIRE_TRUE_MSG( StringUtil::parseUint64( parts[2], deadlineSeconds ) && deadlineSeconds <= 600, argument );
+        SW_REQUIRE_TRUE_MSG( StringUtil::parseUint64( listPart[2], deadlineSeconds ) && deadlineSeconds <= 600, argument );
         handler.setReportDeadline( static_cast<uint32>( deadlineSeconds ) );
     }
     handler.install();
@@ -115,7 +115,7 @@ SW_TEST_CHILD_ROLE( CrashInjectionTest, ChildCrashesAsRequested )
  * @details 스택 오버플로: 넘친 스택에서 덤프를 쓰면 다시 넘쳐 덤프가 0 바이트다(Windows), 작업 스레드에도 대체 스택이 있어야 한다(POSIX).
  *          abort · 순수 가상 호출: CRT 가 `__fastfail` 로 끝내면 필터에 아예 들어오지 않는다(Windows).
  */
-SW_TEST_CASE_EACH( CrashInjectionTest, EveryCrashTypeLeavesAReport, kCrashCases, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE_EACH( CrashInjectionTest, EveryCrashTypeLeavesAReport, kArrCrashCase, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const AbsolutePath folder = test::TestRunner::makeScratchPath( param._pName );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );

@@ -15,7 +15,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "RHI.VertexBufferSlotOutOfRange", "setVertexBuffer: slot %# is out of range (%# slots) - ignored", slot, constant::render::kVertexBufferSlotCount );
             return;
         }
-        _vertexSlots[slot] = RHIBufferBinding{ buffer, stride, offset, 0 };
+        _arrVertexSlot[slot] = RHIBufferBinding{ buffer, stride, offset, 0 };
     }
 
     void RHIGeometryBindings::setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset )
@@ -32,7 +32,7 @@ namespace sw
 
     void RHIGeometryBindings::clearVertexBuffers()
     {
-        for ( RHIBufferBinding& binding : _vertexSlots )
+        for ( RHIBufferBinding& binding : _arrVertexSlot )
         {
             binding = RHIBufferBinding{};
         }
@@ -40,7 +40,7 @@ namespace sw
 
     void RHIGeometryBindings::remove( RHIBufferHandle buffer )
     {
-        for ( RHIBufferBinding& binding : _vertexSlots )
+        for ( RHIBufferBinding& binding : _arrVertexSlot )
         {
             if ( binding._buffer == buffer )
                 binding = RHIBufferBinding{};

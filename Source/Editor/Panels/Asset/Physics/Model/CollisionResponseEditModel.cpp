@@ -27,17 +27,17 @@ namespace sw::editor
         {
             // 물리 설정 파일의 칸 이름(반사 에셋이라 멤버 이름을 적는다).
             static constexpr const utf8* kProfileName     = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _name );
-            static constexpr const utf8* kResponseList    = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _responses );
+            static constexpr const utf8* kResponseList    = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _listResponse );
             static constexpr const utf8* kResponseChannel = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _channel );
             static constexpr const utf8* kResponseValue   = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _response );
 
             /** @brief 이름이 @p elementName 이고 속성 @p attribute 가 @p value 인 원소 번호입니다. @p parent 가 있으면 그 자식만 봅니다. 없으면 비어 있습니다. */
             static optional<int32> findElement( const CatalogXMLText& xml, const optional<int32>& parent, string_view elementName, string_view attribute, string_view value )
             {
-                const vector<CatalogXMLElement>& elements = xml.getElements();
-                for ( size_t index = 0; index < elements.size(); ++index )
+                const vector<CatalogXMLElement>& listElement = xml.getElements();
+                for ( size_t index = 0; index < listElement.size(); ++index )
                 {
-                    const CatalogXMLElement& element      = elements[index];
+                    const CatalogXMLElement& element      = listElement[index];
                     const bool               bOtherParent = parent.has_value() && element._parent != parent;
                     if ( element._name != elementName || bOtherParent )
                         continue;
@@ -112,17 +112,17 @@ namespace sw::editor
 
     CollisionResponse CollisionResponseEditModel::getResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _physicsSettings._profiles.size() || channelIndex >= _physicsSettings._channels.size() )
+        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() )
             return CollisionResponse::Ignore;
-        return _physicsSettings.getProfileResponse( _physicsSettings._profiles[profileIndex], _physicsSettings._channels[channelIndex]._name );
+        return _physicsSettings.getProfileResponse( _physicsSettings._listProfile[profileIndex], _physicsSettings._listChannel[channelIndex]._name );
     }
 
     bool CollisionResponseEditModel::isDefaultResponse( uint32 profileIndex, uint32 channelIndex ) const
     {
-        if ( profileIndex >= _physicsSettings._profiles.size() || channelIndex >= _physicsSettings._channels.size() )
+        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() )
             return true;
-        const hashed_string& channel = _physicsSettings._channels[channelIndex]._name;
-        for ( const CollisionResponseDef& response : _physicsSettings._profiles[profileIndex]._responses )
+        const hashed_string& channel = _physicsSettings._listChannel[channelIndex]._name;
+        for ( const CollisionResponseDef& response : _physicsSettings._listProfile[profileIndex]._listResponse )
         {
             if ( response._channel == channel )
                 return false;
@@ -133,11 +133,11 @@ namespace sw::editor
     bool CollisionResponseEditModel::setResponse( uint32 profileIndex, uint32 channelIndex, CollisionResponse response )
     {
         using Internal      = CollisionResponseEditModelInternal;
-        const bool bInRange = profileIndex < _physicsSettings._profiles.size() && channelIndex < _physicsSettings._channels.size();
+        const bool bInRange = profileIndex < _physicsSettings._listProfile.size() && channelIndex < _physicsSettings._listChannel.size();
         if ( bInRange == false )
             return false;
-        const CollisionProfileDef& profile  = _physicsSettings._profiles[profileIndex];
-        const CollisionChannelDef& channel  = _physicsSettings._channels[channelIndex];
+        const CollisionProfileDef& profile  = _physicsSettings._listProfile[profileIndex];
+        const CollisionChannelDef& channel  = _physicsSettings._listChannel[channelIndex];
         const bool                 bWritten = response != channel._defaultResponse; // 기본과 같은 값은 줄을 두지 않는다
         // 값이 같아도 기본값을 적은 줄이 파일에 남아 있으면 지운다(`resetResponse`).
         const bool bStaleLine = bWritten == false && isDefaultResponse( profileIndex, channelIndex ) == false;
@@ -156,8 +156,8 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "CollisionProfileNotInFile" );
             return false;
         }
-        optional<int32>  elements    = Internal::findElement( xml, profileElement, Internal::kResponseList, {}, {} );
-        optional<int32>  lineElement = elements.has_value() ? Internal::findElement( xml, elements, "CollisionResponseDef", Internal::kResponseChannel, channel._name.view() ) : nullopt;
+        optional<int32>  listElement = Internal::findElement( xml, profileElement, Internal::kResponseList, {}, {} );
+        optional<int32>  lineElement = listElement.has_value() ? Internal::findElement( xml, listElement, "CollisionResponseDef", Internal::kResponseChannel, channel._name.view() ) : nullopt;
         expected<string> edited      = string{};
         const string     value       = string( EnumNameCache::getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
         if ( lineElement.has_value() )
@@ -167,7 +167,7 @@ namespace sw::editor
         else
         {
             string text = _text;
-            if ( elements.has_value() == false )
+            if ( listElement.has_value() == false )
             {
                 const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), Internal::kResponseList, {} );
                 if ( withList.has_value() == false || xml.parse( *withList ).has_value() == false )
@@ -175,16 +175,16 @@ namespace sw::editor
                     _status = SW_LOCKEY( "EdStatus", "CollisionResponseListNotAdded" );
                     return false;
                 }
-                text     = *withList;
-                elements = Internal::findElement( xml, Internal::findElement( xml, nullopt, "CollisionProfileDef", Internal::kProfileName, profile._name.view() ), Internal::kResponseList, {}, {} );
-                if ( elements.has_value() == false )
+                text        = *withList;
+                listElement = Internal::findElement( xml, Internal::findElement( xml, nullopt, "CollisionProfileDef", Internal::kProfileName, profile._name.view() ), Internal::kResponseList, {}, {} );
+                if ( listElement.has_value() == false )
                     return false;
             }
-            const vector<CatalogXMLNewAttribute> attributes = {
+            const vector<CatalogXMLNewAttribute> listAttribute = {
                 CatalogXMLNewAttribute{Internal::kResponseChannel, string( channel._name.view() )},
                 CatalogXMLNewAttribute{  Internal::kResponseValue,                          value}
             };
-            edited = CatalogXMLText::appendChildElement( text, xml.getElement( *elements ), xml.getElements(), "CollisionResponseDef", attributes );
+            edited = CatalogXMLText::appendChildElement( text, xml.getElement( *listElement ), xml.getElements(), "CollisionResponseDef", listAttribute );
         }
         if ( edited.has_value() == false || acceptText( std::move( *edited ) ) == false )
         {
@@ -222,7 +222,7 @@ namespace sw::editor
     {
         if ( isDefaultResponse( profileIndex, channelIndex ) ) // 범위 밖도 기본으로 답한다
             return false;
-        return setResponse( profileIndex, channelIndex, _physicsSettings._channels[channelIndex]._defaultResponse );
+        return setResponse( profileIndex, channelIndex, _physicsSettings._listChannel[channelIndex]._defaultResponse );
     }
 
     bool CollisionResponseEditModel::acceptText( string text )

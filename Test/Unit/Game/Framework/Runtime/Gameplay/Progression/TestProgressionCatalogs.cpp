@@ -188,7 +188,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
     const WeatherDef* pRain = catalog.find( hashed_string( "Rain" ) );
     SW_REQUIRE_NOT_NULL( pRain );
     SW_EXPECT_TRUE( pRain->_minDuration == Duration::fromSeconds( 60 ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), pRain->_seasonWeights.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pRain->_listSeasonWeight.size() );
 }
 
 /** @brief [ProgressionCatalogsTest] 평판 — 시작값은 [min, max] 안(필드 경계 PROPERTY, 벗어난 세력이 있으면 파일째 거절한다), 단계 · 연결을 읽는다 */
@@ -212,10 +212,10 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationReadsFieldBoundsTiersAndLinks )
     const FactionDef* pTown = catalog.find( hashed_string( "Town" ) );
     SW_REQUIRE_NOT_NULL( pTown );
     SW_EXPECT_EQUAL( 10, pTown->_startValue );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_tiers.size() );
-    SW_EXPECT_EQUAL( 50, pTown->_tiers[0]._minValue );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_links.size() );
-    SW_EXPECT_NEAR( -0.5f, pTown->_links[0]._ratio, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_listTier.size() );
+    SW_EXPECT_EQUAL( 50, pTown->_listTier[0]._minValue );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_listLink.size() );
+    SW_EXPECT_NEAR( -0.5f, pTown->_listLink[0]._ratio, 1e-6f );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
 }
 
@@ -302,7 +302,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithI
     RunAccountProgress  saved;
     saved._gold     = 7;
     saved._runCount = 3;
-    saved._rescuedList.push_back( hashed_string( "smith" ) );
+    saved._listRescued.push_back( hashed_string( "smith" ) );
     {
         const test::ProgressFileRun run{ fixture };
         RunAccountProgress          fresh;
@@ -315,8 +315,8 @@ SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithI
     SW_REQUIRE_TRUE( PlayerStatsSubsystem::openProgress( *pFirst, read ) );
     SW_EXPECT_EQUAL( 7, read._gold );
     SW_EXPECT_EQUAL( 3, read._runCount );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._rescuedList.size() );
-    SW_EXPECT_TRUE( read._rescuedList[0] == hashed_string( "smith" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listRescued.size() );
+    SW_EXPECT_TRUE( read._listRescued[0] == hashed_string( "smith" ) );
     RunAccountProgress other;
     SW_REQUIRE_TRUE( PlayerStatsSubsystem::openProgress( *pSecond, other ) ); // 둘째 판의 파일은 없다
     SW_EXPECT_EQUAL( 0, other._gold );

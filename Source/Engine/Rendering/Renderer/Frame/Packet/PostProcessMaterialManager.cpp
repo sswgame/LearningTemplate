@@ -17,7 +17,7 @@
 namespace sw
 {
     PostProcessMaterialManager::PostProcessMaterialManager()
-        : _entries{}
+        : _listEntry{}
         , _frame{ 1 }
     {
     }
@@ -29,7 +29,7 @@ namespace sw
 
     PostProcessMaterialManager::Entry* PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
     {
-        Entry* pFound = VectorUtil::findBy<&Entry::_path>( _entries, path );
+        Entry* pFound = VectorUtil::findBy<&Entry::_path>( _listEntry, path );
         if ( pFound != nullptr )
             return pFound;
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
@@ -42,18 +42,18 @@ namespace sw
             return nullptr;
         }
         cache.requestInitialize( path.view() );
-        _entries.push_back( Entry{ path, pMaterial, _frame, SW_FALSE } );
-        return &_entries.back();
+        _listEntry.push_back( Entry{ path, pMaterial, _frame, SW_FALSE } );
+        return &_listEntry.back();
     }
 
     void PostProcessMaterialManager::resolve( RenderViewSettings& inoutSettings )
     {
-        inoutSettings._postProcessMaterials.clear();
+        inoutSettings._listPostProcessMaterial.clear();
         // 뷰마다 프레임마다 불린다 — 블렌더블이 없으면 입력 캡처를 하지 않는다
-        if ( inoutSettings._postProcess._blendableList.empty() )
+        if ( inoutSettings._postProcess._listBlendable.empty() )
             return;
         const MaterialRenderInputs inputs = MaterialRenderInputs::capture(); // 사본을 맞출 머티리얼 밖 입력 — 이번 해석의 모든 머티리얼이 같은 값을 본다
-        for ( const PostProcessBlendable& blendable : inoutSettings._postProcess._blendableList )
+        for ( const PostProcessBlendable& blendable : inoutSettings._postProcess._listBlendable )
         {
             if ( blendable.isActive() == false )
                 continue;
@@ -83,7 +83,7 @@ namespace sw
             draw._location     = blendable._location;
             if ( draw._binding.isValid() == false || draw._binding._data->_bytes.empty() )
                 continue; // 레이아웃 오류 — 머티리얼이 이유를 남겼다
-            inoutSettings._postProcessMaterials.push_back( std::move( draw ) );
+            inoutSettings._listPostProcessMaterial.push_back( std::move( draw ) );
         }
     }
 
@@ -91,14 +91,14 @@ namespace sw
     {
         // 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼은 놓는다 — 볼륨을 나간 뒤에도 참조를 쥐면 머티리얼이 캐시에 남는다.
         const uint64 frame = _frame;
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             if ( entry._lastUsedFrame == frame || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
                 continue;
             engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( entry._path.view() );
             entry._pMaterial = nullptr;
         }
-        VectorUtil::removeIf( _entries, []( const Entry& entry )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return entry._pMaterial == nullptr; } );
         ++_frame;
     }
@@ -108,11 +108,11 @@ namespace sw
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
             MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-            for ( const Entry& entry : _entries )
+            for ( const Entry& entry : _listEntry )
             {
                 cache.release( entry._path.view() );
             }
         }
-        _entries.clear();
+        _listEntry.clear();
     }
 } // namespace sw

@@ -18,21 +18,21 @@ class LaunchArgumentViewProvider {
     /**
      * @param extensionUri 확장 루트 URI 입니다.
      * @param controller `LaunchArgumentController` 입니다.
-     * @param commandIds 웹뷰 단추가 부를 수 있는 명령 id(package.json 의 명령)입니다.
+     * @param listCommandId 웹뷰 단추가 부를 수 있는 명령 id(package.json 의 명령)입니다.
      */
-    constructor(extensionUri, controller, commandIds) {
+    constructor(extensionUri, controller, listCommandId) {
         /** @brief 확장 루트 URI 입니다. */
         this._extensionUri = extensionUri;
         /** @brief 컨트롤러입니다. */
         this._controller = controller;
         /** @brief 웹뷰가 부를 수 있는 명령 id 입니다. 그 밖의 명령은 부르지 않습니다. */
-        this._commandIdSet = new Set(commandIds);
+        this._uniqueCommandId = new Set(listCommandId);
         /** @brief 지금 떠 있는 웹뷰 뷰입니다. 없으면 null 입니다. */
         this._webviewView = null;
         /** @brief 웹뷰에 마지막으로 보낸 카탈로그 번호입니다. -1 이면 아직 보내지 않았습니다. */
         this._postedCatalogVersion = -1;
         /** @brief 이 뷰에 걸린 구독입니다. */
-        this._viewDisposables = [];
+        this._listViewDisposable = [];
         /** @brief 컨트롤러 구독입니다(공급자 수명). */
         this._controllerSubscription = controller.onDidChangeView(() => this._postState());
     }
@@ -45,8 +45,8 @@ class LaunchArgumentViewProvider {
         const webviewRoot = vscode.Uri.joinPath(this._extensionUri, 'Webview');
         webviewView.webview.options = { enableScripts: true, localResourceRoots: [webviewRoot] };
         webviewView.webview.html = this._makeHtml(webviewView.webview, webviewRoot);
-        this._viewDisposables.push(webviewView.webview.onDidReceiveMessage((message) => this.handleMessage(message)));
-        this._viewDisposables.push(webviewView.onDidDispose(() => {
+        this._listViewDisposable.push(webviewView.webview.onDidReceiveMessage((message) => this.handleMessage(message)));
+        this._listViewDisposable.push(webviewView.onDidDispose(() => {
             this._disposeViewSubscription();
             this._webviewView = null;
         }));
@@ -72,8 +72,8 @@ class LaunchArgumentViewProvider {
             return;
         }
         if (message.type === 'command') {
-            if (this._commandIdSet.has(message.id))
-                void vscode.commands.executeCommand(message.id, ...(Array.isArray(message.argumentList) ? message.argumentList : []));
+            if (this._uniqueCommandId.has(message.id))
+                void vscode.commands.executeCommand(message.id, ...(Array.isArray(message.listArgument) ? message.listArgument : []));
             return;
         }
         void this._controller.handleMessage(message);
@@ -96,23 +96,23 @@ class LaunchArgumentViewProvider {
     _makeHtml(webview, webviewRoot) {
         const nonce = crypto.randomBytes(16).toString('base64');
         const template = fs.readFileSync(vscode.Uri.joinPath(webviewRoot, 'Index.html').fsPath, 'utf8');
-        const placeholderMap = new Map([
+        const mapPlaceholder = new Map([
             ['{{CSP_SOURCE}}', webview.cspSource],
             ['{{NONCE}}', nonce],
             ['{{STYLE_URI}}', webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, 'Style.css')).toString()],
             ['{{SCRIPT_URI}}', webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, 'Main.js')).toString()],
         ]);
         let html = template;
-        for (const [placeholder, value] of placeholderMap)
+        for (const [placeholder, value] of mapPlaceholder)
             html = html.split(placeholder).join(value);
         return html;
     }
 
     /** @brief 뷰 구독을 풉니다. */
     _disposeViewSubscription() {
-        for (const disposable of this._viewDisposables)
+        for (const disposable of this._listViewDisposable)
             disposable.dispose();
-        this._viewDisposables = [];
+        this._listViewDisposable = [];
     }
 }
 

@@ -35,7 +35,7 @@ namespace sw
             older._gap    = gap;
             _olderByteCount += older._middle.size() + sizeof( DeltaFrame );
             _length += gap;
-            _olderList.push_back( std::move( older ) );
+            _listOlder.push_back( std::move( older ) );
         }
         _newest.swap( inoutFrame );
         _bHasNewest = SW_TRUE;
@@ -44,9 +44,9 @@ namespace sw
 
     bool RewindHistory::composeOlder( vector<uint8>& outFrame ) const
     {
-        if ( _olderList.empty() )
+        if ( _listOlder.empty() )
             return false;
-        const DeltaFrame& older = _olderList.back();
+        const DeltaFrame& older = _listOlder.back();
         outFrame.clear();
         outFrame.reserve( older._prefix + older._middle.size() + older._suffix );
         outFrame.insert( outFrame.end(), _newest.begin(), _newest.begin() + static_cast<ptrdiff_t>( older._prefix ) );
@@ -60,22 +60,22 @@ namespace sw
         vector<uint8> frame;
         if ( composeOlder( frame ) == false )
             return false;
-        const DeltaFrame& older = _olderList.back();
+        const DeltaFrame& older = _listOlder.back();
         _newest                 = std::move( frame );
         _olderByteCount -= older._middle.size() + sizeof( DeltaFrame );
         _length -= older._gap;
-        _olderList.pop_back();
+        _listOlder.pop_back();
         return true;
     }
 
     Duration RewindHistory::getNewestFrameInterval() const
     {
-        return _olderList.empty() ? Duration::zero() : _olderList.back()._gap;
+        return _listOlder.empty() ? Duration::zero() : _listOlder.back()._gap;
     }
 
     void RewindHistory::clear()
     {
-        _olderList.clear();
+        _listOlder.clear();
         _newest.clear();
         _olderByteCount = 0;
         _length         = Duration::zero();
@@ -85,16 +85,16 @@ namespace sw
 
     void RewindHistory::trim()
     {
-        while ( _olderList.empty() == false )
+        while ( _listOlder.empty() == false )
         {
             const bool bOverLength = _length > _maxLength;
             const bool bOverBytes  = getByteCount() > _maxByteCount;
             if ( bOverLength == false && bOverBytes == false )
                 break;
-            const DeltaFrame& oldest = _olderList.front();
+            const DeltaFrame& oldest = _listOlder.front();
             _olderByteCount -= oldest._middle.size() + sizeof( DeltaFrame );
             _length -= oldest._gap;
-            _olderList.pop_front();
+            _listOlder.pop_front();
             _bDropped = SW_TRUE;
         }
     }

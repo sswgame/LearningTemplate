@@ -1,9 +1,9 @@
 <AssetMeta _guid="1131d8d494354491aded0e012b010678" _source="wolf.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="ff33c92ec9314d20a0d45921e68cc713" />
 		<AssetImportOutput _name="/animation/wolfarmature_idle.animclip" _guid="264befe297a0741bdf99ccae6add8d2a" />
 		<AssetImportOutput _name="/animation/wolfarmature_walking.animclip" _guid="17937caa54fd62e53d0564ca58a27310" />
 		<AssetImportOutput _name="/rigs/wolf.skeleton.xml" _guid="944390f70dd54e73b33e43979222fa16" />
 		<AssetImportOutput _name="/wolf.animset.xml" _guid="87956771c22c4413917706969fbae2de" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

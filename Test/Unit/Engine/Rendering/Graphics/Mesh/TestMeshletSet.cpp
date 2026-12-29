@@ -27,35 +27,35 @@ SW_TEST_CASE( MeshletSetTest, OnlyLargeStaticMeshesAreEligible )
 SW_TEST_CASE( MeshletSetTest, CoversTheDrawStreamWithoutCrossingBoundaries )
 {
     const shared_ptr<Mesh>    mesh       = PrimitiveMeshBuilder::createBuiltinPlane( 64u );
-    const vector<MeshVertex>& vertices = mesh->getCPUView().getVertices();
-    const vector<uint32>&     indexList  = mesh->getIndices();
-    SW_REQUIRE_TRUE( vertices.size() >= 3u );
+    const vector<MeshVertex>& listVertex = mesh->getCPUView().getVertices();
+    const vector<uint32>&     listIndex  = mesh->getIndices();
+    SW_REQUIRE_TRUE( listVertex.size() >= 3u );
 
-    const uint32     lod0IndexCount  = static_cast<uint32>( indexList.size() );
-    const uint32     lod0VertexCount = static_cast<uint32>( vertices.size() );
-    const MeshVertex lodVertices[3] = { vertices[indexList[0]], vertices[indexList[1]], vertices[indexList[2]] };
-    const uint32     lodIndices[3]  = { lod0VertexCount, lod0VertexCount + 1u, lod0VertexCount + 2u };
-    const uint32     boundaries[3]  = { 300u, lod0IndexCount, lod0IndexCount + 3u };
+    const uint32     lod0IndexCount  = static_cast<uint32>( listIndex.size() );
+    const uint32     lod0VertexCount = static_cast<uint32>( listVertex.size() );
+    const MeshVertex arrLODVertex[3] = { listVertex[listIndex[0]], listVertex[listIndex[1]], listVertex[listIndex[2]] };
+    const uint32     arrLODIndex[3]  = { lod0VertexCount, lod0VertexCount + 1u, lod0VertexCount + 2u };
+    const uint32     arrBoundary[3]  = { 300u, lod0IndexCount, lod0IndexCount + 3u };
 
     MeshletSet meshlets;
-    meshlets.build( vertices, span<const MeshVertex>( lodVertices, 3u ), indexList, span<const uint32>( lodIndices, 3u ), span<const uint32>( boundaries, 3u ) );
+    meshlets.build( listVertex, span<const MeshVertex>( arrLODVertex, 3u ), listIndex, span<const uint32>( arrLODIndex, 3u ), span<const uint32>( arrBoundary, 3u ) );
 
     uint32 covered = 0;
-    for ( const shadermath::GPUMeshlet& meshlet : meshlets._meshlets )
+    for ( const shadermath::GPUMeshlet& meshlet : meshlets._listMeshlet )
     {
         SW_REQUIRE_TRUE( meshlet._firstIndex == covered );
         SW_REQUIRE_TRUE( meshlet._indexCount > 0u && meshlet._indexCount % 3u == 0u );
         SW_REQUIRE_TRUE( meshlet._indexCount <= MeshletSet::kTrianglesPerMeshlet * 3u );
         const uint32 end = meshlet._firstIndex + meshlet._indexCount;
-        for ( const uint32 boundary : boundaries )
+        for ( const uint32 boundary : arrBoundary )
         {
             SW_EXPECT_FALSE( meshlet._firstIndex < boundary && boundary < end );
         }
         SW_EXPECT_TRUE( meshlet._coneAxis._y > 0.99f );
         for ( uint32 index = meshlet._firstIndex; index < end; ++index )
         {
-            const uint32 vertex   = index < lod0IndexCount ? indexList[index] : lodIndices[index - lod0IndexCount];
-            const float3 position = vertex < lod0VertexCount ? vertices[vertex].getPosition() : lodVertices[vertex - lod0VertexCount].getPosition();
+            const uint32 vertex   = index < lod0IndexCount ? listIndex[index] : arrLODIndex[index - lod0IndexCount];
+            const float3 position = vertex < lod0VertexCount ? listVertex[vertex].getPosition() : arrLODVertex[vertex - lod0VertexCount].getPosition();
             SW_REQUIRE_TRUE( ( position - meshlet._center ).getLength() <= meshlet._radius + 1.0e-4f );
         }
         covered = end;

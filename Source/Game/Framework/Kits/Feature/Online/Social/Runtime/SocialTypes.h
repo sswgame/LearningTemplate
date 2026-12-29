@@ -181,7 +181,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxMember )
-        vector<GuildMember> _members{}; ///< 상한은 `GuildLimit::kMaxMember` 와 같다
+        vector<GuildMember> _listMember{}; ///< 상한은 `GuildLimit::kMaxMember` 와 같다
         PROPERTY( MaxCount = GuildLimit::kMaxNameSize )
         string _name{}; ///< 상한은 `GuildLimit::kMaxNameSize` 와 같다
         PROPERTY( MaxCount = GuildLimit::kMaxAnnouncementSize )
@@ -197,7 +197,7 @@ namespace sw
         PROPERTY()
         int64 _experience{ 0 }; ///< 길드 경험치이다. 서버 시스템(`GuildLogic::addExperience`)만 늘린다
         PROPERTY()
-        int32 _level{ 1 }; ///< 경험치와 서버 설정의 레벨 표(`SocialKitConfig::_guildLevelExperiences`)로 응답할 때 정한다. 저장하지 않는다
+        int32 _level{ 1 }; ///< 경험치와 서버 설정의 레벨 표(`SocialKitConfig::_listGuildLevelExperience`)로 응답할 때 정한다. 저장하지 않는다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpenToApply{ SW_FALSE }; ///< 누구나 가입 신청을 낼 수 있는 공개 길드이면 1 이다
     };
@@ -358,11 +358,11 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxQuest )
-        vector<GuildQuestView> _quests{};
+        vector<GuildQuestView> _listQuest{};
         PROPERTY( MaxCount = GuildLimit::kMaxBuff )
-        vector<GuildBuffView> _buffs{};
+        vector<GuildBuffView> _listBuff{};
         PROPERTY( MaxCount = GuildLimit::kMaxBase )
-        vector<GuildBaseView> _bases{};
+        vector<GuildBaseView> _listBase{};
         PROPERTY()
         uint64 _guildID{ 0 };
         PROPERTY()
@@ -407,9 +407,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxBrowse )
-        vector<GuildListEntry> _openList{}; ///< 가입 신청을 받는 길드
+        vector<GuildListEntry> _listOpen{}; ///< 가입 신청을 받는 길드
         PROPERTY( MaxCount = GuildLimit::kMaxBrowse )
-        vector<GuildListEntry> _invites{}; ///< 살아 있는 초대를 보낸 길드
+        vector<GuildListEntry> _listInvite{}; ///< 살아 있는 초대를 보낸 길드
         PROPERTY()
         uint64 _myGuildID{ 0 }; ///< 없으면 0
     };
@@ -422,7 +422,7 @@ namespace sw
         static constexpr int32 kMaxBase             = 8;
         static constexpr int32 kMaxBrowse           = 20;                               ///< 목록 한 번에 싣는 공개 길드 · 초대 수
         static constexpr int32 kMaxStoragePage      = 128;                              ///< 창고 목록 한 쪽의 품목 수 상한이다. 요청의 쪽 크기가 더 크면 서버가 이 값으로 자른다
-        static constexpr int32 kMaxMember           = 100;                              ///< 와이어 상한(`GuildInfo::_members`)이다. 정원은 서버 설정 `GuildSettings::_maxMember` 가 이 안에서 정한다
+        static constexpr int32 kMaxMember           = 100;                              ///< 와이어 상한(`GuildInfo::_listMember`)이다. 정원은 서버 설정 `GuildSettings::_maxMember` 가 이 안에서 정한다
         static constexpr int32 kMaxNameSize         = 24;                               ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxAnnouncementSize = 256;                              ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxApplication      = 50;                               ///< 와이어 상한(`ListApplications` 응답)이다. 살아 있는 신청 수는 서버 설정 `GuildSettings::_maxApplication` 이 이 안에서 정한다

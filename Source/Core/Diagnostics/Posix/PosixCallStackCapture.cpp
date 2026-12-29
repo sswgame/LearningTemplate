@@ -97,8 +97,8 @@ namespace sw
         // 심볼 초기화는 따로 없다. 대신 backtrace() 를 한 번 불러 둔다 — glibc 는 처음 불릴 때 libgcc_s 를 dlopen 하고 거기서
         // malloc 한다(`man 3 backtrace` 의 NOTES). 그 첫 호출이 크래시 핸들러 안이면, malloc 의 락을 쥔 채 죽은 경우(힙 손상 abort)
         // 그 자리에서 멈춘다. 크로미움의 WarmUpBacktrace 와 같은 일이다.
-        void* warmUpFrames[2]{};
-        collectFramesInternal( warmUpFrames, 2 );
+        void* arrWarmUpFrame[2]{};
+        collectFramesInternal( arrWarmUpFrame, 2 );
     }
 
     void CallStackCapture::shutdownPlatform()
@@ -113,16 +113,16 @@ namespace sw
 
         // 임시 배열이 받을 만큼만 건너뛴다(이 함수 자신 + 1). 큰 값을 그대로 넘기면 `backtrace` 가 배열 밖에 쓴다.
         constexpr uint32 kMaxSkippedFrames = 16;
-        void*            tempFrames[CallStack::kMaxFrames + kMaxSkippedFrames];
+        void*            arrTempFrame[CallStack::kMaxFrames + kMaxSkippedFrames];
         const uint32     skippedCount = MathUtil::min<uint32>( skipFrames + 1, kMaxSkippedFrames );
-        const int32      count        = collectFramesInternal( tempFrames, static_cast<int32>( CallStack::kMaxFrames + skippedCount ) );
+        const int32      count        = collectFramesInternal( arrTempFrame, static_cast<int32>( CallStack::kMaxFrames + skippedCount ) );
         const int32      validCount   = count - static_cast<int32>( skippedCount );
         if ( validCount > 0 )
         {
             outStack._frameCount = MathUtil::min<uint32>( static_cast<uint32>( validCount ), CallStack::kMaxFrames );
             for ( uint32 frameIndex = 0; frameIndex < outStack._frameCount; ++frameIndex )
             {
-                outStack._frames[frameIndex] = tempFrames[frameIndex + skippedCount];
+                outStack._arrFrame[frameIndex] = arrTempFrame[frameIndex + skippedCount];
             }
         }
         outStack._hash = outStack.computeHash();
@@ -136,8 +136,8 @@ namespace sw
         // 프레임(이 함수 · reportCrash · onFatalSignal · 트램폴린)이 얹혀 있다는 것뿐이다. 그래서 컨텍스트에서 폴트 PC 를
         // 꺼내 그 프레임을 찾고 거기서부터 담는다. 그러면 스택이 폴트 지점에서 시작하는 Windows(StackWalk64 + CONTEXT)
         // 와 같은 형태가 된다.
-        void*       tempFrames[DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack];
-        const int32 count = collectFramesInternal( tempFrames, static_cast<int32>( DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack ) );
+        void*       arrTempFrame[DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack];
+        const int32 count = collectFramesInternal( arrTempFrame, static_cast<int32>( DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack ) );
         if ( count <= 0 )
             return;
 
@@ -151,7 +151,7 @@ namespace sw
             int32 matchIndex = constant::invalid_index::kInt32;
             for ( int32 frameIndex = 0; frameIndex < count; ++frameIndex )
             {
-                if ( tempFrames[frameIndex] == pFaultPc )
+                if ( arrTempFrame[frameIndex] == pFaultPc )
                 {
                     matchIndex = frameIndex;
                     break;
@@ -163,8 +163,8 @@ namespace sw
             }
             else
             {
-                outStack._frames[0]  = pFaultPc;
-                outStack._frameCount = 1;
+                outStack._arrFrame[0] = pFaultPc;
+                outStack._frameCount  = 1;
             }
         }
 
@@ -172,7 +172,7 @@ namespace sw
         {
             if ( outStack._frameCount >= DeepCallStack::kMaxFrames )
                 break;
-            outStack._frames[outStack._frameCount++] = tempFrames[frameIndex];
+            outStack._arrFrame[outStack._frameCount++] = arrTempFrame[frameIndex];
         }
     }
 

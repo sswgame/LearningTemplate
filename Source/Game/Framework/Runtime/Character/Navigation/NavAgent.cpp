@@ -35,11 +35,11 @@ namespace sw
         return toTarget * ( speed / distance );
     }
 
-    float3 Steering::separate( const float3& position, float32 radius, const vector<float3>& neighbors, float32 neighborRadius )
+    float3 Steering::separate( const float3& position, float32 radius, const vector<float3>& listNeighbor, float32 neighborRadius )
     {
         float3        push{ 0.0f, 0.0f, 0.0f };
         const float32 reach = radius + neighborRadius;
-        for ( const float3& neighbor : neighbors )
+        for ( const float3& neighbor : listNeighbor )
         {
             const float3  away     = ( position - neighbor ).getHorizontal();
             const float32 distance = away.getLength();
@@ -61,7 +61,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     NavAgent::NavAgent()
         : _settings{}
-        , _pathPoints{}
+        , _listPathPoint{}
         , _pFlowField{ nullptr }
         , _position{ 0.0f, 0.0f, 0.0f }
         , _velocity{ 0.0f, 0.0f, 0.0f }
@@ -80,49 +80,49 @@ namespace sw
 
     bool NavAgent::moveTo( const NavGrid& grid, GridPathfinder& pathfinder, const float3& target )
     {
-        vector<float3>       points;
-        const GridPathResult result = planPath( grid, pathfinder, _position, target, points );
+        vector<float3>       listPoint;
+        const GridPathResult result = planPath( grid, pathfinder, _position, target, listPoint );
         if ( result != GridPathResult::Found && result != GridPathResult::Partial )
             return false;
-        followPath( std::move( points ) );
+        followPath( std::move( listPoint ) );
         return true;
     }
 
-    GridPathResult NavAgent::planPath( const NavGrid& grid, GridPathfinder& pathfinder, const float3& from, const float3& target, vector<float3>& outPoints )
+    GridPathResult NavAgent::planPath( const NavGrid& grid, GridPathfinder& pathfinder, const float3& from, const float3& target, vector<float3>& outListPoint )
     {
-        outPoints.clear();
+        outListPoint.clear();
         GridPathQuery query;
         query._start = grid.computeCell( from );
         query._goal  = grid.computeCell( target );
-        vector<int2>         cells;
-        const GridPathResult result = pathfinder.buildPath( grid, query, cells );
+        vector<int2>         listCell;
+        const GridPathResult result = pathfinder.buildPath( grid, query, listCell );
         if ( result != GridPathResult::Found && result != GridPathResult::Partial )
             return result;
-        GridPathfinder::makeWorldPath( grid, cells, outPoints );
+        GridPathfinder::makeWorldPath( grid, listCell, outListPoint );
         // 첫 점은 지금 칸 가운데 — 이미 그 칸 안이니 건너뛰고, 엔드포인트는 칸 가운데가 아니라 실제 목표(닿은 경우).
-        if ( outPoints.empty() == false )
-            outPoints.erase( outPoints.begin() );
+        if ( outListPoint.empty() == false )
+            outListPoint.erase( outListPoint.begin() );
         if ( result == GridPathResult::Found )
         {
-            if ( outPoints.empty() )
-                outPoints.push_back( target );
+            if ( outListPoint.empty() )
+                outListPoint.push_back( target );
             else
-                outPoints.back() = float3{ target._x, outPoints.back()._y, target._z };
+                outListPoint.back() = float3{ target._x, outListPoint.back()._y, target._z };
         }
-        if ( outPoints.empty() )
-            outPoints.push_back( from );
+        if ( outListPoint.empty() )
+            outListPoint.push_back( from );
         return result;
     }
 
-    void NavAgent::followPath( const vector<float3>& points )
+    void NavAgent::followPath( const vector<float3>& listPoint )
     {
-        _pathPoints = points;
+        _listPathPoint = listPoint;
         beginFollowingPath();
     }
 
-    void NavAgent::followPath( vector<float3>&& points )
+    void NavAgent::followPath( vector<float3>&& listPoint )
     {
-        _pathPoints = std::move( points );
+        _listPathPoint = std::move( listPoint );
         beginFollowingPath();
     }
 
@@ -131,13 +131,13 @@ namespace sw
         _pFlowField    = nullptr;
         _waypointIndex = 0;
         _stuckTimer    = 0.0f;
-        _target        = _pathPoints.empty() ? _position : _pathPoints.back();
-        _state         = _pathPoints.empty() ? NavAgentState::Idle : NavAgentState::FollowingPath;
+        _target        = _listPathPoint.empty() ? _position : _listPathPoint.back();
+        _state         = _listPathPoint.empty() ? NavAgentState::Idle : NavAgentState::FollowingPath;
     }
 
     void NavAgent::followFlowField( const FlowField* pFlowField, const float3& target )
     {
-        _pathPoints.clear();
+        _listPathPoint.clear();
         _pFlowField    = pFlowField;
         _waypointIndex = 0;
         _stuckTimer    = 0.0f;
@@ -147,7 +147,7 @@ namespace sw
 
     void NavAgent::stop()
     {
-        _pathPoints.clear();
+        _listPathPoint.clear();
         _pFlowField = nullptr;
         _velocity   = float3{ 0.0f, 0.0f, 0.0f };
         _stuckTimer = 0.0f;
@@ -159,7 +159,7 @@ namespace sw
         if ( _state != NavAgentState::FollowingPath )
             return;
         // 중간 경로점은 가까이 가면 넘긴다. 마지막 점은 넘기지 않는다(도착 감속).
-        while ( _waypointIndex + 1 < _pathPoints.size() && float3::getHorizontalDistance( _position, _pathPoints[_waypointIndex] ) < _settings._waypointDistance )
+        while ( _waypointIndex + 1 < _listPathPoint.size() && float3::getHorizontalDistance( _position, _listPathPoint[_waypointIndex] ) < _settings._waypointDistance )
         {
             ++_waypointIndex;
         }
@@ -169,8 +169,8 @@ namespace sw
     {
         if ( _state == NavAgentState::FollowingPath )
         {
-            const float3& waypoint = _pathPoints[_waypointIndex];
-            const bool    bLast    = _waypointIndex + 1 == _pathPoints.size();
+            const float3& waypoint = _listPathPoint[_waypointIndex];
+            const bool    bLast    = _waypointIndex + 1 == _listPathPoint.size();
             return bLast ? Steering::arrive( _position, waypoint, _settings._maxSpeed, _settings._slowDistance )
                          : Steering::seek( _position, waypoint, _settings._maxSpeed );
         }
@@ -213,14 +213,14 @@ namespace sw
         _velocity = float3{ 0.0f, 0.0f, 0.0f };
     }
 
-    void NavAgent::update( const NavGrid& grid, const vector<float3>& neighbors, float32 deltaTime )
+    void NavAgent::update( const NavGrid& grid, const vector<float3>& listNeighbor, float32 deltaTime )
     {
         if ( deltaTime <= 0.0f )
             return;
         advanceWaypointIndex();
         float3 desired = computeDesiredVelocity( grid );
-        if ( _settings._separationWeight > 0.0f && neighbors.empty() == false )
-            desired = desired + Steering::separate( _position, _settings._radius, neighbors, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );
+        if ( _settings._separationWeight > 0.0f && listNeighbor.empty() == false )
+            desired = desired + Steering::separate( _position, _settings._radius, listNeighbor, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );
         desired   = desired.getHorizontal().clampedToLength( _settings._maxSpeed );
         _velocity = Steering::accelerate( _velocity, desired, _settings._maxAcceleration, deltaTime );
 
@@ -229,7 +229,7 @@ namespace sw
 
         if ( isMoving() == false )
             return;
-        const bool bOnLastPoint = _state == NavAgentState::FollowingFlow || _waypointIndex + 1 >= _pathPoints.size();
+        const bool bOnLastPoint = _state == NavAgentState::FollowingFlow || _waypointIndex + 1 >= _listPathPoint.size();
         if ( float3::getHorizontalDistance( _position, _target ) <= _settings._arriveDistance && bOnLastPoint )
         {
             _state    = NavAgentState::Arrived;

@@ -142,37 +142,37 @@ namespace sw
     void SceneValidationIssuesSubsystem::onSceneCleared()
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _issueBySource.empty() == false )
+        if ( _mapIssueBySource.empty() == false )
             _revision.fetch_add( 1, std::memory_order_acq_rel );
-        _issueBySource.clear();
+        _mapIssueBySource.clear();
         _issueCount = 0;
     }
 
-    void SceneValidationIssuesSubsystem::replaceIssues( const uint64 sourceID, const vector<ValidationIssue>& issues )
+    void SceneValidationIssuesSubsystem::replaceIssues( const uint64 sourceID, const vector<ValidationIssue>& listIssue )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        foundIt     = _issueBySource.find( sourceID );
-        const bool        bRemovedAny = foundIt != _issueBySource.end();
+        const auto        foundIt     = _mapIssueBySource.find( sourceID );
+        const bool        bRemovedAny = foundIt != _mapIssueBySource.end();
         if ( bRemovedAny )
         {
             _scannedIssueCount.add( foundIt->second.size() );
             // 인스펙터 편집은 프레임마다 다시 검증한다 — 같은 결과면 번호를 올리지 않아 맵 검사 패널이 목록을 다시 모으지 않는다.
-            if ( foundIt->second == issues )
+            if ( foundIt->second == listIssue )
                 return;
             _issueCount -= static_cast<uint32>( foundIt->second.size() );
-            _issueBySource.erase( foundIt );
+            _mapIssueBySource.erase( foundIt );
         }
-        if ( issues.empty() == false )
+        if ( listIssue.empty() == false )
         {
-            vector<ValidationIssue>& storedList = _issueBySource[sourceID];
-            storedList                          = issues;
-            for ( ValidationIssue& issue : storedList )
+            vector<ValidationIssue>& listStored = _mapIssueBySource[sourceID];
+            listStored                          = listIssue;
+            for ( ValidationIssue& issue : listStored )
             {
                 issue._sourceID = sourceID;
             }
-            _issueCount += static_cast<uint32>( storedList.size() );
+            _issueCount += static_cast<uint32>( listStored.size() );
         }
-        if ( bRemovedAny || issues.empty() == false )
+        if ( bRemovedAny || listIssue.empty() == false )
             _revision.fetch_add( 1, std::memory_order_acq_rel );
     }
 
@@ -181,14 +181,14 @@ namespace sw
         replaceIssues( sourceID, {} );
     }
 
-    void SceneValidationIssuesSubsystem::collectIssues( vector<ValidationIssue>& outIssues ) const
+    void SceneValidationIssuesSubsystem::collectIssues( vector<ValidationIssue>& outListIssue ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outIssues.clear();
-        outIssues.reserve( _issueCount );
-        for ( const auto& entry : _issueBySource )
+        outListIssue.clear();
+        outListIssue.reserve( _issueCount );
+        for ( const auto& entry : _mapIssueBySource )
         {
-            outIssues.insert( outIssues.end(), entry.second.begin(), entry.second.end() );
+            outListIssue.insert( outListIssue.end(), entry.second.begin(), entry.second.end() );
         }
     }
 

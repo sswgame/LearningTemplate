@@ -25,7 +25,7 @@ namespace sw
     } // namespace
 
     PrefabViewPool::PrefabViewPool()
-        : _slots{}
+        : _listSlot{}
         , _tintCache{}
         , _shownCount{ 0 }
         , _bRefused{ SW_FALSE }
@@ -57,9 +57,9 @@ namespace sw
     {
         if ( _bRefused == SW_TRUE )
             return nullptr;
-        if ( _shownCount >= _slots.size() )
-            _slots.emplace_back();
-        Slot&          slot    = _slots[_shownCount];
+        if ( _shownCount >= _listSlot.size() )
+            _listSlot.emplace_back();
+        Slot&          slot    = _listSlot[_shownCount];
         GameObject*    pObject = manager.resolveGameObject( slot._object );
         MeshComponent* pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pObject == nullptr )
@@ -118,9 +118,9 @@ namespace sw
 
     void PrefabViewPool::end( GameObjectManager& manager )
     {
-        for ( size_t slotIndex = _shownCount; slotIndex < _slots.size(); ++slotIndex )
+        for ( size_t slotIndex = _shownCount; slotIndex < _listSlot.size(); ++slotIndex )
         {
-            GameObject* const pObject = manager.resolveGameObject( _slots[slotIndex]._object );
+            GameObject* const pObject = manager.resolveGameObject( _listSlot[slotIndex]._object );
             if ( pObject != nullptr && pObject->isActiveSelf() )
                 pObject->setActive( false );
         }
@@ -128,11 +128,11 @@ namespace sw
 
     void PrefabViewPool::destroyAll( GameObjectManager& manager )
     {
-        for ( const Slot& slot : _slots )
+        for ( const Slot& slot : _listSlot )
         {
             manager.destroyGameObject( slot._object );
         }
-        _slots.clear();
+        _listSlot.clear();
         _tintCache.clear();
         _shownCount = 0;
         _bRefused   = SW_FALSE;

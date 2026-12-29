@@ -25,13 +25,13 @@ namespace sw::editor
         /** @brief 창 처리기가 부릅니다 — 창 클라이언트 좌표를 ImGui 화면 좌표(주 뷰포트 기준)로 바꿔 넣습니다. */
         static void post( const WindowFileDropEvent& event );
         /** @brief ImGui 화면 좌표 @p screenPosition 의 사건을 넣습니다(자체 시험 입력 — 레이블 자리에 놓는다). */
-        static void postAtScreenPosition( WindowFileDropPhase phase, const vector<string>& paths, const float2& screenPosition );
+        static void postAtScreenPosition( WindowFileDropPhase phase, const vector<string>& listPath, const float2& screenPosition );
         /** @brief 파일을 끈 포인터가 에디터 창 위에 있으면 그 화면 좌표를 @p outPosition 에 담고 true 입니다(놓을 자리 미리보기 — R11). */
         [[nodiscard]] static bool tryGetHover( float2& outPosition );
         /** @brief 놓인 것이 있으면 그 자리를 @p outPosition 에 담고 true 입니다(꺼내지 않는다 — 받는 창이 자기 위인지 본다). */
         [[nodiscard]] static bool peekDrop( float2& outPosition );
-        /** @brief 놓인 것을 꺼냅니다. 없으면 false 이고 @p outPaths 는 빈다. 꺼낸 것은 다시 오지 않는다. */
-        [[nodiscard]] static bool takeDrop( vector<string>& outPaths, float2& outPosition );
+        /** @brief 놓인 것을 꺼냅니다. 없으면 false 이고 @p outListPath 는 빈다. 꺼낸 것은 다시 오지 않는다. */
+        [[nodiscard]] static bool takeDrop( vector<string>& outListPath, float2& outPosition );
         /**
          * @brief UI 프레임 끝(패널을 다 그린 뒤)에 부릅니다. 놓은 뒤 두 번째 프레임 끝까지 아무 창도 꺼내지 않았으면 경고를 남기고 버린다.
          * @details 받는 창이 닫혀 있던 놓기를 들고 있으면 나중에 그 창을 열 때 사용자가 기억하지 못하는 파일을 임포트했다. 언리얼 · 유니티도 놓기는 그 자리의 창이 받거나 사라진다.

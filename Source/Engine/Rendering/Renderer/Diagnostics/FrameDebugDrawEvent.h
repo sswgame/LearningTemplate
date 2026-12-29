@@ -53,7 +53,7 @@ namespace sw
     struct FrameDebugDrawEvent
     {
         string                           _passName;
-        shared_ptr<const vector<string>> _pBindings;            ///< PSO 의 바인딩(리플렉션 이름 · 레지스터 · 종류 · 구조 보폭 · CB 멤버) 한 줄씩. 같은 PSO 의 드로우가 한 벌을 나눠 든다(드로우마다 글을 복사하지 않는다). 바인딩 레이아웃이 없으면 nullptr
+        shared_ptr<const vector<string>> _pListBinding;         ///< PSO 의 바인딩(리플렉션 이름 · 레지스터 · 종류 · 구조 보폭 · CB 멤버) 한 줄씩. 같은 PSO 의 드로우가 한 벌을 나눠 든다(드로우마다 글을 복사하지 않는다). 바인딩 레이아웃이 없으면 nullptr
         uint64                           _pso{ 0 };             ///< 건 PSO 핸들
         uint64                           _triangleCount{ 0 };   ///< 삼각형 상한(인덱스 / 3 × 가시 칸 — GPU 컬링 전의 값)
         uint32                           _drawIndex{ 0 };       ///< 그 패스 안 번호
@@ -85,11 +85,11 @@ namespace sw
         uint64                   _drawCount{ 0 };     ///< 낸 드로우(멀티 드로우는 한 번)
         uint64                   _triangleCount{ 0 }; ///< 삼각형 상한의 합
         uint64                   _serial{ 0 };        ///< 공개 번호(0 이면 아직 없다)
-        vector<RenderPassStats>  _passes;             ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
-        vector<RenderBatchStats> _meshes;             ///< 낸 배치의 메시별 합, 삼각형이 많은 것 먼저(같으면 이름순)
-        vector<RenderBatchStats> _materials;          ///< 낸 배치의 머티리얼별 합, 같은 순서
+        vector<RenderPassStats>  _listPass;           ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
+        vector<RenderBatchStats> _listMesh;           ///< 낸 배치의 메시별 합, 삼각형이 많은 것 먼저(같으면 이름순)
+        vector<RenderBatchStats> _listMaterial;       ///< 낸 배치의 머티리얼별 합, 같은 순서
         /** @brief 까닭(`DrawGroupBreak` 번호)마다, 앞 묶음에 붙지 못하고 새 멀티 드로우가 시작된 횟수입니다. */
-        uint32 _groupBreaks[static_cast<uint32>( DrawGroupBreak::Count )]{};
+        uint32 _arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Count )]{};
         uint32 _shadowViewCount{ 0 }; ///< 주 시점이 그린 그림자 뷰 수(캐스케이드 + 점광 · 스폿 타일)
     };
 } // namespace sw

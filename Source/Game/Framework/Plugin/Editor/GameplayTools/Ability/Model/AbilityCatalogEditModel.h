@@ -92,9 +92,9 @@ namespace sw::editor
         /** @brief 원문이 바뀐 뒤 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부르고, 되돌리기 · 다시 하기는 문서의 적용 콜백(`CatalogDocument::setUndoAppliedDelegate`)이 부른다. */
         void rebuild();
 
-        const vector<AbilityCatalogEntry>&     getEntries() const { return _entries; }
-        const vector<AbilityCatalogReference>& getReferences() const { return _references; }
-        const vector<AbilityCatalogIssue>&     getIssues() const { return _issues; }
+        const vector<AbilityCatalogEntry>&     getEntries() const { return _listEntry; }
+        const vector<AbilityCatalogReference>& getReferences() const { return _listReference; }
+        const vector<AbilityCatalogIssue>&     getIssues() const { return _listIssue; }
         /** @brief 종류의 원소 이름입니다(`AbilityEffect` …). */
         static const utf8* getElementName( AbilityEntryType type );
         /** @brief 어빌리티가 이펙트 id 로 가리키는 비용 · 쿨다운의 속성 이름입니다(`AbilityParams` 의 칸). 창은 그 런타임 헤더를 include 할 수 없어 여기서 받는다. */
@@ -103,11 +103,11 @@ namespace sw::editor
         /** @brief 종류와 id 의 항목 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findEntry( AbilityEntryType type, string_view id ) const;
         /** @brief @p entry 가 쓰는 참조 번호들입니다(먼저 비운다). */
-        void collectReferencesFrom( int32 entry, vector<int32>& outReferences ) const;
+        void collectReferencesFrom( int32 entry, vector<int32>& outListReference ) const;
         /** @brief @p entry 를 가리키는 참조 번호들입니다(쓰이는 곳, 먼저 비운다). */
-        void collectReferencesTo( int32 entry, vector<int32>& outReferences ) const;
+        void collectReferencesTo( int32 entry, vector<int32>& outListReference ) const;
         /** @brief 종류 @p type 의 id 들입니다(참조 고르기 목록). */
-        void collectIDs( AbilityEntryType type, vector<string>& outIDs ) const;
+        void collectIDs( AbilityEntryType type, vector<string>& outListID ) const;
 
         /**
          * @brief 참조 @p reference 를 @p targetID 로 바꿉니다. 빈 글이면 그 칸을 비웁니다(어빌리티의 `cost=""` 처럼 부모의 값을 지우는 것도 적힌 빈 값이다).
@@ -135,15 +135,15 @@ namespace sw::editor
         void collectReferences();
         void collectIssues();
         /** @brief 항목의 속성 값입니다. 적지 않았으면 물려받은 값입니다. 둘 다 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& bOutInherited ) const;
+        [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const;
         void               addReference( int32 from, int32 element, string_view attribute, string_view label, AbilityEntryType targetType, bool bRequired );
 
     private:
         CatalogFileSession              _session;
-        vector<AbilityCatalogEntry>     _entries;
-        vector<AbilityCatalogReference> _references;
-        vector<AbilityCatalogIssue>     _issues;
+        vector<AbilityCatalogEntry>     _listEntry;
+        vector<AbilityCatalogReference> _listReference;
+        vector<AbilityCatalogIssue>     _listIssue;
         /** @brief 종류마다 id → 처음 나온 항목 번호입니다(`collectEntries` 가 채운다). 참조 · 겹친 id 검사가 항목마다 목록을 훑지 않게 한다. */
-        EnumArray<AbilityEntryType, unordered_map<string, int32>> _entryByIDMaps;
+        EnumArray<AbilityEntryType, unordered_map<string, int32>> _arrMapEntryByID;
     };
 } // namespace sw::editor

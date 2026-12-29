@@ -76,9 +76,9 @@ namespace sw::editor
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Commands of the module" )
-        vector<EditorCommandInfo> _commands;
+        vector<EditorCommandInfo> _listCommand;
         PROPERTY( Tooltip = "Names of the menus this file's rows open (a module that only adds items to an existing menu has none)" )
-        vector<EditorMenuText> _menus;
+        vector<EditorMenuText> _listMenu;
     };
 
     /** @brief 모듈 하나가 명령 표시 파일을 더하는 등록 줄입니다(`SW_EDITOR_COMMAND_INFO`). */
@@ -109,11 +109,11 @@ namespace sw::editor
         [[nodiscard]] bool tryGetMenuLabel( string_view menuPath, string& outLabel ) const;
 
     private:
-        vector<EditorCommandInfo>     _rows;
-        vector<uint8>                 _usedList;
-        vector<EditorMenuText>        _menus;
-        unordered_map<string, uint32> _menuIndexMap; ///< 메뉴 경로 → `_menus` 번호(겹침 검사와 이름 찾기가 같은 표를 본다)
-        unordered_map<string, uint32> _rowIndexMap;  ///< 명령 id → `_rows` 번호. 명령마다 줄 전체를 훑으면 명령 수²다
+        vector<EditorCommandInfo>     _listRow;
+        vector<uint8>                 _listUsed;
+        vector<EditorMenuText>        _listMenu;
+        unordered_map<string, uint32> _mapMenuIndex; ///< 메뉴 경로 → `_listMenu` 번호(겹침 검사와 이름 찾기가 같은 표를 본다)
+        unordered_map<string, uint32> _mapRowIndex;  ///< 명령 id → `_listRow` 번호. 명령마다 줄 전체를 훑으면 명령 수²다
     };
 } // namespace sw::editor
 

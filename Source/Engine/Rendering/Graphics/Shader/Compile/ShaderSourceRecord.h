@@ -33,14 +33,14 @@ namespace sw
         ShaderSourceRecord();
 
         /** @brief 동작 @p actionKey 의 결과를 더합니다. 내용이 같은 입력 목록이 이미 있으면 그것을 씁니다. */
-        void add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& inputs );
-        /** @brief @p other 의 항목 가운데 입력 목록이 지금도 맞는 것(@p freshList 의 1)만 더합니다. */
-        void addFresh( const ShaderSourceRecord& other, const vector<uint8>& freshList );
+        void add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& listInput );
+        /** @brief @p other 의 항목 가운데 입력 목록이 지금도 맞는 것(@p listFresh 의 1)만 더합니다. */
+        void addFresh( const ShaderSourceRecord& other, const vector<uint8>& listFresh );
         /** @brief 동작의 결과입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const Entry* find( uint64 actionKey ) const;
         /** @brief 입력 목록들입니다(`Entry::_inputListIndex` 의 자리). */
-        [[nodiscard]] const vector<vector<CookInput>>& getInputLists() const { return _inputLists; }
-        [[nodiscard]] size_t                           getEntryCount() const { return _entryMap.size(); }
+        [[nodiscard]] const vector<vector<CookInput>>& getInputLists() const { return _listInputList; }
+        [[nodiscard]] size_t                           getEntryCount() const { return _mapEntry.size(); }
 
         /** @brief 기록을 바이트로 씁니다. 더한 차례와 무관하게 같은 동작 · 결과면 항목 순서가 같습니다. */
         void write( vector<uint8>& outBytes ) const;
@@ -51,7 +51,7 @@ namespace sw
         [[nodiscard]] static string makeKeyDescription( string_view source, string_view target, uint64 toolchainDigest, uint64 sourceHash );
 
     private:
-        vector<vector<CookInput>>    _inputLists; ///< 저장 칸만 둔다. 같은 목록 찾기는 add 가 내용을 견줘서 하므로 read 뒤에 다시 지을 색인이 없다
-        unordered_map<uint64, Entry> _entryMap;
+        vector<vector<CookInput>>    _listInputList; ///< 저장 칸만 둔다. 같은 목록 찾기는 add 가 내용을 견줘서 하므로 read 뒤에 다시 지을 색인이 없다
+        unordered_map<uint64, Entry> _mapEntry;
     };
 } // namespace sw

@@ -24,12 +24,12 @@ namespace sw
         /** @brief 차수 @p degree 의 베른슈타인 기저 값 @p degree + 1 개를 @p pOutWeight 에 채웁니다(매개변수 @p t, 드 카스텔조 방식). 버퍼는 `kMaxResolution` 칸이면 넉넉하다. */
         static void computeBernstein( int32 degree, float32 t, float32* pOutWeight );
         /** @brief 항등 격자의 제어점(정규 좌표) 목록을 만듭니다. */
-        static void populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outPoints );
-        /** @brief 정규 좌표 하나를 변형합니다(상자 밖도 다항식 그대로 이어집니다). @p points 는 `countX * countY * countZ` 개입니다. */
-        static float3 evaluate( const float3& normalizedPoint, int32 countX, int32 countY, int32 countZ, const vector<float3>& points );
+        static void populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint );
+        /** @brief 정규 좌표 하나를 변형합니다(상자 밖도 다항식 그대로 이어집니다). @p listPoint 는 `countX * countY * countZ` 개입니다. */
+        static float3 evaluate( const float3& normalizedPoint, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint );
         /** @brief 상자 @p box 에 놓은 격자로 점 하나를 변형합니다. 두께 0 인 축은 원래 좌표를 지닙니다(셰이더와 같은 식). */
-        static float3 deformPoint( const float3& position, const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& points );
-        /** @brief 셰이더 입력 블록(해상도 · 상자 최소 · 최대 · 제어점)을 @p outValues 뒤에 붙입니다. */
-        static void packInputs( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& points, vector<float4>& outValues );
+        static float3 deformPoint( const float3& position, const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint );
+        /** @brief 셰이더 입력 블록(해상도 · 상자 최소 · 최대 · 제어점)을 @p outListValue 뒤에 붙입니다. */
+        static void packInputs( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListValue );
     };
 } // namespace sw

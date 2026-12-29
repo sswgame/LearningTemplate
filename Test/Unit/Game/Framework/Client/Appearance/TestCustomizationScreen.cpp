@@ -144,8 +144,8 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     SW_EXPECT_TRUE( pMarkU->isEnabled() );
     pMarkU->setValueFromUser( 0.75f );
     pAppearance->captureSelection( edited );
-    SW_REQUIRE_EQUAL( edited._skinLayers.size(), size_t{ 1 } );
-    SW_EXPECT_NEAR( 0.75f, edited._skinLayers[0]._offset._x, 0.001f );
+    SW_REQUIRE_EQUAL( edited._listSkinLayer.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( 0.75f, edited._listSkinLayer[0]._offset._x, 0.001f );
 
     // 취소 — 열 때의 선택
     SW_EXPECT_TRUE( screen.onBack() );

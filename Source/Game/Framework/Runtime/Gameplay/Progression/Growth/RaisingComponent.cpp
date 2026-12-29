@@ -61,21 +61,21 @@ namespace sw
     {
         Component::onBeginPlay();
         const ConditionNameResolver names = GameFlags::makeNameResolver();
-        _activityRules.clear();
-        _activityValidList.clear();
-        for ( const RaisingActivityDef& activity : _activities )
+        _listActivityRule.clear();
+        _listActivityValid.clear();
+        for ( const RaisingActivityDef& activity : _listActivity )
         {
-            ConditionExpr& rule   = _activityRules.emplace_back();
+            ConditionExpr& rule   = _listActivityRule.emplace_back();
             const bool     bValid = ConditionExpr::compile( activity._requires, activity._id.view(), rule, names );
-            _activityValidList.push_back( bValid ? SW_TRUE : SW_FALSE );
+            _listActivityValid.push_back( bValid ? SW_TRUE : SW_FALSE );
         }
-        _formRules.clear();
-        _formValidList.clear();
-        for ( const RaisingFormDef& formDef : _forms )
+        _listFormRule.clear();
+        _listFormValid.clear();
+        for ( const RaisingFormDef& formDef : _listForm )
         {
-            ConditionExpr& rule   = _formRules.emplace_back();
+            ConditionExpr& rule   = _listFormRule.emplace_back();
             const bool     bValid = ConditionExpr::compile( formDef._when, formDef._form.view(), rule, names );
-            _formValidList.push_back( bValid ? SW_TRUE : SW_FALSE );
+            _listFormValid.push_back( bValid ? SW_TRUE : SW_FALSE );
         }
     }
 
@@ -101,7 +101,7 @@ namespace sw
 
     RaisingResult RaisingComponent::perform( const hashed_string& activityID )
     {
-        const RaisingActivityDef* pActivity = VectorUtil::findBy<&RaisingActivityDef::_id>( _activities, activityID );
+        const RaisingActivityDef* pActivity = VectorUtil::findBy<&RaisingActivityDef::_id>( _listActivity, activityID );
         if ( pActivity == nullptr )
         {
             SW_LOG_WARNING_ID( "Raising.UnknownActivity", "'%#' has no raising activity '%#'", getOwner().getName().c_str(), activityID.c_str() );
@@ -110,9 +110,9 @@ namespace sw
         const RaisingResult schedule = findScheduleResult( *pActivity );
         if ( schedule != RaisingResult::Done )
             return schedule;
-        const size_t index   = static_cast<size_t>( pActivity - _activities.data() );
-        const bool   bUsable = index < _activityRules.size() && _activityValidList[index] != SW_FALSE;
-        if ( bUsable == false || evaluateRule( _activityRules[index] ) == false )
+        const size_t index   = static_cast<size_t>( pActivity - _listActivity.data() );
+        const bool   bUsable = index < _listActivityRule.size() && _listActivityValid[index] != SW_FALSE;
+        if ( bUsable == false || evaluateRule( _listActivityRule[index] ) == false )
             return RaisingResult::ConditionFailed;
         if ( pActivity->_cost.empty() == false )
         {
@@ -140,7 +140,7 @@ namespace sw
         }
 
         _mood = MathUtil::clamp( _mood + pActivity->_mood, 0, kMaxMood );
-        for ( const RaisingGain& gain : pActivity->_gains )
+        for ( const RaisingGain& gain : pActivity->_listGain )
         {
             addStat( gain._statID, gain._amount );
         }
@@ -174,22 +174,22 @@ namespace sw
 
     void RaisingComponent::inheritFrom( const RaisingComponent& partner )
     {
-        vector<RaisingStatValue> parents = _stats;
-        for ( const RaisingStatValue& other : partner._stats )
+        vector<RaisingStatValue> listParent = _listStat;
+        for ( const RaisingStatValue& other : partner._listStat )
         {
-            if ( VectorUtil::findBy<&RaisingStatValue::_statID>( parents, other._statID ) == nullptr )
-                parents.push_back( RaisingStatValue{ other._statID, 0 } );
+            if ( VectorUtil::findBy<&RaisingStatValue::_statID>( listParent, other._statID ) == nullptr )
+                listParent.push_back( RaisingStatValue{ other._statID, 0 } );
         }
-        vector<RaisingStatValue> children;
-        for ( const RaisingStatValue& mine : parents )
+        vector<RaisingStatValue> listChild;
+        for ( const RaisingStatValue& mine : listParent )
         {
             const int64 sum   = static_cast<int64>( mine._value ) + partner.findStat( mine._statID );
             const int32 value = static_cast<int32>( sum * _inheritPercent / ( constant::ratio::kPercent<int64> * kParentCount ) ) + rollNext( _inheritSpread + 1 );
-            children.push_back( RaisingStatValue{ mine._statID, value } );
+            listChild.push_back( RaisingStatValue{ mine._statID, value } );
             applyToAttribute( mine._statID, value - findStat( mine._statID ) ); // 앞 세대가 얹은 몫을 새 세대의 몫으로 바꾼다
         }
         const int32 generation = MathUtil::max( _generation, partner._generation ) + 1;
-        _stats                 = std::move( children );
+        _listStat              = std::move( listChild );
         _generation            = generation;
         _form                  = hashed_string{};
         _fatigue               = 0;
@@ -211,7 +211,7 @@ namespace sw
 
     int32 RaisingComponent::findStat( const hashed_string& statID ) const
     {
-        const RaisingStatValue* pStat = VectorUtil::findBy<&RaisingStatValue::_statID>( _stats, statID );
+        const RaisingStatValue* pStat = VectorUtil::findBy<&RaisingStatValue::_statID>( _listStat, statID );
         return pStat != nullptr ? pStat->_value : 0;
     }
 
@@ -235,11 +235,11 @@ namespace sw
 
     void RaisingComponent::advanceForm()
     {
-        for ( size_t index = 0; index < _formRules.size(); ++index )
+        for ( size_t index = 0; index < _listFormRule.size(); ++index )
         {
-            const RaisingFormDef& formDef = _forms[index];
-            const bool            bBranch = formDef._fromForm == _form && _formValidList[index] != SW_FALSE;
-            if ( bBranch == false || evaluateRule( _formRules[index] ) == false )
+            const RaisingFormDef& formDef = _listForm[index];
+            const bool            bBranch = formDef._fromForm == _form && _listFormValid[index] != SW_FALSE;
+            if ( bBranch == false || evaluateRule( _listFormRule[index] ) == false )
                 continue;
             _form = formDef._form;
             SW_LOG_INFO_ID( "Raising.FormReached", "'%#' became '%#'", getOwner().getName().c_str(), _form.c_str() );
@@ -275,13 +275,13 @@ namespace sw
     void RaisingComponent::addStat( const hashed_string& statID, int32 amount )
     {
         applyToAttribute( statID, amount );
-        RaisingStatValue* pStat = const_cast<RaisingStatValue*>( VectorUtil::findBy<&RaisingStatValue::_statID>( _stats, statID ) );
+        RaisingStatValue* pStat = const_cast<RaisingStatValue*>( VectorUtil::findBy<&RaisingStatValue::_statID>( _listStat, statID ) );
         if ( pStat != nullptr )
         {
             pStat->_value += amount;
             return;
         }
-        _stats.push_back( RaisingStatValue{ statID, amount } );
+        _listStat.push_back( RaisingStatValue{ statID, amount } );
     }
 
     void RaisingComponent::serializeState( StateIO& io )

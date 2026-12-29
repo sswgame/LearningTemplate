@@ -110,12 +110,12 @@ namespace sw::editor
     void PrefabEditorPanel::drawChildRows()
     {
         // 프리팹 하위는 오브젝트 수천 개일 수 있다 — 보이는 줄만 그린다(줄 높이가 같다).
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._childRows.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listChildRow.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const PrefabEditorChildRow& row = _viewState._childRows[static_cast<size_t>( rowIndex )];
+                const PrefabEditorChildRow& row = _viewState._listChildRow[static_cast<size_t>( rowIndex )];
                 const EditorPx              indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
                 const ScopedEditorID        idScope( static_cast<int32>( row._objectID ) );
                 const ScopedEditorChrome    indentScope = EditorChrome::beginIndent( indent );
@@ -167,7 +167,7 @@ namespace sw::editor
         drawPreviewViewport( float2{ width, height }, _gizmo.hasMouse() );
         _gizmo.draw( *this );
 
-        if ( _viewState._childRows.empty() == false )
+        if ( _viewState._listChildRow.empty() == false )
         {
             ImGui::Separator();
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##PrefabChildren", EditorSize::inherit(), ImGuiChildFlags_None );

@@ -66,8 +66,8 @@ namespace
         HTTPServer              _server{ _clock };
         string                  _trustFile{};
         string                  _appleTransaction{};
-        vector<string>          _steamKeys{};
-        vector<string>          _appleAuthorizations{};
+        vector<string>          _listSteamKey{};
+        vector<string>          _listAppleAuthorization{};
         string                  _googleAuthorization{};
         int32                   _tokenRequestCount{ 0 };
         int32                   _acknowledgeCount{ 0 };
@@ -109,7 +109,7 @@ namespace
             else if ( request._path.find( "QueryTxn" ) != string::npos )
             {
                 const HTTPHeader* const pKey = request.findQuery( "key" );
-                _steamKeys.push_back( pKey != nullptr ? pKey->_value : string() );
+                _listSteamKey.push_back( pKey != nullptr ? pKey->_value : string() );
                 StringBuilder<constant::buffer::kMax256> bodyBuilder;
                 bodyBuilder.appendFormat( R"({"response":{"result":"OK","params":{"orderid":"%#","status":"Succeeded","time":"2023-11-14T22:13:20Z","items":[{"itemid":"100","qty":1}]}}})", kSteamOrder );
                 body = bodyBuilder.toString();
@@ -117,7 +117,7 @@ namespace
             else if ( request._path.find( "/inApps/v1/transactions/" ) != string::npos )
             {
                 const HTTPHeader* const pAuthorization = request.findHeader( "Authorization" );
-                _appleAuthorizations.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
+                _listAppleAuthorization.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
                 StringBuilder<constant::buffer::kMax4096> bodyBuilder;
                 bodyBuilder.appendFormat( R"({"signedTransactionInfo":"%#"})", _appleTransaction );
                 body = bodyBuilder.toString();
@@ -243,15 +243,15 @@ namespace
         {
             uint64 ticket = 0;
             SW_EXPECT_TRUE( _registry.submitValidation( storeName, payload, kBuyer, WallClock::nowUnixMilliseconds(), ticket ) == ReceiptSubmitStatus::Submitted );
-            vector<ReceiptValidationResult> results;
+            vector<ReceiptValidationResult> listResult;
             const bool                      bDone = test::ProviderEndpointTestUtil::pollUntil( [this]()
-            { poll(); }, [this, &results]()
+            { poll(); }, [this, &listResult]()
             {
-                _registry.pollCompletions( results );
-                return results.empty() == false;
+                _registry.pollCompletions( listResult );
+                return listResult.empty() == false;
             } );
             SW_EXPECT_TRUE( bDone );
-            return results.empty() ? ReceiptValidationResult{} : results.front();
+            return listResult.empty() ? ReceiptValidationResult{} : listResult.front();
         }
     };
 } // namespace
@@ -267,8 +267,8 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, SteamReachesTheEndpoint )
     const ReceiptValidationResult result = validate( "steam", kSteamOrder );
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( kSteamOrder ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), _endpoint._steamKeys.size() );
-    SW_EXPECT_EQUAL( string( kSteamKey ), _endpoint._steamKeys[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), _endpoint._listSteamKey.size() );
+    SW_EXPECT_EQUAL( string( kSteamKey ), _endpoint._listSteamKey[0] );
 }
 
 /** @brief [ReceiptEndToEndTest] 구글: 환경 변수의 서비스 계정을 OpenSSL 로 서명해 토큰을 받고, 구매를 확인한 뒤 지급 알림까지 끝점에 닿는다 */
@@ -290,14 +290,14 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, GoogleReachesTheEndpoint )
     task._recordKey   = "rcpt.google/rec";
     task._deliveryKey = result._deliveryKey;
     SW_REQUIRE_TRUE( _registry.confirmDelivery( task, WallClock::nowUnixMilliseconds() ) );
-    vector<ReceiptDeliveryResult> serviceResults;
+    vector<ReceiptDeliveryResult> listServiceResult;
     SW_REQUIRE_TRUE( test::ProviderEndpointTestUtil::pollUntil( [this]()
-    { poll(); }, [this, &serviceResults]()
+    { poll(); }, [this, &listServiceResult]()
     {
-        _registry.pollDeliveryResults( serviceResults );
-        return serviceResults.empty() == false;
+        _registry.pollDeliveryResults( listServiceResult );
+        return listServiceResult.empty() == false;
     } ) );
-    SW_EXPECT_TRUE( serviceResults[0]._status == ReceiptDeliveryStatus::Confirmed );
+    SW_EXPECT_TRUE( listServiceResult[0]._status == ReceiptDeliveryStatus::Confirmed );
     SW_EXPECT_EQUAL( 1, _endpoint._acknowledgeCount );
 }
 
@@ -311,12 +311,12 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, AppleReachesTheEndpointAndVerifiesTheChain 
     const ReceiptValidationResult result = validate( "apple", kAppleOrder );
     SW_EXPECT_TRUE_MSG( result._status == ReceiptStatus::Valid, result._failureText.c_str() );
     SW_EXPECT_EQUAL( string( kAppleOrder ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
-    SW_EXPECT_EQUAL( int64( 1 ), result._items[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._listItem.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
+    SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), _endpoint._appleAuthorizations.size() );
-    SW_EXPECT_TRUE( StringUtil::startsWith( _endpoint._appleAuthorizations[0], "Bearer " ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), _endpoint._listAppleAuthorization.size() );
+    SW_EXPECT_TRUE( StringUtil::startsWith( _endpoint._listAppleAuthorization[0], "Bearer " ) );
 }
 
 /** @brief [ReceiptEndToEndTest] 비밀 환경 변수가 없으면 가짜로 대신 뜨지 않고 묶음 전체가 실패한다 */
@@ -355,11 +355,11 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     const string providersFile =
         test::ProviderEndpointTestUtil::writeScratchText( "kit-receipts.json", textBuilder.toString() );
 
-    constexpr const utf8* kServerJSON    = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
+    constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
         StringBuilder<constant::buffer::kMax2048> resultBuilder; // 경로 두 개가 붙어 1 KB 에 가깝다. 잘리면 JSON 이 깨진다
-        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "economy": {
+        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "economy": {
             "_currencyCatalog": "%#/e2e.currencies.xml",
             "_offerCatalog": "%#/e2e.offers.xml",
             "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 },
@@ -403,19 +403,19 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
     OnlineServerConfig onlineConfig;
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Hub.external.json" ) ) == ReadResult::Read );
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( onlineConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Hub.external.online.json" ) ) == ReadResult::Read );
-    const auto iterStore = serverConfig._storeMap.find( onlineConfig._storeName );
-    const auto iterCache = serverConfig._cacheMap.find( onlineConfig._cacheName );
-    SW_REQUIRE_TRUE( iterStore != serverConfig._storeMap.end() );
-    SW_REQUIRE_TRUE( iterCache != serverConfig._cacheMap.end() );
+    const auto iterStore = serverConfig._mapStore.find( onlineConfig._storeName );
+    const auto iterCache = serverConfig._mapCache.find( onlineConfig._cacheName );
+    SW_REQUIRE_TRUE( iterStore != serverConfig._mapStore.end() );
+    SW_REQUIRE_TRUE( iterCache != serverConfig._mapCache.end() );
     SW_EXPECT_EQUAL( string( "postgres" ), iterStore->second._driver );
     SW_EXPECT_EQUAL( string( "resp" ), iterCache->second._driver );
 
     const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Hub.receipts.json", ProcessRoots::get()._project );
     SW_REQUIRE_TRUE( providersFile.has_value() );
-    vector<ReceiptProviderConfig> configs;
-    const expected<void>          read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, sw::nullopt, "receiptProvidersFile", "receiptTrustFile", &ReceiptProviderConfig::readEntry, configs );
+    vector<ReceiptProviderConfig> listConfig;
+    const expected<void>          read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, sw::nullopt, "receiptProvidersFile", "receiptTrustFile", &ReceiptProviderConfig::readEntry, listConfig );
     SW_REQUIRE_TRUE_MSG( read.has_value(), read.has_value() ? string_view{} : read.error().message() );
-    SW_EXPECT_EQUAL( size_t( 3 ), configs.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), listConfig.size() );
 }
 
 SW_TEST_FILE_END()

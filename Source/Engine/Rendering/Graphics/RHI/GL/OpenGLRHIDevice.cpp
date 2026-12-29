@@ -40,14 +40,14 @@ namespace sw
         , _contextReleased{}
         , _gpuBuffers{ _frameFenceRing }
         , _pendingBufferMutex{}
-        , _pendingBufferCreates{}
+        , _listPendingBufferCreate{}
         , _pendingBufferCount{ 0 }
         , _bindless{}
         , _gpuTextures{ _frameFenceRing }
-        , _compositeFboMap{}
-        , _timestampQueries{}
+        , _mapCompositeFbo{}
+        , _arrTimestampQuery{}
         , _pipelineStates{ _frameFenceRing }
-        , _frameDoneSyncs{}
+        , _arrFrameDoneSync{}
         , _transferQueue{ _transferSerials }
         , _readbackTable{}
         , _stagingRing{}
@@ -55,13 +55,13 @@ namespace sw
         , _frameStreamContext{ nullptr }
         , _programBinaries{}
         , _programCacheFile{}
-        , _programBinaryFormats{}
+        , _listProgramBinaryFormat{}
         , _programDriverHash{ 0 }
         , _programBuildTime{}
         , _programCachedTime{}
         , _programCachedCount{ 0 }
         , _programBuiltCount{ 0 }
-        , _rootConstantUbos{}
+        , _arrRootConstantUbo{}
         , _lastVsync{ kVsyncNotApplied }
         , _bTimestampReady{ SW_FALSE }
         , _bInitialized{ SW_FALSE }
@@ -112,12 +112,12 @@ namespace sw
         }
 
         // ATI 는 풀별 [남은 양, 가장 큰 덩어리, 보조 남은 양, 보조 가장 큰 덩어리] 를 준다. 총량은 알려 주지 않는다.
-        GLint textureFreeKbs[4]{};
-        glGetIntegerv( OpenGLRHIUtil::kTextureFreeMemoryAti, textureFreeKbs );
-        if ( textureFreeKbs[0] <= 0 )
+        GLint arrTextureFreeKb[4]{};
+        glGetIntegerv( OpenGLRHIUtil::kTextureFreeMemoryAti, arrTextureFreeKb );
+        if ( arrTextureFreeKb[0] <= 0 )
             return false;
         outBudget._scope           = RHIMemoryScope::Device;
-        outBudget._availableBytes  = static_cast<uint64>( textureFreeKbs[0] ) * constant::memory::kBytesPerKilobyte;
+        outBudget._availableBytes  = static_cast<uint64>( arrTextureFreeKb[0] ) * constant::memory::kBytesPerKilobyte;
         outBudget._bAvailableKnown = SW_TRUE;
         return true;
     }
@@ -137,12 +137,12 @@ namespace sw
         if ( desc._pData != nullptr && desc._dataBytes > 0 )
         {
             const uint8* pBytes = static_cast<const uint8*>( desc._pData );
-            pending._initialBytes.insert( pending._initialBytes.end(), pBytes, pBytes + desc._dataBytes );
+            pending._listInitialByte.insert( pending._listInitialByte.end(), pBytes, pBytes + desc._dataBytes );
         }
         const RHIBufferHandle buffer = pending._buffer;
         ScopedLock<mutex>     lock{ _pendingBufferMutex };
-        _pendingBufferCreates.push_back( std::move( pending ) );
-        _pendingBufferCount.store( static_cast<uint32>( _pendingBufferCreates.size() ), std::memory_order_release );
+        _listPendingBufferCreate.push_back( std::move( pending ) );
+        _pendingBufferCount.store( static_cast<uint32>( _listPendingBufferCreate.size() ), std::memory_order_release );
         return buffer;
     }
 
@@ -167,19 +167,19 @@ namespace sw
 
     void OpenGLRHIDevice::createPendingBuffers()
     {
-        vector<OpenGLPendingBufferCreate> pendingList;
+        vector<OpenGLPendingBufferCreate> listPending;
         {
             ScopedLock<mutex> lock{ _pendingBufferMutex };
-            pendingList.swap( _pendingBufferCreates );
+            listPending.swap( _listPendingBufferCreate );
             _pendingBufferCount.store( 0, std::memory_order_relaxed );
         }
-        for ( const OpenGLPendingBufferCreate& pending : pendingList )
+        for ( const OpenGLPendingBufferCreate& pending : listPending )
         {
             OpenGLBufferRecord* pRecord = _gpuBuffers.find( pending._buffer );
             if ( pRecord == nullptr )
                 continue; // 만들기 전에 놓았다. 지울 GL 이름이 없다
-            const void* pData = pending._initialBytes.empty() ? nullptr : pending._initialBytes.data();
-            pRecord->_glName  = createGlBufferName( pending._sizeBytes, pending._usage, pData, static_cast<uint32>( pending._initialBytes.size() ) );
+            const void* pData = pending._listInitialByte.empty() ? nullptr : pending._listInitialByte.data();
+            pRecord->_glName  = createGlBufferName( pending._sizeBytes, pending._usage, pData, static_cast<uint32>( pending._listInitialByte.size() ) );
             if ( pRecord->_glName == 0 )
             {
                 SW_LOG_ERROR_ID( "OpenGL.DeferredBufferCreateFailed", "glGenBuffers returned no name for deferred buffer %# (%# bytes); draws that use it are dropped", pending._buffer.getPacked(),
@@ -190,7 +190,7 @@ namespace sw
 
     bool OpenGLRHIDevice::ensureRootConstantUbo( RHIBindPoint point )
     {
-        uint32& outUbo = _rootConstantUbos[static_cast<uint32>( point )];
+        uint32& outUbo = _arrRootConstantUbo[static_cast<uint32>( point )];
         if ( outUbo != 0 )
             return true;
         if ( _bInitialized == SW_FALSE )
@@ -220,34 +220,34 @@ namespace sw
         key._colorCount = MathUtil::min( colorCount, kMaxColorAttachments );
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            key._colors[colorIndex]      = pColor[colorIndex];
-            key._colorSlices[colorIndex] = pColorSlice != nullptr ? pColorSlice[colorIndex] : uint16{ 0 };
-            key._colorMips[colorIndex]   = pColorMip != nullptr ? pColorMip[colorIndex] : uint8{ 0 };
+            key._arrColor[colorIndex]      = pColor[colorIndex];
+            key._arrColorSlice[colorIndex] = pColorSlice != nullptr ? pColorSlice[colorIndex] : uint16{ 0 };
+            key._arrColorMip[colorIndex]   = pColorMip != nullptr ? pColorMip[colorIndex] : uint8{ 0 };
         }
         key._depth      = depth;
         key._depthSlice = static_cast<uint16>( depthSlice );
         key._depthMip   = static_cast<uint8>( depthMip );
 
-        auto existing = _compositeFboMap.find( key );
-        if ( existing != _compositeFboMap.end() )
+        auto existing = _mapCompositeFbo.find( key );
+        if ( existing != _mapCompositeFbo.end() )
             return existing->second;
 
-        const OpenGLTextureRecord* colorRecords[kMaxColorAttachments]{};
-        uint16                     colorSlices[kMaxColorAttachments]{};
-        uint8                      colorMips[kMaxColorAttachments]{};
+        const OpenGLTextureRecord* arrColorRecord[kMaxColorAttachments]{};
+        uint16                     arrColorSlice[kMaxColorAttachments]{};
+        uint8                      arrColorMip[kMaxColorAttachments]{};
         uint32                     attachedColors{ 0 };
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            if ( key._colors[colorIndex] == nullptr )
+            if ( key._arrColor[colorIndex] == nullptr )
                 continue;
-            const OpenGLTextureRecord* pRecord                 = resolveTexture( key._colors[colorIndex] );
-            const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._colorSlices[colorIndex] >= pRecord->_arraySize ||
-                                                                 key._colorMips[colorIndex] >= pRecord->_mipLevels;
+            const OpenGLTextureRecord* pRecord                 = resolveTexture( key._arrColor[colorIndex] );
+            const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._arrColorSlice[colorIndex] >= pRecord->_arraySize ||
+                                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
             if ( bInvalidColorAttachment )
                 return 0;
-            colorSlices[attachedColors]    = key._colorSlices[colorIndex];
-            colorMips[attachedColors]      = key._colorMips[colorIndex];
-            colorRecords[attachedColors++] = pRecord;
+            arrColorSlice[attachedColors]    = key._arrColorSlice[colorIndex];
+            arrColorMip[attachedColors]      = key._arrColorMip[colorIndex];
+            arrColorRecord[attachedColors++] = pRecord;
         }
 
         const OpenGLTextureRecord* pDepthRecord{ nullptr };
@@ -264,11 +264,11 @@ namespace sw
         GLuint fbo{ 0 };
         glGenFramebuffers( 1, &fbo );
         glBindFramebuffer( GL_FRAMEBUFFER, fbo );
-        GLenum drawBuffers[kMaxColorAttachments]{};
+        GLenum arrDrawBuffer[kMaxColorAttachments]{};
         for ( uint32 colorIndex = 0; colorIndex < attachedColors; ++colorIndex )
         {
-            attachTextureToFramebuffer( GL_COLOR_ATTACHMENT0 + colorIndex, *colorRecords[colorIndex], colorSlices[colorIndex], colorMips[colorIndex] );
-            drawBuffers[colorIndex] = GL_COLOR_ATTACHMENT0 + colorIndex;
+            attachTextureToFramebuffer( GL_COLOR_ATTACHMENT0 + colorIndex, *arrColorRecord[colorIndex], arrColorSlice[colorIndex], arrColorMip[colorIndex] );
+            arrDrawBuffer[colorIndex] = GL_COLOR_ATTACHMENT0 + colorIndex;
         }
         if ( attachedColors == 0 )
         {
@@ -277,7 +277,7 @@ namespace sw
         }
         else
         {
-            glDrawBuffers( static_cast<GLsizei>( attachedColors ), drawBuffers );
+            glDrawBuffers( static_cast<GLsizei>( attachedColors ), arrDrawBuffer );
         }
 
         if ( pDepthRecord != nullptr )
@@ -306,7 +306,7 @@ namespace sw
             glDeleteFramebuffers( 1, &fbo );
             return 0;
         }
-        _compositeFboMap.emplace( key, fbo );
+        _mapCompositeFbo.emplace( key, fbo );
         return fbo;
     }
 
@@ -624,30 +624,30 @@ namespace sw
             _defaultTexture = defaultTexture;
 
             // 유닛에 거는 샘플러 셋도 정적 샘플러 서술 표(RHIStaticSamplerDesc)에서 필터 · 주소를 읽는다. GL 만 정하는 것은 축소 필터의 밉 모드다.
-            constexpr auto kMagFilters    = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
+            constexpr auto kArrMagFilter    = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST},
                 {     RHISamplerFilter::Linear,  GL_LINEAR},
                 {RHISamplerFilter::Anisotropic,  GL_LINEAR},
             } );
-            constexpr auto kMipMinFilters = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
+            constexpr auto kArrMipMinFilter = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST_MIPMAP_NEAREST},
                 {     RHISamplerFilter::Linear,   GL_LINEAR_MIPMAP_LINEAR},
                 {RHISamplerFilter::Anisotropic,   GL_LINEAR_MIPMAP_LINEAR},
             } );
-            constexpr auto kAddresses     = EnumArray<RHISamplerAddress, GLint>::makeKeyed( {
+            constexpr auto kArrAddress      = EnumArray<RHISamplerAddress, GLint>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          GL_REPEAT},
                 { RHISamplerAddress::Clamp,   GL_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, GL_MIRRORED_REPEAT},
                 {RHISamplerAddress::Border, GL_CLAMP_TO_BORDER},
             } );
-            const auto     createSampler  = [&]( const RHIStaticSamplerDesc& samplerDesc, bool bMipFilter )
+            const auto     createSampler    = [&]( const RHIStaticSamplerDesc& samplerDesc, bool bMipFilter )
             {
                 GLuint sampler{ 0 };
                 glGenSamplers( 1, &sampler );
-                glSamplerParameteri( sampler, GL_TEXTURE_MIN_FILTER, bMipFilter ? kMipMinFilters[samplerDesc._filter] : kMagFilters[samplerDesc._filter] );
-                glSamplerParameteri( sampler, GL_TEXTURE_MAG_FILTER, kMagFilters[samplerDesc._filter] );
-                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_S, kAddresses[samplerDesc._address] );
-                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_T, kAddresses[samplerDesc._address] );
+                glSamplerParameteri( sampler, GL_TEXTURE_MIN_FILTER, bMipFilter ? kArrMipMinFilter[samplerDesc._filter] : kArrMagFilter[samplerDesc._filter] );
+                glSamplerParameteri( sampler, GL_TEXTURE_MAG_FILTER, kArrMagFilter[samplerDesc._filter] );
+                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_S, kArrAddress[samplerDesc._address] );
+                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_T, kArrAddress[samplerDesc._address] );
                 glSamplerParameteri( sampler, GL_TEXTURE_COMPARE_MODE, GL_NONE );
                 return sampler;
             };
@@ -658,7 +658,7 @@ namespace sw
                                kEngineSamplerDesc._bCompare == 0,
                            "GL 유닛 샘플러는 이방성 · 비교 칸을 받지 않는다" );
             // 기본 유닛(엔진 · 머티리얼 칸 밖)은 최근접 · 클램프다.
-            const GLuint defaultSampler = createSampler( kStaticSamplerDescs[StaticSampler::PointClamp], false );
+            const GLuint defaultSampler = createSampler( kArrStaticSamplerDesc[StaticSampler::PointClamp], false );
             // 머티리얼 텍스처 유닛(t16..t31)은 다른 백엔드와 같은 머티리얼 샘플러로 읽는다(DX12 · Vulkan 정적 샘플러, DX11 슬롯 결합 샘플러).
             // 기본 샘플러로 두면 확대한 텍스처가 계단이 된다. 밉은 섞는다(glTexStorage2D 가 할당한 밉 수까지라 완전한 텍스처다).
             const GLuint materialSampler = createSampler( kMaterialSamplerDesc, true );
@@ -704,9 +704,9 @@ namespace sw
             SW_LOG_INFO_ID( "OpenGL.ProgramCacheUnsupported", "드라이버가 프로그램 바이너리 형식을 하나도 내지 않습니다 - 프로그램은 모두 SPIR-V 로 짓습니다." );
             return;
         }
-        vector<GLint> formats( static_cast<size_t>( formatCount ), 0 );
-        glGetIntegerv( GL_PROGRAM_BINARY_FORMATS, formats.data() );
-        _programBinaryFormats.assign( formats.begin(), formats.end() );
+        vector<GLint> listFormat( static_cast<size_t>( formatCount ), 0 );
+        glGetIntegerv( GL_PROGRAM_BINARY_FORMATS, listFormat.data() );
+        _listProgramBinaryFormat.assign( listFormat.begin(), listFormat.end() );
 
         const auto readString = []( GLenum name )
         {
@@ -717,9 +717,9 @@ namespace sw
 
         // GL 은 장치 ID 가 없어 드라이버 키 하나가 파일을 가른다(`RHIPipelineCacheFile::makeRelativePath` 의 드라이버 판 칸).
         const AbsolutePath path = ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "gl_program_cache", 0u, 0u, _programDriverHash ) );
-        vector<uint8>      cacheDataBytes;
-        _programCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &OpenGLRHIDevice::serializeProgramCache, this ), cacheDataBytes );
-        const expected<void> loaded = _programBinaries.load( cacheDataBytes, _programDriverHash );
+        vector<uint8>      listCacheData;
+        _programCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &OpenGLRHIDevice::serializeProgramCache, this ), listCacheData );
+        const expected<void> loaded = _programBinaries.load( listCacheData, _programDriverHash );
         if ( loaded.has_value() == false )
             SW_LOG_WARNING_ID( "OpenGL.ProgramCacheRejected", "프로그램 바이너리 캐시를 쓸 수 없습니다(%#) - 프로그램을 SPIR-V 로 짓고 파일을 다시 씁니다.", loaded.error().message() );
         else
@@ -898,7 +898,7 @@ namespace sw
         {
             // 아직 만들지 않은 버퍼는 GL 이름이 없다. 지울 것도 없으니 대기열만 버린다.
             ScopedLock<mutex> lock{ _pendingBufferMutex };
-            _pendingBufferCreates.clear();
+            _listPendingBufferCreate.clear();
             _pendingBufferCount.store( 0, std::memory_order_relaxed );
         }
         _gpuBuffers.forEach( []( OpenGLBufferRecord& record )
@@ -919,7 +919,7 @@ namespace sw
             SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programCachedTime.toMilliseconds(),
                             _programBuiltCount, _programBuildTime.toMilliseconds() );
         }
-        _programBinaryFormats.clear();
+        _listProgramBinaryFormat.clear();
         _programCachedCount = 0;
         _programBuiltCount  = 0;
         _programBuildTime   = Duration{};
@@ -959,7 +959,7 @@ namespace sw
         _gpuTextures.clear();
         logShutdownPhase( "textures" );
 
-        for ( auto& [key, fbo] : _compositeFboMap )
+        for ( auto& [key, fbo] : _mapCompositeFbo )
         {
             if ( fbo != 0 )
             {
@@ -967,10 +967,10 @@ namespace sw
                 glDeleteFramebuffers( 1, &glFbo );
             }
         }
-        _compositeFboMap.clear();
+        _mapCompositeFbo.clear();
         rebuildRotatedBackBuffer( RHISurfaceRotation{} ); // 놓기만 한다
 
-        for ( uint32& ubo : _rootConstantUbos )
+        for ( uint32& ubo : _arrRootConstantUbo )
         {
             if ( ubo != 0 )
                 glDeleteBuffers( 1, &ubo );
@@ -1188,7 +1188,7 @@ namespace sw
             return;
 
         // glQueryCounter 는 Begin/End 쌍이 아니다. 한 번 부르면 "여기까지 GPU 가 끝낸 시각" 이 찍힌다.
-        glQueryCounter( _timestampQueries[_frameFenceRing.getTimestampBase() + slotIndex], GL_TIMESTAMP );
+        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getTimestampBase() + slotIndex], GL_TIMESTAMP );
         _timestampRing.markWritten( slotIndex );
     }
 
@@ -1203,22 +1203,22 @@ namespace sw
             return;
 
         constexpr uint32 kQueryCount = constant::render::kMaxGPUTimestampSlot * constant::render::kMaxFrameCountInFlight;
-        glGenQueries( static_cast<GLsizei>( kQueryCount ), _timestampQueries );
-        if ( _timestampQueries[0] == 0 )
+        glGenQueries( static_cast<GLsizei>( kQueryCount ), _arrTimestampQuery );
+        if ( _arrTimestampQuery[0] == 0 )
             return;
         _bTimestampReady.store( SW_TRUE, std::memory_order_release ); // 위에서 만든 쿼리를 다른 스레드가 본다
     }
 
     void OpenGLRHIDevice::collectTimestampsForSlot()
     {
-        _timestampFrame._micros.clear();
+        _timestampFrame._listMicro.clear();
         const uint32               ringSlot    = _frameFenceRing.getRecordingSlot();
         const GPUTimestampSlotMask writtenMask = _timestampRing.getSlotMask( ringSlot );
         if ( isTimestampActive() == false || writtenMask.any() == false )
             return;
 
         const uint32         base = _frameFenceRing.getTimestampBase();
-        uint64               ticks[constant::render::kMaxGPUTimestampSlot]{};
+        uint64               arrTick[constant::render::kMaxGPUTimestampSlot]{};
         GPUTimestampSlotMask readyMask{};
         for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
         {
@@ -1228,17 +1228,17 @@ namespace sw
             // 가용 여부부터 묻는다. 바로 결과를 읽으면 GL 이 그 자리에서 GPU 를 기다려,
             // 측정하려던 파이프라인을 멈춰 세운다. 그러면 측정값이 거짓이 된다.
             GLint bAvailable{ 0 };
-            glGetQueryObjectiv( _timestampQueries[base + slotIndex], GL_QUERY_RESULT_AVAILABLE, &bAvailable );
+            glGetQueryObjectiv( _arrTimestampQuery[base + slotIndex], GL_QUERY_RESULT_AVAILABLE, &bAvailable );
             if ( bAvailable == GL_FALSE )
                 continue;
 
             GLuint64 tick{ 0 };
-            glGetQueryObjectui64v( _timestampQueries[base + slotIndex], GL_QUERY_RESULT, &tick );
-            ticks[slotIndex] = tick;
+            glGetQueryObjectui64v( _arrTimestampQuery[base + slotIndex], GL_QUERY_RESULT, &tick );
+            arrTick[slotIndex] = tick;
             readyMask.set( slotIndex );
         }
         // GL 타임스탬프는 나노초다.
-        RHITimestampFrame::tryResolve( ticks, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
+        RHITimestampFrame::tryResolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
     }
 
     IRHISwapChain* OpenGLRHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
@@ -1371,7 +1371,7 @@ namespace sw
                 bIdle = waitForSync( pIdleSync, "waitIdle: glClientWaitSync" );
             glDeleteSync( static_cast<GLsync>( pIdleSync ) ); // 0 은 GL 이 무시한다
             // GPU 가 쉰다(잃었으면 더 기다릴 것이 없다). 낸 프레임 펜스를 놓는다.
-            for ( void*& rpSync : _frameDoneSyncs )
+            for ( void*& rpSync : _arrFrameDoneSync )
             {
                 if ( rpSync != nullptr )
                     glDeleteSync( static_cast<GLsync>( rpSync ) );
@@ -1527,19 +1527,19 @@ namespace sw
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
         (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 /*busySerial*/ )
         {
-            void*& rpSlotSync = _frameDoneSyncs[slot];
+            void*& rpSlotSync = _arrFrameDoneSync[slot];
             (void)waitForSync( rpSlotSync, "endFrame: frame ring slot" );
             glDeleteSync( static_cast<GLsync>( rpSlotSync ) );
             rpSlotSync = nullptr;
             return true; // 실패는 장치 손실로 넘어갔다. 펜스는 새로 달아 칸은 다시 쓴다
         } );
-        _frameDoneSyncs[_frameFenceRing.getRecordingSlot()] = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
+        _arrFrameDoneSync[_frameFenceRing.getRecordingSlot()] = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
         (void)_frameFenceRing.markSubmitted();
 
         // 이미 끝난 프레임을 오래된 순서로 모은다(기다리지 않고 묻기만 한다).
         (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 /*serial*/ )
         {
-            void*&       rpSync     = _frameDoneSyncs[slot];
+            void*&       rpSync     = _arrFrameDoneSync[slot];
             const GLenum pollResult = glClientWaitSync( static_cast<GLsync>( rpSync ), 0, 0 );
             if ( pollResult == GL_TIMEOUT_EXPIRED )
                 return false;

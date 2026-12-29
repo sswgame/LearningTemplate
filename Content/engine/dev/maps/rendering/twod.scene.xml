@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="Camera2D">
 			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="13,-6,-10"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -24,12 +24,12 @@
 					                             _bCropX="true"
 					                             _bCropY="true"
 					                             _bPixelSnapping="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="13,-6,8"
 					                 _localRotation="0,0,0"
 					                 _localScale="22,12.5,1"
@@ -40,12 +40,12 @@
 					                 _sortingLayer="Background"
 					                 _orderInLayer="-10" />
 					<ParallaxLayerComponent _localID="7137138597366102481" _scrollFactor="0,0" _repeatSize="0,0" _referencePoint="13,-6" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Hills">
 			<GameObject _schemaVersion="0" _name="Hills" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="13,-6.5,6"
 					                 _localRotation="0,0,0"
 					                 _localScale="8,4,1"
@@ -58,12 +58,12 @@
 					                 _sortingLayer="Background"
 					                 _orderInLayer="0" />
 					<ParallaxLayerComponent _localID="7137138597366102481" _scrollFactor="0.4,1" _repeatSize="8,0" _referencePoint="13,-6" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Level">
 			<GameObject _schemaVersion="0" _name="Level" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -76,12 +76,12 @@
 					                          _colliderLayer="0"
 					                          _bGenerateColliders="true" />
 					<ShadowCaster2DComponent _localID="9067662233336966341" _size="1,1" _bUseTileMap="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Crate">
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="9.5,-7.5,0"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -92,12 +92,12 @@
 					                 _sortingLayer="Default"
 					                 _orderInLayer="1" />
 					<ShadowCaster2DComponent _localID="9067662233336966341" _size="1,1" _bUseTileMap="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="Hero">
 			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="8.0,-7.5,0"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -109,12 +109,12 @@
 					                 _orderInLayer="0" />
 					<WidgetComponent _localID="11339505928329980331" _drawSize="64,8" _worldOffset="0,0.75,0" />
 					<HealthBarComponent _localID="13661083042096604780" _hpRatio="0.7" _bVisible="true" _fillColor="0.25,0.85,0.3,1" _trailColor="0.95,0.8,0.25,1" _backgroundColor="0.08,0.08,0.1,0.8" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="Torch">
 			<GameObject _schemaVersion="0" _name="Torch" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLight2DComponent _localID="4720189430416931043" _localPosition="11.5,-6.0,0"
 					                       _localRotation="0,0,0"
 					                       _localScale="1,1,1"
@@ -129,12 +129,12 @@
 					                       _outerAngle="360"
 					                       _normalMapHeight="1.5"
 					                       _bCastShadows="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="SpotLight">
 			<GameObject _schemaVersion="0" _name="SpotLight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLight2DComponent _localID="4720189430416931043" _localPosition="20,-0.5,0"
 					                       _localRotation="0,0,-1.5707964"
 					                       _localScale="1,1,1"
@@ -149,12 +149,12 @@
 					                       _outerAngle="55"
 					                       _normalMapHeight="2"
 					                       _bCastShadows="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="Ambient">
 			<GameObject _schemaVersion="0" _name="Ambient" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GlobalLight2DComponent _localID="4005188986196261016" _localPosition="0,0,0"
 					                        _localRotation="0,0,0"
 					                        _localScale="1,1,1"
@@ -162,12 +162,12 @@
 					                        _attachComponent="None"
 					                        _color="0.55,0.6,0.8,1"
 					                        _intensity="0.5" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="Panel">
 			<GameObject _schemaVersion="0" _name="Panel" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="7,-1.75,-1"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -180,7 +180,7 @@
 					                 _sliceBorder="0.25,0.25,0.25,0.25"
 					                 _sortingLayer="WorldUI"
 					                 _orderInLayer="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

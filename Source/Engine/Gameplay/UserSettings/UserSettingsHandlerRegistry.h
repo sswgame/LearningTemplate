@@ -65,8 +65,8 @@ namespace sw
         [[nodiscard]] Subscription registerOptionProvider( const hashed_string& name, const UserSettingOptionProviderDelegate& provider );
         /** @brief 이름의 공급자가 있는지 봅니다. */
         bool hasOptionProvider( const hashed_string& name ) const;
-        /** @brief 공급자의 선택지를 채웁니다. 없으면 false 이고 @p outChoices 는 비어 있습니다. */
-        [[nodiscard]] bool collectChoices( const hashed_string& name, vector<UserSettingOption>& outChoices ) const;
+        /** @brief 공급자의 선택지를 채웁니다. 없으면 false 이고 @p outListChoice 는 비어 있습니다. */
+        [[nodiscard]] bool collectChoices( const hashed_string& name, vector<UserSettingOption>& outListChoice ) const;
 
         /** @brief 모두 비웁니다. */
         void clear();
@@ -95,8 +95,8 @@ namespace sw
         void releaseSubscription( uint64 id );
 
     private:
-        vector<HandlerEntry>  _handlers;
-        vector<ProviderEntry> _providers;
+        vector<HandlerEntry>  _listHandler;
+        vector<ProviderEntry> _listProvider;
         IDAllocator<uint64>   _subscriptionIDAllocator; ///< 구독 번호
 
     private:
@@ -113,8 +113,8 @@ namespace sw
      */
     struct SW_API UserSettingsHandlerSetAutoRegister
     {
-        /** @brief 묶음의 핸들러 · 공급자를 @p registry 에 올리고 구독을 @p outRegistrations 에 더합니다. */
-        using RegisterFunction = void ( * )( UserSettingsHandlerRegistry& registry, vector<Subscription>& outRegistrations );
+        /** @brief 묶음의 핸들러 · 공급자를 @p registry 에 올리고 구독을 @p outListRegistration 에 더합니다. */
+        using RegisterFunction = void ( * )( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration );
 
         const utf8*                               _pName;
         RegisterFunction                          _pRegister;
@@ -124,7 +124,7 @@ namespace sw
         /** @brief 이어 붙은 등록자 목록의 머리입니다. */
         static const UserSettingsHandlerSetAutoRegister* getHead();
         /** @brief 목록의 묶음을 모두 @p registry 에 올립니다. */
-        static void registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outRegistrations );
+        static void registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration );
     };
 } // namespace sw
 

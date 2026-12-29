@@ -14,7 +14,7 @@
 namespace sw
 {
     OwnedHTTPClient::OwnedHTTPClient( const IClock& clock, HTTPProtocolMode protocolMode )
-        : _tlsContexts{}
+        : _listTLSContext{}
         , _client{ clock }
         , _protocolMode{ protocolMode }
     {
@@ -33,7 +33,7 @@ namespace sw
     void OwnedHTTPClient::shutdown()
     {
         _client.shutdown(); // 클라이언트가 컨텍스트 빌림을 먼저 놓아야 지울 수 있다
-        _tlsContexts.clear();
+        _listTLSContext.clear();
     }
 
     expected<void> OwnedHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
@@ -59,15 +59,15 @@ namespace sw
             return unexpected( error );
         }
         // 적은 순서가 좋아하는 순서다(RFC 7301 3.1). HTTP/2 만 받는 묶음은 `h2` 만 제시해, ALPN 을 아는 서버가 `h2` 를 받지 않으면 핸드셰이크에서 끝난다(RFC 7301 3.2).
-        vector<string> alpnProtocols;
-        alpnProtocols.push_back( HTTPClient::kHTTP2ProtocolID );
+        vector<string> listALPNProtocol;
+        listALPNProtocol.push_back( HTTPClient::kHTTP2ProtocolID );
         if ( bRequireHTTP2 == false )
-            alpnProtocols.push_back( HTTPClient::kHTTP1ProtocolID );
-        expected<unique_ptr<ITLSContext>> context = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), trustFile, address._host, alpnProtocols );
+            listALPNProtocol.push_back( HTTPClient::kHTTP1ProtocolID );
+        expected<unique_ptr<ITLSContext>> context = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), trustFile, address._host, listALPNProtocol );
         if ( context.has_value() == false )
             return unexpected( context.error() );
         _client.registerTLSContext( address._host, context->get() );
-        _tlsContexts.push_back( std::move( *context ) );
+        _listTLSContext.push_back( std::move( *context ) );
         return {};
     }
 } // namespace sw

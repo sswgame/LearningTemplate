@@ -172,7 +172,7 @@ namespace
         using EditorGraphDocumentPanel::applyDocumentText;
 
         /** @brief 열린 그래프가 노드 @p nodeID 하나뿐이면 true 입니다. */
-        bool hasOnlyNode( uint32 nodeID ) const { return _graph._nodes.size() == 1 && _graph._nodes[0]._id == nodeID; }
+        bool hasOnlyNode( uint32 nodeID ) const { return _graph._listNode.size() == 1 && _graph._listNode[0]._id == nodeID; }
 
     protected:
         void               drawDocumentContent() override {}
@@ -181,7 +181,7 @@ namespace
         {
             NodeType node{};
             node._id = 1;
-            _graph._nodes.push_back( node );
+            _graph._listNode.push_back( node );
         }
 
     private:
@@ -191,7 +191,7 @@ namespace
                 return ReadResult::Invalid;
             NodeType node{};
             node._id = _diskNodeID;
-            outStaged._nodes.push_back( node );
+            outStaged._listNode.push_back( node );
             return ReadResult::Read;
         }
         void onGraphApplied( string_view /*path*/ ) noexcept override { ++_appliedCount; }
@@ -225,9 +225,9 @@ namespace
         string             getSaveAssetPath() const override { return _saveAsPath.empty() ? EditorDocumentPanel::getSaveAssetPath() : _saveAsPath; }
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override
         {
-            vector<DiskPath> paths;
-            appendFileToSave( getSaveAssetPath(), paths ); // 시험 경로는 절대 경로다
-            return _bFailsToWrite == SW_FALSE && paths.empty() == false && writer.writeText( paths.front(), _text ) == AssetWriteResult::Written;
+            vector<DiskPath> listPath;
+            appendFileToSave( getSaveAssetPath(), listPath ); // 시험 경로는 절대 경로다
+            return _bFailsToWrite == SW_FALSE && listPath.empty() == false && writer.writeText( listPath.front(), _text ) == AssetWriteResult::Written;
         }
         string captureDocumentText() const override { return _text; }
         bool   applyDocumentText( string_view text ) override
@@ -359,10 +359,10 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, TheNarrowestPanelOpensADataFile )
     ScopeTestPanel             table{ ".xml", EditorDocumentScope::AnyData };
     ScopeTestPanel             catalog{ "s.xml", EditorDocumentScope::Catalog };
     ScopeTestPanel             dedicated{ ".boards.xml", EditorDocumentScope::Dedicated };
-    const vector<EditorPanel*> panelList{ &table, &catalog, &dedicated };
+    const vector<EditorPanel*> listPanel{ &table, &catalog, &dedicated };
 
-    const auto choose = [&panelList]( string_view path )
-    { return EditorPanelCollectionSubsystem::choosePanelForDocument( panelList, path ); };
+    const auto choose = [&listPanel]( string_view path )
+    { return EditorPanelCollectionSubsystem::choosePanelForDocument( listPanel, path ); };
 
     SW_EXPECT_TRUE( choose( "game/a.boards.xml" ) == &dedicated );
     SW_EXPECT_TRUE( choose( "game/a.items.xml" ) == &catalog );
@@ -440,7 +440,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, UnreadableUndoTextKeepsTheGraph )
 
     SW_EXPECT_LOG( "Dialogue.StartNodeCount" ); // 시작 노드 없는 그래프라 읽기가 진다
     SW_EXPECT_LOG( "EditorGraphDocumentPanel.GraphUndoSnapshotUnreadable" );
-    SW_EXPECT_FALSE( panel.applyDocumentText( R"(<DialogueGraphAsset><_nodes><DialogueAssetNode _id="1" _type="End" /></_nodes></DialogueGraphAsset>)" ) );
+    SW_EXPECT_FALSE( panel.applyDocumentText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="End" /></_listNode></DialogueGraphAsset>)" ) );
     SW_EXPECT_TRUE( panel.hasOnlyNode( 7 ) );
 
     SW_EXPECT_TRUE( panel.applyDocumentText( "" ) );

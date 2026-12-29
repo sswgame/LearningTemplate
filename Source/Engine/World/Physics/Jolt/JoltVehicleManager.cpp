@@ -29,8 +29,8 @@ namespace sw
         settings.mUp                = JPH::Vec3::sAxisY();
         settings.mForward           = JPH::Vec3::sAxisZ();
         settings.mMaxPitchRollAngle = desc._maxPitchRollAngle;
-        settings.mWheels.reserve( desc._wheels.size() );
-        for ( const PhysicsWheelDesc& wheel : desc._wheels )
+        settings.mWheels.reserve( desc._listWheel.size() );
+        for ( const PhysicsWheelDesc& wheel : desc._listWheel )
         {
             JPH::WheelSettingsWV* pWheel         = JoltUtil::createObject<JPH::WheelSettingsWV>(); // Jolt 참조 카운트 객체다. Ref 가 해제한다.
             pWheel->mPosition                    = JoltUtil::toJolt( wheel._position );
@@ -53,14 +53,14 @@ namespace sw
         JPH::MotorcycleControllerSettings*     pLean       = nullptr;
         if ( desc._maxLeanAngle > 0.0f )
         {
-            auto* pMotorcycle          = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::MotorcycleControllerSettings, JPH::MotorcycleController>>( _surfaceVelocityMap );
+            auto* pMotorcycle          = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::MotorcycleControllerSettings, JPH::MotorcycleController>>( _mapSurfaceVelocity );
             pMotorcycle->mMaxLeanAngle = desc._maxLeanAngle;
             pController                = pMotorcycle;
             pLean                      = pMotorcycle;
         }
         else
         {
-            pController = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::WheeledVehicleControllerSettings, JPH::WheeledVehicleController>>( _surfaceVelocityMap );
+            pController = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::WheeledVehicleControllerSettings, JPH::WheeledVehicleController>>( _mapSurfaceVelocity );
         }
         pController->mEngine.mMaxTorque                = desc._engineMaxTorque;
         pController->mEngine.mMinRPM                   = desc._engineMinRpm;
@@ -68,20 +68,20 @@ namespace sw
         JPH::VehicleTransmissionSettings& transmission = pController->mTransmission;
         transmission.mSwitchTime                       = desc._gearSwitchTime;
         transmission.mGearRatios.clear();
-        for ( const float32 ratio : desc._gearRatios )
+        for ( const float32 ratio : desc._listGearRatio )
         {
             transmission.mGearRatios.push_back( ratio );
         }
         transmission.mReverseGearRatios.clear();
-        for ( const float32 ratio : desc._reverseGearRatios )
+        for ( const float32 ratio : desc._listReverseGearRatio )
         {
             transmission.mReverseGearRatios.push_back( ratio );
         }
-        pController->mDifferentials.resize( desc._drivenAxles.size() / 2 );
+        pController->mDifferentials.resize( desc._listDrivenAxle.size() / 2 );
         for ( size_t axleIndex = 0; axleIndex < pController->mDifferentials.size(); ++axleIndex )
         {
-            pController->mDifferentials[axleIndex].mLeftWheel  = desc._drivenAxles[axleIndex * 2];
-            pController->mDifferentials[axleIndex].mRightWheel = desc._drivenAxles[axleIndex * 2 + 1];
+            pController->mDifferentials[axleIndex].mLeftWheel  = desc._listDrivenAxle[axleIndex * 2];
+            pController->mDifferentials[axleIndex].mRightWheel = desc._listDrivenAxle[axleIndex * 2 + 1];
         }
         // 구동 토크는 차축마다 고르게.
         for ( JPH::VehicleDifferentialSettings& differential : pController->mDifferentials )
@@ -179,30 +179,30 @@ namespace sw
         outState._throttleInput                          = pController->GetForwardInput();
         outState._steerInput                             = pController->GetRightInput();
         outState._brakeInput                             = pController->GetBrakeInput();
-        const JPH::Array<JPH::Wheel*>& wheels            = pRecord->_pConstraint->GetWheels();
-        for ( uint32 wheelIndex = 0; wheelIndex < wheels.size(); ++wheelIndex )
+        const JPH::Array<JPH::Wheel*>& listWheel         = pRecord->_pConstraint->GetWheels();
+        for ( uint32 wheelIndex = 0; wheelIndex < listWheel.size(); ++wheelIndex )
         {
-            outState._groundedWheelCount += wheels[wheelIndex]->HasContact() ? 1u : 0u;
+            outState._groundedWheelCount += listWheel[wheelIndex]->HasContact() ? 1u : 0u;
             if ( wheelIndex >= kPhysicsMaxWheelPoseCount )
                 continue;
             // 바퀴 로컬 변환은 차체 기준이다. 바퀴 축은 X(바퀴 오른쪽), 위는 Y 로 만들었다(`create` 의 `mWheelUp` · `mWheelForward`).
-            const JPH::Mat44 wheelTransform            = pRecord->_pConstraint->GetWheelLocalTransform( wheelIndex, JPH::Vec3::sAxisX(), JPH::Vec3::sAxisY() );
-            outState._wheelPoses[wheelIndex]._position = JoltUtil::toEngine( wheelTransform.GetTranslation() );
-            outState._wheelPoses[wheelIndex]._rotation = JoltUtil::toEngine( wheelTransform.GetQuaternion() );
-            outState._wheelCount                       = wheelIndex + 1;
+            const JPH::Mat44 wheelTransform              = pRecord->_pConstraint->GetWheelLocalTransform( wheelIndex, JPH::Vec3::sAxisX(), JPH::Vec3::sAxisY() );
+            outState._arrWheelPose[wheelIndex]._position = JoltUtil::toEngine( wheelTransform.GetTranslation() );
+            outState._arrWheelPose[wheelIndex]._rotation = JoltUtil::toEngine( wheelTransform.GetQuaternion() );
+            outState._wheelCount                         = wheelIndex + 1;
         }
         return true;
     }
 
-    void JoltVehicleManager::destroyAttachedTo( const unordered_set<uint64>& bodySet )
+    void JoltVehicleManager::destroyAttachedTo( const unordered_set<uint64>& uniqueBody )
     {
-        vector<PhysicsVehicleHandle> pendingDestroys;
+        vector<PhysicsVehicleHandle> listPendingDestroy;
         _vehicles.forEachHandle( [&]( SlotHandle slot, const Record& record )
         {
-            if ( bodySet.count( record._chassis.getPacked() ) != 0 )
-                pendingDestroys.push_back( PhysicsVehicleHandle::fromSlot( slot ) );
+            if ( uniqueBody.count( record._chassis.getPacked() ) != 0 )
+                listPendingDestroy.push_back( PhysicsVehicleHandle::fromSlot( slot ) );
         } );
-        for ( const PhysicsVehicleHandle& vehicle : pendingDestroys )
+        for ( const PhysicsVehicleHandle& vehicle : listPendingDestroy )
         {
             (void)destroy( vehicle ); // 차체도 지워지므로 깨우지 않는다
         }

@@ -83,10 +83,10 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     SW_REQUIRE_TRUE( server.initialize( network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_FUNCTION( HTTPRequestFunction, &answerOk ) ) );
     SW_REQUIRE_TRUE( client.initialize( network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
 
-    vector<HTTPClientResponse> responses;
+    vector<HTTPClientResponse> listResponse;
     (void)client.submitRequest( HTTPClientRequest{} ); // 주소가 없어 바로 실패가 쌓인다
     client.waitForProgress( kLongWait );
-    SW_EXPECT_EQUAL( 1, client.pollResponses( responses ) );
+    SW_EXPECT_EQUAL( 1, client.pollResponses( listResponse ) );
 
     HTTPClientRequest                       request;
     StringBuilder<constant::buffer::kMax64> url;
@@ -97,9 +97,9 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     clock.advance( Duration::fromMilliseconds( 10 ) );
     client.waitForProgress( kLongWait );
     client.update();
-    responses.clear();
-    SW_REQUIRE_EQUAL( 1, client.pollResponses( responses ) );
-    SW_EXPECT_TRUE( responses[0].getType() == HTTPResponseType::TransportFailed );
+    listResponse.clear();
+    SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
 
     client.shutdown();
     server.shutdown();
@@ -129,15 +129,15 @@ SW_TEST_CASE( HTTPClientTest, BodyOverTheSendQueueLimitIsSentInSlices )
     (void)request._bodyBytes.resetForWrite( static_cast<size_t>( bodyBytes ) );
     (void)client.submitRequest( request );
 
-    vector<HTTPClientResponse> responses;
-    for ( int32 turn = 0; turn < 1000 && responses.empty(); ++turn ) // 시계는 서 있다 — 이어 싣지 못하면 응답 없이 끝난다
+    vector<HTTPClientResponse> listResponse;
+    for ( int32 turn = 0; turn < 1000 && listResponse.empty(); ++turn ) // 시계는 서 있다 — 이어 싣지 못하면 응답 없이 끝난다
     {
         client.update();
         server.update();
-        (void)client.pollResponses( responses );
+        (void)client.pollResponses( listResponse );
     }
-    SW_REQUIRE_EQUAL( size_t{ 1 }, responses.size() );
-    SW_EXPECT_TRUE( responses[0].isSuccess() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listResponse.size() );
+    SW_EXPECT_TRUE( listResponse[0].isSuccess() );
 
     client.shutdown();
     server.shutdown();
@@ -161,9 +161,9 @@ SW_TEST_CASE( HTTPClientTest, ConcurrencyLimitCountsResolvingRequests )
     (void)client.submitRequest( request );
     (void)client.submitRequest( request );
 
-    vector<HTTPClientResponse> responses;
-    SW_REQUIRE_EQUAL( 1, client.pollResponses( responses ) );
-    SW_EXPECT_TRUE( responses[0].getType() == HTTPResponseType::TransportFailed );
+    vector<HTTPClientResponse> listResponse;
+    SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( 1, HTTPClientTestAccess::getPendingCount( client ) );
 
     client.shutdown();
@@ -195,9 +195,9 @@ SW_TEST_CASE( HTTPClientTest, RequireHTTP2RefusesPlainURL )
     request._url          = SecureURL::parseFromConfig( "http://127.0.0.1:1112/push" ).value();
     request._protocolMode = HTTPProtocolMode::RequireHTTP2;
     (void)client.submitRequest( request );
-    vector<HTTPClientResponse> responses;
-    SW_REQUIRE_EQUAL( 1, client.pollResponses( responses ) );
-    SW_EXPECT_TRUE( responses[0].getType() == HTTPResponseType::TransportFailed );
+    vector<HTTPClientResponse> listResponse;
+    SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( 0, HTTPClientTestAccess::getSessionCount( client ) );
     client.shutdown();
 }
@@ -245,10 +245,10 @@ SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
 
     clock.advance( sw::Duration::fromMilliseconds( 101 ) );
     poll();
-    vector<HTTPClientResponse> responses;
-    SW_REQUIRE_EQUAL( 1, client.pollResponses( responses ) );
-    SW_EXPECT_EQUAL( firstID, responses[0]._requestID );
-    SW_EXPECT_TRUE( responses[0].getType() == HTTPResponseType::TransportFailed );
+    vector<HTTPClientResponse> listResponse;
+    SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
+    SW_EXPECT_EQUAL( firstID, listResponse[0]._requestID );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( 0, HTTPClientTestAccess::getSessionCount( client ) );
     SW_EXPECT_EQUAL( 1, server._closedCount );
 
@@ -265,25 +265,25 @@ SW_TEST_CASE( HTTPClientTest, RequestIsEncodedBeforeItWaitsForTheConnection )
     HTTPClientRequest request;
     request._method = HTTPMethod::Post;
     request._url    = SecureURL::parse( "https://127.0.0.1:8443/3/device/abc" ).value();
-    request._headers.push_back( HTTPHeader{ "Authorization", "bearer test-token" } );
-    request._headers.push_back( HTTPHeader{ "Connection", "close" } );
+    request._listHeader.push_back( HTTPHeader{ "Authorization", "bearer test-token" } );
+    request._listHeader.push_back( HTTPHeader{ "Connection", "close" } );
     request._bodyBytes.append( "{}" );
     HTTP2EncodedRequest encoded;
     SW_REQUIRE_TRUE( HTTP2Connection::encodeRequest( request, request._url.getAddress(), encoded ) );
     SW_EXPECT_TRUE( encoded._bodyBytes.view() == "{}" );
 
     HPACKDecoder       decoder;
-    vector<HTTPHeader> headers;
-    SW_REQUIRE_TRUE( decoder.decode( encoded._headerBlockBytes.data(), encoded._headerBlockBytes.size(), headers ).has_value() );
-    const HTTPHeader* const pAuthorization = HTTPHeader::find( headers, "authorization" );
+    vector<HTTPHeader> listHeader;
+    SW_REQUIRE_TRUE( decoder.decode( encoded._listHeaderBlock.data(), encoded._listHeaderBlock.size(), listHeader ).has_value() );
+    const HTTPHeader* const pAuthorization = HTTPHeader::find( listHeader, "authorization" );
     SW_REQUIRE_TRUE( pAuthorization != nullptr );
     SW_EXPECT_TRUE( pAuthorization->_value == "bearer test-token" );
-    SW_EXPECT_TRUE( HTTPHeader::find( headers, "connection" ) == nullptr );
-    const HTTPHeader* const pLength = HTTPHeader::find( headers, "content-length" );
+    SW_EXPECT_TRUE( HTTPHeader::find( listHeader, "connection" ) == nullptr );
+    const HTTPHeader* const pLength = HTTPHeader::find( listHeader, "content-length" );
     SW_REQUIRE_TRUE( pLength != nullptr );
     SW_EXPECT_TRUE( pLength->_value == "2" );
 
-    request._headers.push_back( HTTPHeader{ "", "x" } );
+    request._listHeader.push_back( HTTPHeader{ "", "x" } );
     SW_EXPECT_FALSE( HTTP2Connection::encodeRequest( request, request._url.getAddress(), encoded ) );
 }
 
@@ -292,7 +292,7 @@ SW_TEST_CASE( HTTPClientTest, LineBreakInHeaderIsRefusedBeforeEncoding )
 {
     HTTPClientRequest request;
     request._url = SecureURL::parse( "https://127.0.0.1:8443/push" ).value();
-    request._headers.push_back( HTTPHeader{ "apns-topic", "a\r\nx-injected: 1" } );
+    request._listHeader.push_back( HTTPHeader{ "apns-topic", "a\r\nx-injected: 1" } );
     SW_EXPECT_FALSE( HTTPClientRequest::isWritable( request, request._url.getAddress() ) );
 }
 
@@ -305,19 +305,19 @@ SW_TEST_CASE( HTTPClientTest, ControlFrameFloodFailsTheConnection )
     SecretBuffer    outBytes;
     connection.start( outBytes );
     const MonotonicMilliseconds start{ 1000 };
-    const uint8                 opaqueArray[HTTP2Connection::kPingOpaqueSize]{};
+    const uint8                 arrOpaque[HTTP2Connection::kPingOpaqueSize]{};
     SecretBuffer                inBytes;
     SW_REQUIRE_TRUE( HTTP2FrameHeader::writeSettings( {}, false, inBytes ) ); // 서버 서문
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_REQUIRE_TRUE( HTTP2FrameHeader::writePing( opaqueArray, false, inBytes ) );
+        SW_REQUIRE_TRUE( HTTP2FrameHeader::writePing( arrOpaque, false, inBytes ) );
     }
     SW_REQUIRE_TRUE( connection.feed( inBytes.data(), inBytes.size(), start, outBytes ).has_value() ); // SETTINGS 하나 + PING 셋 = 상한
 
     inBytes.secureZero();
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_REQUIRE_TRUE( HTTP2FrameHeader::writePing( opaqueArray, false, inBytes ) );
+        SW_REQUIRE_TRUE( HTTP2FrameHeader::writePing( arrOpaque, false, inBytes ) );
     }
     SW_REQUIRE_TRUE( connection.feed( inBytes.data(), inBytes.size(), start + sw::Duration::fromSeconds( 1 ), outBytes ).has_value() ); // 새 창
 
@@ -347,9 +347,9 @@ SW_TEST_CASE( HTTPClientTest, EmptyContinuationFailsTheConnection )
     inBytes.append( &kIndexedStatus200, 1 );
     appendFrameHeader( HTTP2FrameType::Continuation, 0, 1, 0, inBytes );
     SW_EXPECT_FALSE( connection.feed( inBytes.data(), inBytes.size(), MonotonicMilliseconds{ 1000 }, outBytes ).has_value() );
-    vector<HTTPClientResponse> responses;
-    SW_REQUIRE_EQUAL( 1, connection.takeResponses( responses ) );
-    SW_EXPECT_TRUE( responses[0].getType() == HTTPResponseType::TransportFailed );
+    vector<HTTPClientResponse> listResponse;
+    SW_REQUIRE_EQUAL( 1, connection.takeResponses( listResponse ) );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
 }
 
 /**
@@ -370,14 +370,14 @@ SW_TEST_CASE( HTTPClientTest, HeaderBlockOverHTTP1LimitFailsTheConnection )
     appendFrameHeader( HTTP2FrameType::Headers, 0, 1, 1, inBytes ); // END_HEADERS 없는 HEADERS
     const uint8 kIndexedStatus200 = 0x88;
     inBytes.append( &kIndexedStatus200, 1 );
-    vector<uint8> fillers;
-    fillers.resize( static_cast<size_t>( HTTPConstant::kMaxHeaderBytes ) ); // 앞 1 바이트와 합쳐 상한을 1 넘는다. 프레임 하나는 MAX_FRAME_SIZE 안이다
-    appendFrameHeader( HTTP2FrameType::Continuation, 0, 1, static_cast<uint32>( fillers.size() ), inBytes );
-    inBytes.append( fillers.data(), fillers.size() );
+    vector<uint8> listFiller;
+    listFiller.resize( static_cast<size_t>( HTTPConstant::kMaxHeaderBytes ) ); // 앞 1 바이트와 합쳐 상한을 1 넘는다. 프레임 하나는 MAX_FRAME_SIZE 안이다
+    appendFrameHeader( HTTP2FrameType::Continuation, 0, 1, static_cast<uint32>( listFiller.size() ), inBytes );
+    inBytes.append( listFiller.data(), listFiller.size() );
     SW_EXPECT_FALSE( connection.feed( inBytes.data(), inBytes.size(), MonotonicMilliseconds{ 1000 }, outBytes ).has_value() );
-    vector<HTTPClientResponse> responses;
-    SW_REQUIRE_EQUAL( 1, connection.takeResponses( responses ) );
-    SW_EXPECT_TRUE( responses[0].getType() == HTTPResponseType::TransportFailed );
+    vector<HTTPClientResponse> listResponse;
+    SW_REQUIRE_EQUAL( 1, connection.takeResponses( listResponse ) );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
 }
 
 SW_TEST_FILE_END()

@@ -26,39 +26,39 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorCommand.TextCannotRead", "Editor command text '%#' could not be read strictly - its commands are not registered", registration._pAssetPath );
                 continue;
             }
-            for ( EditorCommandInfo& row : table._commands )
+            for ( EditorCommandInfo& row : table._listCommand )
             {
-                if ( set._rowIndexMap.emplace( row._id, static_cast<uint32>( set._rows.size() ) ).second == false )
+                if ( set._mapRowIndex.emplace( row._id, static_cast<uint32>( set._listRow.size() ) ).second == false )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.TextDuplicate", "Editor command '%#' has a second text row in '%#'", row._id.c_str(), registration._pAssetPath );
                     continue;
                 }
-                set._rows.push_back( std::move( row ) );
+                set._listRow.push_back( std::move( row ) );
             }
-            for ( EditorMenuText& menu : table._menus )
+            for ( EditorMenuText& menu : table._listMenu )
             {
-                if ( set._menuIndexMap.emplace( menu._path, static_cast<uint32>( set._menus.size() ) ).second == false )
+                if ( set._mapMenuIndex.emplace( menu._path, static_cast<uint32>( set._listMenu.size() ) ).second == false )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.MenuTextDuplicate", "Editor menu '%#' has a second name row in '%#'", menu._path.c_str(), registration._pAssetPath );
                     continue;
                 }
-                set._menus.push_back( std::move( menu ) );
+                set._listMenu.push_back( std::move( menu ) );
             }
         }
-        set._usedList.assign( set._rows.size(), SW_FALSE );
+        set._listUsed.assign( set._listRow.size(), SW_FALSE );
         return set;
     }
 
     bool EditorCommandInfoSet::apply( EditorCommandDesc& inoutDesc )
     {
-        const auto itRow = _rowIndexMap.find( inoutDesc._id );
-        if ( itRow == _rowIndexMap.end() )
+        const auto itRow = _mapRowIndex.find( inoutDesc._id );
+        if ( itRow == _mapRowIndex.end() )
         {
             SW_LOG_ERROR_ID( "EditorCommand.NoText", "Editor command '%#' has no row in any registered *.commands.xml - it is not registered", inoutDesc._id.c_str() );
             return false;
         }
-        const EditorCommandInfo* const pRow = &_rows[itRow->second];
-        _usedList[itRow->second]            = SW_TRUE;
+        const EditorCommandInfo* const pRow = &_listRow[itRow->second];
+        _listUsed[itRow->second]            = SW_TRUE;
         // 명령 글은 데이터라 컴파일이 아이콘 이름을 보지 못한다 — 명령 목록을 짓는 기동에서 알린다(그리기 전).
         const EditorIconGlyphTable* pIconTable   = editor::EditorSubsystem::findSubsystem<EditorIconGlyphTable>(); // 선택: 에디터 범위 없이 명령 글만 읽는 테스트에는 없다
         const bool                  bIconChecked = pRow->_icon.empty() == false && pIconTable != nullptr;
@@ -75,19 +75,19 @@ namespace sw::editor
 
     bool EditorCommandInfoSet::tryGetMenuLabel( string_view menuPath, string& outLabel ) const
     {
-        const auto itMenu = ContainerUtil::find( _menuIndexMap, menuPath );
-        if ( itMenu == _menuIndexMap.end() )
+        const auto itMenu = ContainerUtil::find( _mapMenuIndex, menuPath );
+        if ( itMenu == _mapMenuIndex.end() )
             return false;
-        outLabel = EditorDataLocalization::localize( _menus[itMenu->second]._label );
+        outLabel = EditorDataLocalization::localize( _listMenu[itMenu->second]._label );
         return true;
     }
 
     void EditorCommandInfoSet::reportUnused() const
     {
-        for ( size_t index = 0; index < _rows.size(); ++index )
+        for ( size_t index = 0; index < _listRow.size(); ++index )
         {
-            if ( _usedList[index] == SW_FALSE )
-                SW_LOG_ERROR_ID( "EditorCommand.TextUnused", "Editor command text row '%#' matches no command the code registers", _rows[index]._id.c_str() );
+            if ( _listUsed[index] == SW_FALSE )
+                SW_LOG_ERROR_ID( "EditorCommand.TextUnused", "Editor command text row '%#' matches no command the code registers", _listRow[index]._id.c_str() );
         }
     }
 

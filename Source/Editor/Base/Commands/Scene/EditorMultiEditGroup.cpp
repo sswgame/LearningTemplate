@@ -11,21 +11,21 @@
 
 namespace sw::editor
 {
-    void EditorMultiEditGroup::collectCommonComponents( const vector<GameObject*>& objects, vector<EditorMultiEditGroup>& outCommonList )
+    void EditorMultiEditGroup::collectCommonComponents( const vector<GameObject*>& listObject, vector<EditorMultiEditGroup>& outListCommon )
     {
-        outCommonList.clear();
-        if ( objects.empty() || objects[0] == nullptr )
+        outListCommon.clear();
+        if ( listObject.empty() || listObject[0] == nullptr )
             return;
-        for ( Component* pPrimary : objects[0]->getComponents() )
+        for ( Component* pPrimary : listObject[0]->getComponents() )
         {
             if ( pPrimary == nullptr || pPrimary->getTypeInfo() == nullptr )
                 continue;
             const TypeInfo* pType = pPrimary->getTypeInfo();
-            if ( VectorUtil::findBy<&EditorMultiEditGroup::_pType>( outCommonList, pType ) != nullptr )
+            if ( VectorUtil::findBy<&EditorMultiEditGroup::_pType>( outListCommon, pType ) != nullptr )
                 continue; // 같은 타입이 둘이면 첫 것만 — 짝을 고를 근거가 없다
             EditorMultiEditGroup common{};
             common._pType = pType;
-            for ( GameObject* pObject : objects )
+            for ( GameObject* pObject : listObject )
             {
                 Component* pMatch = nullptr;
                 if ( pObject != nullptr )
@@ -41,10 +41,10 @@ namespace sw::editor
                 }
                 if ( pMatch == nullptr )
                     break;
-                common._components.push_back( pMatch );
+                common._listComponent.push_back( pMatch );
             }
-            if ( common._components.size() == objects.size() )
-                outCommonList.push_back( std::move( common ) );
+            if ( common._listComponent.size() == listObject.size() )
+                outListCommon.push_back( std::move( common ) );
         }
     }
 } // namespace sw::editor

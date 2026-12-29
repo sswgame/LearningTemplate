@@ -2,16 +2,16 @@
     "_name": "Game_Overworld",
     "_type": "Kit",
     "_description": "오버월드 키트 — 타일 맵(워프) · 칸 단위 이동 · 구역 들고 남 추적 · 오버월드 게임 모드",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

@@ -39,7 +39,7 @@ namespace sw
                 serializeScene( io, inoutPending._scenePath );
                 io.value( inoutPending._result._minigame );
                 io.value( inoutPending._result._resultName );
-                io.list( inoutPending._result._values, kMinBytesPerValue, [&io]( MinigameResultValue& value )
+                io.list( inoutPending._result._listValue, kMinBytesPerValue, [&io]( MinigameResultValue& value )
                 {
                     io.value( value._name );
                     io.value( value._amount );
@@ -111,18 +111,18 @@ namespace sw
         };
     } // namespace
 
-    void MinigameResultValue::addCumulative( vector<MinigameResultValue>& outValues, const hashed_string& claimKey, const hashed_string& name, int64 total )
+    void MinigameResultValue::addCumulative( vector<MinigameResultValue>& outListValue, const hashed_string& claimKey, const hashed_string& name, int64 total )
     {
         if ( total <= 0 )
             return;
-        for ( MinigameResultValue& value : outValues )
+        for ( MinigameResultValue& value : outListValue )
         {
             if ( value._claimKey != claimKey || value._name != name )
                 continue;
             value._amount += total;
             return;
         }
-        outValues.push_back( MinigameResultValue{ name, total, claimKey } );
+        outListValue.push_back( MinigameResultValue{ name, total, claimKey } );
     }
 
     bool MinigameFrame::canSave() const
@@ -143,9 +143,9 @@ namespace sw
 
     void MinigameSavedState::serializeState( StateIO& io )
     {
-        io.list( _frames, MinigameStackInternal::kMinBytesPerFrame, [&io]( MinigameSavedFrame& frame )
+        io.list( _listFrame, MinigameStackInternal::kMinBytesPerFrame, [&io]( MinigameSavedFrame& frame )
         { MinigameStackInternal::serializeFrame( io, frame ); } );
-        io.list( _results, MinigameStackInternal::kMinBytesPerResult, [&io]( MinigamePendingResult& pending )
+        io.list( _listResult, MinigameStackInternal::kMinBytesPerResult, [&io]( MinigamePendingResult& pending )
         { MinigameStackInternal::serializeResult( io, pending ); } );
         io.end();
     }
@@ -153,15 +153,15 @@ namespace sw
     bool MinigameStack::writeSaveState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        if ( _frames.empty() && _results.empty() )
+        if ( _listFrame.empty() && _listResult.empty() )
             return true;
         MinigameSavedState state;
-        state._frames.reserve( _frames.size() );
-        for ( const MinigameFrame& frame : _frames )
+        state._listFrame.reserve( _listFrame.size() );
+        for ( const MinigameFrame& frame : _listFrame )
         {
-            state._frames.push_back( MinigameSavedFrame{ frame._definition._name, MinigameStackInternal::makeSavedReturnPoint( frame._returnPoint ) } );
+            state._listFrame.push_back( MinigameSavedFrame{ frame._definition._name, MinigameStackInternal::makeSavedReturnPoint( frame._returnPoint ) } );
         }
-        state._results = _results;
+        state._listResult = _listResult;
         return StateIO::writeBytes( state, outBytes );
     }
 
@@ -173,7 +173,7 @@ namespace sw
             Archive    arch( bytes.data(), bytes.size() );
             const bool bRead = state.readState( arch );
             // 빈 스택은 바이트를 쓰지 않는다(`writeSaveState`) — 칸도 결과도 없는 바이트는 깨진 것이다.
-            const bool bEmptyState = state._frames.empty() && state._results.empty();
+            const bool bEmptyState = state._listFrame.empty() && state._listResult.empty();
             if ( bRead == false || bEmptyState )
             {
                 SW_LOG_ERROR_ID( "MinigameStack.SaveStateNotRead", "The minigames this save was made in could not be read - the save is not used" );
@@ -184,71 +184,71 @@ namespace sw
         return true;
     }
 
-    bool MinigameStack::matches( const vector<MinigameSavedFrame>& frames ) const
+    bool MinigameStack::matches( const vector<MinigameSavedFrame>& listFrame ) const
     {
-        if ( frames.size() != _frames.size() )
+        if ( listFrame.size() != _listFrame.size() )
             return false;
-        for ( size_t index = 0; index < frames.size(); ++index )
+        for ( size_t index = 0; index < listFrame.size(); ++index )
         {
-            if ( frames[index]._minigame != _frames[index]._definition._name || frames[index]._returnPoint.index() != _frames[index]._returnPoint.index() )
+            if ( listFrame[index]._minigame != _listFrame[index]._definition._name || listFrame[index]._returnPoint.index() != _listFrame[index]._returnPoint.index() )
                 return false;
         }
         return true;
     }
 
-    void MinigameStack::applyReturnPoints( vector<MinigameSavedFrame> frames, SaveBlockList& saveBlockList )
+    void MinigameStack::applyReturnPoints( vector<MinigameSavedFrame> listFrame, SaveBlockList& saveBlockList )
     {
-        SW_ASSERT( matches( frames ) );
-        for ( size_t index = 0; index < frames.size(); ++index )
+        SW_ASSERT( matches( listFrame ) );
+        for ( size_t index = 0; index < listFrame.size(); ++index )
         {
-            _frames[index]._returnPoint = std::move( frames[index]._returnPoint );
-            _frames[index].updateSaveBlock( saveBlockList );
+            _listFrame[index]._returnPoint = std::move( listFrame[index]._returnPoint );
+            _listFrame[index].updateSaveBlock( saveBlockList );
         }
     }
 
-    void MinigameFrame::removeMatchScore( vector<MinigameResultValue>& inoutValues ) const
+    void MinigameFrame::removeMatchScore( vector<MinigameResultValue>& inoutListValue ) const
     {
         if ( _matchID == 0 )
             return;
-        VectorUtil::removeIf( inoutValues, [this]( const MinigameResultValue& value )
+        VectorUtil::removeIf( inoutListValue, [this]( const MinigameResultValue& value )
         { return value._name == _definition._matchScore; } );
     }
 
     void MinigameStack::pushResult( const string& scenePath, MinigameResult result )
     {
-        _results.push_back( MinigamePendingResult{ scenePath, std::move( result ) } );
+        _listResult.push_back( MinigamePendingResult{ scenePath, std::move( result ) } );
     }
 
     vector<MinigameResult> MinigameStack::takeResults( const string& scenePath )
     {
-        vector<MinigameResult> takenList;
-        for ( MinigamePendingResult& pending : _results )
+        vector<MinigameResult> listTaken;
+        for ( MinigamePendingResult& pending : _listResult )
         {
             if ( pending._scenePath == scenePath )
-                takenList.push_back( std::move( pending._result ) );
+                listTaken.push_back( std::move( pending._result ) );
         }
-        VectorUtil::removeIf( _results, [&scenePath]( const MinigamePendingResult& pending )
+        VectorUtil::removeIf( _listResult, [&scenePath]( const MinigamePendingResult& pending )
         { return pending._scenePath == scenePath; } );
-        return takenList;
+        return listTaken;
     }
 
     void MinigameStack::push( MinigameFrame frame, SaveBlockList& saveBlockList )
     {
-        _frames.emplace_back( std::move( frame ) ).updateSaveBlock( saveBlockList );
+        _listFrame.emplace_back( std::move( frame ) ).updateSaveBlock( saveBlockList );
     }
 
     bool MinigameStack::pop( MinigameFrame& outFrame )
     {
-        if ( _frames.empty() )
+        if ( _listFrame.empty() )
             return false;
-        outFrame = std::move( _frames.back() );
-        _frames.pop_back();
+        outFrame = std::move( _listFrame.back() );
+        _listFrame.pop_back();
         return true;
     }
 
     uint64 MinigameStack::findMatchID() const
     {
-        const MinigameFrame* const pMatch = VectorUtil::findIf( _frames, []( const MinigameFrame& frame )
+        const MinigameFrame* const pMatch = VectorUtil::findIf( _listFrame, []( const MinigameFrame& frame )
         { return frame._matchID != 0; } );
         return pMatch != nullptr ? pMatch->_matchID : 0;
     }

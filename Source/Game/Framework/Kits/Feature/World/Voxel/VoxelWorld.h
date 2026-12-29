@@ -38,7 +38,7 @@ namespace sw
             return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
         }
 
-        vector<VoxelBlockIndex> _blocks{};
+        vector<VoxelBlockIndex> _listBlock{};
         uint32                  _revision{ 0 };         ///< 블록이나 이웃 면이 바뀔 때마다 새 번호다(월드 하나에서 되풀이하지 않는다). 뷰가 지은 때의 번호와 견주어 메시를 다시 만든다
         uint8                   _bModified{ SW_FALSE }; ///< 생성하거나 저장본에서 올린 뒤 블록이 바뀌었다 — 내릴 때 저장본에 적는다
     };
@@ -50,8 +50,8 @@ namespace sw
         uint16          _count{ 0 };
     };
 
-    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outBlocks 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
-    SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
+    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outListBlock 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
+    SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
 
     /**
      * @class VoxelWorld
@@ -107,9 +107,9 @@ namespace sw
          * @details 올라오지 않은 청크는 공기로 읽혀(`getBlock`) 몸이 떨어진다. 마인크래프트도 올라오지 않은 청크의 엔티티를 움직이지 않는다. 월드 밖은 떨어지는 자리라 false 다(`isSolid`).
          */
         bool   isAwaitingChunk( int32 x, int32 z ) const { return isInside( x, 0, z ) && isChunkResident( toChunkCoord( x ), toChunkCoord( z ) ) == false; }
-        uint32 getResidentChunkCount() const { return static_cast<uint32>( _chunkMap.size() ); }
+        uint32 getResidentChunkCount() const { return static_cast<uint32>( _mapChunk.size() ); }
         /** @brief 저장본(내린 뒤에도 남는 바뀐 청크)의 수입니다. */
-        uint32 getStoredChunkCount() const { return static_cast<uint32>( _storedChunkMap.size() ); }
+        uint32 getStoredChunkCount() const { return static_cast<uint32>( _mapStoredChunk.size() ); }
         /** @brief 청크 좌표 → 사전 키입니다(x 가 높은 32비트). 게임이 청크마다 뷰를 둘 때도 같은 키를 쓴다. */
         static constexpr uint64 makeChunkKey( int32 chunkX, int32 chunkZ ) { return MathUtil::packInt32Pair( chunkX, chunkZ ); }
         /** @brief `makeChunkKey` 의 거꿀입니다. */
@@ -140,12 +140,12 @@ namespace sw
         void forEachStoredBlock( const TVisit& visit ) const
         {
             constexpr int32 kLayerCount = kVoxelChunkSize * kVoxelChunkSize;
-            for ( const auto& [key, runs] : _storedChunkMap )
+            for ( const auto& [key, listRun] : _mapStoredChunk )
             {
                 const int32 baseX = toChunkX( key ) * kVoxelChunkSize;
                 const int32 baseZ = toChunkZ( key ) * kVoxelChunkSize;
                 int32       index = 0; // `VoxelChunk::computeLocalIndex` 의 차례
-                for ( const VoxelBlockRun& run : runs )
+                for ( const VoxelBlockRun& run : listRun )
                 {
                     const int32 end = index + run._count;
                     for ( ; run._block != kVoxelAirBlock && index < end; ++index )
@@ -218,17 +218,17 @@ namespace sw
             friend bool operator==( const ResidencyTarget& lhs, const ResidencyTarget& rhs ) { return lhs._centerX == rhs._centerX && lhs._centerZ == rhs._centerZ && lhs._radius == rhs._radius; }
         };
         /**
-         * @brief 올라온 청크 사전(`_chunkMap`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
+         * @brief 올라온 청크 사전(`_mapChunk`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
          */
         void insertChunk( uint64 key, VoxelChunk chunk );
         void removeChunk( uint64 key );
         void clearChunks();
-        /** @brief 생성 훅으로 @p outBlocks 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
-        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const;
+        /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
+        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;
 
     private:
-        unordered_map<uint64, VoxelChunk>            _chunkMap;       ///< 올라온 청크 — 키는 `makeChunkKey`
-        unordered_map<uint64, vector<VoxelBlockRun>> _storedChunkMap; ///< 바뀐 청크의 저장본(구간 압축) — 내린 뒤에도 남고 세이브에 실린다
+        unordered_map<uint64, VoxelChunk>            _mapChunk;       ///< 올라온 청크 — 키는 `makeChunkKey`
+        unordered_map<uint64, vector<VoxelBlockRun>> _mapStoredChunk; ///< 바뀐 청크의 저장본(구간 압축) — 내린 뒤에도 남고 세이브에 실린다
         VoxelChunkGenerator                          _generator;
         const VoxelBlockCatalog*                     _pCatalog;
         LandBinding                                  _land; ///< 빌린 공유 땅이다. 없으면 단독으로 쓴다

@@ -23,7 +23,7 @@ namespace sw::editor
         , _pGame{}
         , _framing{}
         , _pHarness{}
-        , _views{}
+        , _listView{}
         , _stepTimer{}
         , _conditions{}
     {
@@ -105,7 +105,7 @@ namespace sw::editor
     void NetSimulationEditorSubsystem::stop()
     {
         // 뷰포트(렌더 타깃)를 먼저 놓고, 하니스가 씬을 공급자에 돌려준 뒤 공급자를 내린다.
-        _views.clear();
+        _listView.clear();
         if ( _pHarness != nullptr )
             _pHarness->shutdown();
         _pHarness.reset();
@@ -135,19 +135,19 @@ namespace sw::editor
         return _pHarness != nullptr ? _pHarness->getInputFocus() : constant::invalid_index::kInt32;
     }
 
-    void NetSimulationEditorSubsystem::collectWorldIndices( vector<int32>& outWorldIndices ) const
+    void NetSimulationEditorSubsystem::collectWorldIndices( vector<int32>& outListWorldIndex ) const
     {
-        outWorldIndices.clear();
+        outListWorldIndex.clear();
         if ( _pHarness == nullptr )
             return;
-        _pHarness->collectWorldIndices( outWorldIndices );
+        _pHarness->collectWorldIndices( outListWorldIndex );
     }
 
     EditorPreviewViewport* NetSimulationEditorSubsystem::findViewport( int32 worldIndex )
     {
         if ( _pHarness == nullptr || _pSceneSource == nullptr )
             return nullptr;
-        const WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _views, worldIndex );
+        const WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _listView, worldIndex );
         if ( pView != nullptr )
             return pView->_pViewport.get();
         NetSimulationWorld* pWorld = _pHarness->findWorld( worldIndex );
@@ -171,8 +171,8 @@ namespace sw::editor
             if ( pViewport->spawnEnvironment( environment ) == false ) // 붙인 월드 씬에 더한다(실패 오류는 spawnEnvironment 가 남겼다)
                 return nullptr;
         }
-        _views.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
-        return _views.back()._pViewport.get();
+        _listView.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
+        return _listView.back()._pViewport.get();
     }
 
     SW_EDITOR_SUBSYSTEM( NetSimulationEditorSubsystem, 9420 );

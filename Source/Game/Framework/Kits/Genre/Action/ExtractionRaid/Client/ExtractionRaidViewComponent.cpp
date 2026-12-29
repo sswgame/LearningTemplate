@@ -344,10 +344,10 @@ namespace sw
                 const bool                 bNoStage = pStage == nullptr || pDone == nullptr;
                 if ( inoutKey._questStatus != QuestStatus::Active || bNoStage )
                     break;
-                for ( size_t index = 0; index < pStage->_objectives.size(); ++index )
+                for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
                 {
-                    inoutKey._offerValue += pDone->_counts[index];
-                    inoutKey._offerNeed += pStage->_objectives[index]._count;
+                    inoutKey._offerValue += pDone->_listCount[index];
+                    inoutKey._offerNeed += pStage->_listObjective[index]._count;
                 }
                 break;
             }

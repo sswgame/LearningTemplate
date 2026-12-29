@@ -34,7 +34,7 @@ namespace sw
                 DWORD  _signature; ///< 'RSDS'
                 ::GUID _guid;
                 DWORD  _age;
-                utf8   _pdbPaths[1];
+                utf8   _arrPDBPath[1];
             };
 
             static constexpr DWORD kRsdsSignature = ByteOrderCodec::makeFourCC( "RSDS" );
@@ -136,7 +136,7 @@ namespace sw
             text.append( HexUtil::encodeBytes( pRecord->_guid.Data4, sizeof( pRecord->_guid.Data4 ), HexCase::Upper ) );
             text.appendFormat( "%X", static_cast<uint32>( pRecord->_age ) );
             result._id        = text.c_str();
-            result._debugFile = pRecord->_pdbPaths;
+            result._debugFile = pRecord->_arrPDBPath;
             break;
         }
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
@@ -154,27 +154,27 @@ namespace sw
         return result;
     }
 
-    optional<uint64> ModuleBuildID::foldBuildID( const vector<const void*>& imageAddresses )
+    optional<uint64> ModuleBuildID::foldBuildID( const vector<const void*>& listImageAddress )
     {
-        vector<string> imageKeys;
-        imageKeys.reserve( imageAddresses.size() + 2 ); // 호스트 · 엔진 이미지는 `foldImageKeys` 가 더한다
-        for ( const void* const pAddress : imageAddresses )
+        vector<string> listImageKey;
+        listImageKey.reserve( listImageAddress.size() + 2 ); // 호스트 · 엔진 이미지는 `foldImageKeys` 가 더한다
+        for ( const void* const pAddress : listImageAddress )
         {
-            imageKeys.push_back( find( pAddress )._id );
+            listImageKey.push_back( find( pAddress )._id );
         }
-        return foldImageKeys( std::move( imageKeys ) );
+        return foldImageKeys( std::move( listImageKey ) );
     }
 
-    optional<uint64> ModuleBuildID::foldImageKeys( vector<string> imageKeys )
+    optional<uint64> ModuleBuildID::foldImageKeys( vector<string> listImageKey )
     {
-        imageKeys.push_back( find( nullptr )._id );
-        imageKeys.push_back( find( reinterpret_cast<const void*>( &ModuleBuildID::find ) )._id );
+        listImageKey.push_back( find( nullptr )._id );
+        listImageKey.push_back( find( reinterpret_cast<const void*>( &ModuleBuildID::find ) )._id );
         // 모듈 표는 해시 맵이라 차례가 실행마다 다를 수 있다. 열쇠로 정렬하고 겹친 것을 지운다(빈 열쇠가 있으면 맨 앞에 온다).
-        VectorUtil::sortUnique( imageKeys );
-        if ( imageKeys.front().empty() )
+        VectorUtil::sortUnique( listImageKey );
+        if ( listImageKey.front().empty() )
             return nullopt;
         Hasher hasher;
-        hasher.addEach( imageKeys, TextCase::Exact );
+        hasher.addEach( listImageKey, TextCase::Exact );
         return hasher.finish();
     }
 } // namespace sw

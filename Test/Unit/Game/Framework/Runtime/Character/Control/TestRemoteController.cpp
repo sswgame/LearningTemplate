@@ -103,12 +103,12 @@ SW_TEST_CASE( RemoteControllerTest, MergesTheTicksOfOneFrame )
     SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 3 ) );
     SW_EXPECT_NEAR( -1.0f, fixture._pPawn->getIntent()._move._y, 1e-3f );
     // 같은 버튼의 두 발동이 저마다의 시선 · 보던 시각으로 남는다.
-    const vector<ControlTrigger>& triggers = fixture._pPawn->getIntent()._triggers;
-    SW_REQUIRE_EQUAL( size_t{ 2 }, triggers.size() );
-    SW_EXPECT_NEAR( 0.25f, triggers[0].getYaw(), 1e-3f );
-    SW_EXPECT_NEAR( 10.0, triggers[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_EXPECT_NEAR( 0.75f, triggers[1].getYaw(), 1e-3f );
-    SW_EXPECT_NEAR( 11.0, triggers[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    const vector<ControlTrigger>& listTrigger = fixture._pPawn->getIntent()._listTrigger;
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listTrigger.size() );
+    SW_EXPECT_NEAR( 0.25f, listTrigger[0].getYaw(), 1e-3f );
+    SW_EXPECT_NEAR( 10.0, listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    SW_EXPECT_NEAR( 0.75f, listTrigger[1].getYaw(), 1e-3f );
+    SW_EXPECT_NEAR( 11.0, listTrigger[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
     SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
 }
 
@@ -131,14 +131,14 @@ SW_TEST_CASE( RemoteControllerTest, DefersTicksBeyondTheTriggerLimit )
     fixture._pRemote->receiveIntent( 1, next );
     fixture.update();
     const ControlIntent& first = fixture._pPawn->getIntent();
-    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers - 1 ), first._triggers.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers - 1 ), first._listTrigger.size() );
     SW_EXPECT_TRUE( first.isDown( 1 ) );
     SW_EXPECT_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
     BitWriter writer;
     SW_EXPECT_TRUE( first.write( writer ) );
 
     fixture.update();
-    SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pPawn->getIntent()._triggers.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pPawn->getIntent()._listTrigger.size() );
     SW_EXPECT_TRUE( fixture._pPawn->wasButtonTriggered( 3 ) );
     SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
     SW_EXPECT_EQUAL( 0u, fixture._pRemote->getMissingTickCount().get() );
@@ -184,8 +184,8 @@ SW_TEST_CASE( RemoteControllerTest, DataCannotPlaceIt )
     const TypeInfo* pType = RemoteControllerComponent::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( pType->_addComponent == nullptr );
-    const vector<hashed_string> placeables = GameObjectManager::getRegisteredComponentTypeNames();
-    SW_EXPECT_TRUE( VectorUtil::contains( placeables, pType->_name ) == false );
+    const vector<hashed_string> listPlaceable = GameObjectManager::getRegisteredComponentTypeNames();
+    SW_EXPECT_TRUE( VectorUtil::contains( listPlaceable, pType->_name ) == false );
 
     RemoteControllerTestFixture fixture; // 코드의 정본 길(`spawnForConnection`)로 선 조종자를 글로 적어 씬 데이터처럼 읽힌다
     const expected<string>  saved = ObjectStateSerializer::save( &fixture._pRemote->getOwner(), SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );

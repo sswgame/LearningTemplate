@@ -112,11 +112,11 @@ namespace sw
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _walkSpeed=\"15\" _jumpButton=\"Jump\"/>" ).isRead() );
             StringBuilder<constant::buffer::kMax512> playerXML;
             playerXML.appendFormat( "<ShooterPlayerComponent _spawnPosition=\"4.7,0,-10\" _hitboxLayer=\"Default\" _eyeHeight=\"%#\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\">", eyeHeight );
-            playerXML.append( "<_weaponIDs><item>rifle</item><item>rifle</item><item>rifle</item></_weaponIDs></ShooterPlayerComponent>" );
+            playerXML.append( "<_listWeaponID><item>rifle</item><item>rifle</item><item>rifle</item></_listWeaponID></ShooterPlayerComponent>" );
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), playerXML.c_str() ).isRead() );
             pShooter->linkGameMode( pGameMode->getHandle() );
             _pNetPawn = _pPlayer->addComponent<ShooterNetPawnComponent>();
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_guestSpawns><item>4,0,-16</item></_guestSpawns></ShooterNetPawnComponent>" ).isRead() );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>4,0,-16</item></_listGuestSpawn></ShooterNetPawnComponent>" ).isRead() );
         }
 
         ~ShooterServerTestWorld()
@@ -175,16 +175,16 @@ namespace sw
         /** @brief 앉은 차례 @p seatIndex 의 플레이어입니다. */
         [[nodiscard]] ShooterPlayerComponent* findPlayer( size_t seatIndex )
         {
-            const vector<GameObjectHandle> objects = collectPlayers();
-            GameObject*                    pObject    = seatIndex < objects.size() ? _manager.resolveGameObject( objects[seatIndex] ) : nullptr;
+            const vector<GameObjectHandle> listObject = collectPlayers();
+            GameObject*                    pObject    = seatIndex < listObject.size() ? _manager.resolveGameObject( listObject[seatIndex] ) : nullptr;
             return pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
         }
 
         [[nodiscard]] vector<GameObjectHandle> collectPlayers() const
         {
-            vector<GameObjectHandle> objects;
-            _pNetPawn->collectPlayerObjects( objects );
-            return objects;
+            vector<GameObjectHandle> listObject;
+            _pNetPawn->collectPlayerObjects( listObject );
+            return listObject;
         }
     };
 

@@ -33,11 +33,11 @@ namespace sw
 
     XMLElementReadResult MinigameCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<MinigameCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<MinigameCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&MinigameCatalog::loadMinigame>( "Minigame" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool MinigameCatalog::loadMinigame( const XMLNode& node, ValidationContext& context )

@@ -17,7 +17,7 @@ using namespace sw;
 SW_TEST_CASE( FacialRigTest, LoadKeepsPosesAndNormalizesForwardAxis )
 {
     FacialRig rig;
-    SW_REQUIRE_TRUE( rig.loadFromDetachedText( R"(<FacialRig><_expressions><FacialPose _name="Happy"/></_expressions><_gaze _forwardAxis="0,0,2"/></FacialRig>)", "FacialRigTest" ) );
+    SW_REQUIRE_TRUE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression><_gaze _forwardAxis="0,0,2"/></FacialRig>)", "FacialRigTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig.getExpressions().size() );
     SW_EXPECT_TRUE( rig.getExpressions()[0]._name == hashed_string( "Happy" ) );
     SW_EXPECT_TRUE( MathUtil::abs( rig.getGaze()._forwardAxis._z - 1.0f ) < 1.0e-5f );
@@ -30,7 +30,7 @@ SW_TEST_CASE( FacialRigTest, BadBlinkIntervalLeavesEmptyRig )
 {
     FacialRig rig;
     SW_EXPECT_LOG( "FacialRig.FacialRigBlinkIntervals" );
-    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_expressions><FacialPose _name="Happy"/></_expressions><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
+    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
     SW_EXPECT_TRUE( rig.getExpressions().empty() );
 }
 
@@ -40,9 +40,9 @@ SW_TEST_CASE( FacialRigTest, BadBlinkIntervalLeavesEmptyRig )
 SW_TEST_CASE( FacialRigTest, FailedReloadKeepsPreviousRig )
 {
     FacialRig rig;
-    SW_REQUIRE_TRUE( rig.loadFromDetachedText( R"(<FacialRig><_expressions><FacialPose _name="Happy"/></_expressions></FacialRig>)", "FacialRigTest" ) );
+    SW_REQUIRE_TRUE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression></FacialRig>)", "FacialRigTest" ) );
     SW_EXPECT_LOG( "FacialRig.FacialRigBlinkIntervals" );
-    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_expressions><FacialPose _name="Sad"/></_expressions><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
+    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Sad"/></_listExpression><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig.getExpressions().size() );
     SW_EXPECT_TRUE( rig.getExpressions()[0]._name == hashed_string( "Happy" ) );
 }

@@ -64,18 +64,18 @@ namespace sw
     bool GameSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& issues )
     {
         // 엔진 칸(`<Engine>`)은 `PackEngineSettings` 가, 입력 맵 묶음(`<inputMap>`)은 `InputMapSourceList` 이 같은 파일에서 읽는다(게임 시작 · 쿠킹 · 패널이 같은 길을 쓴다).
-        using Element                        = XMLCatalogElement<GameSettings>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<GameSettings>;
+        static constexpr Element kArrElement[] = {
             Element::of<&GameSettings::readRequiredData>( RequiredDataParams::kElementName ).uncounted(),
             Element::known( PackEngineSettings::kElementName ),
             Element::known( InputMapSourceList::kSettingsElement ),
         };
         const bool bPropertiesRead = root.overlayProperties( *this, issues );
-        const bool bElementsRead   = XMLCatalogLoader::readInDocumentOrder( *this, root, issues, kElements ).isClean();
+        const bool bElementsRead   = XMLCatalogLoader::readInDocumentOrder( *this, root, issues, kArrElement ).isClean();
         if ( bPropertiesRead == false || bElementsRead == false )
             return false;
         // 손 읽기인 까닭: 묶음 줄의 꼴과 오류는 엔진의 `InputMapSourceList` 하나가 안다 — 표의 줄로 다시 적지 않고 연 루트를 넘겨, 게임 인스턴스가 파일을 묶음용으로 다시 열지 않게 한다.
-        if ( InputMapSourceList::collectAssets( root.getRawNode(), issues.getSourceLabel(), _inputMaps ) == false )
+        if ( InputMapSourceList::collectAssets( root.getRawNode(), issues.getSourceLabel(), _listInputMap ) == false )
             return false;
 
         SW_LOG_INFO_ID( "GameSettings.LoadedStart", "Loaded from %# (start=%#)", issues.getSourceLabel(), _startMap.c_str() );
@@ -92,7 +92,7 @@ namespace sw
             issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both type and pack (type='%#' pack='%#')", line._type.c_str(), line._pack.c_str() );
             return false;
         }
-        if ( _requiredDataPackMap.emplace( line._type, line._pack ).second )
+        if ( _mapRequiredDataPack.emplace( line._type, line._pack ).second )
             return true;
         issues.addError( "GameSettings.GameSettingsRequiredDataTypeAppears", "<RequiredData type=\"%#\"> appears twice", line._type.c_str() );
         return false;
@@ -105,8 +105,8 @@ namespace sw
 
     expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const
     {
-        const auto itShared = _data._requiredDataPackMap.find( typeLabel );
-        if ( itShared == _data._requiredDataPackMap.end() )
+        const auto itShared = _data._mapRequiredDataPack.find( typeLabel );
+        if ( itShared == _data._mapRequiredDataPack.end() )
             return GamePackDataUtil::tryMakeOwnedTypePath( _packRoot.get(), owner, typeLabel, outPath );
         // 다른 팩의 데이터는 이 게임이 싣는 팩(게임 팩 + 의존을 따라 닿는 팩)에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _packRoot.get() );

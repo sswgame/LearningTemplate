@@ -108,7 +108,7 @@ namespace sw::editor
         uint8             _bTwoSided{ SW_FALSE };
         uint8             _bMaskInRed{ SW_FALSE }; ///< 마스크 원본을 모두 r 채널에서 읽는다(0.x). 거짓이면 1.0 의 r · g · b 배치다
         /** @brief 칸마다의 glTF 텍스처 번호입니다. */
-        EnumArray<ToonTextureSlot, optional<uint32>> _textures;
+        EnumArray<ToonTextureSlot, optional<uint32>> _arrTexture;
 
         // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 리플렉션 구조체(`GltfMaterialParams.h` · `VrmMtoon1Params.h`)이고,
         // 0.x 셰이더 프로퍼티 표도 `Vrm0Mtoon*Params` 칸이다. 원본은 바깥 도구(UniVRM)가 쓴 파일이라 모르는 키 · 지원하지 않는 값
@@ -119,21 +119,21 @@ namespace sw::editor
          *          (shadingShift, shadingToony) 로 옮겨 같은 경계가 되게 한다. 외곽선 두께는 월드에서는 cm 를 m 로, 화면에서는 NDC 의 1 % 단위를 화면 높이 비율(× 0.005)로 바꾼다.
          * @return 읽은 정의. 지원하지 않는 셰이더나 읽지 못한 값이 있으면 그 이유(대상 앞에 어느 머티리얼인지)입니다.
          */
-        [[nodiscard]] static expected<ToonMaterialDef> readVrm0Material( const JSONValue& materialProperty, const JSONValue& gltfMaterial, vector<string>* pOutIgnoredList );
+        [[nodiscard]] static expected<ToonMaterialDef> readVrm0Material( const JSONValue& materialProperty, const JSONValue& gltfMaterial, vector<string>* pOutListIgnored );
 
         /**
          * @brief VRM 1.0 의 glTF 머티리얼 하나를 읽습니다. `extensions.VRMC_materials_mtoon` 이 있으면 MToon 으로, 없으면 glTF 기본 머티리얼을 평면 툰으로 읽습니다.
          * @details 1.0 의 값은 선형이고 이름이 엔진과 같으므로 그대로 옮긴다. `KHR_materials_emissive_strength` 를 받는다.
          * @return 읽은 정의. 읽지 못한 값이 있으면 그 이유(대상 앞에 어느 머티리얼인지)입니다.
          */
-        [[nodiscard]] static expected<ToonMaterialDef> readMtoon1Material( const JSONValue& gltfMaterial, vector<string>* pOutIgnoredList );
+        [[nodiscard]] static expected<ToonMaterialDef> readMtoon1Material( const JSONValue& gltfMaterial, vector<string>* pOutListIgnored );
 
         /**
          * @brief 엔진 툰 머티리얼을 템플릿으로 @p desc 의 값을 넣은 `.material` 문자열을 만듭니다. 템플릿을 파싱하지 못하거나 템플릿에 쓸 프로퍼티가 없으면 빈 문자열입니다.
-         * @param texturePaths 칸마다의 에셋 경로(DDS)입니다. 비어 있으면 그 텍스처가 없는 것으로 씁니다. 마스크 칸 셋은 묶은 한 장의 경로를 함께 가리킵니다.
+         * @param arrTexturePath 칸마다의 에셋 경로(DDS)입니다. 비어 있으면 그 텍스처가 없는 것으로 씁니다. 마스크 칸 셋은 묶은 한 장의 경로를 함께 가리킵니다.
          * @param templateText 툰 머티리얼 템플릿의 글입니다(`EngineDefaultAssets::_toonMaterialTemplate`). 부르는 쪽이 모델마다 한 번 읽어 머티리얼마다 넘긴다 — 머티리얼마다 읽으면 같은 파일을 머티리얼 수만큼 연다.
          */
-        static string makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& texturePaths, string_view templateText );
+        static string makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& arrTexturePath, string_view templateText );
     };
 
     /**

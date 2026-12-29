@@ -35,7 +35,7 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context );
                 if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
-                const int32 typeCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._bodyShapes.empty() ? 0 : 1 );
+                const int32 typeCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._listBodyShape.empty() ? 0 : 1 );
                 if ( typeCount != 1 )
                 {
                     context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
@@ -72,7 +72,7 @@ namespace sw
                 {
                     outCondition._type = EquipmentConditionType::BodyShape;
                     text.append( "bodyShape(" );
-                    StringUtil::appendJoined( text, params._bodyShapes, ", ", []( const hashed_string& name )
+                    StringUtil::appendJoined( text, params._listBodyShape, ", ", []( const hashed_string& name )
                     { return name.c_str(); } );
                     text.append( ')' );
                 }
@@ -83,7 +83,7 @@ namespace sw
              * @brief 키트가 선언한 모든 조각 이름입니다. 키트 DLL 이 없는 바이너리(에디터 · 서버 · 쿠커 · 다른 게임 모드)도 이 표로 오타와 안 올라온 키트의 조각을 가른다.
              * @details 등록된 조각이 이 표에 없으면 읽기 오류라, 키트가 이름을 빠뜨리면 그 키트의 테스트가 진다.
              */
-            static constexpr const utf8* kDeclaredFragments[] = {
+            static constexpr const utf8* kArrDeclaredFragment[] = {
                 "GridShape",            // GameFramework(ItemGridShape)
                 "ArmorLayer",           // GameFramework(ArmorLayerFragment)
                 "HandCraft",            // GameFramework(HandCraftFragment)
@@ -110,10 +110,10 @@ namespace sw
             [[nodiscard]] static bool readEnhanceLevel( const XMLNode& node, EnhanceLevelDef& outLevel, ValidationContext& context )
             {
                 auto [level, bValid]                     = XMLFields::readProperties<EnhanceLevelDef>( node, context );
-                static constexpr const utf8* kChildren[] = { "Stats", "Material", "Salvage" };
+                static constexpr const utf8* kArrChild[] = { "Stats", "Material", "Salvage" };
                 for ( const XMLNode child : node.children() )
                 {
-                    if ( child.isElement() && XMLNode::isKnownName( child.getName(), kChildren ) == false )
+                    if ( child.isElement() && XMLNode::isKnownName( child.getName(), kArrChild ) == false )
                     {
                         context.addError( "ItemCatalog.UnknownEnhanceElement", "<Level> has an unknown element <%#>", child.getName() );
                         bValid = false;
@@ -133,16 +133,16 @@ namespace sw
             {
                 const utf8* const pID                 = def._id.c_str();
                 bool              bValid              = true;
-                const bool        bHasSocketOrEnhance = def._sockets.empty() == false || def._enhanceTableID.empty() == false;
+                const bool        bHasSocketOrEnhance = def._listSocket.empty() == false || def._enhanceTableID.empty() == false;
                 const bool        bCannotCarryState   = def.isEquipment() == false || def._maxStack > 1;
                 if ( bHasSocketOrEnhance && bCannotCarryState )
                 {
                     context.addError( "ItemCatalog.SocketNeedsEquipment", "item '%#' has sockets or enhance - only equipment with maxStack 1 can carry them", pID );
                     bValid = false;
                 }
-                if ( def._sockets.size() > InventorySlot::kMaxSockets )
+                if ( def._listSocket.size() > InventorySlot::kMaxSockets )
                 {
-                    context.addError( "ItemCatalog.TooManySockets", "item '%#' has %# sockets - the limit is %#", pID, static_cast<uint32>( def._sockets.size() ), InventorySlot::kMaxSockets );
+                    context.addError( "ItemCatalog.TooManySockets", "item '%#' has %# sockets - the limit is %#", pID, static_cast<uint32>( def._listSocket.size() ), InventorySlot::kMaxSockets );
                     bValid = false;
                 }
                 if ( def._socketType.empty() == false && def._maxDurability > 0.0f )
@@ -152,7 +152,7 @@ namespace sw
                     bValid = false;
                 }
                 const bool bNeverWorn = def.isEquipment() == false && def._socketType.empty();
-                if ( def._wornEffects.empty() == false && bNeverWorn )
+                if ( def._listWornEffect.empty() == false && bNeverWorn )
                 {
                     context.addError( "ItemCatalog.WornEffectsNeedEquipment", "item '%#' has wornEffects but is neither equipment nor socketable", pID );
                     bValid = false;
@@ -179,20 +179,20 @@ namespace sw
             /** @brief 부옵션 줄(`<Option>`)과 줄 수(`options`)가 맞는지 봅니다. 줄마다 id 가 있고 겹치지 않아야 하며 `min <= max` 입니다. */
             [[nodiscard]] static bool validateOptionLines( const ItemDef& def, ValidationContext& context )
             {
-                if ( def._optionCount == 0 && def._choices.empty() )
+                if ( def._optionCount == 0 && def._listChoice.empty() )
                     return true;
                 const utf8* const pID           = def._id.c_str();
                 bool              bValid        = true;
                 const bool        bSingleGear   = def.isEquipment() && def._maxStack == 1;
-                const bool        bCountInRange = 0 < def._optionCount && def._optionCount <= static_cast<int32>( def._choices.size() );
+                const bool        bCountInRange = 0 < def._optionCount && def._optionCount <= static_cast<int32>( def._listChoice.size() );
                 if ( bSingleGear == false || bCountInRange == false )
                 {
-                    context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._choices.size() ), def._optionCount );
+                    context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._listChoice.size() ), def._optionCount );
                     bValid = false;
                 }
-                for ( const ItemOptionDef& option : def._choices )
+                for ( const ItemOptionDef& option : def._listChoice )
                 {
-                    const bool bRepeated = VectorUtil::findBy<&ItemOptionDef::_id>( def._choices, option._id ) != &option;
+                    const bool bRepeated = VectorUtil::findBy<&ItemOptionDef::_id>( def._listChoice, option._id ) != &option;
                     const bool bBadRange = option._id.empty() || option._min > option._max;
                     if ( bBadRange || bRepeated )
                     {
@@ -209,44 +209,44 @@ namespace sw
              */
             [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
             {
-                static constexpr const utf8* kBuiltInChildren[] = { "Stats", "Requires", "Salvage", "Evolve", "Option" };
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage", "Evolve", "Option" };
                 bool                         bValid             = true;
                 for ( const XMLNode child : node.children() )
                 {
-                    if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kBuiltInChildren ) )
+                    if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
                         continue;
                     const ItemFragmentRegistration* pType     = ItemFragmentRegistry::find( child.getName() );
                     const bool                      bNameOnly = pType != nullptr && pType->_pfnRead == nullptr; // 이름만 올린 조각은 선언이고 읽지 못한 조각이다
                     if ( bNameOnly )
                         pType = nullptr;
-                    const bool bDeclared = bNameOnly || XMLNode::isKnownName( child.getName(), kDeclaredFragments );
+                    const bool bDeclared = bNameOnly || XMLNode::isKnownName( child.getName(), kArrDeclaredFragment );
                     if ( bDeclared == false )
                     {
                         if ( pType != nullptr )
                         {
-                            context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kDeclaredFragments)",
+                            context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kArrDeclaredFragment)",
                                               outDef._id.c_str(), child.getName() );
                         }
                         else
                         {
-                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), StringUtil::join( kDeclaredFragments, ", " ) );
+                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), StringUtil::join( kArrDeclaredFragment, ", " ) );
                         }
                         bValid = false;
                         continue;
                     }
                     if ( pType == nullptr )
                     {
-                        if ( ContainerUtil::containsIf( outDef._opaqueFragments, [&]( const ItemOpaqueFragment& opaque )
+                        if ( ContainerUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemOpaqueFragment& opaque )
                         { return XMLNode::isSameName( opaque._elementName.c_str(), child.getName() ); } ) )
                         {
                             context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), child.getName() );
                             bValid = false;
                             continue;
                         }
-                        outDef._opaqueFragments.push_back( ItemOpaqueFragment{ string( child.getName() ), child.toString() } );
+                        outDef._listOpaqueFragment.push_back( ItemOpaqueFragment{ string( child.getName() ), child.toString() } );
                         continue;
                     }
-                    if ( ContainerUtil::containsIf( outDef._fragments, [&]( const ItemFragmentSlot& slot )
+                    if ( ContainerUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
                     { return slot._pType == pType; } ) )
                     {
                         context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), pType->_pElementName );
@@ -259,7 +259,7 @@ namespace sw
                         bValid = false; // 오류는 조각 읽기가 남겼다
                         continue;
                     }
-                    outDef._fragments.push_back( ItemFragmentSlot{ pType, std::move( pValue ) } );
+                    outDef._listFragment.push_back( ItemFragmentSlot{ pType, std::move( pValue ) } );
                 }
                 return bValid;
             }
@@ -273,19 +273,19 @@ namespace sw
 
     bool ItemDef::hasTagUnder( TagID parentTag ) const
     {
-        return ContainerUtil::containsIf( _tags, [&]( const TagID& ownTag )
+        return ContainerUtil::containsIf( _listTag, [&]( const TagID& ownTag )
         { return ownTag.isSubtagOf( parentTag ); } );
     }
 
     string ItemDef::describeStatDelta( const ItemDef* pCurrent ) const
     {
-        vector<StatValue> deltas = _stats.getValues();
+        vector<StatValue> listDelta = _stats.getValues();
         if ( pCurrent != nullptr )
         {
             for ( const StatValue& worn : pCurrent->_stats.getValues() )
             {
                 bool bFound = false;
-                for ( StatValue& delta : deltas )
+                for ( StatValue& delta : listDelta )
                 {
                     if ( delta._name != worn._name )
                         continue;
@@ -298,11 +298,11 @@ namespace sw
                 StatValue lost;
                 lost._name  = worn._name;
                 lost._value = -worn._value;
-                deltas.push_back( lost );
+                listDelta.push_back( lost );
             }
         }
         StringBuilder<constant::buffer::kMax256> builder;
-        for ( const StatValue& delta : deltas )
+        for ( const StatValue& delta : listDelta )
         {
             if ( delta._value == 0.0f )
                 continue;
@@ -313,14 +313,14 @@ namespace sw
 
     bool ItemDef::canSocket( int32 socket, const ItemDef& socketed ) const
     {
-        const bool bSocket = 0 <= socket && socket < static_cast<int32>( _sockets.size() );
-        return bSocket && socketed._socketType.empty() == false && _sockets[static_cast<size_t>( socket )] == socketed._socketType;
+        const bool bSocket = 0 <= socket && socket < static_cast<int32>( _listSocket.size() );
+        return bSocket && socketed._socketType.empty() == false && _listSocket[static_cast<size_t>( socket )] == socketed._socketType;
     }
 
     int32 ItemCatalog::countEnhanceLevels( const ItemDef& def ) const
     {
         const EnhanceTableDef* pTable = _enhanceCatalog.find( def._enhanceTableID );
-        return pTable != nullptr ? static_cast<int32>( pTable->_levels.size() ) : 0;
+        return pTable != nullptr ? static_cast<int32>( pTable->_listLevel.size() ) : 0;
     }
 
     const EnhanceLevelDef* ItemCatalog::findEnhanceLevel( const ItemDef& def, int32 level ) const
@@ -328,22 +328,22 @@ namespace sw
         const EnhanceTableDef* pTable = _enhanceCatalog.find( def._enhanceTableID );
         if ( pTable == nullptr )
             return nullptr;
-        const bool bKnownLevel = 1 <= level && level <= static_cast<int32>( pTable->_levels.size() );
-        return bKnownLevel ? &pTable->_levels[static_cast<size_t>( level - 1 )] : nullptr;
+        const bool bKnownLevel = 1 <= level && level <= static_cast<int32>( pTable->_listLevel.size() );
+        return bKnownLevel ? &pTable->_listLevel[static_cast<size_t>( level - 1 )] : nullptr;
     }
 
-    bool ItemCatalog::validateStatNames( vector_reference<const utf8* const> names ) const
+    bool ItemCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
     {
         ValidationContext context( kXMLRootName );
         for ( const ItemDef& def : getAll() )
         {
-            (void)def._stats.validateNames( names, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+            (void)def._stats.validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
         }
         for ( const EnhanceTableDef& table : _enhanceCatalog.getAll() )
         {
-            for ( const EnhanceLevelDef& level : table._levels )
+            for ( const EnhanceLevelDef& level : table._listLevel )
             {
-                (void)level._stats.validateNames( names, table._id.c_str(), context );
+                (void)level._stats.validateNames( listName, table._id.c_str(), context );
             }
         }
         return context.report();
@@ -375,12 +375,12 @@ namespace sw
 
     XMLElementReadResult ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<ItemCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<ItemCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
             Element::of<&ItemCatalog::loadEnhanceTable>( "EnhanceTable" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
     bool ItemCatalog::loadEnhanceTable( const XMLNode& node, ValidationContext& context )
@@ -398,9 +398,9 @@ namespace sw
             }
             EnhanceLevelDef level;
             bValid = ItemCatalogInternal::readEnhanceLevel( child, level, context ) && bValid;
-            table._levels.push_back( std::move( level ) );
+            table._listLevel.push_back( std::move( level ) );
         }
-        if ( table._levels.empty() )
+        if ( table._listLevel.empty() )
         {
             context.addError( "ItemCatalog.EnhanceTableEmpty", "enhance table '%#' has no <Level>", table._id.c_str() );
             bValid = false;
@@ -427,17 +427,17 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
             bValid = def._stats.readAttributes( statNode, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Requires", def._equipConditions, [&]( const XMLNode& needsNode, EquipmentCondition& outCondition )
+        bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& needsNode, EquipmentCondition& outCondition )
         {
             return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
         } ) && bValid;
         bValid = def._salvage.readLines( node, "Salvage", context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Evolve", context, def._evolutions ) && bValid;
-        for ( const EvolutionDef& evolution : def._evolutions )
+        bValid = GameDataXML::readChildrenInto( node, "Evolve", context, def._listEvolution ) && bValid;
+        for ( const EvolutionDef& evolution : def._listEvolution )
         {
             bValid = ItemCatalogInternal::validateEvolution( def, evolution, context ) && bValid;
         }
-        bValid = GameDataXML::readChildrenInto( node, "Option", context, def._choices ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Option", context, def._listChoice ) && bValid;
         bValid = ItemCatalogInternal::validateOptionLines( def, context ) && bValid;
         bValid = ItemCatalogInternal::validateEquipmentParams( def, context ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;

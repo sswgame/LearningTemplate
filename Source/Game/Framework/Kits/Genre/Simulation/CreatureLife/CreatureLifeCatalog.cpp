@@ -34,7 +34,7 @@ namespace sw
             /** @brief `<Key>` 와 `<Row>` 로 패턴을 읽습니다. 행 길이가 다르거나 모르는 기호이면 false 를 반환합니다. */
             [[nodiscard]] static bool parsePattern( const XMLNode& node, ValidationContext& context, const utf8* pHabitatID, HabitatDef& outHabitat )
             {
-                vector<SymbolKey> keys;
+                vector<SymbolKey> listKey;
                 for ( const XMLNode keyNode : node.children( "Key" ) )
                 {
                     const auto [key, bKeyRead] = XMLFields::readProperties<HabitatKeyParams>( keyNode, context );
@@ -45,9 +45,9 @@ namespace sw
                         context.addError( "CreatureLifeCatalog.HabitatKeyWhoseSymbol", "habitat '%#' has a key whose symbol is not one character (or is '.')", pHabitatID );
                         return false;
                     }
-                    keys.push_back( SymbolKey{ parseObject( key._object ), key._symbol[0] } );
+                    listKey.push_back( SymbolKey{ parseObject( key._object ), key._symbol[0] } );
                 }
-                outHabitat._cells.clear();
+                outHabitat._listCell.clear();
                 int32 width  = 0;
                 int32 height = 0;
                 for ( const XMLNode rowNode : node.children( "Row" ) )
@@ -72,7 +72,7 @@ namespace sw
                         }
                         else
                         {
-                            const SymbolKey* pKey = VectorUtil::findBy<&SymbolKey::_symbol>( keys, symbol );
+                            const SymbolKey* pKey = VectorUtil::findBy<&SymbolKey::_symbol>( listKey, symbol );
                             if ( pKey == nullptr )
                             {
                                 context.addError( "CreatureLifeCatalog.HabitatUsesUnknownSymbol", "habitat '%#' uses an unknown symbol in row '%#'", pHabitatID, cells );
@@ -80,7 +80,7 @@ namespace sw
                             }
                             cell._object = pKey->_object;
                         }
-                        outHabitat._cells.push_back( cell );
+                        outHabitat._listCell.push_back( cell );
                     }
                     ++height;
                 }
@@ -97,28 +97,28 @@ namespace sw
 
     int32 HabitatDef::countClaimedCells() const
     {
-        return ContainerUtil::countIf( _cells, []( const HabitatCell& cell )
+        return ContainerUtil::countIf( _listCell, []( const HabitatCell& cell )
         { return cell._bAny == SW_FALSE; } );
     }
 
     const CreatureTileRule* CreatureAbilityDef::findRule( const hashed_string& object ) const
     {
-        return VectorUtil::findBy<&CreatureTileRule::_from>( _rules, object );
+        return VectorUtil::findBy<&CreatureTileRule::_from>( _listRule, object );
     }
 
     bool CreatureSpeciesDef::isFavoriteHabitat( const hashed_string& habitatID ) const
     {
-        return VectorUtil::contains( _habitats, habitatID );
+        return VectorUtil::contains( _listHabitat, habitatID );
     }
 
     bool CreatureSpeciesDef::hasAbility( const hashed_string& abilityID ) const
     {
-        return VectorUtil::contains( _abilities, abilityID );
+        return VectorUtil::contains( _listAbility, abilityID );
     }
 
     bool CreatureSpeciesDef::canOfferRequest( const hashed_string& questID ) const
     {
-        return VectorUtil::contains( _requests, questID );
+        return VectorUtil::contains( _listRequest, questID );
     }
 
     bool CreatureSpeciesDef::canAppearIn( DayPhase phase, const hashed_string& weatherID ) const
@@ -133,7 +133,7 @@ namespace sw
         : _habitatCatalog{}
         , _speciesCatalog{}
         , _abilityCatalog{}
-        , _habitatOrders{}
+        , _listHabitatOrder{}
         , _appeal{}
     {
     }
@@ -141,7 +141,7 @@ namespace sw
     expected<int32> CreatureLifeCatalog::addHabitat( const HabitatDef& habitat )
     {
         const int32 cellCount         = habitat._topology.getCellCount();
-        const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._cells.size() ) != cellCount;
+        const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._listCell.size() ) != cellCount;
         if ( bMalformedHabitat )
             return unexpected( Error{ ErrorType::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
         const expected<int32> added = _habitatCatalog.tryAdd( habitat );
@@ -152,12 +152,12 @@ namespace sw
 
     void CreatureLifeCatalog::rebuildHabitatOrder()
     {
-        _habitatOrders.clear();
+        _listHabitatOrder.clear();
         for ( int32 index = 0; index < static_cast<int32>( _habitatCatalog.getCount() ); ++index )
         {
-            _habitatOrders.push_back( index );
+            _listHabitatOrder.push_back( index );
         }
-        VectorUtil::sort<SortStability::Stable>( _habitatOrders, [this]( int32 lhs, int32 rhs )
+        VectorUtil::sort<SortStability::Stable>( _listHabitatOrder, [this]( int32 lhs, int32 rhs )
         {
             return _habitatCatalog.getAt( static_cast<size_t>( lhs ) ).countClaimedCells() > _habitatCatalog.getAt( static_cast<size_t>( rhs ) ).countClaimedCells();
         } );
@@ -167,14 +167,14 @@ namespace sw
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 종은 능력 · 서식지를 가리키므로 표의 순서대로 읽고, 가리키는 id 는 모두 읽은 뒤 확인한다.
-        using Element                        = XMLCatalogElement<CreatureLifeCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<CreatureLifeCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&CreatureLifeCatalog::loadHabitat>( "Habitat" ),
             Element::of<&CreatureLifeCatalog::loadAbility>( "Ability" ),
             Element::of<&CreatureLifeCatalog::loadSpecies>( "Species" ),
             Element::of<&CreatureLifeCatalog::loadAppeal>( "Appeal" ).uncounted(), // 틀리면 앞의 단계를 그대로 둔다
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kArrElement ) );
         rebuildHabitatOrder();
         return result;
     }
@@ -206,8 +206,8 @@ namespace sw
             }
             return read;
         };
-        bValid = GameDataXML::readChildrenInto( node, "Rule", ability._rules, readRule ) && bValid;
-        if ( ability._rules.empty() )
+        bValid = GameDataXML::readChildrenInto( node, "Rule", ability._listRule, readRule ) && bValid;
+        if ( ability._listRule.empty() )
         {
             context.addError( "CreatureLifeCatalog.AbilityNoRuleSkipped", "ability '%#' has no <Rule> - skipped", ability._id.c_str() );
             bValid = false;
@@ -219,7 +219,7 @@ namespace sw
     {
         auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> ); // 방문 조건 속성은 아래 조건 읽기 몫이다
         bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid;           // 적은 `weathers` · `phases` 만 절이 된다
-        if ( species._habitats.empty() )
+        if ( species._listHabitat.empty() )
         {
             context.addError( "CreatureLifeCatalog.SpeciesLikesNoHabitat", "species '%#' likes no habitat - it would never come", species._id.c_str() );
             bValid = false;
@@ -230,14 +230,14 @@ namespace sw
     bool CreatureLifeCatalog::loadAppeal( const XMLNode& node, ValidationContext& context )
     {
         auto [appeal, bValid] = XMLFields::readProperties<TownAppealDef>( node, context );
-        if ( appeal._tiers.empty() )
+        if ( appeal._listTier.empty() )
         {
             context.addError( "CreatureLifeCatalog.AppealNoTier", "<Appeal> has no <Tier>" );
             bValid = false;
         }
         if ( bValid == false )
             return false;
-        VectorUtil::sort<SortStability::Stable>( appeal._tiers, []( const TownAppealTier& lhs, const TownAppealTier& rhs )
+        VectorUtil::sort<SortStability::Stable>( appeal._listTier, []( const TownAppealTier& lhs, const TownAppealTier& rhs )
         { return lhs._minScore < rhs._minScore; } );
         _appeal = appeal;
         return true;

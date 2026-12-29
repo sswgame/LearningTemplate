@@ -98,11 +98,11 @@ SW_TEST_CASE( ArchiveTest, ReadFiniteFloatsRefusesNonFinite )
     sw::Archive writer;
     writer << uint32{ 0x3F800000u } << uint32{ 0x7FC00000u };
     sw::Archive reader( writer.getData(), writer.getSize() );
-    float32     values[2] = { 5.0f, 5.0f };
-    reader.readFiniteFloats( values, 2 );
+    float32     arrValue[2] = { 5.0f, 5.0f };
+    reader.readFiniteFloats( arrValue, 2 );
     SW_EXPECT_TRUE( reader.isError() );
-    SW_EXPECT_EQUAL( 0.0f, values[0] ); // 반쯤 읽은 값을 남기지 않는다
-    SW_EXPECT_EQUAL( 0.0f, values[1] );
+    SW_EXPECT_EQUAL( 0.0f, arrValue[0] ); // 반쯤 읽은 값을 남기지 않는다
+    SW_EXPECT_EQUAL( 0.0f, arrValue[1] );
 }
 
 /**

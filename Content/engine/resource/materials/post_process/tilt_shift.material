@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 틸트 시프트(post_process_tilt_shift.hlsl) — 화면 높이의 초점 띠 밖을 흐려 모형처럼 보이게 한다. 카메라 · 후처리 볼륨의 블렌더블 목록(_blendableList)에 넣어 쓴다. -->
+<!-- 틸트 시프트(post_process_tilt_shift.hlsl) — 화면 높이의 초점 띠 밖을 흐려 모형처럼 보이게 한다. 카메라 · 후처리 볼륨의 블렌더블 목록(_listBlendable)에 넣어 쓴다. -->
 <MaterialDef formatVersion="0" name="PostProcessTiltShift" shaderPath="guid:a32427786ac10366ba4691253a6d2a42" surfaceModel="Unlit" alphaMode="Opaque">
 	<_properties>
 		<item name="_focusCenter" type="Range" defaultValue="0.55" min="0.0" max="1.0" displayName="Focus Center (screen v)" group="Post Process"/>

@@ -1,8 +1,8 @@
 <AssetMeta _guid="34c44d4a44b9488d887f48ea23ec0592" _source="movement.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="b85df042e9714874a62f4ae3fed8425e" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

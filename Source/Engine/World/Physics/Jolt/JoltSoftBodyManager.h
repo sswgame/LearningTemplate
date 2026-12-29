@@ -46,9 +46,9 @@ namespace sw
         [[nodiscard]] PhysicsSoftBodyHandle create( const PhysicsSoftBodyDesc& desc );
         void                                destroy( PhysicsSoftBodyHandle softBody );
         bool                                isValid( PhysicsSoftBodyHandle softBody ) const;
-        bool                                tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const;
+        bool                                tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const;
         void                                setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation );
-        void                                setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& jointWorlds, bool bHardSkinAll );
+        void                                setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll );
         void                                setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount );
         void                                setGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor );
         void                                applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds );
@@ -78,9 +78,9 @@ namespace sw
         {
             JPH::BodyID    _bodyID{};
             uint64         _userData{ 0 };       ///< `PhysicsSoftBodyDesc::_userData`
-            vector<uint32> _pinnedVertices;      ///< 고정 정점 인덱스(서술자 순서)
-            vector<float3> _pinnedRestLocalList; ///< 고정 정점의 서술자 로컬 위치(`_pinnedVertices` 와 같은 순서)
-            uint32         _jointCount{ 0 };     ///< 스킨 구속이 기대하는 뼈 수(`_inverseBinds` 의 수 — 0 이면 스킨 구속이 없다)
+            vector<uint32> _listPinnedVertex;    ///< 고정 정점 인덱스(서술자 순서)
+            vector<float3> _listPinnedRestLocal; ///< 고정 정점의 서술자 로컬 위치(`_listPinnedVertex` 와 같은 순서)
+            uint32         _jointCount{ 0 };     ///< 스킨 구속이 기대하는 뼈 수(`_listInverseBind` 의 수 — 0 이면 스킨 구속이 없다)
             uint32         _vertexCount{ 0 };    ///< 정점 수(`_vertexCount` 합에서 뺄 몫)
         };
 
@@ -91,8 +91,8 @@ namespace sw
         JPH::PhysicsSystem&     _system;
         JPH::TempAllocator&     _tempAllocator;
         SlotHandleTable<Record> _softBodies;
-        vector<float3>          _windForces;       ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
-        vector<JPH::Mat44>      _jointScratchList; ///< `setSkinningPose` 가 뼈마다 모으는 질량 중심 기준 행렬(할당을 재사용한다)
+        vector<float3>          _listWindForce;    ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
+        vector<JPH::Mat44>      _listJointScratch; ///< `setSkinningPose` 가 뼈마다 모으는 질량 중심 기준 행렬(할당을 재사용한다)
         uint32                  _vertexCount{ 0 }; ///< 모든 소프트 바디의 정점 수 합
     };
 } // namespace sw

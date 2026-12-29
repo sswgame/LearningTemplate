@@ -83,9 +83,9 @@ namespace sw
          * @return 아무 일도 하지 않았으면(손에 있음 · 받기 창 밖) false 입니다.
          */
         [[nodiscard]] bool recall( const ReturningWeaponRules& rules, const float3& handPosition );
-        /** @brief 시간을 @p deltaTime 만큼 흘려 날리고, 이번 걸음의 타격을 @p outHits 에 더합니다. */
-        void step( const ReturningWeaponRules& rules, GameSeconds deltaTime, const float3& handPosition, const vector<ReturningWeaponTarget>& targets,
-                   vector<ReturningWeaponHit>& outHits );
+        /** @brief 시간을 @p deltaTime 만큼 흘려 날리고, 이번 걸음의 타격을 @p outListHit 에 더합니다. */
+        void step( const ReturningWeaponRules& rules, GameSeconds deltaTime, const float3& handPosition, const vector<ReturningWeaponTarget>& listTarget,
+                   vector<ReturningWeaponHit>& outListHit );
 
         ReturningWeaponPhase getPhase() const { return _phase; }
         const float3&        getPosition() const { return _position; }
@@ -93,11 +93,11 @@ namespace sw
         bool isCharged() const { return _bCharged != SW_FALSE; }
 
     private:
-        void collectHits( const ReturningWeaponRules& rules, const float3& from, const float3& to, const vector<ReturningWeaponTarget>& targets,
-                          vector<ReturningWeaponHit>& outHits );
+        void collectHits( const ReturningWeaponRules& rules, const float3& from, const float3& to, const vector<ReturningWeaponTarget>& listTarget,
+                          vector<ReturningWeaponHit>& outListHit );
 
     private:
-        vector<uint32>         _hitIDs; ///< 이번 비행(가거나 오는 한 쪽)에서 이미 때린 대상
+        vector<uint32>         _listHitID; ///< 이번 비행(가거나 오는 한 쪽)에서 이미 때린 대상
         float3                 _position;
         float3                 _direction;
         float32                _travelled;

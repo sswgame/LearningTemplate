@@ -19,7 +19,7 @@ namespace sw
     {
         string         _canonical;
         string         _cppType;
-        vector<string> _aliases; ///< 런타임 레지스트리에 올릴 별칭(한정 이름 포함, 정규 이름 제외)
+        vector<string> _listAlias; ///< 런타임 레지스트리에 올릴 별칭(한정 이름 포함, 정규 이름 제외)
     };
 
     /**

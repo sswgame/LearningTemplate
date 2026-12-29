@@ -47,8 +47,8 @@ namespace sw::editor
     ENUM()
     enum class FacialPoseType : uint8
     {
-        Expression, ///< 표정(`FacialRig::_expressions` — 같은 이름의 커브가 움직인다)
-        Viseme,     ///< 비즘(`FacialRig::_visemes` — 립싱크가 이름으로 움직인다)
+        Expression, ///< 표정(`FacialRig::_listExpression` — 같은 이름의 커브가 움직인다)
+        Viseme,     ///< 비즘(`FacialRig::_listViseme` — 립싱크가 이름으로 움직인다)
     };
 
     /** @brief 미리보기 머리에 지금 거는 것입니다. */
@@ -115,8 +115,8 @@ namespace sw::editor
 
         // --- 포즈 표 · 고름 -------------------------------------------------------------------------------------------
 
-        const vector<FacialPoseRow>&   getPoseRows() const { return _poseRows; }
-        const vector<FacialTargetRow>& getTargetRows() const { return _targetRows; }
+        const vector<FacialPoseRow>&   getPoseRows() const { return _listPoseRow; }
+        const vector<FacialTargetRow>& getTargetRows() const { return _listTargetRow; }
         /** @brief 표에서 고른 포즈 줄(-1 이면 없음)입니다. */
         int32 getSelectedPose() const { return _selectedPose.get(); }
         /** @brief 포즈 줄 @p rowIndex 를 골라 미리보기에 겁니다. 이미 골랐으면 고름을 풉니다(표 행 클릭). */
@@ -202,16 +202,16 @@ namespace sw::editor
     private:
         unique_ptr<ReflectedXMLDocument> _pDocument;          ///< 편집 사본(원문이 정본)
         DiskPath                         _loadedDiskPath;     ///< 읽은 리그의 디스크 경로
-        vector<FacialPoseRow>            _poseRows;           ///< 표정 줄 다음에 비즘 줄
-        vector<FacialTargetRow>          _targetRows;         ///< 고른 포즈의 타깃
+        vector<FacialPoseRow>            _listPoseRow;        ///< 표정 줄 다음에 비즘 줄
+        vector<FacialTargetRow>          _listTargetRow;      ///< 고른 포즈의 타깃
         EditorPreviewPrefabSlot          _body;               ///< 미리보기 머리 프리팹(입력란 · 확정 경로 · 놓은 머리)
         VisemeTrack                      _track;              ///< 읽은 비즘 트랙(없으면 비어 있다)
         string                           _voicePath;          ///< 음성 경로 입력란
-        vector<float32>                  _sampleWeights;      ///< 트랙을 문지른 시각의 비즘 가중치(트랙 비즘 순서, 재사용 버퍼)
-        vector<hashed_string>            _shownVisemes;       ///< 이번에 붙들 비즘 이름(재사용 버퍼)
-        vector<float32>                  _shownWeights;       ///< 그 가중치
-        vector<hashed_string>            _heldVisemes;        ///< 얼굴에 붙들어 둔 비즘 이름(이번 것과 견준다)
-        vector<float32>                  _heldWeights;        ///< 그 가중치
+        vector<float32>                  _listSampleWeight;   ///< 트랙을 문지른 시각의 비즘 가중치(트랙 비즘 순서, 재사용 버퍼)
+        vector<hashed_string>            _listShownViseme;    ///< 이번에 붙들 비즘 이름(재사용 버퍼)
+        vector<float32>                  _listShownWeight;    ///< 그 가중치
+        vector<hashed_string>            _listHeldViseme;     ///< 얼굴에 붙들어 둔 비즘 이름(이번 것과 견준다)
+        vector<float32>                  _listHeldWeight;     ///< 그 가중치
         hashed_string                    _appliedExpression;  ///< 얼굴에 가중치를 건 표정(없으면 빈 이름)
         ListSelection                    _selectedPose;       ///< 표에서 고른 포즈 줄
         uint64                           _rigVersion;         ///< 원문이 바뀔 때마다 오른다

@@ -62,13 +62,13 @@ namespace sw::editor
                     string_view _terminator;
                     const utf8* _pError;
                 };
-                static constexpr Rule kRules[] = {
+                static constexpr Rule kArrRule[] = {
                     {     "<!--", "-->",                "unterminated comment"},
                     {"<![CDATA[", "]]>",          "unterminated CDATA section"},
                     {       "<?",  "?>", "unterminated processing instruction"},
                     {       "<!",   ">",            "unterminated declaration"},
                 };
-                for ( const Rule& rule : kRules )
+                for ( const Rule& rule : kArrRule )
                 {
                     if ( startsWithAt( text, lessThan, rule._prefix ) == false )
                         continue;
@@ -82,7 +82,7 @@ namespace sw::editor
             }
 
             /** @brief `</이름>` 을 읽어 열려 있는 요소를 닫습니다. @p lessThan 은 `</` 의 `<` 위치이고, 성공하면 @p outPosition 이 `>` 다음입니다. */
-            static expected<void> closeElement( string_view text, size_t lessThan, vector<CatalogXMLElement>& elements, vector<int32>& openList, size_t& outPosition )
+            static expected<void> closeElement( string_view text, size_t lessThan, vector<CatalogXMLElement>& listElement, vector<int32>& listOpen, size_t& outPosition )
             {
                 const size_t greaterThan = text.find( '>', lessThan + 2 );
                 if ( greaterThan == string_view::npos )
@@ -93,14 +93,14 @@ namespace sw::editor
                     --nameEnd;
                 }
                 const string_view name = text.substr( lessThan + 2, nameEnd - ( lessThan + 2 ) );
-                if ( openList.empty() )
+                if ( listOpen.empty() )
                     return unexpected( fail( text, lessThan, "closing tag without an opening tag" ) );
-                CatalogXMLElement& open = elements[static_cast<size_t>( openList.back() )];
+                CatalogXMLElement& open = listElement[static_cast<size_t>( listOpen.back() )];
                 if ( string_view( open._name ) != name )
                     return unexpected( fail( text, lessThan, "closing tag does not match the open element" ) );
                 open._closeBegin = static_cast<uint32>( lessThan );
                 open._end        = static_cast<uint32>( greaterThan + 1 );
-                openList.pop_back();
+                listOpen.pop_back();
                 outPosition = greaterThan + 1;
                 return {};
             }
@@ -163,7 +163,7 @@ namespace sw::editor
                     const expected<void> read = readAttribute( cursor, attribute );
                     if ( read.has_value() == false )
                         return read;
-                    outElement._attributes.push_back( std::move( attribute ) );
+                    outElement._listAttribute.push_back( std::move( attribute ) );
                 }
             }
         };
@@ -171,9 +171,9 @@ namespace sw::editor
 
     optional<uint32> CatalogXMLElement::findAttribute( string_view name ) const
     {
-        for ( size_t index = 0; index < _attributes.size(); ++index )
+        for ( size_t index = 0; index < _listAttribute.size(); ++index )
         {
-            if ( string_view( _attributes[index]._name ) == name )
+            if ( string_view( _listAttribute[index]._name ) == name )
                 return static_cast<uint32>( index );
         }
         return nullopt;
@@ -182,7 +182,7 @@ namespace sw::editor
     const string* CatalogXMLElement::findAttributeValue( string_view name ) const
     {
         const optional<uint32> index = findAttribute( name );
-        return index.has_value() ? &_attributes[*index]._value : nullptr;
+        return index.has_value() ? &_listAttribute[*index]._value : nullptr;
     }
 
     string_view CatalogXMLElement::getAttributeValue( string_view name ) const
@@ -197,7 +197,7 @@ namespace sw::editor
         const expected<void> parsed = parseInternal( text );
         if ( parsed.has_value() )
             return parsed;
-        _elements.clear();
+        _listElement.clear();
         _rootIndex.reset();
         return parsed;
     }
@@ -205,10 +205,10 @@ namespace sw::editor
     expected<void> CatalogXMLText::parseInternal( string_view text )
     {
         using Internal = CatalogXMLTextInternal;
-        _elements.clear();
+        _listElement.clear();
         _rootIndex.reset();
 
-        vector<int32> openList;
+        vector<int32> listOpen;
         size_t        position = 0;
         const size_t  size     = text.size();
         while ( position < size )
@@ -224,7 +224,7 @@ namespace sw::editor
                 continue;
             if ( Internal::startsWithAt( text, lessThan, "</" ) )
             {
-                const expected<void> closed = Internal::closeElement( text, lessThan, _elements, openList, position );
+                const expected<void> closed = Internal::closeElement( text, lessThan, _listElement, listOpen, position );
                 if ( closed.has_value() == false )
                     return closed;
                 continue;
@@ -235,7 +235,7 @@ namespace sw::editor
             if ( started.has_value() == false )
                 return started;
 
-            element._parent = openList.empty() ? optional<int32>{} : optional<int32>{ openList.back() };
+            element._parent = listOpen.empty() ? optional<int32>{} : optional<int32>{ listOpen.back() };
             if ( element._parent.has_value() == false && _rootIndex.has_value() )
                 return unexpected( Internal::fail( text, lessThan, "more than one root element" ) );
             const bool   bSelfClosing = element._bSelfClosing;
@@ -245,21 +245,21 @@ namespace sw::editor
                 element._closeBegin = startTagEnd;
                 element._end        = startTagEnd;
             }
-            const int32 index = static_cast<int32>( _elements.size() );
-            _elements.push_back( std::move( element ) );
-            const optional<int32> parentIndex = _elements[static_cast<size_t>( index )]._parent;
+            const int32 index = static_cast<int32>( _listElement.size() );
+            _listElement.push_back( std::move( element ) );
+            const optional<int32> parentIndex = _listElement[static_cast<size_t>( index )]._parent;
             if ( parentIndex.has_value() )
-                _elements[static_cast<size_t>( *parentIndex )]._children.push_back( index );
+                _listElement[static_cast<size_t>( *parentIndex )]._listChild.push_back( index );
             else
                 _rootIndex = index;
             if ( bSelfClosing == false )
-                openList.push_back( index );
+                listOpen.push_back( index );
             position = startTagEnd;
         }
 
-        if ( openList.empty() == false )
+        if ( listOpen.empty() == false )
         {
-            const CatalogXMLElement& open = _elements[static_cast<size_t>( openList.back() )];
+            const CatalogXMLElement& open = _listElement[static_cast<size_t>( listOpen.back() )];
             return unexpected( Internal::fail( text, open._begin, "element is never closed" ) );
         }
         if ( _rootIndex.has_value() == false )
@@ -272,7 +272,7 @@ namespace sw::editor
         const optional<uint32> attributeIndex = element.findAttribute( name );
         if ( attributeIndex.has_value() )
         {
-            const CatalogXMLAttribute& attribute = element._attributes[*attributeIndex];
+            const CatalogXMLAttribute& attribute = element._listAttribute[*attributeIndex];
             string                     escaped;
             XMLWriter::appendEscaped( escaped, value, true );
             return CatalogXMLTextInternal::joinPieces( text.substr( 0, attribute._valueBegin ), escaped, text.substr( attribute._valueEnd ) );
@@ -280,8 +280,8 @@ namespace sw::editor
         if ( name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "attribute name is empty" } );
         size_t insertAt = element._begin + 1 + element._name.size();
-        if ( element._attributes.empty() == false )
-            insertAt = static_cast<size_t>( element._attributes.back()._valueEnd ) + 1;
+        if ( element._listAttribute.empty() == false )
+            insertAt = static_cast<size_t>( element._listAttribute.back()._valueEnd ) + 1;
         return CatalogXMLTextInternal::joinPieces( text.substr( 0, insertAt ), CatalogXMLTextInternal::makeAttributeText( name, value ), text.substr( insertAt ) );
     }
 
@@ -290,7 +290,7 @@ namespace sw::editor
         const optional<uint32> attributeIndex = element.findAttribute( name );
         if ( attributeIndex.has_value() == false )
             return unexpected( Error{ ErrorType::NotFound, "the element has no such attribute", name } );
-        const CatalogXMLAttribute& attribute = element._attributes[*attributeIndex];
+        const CatalogXMLAttribute& attribute = element._listAttribute[*attributeIndex];
         size_t                     begin     = attribute._nameBegin;
         while ( begin > 0 && CharUtil::isJSONSpace( text[begin - 1] ) )
         {
@@ -299,24 +299,24 @@ namespace sw::editor
         return CatalogXMLTextInternal::joinPieces( text.substr( 0, begin ), string_view{}, text.substr( static_cast<size_t>( attribute._valueEnd ) + 1 ) );
     }
 
-    expected<string> CatalogXMLText::appendChildElement( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& elements, string_view name,
-                                                         const vector<CatalogXMLNewAttribute>& attributes )
+    expected<string> CatalogXMLText::appendChildElement( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& listElement, string_view name,
+                                                         const vector<CatalogXMLNewAttribute>& listAttribute )
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "element name is empty" } );
         string child = "<";
         child.append( name.data(), name.size() );
-        for ( const CatalogXMLNewAttribute& attribute : attributes )
+        for ( const CatalogXMLNewAttribute& attribute : listAttribute )
         {
             child += CatalogXMLTextInternal::makeAttributeText( attribute._name, attribute._value );
         }
         child += " />";
-        return appendChildText( text, parent, elements, child );
+        return appendChildText( text, parent, listElement, child );
     }
 
     optional<int32> CatalogXMLText::findChildIndex( const CatalogXMLElement& element, string_view name ) const
     {
-        for ( const int32 childIndex : element._children )
+        for ( const int32 childIndex : element._listChild )
         {
             if ( string_view{ getElement( childIndex )._name } == name )
                 return childIndex;
@@ -339,14 +339,14 @@ namespace sw::editor
         return string( text.substr( lineStart, indentEnd - lineStart ) );
     }
 
-    string CatalogXMLText::appendChildText( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& elements, string_view childText )
+    string CatalogXMLText::appendChildText( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& listElement, string_view childText )
     {
         const string_view newline      = CatalogXMLTextInternal::detectNewline( text );
         const string      parentIndent = readLineIndent( text, parent._begin );
         string            indent       = parentIndent;
         indent += '\t';
-        if ( parent._children.empty() == false )
-            indent = readLineIndent( text, elements[static_cast<size_t>( parent._children.back() )]._begin );
+        if ( parent._listChild.empty() == false )
+            indent = readLineIndent( text, listElement[static_cast<size_t>( parent._listChild.back() )]._begin );
         const string child{ childText };
 
         if ( parent._bSelfClosing )

@@ -17,8 +17,8 @@
 namespace sw
 {
     LoadBotRunner::LoadBotRunner()
-        : _bots{}
-        , _connectionToBot{}
+        : _listBot{}
+        , _mapConnectionToBot{}
         , _scenario{}
         , _settings{}
         , _metrics{}
@@ -67,10 +67,10 @@ namespace sw
             return unexpected( Error{ ErrorType::ExternalFailure, "load bot runner could not start its stream transport" } );
         _pTransport = pTransport;
         _requestClient.initialize( &_endpoint );
-        _bots.reserve( static_cast<size_t>( _scenario._botCount ) );
+        _listBot.reserve( static_cast<size_t>( _scenario._botCount ) );
         for ( int32 botIndex = 0; botIndex < _scenario._botCount; ++botIndex )
         {
-            _bots.push_back( make_unique<LoadBot>( this, botIndex ) );
+            _listBot.push_back( make_unique<LoadBot>( this, botIndex ) );
         }
         _bInitialized = SW_TRUE;
         return {};
@@ -81,15 +81,15 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return;
         _bInitialized = SW_FALSE;
-        for ( unique_ptr<LoadBot>& bot : _bots )
+        for ( unique_ptr<LoadBot>& bot : _listBot )
         {
             bot->shutdown();
         }
         _requestClient.shutdown();
         _pTransport->shutdown();
         _endpoint.shutdown();
-        _connectionToBot.clear();
-        _bots.clear();
+        _mapConnectionToBot.clear();
+        _listBot.clear();
         _pTransport = nullptr;
     }
 
@@ -118,7 +118,7 @@ namespace sw
         int32      runningCount  = 0;
         for ( int32 botIndex = 0; botIndex < _launchedCount; ++botIndex )
         {
-            runningCount += _bots[static_cast<size_t>( botIndex )]->update( now ) ? 1 : 0;
+            runningCount += _listBot[static_cast<size_t>( botIndex )]->update( now ) ? 1 : 0;
         }
 
         const bool     bArrival  = _scenario._executor == LoadBotExecutor::ConstantArrivalRate;
@@ -129,7 +129,7 @@ namespace sw
         {
             for ( int32 botIndex = 0; botIndex < _launchedCount; ++botIndex )
             {
-                _bots[static_cast<size_t>( botIndex )]->fail( "run.timeout" );
+                _listBot[static_cast<size_t>( botIndex )]->fail( "run.timeout" );
             }
         }
         return bAllDone == false && bTimedOut == false;
@@ -141,7 +141,7 @@ namespace sw
         {
             while ( _launchedCount < getBotCount() && kRunStart + computeLaunchOffset( _launchedCount ) <= now )
             {
-                _bots[static_cast<size_t>( _launchedCount )]->start();
+                _listBot[static_cast<size_t>( _launchedCount )]->start();
                 ++_launchedCount;
             }
             return _launchedCount == getBotCount();
@@ -152,7 +152,7 @@ namespace sw
             ++_arrivedCount;
             if ( _launchedCount < getBotCount() )
             {
-                _bots[static_cast<size_t>( _launchedCount )]->start();
+                _listBot[static_cast<size_t>( _launchedCount )]->start();
                 ++_launchedCount;
             }
             else
@@ -167,14 +167,14 @@ namespace sw
     {
         if ( botIndex < 0 || botIndex >= getBotCount() )
             return nullptr;
-        return _bots[static_cast<size_t>( botIndex )].get();
+        return _listBot[static_cast<size_t>( botIndex )].get();
     }
 
     StreamConnectionHandle LoadBotRunner::connectBot( int32 botIndex )
     {
         const StreamConnectionHandle handle = _endpoint.connect( _settings._serverAddress );
         if ( handle.isValid() )
-            _connectionToBot[handle.getPacked()] = botIndex;
+            _mapConnectionToBot[handle.getPacked()] = botIndex;
         else
             _metrics.recordConnection( false );
         return handle;
@@ -187,8 +187,8 @@ namespace sw
 
     LoadBot* LoadBotRunner::findBotByConnection( StreamConnectionHandle handle ) const
     {
-        const auto botIt = _connectionToBot.find( handle.getPacked() );
-        return botIt != _connectionToBot.end() ? findBot( botIt->second ) : nullptr;
+        const auto botIt = _mapConnectionToBot.find( handle.getPacked() );
+        return botIt != _mapConnectionToBot.end() ? findBot( botIt->second ) : nullptr;
     }
 
     void LoadBotRunner::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
@@ -218,7 +218,7 @@ namespace sw
     {
         _requestClient.onConnectionClosed( handle ); // 날아가던 요청은 ConnectionLost
         LoadBot* pBot = findBotByConnection( handle );
-        _connectionToBot.erase( handle.getPacked() );
+        _mapConnectionToBot.erase( handle.getPacked() );
         if ( pBot == nullptr )
             return;
         if ( pBot->getConnection() == handle && pBot->isConnectionOpen() == false )

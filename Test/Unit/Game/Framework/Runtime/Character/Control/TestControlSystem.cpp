@@ -83,8 +83,8 @@ namespace
             intent._moveUp       = 1.0f;
             intent._controlYaw   = 1.25f;
             intent._controlPitch = -0.5f;
-            intent._analogArray[0] = 1.0f;
-            intent._analogArray[3] = -1.0f;
+            intent._arrAnalog[0] = 1.0f;
+            intent._arrAnalog[3] = -1.0f;
             intent.setButton( 0, true );
             intent.setButton( 31, true );
             intent.addTrigger( 0, 0.5f, 0.25f, ControlViewTick::makeSeen( 12.5 ) );
@@ -203,8 +203,8 @@ SW_TEST_CASE( ControlIntentTest, WireFormatMatchesQuantize )
     SW_EXPECT_TRUE( read == intent );
     SW_EXPECT_TRUE( read.isDown( 31 ) );
     SW_EXPECT_TRUE( read.wasTriggered( 0 ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._triggers.size() );
-    SW_EXPECT_NEAR( 12.5, read._triggers[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listTrigger.size() );
+    SW_EXPECT_NEAR( 12.5, read._listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
 
     // 상한을 넘는 발동은 더하지 않는다 — 넘긴 의도는 쓰기가 실패해 그 틱이 통째로 빠진다.
     int32 addedCount = 0;
@@ -213,10 +213,10 @@ SW_TEST_CASE( ControlIntentTest, WireFormatMatchesQuantize )
         addedCount += intent.addTrigger( 1, 0.0f, 0.0f, ControlViewTick::makePresent() ) ? 1 : 0;
     }
     SW_EXPECT_EQUAL( ControlIntent::kMaxTriggers - 1, addedCount );
-    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers ), intent._triggers.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers ), intent._listTrigger.size() );
     BitWriter crowded;
     SW_EXPECT_TRUE( intent.write( crowded ) );
-    intent._triggers.push_back( intent._triggers.back() ); // 칸을 직접 고쳐 넘기면 쓰기는 여전히 거절한다
+    intent._listTrigger.push_back( intent._listTrigger.back() ); // 칸을 직접 고쳐 넘기면 쓰기는 여전히 거절한다
     BitWriter overflowed;
     SW_EXPECT_FALSE( intent.write( overflowed ) );
 }
@@ -281,14 +281,14 @@ SW_TEST_CASE( ControlIntentHistoryTest, TicksAccumulatePerPawn )
     SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackType::Pawn, hashed_string( "Other" ) ).has_value() );
     SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackType::GameModeInput, hashed_string( "Hero" ) ).has_value() ); // 이름이 같아도 종류가 다르면 다른 트랙이다
 
-    vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( history.copyTrack( 0, intents ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, intents.size() );
-    SW_EXPECT_EQUAL( 1.0f, intents[1]._move._y );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( history.copyTrack( 0, listIntent ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
+    SW_EXPECT_EQUAL( 1.0f, listIntent[1]._move._y );
     SW_EXPECT_TRUE( history.findIntent( 0, 10 ) != nullptr );
     SW_EXPECT_TRUE( history.findIntent( 0, 12 ) == nullptr );
     SW_EXPECT_TRUE( history.findIntent( 5, 10 ) == nullptr );
-    SW_EXPECT_FALSE( history.copyTrack( 5, intents ) );
+    SW_EXPECT_FALSE( history.copyTrack( 5, listIntent ) );
 }
 
 // 건너뛴 틱은 이어 붙일 수 없다 — 그 틱부터 다시 쌓는다.
@@ -299,9 +299,9 @@ SW_TEST_CASE( ControlIntentHistoryTest, GapRestartsTheTrack )
     history.record( 1, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 0.5f ) );
     history.record( 5, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
     SW_EXPECT_EQUAL( uint32{ 5 }, history.getTrack( 0 )._firstTick );
-    vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( history.copyTrack( 0, intents ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, intents.size() );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( history.copyTrack( 0, listIntent ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
 }
 
 // ---------------------------------------------------------------------- 빙의
@@ -593,11 +593,11 @@ SW_TEST_CASE( ControlSystemTest, ExtraStepsOfAFasterPawnDoNotRepeatTriggers )
     intent.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makeSeen( 1.0 ) );
     fixture._pFirst->play( *fixture._pPawn, { intent, intent }, false );
     fixture.update();
-    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._pPawn->getIntent()._triggers.size() ); // 세계 속도의 폰은 손대지 않는다
+    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._pPawn->getIntent()._listTrigger.size() ); // 세계 속도의 폰은 손대지 않는다
 
     fixture._pPawnObject->setTimeClock( fast );
     fixture.update();
-    SW_EXPECT_TRUE( fixture._pPawn->getIntent()._triggers.empty() );
+    SW_EXPECT_TRUE( fixture._pPawn->getIntent()._listTrigger.empty() );
     SW_EXPECT_EQUAL( 1.0f, fixture._pPawn->getIntent()._move._y ); // 누르고 있는 입력은 이어진다
 }
 
@@ -626,25 +626,25 @@ SW_TEST_CASE( ControlSystemTest, SchemaNamesPastTheIntentSlotsAreNotFound )
     // 의도의 칸 수를 넘는 이름은 조종자가 채우지 않는다. 인덱스를 주면 그 입력이 조용히 늘 꺼져 있으므로 없는 이름으로 알린다.
     ControlSystemFixture            fixture;
     fixed_string<constant::buffer::kMax32> name;
-    vector<hashed_string>                  buttons;
+    vector<hashed_string>                  listButton;
     for ( int32 index = 0; index <= ControlIntent::kButtonCount; ++index )
     {
         formatstring( name, "B%#", index );
-        buttons.push_back( hashed_string( name.c_str() ) );
+        listButton.push_back( hashed_string( name.c_str() ) );
     }
-    vector<hashed_string> analogList;
+    vector<hashed_string> listAnalog;
     for ( int32 index = 0; index <= ControlIntent::kAnalogCount; ++index )
     {
         formatstring( name, "A%#", index );
-        analogList.push_back( hashed_string( name.c_str() ) );
+        listAnalog.push_back( hashed_string( name.c_str() ) );
     }
-    fixture._pPawn->setButtonNames( buttons );
-    fixture._pPawn->setAnalogNames( analogList );
+    fixture._pPawn->setButtonNames( listButton );
+    fixture._pPawn->setAnalogNames( listAnalog );
 
-    SW_EXPECT_TRUE( fixture._pPawn->findButton( buttons[ControlIntent::kButtonCount - 1] ) == ControlIntent::kButtonCount - 1 );
-    SW_EXPECT_FALSE( fixture._pPawn->findButton( buttons[ControlIntent::kButtonCount] ).has_value() );
-    SW_EXPECT_TRUE( fixture._pPawn->findAnalog( analogList[ControlIntent::kAnalogCount - 1] ) == ControlIntent::kAnalogCount - 1 );
-    SW_EXPECT_FALSE( fixture._pPawn->findAnalog( analogList[ControlIntent::kAnalogCount] ).has_value() );
+    SW_EXPECT_TRUE( fixture._pPawn->findButton( listButton[ControlIntent::kButtonCount - 1] ) == ControlIntent::kButtonCount - 1 );
+    SW_EXPECT_FALSE( fixture._pPawn->findButton( listButton[ControlIntent::kButtonCount] ).has_value() );
+    SW_EXPECT_TRUE( fixture._pPawn->findAnalog( listAnalog[ControlIntent::kAnalogCount - 1] ) == ControlIntent::kAnalogCount - 1 );
+    SW_EXPECT_FALSE( fixture._pPawn->findAnalog( listAnalog[ControlIntent::kAnalogCount] ).has_value() );
 }
 
 SW_TEST_CASE( ControlSystemTest, AutoPossessPlayersCountFromPlayer0 )
@@ -757,10 +757,10 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     fixture.update();
     const optional<int32> track = system.getHistory().findTrack( ControlIntentTrackType::Pawn, hashed_string( "Hero" ) );
     SW_REQUIRE_TRUE( track.has_value() );
-    vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( system.getHistory().copyTrack( *track, intents ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, intents.size() );
-    SW_EXPECT_EQUAL( 1.0f, intents[0]._move._y );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( system.getHistory().copyTrack( *track, listIntent ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
+    SW_EXPECT_EQUAL( 1.0f, listIntent[0]._move._y );
     SW_EXPECT_EQUAL( 16, system.getHistory().getCapacityTicks() );
 }
 
@@ -809,17 +809,17 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     fixture.update();
     system.detachReplayRecorder();
     fixture.update();
-    uint32 counts[kEnumCount<ReplayTrack>] = {};
+    uint32 arrCount[kEnumCount<ReplayTrack>] = {};
     for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
     {
         SW_EXPECT_TRUE( chunk._tick < 2 );
-        ++counts[static_cast<size_t>( chunk._track )];
+        ++arrCount[static_cast<size_t>( chunk._track )];
     }
-    SW_EXPECT_EQUAL( 1u, counts[static_cast<size_t>( ReplayTrack::KeySnapshot )] );
-    SW_EXPECT_EQUAL( 2u, counts[static_cast<size_t>( ReplayTrack::StateHash )] );
-    SW_EXPECT_EQUAL( build::kShipping ? 0u : 2u, counts[static_cast<size_t>( ReplayTrack::ObjectHashes )] ); // 갈림 진단용 요약은 개발 구성만 싣는다
-    SW_EXPECT_EQUAL( 2u, counts[static_cast<size_t>( ReplayTrack::FrameDelta )] );
-    SW_EXPECT_EQUAL( 2u, counts[static_cast<size_t>( ReplayTrack::Intent )] );
+    SW_EXPECT_EQUAL( 1u, arrCount[static_cast<size_t>( ReplayTrack::KeySnapshot )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::StateHash )] );
+    SW_EXPECT_EQUAL( build::kShipping ? 0u : 2u, arrCount[static_cast<size_t>( ReplayTrack::ObjectHashes )] ); // 갈림 진단용 요약은 개발 구성만 싣는다
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::FrameDelta )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::Intent )] );
     SW_EXPECT_FALSE( recorder.isAttached() );
 
     // 연결은 두 쪽 수명에 묶인다. 기록기가 먼저 사라지면 다음 틱이 사라진 주소를 부르지 않는다(ASan).
@@ -885,12 +885,12 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
     SW_REQUIRE_TRUE( loaded.readChunks( recorder.getFile(), "test" ).has_value() );
     SW_REQUIRE_EQUAL( 1, loaded.getTrackCount() );
     SW_EXPECT_EQUAL( 0u, loaded.getTrack( 0 )._firstTick );
-    vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( loaded.copyTrack( 0, intents ) );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, intents.size() );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listIntent.size() );
     ControlIntent expected = ControlSystemFixture::makeMove( -0.5f );
     expected.quantize(); // 기록은 양자화한 의도다(-0.5 는 -64/127 칸)
-    SW_EXPECT_EQUAL( expected._move._y, intents[3]._move._y );
+    SW_EXPECT_EQUAL( expected._move._y, listIntent[3]._move._y );
 }
 
 // ---------------------------------------------------------------------- 재생 진입점

@@ -16,21 +16,21 @@ namespace sw
     /** @brief parser/engine config에서 로드한 clang·경로·emit·tuning 입니다. */
     struct ParserConfig
     {
-        vector<string> _baseArguments;
-        vector<string> _forceIncludes;
-        vector<string> _componentBaseTypes;
+        vector<string> _listBaseArgument;
+        vector<string> _listForceInclude;
+        vector<string> _listComponentBaseType;
         /** @brief 서브시스템 기반 형식입니다. 그 파생은 생성자를 반사하지 않는다 — 컬렉션이 만들고, 생성자 인자(빌린 참조)는 반사 값이 아니다. */
-        vector<string> _subsystemBaseTypes;
-        vector<string> _typeStripPrefixes;
+        vector<string> _listSubsystemBaseType;
+        vector<string> _listTypeStripPrefix;
         /** @brief 이름 · 경로 칸 기본값과 멤버의 상태 선언을 묻지 않는 헤더 경로 조각입니다(단위 테스트 형식은 기본값 · 선언 없는 값 자체를 시험한다). */
-        vector<string> _checkSkipPaths;
+        vector<string> _listCheckSkipPath;
         /**
          * @brief 실제로 읽은 설정 파일들입니다.
          * @details 설정도 산출물의 입력입니다. 코드젠 표식 · 금지 타입 메시지가 여기서 오므로 증분 판정이 이 파일들의
          *          시각도 봅니다 — 보지 않으면 설정을 고쳐도 산출물이 옛 모양으로 남습니다(CMake 는 DEPENDS 로 파서를 다시 부르지만
          *          파서가 스스로 "최신" 이라며 건너뛴다).
          */
-        vector<AbsolutePath> _loadedFiles;
+        vector<AbsolutePath> _listLoadedFile;
         /**
          * @brief 묶음 파싱이 실패해 헤더마다 다시 파싱할 때 동시에 여는 TU 의 상한입니다(`tuning.max_parallel_parses`, 필수).
          * @details TU 하나가 엔진 공통 헤더를 파싱하므로 병렬 수가 늘면 메모리 대역폭 경쟁으로 각 파싱이 느려질 수 있다.
@@ -50,20 +50,20 @@ namespace sw
          * @return 절대 경로가 아니거나, 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
          *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
-        [[nodiscard]] bool load( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetFlags );
+        [[nodiscard]] bool load( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetFlag );
 
         /**
          * @brief 기본 인자에 포함 경로와 강제 include 를 붙여 최종 clang 인자를 만듭니다.
-         * @param includePaths 추가 include 경로 목록
+         * @param listIncludePath 추가 include 경로 목록
          */
-        vector<string> makeArgs( const vector<string>& includePaths ) const;
+        vector<string> makeArgs( const vector<string>& listIncludePath ) const;
 
-        /** @brief 헤더 경로 @p headerPath 가 검사를 건너뛰는 경로 조각(`_checkSkipPaths`)을 가졌는지 봅니다. */
+        /** @brief 헤더 경로 @p headerPath 가 검사를 건너뛰는 경로 조각(`_listCheckSkipPath`)을 가졌는지 봅니다. */
         [[nodiscard]] bool isCheckSkipped( string_view headerPath ) const;
 
     private:
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
-        [[nodiscard]] bool readDocument( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetFlags );
+        [[nodiscard]] bool readDocument( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetFlag );
         /**
          * @brief 링크한 libclang 의 내장 헤더 자리(빌드가 구운 `SW_LIBCLANG_RESOURCE_DIR`)를 `-resource-dir` 로 기본 인자에 더합니다. 그 include 폴더가 없으면 false.
          * @details libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨 자기 위치로 내장 헤더를 찾지 못한다(CIndex.cpp 의 `clang_parseTranslationUnit_Impl`).
@@ -100,10 +100,10 @@ namespace sw
      */
     struct ParserParams
     {
-        vector<AbsolutePath> _inputFiles;          ///< --input (여러 번)
-        vector<string>       _includePaths;        ///< --include (여러 번)
-        vector<string>       _targetArguments;     ///< --target-arg (여러 번): 빌드 대상을 그리는 clang 인자(타깃 매크로 `-D` · `--target=` · `--sysroot=` · `-isystem`). CMake 가 대상 빌드의 값으로 넘긴다 — 파서가 자기(호스트) 빌드로 추측하지 않는다(교차 빌드)
-        vector<string>       _targetFlags;         ///< --target-option (여러 번): 그 타깃의 컴파일 옵션 그대로(CMake 의 COMPILE_OPTIONS). 설정의 `target_options` 표가 libclang 인자로 바꾸고, 표에 없는 것은 파싱에 뜻이 없어 버린다
+        vector<AbsolutePath> _listInputFile;       ///< --input (여러 번)
+        vector<string>       _listIncludePath;     ///< --include (여러 번)
+        vector<string>       _listTargetArgument;  ///< --target-arg (여러 번): 빌드 대상을 그리는 clang 인자(타깃 매크로 `-D` · `--target=` · `--sysroot=` · `-isystem`). CMake 가 대상 빌드의 값으로 넘긴다 — 파서가 자기(호스트) 빌드로 추측하지 않는다(교차 빌드)
+        vector<string>       _listTargetFlag;      ///< --target-option (여러 번): 그 타깃의 컴파일 옵션 그대로(CMake 의 COMPILE_OPTIONS). 설정의 `target_options` 표가 libclang 인자로 바꾸고, 표에 없는 것은 파싱에 뜻이 없어 버린다
         AbsolutePath         _outputDir;           ///< --output: 컴파일되는 생성 파일(.cpp · .inl · .h)
         AbsolutePath         _intermediateDir;     ///< --intermediate: 빌드 도구만 읽는 것(스탬프 · 목록 · 실행 표식)
         AbsolutePath         _configPath;          ///< --config: 커밋된 ParserConfig.json 의 절대 경로

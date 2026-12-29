@@ -54,6 +54,6 @@ namespace sw
         void runFramePass( GameObjectManager& manager );
 
     private:
-        vector<ComponentHandle> _handleScratchList; ///< 타입 하나를 도는 동안의 핸들 사본(재사용 버퍼)
+        vector<ComponentHandle> _listHandleScratch; ///< 타입 하나를 도는 동안의 핸들 사본(재사용 버퍼)
     };
 } // namespace sw

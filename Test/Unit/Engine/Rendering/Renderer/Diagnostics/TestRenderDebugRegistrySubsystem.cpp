@@ -52,24 +52,24 @@ SW_TEST_CASE( RenderDebugRegistryTest, FrameRecordsDrawsInPassOrder )
     SW_EXPECT_FALSE( registry.isRecording() );
 
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getDrawEventSerial() );
-    vector<FrameDebugDrawEvent> events;
-    registry.copyDrawEvents( events );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, events.size() );
-    SW_EXPECT_EQUAL( string( "DepthPrepass" ), events[0]._passName );
-    SW_EXPECT_EQUAL( string( "GBuffer" ), events[1]._passName );
-    SW_EXPECT_EQUAL( 0u, events[1]._drawIndex );
-    SW_EXPECT_EQUAL( 2u, events[3]._drawIndex );
-    SW_EXPECT_TRUE( events[3]._bSkipped != SW_FALSE );
-    SW_EXPECT_EQUAL( string( "Forward" ), events[4]._passName );
+    vector<FrameDebugDrawEvent> listEvent;
+    registry.copyDrawEvents( listEvent );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listEvent.size() );
+    SW_EXPECT_EQUAL( string( "DepthPrepass" ), listEvent[0]._passName );
+    SW_EXPECT_EQUAL( string( "GBuffer" ), listEvent[1]._passName );
+    SW_EXPECT_EQUAL( 0u, listEvent[1]._drawIndex );
+    SW_EXPECT_EQUAL( 2u, listEvent[3]._drawIndex );
+    SW_EXPECT_TRUE( listEvent[3]._bSkipped != SW_FALSE );
+    SW_EXPECT_EQUAL( string( "Forward" ), listEvent[4]._passName );
 
     const RenderFrameStats stats = registry.getStats();
     SW_EXPECT_EQUAL( uint64{ 3 }, stats._drawCount ); // 그린 셋만
     SW_EXPECT_EQUAL( uint64{ 40 }, stats._triangleCount );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._passes.size() ); // 낸 드로우가 없는 Forward 는 빠지고 삼각형 많은 것 먼저
-    SW_EXPECT_EQUAL( string( "GBuffer" ), stats._passes[0]._passName );
-    SW_EXPECT_EQUAL( uint64{ 2 }, stats._passes[0]._drawCount );
-    SW_EXPECT_EQUAL( uint64{ 30 }, stats._passes[0]._triangleCount );
-    SW_EXPECT_EQUAL( string( "DepthPrepass" ), stats._passes[1]._passName );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listPass.size() ); // 낸 드로우가 없는 Forward 는 빠지고 삼각형 많은 것 먼저
+    SW_EXPECT_EQUAL( string( "GBuffer" ), stats._listPass[0]._passName );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._listPass[0]._drawCount );
+    SW_EXPECT_EQUAL( uint64{ 30 }, stats._listPass[0]._triangleCount );
+    SW_EXPECT_EQUAL( string( "DepthPrepass" ), stats._listPass[1]._passName );
 }
 
 /**
@@ -112,15 +112,15 @@ SW_TEST_CASE( RenderDebugRegistryTest, StatsOnlyWhenWanted )
     registry.endFrame();
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getStats()._serial );
     const RenderFrameStats stats = registry.getStats();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._meshes.size() );
-    SW_EXPECT_EQUAL( string( "game/models/big.mesh" ), stats._meshes[0]._name );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._materials.size() ); // 삼각형 많은 것 먼저
-    SW_EXPECT_EQUAL( string( "stone" ), stats._materials[0]._name );
-    SW_EXPECT_EQUAL( uint64{ 34 }, stats._materials[0]._triangleCount );
-    SW_EXPECT_EQUAL( 2u, stats._groupBreaks[static_cast<uint32>( DrawGroupBreak::Pipeline )] );
-    SW_EXPECT_EQUAL( 0u, stats._groupBreaks[static_cast<uint32>( DrawGroupBreak::None )] );
-    SW_EXPECT_EQUAL( uint64{ 2 }, stats._meshes[1]._batchCount );
-    SW_EXPECT_EQUAL( uint64{ 8 }, stats._meshes[1]._triangleCount );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listMesh.size() );
+    SW_EXPECT_EQUAL( string( "game/models/big.mesh" ), stats._listMesh[0]._name );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listMaterial.size() ); // 삼각형 많은 것 먼저
+    SW_EXPECT_EQUAL( string( "stone" ), stats._listMaterial[0]._name );
+    SW_EXPECT_EQUAL( uint64{ 34 }, stats._listMaterial[0]._triangleCount );
+    SW_EXPECT_EQUAL( 2u, stats._arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Pipeline )] );
+    SW_EXPECT_EQUAL( 0u, stats._arrGroupBreak[static_cast<uint32>( DrawGroupBreak::None )] );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._listMesh[1]._batchCount );
+    SW_EXPECT_EQUAL( uint64{ 8 }, stats._listMesh[1]._triangleCount );
     SW_EXPECT_EQUAL( uint64{ 4 }, registry.getStats()._triangleCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, registry.getDrawEventSerial() ); // 프레임 디버거가 꺼져 있어 기록은 없다
 }
@@ -178,27 +178,27 @@ SW_TEST_CASE( RenderDebugRegistryTest, BufferReadRequestIsReplaced )
  */
 SW_TEST_CASE( RenderDebugRegistryTest, StepMovesAcrossPassesAndClamps )
 {
-    vector<FrameDebugDrawEvent> events( 3 );
-    events[0]._passName  = "DepthPrepass";
-    events[0]._drawIndex = 0;
-    events[1]._passName  = "GBuffer";
-    events[1]._drawIndex = 0;
-    events[2]._passName  = "GBuffer";
-    events[2]._drawIndex = 1;
+    vector<FrameDebugDrawEvent> listEvent( 3 );
+    listEvent[0]._passName  = "DepthPrepass";
+    listEvent[0]._drawIndex = 0;
+    listEvent[1]._passName  = "GBuffer";
+    listEvent[1]._drawIndex = 0;
+    listEvent[2]._passName  = "GBuffer";
+    listEvent[2]._drawIndex = 1;
 
     FrameDebuggerSettings settings{};
-    settings = RenderDebugRegistrySubsystem::stepStop( events, settings, 1 ); // 기록에 없는 지점 → 처음
+    settings = RenderDebugRegistrySubsystem::stepStop( listEvent, settings, 1 ); // 기록에 없는 지점 → 처음
     SW_EXPECT_EQUAL( string( "DepthPrepass" ), settings._stopPass );
     SW_EXPECT_TRUE( settings._bEnabled != SW_FALSE );
-    settings = RenderDebugRegistrySubsystem::stepStop( events, settings, 1 );
+    settings = RenderDebugRegistrySubsystem::stepStop( listEvent, settings, 1 );
     SW_EXPECT_EQUAL( string( "GBuffer" ), settings._stopPass );
     SW_EXPECT_EQUAL( 0u, settings._stopDraw );
-    settings = RenderDebugRegistrySubsystem::stepStop( events, settings, 5 ); // 끝에 붙는다
+    settings = RenderDebugRegistrySubsystem::stepStop( listEvent, settings, 5 ); // 끝에 붙는다
     SW_EXPECT_EQUAL( 1u, settings._stopDraw );
-    settings = RenderDebugRegistrySubsystem::stepStop( events, settings, -1 );
+    settings = RenderDebugRegistrySubsystem::stepStop( listEvent, settings, -1 );
     SW_EXPECT_EQUAL( 0u, settings._stopDraw );
-    SW_REQUIRE_TRUE( RenderDebugRegistrySubsystem::findStopEvent( events, settings ).has_value() );
-    SW_EXPECT_EQUAL( 1u, *RenderDebugRegistrySubsystem::findStopEvent( events, settings ) );
+    SW_REQUIRE_TRUE( RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ).has_value() );
+    SW_EXPECT_EQUAL( 1u, *RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ) );
 }
 
 SW_TEST_FILE_END()

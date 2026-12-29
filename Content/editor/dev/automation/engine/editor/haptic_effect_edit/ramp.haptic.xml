@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 진동 효과 창 시나리오(editor/haptic_effect_edit)의 원본 — 1 초에 걸쳐 걷히는 키 둘 -->
 <HapticEffectDef>
-	<_keys>
+	<_listKey>
 		<HapticKeyDef _time="0" _low="0.8" _high="0.6"/>
 		<HapticKeyDef _time="1" _low="0.2" _high="0.2"/>
-	</_keys>
+	</_listKey>
 </HapticEffectDef>

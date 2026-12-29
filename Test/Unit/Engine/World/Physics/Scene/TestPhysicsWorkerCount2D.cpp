@@ -28,10 +28,10 @@ namespace
         static const utf8* getSettingsText()
         {
             return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-                <_channels><CollisionChannelDef _name="Solid" /></_channels>
-                <_profiles><CollisionProfileDef _name="Solid" _objectChannel="Solid" /></_profiles>
-                <_materials><PhysicsMaterialDef _name="Default" /></_materials>
-                <_groundQueryLayers><item>Solid</item></_groundQueryLayers>
+                <_listChannel><CollisionChannelDef _name="Solid" /></_listChannel>
+                <_listProfile><CollisionProfileDef _name="Solid" _objectChannel="Solid" /></_listProfile>
+                <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
+                <_listGroundQueryLayer><item>Solid</item></_listGroundQueryLayer>
             </PhysicsSettings>)";
         }
 
@@ -41,7 +41,7 @@ namespace
             box._type        = PhysicsShapeType2D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc2D desc;
-            desc._shapes.push_back( box );
+            desc._listShape.push_back( box );
             desc._position = position;
             desc._type     = type;
             desc._layer    = layer;
@@ -66,7 +66,7 @@ namespace
             }
 
             (void)pScene->createBody( makeBox( float2{ 0.0f, -0.5f }, float2{ 40.0f, 0.5f }, PhysicsBodyType::Static, layer ) );
-            vector<PhysicsBodyHandle> bodies;
+            vector<PhysicsBodyHandle> listBody;
             for ( uint32 row = 0; row < kRow; ++row )
             {
                 for ( uint32 column = 0; column < kColumn; ++column )
@@ -74,7 +74,7 @@ namespace
                     // 줄마다 반 칸 어긋나게 쌓아 접촉이 많이(솔버 블록이 여럿) 생기게 한다.
                     const float32 x = ( static_cast<float32>( column ) - kColumn * 0.5f ) * 1.05f + ( ( row & 1u ) != 0 ? 0.5f : 0.0f );
                     const float32 y = 0.5f + static_cast<float32>( row ) * 1.05f;
-                    bodies.push_back( pScene->createBody( makeBox( float2{ x, y }, float2{ 0.5f, 0.5f }, PhysicsBodyType::Dynamic, layer ) ) );
+                    listBody.push_back( pScene->createBody( makeBox( float2{ x, y }, float2{ 0.5f, 0.5f }, PhysicsBodyType::Dynamic, layer ) ) );
                 }
             }
             for ( uint32 step = 0; step < kStepCount; ++step )
@@ -82,18 +82,18 @@ namespace
                 pScene->step( kStep );
             }
 
-            vector<float32> results;
-            results.reserve( bodies.size() * 3 );
-            for ( const PhysicsBodyHandle body : bodies )
+            vector<float32> listResult;
+            listResult.reserve( listBody.size() * 3 );
+            for ( const PhysicsBodyHandle body : listBody )
             {
                 float2  position{};
                 float32 rotation = 0.0f;
                 SW_EXPECT_TRUE( pScene->tryGetBodyTransform( body, position, rotation ) );
-                results.push_back( position._x );
-                results.push_back( position._y );
-                results.push_back( rotation );
+                listResult.push_back( position._x );
+                listResult.push_back( position._y );
+                listResult.push_back( rotation );
             }
-            return results;
+            return listResult;
         }
     };
 } // namespace
@@ -102,14 +102,14 @@ namespace
 SW_TEST_CASE( PhysicsWorkerCount2DTest, StepIsDeterministicAcrossWorkerCounts )
 {
     using Internal                     = PhysicsWorkerCount2DTestInternal;
-    const vector<float32> singleList   = Internal::simulatePile( 1 );
-    const vector<float32> parallelList = Internal::simulatePile( 4 );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kColumn * Internal::kRow * 3 ), singleList.size() );
-    SW_REQUIRE_EQUAL( singleList.size(), parallelList.size() );
+    const vector<float32> listSingle   = Internal::simulatePile( 1 );
+    const vector<float32> listParallel = Internal::simulatePile( 4 );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kColumn * Internal::kRow * 3 ), listSingle.size() );
+    SW_REQUIRE_EQUAL( listSingle.size(), listParallel.size() );
     uint32 mismatchCount = 0;
-    for ( size_t index = 0; index < singleList.size(); ++index )
+    for ( size_t index = 0; index < listSingle.size(); ++index )
     {
-        mismatchCount += ( singleList[index] != parallelList[index] ) ? 1u : 0u;
+        mismatchCount += ( listSingle[index] != listParallel[index] ) ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 }

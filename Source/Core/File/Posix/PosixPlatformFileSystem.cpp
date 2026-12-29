@@ -411,11 +411,11 @@ namespace sw
     {
         if ( path.empty() )
             return false;
-        const timespec times[2] = {
+        const timespec arrTime[2] = {
             { 0, UTIME_OMIT },
             PosixPlatformFileSystemInternal::fromTicks( ticks )
         }; // 접근 시각은 건드리지 않는다
-        return utimensat( AT_FDCWD, PosixPlatformFileSystemInternal::toNative( path ).c_str(), times, 0 ) == 0;
+        return utimensat( AT_FDCWD, PosixPlatformFileSystemInternal::toNative( path ).c_str(), arrTime, 0 ) == 0;
     }
 
     int64 PlatformFileSystem::getNowTicks()
@@ -554,10 +554,10 @@ namespace sw
     string PlatformFileSystem::describeLastError()
     {
         const int code = errno;
-        utf8      codes[constant::buffer::kMax64];
-        formatstring( codes, constant::buffer::kMax64, " (%#)", code );
+        utf8      arrCode[constant::buffer::kMax64];
+        formatstring( arrCode, constant::buffer::kMax64, " (%#)", code );
         string message{ std::strerror( code ) };
-        message.append( codes );
+        message.append( arrCode );
         return message;
     }
 } // namespace sw

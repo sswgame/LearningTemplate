@@ -103,10 +103,10 @@ namespace sw
         void releaseSubscription( uint64 id );
 
     private:
-        vector<CacheReply>                      _replyScratchList;
-        vector<CacheMessage>                    _messageScratchList;
-        vector<MessageDelegate>                 _dispatchScratchList;
-        vector<ChannelSubscriber>               _subscribers;
+        vector<CacheReply>                      _listReplyScratch;
+        vector<CacheMessage>                    _listMessageScratch;
+        vector<MessageDelegate>                 _listDispatchScratch;
+        vector<ChannelSubscriber>               _listSubscriber;
         PendingRequestTable<uint64, CacheReply> _replies; ///< 답을 기다리는 요청(주인 몫의 번호가 주인이다)
         ICacheStore*                            _pStore;
         IDAllocator<uint64>                     _subscriptionIDAllocator;

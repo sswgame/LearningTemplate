@@ -36,7 +36,7 @@ namespace sw
             }
 
             /** @brief 매크로 단계가 될 수 있는 퀵슬롯 칸(지금 쪽의 아이템 · 어빌리티)마다 줄을 붙입니다. @p pCommand 는 줄 명령 함수 이름, @p pLabelKey 는 `{entry}` 를 받는 현지화 키입니다. */
-            static void appendSlotRows( const QuickSlotComponent& quickSlot, const utf8* pCommand, const utf8* pLabelKey, vector<PanelRow>& outRows )
+            static void appendSlotRows( const QuickSlotComponent& quickSlot, const utf8* pCommand, const utf8* pLabelKey, vector<PanelRow>& outListRow )
             {
                 for ( int32 local = 0; local < QuickSlotBar::kSlotsPerPage; ++local )
                 {
@@ -44,7 +44,7 @@ namespace sw
                     const QuickSlotEntry entry = quickSlot.getBar().getEntry( slot );
                     if ( entry.isEmpty() || entry._type == QuickSlotType::Macro )
                         continue;
-                    outRows.push_back( makeRow( LocalizedMessage( pLabelKey ).addText( "entry", entry._entryID.c_str() ).str(), pCommand, slot ) );
+                    outListRow.push_back( makeRow( LocalizedMessage( pLabelKey ).addText( "entry", entry._entryID.c_str() ).str(), pCommand, slot ) );
                 }
             }
         };
@@ -89,10 +89,10 @@ namespace sw
         return pMacro;
     }
 
-    void GameMacroEditorComponent::populateRows( vector<PanelRow>& outRows )
+    void GameMacroEditorComponent::populateRows( vector<PanelRow>& outListRow )
     {
         using Internal = GameMacroEditorComponentInternal;
-        outRows.clear();
+        outListRow.clear();
         const GameMacroComponent* const pMacros    = getOwner().getComponent<GameMacroComponent>();
         const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
         const bool                      bReady     = pMacros != nullptr && pQuickSlot != nullptr;
@@ -101,50 +101,50 @@ namespace sw
         const GameMacro* const pMacro = selectCurrent( *pMacros );
         if ( pMacro == nullptr )
         {
-            outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "None" ) ) );
-            Internal::appendSlotRows( *pQuickSlot, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, newMacro ), SW_LOCKEYREF( "GameMacro", "NewFrom" ), outRows );
+            outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "None" ) ) );
+            Internal::appendSlotRows( *pQuickSlot, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, newMacro ), SW_LOCKEYREF( "GameMacro", "NewFrom" ), outListRow );
             return;
         }
-        const int32 stepCount = static_cast<int32>( pMacro->_steps.size() );
+        const int32 stepCount = static_cast<int32>( pMacro->_listStep.size() );
         _selectedStep         = MathUtil::clamp( _selectedStep, 0, MathUtil::max( stepCount - 1, 0 ) );
 
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 매크로 · 칸 · 능력치 이름은 데이터의 id 그대로다.
-        outRows.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Name" ).addText( "name", pMacro->_name.c_str() ).str() ) );
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "Next" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, nextMacro ), 0, pMacros->getMacros().size() > 1 ) );
-        outRows.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Mode" ).addKey( "mode", LocalizedText::makeEnumKey( pMacro->_mode ) ).str(), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, toggleMode ) ) );
-        outRows.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Repeat" ).addInteger( "count", pMacro->_repeat ).str(), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleRepeat ) ) ); // 0 은 멈출 때까지
+        outListRow.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Name" ).addText( "name", pMacro->_name.c_str() ).str() ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "Next" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, nextMacro ), 0, pMacros->getMacros().size() > 1 ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Mode" ).addKey( "mode", LocalizedText::makeEnumKey( pMacro->_mode ) ).str(), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, toggleMode ) ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Repeat" ).addInteger( "count", pMacro->_repeat ).str(), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleRepeat ) ) ); // 0 은 멈출 때까지
         for ( int32 index = 0; index < stepCount; ++index )
         {
-            const GameMacroStep& step = pMacro->_steps[static_cast<size_t>( index )];
-            outRows.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Step" )
-                                                      .addText( "marker", index == _selectedStep ? ">" : " " )
-                                                      .addInteger( "index", index + 1 )
-                                                      .addText( "entry", step._action._entryID.c_str() )
-                                                      .addDecimal( "delay", step._delay.toSecondsFloat32(), Internal::kShownDigits )
-                                                      .str(),
-                                                  SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, selectStep ), index ) );
+            const GameMacroStep& step = pMacro->_listStep[static_cast<size_t>( index )];
+            outListRow.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "Step" )
+                                                         .addText( "marker", index == _selectedStep ? ">" : " " )
+                                                         .addInteger( "index", index + 1 )
+                                                         .addText( "entry", step._action._entryID.c_str() )
+                                                         .addDecimal( "delay", step._delay.toSecondsFloat32(), Internal::kShownDigits )
+                                                         .str(),
+                                                     SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, selectStep ), index ) );
         }
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "StepUp" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, moveStepUp ), 0, _selectedStep > 0 ) );
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "StepDown" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, moveStepDown ), 0, _selectedStep + 1 < stepCount ) );
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "DelayShorter" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, decreaseDelay ) ) );
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "DelayLonger" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, increaseDelay ) ) );
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "RemoveStep" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, removeStep ), 0, stepCount > 1 ) );
-        Internal::appendSlotRows( *pQuickSlot, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, addStep ), SW_LOCKEYREF( "GameMacro", "AddStep" ), outRows );
-        outRows.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "AssignQuickSlot" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, assignQuickSlot ) ) );
-        Internal::appendSlotRows( *pQuickSlot, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, newMacro ), SW_LOCKEYREF( "GameMacro", "NewFrom" ), outRows );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "StepUp" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, moveStepUp ), 0, _selectedStep > 0 ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "StepDown" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, moveStepDown ), 0, _selectedStep + 1 < stepCount ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "DelayShorter" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, decreaseDelay ) ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "DelayLonger" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, increaseDelay ) ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "RemoveStep" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, removeStep ), 0, stepCount > 1 ) );
+        Internal::appendSlotRows( *pQuickSlot, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, addStep ), SW_LOCKEYREF( "GameMacro", "AddStep" ), outListRow );
+        outListRow.push_back( Internal::makeRow( SW_LOCKEYREF( "GameMacro", "AssignQuickSlot" ), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, assignQuickSlot ) ) );
+        Internal::appendSlotRows( *pQuickSlot, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, newMacro ), SW_LOCKEYREF( "GameMacro", "NewFrom" ), outListRow );
         // 조건 줄은 맨 끝에 둔다 — 앞 줄 번호가 그대로다. 비율 1 · 0 은 끔이다.
         if ( stepCount > 0 )
         {
-            const string label = SW_LOCALIZED_MESSAGE( "GameMacro", "StepHealth" ).addDecimal( "ratio", pMacro->_steps[static_cast<size_t>( _selectedStep )]._maxHealthRatio, Internal::kShownDigits ).str();
-            outRows.push_back( Internal::makeRow( label, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleStepHealth ) ) );
+            const string label = SW_LOCALIZED_MESSAGE( "GameMacro", "StepHealth" ).addDecimal( "ratio", pMacro->_listStep[static_cast<size_t>( _selectedStep )]._maxHealthRatio, Internal::kShownDigits ).str();
+            outListRow.push_back( Internal::makeRow( label, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleStepHealth ) ) );
         }
-        outRows.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "StopHealth" ).addDecimal( "ratio", pMacro->_stopHealthRatio, Internal::kShownDigits ).str(), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleStopHealth ) ) );
+        outListRow.push_back( Internal::makeRow( SW_LOCALIZED_MESSAGE( "GameMacro", "StopHealth" ).addDecimal( "ratio", pMacro->_stopHealthRatio, Internal::kShownDigits ).str(), SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleStopHealth ) ) );
         const hashed_string& attribute = pMacros->getPolicy()._stepAttribute;
         if ( stepCount > 0 && attribute.empty() == false )
         {
-            const GameMacroStep& step  = pMacro->_steps[static_cast<size_t>( _selectedStep )];
+            const GameMacroStep& step  = pMacro->_listStep[static_cast<size_t>( _selectedStep )];
             const string         label = SW_LOCALIZED_MESSAGE( "GameMacro", "StepAttribute" ).addText( "attribute", attribute.c_str() ).addDecimal( "value", step._attribute.empty() ? 0.0f : step._minAttribute, Internal::kShownDigits ).str();
-            outRows.push_back( Internal::makeRow( label, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleStepAttribute ) ) );
+            outListRow.push_back( Internal::makeRow( label, SW_FUNCTION_NAME_TEXT( GameMacroEditorComponent, cycleStepAttribute ) ) );
         }
     }
 
@@ -158,12 +158,12 @@ namespace sw
         const GameMacroComponent* const pMacros = getOwner().getComponent<GameMacroComponent>();
         if ( pMacros == nullptr )
             return false;
-        const vector<GameMacro>& macroList = pMacros->getMacros();
-        for ( size_t index = 0; index < macroList.size(); ++index )
+        const vector<GameMacro>& listMacro = pMacros->getMacros();
+        for ( size_t index = 0; index < listMacro.size(); ++index )
         {
-            if ( macroList[index]._name != _macroName )
+            if ( listMacro[index]._name != _macroName )
                 continue;
-            _macroName    = macroList[( index + 1 ) % macroList.size()]._name;
+            _macroName    = listMacro[( index + 1 ) % listMacro.size()]._name;
             _selectedStep = 0;
             return true;
         }

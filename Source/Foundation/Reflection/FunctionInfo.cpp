@@ -23,7 +23,7 @@ namespace sw
         : _name{}
         , _hashName{}
         , _returnTypeName{}
-        , _parameters{}
+        , _listParameter{}
         , _metadata{}
         , _invoker{}
         , _pReturnType{ nullptr }
@@ -34,16 +34,16 @@ namespace sw
         : _name{ desc._pName }
         , _hashName{ desc._pLookupName }
         , _returnTypeName{ desc._pReturnTypeName }
-        , _parameters{}
+        , _listParameter{}
         , _metadata{}
         , _invoker{ desc._pConstruct != nullptr ? SW_DELEGATE_METHOD( Delegate<TaskValue( void*, const TaskArgs& )>, &FunctionDesc::invokeConstructor, &desc ) // 표는 정적 저장소라 줄 주소가 모듈 수명 동안 산다
                                                 : SW_DELEGATE_LAMBDA( Delegate<TaskValue( void*, const TaskArgs& )>, desc._pInvoke ) }
         , _pReturnType{ desc._pReturnType }
     {
-        _parameters.reserve( desc._parameterCount );
+        _listParameter.reserve( desc._parameterCount );
         for ( uint32 index = 0; index < desc._parameterCount; ++index )
         {
-            _parameters.emplace_back( desc._pParameters[index] );
+            _listParameter.emplace_back( desc._pParameters[index] );
         }
         if ( desc.hasMetadata() )
             desc.applyTo( _metadata.edit() );
@@ -124,22 +124,22 @@ namespace sw
 
     EventInfo::EventInfo( const EventDesc& desc )
         : _name{ desc._pName }
-        , _parameters{}
+        , _listParameter{}
         , _metadata{}
         , _pOps{ nullptr }
         , _offset{ desc._offset }
     {
-        _parameters.reserve( desc._parameterCount );
+        _listParameter.reserve( desc._parameterCount );
         for ( uint32 index = 0; index < desc._parameterCount; ++index )
         {
-            _parameters.emplace_back( desc._pParameters[index] );
+            _listParameter.emplace_back( desc._pParameters[index] );
         }
         setOps( desc._pOps ); // 인자 변환 표는 필드 타입의 템플릿 인자에서 온다
     }
 
     EventInfo::EventInfo() noexcept
         : _name{}
-        , _parameters{}
+        , _listParameter{}
         , _metadata{}
         , _pOps{ nullptr }
         , _offset{ 0 }
@@ -152,11 +152,11 @@ namespace sw
         if ( pOps == nullptr )
             return;
         // 선언에서 이름을 못 읽은 인자도 자리는 있어야 한다 — 부르기 · 묶기는 템플릿 인자 수를 따른다.
-        if ( _parameters.size() < pOps->_parameterCount )
-            _parameters.resize( pOps->_parameterCount );
+        if ( _listParameter.size() < pOps->_parameterCount )
+            _listParameter.resize( pOps->_parameterCount );
         for ( uint32 paramIndex = 0; paramIndex < pOps->_parameterCount; ++paramIndex )
         {
-            FunctionParameterInfo& parameter = _parameters[paramIndex];
+            FunctionParameterInfo& parameter = _listParameter[paramIndex];
             parameter._pType                 = pOps->_ppParameterType[paramIndex];
             if ( parameter._typeName.empty() && parameter._pType != nullptr )
                 parameter._typeName = string( parameter._pType->_pGetTypeName().c_str() );

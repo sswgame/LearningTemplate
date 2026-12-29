@@ -1,8 +1,8 @@
 <AssetMeta _guid="9bf779d6ae6ea894a9f6228b8f66a2ed" _source="mage_cyan.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="752e5a0b2bae004fef68781fb00b1e70" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

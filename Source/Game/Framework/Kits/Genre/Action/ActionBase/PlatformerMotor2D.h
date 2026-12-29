@@ -55,7 +55,7 @@ namespace sw
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
         void               setTile( int32 x, int32 y, PlatformTile tile );
         /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 `setTile` 이면 칸 수만큼 할당). */
-        void setTiles( const vector<int2>& cells, PlatformTile tile );
+        void setTiles( const vector<int2>& listCell, PlatformTile tile );
         void fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );
         /** @brief 글자로 칠합니다. 줄마다 한 행(첫 줄이 맨 위)이고, '#' 는 벽, '-' 는 한쪽 발판, 'H' 는 사다리, '^' 는 위험, '/' · '\' 는 오르막 · 내리막 경사, 나머지는 빈 타일입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin );
@@ -84,7 +84,7 @@ namespace sw
         bool writeTile( int32 x, int32 y, PlatformTile tile );
 
     private:
-        vector<PlatformTile> _tiles{};
+        vector<PlatformTile> _listTile{};
         IdentityToken        _revision{};
         float2               _origin{};
         float32              _tileSize{ 1.0f };

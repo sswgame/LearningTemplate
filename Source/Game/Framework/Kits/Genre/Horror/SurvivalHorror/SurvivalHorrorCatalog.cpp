@@ -47,13 +47,13 @@ namespace sw
     XMLElementReadResult SurvivalHorrorCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                        = XMLCatalogElement<SurvivalHorrorCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<SurvivalHorrorCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&SurvivalHorrorCatalog::loadCombine>( "Combine" ),
             Element::of<&SurvivalHorrorCatalog::loadSequence>( "Sequence" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
         // 자물쇠 · 순서 퍼즐 · 추리는 세션의 풀린 집합 하나를 id 로 함께 쓴다. id 가 겹치면 하나를 풀 때 다른 것도 풀린 것이 되므로 파일째 거절한다.
         bool bSharedID = false;
         for ( const SurvivalHorrorSequenceDef& sequence : _sequenceCatalog.getAll() )
@@ -107,7 +107,7 @@ namespace sw
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
         auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context );
-        for ( const ClueLink& link : deduction._requiredLinks )
+        for ( const ClueLink& link : deduction._listRequiredLink )
         {
             // 자기 자신과의 연결은 보드가 받지 않으므로 그런 결론은 낼 수 없다.
             if ( link._first != link._second )
@@ -128,13 +128,13 @@ namespace sw
             SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.UnknownKeyItem", "SurvivalHorrorCatalog: lock '%#' needs key '%#' - not in the item catalog", lock._id.c_str(), lock._keyItem.c_str() );
             bValid = false;
         }
-        vector<hashed_string> itemIDs;
+        vector<hashed_string> listItemID;
         for ( const RecipeDef& recipe : _recipeCatalog.getAll() )
         {
             for ( const ItemStackList* pStacks : { &recipe._inputs, &recipe._outputs } )
             {
-                pStacks->getItemIDs( itemIDs );
-                for ( const hashed_string& itemID : itemIDs )
+                pStacks->getItemIDs( listItemID );
+                for ( const hashed_string& itemID : listItemID )
                 {
                     if ( items.find( itemID ) != nullptr )
                         continue;

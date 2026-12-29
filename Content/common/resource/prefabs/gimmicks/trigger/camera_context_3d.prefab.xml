@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="CameraContextVolume3D">
 	<GameObject _schemaVersion="0" _name="CameraContextVolume3D" _bActive="true">
-		<_components>
+		<_listComponent>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_shapes>
+				<_listShape>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1.5,1.5,1.5"
 					                    _radius="0.5"
@@ -28,14 +28,14 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_points />
-						<_indices />
+						<_listPoint />
+						<_listIndex />
 					</PhysicsShapeDesc3D>
-				</_shapes>
+				</_listShape>
 			</RigidBodyComponent>
 			<CameraContextVolumeComponent _localID="9203417765120938417" _componentName="CameraContextVolumeComponent"
 			                              _bActive="true"
 			                              _context="Indoor" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

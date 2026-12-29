@@ -6,7 +6,7 @@
 # ------------------------------------------------------------------------------
 # 1) 기대는 키트 — 온라인 · 저장 키트(`Kits/Feature/Online` · `Kits/Feature/Storage`)의 Runtime · Server 모듈 전부(한 프로세스 서버 조립 `LoadBotLocalServer`). 하나라도 꺼져 있으면 짓지 않는다.
 #    목록은 그 폴더의 매니페스트(`<모듈>.module.json`)에서 낸다 — 새 온라인 키트가 손 목록에서 빠져 그 단위 테스트가 어느 실행에도 등록되지 않는 일이 없다.
-#    시나리오가 쓰지 않는 키트(관리)도 싣는다 — 봇이 온라인 키트 단위 테스트의 호스트다(`UnitTests.OnlineKits`). 싣기만 하고 켜는 것은 설정 파일의 `_kitMap` 이다.
+#    시나리오가 쓰지 않는 키트(관리)도 싣는다 — 봇이 온라인 키트 단위 테스트의 호스트다(`UnitTests.OnlineKits`). 싣기만 하고 켜는 것은 설정 파일의 `_mapKit` 이다.
 #    Client 모듈(`Game_Client_*`)과 Editor 플러그인은 봇이 싣지 않는다.
 # ------------------------------------------------------------------------------
 # 폴더 와일드카드는 sw_glob_source_tree 가 받지 않아 두 키트 폴더 아래를 훑은 뒤 `<키트>/(Runtime|Server)/<모듈>.module.json` 깊이만 남긴다.
@@ -28,7 +28,7 @@ foreach(kit IN LISTS load_bot_kit)
 	endif()
 endforeach()
 # 키트의 개발 몫(개발 기능 DLL — 가짜 영수증 · 푸시 제공자 종류, 개발 티켓 키 · 가벼운 해시)은 배포 서버 오브젝트에 없다. 봇의 서버 조립(`LoadBot.online.json`)이 쓰므로 키트와 함께 싣는다.
-# 목록은 매니페스트의 종류(DevFeature)와 대상(`_targets` 이 Server)에서 낸다 — 서버 개발 몫이 더해져도 손 목록에서 빠지지 않는다.
+# 목록은 매니페스트의 종류(DevFeature)와 대상(`_listTarget` 이 Server)에서 낸다 — 서버 개발 몫이 더해져도 손 목록에서 빠지지 않는다.
 # 개발 기능 DLL 은 의존 키트를 링크하므로 키트 의존이 모두 위 봇 키트 목록 안인 것만 싣는다(밖의 키트를 끌고 오면 봇이 싣지 않은 키트가 올라온다).
 get_property(load_bot_dev_feature_all GLOBAL PROPERTY SW_MODULE_ORDER_DevFeature)
 set(load_bot_dev_feature)

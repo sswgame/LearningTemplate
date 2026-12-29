@@ -90,10 +90,10 @@ namespace
         {
             if ( provider.tryMakeX25519KeyPair( outClient._keyPair ) == false )
                 return false;
-            if ( NetPacketSealer::deriveServerKeys( provider, NetAEADAlgorithm::AES256Gcm, outClient._keyPair._publicKeys, nullptr, kClientSalt, kServerSalt, kProtocolID,
+            if ( NetPacketSealer::deriveServerKeys( provider, NetAEADAlgorithm::AES256Gcm, outClient._keyPair._arrPublicKey, nullptr, kClientSalt, kServerSalt, kProtocolID,
                                                     outServer ) == false )
                 return false;
-            return NetPacketSealer::deriveClientKeys( provider, NetAEADAlgorithm::AES256Gcm, outServer._keyPair._publicKeys, nullptr, kClientSalt, kServerSalt, kProtocolID,
+            return NetPacketSealer::deriveClientKeys( provider, NetAEADAlgorithm::AES256Gcm, outServer._keyPair._arrPublicKey, nullptr, kClientSalt, kServerSalt, kProtocolID,
                                                       outClient );
         }
     };
@@ -107,15 +107,15 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
     NetSlotSecurity server;
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     // 서버는 키를 만든 뒤 비밀 키를 지운다(공개 키는 수락을 다시 보낼 때 쓴다).
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( server._keyPair._privateKeys[1] ) );
-    SW_EXPECT_TRUE( server._keyPair._publicKeys[1] != 0 );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( server._keyPair._arrPrivateKey[1] ) );
+    SW_EXPECT_TRUE( server._keyPair._arrPublicKey[1] != 0 );
 
     NetPacketSealer clientSealer;
     BitWriter       writer;
-    SecretBuffer    plainList;
-    plainList.appendByte( 0xEE ); // 연 평문은 뒤에 덧붙는다 — 앞의 바이트는 그대로
-    const uint8 plainArray[] = { 10, 20, 30, 40, 50 };
-    SW_REQUIRE_TRUE( clientSealer.seal( client, 5, 0xCAFEBABEu, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, plainArray, 5, writer ) );
+    SecretBuffer    listPlain;
+    listPlain.appendByte( 0xEE ); // 연 평문은 뒤에 덧붙는다 — 앞의 바이트는 그대로
+    const uint8 arrPlain[] = { 10, 20, 30, 40, 50 };
+    SW_REQUIRE_TRUE( clientSealer.seal( client, 5, 0xCAFEBABEu, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 5, writer ) );
     SW_EXPECT_EQUAL( NetPacketSealer::kSecureHeadSize + 5 + NetSecurityConstant::kAEADTagSize, writer.getByteCount() );
     const vector<uint8> body( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
     SW_EXPECT_EQUAL( 5, static_cast<int32>( body[0] ) );    // 종류
@@ -123,21 +123,21 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
     SW_EXPECT_EQUAL( 0, static_cast<int32>( body[12] ) );   // 첫 패킷 번호 0 의 마지막 바이트(빅 엔디언)
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), client._sendPacketNumber );
 
-    SW_REQUIRE_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), plainList ) ==
+    SW_REQUIRE_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
                      NetPacketSealer::OpenResult::Opened );
-    SW_REQUIRE_EQUAL( 6, static_cast<int32>( plainList.size() ) );
-    SW_EXPECT_EQUAL( 0xEE, static_cast<int32>( plainList.data()[0] ) );
-    SW_EXPECT_TRUE( Memory::compare( plainList.data() + 1, plainArray, sizeof( plainArray ) ) == 0 );
+    SW_REQUIRE_EQUAL( 6, static_cast<int32>( listPlain.size() ) );
+    SW_EXPECT_EQUAL( 0xEE, static_cast<int32>( listPlain.data()[0] ) );
+    SW_EXPECT_TRUE( Memory::compare( listPlain.data() + 1, arrPlain, sizeof( arrPlain ) ) == 0 );
 
     // 같은 번호를 다시 받으면 재전송이다.
-    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), plainList ) ==
+    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
                     NetPacketSealer::OpenResult::Replayed );
     // 같은 방향 키(서버가 서버 키로 연다)로는 열리지 않는다.
-    SW_EXPECT_TRUE( NetPacketSealer::open( client._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), plainList ) ==
+    SW_EXPECT_TRUE( NetPacketSealer::open( client._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
                     NetPacketSealer::OpenResult::AuthenticationFailed );
-    SW_EXPECT_EQUAL( 6, static_cast<int32>( plainList.size() ) ); // 열지 못한 것은 덧붙지 않는다
+    SW_EXPECT_EQUAL( 6, static_cast<int32>( listPlain.size() ) ); // 열지 못한 것은 덧붙지 않는다
     // 헤더와 태그보다 짧은 본문.
-    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), NetPacketSealer::kSecureHeadSize, plainList ) ==
+    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), NetPacketSealer::kSecureHeadSize, listPlain ) ==
                     NetPacketSealer::OpenResult::Malformed );
 }
 
@@ -150,20 +150,20 @@ SW_TEST_CASE( NetPacketSealerTest, TamperedOrForeignBodyFailsWithoutBurningThePa
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     NetPacketSealer sealer;
     BitWriter       writer;
-    SecretBuffer    plainList;
-    const uint8     plainArray[] = { 1, 2, 3 };
-    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, plainArray, 3, writer ) );
+    SecretBuffer    listPlain;
+    const uint8     arrPlain[] = { 1, 2, 3 };
+    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     vector<uint8> body( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
 
     vector<uint8> tampered = body;
     tampered[NetPacketSealer::kSecureHeadSize] ^= 0x01u;
-    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, tampered.data(), static_cast<int32>( tampered.size() ), plainList ) ==
+    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, tampered.data(), static_cast<int32>( tampered.size() ), listPlain ) ==
                     NetPacketSealer::OpenResult::AuthenticationFailed );
     // 다른 프로토콜 ID 는 AAD 가 달라 열리지 않는다.
-    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID + 1, body.data(), static_cast<int32>( body.size() ), plainList ) ==
+    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID + 1, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
                     NetPacketSealer::OpenResult::AuthenticationFailed );
     // 실패한 열기는 번호를 표시하지 않는다 — 진짜 패킷은 그 뒤에도 열린다.
-    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), plainList ) ==
+    SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
                     NetPacketSealer::OpenResult::Opened );
 }
 
@@ -179,17 +179,17 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     NetPacketSealer sealer;
     BitWriter       writer;
-    SecretBuffer    plainList;
-    const uint8     plainArray[] = { 1, 2, 3 };
+    SecretBuffer    listPlain;
+    const uint8     arrPlain[] = { 1, 2, 3 };
 
     client._sendPacketNumber = kReserved - 1;
-    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, plainArray, 3, writer ) );
+    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     const vector<uint8> lastBody( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
-    SW_REQUIRE_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, lastBody.data(), static_cast<int32>( lastBody.size() ), plainList ) ==
+    SW_REQUIRE_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, lastBody.data(), static_cast<int32>( lastBody.size() ), listPlain ) ==
                      NetPacketSealer::OpenResult::Opened );
 
     // 보내는 쪽 — 예약 번호에서 멈추고 0 으로 감기지 않는다(감기면 nonce 재사용).
-    SW_EXPECT_FALSE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, plainArray, 3, writer ) );
+    SW_EXPECT_FALSE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     SW_EXPECT_EQUAL( kReserved, client._sendPacketNumber );
 
     // 받는 쪽 — 진짜 키로 봉인한(태그가 맞는) 예약 번호 본문을 손으로 만들어도 거절한다.
@@ -198,15 +198,15 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     {
         reservedBody[static_cast<size_t>( index )] = 0xFF; // 패킷 번호 8 바이트(빅 엔디언) = 2^64-1
     }
-    uint8 aads[NetPacketSealer::kAadSize]{};
-    ByteOrderCodec::writeUint32( aads, NetPacketSealerTestInternal::kProtocolID );
-    Memory::copy( aads + 4, reservedBody.data(), NetPacketSealer::kSecureHeadSize );
-    uint8 nonces[NetSecurityConstant::kAEADNonceSize]{};
-    NetSessionKeys::makeNonce( client._keys._clientToServer._ivs, kReserved, nonces );
+    uint8 arrAad[NetPacketSealer::kAadSize]{};
+    ByteOrderCodec::writeUint32( arrAad, NetPacketSealerTestInternal::kProtocolID );
+    Memory::copy( arrAad + 4, reservedBody.data(), NetPacketSealer::kSecureHeadSize );
+    uint8 arrNonce[NetSecurityConstant::kAEADNonceSize]{};
+    NetSessionKeys::makeNonce( client._keys._clientToServer._arrIv, kReserved, arrNonce );
     reservedBody.resize( static_cast<size_t>( NetPacketSealer::kSecureHeadSize ) + 3 + NetSecurityConstant::kAEADTagSize );
-    SW_REQUIRE_TRUE( client._sendAEAD->seal( nonces, aads, NetPacketSealer::kAadSize, plainArray, 3, reservedBody.data() + NetPacketSealer::kSecureHeadSize ) );
+    SW_REQUIRE_TRUE( client._sendAEAD->seal( arrNonce, arrAad, NetPacketSealer::kAadSize, arrPlain, 3, reservedBody.data() + NetPacketSealer::kSecureHeadSize ) );
     SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, reservedBody.data(), static_cast<int32>( reservedBody.size() ),
-                                           plainList ) == NetPacketSealer::OpenResult::Replayed );
+                                           listPlain ) == NetPacketSealer::OpenResult::Replayed );
     SW_EXPECT_EQUAL( kReserved - 1, server._receive._replayWindow.getHighest() );
 }
 
@@ -218,9 +218,9 @@ SW_TEST_CASE( NetPacketSealerTest, KeyConfirmTagBindsSlotIndexAndServerSalt )
     NetSlotSecurity server;
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     SW_REQUIRE_TRUE( NetPacketSealer::sealKeyConfirmTag( server, 3, NetPacketSealerTestInternal::kServerSalt ) );
-    SW_EXPECT_TRUE( NetPacketSealer::isKeyConfirmTagValid( client, 3, NetPacketSealerTestInternal::kServerSalt, server._keyConfirmTags ) );
-    SW_EXPECT_FALSE( NetPacketSealer::isKeyConfirmTagValid( client, 4, NetPacketSealerTestInternal::kServerSalt, server._keyConfirmTags ) );
-    SW_EXPECT_FALSE( NetPacketSealer::isKeyConfirmTagValid( client, 3, NetPacketSealerTestInternal::kServerSalt + 1, server._keyConfirmTags ) );
+    SW_EXPECT_TRUE( NetPacketSealer::isKeyConfirmTagValid( client, 3, NetPacketSealerTestInternal::kServerSalt, server._arrKeyConfirmTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isKeyConfirmTagValid( client, 4, NetPacketSealerTestInternal::kServerSalt, server._arrKeyConfirmTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isKeyConfirmTagValid( client, 3, NetPacketSealerTestInternal::kServerSalt + 1, server._arrKeyConfirmTag ) );
 }
 
 SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
@@ -230,23 +230,23 @@ SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
     NetSessionSecret secret;
     for ( int32 index = 0; index < NetSecurityConstant::kSHA256Size; ++index )
     {
-        secret._byteArray[index] = static_cast<uint8>( 0xF0 ^ index );
+        secret._arrByte[index] = static_cast<uint8>( 0xF0 ^ index );
     }
-    uint8 publicArray[NetSecurityConstant::kX25519KeySize]{};
-    publicArray[0] = 9;
-    uint8 tokens[NetSecurityConstant::kMaxTokenSize]{};
-    tokens[0] = 0x42;
-    uint8 tags[NetSecurityConstant::kAEADTagSize]{};
-    SW_REQUIRE_TRUE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, publicArray, tokens, 8, tags ) );
-    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, publicArray, tokens, 8, tags ) );
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 3, publicArray, tokens, 8, tags ) );
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, publicArray, tokens, 7, tags ) );
+    uint8 arrPublic[NetSecurityConstant::kX25519KeySize]{};
+    arrPublic[0] = 9;
+    uint8 arrToken[NetSecurityConstant::kMaxTokenSize]{};
+    arrToken[0] = 0x42;
+    uint8 arrTag[NetSecurityConstant::kAEADTagSize]{};
+    SW_REQUIRE_TRUE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 3, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, arrPublic, arrToken, 7, arrTag ) );
     NetSessionSecret otherSecret = secret;
-    otherSecret._byteArray[0] ^= 0x01u;
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, otherSecret, 1, 2, publicArray, tokens, 8, tags ) );
+    otherSecret._arrByte[0] ^= 0x01u;
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, otherSecret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
     // 상한을 넘는 토큰은 AAD 를 만들지 않고 거절한다(스택 버퍼를 넘지 않는다).
-    SW_EXPECT_FALSE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, publicArray, tokens, NetSecurityConstant::kMaxTokenSize + 1,
-                                                       tags ) );
+    SW_EXPECT_FALSE( NetPacketSealer::tryComputeProofTag( provider, secret, 1, 2, arrPublic, arrToken, NetSecurityConstant::kMaxTokenSize + 1,
+                                                       arrTag ) );
 }
 
 SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFreshReceiveKeys )
@@ -280,9 +280,9 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         cluster.getServer().disconnect( 0, NetLinger::none() );
         cluster.run( 0.2 );
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Disconnected );
-        vector<NetEndpointEvent> events;
-        cluster.getServer().pollEvents( events );
-        cluster.getClient( 0 ).pollEvents( events );
+        vector<NetEndpointEvent> listEvent;
+        cluster.getServer().pollEvents( listEvent );
+        cluster.getClient( 0 ).pollEvents( listEvent );
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
         cluster.run( 0.3 );
         SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
@@ -303,10 +303,10 @@ SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconn
     test::FakeNetSecurityProvider provider;
     NetPacketSealerTestInternal::enableSessionCrypto( provider );
     FixedPrincipalAuthenticator authenticator;
-    authenticator._secret._byteArray[0] = 0x17;
+    authenticator._secret._arrByte[0] = 0x17;
     authenticator._principalID        = kFirstPrincipal;
     NetConnectCredentials credentials;
-    credentials._tokens[0] = 0x42;
+    credentials._arrToken[0] = 0x42;
     credentials._tokenSize   = 8;
     credentials._secret      = authenticator._secret;
 
@@ -338,17 +338,17 @@ SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconn
     cluster.run( 3.0 );
     SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Disconnected );
     server.pollInbound( inbound );
-    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._messages.size() );
-    SW_EXPECT_TRUE( inbound._events.empty() );
-    SW_EXPECT_EQUAL( kFirstPrincipal, server.getConnectionPrincipal( inbound._messages[0]._connectionID ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listMessage.size() );
+    SW_EXPECT_TRUE( inbound._listEvent.empty() );
+    SW_EXPECT_EQUAL( kFirstPrincipal, server.getConnectionPrincipal( inbound._listMessage[0]._connectionID ) );
     server.pollInbound( inbound );
-    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._events.size() );
-    SW_EXPECT_TRUE( inbound._events[0]._type == NetEndpointEvent::Type::Disconnected );
+    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
+    SW_EXPECT_TRUE( inbound._listEvent[0]._type == NetEndpointEvent::Type::Disconnected );
     SW_EXPECT_EQUAL( uint64( 0 ), server.getConnectionPrincipal( 0 ) );
 
     // 다른 계정이 같은 번호로 붙는다. 이번에는 게임이 끊는다 — 비우는 동안에도, 닫힌 뒤 사건을 꺼내기 전에도 미뤄 둔 요청의 주인은 그 계정이다.
-    vector<NetEndpointEvent> clientEvents;
-    client.pollEvents( clientEvents );
+    vector<NetEndpointEvent> listClientEvent;
+    client.pollEvents( listClientEvent );
     authenticator._principalID = kSecondPrincipal;
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
     cluster.run( 0.5 );
@@ -361,7 +361,7 @@ SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconn
     SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Disconnected );
     SW_EXPECT_EQUAL( kSecondPrincipal, server.getConnectionPrincipal( 0 ) );
     server.pollInbound( inbound );
-    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._events.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
     SW_EXPECT_EQUAL( uint64( 0 ), server.getConnectionPrincipal( 0 ) );
 }
 
@@ -538,7 +538,7 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     NetConnectCredentials credentials;
-    credentials._tokens[0] = 0x42;
+    credentials._arrToken[0] = 0x42;
     credentials._tokenSize   = 8;
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
     MonotonicNanoseconds time = MonotonicNanoseconds{};
@@ -595,7 +595,7 @@ SW_TEST_CASE( NetPacketSealerTest, AuthenticationFailuresPerAddressAreLimited )
     SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5000 ), settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     NetConnectCredentials credentials;
-    credentials._tokens[0] = 0x42;
+    credentials._arrToken[0] = 0x42;
     credentials._tokenSize   = 8;
     MonotonicNanoseconds time = MonotonicNanoseconds{};
     for ( int32 attempt = 0; attempt < kAttemptCount; ++attempt ) // 12 번 x 20 프레임 = 4 초 — 버킷이 하나 다시 차는 6 초 안이다
@@ -616,11 +616,11 @@ SW_TEST_CASE( NetPacketSealerTest, AuthenticationFailuresPerAddressAreLimited )
 /** @brief [NetPacketSealerTest] 세션 비밀은 사라질 때 바이트를 지운다 — 핸드셰이크가 스택에 둔 사본이 남지 않는다 */
 SW_TEST_CASE( NetPacketSealerTest, SessionSecretIsWipedOnDestruction )
 {
-    alignas( NetSessionSecret ) uint8 storages[sizeof( NetSessionSecret )]{};
-    NetSessionSecret* const           pSecret = new ( storages ) NetSessionSecret{};
-    Memory::set( pSecret->_byteArray, 0xAB, sizeof( pSecret->_byteArray ) );
+    alignas( NetSessionSecret ) uint8 arrStorage[sizeof( NetSessionSecret )]{};
+    NetSessionSecret* const           pSecret = new ( arrStorage ) NetSessionSecret{};
+    Memory::set( pSecret->_arrByte, 0xAB, sizeof( pSecret->_arrByte ) );
     pSecret->~NetSessionSecret();
-    for ( const uint8 value : storages )
+    for ( const uint8 value : arrStorage )
     {
         SW_EXPECT_EQUAL( uint8( 0 ), value );
     }

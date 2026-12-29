@@ -68,9 +68,9 @@ namespace sw
         PROPERTY( Step = 0.01, Min = -64, Max = 64 )
         float32 _speed{ 0.0f };
         PROPERTY( MaxCount = kMaxSections )
-        vector<SeaSectionSnapshot> _sections{};
+        vector<SeaSectionSnapshot> _listSection{};
         PROPERTY( MaxCount = kMaxCrew )
-        vector<SeaFighterSnapshot> _crews{};
+        vector<SeaFighterSnapshot> _listCrew{};
     };
 
     /** @brief 날아가는 포탄 하나입니다. */
@@ -108,9 +108,9 @@ namespace sw
         PROPERTY()
         SeaShipSnapshot _enemy{};
         PROPERTY( MaxCount = SeaShipSnapshot::kMaxCrew )
-        vector<SeaFighterSnapshot> _boarders{};
+        vector<SeaFighterSnapshot> _listBoarder{};
         PROPERTY( MaxCount = kMaxBalls )
-        vector<SeaBallSnapshot> _balls{};
+        vector<SeaBallSnapshot> _listBall{};
         PROPERTY()
         SeaFighterSnapshot _fighter{}; ///< 플레이어
         PROPERTY( Step = 0.001, Min = 0, Max = 1 )

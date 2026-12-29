@@ -56,15 +56,15 @@ namespace sw
         Secret32& operator=( const Secret32& ) = default;
 
         /** @brief 값을 꺼냅니다(암호 연산 · 전송에 넘길 때만). */
-        Bytes&       reveal() { return _byteArray; }
-        const Bytes& reveal() const { return _byteArray; }
+        Bytes&       reveal() { return _arrByte; }
+        const Bytes& reveal() const { return _arrByte; }
         /** @brief 걸리는 시간이 값에 매이지 않는 비교입니다. */
         [[nodiscard]] bool isEqual( const Secret32& other ) const;
         void               secureZero();
 
     private:
         PROPERTY( Min = 0, Max = 255 )
-        uint8 _byteArray[kSize]{};
+        uint8 _arrByte[kSize]{};
     };
 
     /** @brief 글 비밀(비밀번호)입니다. 넣기는 자유이고 꺼내기는 `reveal` 뿐입니다. 길이 상한은 받는 쪽 규칙이 정하고, 스키마 결합형은 `kMaxWireSize` 까지만 싣습니다. */

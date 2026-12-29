@@ -82,18 +82,18 @@ namespace sw
         int32 sentCount = 0;
         for ( int32 first = 0; first < count; first += PlatformSocketUtil::kMaxBatch )
         {
-            NetDatagramView validArray[PlatformSocketUtil::kMaxBatch];
+            NetDatagramView arrValid[PlatformSocketUtil::kMaxBatch];
             int32           validCount = 0;
             const int32     last       = MathUtil::min<int32>( first + PlatformSocketUtil::kMaxBatch, count );
             for ( int32 index = first; index < last; ++index )
             {
                 if ( pViews[index]._size <= 0 || pViews[index]._size > kNetMaxPacketSize )
                     continue;
-                validArray[validCount]     = pViews[index];
-                validArray[validCount]._to = toSocketAddress( pViews[index]._to );
+                arrValid[validCount]     = pViews[index];
+                arrValid[validCount]._to = toSocketAddress( pViews[index]._to );
                 ++validCount;
             }
-            sentCount += PlatformSocketUtil::sendBatch( _socketHandle, validArray, validCount );
+            sentCount += PlatformSocketUtil::sendBatch( _socketHandle, arrValid, validCount );
         }
         return sentCount;
     }
@@ -107,13 +107,13 @@ namespace sw
         // 다시 채우는 `beginWrite` 가 앞 데이터그램을 지운다. 운영체제가 쓰지 않은 칸은 `commitWrite( 0 )`, 버리는 칸은 `secureZero` 다.
         for ( int32 attempt = 0; attempt < 4; ++attempt )
         {
-            SocketReceiveEntry entries[PlatformSocketUtil::kMaxBatch];
+            SocketReceiveEntry arrEntry[PlatformSocketUtil::kMaxBatch];
             for ( int32 index = 0; index < batchCount; ++index )
             {
-                entries[index]._pBuffer    = pOut[index]._buffer.beginWrite( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
-                entries[index]._bufferSize = kNetMaxPacketSize + 1;
+                arrEntry[index]._pBuffer    = pOut[index]._buffer.beginWrite( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
+                arrEntry[index]._bufferSize = kNetMaxPacketSize + 1;
             }
-            const int32 receivedCount = PlatformSocketUtil::receiveBatch( _socketHandle, entries, batchCount );
+            const int32 receivedCount = PlatformSocketUtil::receiveBatch( _socketHandle, arrEntry, batchCount );
             const int32 writtenCount  = MathUtil::max( receivedCount, 0 );
             for ( int32 index = writtenCount; index < batchCount; ++index )
             {
@@ -124,7 +124,7 @@ namespace sw
             int32 keptCount = 0;
             for ( int32 index = 0; index < receivedCount; ++index )
             {
-                const int32 size = entries[index]._size;
+                const int32 size = arrEntry[index]._size;
                 if ( size <= 0 || size > kNetMaxPacketSize )
                 {
                     pOut[index]._buffer.secureZero(); // 잘린 데이터그램이 버퍼를 채웠을 수 있다
@@ -132,7 +132,7 @@ namespace sw
                 }
                 if ( keptCount != index )
                     pOut[keptCount]._buffer.swap( pOut[index]._buffer );
-                pOut[keptCount]._from = entries[index]._from;
+                pOut[keptCount]._from = arrEntry[index]._from;
                 pOut[keptCount]._buffer.commitWrite( static_cast<size_t>( size ) );
                 ++keptCount;
             }
@@ -146,15 +146,15 @@ namespace sw
     {
         if ( isOpen() == false )
             return INetTransport::waitForReceive( timeout );
-        const uint64 sockets[] = { _socketHandle, _wakeSocketHandle };
-        const bool   bReadable = PlatformSocketUtil::waitReadable( sockets, static_cast<int32>( sizeof( sockets ) / sizeof( sockets[0] ) ), timeout.toWaitMilliseconds() );
+        const uint64 arrSocket[] = { _socketHandle, _wakeSocketHandle };
+        const bool   bReadable   = PlatformSocketUtil::waitReadable( arrSocket, static_cast<int32>( sizeof( arrSocket ) / sizeof( arrSocket[0] ) ), timeout.toWaitMilliseconds() );
         // 깨우기 바이트를 비운다 — 남기면 다음 poll 이 바로 돌아온다.
-        uint8      byteArray[sizeof( uint64 )]{};
+        uint8      arrByte[sizeof( uint64 )]{};
         NetAddress from{};
         int32      size = 0;
         for ( int32 attempt = 0; attempt < UDPNetTransportInternal::kWakePollLimit; ++attempt )
         {
-            if ( PlatformSocketUtil::receiveFrom( _wakeSocketHandle, from, byteArray, static_cast<int32>( sizeof( byteArray ) ), size ) != SocketReceiveResult::Received )
+            if ( PlatformSocketUtil::receiveFrom( _wakeSocketHandle, from, arrByte, static_cast<int32>( sizeof( arrByte ) ), size ) != SocketReceiveResult::Received )
                 break;
         }
         return bReadable;

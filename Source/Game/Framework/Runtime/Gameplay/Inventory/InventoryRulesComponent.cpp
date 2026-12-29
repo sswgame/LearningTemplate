@@ -66,11 +66,11 @@ namespace sw
     {
         InventoryRules                 rules    = _rules;
         const GameObjectManager* const pManager = getOwner().getManager();
-        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& bInOutRule )
+        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutbRule )
         {
             const optional<int32> value = ContentRulesComponent::readRule( pManager, hashed_string( pOptionID ) );
             if ( value.has_value() )
-                bInOutRule = *value != 0;
+                inoutbRule = *value != 0;
         };
         apply( kSlotLimitOption, rules._bSlotLimit );
         apply( kWeightLimitOption, rules._bWeightLimit );
@@ -127,8 +127,8 @@ namespace sw
         if ( pAbility == nullptr )
             return;
         const hashed_string source( kEffectSource );
-        const hashed_string wanted = _tier > 0 ? _rules._tiers[static_cast<size_t>( _tier - 1 )]._effect : hashed_string{};
-        for ( const EncumbranceTier& tier : _rules._tiers )
+        const hashed_string wanted = _tier > 0 ? _rules._listTier[static_cast<size_t>( _tier - 1 )]._effect : hashed_string{};
+        for ( const EncumbranceTier& tier : _rules._listTier )
         {
             if ( tier._effect == wanted )
                 continue;

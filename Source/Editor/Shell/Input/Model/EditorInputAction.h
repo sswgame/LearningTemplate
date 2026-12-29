@@ -34,12 +34,12 @@ namespace sw::editor::editorinput
     inline constexpr uint32 kViewportBookmarkCount = 9;
 
     /** @brief 열거자 차례의 데이터 이름입니다(입력 맵 대조용). */
-    inline constexpr const utf8* kActionNames[] = {
+    inline constexpr const utf8* kArrActionName[] = {
 #define SW_EDITOR_INPUT_ACTION_NAME( id, text ) text,
         SW_EDITOR_INPUT_ACTION_LIST( SW_EDITOR_INPUT_ACTION_NAME )
 #undef SW_EDITOR_INPUT_ACTION_NAME
     };
-    static_assert( sizeof( kActionNames ) / sizeof( kActionNames[0] ) == kActionCount, "a name per editor input action" );
+    static_assert( sizeof( kArrActionName ) / sizeof( kArrActionName[0] ) == kActionCount, "a name per editor input action" );
     static_assert( static_cast<uint32>( EditorInputAction::ViewportBookmark9 ) - static_cast<uint32>( EditorInputAction::ViewportBookmark1 ) + 1 == kViewportBookmarkCount,
                    "bookmark actions are contiguous" );
     static_assert( static_cast<uint32>( EditorInputAction::ViewportSetBookmark9 ) - static_cast<uint32>( EditorInputAction::ViewportSetBookmark1 ) + 1 == kViewportBookmarkCount,

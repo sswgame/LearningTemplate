@@ -26,18 +26,18 @@ namespace sw
                              ExtensionDrawElement::kMaxInstanceCount );
             return false;
         }
-        _elements.push_back( element );
+        _listElement.push_back( element );
         return true;
     }
 
-    bool ExtensionPassContext::drawFullscreen( vector_reference<const ExtensionConstant> constants )
+    bool ExtensionPassContext::drawFullscreen( vector_reference<const ExtensionConstant> listConstant )
     {
-        return _pExecutor->drawModuleFullscreen( *_pPassContext, *_pPass, constants );
+        return _pExecutor->drawModuleFullscreen( *_pPassContext, *_pPass, listConstant );
     }
 
-    bool ExtensionPassContext::drawProxyElements( vector_reference<const ExtensionConstant> constants )
+    bool ExtensionPassContext::drawProxyElements( vector_reference<const ExtensionConstant> listConstant )
     {
-        return _pExecutor->drawExtensionElements( *_pPassContext, *_pPass, constants );
+        return _pExecutor->drawExtensionElements( *_pPassContext, *_pPass, listConstant );
     }
 
     ExtensionConstant ExtensionConstant::fromSRGB( const hashed_string& name, const float4& srgb )

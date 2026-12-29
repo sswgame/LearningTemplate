@@ -52,7 +52,7 @@ namespace sw
          *          그래서 목록 읽기(`XMLFields` 의 목록 칸 · `parseFloatList`)는 구분자를 받지 않는다. 언리얼 `TArray` 텍스트 가져오기는 쉼표만 받지만,
          *          여기는 사람이 손으로 쓰는 XML 이라 공백 · 줄바꿈도 받는다. 플래그 합(`Albedo|Material`)은 목록이 아니라 열거 플래그 칸이 따로 읽는다.
          */
-        static constexpr const utf8* kSeparators = ",;| \t\r\n";
+        static constexpr const utf8* kListSeparators = ",;| \t\r\n";
 
         /**
          * @brief 경로(에셋 상대 또는 절대)의 문서를 읽고 루트 원소를 찾습니다.
@@ -66,7 +66,7 @@ namespace sw
                                                       XMLNode& outRoot );
         /** @brief 부르는 쪽이 이미 읽은 에셋 @p assetID 의 글로 `parseRoot` 합니다(`XMLDocument::parseAssetText`). */
         [[nodiscard]] static XMLRootStatus parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot );
-        /** @brief `1,2,3` 처럼 `kSeparators` 로 가른 숫자 글을 정확히 @p count 개 읽습니다. 개수가 다르거나 숫자가 아닌 토큰이 있으면 false 이고 @p pOutValue 는 그대로입니다. */
+        /** @brief `1,2,3` 처럼 `kListSeparators` 로 가른 숫자 글을 정확히 @p count 개 읽습니다. 개수가 다르거나 숫자가 아닌 토큰이 있으면 false 이고 @p pOutValue 는 그대로입니다. */
         [[nodiscard]] static bool readFloatList( string_view text, float32* pOutValue, uint32 count );
         /** @brief 숫자 @p count 개를 `readFloatList` 가 읽는 글(쉼표로 이은 가장 짧은 표기)로 씁니다. */
         static string makeFloatListText( const float32* pValue, uint32 count );
@@ -91,21 +91,21 @@ namespace sw
         /** @brief `parseRoot` 를 하고 실패하면 @p context 에 경고를 적습니다. 구문 오류에 적는 이름은 @p context 의 출처 이름입니다. 테스트와 에디터 미리보기가 씁니다. */
         [[nodiscard]] static bool parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot );
         /**
-         * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p readFunction 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
-         * @details @p readFunction 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
-         *          못 읽은 파일 · 없는 루트는 오류다(`loadRootOrWarn` 은 경고). 루트가 없거나 @p readFunction 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
+         * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p fnRead 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
+         * @details @p fnRead 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
+         *          못 읽은 파일 · 없는 루트는 오류다(`loadRootOrWarn` 은 경고). 루트가 없거나 @p fnRead 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
          *          실패할 때 쓰던 값을 두려면 바깥을 `StagedRead::into` 로 감싼다(판정이 끝난 뒤에 옮긴다).
          */
         template <typename TRead>
-        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& readFunction )
+        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& fnRead )
         {
-            return loadAssetDocument( assetID, pRootName, &readFunction, &XMLReadUtil::invokeDocumentRead<TRead> );
+            return loadAssetDocument( assetID, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
         /** @brief `loadAssetDocument` 의 떼어 낸 글 판입니다(테스트 · 에디터 미리 보기). @p sourceName 은 문맥의 출처 이름입니다. */
         template <typename TRead>
-        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& readFunction )
+        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& fnRead )
         {
-            return loadDetachedDocument( xmlText, sourceName, pRootName, &readFunction, &XMLReadUtil::invokeDocumentRead<TRead> );
+            return loadDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
         /** @brief 루트만 보는 읽기 멤버 @p pfnReadRoot( root, context ) 를 @p owner 에 부르는 `loadAssetDocument` 입니다. 에셋 판과 글 판이 같은 멤버를 넘긴다. */
         template <typename TOwner>
@@ -129,23 +129,23 @@ namespace sw
          *          `Required` 는 `Xml.MissingRequired` 오류와 false 다. 있는데 읽히지 않으면 원소 · 속성 이름과 함께 오류를 적고 false 이며 @p inoutValue 는 그대로다.
          *          @p T 는 다음 중 하나다(그 밖은 링크 오류).
          *          - `int32` · `uint32` · `float32` · `bool`: `XMLNode::readAttribute` 의 문법. 범위가 있는 숫자는 `XMLNode::readAttributeInRange` 다.
-         *          - `float2` · `float3` · `float4`: `kSeparators` 로 가른 정확히 2 · 3 · 4 개의 실수.
+         *          - `float2` · `float3` · `float4`: `kListSeparators` 로 가른 정확히 2 · 3 · 4 개의 실수.
          *          - `quaternion`: 도 단위 "피치 요 롤" 세 수(`quaternion::makeFromYawPitchRoll` 과 같은 배치).
          *          - `hashed_string`: 앞뒤 공백을 뺀 이름. 비었으면(공백뿐이어도) 없는 것이다. 빈 이름의 철자(`none`, 대소문자 무시)는 오류다 —
          *            이름은 "적지 않음"과 값 "none" 을 가를 수 없다. 그 글이 뜻을 가지는 속성(열거형 · 경로)은 글(`XMLNode::findAttribute`)로 읽는다.
-         *          - `vector<hashed_string>`: `kSeparators` 로 가른 이름 목록(비우고 채운다). 빈 이름의 철자는 오류이고 목록은 그대로다.
+         *          - `vector<hashed_string>`: `kListSeparators` 로 가른 이름 목록(비우고 채운다). 빈 이름의 철자는 오류이고 목록은 그대로다.
          */
         template <typename T>
         [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue );
         /** @brief `readAttribute<bool>` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 판입니다. */
         [[nodiscard]] static bool readFlag( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, uint8& inoutFlag );
         /**
-         * @brief `kSeparators` 로 나뉜 실수를 하나 이상 @p maxCount 개 이하로 읽습니다.
-         * @details 하나도 없거나 @p maxCount 를 넘거나 숫자가 아닌 토큰이 있으면 false 이고 @p outValues 는 그대로입니다. 개수가 정해져 있으면 `readFloatList` · `parseFloat3` 을 쓴다.
+         * @brief `kListSeparators` 로 나뉜 실수를 하나 이상 @p maxCount 개 이하로 읽습니다.
+         * @details 하나도 없거나 @p maxCount 를 넘거나 숫자가 아닌 토큰이 있으면 false 이고 @p outListValue 는 그대로입니다. 개수가 정해져 있으면 `readFloatList` · `parseFloat3` 을 쓴다.
          */
-        [[nodiscard]] static bool parseFloatList( string_view text, uint32 maxCount, vector<float32>& outValues );
+        [[nodiscard]] static bool parseFloatList( string_view text, uint32 maxCount, vector<float32>& outListValue );
         /**
-         * @brief "x y z" 처럼 정확히 세 실수를 읽습니다(`kSeparators`). 개수가 모자라거나 남거나 숫자가 아닌 토큰이 있으면 false 이고 @p outValue 는 그대로입니다.
+         * @brief "x y z" 처럼 정확히 세 실수를 읽습니다(`kListSeparators`). 개수가 모자라거나 남거나 숫자가 아닌 토큰이 있으면 false 이고 @p outValue 는 그대로입니다.
          * @details 빠진 성분을 기본값으로 메우지 않으므로 호출부가 실패를 로드 오류로 올려야 한다.
          */
         [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue );

@@ -21,26 +21,26 @@ namespace sw
             static constexpr int32 kNeighborReach = 1; ///< 청크를 올리고 내릴 때 다시 메싱할 이웃의 거리(여덟 이웃)
 
             /** @brief 블록을 같은 값이 이어지는 구간으로 줄입니다. */
-            static void compressRuns( const vector<VoxelBlockIndex>& blocks, vector<VoxelBlockRun>& outRuns )
+            static void compressRuns( const vector<VoxelBlockIndex>& listBlock, vector<VoxelBlockRun>& outListRun )
             {
-                outRuns.clear();
-                for ( const VoxelBlockIndex block : blocks )
+                outListRun.clear();
+                for ( const VoxelBlockIndex block : listBlock )
                 {
-                    if ( outRuns.empty() == false && outRuns.back()._block == block )
-                        ++outRuns.back()._count;
+                    if ( outListRun.empty() == false && outListRun.back()._block == block )
+                        ++outListRun.back()._count;
                     else
-                        outRuns.push_back( VoxelBlockRun{ block, 1 } );
+                        outListRun.push_back( VoxelBlockRun{ block, 1 } );
                 }
             }
 
             /** @brief 구간을 블록으로 풉니다. 구간 합은 청크 부피다(읽을 때 · 줄일 때 지킨다). */
-            static void expandRuns( const vector<VoxelBlockRun>& runs, vector<VoxelBlockIndex>& outBlocks )
+            static void expandRuns( const vector<VoxelBlockRun>& listRun, vector<VoxelBlockIndex>& outListBlock )
             {
-                outBlocks.clear();
-                outBlocks.reserve( static_cast<size_t>( kVoxelChunkVolume ) );
-                for ( const VoxelBlockRun& run : runs )
+                outListBlock.clear();
+                outListBlock.reserve( static_cast<size_t>( kVoxelChunkVolume ) );
+                for ( const VoxelBlockRun& run : listRun )
                 {
-                    outBlocks.insert( outBlocks.end(), run._count, run._block );
+                    outListBlock.insert( outListBlock.end(), run._count, run._block );
                 }
             }
 
@@ -55,8 +55,8 @@ namespace sw
     } // namespace
 
     VoxelWorld::VoxelWorld()
-        : _chunkMap{}
-        , _storedChunkMap{}
+        : _mapChunk{}
+        , _mapStoredChunk{}
         , _generator{}
         , _pCatalog{ nullptr }
         , _land{}
@@ -69,19 +69,19 @@ namespace sw
 
     void VoxelWorld::insertChunk( uint64 key, VoxelChunk chunk )
     {
-        _chunkMap[key] = std::move( chunk );
+        _mapChunk[key] = std::move( chunk );
         _lastFullTarget.reset();
     }
 
     void VoxelWorld::removeChunk( uint64 key )
     {
-        _chunkMap.erase( key );
+        _mapChunk.erase( key );
         _lastFullTarget.reset();
     }
 
     void VoxelWorld::clearChunks()
     {
-        _chunkMap.clear();
+        _mapChunk.clear();
         _lastFullTarget.reset();
     }
 
@@ -96,7 +96,7 @@ namespace sw
         _chunkCountX = chunkCountX;
         _chunkCountZ = chunkCountZ;
         clearChunks();
-        _storedChunkMap.clear();
+        _mapStoredChunk.clear();
         return true;
     }
 
@@ -112,15 +112,15 @@ namespace sw
         _land = LandBinding{};
     }
 
-    bool VoxelWorld::fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const
+    bool VoxelWorld::fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const
     {
-        outBlocks.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
+        outListBlock.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
         if ( _generator.isBound() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "VoxelWorld.NoChunkGenerator", "VoxelWorld: chunk (%#, %#) has no saved blocks and the world has no chunk generator", chunkX, chunkZ );
             return false;
         }
-        _generator( *this, chunkX, chunkZ, outBlocks );
+        _generator( *this, chunkX, chunkZ, outListBlock );
         return true;
     }
 
@@ -129,13 +129,13 @@ namespace sw
         if ( isChunkInside( chunkX, chunkZ ) == false )
             return false;
         const uint64 key = makeChunkKey( chunkX, chunkZ );
-        if ( ContainerUtil::contains( _chunkMap, key ) )
+        if ( ContainerUtil::contains( _mapChunk, key ) )
             return true;
         VoxelChunk chunk;
-        const auto storedIt = _storedChunkMap.find( key );
-        if ( storedIt != _storedChunkMap.end() )
-            VoxelWorldInternal::expandRuns( storedIt->second, chunk._blocks ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
-        else if ( fillGeneratedBlocks( chunkX, chunkZ, chunk._blocks ) == false )
+        const auto storedIt = _mapStoredChunk.find( key );
+        if ( storedIt != _mapStoredChunk.end() )
+            VoxelWorldInternal::expandRuns( storedIt->second, chunk._listBlock ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
+        else if ( fillGeneratedBlocks( chunkX, chunkZ, chunk._listBlock ) == false )
             return false;
         chunk._revision = ++_lastRevision;
         insertChunk( key, std::move( chunk ) );
@@ -146,11 +146,11 @@ namespace sw
     void VoxelWorld::unloadChunk( int32 chunkX, int32 chunkZ )
     {
         const uint64 key     = makeChunkKey( chunkX, chunkZ );
-        const auto   chunkIt = _chunkMap.find( key );
-        if ( chunkIt == _chunkMap.end() )
+        const auto   chunkIt = _mapChunk.find( key );
+        if ( chunkIt == _mapChunk.end() )
             return;
         if ( chunkIt->second._bModified != SW_FALSE )
-            VoxelWorldInternal::compressRuns( chunkIt->second._blocks, _storedChunkMap[key] );
+            VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, _mapStoredChunk[key] );
         removeChunk( key );
         advanceNeighborRevision( chunkX, chunkZ );
     }
@@ -164,15 +164,15 @@ namespace sw
             return 0;
         uint32 changedCount = 0;
         // 내리면 사전이 원소를 옮기므로 먼 청크의 키를 먼저 모은다. 멀어진 청크가 없는 프레임은 할당이 없다.
-        vector<uint64> farKeys;
-        for ( const auto& entry : _chunkMap )
+        vector<uint64> listFarKey;
+        for ( const auto& entry : _mapChunk )
         {
             const int32 distance = MathUtil::max( MathUtil::abs( toChunkX( entry.first ) - centerChunkX ),
                                                   MathUtil::abs( toChunkZ( entry.first ) - centerChunkZ ) );
             if ( distance > radius )
-                farKeys.push_back( entry.first );
+                listFarKey.push_back( entry.first );
         }
-        for ( const uint64 key : farKeys )
+        for ( const uint64 key : listFarKey )
         {
             unloadChunk( toChunkX( key ), toChunkZ( key ) );
             ++changedCount;
@@ -183,7 +183,7 @@ namespace sw
         {
             forEachRingChunk( centerChunkX, centerChunkZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _chunkMap, makeChunkKey( chunkX, chunkZ ) ) )
+                if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, makeChunkKey( chunkX, chunkZ ) ) )
                     return true;
                 if ( loadChunk( chunkX, chunkZ ) == false )
                 {
@@ -214,7 +214,7 @@ namespace sw
         const VoxelChunk* pChunk = findChunk( x / kVoxelChunkSize, z / kVoxelChunkSize );
         if ( pChunk == nullptr )
             return kVoxelAirBlock;
-        return pChunk->_blocks[VoxelChunk::computeLocalIndex( x % kVoxelChunkSize, y, z % kVoxelChunkSize )];
+        return pChunk->_listBlock[VoxelChunk::computeLocalIndex( x % kVoxelChunkSize, y, z % kVoxelChunkSize )];
     }
 
     bool VoxelWorld::setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block )
@@ -228,7 +228,7 @@ namespace sw
         VoxelChunk* pChunk = findChunkMutable( chunkX, chunkZ );
         if ( pChunk == nullptr )
             return false;
-        VoxelBlockIndex& slot = pChunk->_blocks[VoxelChunk::computeLocalIndex( localX, y, localZ )];
+        VoxelBlockIndex& slot = pChunk->_listBlock[VoxelChunk::computeLocalIndex( localX, y, localZ )];
         if ( slot == block )
             return true;
         // 광량은 15칸(청크 하나 안쪽)까지 번지므로 가림 · 발광이 바뀐 편집은 둘레 여덟 청크의 메시도 낡는다.
@@ -315,15 +315,15 @@ namespace sw
             return;
         // 팔레트: 이 세이브의 번호 i(1 부터) → 블록 id. 마인크래프트 1.13+ 의 이름 팔레트와 같은 까닭으로, 카탈로그 순서가 바뀌어도 블록은 id 로 다시 짝지어진다.
         // 마인크래프트는 청크마다 쓰인 블록만 싣지만 여기는 세이브 하나에 카탈로그 전체를 한 번 싣는다 — 블록이 255 종 이하라 몇 KB 를 넘지 않는다.
-        vector<hashed_string>          paletteIDs;
+        vector<hashed_string>          listPaletteID;
         const VoxelBlockCatalog* const pCatalog = _pCatalog;
         const bool                     bWriting = io.isWriting();
         if ( bWriting && pCatalog != nullptr )
         {
-            paletteIDs.reserve( pCatalog->getBlocks().size() );
+            listPaletteID.reserve( pCatalog->getBlocks().size() );
             for ( const VoxelBlockDef& block : pCatalog->getBlocks() )
             {
-                paletteIDs.push_back( block._id ); // 카탈로그 번호 = 목록 자리 + 1 이므로 쓸 때는 번호를 그대로 쓴다
+                listPaletteID.push_back( block._id ); // 카탈로그 번호 = 목록 자리 + 1 이므로 쓸 때는 번호를 그대로 쓴다
             }
         }
         if ( bWriting == false && pCatalog == nullptr )
@@ -331,7 +331,7 @@ namespace sw
             io.fail();
             return;
         }
-        io.nameList( paletteIDs, [pCatalog]( const hashed_string& blockID )
+        io.nameList( listPaletteID, [pCatalog]( const hashed_string& blockID )
         { return pCatalog != nullptr && pCatalog->findBlockIndex( blockID ).has_value(); } ); // 지금 카탈로그에 없는 블록은 공기로 바꾸지 않고 거절한다
         if ( io.isOk() == false )
             return;
@@ -340,33 +340,33 @@ namespace sw
         if ( bWriting )
         {
             // 실을 청크: 저장본 + 올라와서 바뀐 청크. 좌표 순서로 써서 올라온 범위와 상관없이 같은 월드면 같은 바이트다.
-            vector<uint64> keys;
-            keys.reserve( _storedChunkMap.size() + _chunkMap.size() );
-            for ( const auto& entry : _storedChunkMap )
+            vector<uint64> listKey;
+            listKey.reserve( _mapStoredChunk.size() + _mapChunk.size() );
+            for ( const auto& entry : _mapStoredChunk )
             {
-                keys.push_back( entry.first );
+                listKey.push_back( entry.first );
             }
-            for ( const auto& entry : _chunkMap )
+            for ( const auto& entry : _mapChunk )
             {
-                if ( entry.second._bModified != SW_FALSE && ContainerUtil::contains( _storedChunkMap, entry.first ) == false )
-                    keys.push_back( entry.first );
+                if ( entry.second._bModified != SW_FALSE && ContainerUtil::contains( _mapStoredChunk, entry.first ) == false )
+                    listKey.push_back( entry.first );
             }
-            VectorUtil::sort( keys );
-            uint32 chunkCount = static_cast<uint32>( keys.size() );
+            VectorUtil::sort( listKey );
+            uint32 chunkCount = static_cast<uint32>( listKey.size() );
             io.serializeCount( kMinChunkBytes, chunkCount );
-            vector<VoxelBlockRun> scratchRuns;
-            for ( const uint64 key : keys )
+            vector<VoxelBlockRun> listScratchRun;
+            for ( const uint64 key : listKey )
             {
                 int32 chunkX = toChunkX( key );
                 int32 chunkZ = toChunkZ( key );
                 io.value( chunkX );
                 io.value( chunkZ );
-                const auto chunkIt   = _chunkMap.find( key );
-                const bool bModified = chunkIt != _chunkMap.end() && chunkIt->second._bModified != SW_FALSE;
+                const auto chunkIt   = _mapChunk.find( key );
+                const bool bModified = chunkIt != _mapChunk.end() && chunkIt->second._bModified != SW_FALSE;
                 if ( bModified )
-                    VoxelWorldInternal::compressRuns( chunkIt->second._blocks, scratchRuns );
-                const vector<VoxelBlockRun>& runs = bModified ? scratchRuns : _storedChunkMap.find( key )->second;
-                for ( const VoxelBlockRun& run : runs )
+                    VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, listScratchRun );
+                const vector<VoxelBlockRun>& listRun = bModified ? listScratchRun : _mapStoredChunk.find( key )->second;
+                for ( const VoxelBlockRun& run : listRun )
                 {
                     VoxelWorldInternal::writeRun( io, run._block, run._count );
                 }
@@ -375,18 +375,18 @@ namespace sw
             return;
         }
         // 세이브 번호 → 지금 카탈로그 번호. 0 은 공기다.
-        vector<VoxelBlockIndex> remaps;
-        remaps.reserve( paletteIDs.size() + 1 );
-        remaps.push_back( kVoxelAirBlock );
-        for ( const hashed_string& blockID : paletteIDs )
+        vector<VoxelBlockIndex> listRemap;
+        listRemap.reserve( listPaletteID.size() + 1 );
+        listRemap.push_back( kVoxelAirBlock );
+        for ( const hashed_string& blockID : listPaletteID )
         {
-            remaps.push_back( pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
+            listRemap.push_back( pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
         }
         uint32 chunkCount = 0;
         io.serializeCount( kMinChunkBytes, chunkCount ); // 남은 바이트로 담을 수 없는 청크 수를 거절한다
         if ( io.isOk() == false )
             return;
-        unordered_map<uint64, vector<VoxelBlockRun>> storedMap; // 지역 사본에 읽는다 — 거절하면 상태는 그대로다
+        unordered_map<uint64, vector<VoxelBlockRun>> mapStored; // 지역 사본에 읽는다 — 거절하면 상태는 그대로다
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             int32 chunkX = 0;
@@ -397,9 +397,9 @@ namespace sw
             if ( io.validate( bChunkInRange ) == false )
                 return;
             const uint64 key = makeChunkKey( chunkX, chunkZ );
-            if ( io.validate( ContainerUtil::contains( storedMap, key ) == false ) == false )
+            if ( io.validate( ContainerUtil::contains( mapStored, key ) == false ) == false )
                 return; // 같은 청크가 두 번 실렸다
-            vector<VoxelBlockRun> runs;
+            vector<VoxelBlockRun> listRun;
             uint32                blockTotal = 0;
             while ( true )
             {
@@ -407,23 +407,23 @@ namespace sw
                 uint32 length        = 0;
                 io.value( paletteNumber );
                 io.value( length );
-                if ( io.validate( static_cast<size_t>( paletteNumber ) < remaps.size() ) == false )
+                if ( io.validate( static_cast<size_t>( paletteNumber ) < listRemap.size() ) == false )
                     return;
                 if ( length == 0 )
                     break;
                 if ( io.validate( length <= static_cast<uint32>( kVoxelChunkVolume ) - blockTotal ) == false )
                     return;
-                runs.push_back( VoxelBlockRun{ remaps[paletteNumber], static_cast<uint16>( length ) } );
+                listRun.push_back( VoxelBlockRun{ listRemap[paletteNumber], static_cast<uint16>( length ) } );
                 blockTotal += length;
             }
             if ( io.validate( blockTotal == static_cast<uint32>( kVoxelChunkVolume ) ) == false )
                 return;
             if ( isChunkInside( chunkX, chunkZ ) )
             {
-                storedMap[key] = std::move( runs );
+                mapStored[key] = std::move( listRun );
                 continue;
             }
-            const bool bAllAir = VectorUtil::allOf( runs, []( const VoxelBlockRun& run )
+            const bool bAllAir = VectorUtil::allOf( listRun, []( const VoxelBlockRun& run )
             { return run._block == kVoxelAirBlock; } );
             if ( io.validate( bAllAir ) == false )
                 return; // 줄어든 월드 밖에 블록이 남았다 — 버리지 않는다
@@ -431,16 +431,16 @@ namespace sw
         io.end(); // 남이 만든 바이트(온라인 공유 섬)의 뒤에 붙은 바이트도 거절한다
         if ( io.isOk() == false )
             return;
-        _storedChunkMap = std::move( storedMap );
+        _mapStoredChunk = std::move( mapStored );
         // 올라와 있던 청크는 읽은 월드로 다시 채운다. 실리지 않은 청크는 바뀌지 않은 청크라 생성 훅이 같은 블록을 낸다.
-        for ( auto& entry : _chunkMap )
+        for ( auto& entry : _mapChunk )
         {
             VoxelChunk& chunk    = entry.second;
-            const auto  storedIt = _storedChunkMap.find( entry.first );
-            if ( storedIt != _storedChunkMap.end() )
-                VoxelWorldInternal::expandRuns( storedIt->second, chunk._blocks );
+            const auto  storedIt = _mapStoredChunk.find( entry.first );
+            if ( storedIt != _mapStoredChunk.end() )
+                VoxelWorldInternal::expandRuns( storedIt->second, chunk._listBlock );
             else
-                (void)fillGeneratedBlocks( toChunkX( entry.first ), toChunkZ( entry.first ), chunk._blocks ); // 훅이 없으면 오류를 남기고 공기다
+                (void)fillGeneratedBlocks( toChunkX( entry.first ), toChunkZ( entry.first ), chunk._listBlock ); // 훅이 없으면 오류를 남기고 공기다
             chunk._bModified = SW_FALSE;
             chunk._revision  = ++_lastRevision; // 이미 만든 메시가 오래된 것이 된다
         }
@@ -450,8 +450,8 @@ namespace sw
     {
         if ( isChunkInside( chunkX, chunkZ ) == false )
             return nullptr;
-        const auto chunkIt = _chunkMap.find( makeChunkKey( chunkX, chunkZ ) );
-        return chunkIt != _chunkMap.end() ? &chunkIt->second : nullptr;
+        const auto chunkIt = _mapChunk.find( makeChunkKey( chunkX, chunkZ ) );
+        return chunkIt != _mapChunk.end() ? &chunkIt->second : nullptr;
     }
 
     VoxelChunk* VoxelWorld::findChunkMutable( int32 chunkX, int32 chunkZ )

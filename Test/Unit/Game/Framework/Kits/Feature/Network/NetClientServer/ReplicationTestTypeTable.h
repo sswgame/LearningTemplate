@@ -12,11 +12,11 @@ namespace sw::test
     using ReplicationTestTypeTable = NetObjectTypeTable<NetIDDesc<struct FirstTestNetType, 1>, NetIDDesc<struct SecondTestNetType, 2>, NetIDDesc<struct ThirdTestNetType, 3>, NetIDDesc<struct FourthTestNetType, 4>,
                                                     NetIDDesc<struct GimmickTestNetType, 7>, NetIDDesc<struct OtherTestNetType, 8>>;
 
-    /** @brief 오브젝트 id 로 종류를 돌려 가며 고를 때 쓰는 네 종류입니다(`kIndexedTestTypes[id % 4]`). */
-    inline constexpr NetObjectTypeID kIndexedTestTypes[] = { ReplicationTestTypeTable::get<FirstTestNetType>(), ReplicationTestTypeTable::get<SecondTestNetType>(),
+    /** @brief 오브젝트 id 로 종류를 돌려 가며 고를 때 쓰는 네 종류입니다(`kArrIndexedTestType[id % 4]`). */
+    inline constexpr NetObjectTypeID kArrIndexedTestType[] = { ReplicationTestTypeTable::get<FirstTestNetType>(), ReplicationTestTypeTable::get<SecondTestNetType>(),
                                                                ReplicationTestTypeTable::get<ThirdTestNetType>(), ReplicationTestTypeTable::get<FourthTestNetType>() };
 
     /** @brief 테스트 클라이언트(`ReplicationClient`)가 받는 번호입니다. 표의 모든 종류이고, 표에 없는 번호(5 · 6 · 9 ~)는 거절된다. */
-    inline constexpr NetObjectTypeSet kReplicationTestTypes{ kIndexedTestTypes[0], kIndexedTestTypes[1], kIndexedTestTypes[2], kIndexedTestTypes[3],
+    inline constexpr NetObjectTypeSet kReplicationTestTypes{ kArrIndexedTestType[0], kArrIndexedTestType[1], kArrIndexedTestType[2], kArrIndexedTestType[3],
                                                              ReplicationTestTypeTable::get<GimmickTestNetType>(), ReplicationTestTypeTable::get<OtherTestNetType>() };
 } // namespace sw::test

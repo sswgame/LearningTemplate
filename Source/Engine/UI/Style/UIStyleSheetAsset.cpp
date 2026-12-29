@@ -47,7 +47,7 @@ namespace sw
             /** @brief 파싱 한 번의 문맥입니다. */
             struct ParseContext : XMLSourceReporter
             {
-                vector<UIStyleVariableDef> _variables;
+                vector<UIStyleVariableDef> _listVariable;
                 UIStyleSheetAsset*         _pSheet;
 
                 /**
@@ -63,14 +63,14 @@ namespace sw
                         return false;
                     if ( def._name == def._extends )
                         return fail( context, element, "TypeVariation needs _name and a different _extends" );
-                    vector<UIStyleRule> rules;
-                    for ( const UIStyleRule& rule : _pSheet->_rules )
+                    vector<UIStyleRule> listRule;
+                    for ( const UIStyleRule& rule : _pSheet->_listRule )
                     {
                         UIStyleRule clone = rule;
                         bool        bUses{ false };
-                        for ( UIStyleSelectorPart& part : clone._selector._parts )
+                        for ( UIStyleSelectorPart& part : clone._selector._listPart )
                         {
-                            for ( hashed_string& className : part._classes )
+                            for ( hashed_string& className : part._listClass )
                             {
                                 if ( className == def._extends )
                                 {
@@ -80,15 +80,15 @@ namespace sw
                             }
                         }
                         if ( bUses )
-                            rules.push_back( std::move( clone ) );
+                            listRule.push_back( std::move( clone ) );
                     }
-                    if ( rules.empty() )
+                    if ( listRule.empty() )
                         return failFormat( context, element, "TypeVariation '%#' extends class '%#' that no rule uses", def._name.c_str(), def._extends.c_str() );
-                    for ( UIStyleRule& rule : _pSheet->_rules )
+                    for ( UIStyleRule& rule : _pSheet->_listRule )
                     {
-                        rules.push_back( std::move( rule ) );
+                        listRule.push_back( std::move( rule ) );
                     }
-                    _pSheet->_rules = std::move( rules );
+                    _pSheet->_listRule = std::move( listRule );
                     return true;
                 }
 
@@ -101,7 +101,7 @@ namespace sw
                         return true;
                     }
                     const string_view name( pValue + 1 );
-                    for ( const UIStyleVariableDef& variable : _variables )
+                    for ( const UIStyleVariableDef& variable : _listVariable )
                     {
                         if ( variable._name == name )
                         {
@@ -135,7 +135,7 @@ namespace sw
                         if ( transition.has_value() == false )
                             return failFormat( context, node, "Rule _transition: %#", transition.error() );
                     }
-                    inoutRule._assignments.push_back( std::move( assignment ) );
+                    inoutRule._listAssignment.push_back( std::move( assignment ) );
                     return true;
                 }
 
@@ -147,7 +147,7 @@ namespace sw
                         return false;
                     if ( variable._name.empty() )
                         return fail( context, element, "Variable needs a non-empty _name" );
-                    _variables.push_back( std::move( variable ) );
+                    _listVariable.push_back( std::move( variable ) );
                     return true;
                 }
 
@@ -156,7 +156,7 @@ namespace sw
                 {
                     UIStyleRule rule{};
                     rule._sourceLine = findLine( element );
-                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_entries`)이 받는다.
+                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_listEntry`)이 받는다.
                     const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context );
                     if ( bRead == false )
                         return false;
@@ -167,7 +167,7 @@ namespace sw
                         return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
-                    for ( const NamedText& entry : def._entries )
+                    for ( const NamedText& entry : def._listEntry )
                     {
                         const utf8*         pName = entry._name.c_str();
                         UIStyleField        field{};
@@ -188,7 +188,7 @@ namespace sw
                         const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
                         if ( bNestedRead == false )
                             return false;
-                        for ( const NamedText& entry : nested._entries )
+                        for ( const NamedText& entry : nested._listEntry )
                         {
                             const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )
@@ -197,7 +197,7 @@ namespace sw
                                 return false;
                         }
                     }
-                    _pSheet->_rules.push_back( std::move( rule ) );
+                    _pSheet->_listRule.push_back( std::move( rule ) );
                     return true;
                 }
             };
@@ -240,7 +240,7 @@ namespace sw
                         return unexpected( Error{ ErrorType::InvalidArgument, "a selector has unsupported syntax", text } );
                     if ( marker == '.' )
                     {
-                        outPart._classes.push_back( hashed_string( identifier ) );
+                        outPart._listClass.push_back( hashed_string( identifier ) );
                         inoutSpecificity += 1u << kClassShift;
                     }
                     else if ( marker == '#' )
@@ -253,9 +253,9 @@ namespace sw
                     else
                     {
                         UIStyleState state{ UIStyleState::None };
-                        for ( uint32 index = 0; index < SW_COUNT_OF( kUIStyleStateNames ); ++index )
+                        for ( uint32 index = 0; index < SW_COUNT_OF( kArrUIStyleStateName ); ++index )
                         {
-                            if ( StringUtil::equals( identifier, string_view( kUIStyleStateNames[index] ) ) )
+                            if ( StringUtil::equals( identifier, string_view( kArrUIStyleStateName[index] ) ) )
                                 state = static_cast<UIStyleState>( BitUtil::bit( index ) );
                         }
                         if ( state == UIStyleState::None )
@@ -292,9 +292,9 @@ namespace sw
             expected<void>      parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
             if ( parsed.has_value() == false )
                 return parsed;
-            outSelector._parts.push_back( std::move( part ) );
+            outSelector._listPart.push_back( std::move( part ) );
         }
-        if ( outSelector._parts.empty() )
+        if ( outSelector._listPart.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "selector is empty" } );
         return {};
     }
@@ -309,7 +309,7 @@ namespace sw
         }
         if ( part._name.empty() == false && widget.getName() != part._name )
             return false;
-        for ( const hashed_string& className : part._classes )
+        for ( const hashed_string& className : part._listClass )
         {
             if ( UIStyleSheetAssetInternal::hasStyleClass( widget.getStyleClass(), className ) == false )
                 return false;
@@ -324,12 +324,12 @@ namespace sw
 
     bool UIStyleSelector::matches( const Widget& widget, bool bNavigationMode ) const
     {
-        if ( _parts.empty() || matchesPart( _parts.back(), widget, bNavigationMode ) == false )
+        if ( _listPart.empty() || matchesPart( _listPart.back(), widget, bNavigationMode ) == false )
             return false;
         const Widget* pAncestor = widget.getParent();
-        for ( size_t index = _parts.size() - 1; index > 0; --index )
+        for ( size_t index = _listPart.size() - 1; index > 0; --index )
         {
-            const UIStyleSelectorPart& part = _parts[index - 1];
+            const UIStyleSelectorPart& part = _listPart[index - 1];
             while ( pAncestor != nullptr && matchesPart( part, *pAncestor, bNavigationMode ) == false )
             {
                 pAncestor = pAncestor->getParent();
@@ -362,13 +362,13 @@ namespace sw
         (void)context.validateSchemaVersion( issues, root, UIStyleSheetAsset::kVersion );
 
         // 표 순서로 읽는다. 변수는 시트 어디에 적든 쓰므로 먼저 모으고, 변형은 규칙이 다 모인 뒤에 푼다.
-        using Element                        = XMLElementRow<Internal::ParseContext>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLElementRow<Internal::ParseContext>;
+        static constexpr Element kArrElement[] = {
             Element::of<&Internal::ParseContext::readVariable>( Internal::kVariableElement ),
             Element::of<&Internal::ParseContext::readRule>( Internal::kRuleElement ),
             Element::of<&Internal::ParseContext::expandTypeVariation>( Internal::kVariationElement ),
         };
-        XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kElements, context._source ).relayTo( issues );
+        XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement, context._source ).relayTo( issues );
         if ( issues.hasError() )
             return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );

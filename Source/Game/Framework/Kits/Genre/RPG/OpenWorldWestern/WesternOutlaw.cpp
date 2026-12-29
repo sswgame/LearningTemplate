@@ -34,7 +34,7 @@ namespace sw
             static float64 readClockHours( const WorldClock& clock ) { return static_cast<float64>( clock.getDay() ) * kHoursPerDay + static_cast<float64>( clock.getHour() ); }
 
             /** @brief 종류마다 갇힌 동안에도 되는지입니다(목록 `SW_WESTERN_INTERACTION_TYPE_LIST` 의 셋째 칸, 종류 번호 차례). */
-            static constexpr bool kAllowedInCells[] = {
+            static constexpr bool kArrAllowedInCell[] = {
 #define SW_WESTERN_INTERACTION_ALLOWED_IN_CELL( id, componentID, bAllowedInCell ) bAllowedInCell,
                 SW_WESTERN_INTERACTION_TYPE_LIST( SW_WESTERN_INTERACTION_ALLOWED_IN_CELL )
 #undef SW_WESTERN_INTERACTION_ALLOWED_IN_CELL
@@ -43,7 +43,7 @@ namespace sw
             /** @brief 갇힌 동안에도 되는 행동이면 true 입니다. 열거 밖 값은 false 입니다. */
             static constexpr bool isAllowedInCell( WesternInteractionType type )
             {
-                return static_cast<size_t>( type ) < SW_COUNT_OF( kAllowedInCells ) && kAllowedInCells[static_cast<size_t>( type )];
+                return static_cast<size_t>( type ) < SW_COUNT_OF( kArrAllowedInCell ) && kArrAllowedInCell[static_cast<size_t>( type )];
             }
         };
     } // namespace
@@ -138,12 +138,12 @@ namespace sw
             else
                 _survival.setCore( WesternCore::Health, _survival.getCore( WesternCore::Health ) - shot );
         }
-        for ( WesternCarcass& carcass : _carcasses )
+        for ( WesternCarcass& carcass : _listCarcass )
         {
             WesternCarcass::ageCarcass( carcass, gameHours );
         }
         // 썩은 사체는 손질도 팔기도 거절되므로 버린다(RDR2 도 썩은 사체는 사라진다). 남기면 사체 수 · HUD · 저장에 영원히 남는다.
-        VectorUtil::removeIf( _carcasses, [this]( const WesternCarcass& carcass )
+        VectorUtil::removeIf( _listCarcass, [this]( const WesternCarcass& carcass )
         { return WesternCarcass::isRotten( *_pCatalog, carcass ); } );
         _law.update( frameTime );
         for ( int32 dayIndex = 0; dayIndex < dayCount; ++dayIndex )
@@ -184,7 +184,7 @@ namespace sw
         return true;
     }
 
-    bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& candidates, WesternStore* pStore )
+    bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
     {
         const bool bJailed = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
         if ( bJailed && WesternOutlawInternal::isAllowedInCell( deed._type ) == false )
@@ -193,7 +193,7 @@ namespace sw
         {
             case WesternInteractionType::Crime:
             {
-                return commitCrime( deed, candidates );
+                return commitCrime( deed, listCandidate );
             }
             case WesternInteractionType::HonorAction:
             {
@@ -283,18 +283,18 @@ namespace sw
         return false;
     }
 
-    void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<LawWitness>& candidates )
+    void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate )
     {
-        _law.updateSeenByLaw( _regionID, position, candidates, _sight );
+        _law.updateSeenByLaw( _regionID, position, listCandidate, _sight );
         if ( _law.isSeenByLaw( _regionID ) )
             _sighting = position;
     }
 
-    bool WesternOutlaw::commitCrime( const WesternInteraction& deed, const vector<LawWitness>& candidates )
+    bool WesternOutlaw::commitCrime( const WesternInteraction& deed, const vector<LawWitness>& listCandidate )
     {
         const bool   bAlarm     = deed._bAlarm == SW_TRUE;
         bool         bKnown     = bAlarm;
-        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, candidates, _sight, _survival.isMasked(), &bKnown );
+        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked(), &bKnown );
         if ( incidentID == 0 )
             return false;
         if ( bKnown )
@@ -317,7 +317,7 @@ namespace sw
         if ( deed._weapon.empty() == false && care._foulPerShot > 0 )
         {
             // 이번 사냥은 쏘기 전의 상태로 잡는다 — 때는 쏜 뒤에 쌓인다
-            int32& fouling = NamedCount::edit( _foulingList, deed._weapon );
+            int32& fouling = NamedCount::edit( _listFouling, deed._weapon );
             if ( fouling >= care._dirtyAt )
                 carcass._stars = MathUtil::max( 0, carcass._stars - care._starPenalty );
             const int32 shotCount = MathUtil::clamp( deed._hitCount, 1, WesternOutlawInternal::kMaxFouling );
@@ -327,7 +327,7 @@ namespace sw
         if ( _pCatalog->findHaul() != nullptr )
             _droppedCarcass = carcass;
         else
-            _carcasses.push_back( carcass );
+            _listCarcass.push_back( carcass );
         return true;
     }
 
@@ -338,14 +338,14 @@ namespace sw
         const bool                  bRoom  = pHaul != nullptr && getCarcassCount() < pHaul->_capacity;
         if ( bKnown == false || bRoom == false )
             return false;
-        _carcasses.push_back( carcass );
+        _listCarcass.push_back( carcass );
         return true;
     }
 
     int32 WesternOutlaw::getWorstFouling() const
     {
         int32 worst = 0;
-        for ( const NamedCount& entry : _foulingList )
+        for ( const NamedCount& entry : _listFouling )
         {
             worst = MathUtil::max( worst, entry._count );
         }
@@ -357,27 +357,27 @@ namespace sw
         const int32 cost = _pCatalog->getWeaponCare()._cleanCost;
         if ( getWorstFouling() <= 0 || _pWallet->trySpend( _pCatalog->getCurrency(), cost ) == false )
             return false;
-        _foulingList.clear();
+        _listFouling.clear();
         return true;
     }
 
     bool WesternOutlaw::buyProperty( const hashed_string& id )
     {
         const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( id );
-        if ( pBusiness == nullptr || VectorUtil::findBy<&NamedCount::_id>( _properties, id ) != nullptr )
+        if ( pBusiness == nullptr || VectorUtil::findBy<&NamedCount::_id>( _listProperty, id ) != nullptr )
             return false;
         if ( pBusiness->_owner.empty() == false && pBusiness->_owner != _protagonist )
             return false;
         if ( _pWallet->trySpend( _pCatalog->getCurrency(), pBusiness->_price ) == false )
             return false;
-        NamedCount::edit( _properties, id ) = getDay();
+        NamedCount::edit( _listProperty, id ) = getDay();
         return true;
     }
 
     void WesternOutlaw::payIncome()
     {
         const int32 today = getDay();
-        for ( NamedCount& owned : _properties )
+        for ( NamedCount& owned : _listProperty )
         {
             const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( owned._id );
             if ( pBusiness == nullptr )
@@ -404,21 +404,21 @@ namespace sw
     bool WesternOutlaw::skinCarcasses()
     {
         bool          bSkinned = false;
-        ItemStackList itemList;
+        ItemStackList listItem;
         // 사체의 전리품 테이블(고기 · 깃털)을 굴려 빌린 가방에 넣는다(RDR2 의 손질 → 가방과 같다).
         // 굴림 차례(뒤에서부터)가 결정적 결과이므로 그대로 두고, 손질한 사체는 표시했다가 한 번에 뺀다.
-        vector<uint8> skinnedList( _carcasses.size(), 0 );
-        for ( size_t carcassIndex = _carcasses.size(); carcassIndex > 0; --carcassIndex )
+        vector<uint8> listSkinned( _listCarcass.size(), 0 );
+        for ( size_t carcassIndex = _listCarcass.size(); carcassIndex > 0; --carcassIndex )
         {
             WesternPelt pelt;
-            if ( WesternCarcass::skin( *_pCatalog, _carcasses[carcassIndex - 1], _pInventory != nullptr ? _pLoot : nullptr, _random, pelt, itemList ) == false )
+            if ( WesternCarcass::skin( *_pCatalog, _listCarcass[carcassIndex - 1], _pInventory != nullptr ? _pLoot : nullptr, _random, pelt, listItem ) == false )
                 continue;
-            _pelts.push_back( pelt );
-            skinnedList[carcassIndex - 1] = 1;
+            _listPelt.push_back( pelt );
+            listSkinned[carcassIndex - 1] = 1;
             bSkinned                      = true;
         }
-        VectorUtil::removeMarked( _carcasses, skinnedList );
-        for ( const ItemStack& stack : itemList.getItems() )
+        VectorUtil::removeMarked( _listCarcass, listSkinned );
+        for ( const ItemStack& stack : listItem.getItems() )
         {
             const int32 added = _pInventory->addItem( stack._itemID, stack._count );
             if ( added < stack._count )
@@ -429,29 +429,29 @@ namespace sw
 
     bool WesternOutlaw::sellPelts()
     {
-        if ( _pelts.empty() )
+        if ( _listPelt.empty() )
             return false;
         int32 cents = 0;
-        for ( const WesternPelt& pelt : _pelts )
+        for ( const WesternPelt& pelt : _listPelt )
         {
             cents += WesternCarcass::computePeltPrice( *_pCatalog, pelt );
         }
         payCents( cents );
-        _pelts.clear();
+        _listPelt.clear();
         return true;
     }
 
     bool WesternOutlaw::sellCarcasses()
     {
-        if ( _carcasses.empty() )
+        if ( _listCarcass.empty() )
             return false;
         int32 cents = 0;
-        for ( const WesternCarcass& carcass : _carcasses )
+        for ( const WesternCarcass& carcass : _listCarcass )
         {
             cents += WesternCarcass::computeCarcassPrice( *_pCatalog, carcass );
         }
         payCents( cents );
-        _carcasses.clear();
+        _listCarcass.clear();
         return true;
     }
 
@@ -470,9 +470,9 @@ namespace sw
 
     void WesternOutlaw::logLawEvents()
     {
-        vector<LawEvent> events;
-        _law.pollEvents( events );
-        for ( const LawEvent& lawEvent : events )
+        vector<LawEvent> listEvent;
+        _law.pollEvents( listEvent );
+        for ( const LawEvent& lawEvent : listEvent )
         {
             _lawEventBuffer.push( lawEvent );
             switch ( lawEvent._type )
@@ -530,15 +530,15 @@ namespace sw
         }
         if ( io.isWriting() || io.isOk() == false )
             return;
-        for ( const WesternCarcass& carcass : _carcasses )
+        for ( const WesternCarcass& carcass : _listCarcass )
         {
             io.validate( _pCatalog->findAnimal( carcass._animalID ) != nullptr ); // 카탈로그 검사만 손으로
         }
-        for ( const WesternPelt& pelt : _pelts )
+        for ( const WesternPelt& pelt : _listPelt )
         {
             io.validate( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
         }
-        for ( const NamedCount& owned : _properties )
+        for ( const NamedCount& owned : _listProperty )
         {
             io.validate( _pCatalog->findBusiness( owned._id ) != nullptr );
         }
@@ -594,7 +594,7 @@ namespace sw
         const FactionDef*   pHonor  = _pCatalog->getHonorReputation().find( WesternCatalog::getHonorFactionKey() );
         if ( pHonor == nullptr )
             return;
-        for ( const ReputationTier& tier : pHonor->_tiers )
+        for ( const ReputationTier& tier : pHonor->_listTier )
         {
             const WesternHonorTierDef* pEffect = _pCatalog->findHonorTier( tier._name );
             if ( pEffect == nullptr || pEffect->_dialogueFlag.isValid() == false )

@@ -44,10 +44,10 @@ namespace sw
 
         /**
          * @brief 맞음 @p hit 의 데칼이 놓일 면을 찾습니다 — 때린 방향으로 @p reach 안, 없으면 아래로 @p reach 안입니다. 3D 물리만 봅니다.
-         * @param inoutScratchList 광선 질의(`raycastAll`)의 결과를 받는 그릇입니다. 호출자가 멤버로 쥐고 넘기며 안에서 지운다.
+         * @param inoutListScratch 광선 질의(`raycastAll`)의 결과를 받는 그릇입니다. 호출자가 멤버로 쥐고 넘기며 안에서 지운다.
          * @return 움직이지 않는 면을 찾았으면 true 입니다.
          */
-        [[nodiscard]] static bool tryGetSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratchList,
+        [[nodiscard]] static bool tryGetSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
                                                  CharacterHitResult& outSurface );
 
     protected:
@@ -76,7 +76,7 @@ namespace sw
         PROPERTY( Transient )
         DeterministicRandom32 _random;
         PROPERTY( Transient )
-        vector<PhysicsCastHit3D> _castScratchList; ///< `tryGetSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
+        vector<PhysicsCastHit3D> _listCastScratch; ///< `tryGetSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
         PROPERTY( Transient )
         uint32       _spawnedCount;    ///< 지금까지 세운 데칼 수(지워진 것 포함). 런타임은 읽지 않아 getter 가 없고 감시 값 `Hit.DecalCount` 는 반사 칸으로 읽는다
         Subscription _hitSubscription; ///< 맞음 사건 구독(`handleHit`)

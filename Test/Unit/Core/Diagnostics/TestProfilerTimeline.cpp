@@ -28,30 +28,30 @@ SW_TEST_CASE( ProfilerTimelineTest, CollectsEventsPerThreadInBeginOrder )
     timeline.recordEvent( 5, 1500, 1800, 0 );
     timeline.recordFrameBegin( 2000 );
 
-    sw::vector<sw::ProfilerTimelineThread> threads;
+    sw::vector<sw::ProfilerTimelineThread> listThread;
     uint64                                 beginNanos{ 0 };
     uint64                                 endNanos{ 0 };
-    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, threads, beginNanos, endNanos ) );
+    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, listThread, beginNanos, endNanos ) );
     SW_EXPECT_EQUAL( 1000ull, beginNanos );
     SW_EXPECT_EQUAL( 2000ull, endNanos );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), threads.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listThread.size() );
     SW_EXPECT_EQUAL( 2u, timeline.countActiveThreads( 1 ) );
 
     const sw::ProfilerTimelineThread* pWorker = nullptr;
     const sw::ProfilerTimelineThread* pMain   = nullptr;
-    for ( const sw::ProfilerTimelineThread& thread : threads )
+    for ( const sw::ProfilerTimelineThread& thread : listThread )
     {
-        if ( thread._events.size() == 2 )
+        if ( thread._listEvent.size() == 2 )
             pWorker = &thread;
         else
             pMain = &thread;
     }
     SW_REQUIRE_TRUE( pWorker != nullptr && pMain != nullptr );
-    SW_EXPECT_EQUAL( 6u, pWorker->_events[0]._slot );
-    SW_EXPECT_EQUAL( static_cast<uint16>( 0 ), pWorker->_events[0]._depth );
-    SW_EXPECT_EQUAL( 7u, pWorker->_events[1]._slot );
-    SW_EXPECT_EQUAL( static_cast<uint16>( 1 ), pWorker->_events[1]._depth );
-    SW_EXPECT_EQUAL( 5u, pMain->_events[0]._slot );
+    SW_EXPECT_EQUAL( 6u, pWorker->_listEvent[0]._slot );
+    SW_EXPECT_EQUAL( static_cast<uint16>( 0 ), pWorker->_listEvent[0]._depth );
+    SW_EXPECT_EQUAL( 7u, pWorker->_listEvent[1]._slot );
+    SW_EXPECT_EQUAL( static_cast<uint16>( 1 ), pWorker->_listEvent[1]._depth );
+    SW_EXPECT_EQUAL( 5u, pMain->_listEvent[0]._slot );
     SW_EXPECT_TRUE( pMain->_name.empty() == false );
 }
 
@@ -69,20 +69,20 @@ SW_TEST_CASE( ProfilerTimelineTest, WindowFollowsRecentFrames )
     timeline.recordFrameBegin( 300 );
     timeline.recordEvent( 3, 310, 320, 0 ); // 지금 도는 프레임 — 끝나지 않아 구간 밖
 
-    sw::vector<sw::ProfilerTimelineThread> threads;
+    sw::vector<sw::ProfilerTimelineThread> listThread;
     uint64                                 beginNanos{ 0 };
     uint64                                 endNanos{ 0 };
-    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, threads, beginNanos, endNanos ) );
+    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, listThread, beginNanos, endNanos ) );
     SW_EXPECT_EQUAL( 200ull, beginNanos );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), threads.size() );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), threads[0]._events.size() );
-    SW_EXPECT_EQUAL( 2u, threads[0]._events[0]._slot );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listThread.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listThread[0]._listEvent.size() );
+    SW_EXPECT_EQUAL( 2u, listThread[0]._listEvent[0]._slot );
 
     // 16 프레임을 달라고 해도 끝난 프레임은 둘뿐이다.
-    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 16, threads, beginNanos, endNanos ) );
+    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 16, listThread, beginNanos, endNanos ) );
     SW_EXPECT_EQUAL( 100ull, beginNanos );
     SW_EXPECT_EQUAL( 300ull, endNanos );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), threads[0]._events.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listThread[0]._listEvent.size() );
 }
 
 /**
@@ -100,15 +100,15 @@ SW_TEST_CASE( ProfilerTimelineTest, RingOverflowDropsOldestEvents )
     }
     timeline.recordFrameBegin( 1000000 );
 
-    sw::vector<sw::ProfilerTimelineThread> threads;
+    sw::vector<sw::ProfilerTimelineThread> listThread;
     uint64                                 beginNanos{ 0 };
     uint64                                 endNanos{ 0 };
-    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, threads, beginNanos, endNanos ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), threads.size() );
+    SW_REQUIRE_TRUE( timeline.collectRecentFrames( 1, listThread, beginNanos, endNanos ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listThread.size() );
     // 쓰는 중인 칸이 없으므로 링 크기만큼 남고, 가장 오래된 것은 kExtra 번이다.
-    SW_EXPECT_EQUAL( static_cast<size_t>( sw::ProfilerTimeline::kEventCapacity ), threads[0]._events.size() );
-    SW_EXPECT_EQUAL( static_cast<uint32>( kExtra ), threads[0]._events.front()._slot );
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::ProfilerTimeline::kEventCapacity + kExtra - 1 ), threads[0]._events.back()._slot );
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::ProfilerTimeline::kEventCapacity ), listThread[0]._listEvent.size() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kExtra ), listThread[0]._listEvent.front()._slot );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::ProfilerTimeline::kEventCapacity + kExtra - 1 ), listThread[0]._listEvent.back()._slot );
 }
 
 /**
@@ -121,11 +121,11 @@ SW_TEST_CASE( ProfilerTimelineTest, NothingIsRecordedWhileOff )
     timeline.recordEvent( 1, 110, 120, 0 );
     timeline.recordFrameBegin( 200 );
 
-    sw::vector<sw::ProfilerTimelineThread> threads;
+    sw::vector<sw::ProfilerTimelineThread> listThread;
     uint64                                 beginNanos{ 0 };
     uint64                                 endNanos{ 0 };
-    SW_EXPECT_TRUE( timeline.collectRecentFrames( 1, threads, beginNanos, endNanos ) == false );
-    SW_EXPECT_TRUE( threads.empty() );
+    SW_EXPECT_TRUE( timeline.collectRecentFrames( 1, listThread, beginNanos, endNanos ) == false );
+    SW_EXPECT_TRUE( listThread.empty() );
     SW_EXPECT_EQUAL( 0u, timeline.countActiveThreads( 4 ) );
 }
 
@@ -149,20 +149,20 @@ SW_TEST_CASE( ProfilerTimelineTest, LongCaptureKeepsEverythingFromTheStartUntilT
     timeline.endLongCapture();
     SW_EXPECT_FALSE( timeline.isRecording() ); // 시작 전 상태로
 
-    sw::vector<sw::ProfilerTimelineThread> threads;
-    sw::vector<uint64>                     frameBegins;
+    sw::vector<sw::ProfilerTimelineThread> listThread;
+    sw::vector<uint64>                     listFrameBegin;
     bool                                   bTruncated = false;
-    SW_REQUIRE_TRUE( timeline.collectLongCapture( threads, frameBegins, bTruncated ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), threads.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( kBudget ), threads[0]._events.size() );
-    SW_EXPECT_EQUAL( 10ull, threads[0]._events.front()._beginNanos ); // 링이었다면 앞이 버려졌을 것
+    SW_REQUIRE_TRUE( timeline.collectLongCapture( listThread, listFrameBegin, bTruncated ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listThread.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kBudget ), listThread[0]._listEvent.size() );
+    SW_EXPECT_EQUAL( 10ull, listThread[0]._listEvent.front()._beginNanos ); // 링이었다면 앞이 버려졌을 것
     SW_EXPECT_TRUE( bTruncated );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), frameBegins.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listFrameBegin.size() );
 
     // 멈춘 뒤의 사건은 담지 않는다.
     timeline.recordEvent( 3, 99999, 100000, 0 );
-    SW_REQUIRE_TRUE( timeline.collectLongCapture( threads, frameBegins, bTruncated ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( kBudget ), threads[0]._events.size() );
+    SW_REQUIRE_TRUE( timeline.collectLongCapture( listThread, listFrameBegin, bTruncated ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kBudget ), listThread[0]._listEvent.size() );
 }
 
 /**
@@ -178,12 +178,12 @@ SW_TEST_CASE( ProfilerTimelineTest, RestartedLongCaptureDropsThePreviousCapture 
     timeline.recordEvent( 2, 30, 40, 0 );
     timeline.endLongCapture();
 
-    sw::vector<sw::ProfilerTimelineThread> threads;
-    sw::vector<uint64>                     frameBegins;
+    sw::vector<sw::ProfilerTimelineThread> listThread;
+    sw::vector<uint64>                     listFrameBegin;
     bool                                   bTruncated = true;
-    SW_REQUIRE_TRUE( timeline.collectLongCapture( threads, frameBegins, bTruncated ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), threads[0]._events.size() );
-    SW_EXPECT_EQUAL( 2u, threads[0]._events[0]._slot );
+    SW_REQUIRE_TRUE( timeline.collectLongCapture( listThread, listFrameBegin, bTruncated ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listThread[0]._listEvent.size() );
+    SW_EXPECT_EQUAL( 2u, listThread[0]._listEvent[0]._slot );
     SW_EXPECT_FALSE( bTruncated );
 }
 

@@ -19,7 +19,7 @@ namespace sw
     NetRequestClient::NetRequestClient( ClockReference clock )
         : _clock{ clock }
         , _mutex{}
-        , _pendingMap{}
+        , _mapPending{}
         , _writer{ BitWriter::makeSecret() }
         , _pEndpoint{ nullptr }
         , _requestIDAllocator{}
@@ -37,14 +37,14 @@ namespace sw
 
     void NetRequestClient::shutdown()
     {
-        unordered_map<uint64, Pending> pendingMap;
+        unordered_map<uint64, Pending> mapPending;
         {
             ScopedLock<mutex> lock{ _mutex };
-            pendingMap = std::move( _pendingMap );
-            _pendingMap.clear();
+            mapPending = std::move( _mapPending );
+            _mapPending.clear();
             _pEndpoint = nullptr; // 끈 뒤의 `sendRequest` 는 끝점이 없는 것으로 답한다 — 주인이 곧 지울 끝점을 가리킨 채 남지 않는다
         }
-        for ( auto& [requestID, pending] : pendingMap )
+        for ( auto& [requestID, pending] : mapPending )
         {
             complete( requestID, pending, NetRequestStatus::Cancelled, nullptr, 0 );
         }
@@ -77,7 +77,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            if ( _pEndpoint == nullptr || static_cast<int32>( _pendingMap.size() ) >= _maxPendingRequests )
+            if ( _pEndpoint == nullptr || static_cast<int32>( _mapPending.size() ) >= _maxPendingRequests )
             {
                 failure = NetRequestStatus::Overloaded;
                 failed  = std::move( pending );
@@ -100,14 +100,14 @@ namespace sw
                 if ( bodySize > 0 )
                     _writer.writeBytes( pBody, bodySize );
                 // 줄에 먼저 넣는다 — 같은 연결의 응답이 다른 스레드의 poll 로 보내기보다 먼저 올 수 있다.
-                _pendingMap.emplace( requestID, std::move( pending ) );
+                _mapPending.emplace( requestID, std::move( pending ) );
                 const StreamSendResult result  = _pEndpoint->sendFrame( handle, StreamFrameType::Request, _writer.getBytes().data(), _writer.getByteCount() );
                 const bool             bTooBig = result == StreamSendResult::TooLarge;
                 const bool             bLost   = result == StreamSendResult::Closed || result == StreamSendResult::QueueFull;
                 if ( bTooBig || bLost )
                 {
-                    failed = std::move( _pendingMap[requestID] );
-                    _pendingMap.erase( requestID );
+                    failed = std::move( _mapPending[requestID] );
+                    _mapPending.erase( requestID );
                     failure = bTooBig ? NetRequestStatus::TooLarge : NetRequestStatus::ConnectionLost; // 큰 요청은 연결을 잃은 것이 아니다 — 재접속 · 재시도로 낫지 않는다
                 }
             }
@@ -126,11 +126,11 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            const auto              found = _pendingMap.find( requestID );
-            if ( found == _pendingMap.end() )
+            const auto              found = _mapPending.find( requestID );
+            if ( found == _mapPending.end() )
                 return false;
             pending = std::move( found->second );
-            _pendingMap.erase( found );
+            _mapPending.erase( found );
             _writer.clear();
             _writer.writeVarUint( requestID );
             (void)_pEndpoint->sendFrame( pending._handle, StreamFrameType::Cancel, _writer.getBytes().data(), _writer.getByteCount() );
@@ -151,11 +151,11 @@ namespace sw
         Pending pending;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _pendingMap.find( requestID );
-            if ( found == _pendingMap.end() || found->second._handle != handle )
+            const auto        found = _mapPending.find( requestID );
+            if ( found == _mapPending.end() || found->second._handle != handle )
                 return true; // 이미 끝났다(시한 · 취소) — 늦은 응답
             pending = std::move( found->second );
-            _pendingMap.erase( found );
+            _mapPending.erase( found );
         }
         const uint8* pPayload    = nullptr;
         int32        payloadSize = 0;
@@ -167,15 +167,15 @@ namespace sw
     template <typename TPredicate>
     void NetRequestClient::completeWhere( TPredicate shouldComplete, NetRequestStatus status )
     {
-        vector<pair<uint64, Pending>> completedList;
+        vector<pair<uint64, Pending>> listCompleted;
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( auto iterator = _pendingMap.begin(); iterator != _pendingMap.end(); )
+            for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
             {
                 if ( shouldComplete( iterator->second ) )
                 {
-                    completedList.emplace_back( iterator->first, std::move( iterator->second ) );
-                    iterator = _pendingMap.erase( iterator );
+                    listCompleted.emplace_back( iterator->first, std::move( iterator->second ) );
+                    iterator = _mapPending.erase( iterator );
                 }
                 else
                 {
@@ -183,7 +183,7 @@ namespace sw
                 }
             }
         }
-        for ( auto& [requestID, pending] : completedList )
+        for ( auto& [requestID, pending] : listCompleted )
         {
             complete( requestID, pending, status, nullptr, 0 );
         }
@@ -205,6 +205,6 @@ namespace sw
     int32 NetRequestClient::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _pendingMap.size() );
+        return static_cast<int32>( _mapPending.size() );
     }
 } // namespace sw

@@ -64,25 +64,25 @@ namespace sw
             Drop, ///< 목록의 항목만 뺀다(본편 팩이 싣는 몫)
         };
         /**
-         * @brief 매니페스트 바이트 @p bytes 에서 키가 @p keys 에 든 항목만 남기거나 뺀 매니페스트 바이트를 @p outBytes 에 씁니다(팩 쿠커 전용).
+         * @brief 매니페스트 바이트 @p bytes 에서 키가 @p listKey 에 든 항목만 남기거나 뺀 매니페스트 바이트를 @p outBytes 에 씁니다(팩 쿠커 전용).
          * @details 쓰는 규칙은 `save` 와 같다 — 고른 항목 집합이 같으면 원본이 무엇을 더 들었든 같은 바이트다. 남은 항목이 없어도 빈 매니페스트를 쓴다.
          * @param label 경고에 적을 이름(파일 경로)
          * @return @p bytes 의 형식이나 내용이 맞지 않으면 false 입니다.
          */
-        [[nodiscard]] static bool filterManifest( const vector<uint8>& bytes, const vector<string>& keys, KeyFilter filter, string_view label, vector<uint8>& outBytes );
+        [[nodiscard]] static bool filterManifest( const vector<uint8>& bytes, const vector<string>& listKey, KeyFilter filter, string_view label, vector<uint8>& outBytes );
 
         /**
          * @brief 매니페스트를 파일로 쿠킹합니다(쿠커 전용).
          * @details 항목은 키 순서로 씁니다. 같은 항목 집합이면 넣은 순서와 상관없이 같은 바이트입니다. 서로 다른 리플렉션은 한 번만 쓰고 항목은 그 번호를 적습니다.
          * @param absFolder 매니페스트를 놓을 절대 디렉터리(`.../shaders/bin/<rhi>`)
          */
-        [[nodiscard]] static bool save( const EntryMap& entryMap, const AbsolutePath& absFolder );
+        [[nodiscard]] static bool save( const EntryMap& mapEntry, const AbsolutePath& absFolder );
 
         /**
          * @brief 디스크의 매니페스트 파일 하나(쿠킹 스테이징 — 콘텐츠 트리 밖)를 통째로 읽습니다. 쿠킹본 판정(`ShaderBatchCooker::validateCookedShaders`)이 키를 견줄 때 씁니다.
-         * @return 파일이 없거나 형식이나 내용이 맞지 않으면 false 입니다(그때 `outEntryMap` 는 비어 있습니다).
+         * @return 파일이 없거나 형식이나 내용이 맞지 않으면 false 입니다(그때 `outMapEntry` 는 비어 있습니다).
          */
-        [[nodiscard]] static bool loadManifestFile( const AbsolutePath& absManifestPath, EntryMap& outEntryMap );
+        [[nodiscard]] static bool loadManifestFile( const AbsolutePath& absManifestPath, EntryMap& outMapEntry );
     };
 
     /**
@@ -117,7 +117,7 @@ namespace sw
     private:
         mutex _mutex;
         /// @brief 매니페스트 경로 → 항목입니다. 없는 파일도 빈 채로 캐시해 매번 다시 열지 않습니다.
-        unordered_map<string, ShaderReflectionLibrary::EntryMap> _manifestMap SW_GUARDED_BY( _mutex );
+        unordered_map<string, ShaderReflectionLibrary::EntryMap> _mapManifest SW_GUARDED_BY( _mutex );
         /// @brief clear 횟수입니다 — 머티리얼이 맞춘 레이아웃이 낡았는지 본다.
         atomic<uint32> _generation{ 0 };
     };

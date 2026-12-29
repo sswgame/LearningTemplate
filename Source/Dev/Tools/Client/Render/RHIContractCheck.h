@@ -51,7 +51,7 @@ namespace sw
         void expectRejections( IRHIDevice& device );
         void recordDraws( IRHICommandList& cmd ) const;
         /** @brief 되읽은 픽셀(RGBA8)을 기대값과 견줍니다. */
-        void comparePixels( const vector<uint8>& byteList );
+        void comparePixels( const vector<uint8>& listByte );
         /** @brief 어긋난 항목이면 오류로 남기고 셉니다. */
         void expect( bool bPassed, const utf8* pWhat );
 

@@ -84,11 +84,11 @@ namespace sw
      */
     struct OpenGLRecordingState
     {
-        const RHIShaderSlots*  _pLastFlushedSlots{ nullptr };                 ///< 슬롯을 마지막으로 낸 표(스트림 · 바인드 포인트). 비교만 하고 읽지 않는다 — 다르면 이쪽 것을 모두 다시 건다
-        RHIShaderSlots::Mask   _boundSlotMasks[RHIShaderSlots::kTypeCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
-        RHIPipelineStateHandle _boundNativeGraphicsPSO{ 0 };                  ///< 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
-        uint32                 _currentVertexArray{ 0 };                      ///< `glBindVertexArray` 로 마지막에 건 VAO(0 이면 없음). 드로우 뒤에 떼지 않는다 — 다음 드로우가 늘 제 VAO 를 건다
-        uint32                 _currentProgram{ 0 };                          ///< `glUseProgram` 으로 마지막에 건 프로그램(0 이면 모름). 컨텍스트 하나에 프로그램 하나라 그래픽스 · 컴퓨트가 함께 쓴다
+        const RHIShaderSlots*  _pLastFlushedSlots{ nullptr };                   ///< 슬롯을 마지막으로 낸 표(스트림 · 바인드 포인트). 비교만 하고 읽지 않는다 — 다르면 이쪽 것을 모두 다시 건다
+        RHIShaderSlots::Mask   _arrBoundSlotMask[RHIShaderSlots::kTypeCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
+        RHIPipelineStateHandle _boundNativeGraphicsPSO{ 0 };                    ///< 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
+        uint32                 _currentVertexArray{ 0 };                        ///< `glBindVertexArray` 로 마지막에 건 VAO(0 이면 없음). 드로우 뒤에 떼지 않는다 — 다음 드로우가 늘 제 VAO 를 건다
+        uint32                 _currentProgram{ 0 };                            ///< `glUseProgram` 으로 마지막에 건 프로그램(0 이면 모름). 컨텍스트 하나에 프로그램 하나라 그래픽스 · 컴퓨트가 함께 쓴다
         /// @brief 지금 렌더 패스 타깃의 높이(px)입니다. 기본 프레임버퍼에서는 뷰포트의 y 를 아래 원점으로 뒤집는 데 씁니다(`setViewportNative`).
         uint32 _renderTargetHeight{ 0 };
         /// @brief 지금 렌더 패스가 연 컬러 첨부 수입니다. PSO 의 렌더 상태는 이 수만큼의 쓰기 마스크 · 블렌드만 겁니다(패스가 열릴 때마다 렌더 상태를 다시 걸므로 남는 칸이 새지 않는다).
@@ -326,12 +326,12 @@ namespace sw
         /// @brief MRT FBO 캐시 키입니다.
         struct CompositeFboKey
         {
-            RHITextureHandle _colors[kMaxColorAttachments]{};
+            RHITextureHandle _arrColor[kMaxColorAttachments]{};
             RHITextureHandle _depth{ 0 };
             uint32           _colorCount{ 0 };
-            uint16           _colorSlices[kMaxColorAttachments]{}; ///< 첨부마다 붙인 면
+            uint16           _arrColorSlice[kMaxColorAttachments]{}; ///< 첨부마다 붙인 면
             uint16           _depthSlice{ 0 };
-            uint8            _colorMips[kMaxColorAttachments]{}; ///< 첨부마다 붙인 밉(R-10)
+            uint8            _arrColorMip[kMaxColorAttachments]{}; ///< 첨부마다 붙인 밉(R-10)
             uint8            _depthMip{ 0 };
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const CompositeFboKey& other ) const
@@ -341,8 +341,8 @@ namespace sw
                     return false;
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    const bool bColorMismatch = _colors[colorIndex] != other._colors[colorIndex] || _colorSlices[colorIndex] != other._colorSlices[colorIndex] ||
-                                                _colorMips[colorIndex] != other._colorMips[colorIndex];
+                    const bool bColorMismatch = _arrColor[colorIndex] != other._arrColor[colorIndex] || _arrColorSlice[colorIndex] != other._arrColorSlice[colorIndex] ||
+                                                _arrColorMip[colorIndex] != other._arrColorMip[colorIndex];
                     if ( bColorMismatch )
                         return false;
                 }
@@ -354,7 +354,7 @@ namespace sw
                 uint64 hash = Hash::compute<HashAlgorithm::Local>( _depth.getPacked(), _colorCount, _depthSlice, _depthMip );
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    hash = Hash::compute<HashAlgorithm::Local>( hash, _colors[colorIndex].getPacked(), _colorSlices[colorIndex], _colorMips[colorIndex] );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColor[colorIndex].getPacked(), _arrColorSlice[colorIndex], _arrColorMip[colorIndex] );
                 }
                 return static_cast<size_t>( hash );
             }
@@ -592,11 +592,11 @@ namespace sw
             RHIBufferHandle _buffer{ 0 };
             uint32          _sizeBytes{ 0 };
             uint32          _usage{ 0 };
-            vector<uint8>   _initialBytes; ///< 첫 내용의 사본(부른 쪽 버퍼는 돌아간 뒤 사라진다)
+            vector<uint8>   _listInitialByte; ///< 첫 내용의 사본(부른 쪽 버퍼는 돌아간 뒤 사라진다)
         };
-        mutex                                                   _pendingBufferMutex;
-        vector<OpenGLPendingBufferCreate> _pendingBufferCreates SW_GUARDED_BY( _pendingBufferMutex ); ///< 넣은 차례
-        atomic<uint32>                                          _pendingBufferCount;                  ///< `_pendingBufferCreates` 의 수. 이름을 풀 때마다 잠그지 않으려고 따로 든다
+        mutex                                                      _pendingBufferMutex;
+        vector<OpenGLPendingBufferCreate> _listPendingBufferCreate SW_GUARDED_BY( _pendingBufferMutex ); ///< 넣은 차례
+        atomic<uint32>                                             _pendingBufferCount;                  ///< `_listPendingBufferCreate` 의 수. 이름을 풀 때마다 잠그지 않으려고 따로 든다
         /// @brief 기록 상태입니다. GL 은 실제 상태가 하나라 리스트도 이것을 함께 씁니다(OpenGLRecordingState 참고).
         OpenGLRecordingState _recordingState;
 
@@ -605,19 +605,19 @@ namespace sw
         RHIBindlessState<RHITextureHandle, RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessTextureOwnerOf> _bindless;
 
         SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
-        unordered_map<CompositeFboKey, uint32>                                                             _compositeFboMap;
+        unordered_map<CompositeFboKey, uint32>                                                             _mapCompositeFbo;
 
         /**
          * @brief GPU 타임스탬프입니다. 프레임 링만큼 쿼리 묶음을 돌려 씁니다.
          * @details 읽기는 그 묶음을 다시 쓰기 직전(링 한 바퀴 뒤)에 GL_QUERY_RESULT_AVAILABLE
          *          로 먼저 물어보고 준비된 슬롯만 읽는다. 준비되지 않은 슬롯을 바로 읽으면 GL 이 거기서 막힌다.
          */
-        uint32 _timestampQueries[constant::render::kMaxGPUTimestampSlot * constant::render::kMaxFrameCountInFlight];
+        uint32 _arrTimestampQuery[constant::render::kMaxGPUTimestampSlot * constant::render::kMaxFrameCountInFlight];
 
         SlotHandleTable<OpenGLPipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
         /// @brief 프레임마다 끝에 내는 펜스 링입니다(`retireFrameOnGPU`). `GLsync` 는 불투명 포인터라 `void*` 로 둔다. 칸은 `RHIFrameFenceRing::getSlot` 이고, 비면 nullptr 입니다.
-        void* _frameDoneSyncs[RHIFrameFenceRing::kSlotCount];
+        void* _arrFrameDoneSync[RHIFrameFenceRing::kSlotCount];
 
         /// @brief 제출한 전송마다 펜스(`GLsync`, `void*`)를 제출 순서대로 쌓습니다(`endTransfer` 만 넣는다). 앞에서부터 끝난 것만 워터마크를 올립니다.
         RHITransferFenceQueue<void*> _transferQueue;
@@ -630,15 +630,15 @@ namespace sw
 
         RHIProgramBinaryTable _programBinaries;
         RHIPipelineCacheFile  _programCacheFile;
-        vector<uint32>        _programBinaryFormats; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
-        uint64                _programDriverHash;    ///< `RHIProgramBinaryTable::computeDriverHash`
-        Duration              _programBuildTime;     ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
-        Duration              _programCachedTime;    ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
-        uint32                _programCachedCount;   ///< 바이너리로 만든 프로그램 수
-        uint32                _programBuiltCount;    ///< SPIR-V 에서 만든 프로그램 수
+        vector<uint32>        _listProgramBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
+        uint64                _programDriverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
+        Duration              _programBuildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
+        Duration              _programCachedTime;       ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
+        uint32                _programCachedCount;      ///< 바이너리로 만든 프로그램 수
+        uint32                _programBuiltCount;       ///< SPIR-V 에서 만든 프로그램 수
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
-        uint32 _rootConstantUbos[RHIRecordingBindings::kBindPointCount];
+        uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
         int8   _lastVsync; ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
         /// @brief 기동이 glGet 으로 물은 한도(`RHICapabilities::_limits`)입니다. 기동 전에는 하한이다.
         RHIDeviceLimits _deviceLimits{};

@@ -3,7 +3,7 @@
  * @brief HTTP/2(RFC 9113) 프레임의 읽기 · 쓰기입니다. 연결 서문, 프레임 머리 9 바이트, SETTINGS · WINDOW_UPDATE · PING · HEADERS · DATA · GOAWAY · RST_STREAM 을 만들고 읽습니다.
  * @details `HTTPClient` 가 `h2` 를 협상한 연결에서 쓰는 첫 단계다(온라인 키트 G4). 이 파일은 바이트만 다루고 연결 · 흐름 제어 · 스트림 상태는 모른다 — 다음 단계(`HTTP2Connection`)가 얹는다.
  *          상태가 없고 입력은 부르는 쪽이 준 바이트뿐이라 네트워크 없이 테스트한다. 범위 밖 값(프레임 길이 24 비트 초과, 스트림 id 31 비트 초과)은 만들지 않고 false 로 거절한다.
- *          HTTP/2 의 TLS 협상(ALPN `h2`)은 TLS 계층(`TLSContextDesc::_alpnProtocols`)이 하고, 연결 · 스트림 상태는 `HTTP2Connection` 이 얹는다.
+ *          HTTP/2 의 TLS 협상(ALPN `h2`)은 TLS 계층(`TLSContextDesc::_listALPNProtocol`)이 하고, 연결 · 스트림 상태는 `HTTP2Connection` 이 얹는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -71,16 +71,16 @@ namespace sw
         /** @brief 앞 9 바이트를 읽습니다. 바이트가 모자라면 false 입니다(아직 다 오지 않았다). 예약 비트(스트림 id 의 최상위)는 버린다. */
         [[nodiscard]] static bool readHeader( const uint8* pBytes, size_t size, HTTP2FrameHeader& outHeader );
 
-        /** @brief SETTINGS 프레임(스트림 0)입니다. @p bAck 면 본문이 없는 확인입니다(@p settings 은 비어 있어야 한다). */
-        [[nodiscard]] static bool writeSettings( const vector<HTTP2Setting>& settings, bool bAck, SecretBuffer& outBytes );
+        /** @brief SETTINGS 프레임(스트림 0)입니다. @p bAck 면 본문이 없는 확인입니다(@p listSetting 은 비어 있어야 한다). */
+        [[nodiscard]] static bool writeSettings( const vector<HTTP2Setting>& listSetting, bool bAck, SecretBuffer& outBytes );
         /** @brief SETTINGS 본문(6 바이트 항목의 나열)을 읽습니다. 길이가 6 의 배수가 아니면 false 입니다. */
-        [[nodiscard]] static bool readSettings( const uint8* pBody, size_t size, vector<HTTP2Setting>& outSettings );
+        [[nodiscard]] static bool readSettings( const uint8* pBody, size_t size, vector<HTTP2Setting>& outListSetting );
         /** @brief WINDOW_UPDATE 입니다. 증가량은 1..2^31-1 이어야 한다(0 이거나 넘으면 false). @p streamID 0 은 연결 창이다. */
         [[nodiscard]] static bool writeWindowUpdate( uint32 streamID, uint32 increment, SecretBuffer& outBytes );
         /** @brief PING 입니다(본문 8 바이트). */
-        [[nodiscard]] static bool writePing( const uint8 ( &opaqueArray )[8], bool bAck, SecretBuffer& outBytes );
+        [[nodiscard]] static bool writePing( const uint8 ( &arrOpaque )[8], bool bAck, SecretBuffer& outBytes );
         /** @brief HEADERS 프레임 하나(헤더 블록 전부를 한 프레임에 싣는다)입니다. 블록이 프레임 상한(@p maxFrameSize)을 넘으면 false — 나눠 보내는 CONTINUATION 은 아직 만들지 않는다. */
-        [[nodiscard]] static bool writeHeaders( uint32 streamID, const SecretBuffer& headerBlockBytes, bool bEndStream, uint32 maxFrameSize, SecretBuffer& outBytes );
+        [[nodiscard]] static bool writeHeaders( uint32 streamID, const SecretBuffer& listHeaderBlock, bool bEndStream, uint32 maxFrameSize, SecretBuffer& outBytes );
         /** @brief DATA 프레임 하나입니다. 본문이 @p maxFrameSize 를 넘으면 false 입니다. */
         [[nodiscard]] static bool writeData( uint32 streamID, const uint8* pData, size_t size, bool bEndStream, uint32 maxFrameSize, SecretBuffer& outBytes );
         [[nodiscard]] static bool writeRstStream( uint32 streamID, uint32 errorCode, SecretBuffer& outBytes );

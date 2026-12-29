@@ -59,8 +59,8 @@ namespace sw
             explicit MMOServerSession( NetSimulationWorld& world )
                 : _cellGrid{}
                 , _replicator{}
-                , _observers{}
-                , _connectionScratchList{}
+                , _listObserver{}
+                , _listConnectionScratch{}
                 , _angle{ 0.0f }
                 , _routerSubscription{}
             {
@@ -101,9 +101,9 @@ namespace sw
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
                 if ( key == "NetObjects" )
-                    outValue.setNumber( MMONetSimulationGame::kCreatureCount + _observers.size() );
+                    outValue.setNumber( MMONetSimulationGame::kCreatureCount + _listObserver.size() );
                 else if ( key == "Visible" )
-                    outValue.setNumber( _observers.empty() ? 0 : _replicator.getVisibleCount( _observers.front() ) );
+                    outValue.setNumber( _listObserver.empty() ? 0 : _replicator.getVisibleCount( _listObserver.front() ) );
                 else
                     return false;
                 return true;
@@ -113,24 +113,24 @@ namespace sw
             /** @brief 붙은 연결마다 아바타를 원점에 올려 관찰자로 삼고, 떠난 연결의 아바타를 내립니다(관찰자는 복제기가 연결이 닫힐 때 스스로 지운다). */
             void syncObserverList( NetSimulationWorld& world )
             {
-                vector<int32>& connections = _connectionScratchList; // 틱마다 부르므로 저장 공간을 다시 쓴다
-                world.getPeers().collectConnected( connections );
-                VectorUtil::removeIf( _observers, [this, &connections]( int32 connectionID )
+                vector<int32>& listConnection = _listConnectionScratch; // 틱마다 부르므로 저장 공간을 다시 쓴다
+                world.getPeers().collectConnected( listConnection );
+                VectorUtil::removeIf( _listObserver, [this, &listConnection]( int32 connectionID )
                 {
-                    if ( VectorUtil::contains( connections, connectionID ) )
+                    if ( VectorUtil::contains( listConnection, connectionID ) )
                         return false;
                     _replicator.removeNetObject( makeAvatarID( connectionID ) );
                     return true;
                 } );
-                for ( const int32 connectionID : connections )
+                for ( const int32 connectionID : listConnection )
                 {
-                    if ( VectorUtil::contains( _observers, connectionID ) )
+                    if ( VectorUtil::contains( _listObserver, connectionID ) )
                         continue;
                     MMONetObject avatar{ kAvatarType };
                     avatar._netObjectID = makeAvatarID( connectionID );
                     _replicator.setNetObject( avatar );
                     _replicator.setObserver( connectionID, avatar._netObjectID );
-                    _observers.push_back( connectionID );
+                    _listObserver.push_back( connectionID );
                 }
             }
 
@@ -139,8 +139,8 @@ namespace sw
         private:
             StreamingCellGrid _cellGrid; ///< 복제기가 든 격자의 원본. 복제기보다 앞에 두어 더 오래 산다
             MMOReplicator     _replicator;
-            vector<int32>     _observers;             ///< 아바타를 올린 연결(붙은 순서)
-            vector<int32>     _connectionScratchList; ///< `syncObserverList` 가 틱마다 채우는 연결 목록
+            vector<int32>     _listObserver;          ///< 아바타를 올린 연결(붙은 순서)
+            vector<int32>     _listConnectionScratch; ///< `syncObserverList` 가 틱마다 채우는 연결 목록
             float32           _angle;                 ///< 첫 생물의 각(rad)
             Subscription      _routerSubscription;    ///< 월드 라우터에 단 복제기의 등록. 복제기보다 뒤에 두어 먼저 떨어진다
         };
@@ -151,7 +151,7 @@ namespace sw
         public:
             explicit MMOClientSession( NetSimulationWorld& world )
                 : _view{ kAcceptedTypes }
-                , _events{}
+                , _listEvent{}
                 , _updateCount{ 0 }
                 , _routerSubscription{}
             {
@@ -162,12 +162,12 @@ namespace sw
 
             void onTickBegin( NetSimulationWorld& /*world*/, float32 /*deltaTime*/ ) override
             {
-                _view.pollEvents( _events );
-                for ( const MMOClientEvent& event : _events )
+                _view.pollEvents( _listEvent );
+                for ( const MMOClientEvent& event : _listEvent )
                 {
                     _updateCount += event._type == MMOClientEvent::Type::Updated ? 1u : 0u;
                 }
-                _events.clear();
+                _listEvent.clear();
             }
 
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
@@ -183,7 +183,7 @@ namespace sw
 
         private:
             MMOClientView          _view;
-            vector<MMOClientEvent> _events;
+            vector<MMOClientEvent> _listEvent;
             uint64                 _updateCount;        ///< 받은 갱신 사건 수
             Subscription           _routerSubscription; ///< 월드 라우터에 단 보기의 등록. 보기보다 뒤에 두어 먼저 떨어진다
         };

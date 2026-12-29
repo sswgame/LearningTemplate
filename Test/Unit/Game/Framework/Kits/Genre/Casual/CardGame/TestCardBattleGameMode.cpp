@@ -84,7 +84,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, UnknownDeckDoesNotOpen )
     const CardBattleEnemyDef* const pEnemy = _catalog.findEnemy( CatalogKey<CardBattleEnemyDef>( hashed_string( "dummy" ) ) );
     SW_REQUIRE_NOT_NULL( pEnemy );
     SW_EXPECT_EQUAL( 30, pEnemy->_hp );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pEnemy->_intents.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pEnemy->_listIntent.size() );
     SW_EXPECT_LOG( "CardBattle.DeckOrEnemyMissing" );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_deckID", "nowhere" ) );
     _manager.beginPlay();
@@ -149,10 +149,10 @@ SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
     SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 2, _pGameMode->getTurn() );
     SW_EXPECT_EQUAL( 45, _pGameMode->getPlayerHP() );
-    vector<MinigameResultValue> values;
-    _pGameMode->collectMinigameResult( values );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
-    SW_EXPECT_EQUAL( int64{ 30 }, values[0]._amount );
+    vector<MinigameResultValue> listValue;
+    _pGameMode->collectMinigameResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 30 }, listValue[0]._amount );
     _manager.endPlay();
 }
 

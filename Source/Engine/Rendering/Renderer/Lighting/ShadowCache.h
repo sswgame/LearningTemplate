@@ -50,12 +50,12 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 타일마다 할 일을 정합니다.
-         * @param localTiles     이번 프레임 점광 · 스폿 타일(`FrameShadowData::_localTiles`)
+         * @param listLocalTile     이번 프레임 점광 · 스폿 타일(`FrameShadowData::_listLocalTile`)
          * @param atlasResolution   점광 · 스폿 아틀라스 한 변의 텍셀 수
          * @param staticGeneration  정적 그림자 세대(`GPUScene::getStaticShadowGeneration`)
          * @param bEnabled          캐시를 쓰는지(`gv_shadowCache`)
          */
-        void update( const vector<ShadowTileDraw>& localTiles, uint32 atlasResolution, uint64 staticGeneration, bool bEnabled );
+        void update( const vector<ShadowTileDraw>& listLocalTile, uint32 atlasResolution, uint64 staticGeneration, bool bEnabled );
 
         /** @brief 타일 @p tileIndex 의 이번 프레임 할 일입니다. 범위 밖은 DrawAll 입니다. */
         ShadowCacheTileAction getAction( uint32 tileIndex ) const;
@@ -95,9 +95,9 @@ namespace sw
         const CachedTile* findCached( uint64 key ) const;
 
     private:
-        unordered_map<uint64, CachedTile> _cachedMap;     ///< 지난 프레임 타일(정체 → 타일)
-        unordered_map<uint64, CachedTile> _nextCachedMap; ///< 이번 프레임에 채워 `_cachedMap` 와 맞바꾼다(저장소를 돌려 쓴다)
-        vector<ShadowCacheTileAction>     _actions;
+        unordered_map<uint64, CachedTile> _mapCached;     ///< 지난 프레임 타일(정체 → 타일)
+        unordered_map<uint64, CachedTile> _mapNextCached; ///< 이번 프레임에 채워 `_mapCached` 와 맞바꾼다(저장소를 돌려 쓴다)
+        vector<ShadowCacheTileAction>     _listAction;
         TransientAttachmentPool           _layerPool;
         uint64                            _staticGeneration{ 0 };
         uint32                            _atlasResolution{ 0 };

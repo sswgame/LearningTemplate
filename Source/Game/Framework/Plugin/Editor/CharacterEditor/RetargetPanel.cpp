@@ -53,9 +53,9 @@ namespace sw::editor
         class RetargetListEdit
         {
         public:
-            explicit RetargetListEdit( const vector<T>& shownList )
-                : _shownList{ shownList }
-                , _edits{}
+            explicit RetargetListEdit( const vector<T>& listShown )
+                : _listShown{ listShown }
+                , _listEdit{}
                 , _bEditing{ SW_FALSE }
             {
             }
@@ -65,19 +65,19 @@ namespace sw::editor
             {
                 if ( _bEditing == SW_FALSE )
                 {
-                    _edits    = _shownList;
+                    _listEdit = _listShown;
                     _bEditing = SW_TRUE;
                 }
-                return _edits;
+                return _listEdit;
             }
             /** @brief 지금 보일 표입니다(고쳤으면 사본). */
-            const vector<T>& view() const { return _bEditing == SW_TRUE ? _edits : _shownList; }
+            const vector<T>& view() const { return _bEditing == SW_TRUE ? _listEdit : _listShown; }
             /** @brief 사본을 넘겨줍니다. `edit` 을 부른 뒤에만 부릅니다. */
-            vector<T>&& take() { return std::move( _edits ); }
+            vector<T>&& take() { return std::move( _listEdit ); }
 
         private:
-            const vector<T>& _shownList;
-            vector<T>        _edits;
+            const vector<T>& _listShown;
+            vector<T>        _listEdit;
             uint8            _bEditing : 1;
         };
     } // namespace
@@ -114,10 +114,10 @@ namespace sw::editor
         }
 
         /** @brief 리타깃 포즈 돌림 크기의 합(도)을 반올림합니다. */
-        [[nodiscard]] static uint32 sumPoseTurnDegrees( const vector<RetargetPoseBone>& poses )
+        [[nodiscard]] static uint32 sumPoseTurnDegrees( const vector<RetargetPoseBone>& listPose )
         {
             float32 sum = 0.0f;
-            for ( const RetargetPoseBone& poseBone : poses )
+            for ( const RetargetPoseBone& poseBone : listPose )
             {
                 const float3 degrees = poseBone._rotation.degrees();
                 sum += MathUtil::abs( degrees._x ) + MathUtil::abs( degrees._y ) + MathUtil::abs( degrees._z );
@@ -126,14 +126,14 @@ namespace sw::editor
         }
 
         /** @brief 본마다 부모까지 선을 긋습니다(위치는 스켈레톤 순서). */
-        static void drawBones( EditorProjectedLineRenderer& renderer, const Skeleton& skeleton, const vector<float3>& positions, const float4& color )
+        static void drawBones( EditorProjectedLineRenderer& renderer, const Skeleton& skeleton, const vector<float3>& listPosition, const float4& color )
         {
-            const vector<int32>& parents = skeleton.getParentIndices();
-            for ( size_t boneIndex = 0; boneIndex < positions.size() && boneIndex < parents.size(); ++boneIndex )
+            const vector<int32>& listParent = skeleton.getParentIndices();
+            for ( size_t boneIndex = 0; boneIndex < listPosition.size() && boneIndex < listParent.size(); ++boneIndex )
             {
-                const int32 parent = parents[boneIndex];
-                if ( parent >= 0 && static_cast<size_t>( parent ) < positions.size() )
-                    renderer.drawLine( positions[static_cast<size_t>( parent )], positions[boneIndex], color );
+                const int32 parent = listParent[boneIndex];
+                if ( parent >= 0 && static_cast<size_t>( parent ) < listPosition.size() )
+                    renderer.drawLine( listPosition[static_cast<size_t>( parent )], listPosition[boneIndex], color );
             }
         }
 
@@ -185,7 +185,7 @@ namespace sw::editor
         void drawOptionRows();
         void drawChainRows();
         /** @brief 사슬 본 목록 칸 하나입니다. 칸을 떠날 때 목록을 바꾸면 true 이고, 비어 있으면 받지 않고 글을 되돌립니다. */
-        [[nodiscard]] bool drawChainBoneField( const utf8* pID, string& inoutText, const vector<hashed_string>& currentBones, vector<hashed_string>& outBones );
+        [[nodiscard]] bool drawChainBoneField( const utf8* pID, string& inoutText, const vector<hashed_string>& listCurrentBone, vector<hashed_string>& outListBone );
         void               drawTargetPoseRows();
         void               drawBonePairRows();
         void               drawInspection();
@@ -200,13 +200,13 @@ namespace sw::editor
         RetargetProfileEditModel  _model; ///< 편집 중인 프로필과 편집 연산(연산이 알린다 — 감사 E-16)
         RetargetProfileInspection _inspection;
         RetargetPreviewViewModel  _preview;
-        vector<ChainText>         _chainTexts;
+        vector<ChainText>         _listChainText;
         string                    _inspectionError;
         string                    _status;
         string                    _sourceSkeleton;
         string                    _targetSkeleton;
         string                    _newDocumentPath;
-        string                    _pairNames[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상(뼈 이름이 곧 키라 길이 상한이 없다)
+        string                    _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상(뼈 이름이 곧 키라 길이 상한이 없다)
         string                    _newChainName;
         string                    _newChainSource;
         string                    _newChainTarget;
@@ -232,13 +232,13 @@ namespace sw::editor
         , _model{}
         , _inspection{}
         , _preview{}
-        , _chainTexts{}
+        , _listChainText{}
         , _inspectionError{}
         , _status{}
         , _sourceSkeleton{}
         , _targetSkeleton{}
         , _newDocumentPath{}
-        , _pairNames{}
+        , _arrPairName{}
         , _newChainName{ "Chain" }
         , _newChainSource{}
         , _newChainTarget{}
@@ -346,17 +346,17 @@ namespace sw::editor
     {
         _sourceSkeleton = string_view( _model.getProfile().getSourceSkeletonPath() );
         _targetSkeleton = string_view( _model.getProfile().getTargetSkeletonPath() );
-        _pairNames[0]   = _model.getProfile().getSourceRoot().c_str();
-        _pairNames[1]   = _model.getProfile().getTargetRoot().c_str();
-        _pairNames[2]   = _model.getProfile().getSourcePelvis().c_str();
-        _pairNames[3]   = _model.getProfile().getTargetPelvis().c_str();
-        _chainTexts.assign( _model.getProfile().getChains().size(), ChainText{} );
+        _arrPairName[0] = _model.getProfile().getSourceRoot().c_str();
+        _arrPairName[1] = _model.getProfile().getTargetRoot().c_str();
+        _arrPairName[2] = _model.getProfile().getSourcePelvis().c_str();
+        _arrPairName[3] = _model.getProfile().getTargetPelvis().c_str();
+        _listChainText.assign( _model.getProfile().getChains().size(), ChainText{} );
         for ( size_t chainIndex = 0; chainIndex < _model.getProfile().getChains().size(); ++chainIndex )
         {
-            const RetargetChain& chain      = _model.getProfile().getChains()[chainIndex];
-            _chainTexts[chainIndex]._name   = chain._name.c_str();
-            _chainTexts[chainIndex]._source = RetargetProfileEditModel::joinNames( chain._sourceBones );
-            _chainTexts[chainIndex]._target = RetargetProfileEditModel::joinNames( chain._targetBones );
+            const RetargetChain& chain         = _model.getProfile().getChains()[chainIndex];
+            _listChainText[chainIndex]._name   = chain._name.c_str();
+            _listChainText[chainIndex]._source = RetargetProfileEditModel::joinNames( chain._listSourceBone );
+            _listChainText[chainIndex]._target = RetargetProfileEditModel::joinNames( chain._listTargetBone );
         }
         if ( _preview.isStale( _model.getProfile() ) )
             _preview.reloadSkeletons( _model.getProfile() );
@@ -454,22 +454,22 @@ namespace sw::editor
 
     void RetargetPanel::drawRootAndPelvisRows()
     {
-        const utf8* const labels[4] = { "Root (source)", "Root (target)", "Pelvis (source)", "Pelvis (target)" };
-        bool              bChanged  = false;
+        const utf8* const arrLabel[4] = { "Root (source)", "Root (target)", "Pelvis (source)", "Pelvis (target)" };
+        bool              bChanged    = false;
         for ( uint32 index = 0; index < 4; ++index )
         {
             const ScopedEditorID idScope( static_cast<int32>( index ) );
-            EditorWidgets::drawInlineLabel( labels[index] ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
+            EditorWidgets::drawInlineLabel( arrLabel[index] ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
             EditorChrome::setNextItemWidthColumns( kNameInputColumns );
-            EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _pairNames[index] );
+            EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _arrPairName[index] );
             bChanged = ImGui::IsItemDeactivatedAfterEdit() || bChanged;
             if ( index % 2 == 0 )
                 ImGui::SameLine();
         }
         if ( bChanged == false )
             return;
-        _model.setRootAndPelvis( hashed_string( _pairNames[0].c_str() ), hashed_string( _pairNames[1].c_str() ), hashed_string( _pairNames[2].c_str() ),
-                                 hashed_string( _pairNames[3].c_str() ) );
+        _model.setRootAndPelvis( hashed_string( _arrPairName[0].c_str() ), hashed_string( _arrPairName[1].c_str() ), hashed_string( _arrPairName[2].c_str() ),
+                                 hashed_string( _arrPairName[3].c_str() ) );
         refreshAfterEdit();
     }
 
@@ -502,35 +502,35 @@ namespace sw::editor
         }
     }
 
-    bool RetargetPanel::drawChainBoneField( const utf8* pID, string& inoutText, const vector<hashed_string>& currentBones, vector<hashed_string>& outBones )
+    bool RetargetPanel::drawChainBoneField( const utf8* pID, string& inoutText, const vector<hashed_string>& listCurrentBone, vector<hashed_string>& outListBone )
     {
         (void)EditorWidgets::drawTextField( pID, inoutText, EditorWidth::fill() );
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
         EditorWidgets::drawTooltip( kBoneListHint );
         if ( bCommitted == false )
             return false;
-        vector<hashed_string> bones = RetargetProfileEditModel::parseNames( inoutText );
-        if ( bones.empty() )
+        vector<hashed_string> listBone = RetargetProfileEditModel::parseNames( inoutText );
+        if ( listBone.empty() )
         {
             // 본 목록이 빈 사슬은 다시 읽을 때 오류다 — 되돌리기가 그 글로 돌아오면 프로필이 비어 버린다. 사슬을 지우는 길은 Remove 다.
             _status   = SW_LOCKEY( "EdPlugin", "RetargetChainNeedsBones" );
-            inoutText = RetargetProfileEditModel::joinNames( currentBones );
+            inoutText = RetargetProfileEditModel::joinNames( listCurrentBone );
             return false;
         }
-        outBones = std::move( bones );
+        outListBone = std::move( listBone );
         return true;
     }
 
     void RetargetPanel::drawChainRows()
     {
-        const vector<RetargetChain>&    shownList = _model.getProfile().getChains();
-        RetargetListEdit<RetargetChain> list{ shownList }; // 모든 사슬의 본 목록을 그리기마다 복사하지 않는다
+        const vector<RetargetChain>&    listShown = _model.getProfile().getChains();
+        RetargetListEdit<RetargetChain> list{ listShown }; // 모든 사슬의 본 목록을 그리기마다 복사하지 않는다
         uint32                          removeIndex = constant::invalid_index::kUint32;
         bool                            bChanged    = false;
-        for ( uint32 chainIndex = 0; chainIndex < static_cast<uint32>( shownList.size() ) && chainIndex < _chainTexts.size(); ++chainIndex )
+        for ( uint32 chainIndex = 0; chainIndex < static_cast<uint32>( listShown.size() ) && chainIndex < _listChainText.size(); ++chainIndex )
         {
-            const RetargetChain& chain = shownList[chainIndex];
-            ChainText&           text  = _chainTexts[chainIndex];
+            const RetargetChain& chain = listShown[chainIndex];
+            ChainText&           text  = _listChainText[chainIndex];
             const ScopedEditorID idScope( static_cast<int32>( chainIndex ) );
             ImGui::SeparatorText( chain._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
@@ -549,18 +549,18 @@ namespace sw::editor
                     text._name = chain._name.c_str();
                 }
             }
-            vector<hashed_string> parsedBones;
+            vector<hashed_string> listParsedBone;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
-            if ( drawChainBoneField( "##SourceBones", text._source, chain._sourceBones, parsedBones ) )
+            if ( drawChainBoneField( "##SourceBones", text._source, chain._listSourceBone, listParsedBone ) )
             {
-                list.edit()[chainIndex]._sourceBones = std::move( parsedBones );
-                bChanged                             = true;
+                list.edit()[chainIndex]._listSourceBone = std::move( listParsedBone );
+                bChanged                                = true;
             }
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
-            if ( drawChainBoneField( "##TargetBones", text._target, chain._targetBones, parsedBones ) )
+            if ( drawChainBoneField( "##TargetBones", text._target, chain._listTargetBone, listParsedBone ) )
             {
-                list.edit()[chainIndex]._targetBones = std::move( parsedBones );
-                bChanged                             = true;
+                list.edit()[chainIndex]._listTargetBone = std::move( listParsedBone );
+                bChanged                                = true;
             }
             bool bIKGoal = chain._bIKGoal;
             if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
@@ -610,26 +610,26 @@ namespace sw::editor
 
     void RetargetPanel::drawTargetPoseRows()
     {
-        const vector<RetargetPoseBone>&    shownList = _model.getProfile().getTargetPose();
-        RetargetListEdit<RetargetPoseBone> list{ shownList };
+        const vector<RetargetPoseBone>&    listShown = _model.getProfile().getTargetPose();
+        RetargetListEdit<RetargetPoseBone> list{ listShown };
         uint32                             removeIndex      = constant::invalid_index::kUint32;
         bool                               bChanged         = false;
         bool                               bDragged         = false;
         constexpr float32                  kFieldColumns    = 31.0f; ///< 각도 칸의 글자 칸 수
         constexpr float32                  kBoneNameColumns = 28.0f; ///< 뼈 이름 열의 글자 칸 수
         const float32                      fieldWidth       = EditorChrome::measureColumns( kFieldColumns );
-        for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( shownList.size() ); ++poseIndex )
+        for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listShown.size() ); ++poseIndex )
         {
-            const RetargetPoseBone& poseBone = shownList[poseIndex];
+            const RetargetPoseBone& poseBone = listShown[poseIndex];
             const ScopedEditorID    idScope( static_cast<int32>( poseIndex ) );
             ImGui::Text( "%s", poseBone._bone.c_str() );
             ImGui::SameLine( EditorChrome::measureColumns( kBoneNameColumns ) );
-            const float3 degrees        = poseBone._rotation.degrees();
-            float32      degreeArray[3] = { degrees._x, degrees._y, degrees._z };
+            const float3 degrees      = poseBone._rotation.degrees();
+            float32      arrDegree[3] = { degrees._x, degrees._y, degrees._z };
             EditorWidth::measured( fieldWidth ).applyToNextItem();
-            if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), degreeArray, kPoseDragSpeed, -kPoseDegreeLimit, kPoseDegreeLimit, "%.1f" ) )
+            if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), arrDegree, kPoseDragSpeed, -kPoseDegreeLimit, kPoseDegreeLimit, "%.1f" ) )
             {
-                list.edit()[poseIndex]._rotation = EulerAngles::fromDegrees( float3{ degreeArray[0], degreeArray[1], degreeArray[2] } );
+                list.edit()[poseIndex]._rotation = EulerAngles::fromDegrees( float3{ arrDegree[0], arrDegree[1], arrDegree[2] } );
                 bDragged                         = true; // 끄는 동안 미리보기가 바로 바뀐다 — 되돌리기 단계는 놓을 때 한 번
             }
             if ( ImGui::IsItemDeactivatedAfterEdit() )
@@ -671,15 +671,15 @@ namespace sw::editor
 
     void RetargetPanel::drawBonePairRows()
     {
-        const vector<RetargetBonePair>&    shownList = _model.getProfile().getBonePairs(); // 본 수만큼 길 수 있다
-        RetargetListEdit<RetargetBonePair> list{ shownList };
+        const vector<RetargetBonePair>&    listShown = _model.getProfile().getBonePairs(); // 본 수만큼 길 수 있다
+        RetargetListEdit<RetargetBonePair> list{ listShown };
         uint32                             removeIndex = constant::invalid_index::kUint32;
-        EditorVirtualList                  virtualList( static_cast<int32>( shownList.size() ) ); // 본 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
+        EditorVirtualList                  virtualList( static_cast<int32>( listShown.size() ) ); // 본 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 pairIndex = virtualList.getBegin(); pairIndex < virtualList.getEnd(); ++pairIndex )
             {
-                const RetargetBonePair& pair = shownList[static_cast<size_t>( pairIndex )];
+                const RetargetBonePair& pair = listShown[static_cast<size_t>( pairIndex )];
                 const ScopedEditorID    idScope( pairIndex );
                 ImGui::Text( "%s -> %s", pair._source.c_str(), pair._target.c_str() );
                 if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
@@ -726,9 +726,9 @@ namespace sw::editor
                 const ScopedEditorStyle textColor{
                     { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
                 };
-                if ( _inspection._problems.empty() )
+                if ( _inspection._listProblem.empty() )
                     ImGui::TextWrapped( "%s", _inspectionError.c_str() );
-                for ( const string& problem : _inspection._problems )
+                for ( const string& problem : _inspection._listProblem )
                 {
                     ImGui::TextWrapped( "%s", problem.c_str() );
                 }
@@ -736,7 +736,7 @@ namespace sw::editor
             return;
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "BindsOfTargetBones", TextArgumentList().addInteger( "mappedTargetBoneCount", static_cast<int64>( _inspection._mappedTargetBoneCount ) ).addInteger( "targetBoneCount", static_cast<int64>( _inspection._targetBoneCount ) ).addDecimal( "heightRatio", static_cast<float64>( _inspection._heightRatio ), 3 ) ).c_str() );
-        for ( const RetargetChainInspection& chain : _inspection._chains )
+        for ( const RetargetChainInspection& chain : _inspection._listChain )
         {
             const float32 ratio = chain.computeLengthRatio();
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "SourceMTargetM", TextArgumentList().addText( "name", chain._name.c_str() ).addDecimal( "sourceLength", static_cast<float64>( chain._sourceLength ), 3 ).addDecimal( "targetLength", static_cast<float64>( chain._targetLength ), 3 ).addDecimal( "ratio", static_cast<float64>( ratio ), 2 ) ).c_str() );
@@ -745,7 +745,7 @@ namespace sw::editor
         const ScopedEditorStyle textColor{
             { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
         };
-        for ( const string& warning : _inspection._warnings )
+        for ( const string& warning : _inspection._listWarning )
         {
             ImGui::TextWrapped( "%s", warning.c_str() );
         }

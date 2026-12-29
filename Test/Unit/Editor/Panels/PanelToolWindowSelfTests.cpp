@@ -34,7 +34,7 @@ namespace sw::editor
             // 자체 테스트는 레이아웃을 저장하거나 복원하지 않으므로 이 실행에서 처음 만드는 창에 처음 크기가 적용된다.
             // ------------------------------------------------------------------------------
             // UI Preview 는 `.ui.xml` 에셋을 여는 패널이라(종류 `UIDocumentAsset`) 기본 배치가 다른 에셋 패널처럼 가운데 영역에 도킹한다 — 여기 넣지 않는다.
-            static constexpr const utf8* kFloatingToolPanelIDs[] = { HistoryPanel::kPanelID, GlobalVariablesPanel::kPanelID, RenderTargetPanel::kPanelID,
+            static constexpr const utf8* kArrFloatingToolPanelID[] = { HistoryPanel::kPanelID, GlobalVariablesPanel::kPanelID, RenderTargetPanel::kPanelID,
                                                                        AnimationRewindPanel::kPanelID, DataTablePanel::kPanelID, InputMapPanel::kPanelID,
                                                                        UserSettingsPanel::kPanelID };
 
@@ -50,7 +50,7 @@ namespace sw::editor
 
                 static test::TestStep runToolWindowsOpenAtAUsableSize( test::TestStepContext& context )
                 {
-                    constexpr uint32  kPanelCount         = static_cast<uint32>( sizeof( kFloatingToolPanelIDs ) / sizeof( kFloatingToolPanelIDs[0] ) );
+                    constexpr uint32  kPanelCount         = static_cast<uint32>( sizeof( kArrFloatingToolPanelID ) / sizeof( kArrFloatingToolPanelID[0] ) );
                     constexpr uint32  kStabilityStepCount = 3; ///< 연 뒤 창이 만들어지고 크기가 자리 잡기까지
                     constexpr float32 kMinUsableWidth     = 400.0f;
                     constexpr float32 kMinUsableHeight    = 300.0f;
@@ -67,7 +67,7 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         // 처음 열림은 레지스트리가 만드는 새 인스턴스로 판단한다. 실행 중인 패널은 앞 테스트나 사용자가 열었을 수 있다.
-                        for ( const utf8* pPanelID : kFloatingToolPanelIDs )
+                        for ( const utf8* pPanelID : kArrFloatingToolPanelID )
                         {
                             const EditorPanelRegistration* pRegistration = NamedEntryRegistry<EditorPanelRegistration>::find( pPanelID );
                             if ( context.expect( pRegistration != nullptr, "a floating tool panel is not registered" ) == false )
@@ -82,7 +82,7 @@ namespace sw::editor
                     if ( testState._panelIndex >= kPanelCount )
                         return test::TestStep::Done;
 
-                    const utf8*  pPanelID = kFloatingToolPanelIDs[testState._panelIndex];
+                    const utf8*  pPanelID = kArrFloatingToolPanelID[testState._panelIndex];
                     EditorPanel* pPanel   = panelManager.findPanelByID( pPanelID );
                     if ( pPanel == nullptr )
                     {

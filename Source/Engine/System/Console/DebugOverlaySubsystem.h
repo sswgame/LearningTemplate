@@ -31,8 +31,8 @@ namespace sw
         SW_SUBSYSTEM_NAME( "DebugOverlay", MemoryTag::EngineMisc );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 화면
 
-        unordered_map<hashed_string, float32> _floatMap;
-        unordered_map<hashed_string, string>  _stringMap;
+        unordered_map<hashed_string, float32> _mapFloat;
+        unordered_map<hashed_string, string>  _mapString;
         uint8                                 _bVisible : 1;
         [[maybe_unused]] uint8                _reserved : 7;
 
@@ -40,8 +40,8 @@ namespace sw
         const utf8* findGameInstanceStateName() const override;
 
         DebugOverlaySubsystem()
-            : _floatMap{}
-            , _stringMap{}
+            : _mapFloat{}
+            , _mapString{}
             , _bVisible{ SW_TRUE }
             , _reserved{ 0 } {}
 
@@ -61,7 +61,7 @@ namespace sw
          * @brief 그릴 줄을 키 사전순으로 채웁니다. float 은 소수 둘째 자리까지, 빈 문자열 값은 뺍니다.
          * @details 에디터 게임 뷰가 이 줄을 게임 화면 왼쪽 아래에 그립니다. 판정이 여기 있어 ImGui 없이 테스트합니다.
          */
-        void collectRows( vector<DebugOverlayRow>& outRows ) const;
+        void collectRows( vector<DebugOverlayRow>& outListRow ) const;
 
         SW_SUBSYSTEM_SLOT( DebugOverlaySubsystem, Required, GameVisible );
     };

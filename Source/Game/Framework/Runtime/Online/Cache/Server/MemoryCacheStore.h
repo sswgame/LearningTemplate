@@ -43,17 +43,17 @@ namespace sw
 
         static constexpr size_t kMinSweepThreshold = 4096; ///< 만료 청소를 시작하는 가장 작은 키 수. 청소 뒤 문턱은 max(이 값, 남은 키 수 × 2) 라 상각 O(1) 이다
 
-        /** @brief 키 하나의 값입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_valueMap` 의 원소 형식을 이름으로 쓴다. */
+        /** @brief 키 하나의 값입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_mapValue` 의 원소 형식을 이름으로 쓴다. */
         struct ValueEntry
         {
             SecretBytes           _bytes{};     ///< `CacheValue::_bytes` 와 같다 — 세션 자료가 실려 덮이거나 지워질 때 지운다
             MonotonicMilliseconds _expiresAt{}; ///< 기준점(0) = 만료 없음
         };
 
-        /** @brief 정렬 집합 하나입니다. `ValueEntry` 와 같은 까닭으로 공개한다(`_scoreSetMap` 의 원소 형식). */
+        /** @brief 정렬 집합 하나입니다. `ValueEntry` 와 같은 까닭으로 공개한다(`_mapScoreSet` 의 원소 형식). */
         struct ScoreSetEntry
         {
-            map<string, int64>    _memberToScore{};
+            map<string, int64>    _mapMemberToScore{};
             MonotonicMilliseconds _expiresAt{};
         };
 
@@ -70,8 +70,8 @@ namespace sw
         [[nodiscard]] Subscription registerSubscriber( uint64& outSubscriberID ) { return _messageBroker.registerSubscriber( outSubscriberID ); }
         void                       subscribe( uint64 subscriberID, string_view channel ) { _messageBroker.subscribe( subscriberID, channel ); }
         void                       unsubscribe( uint64 subscriberID, string_view channel ) { _messageBroker.unsubscribe( subscriberID, channel ); }
-        /** @brief @p subscriberID 에 온 메시지를 @p outMessages 뒤에 붙이고 비웁니다. 붙인 수입니다. */
-        int32 takeMessages( uint64 subscriberID, vector<CacheMessage>& outMessages ) { return _messageBroker.takeMessages( subscriberID, outMessages ); }
+        /** @brief @p subscriberID 에 온 메시지를 @p outListMessage 뒤에 붙이고 비웁니다. 붙인 수입니다. */
+        int32 takeMessages( uint64 subscriberID, vector<CacheMessage>& outListMessage ) { return _messageBroker.takeMessages( subscriberID, outListMessage ); }
 
     private:
         /** @brief 만료됐으면 지우고, 살아 있는 값이면 그것입니다. */
@@ -89,9 +89,9 @@ namespace sw
         PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 키 수를 읽는다(개발 구성 칸)
         mutable mutex _mutex;
         PROPERTY( Transient )
-        unordered_map<string, ValueEntry> _valueMap SW_GUARDED_BY( _mutex );
+        unordered_map<string, ValueEntry> _mapValue SW_GUARDED_BY( _mutex );
         PROPERTY( Transient )
-        unordered_map<string, ScoreSetEntry> _scoreSetMap SW_GUARDED_BY( _mutex );
+        unordered_map<string, ScoreSetEntry> _mapScoreSet SW_GUARDED_BY( _mutex );
         size_t _sweepThreshold                            SW_GUARDED_BY( _mutex ); ///< 값 · 정렬 집합 키 수가 이 수에 닿으면 만료된 키를 청소한다
         MessageBroker<CacheMessage>                       _messageBroker;          ///< 채널 구독자와 그 메시지 큐. 제 잎 잠금을 든다(맨 끝 멤버라 구독을 먼저 무효화한다)
     };
@@ -108,11 +108,11 @@ namespace sw
         ~MemoryCacheStore() override;
 
         uint64 submit( const CacheRequest& request ) override;
-        int32  pollReplies( vector<CacheReply>& outReplies ) override;
+        int32  pollReplies( vector<CacheReply>& outListReply ) override;
 
         void  subscribe( string_view channel ) override;
         void  unsubscribe( string_view channel ) override;
-        int32 pollMessages( vector<CacheMessage>& outMessages ) override;
+        int32 pollMessages( vector<CacheMessage>& outListMessage ) override;
 
         int32 getPendingCount() const override { return static_cast<int32>( _replyBuffer.getCount() ); }
         void  shutdown() override;

@@ -118,7 +118,7 @@ namespace sw
         /** @brief 그 위치의 적이 지금 살아 있는지(처치 기록이 없는지) 반환합니다. */
         bool isSpawnAlive( const hashed_string& spawnID ) const;
         /** @brief 쌓인 알림을 꺼내 갑니다. */
-        void pollEvents( vector<MetroidvaniaDeathRestEvent>& outEvents );
+        void pollEvents( vector<MetroidvaniaDeathRestEvent>& outListEvent );
 
         int32            getFlaskCharges() const { return _flaskCharges; }
         int32            getFlaskMaxCharges() const { return _flaskMaxCharges; }
@@ -143,7 +143,7 @@ namespace sw
     private:
         const MetroidvaniaCatalog* _pCatalog;
         PROPERTY( RuntimeState )
-        vector<MetroidvaniaKillRecord> _kills{};
+        vector<MetroidvaniaKillRecord> _listKill{};
         PROPERTY( Transient )
         NotificationBuffer<MetroidvaniaDeathRestEvent> _eventBuffer;
         PROPERTY( RuntimeState )

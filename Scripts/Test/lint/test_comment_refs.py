@@ -69,9 +69,9 @@ class CommentRefsTest(unittest.TestCase):
 class CommitHookTest(unittest.TestCase):
     """커밋 훅은 판정을 기억한다(`LintRule.remember`). 기억의 열쇠에 없는 입력이 바뀌어도 낡은 답을 내지 않는다."""
 
-    def count_problems(self, root: Path, text_map: dict[str, str]) -> int:
-        """@p text_map 를 써서 스테이지하고 커밋 훅 범위로 판정한 수. 한 번의 린트는 프로세스 하나라 작업 트리 캐시를 비운다."""
-        for name, text in text_map.items():
+    def count_problems(self, root: Path, map_text: dict[str, str]) -> int:
+        """@p map_text 를 써서 스테이지하고 커밋 훅 범위로 판정한 수. 한 번의 린트는 프로세스 하나라 작업 트리 캐시를 비운다."""
+        for name, text in map_text.items():
             write_fixture_file(root / name, text)
         run_fixture_git(root, "add", ".")
         for cached in (get_working_tree_key, get_dirty_files):
@@ -103,19 +103,19 @@ class CommitHookTest(unittest.TestCase):
                 for cached in (get_working_tree_key, get_dirty_files):
                     cached.cache_clear()
                 clear_read_cache()
-                problem_list = CommentRefsRule(root).evaluate(make_staged_scope(root), {})
-                self.assertEqual([problem.split(": ")[0] for problem in problem_list], [f"Source/a.h:{line}"])
+                list_problem = CommentRefsRule(root).evaluate(make_staged_scope(root), {})
+                self.assertEqual([problem.split(": ")[0] for problem in list_problem], [f"Source/a.h:{line}"])
 
     def test_content_layout_is_part_of_the_result_version(self) -> None:
         """에셋 id 를 내는 배치 표가 바뀌면 기억한 판정을 버린다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            versions = []
+            list_version = []
             for text in ("{}", "{ }"):
                 write_fixture_file(root / CONTENT_FOLDERS_FILE, text)
                 digest_file.cache_clear()
-                versions.append(CommentRefsRule(root).result_version)
-        self.assertNotEqual(*versions)
+                list_version.append(CommentRefsRule(root).result_version)
+        self.assertNotEqual(*list_version)
 
 
 if __name__ == "__main__":

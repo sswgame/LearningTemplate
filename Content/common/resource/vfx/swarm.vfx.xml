@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 날벌레 떼 — GPU 군집(_boids: 분리 · 정렬 · 응집, 가운데 구를 피한다). 바람과 지역 필드도 읽는다. 강체는 밀지 않는다. -->
 <VFXEffectDef>
-	<_emitters>
+	<_listEmitter>
 		<VFXEmitterDef _name="Swarm" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _loopMode="Loop"
 		               _maxParticles="512" _duration="1" _spawnRate="80" _lifetimeMin="6" _lifetimeMax="6"
 		               _velocityMin="-1, -0.5, -1" _velocityMax="1, 0.5, 1" _gravity="0, 0, 0">
@@ -9,13 +9,13 @@
 			<_force _windResponse="0.3" _fieldScale="1"/>
 			<_boids _neighborRadius="0.8" _separationRadius="0.3" _separationWeight="4" _alignmentWeight="2" _cohesionWeight="1.5" _maxSpeed="2.5"
 			        _avoidCenter="0, 0, 0" _avoidRadius="0.6" _avoidWeight="5"/>
-			<_sizeOverLife><_keys><FloatCurveKey _time="0" _value="0.08" _interpolation="Linear"/></_keys></_sizeOverLife>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.08" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>
-				<_red><_keys><FloatCurveKey _time="0" _value="0.15" _interpolation="Linear"/></_keys></_red>
-				<_green><_keys><FloatCurveKey _time="0" _value="0.12" _interpolation="Linear"/></_keys></_green>
-				<_blue><_keys><FloatCurveKey _time="0" _value="0.08" _interpolation="Linear"/></_keys></_blue>
-				<_alpha><_keys><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_keys></_alpha>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.15" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.12" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.08" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_alpha>
 			</_colorOverLife>
 		</VFXEmitterDef>
-	</_emitters>
+	</_listEmitter>
 </VFXEffectDef>

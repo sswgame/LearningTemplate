@@ -66,10 +66,10 @@ namespace sw::editor
 
         // 암시 변환이 이 형식의 일이다 — 만든 값을 `const utf8*` 를 받는 위젯 인자에 그대로 넘긴다(호출 150 곳). explicit 이면 호출마다 변환을 적어야 하고 수명 규칙(위 @details)은 그대로다.
         // NOLINTNEXTLINE(misc-explicit-constructor)
-        operator const utf8*() const { return _texts; }
+        operator const utf8*() const { return _arrText; }
 
     private:
-        utf8 _texts[constant::buffer::kMax256];
+        utf8 _arrText[constant::buffer::kMax256];
     };
 
     /**
@@ -111,7 +111,7 @@ namespace sw::editor
         /** @brief 토큰 벌(`Content/editor/resource/theme/<이름>.tokens.json`, 대소문자 무시)을 적용합니다. 덮어쓴 강조색 · 둥글기는 버립니다. 없는 이름이면 false 입니다. */
         [[nodiscard]] static bool applyThemeByName( string_view name );
         /** @brief 읽어 둔 토큰 벌의 이름을 씁니다(이름순). */
-        static void listThemes( vector<string>& outNames );
+        static void listThemes( vector<string>& outListName );
         /** @brief 토큰 파일을 모두 다시 읽고 지금 테마를 다시 적용합니다(핫 리로드). 사용자가 덮어쓴 값은 설정에서 다시 얹습니다. */
         static void reloadThemes();
 

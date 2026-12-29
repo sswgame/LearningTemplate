@@ -132,7 +132,7 @@ namespace sw
         /** @brief 놀거나 채취 중인 일꾼 하나로 @p buildingID 를 본진 둘레에 짓습니다. */
         bool      orderConstruction( const hashed_string& buildingID );
         RTSUnitID findDepot() const;
-        void      collectArmy( vector<RTSUnitID>& outUnits ) const;
+        void      collectArmy( vector<RTSUnitID>& outListUnit ) const;
 
     private:
         PROPERTY( Transient )

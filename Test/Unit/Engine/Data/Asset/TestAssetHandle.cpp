@@ -26,8 +26,8 @@ namespace
         using AssetType = int32;
 
         // 대본 — 테스트가 직접 채운다.
-        vector<expected<AssetCompletionStep>> _beginSteps; ///< 걸음마다 낼 결과(목록이 끝나면 `Done`)
-        vector<expected<AssetCompletionStep>> _pollSteps;
+        vector<expected<AssetCompletionStep>> _listBeginStep; ///< 걸음마다 낼 결과(목록이 끝나면 `Done`)
+        vector<expected<AssetCompletionStep>> _listPollStep;
         shared_ptr<int32>                     _pAsset;
         string                                _loadError;
         int32*                                _pDestroyCount;
@@ -45,8 +45,8 @@ namespace
 
         explicit FakeAssetLoadOperation( string_view path = "fake/path" )
             : AssetLoadOperation{ "Fake", path, MemoryTag::EngineMisc }
-            , _beginSteps{}
-            , _pollSteps{}
+            , _listBeginStep{}
+            , _listPollStep{}
             , _pAsset{}
             , _loadError{}
             , _pDestroyCount{ nullptr }
@@ -96,19 +96,19 @@ namespace
             if ( _bUseBaseCompletion != SW_FALSE )
                 return AssetLoadOperation::beginCompletion( asyncWait );
             _bLastBeginBlocking = asyncWait == AsyncWait::Block ? SW_TRUE : SW_FALSE;
-            return takeStep( _beginSteps, _beginCount );
+            return takeStep( _listBeginStep, _beginCount );
         }
         expected<AssetCompletionStep> pollCompletion( AsyncWait asyncWait ) override
         {
             _bLastPollBlocking = asyncWait == AsyncWait::Block ? SW_TRUE : SW_FALSE;
-            return takeStep( _pollSteps, _pollCount );
+            return takeStep( _listPollStep, _pollCount );
         }
         /** @brief 목록의 다음 결과입니다. 목록이 끝났으면 `Done` 입니다. */
-        static expected<AssetCompletionStep> takeStep( const vector<expected<AssetCompletionStep>>& steps, uint32& inoutCount )
+        static expected<AssetCompletionStep> takeStep( const vector<expected<AssetCompletionStep>>& listStep, uint32& inoutCount )
         {
             const uint32 index = inoutCount++;
-            if ( index < steps.size() )
-                return steps[index];
+            if ( index < listStep.size() )
+                return listStep[index];
             return AssetCompletionStep::Done;
         }
         void onAwaitingCompletion() override { ++_awaitingCount; }
@@ -304,7 +304,7 @@ SW_TEST_CASE( AssetHandleTest, WaitRunsTheCompletionBlocking )
 SW_TEST_CASE( AssetHandleTest, CompletionFailureCarriesTheReason )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
-    pOperation->_beginSteps.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "upload failed" } ) );
+    pOperation->_listBeginStep.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "upload failed" } ) );
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->getError() == "upload failed" );
@@ -326,7 +326,7 @@ SW_TEST_CASE( AssetHandleTest, MissingCompletionBodyFails )
 SW_TEST_CASE( AssetHandleTest, BusyReturnsToAwaitingCompletion )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
-    pOperation->_beginSteps.push_back( AssetCompletionStep::Busy );
+    pOperation->_listBeginStep.push_back( AssetCompletionStep::Busy );
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
     SW_EXPECT_EQUAL( AsyncLoadState::Pending, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->exposeIsAwaitingCompletion() );
@@ -341,8 +341,8 @@ SW_TEST_CASE( AssetHandleTest, BusyReturnsToAwaitingCompletion )
 SW_TEST_CASE( AssetHandleTest, SubmittedIsPolledUntilDone )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
-    pOperation->_beginSteps.push_back( AssetCompletionStep::Submitted );
-    pOperation->_pollSteps.push_back( AssetCompletionStep::Submitted );
+    pOperation->_listBeginStep.push_back( AssetCompletionStep::Submitted );
+    pOperation->_listPollStep.push_back( AssetCompletionStep::Submitted );
     SW_EXPECT_FALSE( pOperation->runUploadPollIfPending() ); // 내기 전에는 볼 것이 없다
 
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
@@ -367,15 +367,15 @@ SW_TEST_CASE( AssetHandleTest, SubmittedIsPolledUntilDone )
 SW_TEST_CASE( AssetHandleTest, WaitPicksUpAnUploadInProgress )
 {
     shared_ptr<FakeAssetLoadOperation> pDone = Util::makeLoadedWithCompletion();
-    pDone->_beginSteps.push_back( AssetCompletionStep::Submitted );
+    pDone->_listBeginStep.push_back( AssetCompletionStep::Submitted );
     SW_REQUIRE_TRUE( pDone->runCompletionIfPending() );
     pDone->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pDone->getState() );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pDone->_bLastPollBlocking ) );
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeLoadedWithCompletion();
-    pFailed->_beginSteps.push_back( AssetCompletionStep::Submitted );
-    pFailed->_pollSteps.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "device lost" } ) );
+    pFailed->_listBeginStep.push_back( AssetCompletionStep::Submitted );
+    pFailed->_listPollStep.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "device lost" } ) );
     SW_REQUIRE_TRUE( pFailed->runCompletionIfPending() );
     pFailed->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );
@@ -487,12 +487,12 @@ SW_TEST_CASE( AssetReadySetTest, FailuresAreReported )
     SW_EXPECT_FALSE( readySet.isReady() );
     SW_EXPECT_TRUE( readySet.hasFailed() );
 
-    vector<string> errors;
-    errors.emplace_back( "earlier" );
-    readySet.appendFailures( errors );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( errors.size() ) );
-    SW_EXPECT_TRUE( errors[0] == "earlier" );
-    SW_EXPECT_TRUE( errors[1] == "Fake game/a.mesh: disk read failed" );
+    vector<string> listError;
+    listError.emplace_back( "earlier" );
+    readySet.appendFailures( listError );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listError.size() ) );
+    SW_EXPECT_TRUE( listError[0] == "earlier" );
+    SW_EXPECT_TRUE( listError[1] == "Fake game/a.mesh: disk read failed" );
 }
 
 /** @brief [AssetReadySetTest] 집합은 작업을 쥐어 살리고, 비우면 놓는다 */

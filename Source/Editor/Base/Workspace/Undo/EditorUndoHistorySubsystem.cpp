@@ -38,16 +38,16 @@ namespace sw::editor
         const size_t currentIndex = pStack != nullptr ? pStack->getCurrentIndex() : 0;
         const uint8  bCanUndo     = pStack != nullptr && pStack->canUndo() ? SW_TRUE : SW_FALSE;
         const uint8  bCanRedo     = pStack != nullptr && pStack->canRedo() ? SW_TRUE : SW_FALSE;
-        bool         bChanged     = bAvailable != _bAvailable || count != _labels.size() || currentIndex != _currentIndex || bCanUndo != _bCanUndo || bCanRedo != _bCanRedo;
-        _labels.resize( count );
+        bool         bChanged     = bAvailable != _bAvailable || count != _listLabel.size() || currentIndex != _currentIndex || bCanUndo != _bCanUndo || bCanRedo != _bCanRedo;
+        _listLabel.resize( count );
         for ( size_t index = 0; index < count; ++index )
         {
             const string&     label = pStack->getCommand( index )._label;
             const string_view shown = label.empty() == false ? string_view( label ) : string_view( "Command" );
-            if ( _labels[index] == shown )
+            if ( _listLabel[index] == shown )
                 continue;
-            _labels[index] = string{ shown };
-            bChanged       = true;
+            _listLabel[index] = string{ shown };
+            bChanged          = true;
         }
         _bAvailable   = bAvailable;
         _currentIndex = currentIndex;
@@ -70,8 +70,8 @@ namespace sw::editor
 
     span<const utf8* const> EditorUndoHistorySubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 스택 주인이 먼저 서고 나중에 내려간다
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 스택 주인이 먼저 서고 나중에 내려간다
+        return kArrDependency;
     }
 
     SubsystemInitResult EditorUndoHistorySubsystem::initializeSubsystem()

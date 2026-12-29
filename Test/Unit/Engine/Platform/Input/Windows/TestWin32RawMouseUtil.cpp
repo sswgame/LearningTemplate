@@ -69,8 +69,8 @@ SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 
     optional<int2> lastAbsolute;
-    const RAWMOUSE reports[]{ Util::makeReport( MOUSE_MOVE_RELATIVE, 4, -1 ), Util::makeReport( MOUSE_MOVE_RELATIVE, 6, 2 ), Util::makeReport( MOUSE_MOVE_RELATIVE, -3, 0 ) };
-    for ( const RAWMOUSE& report : reports )
+    const RAWMOUSE arrReport[]{ Util::makeReport( MOUSE_MOVE_RELATIVE, 4, -1 ), Util::makeReport( MOUSE_MOVE_RELATIVE, 6, 2 ), Util::makeReport( MOUSE_MOVE_RELATIVE, -3, 0 ) };
+    for ( const RAWMOUSE& report : arrReport )
     {
         const float2 motion = Win32RawMouseUtil::readMotion( report, Util::makeArea(), lastAbsolute );
         SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( motion._x, motion._y ) ) );

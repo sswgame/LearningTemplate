@@ -55,7 +55,7 @@ namespace
             AppearanceSlotRequest helm;
             helm._slot            = hashed_string( "Head" );
             helm._bHiddenByPlayer = SW_TRUE;
-            selection._slots.push_back( helm );
+            selection._listSlot.push_back( helm );
             SkinLayerValue lips;
             lips._layer   = hashed_string( "lipstick" );
             lips._color   = SRGBColor{ 0.8f, 0.05f, 0.1f, 1.0f };
@@ -66,8 +66,8 @@ namespace
             rose._scale    = float2{ 0.2f, 0.1f };
             rose._rotation = Radians::fromDegrees( 30.0f );
             rose._bMirror  = SW_TRUE;
-            selection._skinLayers.push_back( lips );
-            selection._skinLayers.push_back( rose );
+            selection._listSkinLayer.push_back( lips );
+            selection._listSkinLayer.push_back( rose );
             return selection;
         }
 
@@ -122,10 +122,10 @@ SW_TEST_CASE( SkinLayerTest, LayerOrderAndMaterialOverrides )
     shadow._blend                            = SkinLayerBlend::Multiply;
     shadow._roughness                        = 0.1f;
     shadow._roughnessWeight                  = 0.5f;
-    const SkinLayerSample   redFirstArray[]    = { red, shadow };
-    const SkinLayerSample   shadowFirstArray[] = { shadow, red };
-    const SkinSurfaceSample redFirst         = base.composite( span<const SkinLayerSample>( redFirstArray, 2 ) );
-    const SkinSurfaceSample shadowFirst      = base.composite( span<const SkinLayerSample>( shadowFirstArray, 2 ) );
+    const SkinLayerSample   arrRedFirst[]    = { red, shadow };
+    const SkinLayerSample   arrShadowFirst[] = { shadow, red };
+    const SkinSurfaceSample redFirst         = base.composite( span<const SkinLayerSample>( arrRedFirst, 2 ) );
+    const SkinSurfaceSample shadowFirst      = base.composite( span<const SkinLayerSample>( arrShadowFirst, 2 ) );
     SW_EXPECT_NEAR( 0.5f, redFirst._albedo._x, 1e-6f );
     SW_EXPECT_NEAR( 1.0f, shadowFirst._albedo._x, 1e-6f );
     SW_EXPECT_NEAR( 0.35f, redFirst._roughness, 1e-6f ); // lerp(0.6, 0.1, 0.5)
@@ -231,32 +231,32 @@ SW_TEST_CASE_F( SkinLayerSelectionTest, ShareCodeRoundTripsLayersAndHiddenSlots 
     const string              code      = AppearanceSelection::encode( selection, _database );
     AppearanceSelection       decoded;
     SW_REQUIRE_TRUE( AppearanceSelection::decode( code, _database, decoded ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, decoded._skinLayers.size() );
-    SW_EXPECT_TRUE( decoded._skinLayers[0]._layer == hashed_string( "lipstick" ) );
-    SW_EXPECT_TRUE( decoded._skinLayers[1]._layer == hashed_string( "rose_tattoo" ) );
-    SW_EXPECT_NEAR( 0.75f, decoded._skinLayers[0]._opacity, 1.0f / 255.0f );
-    SW_EXPECT_NEAR( 30.0f, decoded._skinLayers[1]._rotation.degrees(), 0.01f );
-    SW_EXPECT_NEAR( 0.2f, decoded._skinLayers[1]._scale._x, 1e-3f );
-    SW_EXPECT_EQUAL( SW_TRUE, decoded._skinLayers[1]._bMirror );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, decoded._slots.size() );
-    SW_EXPECT_EQUAL( SW_TRUE, decoded._slots[0]._bHiddenByPlayer );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, decoded._listSkinLayer.size() );
+    SW_EXPECT_TRUE( decoded._listSkinLayer[0]._layer == hashed_string( "lipstick" ) );
+    SW_EXPECT_TRUE( decoded._listSkinLayer[1]._layer == hashed_string( "rose_tattoo" ) );
+    SW_EXPECT_NEAR( 0.75f, decoded._listSkinLayer[0]._opacity, 1.0f / 255.0f );
+    SW_EXPECT_NEAR( 30.0f, decoded._listSkinLayer[1]._rotation.degrees(), 0.01f );
+    SW_EXPECT_NEAR( 0.2f, decoded._listSkinLayer[1]._scale._x, 1e-3f );
+    SW_EXPECT_EQUAL( SW_TRUE, decoded._listSkinLayer[1]._bMirror );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, decoded._listSlot.size() );
+    SW_EXPECT_EQUAL( SW_TRUE, decoded._listSlot[0]._bHiddenByPlayer );
     SW_EXPECT_EQUAL( code, AppearanceSelection::encode( decoded, _database ) );
 
     // 받은 값을 다시 맞춰도 같다(전송 정밀도) — 보낸 쪽과 받은 쪽의 굽기가 같다
-    SkinLayerValue requantized = decoded._skinLayers[1];
+    SkinLayerValue requantized = decoded._listSkinLayer[1];
     requantized.quantize();
-    SW_EXPECT_TRUE( requantized == decoded._skinLayers[1] );
+    SW_EXPECT_TRUE( requantized == decoded._listSkinLayer[1] );
 
     ExpandedAppearance spec;
     spec._bodyVisual              = hashed_string( "body" );
-    spec._skinLayers           = decoded._skinLayers;
-    spec._skinLayers[0]._color = SRGBColor{ 0.75f, 0.1f, 0.1f, 1.0f };
+    spec._listSkinLayer           = decoded._listSkinLayer;
+    spec._listSkinLayer[0]._color = SRGBColor{ 0.75f, 0.1f, 0.1f, 1.0f };
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( _database, spec, resolved );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, resolved._skinLayers.size() );
-    SW_EXPECT_NEAR( 0.05f, resolved._skinLayers[0]._value._color._g, 1.0f / 255.0f ); // 견본 Red
-    SW_EXPECT_NEAR( 1.0f, resolved._skinLayers[0]._roughnessWeight, 1e-6f );
-    SW_EXPECT_EQUAL( SW_TRUE, resolved._skinLayers[1]._bPlaceable );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, resolved._listSkinLayer.size() );
+    SW_EXPECT_NEAR( 0.05f, resolved._listSkinLayer[0]._value._color._g, 1.0f / 255.0f ); // 견본 Red
+    SW_EXPECT_NEAR( 1.0f, resolved._listSkinLayer[0]._roughnessWeight, 1e-6f );
+    SW_EXPECT_EQUAL( SW_TRUE, resolved._listSkinLayer[1]._bPlaceable );
 }
 
 /**

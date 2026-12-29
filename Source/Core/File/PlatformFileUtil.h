@@ -110,10 +110,10 @@ namespace sw
          * @details Windows 는 셸 파일 작업 하나(`SHFileOperationW` + `FOF_ALLOWUNDO`)로 목록 전체를 보냅니다. 확인 · 오류 창은 띄우지 않되, 휴지통이 못 받아
          *          영구 삭제가 될 항목만 셸이 묻고(`FOF_WANTNUKEWARNING`) "아니요" 면 false 입니다. Linux 는 freedesktop 휴지통으로 옮기고, 휴지통이 없는
          *          Android · 웹은 false 입니다(`hasRecycleBin`).
-         * @param paths 옮길 경로들(쓰기 형식 — `FileUtil::moveToRecycleBin` 이 쓰기 정책을 지난 뒤 넘긴다).
+         * @param listPath 옮길 경로들(쓰기 형식 — `FileUtil::moveToRecycleBin` 이 쓰기 정책을 지난 뒤 넘긴다).
          * @return 모두 옮겼으면 true 입니다. 실패하거나 중단되면 false 이며, 일부만 옮겨졌을 수 있습니다.
          */
-        [[nodiscard]] static bool moveToRecycleBin( const vector<AbsolutePath>& paths );
+        [[nodiscard]] static bool moveToRecycleBin( const vector<AbsolutePath>& listPath );
 
         /**
          * @brief 64비트 오프셋으로 이동합니다.

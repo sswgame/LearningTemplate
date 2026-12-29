@@ -35,10 +35,10 @@ namespace sw
             /** @brief 엔진 노드 종류를 모두 등록합니다(`RigNodeRegistrySubsystem` 의 생성자가 부른다). 한 묶음이 거절돼도 나머지 묶음을 등록하고, 거절이 있었으면 false 입니다. */
             [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry )
             {
-                static constexpr bool ( *kRegisters[] )( RigNodeRegistrySubsystem& ) = { &RigIKNodes::registerNodes, &RigConstraintNodes::registerNodes,
-                                                                                         &RigSecondaryNodes::registerNodes, &RigJiggleNode::registerNodes };
-                bool bAllRegistered                                                  = true;
-                for ( bool ( *pRegister )( RigNodeRegistrySubsystem& ) : kRegisters )
+                static constexpr bool ( *kArrRegister[] )( RigNodeRegistrySubsystem& ) = { &RigIKNodes::registerNodes, &RigConstraintNodes::registerNodes,
+                                                                                           &RigSecondaryNodes::registerNodes, &RigJiggleNode::registerNodes };
+                bool bAllRegistered                                                    = true;
+                for ( bool ( *pRegister )( RigNodeRegistrySubsystem& ) : kArrRegister )
                 {
                     if ( pRegister( registry ) == false )
                         bAllRegistered = false;
@@ -53,8 +53,8 @@ namespace sw
             static DataInheritanceSchema makeInheritanceSchema()
             {
                 DataInheritanceSchema schema{ "RigAsset" };
-                schema._children.push_back( DataInheritanceSchema::makeKeyedList( "targets", "name" ) );
-                schema._children.push_back( DataInheritanceSchema::makeKeyedList( "nodes", "name" ) );
+                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "targets", "name" ) );
+                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "nodes", "name" ) );
                 return schema;
             }
         };
@@ -70,10 +70,10 @@ namespace sw
     SW_ENGINE_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RigNodeRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 
-    bool RigNodeRegistrySubsystem::registerNodes( span<const RigNodeType> types )
+    bool RigNodeRegistrySubsystem::registerNodes( span<const RigNodeType> listType )
     {
         bool bAllAdded = true;
-        for ( const RigNodeType& type : types )
+        for ( const RigNodeType& type : listType )
         {
             if ( _registry.addOwnedLogged( make_unique<RigNodeType>( type ), "Rig node type", type._name ) != RegistrationResult::Added )
                 bAllAdded = false;
@@ -100,14 +100,14 @@ namespace sw
 
     vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
     {
-        vector<hashed_string> names;
-        _registry.collectNames( names );
-        return names;
+        vector<hashed_string> listName;
+        _registry.collectNames( listName );
+        return listName;
     }
 
     RigAsset::RigAsset()
-        : _targets{}
-        , _nodes{}
+        : _listTarget{}
+        , _listNode{}
         , _contentID{}
         , _bPlanar{ SW_FALSE }
     {
@@ -120,15 +120,15 @@ namespace sw
 
     void RigAsset::clear()
     {
-        _targets.clear();
-        _nodes.clear();
+        _listTarget.clear();
+        _listNode.clear();
         _contentID.reset();
         _bPlanar = SW_FALSE;
     }
 
     optional<uint32> RigAsset::findTargetIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _targets, name );
+        return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _listTarget, name );
     }
 
     bool RigAsset::loadFromDetachedText( string_view xml, string_view sourceLabel )
@@ -162,21 +162,21 @@ namespace sw
 
     bool RigAsset::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        using Element                        = XMLElementRow<RigAsset>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLElementRow<RigAsset>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RigAsset::loadTargets>( RigAssetRootParams::kTargetsElement ).once(),
             Element::of<&RigAsset::loadNodes>( RigAssetRootParams::kNodesElement ).required(),
         };
         const auto [rootParams, bRootRead] = XMLFields::readProperties<RigAssetRootParams>( root, issues );
         _bPlanar                           = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
-        return bRootRead && XMLElementReadResult::readChildren( *this, root, issues, kElements, XMLSourceText{} ).isClean();
+        return bRootRead && XMLElementReadResult::readChildren( *this, root, issues, kArrElement, XMLSourceText{} ).isClean();
     }
 
     bool RigAsset::loadTargets( const XMLNode& list, ValidationContext& issues )
     {
         const auto [params, bRead] = XMLFields::readProperties<RigTargetListParams>( list, issues );
         bool bAdded                = bRead;
-        for ( const RigTargetParams& target : params._targets )
+        for ( const RigTargetParams& target : params._listTarget )
         {
             bAdded = bAdded && addTarget( target, issues );
         }
@@ -185,12 +185,12 @@ namespace sw
 
     bool RigAsset::loadNodes( const XMLNode& list, ValidationContext& issues )
     {
-        using Element                        = XMLElementRow<RigAsset>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLElementRow<RigAsset>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RigAsset::loadNode>( kXMLItemTag ),
         };
-        const bool bClean = XMLElementReadResult::readChildren( *this, list, issues, kElements, XMLSourceText{} ).isClean();
-        if ( bClean && _nodes.empty() )
+        const bool bClean = XMLElementReadResult::readChildren( *this, list, issues, kArrElement, XMLSourceText{} ).isClean();
+        if ( bClean && _listNode.empty() )
         {
             issues.addError( "RigAsset.RigNodesMustNot", "'nodes' must not be empty" );
             return false;
@@ -257,7 +257,7 @@ namespace sw
             issues.addError( "RigAsset.RigDuplicateTargetName", "duplicate target name '%#'", target._name.c_str() );
             return false;
         }
-        _targets.push_back( target );
+        _listTarget.push_back( target );
         return true;
     }
 
@@ -277,12 +277,12 @@ namespace sw
         }
         if ( node->parse( value, issues ) == false )
             return false;
-        if ( VectorUtil::findBy<&RigNode::getName>( _nodes, node->getName() ) != nullptr )
+        if ( VectorUtil::findBy<&RigNode::getName>( _listNode, node->getName() ) != nullptr )
         {
             issues.addError( "RigAsset.RigDuplicateNodeName", "duplicate node name '%#'", node->getName().c_str() );
             return false;
         }
-        _nodes.push_back( std::move( node ) );
+        _listNode.push_back( std::move( node ) );
         return true;
     }
 

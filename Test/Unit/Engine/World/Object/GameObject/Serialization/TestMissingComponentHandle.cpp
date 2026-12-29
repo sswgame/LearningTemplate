@@ -173,17 +173,17 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     GameObject* pLoaded = manager.createGameObject( hashed_string( "Loaded" ) );
     SW_REQUIRE_NOT_NULL( pLoaded );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pLoaded, inserted, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
-    vector<HandleTargetTestComponent*> targets;
+    vector<HandleTargetTestComponent*> listTarget;
     for ( Component* pComp : pLoaded->getComponents() )
     {
         if ( pComp != nullptr && pComp->getTypeInfo() == HandleTargetTestComponent::StaticType() )
-            targets.push_back( static_cast<HandleTargetTestComponent*>( pComp ) );
+            listTarget.push_back( static_cast<HandleTargetTestComponent*>( pComp ) );
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, targets.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listTarget.size() );
     const HandleHolderTestComponent* pHolder = pLoaded->getComponent<HandleHolderTestComponent>();
     SW_REQUIRE_NOT_NULL( pHolder );
-    SW_EXPECT_TRUE( manager.resolveComponent( pHolder->_target ) == targets[1] ); // 끼운 것이 아니라 원래 대상
-    SW_EXPECT_TRUE( ComponentStableKey::getLocalID( targets[0] ) != ComponentStableKey::getLocalID( targets[1] ) );
+    SW_EXPECT_TRUE( manager.resolveComponent( pHolder->_target ) == listTarget[1] ); // 끼운 것이 아니라 원래 대상
+    SW_EXPECT_TRUE( ComponentStableKey::getLocalID( listTarget[0] ) != ComponentStableKey::getLocalID( listTarget[1] ) );
 }
 
 /**
@@ -319,13 +319,13 @@ SW_TEST_CASE( ObjectStateSerializerTest, NonFatalStateLogsNameTheFile )
     SW_EXPECT_LOG( "ObjectStateSerializer.AttachKeyNotKeyed" );
     constexpr const utf8* kSourceName = "broken.scene.xml";
     mutex                 lineMutex;
-    vector<string>        lines;
-    Subscription          subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &lines]( const LogEntry& entry )
+    vector<string>        listLine;
+    Subscription          subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &listLine]( const LogEntry& entry )
     {
         if ( StringUtil::contains( entry._message, "(source: " ) == false )
             return;
         ScopedLock<mutex> lock{ lineMutex };
-        lines.push_back( entry._message );
+        listLine.push_back( entry._message );
     } ) );
 
     GameObjectManager manager;
@@ -334,14 +334,14 @@ SW_TEST_CASE( ObjectStateSerializerTest, NonFatalStateLogsNameTheFile )
     ObjectLoadContext context{ SerializePurpose::Authoring };
     context._sourceName = kSourceName;
     SW_EXPECT_TRUE( ObjectStateSerializer::load( pObject,
-                                                 "<GameObject _schemaVersion=\"0\" _name=\"Broken\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /><SceneComponent _localID=\"2\" _attachComponent=\"SceneComponent#0\" />"
-                                                 "<GoneTypeComponent _localID=\"3\" /></_components></GameObject>",
+                                                 "<GameObject _schemaVersion=\"0\" _name=\"Broken\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /><SceneComponent _localID=\"2\" _attachComponent=\"SceneComponent#0\" />"
+                                                 "<GoneTypeComponent _localID=\"3\" /></_listComponent></GameObject>",
                                                  SerializeFormat::XML, context ) );
     subscription.reset();
 
     ScopedLock<mutex> lock{ lineMutex };
-    SW_EXPECT_EQUAL( size_t{ 2 }, lines.size() );
-    for ( const string& line : lines )
+    SW_EXPECT_EQUAL( size_t{ 2 }, listLine.size() );
+    for ( const string& line : listLine )
     {
         SW_EXPECT_TRUE_MSG( StringUtil::contains( line, kSourceName ), line.c_str() );
     }

@@ -195,11 +195,11 @@ namespace sw
         GameObject*       findGameObjectByName( const hashed_string& name );
         const GameObject* findGameObjectByName( const hashed_string& name ) const;
         /**
-         * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` …, 대소문자 무시)를 @p outGameObjects 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
+         * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` …, 대소문자 무시)를 @p outListGameObject 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
          * @details 저장소의 밑 이름 색인을 찾는 좁은 질의라 열쇠(`SceneIterationKey`) 없이 부른다 — 비용은 그 이름의 오브젝트 수다. 상수성은 `findGameObjectByName` 과 같다.
          */
-        void collectGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outGameObjects );
-        void collectGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outGameObjects ) const;
+        void collectGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outListGameObject );
+        void collectGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outListGameObject ) const;
         /** @brief @p name 의 밑 이름입니다(`Tree_3` → `Tree`, `Tree_03` · `Tree_` 는 그대로). 오브젝트 저장소가 번호를 붙이는 규칙과 같다. */
         static string_view computeBaseName( string_view name );
 
@@ -212,7 +212,7 @@ namespace sw
          * @details 받은 목록은 잠금 밖에서 돌므로 순회 중에 만들고 지워도 된다. 순회만 하는 곳은 복사하지 않는 forEachGameObject 를 씁니다.
          * @note 씬 전체 순회는 열쇠(`SceneIterationKey`)를 받는다 — 컴포넌트 틱은 열쇠가 없다(찾기는 `getComponentRegistry`, 이름은 `collectGameObjectsByBaseName`).
          */
-        void getAllGameObjects( const SceneIterationKey& key, vector<GameObject*>& outGameObjects ) const;
+        void getAllGameObjects( const SceneIterationKey& key, vector<GameObject*>& outListGameObject ) const;
 
         /**
          * @brief 힙 할당 없이 등록된 모든 유효한 GameObject 를 순회합니다.
@@ -269,7 +269,7 @@ namespace sw
         uint64 getStructureGeneration() const;
 #if defined( SW_DO_CHECKS )
         /** @brief 오브젝트 · 컴포넌트 메모리 풀과 `recordExternalPool` 이 적은 풀의 사용량입니다(디버그 통계). */
-        void collectPoolUsage( vector<ObjectPoolUsage>& outUsages ) const;
+        void collectPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const;
         /**
          * @brief 이 매니저가 모르는 풀(프리팹 풀)이 자기 사용량을 적습니다. 둘 다 0 이면 지웁니다.
          * @param key 앞서 받은 값(처음이면 0)입니다. 풀은 옮겨 다닐 수 있어 주소 대신 이 값으로 가립니다.
@@ -612,19 +612,19 @@ namespace sw
         /**
          * @brief 컴포넌트 레지스트리에 타입 T 로 오른 것 중 켜진 것(`Component::isActiveInHierarchy`, 삭제 대기 아님)마다 @p func( T& ) 를 등록 순서로 부릅니다.
          * @details 틱 대신 씬 서브시스템 · 프레임 시스템이 자기 타입을 한 곳에서 한 번에 도는 길이다(언리얼 WorldSubsystem 이 등록받은 목록을 돌고 Mass 처리기가 한 종류를 한 번에 도는 자리 —
-         *          매 틱 자기 일을 통째로 틱 뒤 큐로 미루던 컴포넌트가 여기로 온다, `Gameplay.md`). 핸들 사본(@p inoutScratchList, 부르는 쪽의 재사용 버퍼)을 돌고 하나씩 다시 찾으므로
+         *          매 틱 자기 일을 통째로 틱 뒤 큐로 미루던 컴포넌트가 여기로 온다, `Gameplay.md`). 핸들 사본(@p inoutListScratch, 부르는 쪽의 재사용 버퍼)을 돌고 하나씩 다시 찾으므로
          *          @p func 가 구조를 바꿔도(만들기 · 지우기 · 등록) 된다. 게임 스레드, 틱 밖에서 부른다.
          */
         template <typename T, typename TFunc>
-        void forEachActiveRegistered( vector<ComponentHandle>& inoutScratchList, TFunc&& func )
+        void forEachActiveRegistered( vector<ComponentHandle>& inoutListScratch, TFunc&& func )
         {
-            forEachRegisteredByActivity<T>( inoutScratchList, true, std::forward<TFunc>( func ) );
+            forEachRegisteredByActivity<T>( inoutListScratch, true, std::forward<TFunc>( func ) );
         }
         /** @brief `forEachActiveRegistered` 의 짝 — 꺼진 것(삭제 대기 아님)마다 @p func( T& ) 를 부릅니다. 꺼진 지역 볼륨이 든 대상을 내보내는 자리(`ZoneSystem`)가 쓴다. */
         template <typename T, typename TFunc>
-        void forEachInactiveRegistered( vector<ComponentHandle>& inoutScratchList, TFunc&& func )
+        void forEachInactiveRegistered( vector<ComponentHandle>& inoutListScratch, TFunc&& func )
         {
-            forEachRegisteredByActivity<T>( inoutScratchList, false, std::forward<TFunc>( func ) );
+            forEachRegisteredByActivity<T>( inoutListScratch, false, std::forward<TFunc>( func ) );
         }
 
         /**
@@ -689,7 +689,7 @@ namespace sw
          */
         void collectFrameViews( const CameraComponent* pPrimary );
         /** @brief 이번 프레임의 화면 뷰 수입니다. */
-        uint32 getFrameViewCount() const { return static_cast<uint32>( _frameViewCameras.size() ); }
+        uint32 getFrameViewCount() const { return static_cast<uint32>( _listFrameViewCamera.size() ); }
         /** @brief @p index 번째 화면 뷰의 카메라입니다. 범위 밖이거나 사라졌으면 nullptr 입니다. */
         const CameraComponent* getFrameView( uint32 index ) const;
         /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
@@ -726,8 +726,8 @@ namespace sw
         void collectSubsystemLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const;
         /** @brief 모든 씬 서브시스템이 입자 그리기를 냅니다(`ISceneSubsystem::contributeParticles`). */
         void collectServiceParticles( ISceneParticleSink& sink ) const;
-        /** @brief 씬 서브시스템을 씬 서브시스템 차례로 @p outSubsystems 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷고, 선언은 각자의 `getSimulationState` 다). */
-        void collectSimulationStateEntries( vector<Subsystem*>& outSubsystems ) const;
+        /** @brief 씬 서브시스템을 씬 서브시스템 차례로 @p outListSubsystem 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷고, 선언은 각자의 `getSimulationState` 다). */
+        void collectSimulationStateEntries( vector<Subsystem*>& outListSubsystem ) const;
         /** @brief 씬 서브시스템만의 키 덩이를 @p outBytes 에 씁니다(`SubsystemSimulationChunks::write`). 게임 스레드, 틱 밖. */
         [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
         /** @brief `writeSimulationState` 의 바이트로 씬 서브시스템을 되돌립니다(`SubsystemSimulationChunks::restore`). 씬 스냅숏 복원 뒤에 부릅니다. */
@@ -754,8 +754,8 @@ namespace sw
         [[nodiscard]] static DestroyUndo makeReplacementUndo( const GameObjectHandle& replacement );
         /** @brief 핸들이 가리키는 오브젝트를 지웁니다. 빈 핸들, 이미 지운 대상, 다른 생을 가리키는 핸들이면 아무것도 하지 않습니다(유니티 `Object.Destroy` 가 파괴된 대상을 받을 때와 같다). */
         void destroyGameObject( GameObjectHandle handle );
-        /** @brief @p inoutHandles 이 가리키는 오브젝트를 모두 지우고 목록을 비웁니다. 지운 핸들을 쥔 채 남지 않게 한다. */
-        void destroyGameObjects( vector<GameObjectHandle>& inoutHandles );
+        /** @brief @p inoutListHandle 이 가리키는 오브젝트를 모두 지우고 목록을 비웁니다. 지운 핸들을 쥔 채 남지 않게 한다. */
+        void destroyGameObjects( vector<GameObjectHandle>& inoutListHandle );
         /** @brief 파괴를 맡는 컴포넌트에 묻지 않고 지연 삭제 큐에 넣습니다. 자식 규칙은 `destroyGameObject` 와 같습니다. */
         void removeGameObject( GameObject* pTarget, const ObjectRemovalKey& key );
 
@@ -780,12 +780,12 @@ namespace sw
         bool dispatchPendingBeginPlay();
 
         /**
-         * @brief 적힌 파생 가운데 살아 있고(삭제 대기 아님) 켜진 것을 @p outRecords 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다).
+         * @brief 적힌 파생 가운데 살아 있고(삭제 대기 아님) 켜진 것을 @p outListRecord 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다).
          * @details 꺼 둔 것은 풀에서 쉬는 인스턴스라 복원이 세우지 않는다. 주인 컴포넌트가 사라진 것도 뺀다.
          */
-        void collectDerivedSpawns( vector<SpawnedChildRecord>& outRecords ) const;
-        /** @brief @p spawner 가 세운 파생 가운데 살아 있고 켜진 것을 차례 열쇠 순으로 @p outRecords 에 채웁니다(먼저 비운다). */
-        void collectDerivedSpawnsOf( const Component& spawner, vector<SpawnedChildRecord>& outRecords ) const;
+        void collectDerivedSpawns( vector<SpawnedChildRecord>& outListRecord ) const;
+        /** @brief @p spawner 가 세운 파생 가운데 살아 있고 켜진 것을 차례 열쇠 순으로 @p outListRecord 에 채웁니다(먼저 비운다). */
+        void collectDerivedSpawnsOf( const Component& spawner, vector<SpawnedChildRecord>& outListRecord ) const;
         /** @brief @p spawner 가 세운 파생이 아직 놓이지 않았거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. 상태를 뜨는 쪽이 코덱 없는 주인을 거르지 않게 묻는다(놓인 파생은 지연 파괴의 소멸 알림이 장부에서 지운다). */
         [[nodiscard]] bool hasDerivedStateOf( const Component& spawner ) const;
         /**
@@ -794,24 +794,24 @@ namespace sw
          *          그 사이에 주인이 몸을 꾸며도(자리 · 프리셋 · 바라보는 쪽) 입힌 값이 이긴다. 감독마다 입히는 때를 손으로 맞추지 않게 한 자리다.
          *          짝짓지 못한 상태는 주인이 시작한 뒤 처음 오는 시작 단계에서 버린다(주인이 그 열쇠를 다시 세우지 않았다).
          */
-        void restoreDerivedStates( const Component& spawner, vector<SpawnedChildState>&& states );
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outStates 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
-        void collectRestoredDerivedStates( const Component& spawner, vector<SpawnedChildState>& outStates ) const;
+        void restoreDerivedStates( const Component& spawner, vector<SpawnedChildState>&& listState );
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
+        void collectRestoredDerivedStates( const Component& spawner, vector<SpawnedChildState>& outListState ) const;
 
         /**
          * @brief 아직 병합되지 않은 오브젝트를 드러나지 않게 둡니다(`GameObjectRegistry::stageGameObjects`). 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다.
          * @details 병합 · 순회 · 틱 · 시작 · 타입별 순회에 들지 않고 id 로만 찾힌다. 등록(onRegister)은 지은 쪽이 미뤄 들고 있다가 드러낼 때 부른다(`swapDeferredRegistration`).
          */
-        void stageGameObjects( span<const uint64> objectIDs );
+        void stageGameObjects( span<const uint64> listObjectID );
         /** @brief `stageGameObjects` 로 둔 오브젝트를 대기 목록으로 되돌리고 틱 항목을 다시 만들게 합니다(다음 병합에서 드러난다). */
-        void releaseStagedGameObjects( span<const uint64> objectIDs );
+        void releaseStagedGameObjects( span<const uint64> listObjectID );
         /**
-         * @brief 미룬 등록 · 로드 뒤 처리 줄을 @p inoutRegisters · @p inoutPostLoads 와 맞바꿉니다. 미루는 중에만 부릅니다.
+         * @brief 미룬 등록 · 로드 뒤 처리 줄을 @p inoutListRegister · @p inoutListPostLoad 와 맞바꿉니다. 미루는 중에만 부릅니다.
          * @details 셀을 나눠 지을 때 그 셀의 줄만 따로 모은다 — 짓는 동안 맞바꿔 넣고 끝에 다시 맞바꿔 빼면, 바깥 미루기가 쥔 줄은 그대로이고 셀의 줄은 셀이 든다.
          */
-        void swapDeferredRegistration( vector<ComponentHandle>& inoutRegisters, vector<ComponentHandle>& inoutPostLoads );
+        void swapDeferredRegistration( vector<ComponentHandle>& inoutListRegister, vector<ComponentHandle>& inoutListPostLoad );
         /** @brief 따로 모은 줄(`swapDeferredRegistration`)을 미룬 줄 뒤에 붙입니다. 미루는 중에만 부릅니다 — 바깥 짝이 끝날 때 붙은 순서로 부른다. */
-        void appendDeferredRegistration( const vector<ComponentHandle>& registers, const vector<ComponentHandle>& postLoads );
+        void appendDeferredRegistration( const vector<ComponentHandle>& listRegister, const vector<ComponentHandle>& listPostLoad );
 
         /**
          * @brief 모듈이 내려가기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다.
@@ -854,10 +854,10 @@ namespace sw
         bool isResolvedAs( ComponentHandle handle, const Component* pComponent ) const;
         /** @brief `forEachActiveRegistered` · `forEachInactiveRegistered` 의 몸체입니다 — 삭제 대기가 아니고 켜짐이 @p bActive 와 같은 것만 부른다. */
         template <typename T, typename TFunc>
-        void forEachRegisteredByActivity( vector<ComponentHandle>& inoutScratchList, bool bActive, TFunc&& func );
+        void forEachRegisteredByActivity( vector<ComponentHandle>& inoutListScratch, bool bActive, TFunc&& func );
 
-        /** @brief 삭제 대기가 아닌 오브젝트의 삭제 대기가 아닌 컴포넌트를 모두 @p outComponents 끝에 더합니다(원점 이동 · 링크 넘기의 알림). */
-        void collectLiveComponents( vector<Component*>& outComponents ) const;
+        /** @brief 삭제 대기가 아닌 오브젝트의 삭제 대기가 아닌 컴포넌트를 모두 @p outListComponent 끝에 더합니다(원점 이동 · 링크 넘기의 알림). */
+        void collectLiveComponents( vector<Component*>& outListComponent ) const;
         /** @brief 플레이 중에 붙은 컴포넌트를 시작 줄에 세웁니다(`GameObject::attachCreatedComponent`). 핸들로 들어 그새 해체돼도 안전합니다. */
         void queueBeginPlay( ComponentHandle handle );
         /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`GameObjectRegistry::getOrCreateComponentPoolEntry`). */
@@ -905,8 +905,8 @@ namespace sw
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */
         struct DeferredRegistrationBatch
         {
-            vector<ComponentHandle> _registers{};
-            vector<ComponentHandle> _postLoads{};
+            vector<ComponentHandle> _listRegister{};
+            vector<ComponentHandle> _listPostLoad{};
             size_t                  _registerCursor{ 0 };
             size_t                  _postLoadCursor{ 0 };
 
@@ -942,7 +942,7 @@ namespace sw
         struct State;
         unique_ptr<State> _pState;
         /** @brief 이번 프레임의 화면 뷰 카메라입니다(`collectFrameViews`). 씬이 갱신 전에 채운다. */
-        vector<ComponentHandle> _frameViewCameras;
+        vector<ComponentHandle> _listFrameViewCamera;
         /** @brief 곧 볼 카메라입니다(`setPendingViewCamera`). 없으면 빈 핸들입니다. */
         ComponentHandle _pendingViewCamera{};
         /** @brief `tryGetViewPose` 가 돌려주는 시점입니다(`captureViewPose`). */
@@ -967,8 +967,8 @@ namespace sw
         /** @brief `beginDeferredRegistration` 의 중첩 깊이입니다. 0 이 아니면 등록 · 로드 뒤 처리를 줄에 세웁니다. */
         uint32 _deferredRegistrationDepth;
         /** @brief 미룬 등록 · 로드 뒤 처리입니다(붙은 순서). 핸들로 들어 그 사이 해체돼도 안전합니다. */
-        vector<ComponentHandle> _deferredRegisters;
-        vector<ComponentHandle> _deferredPostLoads;
+        vector<ComponentHandle> _listDeferredRegister;
+        vector<ComponentHandle> _listDeferredPostLoad;
         /** @brief `processDeferredRegistration` 이 나눠 부르는 중인 묶음입니다. 비어 있으면 나누는 중이 아닙니다. */
         DeferredRegistrationBatch _pollBatch;
     };

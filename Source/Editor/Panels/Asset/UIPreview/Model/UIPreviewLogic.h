@@ -144,17 +144,17 @@ namespace sw::editor
     {
         static constexpr uint32 kButtonCount = 3; ///< 왼쪽 · 오른쪽 · 가운데 순서
 
-        float2  _position{};                    ///< UI 단위 포인터 위치
-        float32 _wheel{ 0.0f };                 ///< 이번 프레임의 휠
-        bool    _bHovered{ false };             ///< 포인터가 이미지 위에 있다
-        bool    _pressedArray[kButtonCount]{};  ///< 이번 프레임에 누른 버튼
-        bool    _releasedArray[kButtonCount]{}; ///< 이번 프레임에 뗀 버튼
+        float2  _position{};                  ///< UI 단위 포인터 위치
+        float32 _wheel{ 0.0f };               ///< 이번 프레임의 휠
+        bool    _bHovered{ false };           ///< 포인터가 이미지 위에 있다
+        bool    _arrPressed[kButtonCount]{};  ///< 이번 프레임에 누른 버튼
+        bool    _arrReleased[kButtonCount]{}; ///< 이번 프레임에 뗀 버튼
     };
 
     /** @brief 입력 흉내 한 프레임에 트리로 보낼 것입니다(`UIPreviewPointerTracker::step` 의 결과). */
     struct UIPreviewPointerPlan
     {
-        vector<UIPointerEvent> _events{};             ///< 차례대로 보낼 이벤트
+        vector<UIPointerEvent> _listEvent{};          ///< 차례대로 보낼 이벤트
         bool                   _bMoved{ false };      ///< 포인터가 움직였다(탐색 방식을 끈다)
         bool                   _bClearHover{ false }; ///< 이벤트를 보낸 뒤 호버를 비운다
         bool                   _bMutates{ false };    ///< 위젯 값을 바꿀 수 있는 입력이다(누름 · 뗌 · 휠 — 저장을 막는다)
@@ -215,17 +215,17 @@ namespace sw::editor
         /** @brief UI 단위 사각형 @p rect 를 그린 이미지 위 사각형(이미지 왼쪽 위 원점)으로 옮깁니다. */
         static UIRect mapUIToImage( const UIRect& rect, const float2& drawSize, const UIViewport& viewport );
         /** @brief 트리의 위젯을 문서 순서로 한 줄씩(깊이 · "타입 #이름") 모읍니다. */
-        static void collectWidgetRows( const WidgetTree& tree, vector<UIPreviewWidgetRow>& outRows );
+        static void collectWidgetRows( const WidgetTree& tree, vector<UIPreviewWidgetRow>& outListRow );
         /**
-         * @brief 검색어 @p filter 에 맞는 줄과 그 조상 줄의 번호(문서 순서)를 @p outOrdinals 에 담습니다. 조상을 남겨 깊이가 유지됩니다(UMG 계층 창의 검색과 같다).
+         * @brief 검색어 @p filter 에 맞는 줄과 그 조상 줄의 번호(문서 순서)를 @p outListOrdinal 에 담습니다. 조상을 남겨 깊이가 유지됩니다(UMG 계층 창의 검색과 같다).
          */
-        static void filterWidgetRows( const vector<UIPreviewWidgetRow>& rows, const EditorListFilter& filter, vector<uint32>& outOrdinals );
+        static void filterWidgetRows( const vector<UIPreviewWidgetRow>& listRow, const EditorListFilter& filter, vector<uint32>& outListOrdinal );
         /** @brief UI 점 @p point 아래의 맨 위(문서 순서로 마지막) 보이는 위젯입니다. 없으면 무효입니다. */
         static WidgetID findWidgetAt( const WidgetTree& tree, const float2& point );
         /** @brief 위젯과 조상이 모두 보이면 true 입니다. 접힌 조상 아래의 기하는 지난 배치라 고르거나 그리지 않습니다. */
         static bool isVisibleInTree( const Widget& widget );
         /** @brief 보이는 위젯의 화면 사각형(UI 단위, 문서 순서)을 모읍니다 — 레이아웃 사각형 겹쳐 그리기입니다. */
-        static void collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outBoundsList );
+        static void collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outListBounds );
         /** @brief 안전 영역 사각형(UI 단위)입니다. 여백이 없으면 false 입니다. */
         [[nodiscard]] static bool tryGetSafeZoneRect( const UIViewport& viewport, UIRect& outRect );
         /** @brief 미리보기 렌더 텍스처 경로를 @p outPath 에 씁니다 — 크기마다 다르다(렌더 텍스처 크기는 처음 만들 때 정해진다). 프레임마다 부르므로 칸을 다시 쓴다. */
@@ -235,18 +235,18 @@ namespace sw::editor
         /** @brief 미리보기 언어를 "게임 언어 그대로" 로 두는 값입니다(빈 코드). */
         static constexpr const utf8* kGameLanguage = "";
         /**
-         * @brief 언어 콤보의 코드 목록입니다. 첫 줄은 게임 언어 그대로(`kGameLanguage`), 이어서 @p availableList 의 실제 문화권을 사전순으로, 끝에 의사 문화권(`qps_ploc`,
-         *        `qps_plocm`)을 둡니다. 의사 문화권은 @p availableList 에 없어도 넣고 중복은 한 번만 넣습니다(Dev 빌드에서만 `getAvailableLanguages` 가 내놓는다).
+         * @brief 언어 콤보의 코드 목록입니다. 첫 줄은 게임 언어 그대로(`kGameLanguage`), 이어서 @p listAvailable 의 실제 문화권을 사전순으로, 끝에 의사 문화권(`qps_ploc`,
+         *        `qps_plocm`)을 둡니다. 의사 문화권은 @p listAvailable 에 없어도 넣고 중복은 한 번만 넣습니다(Dev 빌드에서만 `getAvailableLanguages` 가 내놓는다).
          */
-        static void makeLanguageChoices( const vector<string>& availableList, vector<string>& outCodes );
+        static void makeLanguageChoices( const vector<string>& listAvailable, vector<string>& outListCode );
         /** @brief @p code(정규 표기)가 의사 문화권(`qps_ploc`, `qps_plocm`)이면 true 입니다. 화면에서 번역이 아니라 원문 변환 글을 보인다는 표시에 씁니다. */
         static bool isPseudoLanguage( string_view code );
 
         // --- 위젯 고르기 · 속성 고치기 ---------------------------------------------------------------
         /** @brief 위젯 번호 @p id 의 문서 순서 번호입니다. 트리에 없으면 비어 있습니다. 문서를 다시 읽으면 위젯 번호가 바뀌므로 고른 위젯을 번호로 이어 갑니다. */
         static optional<uint32> findWidgetOrdinal( const WidgetTree& tree, const WidgetID& id );
-        /** @brief 이미 문서 순서로 모아 둔 위젯 목록 @p widgets(`WidgetTree::collectWidgetsInDocumentOrder`)에서 찾는 같은 일입니다. 한 프레임에 여러 번 물을 때 트리를 다시 훑지 않는다. */
-        static optional<uint32> findWidgetOrdinal( const vector<Widget*>& widgets, const WidgetID& id );
+        /** @brief 이미 문서 순서로 모아 둔 위젯 목록 @p listWidget(`WidgetTree::collectWidgetsInDocumentOrder`)에서 찾는 같은 일입니다. 한 프레임에 여러 번 물을 때 트리를 다시 훑지 않는다. */
+        static optional<uint32> findWidgetOrdinal( const vector<Widget*>& listWidget, const WidgetID& id );
         /** @brief 문서 순서 번호 @p ordinal 의 위젯 번호입니다. 범위 밖이면 무효입니다. */
         static WidgetID findWidgetByOrdinal( const WidgetTree& tree, uint32 ordinal );
         /** @brief 위젯의 프로퍼티 @p name (기반 타입 것 포함)입니다. 없으면 nullptr 입니다. */
@@ -272,7 +272,7 @@ namespace sw::editor
          * @brief 팔레트 목록입니다 — 만들 수 있는(추상이 아닌) 위젯 타입을 이름순으로 담습니다(`Widget` 의 모든 파생 타입, 게임 모듈의 위젯 포함).
          * @details 위젯 타입이 늘면 목록도 는다. 타입 레지스트리가 아는 것이 곧 팔레트라 따로 테이블을 두지 않는다(유니티 UI Builder 의 Library, UMG 의 Palette 와 같다).
          */
-        static void collectPaletteTypes( const TypeRegistry& registry, vector<const TypeInfo*>& outTypes );
+        static void collectPaletteTypes( const TypeRegistry& registry, vector<const TypeInfo*>& outListType );
         /**
          * @brief 놓은 위치 @p pTarget 이 받을 패널을 고릅니다 — 패널이면 그 패널(자식 끝에), 아니면 그 위젯의 부모(그 위젯 바로 뒤에)입니다. 둘 다 없으면 루트가 패널일 때 루트입니다.
          * @param outIndex 새 위젯이 들어갈 자식 번호입니다.
@@ -316,24 +316,24 @@ namespace sw::editor
 
         // --- 디자이너: 상자 순서 · 격자 셀 손잡이 ---------------------------------------------------------------
         /**
-         * @brief 상자 패널에서 끄는 점 @p point 가 들어갈 위치입니다 — 자식 가운데(@p childCenters, 상자 축 좌표, 자식 순서)가 @p point 보다 작은 자식 수입니다.
+         * @brief 상자 패널에서 끄는 점 @p point 가 들어갈 위치입니다 — 자식 가운데(@p listChildCenter, 상자 축 좌표, 자식 순서)가 @p point 보다 작은 자식 수입니다.
          * @details 끄는 자식 자신도 목록에 있다. 분리한 뒤의 번호는 `findReorderIndex` 가 고친다. 마지막 자식의 가운데가 첫 자식보다 작으면(RTL 거울 등) 거꾸로 놓인 것으로
          *          보고 가운데가 @p point 보다 큰 자식 수를 센다.
          */
-        static uint32 findBoxInsertIndex( const vector<float32>& childCenters, float32 point );
+        static uint32 findBoxInsertIndex( const vector<float32>& listChildCenter, float32 point );
         /** @brief 자식 @p fromIndex 를 분리하고 끼울 번호입니다 — 사이 위치 @p insertIndex(떼기 전 번호)가 자신 뒤면 하나 당깁니다. */
         static uint32 findReorderIndex( uint32 fromIndex, uint32 insertIndex );
         /**
-         * @brief 격자에서 점 @p point 가 속한 줄(행이나 열) 번호입니다. @p trackStarts 는 줄마다 시작 좌표(오름차순), @p trackEnd 는 마지막 줄의 끝입니다.
+         * @brief 격자에서 점 @p point 가 속한 줄(행이나 열) 번호입니다. @p listTrackStart 는 줄마다 시작 좌표(오름차순), @p trackEnd 는 마지막 줄의 끝입니다.
          * @details 첫 줄 앞이면 0, @p trackEnd 를 넘으면 줄 수(새 줄)입니다. 줄이 없으면 0 입니다.
          */
-        static uint32 findGridTrack( const vector<float32>& trackStarts, float32 trackEnd, float32 point );
+        static uint32 findGridTrack( const vector<float32>& listTrackStart, float32 trackEnd, float32 point );
         /**
-         * @brief 줄 크기 @p trackSizes(트랙 순서)와 간격 @p spacing 으로 줄마다 시작 좌표(첫 줄 0)와 마지막 줄의 끝을 채웁니다.
+         * @brief 줄 크기 @p listTrackSize(트랙 순서)와 간격 @p spacing 으로 줄마다 시작 좌표(첫 줄 0)와 마지막 줄의 끝을 채웁니다.
          * @details 크기는 배치가 정한 값(`GridPanel::getArrangedColumnSizes` · `getArrangedRowSizes`)이다 — 자식 사각형으로 추정하지 않으므로 걸친 칸이 줄을 흐리지 않고
          *          자식 없는 줄도 제 폭을 가져 끌어 놓을 수 있다.
          */
-        static void makeGridTrackStarts( const vector<float32>& trackSizes, float32 spacing, vector<float32>& outTrackStarts, float32& outTrackEnd );
+        static void makeGridTrackStarts( const vector<float32>& listTrackSize, float32 spacing, vector<float32>& outListTrackStart, float32& outTrackEnd );
         /**
          * @brief 화면 점 @p screenPoint(UI 단위)가 놓인 격자 @p grid 의 칸입니다. 격자 로컬로 되돌리고 RTL 거울이면 x 를 뒤집어 배치의 줄과 비교합니다.
          * @return 렌더 변환이 퇴화해 로컬로 되돌릴 수 없으면 false 입니다.

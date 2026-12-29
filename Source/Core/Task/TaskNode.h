@@ -237,7 +237,7 @@ namespace sw
     {
         static constexpr uint32 kInlineCapacity = 4;
 
-        small_vector<TaskNode*, kInlineCapacity> _nodes;
+        small_vector<TaskNode*, kInlineCapacity> _listNode;
         bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
         mutable SpinLock                         _lock;
 
@@ -258,7 +258,7 @@ namespace sw
                 unlock();
                 return false;
             }
-            _nodes.push_back( pNode );
+            _listNode.push_back( pNode );
             unlock();
             return true;
         }
@@ -271,7 +271,7 @@ namespace sw
         void appendTo( vector<TaskNode*>& outList ) const
         {
             lock();
-            for ( TaskNode* pNode : _nodes )
+            for ( TaskNode* pNode : _listNode )
             {
                 outList.push_back( pNode );
             }
@@ -283,13 +283,13 @@ namespace sw
         void closeAndForEach( Func&& func )
         {
             // 잠금 밖에서 부르려고 사본을 뜬다(넷까지는 사본도 인라인이다). 닫힌 뒤로는 목록이 바뀌지 않는다.
-            small_vector<TaskNode*, kInlineCapacity> copies;
+            small_vector<TaskNode*, kInlineCapacity> listCopy;
             lock();
             _bClosed = true;
-            copies   = _nodes;
+            listCopy = _listNode;
             unlock();
 
-            for ( TaskNode* pNode : copies )
+            for ( TaskNode* pNode : listCopy )
             {
                 func( pNode );
             }
@@ -393,7 +393,7 @@ namespace sw
         /** @brief @p pOwner 가 소유하는 풀입니다. 노드는 매니저를 이 풀로 찾습니다(`getOwner`). */
         explicit TaskNodePool( TaskSubsystem* pOwner );
         /**
-         * @brief 태스크 슬랩을 돌려줍니다. 태스크 그룹은 `_taskGroupAllList` 이 소유하므로 여기서 할 일이 없습니다.
+         * @brief 태스크 슬랩을 돌려줍니다. 태스크 그룹은 `_listTaskGroupAll` 이 소유하므로 여기서 할 일이 없습니다.
          * @details 슬랩은 `MemoryBlock` 하나에 원소 64개를 한 번에 잡고 placement new 로 만듭니다. 블록은 형식이 풀지만 원소의 소멸자는
          *          블록이 모르므로 여기서 먼저 부릅니다.
          */
@@ -450,21 +450,21 @@ namespace sw
 
     private:
         static constexpr uint32 kSlabSize          = 64;
-        static constexpr uint32 kFreeQueueCapacity = 4096;        ///< 돌아온 노드를 락 없이 받는 큐의 칸 수. 넘치면 `_overflowFreeList`
+        static constexpr uint32 kFreeQueueCapacity = 4096;        ///< 돌아온 노드를 락 없이 받는 큐의 칸 수. 넘치면 `_listOverflowFree`
         static constexpr uint32 kDetachedBit       = 0x80000000u; ///< `_liveCount` 의 맨 위 비트. `detachOwner` 가 세운다
 
         atomic<TaskSubsystem*>                         _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr. 핸들을 놓는 임의 스레드가 읽는다
         ConcurrentQueue<TaskNode*, kFreeQueueCapacity> _freeQueue;
-        vector<TaskNode*> _overflowFreeList            SW_GUARDED_BY( _slabMutex );
-        vector<MemoryBlock> _slabs                     SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)
+        vector<TaskNode*> _listOverflowFree            SW_GUARDED_BY( _slabMutex );
+        vector<MemoryBlock> _listSlab                  SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)
         mutex                                          _slabMutex;
-        vector<TaskGroup*> _taskGroupFreeList          SW_GUARDED_BY( _taskGroupMutex ); ///< 돌아온 태스크 그룹. 다음 createTaskGroup 가 먼저 꺼내 쓴다. 빌려 쓰는 것이라 소유하지 않는다
+        vector<TaskGroup*> _listTaskGroupFree          SW_GUARDED_BY( _taskGroupMutex ); ///< 돌아온 태스크 그룹. 다음 createTaskGroup 가 먼저 꺼내 쓴다. 빌려 쓰는 것이라 소유하지 않는다
         /**
          * @brief 지금까지 만든 태스크 그룹 전부입니다. 소유합니다.
          * @details 소유를 타입으로 적어 풀 소멸자에서 지우기를 빠뜨릴 수 없게 합니다(raw 포인터 목록이면 그 누락은 LeakSanitizer 만
-         *          잡습니다). 꺼내 쓰는 쪽(`_taskGroupFreeList`)은 raw 포인터라 할당 경로에 간접 참조가 늘지 않습니다.
+         *          잡습니다). 꺼내 쓰는 쪽(`_listTaskGroupFree`)은 raw 포인터라 할당 경로에 간접 참조가 늘지 않습니다.
          */
-        vector<unique_ptr<TaskGroup>> _taskGroupAllList SW_GUARDED_BY( _taskGroupMutex );
+        vector<unique_ptr<TaskGroup>> _listTaskGroupAll SW_GUARDED_BY( _taskGroupMutex );
         mutex                                           _taskGroupMutex;
         ParallelGroupPool                               _groupPool;
         atomic<uint32>                                  _liveCount;       ///< 나가 있는 노드 · 태스크 그룹 수 + 떼기 표시(`kDetachedBit`)

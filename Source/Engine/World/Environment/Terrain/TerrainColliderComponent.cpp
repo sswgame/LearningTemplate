@@ -32,16 +32,16 @@ namespace sw
 
             const float3& origin  = heightfield.getOrigin();
             const uint32  columns = cellEndX - cellMinX + 1; // 점 한 줄의 수
-            outShape._points.reserve( static_cast<size_t>( columns ) * ( cellEndZ - cellMinZ + 1 ) );
+            outShape._listPoint.reserve( static_cast<size_t>( columns ) * ( cellEndZ - cellMinZ + 1 ) );
             for ( uint32 sampleZ = cellMinZ; sampleZ <= cellEndZ; ++sampleZ )
             {
                 for ( uint32 sampleX = cellMinX; sampleX <= cellEndX; ++sampleX )
                 {
-                    outShape._points.push_back( heightfield.getSamplePosition( sampleX, sampleZ ) - origin );
+                    outShape._listPoint.push_back( heightfield.getSamplePosition( sampleX, sampleZ ) - origin );
                 }
             }
 
-            outShape._indices.reserve( static_cast<size_t>( cellEndX - cellMinX ) * ( cellEndZ - cellMinZ ) * 6 );
+            outShape._listIndex.reserve( static_cast<size_t>( cellEndX - cellMinX ) * ( cellEndZ - cellMinZ ) * 6 );
             for ( uint32 cellZ = cellMinZ; cellZ < cellEndZ; ++cellZ )
             {
                 for ( uint32 cellX = cellMinX; cellX < cellEndX; ++cellX )
@@ -53,17 +53,17 @@ namespace sw
                     const uint32 b = a + 1;
                     const uint32 c = a + columns;
                     const uint32 d = c + 1;
-                    outShape._indices.push_back( a );
-                    outShape._indices.push_back( d );
-                    outShape._indices.push_back( b );
-                    outShape._indices.push_back( a );
-                    outShape._indices.push_back( c );
-                    outShape._indices.push_back( d );
+                    outShape._listIndex.push_back( a );
+                    outShape._listIndex.push_back( d );
+                    outShape._listIndex.push_back( b );
+                    outShape._listIndex.push_back( a );
+                    outShape._listIndex.push_back( c );
+                    outShape._listIndex.push_back( d );
                 }
             }
-            if ( outShape._indices.empty() )
+            if ( outShape._listIndex.empty() )
             {
-                outShape._points.clear();
+                outShape._listPoint.clear();
                 return false;
             }
             return true;
@@ -85,9 +85,9 @@ namespace sw
 
     TerrainColliderComponent::TerrainColliderComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
-        , _bodies{}
-        , _builtGenerations{}
-        , _triangleCounts{}
+        , _listBody{}
+        , _listBuiltGeneration{}
+        , _listTriangleCount{}
         , _triangleCount{ 0 }
         , _chunkBuildCount{}
     {
@@ -96,7 +96,7 @@ namespace sw
     uint32 TerrainColliderComponent::getBodyCount() const
     {
         uint32 count{ 0 };
-        for ( const PhysicsBodyHandle& body : _bodies )
+        for ( const PhysicsBodyHandle& body : _listBody )
         {
             count += body.isValid() ? 1u : 0u;
         }
@@ -144,13 +144,13 @@ namespace sw
             return;
         }
         // 청크 배치가 바뀌었으면(다시 읽기로 해상도 · 청크 크기가 달라짐) 모두 버리고 새로 만든다.
-        const vector<uint32>& generations = pTerrain->getChunkGenerations();
-        if ( _bodies.size() != generations.size() )
+        const vector<uint32>& listGeneration = pTerrain->getChunkGenerations();
+        if ( _listBody.size() != listGeneration.size() )
         {
             releasePhysics( physics );
-            _bodies.resize( generations.size() );
-            _builtGenerations.assign( generations.size(), 0u );
-            _triangleCounts.assign( generations.size(), 0u );
+            _listBody.resize( listGeneration.size() );
+            _listBuiltGeneration.assign( listGeneration.size(), 0u );
+            _listTriangleCount.assign( listGeneration.size(), 0u );
         }
 
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
@@ -161,24 +161,24 @@ namespace sw
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         bool              bBuiltAny{ false };
         bool              bFailed{ false };
-        for ( uint32 chunkIndex = 0; chunkIndex < generations.size(); ++chunkIndex )
+        for ( uint32 chunkIndex = 0; chunkIndex < listGeneration.size(); ++chunkIndex )
         {
-            PhysicsBodyHandle& body      = _bodies[chunkIndex];
+            PhysicsBodyHandle& body      = _listBody[chunkIndex];
             const bool         bBodyGood = body.isValid() == false || pScene->isBodyValid( body ); // 모두 구멍인 청크는 바디 없이도 최신이다
-            const bool         bUpToDate = _builtGenerations[chunkIndex] != 0 && _builtGenerations[chunkIndex] == generations[chunkIndex];
+            const bool         bUpToDate = _listBuiltGeneration[chunkIndex] != 0 && _listBuiltGeneration[chunkIndex] == listGeneration[chunkIndex];
             if ( bUpToDate && bBodyGood )
                 continue;
             bBuiltAny = true;
-            _triangleCount -= _triangleCounts[chunkIndex];
-            _triangleCounts[chunkIndex]   = 0;
-            _builtGenerations[chunkIndex] = generations[chunkIndex];
+            _triangleCount -= _listTriangleCount[chunkIndex];
+            _listTriangleCount[chunkIndex]   = 0;
+            _listBuiltGeneration[chunkIndex] = listGeneration[chunkIndex];
             _chunkBuildCount.add();
             // 모두 구멍인 청크는 바디가 없다(무효 핸들로 남는다).
-            const bool bSolid = TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] );
+            const bool bSolid = TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._listShape[0] );
             // 높이를 고친 청크는 바디를 두고 셰이프만 간다 — 다시 만들면 그 청크에 서 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌면
             // 속성 변경(`consumeRebuild`)이 바디를 먼저 놓아 이 길에 오지 않는다.
             const bool bReshaped = bSolid && body.isValid() && pScene->isBodyValid( body ) &&
-                                   pScene->setBodyShape( body, span<const PhysicsShapeDesc3D>{ desc._shapes.data(), desc._shapes.size() }, _material, 0.0f );
+                                   pScene->setBodyShape( body, span<const PhysicsShapeDesc3D>{ desc._listShape.data(), desc._listShape.size() }, _material, 0.0f );
             if ( bReshaped )
             {
                 pScene->setBodyTransform( body, desc._position, desc._rotation ); // 다시 읽기로 원점이 옮겨졌을 수 있다
@@ -193,14 +193,14 @@ namespace sw
             {
                 if ( bSolid )
                 {
-                    bFailed                       = true;
-                    _builtGenerations[chunkIndex] = 0; // 다음 물리 프레임이 다시 만든다
+                    bFailed                          = true;
+                    _listBuiltGeneration[chunkIndex] = 0; // 다음 물리 프레임이 다시 만든다
                     SW_LOG_ERROR_ONCE_ID( "TerrainColliderComponent.ChunkBodyFailed", "Terrain collider on '%#': chunk %# body could not be created", getOwnerName().c_str(), chunkIndex );
                 }
                 continue;
             }
-            _triangleCounts[chunkIndex] = static_cast<uint32>( desc._shapes[0]._indices.size() / 3 );
-            _triangleCount += _triangleCounts[chunkIndex];
+            _listTriangleCount[chunkIndex] = static_cast<uint32>( desc._listShape[0]._listIndex.size() / 3 );
+            _triangleCount += _listTriangleCount[chunkIndex];
         }
         const bool bNoSolidCell = bBuiltAny && _triangleCount == 0;
         if ( bNoSolidCell && bFailed == false )
@@ -216,11 +216,11 @@ namespace sw
         desc._material = _material;
         desc._type     = PhysicsBodyType::Static;
         desc._layer    = layer;
-        desc._shapes.resize( 1 );
+        desc._listShape.resize( 1 );
         return desc;
     }
 
-    void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outBodies ) const
+    void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
         const TerrainComponent* pTerrain = getOwner().getComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
@@ -234,8 +234,8 @@ namespace sw
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            if ( TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] ) )
-                outBodies.push_back( desc );
+            if ( TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._listShape[0] ) )
+                outListBody.push_back( desc );
         }
     }
 
@@ -243,13 +243,13 @@ namespace sw
     {
         _triangleCount          = 0;
         IPhysicsScene3D* pScene = physics.findScene3D();
-        for ( PhysicsBodyHandle& body : _bodies )
+        for ( PhysicsBodyHandle& body : _listBody )
         {
             if ( body.isValid() && pScene != nullptr )
                 pScene->destroyBody( body );
             body = PhysicsBodyHandle{};
         }
-        _builtGenerations.assign( _builtGenerations.size(), 0u );
-        _triangleCounts.assign( _triangleCounts.size(), 0u );
+        _listBuiltGeneration.assign( _listBuiltGeneration.size(), 0u );
+        _listTriangleCount.assign( _listTriangleCount.size(), 0u );
     }
 } // namespace sw

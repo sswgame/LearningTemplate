@@ -72,10 +72,10 @@ SW_TEST_CASE( PrefabEditorViewModelTest, WithoutASceneNothingIsGathered )
     SW_EXPECT_FALSE( model.getStatus().empty() );
 
     PrefabEditorViewState state;
-    state._childRows.emplace_back();
+    state._listChildRow.emplace_back();
     state._prefabPath = "old";
     model.gather( nullptr, selection, state );
-    SW_EXPECT_TRUE( state._childRows.empty() );
+    SW_EXPECT_TRUE( state._listChildRow.empty() );
     SW_EXPECT_TRUE( state._prefabPath.empty() );
     SW_EXPECT_TRUE( state._bIsolating == SW_FALSE );
     SW_EXPECT_TRUE( state._bNested == SW_FALSE );
@@ -90,8 +90,8 @@ SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "stage.prefab.xml" ),
-                                          "<Prefab formatVersion=\"0\" name=\"Stage\"><GameObject _schemaVersion=\"0\" _name=\"Stage\" _bActive=\"true\"><_components>"
-                                          "</_components></GameObject></Prefab>" )
+                                          "<Prefab formatVersion=\"0\" name=\"Stage\"><GameObject _schemaVersion=\"0\" _name=\"Stage\" _bActive=\"true\"><_listComponent>"
+                                          "</_listComponent></GameObject></Prefab>" )
                          .has_value() );
     const string prefabPath = test::ScopedScratchDomain::makeID( "stage.prefab.xml" ).str();
     // 프리팹 창처럼 미리보기 씬에 띄운다 — 등록하지 않은 지역 씬이면 스폰한 루트의 프리팹 경로를 기록할 씬을 찾지 못한다(`EditorWorkspaceSubsystem::setPlacedPrefabPath`)
@@ -123,8 +123,8 @@ SW_TEST_CASE( PrefabEditorViewModelTest, RowsRebuildOnlyWhenStructureOrSelection
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "rows.prefab.xml" ),
-                                          "<Prefab formatVersion=\"0\" name=\"Rows\"><GameObject _schemaVersion=\"0\" _name=\"Rows\" _bActive=\"true\"><_components>"
-                                          "</_components></GameObject></Prefab>" )
+                                          "<Prefab formatVersion=\"0\" name=\"Rows\"><GameObject _schemaVersion=\"0\" _name=\"Rows\" _bActive=\"true\"><_listComponent>"
+                                          "</_listComponent></GameObject></Prefab>" )
                          .has_value() );
     const string prefabPath = test::ScopedScratchDomain::makeID( "rows.prefab.xml" ).str();
     SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
@@ -137,22 +137,22 @@ SW_TEST_CASE( PrefabEditorViewModelTest, RowsRebuildOnlyWhenStructureOrSelection
         SW_REQUIRE_TRUE( model.rebuildRoot( pScene, selection, prefabPath ) );
         PrefabEditorViewState state;
         model.gather( pScene, selection, state );
-        SW_REQUIRE_EQUAL( state._childRows.size(), size_t{ 1 } );
-        SW_EXPECT_TRUE( state._childRows[0]._bSelected == SW_TRUE );
+        SW_REQUIRE_EQUAL( state._listChildRow.size(), size_t{ 1 } );
+        SW_EXPECT_TRUE( state._listChildRow[0]._bSelected == SW_TRUE );
 
-        state._childRows[0]._name = "Stale"; // 다시 펴지 않았으면 이 값이 남는다
+        state._listChildRow[0]._name = "Stale"; // 다시 펴지 않았으면 이 값이 남는다
         model.gather( pScene, selection, state );
-        SW_EXPECT_TRUE( state._childRows[0]._name == "Stale" );
+        SW_EXPECT_TRUE( state._listChildRow[0]._name == "Stale" );
 
-        GameObject* const pRoot = pScene->getObjectManager()->findGameObjectByID( state._childRows[0]._objectID );
+        GameObject* const pRoot = pScene->getObjectManager()->findGameObjectByID( state._listChildRow[0]._objectID );
         SW_REQUIRE_NOT_NULL( pRoot );
         pRoot->setName( hashed_string( "Renamed" ) );
         model.gather( pScene, selection, state );
-        SW_EXPECT_TRUE( state._childRows[0]._name == "Renamed" );
+        SW_EXPECT_TRUE( state._listChildRow[0]._name == "Renamed" );
 
         selection.clearObjectSelection();
         model.gather( pScene, selection, state );
-        SW_EXPECT_TRUE( state._childRows[0]._bSelected == SW_FALSE );
+        SW_EXPECT_TRUE( state._listChildRow[0]._bSelected == SW_FALSE );
     }
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }

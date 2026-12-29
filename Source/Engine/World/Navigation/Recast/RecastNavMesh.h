@@ -40,13 +40,13 @@ namespace sw
 
         const NavTileGrid&     getTileGrid() const override { return _grid; }
         const NavAgentTypeDef& getAgentType() const override { return _agentType; }
-        void                   collectTilesOverlapping( const AABB& bounds, vector<int2>& outTiles ) const override;
+        void                   collectTilesOverlapping( const AABB& bounds, vector<int2>& outListTile ) const override;
         AABB                   computeTileBakeRegion( int32 tileX, int32 tileZ ) const override;
 
-        [[nodiscard]] bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, int32 tileX, int32 tileZ,
+        [[nodiscard]] bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pListExtraVolume, int32 tileX, int32 tileZ,
                                      NavTileData& outTile ) const override;
         [[nodiscard]] bool replaceTile( const NavTileData& tile ) override;
-        void               collectTiles( vector<NavTileData>& outTiles ) const override;
+        void               collectTiles( vector<NavTileData>& outListTile ) const override;
         [[nodiscard]] bool collectClusterGraph( NavClusterGraph& outGraph ) const override;
         uint32             getLoadedTileCount() const override;
         uint32             getPolygonCount() const override;
@@ -64,7 +64,7 @@ namespace sw
 
         unique_ptr<INavCrowd> createCrowd( uint32 maxAgentCount, float32 maxAgentRadius ) override;
         void                  drawDebug( IPhysicsDebugRenderer& renderer, const float4& color ) const override;
-        void                  collectDebugTriangles( vector<float3>& outCorners, vector<uint8>& outAreas ) const override;
+        void                  collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const override;
 
         /** @brief Detour 내비메시입니다(같은 백엔드의 군중만 씁니다). */
         dtNavMesh* getDetourNavMesh() const { return _pNavMesh; }
@@ -109,9 +109,9 @@ namespace sw
     private:
         NavAgentTypeDef                       _agentType;
         NavTileGrid                           _grid;
-        set<uint32>                           _disabledLinkIDSet;                 ///< 막힌 링크 번호
-        unique_ptr<dtNavMeshQuery*[]>         _queries;                           ///< 스크래치 슬롯마다 하나다(한 스레드만 자기 칸을 만진다). 컨테이너가 아닌 고정 배열 — 워커 여럿이 각자 칸을 쓴다(경로 요청 줄)
-        uint32                                _querySlotCount;                    ///< `_queries` 의 칸 수
+        set<uint32>                           _uniqueDisabledLinkID;              ///< 막힌 링크 번호
+        unique_ptr<dtNavMeshQuery*[]>         _arrQuery;                          ///< 스크래치 슬롯마다 하나다(한 스레드만 자기 칸을 만진다). 컨테이너가 아닌 고정 배열 — 워커 여럿이 각자 칸을 쓴다(경로 요청 줄)
+        uint32                                _querySlotCount;                    ///< `_arrQuery` 의 칸 수
         mutable dtNavMeshQuery* _pSharedQuery SW_GUARDED_BY( _sharedQueryMutex ); ///< 슬롯 밖 스레드용(`_sharedQueryMutex`)
         mutable mutex                         _sharedQueryMutex;
         dtNavMesh*                            _pNavMesh;

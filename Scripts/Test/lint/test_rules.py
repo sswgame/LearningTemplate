@@ -69,31 +69,31 @@ def _make_repository(root: Path) -> None:
 def _count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[str]]:
     """판정과, 판정이 연 저장소 파일 · 읽은 인덱스 블롭(`lint.find_read_bound_problems` 와 같은 셈, 규칙 표 · 사실 캐시는 빼고)."""
     resolved_root = root.resolve()
-    opened_list: list[str] = []
+    list_opened: list[str] = []
     original_open, original_run = io.open, subprocess.run
 
     def counting_open(file: Any, *args: Any, **kwargs: Any) -> IO[Any]:   # io.open 과 같은 인자
         if isinstance(file, (str, Path)) and resolved_root in Path(file).resolve().parents:
             relative = Path(file).resolve().relative_to(resolved_root).as_posix()
             if not relative.startswith(("Config/", TABLE_FOLDER, f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")):
-                opened_list.append(relative)
+                list_opened.append(relative)
         return original_open(file, *args, **kwargs)
 
-    def counting_run(argument_list: Any, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:   # subprocess.run 과 같은 인자
-        if isinstance(argument_list, (list, tuple)):
-            opened_list.extend(relative for revision, relative in list_blob_reads([str(part) for part in argument_list], kwargs.get("input")) if not revision)
-        return original_run(argument_list, *args, **kwargs)
+    def counting_run(list_argument: Any, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:   # subprocess.run 과 같은 인자
+        if isinstance(list_argument, (list, tuple)):
+            list_opened.extend(relative for revision, relative in list_blob_reads([str(part) for part in list_argument], kwargs.get("input")) if not revision)
+        return original_run(list_argument, *args, **kwargs)
 
     find_staged_asset_guid_problems(root, scope)   # 정체성 색인 데우기
     clear_read_cache()
     io.open = builtins.open = counting_open
     subprocess.run = counting_run
     try:
-        problem_list = find_staged_asset_guid_problems(root, scope)
+        list_problem = find_staged_asset_guid_problems(root, scope)
     finally:
         io.open = builtins.open = original_open
         subprocess.run = original_run
-    return problem_list, opened_list
+    return list_problem, list_opened
 
 
 class AssetIdentityReadsTest(unittest.TestCase):
@@ -106,9 +106,9 @@ class AssetIdentityReadsTest(unittest.TestCase):
             shutil.move(root / old, root / new)
             shutil.move(root / f"{old}.meta", root / f"{new}.meta")
             run_fixture_git(root, "add", "-A")
-            problem_list, opened_list = _count_reads(root, LintScope((new, f"{new}.meta"), (old, f"{old}.meta"), False))
-            self.assertEqual(problem_list, [])
-            self.assertEqual(opened_list, [f"{new}.meta"], "옮긴 에셋 하나의 커밋이 그 .meta 만 한 번 읽어야 한다(GUID 로 가리키는 씬 · 프리팹을 열었다)")
+            list_problem, list_opened = _count_reads(root, LintScope((new, f"{new}.meta"), (old, f"{old}.meta"), False))
+            self.assertEqual(list_problem, [])
+            self.assertEqual(list_opened, [f"{new}.meta"], "옮긴 에셋 하나의 커밋이 그 .meta 만 한 번 읽어야 한다(GUID 로 가리키는 씬 · 프리팹을 열었다)")
 
     def test_copied_guid_is_still_found(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -118,9 +118,9 @@ class AssetIdentityReadsTest(unittest.TestCase):
             write_fixture_file(root / copy, (root / "Content/common/resource/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
             write_fixture_file(root / f"{copy}.meta", (root / "Content/common/resource/data/anim/hero.animgraph.xml.meta").read_text(encoding="utf-8").replace("hero.animgraph.xml", "hero_copy.animgraph.xml"))
             run_fixture_git(root, "add", "-A")
-            problem_list, _ = _count_reads(root, LintScope((copy, f"{copy}.meta"), (), False))
-            self.assertEqual(len(problem_list or []), 1, problem_list)
-            self.assertIn("Content/common/resource/data/anim/hero.animgraph.xml", problem_list[0])
+            list_problem, _ = _count_reads(root, LintScope((copy, f"{copy}.meta"), (), False))
+            self.assertEqual(len(list_problem or []), 1, list_problem)
+            self.assertIn("Content/common/resource/data/anim/hero.animgraph.xml", list_problem[0])
 
 
 # ------------------------------------------------------------------------------
@@ -143,13 +143,13 @@ class DocLinkTest(unittest.TestCase):
         self.assertEqual(_problems(text), [])
 
     def test_missing_file_anchor_and_next_section_are_reported(self) -> None:
-        problem_list = _problems("[a](../Gone.md) `Scripts/gone.py`\n[b](../NEXT.md#없는-절) [NEXT](../NEXT.md) \"지킬 결정\" NEXT 의 리소스 절\n")
-        self.assertEqual(len(problem_list), 5, problem_list)
-        self.assertTrue(problem_list[0].startswith("docs/agents/Testing.md:1: `docs/Gone.md`"))
-        self.assertIn("`Scripts/gone.py`", problem_list[1])
-        self.assertIn("docs/NEXT.md#없는-절", problem_list[2])
-        self.assertIn("\"지킬 결정\"", problem_list[3])
-        self.assertIn("\"리소스\"", problem_list[4])
+        list_problem = _problems("[a](../Gone.md) `Scripts/gone.py`\n[b](../NEXT.md#없는-절) [NEXT](../NEXT.md) \"지킬 결정\" NEXT 의 리소스 절\n")
+        self.assertEqual(len(list_problem), 5, list_problem)
+        self.assertTrue(list_problem[0].startswith("docs/agents/Testing.md:1: `docs/Gone.md`"))
+        self.assertIn("`Scripts/gone.py`", list_problem[1])
+        self.assertIn("docs/NEXT.md#없는-절", list_problem[2])
+        self.assertIn("\"지킬 결정\"", list_problem[3])
+        self.assertIn("\"리소스\"", list_problem[4])
 
     def test_globs_placeholders_and_code_blocks_are_skipped(self) -> None:
         text = "`Source/*/Tests/` `Scripts/<이름>.py` `Config/.../x.json` `docs/{a,b}.md`\n```\n`Scripts/gone.py` [x](gone.md)\n```\n"
@@ -164,35 +164,35 @@ class DocLinkTest(unittest.TestCase):
     def test_rule_document_section_references(self) -> None:
         """규칙 문서의 절 가리킴(`Testing "절"` · `[Testing](Testing.md) 의 "절"`)은 그 절이 있어야 한다. 규칙 문서가 아닌 낱말 뒤 따옴표는 보지 않는다."""
         self.assertEqual(_problems("[Testing](Testing.md) \"Rules\" Testing.md 의 \"Rul\" `Platform\": [ \"x\"`\n"), [])
-        problem_list = _problems("[Testing](Testing.md) \"없는 절\"\n")
-        self.assertEqual(len(problem_list), 1, problem_list)
-        self.assertIn("\"없는 절\"", problem_list[0])
+        list_problem = _problems("[Testing](Testing.md) \"없는 절\"\n")
+        self.assertEqual(len(list_problem), 1, list_problem)
+        self.assertIn("\"없는 절\"", list_problem[0])
 
     def test_index_lists_every_rule_document(self) -> None:
         index = scan_document("AGENTS.md", "| a | [Testing](docs/agents/Testing.md) |\n", ROOTS)[0]
         self.assertEqual(find_index_problems("AGENTS.md", index, REPO, "docs/agents/"), [])
-        problem_list = find_index_problems("AGENTS.md", index, sorted(REPO + ["docs/agents/New.md"]), "docs/agents/")
-        self.assertEqual(len(problem_list), 1, problem_list)
-        self.assertIn("docs/agents/New.md", problem_list[0])
+        list_problem = find_index_problems("AGENTS.md", index, sorted(REPO + ["docs/agents/New.md"]), "docs/agents/")
+        self.assertEqual(len(list_problem), 1, list_problem)
+        self.assertIn("docs/agents/New.md", list_problem[0])
 
     def test_heading_list_skips_code_blocks(self) -> None:
         self.assertEqual(scan_document("a.md", "# 하나\n```\n# 주석\n```\n## 둘 ##\n", ROOTS)[1], ["하나", "둘"])
 
     def test_commit_hook_checks_unchanged_documents_for_the_change(self) -> None:
         """커밋이 파일을 지우거나 문서 절 이름을 바꾸면, 스테이지 밖 문서의 그 가리킴도 커밋 훅이 본다(다른 가리킴 · 다른 문서는 보지 않는다)."""
-        text_map = {"docs/agents/Testing.md": "`Scripts/gone.py` `Scripts/old.py` [NEXT](../NEXT.md) \"결함 수정\"\n", "docs/Other.md": "`Scripts/lint/lint.py`\n"}
+        map_text = {"docs/agents/Testing.md": "`Scripts/gone.py` `Scripts/old.py` [NEXT](../NEXT.md) \"결함 수정\"\n", "docs/Other.md": "`Scripts/lint/lint.py`\n"}
         rule = DocsShapeRule(Path("."))
         rule.__dict__["table"] = {"_links": {"roots": list(ROOTS), "skip": list(SKIPS), "index": {"document": "AGENTS.md", "folder": "docs/agents/"}}, "_shapes": {}}
         repo = sorted(["docs/NEXT.md", "docs/agents/Testing.md", "docs/Other.md", "Scripts/lint/lint.py"])
         with mock.patch.object(file_rules, "list_repo_files", return_value=repo), \
-                mock.patch.object(file_rules, "read_text", side_effect=lambda path: text_map.get(Path(path).as_posix().removeprefix("./"))):
-            problem_list = rule.evaluate(LintScope((), ("Scripts/gone.py",), False), {})
-            self.assertEqual(len(problem_list), 1, problem_list)
-            self.assertIn("`Scripts/gone.py`", problem_list[0])
+                mock.patch.object(file_rules, "read_text", side_effect=lambda path: map_text.get(Path(path).as_posix().removeprefix("./"))):
+            list_problem = rule.evaluate(LintScope((), ("Scripts/gone.py",), False), {})
+            self.assertEqual(len(list_problem), 1, list_problem)
+            self.assertIn("`Scripts/gone.py`", list_problem[0])
             renamed = {"docs/NEXT.md": {"references": [], "heading": ["할 일"], "shapes": []}}
-            problem_list = rule.evaluate(LintScope(("docs/NEXT.md",), (), False), renamed)
-            self.assertEqual(len(problem_list), 1, problem_list)
-            self.assertIn("\"결함 수정\"", problem_list[0])
+            list_problem = rule.evaluate(LintScope(("docs/NEXT.md",), (), False), renamed)
+            self.assertEqual(len(list_problem), 1, list_problem)
+            self.assertIn("\"결함 수정\"", list_problem[0])
 
 
 # ------------------------------------------------------------------------------
@@ -200,52 +200,52 @@ class DocLinkTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 def _make_sources() -> Sources:
     sources = Sources()
-    sources.header_map["Source/A/Log.cpp"] = (
+    sources.dict_header["Source/A/Log.cpp"] = (
         'void f() { SW_LOG_ERROR_ID( "A.Direct", "x" ); }\n'
         'void g( Report& r ) { r.addErrorWithID( "A.ViaHelper", "x" ); }\n'   # 도우미를 거쳐 매크로에 닿는 id
         '#define SW_LOG_ID_A_MACRO "A.ViaMacro"\n'
         '// "A.InComment" 는 주석이라 정의가 아니다\n'
         "char c = '\"'; const char* p = \"A.AfterQuoteChar\";\n")
-    sources.test_code_map["Source/A/Tests/TestA.cpp"] = (
+    sources.dict_test_code["Source/A/Tests/TestA.cpp"] = (
         'TEST_CASE( A ) { SW_LOG_WARNING_ID( "A.FromTest", "x" ); const char* k = "A.TableOnly";\n'
         ' SW_EXPECT_LOG( "A.Direct" ); SW_EXPECT_LOG( "A.ViaHelper" ); SW_EXPECT_LOG( "A.ViaMacro" ); SW_EXPECT_LOG( "A.FromTest" );\n'
         ' SW_EXPECT_LOG( "A.AfterQuoteChar" ); SW_EXPECT_LOG( "A.TableOnly" ); SW_EXPECT_LOG( kOther ); }\n')
-    sources.content_map["Content/a.scenario.xml"] = '<ExpectLog id="A.Direct" count="1"/>\n<AllowLog id="A.InComment" reason="x"/>\n<AllowLog id="A.Gone" reason="x"/>\n'
+    sources.dict_content["Content/a.scenario.xml"] = '<ExpectLog id="A.Direct" count="1"/>\n<AllowLog id="A.InComment" reason="x"/>\n<AllowLog id="A.Gone" reason="x"/>\n'
     return sources
 
 
-def _log_problems(sources: Sources, log_id_map: dict[str, str]) -> list[str]:
-    return [line for line in find_feature_ref_problems(sources, make_table(_logIDs=log_id_map)) if "로그 id" in line or "_logIDs" in line]
+def _log_problems(sources: Sources, dict_log_id: dict[str, str]) -> list[str]:
+    return [line for line in find_feature_ref_problems(sources, make_table(_logIDs=dict_log_id)) if "로그 id" in line or "_logIDs" in line]
 
 
 class ScenarioUseTest(unittest.TestCase):
     def test_lines_in_comments_are_not_uses(self) -> None:
         """시나리오 주석 안의 명령 줄 · 로그 id 는 쓰는 것이 아니다 — 바뀐 시나리오 고르기와 같은 읽기(`content_layout.find_scenario_uses`)."""
         sources = Sources()
-        sources.header_map["Source/A/Command.cpp"] = 'SW_DEV_COMMAND( restock, "shop.restock", "shop.restock", "x", &run );\n'
-        sources.content_map["Content/a.scenario.xml"] = '<!-- <DevCommand line="shop.restock"/>\n<AllowLog id="A.Gone" reason="x"/> -->\n'
-        problem_list = find_feature_ref_problems(sources, make_table())
-        self.assertEqual(len(problem_list), 1, problem_list)   # 낡은 기대(A.Gone)는 없고 부르는 곳 없는 명령만 남는다
-        self.assertIn("shop.restock", problem_list[0])
+        sources.dict_header["Source/A/Command.cpp"] = 'SW_DEV_COMMAND( restock, "shop.restock", "shop.restock", "x", &run );\n'
+        sources.dict_content["Content/a.scenario.xml"] = '<!-- <DevCommand line="shop.restock"/>\n<AllowLog id="A.Gone" reason="x"/> -->\n'
+        list_problem = find_feature_ref_problems(sources, make_table())
+        self.assertEqual(len(list_problem), 1, list_problem)   # 낡은 기대(A.Gone)는 없고 부르는 곳 없는 명령만 남는다
+        self.assertIn("shop.restock", list_problem[0])
 
 
 class StaleLogIDTest(unittest.TestCase):
     def test_reference_without_definition_is_a_problem(self) -> None:
-        problem_list = _log_problems(_make_sources(), {})
-        stale = sorted(line.split("로그 id ")[1].split(" ")[0] for line in problem_list)
+        list_problem = _log_problems(_make_sources(), {})
+        stale = sorted(line.split("로그 id ")[1].split(" ")[0] for line in list_problem)
         # 주석 속 글자 · 테스트의 글자 표는 정의가 아니다. 도우미 · #define · 문자 리터럴 뒤 글자는 정의다.
         self.assertEqual(stale, ["A.Gone", "A.InComment", "A.TableOnly"])
-        self.assertTrue(any(line.startswith("Content/a.scenario.xml:") for line in problem_list))
+        self.assertTrue(any(line.startswith("Content/a.scenario.xml:") for line in list_problem))
 
     def test_exception_with_reason_is_accepted(self) -> None:
-        problem_list = _log_problems(_make_sources(), {"A.Gone": "실행 중에 이어 붙인다", "A.InComment": "x", "A.TableOnly": "x"})
-        self.assertEqual(problem_list, [])
+        list_problem = _log_problems(_make_sources(), {"A.Gone": "실행 중에 이어 붙인다", "A.InComment": "x", "A.TableOnly": "x"})
+        self.assertEqual(list_problem, [])
 
     def test_stale_exception_rows_are_problems(self) -> None:
-        problem_list = _log_problems(_make_sources(), {"A.Gone": "", "A.Direct": "x", "A.Unused": "x", "A.InComment": "x", "A.TableOnly": "x"})
-        self.assertEqual(sum("까닭이 비었다" in line for line in problem_list), 1, problem_list)
+        list_problem = _log_problems(_make_sources(), {"A.Gone": "", "A.Direct": "x", "A.Unused": "x", "A.InComment": "x", "A.TableOnly": "x"})
+        self.assertEqual(sum("까닭이 비었다" in line for line in list_problem), 1, list_problem)
         # 이제 정의 리터럴이 있는 줄(A.Direct) · 참조가 없는 줄(A.Unused)은 낡은 예외다
-        self.assertEqual(sorted(line.split("'")[1] for line in problem_list if "낡은 예외" in line), ["A.Direct", "A.Unused"], problem_list)
+        self.assertEqual(sorted(line.split("'")[1] for line in list_problem if "낡은 예외" in line), ["A.Direct", "A.Unused"], list_problem)
 
 
 # ------------------------------------------------------------------------------
@@ -324,19 +324,19 @@ class ModuleDependencyTest(unittest.TestCase):
     includes = {f"Source/{FEATURE_FOLDER}/FakeReceipt.cpp": [[3, f"{CORE_FOLDER}/OnlineCore.h"], [4, f"{ECONOMY_FOLDER}/Economy.h"]]}
 
     def test_include_of_module_missing_from_dependency_is_reported(self) -> None:
-        problem_list = find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy"]))
-        self.assertEqual(len(problem_list), 1, problem_list)
-        self.assertIn("FakeReceipt.cpp:3:", problem_list[0])
-        self.assertIn("Game_Server_OnlineCore", problem_list[0])
+        list_problem = find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy"]))
+        self.assertEqual(len(list_problem), 1, list_problem)
+        self.assertIn("FakeReceipt.cpp:3:", list_problem[0])
+        self.assertIn("Game_Server_OnlineCore", list_problem[0])
 
     def test_listed_dependency_passes(self) -> None:
         self.assertEqual(find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy", "Game_Server_OnlineCore"])), [])
 
     def test_dependency_of_dependency_is_not_enough(self) -> None:
         """의존이 의존하는 모듈의 헤더를 직접 include 하면 그 DLL 이 직접 import 한다 — 직접 목록에 적어야 한다."""
-        modules = _make_modules(["Game_Server_Economy"])
-        modules[1] = make_manifest(f"Source/{ECONOMY_FOLDER}/Game_Server_Economy.module.json", "Game_Server_Economy", "Kit", ["Game_Server_OnlineCore"])
-        self.assertEqual(len(find_dependency_problems(self.includes, modules)), 1)
+        list_module = _make_modules(["Game_Server_Economy"])
+        list_module[1] = make_manifest(f"Source/{ECONOMY_FOLDER}/Game_Server_Economy.module.json", "Game_Server_Economy", "Kit", ["Game_Server_OnlineCore"])
+        self.assertEqual(len(find_dependency_problems(self.includes, list_module)), 1)
 
     def test_file_outside_modules_is_not_checked(self) -> None:
         self.assertEqual(find_dependency_problems({"Source/Engine/X.cpp": [[1, f"{CORE_FOLDER}/OnlineCore.h"]]}, _make_modules([])), [])
@@ -345,20 +345,20 @@ class ModuleDependencyTest(unittest.TestCase):
         self.assertEqual(find_includes('#include "A/B.h"\n#include <vector>\n#include "Local.h"\n// #include "C/D.h"\n'), [[1, "A/B.h"]])
 
     def test_extract_manifest(self) -> None:
-        self.assertEqual(extract_manifest("x", '{"_name": "A", "_type": "Kit", "_dependencies": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
+        self.assertEqual(extract_manifest("x", '{"_name": "A", "_type": "Kit", "_listDependency": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
         self.assertIsNone(extract_manifest("x", "{ broken"))
 
     def test_game_includes_kits_it_does_not_list(self) -> None:
         """게임 매니페스트에 적지 않은 키트 공유 모듈은 의존이다. 서버 짝과 `_bGameDependency: false` 인 키트는 아니다."""
         kit = "Game/Framework/Kits/Genre/Casual"
-        modules = add_game_kit_dependencies([
+        list_module = add_game_kit_dependencies([
             make_manifest("Source/Game/Samples/Hub/SWGame.module.json", "SWGame", "Game", ["GameFramework"]),
             make_manifest(f"Source/{kit}/Rhythm/Game_Rhythm.module.json", "Game_Rhythm", "Kit", []),
             make_manifest(f"Source/{kit}/Solo/Game_Solo.module.json", *extract_manifest("x", '{"_name": "Game_Solo", "_type": "Kit", "_bGameDependency": false}')),
             make_manifest(f"Source/{CORE_FOLDER}/Game_Server_OnlineCore.module.json", "Game_Server_OnlineCore", "Kit", [])])
         includes = {"Source/Game/Samples/Hub/Hub.cpp": [[1, f"{kit}/Rhythm/Chart.h"], [2, f"{kit}/Solo/Solo.h"], [3, f"{CORE_FOLDER}/OnlineCore.h"]]}
-        problem_list = find_dependency_problems(includes, modules)
-        self.assertEqual([problem.split(":")[1] for problem in problem_list], ["2", "3"], problem_list)
+        list_problem = find_dependency_problems(includes, list_module)
+        self.assertEqual([problem.split(":")[1] for problem in list_problem], ["2", "3"], list_problem)
 
 
 # ------------------------------------------------------------------------------

@@ -80,10 +80,10 @@ namespace sw
         return call<AccountLoginMethod>( AccountLoginRequest{ string( loginName ), password, _clientInfo }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountGrantReply>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize] )
+    uint64 AccountClient::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize] )
     {
         AccountGuestLoginRequest request;
-        Memory::copy( request._deviceSecret.reveal(), deviceSecrets, LoginConstant::kDeviceSecretSize );
+        Memory::copy( request._deviceSecret.reveal(), arrDeviceSecret, LoginConstant::kDeviceSecretSize );
         request._clientInfo = _clientInfo;
         return call<AccountGuestLoginMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountGrantReply>, &AccountClient::onGrantReply, this ) );
     }
@@ -165,23 +165,23 @@ namespace sw
         return call<AccountReadSanctionsMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountSanctionReply>, &AccountClient::onSanctionReply, this ) );
     }
 
-    int32 AccountClient::pollReplies( vector<AccountClientReply>& outReplies )
+    int32 AccountClient::pollReplies( vector<AccountClientReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.takeAll( outReplies ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
-    int32 AccountClient::pollEvents( vector<AccountRevokedPush>& outEvents )
+    int32 AccountClient::pollEvents( vector<AccountRevokedPush>& outListEvent )
     {
-        return static_cast<int32>( _eventBuffer.takeAll( outEvents ) );
+        return static_cast<int32>( _eventBuffer.takeAll( outListEvent ) );
     }
 
     void AccountClient::makeConnectCredentials( const NetGameTicket& ticket, NetConnectCredentials& outCredentials )
     {
         static_assert( NetGameTicket::kTokenSize <= NetSecurityConstant::kMaxTokenSize );
-        static_assert( NetGameTicket::kSecretSize == sizeof( outCredentials._secret._byteArray ) );
-        Memory::copy( outCredentials._tokens, ticket._tokens, NetGameTicket::kTokenSize );
+        static_assert( NetGameTicket::kSecretSize == sizeof( outCredentials._secret._arrByte ) );
+        Memory::copy( outCredentials._arrToken, ticket._arrToken, NetGameTicket::kTokenSize );
         outCredentials._tokenSize = NetGameTicket::kTokenSize;
-        Memory::copy( outCredentials._secret._byteArray, ticket._secret.reveal(), NetGameTicket::kSecretSize );
+        Memory::copy( outCredentials._secret._arrByte, ticket._secret.reveal(), NetGameTicket::kSecretSize );
     }
 
     void AccountClient::onPush( NetMessageKey<AccountRevokedPush>, const AccountRevokedPush& body )
@@ -283,7 +283,7 @@ namespace sw
         AccountClientReply reply = makeReply( result );
         if ( result._errorCode == OnlineError::kOk )
         {
-            reply._sanctions      = result._reply._sanctions;
+            reply._listSanction   = result._reply._listSanction;
             reply._maxAppealCount = result._reply._maxAppealCount;
         }
         _replyBuffer.push( std::move( reply ) );

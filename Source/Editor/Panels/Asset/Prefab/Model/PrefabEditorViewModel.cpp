@@ -30,20 +30,20 @@ namespace sw::editor
         struct PrefabEditorViewModelInternal
         {
             /** @brief @p object 와 그 자손을 깊이 우선으로 줄에 담습니다(지우는 중인 오브젝트는 뺀다). */
-            static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorChildRow>& outRows )
+            static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorChildRow>& outListRow )
             {
                 PrefabEditorChildRow row{};
                 row._name      = object.getName().c_str();
                 row._objectID  = object.getObjectID();
                 row._depth     = depth;
                 row._bSelected = selection.hasObject( &object ) ? SW_TRUE : SW_FALSE;
-                outRows.push_back( std::move( row ) );
-                vector<GameObject*> children;
-                object.getChildren( children );
-                for ( const GameObject* pChild : children )
+                outListRow.push_back( std::move( row ) );
+                vector<GameObject*> listChild;
+                object.getChildren( listChild );
+                for ( const GameObject* pChild : listChild )
                 {
                     if ( pChild != nullptr && pChild->isPendingDestroy() == false )
-                        collectRows( *pChild, depth + 1, selection, outRows );
+                        collectRows( *pChild, depth + 1, selection, outListRow );
                 }
             }
         };
@@ -105,17 +105,17 @@ namespace sw::editor
         const GameObject*  pTop     = pManager != nullptr ? pManager->findGameObjectByID( rootID ) : nullptr;
         // 줄은 단계 루트 · 구조 세대(이름 · 부모 · 생성 · 파괴) · 선택 차례가 같으면 그대로다. 창이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다(BoneHierarchyViewModel 과 같은 열쇠).
         const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool   bUnchanged = pTop != nullptr && outState._childRows.empty() == false && _gatheredRootID == rootID && _gatheredGeneration == generation &&
+        const bool   bUnchanged = pTop != nullptr && outState._listChildRow.empty() == false && _gatheredRootID == rootID && _gatheredGeneration == generation &&
                                   _gatheredSelectionRevision == selection.getRevision();
         if ( bUnchanged )
             return;
-        outState._childRows.clear();
+        outState._listChildRow.clear();
         _gatheredRootID            = 0;
         _gatheredGeneration        = 0;
         _gatheredSelectionRevision = 0;
         if ( pTop == nullptr )
             return;
-        PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._childRows );
+        PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._listChildRow );
         _gatheredRootID            = rootID;
         _gatheredGeneration        = generation;
         _gatheredSelectionRevision = selection.getRevision();

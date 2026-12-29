@@ -98,11 +98,11 @@ namespace sw
         struct Entry
         {
             Payload _payload{};
-            uint64  _seenUpdate{ 0 };      ///< 이 키를 마지막으로 본 `beginUpdate` 의 번호
-            uint32  _markCount{ 0 };       ///< 이번 갱신에서 이 키를 표시한 수(같은 스킨 원본 · 정점 애니메이션 테이블을 나눠 쓰는 메시 수)
-            uint32  _bases[kSpanCount]{};  ///< 구간 시작. 크기 0 인 구간은 할당하지 않고 0 이다
-            uint32  _counts[kSpanCount]{}; ///< 구간 크기(그 할당기의 단위)
-            bool    isPlaced() const { return _bases[0] != kInvalidPoolBase; }
+            uint64  _seenUpdate{ 0 };        ///< 이 키를 마지막으로 본 `beginUpdate` 의 번호
+            uint32  _markCount{ 0 };         ///< 이번 갱신에서 이 키를 표시한 수(같은 스킨 원본 · 정점 애니메이션 테이블을 나눠 쓰는 메시 수)
+            uint32  _arrBase[kSpanCount]{};  ///< 구간 시작. 크기 0 인 구간은 할당하지 않고 0 이다
+            uint32  _arrCount[kSpanCount]{}; ///< 구간 크기(그 할당기의 단위)
+            bool    isPlaced() const { return _arrBase[0] != kInvalidPoolBase; }
         };
 
         /**
@@ -114,38 +114,38 @@ namespace sw
             ++_updateCount;
             (void)_gpuFence.signal( device ); // 반납 키는 getRetireFenceValue 로 다시 읽는다
             const uint64 completedValue = _gpuFence.getCompletedValue();
-            for ( SpanAllocator& allocator : _allocators )
+            for ( SpanAllocator& allocator : _arrAllocator )
             {
                 allocator.retireDeferred( completedValue );
             }
-            _addedList.clear();
-            _retries.clear();
+            _listAdded.clear();
+            _listRetry.clear();
             _bMarkedChange = SW_FALSE;
             _seenCount     = 0;
         }
 
         /**
-         * @brief 이번 목록의 키 하나를 표시합니다. 처음 보는 키는 구간 크기 @p counts 로 항목을 만들어 들어올 목록에 넣습니다(이번 갱신은 바뀐 것으로 친다).
+         * @brief 이번 목록의 키 하나를 표시합니다. 처음 보는 키는 구간 크기 @p arrCount 로 항목을 만들어 들어올 목록에 넣습니다(이번 갱신은 바뀐 것으로 친다).
          *        이번 갱신에서 처음 본 기존 항목이 자리를 받지 못한 채면 다시 시도할 목록(`placeAdded` 가 붙인다)에 넣습니다.
          * @return 그 항목입니다. 부르는 쪽이 `_payload` 의 메시 포인터처럼 프레임마다 바뀌는 값을 채운다.
          */
-        Entry& mark( const Key& key, const uint32 ( &counts )[kSpanCount] )
+        Entry& mark( const Key& key, const uint32 ( &arrCount )[kSpanCount] )
         {
-            const auto it = _entryMap.find( key );
-            if ( it == _entryMap.end() )
+            const auto it = _mapEntry.find( key );
+            if ( it == _mapEntry.end() )
             {
                 Entry entry{};
                 entry._seenUpdate = _updateCount;
                 entry._markCount  = 1;
                 for ( uint32 span = 0; span < kSpanCount; ++span )
                 {
-                    entry._bases[span]  = kInvalidPoolBase;
-                    entry._counts[span] = counts[span];
+                    entry._arrBase[span]  = kInvalidPoolBase;
+                    entry._arrCount[span] = arrCount[span];
                 }
-                _addedList.push_back( key );
+                _listAdded.push_back( key );
                 _bMarkedChange = SW_TRUE;
                 ++_seenCount;
-                return _entryMap.emplace( key, entry ).first->second;
+                return _mapEntry.emplace( key, entry ).first->second;
             }
             Entry& entry = it->second;
             if ( entry._seenUpdate != _updateCount )
@@ -154,7 +154,7 @@ namespace sw
                 entry._markCount  = 0;
                 ++_seenCount;
                 if ( entry.isPlaced() == false )
-                    _retries.push_back( key ); // 예산 때문에 못 들어간 항목
+                    _listRetry.push_back( key ); // 예산 때문에 못 들어간 항목
             }
             ++entry._markCount;
             return entry;
@@ -168,25 +168,25 @@ namespace sw
         [[nodiscard]] bool sweep( TOnRemove&& onRemove )
         {
             const uint64 retireFenceValue = getRetireFenceValue();
-            _removedList.clear();
+            _listRemoved.clear();
             // 이번 갱신에서 본 항목 수가 맵 크기와 같으면 안 본 항목이 없다 — 변하지 않는 씬에서 맵 전체를 매 프레임 훑지 않는다.
-            if ( _seenCount != _entryMap.size() )
+            if ( _seenCount != _mapEntry.size() )
             {
-                for ( const auto& [key, entry] : _entryMap )
+                for ( const auto& [key, entry] : _mapEntry )
                 {
                     if ( entry._seenUpdate != _updateCount )
-                        _removedList.push_back( key );
+                        _listRemoved.push_back( key );
                 }
             }
-            for ( const Key& key : _removedList )
+            for ( const Key& key : _listRemoved )
             {
-                const auto it    = _entryMap.find( key );
+                const auto it    = _mapEntry.find( key );
                 Entry&     entry = it->second;
                 onRemove( entry );
                 freeDeferred( entry, retireFenceValue );
-                _entryMap.erase( it );
+                _mapEntry.erase( it );
             }
-            return _removedList.empty() == false || _bMarkedChange != SW_FALSE;
+            return _listRemoved.empty() == false || _bMarkedChange != SW_FALSE;
         }
 
         /**
@@ -197,16 +197,16 @@ namespace sw
         template <class TOnPlaced>
         [[nodiscard]] bool placeAdded( TOnPlaced&& onPlaced )
         {
-            _addedList.insert( _addedList.end(), _retries.begin(), _retries.end() );
-            _retries.clear();
-            for ( const Key& key : _addedList )
+            _listAdded.insert( _listAdded.end(), _listRetry.begin(), _listRetry.end() );
+            _listRetry.clear();
+            for ( const Key& key : _listAdded )
             {
-                Entry& entry = _entryMap.find( key )->second;
+                Entry& entry = _mapEntry.find( key )->second;
                 if ( allocate( entry ) == false )
                 {
-                    for ( const Key& addedKey : _addedList )
+                    for ( const Key& addedKey : _listAdded )
                     {
-                        invalidate( _entryMap.find( addedKey )->second );
+                        invalidate( _mapEntry.find( addedKey )->second );
                     }
                     return false;
                 }
@@ -216,34 +216,34 @@ namespace sw
         }
 
         /**
-         * @brief 새 버퍼로 다시 꾸립니다. 할당기마다 용량 = 살아 있는 양 × 1.5 를 @p minimums 이상 · @p maximums 이하로 자른 값이다(상한이 앞선다 — 다음 몇 번의 들어옴이 구간 갱신으로 끝나게).
+         * @brief 새 버퍼로 다시 꾸립니다. 할당기마다 용량 = 살아 있는 양 × 1.5 를 @p arrMinimum 이상 · @p arrMaximum 이하로 자른 값이다(상한이 앞선다 — 다음 몇 번의 들어옴이 구간 갱신으로 끝나게).
          * @details @p create( 용량 배열 ) 이 새 버퍼를 만든다. 못 만들면 false 를 돌려주고(오류는 그쪽이 남긴다) 항목은 남긴 채 자리를 모두 지운다 — 집합이 바뀐 프레임에 다시 시도한다.
          *          만들었으면 할당기를 그 용량으로 다시 만들고(대기 중인 반납도 버린다 — 새 버퍼는 아무 프레임도 읽지 않는다) 모든 항목에 앞에서부터 구간을 다시 주며
          *          항목마다 @p onEntry( 키, 항목, 자리를 받았는가 ) 를 부른다. 순서는 맵의 밀집 순서다(구간 위치는 그림에 드러나지 않는다).
          * @return 상한 때문에 자리를 받지 못한 항목 수입니다(버퍼를 못 만들었으면 0). 부르는 쪽이 0 이 아니면 한 줄 남긴다.
          */
         template <class TCreate, class TOnEntry>
-        uint32 repack( const uint32 ( &minimums )[kAllocatorCount], const uint32 ( &maximums )[kAllocatorCount], TCreate&& create, TOnEntry&& onEntry )
+        uint32 repack( const uint32 ( &arrMinimum )[kAllocatorCount], const uint32 ( &arrMaximum )[kAllocatorCount], TCreate&& create, TOnEntry&& onEntry )
         {
-            uint32 capacities[kAllocatorCount]{};
-            sumCounts( capacities );
+            uint32 arrCapacity[kAllocatorCount]{};
+            sumCounts( arrCapacity );
             for ( uint32 index = 0; index < kAllocatorCount; ++index )
             {
-                const uint32 grown = capacities[index] + capacities[index] / 2u;
-                const uint32 lower = grown < minimums[index] ? minimums[index] : grown;
-                capacities[index]  = lower > maximums[index] ? maximums[index] : lower;
+                const uint32 grown = arrCapacity[index] + arrCapacity[index] / 2u;
+                const uint32 lower = grown < arrMinimum[index] ? arrMinimum[index] : grown;
+                arrCapacity[index] = lower > arrMaximum[index] ? arrMaximum[index] : lower;
             }
-            if ( create( capacities ) == false )
+            if ( create( arrCapacity ) == false )
             {
                 clearPlacements();
                 return 0;
             }
             for ( uint32 index = 0; index < kAllocatorCount; ++index )
             {
-                _allocators[index].reset( capacities[index] );
+                _arrAllocator[index].reset( arrCapacity[index] );
             }
             uint32 unplacedCount = 0;
-            for ( auto& [key, entry] : _entryMap )
+            for ( auto& [key, entry] : _mapEntry )
             {
                 const bool bPlaced = allocate( entry );
                 unplacedCount += bPlaced ? 0u : 1u;
@@ -259,8 +259,8 @@ namespace sw
                 return;
             for ( uint32 span = 0; span < kSpanCount; ++span )
             {
-                if ( inoutEntry._counts[span] > 0 )
-                    _allocators[TPolicy::getAllocatorOf( span )].free( inoutEntry._bases[span], inoutEntry._counts[span] );
+                if ( inoutEntry._arrCount[span] > 0 )
+                    _arrAllocator[TPolicy::getAllocatorOf( span )].free( inoutEntry._arrBase[span], inoutEntry._arrCount[span] );
             }
             invalidate( inoutEntry );
         }
@@ -268,11 +268,11 @@ namespace sw
         /** @brief 항목은 남기고 모든 자리를 지웁니다(할당기 용량 0). 버퍼를 못 만들었을 때 — 집합이 바뀐 프레임에 다시 시도한다. */
         void clearPlacements()
         {
-            for ( SpanAllocator& allocator : _allocators )
+            for ( SpanAllocator& allocator : _arrAllocator )
             {
                 allocator.reset( 0 );
             }
-            for ( auto& [key, entry] : _entryMap )
+            for ( auto& [key, entry] : _mapEntry )
             {
                 invalidate( entry );
             }
@@ -281,9 +281,9 @@ namespace sw
         /** @brief 항목 · 할당기를 비웁니다(대기 중인 반납도 버린다). 버퍼를 놓을 때 부른다. */
         void clear()
         {
-            _entryMap.clear();
+            _mapEntry.clear();
             _seenCount = 0;
-            for ( SpanAllocator& allocator : _allocators )
+            for ( SpanAllocator& allocator : _arrAllocator )
             {
                 allocator.reset( 0 );
             }
@@ -291,32 +291,32 @@ namespace sw
 
         const Entry* find( const Key& key ) const
         {
-            const auto it = _entryMap.find( key );
-            return it != _entryMap.end() ? &it->second : nullptr;
+            const auto it = _mapEntry.find( key );
+            return it != _mapEntry.end() ? &it->second : nullptr;
         }
-        Entry&                           get( const Key& key ) { return _entryMap.find( key )->second; }
-        unordered_map<Key, Entry>&       getEntries() { return _entryMap; }
-        const unordered_map<Key, Entry>& getEntries() const { return _entryMap; }
-        bool                             isEmpty() const { return _entryMap.empty(); }
+        Entry&                           get( const Key& key ) { return _mapEntry.find( key )->second; }
+        unordered_map<Key, Entry>&       getEntries() { return _mapEntry; }
+        const unordered_map<Key, Entry>& getEntries() const { return _mapEntry; }
+        bool                             isEmpty() const { return _mapEntry.empty(); }
         /** @brief 이번 갱신에 구간이 필요한 키(새로 들어옴, `placeAdded` 뒤에는 다시 시도도)입니다. */
-        const vector<Key>&   getAddedKeys() const { return _addedList; }
-        const SpanAllocator& getAllocator( uint32 index ) const { return _allocators[index]; }
+        const vector<Key>&   getAddedKeys() const { return _listAdded; }
+        const SpanAllocator& getAllocator( uint32 index ) const { return _arrAllocator[index]; }
         /** @brief 마지막 `beginUpdate` 가 낸 반납 키입니다. */
         uint64 getRetireFenceValue() const { return _gpuFence.getLastSignalValue(); }
 
     private:
         /** @brief 항목마다의 구간 크기를 할당기별로 더합니다(자리를 받지 못한 항목도 센다 — 다시 꾸릴 용량의 근거). */
-        void sumCounts( uint32 ( &outCounts )[kAllocatorCount] ) const
+        void sumCounts( uint32 ( &outArrCount )[kAllocatorCount] ) const
         {
-            for ( uint32& count : outCounts )
+            for ( uint32& count : outArrCount )
             {
                 count = 0;
             }
-            for ( const auto& [key, entry] : _entryMap )
+            for ( const auto& [key, entry] : _mapEntry )
             {
                 for ( uint32 span = 0; span < kSpanCount; ++span )
                 {
-                    outCounts[TPolicy::getAllocatorOf( span )] += entry._counts[span];
+                    outArrCount[TPolicy::getAllocatorOf( span )] += entry._arrCount[span];
                 }
             }
         }
@@ -325,20 +325,20 @@ namespace sw
         {
             for ( uint32 span = 0; span < kSpanCount; ++span )
             {
-                const uint32 count = inoutEntry._counts[span];
-                const uint32 base  = count == 0 ? 0u : _allocators[TPolicy::getAllocatorOf( span )].allocate( count );
+                const uint32 count = inoutEntry._arrCount[span];
+                const uint32 base  = count == 0 ? 0u : _arrAllocator[TPolicy::getAllocatorOf( span )].allocate( count );
                 if ( base == SpanAllocator::kInvalidOffset )
                 {
                     // 앞 구간은 이 할당기가 아직 아무에게도 알리지 않은 자리라 곧바로 돌려준다.
                     for ( uint32 given = 0; given < span; ++given )
                     {
-                        if ( inoutEntry._counts[given] > 0 )
-                            _allocators[TPolicy::getAllocatorOf( given )].free( inoutEntry._bases[given], inoutEntry._counts[given] );
+                        if ( inoutEntry._arrCount[given] > 0 )
+                            _arrAllocator[TPolicy::getAllocatorOf( given )].free( inoutEntry._arrBase[given], inoutEntry._arrCount[given] );
                     }
                     invalidate( inoutEntry );
                     return false;
                 }
-                inoutEntry._bases[span] = base;
+                inoutEntry._arrBase[span] = base;
             }
             return true;
         }
@@ -349,15 +349,15 @@ namespace sw
                 return;
             for ( uint32 span = 0; span < kSpanCount; ++span )
             {
-                if ( inoutEntry._counts[span] > 0 )
-                    _allocators[TPolicy::getAllocatorOf( span )].freeDeferred( inoutEntry._bases[span], inoutEntry._counts[span], retireFenceValue );
+                if ( inoutEntry._arrCount[span] > 0 )
+                    _arrAllocator[TPolicy::getAllocatorOf( span )].freeDeferred( inoutEntry._arrBase[span], inoutEntry._arrCount[span], retireFenceValue );
             }
             invalidate( inoutEntry );
         }
 
         static void invalidate( Entry& inoutEntry )
         {
-            for ( uint32& base : inoutEntry._bases )
+            for ( uint32& base : inoutEntry._arrBase )
             {
                 base = kInvalidPoolBase;
             }
@@ -365,12 +365,12 @@ namespace sw
 
     private:
         /// @brief 키 → 기록입니다. 키는 내용 토큰이라 지운 메시의 주소가 새 메시의 키로 다시 쓰이지 않는다(언리얼 `FObjectKey`, Godot `RID` 의 세대와 같은 자리).
-        unordered_map<Key, Entry> _entryMap;
-        SpanAllocator             _allocators[kAllocatorCount];
+        unordered_map<Key, Entry> _mapEntry;
+        SpanAllocator             _arrAllocator[kAllocatorCount];
         /// @brief 이번 갱신에 구간이 필요한 키 · 예산 때문에 못 들어간 채 남은 키 · 나간 키입니다. 프레임마다 할당하지 않는다.
-        vector<Key>   _addedList;
-        vector<Key>   _retries;
-        vector<Key>   _removedList;
+        vector<Key>   _listAdded;
+        vector<Key>   _listRetry;
+        vector<Key>   _listRemoved;
         GPUFrameFence _gpuFence;                  ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
         uint64        _updateCount{ 0 };          ///< `beginUpdate` 를 부른 수 — 이번 목록에서 본 항목의 표시(`Entry::_seenUpdate`)다
         size_t        _seenCount{ 0 };            ///< 이번 갱신에서 표시한 항목 수(`mark` 가 센다, `beginUpdate` 가 0 으로)

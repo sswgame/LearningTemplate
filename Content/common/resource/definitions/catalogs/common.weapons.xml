@@ -49,7 +49,7 @@
   <Attachment id="br_suppressor" slot="Muzzle" fits="tag(Ammo.RoyaleRifle) || tag(Ammo.RoyaleLight)" recoilScale="0.85" noiseScale="0.25"/>
   <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" autoZero="true" adsTimeScale="1.3" swayScale="1.5" spreadScale="0.7"/>
   <Attachment id="br_extmag" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
-  <!-- 배틀로얄 미니게임(maps/battle_royale)의 총 — 디렉터의 _weaponIDs 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
+  <!-- 배틀로얄 미니게임(maps/battle_royale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
   <!-- 배틀로얄은 퍼짐과 정조준 흔들림이 거리만큼 벌어져 표적보다 커지면 명중 확률을 줄인다. 소총은 허리 사격이 사거리 끝(22 m)에서 명중이 0.73 배로 줄고 정조준(adsSpreadScale)이 되돌린다.
        권총은 퍼짐이 사거리 끝(14 m)에서도 표적보다 작아 조준 수치를 두지 않는다. -->
   <Weapon id="br_pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" ammo="ammo_light" projectile="br_light_round" accepts="tag(Ammo.RoyaleLight)" fireInterval="0.4" reloadTime="1.4" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="6" magazineSize="12" maxReserveAmmo="60" pelletCount="1" automatic="false"/>

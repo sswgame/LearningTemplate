@@ -19,7 +19,7 @@ namespace sw::editor
 
     void ViewportInputOverlayState::gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState )
     {
-        static constexpr GamepadButton kFaceButtons[] = { GamepadButton::A, GamepadButton::B, GamepadButton::X, GamepadButton::Y };
+        static constexpr GamepadButton kArrFaceButton[] = { GamepadButton::A, GamepadButton::B, GamepadButton::X, GamepadButton::Y };
 
         const GamepadDevice* pGamepad   = input.getGamepad( 0 );
         const bool           bConnected = pGamepad != nullptr && pGamepad->isConnected();
@@ -28,13 +28,13 @@ namespace sw::editor
         outState._leftTrigger           = bConnected ? pGamepad->getLeftTrigger() : 0.0f;
         outState._rightTrigger          = bConnected ? pGamepad->getRightTrigger() : 0.0f;
         outState._faceButtonDownMask    = 0;
-        for ( const GamepadButton button : kFaceButtons )
+        for ( const GamepadButton button : kArrFaceButton )
         {
             if ( pGamepad != nullptr && pGamepad->isButtonDown( button ) )
                 outState._faceButtonDownMask |= EnumUtil::bit<uint8>( button );
         }
 
-        outState._activeActions.clear();
+        outState._listActiveAction.clear();
         if ( bWithActions == false )
             return;
         const InputMap& inputMap = input.getInputMap();
@@ -44,7 +44,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> actionLabel;
                 actionLabel.appendFormat( "%# %#", InputGlyphResolver::findActionGlyph( inputMap, sw::hashed_string( action.view() ) ), action.c_str() );
-                outState._activeActions.push_back( actionLabel.toString() );
+                outState._listActiveAction.push_back( actionLabel.toString() );
             }
         }
     }

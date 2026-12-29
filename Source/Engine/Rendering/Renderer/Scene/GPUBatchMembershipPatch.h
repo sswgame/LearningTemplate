@@ -25,11 +25,11 @@ namespace sw
     {
     public:
         /** @brief 지금 차례 → 칸 목록입니다. */
-        const vector<uint32>& getSlots() const { return _slots; }
+        const vector<uint32>& getSlots() const { return _listSlot; }
         /** @brief 차례 수입니다. */
-        uint32 getCount() const { return static_cast<uint32>( _slots.size() ); }
+        uint32 getCount() const { return static_cast<uint32>( _listSlot.size() ); }
         /** @brief 용량만 늘립니다. */
-        void reserve( size_t count ) { _slots.reserve( count ); }
+        void reserve( size_t count ) { _listSlot.reserve( count ); }
         /** @brief 모두 비웁니다(전체 다시 나누기). 뒤에 붙이는 것은 모두 바뀐 차례다. */
         void clear() { truncate( 0u ); }
         /** @brief 앞 @p count 개만 남깁니다(투명 꼬리를 다시 놓기 앞). 이 자리 뒤에 다시 붙이는 것은 모두 바뀐 것으로 봅니다. */
@@ -37,20 +37,20 @@ namespace sw
         /** @brief 끝에 칸 @p slot 을 붙입니다. */
         void append( uint32 slot );
         /**
-         * @brief 목록을 @p inoutSlots 과 맞바꿉니다(옛 목록이 거기 남는다).
-         * @param changedList 새 목록에서 옛 목록과 값이 다를 수 있는 차례 구간입니다. 옛 길이 밖 차례는 여기 들어 있어야 한다.
+         * @brief 목록을 @p inoutListSlot 과 맞바꿉니다(옛 목록이 거기 남는다).
+         * @param listChanged 새 목록에서 옛 목록과 값이 다를 수 있는 차례 구간입니다. 옛 길이 밖 차례는 여기 들어 있어야 한다.
          */
-        void replace( vector<uint32>& inoutSlots, const vector<GPUInstanceDirtyRange>& changedList );
+        void replace( vector<uint32>& inoutListSlot, const vector<GPUInstanceDirtyRange>& listChanged );
         /** @brief 지난 `takeChanges` 뒤에 목록이 바뀌었으면 true 입니다. */
-        [[nodiscard]] bool isChanged() const { return _changedFrom != kUnchanged || _changedList.empty() == false; }
-        /** @brief 바뀐 구간을 시작 순 · 겹침 없이 @p outRanges 에 담고 표시를 비웁니다. */
-        void takeChanges( vector<GPUInstanceDirtyRange>& outRanges );
+        [[nodiscard]] bool isChanged() const { return _changedFrom != kUnchanged || _listChanged.empty() == false; }
+        /** @brief 바뀐 구간을 시작 순 · 겹침 없이 @p outListRange 에 담고 표시를 비웁니다. */
+        void takeChanges( vector<GPUInstanceDirtyRange>& outListRange );
 
     private:
         static constexpr uint32 kUnchanged = constant::invalid_index::kUint32;
 
-        vector<uint32>                _slots;
-        vector<GPUInstanceDirtyRange> _changedList;               ///< 정렬 · 합치기 전의 바뀐 구간
+        vector<uint32>                _listSlot;
+        vector<GPUInstanceDirtyRange> _listChanged;               ///< 정렬 · 합치기 전의 바뀐 구간
         uint32                        _changedFrom{ kUnchanged }; ///< 이 차례부터 끝까지 바뀌었다(자르고 다시 붙인 꼬리)
     };
 
@@ -88,9 +88,9 @@ namespace sw
         /** @brief 칸 @p slot 이 배치 @p batchIndex 에 들어갑니다. */
         void addEnter( uint32 batchIndex, uint32 slot );
         /** @brief 칸마다의 표시(`GPUBatchMemberFlag`)입니다. 칸 수만큼입니다. */
-        const vector<GPUBatchMemberFlag>& getFlags() const { return _flags; }
+        const vector<GPUBatchMemberFlag>& getFlags() const { return _listFlag; }
         /** @brief 들어오는 칸입니다(`rewriteOrder` 뒤에는 배치 번호 오름차순). */
-        const vector<GPUBatchMemberEntry>& getEntries() const { return _enters; }
+        const vector<GPUBatchMemberEntry>& getEntries() const { return _listEnter; }
 
         /**
          * @brief 배치 @p pBatch[0, @p batchCount) 의 차례를 다시 씁니다. 배치마다 지난 차례에서 빠지는 칸을 빼고, 들어오는 칸을 칸 순 자리에 넣습니다(지난 차례가 칸 순이면 결과도 칸 순 — 다시 나누기와 같은 차례다).
@@ -105,11 +105,11 @@ namespace sw
         void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder );
 
     private:
-        vector<GPUBatchMemberFlag>  _flags;
-        vector<GPUBatchMemberEntry> _enters;
-        vector<GPUBatchMemberEntry> _leaves;
+        vector<GPUBatchMemberFlag>  _listFlag;
+        vector<GPUBatchMemberEntry> _listEnter;
+        vector<GPUBatchMemberEntry> _listLeave;
         /// @brief `rewriteOrder` 가 새 차례를 짓는 작업 배열과 바뀐 구간입니다(프레임마다 할당하지 않는다).
-        vector<uint32>                _scratchOrders;
-        vector<GPUInstanceDirtyRange> _scratchChangedList;
+        vector<uint32>                _listScratchOrder;
+        vector<GPUInstanceDirtyRange> _listScratchChanged;
     };
 } // namespace sw

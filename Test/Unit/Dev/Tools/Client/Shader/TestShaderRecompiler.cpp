@@ -45,30 +45,30 @@ SW_TEST_CASE( ShaderRecompilerTest, KeptPipelineIsListedOncePerFile )
     const uint32     serialAtStart = recompiler.getFailureSerial();
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/fullscreen_vs.hlsl", "shaders/post/bloom.hlsl" ), "Bloom" );
 
-    vector<ShaderReloadFailure> failures = recompiler.copyLastFailures();
-    SW_REQUIRE_TRUE( failures.size() == 1 );
-    SW_EXPECT_TRUE( failures[0]._path == "shaders/post/bloom.hlsl" );
-    SW_EXPECT_TRUE( failures[0]._errorMessage.find( "Bloom" ) != string::npos );
-    SW_EXPECT_TRUE( failures[0]._pipelineShaders == ( vector<string>{ "shaders/post/bloom.hlsl", "shaders/fullscreen_vs.hlsl" } ) );
+    vector<ShaderReloadFailure> listFailure = recompiler.copyLastFailures();
+    SW_REQUIRE_TRUE( listFailure.size() == 1 );
+    SW_EXPECT_TRUE( listFailure[0]._path == "shaders/post/bloom.hlsl" );
+    SW_EXPECT_TRUE( listFailure[0]._errorMessage.find( "Bloom" ) != string::npos );
+    SW_EXPECT_TRUE( listFailure[0]._listPipelineShader == ( vector<string>{ "shaders/post/bloom.hlsl", "shaders/fullscreen_vs.hlsl" } ) );
     SW_EXPECT_EQUAL( serialAtStart + 1, recompiler.getFailureSerial() );
 
     // 같은 픽셀 셰이더의 다른 PSO: 줄은 그대로이고(번호도 그대로) 그 PSO 의 정점 셰이더만 보탠다.
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/mesh_vs.hlsl", "shaders/post/bloom.hlsl" ), "BloomMesh" );
-    failures = recompiler.copyLastFailures();
-    SW_REQUIRE_TRUE( failures.size() == 1 );
-    SW_EXPECT_TRUE( failures[0]._errorMessage.find( "BloomMesh" ) == string::npos );
+    listFailure = recompiler.copyLastFailures();
+    SW_REQUIRE_TRUE( listFailure.size() == 1 );
+    SW_EXPECT_TRUE( listFailure[0]._errorMessage.find( "BloomMesh" ) == string::npos );
     SW_EXPECT_EQUAL( serialAtStart + 1, recompiler.getFailureSerial() );
-    ShaderRecompiler::removeRetriedPipelines( failures, vector<string>{ "engine:shaders/mesh_vs.hlsl" } );
-    SW_EXPECT_TRUE( failures.empty() );
+    ShaderRecompiler::removeRetriedPipelines( listFailure, vector<string>{ "engine:shaders/mesh_vs.hlsl" } );
+    SW_EXPECT_TRUE( listFailure.empty() );
 
     // 컴퓨트 PSO 는 컴퓨트 셰이더가 줄의 파일이다. 셰이더가 없는 서술은 싣지 않는다.
     RHIPipelineStateDesc computeDesc{};
     computeDesc._computeShaderPath = "shaders/blur_cs.hlsl";
     recompiler.reportPipelineKept( computeDesc, "Blur" );
     recompiler.reportPipelineKept( RHIPipelineStateDesc{}, "Nothing" );
-    failures = recompiler.copyLastFailures();
-    SW_REQUIRE_TRUE( failures.size() == 2 );
-    SW_EXPECT_TRUE( failures[1]._path == "shaders/blur_cs.hlsl" );
+    listFailure = recompiler.copyLastFailures();
+    SW_REQUIRE_TRUE( listFailure.size() == 2 );
+    SW_EXPECT_TRUE( listFailure[1]._path == "shaders/blur_cs.hlsl" );
     SW_EXPECT_EQUAL( serialAtStart + 2, recompiler.getFailureSerial() );
 }
 
@@ -83,30 +83,30 @@ SW_TEST_CASE( ShaderRecompilerTest, BatchDropsOnlyThePipelinesItRetried )
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/fullscreen_vs.hlsl", "shaders/post/bloom.hlsl" ), "Bloom" );
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/fullscreen_vs.hlsl", "shaders/post/tonemap.hlsl" ), "Tonemap" );
     recompiler.reportPipelineKept( makeGraphicsDesc( "shaders/mesh_vs.hlsl", "shaders/surface/toon.hlsl" ), "material variant" );
-    vector<ShaderReloadFailure> failures = recompiler.copyLastFailures();
-    SW_REQUIRE_TRUE( failures.size() == 3 );
+    vector<ShaderReloadFailure> listFailure = recompiler.copyLastFailures();
+    SW_REQUIRE_TRUE( listFailure.size() == 3 );
 
     // 함께 쓰는 정점 셰이더가 바뀌었다 — 그것을 쓰는 두 PSO 를 다시 만들어 보므로 두 줄을 지운다. 다른 PSO 의 줄은 남는다.
-    ShaderRecompiler::removeRetriedPipelines( failures, vector<string>{ "shaders/fullscreen_vs.hlsl" } );
-    SW_REQUIRE_TRUE( failures.size() == 1 );
-    SW_EXPECT_TRUE( failures[0]._path == "shaders/surface/toon.hlsl" );
+    ShaderRecompiler::removeRetriedPipelines( listFailure, vector<string>{ "shaders/fullscreen_vs.hlsl" } );
+    SW_REQUIRE_TRUE( listFailure.size() == 1 );
+    SW_EXPECT_TRUE( listFailure[0]._path == "shaders/surface/toon.hlsl" );
 
     // 묶음 끝: 이번 컴파일 오류에 되돌린 줄을 잇는다. 앞 목록의 컴파일 오류 줄은 넘기지 않는다.
-    vector<ShaderReloadFailure> previousList = failures;
-    previousList.push_back( makeCompileFailure( "shaders/fixed.hlsl" ) );
-    vector<ShaderReloadFailure> compileFailures;
-    compileFailures.push_back( makeCompileFailure( "shaders/broken.hlsl" ) );
-    failures = ShaderRecompiler::mergeBatchFailures( compileFailures, previousList );
-    SW_REQUIRE_TRUE( failures.size() == 2 );
-    SW_EXPECT_TRUE( failures[0]._path == "shaders/broken.hlsl" );
-    SW_EXPECT_TRUE( failures[1]._path == "shaders/surface/toon.hlsl" );
+    vector<ShaderReloadFailure> listPrevious = listFailure;
+    listPrevious.push_back( makeCompileFailure( "shaders/fixed.hlsl" ) );
+    vector<ShaderReloadFailure> listCompileFailure;
+    listCompileFailure.push_back( makeCompileFailure( "shaders/broken.hlsl" ) );
+    listFailure = ShaderRecompiler::mergeBatchFailures( listCompileFailure, listPrevious );
+    SW_REQUIRE_TRUE( listFailure.size() == 2 );
+    SW_EXPECT_TRUE( listFailure[0]._path == "shaders/broken.hlsl" );
+    SW_EXPECT_TRUE( listFailure[1]._path == "shaders/surface/toon.hlsl" );
 
     // 같은 파일이 이번에는 컴파일에서 졌다 — 컴파일러 오류 한 줄만 남는다(알림은 파일마다 하나다).
-    compileFailures.clear();
-    compileFailures.push_back( makeCompileFailure( "engine:shaders/surface/toon.hlsl" ) );
-    failures = ShaderRecompiler::mergeBatchFailures( compileFailures, previousList );
-    SW_REQUIRE_TRUE( failures.size() == 1 );
-    SW_EXPECT_TRUE( failures[0]._pipelineShaders.empty() );
+    listCompileFailure.clear();
+    listCompileFailure.push_back( makeCompileFailure( "engine:shaders/surface/toon.hlsl" ) );
+    listFailure = ShaderRecompiler::mergeBatchFailures( listCompileFailure, listPrevious );
+    SW_REQUIRE_TRUE( listFailure.size() == 1 );
+    SW_EXPECT_TRUE( listFailure[0]._listPipelineShader.empty() );
 }
 
 SW_TEST_FILE_END()

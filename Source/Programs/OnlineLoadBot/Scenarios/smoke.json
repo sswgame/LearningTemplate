@@ -4,7 +4,7 @@
     "_region": "kr",
     "_pacing": "closed",
     "_executor": "per_vu_iterations",
-    "_steps": [
+    "_listStep": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "game_connect" },
         { "_action": "directory_status" },
@@ -20,7 +20,7 @@
         { "_action": "guild_create" },
         { "_action": "guild_deposit", "_asset": "cur.gold", "_amount": 5 },
         { "_action": "guild_withdraw", "_asset": "cur.gold", "_amount": 5 },
-        { "_action": "pick", "_steps": [
+        { "_action": "pick", "_listStep": [
             { "_action": "economy_wallet", "_weight": 1 },
             { "_action": "chat_history", "_channel": "world.smoke", "_count": 5, "_weight": 1 }
         ] },

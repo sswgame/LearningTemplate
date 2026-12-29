@@ -22,7 +22,7 @@ namespace sw
     const RenderBlendPreset* RenderBlendPresetTable::find( string_view name )
     {
         const RenderBlendPresetTable& table = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<RenderBlendPresetTable, &EngineDefaultAssets::_blendPresets>>();
-        for ( const RenderBlendPreset& preset : table._presets )
+        for ( const RenderBlendPreset& preset : table._listPreset )
         {
             if ( preset._name == name )
                 return &preset;

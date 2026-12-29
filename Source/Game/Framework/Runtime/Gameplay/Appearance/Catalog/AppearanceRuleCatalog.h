@@ -97,8 +97,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearanceRuleCondition> _conditions{};
-        vector<AppearanceRuleAction>    _actions{};
+        vector<AppearanceRuleCondition> _listCondition{};
+        vector<AppearanceRuleAction>    _listAction{};
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
@@ -115,9 +115,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _bodyShapes{};
+        vector<hashed_string> _listBodyShape{};
         PROPERTY( Name = "bodyType" )
-        vector<hashed_string> _bodyTypes{};
+        vector<hashed_string> _listBodyType{};
         PROPERTY( Name = "not" )
         bool _bNot{ false };
         PROPERTY()
@@ -214,7 +214,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "value" )
-        vector<float32> _values{};
+        vector<float32> _listValue{};
         PROPERTY()
         hashed_string _target{};
         PROPERTY()

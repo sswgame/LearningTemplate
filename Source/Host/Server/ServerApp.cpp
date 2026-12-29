@@ -239,21 +239,21 @@ namespace sw
     namespace
     {
         /** @brief 클라이언트 산출물에 없어야 할 표식(`BuildTargetImageTest`)입니다. 서버 실행 파일 자신도 서버 전용입니다. */
-        constexpr utf8 kServerImageMarkers[] = "sw-server-only-module:Server";
+        constexpr utf8 kArrServerImageMarker[] = "sw-server-only-module:Server";
 
         /** @brief 링커가 표식 문자열을 버리지 못하게 정적 초기화에서 한 번 읽습니다(서버 전용 모듈의 생성 표식과 같은 방식입니다). */
         struct ServerImageMarker
         {
             ServerImageMarker()
             {
-                const volatile utf8* pMarker = kServerImageMarkers;
+                const volatile utf8* pMarker = kArrServerImageMarker;
                 (void)pMarker[0];
             }
         };
         const ServerImageMarker s_serverImageMarker{};
 
         /** @brief 서버 인자(`ServerArgumentList.xxx`)를 명령줄 표에 올립니다. 읽는 코드와 같은 이미지에 있어 링커가 버리지 않는다. */
-        const CommandLineOptionAutoRegister s_argumentAutoRegisters[] = {
+        const CommandLineOptionAutoRegister s_arrArgumentAutoRegister[] = {
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionAutoRegister{ ServerArguments::k##name, valueSample },
 #include "Host/Server/ServerArgumentList.xxx"
 
@@ -268,10 +268,10 @@ namespace sw
      */
     void ServerApp::addHostServices()
     {
-        static constexpr const utf8* kAfterObservabilities[] = { kObservability };
-        static constexpr const utf8* kAfterServiceContexts[] = { kServiceContext };
-        static constexpr const utf8* kAfterGames[]           = { HostLaunch::kGameHostSubsystemName };
-        static constexpr const utf8* kAfterDevConsoles[]     = { kDevConsole };
+        static constexpr const utf8* kArrAfterObservability[]  = { kObservability };
+        static constexpr const utf8* kArrAfterServiceContext[] = { kServiceContext };
+        static constexpr const utf8* kArrAfterGame[]           = { HostLaunch::kGameHostSubsystemName };
+        static constexpr const utf8* kArrAfterDevConsole[]     = { kDevConsole };
 
         // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
         _launch.addDelegateHostSubsystem(
@@ -282,13 +282,13 @@ namespace sw
         { _observability.shutdown(); } );
         // 지난 실행의 크래시를 묶어 지표로 낸다(남은 묶음 수를 지표로 내므로 관측 뒤).
         _launch.addDelegateHostSubsystem(
-            kCrashReports, kAfterObservabilities, [this]
+            kCrashReports, kArrAfterObservability, [this]
         { return collectPreviousCrashes(); },
             []
         { engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>().shutdown(); } ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
         // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
         _launch.addDelegateHostSubsystem(
-            kServiceContext, kAfterObservabilities, [this]
+            kServiceContext, kArrAfterObservability, [this]
         {
             MetricRegistry&       metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
             ServerServiceContext& context        = _serverServiceContext.emplace( metricRegistry );
@@ -308,7 +308,7 @@ namespace sw
             // 세션은 엔진 종료에 닫힌다(관측보다 늦다). 지운 레지스트리에 쓰지 않게 여기서 푼다.
             engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().unlinkMetricRegistry();
         } );
-        _launch.addGameHostSubsystem( nullptr, kAfterServiceContexts );
+        _launch.addGameHostSubsystem( nullptr, kArrAfterServiceContext );
         // 표준 입력 명령 채널.
         _launch.addDelegateHostSubsystem(
             kStandardInput, {}, [this]
@@ -320,7 +320,7 @@ namespace sw
         { _console.stop(); } ); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
         // 개발 콘솔(명령 처리기). 명령이 게임이 올린 개발 명령 · 변수를 부르므로 게임 뒤에 서고 게임보다 먼저 내려간다.
         _launch.addDelegateHostSubsystem(
-            kDevConsole, kAfterGames, [this]
+            kDevConsole, kArrAfterGame, [this]
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->startConsole();
@@ -332,7 +332,7 @@ namespace sw
         } );
         // 원격 개발 명령 채널(개발 구성)과 관리 채널. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤.
         _launch.addDelegateHostSubsystem(
-            kDebugChannel, kAfterDevConsoles, [this]
+            kDebugChannel, kArrAfterDevConsole, [this]
         {
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
@@ -538,15 +538,15 @@ namespace sw
             return false;
         crashReports.setConsent( consent );
         const uint32               newCount = crashReports.collectNewCrashes();
-        vector<CrashReportSummary> reports;
-        crashReports.collectReports( reports );
+        vector<CrashReportSummary> listReport;
+        crashReports.collectReports( listReport );
         // 지난 실행의 크래시를 묶는 것은 이번 실행의 이상이 아니라 정리다 — 클라이언트(CrashReportStartupSubsystem)와 같이 정보로 남긴다. 크래시 자체는 그 실행이 이미
         // 오류로 남겼다. 경고로 두면 같은 바이너리 폴더(Bin/Logs)를 쓰는 앞선 실행의 잔재가 이번 실행의 판정(시나리오의 처리 안 된 경고)을 바꾼다.
         if ( newCount > 0 )
-            SW_LOG_INFO_ID( "Server.BundledCrashReportPrevious", "Bundled %# crash report(s) from previous runs into '%#' (%# kept)", newCount, reportsFolder.c_str(), static_cast<uint32>( reports.size() ) );
+            SW_LOG_INFO_ID( "Server.BundledCrashReportPrevious", "Bundled %# crash report(s) from previous runs into '%#' (%# kept)", newCount, reportsFolder.c_str(), static_cast<uint32>( listReport.size() ) );
         MetricGauge* pCrashGauge = _observability.getMetricRegistry()->registerGauge( "server_crash_reports", "Crash report bundles kept on this machine (previous runs that crashed)" );
         if ( pCrashGauge != nullptr )
-            pCrashGauge->set( static_cast<float64>( reports.size() ) );
+            pCrashGauge->set( static_cast<float64>( listReport.size() ) );
         return true;
     }
 
@@ -612,7 +612,7 @@ namespace sw
     void ServerApp::Loop::runPass()
     {
         // `updateGame` 앞뒤가 App 의 한 프레임에서 창, 에디터, 사용자 설정, 백엔드 교체를 뺀 것이다.
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<MemoryTag::EngineMisc>( &Loop::pollCommands ),
             Step::of<MemoryTag::EngineMisc>( &Loop::updateDrain ),
             Step::of<MemoryTag::Game>( &Loop::updateServerService ),
@@ -626,7 +626,7 @@ namespace sw
             Step::of<MemoryTag::EngineMisc>( &Loop::finishTick ),
             Step::of<MemoryTag::EngineMisc>( &Loop::waitNextTick ),
         };
-        (void)Step::run( *this, kSteps );
+        (void)Step::run( *this, kArrStep );
     }
 
     void ServerApp::Loop::pollCommands()

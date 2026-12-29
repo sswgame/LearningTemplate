@@ -29,8 +29,8 @@ namespace sw::editor
     {
         string                 _id{};
         string                 _text{};
-        vector<string>         _objectives{}; ///< 목표 한 줄 요약(`Deliver herb_wild x1`)
-        vector<QuestBranchRow> _branches{};
+        vector<string>         _listObjective{}; ///< 목표 한 줄 요약(`Deliver herb_wild x1`)
+        vector<QuestBranchRow> _listBranch{};
         optional<uint32>       _next{};            ///< 목표를 다 하면 넘어갈 단계 번호. 없으면 비어 있다
         float32                _timeLimit{ 0.0f }; ///< 초. 0 이면 제한이 없다
         int32                  _depth{ 0 };        ///< 첫 단계에서 흐름을 따라 가장 짧게 닿는 걸음 수 — 그래프의 열. 닿지 못하면 0
@@ -52,7 +52,7 @@ namespace sw::editor
     struct QuestRow
     {
         string                _id{};
-        vector<QuestStageRow> _stages{};
+        vector<QuestStageRow> _listStage{};
         int32                 _element{ 0 };
         QuestRetryPolicy      _retryPolicy{ QuestRetryPolicy::Immediate };
     };
@@ -66,7 +66,7 @@ namespace sw::editor
     public:
         explicit QuestFlowEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        const vector<QuestRow>& getQuestRows() const { return _quests; }
+        const vector<QuestRow>& getQuestRows() const { return _listQuest; }
         /** @brief 단계 행입니다. 그런 퀘스트 · 단계가 없으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
         const QuestStageRow* findStage( uint32 quest, uint32 stage ) const;
 
@@ -77,13 +77,13 @@ namespace sw::editor
          * @details 재도전 표시(`checkpoint`)가 모두 빠지면 퀘스트의 `retry` 도 함께 뺀다(`setStageCheckpoint` 와 같은 규칙).
          *          흐름이 빠져 끝나지 못하는 단계가 남거나 퀘스트의 마지막 단계면 로더가 거절합니다.
          */
-        [[nodiscard]] bool removeStages( uint32 quest, const vector<uint32>& stages );
+        [[nodiscard]] bool removeStages( uint32 quest, const vector<uint32>& listStage );
         /** @brief 목표를 다 하면 넘어갈 단계를 적습니다. 지금 값과 같으면 false 입니다. */
         [[nodiscard]] bool setNext( uint32 quest, uint32 stage, uint32 next );
         /** @brief 단계 @p next 로 가는 새 선택지를 더합니다. */
         [[nodiscard]] bool addBranch( uint32 quest, uint32 stage, uint32 next );
-        /** @brief 흐름 @p links 를 뺍니다(되돌리기 한 단계). 선택지는 갈 단계가 있어야 하므로 선택지째 빠진다. 없는 흐름이 섞여 있으면 아무것도 빼지 않고 false 입니다. */
-        [[nodiscard]] bool removeLinks( uint32 quest, const vector<QuestFlowLink>& links );
+        /** @brief 흐름 @p listLink 를 뺍니다(되돌리기 한 단계). 선택지는 갈 단계가 있어야 하므로 선택지째 빠진다. 없는 흐름이 섞여 있으면 아무것도 빼지 않고 false 입니다. */
+        [[nodiscard]] bool removeLinks( uint32 quest, const vector<QuestFlowLink>& listLink );
         [[nodiscard]] bool setBranchNext( uint32 quest, uint32 stage, uint32 branch, uint32 next );
         /** @brief 선택지의 이름을 적습니다. 비었거나 같은 단계의 다른 선택지와 같으면 로더가 거절합니다. */
         [[nodiscard]] bool setBranchChoice( uint32 quest, uint32 stage, uint32 branch, string_view choice );
@@ -107,6 +107,6 @@ namespace sw::editor
         [[nodiscard]] bool setStageFlag( uint32 quest, uint32 stage, string_view attribute, bool bValue );
 
     private:
-        vector<QuestRow> _quests; ///< 퀘스트(문서 순서)
+        vector<QuestRow> _listQuest; ///< 퀘스트(문서 순서)
     };
 } // namespace sw::editor

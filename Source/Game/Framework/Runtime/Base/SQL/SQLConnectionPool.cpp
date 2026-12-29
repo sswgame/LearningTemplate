@@ -48,9 +48,9 @@ namespace sw
     } // namespace
 
     SQLConnectionPool::SQLConnectionPool()
-        : _workers{}
-        , _queuedJobs{}
-        , _completedList{}
+        : _listWorker{}
+        , _listQueuedJob{}
+        , _listCompleted{}
         , _settings{}
         , _mutex{}
         , _jobReady{}
@@ -67,7 +67,7 @@ namespace sw
         shutdown();
         // 회수하지 않은 작업은 complete 없이 버린다. 맡긴 서비스가 먼저 종료되어 complete 가 가리킬 대상이 없기 때문이며, 메모리 구현도 같다.
         ScopedLock<mutex> lock{ _mutex };
-        _completedList.clear();
+        _listCompleted.clear();
     }
 
     expected<void> SQLConnectionPool::initialize( ISQLDriver* pDriver, const SQLConnectionPoolDesc& settings )
@@ -86,12 +86,12 @@ namespace sw
         // (워커는 연결을 연 뒤에야 잠금을 기다린다).
         ScopedLock<mutex> lock{ _mutex };
         _bStopping = SW_FALSE;
-        _workers.reserve( static_cast<size_t>( settings._workerCount ) );
+        _listWorker.reserve( static_cast<size_t>( settings._workerCount ) );
         for ( int32 workerIndex = 0; workerIndex < settings._workerCount; ++workerIndex )
         {
             StringBuilder<constant::buffer::kMax32> threadName;
             threadName.appendFormat( "SQLWorker%#", workerIndex );
-            _workers.emplace_back( GameFrameworkThreadAccess::getKey(), threadName.c_str(), &SQLConnectionPool::runWorker, this, workerIndex );
+            _listWorker.emplace_back( GameFrameworkThreadAccess::getKey(), threadName.c_str(), &SQLConnectionPool::runWorker, this, workerIndex );
         }
         return {};
     }
@@ -103,22 +103,22 @@ namespace sw
             _bStopping = SW_TRUE;
         }
         _jobReady.notify_all();
-        for ( sw::thread& worker : _workers )
+        for ( sw::thread& worker : _listWorker )
         {
             if ( worker.joinable() )
                 worker.join();
         }
-        _workers.clear();
+        _listWorker.clear();
         // 워커가 없거나(초기화 전) 남긴 작업은 닫힌 연결로 실행해 완료 큐에 넣는다.
         for ( ;; )
         {
             unique_ptr<ISQLJob> job;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _queuedJobs.empty() )
+                if ( _listQueuedJob.empty() )
                     break;
-                job = std::move( _queuedJobs.front() );
-                _queuedJobs.pop_front();
+                job = std::move( _listQueuedJob.front() );
+                _listQueuedJob.pop_front();
             }
             finishOnClosedConnection( std::move( job ), true ); // 종료 때문에 실행하지 못한 일이다 — 연결 고장과 다르다
         }
@@ -135,10 +135,10 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             ++_pendingCount;
             bCancelled = _bStopping == SW_TRUE; // 시작하지 않은 풀(워커 없음)은 취소가 아니라 쓸 수 없는 풀이다
-            if ( bCancelled || _workers.empty() )
+            if ( bCancelled || _listWorker.empty() )
                 rejected = std::move( job );
             else
-                _queuedJobs.push_back( std::move( job ) );
+                _listQueuedJob.push_back( std::move( job ) );
         }
         if ( rejected == nullptr )
         {
@@ -161,7 +161,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _completedList.push_back( std::move( job ) );
+            _listCompleted.push_back( std::move( job ) );
         }
         _jobDone.notify_all(); // 다른 스레드의 `waitCompletions` 가 시한까지 자지 않게 한다
     }
@@ -174,17 +174,17 @@ namespace sw
     int32 SQLConnectionPool::pollCompletions()
     {
         // complete 안에서 새 작업을 맡길 수 있다. 그래서 꺼낸 목록을 락 밖에서 순회한다. 메모리 구현과 같은 순서 규약이다.
-        vector<unique_ptr<ISQLJob>> readyList;
+        vector<unique_ptr<ISQLJob>> listReady;
         {
             ScopedLock<mutex> lock{ _mutex };
-            readyList.swap( _completedList );
-            _pendingCount -= static_cast<int32>( readyList.size() );
+            listReady.swap( _listCompleted );
+            _pendingCount -= static_cast<int32>( listReady.size() );
         }
-        for ( unique_ptr<ISQLJob>& job : readyList )
+        for ( unique_ptr<ISQLJob>& job : listReady )
         {
             job->complete();
         }
-        return static_cast<int32>( readyList.size() );
+        return static_cast<int32>( listReady.size() );
     }
 
     int32 SQLConnectionPool::waitCompletions( const Deadline& deadline )
@@ -193,7 +193,7 @@ namespace sw
             UniqueLock<mutex> lock{ _mutex };
             ++_waiterCount;
             (void)_jobDone.wait_for( lock, deadline.getRemaining(), [this]() SW_REQUIRES_LOCK( _mutex )
-            { return _completedList.empty() == false || _pendingCount == 0; } );
+            { return _listCompleted.empty() == false || _pendingCount == 0; } );
             --_waiterCount;
         }
         return pollCompletions();
@@ -228,11 +228,11 @@ namespace sw
             {
                 UniqueLock<mutex> lock{ _mutex };
                 _jobReady.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
-                { return _bStopping == SW_TRUE || _queuedJobs.empty() == false; } );
-                if ( _queuedJobs.empty() )
+                { return _bStopping == SW_TRUE || _listQueuedJob.empty() == false; } );
+                if ( _listQueuedJob.empty() )
                     return; // 종료 중이고 남은 작업이 없다
-                job = std::move( _queuedJobs.front() );
-                _queuedJobs.pop_front();
+                job = std::move( _listQueuedJob.front() );
+                _listQueuedJob.pop_front();
                 bStopping = _bStopping == SW_TRUE;
             }
             const bool bNeedsReconnect  = connection == nullptr || connection->isAlive() == false;

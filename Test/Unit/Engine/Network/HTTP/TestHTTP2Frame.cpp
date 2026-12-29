@@ -41,34 +41,34 @@ SW_TEST_CASE( HTTP2FrameTest, HeaderRoundTripsAndKeepsBitLimits )
  */
 SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
 {
-    const sw::vector<sw::HTTP2Setting> settings{
+    const sw::vector<sw::HTTP2Setting> listSetting{
         {sw::HTTP2FrameHeader::kSettingsMaxFrameSize, 32768u},
         {  sw::HTTP2FrameHeader::kSettingsEnablePush,     0u}
     };
     sw::SecretBuffer bytes;
-    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeSettings( settings, false, bytes ) );
-    sw::vector<sw::HTTP2Setting> reads;
-    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, bytes.size() - sw::HTTP2FrameHeader::kHeaderSize, reads ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), reads.size() );
-    SW_EXPECT_EQUAL( uint32( 32768 ), reads[0]._value );
-    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, 7, reads ) );
+    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeSettings( listSetting, false, bytes ) );
+    sw::vector<sw::HTTP2Setting> listRead;
+    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, bytes.size() - sw::HTTP2FrameHeader::kHeaderSize, listRead ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRead.size() );
+    SW_EXPECT_EQUAL( uint32( 32768 ), listRead[0]._value );
+    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, 7, listRead ) );
 
     sw::SecretBuffer window;
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeWindowUpdate( 1, 0, window ) );
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeWindowUpdate( 1, 0x80000000u, window ) );
     SW_EXPECT_TRUE( sw::HTTP2FrameHeader::writeWindowUpdate( 0, 65535, window ) );
 
-    const uint8     goAwayArray[8] = { 0, 0, 0, 7, 0, 0, 0, 2 };
+    const uint8     arrGoAway[8] = { 0, 0, 0, 7, 0, 0, 0, 2 };
     sw::HTTP2GoAway goAway;
-    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readGoAway( goAwayArray, 8, goAway ) );
+    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readGoAway( arrGoAway, 8, goAway ) );
     SW_EXPECT_EQUAL( uint32( 7 ), goAway._lastStreamID );
     SW_EXPECT_EQUAL( uint32( 2 ), goAway._errorCode );
-    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readGoAway( goAwayArray, 7, goAway ) );
+    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readGoAway( arrGoAway, 7, goAway ) );
 
-    const uint8      dataArray[4] = { 1, 2, 3, 4 };
+    const uint8      arrData[4] = { 1, 2, 3, 4 };
     sw::SecretBuffer data;
-    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeData( 1, dataArray, 4, true, 3, data ) );
-    SW_EXPECT_TRUE( sw::HTTP2FrameHeader::writeData( 1, dataArray, 4, true, 4, data ) );
+    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeData( 1, arrData, 4, true, 3, data ) );
+    SW_EXPECT_TRUE( sw::HTTP2FrameHeader::writeData( 1, arrData, 4, true, 4, data ) );
 }
 
 SW_TEST_FILE_END()

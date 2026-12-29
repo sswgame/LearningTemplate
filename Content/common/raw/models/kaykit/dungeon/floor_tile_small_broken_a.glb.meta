@@ -1,5 +1,5 @@
 <AssetMeta _guid="806530e16ba351635d67d29b9a1fbac5" _source="floor_tile_small_broken_a.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="1ee37a3454b3683169f45252a29127c7" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

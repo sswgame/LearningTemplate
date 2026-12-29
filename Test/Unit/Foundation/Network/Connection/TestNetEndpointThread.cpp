@@ -153,12 +153,12 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 2; } ) );
 
-    vector<sw::thread> senders;
+    vector<sw::thread> listSender;
     for ( int32 sender = 0; sender < kSenderCount; ++sender )
     {
         // 호스트는 스레드를 띄우기 전에 고른다 — 클러스터의 호스트 목록을 여러 스레드가 동시에 만지지 않게(데이터 경쟁 검출기가 잡는다).
         NetEndpoint& client = cluster.getClient( sender % 2 );
-        senders.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&client, sender]()
+        listSender.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&client, sender]()
         {
             for ( int32 sequence = 0; sequence < kMessagePerSender; ++sequence )
             {
@@ -175,16 +175,16 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     // 받는 스레드 둘 — 같은 호스트에서 동시에 꺼낸다. 한 메시지는 한 번만 나와야 한다.
     atomic<int32>      receivedTotal{ 0 };
     atomic<bool>       bStop{ false };
-    vector<int32>      lastSequences[2];
-    vector<int32>      counts[2];
+    vector<int32>      arrLastSequence[2];
+    vector<int32>      arrCount[2];
     atomic<int32>      orderErrorCount{ 0 };
-    vector<sw::thread> receivers;
+    vector<sw::thread> listReceiver;
     NetEndpoint&       server = cluster.getServer();
     for ( int32 receiver = 0; receiver < 2; ++receiver )
     {
-        lastSequences[receiver].assign( kSenderCount, -1 );
-        counts[receiver].assign( kSenderCount, 0 );
-        receivers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&, receiver]()
+        arrLastSequence[receiver].assign( kSenderCount, -1 );
+        arrCount[receiver].assign( kSenderCount, 0 );
+        listReceiver.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&, receiver]()
         {
             int32          connectionID = -1;
             NetChannelType channel      = NetChannelType::Unreliable;
@@ -205,15 +205,15 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
                     continue;
                 }
                 // 받는 스레드 하나 안에서는 같은 보낸 쪽의 번호가 늘기만 한다.
-                if ( sequence <= lastSequences[receiver][static_cast<size_t>( sender )] )
+                if ( sequence <= arrLastSequence[receiver][static_cast<size_t>( sender )] )
                     orderErrorCount.fetch_add( 1 );
-                lastSequences[receiver][static_cast<size_t>( sender )] = sequence;
-                ++counts[receiver][static_cast<size_t>( sender )];
+                arrLastSequence[receiver][static_cast<size_t>( sender )] = sequence;
+                ++arrCount[receiver][static_cast<size_t>( sender )];
                 receivedTotal.fetch_add( 1 );
             }
         } );
     }
-    for ( sw::thread& thread : senders )
+    for ( sw::thread& thread : listSender )
     {
         thread.join();
     }
@@ -224,7 +224,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&cluster, serverUpdateCount]()
     { return NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 0 ) ) >= serverUpdateCount + 10; } ) );
     bStop.store( true );
-    for ( sw::thread& thread : receivers )
+    for ( sw::thread& thread : listReceiver )
     {
         thread.join();
     }
@@ -233,7 +233,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     SW_EXPECT_EQUAL( 0, orderErrorCount.load() );
     for ( int32 sender = 0; sender < kSenderCount; ++sender )
     {
-        SW_EXPECT_EQUAL( kMessagePerSender, counts[0][static_cast<size_t>( sender )] + counts[1][static_cast<size_t>( sender )] );
+        SW_EXPECT_EQUAL( kMessagePerSender, arrCount[0][static_cast<size_t>( sender )] + arrCount[1][static_cast<size_t>( sender )] );
     }
 }
 
@@ -261,12 +261,12 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
     // 보내는 스레드 — 연결된 번호마다 신뢰 · 비신뢰를 넣고 방송한다(닫힌 번호면 거절될 뿐이다).
     sw::thread sender( ThreadTestAccess::getKey(), "TestWorker", [&server, &bStop]()
     {
-        vector<int32> connections;
+        vector<int32> listConnection;
         int32         sequence = 0;
         while ( bStop.load() == false )
         {
-            server.collectConnected( connections );
-            for ( const int32 connectionID : connections )
+            server.collectConnected( listConnection );
+            for ( const int32 connectionID : listConnection )
             {
                 (void)server.send( NetSendTarget::connection( connectionID ), NetChannelType::ReliableOrdered, NetEndpointThreadTestInternal::makeTaggedMessage( connectionID, sequence ), NetSendMode::failOnFull() );
                 (void)server.send( NetSendTarget::connection( connectionID ), NetChannelType::Unreliable, NetEndpointThreadTestInternal::makeTaggedMessage( connectionID, sequence ) );
@@ -285,7 +285,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
         while ( bStop.load() == false )
         {
             server.pollInbound( inbound );
-            for ( const NetEndpointEvent& event : inbound._events )
+            for ( const NetEndpointEvent& event : inbound._listEvent )
             {
                 disconnectedCount.fetch_add( event._type == NetEndpointEvent::Type::Disconnected ? 1 : 0 );
             }
@@ -311,12 +311,12 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
     SW_EXPECT_TRUE( bAllReconnected );
     SW_EXPECT_TRUE( bFull );
     SW_EXPECT_EQUAL( kChurnRound, disconnectedCount.load() );
-    vector<int32> connections;
-    server.collectConnected( connections );
-    SW_REQUIRE_EQUAL( kClientCount, static_cast<int32>( connections.size() ) );
+    vector<int32> listConnection;
+    server.collectConnected( listConnection );
+    SW_REQUIRE_EQUAL( kClientCount, static_cast<int32>( listConnection.size() ) );
     for ( int32 index = 0; index < kClientCount; ++index )
     {
-        SW_EXPECT_EQUAL( index, connections[static_cast<size_t>( index )] ); // 번호 순 · 겹침 없음 · 정원 안
+        SW_EXPECT_EQUAL( index, listConnection[static_cast<size_t>( index )] ); // 번호 순 · 겹침 없음 · 정원 안
     }
 }
 
@@ -382,10 +382,10 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     { return cluster.getClient( 0 ).tryGetConnectionStats( 0, stallStats ) && stallStats._receivedPacketCount >= receivedBeforeStall + stallPacketCount; } ) );
     SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
-    vector<NetEndpointEvent> events;
-    cluster.getClient( 0 ).pollEvents( events );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( events.size() ) ); // Connected 하나뿐 — 끊김이 없었다
-    SW_EXPECT_TRUE( events[0]._type == NetEndpointEvent::Type::Connected );
+    vector<NetEndpointEvent> listEvent;
+    cluster.getClient( 0 ).pollEvents( listEvent );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( listEvent.size() ) ); // Connected 하나뿐 — 끊김이 없었다
+    SW_EXPECT_TRUE( listEvent[0]._type == NetEndpointEvent::Type::Connected );
     NetConnectionStats stats;
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, stats ) );
     // 확인이 게임 프레임을 기다리지 않는다 — 기다렸다면 왕복 시간이 멈춘 길이(1 초)에 닿는다. 상한은 절대 지연이 아니라 멈춤과 가르는 선이라
@@ -472,7 +472,7 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 1; } ) );
 
-    vector<vector<uint8>> sentList;
+    vector<vector<uint8>> listSent;
     for ( const int32 size : { NetConnection::kMaxReliableMessageSize, 30000, 1000 } )
     {
         vector<uint8> message( static_cast<size_t>( size ), 0 );
@@ -481,9 +481,9 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
             message[index] = static_cast<uint8>( index * 7u + static_cast<size_t>( size ) );
         }
         SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, message ) );
-        sentList.push_back( std::move( message ) );
+        listSent.push_back( std::move( message ) );
     }
-    vector<vector<uint8>> receivedList;
+    vector<vector<uint8>> listReceived;
     int32                 connectionID = -1;
     NetChannelType        channel      = NetChannelType::Unreliable;
     SecretBuffer          buffer;
@@ -491,15 +491,15 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     {
         while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
         {
-            receivedList.push_back( NetTestUtil::copyBytes( buffer ) );
+            listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
         }
-        return receivedList.size() >= sentList.size();
+        return listReceived.size() >= listSent.size();
     }, Duration::fromSeconds( 10 ) );
     SW_EXPECT_TRUE( bAllReceived );
-    SW_REQUIRE_EQUAL( sentList.size(), receivedList.size() );
-    for ( size_t index = 0; index < sentList.size(); ++index )
+    SW_REQUIRE_EQUAL( listSent.size(), listReceived.size() );
+    for ( size_t index = 0; index < listSent.size(); ++index )
     {
-        SW_EXPECT_TRUE( receivedList[index] == sentList[index] );
+        SW_EXPECT_TRUE( listReceived[index] == listSent[index] );
     }
 }
 

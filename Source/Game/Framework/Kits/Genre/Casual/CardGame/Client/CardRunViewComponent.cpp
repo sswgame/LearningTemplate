@@ -125,16 +125,16 @@ namespace sw
     void CardRunViewComponent::updateHUD( const CardRunGameModeComponent& director )
     {
         RunHUDViewModel& hud = ensureHUDViewModel<RunHUDViewModel>();
-        vector<string>   statuses; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다
+        vector<string>   listStatus; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다
         if ( director.hasRun() )
         {
-            statuses.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Status" ).addInteger( "health", director.findPlayerHP().value_or( 0 ) ).addInteger( "deck", director.getRun().getDeckSize() ).str() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Status" ).addInteger( "health", director.findPlayerHP().value_or( 0 ) ).addInteger( "deck", director.getRun().getDeckSize() ).str() );
             if ( director.findBattle() != nullptr )
-                statuses.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Enemy" ).addInteger( "health", director.findEnemyHP().value_or( 0 ) ).str() );
+                listStatus.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Enemy" ).addInteger( "health", director.findEnemyHP().value_or( 0 ) ).str() );
             if ( director.getRun().getFloor() == RunMap::kStart ) // 길에 오르기 전에는 여정을 바꿀 수 있다
-                statuses.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Run" ).addText( "run", director.getRun().getRunID().c_str() ).str() );
+                listStatus.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Run" ).addText( "run", director.getRun().getRunID().c_str() ).str() );
         }
-        hud.setLines( LocalizedMessage::join( "  ", statuses ), director.findSlotLabel( _selectedSlot ), string{} );
+        hud.setLines( LocalizedMessage::join( "  ", listStatus ), director.findSlotLabel( _selectedSlot ), string{} );
     }
 
     void CardRunViewComponent::submitInput( const GameModeInput& input, CardRunGameModeComponent& director )

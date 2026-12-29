@@ -41,10 +41,10 @@ SW_TEST_CASE( SceneValidationIssuesTest, ReportReplacesTheObjectIssues )
     SW_REQUIRE_EQUAL( 2u, issueLog.getIssueCount() );
 
     SW_EXPECT_EQUAL( 0u, sw::ObjectValidation::reportGameObject( *pFixed, false ) );
-    sw::vector<sw::ValidationIssue> issues;
-    issueLog.collectIssues( issues );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), issues.size() );
-    SW_EXPECT_EQUAL( pKept->getObjectID(), issues[0]._sourceID );
+    sw::vector<sw::ValidationIssue> listIssue;
+    issueLog.collectIssues( listIssue );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listIssue.size() );
+    SW_EXPECT_EQUAL( pKept->getObjectID(), listIssue[0]._sourceID );
 }
 
 /**
@@ -54,7 +54,7 @@ SW_TEST_CASE( SceneValidationIssuesTest, ReportReplacesTheObjectIssues )
  */
 SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
 {
-    sw::vector<sw::ValidationIssue> issues;
+    sw::vector<sw::ValidationIssue> listIssue;
     sw::GameObjectManager           otherWorld;
     sw::GameObjectManager           manager;
     sw::SceneValidationIssuesSubsystem&         issueLog   = manager.getSubsystem<sw::SceneValidationIssuesSubsystem>();
@@ -69,9 +69,9 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
     const uint64 keptID = pKept->getObjectID();
     manager.destroyGameObject( pDestroyed );
     manager.processDeferredDestruction( sw::ObjectDestructionTestAccess::getKey() );
-    issueLog.collectIssues( issues );
-    SW_REQUIRE_TRUE_MSG( issues.size() == 1, "The result of the destroyed object remains in the table" );
-    SW_EXPECT_EQUAL( keptID, issues[0]._sourceID );
+    issueLog.collectIssues( listIssue );
+    SW_REQUIRE_TRUE_MSG( listIssue.size() == 1, "The result of the destroyed object remains in the table" );
+    SW_EXPECT_EQUAL( keptID, listIssue[0]._sourceID );
     SW_EXPECT_TRUE_MSG( otherWorld.getSubsystem<sw::SceneValidationIssuesSubsystem>().getIssueCount() == 0, "Another world's results leaked into this world's table" );
 
     manager.clear( sw::ObjectDestructionTestAccess::getKey() );

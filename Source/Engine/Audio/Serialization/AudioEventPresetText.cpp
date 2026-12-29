@@ -18,7 +18,7 @@ namespace sw
         struct AudioEventPresetTextInternal
         {
             static constexpr const utf8* kParentEventAttribute = SW_PROPERTY_NAME_TEXT( AudioEventDef, _parentEvent );
-            static constexpr const utf8* kEventListElement     = SW_PROPERTY_NAME_TEXT( AudioEventLibrary, _events );
+            static constexpr const utf8* kEventListElement     = SW_PROPERTY_NAME_TEXT( AudioEventLibrary, _listEvent );
             static constexpr const utf8* kEventNameAttribute   = SW_PROPERTY_NAME_TEXT( AudioEventDef, _name );
 
             /**

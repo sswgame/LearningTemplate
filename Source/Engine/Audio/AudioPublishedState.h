@@ -123,9 +123,9 @@ namespace sw
         void publish( AudioEngineStats stats, const AudioMusicStatus& music, uint64 appliedPlayingID, FillFunc&& fillPlaying )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _playingList.clear();
-            stats._voiceCount = fillPlaying( _playingList );
-            VectorUtil::sort( _playingList );
+            _listPlaying.clear();
+            stats._voiceCount = fillPlaying( _listPlaying );
+            VectorUtil::sort( _listPlaying );
             _stats = stats;
             _music = music;
             _appliedPlayingID.store( appliedPlayingID, std::memory_order_release );
@@ -135,16 +135,16 @@ namespace sw
         void publishBuses( FillFunc&& fillBus )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _busStatuses.clear();
-            fillBus( _busStatuses );
+            _listBusStatus.clear();
+            fillBus( _listBusStatus );
         }
         /** @brief 이벤트 인스턴스의 상태를 게시합니다. @p fillInstance 가 잠금 안에서 목록(비어 있는 재사용 버퍼)을 채웁니다. */
         template <typename FillFunc>
         void publishInstances( FillFunc&& fillInstance )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _instanceStatuses.clear();
-            fillInstance( _instanceStatuses );
+            _listInstanceStatus.clear();
+            fillInstance( _listInstanceStatus );
         }
         /** @brief 재생이 살아 있는지 반환합니다. 아직 적용하지 않은 id 면 @p nextPlayingID 보다 작을 때(발급한 id 일 때) true 입니다. */
         bool isPlaying( SoundPlayingID playingID, uint64 nextPlayingID ) const;
@@ -152,24 +152,24 @@ namespace sw
         AudioEngineStats getStats() const;
         /** @brief 마지막 블록의 음악 위치입니다. */
         AudioMusicStatus getMusicStatus() const;
-        /** @brief 마지막 블록의 버스 상태를 @p outStatuses 에 복사합니다(비우고 채웁니다). 아직 게시한 것이 없으면 비어 있습니다. */
-        void getBusStatuses( vector<AudioBusStatus>& outStatuses ) const;
-        /** @brief 마지막 블록의 이벤트 인스턴스 상태를 @p outStatuses 에 복사합니다(비우고 채웁니다). */
-        void getInstanceStatuses( vector<AudioInstanceStatus>& outStatuses ) const;
+        /** @brief 마지막 블록의 버스 상태를 @p outListStatus 에 복사합니다(비우고 채웁니다). 아직 게시한 것이 없으면 비어 있습니다. */
+        void getBusStatuses( vector<AudioBusStatus>& outListStatus ) const;
+        /** @brief 마지막 블록의 이벤트 인스턴스 상태를 @p outListStatus 에 복사합니다(비우고 채웁니다). */
+        void getInstanceStatuses( vector<AudioInstanceStatus>& outListStatus ) const;
         /** @brief 자막 신호 하나를 쌓습니다(오디오 스레드). 상한을 넘으면 가장 오래된 것을 버리고 셉니다. */
         void addSubtitleCue( const AudioSubtitleCue& cue );
-        /** @brief 쌓인 자막 신호를 시작한 순서대로 @p outCues 에 옮기고 비웁니다(게임 스레드). */
-        void takeSubtitleCues( vector<AudioSubtitleCue>& outCues );
+        /** @brief 쌓인 자막 신호를 시작한 순서대로 @p outListCue 에 옮기고 비웁니다(게임 스레드). */
+        void takeSubtitleCues( vector<AudioSubtitleCue>& outListCue );
 
     private:
-        vector<SoundPlayingID> _playingList           SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 재생 id 입니다. 정렬되어 있습니다. */
-        vector<AudioBusStatus> _busStatuses           SW_GUARDED_BY( _mutex ){};    /**< 버스 상태입니다(믹서 그래프 순서). */
-        vector<AudioInstanceStatus> _instanceStatuses SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 이벤트 인스턴스 상태입니다(인스턴스 슬롯 순서). */
-        vector<AudioSubtitleCue> _subtitleCues        SW_GUARDED_BY( _mutex ){};    /**< 게임 스레드가 아직 가져가지 않은 자막 신호입니다(시작한 순서). */
-        uint64 _droppedSubtitleCueCount               SW_GUARDED_BY( _mutex ){ 0 }; /**< 상한을 넘겨 버린 자막 신호 수입니다. `getStats` 가 붙입니다. */
-        AudioEngineStats _stats                       SW_GUARDED_BY( _mutex ){};    /**< 마지막 블록의 상태입니다. */
-        AudioMusicStatus _music                       SW_GUARDED_BY( _mutex ){};    /**< 마지막 블록의 음악 위치입니다. */
-        atomic<uint64>                                _appliedPlayingID{ 0 };       /**< 게시 시점에 적용된 재생 id 입니다. */
-        mutable mutex                                 _mutex{};                     /**< 위 사본을 지킵니다. */
+        vector<SoundPlayingID> _listPlaying             SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 재생 id 입니다. 정렬되어 있습니다. */
+        vector<AudioBusStatus> _listBusStatus           SW_GUARDED_BY( _mutex ){};    /**< 버스 상태입니다(믹서 그래프 순서). */
+        vector<AudioInstanceStatus> _listInstanceStatus SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 이벤트 인스턴스 상태입니다(인스턴스 슬롯 순서). */
+        vector<AudioSubtitleCue> _listSubtitleCue       SW_GUARDED_BY( _mutex ){};    /**< 게임 스레드가 아직 가져가지 않은 자막 신호입니다(시작한 순서). */
+        uint64 _droppedSubtitleCueCount                 SW_GUARDED_BY( _mutex ){ 0 }; /**< 상한을 넘겨 버린 자막 신호 수입니다. `getStats` 가 붙입니다. */
+        AudioEngineStats _stats                         SW_GUARDED_BY( _mutex ){};    /**< 마지막 블록의 상태입니다. */
+        AudioMusicStatus _music                         SW_GUARDED_BY( _mutex ){};    /**< 마지막 블록의 음악 위치입니다. */
+        atomic<uint64>                                  _appliedPlayingID{ 0 };       /**< 게시 시점에 적용된 재생 id 입니다. */
+        mutable mutex                                   _mutex{};                     /**< 위 사본을 지킵니다. */
     };
 } // namespace sw

@@ -19,7 +19,7 @@ namespace sw
     {
         struct MetricRegistryInternal
         {
-            static constexpr float64 kDefaultLatencyBuckets[] = { 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0 }; ///< 지연 히스토그램의 기본 구간(초, Prometheus 기본값)
+            static constexpr float64 kArrDefaultLatencyBucket[] = { 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0 }; ///< 지연 히스토그램의 기본 구간(초, Prometheus 기본값)
 
             static void addFloat( atomic<uint64>& inoutBits, float64 delta )
             {
@@ -121,15 +121,15 @@ namespace sw
         return BitUtil::bitsToDouble( _bits.load( std::memory_order_relaxed ) );
     }
 
-    MetricHistogram::MetricHistogram( const vector<float64>& upperBounds )
-        : _upperBounds( upperBounds.begin(), upperBounds.end() )
-        , _bucketValues{ make_unique<atomic<uint64>[]>( upperBounds.size() + 1 ) }
+    MetricHistogram::MetricHistogram( const vector<float64>& listUpperBound )
+        : _listUpperBound( listUpperBound.begin(), listUpperBound.end() )
+        , _arrBucketValue{ make_unique<atomic<uint64>[]>( listUpperBound.size() + 1 ) }
         , _count{ 0 }
         , _sumBits{ BitUtil::doubleToBits( 0.0 ) }
     {
-        for ( size_t bucketIndex = 0; bucketIndex <= _upperBounds.size(); ++bucketIndex )
+        for ( size_t bucketIndex = 0; bucketIndex <= _listUpperBound.size(); ++bucketIndex )
         {
-            _bucketValues[bucketIndex].store( 0, std::memory_order_relaxed );
+            _arrBucketValue[bucketIndex].store( 0, std::memory_order_relaxed );
         }
     }
 
@@ -138,9 +138,9 @@ namespace sw
         // NaN 은 어느 칸에도 맞지 않고(lower_bound 가 첫 칸을 고른다) 합을 영영 NaN 으로 만든다. 버린다.
         if ( MathUtil::isNan( value ) )
             return;
-        const auto   found       = std::lower_bound( _upperBounds.begin(), _upperBounds.end(), value );
-        const size_t bucketIndex = static_cast<size_t>( found - _upperBounds.begin() );
-        _bucketValues[bucketIndex].fetch_add( 1, std::memory_order_relaxed );
+        const auto   found       = std::lower_bound( _listUpperBound.begin(), _listUpperBound.end(), value );
+        const size_t bucketIndex = static_cast<size_t>( found - _listUpperBound.begin() );
+        _arrBucketValue[bucketIndex].fetch_add( 1, std::memory_order_relaxed );
         _count.fetch_add( 1, std::memory_order_relaxed );
         MetricRegistryInternal::addFloat( _sumBits, value );
     }
@@ -149,7 +149,7 @@ namespace sw
     {
         if ( bucketIndex < 0 || bucketIndex > getBucketCount() )
             return 0;
-        return _bucketValues[static_cast<size_t>( bucketIndex )].load( std::memory_order_relaxed );
+        return _arrBucketValue[static_cast<size_t>( bucketIndex )].load( std::memory_order_relaxed );
     }
 
     float64 MetricHistogram::getSum() const
@@ -160,7 +160,7 @@ namespace sw
     struct MetricRegistry::SeriesType
     {
         const utf8* _pPrometheusName; ///< `# TYPE` 줄의 종류 이름(Prometheus 노출 형식 0.0.4)
-        void ( *_pCreateValue )( Series& series, const vector<float64>* pUpperBounds );
+        void ( *_pCreateValue )( Series& series, const vector<float64>* pListUpperBound );
         void ( *_pAppendSamples )( string& outText, const Family& family, const Series& series );
 
         static void createCounter( Series& series, const vector<float64>* ) { series._counter = make_unique<MetricCounter>(); }
@@ -181,7 +181,7 @@ namespace sw
             outText.push_back( '\n' );
         }
 
-        static void createHistogram( Series& series, const vector<float64>* pUpperBounds ) { series._histogram = sw::make_unique<MetricHistogram>( *pUpperBounds ); }
+        static void createHistogram( Series& series, const vector<float64>* pListUpperBound ) { series._histogram = sw::make_unique<MetricHistogram>( *pListUpperBound ); }
 
         static void appendHistogram( string& outText, const Family& family, const Series& series )
         {
@@ -211,33 +211,33 @@ namespace sw
     };
 
     MetricRegistry::MetricRegistry()
-        : _families{}
+        : _listFamily{}
         , _mutex{}
     {
     }
 
     MetricRegistry::~MetricRegistry() = default;
 
-    MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<MetricLabel>& labels )
+    MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<MetricLabel>& listLabel )
     {
         static constexpr SeriesType kType{ "counter", &SeriesType::createCounter, &SeriesType::appendCounter };
-        Series*                     pSeries = getOrCreateSeries( kType, name, help, labels, nullptr );
+        Series*                     pSeries = getOrCreateSeries( kType, name, help, listLabel, nullptr );
         return pSeries != nullptr ? pSeries->_counter.get() : nullptr;
     }
 
-    MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<MetricLabel>& labels )
+    MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<MetricLabel>& listLabel )
     {
         static constexpr SeriesType kType{ "gauge", &SeriesType::createGauge, &SeriesType::appendGauge };
-        Series*                     pSeries = getOrCreateSeries( kType, name, help, labels, nullptr );
+        Series*                     pSeries = getOrCreateSeries( kType, name, help, listLabel, nullptr );
         return pSeries != nullptr ? pSeries->_gauge.get() : nullptr;
     }
 
-    MetricHistogram* MetricRegistry::registerHistogram( string_view name, string_view help, const vector<float64>& upperBounds, const vector<MetricLabel>& labels )
+    MetricHistogram* MetricRegistry::registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<MetricLabel>& listLabel )
     {
-        bool bAscending = upperBounds.empty() == false;
-        for ( size_t boundIndex = 1; bAscending && boundIndex < upperBounds.size(); ++boundIndex )
+        bool bAscending = listUpperBound.empty() == false;
+        for ( size_t boundIndex = 1; bAscending && boundIndex < listUpperBound.size(); ++boundIndex )
         {
-            bAscending = upperBounds[boundIndex - 1] < upperBounds[boundIndex];
+            bAscending = listUpperBound[boundIndex - 1] < listUpperBound[boundIndex];
         }
         if ( bAscending == false )
         {
@@ -245,12 +245,12 @@ namespace sw
             return nullptr;
         }
         static constexpr SeriesType kType{ "histogram", &SeriesType::createHistogram, &SeriesType::appendHistogram };
-        Series*                     pSeries = getOrCreateSeries( kType, name, help, labels, &upperBounds );
+        Series*                     pSeries = getOrCreateSeries( kType, name, help, listLabel, &listUpperBound );
         return pSeries != nullptr ? pSeries->_histogram.get() : nullptr;
     }
 
-    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& labels,
-                                                               const vector<float64>* pUpperBounds )
+    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& listLabel,
+                                                               const vector<float64>* pListUpperBound )
     {
         if ( MetricRegistryInternal::isValidName( name, true ) == false )
         {
@@ -258,7 +258,7 @@ namespace sw
             return nullptr;
         }
         string labelText;
-        for ( const MetricLabel& label : labels )
+        for ( const MetricLabel& label : listLabel )
         {
             const bool bReserved         = label._name.size() >= 2 && label._name[0] == '_' && label._name[1] == '_';
             const bool bInvalidLabelName = MetricRegistryInternal::isValidName( label._name, false ) == false || bReserved || label._name == "le";
@@ -278,7 +278,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         Family*                 pFamily = nullptr;
-        for ( unique_ptr<Family>& family : _families )
+        for ( unique_ptr<Family>& family : _listFamily )
         {
             if ( family->_name == name )
             {
@@ -288,51 +288,51 @@ namespace sw
         }
         if ( pFamily == nullptr )
         {
-            pFamily         = _families.emplace_back( make_unique<Family>() ).get();
+            pFamily         = _listFamily.emplace_back( make_unique<Family>() ).get();
             pFamily->_name  = string( name );
             pFamily->_help  = string( help );
             pFamily->_pType = &type;
-            for ( const MetricLabel& label : labels )
+            for ( const MetricLabel& label : listLabel )
             {
-                pFamily->_labelNames.push_back( label._name );
+                pFamily->_listLabelName.push_back( label._name );
             }
-            if ( pUpperBounds != nullptr )
-                pFamily->_upperBounds = *pUpperBounds;
+            if ( pListUpperBound != nullptr )
+                pFamily->_listUpperBound = *pListUpperBound;
         }
-        bool bSameShape = pFamily->_pType == &type && pFamily->_labelNames.size() == labels.size();
-        for ( size_t labelIndex = 0; bSameShape && labelIndex < labels.size(); ++labelIndex )
+        bool bSameShape = pFamily->_pType == &type && pFamily->_listLabelName.size() == listLabel.size();
+        for ( size_t labelIndex = 0; bSameShape && labelIndex < listLabel.size(); ++labelIndex )
         {
-            bSameShape = pFamily->_labelNames[labelIndex] == labels[labelIndex]._name;
+            bSameShape = pFamily->_listLabelName[labelIndex] == listLabel[labelIndex]._name;
         }
-        if ( bSameShape && pUpperBounds != nullptr )
-            bSameShape = pFamily->_upperBounds == *pUpperBounds;
+        if ( bSameShape && pListUpperBound != nullptr )
+            bSameShape = pFamily->_listUpperBound == *pListUpperBound;
         if ( bSameShape == false )
         {
             SW_LOG_ERROR_ID( "Metric.ShapeMismatch", "Metric '%#' was registered before with another type, label names or buckets", name );
             return nullptr;
         }
-        for ( unique_ptr<Series>& series : pFamily->_seriesList )
+        for ( unique_ptr<Series>& series : pFamily->_listSeries )
         {
             if ( series->_labelText == labelText )
                 return series.get();
         }
-        Series* pSeries     = pFamily->_seriesList.emplace_back( make_unique<Series>() ).get();
+        Series* pSeries     = pFamily->_listSeries.emplace_back( make_unique<Series>() ).get();
         pSeries->_labelText = std::move( labelText );
-        type._pCreateValue( *pSeries, pUpperBounds );
+        type._pCreateValue( *pSeries, pListUpperBound );
         return pSeries;
     }
 
     void MetricRegistry::writePrometheusText( string& outText ) const
     {
         ScopedLock<mutex>     lock{ _mutex };
-        vector<const Family*> families;
-        families.reserve( _families.size() );
-        for ( const unique_ptr<Family>& family : _families )
+        vector<const Family*> listFamily;
+        listFamily.reserve( _listFamily.size() );
+        for ( const unique_ptr<Family>& family : _listFamily )
         {
-            families.push_back( family.get() );
+            listFamily.push_back( family.get() );
         }
-        VectorUtil::sort( families, Ascending<&Family::_name>{} );
-        for ( const Family* pFamily : families )
+        VectorUtil::sort( listFamily, Ascending<&Family::_name>{} );
+        for ( const Family* pFamily : listFamily )
         {
             outText += "# HELP ";
             outText += pFamily->_name;
@@ -343,7 +343,7 @@ namespace sw
             outText.push_back( ' ' );
             outText += pFamily->_pType->_pPrometheusName;
             outText.push_back( '\n' );
-            for ( const unique_ptr<Series>& series : pFamily->_seriesList )
+            for ( const unique_ptr<Series>& series : pFamily->_listSeries )
             {
                 pFamily->_pType->_pAppendSamples( outText, *pFamily, *series );
             }
@@ -354,15 +354,15 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         int32             seriesCount = 0;
-        for ( const unique_ptr<Family>& family : _families )
+        for ( const unique_ptr<Family>& family : _listFamily )
         {
-            seriesCount += static_cast<int32>( family->_seriesList.size() );
+            seriesCount += static_cast<int32>( family->_listSeries.size() );
         }
         return seriesCount;
     }
 
     vector<float64> MetricRegistry::makeLatencyBounds()
     {
-        return vector<float64>( std::begin( MetricRegistryInternal::kDefaultLatencyBuckets ), std::end( MetricRegistryInternal::kDefaultLatencyBuckets ) );
+        return vector<float64>( std::begin( MetricRegistryInternal::kArrDefaultLatencyBucket ), std::end( MetricRegistryInternal::kArrDefaultLatencyBucket ) );
     }
 } // namespace sw

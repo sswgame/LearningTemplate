@@ -4,11 +4,11 @@
  * @details 매니페스트(`Source/` 아래 `<모듈>.module.json`)를 읽고 해석하는 코드는 `Scripts/generators/resolve_modules.py` 하나다(표의 줄 꼴도 그 머리말). 언리얼 UBT 가 실행 파일 옆
  *          `.modules` 를 쓰고 엔진이 읽는 자리다. 매니페스트 칸의 뜻은 다음과 같다.
  *          - 모듈마다 소스 폴더에 매니페스트가 하나 있다. 이름(= CMake 타깃), 버전, 종류, 의존(이름과 최소 버전), 플랫폼, 구성(Dev, Shipping),
- *            대상(Client, Server. `_targets` 이며 언리얼 모듈 Type 의 ClientOnly, ServerOnly 에 해당한다), 기본 켜짐을 담는다.
+ *            대상(Client, Server. `_listTarget` 이며 언리얼 모듈 Type 의 ClientOnly, ServerOnly 에 해당한다), 기본 켜짐을 담는다.
  *          - 키트를 나누는 규칙: 한 기능은 최대 세 모듈이다. 공유 `Game_<X>`(`["Client","Server"]`. 메시지, 직렬화, 프로토콜, 클라이언트 쪽 요청, 게임플레이),
  *            서버 전용 `Game_Server_<X>`(`["Server"]`. 인증, 세션 테이블, 저장소, 관리 명령이며 `Game_<X>` 에 의존한다), 필요할 때만 클라이언트 전용 `Game_Client_<X>`(`["Client"]`. UI)이다.
  *            의존은 서버 전용 → 공유 ← 클라이언트 전용 방향만 허용한다.
- *          - 프로젝트(활성 게임 `SWGame.module.json`)가 `_moduleOverrides` 로 모듈을 켜고 끈다.
+ *          - 프로젝트(활성 게임 `SWGame.module.json`)가 `_listModuleOverride` 로 모듈을 켜고 끈다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -36,7 +36,7 @@ namespace sw
         DevFeature      ENUMERATOR( DisplayName = "Dev features" ),      ///< 개발 기능 DLL(`DevFeature_<이름>`, `SW_DEV_FEATURE`)이다. Dev 전용이고 핫 리로드하며 의존이 꺼지면 함께 꺼진다(언리얼 Developer 모듈)
     };
 
-    /** @brief 모듈이 들어가는 빌드 타깃 비트입니다(`_targets`). 빌드 타깃 Game 은 둘 다를 담습니다. */
+    /** @brief 모듈이 들어가는 빌드 타깃 비트입니다(`_listTarget`). 빌드 타깃 Game 은 둘 다를 담습니다. */
     ENUM()
     enum class ModuleTarget : uint8
     {
@@ -64,7 +64,7 @@ namespace sw
         bool operator!=( const ModuleVersion& other ) const { return ( *this == other ) == false; }
     };
 
-    /** @brief 프로젝트가 모듈 하나를 켜거나 끕니다(`.uproject` 의 Plugins 항목에 해당). 프로젝트 매니페스트 `_moduleOverrides` 의 원소와 같은 모양이다(에디터 모듈 창이 고쳐 쓴다). */
+    /** @brief 프로젝트가 모듈 하나를 켜거나 끕니다(`.uproject` 의 Plugins 항목에 해당). 프로젝트 매니페스트 `_listModuleOverride` 의 원소와 같은 모양이다(에디터 모듈 창이 고쳐 쓴다). */
     REFLECT()
     struct SW_API ModuleOverride
     {
@@ -83,7 +83,7 @@ namespace sw
         string         _description;     ///< 사람이 읽는 설명
         string         _clientOffReason; ///< App 에서 꺼진 까닭. 비면 켜져 있다
         string         _serverOffReason; ///< Server 실행 파일에서 꺼진 까닭. 비면 켜져 있다
-        vector<string> _dependencies;    ///< 먼저 올라와야 하는 모듈(매니페스트 순서). 버전 조건은 빌드가 이미 봤다
+        vector<string> _listDependency;  ///< 먼저 올라와야 하는 모듈(매니페스트 순서). 버전 조건은 빌드가 이미 봤다
         ModuleVersion  _version;
         ModuleType     _type{ ModuleType::Kit };
         bool           _bEnabledByDefault{ true };
@@ -97,8 +97,8 @@ namespace sw
      */
     struct ProgramModule
     {
-        const utf8*             _pName;        ///< 모듈 이름(라이브러리 파일 이름 앞부분)
-        span<const utf8* const> _dependencies; ///< 먼저 올라와야 하는 모듈(GameFramework · 키트). 하나라도 꺼져 있으면 실패한다
+        const utf8*             _pName;          ///< 모듈 이름(라이브러리 파일 이름 앞부분)
+        span<const utf8* const> _listDependency; ///< 먼저 올라와야 하는 모듈(GameFramework · 키트). 하나라도 꺼져 있으면 실패한다
     };
 
     /** @brief 꺼진 모듈 하나와 그 이유입니다. */
@@ -113,15 +113,15 @@ namespace sw
     /** @brief 호스트 하나가 올릴 모듈입니다. */
     struct SW_API ModuleResolution
     {
-        vector<string>              _loadOrders;   ///< 켜진 모듈의 로드 순서(의존이 먼저, 동점은 이름 순)
-        vector<ModuleInactiveEntry> _inactiveList; ///< 꺼진 모듈(이름 순)
+        vector<string>              _listLoadOrder; ///< 켜진 모듈의 로드 순서(의존이 먼저, 동점은 이름 순)
+        vector<ModuleInactiveEntry> _listInactive;  ///< 꺼진 모듈(이름 순)
 
         /** @brief @p name 이 켜져 있으면 true 입니다. */
         bool isActive( string_view name ) const;
         /** @brief 로드 순서를 @p moduleName 과 그것이 (건너서) 의존하는 것만 남깁니다. 켜진 모듈이 아니면(엔진 · 개발 도구 이미지) 빈 순서가 됩니다. */
         void keepOnly( const ModuleCatalog& catalog, string_view moduleName );
-        /** @brief 켜진 모듈 가운데 종류가 @p type 인 것의 매니페스트를 로드 순서대로 @p outManifests 에 채웁니다(에디터 확장 올리기). */
-        void collectLoadOrderOfType( const ModuleCatalog& catalog, ModuleType type, vector<const ModuleManifest*>& outManifests ) const;
+        /** @brief 켜진 모듈 가운데 종류가 @p type 인 것의 매니페스트를 로드 순서대로 @p outListManifest 에 채웁니다(에디터 확장 올리기). */
+        void collectLoadOrderOfType( const ModuleCatalog& catalog, ModuleType type, vector<const ModuleManifest*>& outListManifest ) const;
     };
 
     /**
@@ -142,11 +142,11 @@ namespace sw
         /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
         const ModuleManifest* findManifest( string_view name ) const;
         /** @brief 담긴 모듈 수입니다. */
-        size_t getManifestCount() const { return _manifests.size(); }
+        size_t getManifestCount() const { return _listManifest.size(); }
         /** @brief 담긴 모듈 전부입니다(표의 순서 — 켜진 것이 적재 순서대로 먼저). */
-        const vector<ModuleManifest>& getManifests() const { return _manifests; }
+        const vector<ModuleManifest>& getManifests() const { return _listManifest; }
         /** @brief 빌드와 같은 구성으로 다시 해석하는 명령(`resolve` 줄 — 실행 파일이 첫 칸)입니다. 모듈 창의 미리 보기가 씁니다. 줄이 없으면 비어 있습니다. */
-        const vector<string>& getPreviewCommand() const { return _previewCommands; }
+        const vector<string>& getPreviewCommand() const { return _listPreviewCommand; }
 
         /**
          * @brief @p targetMask(`ModuleTarget` 비트) 호스트의 적재 순서와 꺼진 모듈(이름 순)을 @p outResolution 에 채웁니다. Client 비트가 없으면 Server 실행 파일입니다.
@@ -163,7 +163,7 @@ namespace sw
         static uint8 getBuildTargetMask();
 
     private:
-        vector<ModuleManifest> _manifests;
-        vector<string>         _previewCommands;
+        vector<ModuleManifest> _listManifest;
+        vector<string>         _listPreviewCommand;
     };
 } // namespace sw

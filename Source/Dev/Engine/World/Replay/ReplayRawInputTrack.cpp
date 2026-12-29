@@ -37,7 +37,7 @@ namespace sw
             using GamepadData = decltype( RawInputEvent::_payload._gamepadData );
             using TouchData   = decltype( RawInputEvent::_payload._touchData );
             // 덩이는 RawInputEvent 를 바이트 그대로 싣는다. 크기나 칸 자리가 바뀌면 컴파일을 멈춘다. 파일 바이트가 바뀌는 것을 확인하고 기록 값을 고친다(다른 빌드의 녹화는 `ReplayFile` 의 빌드 id 가 거절한다).
-            static constexpr LayoutField kRecordedLayouts[] = {
+            static constexpr LayoutField kArrRecordedLayout[] = {
                 { sizeof( RawInputEvent ), 56 },
                 { sizeof( RawInputEvent::_payload ), 32 },
                 { offsetof( RawInputEvent, _type ), 0 },
@@ -57,7 +57,7 @@ namespace sw
 
             static constexpr bool matchesRecordedLayout()
             {
-                for ( const LayoutField& field : kRecordedLayouts )
+                for ( const LayoutField& field : kArrRecordedLayout )
                 {
                     if ( field._current != field._recorded )
                         return false;
@@ -79,7 +79,7 @@ namespace sw
     } // namespace
 
     ReplayRawInputTrack::ReplayRawInputTrack()
-        : _frames{}
+        : _listFrame{}
         , _startFrameIndex{ 0 }
         , _maxFrameCount{ 0 }
         , _bRecording{ SW_FALSE }
@@ -94,27 +94,27 @@ namespace sw
             SW_LOG_ERROR_ID( "Replay.RawInputFrameLimit", "Raw input recording needs a frame limit of 1 .. %# (got %#) - not started", kMaxFrameCount, maxFrameCount );
             return;
         }
-        _frames.clear();
+        _listFrame.clear();
         _startFrameIndex = 0;
         _maxFrameCount   = maxFrameCount;
         _bRecording      = SW_TRUE;
     }
 
-    void ReplayRawInputTrack::recordFrame( RealSeconds deltaTime, const vector<RawInputEvent>& events )
+    void ReplayRawInputTrack::recordFrame( RealSeconds deltaTime, const vector<RawInputEvent>& listEvent )
     {
         if ( _bRecording == SW_FALSE )
             return;
 
         ReplayRawInputFrame frame{};
-        frame._deltaTime = deltaTime.count();
-        frame._rawEvents = events;
+        frame._deltaTime    = deltaTime.count();
+        frame._listRawEvent = listEvent;
         // 녹화한 이벤트는 재생할 때 다시 가상 이벤트로 표시된다. 파일에는 원래 출처를 남기지 않는다.
-        for ( RawInputEvent& event : frame._rawEvents )
+        for ( RawInputEvent& event : frame._listRawEvent )
         {
             event._bSynthetic = SW_FALSE;
         }
-        _frames.push_back( std::move( frame ) );
-        if ( _frames.size() >= _maxFrameCount )
+        _listFrame.push_back( std::move( frame ) );
+        if ( _listFrame.size() >= _maxFrameCount )
             stopRecording();
     }
 
@@ -124,16 +124,16 @@ namespace sw
             return;
 
         _bRecording = SW_FALSE;
-        SW_LOG_INFO_ID( "Replay.RawInputRecorded", "Raw input recording stopped (%# frames)", static_cast<int32>( _frames.size() ) );
+        SW_LOG_INFO_ID( "Replay.RawInputRecorded", "Raw input recording stopped (%# frames)", static_cast<int32>( _listFrame.size() ) );
     }
 
-    void ReplayRawInputTrack::emitFrame( uint32 frameIndex, vector<RawInputEvent>& outEvents )
+    void ReplayRawInputTrack::emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent )
     {
         const uint32 recordedIndex = frameIndex + _startFrameIndex;
-        if ( recordedIndex >= _frames.size() )
+        if ( recordedIndex >= _listFrame.size() )
             return;
-        const vector<RawInputEvent>& events = _frames[recordedIndex]._rawEvents;
-        outEvents.insert( outEvents.end(), events.begin(), events.end() );
+        const vector<RawInputEvent>& listEvent = _listFrame[recordedIndex]._listRawEvent;
+        outListEvent.insert( outListEvent.end(), listEvent.begin(), listEvent.end() );
     }
 
     void ReplayRawInputTrack::seekTo( InputSubsystem& input, uint32 frameIndex )
@@ -142,17 +142,17 @@ namespace sw
         // 원시 이벤트는 누름과 뗌처럼 방향이 있는 전이라 목표 프레임만 다시 넣으면 상태가 틀린다. 처음부터 그 프레임 직전까지 다시 재생한다.
         SW_ASSERT( input.isVirtualInputAttached( *this ) == false ); // 시작 프레임을 바꾸므로 재생 중이면 붙임을 먼저 푼다
         VirtualInputScript prefix;
-        vector<float32>    deltaSeconds;
-        deltaSeconds.reserve( endIndex );
+        vector<float32>    listDeltaSecond;
+        listDeltaSecond.reserve( endIndex );
         for ( uint32 index = 0; index < endIndex; ++index )
         {
-            for ( const RawInputEvent& event : _frames[index]._rawEvents )
+            for ( const RawInputEvent& event : _listFrame[index]._listRawEvent )
             {
                 prefix.addEvent( index, event );
             }
-            deltaSeconds.push_back( _frames[index]._deltaTime );
+            listDeltaSecond.push_back( _listFrame[index]._deltaTime );
         }
-        input.runVirtualFrames( prefix, deltaSeconds );
+        input.runVirtualFrames( prefix, listDeltaSecond );
         _startFrameIndex = endIndex;
     }
 
@@ -160,20 +160,20 @@ namespace sw
     {
         for ( uint32 frameIndex = 0; frameIndex < getFrameCount(); ++frameIndex )
         {
-            const ReplayRawInputFrame& frame = _frames[frameIndex];
+            const ReplayRawInputFrame& frame = _listFrame[frameIndex];
             vector<uint8>              bytes;
-            bytes.reserve( ReplayRawInputTrackInternal::kMinChunkBytes + frame._rawEvents.size() * sizeof( RawInputEvent ) );
+            bytes.reserve( ReplayRawInputTrackInternal::kMinChunkBytes + frame._listRawEvent.size() * sizeof( RawInputEvent ) );
             ByteOrderCodec::appendFloat32( bytes, frame._deltaTime );
-            ByteOrderCodec::appendUint32( bytes, static_cast<uint32>( frame._rawEvents.size() ) );
-            const uint8* const pEventBytes = reinterpret_cast<const uint8*>( frame._rawEvents.data() );
-            bytes.insert( bytes.end(), pEventBytes, pEventBytes + frame._rawEvents.size() * sizeof( RawInputEvent ) );
+            ByteOrderCodec::appendUint32( bytes, static_cast<uint32>( frame._listRawEvent.size() ) );
+            const uint8* const pEventBytes = reinterpret_cast<const uint8*>( frame._listRawEvent.data() );
+            bytes.insert( bytes.end(), pEventBytes, pEventBytes + frame._listRawEvent.size() * sizeof( RawInputEvent ) );
             outFile.addChunk( ReplayTrack::RawInput, frameIndex, std::move( bytes ) );
         }
     }
 
     bool ReplayRawInputTrack::readChunks( const ReplayFile& file, string_view sourceName )
     {
-        vector<ReplayRawInputFrame> frames;
+        vector<ReplayRawInputFrame> listFrame;
         for ( const ReplayChunk& chunk : file.getChunks() )
         {
             if ( chunk._track != ReplayTrack::RawInput )
@@ -183,17 +183,17 @@ namespace sw
             ReplayRawInputFrame frame{};
             frame._deltaTime        = reader.readFloat32();
             const uint32 eventCount = reader.readUint32();
-            const bool   bRead      = chunk._tick == frames.size() && frame._deltaTime >= 0.0f &&
-                                      reader.readPodList( frame._rawEvents, eventCount ) && reader.isFullyRead() &&
-                                      VectorUtil::allOf( frame._rawEvents, &ReplayRawInputTrackInternal::isPlayableEvent );
+            const bool   bRead      = chunk._tick == listFrame.size() && frame._deltaTime >= 0.0f &&
+                                      reader.readPodList( frame._listRawEvent, eventCount ) && reader.isFullyRead() &&
+                                      VectorUtil::allOf( frame._listRawEvent, &ReplayRawInputTrackInternal::isPlayableEvent );
             if ( bRead == false )
             {
-                SW_LOG_ERROR_ID( "Replay.RawInputChunkBroken", "Replay '%#': raw input chunk of frame %# is broken (expected frame %#)", sourceName, chunk._tick, static_cast<uint32>( frames.size() ) );
+                SW_LOG_ERROR_ID( "Replay.RawInputChunkBroken", "Replay '%#': raw input chunk of frame %# is broken (expected frame %#)", sourceName, chunk._tick, static_cast<uint32>( listFrame.size() ) );
                 return false;
             }
-            frames.push_back( std::move( frame ) );
+            listFrame.push_back( std::move( frame ) );
         }
-        _frames          = std::move( frames );
+        _listFrame       = std::move( listFrame );
         _startFrameIndex = 0;
         _bRecording      = SW_FALSE;
         return true;
@@ -230,7 +230,7 @@ namespace sw
 
     void ReplayRawInputTrack::clear()
     {
-        _frames.clear();
+        _listFrame.clear();
         _startFrameIndex = 0;
         _maxFrameCount   = 0;
         _bRecording      = SW_FALSE;
@@ -239,7 +239,7 @@ namespace sw
     float32 ReplayRawInputTrack::getTotalDuration() const
     {
         float32 totalSec = 0.0f;
-        for ( const ReplayRawInputFrame& frame : _frames )
+        for ( const ReplayRawInputFrame& frame : _listFrame )
         {
             totalSec += frame._deltaTime;
         }

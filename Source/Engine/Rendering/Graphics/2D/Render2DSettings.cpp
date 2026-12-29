@@ -30,7 +30,7 @@ namespace sw
     } // namespace
 
     Render2DSettings::Render2DSettings()
-        : _sortingLayers{}
+        : _listSortingLayer{}
         , _sortAxis{ 0.0f, 0.0f, 1.0f }
         , _defaultLayerIndex{ 0 }
         , _sortMode{ TransparencySortMode::Auto }
@@ -74,9 +74,9 @@ namespace sw
             context.addError( "Render2DSettings.SortingLayersMissingMustList", "<SortingLayers> is missing (it must list at least 'Default')" );
             return false;
         }
-        if ( _sortingLayers.size() > kMaxSortingLayerCount )
+        if ( _listSortingLayer.size() > kMaxSortingLayerCount )
         {
-            context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", _sortingLayers.size(), kMaxSortingLayerCount );
+            context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", _listSortingLayer.size(), kMaxSortingLayerCount );
             return false;
         }
         const optional<uint32> defaultIndex = findSortingLayer( hashed_string( Internal::kDefaultLayerName ) );
@@ -124,14 +124,14 @@ namespace sw
                 context.addError( "Render2DSettings.SortingLayerListedTwice", "sorting layer '%#' is listed twice", layerName.c_str() );
                 return false;
             }
-            _sortingLayers.push_back( layerName );
+            _listSortingLayer.push_back( layerName );
         }
         return true;
     }
 
     optional<uint32> Render2DSettings::findSortingLayer( const hashed_string& layerName ) const
     {
-        return VectorUtil::findIndex<uint32>( _sortingLayers, layerName );
+        return VectorUtil::findIndex<uint32>( _listSortingLayer, layerName );
     }
 
     uint32 Render2DSettings::makeSortKey( uint32 layerIndex, int32 orderInLayer )

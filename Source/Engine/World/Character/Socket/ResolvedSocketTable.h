@@ -3,7 +3,7 @@
  * @brief 해석된 외형의 소켓 테이블입니다. 몸 소켓과 장착 부품 소켓을 한 이름 공간으로 내보냅니다(부품 소켓은 슬롯 이름이 앞에 붙습니다. 예: `MainHand.Muzzle`).
  * @details 외형을 해석할 때마다(`beginResolve`, 유닛마다 `addUnit`, `endResolve`) 다시 만들지만 이름에서 번호(`SocketID`)로 가는 매핑은 유지한다. 무기를
  *          바꿔도 `MainHand.Muzzle` 은 같은 번호이고 새 무기의 총구를 가리키므로, 붙어 있던 이펙트, 사운드, 게임 코드가 끊기지 않는다. 이번 해석에
- *          없는 이름은 번호를 지우지 않고 꺼 둔다(`isSocketActive`). 후보 목록(`SocketDef::_fallbacks`)은 `endResolve` 가 해석한다.
+ *          없는 이름은 번호를 지우지 않고 꺼 둔다(`isSocketActive`). 후보 목록(`SocketDef::_listFallback`)은 `endResolve` 가 해석한다.
  *
  *          변환은 유닛 공간이다. 유닛(애니메이션 단위 하나 = GameObject 하나)의 본 배열로 계산하고, 월드가 필요하면 유닛의 월드 행렬을 곱한다
  *          (`tryGetSocketTransform` 이 `SocketPoseView` 로 한 번에 처리한다). 본 기준 소켓은 본 비율 보정이 옮긴 본을 그대로 따르고, 표면 기준 소켓
@@ -39,8 +39,8 @@ namespace sw
      */
     struct SocketPoseView
     {
-        vector_reference<const CharacterBoneArray* const> _unitBones{};
-        vector_reference<const float4x4>                  _unitWorlds{};
+        vector_reference<const CharacterBoneArray* const> _listUnitBones{};
+        vector_reference<const float4x4>                  _listUnitWorld{};
     };
 
     /** @brief 해석된 외형 하나의 소켓 표입니다. */
@@ -75,7 +75,7 @@ namespace sw
         /** @brief 이름(접두어 포함)의 번호입니다. 한 번도 나온 적 없는 이름이면 `kInvalidSocketID` 입니다(꺼진 소켓은 번호가 있습니다). */
         SocketID findSocket( const hashed_string& fullName ) const;
         /** @brief 후보 중 지금 켜진 첫 소켓입니다(외형 데이터의 "벨트 걸이 → 허리" 같은 목록). 없으면 `kInvalidSocketID` 입니다. */
-        SocketID findFirstActiveSocket( vector_reference<const hashed_string> candidates ) const;
+        SocketID findFirstActiveSocket( vector_reference<const hashed_string> listCandidate ) const;
         /** @brief 이번 해석에 있는 소켓이면 true 입니다. */
         bool isSocketActive( SocketID socketID ) const;
         /** @brief 후보 목록을 따라간 실제 소켓입니다(후보가 없거나 모두 꺼졌으면 자기). 꺼진 소켓이면 `kInvalidSocketID` 입니다. */
@@ -87,7 +87,7 @@ namespace sw
         /** @brief 소켓 정의(층을 합친 것)입니다. 없으면 nullptr 입니다. */
         const SocketDef* findSocketDef( SocketID socketID ) const;
         /** @brief 지금까지 나온 이름 수입니다(꺼진 것 포함). */
-        uint32 getSocketCount() const { return static_cast<uint32>( _slots.size() ); }
+        uint32 getSocketCount() const { return static_cast<uint32>( _listSlot.size() ); }
 
         /**
          * @brief 소켓(후보를 따라간 실제 소켓)의 부모 본 기준 로컬 변환입니다. 표면 기준 소켓은 체형 보정(`applyShapedGeometry`)을 더합니다.
@@ -133,8 +133,8 @@ namespace sw
         const Unit*      findUnit( uint32 unitIndex ) const;
 
     private:
-        vector<Slot>                           _slots;
-        vector<Unit>                           _units;
-        unordered_map<hashed_string, SocketID> _nameToSocket;
+        vector<Slot>                           _listSlot;
+        vector<Unit>                           _listUnit;
+        unordered_map<hashed_string, SocketID> _mapNameToSocket;
     };
 } // namespace sw

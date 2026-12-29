@@ -15,7 +15,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( GitChangeCommandsTest, ParsesPorcelainStatus )
 {
-    const vector<string> lines = {
+    const vector<string> listLine = {
         " M Content/game/hub/resource/maps/hub/editortest.scene.xml",
         "M  Source/Editor/a.cpp",
         "A  Source/Editor/new.h",
@@ -25,21 +25,21 @@ SW_TEST_CASE( GitChangeCommandsTest, ParsesPorcelainStatus )
         "UU Source/conflict.cpp",
         "",
     };
-    vector<SourceControlChange> changes;
-    SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( lines, changes ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 7 ), changes.size() );
-    SW_EXPECT_TRUE( changes[0]._type == SourceControlChangeType::Modified );
-    SW_EXPECT_FALSE( changes[0]._bStaged );
-    SW_EXPECT_EQUAL( string( "Content/game/hub/resource/maps/hub/editortest.scene.xml" ), changes[0]._path );
-    SW_EXPECT_TRUE( changes[1]._bStaged );
-    SW_EXPECT_TRUE( changes[2]._type == SourceControlChangeType::Added );
-    SW_EXPECT_TRUE( changes[3]._type == SourceControlChangeType::Deleted );
-    SW_EXPECT_TRUE( changes[4]._type == SourceControlChangeType::Renamed );
-    SW_EXPECT_EQUAL( string( "Content/a.material" ), changes[4]._originalPath );
-    SW_EXPECT_EQUAL( string( "Content/b.material" ), changes[4]._path );
-    SW_EXPECT_TRUE( changes[5]._type == SourceControlChangeType::Untracked );
-    SW_EXPECT_EQUAL( string( "Content/with space.txt" ), changes[5]._path );
-    SW_EXPECT_TRUE( changes[6]._type == SourceControlChangeType::Conflicted );
+    vector<SourceControlChange> listChange;
+    SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 7 ), listChange.size() );
+    SW_EXPECT_TRUE( listChange[0]._type == SourceControlChangeType::Modified );
+    SW_EXPECT_FALSE( listChange[0]._bStaged );
+    SW_EXPECT_EQUAL( string( "Content/game/hub/resource/maps/hub/editortest.scene.xml" ), listChange[0]._path );
+    SW_EXPECT_TRUE( listChange[1]._bStaged );
+    SW_EXPECT_TRUE( listChange[2]._type == SourceControlChangeType::Added );
+    SW_EXPECT_TRUE( listChange[3]._type == SourceControlChangeType::Deleted );
+    SW_EXPECT_TRUE( listChange[4]._type == SourceControlChangeType::Renamed );
+    SW_EXPECT_EQUAL( string( "Content/a.material" ), listChange[4]._originalPath );
+    SW_EXPECT_EQUAL( string( "Content/b.material" ), listChange[4]._path );
+    SW_EXPECT_TRUE( listChange[5]._type == SourceControlChangeType::Untracked );
+    SW_EXPECT_EQUAL( string( "Content/with space.txt" ), listChange[5]._path );
+    SW_EXPECT_TRUE( listChange[6]._type == SourceControlChangeType::Conflicted );
 }
 
 /**
@@ -47,9 +47,9 @@ SW_TEST_CASE( GitChangeCommandsTest, ParsesPorcelainStatus )
  */
 SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownStatusPairs )
 {
-    vector<SourceControlChange> changes;
-    SW_EXPECT_FALSE( GitChangeCommands::parseStatusOutput( { " M ok.txt", "   blank.txt" }, changes ) );
-    SW_EXPECT_TRUE( changes.empty() );
+    vector<SourceControlChange> listChange;
+    SW_EXPECT_FALSE( GitChangeCommands::parseStatusOutput( { " M ok.txt", "   blank.txt" }, listChange ) );
+    SW_EXPECT_TRUE( listChange.empty() );
 }
 
 /**
@@ -57,12 +57,12 @@ SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownStatusPairs )
  */
 SW_TEST_CASE( GitChangeCommandsTest, SkipsWarningLinesAmongStatusLines )
 {
-    vector<SourceControlChange> changes;
-    const vector<string>        lines = { "warning: could not open directory 'locked/': Permission denied", " M ok.txt", "hint: use --no-optional-locks", "?? new.txt" };
-    SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( lines, changes ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, changes.size() );
-    SW_EXPECT_EQUAL( string( "ok.txt" ), changes[0]._path );
-    SW_EXPECT_TRUE( changes[1]._type == SourceControlChangeType::Untracked );
+    vector<SourceControlChange> listChange;
+    const vector<string>        listLine = { "warning: could not open directory 'locked/': Permission denied", " M ok.txt", "hint: use --no-optional-locks", "?? new.txt" };
+    SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() );
+    SW_EXPECT_EQUAL( string( "ok.txt" ), listChange[0]._path );
+    SW_EXPECT_TRUE( listChange[1]._type == SourceControlChangeType::Untracked );
 }
 
 /**
@@ -75,7 +75,7 @@ SW_TEST_CASE( GitChangeCommandsTest, RevertOnlyTrackedChanges )
     SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Untracked, false } ) );
     SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Conflicted, false } ) );
     const ProcessCommand revert = GitChangeCommands::makeRevertCommand( "Content/a.material" );
-    SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._arguments.back() );
+    SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._listArgument.back() );
 }
 
 /**
@@ -88,9 +88,9 @@ SW_TEST_CASE( GitChangeCommandsTest, PathArgumentsFollowTheOptionTerminator )
     for ( const ProcessCommand& command : { lfs.makeLockCommand( path ), lfs.makeUnlockCommand( path ), GitChangeCommands::makeDiffCommand( path ),
                                             GitChangeCommands::makeHistoryCommand( path ), GitChangeCommands::makeRevertCommand( path ) } )
     {
-        SW_REQUIRE_TRUE( command._arguments.size() >= 2 );
-        SW_EXPECT_EQUAL( string( path ), command._arguments.back() );
-        SW_EXPECT_EQUAL( string( "--" ), command._arguments[command._arguments.size() - 2] );
+        SW_REQUIRE_TRUE( command._listArgument.size() >= 2 );
+        SW_EXPECT_EQUAL( string( path ), command._listArgument.back() );
+        SW_EXPECT_EQUAL( string( "--" ), command._listArgument[command._listArgument.size() - 2] );
     }
 }
 

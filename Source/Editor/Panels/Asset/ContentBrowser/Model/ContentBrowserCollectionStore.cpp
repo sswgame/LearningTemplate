@@ -64,34 +64,34 @@ namespace sw::editor
 
     string ContentBrowserCollection::getAssetID( size_t index ) const
     {
-        return AssetIndex::toCurrentPath( _assetReferences[index] );
+        return AssetIndex::toCurrentPath( _listAssetReference[index] );
     }
 
     bool ContentBrowserCollection::add( string_view assetID )
     {
         string reference = ContentBrowserCollectionStoreInternal::toReference( assetID );
-        if ( _assetReferenceSet.insert( reference ).second == false )
+        if ( _uniqueAssetReference.insert( reference ).second == false )
             return false;
-        _assetReferences.push_back( std::move( reference ) );
+        _listAssetReference.push_back( std::move( reference ) );
         return true;
     }
 
     bool ContentBrowserCollection::remove( string_view assetID )
     {
         const string reference = ContentBrowserCollectionStoreInternal::toReference( assetID );
-        if ( _assetReferenceSet.erase( reference ) == 0 )
+        if ( _uniqueAssetReference.erase( reference ) == 0 )
             return false;
-        (void)VectorUtil::removeValue( _assetReferences, reference ); // 색인에 있었으니 목록에도 있다
+        (void)VectorUtil::removeValue( _listAssetReference, reference ); // 색인에 있었으니 목록에도 있다
         return true;
     }
 
     ContentBrowserCollectionStore::ContentBrowserCollectionStore()
-        : _savedSearches{}
-        , _collections{}
+        : _listSavedSearch{}
+        , _listCollection{}
         , _localBaseline{}
         , _sharedBaseline{}
-        , _localChangedList{}
-        , _sharedChangedList{}
+        , _listLocalChanged{}
+        , _listSharedChanged{}
         , _bLocalUnread{ SW_FALSE }
         , _bSharedUnread{ SW_FALSE }
         , _reserved{ 0 }
@@ -102,7 +102,7 @@ namespace sw::editor
     {
         string key( 1, type );
         key.append( name.data(), name.size() );
-        ( bShared ? _sharedChangedList : _localChangedList ).insert( std::move( key ) );
+        ( bShared ? _listSharedChanged : _listLocalChanged ).insert( std::move( key ) );
     }
 
     bool ContentBrowserCollectionStore::saveSearch( const ContentBrowserSavedSearch& search )
@@ -112,7 +112,7 @@ namespace sw::editor
         ContentBrowserSavedSearch clean = search;
         clean._name                     = ContentBrowserCollectionStoreInternal::sanitize( search._name );
         markChanged( ContentBrowserCollectionStoreInternal::kSearchType, clean._name, clean._bShared );
-        for ( ContentBrowserSavedSearch& existing : _savedSearches )
+        for ( ContentBrowserSavedSearch& existing : _listSavedSearch )
         {
             if ( existing._name == clean._name && existing._bShared == clean._bShared )
             {
@@ -120,17 +120,17 @@ namespace sw::editor
                 return true;
             }
         }
-        _savedSearches.push_back( std::move( clean ) );
+        _listSavedSearch.push_back( std::move( clean ) );
         return true;
     }
 
     bool ContentBrowserCollectionStore::removeSearch( string_view name, bool bShared )
     {
         const string cleanName  = ContentBrowserCollectionStoreInternal::sanitize( name );
-        const size_t sizeBefore = _savedSearches.size();
-        VectorUtil::removeIf( _savedSearches, [&cleanName, bShared]( const ContentBrowserSavedSearch& search )
+        const size_t sizeBefore = _listSavedSearch.size();
+        VectorUtil::removeIf( _listSavedSearch, [&cleanName, bShared]( const ContentBrowserSavedSearch& search )
         { return search._name == cleanName && search._bShared == bShared; } );
-        if ( _savedSearches.size() == sizeBefore )
+        if ( _listSavedSearch.size() == sizeBefore )
             return false;
         markChanged( ContentBrowserCollectionStoreInternal::kSearchType, cleanName, bShared );
         return true;
@@ -142,17 +142,17 @@ namespace sw::editor
             return false;
         const string cleanName = ContentBrowserCollectionStoreInternal::sanitize( name );
         markChanged( ContentBrowserCollectionStoreInternal::kCollectionType, cleanName, bShared );
-        _collections.push_back( ContentBrowserCollection{ cleanName, bShared } );
+        _listCollection.push_back( ContentBrowserCollection{ cleanName, bShared } );
         return true;
     }
 
     bool ContentBrowserCollectionStore::removeCollection( string_view name, bool bShared )
     {
         const string cleanName  = ContentBrowserCollectionStoreInternal::sanitize( name );
-        const size_t sizeBefore = _collections.size();
-        VectorUtil::removeIf( _collections, [&cleanName, bShared]( const ContentBrowserCollection& collection )
+        const size_t sizeBefore = _listCollection.size();
+        VectorUtil::removeIf( _listCollection, [&cleanName, bShared]( const ContentBrowserCollection& collection )
         { return collection.getName() == cleanName && collection.isShared() == bShared; } );
-        if ( _collections.size() == sizeBefore )
+        if ( _listCollection.size() == sizeBefore )
             return false;
         markChanged( ContentBrowserCollectionStoreInternal::kCollectionType, cleanName, bShared );
         return true;
@@ -179,7 +179,7 @@ namespace sw::editor
     const ContentBrowserCollection* ContentBrowserCollectionStore::findCollection( string_view name, bool bShared ) const
     {
         const string cleanName = ContentBrowserCollectionStoreInternal::sanitize( name ); // 저장한 이름은 정리한 것이다
-        for ( const ContentBrowserCollection& collection : _collections )
+        for ( const ContentBrowserCollection& collection : _listCollection )
         {
             if ( collection.getName() == cleanName && collection.isShared() == bShared )
                 return &collection;
@@ -196,12 +196,12 @@ namespace sw::editor
     {
         using Internal = ContentBrowserCollectionStoreInternal;
         StringBuilder<constant::buffer::kMax4096> text;
-        for ( const ContentBrowserSavedSearch& search : _savedSearches )
+        for ( const ContentBrowserSavedSearch& search : _listSavedSearch )
         {
             if ( search._bShared == bShared )
                 Internal::appendSearch( text, search );
         }
-        for ( const ContentBrowserCollection& collection : _collections )
+        for ( const ContentBrowserCollection& collection : _listCollection )
         {
             if ( collection.isShared() == bShared )
                 Internal::appendCollection( text, collection );
@@ -216,7 +216,7 @@ namespace sw::editor
         const string_view                         name = key.substr( 1 );
         if ( key.front() == Internal::kSearchType )
         {
-            for ( const ContentBrowserSavedSearch& search : _savedSearches )
+            for ( const ContentBrowserSavedSearch& search : _listSavedSearch )
             {
                 if ( search._name == name && search._bShared == bShared )
                     Internal::appendSearch( text, search );
@@ -235,25 +235,25 @@ namespace sw::editor
         if ( key.front() == ContentBrowserCollectionStoreInternal::kSearchType )
         {
             (void)removeSearch( name, bShared );
-            for ( const ContentBrowserSavedSearch& search : source._savedSearches )
+            for ( const ContentBrowserSavedSearch& search : source._listSavedSearch )
             {
                 if ( search._name == name && search._bShared == bShared )
-                    _savedSearches.push_back( search );
+                    _listSavedSearch.push_back( search );
             }
             return;
         }
         (void)removeCollection( name, bShared );
         if ( const ContentBrowserCollection* pCollection = source.findCollection( name, bShared ) )
-            _collections.push_back( *pCollection );
+            _listCollection.push_back( *pCollection );
     }
 
     bool ContentBrowserCollectionStore::fromText( string_view text, bool bShared )
     {
-        VectorUtil::removeIf( _savedSearches, [bShared]( const ContentBrowserSavedSearch& search )
+        VectorUtil::removeIf( _listSavedSearch, [bShared]( const ContentBrowserSavedSearch& search )
         { return search._bShared == bShared; } );
-        VectorUtil::removeIf( _collections, [bShared]( const ContentBrowserCollection& collection )
+        VectorUtil::removeIf( _listCollection, [bShared]( const ContentBrowserCollection& collection )
         { return collection.isShared() == bShared; } );
-        vector<string_view> columns;
+        vector<string_view> listColumn;
         bool                bAllKnown = true;
         for ( string_view line : StringUtil::split( text, "\n" ) )
         {
@@ -261,25 +261,25 @@ namespace sw::editor
                 line = line.substr( 0, line.size() - 1 );
             if ( line.empty() )
                 continue;
-            columns                    = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
-            const bool bSearchLine     = columns.size() == 4 && columns[0] == "search" && columns[1].empty() == false;
-            const bool bCollectionLine = columns.size() == 3 && columns[0] == "collection" && columns[1].empty() == false;
+            listColumn                 = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
+            const bool bSearchLine     = listColumn.size() == 4 && listColumn[0] == "search" && listColumn[1].empty() == false;
+            const bool bCollectionLine = listColumn.size() == 3 && listColumn[0] == "collection" && listColumn[1].empty() == false;
             if ( bSearchLine )
             {
-                (void)saveSearch( ContentBrowserSavedSearch{ string( columns[1] ), string( columns[2] ), string( columns[3] ), bShared } );
+                (void)saveSearch( ContentBrowserSavedSearch{ string( listColumn[1] ), string( listColumn[2] ), string( listColumn[3] ), bShared } );
                 continue;
             }
             if ( bCollectionLine )
             {
-                if ( findCollection( columns[1], bShared ) == nullptr )
-                    (void)createCollection( columns[1], bShared );
-                if ( columns[2].empty() == false )
-                    (void)addToCollection( columns[1], bShared, columns[2] ); // 옛 경로 줄은 여기서 GUID 가 된다
+                if ( findCollection( listColumn[1], bShared ) == nullptr )
+                    (void)createCollection( listColumn[1], bShared );
+                if ( listColumn[2].empty() == false )
+                    (void)addToCollection( listColumn[1], bShared, listColumn[2] ); // 옛 경로 줄은 여기서 GUID 가 된다
                 continue;
             }
             bAllKnown = false;
         }
-        ( bShared ? _sharedChangedList : _localChangedList ).clear(); // 읽은 것이 기준이다 — 읽는 동안 더한 것은 바꾼 항목이 아니다
+        ( bShared ? _listSharedChanged : _listLocalChanged ).clear(); // 읽은 것이 기준이다 — 읽는 동안 더한 것은 바꾼 항목이 아니다
         return bAllKnown;
     }
 
@@ -290,18 +290,18 @@ namespace sw::editor
             return false; // 밖의 판에 모르는 줄(병합 충돌 표시)이 있다 — 다시 쓰면 그 줄을 잃는다
         ContentBrowserCollectionStore before;
         (void)before.fromText( bShared ? _sharedBaseline : _localBaseline, bShared ); // 다 읽은 글만 기준이 된다(`loadFile`)
-        const set<string> changedSet = bShared ? _sharedChangedList : _localChangedList;
-        for ( const string& key : changedSet )
+        const set<string> uniqueChanged = bShared ? _listSharedChanged : _listLocalChanged;
+        for ( const string& key : uniqueChanged )
         {
             if ( onDisk.makeItemText( key, bShared ) != before.makeItemText( key, bShared ) )
                 return false; // 같은 항목을 밖에서도 고쳤다 — 어느 쪽을 남길지 고르지 않는다
         }
-        for ( const string& key : changedSet )
+        for ( const string& key : uniqueChanged )
         {
             onDisk.copyItemFrom( *this, key, bShared );
         }
-        (void)fromText( onDisk.toText( bShared ), bShared );               // 밖에서 바꾼 다른 항목을 받아들인다
-        ( bShared ? _sharedChangedList : _localChangedList ) = changedSet; // 쓰기가 지면 다음 저장이 다시 얹는다
+        (void)fromText( onDisk.toText( bShared ), bShared );                  // 밖에서 바꾼 다른 항목을 받아들인다
+        ( bShared ? _listSharedChanged : _listLocalChanged ) = uniqueChanged; // 쓰기가 지면 다음 저장이 다시 얹는다
         return true;
     }
 
@@ -352,7 +352,7 @@ namespace sw::editor
             return false;
         }
         baseline = text;
-        ( bShared ? _sharedChangedList : _localChangedList ).clear();
+        ( bShared ? _listSharedChanged : _listLocalChanged ).clear();
         return true;
     }
 

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 메트로배니아의 먹물 — 적을 맞힌 자리에서 검은 방울이 사방으로 튀고 떨어지는 한 번 터지기(MetroidvaniaViewComponent 가 자리를 옮겨 다시 튼다). 텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
-	<_emitters>
+	<_listEmitter>
 		<VFXEmitterDef _name="Ink" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _loopMode="Once"
 		               _maxParticles="18" _duration="0.1" _spawnRate="0" _lifetimeMin="0.3" _lifetimeMax="0.6"
 		               _velocityMin="-2.2, -0.5, -0.4" _velocityMax="2.2, 2.6, 0.4" _gravity="0, -9.8, 0">
-			<_bursts><VFXBurstDef _time="0" _count="18"/></_bursts>
-			<_sizeOverLife><_keys><FloatCurveKey _time="0" _value="0.16" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.05" _interpolation="Linear"/></_keys></_sizeOverLife>
+			<_listBurst><VFXBurstDef _time="0" _count="18"/></_listBurst>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.16" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.05" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>
-				<_red><_keys><FloatCurveKey _time="0" _value="0.02" _interpolation="Linear"/></_keys></_red>
-				<_green><_keys><FloatCurveKey _time="0" _value="0.01" _interpolation="Linear"/></_keys></_green>
-				<_blue><_keys><FloatCurveKey _time="0" _value="0.04" _interpolation="Linear"/></_keys></_blue>
-				<_alpha><_keys><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_keys></_alpha>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.02" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.01" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.04" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
 			</_colorOverLife>
 		</VFXEmitterDef>
-	</_emitters>
+	</_listEmitter>
 </VFXEffectDef>

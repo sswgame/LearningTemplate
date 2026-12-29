@@ -97,21 +97,21 @@ namespace sw
         }
 
         /** @brief `haptic.play <효과> [배율]` — 0 번 패드에 진동 효과를 처음부터 겹쳐 겁니다. */
-        DevCommandResult runPlayHaptic( const vector<string>& arguments )
+        DevCommandResult runPlayHaptic( const vector<string>& listArgument )
         {
             float32 scale = 1.0f;
-            if ( arguments.size() > 1 && StringUtil::parseFloat( arguments[1], scale ) == false )
-                return DevCommandFailure::makeFormat( "not a number: %#", arguments[1] );
+            if ( listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], scale ) == false )
+                return DevCommandFailure::makeFormat( "not a number: %#", listArgument[1] );
             GamepadDevice* const pPad = findFirstGamepad();
             if ( pPad == nullptr )
                 return DevCommandFailure::make( "no gamepad slot 0" );
-            const expected<string, DevCommandFailure> effectPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
+            const expected<string, DevCommandFailure> effectPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
             if ( effectPath.has_value() == false )
                 return DevCommandFailure::make( effectPath.error() );
             shared_ptr<HapticEffectDef> pEffect = make_shared<HapticEffectDef>();
             if ( pEffect->loadFromAsset( AssetID{ *effectPath } ) == false || pPad->playHaptic( std::move( pEffect ), scale ) == false )
-                return DevCommandFailure::makeFormat( "could not play %#", arguments[0] );
-            return DevCommandReply::okFormat( "playing %#", arguments[0] );
+                return DevCommandFailure::makeFormat( "could not play %#", listArgument[0] );
+            return DevCommandReply::okFormat( "playing %#", listArgument[0] );
         }
 
         /**

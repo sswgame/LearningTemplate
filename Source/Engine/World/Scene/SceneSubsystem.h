@@ -242,7 +242,7 @@ namespace sw
         /** @brief 미리보기 씬의 정책입니다. 미리보기 씬이 아니면 nullptr 입니다. */
         const ScenePreviewPolicy* findPreviewPolicy( const Scene* pScene ) const;
         /** @brief 미리보기 씬 목록입니다(만든 순서). */
-        const vector<PreviewSceneEntry>& getPreviewScenes() const { return _previewScenes; }
+        const vector<PreviewSceneEntry>& getPreviewScenes() const { return _listPreviewScene; }
 
         /**
          * @brief 툴(인스펙터 · 선택 · 기즈모)이 겨누는 씬을 고릅니다. 로드된 씬이나 미리보기 씬이어야 하고, 아니면 false 입니다(바뀌지 않음).
@@ -329,13 +329,13 @@ namespace sw
          */
         [[nodiscard]] bool startLoadLeakCheck( string_view path, uint32 measuredRounds ) { return _leakCheck.start( path, measuredRounds ); }
         /** @brief 로드된 씬을 모두 반환합니다. */
-        const vector<unique_ptr<Scene>>& getLoadedScenes() const { return _loadedScenes; }
+        const vector<unique_ptr<Scene>>& getLoadedScenes() const { return _listLoadedScene; }
         /**
-         * @brief 올라와 있는 모든 씬(로드된 씬, 미리보기 씬 차례)을 @p outScenes 에 모읍니다(비우고 채운다).
+         * @brief 올라와 있는 모든 씬(로드된 씬, 미리보기 씬 차례)을 @p outListScene 에 모읍니다(비우고 채운다).
          * @details "어느 씬을 훑을 것인가" 를 한 곳에서 정한다 — 모듈 경계(언로드 전에 그 모듈의 컴포넌트를 지우기 · 틱 단계 다시 짓기)와 씬 사이 참조 검사
          *          (`GameObjectReference::tryGetReferenceTo`)는 모든 씬이 대상이다. 미리보기 씬을 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다.
          */
-        void collectAllScenes( vector<Scene*>& outScenes ) const;
+        void collectAllScenes( vector<Scene*>& outListScene ) const;
         /** @brief 이 매니저와 그 씬이 쓰는 엔진 서비스 묶음입니다. */
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
 
@@ -379,9 +379,9 @@ namespace sw
             mutex                    _mutex;
             unique_ptr<Scene> _scene SW_GUARDED_BY( _mutex ); ///< 워커가 지은 씬 — 워커가 넣고 게임 스레드가 꺼낸다
             /// 쿠킹 목록(`ScenePreloadList`)이 없는 씬에서 워커가 지은 씬으로 모은 미리 읽을 에셋 — 게임 스레드가 나눈 등록 앞에서 꺼내 미리 읽기를 세운다
-            vector<string> _preloadAssets SW_GUARDED_BY( _mutex );
-            atomic<bool>                  _bReady{ SW_FALSE };
-            atomic<bool>                  _bAccepting{ true };
+            vector<string> _listPreloadAsset SW_GUARDED_BY( _mutex );
+            atomic<bool>                     _bReady{ SW_FALSE };
+            atomic<bool>                     _bAccepting{ true };
             /// 지금 로드의 중단 원천(`dispatchLoad` 가 로드마다 새로 만들고 토큰을 잡 인자로 넘긴다 — 게임 스레드만 만진다). `requestAsyncLoadStop`(종료)과
             /// 다른 경로의 요청이 대기열에 들 때(밀려난 로드) 올린다. `Scene::instantiate` 가 씬 오브젝트마다 읽는다
             StopSource               _stop;
@@ -394,11 +394,11 @@ namespace sw
         /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`suspendActiveSceneUpdate`)에는 틱하지 않습니다. */
         void update( GameSeconds deltaTime );
         /**
-         * @brief 이번 프레임에 그려질 미리보기 씬(@p drawnSceneKeys)을 실제 경과로 틱합니다. 배속은 그 씬의 세계 시계가 곱하고, 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
+         * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 실제 경과로 틱합니다. 배속은 그 씬의 세계 시계가 곱하고, 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
          * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::Frame::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).
          *          정책이 `ScenePreviewTick::External` 이거나 키가 목록에 없는 씬은 건너뜁니다. 틱 중에 미리보기 씬을 만들거나 내리지 마십시오.
          */
-        void updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> drawnSceneKeys );
+        void updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey );
         /** @brief 로드된 씬을 내리고 종료합니다(`shutdownSubsystem` 과 소멸자가 부른다). */
         void shutdown();
         /**
@@ -434,9 +434,9 @@ namespace sw
         void updateChunkWait();
         /** @brief 씬 @p path 의 프리로드 목록으로 세트를 만듭니다(붙들기 포함). 목록이 없거나 비었거나 껐으면 nullptr 입니다. */
         unique_ptr<PreloadJob> createScenePreload( string_view path ) const;
-        /** @brief 경로 @p assets 로 세트를 만듭니다(붙들기 포함). 비었으면 nullptr 입니다. 쿠킹 목록과 워커가 모은 목록이 같은 설정으로 선다. */
-        unique_ptr<PreloadJob> createScenePreload( vector<string> assets ) const;
-        /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_preloadAssets`)을 꺼내, 세운 미리 읽기가 없고 대기열이 비었으면 세트를 세우고 첫 요청을 냅니다. */
+        /** @brief 경로 @p listAsset 로 세트를 만듭니다(붙들기 포함). 비었으면 nullptr 입니다. 쿠킹 목록과 워커가 모은 목록이 같은 설정으로 선다. */
+        unique_ptr<PreloadJob> createScenePreload( vector<string> listAsset ) const;
+        /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_listPreloadAsset`)을 꺼내, 세운 미리 읽기가 없고 대기열이 비었으면 세트를 세우고 첫 요청을 냅니다. */
         void beginCollectedScenePreload();
         /** @brief 요청한 씬의 프리로드를 시작합니다 — 미리 읽던 씬(`preloadScene`)이면 그 세트를 이어받는다. 목록이 없으면 아무것도 하지 않습니다(`tryGetLoadProgress` 참고). */
         void beginScenePreload( string_view path );
@@ -444,10 +444,10 @@ namespace sw
         void updateScenePreload();
 
     private:
-        vector<unique_ptr<Scene>> _loadedScenes;
-        vector<uint64>            _persistentObjectIDs; ///< `markPersistent` 로 표시한 루트의 오브젝트 id(옮겨 심어도 같다)
+        vector<unique_ptr<Scene>> _listLoadedScene;
+        vector<uint64>            _listPersistentObjectID; ///< `markPersistent` 로 표시한 루트의 오브젝트 id(옮겨 심어도 같다)
         Scene*                    _pActiveScene;
-        vector<PreviewSceneEntry> _previewScenes;        ///< `createPreviewScene` 로 만든 미리보기 씬(로드된 씬 목록과 따로)
+        vector<PreviewSceneEntry> _listPreviewScene;     ///< `createPreviewScene` 로 만든 미리보기 씬(로드된 씬 목록과 따로)
         Scene*                    _pFocusedScene;        ///< `focusScene` 으로 고른 씬(nullptr 이면 활성 씬)
         IDAllocator<uint64>       _sceneSerialAllocator; ///< 씬 핸들 번호
         IDAllocator<uint32>       _previewKeyAllocator;  ///< 미리보기 씬 키
@@ -482,7 +482,7 @@ namespace sw
 
         unique_ptr<PreloadJob>        _pScenePreload;     ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
         uint32                        _preloadHeldFrames; ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
-        vector<AheadPreload>          _aheadPreloads;     ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
+        vector<AheadPreload>          _listAheadPreload;  ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
         SceneLoadLeakCheck            _leakCheck;         ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
         unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
 #if defined( SW_DO_CHECKS )

@@ -19,10 +19,10 @@
  *     XMLElementReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
  *     {
  *         using Element = XMLCatalogElement<GhostCatalog>;
- *         static constexpr Element kElements[] = {
+ *         static constexpr Element kArrElement[] = {
  *             Element::of<&GhostCatalog::loadRoom>( "Room" ), // 손 읽기
  *         };
- *         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) ); // 틀린 원소가 하나라도 있으면 로드 실패
+ *         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) ); // 틀린 원소가 하나라도 있으면 로드 실패
  *     }
  * @endcode
  */
@@ -83,32 +83,32 @@ namespace sw
         template <auto ReadEntry>
         [[nodiscard]] static XMLElementReadResult readRoot( GameCatalog<TDef>& outCatalog, const XMLNode& root, const utf8* pName, ValidationContext& context, const XMLSourceText& source )
         {
-            using Element                    = XMLCatalogElement<XMLCatalogEntryReader>;
-            const Element         elements[] = { Element::template of<ReadEntry>( pName ) };
+            using Element                      = XMLCatalogElement<XMLCatalogEntryReader>;
+            const Element         arrElement[] = { Element::template of<ReadEntry>( pName ) };
             XMLCatalogEntryReader reader{ outCatalog, source };
-            return XMLElementReadResult::readChildren( reader, root, context, elements, source );
+            return XMLElementReadResult::readChildren( reader, root, context, arrElement, source );
         }
     };
 
     template <typename TCatalog, typename TRows>
-    XMLElementReadResult XMLCatalogLoader::readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const TRows& elements )
+    XMLElementReadResult XMLCatalogLoader::readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const TRows& arrElement )
     {
-        return finishRoot( root._node, context, XMLElementReadResult::readChildren( catalog, root._node, context, elements, root._source ), elements );
+        return finishRoot( root._node, context, XMLElementReadResult::readChildren( catalog, root._node, context, arrElement, root._source ), arrElement );
     }
 
     template <typename TCatalog, typename TRows>
-    XMLElementReadResult XMLCatalogLoader::readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const TRows& elements )
+    XMLElementReadResult XMLCatalogLoader::readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const TRows& arrElement )
     {
-        return finishRoot( root._node, context, XMLElementReadResult::readChildrenInTableOrder( catalog, root._node, context, elements, root._source ), elements );
+        return finishRoot( root._node, context, XMLElementReadResult::readChildrenInTableOrder( catalog, root._node, context, arrElement, root._source ), arrElement );
     }
 
     template <typename TRows>
-    XMLElementReadResult XMLCatalogLoader::finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result, const TRows& elements )
+    XMLElementReadResult XMLCatalogLoader::finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result, const TRows& arrElement )
     {
         // 틀린 원소가 있으면 그 오류가 이미 까닭을 말했다. 정말 적은 것이 없을 때만 알린다.
         if ( result.getLoadedCount() == 0 && result.isClean() )
         {
-            for ( const auto& element : elements )
+            for ( const auto& element : arrElement )
             {
                 if ( element._bCounted == SW_TRUE )
                 {

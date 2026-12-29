@@ -101,8 +101,8 @@ namespace sw
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
-        explicit hashed_string( const array<value_type, U>& texts ) noexcept
-            : hashed_string{ intern( texts.data() ) } {}
+        explicit hashed_string( const array<value_type, U>& arrText ) noexcept
+            : hashed_string{ intern( arrText.data() ) } {}
 
         /**
          * @brief 리터럴 배열을 intern 하고 그 인덱스를 가집니다. 암시적 변환이라 `isActionDown( "Jump" )` 처럼 쓸 수 있습니다.
@@ -317,7 +317,7 @@ namespace sw
         struct DeclaredNameTable
         {
             mutable shared_mutex                               _mutex;
-            unordered_map<uint64, DeclaredNameEntry> _entryMap SW_GUARDED_BY( _mutex );
+            unordered_map<uint64, DeclaredNameEntry> _mapEntry SW_GUARDED_BY( _mutex );
         };
         /**
          * @brief 종류 키 @p domainKey(종류 이름의 `hashed_string::computeHash`, 0 이 아니다)의 선언 표입니다. 처음 묻는 키는 빈 자리를 잡는다. 풀이 서지 않았으면 nullptr 입니다.
@@ -360,12 +360,12 @@ namespace sw
 
     private:
         friend class hashed_string;
-        friend struct HashedStringTestAccess; ///< 테스트만 `s_pInstance` 의 번호 이름 몫(`_numberedNameCount`)을 직접 읽는다
+        friend struct HashedStringTestAccess; ///< 테스트만 `_s_pInstance` 의 번호 이름 몫(`_numberedNameCount`)을 직접 읽는다
 
         /** @brief 전역 intern 표입니다. 풀이 서기 전이면 멈춥니다. */
         static HashedStringPoolStorage& getPoolStorage() noexcept;
 
-        static HashedStringPoolStorage* s_pInstance; ///< 서 있는 풀(`initialize` ~ `shutdown`). 없으면 nullptr
+        static HashedStringPoolStorage* _s_pInstance; ///< 서 있는 풀(`initialize` ~ `shutdown`). 없으면 nullptr
     };
 
     using NameHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다). 미리 구한 해시로 찾는 표의 키다

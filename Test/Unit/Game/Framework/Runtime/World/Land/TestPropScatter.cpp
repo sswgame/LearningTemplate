@@ -30,8 +30,8 @@ namespace
     {
         sw::PropScatterModel model;
         model._meshID = pMesh;
-        model._sections.push_back( makeSection( "bark_normaltree", "common/materials/tree/bark.material" ) );
-        model._sections.push_back( makeSection( "leaves_normaltree", "common/materials/tree/leaves.material" ) );
+        model._listSection.push_back( makeSection( "bark_normaltree", "common/materials/tree/bark.material" ) );
+        model._listSection.push_back( makeSection( "leaves_normaltree", "common/materials/tree/leaves.material" ) );
         return model;
     }
 } // namespace
@@ -40,58 +40,58 @@ namespace
 SW_TEST_CASE( PropScatterTest, SectionModelsNeedNamedMaterials )
 {
     sw::string                       error;
-    sw::vector<sw::PropScatterModel> models{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::vector<sw::PropScatterModel> listModel{ makeTree( "common/models/tree_a.mesh" ) };
     sw::PropScatterModel             plain;
     plain._meshID = "common/models/flowers.mesh";
-    models.push_back( plain );
-    SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( models, "" ) );
+    listModel.push_back( plain );
+    SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( listModel, "" ) );
 
-    sw::vector<sw::PropScatterModel> missingList{ makeTree( "common/models/tree_a.mesh" ) };
-    missingList[0]._sections[1]._materialPath.clear();
-    SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( missingList, "" ) );
+    sw::vector<sw::PropScatterModel> listMissing{ makeTree( "common/models/tree_a.mesh" ) };
+    listMissing[0]._listSection[1]._materialPath.clear();
+    SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( listMissing, "" ) );
 
-    sw::vector<sw::PropScatterModel> twiceList{ makeTree( "common/models/tree_a.mesh" ) };
-    twiceList[0]._sections[1]._sectionName = "bark_normaltree";
-    SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( twiceList, "" ) );
+    sw::vector<sw::PropScatterModel> listTwice{ makeTree( "common/models/tree_a.mesh" ) };
+    listTwice[0]._listSection[1]._sectionName = "bark_normaltree";
+    SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( listTwice, "" ) );
 
-    sw::vector<sw::PropScatterModel> noMeshes( 1 );
-    SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( noMeshes, "" ) );
+    sw::vector<sw::PropScatterModel> listNoMesh( 1 );
+    SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( listNoMesh, "" ) );
 }
 
 /** @brief [PropScatterTest] 구간 머티리얼과 컴포넌트 머티리얼을 함께 적으면 어느 쪽이 그릴지 모호해 거절한다. 구간 없는 모델만이면 컴포넌트 머티리얼을 받는다 */
 SW_TEST_CASE( PropScatterTest, SectionAndComponentMaterialAreExclusive )
 {
     sw::string                       error;
-    sw::vector<sw::PropScatterModel> trees{ makeTree( "common/models/tree_a.mesh" ) };
-    error = sw::test::TestRunner::describeError( sw::PropScatterPlacement::validateModels( trees, "game/park/materials/palette.material" ) );
+    sw::vector<sw::PropScatterModel> listTree{ makeTree( "common/models/tree_a.mesh" ) };
+    error = sw::test::TestRunner::describeError( sw::PropScatterPlacement::validateModels( listTree, "game/park/materials/palette.material" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 
-    sw::vector<sw::PropScatterModel> plains( 1 );
-    plains[0]._meshID = "common/models/flowers.mesh";
-    SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( plains, "game/park/materials/palette.material" ) );
+    sw::vector<sw::PropScatterModel> listPlain( 1 );
+    listPlain[0]._meshID = "common/models/flowers.mesh";
+    SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( listPlain, "game/park/materials/palette.material" ) );
 }
 
 /** @brief [PropScatterTest] 같은 입력이면 같은 배치다 — 구간을 더해도 배치 계산(모델 번호 · 위치)은 바뀌지 않는다 */
 SW_TEST_CASE( PropScatterTest, PlacementIsDeterministic )
 {
     sw::PropScatterParams params;
-    params._models = { makeTree( "common/models/tree_a.mesh" ), makeTree( "common/models/tree_b.mesh" ) };
+    params._listModel = { makeTree( "common/models/tree_a.mesh" ), makeTree( "common/models/tree_b.mesh" ) };
     params._settings._regionMin = sw::float3{ -20.0f, 0.0f, -20.0f };
     params._settings._regionMax = sw::float3{ 20.0f, 0.0f, 20.0f };
     params._settings._spacing   = 8.0f;
     params._settings._seed      = 7u;
     params._settings._mode      = sw::PropScatterMode::Edge;
-    sw::vector<sw::PropScatterPlacement> firstList;
-    sw::vector<sw::PropScatterPlacement> seconds;
-    sw::PropScatterPlacement::computePlacements( params, firstList );
-    sw::PropScatterPlacement::computePlacements( params, seconds );
-    SW_REQUIRE_TRUE( firstList.empty() == false );
-    SW_REQUIRE_EQUAL( firstList.size(), seconds.size() );
-    for ( size_t index = 0; index < firstList.size(); ++index )
+    sw::vector<sw::PropScatterPlacement> listFirst;
+    sw::vector<sw::PropScatterPlacement> listSecond;
+    sw::PropScatterPlacement::computePlacements( params, listFirst );
+    sw::PropScatterPlacement::computePlacements( params, listSecond );
+    SW_REQUIRE_TRUE( listFirst.empty() == false );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
     {
-        SW_EXPECT_EQUAL( firstList[index]._modelIndex, seconds[index]._modelIndex );
-        SW_EXPECT_TRUE( firstList[index]._modelIndex == 0 || firstList[index]._modelIndex == 1 );
+        SW_EXPECT_EQUAL( listFirst[index]._modelIndex, listSecond[index]._modelIndex );
+        SW_EXPECT_TRUE( listFirst[index]._modelIndex == 0 || listFirst[index]._modelIndex == 1 );
     }
 }
 
@@ -103,20 +103,20 @@ SW_TEST_CASE( PropScatterTest, TooManyPlacementsPlaceNothing )
 {
     SW_EXPECT_LOG( "PropScatter.TooManyPlacements" );
     sw::PropScatterParams params;
-    params._models = { makeTree( "common/models/tree_a.mesh" ) };
+    params._listModel = { makeTree( "common/models/tree_a.mesh" ) };
     params._settings._regionMin = sw::float3{ -1.0e6f, 0.0f, -1.0e6f };
     params._settings._regionMax = sw::float3{ 1.0e6f, 0.0f, 1.0e6f };
     params._settings._spacing   = 0.5f;
     params._settings._mode      = sw::PropScatterMode::Fill;
-    sw::vector<sw::PropScatterPlacement> placements;
-    sw::PropScatterPlacement::computePlacements( params, placements );
-    SW_EXPECT_TRUE( placements.empty() );
+    sw::vector<sw::PropScatterPlacement> listPlacement;
+    sw::PropScatterPlacement::computePlacements( params, listPlacement );
+    SW_EXPECT_TRUE( listPlacement.empty() );
 
     params._settings._regionMin = sw::float3{ 0.0f, 0.0f, 0.0f };
     params._settings._regionMax = sw::float3{ std::numeric_limits<float32>::infinity(), 0.0f, 10.0f };
     params._settings._mode      = sw::PropScatterMode::Edge;
-    sw::PropScatterPlacement::computePlacements( params, placements );
-    SW_EXPECT_TRUE( placements.empty() );
+    sw::PropScatterPlacement::computePlacements( params, listPlacement );
+    SW_EXPECT_TRUE( listPlacement.empty() );
 }
 
 /**
@@ -135,8 +135,8 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     SW_REQUIRE_NOT_NULL( pScatter );
     pScatter->setModels( { makeTree( "common/models/tree_a.mesh" ) } );
 
-    sw::vector<sw::PropScatterPlacement> openList;
-    sw::PropScatterPlacement::computePlacements( pScatter->makeParams(), openList );
+    sw::vector<sw::PropScatterPlacement> listOpen;
+    sw::PropScatterPlacement::computePlacements( pScatter->makeParams(), listOpen );
 
     auto addMask = [&manager]( sw::MaskChannel channels )
     {
@@ -154,9 +154,9 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     SW_REQUIRE_TRUE( addMask( sw::MaskChannel::Placement ) );
     SW_REQUIRE_TRUE( addMask( sw::MaskChannel::Water ) );
     const sw::PropScatterParams params = pScatter->makeParams();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), params._maskShapes.size() );
-    sw::vector<sw::PropScatterPlacement> maskedList;
-    sw::PropScatterPlacement::computePlacements( params, maskedList );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), params._listMaskShape.size() );
+    sw::vector<sw::PropScatterPlacement> listMasked;
+    sw::PropScatterPlacement::computePlacements( params, listMasked );
 
     auto isInMask = []( const sw::PropScatterPlacement& placement )
     {
@@ -164,18 +164,18 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
         return offset.getLengthSquared() <= 16.0f;
     };
     size_t keptCount = 0;
-    for ( const sw::PropScatterPlacement& placement : openList )
+    for ( const sw::PropScatterPlacement& placement : listOpen )
     {
         keptCount += isInMask( placement ) ? 0u : 1u;
     }
     bool bOutside = true;
-    for ( const sw::PropScatterPlacement& placement : maskedList )
+    for ( const sw::PropScatterPlacement& placement : listMasked )
     {
         bOutside = bOutside && isInMask( placement ) == false;
     }
-    SW_EXPECT_TRUE( keptCount < openList.size() );
+    SW_EXPECT_TRUE( keptCount < listOpen.size() );
     SW_EXPECT_TRUE( bOutside );
-    SW_EXPECT_EQUAL( keptCount, maskedList.size() );
+    SW_EXPECT_EQUAL( keptCount, listMasked.size() );
 }
 
 SW_TEST_FILE_END()

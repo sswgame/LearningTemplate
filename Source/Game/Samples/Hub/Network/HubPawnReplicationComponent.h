@@ -72,7 +72,7 @@ namespace sw
         MountMoveState _ride{}; ///< `_mountNumber` 가 0 이면 뜻이 없다
 
         PROPERTY( Replicated, Min = 0, Max = 8 )
-        uint8 _mountNumber{ 0 }; ///< 탄 말의 번호(`_mounts` 차례 + 1). 0 이면 걷는다. 범위는 cpp 의 static_assert 가 `kMaxMount` 와 맞춘다
+        uint8 _mountNumber{ 0 }; ///< 탄 말의 번호(`_listMount` 차례 + 1). 0 이면 걷는다. 범위는 cpp 의 static_assert 가 `kMaxMount` 와 맞춘다
 
         PROPERTY( Replicated )
         MovingPlatformTickOffset _floorTickOffset{}; ///< 서버가 연결마다 정한다 — 예측 · 다시 돌리기가 서버와 같은 틱의 바닥 위에서 걷는다
@@ -100,7 +100,7 @@ namespace sw
         uint8 _teleportCount{ 0 }; ///< 순간 이동 · 타고 내림 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
 
         PROPERTY( Replicated, Min = 0, Max = 16 )
-        uint8 _floorNumber{ 0 }; ///< 폰 — 디딘 움직이는 바닥의 번호(`_floors` 차례 + 1, 0 이면 없다). 0 이 아니면 `_position` · `_yaw` 는 그 바닥 기준이다
+        uint8 _floorNumber{ 0 }; ///< 폰 — 디딘 움직이는 바닥의 번호(`_listFloor` 차례 + 1, 0 이면 없다). 0 이 아니면 `_position` · `_yaw` 는 그 바닥 기준이다
     };
 
     /** @brief 입력 틱 하나입니다 — 의도와 그 의도를 낸 폰의 복제 객체 id. 버튼 비트는 폰 스키마의 차례라 다른 폰의 것이면 움직임 없이(시선만) 쓴다. */
@@ -249,9 +249,9 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Local Pawn", Tooltip = "The player object of this scene: a client predicts it; spawned pawns copy its movement tuning" )
         GameObjectHandle _localPawn{};
         PROPERTY( Category = "Network", DisplayName = "Mounts", Tooltip = "Horses of this scene (at most 8), in an order the server and the clients share" )
-        vector<GameObjectHandle> _mounts{};
+        vector<GameObjectHandle> _listMount{};
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
-        vector<GameObjectHandle> _floors;
+        vector<GameObjectHandle> _listFloor;
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
         float32 _spawnSearchRadius{ 3.0f };
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
@@ -263,17 +263,17 @@ namespace sw
         PROPERTY( Transient )
         ClientPawnPrediction<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( Transient )
-        vector<ServerPawn> _serverPawns;
+        vector<ServerPawn> _listServerPawn;
         PROPERTY( Transient )
         RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 폰
         PROPERTY( Transient )
         HubPickupReplication _pickups; ///< 바닥에 놓인 것의 복제(서버 · 클라이언트)
         PROPERTY( Transient )
-        vector<HubAvatarSession> _sessions; ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
+        vector<HubAvatarSession> _listSession; ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
         PROPERTY( Transient )
-        vector<MeleeHitClaim> _claimScratchList; ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
+        vector<MeleeHitClaim> _listClaimScratch; ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
         PROPERTY( Transient )
-        vector<uint32> _netObjectScratchList; ///< 클라이언트 — 보이는 복제 객체
+        vector<uint32> _listNetObjectScratch; ///< 클라이언트 — 보이는 복제 객체
         PROPERTY( Transient )
         vector<uint8>             _bytesScratch;
         ScopedMovingPlatformPose* _pFloorStep; ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)

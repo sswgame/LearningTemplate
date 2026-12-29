@@ -61,8 +61,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        string         _rootName;   ///< 카탈로그 루트 원소 이름. `*` 는 어느 루트에나 걸린다(여러 카탈로그가 함께 쓰는 정의)
-        vector<string> _ownerPaths; ///< 루트의 자식(항목)에서 값을 적은 원소까지의 원소 이름들(`_owner` 를 '/' 로 나눈 것)
+        string         _rootName;      ///< 카탈로그 루트 원소 이름. `*` 는 어느 루트에나 걸린다(여러 카탈로그가 함께 쓰는 정의)
+        vector<string> _listOwnerPath; ///< 루트의 자식(항목)에서 값을 적은 원소까지의 원소 이름들(`_owner` 를 '/' 로 나눈 것)
         PROPERTY( Required )
         string _owner; ///< 값을 적은 원소 경로 글(`Class/Learn`)
         PROPERTY( Required )
@@ -250,37 +250,37 @@ namespace sw
         [[nodiscard]] bool validateDocumentAndReport( const XMLNode& root, string_view sourceName ) const;
 
         /** @brief 읽은 규칙입니다(표 순서). */
-        const vector<DataCatalogReferenceRule>& getRules() const { return _rules; }
+        const vector<DataCatalogReferenceRule>& getRules() const { return _listRule; }
         /** @brief 항목 종류 줄입니다(표 순서). */
-        const vector<DataCatalogKeyTarget>& getKeyTargets() const { return _keyTargets; }
+        const vector<DataCatalogKeyTarget>& getKeyTargets() const { return _listKeyTarget; }
         /** @brief 카탈로그 키 칸 줄입니다(표 순서). */
-        const vector<DataCatalogKeyField>& getFieldRows() const { return _keyRows; }
+        const vector<DataCatalogKeyField>& getFieldRows() const { return _listKeyRow; }
         /** @brief 항목 종류 @p tag 의 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyTarget* findKeyTarget( string_view tag ) const;
         /** @brief 형식 @p owner 의 칸 @p field 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyField* findKeyField( string_view owner, string_view field ) const;
         /** @brief 구조체 칸 줄입니다(표 순서). */
-        const vector<DataCatalogKeyStruct>& getStructRows() const { return _keyStructs; }
+        const vector<DataCatalogKeyStruct>& getStructRows() const { return _listKeyStruct; }
         /** @brief 정의 형식 ↔ 카탈로그 원소 줄입니다(표 순서). */
-        const vector<DataCatalogKeyElement>& getElementRows() const { return _keyElements; }
+        const vector<DataCatalogKeyElement>& getElementRows() const { return _listKeyElement; }
         /** @brief 형식 @p owner 의 구조체 칸 @p field 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyStruct* findKeyStruct( string_view owner, string_view field ) const;
         /** @brief 물려받은 형식 줄입니다(표 순서). */
-        const vector<DataCatalogKeyDerived>& getDerivedRows() const { return _keyDerivedList; }
+        const vector<DataCatalogKeyDerived>& getDerivedRows() const { return _listKeyDerived; }
         /** @brief 형식 @p type 의 물려받음 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
         /** @brief 정의 형식 @p type 의 첫 원소 줄입니다(한 정의가 여러 자리에 놓이면 줄이 여럿이다). 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyElement* findKeyElement( string_view type ) const;
         /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(`_attribute`, 비면 칸 이름에서 `_` 를 뗀 것). */
         [[nodiscard]] static string findElementAttribute( const DataCatalogKeyField& field );
-        /** @brief 카탈로그 루트 @p root 에서 항목 종류 @p target 의 항목 id 를 @p inoutIDs 뒤에 더합니다(경로 `_entry` 를 따라간다, 빈 id 는 뺀다). 루트가 항목 원소 하나(한 단계 경로)면 그 id 하나다. 둘 다 아니면 아무것도 하지 않는다. */
-        static void collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutIDs );
+        /** @brief 카탈로그 루트 @p root 에서 항목 종류 @p target 의 항목 id 를 @p inoutListID 뒤에 더합니다(경로 `_entry` 를 따라간다, 빈 id 는 뺀다). 루트가 항목 원소 하나(한 단계 경로)면 그 id 하나다. 둘 다 아니면 아무것도 하지 않는다. */
+        static void collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID );
         /**
-         * @brief 문서 루트 @p root 아래에서 칸 줄(`<Field>`)이 가리키는 키 값을 모두 @p inoutUses 뒤에 더합니다.
+         * @brief 문서 루트 @p root 아래에서 칸 줄(`<Field>`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
          * @details 씬 · 프리팹의 칸 주인 원소, `<Element>` 줄이 이은 카탈로그 정의 원소를 보고 `<Derived>` · `<Struct>` 줄을 따라간다. 빈 키는 적지 않은 것이라 뺀다.
          *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencyGraph`)가 같은 함수로 칸을 찾는다.
          */
-        void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutUses ) const;
+        void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
 
     private:
         /** @brief 표의 줄을 원소 이름 표(`XMLElementReadResult`)로 읽어 이 표에 담습니다. 안에 든 형식이라 줄 목록을 바로 채운다. */
@@ -289,23 +289,23 @@ namespace sw
         /** @brief 빈 표에 @p tableText 를 읽습니다. 깨졌으면 false 이고, 부른 쪽(`loadFromDetachedText`)이 버린다. */
         [[nodiscard]] bool readTable( string_view tableText, string_view sourceName );
         /** @brief @p node 와 그 아래 원소를 모두 훑어 칸 주인 원소의 값을 모읍니다. */
-        void collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutUses ) const;
+        void collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const;
         /**
          * @brief 형식 @p typeName 과 그 바탕 형식들(`<Derived>`)의 원소 @p node 에서 칸 줄의 값을 모읍니다. 구조체 칸 줄(`<Struct>`)이면 그 자식 원소를 그 형식으로 다시 본다.
          * @param bCatalogElement 카탈로그 정의 원소(`<Element>`)다. 칸은 속성 이름(`findElementAttribute`)으로 찾고 목록은 쉼표 목록이다.
          */
-        void collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutUses ) const;
+        void collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const;
         /** @brief 겹침 규칙 하나를 봅니다. 겹친 값마다 알리고, 겹침이 있으면 false 입니다. */
         [[nodiscard]] static bool validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, ValidationContext& issues );
 
     private:
-        vector<DataCatalogReferenceRule> _rules;          ///< 표의 줄(루트 · 줄 순서)
-        vector<DataCatalogKeyTarget>     _keyTargets;     ///< 항목 종류 줄
-        vector<DataCatalogKeyField>      _keyRows;        ///< 카탈로그 키 칸 줄
-        vector<DataCatalogKeyStruct>     _keyStructs;     ///< 구조체 칸 줄
-        vector<DataCatalogKeyElement>    _keyElements;    ///< 정의 형식 ↔ 카탈로그 원소 줄
-        vector<DataCatalogKeyDerived>    _keyDerivedList; ///< 물려받은 형식 줄
-        vector<string>                   _cookedRoots;    ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
+        vector<DataCatalogReferenceRule> _listRule;       ///< 표의 줄(루트 · 줄 순서)
+        vector<DataCatalogKeyTarget>     _listKeyTarget;  ///< 항목 종류 줄
+        vector<DataCatalogKeyField>      _listKeyRow;     ///< 카탈로그 키 칸 줄
+        vector<DataCatalogKeyStruct>     _listKeyStruct;  ///< 구조체 칸 줄
+        vector<DataCatalogKeyElement>    _listKeyElement; ///< 정의 형식 ↔ 카탈로그 원소 줄
+        vector<DataCatalogKeyDerived>    _listKeyDerived; ///< 물려받은 형식 줄
+        vector<string>                   _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
     };
 
     /**
@@ -341,7 +341,7 @@ namespace sw
 
     private:
         const DataCatalogReferenceRules&             _rules;
-        unordered_map<string, unordered_set<string>> _tagIDMap; ///< 항목 종류 → 모은 항목 id
-        vector<KeyUse>                               _uses;     ///< 모은 칸 값(넘긴 차례)
+        unordered_map<string, unordered_set<string>> _mapTagID; ///< 항목 종류 → 모은 항목 id
+        vector<KeyUse>                               _listUse;  ///< 모은 칸 값(넘긴 차례)
     };
 } // namespace sw

@@ -71,7 +71,7 @@ namespace sw
         PROPERTY( Category = "Case View", DisplayName = "Zoom", Tooltip = "Orthographic height factor while watching for a tic", Min = 0.1, Max = 1 )
         float32 _perceiveZoom{ 0.5f };
         PROPERTY( Category = "Case View", DisplayName = "Models", Tooltip = "3D model of each examinable evidence" )
-        vector<CaseInspectModel> _models{};
+        vector<CaseInspectModel> _listModel{};
 
         explicit CaseViewComponent( GameObject& owner );
         ~CaseViewComponent() override = default;
@@ -160,9 +160,9 @@ namespace sw
         /** @brief 적은 명령 바이트를 읽어 줄 명령 함수를 부릅니다(라이브 · 재생). 깨졌거나 `FUNCTION( Command )` 가 아닌 이름이면 부르지 않고 비어 있습니다. */
         [[nodiscard]] optional<bool> runRecordedCommand( BitReader& reader );
 
-        void populateRows( vector<PanelRow>& outRows );
-        void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const;
-        void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const;
+        void populateRows( vector<PanelRow>& outListRow );
+        void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
         void handleRow( int32 row );
         /** @brief 줄 목록이 달라졌는지 보는 수입니다. */
         uint64 pollRevision();

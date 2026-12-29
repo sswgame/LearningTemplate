@@ -51,7 +51,7 @@ namespace sw::editor
     /** @brief 문화권 하나의 상태별 번역 수입니다. */
     struct LocalizationCultureProgress
     {
-        EnumArray<TranslationState, uint32> _stateCounts{};
+        EnumArray<TranslationState, uint32> _arrStateCount{};
     };
 
     /** @brief 읽은 게임 데이터 파일 하나입니다(`DataTableViewModel::readDocument` 가 채운다). */
@@ -89,7 +89,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief `saveDocument` 가 쓸 파일입니다 — 고친 현지화 프로젝트의 표들과 열린 게임 데이터 파일(디스크 경로). */
-        void collectFilesToSave( vector<DiskPath>& outPaths ) const;
+        void collectFilesToSave( vector<DiskPath>& outListPath ) const;
         /** @brief 고친 현지화 표를 디스크의 내용으로 되돌리고 그 내용을 @p writer 의 기준으로 삼습니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
         void revertLocalization( AssetWriter& writer );
         bool isLocalizationDirty() const { return _bLocalizationDirty; }
@@ -100,10 +100,10 @@ namespace sw::editor
         // 로컬라이즈
         // ------------------------------------------------------------------------------
         bool                  isLocalizationLoaded() const { return _bLocalizationLoaded; }
-        const vector<string>& getLocalizationProjects() const { return _localizationProjects; }
+        const vector<string>& getLocalizationProjects() const { return _listLocalizationProject; }
         int32                 getSelectedProjectIndex() const { return _selectedProjectIndex.get(); }
         /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
-        void setLocalizationProjects( vector<string> projects );
+        void setLocalizationProjects( vector<string> listProject );
         /** @brief 프로젝트 @p projectIndex 로 바꾸고 다시 읽습니다. 고친 것이 남았으면(잃지 않게) 바꾸지 않습니다. */
         void selectProject( size_t projectIndex );
         /**
@@ -143,8 +143,8 @@ namespace sw::editor
         [[nodiscard]] bool isLocalizationToolRunning() const;
         /** @brief 마지막 도구의 결과 한 줄입니다. 돌린 적이 없으면 비어 있습니다. */
         const string& getLocalizationToolStatus() const { return _localizationToolStatus; }
-        /** @brief 문화권마다 상태별 번역 수를 레코드 한 번 훑어 @p outProgressList 에 채웁니다(머리의 진행도 줄 · 문화권 순). 표가 바뀐 프레임(`getSheetRevision`)에만 부른다. */
-        void collectCultureProgress( vector<LocalizationCultureProgress>& outProgressList ) const;
+        /** @brief 문화권마다 상태별 번역 수를 레코드 한 번 훑어 @p outListProgress 에 채웁니다(머리의 진행도 줄 · 문화권 순). 표가 바뀐 프레임(`getSheetRevision`)에만 부른다. */
+        void collectCultureProgress( vector<LocalizationCultureProgress>& outListProgress ) const;
 
         /** @brief 레코드 표입니다. 칸을 고친 쪽은 `markSourceEdited` · `markTranslationEdited` 를 부릅니다. */
         LocalizationSheet&       editSheet() { return _localizationSheet; }
@@ -167,8 +167,8 @@ namespace sw::editor
         [[nodiscard]] bool addKey( string_view key );
         /** @brief 레코드 @p recordIndex 를 지우고 그 키를 지운 키로 남깁니다(저장이 테이블에서 뺀다). */
         void deleteRecord( size_t recordIndex );
-        /** @brief 필터를 지난 레코드 순번을 모읍니다(@p outVisibleIndices 는 호출한 쪽이 재사용하는 버퍼). */
-        void collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outVisibleIndices, LocalizationRowFilter rowFilter = LocalizationRowFilter::All ) const;
+        /** @brief 필터를 지난 레코드 순번을 모읍니다(@p outListVisibleIndex 는 호출한 쪽이 재사용하는 버퍼). */
+        void collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outListVisibleIndex, LocalizationRowFilter rowFilter = LocalizationRowFilter::All ) const;
         /** @brief 고친 것을 버리고 다음 `pollBackgroundJobs` 가 프로젝트를 다시 읽게 합니다(Reload 단추). 다 읽을 때까지 표는 비어 있어 앞 프로젝트에 키를 더할 수 없습니다. */
         void reloadLocalization();
         /** @brief 고친 것이 있으면 로컬라이즈 프로젝트를 저장합니다. 도구가 도는 중이면 쓰지 않는다. 하나라도 쓰지 못했으면 dirty 를 지우지 않는다 — 저장 확인이 다시 묻는다. */
@@ -178,9 +178,9 @@ namespace sw::editor
         // 게임 데이터 XML
         // ------------------------------------------------------------------------------
         /** @brief 게임 데이터 폴더의 XML 파일 목록입니다(패널 목록). 열린 파일과 상관없다 — 어느 파일을 여는지는 패널의 문서 기반이 정한다. */
-        const vector<GameDataFileEntry>& getGameDataFiles() const { return _gameDataFiles; }
+        const vector<GameDataFileEntry>& getGameDataFiles() const { return _listGameDataFile; }
         /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
-        void setGameDataFiles( vector<GameDataFileEntry> files );
+        void setGameDataFiles( vector<GameDataFileEntry> listFile );
         // 게임 데이터 파일 열기 · 다시 읽기는 기반의 `loadDocument( 에셋 id 또는 절대 경로 )` 다. 고친 글은 버린다(바꾸기 전 확인은 문서 패널이 한다).
         // 읽지 못하면 `Invalid` 이고 열린 파일의 경로 · 글이 그대로다. 앞 파일의 글을 새 경로로 옮겨 들면 저장이 앞 내용을 그 파일에 쓴다.
         /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
@@ -245,8 +245,8 @@ namespace sw::editor
         LocalizationTool                                                       _runningTool;
         const DocumentEditRecorder*                                            _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
         LocalizationSheet                                                      _localizationSheet;
-        vector<string>                                                         _localizationProjects;
-        vector<GameDataFileEntry>                                              _gameDataFiles;
+        vector<string>                                                         _listLocalizationProject;
+        vector<GameDataFileEntry>                                              _listGameDataFile;
         DiskPath                                                               _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
         string                                                                 _selectedGameDataRawText;
         string                                                                 _savedGameDataRawText;

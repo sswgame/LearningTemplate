@@ -36,7 +36,7 @@ namespace
             texture._name = hashed_string( _pName );
             ExtensionPassParams params;
             params._name      = _pName;
-            params._writes = { builder.createTexture( texture ) };
+            params._listWrite = { builder.createTexture( texture ) };
             builder.addPass( std::move( params ), ExtensionPassExecuteFunction{} );
         }
 
@@ -48,10 +48,10 @@ namespace
     class FakeSceneProxy final : public IExtensionSceneProxy
     {
     public:
-        vector<int32> _appliedValues;
+        vector<int32> _listAppliedValue;
 
         explicit FakeSceneProxy( int32* pDestroyCount = nullptr )
-            : _appliedValues{}
+            : _listAppliedValue{}
             , _pDestroyCount{ pDestroyCount }
         {
         }
@@ -72,7 +72,7 @@ namespace
         static ExtensionProxyUpdateFunction makeUpdate( int32 value )
         {
             return SW_DELEGATE_LAMBDA( ExtensionProxyUpdateFunction, [value]( IExtensionSceneProxy& proxy )
-            { static_cast<FakeSceneProxy&>( proxy )._appliedValues.push_back( value ); } );
+            { static_cast<FakeSceneProxy&>( proxy )._listAppliedValue.push_back( value ); } );
         }
 
         /** @brief 레지스트리가 내는 선언의 패스 이름들(등록 순서)입니다. */
@@ -80,12 +80,12 @@ namespace
         {
             registry.refreshDeclarations();
             const ExtensionPassBuilder& builder = registry.getDeclarations();
-            vector<string>              names;
+            vector<string>              listName;
             for ( const ExtensionPassBuilder::Entry& entry : builder.getEntries() )
             {
-                names.push_back( entry._params._name );
+                listName.push_back( entry._params._name );
             }
-            return names;
+            return listName;
         }
 
         static ExtensionDrawElement makeElement()
@@ -112,10 +112,10 @@ SW_TEST_CASE( RenderExtensionRegistryTest, RegisterRejectsNullAndDuplicates )
     SW_EXPECT_TRUE( secondRegistration.isActive() );
     SW_EXPECT_FALSE( registry.subscribeExtension( &first ).isActive() );
 
-    const vector<string> names = Util::collectPassNames( registry );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( names.size() ) );
-    SW_EXPECT_EQUAL( string( "First" ), names[0] );
-    SW_EXPECT_EQUAL( string( "Second" ), names[1] );
+    const vector<string> listName = Util::collectPassNames( registry );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
+    SW_EXPECT_EQUAL( string( "First" ), listName[0] );
+    SW_EXPECT_EQUAL( string( "Second" ), listName[1] );
 }
 
 /**
@@ -136,7 +136,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration 
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getEntries().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getTextures().size() );
     SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getTextures()[0]._name );
-    SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getEntries()[0]._params._writes[0] );
+    SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getEntries()[0]._params._listWrite[0] );
 }
 
 /**
@@ -157,9 +157,9 @@ SW_TEST_CASE( RenderExtensionRegistryTest, MergedDeclarationFollowsSubscriptions
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( Util::collectPassNames( registry ).size() ) );
 
     firstRegistration.reset();
-    const vector<string> names = Util::collectPassNames( registry );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( names.size() ) );
-    SW_EXPECT_EQUAL( string( "Second" ), names[0] );
+    const vector<string> listName = Util::collectPassNames( registry );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listName.size() ) );
+    SW_EXPECT_EQUAL( string( "Second" ), listName[0] );
 }
 
 /** @brief [RenderExtensionRegistryTest] 구독을 놓으면 그 확장만 빠지고 다시 올릴 수 있다. 빈 구독을 놓아도 아무 일 없다 */
@@ -177,9 +177,9 @@ SW_TEST_CASE( RenderExtensionRegistryTest, UnregisterRemovesOnlyThatExtension )
     nullRegistration.reset();
     firstRegistration.reset();
 
-    const vector<string> names = Util::collectPassNames( registry );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( names.size() ) );
-    SW_EXPECT_EQUAL( string( "Second" ), names[0] );
+    const vector<string> listName = Util::collectPassNames( registry );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listName.size() ) );
+    SW_EXPECT_EQUAL( string( "Second" ), listName[0] );
     firstRegistration = registry.subscribeExtension( &first );
     SW_EXPECT_TRUE( firstRegistration.isActive() );
 }
@@ -189,10 +189,10 @@ SW_TEST_CASE( RenderExtensionRegistryTest, CopiesReplaceTheOutput )
 {
     RenderExtensionRegistrySubsystem registry;
     SW_EXPECT_TRUE( registry.addProxy( sw::make_unique<FakeSceneProxy>() ).isValid() );
-    vector<IExtensionSceneProxy*> proxies;
-    registry.copyProxies( proxies );
-    registry.copyProxies( proxies );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( proxies.size() ) );
+    vector<IExtensionSceneProxy*> listProxy;
+    registry.copyProxies( listProxy );
+    registry.copyProxies( listProxy );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listProxy.size() ) );
 }
 
 /** @brief [RenderExtensionRegistryTest] 프록시 번호는 0 이 실패이고, 올릴 때마다 커지며, 지운 번호를 다시 쓰지 않는다 */
@@ -209,9 +209,9 @@ SW_TEST_CASE( RenderExtensionRegistryTest, ProxyIdsAreNeverReused )
     const ExtensionSceneProxyID third = registry.addProxy( sw::make_unique<FakeSceneProxy>() );
     SW_EXPECT_TRUE( second < third );
 
-    vector<IExtensionSceneProxy*> proxies;
-    registry.copyProxies( proxies );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( proxies.size() ) );
+    vector<IExtensionSceneProxy*> listProxy;
+    registry.copyProxies( listProxy );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listProxy.size() ) );
 }
 
 /** @brief [RenderExtensionRegistryTest] 프록시는 레지스트리가 소유한다 — 지울 때 소멸하고, 없는 번호는 아무 일 없고, 레지스트리와 함께 남은 것도 소멸한다 */
@@ -238,26 +238,26 @@ SW_TEST_CASE( RenderExtensionRegistryTest, UpdatesApplyInOrderOnce )
     RenderExtensionRegistrySubsystem registry;
     const ExtensionSceneProxyID      firstID  = registry.addProxy( sw::make_unique<FakeSceneProxy>() );
     const ExtensionSceneProxyID      secondID = registry.addProxy( sw::make_unique<FakeSceneProxy>() );
-    vector<IExtensionSceneProxy*>    proxies;
-    registry.copyProxies( proxies );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( proxies.size() ) );
-    const FakeSceneProxy& first  = static_cast<const FakeSceneProxy&>( *proxies[0] );
-    const FakeSceneProxy& second = static_cast<const FakeSceneProxy&>( *proxies[1] );
+    vector<IExtensionSceneProxy*>    listProxy;
+    registry.copyProxies( listProxy );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listProxy.size() ) );
+    const FakeSceneProxy& first  = static_cast<const FakeSceneProxy&>( *listProxy[0] );
+    const FakeSceneProxy& second = static_cast<const FakeSceneProxy&>( *listProxy[1] );
 
     SW_EXPECT_TRUE( registry.enqueueProxyUpdate( firstID, Util::makeUpdate( 1 ) ) );
     SW_EXPECT_TRUE( registry.enqueueProxyUpdate( secondID, Util::makeUpdate( 2 ) ) );
     SW_EXPECT_TRUE( registry.enqueueProxyUpdate( firstID, Util::makeUpdate( 3 ) ) );
-    SW_EXPECT_TRUE( first._appliedValues.empty() );
+    SW_EXPECT_TRUE( first._listAppliedValue.empty() );
 
     registry.applyPendingProxyUpdates();
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( first._appliedValues.size() ) );
-    SW_EXPECT_EQUAL( 1, first._appliedValues[0] );
-    SW_EXPECT_EQUAL( 3, first._appliedValues[1] );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( second._appliedValues.size() ) );
-    SW_EXPECT_EQUAL( 2, second._appliedValues[0] );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( first._listAppliedValue.size() ) );
+    SW_EXPECT_EQUAL( 1, first._listAppliedValue[0] );
+    SW_EXPECT_EQUAL( 3, first._listAppliedValue[1] );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( second._listAppliedValue.size() ) );
+    SW_EXPECT_EQUAL( 2, second._listAppliedValue[0] );
 
     registry.applyPendingProxyUpdates();
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( first._appliedValues.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( first._listAppliedValue.size() ) );
 }
 
 /** @brief [RenderExtensionRegistryTest] 없는 번호 · 빈 함수의 갱신은 거절한다 */
@@ -284,12 +284,12 @@ SW_TEST_CASE( RenderExtensionRegistryTest, RemovingAProxyDropsItsUpdates )
     registry.removeProxy( goneID );
     registry.applyPendingProxyUpdates();
 
-    vector<IExtensionSceneProxy*> proxies;
-    registry.copyProxies( proxies );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( proxies.size() ) );
-    const FakeSceneProxy& kept = static_cast<const FakeSceneProxy&>( *proxies[0] );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( kept._appliedValues.size() ) );
-    SW_EXPECT_EQUAL( 2, kept._appliedValues[0] );
+    vector<IExtensionSceneProxy*> listProxy;
+    registry.copyProxies( listProxy );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listProxy.size() ) );
+    const FakeSceneProxy& kept = static_cast<const FakeSceneProxy&>( *listProxy[0] );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( kept._listAppliedValue.size() ) );
+    SW_EXPECT_EQUAL( 2, kept._listAppliedValue[0] );
 }
 
 /** @brief [RenderExtensionRegistryTest] 등록을 풀면 렌더 스레드의 모듈 구간이 끝날 때까지 기다린다 — 그 전에는 목록에 남아, 도는 중인 모듈 코드가 내려가지 않는다 */
@@ -395,9 +395,9 @@ SW_TEST_CASE( RenderExtensionRegistryTest, ProxyRegistrationFollowsItsLifetime )
     }
     SW_EXPECT_EQUAL( 1, destroyCount );
     registry.applyPendingProxyUpdates(); // 사라진 프록시의 갱신이 남아 있으면 여기서 해제된 객체를 부른다
-    vector<IExtensionSceneProxy*> proxies;
-    registry.copyProxies( proxies );
-    SW_EXPECT_TRUE( proxies.empty() );
+    vector<IExtensionSceneProxy*> listProxy;
+    registry.copyProxies( listProxy );
+    SW_EXPECT_TRUE( listProxy.empty() );
 }
 
 /** @brief [RenderExtensionRegistryTest] 프록시 없이 만든 등록은 실패 상태이고 갱신을 거절하며, 소멸해도 남의 프록시를 건드리지 않는다 */
@@ -413,9 +413,9 @@ SW_TEST_CASE( RenderExtensionRegistryTest, ProxyRegistrationWithoutProxyIsInert 
         SW_EXPECT_FALSE( registration.update( Util::makeUpdate( 1 ) ) );
     }
     SW_EXPECT_EQUAL( 0, destroyCount );
-    vector<IExtensionSceneProxy*> proxies;
-    registry.copyProxies( proxies );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( proxies.size() ) );
+    vector<IExtensionSceneProxy*> listProxy;
+    registry.copyProxies( listProxy );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listProxy.size() ) );
 }
 
 /** @brief [ExtensionDrawCollectorTest] 메시 없는 요소는 거절한다 */

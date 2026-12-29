@@ -63,13 +63,13 @@ namespace sw
         if ( _formatVersion != kAssetType._formatVersion )
             context.addError( "MaterialGraph.WrongVersion", "formatVersion %# is not the current %#", _formatVersion, kAssetType._formatVersion );
         // 한 파일 안의 같은 이름은 등록이 가려내지 못한다(`addTypes` 가 같은 파일의 등록은 먼저 읽은 것으로 보고 건넌다). 읽을 때 막는다.
-        for ( size_t typeIndex = 0; typeIndex < _types.size(); ++typeIndex )
+        for ( size_t typeIndex = 0; typeIndex < _listType.size(); ++typeIndex )
         {
             for ( size_t otherIndex = 0; otherIndex < typeIndex; ++otherIndex )
             {
-                if ( StringUtil::equals( _types[typeIndex]._name, _types[otherIndex]._name, TextCase::IgnoreCase ) )
+                if ( StringUtil::equals( _listType[typeIndex]._name, _listType[otherIndex]._name, TextCase::IgnoreCase ) )
                 {
-                    context.addError( "MaterialGraph.TypeRepeated", "node type '%#' is declared twice", _types[typeIndex]._name );
+                    context.addError( "MaterialGraph.TypeRepeated", "node type '%#' is declared twice", _listType[typeIndex]._name );
                     break;
                 }
             }
@@ -77,7 +77,7 @@ namespace sw
     }
 
     MaterialGraphNodeLibrary::MaterialGraphNodeLibrary()
-        : _entries{}
+        : _listEntry{}
     {
     }
 
@@ -85,10 +85,10 @@ namespace sw
 
     bool MaterialGraphNodeLibrary::loadAll( const AbsolutePath& contentRoot )
     {
-        _entries.clear(); // 다시 읽기 — 고친 선언 파일을 본다
-        vector<string> libraryIDs;
-        bool           bAllLoaded = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphNodeLibraryDef::kExtension, libraryIDs );
-        for ( const string& libraryID : libraryIDs )
+        _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
+        vector<string> listLibraryID;
+        bool           bAllLoaded = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphNodeLibraryDef::kExtension, listLibraryID );
+        for ( const string& libraryID : listLibraryID )
         {
             bAllLoaded = loadFile( libraryID ) && bAllLoaded;
         }
@@ -107,7 +107,7 @@ namespace sw
     {
         using Internal = MaterialGraphNodeLibraryInternal;
         bool bAllAdded = true;
-        for ( const MaterialGraphNodeTypeDef& decl : def._types )
+        for ( const MaterialGraphNodeTypeDef& decl : def._listType )
         {
             // 다른 소유자(편집기 창)가 같은 파일을 먼저 읽었다 — 그 등록을 쓴다.
             // shortcut: 그 사이 파일을 고쳤으면 먼저 읽은 선언이 남고, 먼저 읽은 창을 닫으면 그 종류가 내려간다. 창이 문서를 다시 열 때(loadAll) 새로 읽는다.
@@ -133,7 +133,7 @@ namespace sw
                 bAllAdded = false;
                 continue; // 지우면 등록에서도 내려간다
             }
-            _entries.push_back( std::move( pEntry ) );
+            _listEntry.push_back( std::move( pEntry ) );
         }
         return bAllAdded;
     }

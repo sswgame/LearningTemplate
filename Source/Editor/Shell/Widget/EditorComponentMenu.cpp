@@ -27,9 +27,9 @@ namespace sw::editor
 
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
-        const EditorComponentTypeMenu&         menu  = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().refreshComponentTypeMenu();
-        const vector<EditorComponentTypeItem>& items = menu._items;
-        if ( items.empty() )
+        const EditorComponentTypeMenu&         menu     = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().refreshComponentTypeMenu();
+        const vector<EditorComponentTypeItem>& listItem = menu._listItem;
+        if ( listItem.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoComponentTypes" ) );
             return {};
@@ -60,7 +60,7 @@ namespace sw::editor
         {
             ImGui::Separator();
             const EditorComponentTypeItem* pFirstMatch = nullptr;
-            for ( const EditorComponentTypeItem& item : items )
+            for ( const EditorComponentTypeItem& item : listItem )
             {
                 if ( compFilter.matchesAny( { string_view{ item._pDisplayName }, item._typeName.view() } ) == false )
                     continue;
@@ -77,21 +77,21 @@ namespace sw::editor
             return picked;
         }
 
-        for ( const auto& [category, indices] : menu._categorizedMap )
+        for ( const auto& [category, listIndex] : menu._mapCategorized )
         {
             if ( category == "General" )
             {
-                for ( const size_t index : indices )
+                for ( const size_t index : listIndex )
                 {
-                    drawItem( items[index] );
+                    drawItem( listItem[index] );
                 }
                 continue;
             }
             if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
-                for ( const size_t index : indices )
+                for ( const size_t index : listIndex )
                 {
-                    drawItem( items[index] );
+                    drawItem( listItem[index] );
                 }
             }
         }

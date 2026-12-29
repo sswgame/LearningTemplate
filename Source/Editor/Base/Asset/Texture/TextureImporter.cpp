@@ -145,7 +145,7 @@ namespace sw::editor
                 if ( FAILED( hr ) )
                     return hr;
 
-                vector<Band> bands;
+                vector<Band> listBand;
                 for ( size_t mipLevel = 0; mipLevel < metadata.mipLevels; ++mipLevel )
                 {
                     const DirectX::Image* pSource      = mipChain.GetImage( mipLevel, 0, 0 );
@@ -160,7 +160,7 @@ namespace sw::editor
                         band._pDestination = pDestination;
                         band._firstRow     = firstRow;
                         band._rowCount     = MathUtil::min( kBandRows, height - firstRow );
-                        bands.push_back( band );
+                        listBand.push_back( band );
                     }
                 }
 
@@ -169,14 +169,14 @@ namespace sw::editor
                 job._format = format;
                 job._flags  = flags;
                 // 작업 시스템이 없으면(테스트 하니스, 서비스 연결 전) `parallelFor` 이 현재 스레드에서 띠를 차례로 압축한다. 결과 바이트는 같다.
-                const uint32 bandCount = static_cast<uint32>( bands.size() );
-                TaskSubsystem::parallelFor( pTaskManager, span<Band>( bands ), ParallelSchedule::serialBelow( 2 ), job );
+                const uint32 bandCount = static_cast<uint32>( listBand.size() );
+                TaskSubsystem::parallelFor( pTaskManager, span<Band>( listBand ), ParallelSchedule::serialBelow( 2 ), job );
                 SW_LOG_INFO_ID( "TextureImporter.CompressedXMipsFormat", "Compressed %#x%# (%# mips, format %#) in %# bands on %# workers: %# ms", static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ),
                                 static_cast<uint32>( metadata.mipLevels ), static_cast<uint32>( format ), bandCount,
                                 pTaskManager != nullptr ? pTaskManager->getWorkerCount() : 0u,
                                 stopwatch.getElapsed().toMilliseconds() );
 
-                for ( const Band& band : bands )
+                for ( const Band& band : listBand )
                 {
                     if ( FAILED( band._result ) )
                         return band._result;
@@ -249,31 +249,31 @@ namespace sw::editor
          */
         [[nodiscard]] bool preserveMipCoverageInternal( float32 alphaRef, string_view sourcePath, DirectX::ScratchImage& inoutMipChain )
         {
-            const auto collectAlpha = []( const DirectX::Image& image, vector<float32>& outAlphaList )
+            const auto collectAlpha = []( const DirectX::Image& image, vector<float32>& outListAlpha )
             {
-                outAlphaList.clear();
-                return DirectX::EvaluateImage( image, [&outAlphaList]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
+                outListAlpha.clear();
+                return DirectX::EvaluateImage( image, [&outListAlpha]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
                 {
                     for ( size_t x = 0; x < width; ++x )
                     {
-                        outAlphaList.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
+                        outListAlpha.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
                     }
                 } );
             };
-            vector<float32> alphaList;
-            HRESULT         hr             = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), alphaList );
-            const int32     coveredCount   = ContainerUtil::countIf( alphaList, [alphaRef]( const float32 alpha )
+            vector<float32> listAlpha;
+            HRESULT         hr             = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
+            const int32     coveredCount   = ContainerUtil::countIf( listAlpha, [alphaRef]( const float32 alpha )
             { return alpha >= alphaRef; } );
-            const float64   targetCoverage = alphaList.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( alphaList.size() );
+            const float64   targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
             for ( size_t level = 1; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
             {
                 const DirectX::Image& mip = *inoutMipChain.GetImage( level, 0, 0 );
-                hr                        = collectAlpha( mip, alphaList );
-                const size_t wantedCount  = MathUtil::roundToInt<size_t>( targetCoverage * static_cast<float64>( alphaList.size() ) );
+                hr                        = collectAlpha( mip, listAlpha );
+                const size_t wantedCount  = MathUtil::roundToInt<size_t>( targetCoverage * static_cast<float64>( listAlpha.size() ) );
                 if ( FAILED( hr ) || wantedCount == 0 )
                     continue;
-                std::nth_element( alphaList.begin(), alphaList.begin() + static_cast<ptrdiff_t>( wantedCount - 1 ), alphaList.end(), std::greater<>() );
-                const float32 thresholdAlpha = alphaList[wantedCount - 1];
+                std::nth_element( listAlpha.begin(), listAlpha.begin() + static_cast<ptrdiff_t>( wantedCount - 1 ), listAlpha.end(), std::greater<>() );
+                const float32 thresholdAlpha = listAlpha[wantedCount - 1];
                 if ( thresholdAlpha <= 0.0f )
                     continue;                                   // 알파 0 칸은 배율로 덮지 못한다
                 constexpr float32     kRoundingMargin = 1.001f; // 8 비트로 되쓸 때 문턱 바로 아래로 반올림되지 않게 조금 더 키운다
@@ -306,15 +306,15 @@ namespace sw::editor
 
         /**
          * @brief 노멀 분산 거칠기가 읽을 노멀 맵 경로입니다(규칙의 `_normalRoughnessSource`, 원본과 같은 폴더).
-         * @return 칸이 비면 빈 경로이고 거칠기를 고치지 않는다. 폴더를 건너는 이름이면 @p bOutMalformed 가 참이다.
+         * @return 칸이 비면 빈 경로이고 거칠기를 고치지 않는다. 폴더를 건너는 이름이면 @p outbMalformed 가 참이다.
          */
-        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const TextureImportRule& rule, bool& bOutMalformed )
+        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const TextureImportRule& rule, bool& outbMalformed )
         {
-            bOutMalformed = false;
+            outbMalformed = false;
             if ( rule._normalRoughnessSource.empty() )
                 return AbsolutePath{};
             const AbsolutePath normalPath = makeChannelSourcePathInternal( sourcePath, rule._normalRoughnessSource );
-            bOutMalformed                 = normalPath.empty();
+            outbMalformed                 = normalPath.empty();
             return normalPath;
         }
 
@@ -349,26 +349,26 @@ namespace sw::editor
             }
             const size_t      normalWidth  = static_cast<size_t>( normalImage._width );
             const size_t      normalHeight = static_cast<size_t>( normalImage._height );
-            vector<float32>   normals( normalWidth * normalHeight * 3 );
+            vector<float32>   listNormal( normalWidth * normalHeight * 3 );
             const uint8*      pBytes    = normalImage.getPixels();
             constexpr float32 kUnormMax = 255.0f;
             for ( size_t index = 0; index < normalWidth * normalHeight; ++index )
             {
-                const float32 x        = static_cast<float32>( pBytes[index * RawImageData::kChannelCount + 0] ) / kUnormMax * 2.0f - 1.0f;
-                const float32 y        = static_cast<float32>( pBytes[index * RawImageData::kChannelCount + 1] ) / kUnormMax * 2.0f - 1.0f;
-                const float32 z        = MathUtil::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
-                const float32 length   = MathUtil::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
-                normals[index * 3 + 0] = x / length;
-                normals[index * 3 + 1] = y / length;
-                normals[index * 3 + 2] = z / length;
+                const float32 x           = static_cast<float32>( pBytes[index * RawImageData::kChannelCount + 0] ) / kUnormMax * 2.0f - 1.0f;
+                const float32 y           = static_cast<float32>( pBytes[index * RawImageData::kChannelCount + 1] ) / kUnormMax * 2.0f - 1.0f;
+                const float32 z           = MathUtil::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
+                const float32 length      = MathUtil::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
+                listNormal[index * 3 + 0] = x / length;
+                listNormal[index * 3 + 1] = y / length;
+                listNormal[index * 3 + 2] = z / length;
             }
 
-            vector<float32> variances;
+            vector<float32> listVariance;
             HRESULT         hr = S_OK;
             for ( size_t level = 0; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
             {
                 const DirectX::Image& mip = *inoutMipChain.GetImage( level, 0, 0 );
-                variances.resize( mip.width * mip.height ); // 칸마다 아래에서 덮어쓴다
+                listVariance.resize( mip.width * mip.height ); // 칸마다 아래에서 덮어쓴다
                 for ( size_t row = 0; row < mip.height; ++row )
                 {
                     const size_t firstY = row * normalHeight / mip.height;
@@ -377,29 +377,29 @@ namespace sw::editor
                     {
                         const size_t firstX = column * normalWidth / mip.width;
                         const size_t endX   = MathUtil::max( firstX + 1, ( column + 1 ) * normalWidth / mip.width );
-                        float64      sums[3]{};
+                        float64      arrSum[3]{};
                         for ( size_t y = firstY; y < endY; ++y )
                         {
                             for ( size_t x = firstX; x < endX; ++x )
                             {
-                                const float32* pNormal = &normals[( y * normalWidth + x ) * 3];
-                                sums[0] += pNormal[0];
-                                sums[1] += pNormal[1];
-                                sums[2] += pNormal[2];
+                                const float32* pNormal = &listNormal[( y * normalWidth + x ) * 3];
+                                arrSum[0] += pNormal[0];
+                                arrSum[1] += pNormal[1];
+                                arrSum[2] += pNormal[2];
                             }
                         }
-                        const float64     count             = static_cast<float64>( ( endY - firstY ) * ( endX - firstX ) );
-                        const float64     length            = MathUtil::min( MathUtil::sqrt( sums[0] * sums[0] + sums[1] * sums[1] + sums[2] * sums[2] ) / count, 1.0 );
-                        constexpr float64 kMinLength        = 1e-4; // 서로 지운 노멀(평균 0)은 분산이 끝없다. 거칠기 1 로 간다
-                        variances[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / MathUtil::max( length, kMinLength ) );
+                        const float64     count                = static_cast<float64>( ( endY - firstY ) * ( endX - firstX ) );
+                        const float64     length               = MathUtil::min( MathUtil::sqrt( arrSum[0] * arrSum[0] + arrSum[1] * arrSum[1] + arrSum[2] * arrSum[2] ) / count, 1.0 );
+                        constexpr float64 kMinLength           = 1e-4; // 서로 지운 노멀(평균 0)은 분산이 끝없다. 거칠기 1 로 간다
+                        listVariance[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / MathUtil::max( length, kMinLength ) );
                     }
                 }
                 DirectX::ScratchImage rough;
-                hr = DirectX::TransformImage( mip, [&variances, &mip, channel]( DirectX::XMVECTOR* pOut, const DirectX::XMVECTOR* pIn, size_t width, size_t row )
+                hr = DirectX::TransformImage( mip, [&listVariance, &mip, channel]( DirectX::XMVECTOR* pOut, const DirectX::XMVECTOR* pIn, size_t width, size_t row )
                 {
                     for ( size_t x = 0; x < width; ++x )
                     {
-                        const float32 variance = variances[row * mip.width + x];
+                        const float32 variance = listVariance[row * mip.width + x];
                         pOut[x]                = DirectX::XMVectorSetY( pIn[x], addNormalVarianceInternal( DirectX::XMVectorGetY( pIn[x] ), variance ) );
                         if ( channel == TextureRoughnessChannel::RGB )
                         {
@@ -547,7 +547,7 @@ namespace sw::editor
         struct SwizzleLayout
         {
             /** @brief 결과의 n 번째 바이트를 원본(항상 RGBA)의 몇 번째 바이트에서 가져올지 정합니다. */
-            uint8 _sourceChannels[4];
+            uint8 _arrSourceChannel[4];
             /** @brief 알파를 255 로 덮을지 정합니다(RGB1). */
             uint8 _bForceOpaqueAlpha;
             /** @brief 그렇게 놓인 바이트 배열의 DXGI 이름입니다. */
@@ -630,7 +630,7 @@ namespace sw::editor
                 TextureImportRule rule;
                 if ( tryGetRule( sourcePath, assetPath, rule ) == false )
                     return 0; // 쓰임을 선언하지 않은 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
-                return TextureImporter::computeSourceHash( sourcePath, rule, outInput._files );
+                return TextureImporter::computeSourceHash( sourcePath, rule, outInput._listFile );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
@@ -718,14 +718,14 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "TextureImporter.FailedDecodeSourceImage", "Failed to decode source image: %#", sourcePath.str() );
                 return false;
             }
-            if ( rule._channelSources.size() > static_cast<size_t>( RawImageData::kChannelCount ) )
+            if ( rule._listChannelSource.size() > static_cast<size_t>( RawImageData::kChannelCount ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.ChannelSourcesTooMany", "channelSources has %# entries (at most 4: R, G, B, A): %#", rule._channelSources.size(), sourcePath.str() );
+                SW_LOG_ERROR_ID( "TextureImporter.ChannelSourcesTooMany", "channelSources has %# entries (at most 4: R, G, B, A): %#", rule._listChannelSource.size(), sourcePath.str() );
                 return false;
             }
-            for ( uint32 channel = 0; channel < static_cast<uint32>( rule._channelSources.size() ); ++channel )
+            for ( uint32 channel = 0; channel < static_cast<uint32>( rule._listChannelSource.size() ); ++channel )
             {
-                const string& name = rule._channelSources[channel];
+                const string& name = rule._listChannelSource[channel];
                 if ( name.empty() )
                     continue;
                 const AbsolutePath channelPath = makeChannelSourcePathInternal( sourcePath, name );
@@ -806,18 +806,18 @@ namespace sw::editor
             return false;
 
         const DirectX::TexMetadata& metadata = mipChain.GetMetadata();
-        vector<const uint8*>        mips;
+        vector<const uint8*>        listMip;
         for ( size_t mip = 0; mip < metadata.mipLevels; ++mip )
         {
             const DirectX::Image* pImage = mipChain.GetImage( mip, 0, 0 );
             if ( pImage == nullptr )
                 return false;
-            mips.push_back( pImage->pixels );
+            listMip.push_back( pImage->pixels );
         }
-        return writeVariantMipChain( mips, static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ), family, usage, rule._bSRGB == SW_TRUE, sourcePath, outputPath, pTaskManager );
+        return writeVariantMipChain( listMip, static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ), family, usage, rule._bSRGB == SW_TRUE, sourcePath, outputPath, pTaskManager );
     }
 
-    bool TextureImporter::writeVariantMipChain( const vector<const uint8*>& mips, const uint32 width, const uint32 height, const TextureFormatFamily& family, const TextureFormatUsage usage,
+    bool TextureImporter::writeVariantMipChain( const vector<const uint8*>& listMip, const uint32 width, const uint32 height, const TextureFormatFamily& family, const TextureFormatUsage usage,
                                                 const bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
         // 묶음은 선형 형식을 적고 색 공간은 텍스처마다 규칙이 정한다. 짝이 없으면 선형으로 대신 굽지 않는다(그림이 BC 본과 달라진다).
@@ -842,19 +842,19 @@ namespace sw::editor
             return false;
         }
         vector<uint8> payload;
-        for ( size_t mip = 0; mip < mips.size(); ++mip )
+        for ( size_t mip = 0; mip < listMip.size(); ++mip )
         {
             const uint32 mipWidth  = MathUtil::getMipExtent( width, static_cast<uint32>( mip ) );
             const uint32 mipHeight = MathUtil::getMipExtent( height, static_cast<uint32>( mip ) );
-            if ( TextureBlockEncoder::encodeMip( format, mips[mip], mipWidth, mipHeight, payload, pTaskManager ) == false )
+            if ( TextureBlockEncoder::encodeMip( format, listMip[mip], mipWidth, mipHeight, payload, pTaskManager ) == false )
                 return false;
         }
-        return ImageFileWriter::writeDDS( outputPath, payload, width, height, static_cast<uint32>( mips.size() ), *dxgiFormat );
+        return ImageFileWriter::writeDDS( outputPath, payload, width, height, static_cast<uint32>( listMip.size() ), *dxgiFormat );
     }
 
-    uint64 TextureImporter::mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& cookFamilies )
+    uint64 TextureImporter::mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily )
     {
-        for ( const TextureFormatFamily& family : cookFamilies )
+        for ( const TextureFormatFamily& family : listCookFamily )
         {
             // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
             hash = Hasher{}.add( mixVariantHash( hash, family ) ).add( family._suffix, TextCase::Exact ).finish();
@@ -947,10 +947,10 @@ namespace sw::editor
         {
             uint8* pPixel = pData + index * 4;
 
-            const uint8 sources[4] = { pPixel[0], pPixel[1], pPixel[2], pPixel[3] };
+            const uint8 arrSource[4] = { pPixel[0], pPixel[1], pPixel[2], pPixel[3] };
             for ( size_t channel = 0; channel < 4; ++channel )
             {
-                pPixel[channel] = sources[layout._sourceChannels[channel]];
+                pPixel[channel] = arrSource[layout._arrSourceChannel[channel]];
             }
 
             if ( layout._bForceOpaqueAlpha != SW_FALSE )
@@ -962,7 +962,7 @@ namespace sw::editor
     {
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 기록하는 길은 `importAllTextures` 와 같은 `AssetImportPipeline` 한 곳이라
         // 에디터에서 임포트한 것과 `App --import-textures` 로 임포트한 것이 같은 판정을 받는다. 내용이 그대로이면(저장만 다시 했다) 임포트하지 않는다.
-        const vector<AssetSourceBatchEntry> entries = batch.collectSourceEntries( []( string_view path )
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
             if ( PathUtil::hasExtension( path, TextureImporter::kImportedExtension ) )
                 return AssetSourcePick::NotSource; // 산출물이다 — 캐시가 다시 읽는다
@@ -974,10 +974,10 @@ namespace sw::editor
         } );
         // 규칙 파일이 없거나 깨졌으면 기본 규칙으로 임포트하지 않는다(결과가 말없이 바뀐다) — 로드가 오류를 남겼다.
         TextureImportConfig config{};
-        if ( entries.empty() || config.loadFromFile( makeDefaultImportConfigPath() ) == false )
+        if ( listEntry.empty() || config.loadFromFile( makeDefaultImportConfigPath() ) == false )
             return;
         const TextureSourceImporter importer{ config, batch._pTaskManager };
-        AssetImportPipeline::importChangedSources( batch, entries, importer );
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 
     AssetImportSummary TextureImporter::importAllTextures( const AbsolutePath& contentRoot, const TextureImportConfig& config, WriteMode mode )
@@ -1004,7 +1004,7 @@ namespace sw::editor
         return AssetImportPipeline::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
-    uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outInputs )
+    uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )
     {
         const uint64 contentHash = AssetSourceLocator::computeHash( sourcePath );
         if ( contentHash == 0 )
@@ -1013,15 +1013,15 @@ namespace sw::editor
         string ruleText = makeRuleText( rule );
         Hasher inputHasher;
         inputHasher.add( contentHash );
-        for ( size_t channel = 0; channel < rule._channelSources.size(); ++channel )
+        for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
         {
-            const string& name = rule._channelSources[channel];
+            const string& name = rule._listChannelSource[channel];
             StringBuilder<>::appendFormatTo( ruleText, ";channel%#=%#", channel, name );
             if ( name.empty() )
                 continue;
             const AbsolutePath channelPath = makeChannelSourcePathInternal( sourcePath, name );
             if ( channelPath.empty() == false )
-                outInputs.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
+                outListInput.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
             const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
             if ( channelHash == 0 )
                 return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
@@ -1031,7 +1031,7 @@ namespace sw::editor
         const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourcePath, rule, bMalformed );
         if ( normalPath.empty() == false )
         {
-            outInputs.push_back( normalPath ); // 노멀 맵만 바뀌어도 거칠기를 다시 굽는다
+            outListInput.push_back( normalPath ); // 노멀 맵만 바뀌어도 거칠기를 다시 굽는다
             const uint64 normalHash = AssetSourceLocator::computeHash( normalPath );
             if ( normalHash == 0 )
                 return 0;
@@ -1052,8 +1052,8 @@ namespace sw::editor
         ruleText.appendFormat( "importer=%#;format=%#;channel=%#%#%#%#;opaque=%#;mips=%#;srgb=%#;invertGreen=%#",
                                TextureImporterInternal::kImporterVersion,
                                static_cast<uint32>( resolvedFormat ),
-                               static_cast<uint32>( layout._sourceChannels[0] ), static_cast<uint32>( layout._sourceChannels[1] ),
-                               static_cast<uint32>( layout._sourceChannels[2] ), static_cast<uint32>( layout._sourceChannels[3] ),
+                               static_cast<uint32>( layout._arrSourceChannel[0] ), static_cast<uint32>( layout._arrSourceChannel[1] ),
+                               static_cast<uint32>( layout._arrSourceChannel[2] ), static_cast<uint32>( layout._arrSourceChannel[3] ),
                                static_cast<uint32>( layout._bForceOpaqueAlpha ), static_cast<uint32>( rule._bGenerateMips ), static_cast<uint32>( rule._bSRGB ),
                                static_cast<uint32>( rule._bInvertGreen ) );
         // 아래 칸들은 끈 값(기본)을 섞지 않는다. 이 칸이 생기기 전의 스탬프가 그대로 맞는다.

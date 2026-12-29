@@ -39,9 +39,9 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
     SW_EXPECT_EQUAL( uint32( 0 ), session.update( 1.0 ) );
     SW_EXPECT_FALSE( session.setInputFocus( 1 ) );
     SW_EXPECT_EQUAL( -1, session.getInputFocus() );
-    vector<int32> worldIndices{ 7 };
-    session.collectWorldIndices( worldIndices );
-    SW_EXPECT_TRUE( worldIndices.empty() ); // 앞의 값을 남기지 않는다
+    vector<int32> listWorldIndex{ 7 };
+    session.collectWorldIndices( listWorldIndex );
+    SW_EXPECT_TRUE( listWorldIndex.empty() ); // 앞의 값을 남기지 않는다
     SW_EXPECT_NULL( session.findViewport( 0 ) );
     SW_EXPECT_NULL( session.getHarness() );
     SW_EXPECT_EQUAL( 0, session.getViewportCount() );

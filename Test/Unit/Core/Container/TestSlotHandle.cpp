@@ -154,48 +154,48 @@ SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
 {
     SlotHandleTable<int32> table;
     constexpr size_t       kCount = 500;
-    vector<SlotHandle>     handles;
-    handles.reserve( kCount );
+    vector<SlotHandle>     listHandle;
+    listHandle.reserve( kCount );
 
     // 1) 500개 연속 할당
     for ( size_t index = 0; index < kCount; ++index )
     {
-        handles.push_back( table.insert( static_cast<int32>( index * 10 ) ) );
+        listHandle.push_back( table.insert( static_cast<int32>( index * 10 ) ) );
     }
 
     // 2) 짝수 인덱스 250개 해제 (징검다리 해제)
     for ( size_t index = 0; index < kCount; index += 2 )
     {
-        table.erase( handles[index] );
-        SW_EXPECT_TRUE( table.find( handles[index] ) == nullptr );
+        table.erase( listHandle[index] );
+        SW_EXPECT_TRUE( table.find( listHandle[index] ) == nullptr );
     }
 
     // 홀수 인덱스는 여전히 유효해야 함
     for ( size_t index = 1; index < kCount; index += 2 )
     {
-        int32* pElement = table.find( handles[index] );
+        int32* pElement = table.find( listHandle[index] );
         SW_REQUIRE_NOT_NULL( pElement );
         SW_EXPECT_EQUAL( static_cast<int32>( index * 10 ), *pElement );
     }
 
     // 3) 250개 신규 재할당 (프리리스트 재사용 및 Generation 증가 검증)
-    vector<SlotHandle> reusedHandles;
-    reusedHandles.reserve( kCount / 2 );
+    vector<SlotHandle> listReusedHandle;
+    listReusedHandle.reserve( kCount / 2 );
     for ( size_t index = 0; index < kCount / 2; ++index )
     {
-        reusedHandles.push_back( table.insert( static_cast<int32>( 10000 + index ) ) );
+        listReusedHandle.push_back( table.insert( static_cast<int32>( 10000 + index ) ) );
     }
 
     // 이전 짝수 핸들은 여전히 nullptr이어야 함 (stale handle 무효화)
     for ( size_t index = 0; index < kCount; index += 2 )
     {
-        SW_EXPECT_TRUE( table.find( handles[index] ) == nullptr );
+        SW_EXPECT_TRUE( table.find( listHandle[index] ) == nullptr );
     }
 
     // 신규 할당된 핸들은 정상 조회되어야 함
     for ( size_t index = 0; index < kCount / 2; ++index )
     {
-        int32* pElement = table.find( reusedHandles[index] );
+        int32* pElement = table.find( listReusedHandle[index] );
         SW_REQUIRE_NOT_NULL( pElement );
         SW_EXPECT_EQUAL( static_cast<int32>( 10000 + index ), *pElement );
     }

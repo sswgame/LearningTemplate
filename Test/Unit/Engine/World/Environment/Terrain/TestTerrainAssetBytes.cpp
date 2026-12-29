@@ -22,22 +22,22 @@ SW_TEST_CASE( TerrainAssetBytesTest, HeightfieldRefusesTruncationAndCraftedResol
 
     HeightfieldAsset source;
     source._resolution = 2;
-    source._heights = vector<uint16>{ 1, 2, 3, 65535 };
+    source._listHeight = vector<uint16>{ 1, 2, 3, 65535 };
     vector<uint8> bytes;
     source.saveToMemory( bytes );
 
     HeightfieldAsset read;
     SW_REQUIRE_TRUE( read.loadFromMemory( bytes, "good" ) );
     SW_EXPECT_EQUAL( 2u, read._resolution );
-    SW_EXPECT_TRUE( read._heights == source._heights );
-    SW_EXPECT_TRUE( read._holeCells.empty() );
+    SW_EXPECT_TRUE( read._listHeight == source._listHeight );
+    SW_EXPECT_TRUE( read._listHoleCell.empty() );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( length ) );
         HeightfieldAsset    asset;
         SW_EXPECT_FALSE( asset.loadFromMemory( truncated, "truncated" ) );
-        SW_EXPECT_TRUE( asset._heights.empty() );
+        SW_EXPECT_TRUE( asset._listHeight.empty() );
     }
 
     vector<uint8>    crafted = bytes;
@@ -48,7 +48,7 @@ SW_TEST_CASE( TerrainAssetBytesTest, HeightfieldRefusesTruncationAndCraftedResol
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
     SW_EXPECT_FALSE( read.loadFromMemory( longer, "longer" ) );
-    SW_EXPECT_TRUE( read._heights == source._heights ); // 진 다시 읽기는 쓰던 높이장을 남긴다
+    SW_EXPECT_TRUE( read._listHeight == source._listHeight ); // 진 다시 읽기는 쓰던 높이장을 남긴다
 }
 
 /** @brief [TerrainAssetBytesTest] 레이어 무게 맵은 왕복하고, 어느 길이로 잘려도 · 크기를 꾸며도 거절한다 */
@@ -98,8 +98,8 @@ SW_TEST_CASE( TerrainAssetBytesTest, EditorSaveRoundTripKeepsBytes )
 
     HeightfieldAsset source;
     source._resolution   = 3;
-    source._heights   = vector<uint16>{ 0, 1, 2, 12345, 32767, 32768, 54321, 65534, 65535 };
-    source._holeCells = vector<uint8>{ 0, 1, 0, 0 };
+    source._listHeight   = vector<uint16>{ 0, 1, 2, 12345, 32767, 32768, 54321, 65534, 65535 };
+    source._listHoleCell = vector<uint8>{ 0, 1, 0, 0 };
     vector<uint8> sourceBytes;
     source.saveToMemory( sourceBytes );
 

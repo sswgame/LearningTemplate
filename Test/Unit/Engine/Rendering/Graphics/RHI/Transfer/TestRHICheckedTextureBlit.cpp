@@ -185,7 +185,7 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, PresentCaptureIsNeverRejected )
         RHIFormat   _screenFormat;
         bool        _bChannelSwizzle;
     };
-    const BackendProfile profiles[] = {
+    const BackendProfile arrProfile[] = {
         {        "D3D11", RHIFormat::R8G8B8A8_UNORM, false},
         {        "D3D12", RHIFormat::R8G8B8A8_UNORM, false},
         {    "D3D-BGRA8", RHIFormat::B8G8R8A8_UNORM, false},
@@ -194,7 +194,7 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, PresentCaptureIsNeverRejected )
         {"Vulkan-NoBlit", RHIFormat::B8G8R8A8_UNORM, false},
         {       "WebGPU", RHIFormat::B8G8R8A8_UNORM, false},
     };
-    for ( const BackendProfile& profile : profiles )
+    for ( const BackendProfile& profile : arrProfile )
     {
         const RHIFormat      format  = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, profile._screenFormat, profile._bChannelSwizzle );
         const RHITextureInfo capture = makeTarget( format, 320, 180 );

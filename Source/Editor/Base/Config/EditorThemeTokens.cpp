@@ -29,8 +29,8 @@ namespace sw::editor
         struct EditorThemeTokensInternal
         {
             /** @brief 0 이 될 수 없는 수치 키입니다(글꼴 크기 · 아이콘 비율 · 밀도). 0 이면 글자가 사라지거나 여백이 무너진다. */
-            static constexpr EditorThemeMetricKey kPositiveMetrics[] = { SW_THEME_METRIC_KEY( "Typography", "FontSize" ), SW_THEME_METRIC_KEY( "Typography", "IconScale" ),
-                                                                         SW_THEME_METRIC_KEY( "Layout", "Density" ) };
+            static constexpr EditorThemeMetricKey kArrPositiveMetric[] = { SW_THEME_METRIC_KEY( "Typography", "FontSize" ), SW_THEME_METRIC_KEY( "Typography", "IconScale" ),
+                                                                           SW_THEME_METRIC_KEY( "Layout", "Density" ) };
 
             /** @brief 키가 `Namespace.Key` 모양인지 봅니다(점 하나, 양쪽이 비지 않음). 지역화 키와 같은 모양이다. */
             static bool isValidKey( string_view key )
@@ -56,15 +56,15 @@ namespace sw::editor
         return EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kEditorPack, kFolderName ) );
     }
 
-    void EditorThemeTokens::listThemeNames( vector<string>& outNames )
+    void EditorThemeTokens::listThemeNames( vector<string>& outListName )
     {
-        outNames.clear();
+        outListName.clear();
         const DiskPath folder = getFolderPath();
         if ( folder.empty() )
             return;
         // 폴더가 없으면 목록이 비고, 부르는 쪽이 기본 벌을 찾다 실패를 남긴다.
-        (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, &EditorThemeTokensInternal::addThemeName, &outNames );
-        VectorUtil::sort( outNames );
+        (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, &EditorThemeTokensInternal::addThemeName, &outListName );
+        VectorUtil::sort( outListName );
     }
 
     expected<EditorThemeConfig> EditorThemeTokens::loadTheme( string_view name )
@@ -79,12 +79,12 @@ namespace sw::editor
         if ( config.has_value() == false )
             return config;
         // 코드가 쓰는 키는 컴파일 때 목록으로 막았다 — 목록과 벌이 어긋나면 그리기 전에(기동에서) 진다.
-        for ( const utf8* pKey : EditorThemeColorKey::List::kNames )
+        for ( const utf8* pKey : EditorThemeColorKey::List::kArrName )
         {
             if ( config->findColor( hashed_string( pKey ) ) == nullptr )
                 return unexpected( Error{ ErrorType::NotFound, "the theme has no _color the code names (EditorThemeColorKeyList)", pKey } );
         }
-        for ( const utf8* pKey : EditorThemeMetricKey::List::kNames )
+        for ( const utf8* pKey : EditorThemeMetricKey::List::kArrName )
         {
             if ( config->findMetric( hashed_string( pKey ) ) == nullptr )
                 return unexpected( Error{ ErrorType::NotFound, "the theme has no _metric the code names (EditorThemeMetricKeyList)", pKey } );
@@ -147,15 +147,15 @@ namespace sw::editor
             Color color{};
             if ( EditorThemeTokensInternal::isValidKey( key ) == false || Color::fromHex( text, color ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a _color key needs a Namespace.Key name and #RRGGBB or #RRGGBBAA", key }.appendDetail( " = " ).appendDetail( text ) );
-            resolved._colorMap[hashed_string( string_view( key ) )] = color;
+            resolved._mapColor[hashed_string( string_view( key ) )] = color;
         }
         for ( const auto& [key, value] : def._metric )
         {
             if ( EditorThemeTokensInternal::isValidKey( key ) == false || value < 0.0f )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a _metric key needs a Namespace.Key name and a value of 0 or more", key } );
-            resolved._metricMap[hashed_string( string_view( key ) )] = value;
+            resolved._mapMetric[hashed_string( string_view( key ) )] = value;
         }
-        for ( const EditorThemeMetricKey key : EditorThemeTokensInternal::kPositiveMetrics )
+        for ( const EditorThemeMetricKey key : EditorThemeTokensInternal::kArrPositiveMetric )
         {
             const float32* pValue = resolved.findMetric( key.getInterned() );
             if ( pValue == nullptr || *pValue <= 0.0f )
@@ -168,11 +168,11 @@ namespace sw::editor
 
     bool EditorThemeTokens::tryGetKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey )
     {
-        const auto findMissing = []( const auto& fromMap, const auto& inMap, string& outMissing )
+        const auto findMissing = []( const auto& mapFrom, const auto& mapIn, string& outMissing )
         {
-            for ( const auto& [key, value] : fromMap )
+            for ( const auto& [key, value] : mapFrom )
             {
-                if ( ContainerUtil::contains( inMap, key ) == false )
+                if ( ContainerUtil::contains( mapIn, key ) == false )
                 {
                     outMissing = key.c_str();
                     return true;
@@ -180,8 +180,8 @@ namespace sw::editor
             }
             return false;
         };
-        return findMissing( reference._colorMap, other._colorMap, outKey ) || findMissing( other._colorMap, reference._colorMap, outKey ) ||
-               findMissing( reference._metricMap, other._metricMap, outKey ) || findMissing( other._metricMap, reference._metricMap, outKey );
+        return findMissing( reference._mapColor, other._mapColor, outKey ) || findMissing( other._mapColor, reference._mapColor, outKey ) ||
+               findMissing( reference._mapMetric, other._mapMetric, outKey ) || findMissing( other._mapMetric, reference._mapMetric, outKey );
     }
 
     /**

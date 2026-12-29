@@ -142,8 +142,8 @@ namespace sw
 
     private:
         shared_ptr<IAudioStreamDecoder> _pDecoder{};
-        vector<float32>                 _windows{}; ///< 푼 프레임(채널 교차)입니다. 첫 프레임이 `_windowStart` 입니다.
-        AudioDownmix                    _downmix{}; ///< 소스의 다운믹스 행렬 복사본입니다(3 채널 이상).
+        vector<float32>                 _listWindow{}; ///< 푼 프레임(채널 교차)입니다. 첫 프레임이 `_windowStart` 입니다.
+        AudioDownmix                    _downmix{};    ///< 소스의 다운믹스 행렬 복사본입니다(3 채널 이상).
         PROPERTY( Transient )
         DevCounter _decodedFrameCount;
         uint32     _windowStart{ 0 };

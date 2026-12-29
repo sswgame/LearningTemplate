@@ -82,18 +82,18 @@ namespace sw
         return position;
     }
 
-    void BattleRoyaleSceneTerrain::findRoute( const float2& from, const float2& to, vector<float2>& outPoints ) const
+    void BattleRoyaleSceneTerrain::findRoute( const float2& from, const float2& to, vector<float2>& outListPoint ) const
     {
-        outPoints.clear();
+        outListPoint.clear();
         NavPath path;
         (void)_pManager->getSubsystem<SceneNavigationSubsystem>().findPath( hashed_string{}, toLocal( from, 0.0f ), toLocal( to, 0.0f ), path ); // 실패면 점이 없다
         const WorldOrigin& origin = _pManager->getWorldOrigin();
-        for ( size_t pointIndex = 1; pointIndex < path._points.size(); ++pointIndex )
+        for ( size_t pointIndex = 1; pointIndex < path._listPoint.size(); ++pointIndex )
         {
-            const float3 point = origin.toAbsolute( path._points[pointIndex] );
-            outPoints.push_back( float2{ point._x, point._z } );
+            const float3 point = origin.toAbsolute( path._listPoint[pointIndex] );
+            outListPoint.push_back( float2{ point._x, point._z } );
         }
-        if ( outPoints.empty() )
-            outPoints.push_back( to );
+        if ( outListPoint.empty() )
+            outListPoint.push_back( to );
     }
 } // namespace sw

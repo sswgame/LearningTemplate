@@ -10,7 +10,7 @@
 namespace sw
 {
     LiveOpsClient::LiveOpsClient()
-        : _events{}
+        : _listEvent{}
         , _region{}
         , _revision{ 0 }
         , _buildVersion{ 0 }
@@ -32,7 +32,7 @@ namespace sw
 
     bool LiveOpsClient::hasEventType( string_view type ) const
     {
-        return VectorUtil::containsBy<&LiveEventState::_type>( _events, type );
+        return VectorUtil::containsBy<&LiveEventState::_type>( _listEvent, type );
     }
 
     void LiveOpsClient::onPush( NetMessageKey<LiveOpsLiveStatePush>, const OnlineNoBody& /*body*/ )
@@ -44,7 +44,7 @@ namespace sw
 
     void LiveOpsClient::onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>, const LiveOpsStateRequest& /*request*/, const LiveOpsStateReply& reply )
     {
-        _events = reply._events;
+        _listEvent = reply._listEvent;
         ++_revision;
     }
 

@@ -57,7 +57,7 @@ namespace sw
         [[nodiscard]] bool trySpend( const hashed_string& currency, int64 amount );
         /**
          * @brief 값 목록 @p costs 를 모두 낼 수 있을 때만 모두 빼고 true 를 반환합니다. 한 줄이라도 모자라면 아무것도 바꾸지 않습니다.
-         * @details 줄의 통화 칸 · 양 칸을 멤버 포인터로 받는다 — `wallet.trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._costs )`.
+         * @details 줄의 통화 칸 · 양 칸을 멤버 포인터로 받는다 — `wallet.trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost )`.
          *          줄마다 `canAfford` 를 보고 줄마다 `trySpend` 하면 같은 통화가 두 줄일 때 앞 줄만 빠진다.
          */
         template <auto CurrencyMember, auto AmountMember, typename TList>
@@ -78,7 +78,7 @@ namespace sw
         void setBalance( const hashed_string& currency, int64 amount );
         void clear();
         /** @brief 쌓인 변화를 넘겨 주고 비웁니다. */
-        void pollEvents( vector<WalletEvent>& outEvents );
+        void pollEvents( vector<WalletEvent>& outListEvent );
         /**
          * @brief 통화마다 이름과 잔액을 처음 만난 순서로 씁니다(리플렉션 상태 칸).
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 통화 이름이 비어 있으면 false 를 반환하고 상태는 바뀌지 않습니다. 음수 잔액(빚)도 그대로 복원합니다.
@@ -118,7 +118,7 @@ namespace sw
         }
         /** @brief 잔액 @p balance 로 @p amount 를 낼 수 있는지입니다. 공짜는 빚(음수 잔액)이 있어도 됩니다. 지갑 없이 잔액만 받은 쪽(상점 화면)도 이 판정을 씁니다. */
         static bool                  isCovered( int64 balance, int64 amount ) { return amount == 0 || amount <= balance; }
-        const vector<WalletBalance>& getBalances() const { return _balances; }
+        const vector<WalletBalance>& getBalances() const { return _listBalance; }
         uint32                       getRevision() const { return _revision; }
 
     private:
@@ -126,7 +126,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<WalletBalance> _balances{};
+        vector<WalletBalance> _listBalance{};
         PROPERTY( Transient )
         NotificationBuffer<WalletEvent> _eventBuffer{};
         PROPERTY( Transient )

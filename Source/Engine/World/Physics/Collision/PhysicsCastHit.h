@@ -84,24 +84,24 @@ namespace sw
         hashed_string     _material{};       ///< 닿은 셰이프의 물리 재질 이름이다(발소리와 탄흔에 쓰며, 레이캐스트만 채운다).
 
         /**
-         * @brief 여러 닿음을 모으는 질의(`raycastAll`, `shapeCastAll`)의 결과 @p inoutHits 의 @p firstIndex 부터 끝까지를 바디마다 가장 가까운 닿음 하나만 남기고
+         * @brief 여러 닿음을 모으는 질의(`raycastAll`, `shapeCastAll`)의 결과 @p inoutListHit 의 @p firstIndex 부터 끝까지를 바디마다 가장 가까운 닿음 하나만 남기고
          *        가까운 순서로 정렬합니다. 두 백엔드가 같은 모양의 결과를 낸다. 남은 수를 돌려줍니다.
          * @details 컴파운드 바디는 서브 셰이프마다 따로 잡히므로 바디 하나가 여러 번 나온다. 거리가 같으면 바디 핸들 순서로 정해 결과가 결정적이다.
          *          출력 끝에서 제자리로 처리하므로 임시 버퍼를 할당하지 않는다.
          */
-        static uint32 keepNearestPerBody( vector<PhysicsCastHit>& inoutHits, size_t firstIndex )
+        static uint32 keepNearestPerBody( vector<PhysicsCastHit>& inoutListHit, size_t firstIndex )
         {
             // 시작 반복자는 erase 뒤 무효라 쓸 때마다 번호에서 다시 잡는다.
-            const auto first = [&inoutHits, firstIndex]
-            { return inoutHits.begin() + static_cast<ptrdiff_t>( firstIndex ); };
-            VectorUtil::sortRange( first(), inoutHits.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
+            const auto first = [&inoutListHit, firstIndex]
+            { return inoutListHit.begin() + static_cast<ptrdiff_t>( firstIndex ); };
+            VectorUtil::sortRange( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._body == rhs._body ? lhs._fraction < rhs._fraction : lhs._body < rhs._body; } );
-            inoutHits.erase( std::unique( first(), inoutHits.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
+            inoutListHit.erase( std::unique( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._body == rhs._body; } ),
-                             inoutHits.end() );
-            VectorUtil::sortRange( first(), inoutHits.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
+                                inoutListHit.end() );
+            VectorUtil::sortRange( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._fraction == rhs._fraction ? lhs._body < rhs._body : lhs._fraction < rhs._fraction; } );
-            return static_cast<uint32>( inoutHits.size() - firstIndex );
+            return static_cast<uint32>( inoutListHit.size() - firstIndex );
         }
     };
 

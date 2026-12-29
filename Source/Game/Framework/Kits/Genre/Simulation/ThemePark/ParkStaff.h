@@ -33,9 +33,9 @@ namespace sw
         PROPERTY()
         float3 _position{};
         PROPERTY()
-        float3 _target{}; ///< `_routes` 가 향하는 곳
+        float3 _target{}; ///< `_listRoute` 가 향하는 곳
         PROPERTY()
-        vector<float3> _routes{}; ///< 남은 걷는 점
+        vector<float3> _listRoute{}; ///< 남은 걷는 점
         PROPERTY()
         ParkStaffRole _role{ ParkStaffRole::Handyman };
     };

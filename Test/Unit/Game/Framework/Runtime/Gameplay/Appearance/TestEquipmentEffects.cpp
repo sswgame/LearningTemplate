@@ -152,12 +152,12 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     SW_EXPECT_EQUAL( 2, pEquipment->countAppliedEffects() );
     SW_EXPECT_EQUAL( 3u, pAbility->getActiveEffectCount() ); // 능력치 1 + 착용 2
 
-    vector<ActiveEffectHandle> handles;
+    vector<ActiveEffectHandle> listHandle;
     for ( const auto& pEffect : pAbility->getActiveEffects() )
     {
-        handles.push_back( pEffect->_handle );
+        listHandle.push_back( pEffect->_handle );
     }
-    for ( const ActiveEffectHandle handle : handles )
+    for ( const ActiveEffectHandle handle : listHandle )
     {
         SW_EXPECT_TRUE( pAbility->removeActiveEffect( handle, AbilitySystemComponent::kAllStacks ) );
     }
@@ -250,7 +250,7 @@ SW_TEST_CASE( EquipmentEffectsTest, WearingFromAnotherBagKeepsTheRolledOption )
     RolledOption option;
     option._id    = hashed_string( "armor" );
     option._value = 4;
-    helm._rolls.push_back( option );
+    helm._listRoll.push_back( option );
     SW_REQUIRE_TRUE( source.addStack( helm ) );
 
     SW_EXPECT_FALSE( pEquipment->wearFrom( source, hashed_string( "gem_missing" ) ) );

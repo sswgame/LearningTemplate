@@ -24,7 +24,7 @@ namespace sw
         explicit AndroidAssetFileReader( AAssetManager* pAssetManager );
 
         AsyncFileHandle open( string_view bundledName ) const override;
-        bool            collectFileNames( string_view bundledFolder, vector<string>& outFileNames ) const override;
+        bool            collectFileNames( string_view bundledFolder, vector<string>& outListFileName ) const override;
 
     private:
         AAssetManager* _pAssetManager;

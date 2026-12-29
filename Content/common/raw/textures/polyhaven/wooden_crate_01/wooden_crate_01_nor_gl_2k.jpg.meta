@@ -1,8 +1,8 @@
 <AssetMeta _guid="54af4057d1a70fab375e77261f02d9c9" _source="wooden_crate_01_nor_gl_2k.jpg">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="53c378dba2078656d251b463b2ea9cf3" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

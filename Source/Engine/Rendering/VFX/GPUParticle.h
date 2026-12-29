@@ -95,7 +95,7 @@ namespace sw
      */
     struct VFXForceEnvironment
     {
-        vector<shadermath::VFXForceField> _forces{};       ///< `SW_VFX_MAX_FORCE_FIELD` 개까지
+        vector<shadermath::VFXForceField> _listForce{};    ///< `SW_VFX_MAX_FORCE_FIELD` 개까지
         float3                            _windVelocity{}; ///< 방출기 자리의 바람 속도(m/s)
     };
 

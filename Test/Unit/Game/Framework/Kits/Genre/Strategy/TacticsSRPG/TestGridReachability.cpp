@@ -28,13 +28,13 @@ SW_TEST_CASE( GridReachabilityTest, HugeStepCostDoesNotWrap )
 SW_TEST_CASE( GridReachabilityTest, HugeRangeStaysInsideTheGrid )
 {
     const sw::GridTopology   topology( 3, 3 );
-    sw::vector<sw::int2>     cells;
-    sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 0, sw::MathUtil::kMaxInt32, topology, cells );
-    SW_EXPECT_EQUAL( size_t{ 9 }, cells.size() );
-    sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 1, 1, topology, cells );
-    SW_EXPECT_EQUAL( size_t{ 4 }, cells.size() );
-    sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 0, -1, topology, cells );
-    SW_EXPECT_TRUE( cells.empty() );
+    sw::vector<sw::int2>     listCell;
+    sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 0, sw::MathUtil::kMaxInt32, topology, listCell );
+    SW_EXPECT_EQUAL( size_t{ 9 }, listCell.size() );
+    sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 1, 1, topology, listCell );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
+    sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 0, -1, topology, listCell );
+    SW_EXPECT_TRUE( listCell.empty() );
 }
 
 SW_TEST_FILE_END()

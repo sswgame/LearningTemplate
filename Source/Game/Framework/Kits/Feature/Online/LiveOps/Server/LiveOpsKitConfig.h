@@ -1,6 +1,6 @@
 /**
  * @file LiveOpsKitConfig.h
- * @brief 라이브 운영 키트의 서버 설정입니다(`_kitMap` 의 키트 설정 객체).
+ * @brief 라이브 운영 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체).
  */
 #pragma once
 #include "Core/Base/Duration.h"

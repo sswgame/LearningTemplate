@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @struct FrameGraphResource
-     * @brief 프레임 그래프에만 있는 자원 이름(파이프라인 XML `frame_compute.renderfeature.xml` 의 `_resources`)입니다. 한 번만 intern 한다(전역 문자열 표의 뮤텍스를 프레임마다 잡지 않는다).
+     * @brief 프레임 그래프에만 있는 자원 이름(파이프라인 XML `frame_compute.renderfeature.xml` 의 `_listResource`)입니다. 한 번만 intern 한다(전역 문자열 표의 뮤텍스를 프레임마다 잡지 않는다).
      * @details 뷰 그래프도 쓰는 이름(컬링 버퍼 · 차례 표시 · 깊이 사본 · HZB · 가림 타일)은 `ViewGraphResource` 한 곳에 있다 — 두 그래프가 같은 이름으로 같은 버퍼를 가리킨다.
      *          컬링 버퍼는 등록 접근(프레임 시작이자 끝)이 달라 이름을 나눈다 — 인자는 간접 인자, 가시 목록은 셰이더 읽기, 전환 상태 · 차례 표시는 UAV.
      */
@@ -34,9 +34,9 @@ namespace sw
         /** @brief 지난 프레임의 비 가림 맵 깊이 — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. 셰이더 읽기에서 시작해 장면 깊이(깊이 쓰기)와 이름을 나눈다(그래프는 이름마다 상태 하나). */
         static const RenderGraphTextureSRV& getRainOcclusionDepth() { return names()._rainOcclusionDepth; }
         /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)입니다. */
-        static const vector<hashed_string>& getMeshInput() { return names()._meshInputs; }
+        static const vector<hashed_string>& getMeshInput() { return names()._listMeshInput; }
         /** @brief 메시 입력에 라이트 버퍼를 더한 것입니다(입자 라이트를 쓰는 프레임). */
-        static const vector<hashed_string>& getMeshInputAndLights() { return names()._meshInputAndLights; }
+        static const vector<hashed_string>& getMeshInputAndLights() { return names()._listMeshInputAndLights; }
 
     private:
         /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
@@ -50,8 +50,8 @@ namespace sw
             hashed_string         _canvasMarkers{ "CanvasMarkers" };
             RenderGraphTextureSRV _previousSceneDepth{ hashed_string( "PreviousSceneDepth" ) };
             RenderGraphTextureSRV _rainOcclusionDepth{ hashed_string( "RainOcclusionDepth" ) };
-            vector<hashed_string> _meshInputs{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices };
-            vector<hashed_string> _meshInputAndLights{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices, VFXGPUSimulation::getLightBufferUAV()._name };
+            vector<hashed_string> _listMeshInput{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices };
+            vector<hashed_string> _listMeshInputAndLights{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices, VFXGPUSimulation::getLightBufferUAV()._name };
         };
 
         static const Names& names()

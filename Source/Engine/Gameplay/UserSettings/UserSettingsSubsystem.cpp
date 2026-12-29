@@ -37,14 +37,14 @@ namespace sw
         : _schema{}
         , _registry{}
         , _engineHandlers{}
-        , _states{}
+        , _listState{}
         , _carriedFile{}
         , _onEvent{}
         , _userFilePath{}
         , _confirm{}
         , _bStartupApplied{ SW_FALSE }
-        , _startupSchemaPaths{}
-        , _scenarioBaselines{}
+        , _listStartupSchemaPath{}
+        , _listScenarioBaseline{}
     {
     }
 
@@ -60,7 +60,7 @@ namespace sw
         _engineHandlers.shutdown();
         _registry.clear();
         _schema.clear();
-        _states.clear();
+        _listState.clear();
         _carriedFile = {};
         _onEvent.removeAll();
         _userFilePath = {};
@@ -73,12 +73,12 @@ namespace sw
         if ( _engineHandlers.addBindingInputMap( inputMap ) == false )
             return {}; // 이미 더했다 — 먼저 받은 구독이 쥔다
         // 이 맵의 액션을 고치는 설정은 맵이 없던 기동 적용에서 건너뛰었다 — 지금 확정 값을 넣는다.
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            const UserSettingDef& def = settings[settingIndex];
+            const UserSettingDef& def = listSetting[settingIndex];
             if ( def._type == UserSettingType::KeyBinding && inputMap.hasAction( def._action ) )
-                (void)applyToTarget( settingIndex, _states[settingIndex]._committedValue, true ); // 못 넣은 키는 핸들러가 경고한다 — 값은 저장된 그대로다
+                (void)applyToTarget( settingIndex, _listState[settingIndex]._committedValue, true ); // 못 넣은 키는 핸들러가 경고한다 — 값은 저장된 그대로다
         }
         return _subscriptions.issue( &inputMap );
     }
@@ -114,29 +114,29 @@ namespace sw
         if ( bLoaded == false || _schema.validate( _registry, getTargets()._pGlobalVariableManager ) == false )
             return false;
 
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( size_t settingIndex = _states.size(); settingIndex < settings.size(); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( size_t settingIndex = _listState.size(); settingIndex < listSetting.size(); ++settingIndex )
         {
             SettingState state;
-            state._defaultValue   = settings[settingIndex]._defaultValue;
+            state._defaultValue   = listSetting[settingIndex]._defaultValue;
             state._committedValue = state._defaultValue;
-            _states.push_back( state );
+            _listState.push_back( state );
         }
         // 품질 번들의 기본 프리셋이 묶인 설정의 기본값이다. 두 곳에 적은 기본값이 어긋나 첫 화면이 Custom 이 되는 일이 없게 한다.
         for ( const ScalabilityGroupDef& group : _schema.getScalabilityGroups() )
         {
             const optional<uint32> groupFound = findIndex( group._settingID );
             if ( groupFound.has_value() )
-                applyPresetDefaults( group, hashed_string( _states[*groupFound]._defaultValue ) );
+                applyPresetDefaults( group, hashed_string( _listState[*groupFound]._defaultValue ) );
         }
         // 뒤에 덧붙인 `<Override>` 가 범위를 좁히면 앞서 만든 값(프리셋이 넣은 것 포함)도 그 안으로 옮긴다.
-        for ( size_t settingIndex = 0; settingIndex < _states.size(); ++settingIndex )
+        for ( size_t settingIndex = 0; settingIndex < _listState.size(); ++settingIndex )
         {
-            SettingState& state = _states[settingIndex];
+            SettingState& state = _listState[settingIndex];
             string        normalized;
-            if ( UserSettingsSchema::normalizeValue( settings[settingIndex], state._defaultValue, normalized ) == UserSettingSetResult::Clamped )
+            if ( UserSettingsSchema::normalizeValue( listSetting[settingIndex], state._defaultValue, normalized ) == UserSettingSetResult::Clamped )
                 state._defaultValue = normalized;
-            if ( UserSettingsSchema::normalizeValue( settings[settingIndex], state._committedValue, normalized ) == UserSettingSetResult::Clamped )
+            if ( UserSettingsSchema::normalizeValue( listSetting[settingIndex], state._committedValue, normalized ) == UserSettingSetResult::Clamped )
                 state._committedValue = normalized;
         }
         return true;
@@ -146,7 +146,7 @@ namespace sw
     bool UserSettingsSubsystem::visitPresetMembers( const ScalabilityPresetDef& preset, Func&& func ) const
     {
         bool bAllMatched = true;
-        for ( const ScalabilityPresetValue& value : preset._values )
+        for ( const ScalabilityPresetValue& value : preset._listValue )
         {
             const optional<uint32> memberFound = findIndex( value._settingID );
             string                 normalized;
@@ -159,12 +159,12 @@ namespace sw
 
     void UserSettingsSubsystem::applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName )
     {
-        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._presets, presetName );
+        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
         if ( pPreset == nullptr )
             return;
         (void)visitPresetMembers( *pPreset, [this]( uint32 memberIndex, const string& normalized )
         {
-            SettingState& member = _states[memberIndex];
+            SettingState& member = _listState[memberIndex];
             if ( member._committedValue == member._defaultValue )
                 member._committedValue = normalized;
             member._defaultValue = normalized;
@@ -187,7 +187,7 @@ namespace sw
             SW_LOG_ERROR_ID( "UserSettings.GameDefaultNotValid", "game default '%#' for '%#' is not a valid value", value, settingID.c_str() );
             return false;
         }
-        SettingState& state = _states[settingIndex];
+        SettingState& state = _listState[settingIndex];
         if ( state._committedValue == state._defaultValue )
             state._committedValue = normalized;
         state._defaultValue = normalized;
@@ -234,23 +234,23 @@ namespace sw
         if ( result != UserSettingsFileReadResult::Read )
             return result;
 
-        for ( SettingState& state : _states )
+        for ( SettingState& state : _listState )
         {
             state._committedValue = state._defaultValue;
             state._pendingValue.clear();
             state._bPending     = false;
             state._bUnconfirmed = false;
         }
-        _carriedFile = UserSettingsFileContent{ {}, content._foreignOwners };
-        vector<uint8> inFileBytes( _states.size(), 0 ); // 파일에 적혀 있던 설정 — 번들에 새로 묶인 설정을 가린다
-        for ( const UserSettingsFileEntry& entry : content._entries )
+        _carriedFile = UserSettingsFileContent{ {}, content._listForeignOwner };
+        vector<uint8> listInFile( _listState.size(), 0 ); // 파일에 적혀 있던 설정 — 번들에 새로 묶인 설정을 가린다
+        for ( const UserSettingsFileEntry& entry : content._listEntry )
         {
             const optional<uint32> settingFound = findIndex( hashed_string( entry._key ) );
             if ( settingFound.has_value() == false )
             {
                 // 다른 구성(Dev 의 debughud) · 다른 판 빌드의 키일 수 있다 — 버리지 않고 원문 그대로 다음 저장에 다시 쓴다.
                 SW_LOG_INFO_ID( "UserSettings.UnknownKeyKept", "User settings '%#': kept unknown key '%#' as written", sourceName, entry._key );
-                _carriedFile._entries.push_back( entry );
+                _carriedFile._listEntry.push_back( entry );
                 continue;
             }
             const uint32               settingIndex = *settingFound;
@@ -263,16 +263,16 @@ namespace sw
             }
             if ( result == UserSettingSetResult::Clamped )
                 SW_LOG_WARNING_ID( "UserSettings.ValueOutOfRange", "User settings '%#': '%#' = '%#' is out of range - using '%#'", sourceName, entry._key, entry._value, normalized );
-            _states[settingIndex]._committedValue = normalized;
-            inFileBytes[settingIndex]             = 1;
+            _listState[settingIndex]._committedValue = normalized;
+            listInFile[settingIndex]                 = 1;
         }
         for ( const ScalabilityGroupDef& group : _schema.getScalabilityGroups() )
         {
             // 판이 오른 뒤 번들에 새로 묶인 설정(`graphics.renderQuality`)은 옛 파일에 없다. 파일의 번들 값이 프리셋이면 그때 묶인 설정이 모두 그 프리셋이었으므로
             // 빠진 설정도 그 프리셋 값을 따른다 — 기본값으로 두면 번들이 Custom 으로 떨어진다. 새 파일에서는 생기지 않는다(프리셋과 다른 값은 기본값이 아니라 적힌다).
             const optional<uint32> groupFound = findIndex( group._settingID );
-            if ( groupFound.has_value() && inFileBytes[*groupFound] != 0 )
-                fillMissingFromPreset( group, hashed_string( _states[*groupFound]._committedValue ), inFileBytes );
+            if ( groupFound.has_value() && listInFile[*groupFound] != 0 )
+                fillMissingFromPreset( group, hashed_string( _listState[*groupFound]._committedValue ), listInFile );
             refreshScalabilityGroup( group, true );
         }
 
@@ -282,18 +282,18 @@ namespace sw
 
     expected<string> UserSettingsSubsystem::makeUserJSON() const
     {
-        const vector<UserSettingDef>&  settings = _schema.getSettings();
-        vector<UserSettingsWriteEntry> entries;
-        for ( size_t settingIndex = 0; settingIndex < _states.size(); ++settingIndex )
+        const vector<UserSettingDef>&  listSetting = _schema.getSettings();
+        vector<UserSettingsWriteEntry> listEntry;
+        for ( size_t settingIndex = 0; settingIndex < _listState.size(); ++settingIndex )
         {
-            const SettingState& state = _states[settingIndex];
+            const SettingState& state = _listState[settingIndex];
             // 확인 대기 중이면 기존 값을 쓴다. 확인 전에 꺼지면 다음 실행은 확인된 화면으로 뜬다.
             const string& value = state._bUnconfirmed ? state._revertValue : state._committedValue;
             if ( value == state._defaultValue )
                 continue;
-            entries.push_back( UserSettingsWriteEntry{ settings[settingIndex], value } );
+            listEntry.push_back( UserSettingsWriteEntry{ listSetting[settingIndex], value } );
         }
-        return UserSettingsFileEntry::makeJSON( _schema, entries, _carriedFile );
+        return UserSettingsFileEntry::makeJSON( _schema, listEntry, _carriedFile );
     }
 
     bool UserSettingsSubsystem::saveUserFile( const AbsolutePath& filePath ) const
@@ -336,15 +336,15 @@ namespace sw
     // ------------------------------------------------------------------------------
     hashed_string UserSettingsSubsystem::detectScalabilityPreset( const HardwareDetectionResult& probe ) const
     {
-        const vector<ScalabilityGroupDef>& groups = _schema.getScalabilityGroups();
-        if ( groups.empty() )
+        const vector<ScalabilityGroupDef>& listGroup = _schema.getScalabilityGroups();
+        if ( listGroup.empty() )
             return {};
-        for ( const ScalabilityAutoDetectRule& rule : groups.front()._autoDetectRules )
+        for ( const ScalabilityAutoDetectRule& rule : listGroup.front()._listAutoDetectRule )
         {
             if ( rule.matches( probe ) )
                 return rule._preset;
         }
-        return groups.front()._autoDetectFallback;
+        return listGroup.front()._autoDetectFallback;
     }
 
     bool UserSettingsSubsystem::applyAutoDetectedPreset( const HardwareDetectionResult& probe )
@@ -356,8 +356,8 @@ namespace sw
         const optional<uint32>     groupFound = findIndex( group._settingID );
         if ( groupFound.has_value() == false )
             return false;
-        const uint32 groupIndex             = *groupFound;
-        _states[groupIndex]._committedValue = presetName.c_str();
+        const uint32 groupIndex                = *groupFound;
+        _listState[groupIndex]._committedValue = presetName.c_str();
         applyScalabilityPreset( group, presetName, true );
         SW_LOG_INFO_ID( "UserSettings.GraphicsPresetPickedLogical", "Graphics preset '%#' picked for %# logical cores, %# MB memory and %# MB video memory (%#)", presetName.c_str(), probe._logicalCoreCount,
                         probe._systemMemoryMb, probe._gpuMemoryMb, probe._gpuName.empty() ? "unknown GPU" : probe._gpuName.c_str() );
@@ -366,12 +366,12 @@ namespace sw
 
     void UserSettingsSubsystem::reapplyAll()
     {
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            SettingState& state = _states[settingIndex];
+            SettingState& state = _listState[settingIndex];
             // 다음 실행에 반영되는 값은 기동 때 한 번만 바뀐다. 게임을 다시 만들 때(핫 리로드)의 다시 적용은 기동 때 넣은 값을 지킨다.
-            const bool bKeepStartupValue = _bStartupApplied && settings[settingIndex]._applyTiming == UserSettingApplyTiming::NeedsRestart;
+            const bool bKeepStartupValue = _bStartupApplied && listSetting[settingIndex]._applyTiming == UserSettingApplyTiming::NeedsRestart;
             if ( bKeepStartupValue == false )
                 state._startupValue = state._committedValue;
             (void)applyToTarget( settingIndex, state._startupValue, true ); // 대상이 없는 설정(이 실행에 없는 변수나 핸들러)은 건너뛴다. 값은 저장된 그대로다
@@ -382,15 +382,15 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 4) 메뉴 UI 바인딩
     // ------------------------------------------------------------------------------
-    void UserSettingsSubsystem::collectSettings( const hashed_string& categoryID, vector<const UserSettingDef*>& outSettings ) const
+    void UserSettingsSubsystem::collectSettings( const hashed_string& categoryID, vector<const UserSettingDef*>& outListSetting ) const
     {
-        outSettings.clear();
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( settings.size() ); ++settingIndex )
+        outListSetting.clear();
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( listSetting.size() ); ++settingIndex )
         {
-            const bool bShown = isAvailableAt( settingIndex ) && _schema.isHidden( settings[settingIndex]._id ) == false;
-            if ( bShown && settings[settingIndex]._category == categoryID )
-                outSettings.push_back( &settings[settingIndex] );
+            const bool bShown = isAvailableAt( settingIndex ) && _schema.isHidden( listSetting[settingIndex]._id ) == false;
+            if ( bShown && listSetting[settingIndex]._category == categoryID )
+                outListSetting.push_back( &listSetting[settingIndex] );
         }
     }
 
@@ -403,13 +403,13 @@ namespace sw
     string_view UserSettingsSubsystem::getAppliedValue( const hashed_string& settingID ) const
     {
         const optional<uint32> settingIndex = findIndex( settingID );
-        return settingIndex.has_value() ? string_view( _states[*settingIndex]._committedValue ) : string_view{};
+        return settingIndex.has_value() ? string_view( _listState[*settingIndex]._committedValue ) : string_view{};
     }
 
     string_view UserSettingsSubsystem::getDefaultValue( const hashed_string& settingID ) const
     {
         const optional<uint32> settingIndex = findIndex( settingID );
-        return settingIndex.has_value() ? string_view( _states[*settingIndex]._defaultValue ) : string_view{};
+        return settingIndex.has_value() ? string_view( _listState[*settingIndex]._defaultValue ) : string_view{};
     }
 
     bool UserSettingsSubsystem::getBoolValue( const UserSettingKey<bool>& key ) const
@@ -436,44 +436,44 @@ namespace sw
         return value;
     }
 
-    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outChoices ) const
+    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outListChoice ) const
     {
-        outChoices.clear();
+        outListChoice.clear();
         const UserSettingDef* pDef = findSetting( settingID );
         if ( pDef == nullptr )
             return;
-        collectChoicesOf( *pDef, outChoices );
+        collectChoicesOf( *pDef, outListChoice );
     }
 
-    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outChoices ) const
+    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListChoice ) const
     {
-        outChoices.clear();
+        outListChoice.clear();
         if ( def._optionProvider.empty() )
         {
-            outChoices = def._choices;
+            outListChoice = def._listChoice;
             return;
         }
-        (void)_registry.collectChoices( def._optionProvider, outChoices ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
-        if ( def._choices.empty() )
+        (void)_registry.collectChoices( def._optionProvider, outListChoice ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
+        if ( def._listChoice.empty() )
             return;
-        if ( outChoices.empty() )
+        if ( outListChoice.empty() )
         {
-            outChoices = def._choices;
+            outListChoice = def._listChoice;
             return;
         }
         const optional<uint32> settingFound = findIndex( def._id );
         if ( settingFound.has_value() == false )
             return;
         const uint32  settingIndex = *settingFound;
-        const string* values[]     = { &_states[settingIndex]._defaultValue, &getEffectiveValue( settingIndex ) };
-        for ( const string* pValue : values )
+        const string* arrValue[]   = { &_listState[settingIndex]._defaultValue, &getEffectiveValue( settingIndex ) };
+        for ( const string* pValue : arrValue )
         {
-            const bool bListed = pValue->empty() || UserSettingOption::find( outChoices, *pValue ) != nullptr;
+            const bool bListed = pValue->empty() || UserSettingOption::find( outListChoice, *pValue ) != nullptr;
             if ( bListed == false )
             {
                 UserSettingOption option;
                 option._value = *pValue;
-                outChoices.push_back( option );
+                outListChoice.push_back( option );
             }
         }
     }
@@ -517,12 +517,12 @@ namespace sw
         const bool bCheckProviderOption = def._type == UserSettingType::Enum && def._optionProvider.empty() == false && outNormalized.empty() == false;
         if ( bCheckProviderOption )
         {
-            vector<UserSettingOption> choices;
-            collectChoicesOf( def, choices );
-            const UserSettingOption* const pOption = UserSettingOption::find( choices, outNormalized );
+            vector<UserSettingOption> listChoice;
+            collectChoicesOf( def, listChoice );
+            const UserSettingOption* const pOption = UserSettingOption::find( listChoice, outNormalized );
             if ( pOption != nullptr )
                 outNormalized = pOption->_value;
-            else if ( choices.empty() == false )
+            else if ( listChoice.empty() == false )
                 return UserSettingSetResult::Rejected;
         }
         if ( def._type == UserSettingType::KeyBinding )
@@ -553,7 +553,7 @@ namespace sw
             return checked;
 
         const UserSettingDef& def        = _schema.getSettings()[settingIndex];
-        SettingState&         state      = _states[settingIndex];
+        SettingState&         state      = _listState[settingIndex];
         const bool            bPreviewed = state._bPending && def._applyTiming == UserSettingApplyTiming::Immediate && state._pendingValue != state._committedValue;
         state._pendingValue.clear(); // 이 설정의 보류만 버린다 — 다른 설정의 보류 · 확인 대기는 메뉴의 것이다
         state._bPending = false;
@@ -578,27 +578,27 @@ namespace sw
 
     UserSettingSetResult UserSettingsSubsystem::setPendingIntValue( const hashed_string& settingID, int32 value )
     {
-        utf8 buffers[constant::buffer::kMax32]{};
-        StringUtil::formatNumber( buffers, constant::buffer::kMax32, value );
-        return setPendingValue( settingID, buffers );
+        utf8 arrBuffer[constant::buffer::kMax32]{};
+        StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, value );
+        return setPendingValue( settingID, arrBuffer );
     }
 
     UserSettingSetResult UserSettingsSubsystem::setPendingFloatValue( const hashed_string& settingID, float32 value )
     {
-        utf8 buffers[constant::buffer::kMax64]{};
-        StringUtil::formatNumber( buffers, constant::buffer::kMax64, value );
-        return setPendingValue( settingID, buffers );
+        utf8 arrBuffer[constant::buffer::kMax64]{};
+        StringUtil::formatNumber( arrBuffer, constant::buffer::kMax64, value );
+        return setPendingValue( settingID, arrBuffer );
     }
 
     bool UserSettingsSubsystem::isPending( const hashed_string& settingID ) const
     {
         const optional<uint32> settingIndex = findIndex( settingID );
-        return settingIndex.has_value() && _states[*settingIndex]._bPending;
+        return settingIndex.has_value() && _listState[*settingIndex]._bPending;
     }
 
     bool UserSettingsSubsystem::hasPendingChanges() const
     {
-        return ContainerUtil::containsIf( _states, [&]( const SettingState& state )
+        return ContainerUtil::containsIf( _listState, [&]( const SettingState& state )
         { return state._bPending; } );
     }
 
@@ -614,14 +614,14 @@ namespace sw
     UserSettingsApplyResult UserSettingsSubsystem::applyPending()
     {
         UserSettingsApplyResult       result;
-        const vector<UserSettingDef>& settings        = _schema.getSettings();
+        const vector<UserSettingDef>& listSetting     = _schema.getSettings();
         Duration                      confirmDuration = Duration::zero();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            SettingState& state = _states[settingIndex];
+            SettingState& state = _listState[settingIndex];
             if ( state._bPending == false )
                 continue;
-            const UserSettingDef& def      = settings[settingIndex];
+            const UserSettingDef& def      = listSetting[settingIndex];
             const bool            bChanged = state._pendingValue != state._committedValue;
             if ( bChanged && def._confirm > Duration::zero() )
             {
@@ -668,30 +668,30 @@ namespace sw
 
     void UserSettingsSubsystem::revertPending()
     {
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            SettingState& state = _states[settingIndex];
+            SettingState& state = _listState[settingIndex];
             if ( state._bPending == false )
                 continue;
-            const bool bPreviewed = settings[settingIndex]._applyTiming == UserSettingApplyTiming::Immediate && state._pendingValue != state._committedValue;
+            const bool bPreviewed = listSetting[settingIndex]._applyTiming == UserSettingApplyTiming::Immediate && state._pendingValue != state._committedValue;
             state._pendingValue.clear();
             state._bPending = false;
             if ( bPreviewed )
                 (void)applyToTarget( settingIndex, state._committedValue, false ); // 미리 보기를 되돌린다. 대상이 없는 설정은 건너뛴다
-            broadcast( settings[settingIndex]._id, UserSettingEventType::Reverted );
+            broadcast( listSetting[settingIndex]._id, UserSettingEventType::Reverted );
         }
     }
 
     void UserSettingsSubsystem::resetCategoryToDefaults( const hashed_string& categoryID )
     {
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            if ( settings[settingIndex]._category != categoryID || isAvailableAt( settingIndex ) == false )
+            if ( listSetting[settingIndex]._category != categoryID || isAvailableAt( settingIndex ) == false )
                 continue;
             // 키 바인딩은 겹침 검사를 건너뛴다. 모두 기본으로 돌아가면 기본 맵끼리는 겹치지 않는다.
-            (void)setPendingAt( settingIndex, _states[settingIndex]._defaultValue, UserSettingSetResult::Accepted );
+            (void)setPendingAt( settingIndex, _listState[settingIndex]._defaultValue, UserSettingSetResult::Accepted );
         }
         for ( const ScalabilityGroupDef& group : _schema.getScalabilityGroups() )
         {
@@ -704,7 +704,7 @@ namespace sw
         if ( _confirm.isActive() == false )
             return;
         _confirm.clear();
-        for ( SettingState& state : _states )
+        for ( SettingState& state : _listState )
         {
             state._bUnconfirmed = false;
             state._revertValue.clear();
@@ -729,9 +729,9 @@ namespace sw
 
     void UserSettingsSubsystem::revertUnconfirmedChanges()
     {
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            SettingState& state = _states[settingIndex];
+            SettingState& state = _listState[settingIndex];
             if ( state._bUnconfirmed == false )
                 continue;
             state._committedValue = state._revertValue;
@@ -746,28 +746,28 @@ namespace sw
 
     void UserSettingsSubsystem::captureScenarioBaseline()
     {
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        _scenarioBaselines.clear();
-        _scenarioBaselines.reserve( _states.size() );
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _states.size() ); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        _listScenarioBaseline.clear();
+        _listScenarioBaseline.reserve( _listState.size() );
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            _scenarioBaselines.push_back( ScalabilityPresetValue{ settings[settingIndex]._id, _states[settingIndex]._committedValue } );
+            _listScenarioBaseline.push_back( ScalabilityPresetValue{ listSetting[settingIndex]._id, _listState[settingIndex]._committedValue } );
         }
     }
 
     uint32 UserSettingsSubsystem::restoreScenarioBaseline()
     {
-        const vector<UserSettingDef>& settings = _schema.getSettings();
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
         _confirm.clear();
         uint32 restoredCount = 0;
         // 기준은 설정 id 로 찾는다. 기준 뒤에 더해진 설정(게임 모듈이 더 읽었다)은 기준이 없어 그대로 둔다.
-        for ( const ScalabilityPresetValue& baseline : _scenarioBaselines )
+        for ( const ScalabilityPresetValue& baseline : _listScenarioBaseline )
         {
             const optional<uint32> settingFound = findIndex( baseline._settingID );
             if ( settingFound.has_value() == false )
                 continue;
             const uint32  settingIndex = *settingFound;
-            SettingState& state        = _states[settingIndex];
+            SettingState& state        = _listState[settingIndex];
             const bool    bChanged     = state._committedValue != baseline._value || state._bPending || state._bUnconfirmed; // 보류한 `Immediate` 값은 이미 대상에 들어가 있다
             state._pendingValue.clear();
             state._revertValue.clear();
@@ -776,7 +776,7 @@ namespace sw
             if ( bChanged == false )
                 continue;
             state._committedValue     = baseline._value;
-            const UserSettingDef& def = settings[settingIndex];
+            const UserSettingDef& def = listSetting[settingIndex];
             if ( def._applyTiming != UserSettingApplyTiming::NeedsRestart )
                 (void)applyToTarget( settingIndex, baseline._value, def._targetType == UserSettingTargetType::GlobalVariable ); // 대상이 없는 설정은 건너뛴다
             broadcast( def._id, UserSettingEventType::Applied );
@@ -787,11 +787,11 @@ namespace sw
 
     bool UserSettingsSubsystem::isRestartRequired() const
     {
-        const vector<UserSettingDef>& settings = _schema.getSettings();
-        for ( size_t settingIndex = 0; settingIndex < _states.size(); ++settingIndex )
+        const vector<UserSettingDef>& listSetting = _schema.getSettings();
+        for ( size_t settingIndex = 0; settingIndex < _listState.size(); ++settingIndex )
         {
-            const bool bRestartSetting = settings[settingIndex]._applyTiming == UserSettingApplyTiming::NeedsRestart;
-            if ( bRestartSetting && _states[settingIndex]._committedValue != _states[settingIndex]._startupValue )
+            const bool bRestartSetting = listSetting[settingIndex]._applyTiming == UserSettingApplyTiming::NeedsRestart;
+            if ( bRestartSetting && _listState[settingIndex]._committedValue != _listState[settingIndex]._startupValue )
                 return true;
         }
         return false;
@@ -806,8 +806,8 @@ namespace sw
         if ( settingFound.has_value() == false )
             return false;
         const uint32                  settingIndex = *settingFound;
-        const vector<UserSettingDef>& settings     = _schema.getSettings();
-        const UserSettingDef&         def          = settings[settingIndex];
+        const vector<UserSettingDef>& listSetting  = _schema.getSettings();
+        const UserSettingDef&         def          = listSetting[settingIndex];
         if ( def._type != UserSettingType::KeyBinding )
             return false;
 
@@ -819,9 +819,9 @@ namespace sw
             return false;
 
         const hashed_string context = findBindingContext( settingIndex );
-        for ( uint32 otherIndex = 0; otherIndex < static_cast<uint32>( settings.size() ); ++otherIndex )
+        for ( uint32 otherIndex = 0; otherIndex < static_cast<uint32>( listSetting.size() ); ++otherIndex )
         {
-            const UserSettingDef& other = settings[otherIndex];
+            const UserSettingDef& other = listSetting[otherIndex];
             if ( otherIndex == settingIndex || other._type != UserSettingType::KeyBinding )
                 continue;
             InputKey otherSlot;
@@ -842,7 +842,7 @@ namespace sw
         const hashed_string conflictingName( conflictingAction );
         if ( conflictingName == def._action )
             return false;
-        for ( const UserSettingDef& other : settings )
+        for ( const UserSettingDef& other : listSetting )
         {
             if ( other._type == UserSettingType::KeyBinding && other._action == conflictingName )
                 return false;
@@ -903,7 +903,7 @@ namespace sw
     {
         // 스키마에 있어도 상태가 아직 따라오지 않은 설정(appendSchema 도중)은 없는 것이다.
         optional<uint32> settingIndex = _schema.findSettingIndex( settingID );
-        if ( settingIndex.has_value() == false || *settingIndex >= static_cast<uint32>( _states.size() ) )
+        if ( settingIndex.has_value() == false || *settingIndex >= static_cast<uint32>( _listState.size() ) )
             return nullopt;
         return settingIndex;
     }
@@ -929,13 +929,13 @@ namespace sw
     const string& UserSettingsSubsystem::getKeyValue( [[maybe_unused]] const hashed_string& settingID, uint32 settingIndex ) const
     {
         // 핸들은 이 관리자의 스키마에서 풀렸다. 스키마를 비우고(`shutdown`) 다시 읽었는데 옛 핸들을 쓰면 다른 설정을 읽게 된다.
-        SW_ASSERT( settingIndex < static_cast<uint32>( _states.size() ) && _schema.getSettings()[settingIndex]._id == settingID );
+        SW_ASSERT( settingIndex < static_cast<uint32>( _listState.size() ) && _schema.getSettings()[settingIndex]._id == settingID );
         return getEffectiveValue( settingIndex );
     }
 
     const string& UserSettingsSubsystem::getEffectiveValue( uint32 settingIndex ) const
     {
-        const SettingState& state = _states[settingIndex];
+        const SettingState& state = _listState[settingIndex];
         return state._bPending ? state._pendingValue : state._committedValue;
     }
 
@@ -948,7 +948,7 @@ namespace sw
     {
         if ( isAvailableAt( settingIndex ) == false )
             return false;
-        for ( const UserSettingCondition& condition : _schema.getSettings()[settingIndex]._enabledConditions )
+        for ( const UserSettingCondition& condition : _schema.getSettings()[settingIndex]._listEnabledCondition )
         {
             const optional<uint32> otherFound = findIndex( condition._settingID );
             if ( otherFound.has_value() == false )
@@ -968,13 +968,13 @@ namespace sw
             return true;
         const UserSettingDef&              def = _schema.getSettings()[settingIndex];
         const UserSettingTargetApplyParams params{ def, value, getTargets()._pGlobalVariableManager, getTargets()._pCommandLine, _registry, bStartup,
-                                                   value == _states[settingIndex]._defaultValue };
+                                                   value == _listState[settingIndex]._defaultValue };
         return UserSettingsSchema::getTargetTraits( def._targetType )._pApply( params );
     }
 
     UserSettingSetResult UserSettingsSubsystem::setPendingAt( uint32 settingIndex, const string& normalized, UserSettingSetResult normalizeResult )
     {
-        SettingState& state = _states[settingIndex];
+        SettingState& state = _listState[settingIndex];
         if ( getEffectiveValue( settingIndex ) == normalized )
             return UserSettingSetResult::Unchanged;
 
@@ -1004,10 +1004,10 @@ namespace sw
         const uint32 groupIndex = *groupFound;
 
         string matchedPreset = group._customValue;
-        for ( const ScalabilityPresetDef& preset : group._presets )
+        for ( const ScalabilityPresetDef& preset : group._listPreset )
         {
             const bool bMatches = visitPresetMembers( preset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
-            { return ( bCommitted ? _states[memberIndex]._committedValue : getEffectiveValue( memberIndex ) ) == normalized; } );
+            { return ( bCommitted ? _listState[memberIndex]._committedValue : getEffectiveValue( memberIndex ) ) == normalized; } );
             if ( bMatches )
             {
                 matchedPreset = preset._name.c_str();
@@ -1016,33 +1016,33 @@ namespace sw
         }
 
         if ( bCommitted )
-            _states[groupIndex]._committedValue = matchedPreset;
+            _listState[groupIndex]._committedValue = matchedPreset;
         else
             (void)setPendingAt( groupIndex, matchedPreset, UserSettingSetResult::Accepted );
     }
 
-    void UserSettingsSubsystem::fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& inFileBytes )
+    void UserSettingsSubsystem::fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile )
     {
-        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._presets, presetName );
+        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
         if ( pPreset == nullptr )
             return;
-        (void)visitPresetMembers( *pPreset, [this, &inFileBytes]( uint32 memberIndex, const string& normalized )
+        (void)visitPresetMembers( *pPreset, [this, &listInFile]( uint32 memberIndex, const string& normalized )
         {
-            if ( inFileBytes[memberIndex] == 0 ) // 파일에 없던 새 설정만 채운다
-                _states[memberIndex]._committedValue = normalized;
+            if ( listInFile[memberIndex] == 0 ) // 파일에 없던 새 설정만 채운다
+                _listState[memberIndex]._committedValue = normalized;
             return true;
         } );
     }
 
     void UserSettingsSubsystem::applyScalabilityPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, bool bCommitted )
     {
-        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._presets, presetName );
+        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
         if ( pPreset == nullptr )
             return; // "custom" 은 프리셋이 없다. 묶인 설정은 그대로 둔다.
         (void)visitPresetMembers( *pPreset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
         {
             if ( bCommitted )
-                _states[memberIndex]._committedValue = normalized;
+                _listState[memberIndex]._committedValue = normalized;
             else
                 (void)setPendingAt( memberIndex, normalized, UserSettingSetResult::Accepted );
             return true;
@@ -1116,13 +1116,13 @@ namespace sw
                 SW_LOG_ERROR_ID( "UserSettings.GameUserSettingsSchema", "Game user settings schema '%#' is not loaded", packSettings._userSettingsSchema.c_str() );
         }
         const EngineDefaultAssets& defaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
-        for ( DataPath EngineDefaultAssets::* pSchemaField : _startupSchemaPaths )
+        for ( DataPath EngineDefaultAssets::* pSchemaField : _listStartupSchemaPath )
         {
             const DataPath& schemaPath = defaultAssets.*pSchemaField;
             if ( loadSchema( AssetID{ schemaPath.get() } ) == false )
                 SW_LOG_ERROR_ID( "UserSettings.UserSettingsSchemaNot", "User settings schema '%#' is not loaded", schemaPath.c_str() );
         }
-        for ( const auto& [settingID, value] : packSettings._userSettingDefaultMap )
+        for ( const auto& [settingID, value] : packSettings._mapUserSettingDefault )
         {
             (void)setGameDefault( hashed_string( settingID ), value );
         }
@@ -1161,8 +1161,8 @@ namespace sw
     span<const utf8* const> UserSettingsSubsystem::getSubsystemDependencies() const
     {
         // 오디오는 이 뒤에 서지 않는다 — 오디오가 스스로 앞에 선다고 적는다(`AudioSubsystem::getSubsystemDependents`, 서버는 오디오를 짓지 않는다).
-        static constexpr const utf8* kDependencies[] = { InputSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { InputSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( UserSettingsSubsystem );

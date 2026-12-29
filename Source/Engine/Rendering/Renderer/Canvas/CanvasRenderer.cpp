@@ -35,9 +35,9 @@ namespace sw
 
     CanvasRenderer::~CanvasRenderer() = default;
 
-    void CanvasRenderer::acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutUploads, GlyphAtlas* pSource )
+    void CanvasRenderer::acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource )
     {
-        _atlas.applyUploads( inoutUploads, pSource );
+        _atlas.applyUploads( inoutListUpload, pSource );
     }
 
     void CanvasRenderer::prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache )
@@ -52,7 +52,7 @@ namespace sw
         // 경로 그림 — 게임 스레드는 디바이스가 없어 경로만 실었다. 머티리얼 텍스처와 같은 캐시에서 빌린다(기록 전이라 만들 수 있다).
         _textures.requestPathTextures( inoutFrame.getMainOutput() );
         _textures.requestPathTextures( inoutFrame.getDevOverlay() );
-        for ( const CanvasTargetDrawList& target : inoutFrame._targets )
+        for ( const CanvasTargetDrawList& target : inoutFrame._listTarget )
         {
             _textures.requestPathTextures( *target._pList );
         }
@@ -86,7 +86,7 @@ namespace sw
         const RHIPhysicalExtent physical = target.getPhysicalExtent();
         const RHIScissorRect    wholeTarget{ 0, 0, physical._width, physical._height };
         uint32                  drawnBatchCount = 0;
-        for ( const CanvasBatch& batch : list._batches )
+        for ( const CanvasBatch& batch : list._listBatch )
         {
             if ( batch._quadCount == 0 )
                 continue;
@@ -103,7 +103,7 @@ namespace sw
                 RHITextureSRVIndex srv    = kInvalidDescriptorIndex;
                 const Texture2D*   pImage = nullptr;
                 if ( slot < batch._textureCount )
-                    srv = findTextureSRV( batch._textures[slot], pImage );
+                    srv = findTextureSRV( batch._arrTexture[slot], pImage );
                 if ( srv == kInvalidDescriptorIndex )
                 {
                     root._textures[slot] = constant::invalid_index::kUint32;
@@ -136,9 +136,9 @@ namespace sw
 
     void CanvasRenderer::drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache )
     {
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._targets.size() ); ++targetIndex )
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._listTarget.size() ); ++targetIndex )
         {
-            const CanvasTargetDrawList& target                 = frame._targets[targetIndex];
+            const CanvasTargetDrawList& target                 = frame._listTarget[targetIndex];
             CanvasTargetReference*      pState                 = _textures.findTarget( target._targetPath );
             const bool                  bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
             if ( bUnusableCanvasTexture )
@@ -173,11 +173,11 @@ namespace sw
 
     bool CanvasRenderer::hasAllTextures( const CanvasDrawList& list ) const
     {
-        for ( const CanvasBatch& batch : list._batches )
+        for ( const CanvasBatch& batch : list._listBatch )
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {
-                const CanvasTextureRef& texture  = batch._textures[slot];
+                const CanvasTextureRef& texture  = batch._arrTexture[slot];
                 bool                    bArrived = true;
                 if ( texture._texture != nullptr )
                     bArrived = texture._texture->isRHIValid();

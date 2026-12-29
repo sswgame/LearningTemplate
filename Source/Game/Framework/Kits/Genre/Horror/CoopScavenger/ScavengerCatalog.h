@@ -113,9 +113,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "unlockFlags" )
-        vector<FlagName> _unlockFlags{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
+        vector<FlagName> _listUnlockFlag{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_unlockFlags` 가 모든 방을 덮어야 한다
+        float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_listUnlockFlag` 가 모든 방을 덮어야 한다
         PROPERTY()
         bool _bLockOne{ false }; ///< 확률로 하나도 안 잠기면 마지막 방의 문을 잠근다(원격 문 조작의 대상). `_lockedChance` 가 0 보다 클 때만
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -128,7 +128,7 @@ namespace sw
         int32 _fireExits{ 1 }; ///< 바깥으로 이어진 화재 출구 수
 
         /** @brief 문이 잠길 수 있는 방(1 번부터) 수만큼 잠금 해제 플래그가 있으면 true 입니다. 잠기지 않는 시설(`_lockedChance` 0)은 플래그가 없어도 된다. */
-        bool hasUnlockFlagForEveryRoom() const { return _lockedChance <= 0.0f || static_cast<int32>( _unlockFlags.size() ) >= _maxRooms - 1; }
+        bool hasUnlockFlagForEveryRoom() const { return _lockedChance <= 0.0f || static_cast<int32>( _listUnlockFlag.size() ) >= _maxRooms - 1; }
     };
 
     /** @brief 고철 한 종류입니다. */
@@ -162,7 +162,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "scraps" )
-        vector<hashed_string> _scraps{}; ///< 나오는 고철이다(비어 있으면 모두)
+        vector<hashed_string> _listScrap{}; ///< 나오는 고철이다(비어 있으면 모두)
         PROPERTY( Min = 0.0 )
         float32 _risk{ 1.0f }; ///< 위협 예산이 쌓이는 배율
         PROPERTY( Name = "valueMin", Min = 0.0 )
@@ -288,7 +288,7 @@ namespace sw
         GameCatalog<ScavengerMoonDef>         _moonCatalog{ _elementRows.add<&ScavengerCatalog::_moonCatalog>( "Moon" ) };
         GameCatalog<ScavengerScrapDef>        _scrapCatalog{ _elementRows.add<&ScavengerCatalog::_scrapCatalog>( "Scrap" ) };
         GameCatalog<ScavengerThreatDef>       _threatCatalog{ _elementRows.add<&ScavengerCatalog::_threatCatalog>( "Threat" ) };
-        vector<ScavengerBuyRatePoint>         _buyRates{ _elementRows.add<&ScavengerCatalog::_buyRates>( "BuyRate" ) }; ///< 남은 날 오름차순이다
+        vector<ScavengerBuyRatePoint>         _listBuyRate{ _elementRows.add<&ScavengerCatalog::_listBuyRate>( "BuyRate" ) }; ///< 남은 날 오름차순이다
         ScavengerQuotaDef                     _quota{ _elementRows.add<&ScavengerCatalog::_quota>( "Quota" ) };
         ScavengerDayDef                       _day{ _elementRows.add<&ScavengerCatalog::_day>( "Day" ) };
         ScavengerInventoryDef                 _carry{ _elementRows.add<&ScavengerCatalog::_carry>( "Carry" ) };

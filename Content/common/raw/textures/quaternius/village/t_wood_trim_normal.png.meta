@@ -1,8 +1,8 @@
 <AssetMeta _guid="7dc9432410770e63631d87c30115bd67" _source="t_wood_trim_normal.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="b8fbc548229b99e35d18e3b8b15b8624" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

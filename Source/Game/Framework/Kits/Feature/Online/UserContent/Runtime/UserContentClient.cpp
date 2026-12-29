@@ -10,7 +10,7 @@
 namespace sw
 {
     UserContentClient::UserContentClient()
-        : _contents{}
+        : _listContent{}
     {
     }
 
@@ -18,14 +18,14 @@ namespace sw
     {
         if ( request._cursor.empty() == false )
             return;
-        _contents = reply._contents;
+        _listContent = reply._listContent;
     }
 
     void UserContentClient::onCallSucceeded( NetMessageKey<UserContentDeleteMethod>, const UserContentKeyRequest& request, const UserContentResultReply& /*reply*/ )
     {
-        const optional<int32> contentIndex = VectorUtil::findIndexBy<&UserContentView::_contentKey, int32>( _contents, request._contentKey );
+        const optional<int32> contentIndex = VectorUtil::findIndexBy<&UserContentView::_contentKey, int32>( _listContent, request._contentKey );
         if ( contentIndex.has_value() )
-            VectorUtil::removeAt( _contents, static_cast<size_t>( *contentIndex ) );
+            VectorUtil::removeAt( _listContent, static_cast<size_t>( *contentIndex ) );
     }
 
     SW_GAME_REGISTER_ONLINE_CLIENT( UserContentClient );

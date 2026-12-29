@@ -51,8 +51,8 @@ SW_TEST_CASE( UniqueListTest, RemoveIfAndTakeAllKeepTheSetInStep )
     SW_EXPECT_EQUAL( size_t{ 1 }, list.removeIf( []( int32 value ) { return value == 2; } ) );
     SW_EXPECT_FALSE( list.contains( 2 ) );
     SW_EXPECT_TRUE( list.add( 2 ) ); // 집합에서도 빠져 다시 넣을 수 있다
-    const vector<int32> takenList = list.takeAll();
-    SW_EXPECT_EQUAL( size_t{ 3 }, takenList.size() );
+    const vector<int32> listTaken = list.takeAll();
+    SW_EXPECT_EQUAL( size_t{ 3 }, listTaken.size() );
     SW_EXPECT_TRUE( list.empty() );
     SW_EXPECT_TRUE( list.add( 1 ) );
 }

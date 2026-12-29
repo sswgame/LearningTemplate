@@ -38,8 +38,8 @@ namespace sw
 
     bool NetSecurityPasswordHasher::tryProbePasswordHash( const NetPasswordHashParams& params )
     {
-        const uint8 salts[LoginConstant::kSaltSize]{};
-        uint8       hashes[LoginConstant::kPasswordHashSize];
-        return tryComputePasswordHash( "probe-password", salts, LoginConstant::kSaltSize, params, hashes, LoginConstant::kPasswordHashSize );
+        const uint8 arrSalt[LoginConstant::kSaltSize]{};
+        uint8       arrHash[LoginConstant::kPasswordHashSize];
+        return tryComputePasswordHash( "probe-password", arrSalt, LoginConstant::kSaltSize, params, arrHash, LoginConstant::kPasswordHashSize );
     }
 } // namespace sw

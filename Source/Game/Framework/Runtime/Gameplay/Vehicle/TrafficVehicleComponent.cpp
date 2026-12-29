@@ -112,12 +112,12 @@ namespace sw
 
     void TrafficVehicleComponent::pickNextLane( const TrafficLaneComponent& lane )
     {
-        const vector<GameObjectHandle>& nextList = lane.getNextLanes();
+        const vector<GameObjectHandle>& listNext = lane.getNextLanes();
         _nextLane                                = GameObjectHandle{};
-        if ( nextList.empty() )
+        if ( listNext.empty() )
             return;
-        const int32 pick = _random.nextInt( 0, static_cast<int32>( nextList.size() ) - 1 );
-        _nextLane        = nextList[static_cast<size_t>( pick )];
+        const int32 pick = _random.nextInt( 0, static_cast<int32>( listNext.size() ) - 1 );
+        _nextLane        = listNext[static_cast<size_t>( pick )];
     }
 
     bool TrafficVehicleComponent::shouldWaitForMerge( const GameObjectManager& manager, const TrafficVehicleComponent& other, float32 laneLength ) const
@@ -145,9 +145,9 @@ namespace sw
         const float32                                                               remaining = laneLength - _distance;
         const float32                                                               reach     = desiredSpeed * desiredSpeed / ( 2.0f * TrafficRules::kDeceleration ) + TrafficRules::kMinGap + _length * 0.5f;
         const float32                                                               radius    = remaining < reach ? reach * 2.0f : reach;
-        small_vector<Component*, TrafficVehicleComponentInternal::kInlineNearCount> nearList;
-        SpatialLayerUtil::collectNear( manager, kTrafficLayer, pRoot->getWorldPosition(), radius, nearList );
-        for ( const Component* pKey : nearList )
+        small_vector<Component*, TrafficVehicleComponentInternal::kInlineNearCount> listNear;
+        SpatialLayerUtil::collectNear( manager, kTrafficLayer, pRoot->getWorldPosition(), radius, listNear );
+        for ( const Component* pKey : listNear )
         {
             const TrafficVehicleComponent* pOther = static_cast<const TrafficVehicleComponent*>( pKey );
             // shortcut: 통행을 떠난 차는 차로 위 거리가 없어 앞차로 보지 않는다(뒤차가 지나간다), 통행 차에 충돌 몸을 줄 때 자리로 본다

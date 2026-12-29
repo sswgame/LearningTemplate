@@ -39,20 +39,20 @@ using namespace sw;
 /** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
 struct GPUSceneBuilderTestAccess
 {
-    static constexpr const utf8* kScratchCandidateField   = "_scratchCandidates";
-    static constexpr const utf8* kPrimitiveToCandidate    = "_primitiveToCandidate";
-    static constexpr const utf8* kScratchOpaqueIndexField = "_scratchOpaqueIndices";
+    static constexpr const utf8* kScratchCandidateField   = "_listScratchCandidate";
+    static constexpr const utf8* kPrimitiveToCandidate    = "_listPrimitiveToCandidate";
+    static constexpr const utf8* kScratchOpaqueIndexField = "_listScratchOpaqueIndex";
     static constexpr const utf8* kRebuildPartitionTables  = "rebuildPartitionTables";
     static constexpr const utf8* kCanSwapMeshInPlace      = "canSwapMeshInPlace";
     static constexpr const utf8* kIsRankTieKey            = "isRankTieKey";
     static constexpr const utf8* kFillPayload             = "fillPayload";
-    static constexpr const utf8* kDirtyPrimitiveField     = "_dirtyPrimitives";
+    static constexpr const utf8* kDirtyPrimitiveField     = "_listDirtyPrimitive";
     static constexpr const utf8* kUpdateStaticShadow      = "updateStaticShadowGeneration";
     static constexpr const utf8* kFillPayloads            = "fillPayloadsAndPartition";
     static constexpr const utf8* kRebuildBatches          = "rebuildBatches";
     static constexpr const utf8* kPublishInstances        = "publishInstances";
-    static constexpr const utf8* kMembershipEnter         = "_membershipEnters";
-    static constexpr const utf8* kMembershipLeave         = "_membershipLeaves";
+    static constexpr const utf8* kMembershipEnter         = "_listMembershipEnter";
+    static constexpr const utf8* kMembershipLeave         = "_listMembershipLeave";
     static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
     static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
 
@@ -61,32 +61,32 @@ struct GPUSceneBuilderTestAccess
 
     /**
      * @brief 메시 · 머티리얼 하나를 쓰는 후보를 칸마다 싣고 한 빌드를 돌립니다.
-     * @param bPatch 참이면 @p enters · @p leaves 를 드나든 칸으로 알려 구성원 고치기를 해 봅니다.
+     * @param bPatch 참이면 @p listEnter · @p listLeave 를 드나든 칸으로 알려 구성원 고치기를 해 봅니다.
      * @return 발행 직전에 배치 강조 비트를 다시 세야 했으면 true 입니다.
      */
-    static bool populateSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots, bool bPatch,
-                            const vector<uint32>& enters = {}, const vector<uint32>& leaves = {} )
+    static bool populateSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot, bool bPatch,
+                            const vector<uint32>& listEnter = {}, const vector<uint32>& listLeave = {} )
     {
-        auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
-        auto& primitiveCandidates = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
-        candidates.clear();
-        primitiveCandidates.clear();
-        for ( uint32 slot = 0; slot < static_cast<uint32>( slots.size() ); ++slot )
+        auto& listCandidate          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+        auto& listPrimitiveCandidate = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
+        listCandidate.clear();
+        listPrimitiveCandidate.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( listSlot.size() ); ++slot )
         {
-            const bool                     bIncluded = slots[slot] != kAbsent;
+            const bool                     bIncluded = listSlot[slot] != kAbsent;
             GPUSceneBuilder::DrawCandidate candidate;
             if ( bIncluded )
             {
                 candidate._mesh      = pMesh;
                 candidate._material  = pMaterial;
                 candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
-                candidate._highlight = slots[slot];
+                candidate._highlight = listSlot[slot];
             }
-            candidates.push_back( std::move( candidate ) );
-            primitiveCandidates.push_back( bIncluded ? slot : kAbsent );
+            listCandidate.push_back( std::move( candidate ) );
+            listPrimitiveCandidate.push_back( bIncluded ? slot : kAbsent );
         }
-        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipEnter ) = enters;
-        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipLeave ) = leaves;
+        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipEnter ) = listEnter;
+        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipLeave ) = listLeave;
         test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, bPatch );
         test::ReflectedMethod<void( const float3&, bool, bool, bool )>::call( builder, kRebuildBatches, float3{}, false, bPatch, bPatch );
         const bool bHighlightStale = test::ReflectedFieldRead::edit<uint8>( builder, kHighlightStale ) != SW_FALSE;
@@ -95,25 +95,25 @@ struct GPUSceneBuilderTestAccess
     }
 
     /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트가 처음부터 지은 빌더와 같으면 true 입니다. */
-    static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots )
+    static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot )
     {
         GPUSceneBuilder fresh;
-        populateSlots( fresh, pMesh, pMaterial, slots, false );
+        populateSlots( fresh, pMesh, pMaterial, listSlot, false );
         GPUSceneSnapshot patchedSnapshot;
         GPUSceneSnapshot freshSnapshot;
         patched.exportCPUSnapshot( patchedSnapshot );
         fresh.exportCPUSnapshot( freshSnapshot );
 
-        const vector<GPUInstance>& patchedList = patchedSnapshot.getInstances();
-        const vector<GPUInstance>& freshList   = freshSnapshot.getInstances();
-        const bool                 bSameSize   = patchedList.size() == freshList.size() && patchedSnapshot.getAllBatches().size() == 1 && freshSnapshot.getAllBatches().size() == 1;
-        const bool bHasOrder = patchedSnapshot._pInstanceSlots != nullptr && freshSnapshot._pInstanceSlots != nullptr;
+        const vector<GPUInstance>& listPatched = patchedSnapshot.getInstances();
+        const vector<GPUInstance>& listFresh   = freshSnapshot.getInstances();
+        const bool                 bSameSize   = listPatched.size() == listFresh.size() && patchedSnapshot.getAllBatches().size() == 1 && freshSnapshot.getAllBatches().size() == 1;
+        const bool bHasOrder = patchedSnapshot._pListInstanceSlot != nullptr && freshSnapshot._pListInstanceSlot != nullptr;
         if ( bSameSize == false || bHasOrder == false )
             return false;
         const GPUMeshBatch& patchedBatch = patchedSnapshot.getAllBatches()[0];
         const GPUMeshBatch& freshBatch   = freshSnapshot.getAllBatches()[0];
-        return Memory::compare( patchedList.data(), freshList.data(), freshList.size() * sizeof( GPUInstance ) ) == 0 &&
-               *patchedSnapshot._pInstanceSlots == *freshSnapshot._pInstanceSlots && patchedBatch._instanceCount == freshBatch._instanceCount &&
+        return Memory::compare( listPatched.data(), listFresh.data(), listFresh.size() * sizeof( GPUInstance ) ) == 0 &&
+               *patchedSnapshot._pListInstanceSlot == *freshSnapshot._pListInstanceSlot && patchedBatch._instanceCount == freshBatch._instanceCount &&
                patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
     }
     /** @brief 지금까지 빌드한 결과를 내보낸 스냅샷입니다. 쥐고 있는 동안 그 차례 목록은 다시 쓰이지 않습니다. */
@@ -126,11 +126,11 @@ struct GPUSceneBuilderTestAccess
     /** @brief @p current 가 새 차례 목록을 싣고 @p previous 의 목록을 기준으로 삼았으며, 바뀐 구간만 덮으면 새 목록이 되면 true 입니다. */
     static bool isOrderPublishedOver( const GPUSceneSnapshot& previous, const GPUSceneSnapshot& current )
     {
-        const bool bNewList  = previous._pInstanceSlots != nullptr && current._pInstanceSlots != previous._pInstanceSlots;
-        const bool bSameBase = current._pInstanceSlotBases == previous._pInstanceSlots;
+        const bool bNewList  = previous._pListInstanceSlot != nullptr && current._pListInstanceSlot != previous._pListInstanceSlot;
+        const bool bSameBase = current._pListInstanceSlotBase == previous._pListInstanceSlot;
         if ( bNewList == false || bSameBase == false )
             return false;
-        return test::GPUTestBatch::isSameAfterRanges( *previous._pInstanceSlots, *current._pInstanceSlots, current._dirtyOrderRanges );
+        return test::GPUTestBatch::isSameAfterRanges( *previous._pListInstanceSlot, *current._pListInstanceSlot, current._listDirtyOrderRange );
     }
     /** @brief 마지막 빌드가 전체 방출이 아니라 바뀐 칸 구간만 실었으면 true 입니다(구성원 고치기가 됐다). */
     static bool isPartialUpload( GPUSceneBuilder& builder )
@@ -143,8 +143,8 @@ struct GPUSceneBuilderTestAccess
     /** @brief 레지스트리의 더티 칸을 가져와 정적 그림자 세대를 맞추고 그 값을 돌려줍니다. */
     static uint64 readStaticShadowGeneration( GPUSceneBuilder& builder, PrimitiveRegistry& registry )
     {
-        vector<uint32> transformDirtyList;
-        registry.consumeDirty( test::ReflectedFieldRead::edit<vector<uint32>>( builder, kDirtyPrimitiveField ), transformDirtyList );
+        vector<uint32> listTransformDirty;
+        registry.consumeDirty( test::ReflectedFieldRead::edit<vector<uint32>>( builder, kDirtyPrimitiveField ), listTransformDirty );
         test::ReflectedMethod<void( const PrimitiveRegistry& )>::call( builder, kUpdateStaticShadow, registry );
         GPUSceneSnapshot snapshot;
         builder.exportCPUSnapshot( snapshot );
@@ -152,38 +152,38 @@ struct GPUSceneBuilderTestAccess
     }
 
     /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */
-    static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& meshesPerSlot )
+    static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot )
     {
-        auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
-        auto& primitiveCandidates = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
-        candidates.clear();
-        primitiveCandidates.clear();
-        for ( uint32 slot = 0; slot < static_cast<uint32>( meshesPerSlot.size() ); ++slot )
+        auto& listCandidate          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+        auto& listPrimitiveCandidate = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
+        listCandidate.clear();
+        listPrimitiveCandidate.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( listMeshPerSlot.size() ); ++slot )
         {
             GPUSceneBuilder::DrawCandidate candidate;
-            candidate._mesh      = meshesPerSlot[slot];
+            candidate._mesh      = listMeshPerSlot[slot];
             candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
-            candidates.push_back( std::move( candidate ) );
-            primitiveCandidates.push_back( slot );
+            listCandidate.push_back( std::move( candidate ) );
+            listPrimitiveCandidate.push_back( slot );
         }
         test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
         return test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField );
     }
     /**
-     * @brief @p meshesPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
-     * @param bOutFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
+     * @brief @p listMeshPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
+     * @param outbFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
      */
-    static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& meshesPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
-                                    bool& bOutFreshKeepsOrder )
+    static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
+                                    bool& outbFreshKeepsOrder )
     {
-        const vector<uint32> beforeList                                                                                               = partitionOpaque( builder, meshesPerSlot );
-        test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[beforeList[entryIndex]]._mesh = pNewMesh;
+        const vector<uint32> listBefore                                                                                               = partitionOpaque( builder, listMeshPerSlot );
+        test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[listBefore[entryIndex]]._mesh = pNewMesh;
         const bool bKeeps                                                                                                             = test::ReflectedMethod<bool( uint32 )>::call( builder, kCanSwapMeshInPlace, entryIndex );
         test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
-        bOutFreshKeepsOrder = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField ) == beforeList;
+        outbFreshKeepsOrder = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField ) == listBefore;
         return bKeeps;
     }
-    /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_rankTieAddressSet`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
+    /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_uniqueRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
     static bool isRankTieMesh( const GPUSceneBuilder& builder, Mesh* pMesh )
     {
         GPUSceneBuilder::SortKey key;
@@ -225,24 +225,24 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     Access::populateSlots( builder, pMesh, material, vector<uint32>{ 0u, 0u, outline, 0u }, false );
 
     // 강조 없는 칸 1 이 빠지고 칸 4 가 들어온다.
-    const vector<uint32> firstList{ 0u, kAbsent, outline, 0u, 0u };
+    const vector<uint32> listFirst{ 0u, kAbsent, outline, 0u, 0u };
     GPUSceneSnapshot previous = Access::capture( builder );
-    SW_EXPECT_FALSE( Access::populateSlots( builder, pMesh, material, firstList, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
+    SW_EXPECT_FALSE( Access::populateSlots( builder, pMesh, material, listFirst, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
-    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, firstList ) );
+    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listFirst ) );
 
     // 강조한 칸 2 가 빠진다.
-    const vector<uint32> seconds{ 0u, kAbsent, kAbsent, 0u, 0u };
+    const vector<uint32> listSecond{ 0u, kAbsent, kAbsent, 0u, 0u };
     previous = Access::capture( builder );
-    SW_EXPECT_TRUE( Access::populateSlots( builder, pMesh, material, seconds, true, vector<uint32>{}, vector<uint32>{ 2u } ) );
+    SW_EXPECT_TRUE( Access::populateSlots( builder, pMesh, material, listSecond, true, vector<uint32>{}, vector<uint32>{ 2u } ) );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
-    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, seconds ) );
+    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listSecond ) );
 
     // 처음부터 다시 나눠도(고치기 아님) 새 목록의 기준은 앞 발행본이다.
     previous = Access::capture( builder );
-    (void)Access::populateSlots( builder, pMesh, material, firstList, false );
+    (void)Access::populateSlots( builder, pMesh, material, listFirst, false );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
 }
 
@@ -275,11 +275,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, TiesFollowFirstSlotNotAddress )
     if ( std::less<const Mesh*>{}( meshA.get(), meshB.get() ) )
         std::swap( meshA, meshB ); // meshA 가 주소가 큰 쪽이다
     GPUSceneBuilder      builder;
-    const vector<uint32> orders = GPUSceneBuilderTestAccess::partitionOpaque( builder, vector<shared_ptr<Mesh>>{ meshA, meshB, meshA } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), orders.size() );
-    SW_EXPECT_EQUAL( 0u, orders[0] );
-    SW_EXPECT_EQUAL( 2u, orders[1] );
-    SW_EXPECT_EQUAL( 1u, orders[2] );
+    const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, vector<shared_ptr<Mesh>>{ meshA, meshB, meshA } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listOrder.size() );
+    SW_EXPECT_EQUAL( 0u, listOrder[0] );
+    SW_EXPECT_EQUAL( 2u, listOrder[1] );
+    SW_EXPECT_EQUAL( 1u, listOrder[2] );
     // 절차 메시 둘은 에셋 해시(0)가 같아 순위가 갈랐다 — 구성원 고치기는 이 메시들의 칸이 드나들면 다시 나눈다.
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshA.get() ) );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshB.get() ) );
@@ -295,25 +295,25 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, AssetMeshOrderIgnoresArrivalAndAddre
     const AssetID   idA{ "test/partition_a.mesh" };
     const AssetID   idB{ "test/partition_b.mesh" };
     GPUSceneBuilder builder;
-    auto            orderAssets = [&builder]( const vector<shared_ptr<Mesh>>& meshesPerSlot )
+    auto            orderAssets = [&builder]( const vector<shared_ptr<Mesh>>& listMeshPerSlot )
     {
-        const vector<uint32> orders = GPUSceneBuilderTestAccess::partitionOpaque( builder, meshesPerSlot );
-        vector<string>       assets;
-        for ( const uint32 slot : orders )
+        const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, listMeshPerSlot );
+        vector<string>       listAsset;
+        for ( const uint32 slot : listOrder )
         {
-            assets.push_back( meshesPerSlot[slot]->getSourceAsset().str() );
+            listAsset.push_back( listMeshPerSlot[slot]->getSourceAsset().str() );
         }
-        return assets;
+        return listAsset;
     };
     const shared_ptr<Mesh> meshA1     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
     const shared_ptr<Mesh> meshB1     = Mesh::createForAsset( idB, MeshCPUAccess::Keep );
-    const vector<string>   firstList  = orderAssets( vector<shared_ptr<Mesh>>{ meshA1, meshB1, meshA1, meshB1 } );
+    const vector<string>   listFirst  = orderAssets( vector<shared_ptr<Mesh>>{ meshA1, meshB1, meshA1, meshB1 } );
     const shared_ptr<Mesh> meshA2     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
     const shared_ptr<Mesh> meshB2     = Mesh::createForAsset( idB, MeshCPUAccess::Keep );
-    const vector<string>   seconds = orderAssets( vector<shared_ptr<Mesh>>{ meshB2, meshA2, meshB2, meshA2 } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), seconds.size() );
-    SW_EXPECT_TRUE( firstList == seconds );
-    SW_EXPECT_TRUE( seconds[0] == seconds[1] ); // 같은 메시는 이웃한다
+    const vector<string>   listSecond = orderAssets( vector<shared_ptr<Mesh>>{ meshB2, meshA2, meshB2, meshA2 } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), listSecond.size() );
+    SW_EXPECT_TRUE( listFirst == listSecond );
+    SW_EXPECT_TRUE( listSecond[0] == listSecond[1] ); // 같은 메시는 이웃한다
     SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshA2.get() ) );
     SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshB2.get() ) );
 }
@@ -330,15 +330,15 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, SameSlotsGiveSameOrderWhateverTheAdd
         std::swap( meshHigh, meshLow );
     GPUSceneBuilder      builderHighFirst;
     GPUSceneBuilder      builderLowFirst;
-    const vector<uint32> highFirstList = GPUSceneBuilderTestAccess::partitionOpaque( builderHighFirst, vector<shared_ptr<Mesh>>{ meshHigh, meshLow, meshLow, meshHigh } );
-    const vector<uint32> lowFirstList  = GPUSceneBuilderTestAccess::partitionOpaque( builderLowFirst, vector<shared_ptr<Mesh>>{ meshLow, meshHigh, meshHigh, meshLow } );
-    const vector<uint32> expectedList{ 0u, 3u, 1u, 2u };
-    SW_REQUIRE_EQUAL( expectedList.size(), highFirstList.size() );
-    SW_REQUIRE_EQUAL( expectedList.size(), lowFirstList.size() );
-    for ( size_t index = 0; index < expectedList.size(); ++index )
+    const vector<uint32> listHighFirst = GPUSceneBuilderTestAccess::partitionOpaque( builderHighFirst, vector<shared_ptr<Mesh>>{ meshHigh, meshLow, meshLow, meshHigh } );
+    const vector<uint32> listLowFirst  = GPUSceneBuilderTestAccess::partitionOpaque( builderLowFirst, vector<shared_ptr<Mesh>>{ meshLow, meshHigh, meshHigh, meshLow } );
+    const vector<uint32> listExpected{ 0u, 3u, 1u, 2u };
+    SW_REQUIRE_EQUAL( listExpected.size(), listHighFirst.size() );
+    SW_REQUIRE_EQUAL( listExpected.size(), listLowFirst.size() );
+    for ( size_t index = 0; index < listExpected.size(); ++index )
     {
-        SW_EXPECT_EQUAL( expectedList[index], highFirstList[index] );
-        SW_EXPECT_EQUAL( expectedList[index], lowFirstList[index] );
+        SW_EXPECT_EQUAL( listExpected[index], listHighFirst[index] );
+        SW_EXPECT_EQUAL( listExpected[index], listLowFirst[index] );
     }
 }
 
@@ -349,24 +349,24 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, SameSlotsGiveSameOrderWhateverTheAdd
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, MeshSwapKeepsOrderOnlyWhenFreshPartitionAgrees )
 {
-    const vector<AssetID>    ids{ AssetID{ "test/swap_a.mesh" }, AssetID{ "test/swap_b.mesh" }, AssetID{ "test/swap_c.mesh" } };
-    vector<shared_ptr<Mesh>> meshes;
-    for ( const AssetID& id : ids )
+    const vector<AssetID>    listID{ AssetID{ "test/swap_a.mesh" }, AssetID{ "test/swap_b.mesh" }, AssetID{ "test/swap_c.mesh" } };
+    vector<shared_ptr<Mesh>> listMesh;
+    for ( const AssetID& id : listID )
     {
-        meshes.push_back( Mesh::createForAsset( id, MeshCPUAccess::Keep ) );
+        listMesh.push_back( Mesh::createForAsset( id, MeshCPUAccess::Keep ) );
     }
     GPUSceneBuilder      builder;
-    const vector<uint32> orders = GPUSceneBuilderTestAccess::partitionOpaque( builder, meshes );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), orders.size() );
+    const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, listMesh );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listOrder.size() );
 
     bool bFreshKeeps = false;
     // 가운데 항목을 같은 에셋의 다른 메시로 — 해시가 같아 자리가 그대로다.
-    const shared_ptr<Mesh> sameAsset = Mesh::createForAsset( ids[orders[1]], MeshCPUAccess::Keep );
-    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, meshes, 1u, sameAsset, bFreshKeeps ) );
+    const shared_ptr<Mesh> sameAsset = Mesh::createForAsset( listID[listOrder[1]], MeshCPUAccess::Keep );
+    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, listMesh, 1u, sameAsset, bFreshKeeps ) );
     SW_EXPECT_TRUE( bFreshKeeps );
     // 첫 항목을 끝 항목의 에셋으로 — 해시가 가운데보다 커 뒤로 간다.
-    const shared_ptr<Mesh> lastAsset = Mesh::createForAsset( ids[orders[2]], MeshCPUAccess::Keep );
-    SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, meshes, 0u, lastAsset, bFreshKeeps ) );
+    const shared_ptr<Mesh> lastAsset = Mesh::createForAsset( listID[listOrder[2]], MeshCPUAccess::Keep );
+    SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, listMesh, 0u, lastAsset, bFreshKeeps ) );
     SW_EXPECT_FALSE( bFreshKeeps );
 }
 
@@ -395,91 +395,91 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
 
     constexpr uint32         kSourceCount = 6000u;
-    vector<vector<float4x4>> palettes( kSourceCount );
-    vector<vector<float32>>  weights( kSourceCount );
+    vector<vector<float4x4>> listPalette( kSourceCount );
+    vector<vector<float32>>  listWeight( kSourceCount );
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
-        palettes[index].resize( 1u + index % 3u );
-        for ( size_t bone = 0; bone < palettes[index].size(); ++bone )
+        listPalette[index].resize( 1u + index % 3u );
+        for ( size_t bone = 0; bone < listPalette[index].size(); ++bone )
         {
-            palettes[index][bone]._41 = static_cast<float32>( index );
-            palettes[index][bone]._42 = static_cast<float32>( bone );
+            listPalette[index][bone]._41 = static_cast<float32>( index );
+            listPalette[index][bone]._42 = static_cast<float32>( bone );
         }
         if ( index % 5u == 0u )
-            weights[index] = vector<float32>{ -0.5f, 0.25f + static_cast<float32>( index ) * 0.00001f, 2.0f }; // 원본마다 다른 값
+            listWeight[index] = vector<float32>{ -0.5f, 0.25f + static_cast<float32>( index ) * 0.00001f, 2.0f }; // 원본마다 다른 값
     }
 
-    vector<GPUSkinPaletteCollector::PaletteSource> sources( kSourceCount );
-    vector<float4>                                 expectedRows;
-    vector<float32>                                expectedWeights;
-    vector<uint32>                                 expectedFirstRows;
-    vector<uint32>                                 expectedFirstWeights;
+    vector<GPUSkinPaletteCollector::PaletteSource> listSource( kSourceCount );
+    vector<float4>                                 listExpectedRow;
+    vector<float32>                                listExpectedWeight;
+    vector<uint32>                                 listExpectedFirstRow;
+    vector<uint32>                                 listExpectedFirstWeight;
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
-        GPUSkinPaletteCollector::PaletteSource& source = sources[index];
-        source._pPalette                               = &palettes[index];
-        source._pMorphWeights                           = &weights[index];
+        GPUSkinPaletteCollector::PaletteSource& source = listSource[index];
+        source._pPalette                               = &listPalette[index];
+        source._pListMorphWeight                           = &listWeight[index];
         source._pOwner                                 = nullptr;
         source._method                                 = index % 7u == 0u ? SkinningMethod::DualQuaternion : SkinningMethod::Linear;
-        expectedFirstRows.push_back( static_cast<uint32>( expectedRows.size() ) );
-        for ( const float4x4& bone : palettes[index] )
+        listExpectedFirstRow.push_back( static_cast<uint32>( listExpectedRow.size() ) );
+        for ( const float4x4& bone : listPalette[index] )
         {
             if ( source._method == SkinningMethod::DualQuaternion )
             {
                 float3               scale{};
                 const DualQuaternion dq = DualQuaternion::fromMatrix( bone, scale );
-                expectedRows.push_back( float4{ dq._real._x, dq._real._y, dq._real._z, dq._real._w } );
-                expectedRows.push_back( float4{ dq._dual._x, dq._dual._y, dq._dual._z, dq._dual._w } );
-                expectedRows.push_back( float4{ scale._x, scale._y, scale._z, 0.0f } );
+                listExpectedRow.push_back( float4{ dq._real._x, dq._real._y, dq._real._z, dq._real._w } );
+                listExpectedRow.push_back( float4{ dq._dual._x, dq._dual._y, dq._dual._z, dq._dual._w } );
+                listExpectedRow.push_back( float4{ scale._x, scale._y, scale._z, 0.0f } );
                 continue;
             }
             for ( uint32 column = 0; column < 3u; ++column )
             {
-                expectedRows.push_back( bone.getColumn( column ) );
+                listExpectedRow.push_back( bone.getColumn( column ) );
             }
         }
-        expectedFirstWeights.push_back( weights[index].empty() ? 0u : static_cast<uint32>( expectedWeights.size() ) );
-        for ( const float32 weight : weights[index] )
+        listExpectedFirstWeight.push_back( listWeight[index].empty() ? 0u : static_cast<uint32>( listExpectedWeight.size() ) );
+        for ( const float32 weight : listWeight[index] )
         {
-            expectedWeights.push_back( MathUtil::clamp( weight, 0.0f, 1.0f ) );
+            listExpectedWeight.push_back( MathUtil::clamp( weight, 0.0f, 1.0f ) );
         }
     }
 
     GPUSkinPaletteCollector                        collector;
     GPUSceneSnapshot                               firstSnapshot;
     GPUSceneSnapshot                               snapshot;
-    vector<GPUSkinPaletteCollector::PaletteSource> firstSources = sources;
+    vector<GPUSkinPaletteCollector::PaletteSource> listFirstSource = listSource;
     // 앞 채우기를 마치기 전에 다시 넘긴다. 변이: `publish` 가 앞 채우기를 기다리지 않으면 워커가 읽는 원본 목록이 바뀐다.
-    test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, firstSources, firstSnapshot );
-    test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, sources, snapshot );
+    test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, listFirstSource, firstSnapshot );
+    test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, listSource, snapshot );
     collector.finishPublish(); // 변이: 기다리지 않고 돌아오면 아래 행이 덜 채워져 있다
     collector.finishPublish(); // 두 번째는 아무 일도 하지 않는다
 
-    SW_REQUIRE_TRUE( firstSnapshot._pSkinPaletteRows != nullptr );
-    SW_REQUIRE_EQUAL( expectedRows.size(), firstSnapshot._pSkinPaletteRows->size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( expectedRows.data(), firstSnapshot._pSkinPaletteRows->data(), expectedRows.size() * sizeof( float4 ) ) );
+    SW_REQUIRE_TRUE( firstSnapshot._pListSkinPaletteRow != nullptr );
+    SW_REQUIRE_EQUAL( listExpectedRow.size(), firstSnapshot._pListSkinPaletteRow->size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpectedRow.data(), firstSnapshot._pListSkinPaletteRow->data(), listExpectedRow.size() * sizeof( float4 ) ) );
 
-    SW_REQUIRE_TRUE( snapshot._pSkinPaletteRows != nullptr );
-    SW_REQUIRE_TRUE( snapshot._pMorphWeights != nullptr );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kSourceCount ), snapshot._skinPalettes.size() );
-    SW_REQUIRE_EQUAL( expectedRows.size(), snapshot._pSkinPaletteRows->size() );
-    SW_REQUIRE_EQUAL( expectedWeights.size(), snapshot._pMorphWeights->size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( expectedRows.data(), snapshot._pSkinPaletteRows->data(), expectedRows.size() * sizeof( float4 ) ) );
-    SW_EXPECT_EQUAL( 0, Memory::compare( expectedWeights.data(), snapshot._pMorphWeights->data(), expectedWeights.size() * sizeof( float32 ) ) );
+    SW_REQUIRE_TRUE( snapshot._pListSkinPaletteRow != nullptr );
+    SW_REQUIRE_TRUE( snapshot._pListMorphWeight != nullptr );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kSourceCount ), snapshot._listSkinPalette.size() );
+    SW_REQUIRE_EQUAL( listExpectedRow.size(), snapshot._pListSkinPaletteRow->size() );
+    SW_REQUIRE_EQUAL( listExpectedWeight.size(), snapshot._pListMorphWeight->size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpectedRow.data(), snapshot._pListSkinPaletteRow->data(), listExpectedRow.size() * sizeof( float4 ) ) );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpectedWeight.data(), snapshot._pListMorphWeight->data(), listExpectedWeight.size() * sizeof( float32 ) ) );
     uint32 mismatchCount = 0;
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
-        const GPUSkinPalette& entry = snapshot._skinPalettes[index];
-        mismatchCount += entry._firstRow != expectedFirstRows[index] ? 1u : 0u;
-        mismatchCount += entry._firstMorphWeight != expectedFirstWeights[index] ? 1u : 0u;
-        mismatchCount += entry._morphWeightCount != static_cast<uint32>( weights[index].size() ) ? 1u : 0u;
+        const GPUSkinPalette& entry = snapshot._listSkinPalette[index];
+        mismatchCount += entry._firstRow != listExpectedFirstRow[index] ? 1u : 0u;
+        mismatchCount += entry._firstMorphWeight != listExpectedFirstWeight[index] ? 1u : 0u;
+        mismatchCount += entry._morphWeightCount != static_cast<uint32>( listWeight[index].size() ) ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 }
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 정적 그림자 세대는 정적 메시가 들어오고 빠질 때만 오른다
- * @details 움직이는 메시가 생기고 사라져도 그대로다. 변이: 지난 정적 기록(`_staticPrimitives`)을 빼면 정적을 끄거나 지운 칸이 세대를 올리지 않아 진다.
+ * @details 움직이는 메시가 생기고 사라져도 그대로다. 변이: 지난 정적 기록(`_listStaticPrimitive`)을 빼면 정적을 끄거나 지운 칸이 세대를 올리지 않아 진다.
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticSlotsOnly )
 {

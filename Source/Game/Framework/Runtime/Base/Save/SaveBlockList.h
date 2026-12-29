@@ -36,7 +36,7 @@ namespace sw
         /** @brief 까닭 @p reason 으로 막기를 겁니다. 돌려준 구독을 든 동안 막히고, 구독이 사라지면 풀립니다. 같은 까닭을 여럿이 걸어도 각자 풉니다. */
         [[nodiscard]] Subscription block( const hashed_string& reason );
         /** @brief 막기가 하나라도 들려 있으면 true 입니다. */
-        bool isBlocked() const { return _blocks.empty() == false; }
+        bool isBlocked() const { return _listBlock.empty() == false; }
         /** @brief 가장 먼저 건 막기의 까닭입니다(로그용). 막기가 없으면 nullptr 입니다. */
         const hashed_string* findBlockReason() const;
 
@@ -52,7 +52,7 @@ namespace sw
             hashed_string _reason{};
         };
 
-        vector<Block>                                                  _blocks;         ///< 건 순서대로. id 도 이 순서로 오른다(`block` 이 끝 id + 1 을 매긴다)
+        vector<Block>                                                  _listBlock;      ///< 건 순서대로. id 도 이 순서로 오른다(`block` 이 끝 id + 1 을 매긴다)
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _pSubscriptions; ///< 막기 구독 목록(`SubscriptionList<>`). 맨 끝 — 먼저 사라져 남은 구독을 끊는다
     };
 } // namespace sw

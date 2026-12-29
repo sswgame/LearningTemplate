@@ -28,7 +28,7 @@ namespace
         // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
         static constexpr const utf8* kSessionIDField  = "_sessionID";
         static constexpr const utf8* kStartRetryField = "_startRetryFrames";
-        static constexpr const utf8* kTrackMapField   = "_trackToBone";
+        static constexpr const utf8* kTrackMapField   = "_mapTrackToBone";
 
         /** @brief 두 참가자의 세션 클립 시각입니다(한 틱의 기록). */
         struct Frame
@@ -186,10 +186,10 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     manager.beginPlay();
     pAttacker->waitForAnimationAssets();
     pVictim->waitForAnimationAssets();
-    const vector<PairedAnimationBinding> otherList{
+    const vector<PairedAnimationBinding> listOther{
         PairedAnimationBinding{ hashed_string( "Victim" ), TComponentHandle<SkeletalAnimatorComponent>{ pVictim } }
     };
-    SW_REQUIRE_TRUE( pPaired->startSession( otherList ) == PairedAnimationStartResult::Started );
+    SW_REQUIRE_TRUE( pPaired->startSession( listOther ) == PairedAnimationStartResult::Started );
     for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
     {
         Util::stepFrame( manager, *pAttacker, *pVictim );
@@ -199,11 +199,11 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     vector<uint8> bytes;
     archive.writeData( bytes );
 
-    vector<Util::Frame> recordedList;
+    vector<Util::Frame> listRecorded;
     for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
     {
         Util::stepFrame( manager, *pAttacker, *pVictim );
-        recordedList.push_back( Util::readFrame( *pPaired, *pAttacker, *pVictim ) );
+        listRecorded.push_back( Util::readFrame( *pPaired, *pAttacker, *pVictim ) );
     }
     SW_REQUIRE_TRUE( pPaired->getSessionState() == RunState::Running );
 
@@ -212,7 +212,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     SW_EXPECT_TRUE( pPaired->getDeferredStateRestore().hasHeldBytes() == false );
     SW_EXPECT_NEAR( 0.3f, pAttacker->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f ); // 뜬 시각(평가 뒤)으로 되감겼다
     SW_EXPECT_NEAR( 0.3f, pVictim->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f );
-    for ( const Util::Frame& recorded : recordedList )
+    for ( const Util::Frame& recorded : listRecorded )
     {
         Util::stepFrame( manager, *pAttacker, *pVictim );
         const Util::Frame resumed = Util::readFrame( *pPaired, *pAttacker, *pVictim );
@@ -278,10 +278,10 @@ SW_TEST_CASE( PairedAnimationSessionTest, ReplacingAClipFileDropsTheTrackMaps )
     SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_NOT_NULL( pAnimator );
     SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
-    TrackMap& trackToBone                                          = test::ReflectedFieldRead::edit<TrackMap>( *pAnimator, PairedAnimationStateTestUtil::kTrackMapField );
-    trackToBone[pAnimator->findClip( hashed_string( "preview" ) )] = {};
+    TrackMap& mapTrackToBone = test::ReflectedFieldRead::edit<TrackMap>( *pAnimator, PairedAnimationStateTestUtil::kTrackMapField );
+    mapTrackToBone[pAnimator->findClip( hashed_string( "preview" ) )] = {};
     SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/victim.animclip" ) ) );
-    SW_EXPECT_TRUE( trackToBone.empty() );
+    SW_EXPECT_TRUE( mapTrackToBone.empty() );
 }
 
 SW_TEST_FILE_END()

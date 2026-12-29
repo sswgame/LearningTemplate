@@ -112,20 +112,20 @@ namespace sw
     WaylandShmBuffer* WaylandShmBufferPool::allocate( wl_shm* pShm, uint32 width, uint32 height )
     {
         // 크기가 달라진 놀고 있는 버퍼는 버린다(쓰는 중인 것은 반납을 기다린다).
-        VectorUtil::removeIf( _buffers, [width, height]( const unique_ptr<WaylandShmBuffer>& pBuffer )
+        VectorUtil::removeIf( _listBuffer, [width, height]( const unique_ptr<WaylandShmBuffer>& pBuffer )
         { return pBuffer->isBusy() == false && ( pBuffer->getWidth() != width || pBuffer->getHeight() != height ); } );
-        for ( const unique_ptr<WaylandShmBuffer>& pBuffer : _buffers )
+        for ( const unique_ptr<WaylandShmBuffer>& pBuffer : _listBuffer )
         {
             if ( pBuffer->isBusy() == false )
                 return pBuffer.get();
         }
-        if ( _buffers.size() >= kMaxBuffers )
+        if ( _listBuffer.size() >= kMaxBuffers )
             return nullptr;
         unique_ptr<WaylandShmBuffer> pNew = make_unique<WaylandShmBuffer>();
         if ( pNew->initialize( pShm, width, height ) == false )
             return nullptr;
         WaylandShmBuffer* pResult = pNew.get();
-        _buffers.push_back( std::move( pNew ) );
+        _listBuffer.push_back( std::move( pNew ) );
         return pResult;
     }
 } // namespace sw

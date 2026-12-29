@@ -95,8 +95,8 @@ SW_TEST_CASE( InventoryRulesTest, OverloadAndDurabilityFollowRules )
 SW_TEST_CASE( InventoryRulesTest, EncumbranceTierIsTheHighestPassed )
 {
     sw::InventoryRules rules;
-    rules._tiers.push_back( sw::EncumbranceTier{ 0.5f, sw::hashed_string( "Slow" ) } );
-    rules._tiers.push_back( sw::EncumbranceTier{ 1.0f, sw::hashed_string( "Stop" ) } );
+    rules._listTier.push_back( sw::EncumbranceTier{ 0.5f, sw::hashed_string( "Slow" ) } );
+    rules._listTier.push_back( sw::EncumbranceTier{ 1.0f, sw::hashed_string( "Stop" ) } );
 
     SW_EXPECT_EQUAL( 0, rules.findTier( 0.5f ) );
     SW_EXPECT_EQUAL( 1, rules.findTier( 0.6f ) );

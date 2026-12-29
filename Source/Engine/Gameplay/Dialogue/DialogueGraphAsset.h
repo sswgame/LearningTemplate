@@ -31,7 +31,7 @@ namespace sw
 
     /**
      * @brief 대화 노드 타입입니다. 파일에는 열거자 이름(`"Choice"`)으로 적힙니다.
-     * @details 종류를 추가하면 `kDialogueNodeInfos` 에 항목 하나와 `DialogueRunnerComponent::runNode` 의 case 하나를 추가한다.
+     * @details 종류를 추가하면 `kArrDialogueNodeInfo` 에 항목 하나와 `DialogueRunnerComponent::runNode` 의 case 하나를 추가한다.
      *          테이블은 static_assert 가, 러너의 switch 는 -Wswitch-enum 오류가 누락을 알려 준다.
      */
     ENUM()
@@ -108,7 +108,7 @@ namespace sw
      * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeType` 값 순서입니다.
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
-    inline constexpr auto kDialogueNodeInfos = EnumArray<DialogueAssetNodeType, DialogueNodeInfo>::makeKeyed( {
+    inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeType, DialogueNodeInfo>::makeKeyed( {
         {    DialogueAssetNodeType::Start,                         { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
         { DialogueAssetNodeType::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
         {   DialogueAssetNodeType::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, true, true, 2 }},
@@ -153,7 +153,7 @@ namespace sw
         PROPERTY( Required, Meta = "Localizable", Tooltip = "Display name or localization key" )
         string _name;
         PROPERTY( Required, Meta = "Localizable", Tooltip = "Description per revision; the first is the description when it is first obtained" )
-        vector<string> _descriptions;
+        vector<string> _listDescription;
         PROPERTY( Tooltip = "3D examine: yaw in degrees at which the hidden detail faces the viewer" )
         float32 _detailYaw{ 0.0f };
         PROPERTY( Tooltip = "3D examine: pitch in degrees at which the hidden detail faces the viewer" )
@@ -174,7 +174,7 @@ namespace sw
         uint32 _id{ 0 };
         PROPERTY( Required, Tooltip = "Node type" )
         DialogueAssetNodeType _type{ DialogueAssetNodeType::Dialogue };
-        /** @brief 화자(`DialogueGraphAsset::_speakers` 의 id)입니다. 0 은 화자 없음이다. 이름으로 씬 오브젝트를 찾지 않는다 — 어느 오브젝트인지는 러너의 화자 표가 정한다. */
+        /** @brief 화자(`DialogueGraphAsset::_listSpeaker` 의 id)입니다. 0 은 화자 없음이다. 이름으로 씬 오브젝트를 찾지 않는다 — 어느 오브젝트인지는 러너의 화자 표가 정한다. */
         PROPERTY( Tooltip = "Speaker id of the graph's speaker list (0: no speaker)" )
         uint32 _speaker{ kDialogueNoSpeaker };
         PROPERTY( Tooltip = "Line text or localization key" )
@@ -185,7 +185,7 @@ namespace sw
         string _actionCommand;
         /** @brief Choice 노드의 선택지입니다. 순서가 곧 핀 번호입니다. */
         PROPERTY( Tooltip = "Choices of the Choice node; the order is the pin number" )
-        vector<string> _choices;
+        vector<string> _listChoice;
         PROPERTY( Units = s, Tooltip = "Choice node: seconds to answer; when it runs out the default Out pin is taken as silence (0: no limit)" )
         Duration _timeLimit{};
         PROPERTY( Tooltip = "Choice node: the speaker remembers what was chosen" )
@@ -254,7 +254,7 @@ namespace sw
      * @class DialogueGraphAsset
      * @brief 대화 그래프 XML 입니다. 노드 text 는 로컬라이즈 키로 해석합니다.
      * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 모르는 노드 종류 · 빠진 필수 칸은 오류).
-     *          키는 PROPERTY 이름(`_nodes`, `_links`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validate`).
+     *          키는 PROPERTY 이름(`_listNode`, `_listLink`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validate`).
      */
     REFLECT()
     class SW_API DialogueGraphAsset
@@ -268,11 +268,11 @@ namespace sw
         /** @brief 대화 그래프 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".dialogue.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
         static const utf8* nodeTypeName( DialogueAssetNodeType type );
@@ -330,16 +330,16 @@ namespace sw
 
         /** @brief 화자 목록입니다. 노드의 `_speaker` 가 이 id 를 가리킨다. */
         PROPERTY( Tooltip = "Speakers the nodes refer to by id" )
-        vector<DialogueSpeaker> _speakers;
+        vector<DialogueSpeaker> _listSpeaker;
         PROPERTY( Tooltip = "Nodes of the graph" )
-        vector<DialogueAssetNode> _nodes;
+        vector<DialogueAssetNode> _listNode;
         PROPERTY( Tooltip = "Links between node pins" )
-        vector<DialogueAssetLink> _links;
+        vector<DialogueAssetLink> _listLink;
         /** @brief 그래프 에디터의 주석 상자입니다(실행에는 쓰지 않는 배치 데이터 — `GraphCommentBox`). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor" )
-        vector<GraphCommentBox> _comments;
+        vector<GraphCommentBox> _listComment;
         PROPERTY( Tooltip = "Court record entries nodes can grant and testimony can be contradicted with" )
-        vector<DialogueRecordItem> _evidences;
+        vector<DialogueRecordItem> _listEvidence;
         PROPERTY( Min = 1, Tooltip = "Trust (penalties allowed) of a cross-examination" )
         int32 _maxTrust{ 5 };
         PROPERTY( Min = 0, Tooltip = "Node the dialogue goes to when trust runs out (required with Statement nodes)" )

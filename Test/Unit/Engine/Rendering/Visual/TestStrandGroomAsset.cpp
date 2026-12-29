@@ -22,7 +22,7 @@ namespace
             groom._pointCount = 3;
             for ( uint32 pointIndex = 0; pointIndex < 6; ++pointIndex )
             {
-                groom._points.push_back( float3{ static_cast<float32>( pointIndex ), 1.5f, -2.0f } );
+                groom._listPoint.push_back( float3{ static_cast<float32>( pointIndex ), 1.5f, -2.0f } );
             }
             return groom;
         }
@@ -42,13 +42,13 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "good" ) );
     SW_EXPECT_EQUAL( 3u, read._pointCount );
     SW_EXPECT_EQUAL( 2u, read.getStrandCount() );
-    SW_EXPECT_TRUE( read._points == source._points );
+    SW_EXPECT_TRUE( read._listPoint == source._listPoint );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         StrandGroomAsset truncated;
         SW_EXPECT_FALSE( truncated.readFromBytes( bytes.data(), length, "truncated" ) );
-        SW_EXPECT_TRUE( truncated._points.empty() );
+        SW_EXPECT_TRUE( truncated._listPoint.empty() );
     }
 
     // 머리 8 바이트 뒤가 점 수, 가닥 수다. 큰 개수는 버퍼를 잡기 전에 거절한다.
@@ -63,18 +63,18 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
     SW_EXPECT_FALSE( read.readFromBytes( longer.data(), longer.size(), "longer" ) );
-    SW_EXPECT_TRUE( read._points == source._points );
+    SW_EXPECT_TRUE( read._listPoint == source._listPoint );
 }
 
 SW_TEST_CASE( StrandGroomAssetTest, RestPointsCarryRootToTipRatio )
 {
-    vector<float4> rests;
-    StrandGroomAssetTestUtil::makeGroom().computeRestPoints( rests );
-    SW_REQUIRE_EQUAL( rests.size(), size_t{ 6 } );
-    SW_EXPECT_NEAR( rests[3]._x, 3.0f, 1e-6f );
-    SW_EXPECT_NEAR( rests[3]._w, 0.0f, 1e-6f );
-    SW_EXPECT_NEAR( rests[4]._w, 0.5f, 1e-6f );
-    SW_EXPECT_NEAR( rests[5]._w, 1.0f, 1e-6f );
+    vector<float4> listRest;
+    StrandGroomAssetTestUtil::makeGroom().computeRestPoints( listRest );
+    SW_REQUIRE_EQUAL( listRest.size(), size_t{ 6 } );
+    SW_EXPECT_NEAR( listRest[3]._x, 3.0f, 1e-6f );
+    SW_EXPECT_NEAR( listRest[3]._w, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listRest[4]._w, 0.5f, 1e-6f );
+    SW_EXPECT_NEAR( listRest[5]._w, 1.0f, 1e-6f );
 }
 
 SW_TEST_FILE_END()

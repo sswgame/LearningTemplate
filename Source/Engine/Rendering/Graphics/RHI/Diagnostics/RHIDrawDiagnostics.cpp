@@ -170,7 +170,7 @@ namespace sw
         {
             if ( ( vertexSlotMask & ( 1u << slot ) ) == 0 )
                 continue;
-            const RHIBufferBinding& binding        = bindings._vertexSlots[slot];
+            const RHIBufferBinding& binding        = bindings._arrVertexSlot[slot];
             const uint32            expectedStride = constant::render::MeshVertexTable::getVertexSlotStride( meshVertexFormat, slot );
             if ( binding._buffer != nullptr && binding._stride == expectedStride )
                 continue;

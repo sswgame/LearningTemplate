@@ -39,7 +39,7 @@ namespace sw
         , _weather{}
         , _weatherMaterial{}
         , _weatherScene{}
-        , _clockEvents{}
+        , _listClockEvent{}
         , _restore{}
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _bRefusedInScene{ SW_FALSE }
@@ -68,7 +68,7 @@ namespace sw
         _weatherMaterial.open( _weatherCatalog.findBound() ); // 강수를 칸으로 적은 카탈로그면 지면 머티리얼이 날씨를 따른다(없으면 열지 않는다)
         _weatherScene.open( _weatherCatalog.findBound() );
         _land.initialize( settings._landWidth, settings._landHeight, settings._landCellSize, AbsolutePosition{ settings._landOrigin } );
-        _clockEvents.clear();
+        _listClockEvent.clear();
         return _restore.open( *this );
     }
 
@@ -114,7 +114,7 @@ namespace sw
     void GameStateComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        _clockEvents.clear();
+        _listClockEvent.clear();
         if ( _restore.isOpen() == false )
             return;
         // 콘텐츠 규칙(마인크래프트 doDaylightCycle · doWeatherCycle 자리): 0 이면 시각 · 날씨가 바뀌지 않는다
@@ -123,7 +123,7 @@ namespace sw
         const GameObjectManager* const pRuleWorld = getOwner().getManager();
         if ( ContentRulesComponent::isRuleOn( pRuleWorld, s_timeRule ) )
             _clock.update( context.getDeltaTime().count() );
-        _clock.pollEvents( _clockEvents ); // 날이 넘어가면 평판 컴포넌트가 이 알림을 읽고 평판을 식힌다(`ReputationComponent::onTick`)
+        _clock.pollEvents( _listClockEvent ); // 날이 넘어가면 평판 컴포넌트가 이 알림을 읽고 평판을 식힌다(`ReputationComponent::onTick`)
         if ( findWeather() != nullptr && _clock.isPaused() == false )
         {
             const float32 gameSeconds  = context.getDeltaTime().count() * _clock.getTimeScale() * static_cast<float32>( constant::time::kSecondsPerDay ) / _clock.getSettings()._dayLength.toSecondsFloat32();
@@ -178,7 +178,7 @@ namespace sw
             return;
         io.end();
         if ( io.isOk() )
-            _clockEvents.clear();
+            _listClockEvent.clear();
     }
 
     GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult )

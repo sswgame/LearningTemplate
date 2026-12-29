@@ -32,20 +32,20 @@ namespace
 /** @brief [ShaderCookDomainsTest] 요청이 있는 도메인만 처음 나온 순서로 모은다. 요청이 없는 폴더(editor)는 판정 대상이 아니다. shaders 칸이 없는 요청은 건너뛴다 */
 SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
 {
-    vector<ShaderCookRequest> requests( 5 );
-    requests[0]._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
-    requests[1]._shaderPath = "game/shaders/hub/sub/demo.hlsl";
-    requests[2]._shaderPath = "engine/shaders/sky/sky.hlsl";
-    requests[3]._shaderPath = "common/shaders/surface/toon.hlsl";
-    requests[4]._shaderPath = "not/a/shader/path.hlsl";
+    vector<ShaderCookRequest> listRequest( 5 );
+    listRequest[0]._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
+    listRequest[1]._shaderPath = "game/shaders/hub/sub/demo.hlsl";
+    listRequest[2]._shaderPath = "engine/shaders/sky/sky.hlsl";
+    listRequest[3]._shaderPath = "common/shaders/surface/toon.hlsl";
+    listRequest[4]._shaderPath = "not/a/shader/path.hlsl";
 
-    vector<string> domains{ "stale" };
-    ShaderBatchCooker::collectCookedDomains( requests, domains );
-    const vector<string> expectedList{ "engine", "game", "common" };
-    SW_EXPECT_TRUE( domains == expectedList );
+    vector<string> listDomain{ "stale" };
+    ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
+    const vector<string> listExpected{ "engine", "game", "common" };
+    SW_EXPECT_TRUE( listDomain == listExpected );
 
-    ShaderBatchCooker::collectCookedDomains( {}, domains );
-    SW_EXPECT_TRUE( domains.empty() );
+    ShaderBatchCooker::collectCookedDomains( {}, listDomain );
+    SW_EXPECT_TRUE( listDomain.empty() );
 }
 
 /**
@@ -54,12 +54,12 @@ SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
  */
 SW_TEST_CASE( ShaderCookDomainsTest, ShadersFolderCaseDoesNotDropTheDomain )
 {
-    vector<ShaderCookRequest> requests( 1 );
-    requests[0]._shaderPath = "game/Shaders/hub/demo.hlsl";
-    vector<string> domains;
-    ShaderBatchCooker::collectCookedDomains( requests, domains );
-    const vector<string> expectedList{ "game" };
-    SW_EXPECT_TRUE( domains == expectedList );
+    vector<ShaderCookRequest> listRequest( 1 );
+    listRequest[0]._shaderPath = "game/Shaders/hub/demo.hlsl";
+    vector<string> listDomain;
+    ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
+    const vector<string> listExpected{ "game" };
+    SW_EXPECT_TRUE( listDomain == listExpected );
 }
 
 /**
@@ -70,30 +70,30 @@ SW_TEST_CASE( ShaderCookDomainsTest, ShadersFolderCaseDoesNotDropTheDomain )
  */
 SW_TEST_CASE( ShaderBakeVariantsTest, ListHoldsWhatEitherDeviceAsksFor )
 {
-    vector<ShaderCookRequest> requests( 2 );
-    for ( ShaderCookRequest& request : requests )
+    vector<ShaderCookRequest> listRequest( 2 );
+    for ( ShaderCookRequest& request : listRequest )
     {
         request._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
         request._entryPoint = "VSMain";
         request._stage      = ShaderStage::Vertex;
     }
-    requests[0]._permutations = { kGPUMessagesDefine };
-    const vector<RHIBackend>  backends{ RHIBackend::DirectX11, RHIBackend::DirectX12 };
-    vector<ShaderCompileDesc> bakedList;
-    ShaderBatchCooker::collectBakeVariants( requests, backends, bakedList );
+    listRequest[0]._listPermutation = { kGPUMessagesDefine };
+    const vector<RHIBackend>  listBackend{ RHIBackend::DirectX11, RHIBackend::DirectX12 };
+    vector<ShaderCompileDesc> listBaked;
+    ShaderBatchCooker::collectBakeVariants( listRequest, listBackend, listBaked );
 
     const auto hasDefine = []( const ShaderCompileDesc& desc, const utf8* pName )
-    { return VectorUtil::findBy<&ShaderMacroDefine::_name>( desc._defines, string_view( pName ) ) != nullptr; };
+    { return VectorUtil::findBy<&ShaderMacroDefine::_name>( desc._listDefine, string_view( pName ) ) != nullptr; };
     RHICapabilities weakDevice; // 앞 단계가 버퍼에 쓰지 못하는 장치
     weakDevice._bVertexPipelineShaderWrites = SW_FALSE;
-    for ( const RHIBackend backend : backends )
+    for ( const RHIBackend backend : listBackend )
     {
         for ( const RHICapabilities& capabilities : { RHIAvailability::getStaticCapabilities( backend ), weakDevice } )
         {
-            ShaderCompileDesc asked = ShaderCooker::makeCompileDesc( ShaderSourceID{ requests[0]._shaderPath }, requests[0]._entryPoint, requests[0]._stage, backend, ShaderEnginePolicy::capture(),
-                                                                     requests[0]._permutations );
+            ShaderCompileDesc asked = ShaderCooker::makeCompileDesc( ShaderSourceID{ listRequest[0]._shaderPath }, listRequest[0]._entryPoint, listRequest[0]._stage, backend, ShaderEnginePolicy::capture(),
+                                                                     listRequest[0]._listPermutation );
             RHIShaderRequest::applyDeviceDefines( asked, capabilities );
-            const bool bBaked = ContainerUtil::containsIf( bakedList, [&asked, &hasDefine]( const ShaderCompileDesc& baked )
+            const bool bBaked = ContainerUtil::containsIf( listBaked, [&asked, &hasDefine]( const ShaderCompileDesc& baked )
             {
                 const bool bSameMessages = hasDefine( baked, kGPUMessagesDefine ) == hasDefine( asked, kGPUMessagesDefine );
                 const bool bSameRing     = hasDefine( baked, kGPUMessagesBehindTargetsDefine ) == hasDefine( asked, kGPUMessagesBehindTargetsDefine );
@@ -103,7 +103,7 @@ SW_TEST_CASE( ShaderBakeVariantsTest, ListHoldsWhatEitherDeviceAsksFor )
         }
     }
     // 능력이 있는 DX11 장치의 요청은 링 자리 define 이 는 변형이다(이 줄이 지면 위 반복이 기본 변형만 보고 지나간 것이다).
-    SW_EXPECT_TRUE( ContainerUtil::containsIf( bakedList, [&hasDefine]( const ShaderCompileDesc& baked )
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listBaked, [&hasDefine]( const ShaderCompileDesc& baked )
     { return baked._targetFormat == RHIBackend::DirectX11 && hasDefine( baked, kGPUMessagesBehindTargetsDefine ); } ) );
 }
 
@@ -123,12 +123,12 @@ SW_TEST_CASE( ShaderCookWebLossTest, WebCookNamesTheDroppedReads, ._timeout = Du
 
     const auto cookForWeb = []( const utf8* pTextureCount )
     {
-        vector<ShaderCookRequest> requests( 1 );
-        requests[0]._shaderPath      = "engine/shaders/surface/forward_lit.hlsl";
-        requests[0]._entryPoint      = "PSMain";
-        requests[0]._stage           = ShaderStage::Pixel;
-        requests[0]._permutations = { "MATERIAL_SURFACE_MODEL_LIT=1", pTextureCount };
-        SW_EXPECT_TRUE( ShaderBatchCooker::cookRequests( test::TestRunner::makeScratchPath( "cooked" ), requests, { RHIBackend::WebGPU } ).isClean() );
+        vector<ShaderCookRequest> listRequest( 1 );
+        listRequest[0]._shaderPath      = "engine/shaders/surface/forward_lit.hlsl";
+        listRequest[0]._entryPoint      = "PSMain";
+        listRequest[0]._stage           = ShaderStage::Pixel;
+        listRequest[0]._listPermutation = { "MATERIAL_SURFACE_MODEL_LIT=1", pTextureCount };
+        SW_EXPECT_TRUE( ShaderBatchCooker::cookRequests( test::TestRunner::makeScratchPath( "cooked" ), listRequest, { RHIBackend::WebGPU } ).isClean() );
     };
     const string         kLossID = "ShaderCooker.WebTextureLoss";
     AutomationLogCapture capture;

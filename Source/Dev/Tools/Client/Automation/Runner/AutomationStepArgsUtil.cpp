@@ -45,13 +45,13 @@ namespace sw
 
             // 아래 표들은 `WatchRule` 차례다 — 열거자와 같은 목록에서 나온다.
             /** @brief 값을 글 그대로 견주는 비교인지입니다. */
-            static constexpr bool kTextComparisons[] = {
+            static constexpr bool kArrTextComparison[] = {
 #define SW_AUTOMATION_WATCH_RULE_TEXT( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) bText,
                 SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_TEXT )
 #undef SW_AUTOMATION_WATCH_RULE_TEXT
             };
             /** @brief 수 비교(`NumberComparison`)의 실패 글 머리입니다. 수 비교가 아닌 종류는 nullptr 이다. */
-            static constexpr const utf8* kNumberRulePrefixes[] = {
+            static constexpr const utf8* kArrNumberRulePrefix[] = {
 #define SW_AUTOMATION_WATCH_RULE_NUMBER( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) numberRule,
                 SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_NUMBER )
 #undef SW_AUTOMATION_WATCH_RULE_NUMBER
@@ -80,29 +80,29 @@ namespace sw
     {
         using Internal = AutomationStepArgsUtilInternal;
         // `WatchRule` 차례 — 열거자와 같은 목록에서 나온다
-        const string* const operands[] = {
+        const string* const arrOperand[] = {
 #define SW_AUTOMATION_WATCH_RULE_OPERAND( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) Internal::findOperand( params._##name ),
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_OPERAND )
 #undef SW_AUTOMATION_WATCH_RULE_OPERAND
         };
         WatchComparison comparison;
         uint32          count = 0;
-        for ( size_t index = 0; index < SW_COUNT_OF( operands ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( arrOperand ); ++index )
         {
-            if ( operands[index] == nullptr )
+            if ( arrOperand[index] == nullptr )
                 continue;
-            comparison._pOperand = operands[index];
+            comparison._pOperand = arrOperand[index];
             comparison._rule     = static_cast<WatchRule>( index );
             ++count;
         }
         if ( count != 1 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "needs exactly one of", StringUtil::join( kWatchRuleAttributes, " · " ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "needs exactly one of", StringUtil::join( kArrWatchRuleAttribute, " · " ) } );
         return comparison;
     }
 
     bool AutomationStepArgsUtil::isTextComparison( const WatchRule rule )
     {
-        return AutomationStepArgsUtilInternal::kTextComparisons[static_cast<size_t>( rule )];
+        return AutomationStepArgsUtilInternal::kArrTextComparison[static_cast<size_t>( rule )];
     }
 
     expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationExpectParams& params, float32 nearTolerance )
@@ -110,21 +110,21 @@ namespace sw
         const expected<WatchComparison> found = findWatchComparison( params );
         if ( found.has_value() == false )
             return unexpected( found.error() );
-        if ( AutomationStepArgsUtilInternal::kNumberRulePrefixes[static_cast<size_t>( found->_rule )] == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "is not a number comparison", kWatchRuleAttributes[static_cast<size_t>( found->_rule )] } );
+        if ( AutomationStepArgsUtilInternal::kArrNumberRulePrefix[static_cast<size_t>( found->_rule )] == nullptr )
+            return unexpected( Error{ ErrorType::InvalidArgument, "is not a number comparison", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] } );
         NumberComparison comparison;
         comparison._tolerance = params._tolerance.value_or( nearTolerance );
         comparison._rule      = found->_rule;
         comparison._text      = *found->_pOperand;
         if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
-            return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", kWatchRuleAttributes[static_cast<size_t>( found->_rule )], comparison._text ) );
+            return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )], comparison._text ) );
         return comparison;
     }
 
     void AutomationStepArgsUtil::writeNumberRule( const NumberComparison& comparison, string& outRule )
     {
         StringBuilder<constant::buffer::kMax256> rule;
-        rule.appendFormat( "%# %#", AutomationStepArgsUtilInternal::kNumberRulePrefixes[static_cast<size_t>( comparison._rule )], comparison._text );
+        rule.appendFormat( "%# %#", AutomationStepArgsUtilInternal::kArrNumberRulePrefix[static_cast<size_t>( comparison._rule )], comparison._text );
         outRule = rule.toString();
     }
 
@@ -166,12 +166,12 @@ namespace sw
         return args;
     }
 
-    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& bOutMatched )
+    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched )
     {
         const optional<bool> matched = info.matchesText( expected, tolerance );
         if ( matched.has_value() == false )
             return false; // 읽지 못한 기대값으로 알린다
-        bOutMatched = *matched;
+        outbMatched = *matched;
         return true;
     }
 

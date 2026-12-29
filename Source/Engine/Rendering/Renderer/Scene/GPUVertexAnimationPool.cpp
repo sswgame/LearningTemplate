@@ -16,9 +16,9 @@ namespace sw
 {
     void GPUVertexAnimationPool::uploadEntry( const RHIUploadPhase& phase, const MeshVertexAnimation& animation, uint32 base )
     {
-        vector<uint32> words( shaderslot::kVertexAnimationHeaderWords + animation._frameVertices.size() * shaderslot::kVertexAnimationWordsPerElement );
+        vector<uint32> listWord( shaderslot::kVertexAnimationHeaderWords + animation._listFrameVertex.size() * shaderslot::kVertexAnimationWordsPerElement );
         // 머리 단어: 셰이더(InstanceData::computeVertexAnimationElements · VertexAnimation::computePosition)가 프레임 수, 프레임율, 정점 수, 반복, 위치 경계를 여기서 읽는다.
-        const uint32 headers[shaderslot::kVertexAnimationHeaderWords] = {
+        const uint32 arrHeader[shaderslot::kVertexAnimationHeaderWords] = {
             animation._frameCount,
             BitUtil::floatToBits( animation._framesPerSecond ),
             animation._vertexCount,
@@ -30,73 +30,73 @@ namespace sw
             BitUtil::floatToBits( animation._boundsHalfExtent._y ),
             BitUtil::floatToBits( animation._boundsHalfExtent._z ),
         };
-        Memory::copy( words.data(), headers, sizeof( headers ) );
+        Memory::copy( listWord.data(), arrHeader, sizeof( arrHeader ) );
         // 원소(8 B)는 리틀 엔디언 단어 둘 그대로다(MeshVertexAnimationElement).
-        if ( animation._frameVertices.empty() == false )
+        if ( animation._listFrameVertex.empty() == false )
         {
-            Memory::copy( words.data() + shaderslot::kVertexAnimationHeaderWords, animation._frameVertices.data(),
-                          animation._frameVertices.size() * sizeof( MeshVertexAnimationElement ) );
+            Memory::copy( listWord.data() + shaderslot::kVertexAnimationHeaderWords, animation._listFrameVertex.data(),
+                          animation._listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
         }
         // `Busy` 면 다음 rebuild 가 통째로 다시 꾸려 올린다. `Rejected` 는 다시 내도 거절되므로 집합이 바뀔 때까지 그대로 둔다.
-        const RHISubmitResult result = _table.upload( phase, words.data(), static_cast<uint32>( words.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) );
+        const RHISubmitResult result = _table.upload( phase, listWord.data(), static_cast<uint32>( listWord.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) );
         if ( result == RHISubmitResult::Rejected )
-            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.TableUploadFailed", "Could not upload a vertex animation table (%# words) - its meshes animate wrongly until the pool is rebuilt", static_cast<uint32>( words.size() ) );
+            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.TableUploadFailed", "Could not upload a vertex animation table (%# words) - its meshes animate wrongly until the pool is rebuilt", static_cast<uint32>( listWord.size() ) );
         _uploadRetry.record( result );
     }
 
     void GPUVertexAnimationPool::repack( const RHIUploadPhase& phase )
     {
-        IRHIDevice* const pDevice                               = &phase.getDevice();
-        constexpr uint32  minimums[SpanPolicy::kAllocatorCount] = { kMinWordCount };
-        constexpr uint32  maximums[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
+        IRHIDevice* const pDevice                                 = &phase.getDevice();
+        constexpr uint32  arrMinimum[SpanPolicy::kAllocatorCount] = { kMinWordCount };
+        constexpr uint32  arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
         // 늘 새 버퍼로 다시 만든다(옛 버퍼는 장치가 프레임 지연으로 놓는다 — 정점 풀 · 모프 풀과 같은 규칙). 크기가 맞는다고 옛 버퍼를 그대로 쓰면 펜스를 기다리던
         // 반납 구간을 0 번부터 바로 덮는다. 평소 길(`placeAdded`)은 그 구간을 펜스가 지난 뒤에만 다시 쓴다. 못 만들면(장치 메모리 부족) 테이블 없이 번호만 나가지 않게
         // 구간 풀이 모든 자리를 지운다. 그 배치들은 그리지 않고, 다음 rebuild 가 다시 시도한다.
-        const auto create = [&]( const uint32( &capacities )[SpanPolicy::kAllocatorCount] )
+        const auto create = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
         {
             _table.release( pDevice );
-            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), capacities[0], kRHIStructuredReadUsage, true, false, nullptr ) )
+            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), arrCapacity[0], kRHIStructuredReadUsage, true, false, nullptr ) )
                 return true;
-            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", capacities[0] );
-            _builtContentIDs.clear();
+            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", arrCapacity[0] );
+            _listBuiltContentID.clear();
             return false;
         };
-        const uint32 unplacedCount = _spans.repack( minimums, maximums, create, [&]( const IdentityToken&, const Entry& entry, bool bPlaced )
+        const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken&, const Entry& entry, bool bPlaced )
         {
             if ( bPlaced )
-                uploadEntry( phase, *entry._payload._pAnimation, entry._bases[0] );
+                uploadEntry( phase, *entry._payload._pAnimation, entry._arrBase[0] );
         } );
         // 상한 안에서 다 못 담는다 — 담은 것까지만 풀에 있고 나머지 메시는 그리지 않는다.
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUVertexAnimationPool.VertexAnimationPoolFull", "Vertex animation pool is full (%# words) - some meshes with vertex animation are not drawn", getWordCount() );
     }
 
-    void GPUVertexAnimationPool::rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& meshes )
+    void GPUVertexAnimationPool::rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         // 테이블은 베이크하고 나면 변하지 않는다. 목록(메시마다 내용 토큰 — 주소가 아니다)이 같고 `Busy` 로 미룬 업로드가 없으면 아무것도 하지 않는다.
         const bool bUploadRetry = _uploadRetry.consumeRetry();
-        if ( Mesh::isSameContentList( meshes, _builtContentIDs ) && bUploadRetry == false )
+        if ( Mesh::isSameContentList( listMesh, _listBuiltContentID ) && bUploadRetry == false )
             return;
-        Mesh::collectContentIDs( meshes, _builtContentIDs );
+        Mesh::collectContentIDs( listMesh, _listBuiltContentID );
 
         // 반납한 구간은 이번 펜스 값을 GPU 가 끝낸 뒤에야 다시 내준다(앞 프레임이 아직 읽는 구간을 덮어쓰지 않는다).
         _spans.beginUpdate( *pDevice );
-        for ( const Mesh* pMesh : meshes )
+        for ( const Mesh* pMesh : listMesh )
         {
             const MeshVertexAnimation* pAnimation = ( pMesh != nullptr ) ? pMesh->findVertexAnimation() : nullptr;
             if ( pAnimation == nullptr || pAnimation->isEmpty() )
                 continue;
-            const size_t needed = shaderslot::kVertexAnimationHeaderWords + pAnimation->_frameVertices.size() * shaderslot::kVertexAnimationWordsPerElement;
+            const size_t needed = shaderslot::kVertexAnimationHeaderWords + pAnimation->_listFrameVertex.size() * shaderslot::kVertexAnimationWordsPerElement;
             if ( needed > kMaxWordCount )
             {
                 // 상한 초과는 오류다 — 이 메시는 풀에 없고(getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
                 SW_LOG_ERROR_ID( "GPUVertexAnimationPool.VertexAnimationPoolLimit", "Vertex animation pool limit exceeded (%# words, table needs %#) - that mesh is not drawn", kMaxWordCount, static_cast<uint32>( needed ) );
                 continue;
             }
-            const uint32 counts[SpanPolicy::kSpanCount] = { static_cast<uint32>( needed ) };
-            Entry&       entry                          = _spans.mark( pAnimation->_contentID, counts );
-            entry._payload._pAnimation                  = pAnimation;
+            const uint32 arrCount[SpanPolicy::kSpanCount] = { static_cast<uint32>( needed ) };
+            Entry&       entry                            = _spans.mark( pAnimation->_contentID, arrCount );
+            entry._payload._pAnimation                    = pAnimation;
         }
         const bool bChanged = _spans.sweep( []( const Entry& ) {} );
         if ( _spans.isEmpty() )
@@ -112,7 +112,7 @@ namespace sw
         // 새로 들어온 테이블(예산 때문에 못 들어간 것의 다시 시도 포함)의 구간만 올린다. 자리가 모자라거나 미룬 업로드가 있으면 새 버퍼에 전부 다시 올린다
         // (어느 테이블을 못 올렸는지 따로 들지 않는다 — 모프 풀과 같은 규칙).
         const auto onPlaced = [this, &phase]( const IdentityToken&, const Entry& entry )
-        { uploadEntry( phase, *entry._payload._pAnimation, entry._bases[0] ); };
+        { uploadEntry( phase, *entry._payload._pAnimation, entry._arrBase[0] ); };
         const bool bNeedsRepack = bUploadRetry || _table.isValid() == false;
         if ( bNeedsRepack || _spans.placeAdded( onPlaced ) == false )
             repack( phase );
@@ -124,14 +124,14 @@ namespace sw
         if ( pAnimation == nullptr )
             return kInvalidPoolBase;
         const Entry* const pEntry = _spans.find( pAnimation->_contentID );
-        return ( pEntry != nullptr && pEntry->isPlaced() ) ? pEntry->_bases[0] : kInvalidPoolBase;
+        return ( pEntry != nullptr && pEntry->isPlaced() ) ? pEntry->_arrBase[0] : kInvalidPoolBase;
     }
 
     void GPUVertexAnimationPool::release( IRHIDevice* pDevice )
     {
         _table.release( pDevice );
         _spans.clear();
-        _builtContentIDs.clear();
+        _listBuiltContentID.clear();
         _uploadRetry.reset();
     }
 } // namespace sw

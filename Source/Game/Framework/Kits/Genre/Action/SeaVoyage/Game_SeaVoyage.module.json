@@ -2,16 +2,16 @@
     "_name": "Game_SeaVoyage",
     "_type": "Kit",
     "_description": "항해 키트 — 선체 칸 피해 · 침수 · 침몰, 선원의 일 배정, 현측 함포, 승선 전투, 갑판 걷기, 해도 · 정박, 잠수(규칙)와 게임 모드(Component). 모습은 Game_Client_SeaVoyage",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

@@ -68,7 +68,7 @@ namespace sw
          * @brief 결과에 실을 값을 모읍니다(`IMinigameResultSource` 포트의 몸체). 이긴 판이면 결과 값 `money`(`_winReward`)를 먼저 내고, 파생이 더 내는 값(`collectExtraResult`)을 잇습니다.
          * @details 승리 보상을 베이스가 먼저 내므로 파생이 베이스를 먼저 부르는 약속을 지키지 않아도 보상이 빠지지 않는다.
          */
-        void collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         /** @brief 결과를 보이지 않고 바로 끝내는 디렉터면 @p resultHoldSeconds 를 0 으로 엽니다. */
@@ -77,8 +77,8 @@ namespace sw
         /** @brief 씨앗을 바꿉니다. 기본 씨앗이 다른 키트의 생성자(씬이 적으면 그 값이 덮는다)와 씨앗을 바꾸는 개발 명령이 부른다. 연 판은 다음에 열 때 새 씨앗을 쓴다. */
         void setSeed( uint32 seed ) { _seed = seed; }
 
-        /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outValues 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
-        virtual void collectExtraResult( vector<MinigameResultValue>& /*outValues*/ ) const {}
+        /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
+        virtual void collectExtraResult( vector<MinigameResultValue>& /*outListValue*/ ) const {}
 
         /**
          * @brief 자동 플레이 여부를 판 객체의 "누가 모는가" 에 적는 자리입니다. 도는 판의 걸음(`updateMatch`) 앞마다 지금 값을 받는다.

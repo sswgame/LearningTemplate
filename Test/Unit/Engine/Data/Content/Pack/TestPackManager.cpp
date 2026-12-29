@@ -29,9 +29,9 @@ namespace
     struct PackManagerTestInternal
     {
         /** @brief @p packPath 에 항목들을 담은 팩을 씁니다. @p mountDomain 이 비면 패치 팩이다(항목이 전체 경로). */
-        static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& entries )
+        static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& listEntry )
         {
-            return PackTestUtil::writeTextPack( packPath, mountDomain, entries );
+            return PackTestUtil::writeTextPack( packPath, mountDomain, listEntry );
         }
 
         static string read( const PackManager& packs, string_view path )
@@ -107,10 +107,10 @@ SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
     SW_REQUIRE_TRUE( packs.mountPack( game, 1 ) );
     SW_EXPECT_EQUAL( string( "map" ), Internal::read( packs, "game/x/maps/a.txt" ) );
     SW_EXPECT_EQUAL( string( "mesh" ), Internal::read( packs, "game/x/models/a.mesh" ) );
-    vector<string> entries;
-    packs.collectFolderEntries( "game/x/models", entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_EQUAL( string( "game/x/models/a.mesh" ), entries[0] );
+    vector<string> listEntry;
+    packs.collectFolderEntries( "game/x/models", listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_EQUAL( string( "game/x/models/a.mesh" ), listEntry[0] );
 }
 
 SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
@@ -180,7 +180,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
     PackManager                 packs{ diskSource };
     PackFolderScan folder;
     SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, root, folder ) );
-    folder._requiredDomains = { "engine", "game/hub" };
+    folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
     SW_REQUIRE_FALSE( result.has_value() );
@@ -269,9 +269,9 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     SW_EXPECT_EQUAL( string( "modded" ), Internal::read( packs, "game/definitions/hub/welcome.xml" ) );
     SW_EXPECT_TRUE( packs.hasPatchFile( "game/definitions/hub/welcome.xml" ) );
     SW_EXPECT_FALSE( packs.hasPatchFile( "definitions/hub/welcome.xml" ) ); // 패치 질의는 전체 경로만 본다
-    vector<string> entries;
-    packs.collectFolderEntries( "mods/lantern/data", entries );
-    SW_EXPECT_EQUAL( size_t{ 1 }, entries.size() );
+    vector<string> listEntry;
+    packs.collectFolderEntries( "mods/lantern/data", listEntry );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
 
     SW_REQUIRE_TRUE( packs.unmountPack( mod ) );
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
@@ -331,14 +331,14 @@ SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
     struct Param
     {
         BuildTarget    _hostTarget;
-        vector<uint32> _ownedAppIDs;
+        vector<uint32> _listOwnedAppID;
         bool           _bMounted;
     };
     const DiskContentFileSource diskSource;
     for ( const Param& param : { Param{ BuildTarget::Client, {}, false }, Param{ BuildTarget::Client, { 4242 }, true }, Param{ BuildTarget::Server, {}, true } } )
     {
         PackManager packs{ diskSource };
-        packs.setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( param._hostTarget, param._ownedAppIDs ) );
+        packs.setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( param._hostTarget, param._listOwnedAppID ) );
         SW_REQUIRE_TRUE( packs.mountPack( engine, 1 ) );
         SW_EXPECT_EQUAL( param._bMounted, packs.mountPack( dlc, 2 ) );
         SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "dlc/paid/maps/gold.txt" ) );
@@ -424,13 +424,13 @@ SW_TEST_CASE( PackListBytesTest, ChunkManifestCasesReadAsWritten )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Data/Content/Pack/PackChunkManifestCases.json" ) ) );
-    const JSONValue cases = document.getRoot().get( "_cases" );
-    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue testCase = cases.at( caseIndex );
+        const JSONValue testCase = listCase.at( caseIndex );
         const string    name     = testCase.get( "_name" ).asString();
-        const JSONValue hexParts = testCase.get( "_hexes" );
+        const JSONValue hexParts = testCase.get( "_listHex" );
         string          hex;
         for ( size_t index = 0; index < hexParts.size(); ++index )
         {
@@ -446,21 +446,21 @@ SW_TEST_CASE( PackListBytesTest, ChunkManifestCasesReadAsWritten )
             continue;
         }
         SW_REQUIRE_TRUE_MSG( manifest.readFromBytes( bytes.data(), bytes.size(), name ), name.c_str() );
-        vector<string> actualList;
+        vector<string> listActual;
         for ( const PackChunkFiles& files : manifest.getChunks() )
         {
-            for ( const PackChunkPackFile& pack : files._packs )
+            for ( const PackChunkPackFile& pack : files._listPack )
             {
-                actualList.push_back( pack._fileName );
+                listActual.push_back( pack._fileName );
             }
         }
-        vector<string>  expectedList;
-        const JSONValue expectedPacks = testCase.get( "_packs" );
+        vector<string>  listExpected;
+        const JSONValue expectedPacks = testCase.get( "_listPack" );
         for ( size_t index = 0; index < expectedPacks.size(); ++index )
         {
-            expectedList.push_back( expectedPacks.at( index ).asString() );
+            listExpected.push_back( expectedPacks.at( index ).asString() );
         }
-        SW_EXPECT_TRUE_MSG( actualList == expectedList, name.c_str() );
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, name.c_str() );
         vector<uint8> rewritten;
         manifest.makeBytes( rewritten );
         SW_EXPECT_TRUE_MSG( rewritten == bytes, name.c_str() );
@@ -474,12 +474,12 @@ SW_TEST_CASE( PackListBytesTest, PatchManifestRoundTripsAndRefusesBadValues )
     manifest._fromBuild       = "1";
     manifest._toBuild         = "2";
     manifest._packFileName    = "patch_2.pack";
-    manifest._removedPaths = { "game/gone.txt", "engine/old.txt" };
+    manifest._listRemovedPath = { "game/gone.txt", "engine/old.txt" };
     vector<uint8> bytes;
     manifest.makeBytes( bytes );
     PackPatchManifest read;
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "patch" ) );
-    SW_EXPECT_TRUE( read._removedPaths == manifest._removedPaths );
+    SW_EXPECT_TRUE( read._listRemovedPath == manifest._listRemovedPath );
     vector<uint8> rewritten;
     read.makeBytes( rewritten );
     SW_EXPECT_TRUE( rewritten == bytes );
@@ -517,15 +517,15 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
 {
     PackBuildRecord record;
     record._build     = "7";
-    record._entries = { { "game/b.txt", 2 }, { "engine/a.txt", 1 } };
+    record._listEntry = { { "game/b.txt", 2 }, { "engine/a.txt", 1 } };
     vector<uint8> bytes;
     record.makeBytes( bytes );
     PackBuildRecord read;
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "record" ) );
     SW_EXPECT_EQUAL( string( "7" ), read._build );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, read._entries.size() );
-    SW_EXPECT_EQUAL( string( "engine/a.txt" ), read._entries[0]._path );
-    SW_EXPECT_EQUAL( uint64{ 1 }, read._entries[0]._contentHash );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._listEntry.size() );
+    SW_EXPECT_EQUAL( string( "engine/a.txt" ), read._listEntry[0]._path );
+    SW_EXPECT_EQUAL( uint64{ 1 }, read._listEntry[0]._contentHash );
     vector<uint8> rewritten;
     read.makeBytes( rewritten );
     SW_EXPECT_TRUE( rewritten == bytes );
@@ -534,20 +534,20 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     none._patching = PackPatchMode::None;
     none.makeBytes( bytes );
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "none" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatchMode::None && read._build.empty() && read._entries.empty() );
+    SW_EXPECT_TRUE( read._patching == PackPatchMode::None && read._build.empty() && read._listEntry.empty() );
 
     bytes.back() = 7; // `None` 기록의 마지막 바이트가 패치 방식이다
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordPatching" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "unknown" ) );
 
     PackBuildRecord noBuild;
-    noBuild._entries = record._entries;
+    noBuild._listEntry = record._listEntry;
     noBuild.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordNoBuild" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "no build" ) );
 
     PackBuildRecord twice = record;
-    twice._entries.push_back( { "Engine/A.txt", 3 } );
+    twice._listEntry.push_back( { "Engine/A.txt", 3 } );
     twice.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "twice" ) );

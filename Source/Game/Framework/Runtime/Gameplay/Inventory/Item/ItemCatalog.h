@@ -39,7 +39,7 @@ namespace sw
      * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `load`)로 한다.
      * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_GAME_ITEM_FRAGMENT` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
      *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
-     *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kDeclaredFragments`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.
+     *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kArrDeclaredFragment`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.
      */
     struct SW_GAME_API ItemFragmentRegistration
     {
@@ -117,7 +117,7 @@ namespace sw
         PROPERTY()
         optional<string> _characterTag{};
         PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _bodyShapes{};
+        vector<hashed_string> _listBodyShape{};
     };
 
     /** @brief 강화에 실패했을 때 장비 개체에 일어나는 일입니다. */
@@ -164,7 +164,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string           _id{};
-        vector<EnhanceLevelDef> _levels{};
+        vector<EnhanceLevelDef> _listLevel{};
     };
 
     /** @brief 장비 능력치 이름과 어빌리티 어트리뷰트의 대응(`<StatAttribute id="armor" attribute="Armor"/>`)입니다. 낀 장비의 합이 그 어트리뷰트에 더해진다. */
@@ -202,9 +202,9 @@ namespace sw
         PROPERTY()
         string _description{}; ///< 툴팁 설명(현지화 키이거나 원문). 비면 툴팁은 이름과 수치만 보인다
         PROPERTY( Name = "tags" )
-        vector<TagID>              _tags{}; ///< 태그 등록 표에 선언된 태그만 읽힌다(`Armor.Heavy`)
+        vector<TagID>              _listTag{}; ///< 태그 등록 표에 선언된 태그만 읽힌다(`Armor.Heavy`)
         StatBlock                  _stats{};
-        vector<EquipmentCondition> _equipConditions{}; ///< 끼려면 모두 맞아야 하는 조건(`<Requires>`)
+        vector<EquipmentCondition> _listEquipCondition{}; ///< 끼려면 모두 맞아야 하는 조건(`<Requires>`)
         PROPERTY( Min = 0.0 )
         float32 _weight{ 0.0f };
         PROPERTY( Name = "durability", Min = 0.0 )
@@ -224,9 +224,9 @@ namespace sw
         PROPERTY()
         EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
         PROPERTY( Name = "wornEffects" )
-        vector<CatalogKey<AbilityEffectDef>> _wornEffects{}; ///< 낀 동안 거는 지속 이펙트(버프 · `<GrantAbility>`). 끼운 아이템(보석 · 룬)의 것은 그것을 담은 장비를 낀 동안 걸린다
+        vector<CatalogKey<AbilityEffectDef>> _listWornEffect{}; ///< 낀 동안 거는 지속 이펙트(버프 · `<GrantAbility>`). 끼운 아이템(보석 · 룬)의 것은 그것을 담은 장비를 낀 동안 걸린다
         PROPERTY( Name = "sockets" )
-        vector<hashed_string> _sockets{}; ///< 장비의 어빌리티 칸 종류(칸 번호 순서). 같은 `socketType` 의 아이템만 끼운다
+        vector<hashed_string> _listSocket{}; ///< 장비의 어빌리티 칸 종류(칸 번호 순서). 같은 `socketType` 의 아이템만 끼운다
         PROPERTY()
         hashed_string _socketType{}; ///< 칸에 끼우는 아이템(보석 · 룬 · 전기)의 종류
         PROPERTY( Name = "enhance" )
@@ -239,17 +239,17 @@ namespace sw
         bool _bBound{ false }; ///< 귀속. 버리거나 거래할 수 없다
         PROPERTY( Name = "transferLimit", Min = -1 )
         int32                      _transferLimit{ kNoTransferLimit }; ///< 온라인 장비 개체가 다른 계정으로 넘어갈 수 있는 횟수(메이플스토리의 교환 가능 횟수)
-        vector<EvolutionDef>       _evolutions{};                      ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
-        vector<ItemOptionDef>      _choices{};                         ///< 부옵션 후보(`<Option id weight min max/>`)
+        vector<EvolutionDef>       _listEvolution{};                   ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
+        vector<ItemOptionDef>      _listChoice{};                      ///< 부옵션 후보(`<Option id weight min max/>`)
         ItemStackList              _salvage{};                         ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
-        vector<ItemFragmentSlot>   _fragments{};                       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
-        vector<ItemOpaqueFragment> _opaqueFragments{};                 ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
+        vector<ItemFragmentSlot>   _listFragment{};                    ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
+        vector<ItemOpaqueFragment> _listOpaqueFragment{};              ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
 
         /** @brief @p TFragment 조각입니다. 붙어 있지 않으면 nullptr 입니다. */
         template <typename TFragment>
         const TFragment* findFragment() const
         {
-            for ( const ItemFragmentSlot& slot : _fragments )
+            for ( const ItemFragmentSlot& slot : _listFragment )
             {
                 if ( string_view( slot._pType->_pElementName ) == string_view( TFragment::kFragmentName ) )
                     return static_cast<const TFragment*>( slot._pValue.get() );
@@ -262,13 +262,13 @@ namespace sw
         int32 computeQuality( int32 stackQuality ) const { return _quality > stackQuality ? _quality : stackQuality; }
         /** @brief `hasTagUnder` 이면서 품질 @p stackQuality 인 묶음의 품질(`computeQuality`)이 @p minQuality 이상이면 true 입니다(태그로 고르는 재료 · 선물). */
         bool matchesTag( TagID parentTag, int32 minQuality, int32 stackQuality ) const { return computeQuality( stackQuality ) >= minQuality && hasTagUnder( parentTag ); }
-        bool hasEquipConditions() const { return _equipConditions.empty() == false; }
+        bool hasEquipConditions() const { return _listEquipCondition.empty() == false; }
         bool isEquipment() const { return _equipSlot.empty() == false; }
         /** @brief 한 개마다 상태(내구도 · 부옵션 · 칸 · 강화 · 진화 · 이전 횟수)가 생기면 true 입니다. 온라인 서버는 이런 아이템을 개수가 아니라 장비 개체로 발행합니다. */
         bool hasInstanceData() const
         {
-            const bool bGrows   = _enhanceTableID.empty() == false || _evolutions.empty() == false;
-            const bool bFitted  = _sockets.empty() == false || _optionCount > 0;
+            const bool bGrows   = _enhanceTableID.empty() == false || _listEvolution.empty() == false;
+            const bool bFitted  = _listSocket.empty() == false || _optionCount > 0;
             const bool bLimited = _maxDurability > 0.0f || _transferLimit >= 0;
             return bGrows || bFitted || bLimited;
         }
@@ -325,10 +325,10 @@ namespace sw
         /** @brief 능력치 → 어트리뷰트 대응 목록입니다. */
         const vector<ItemStatAttributeDef>& getStatAttributes() const { return _statAttributeCatalog.getAll(); }
         /**
-         * @brief 아이템 · 강화 단계의 능력치 이름이 모두 @p names 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다.
+         * @brief 아이템 · 강화 단계의 능력치 이름이 모두 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다.
          * @details 한 게임만 쓰는 표에 부른다. 여러 게임이 함께 쓰는 표(`common.items.xml`)는 저마다 다른 이름을 읽으므로 부르지 않는다.
          */
-        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> names ) const;
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "ItemCatalog"; ///< 루트 원소(`XMLCatalog`)

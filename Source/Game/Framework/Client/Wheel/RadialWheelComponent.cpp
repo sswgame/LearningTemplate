@@ -47,7 +47,7 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
-        const bool bScrolled = _pageIndex.has_value() && pPawn->getIntent()._analogArray[*_pageIndex] != 0.0f;
+        const bool bScrolled = _pageIndex.has_value() && pPawn->getIntent()._arrAnalog[*_pageIndex] != 0.0f;
         if ( bScrolled == false && pPawn->wasNamedButtonTriggered( _wheelButton ) == false )
             return;
         // 화면을 열고 퀵슬롯을 고치는 일은 병렬 틱 밖(틱 뒤)에서 한다.
@@ -62,7 +62,7 @@ namespace sw
             return;
         if ( pPawn->wasNamedButtonTriggered( _wheelButton ) )
             (void)openQuickWheel();
-        const float32             scroll     = _pageIndex.has_value() ? pPawn->getIntent()._analogArray[*_pageIndex] : 0.0f;
+        const float32             scroll     = _pageIndex.has_value() ? pPawn->getIntent()._arrAnalog[*_pageIndex] : 0.0f;
         QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
         // 휠을 위로 굴리면 앞 쪽이다(복셀 핫바의 휠 방향과 같다).
         if ( scroll != 0.0f && pQuickSlot != nullptr )
@@ -76,13 +76,13 @@ namespace sw
         const bool                      bCanOpen   = pUI != nullptr && pQuickSlot != nullptr;
         if ( bCanOpen == false || _screen.find() != nullptr )
             return false;
-        vector<string> labels;
+        vector<string> listLabel;
         for ( int32 local = 0; local < QuickSlotBar::kSlotsPerPage; ++local )
         {
             const QuickSlotEntry entry = pQuickSlot->getBar().getEntry( pQuickSlot->getBar().toSlotIndex( local ) );
-            labels.push_back( entry.isEmpty() ? string( "-" ) : string( entry._entryID.c_str() ) );
+            listLabel.push_back( entry.isEmpty() ? string( "-" ) : string( entry._entryID.c_str() ) );
         }
-        _screen = RadialMenuScreen::openOwned<&RadialWheelComponent::selectWheel>( *pUI, _wheelDocument.path(), labels, *this );
+        _screen = RadialMenuScreen::openOwned<&RadialWheelComponent::selectWheel>( *pUI, _wheelDocument.path(), listLabel, *this );
         return _screen.isHeld();
     }
 

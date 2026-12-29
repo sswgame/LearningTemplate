@@ -24,8 +24,8 @@ namespace sw
         SW_ASSERT( _segmentCount < kMaxSegmentCount );
         if ( _segmentCount >= kMaxSegmentCount )
             return;
-        _segments[_segmentCount]._from = from;
-        _segments[_segmentCount]._to   = to;
+        _arrSegment[_segmentCount]._from = from;
+        _arrSegment[_segmentCount]._to   = to;
         ++_segmentCount;
     }
 
@@ -308,8 +308,8 @@ namespace sw
         _bPingPongReversed = bReversed;
     }
 
-    void SequencePlayer::collectActiveItems( vector<const SequenceTrackItem*>& outItems ) const
+    void SequencePlayer::collectActiveItems( vector<const SequenceTrackItem*>& outListItem ) const
     {
-        _asset.collectActiveItems( getCurrentFrame(), outItems );
+        _asset.collectActiveItems( getCurrentFrame(), outListItem );
     }
 } // namespace sw

@@ -101,9 +101,9 @@ namespace sw
         bytes.erase( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( layout->_offset ) );
         bytes.resize( layout->_pixelBytes );
         AutomationImage image;
-        image._width  = layout->_width;
-        image._height = layout->_height;
-        image._rgbs   = std::move( bytes );
+        image._width   = layout->_width;
+        image._height  = layout->_height;
+        image._listRGB = std::move( bytes );
         return image;
     }
 
@@ -115,25 +115,25 @@ namespace sw
         AutomationImage image;
         image._width  = layout->_width;
         image._height = layout->_height;
-        image._rgbs.assign( pData + layout->_offset, pData + layout->_offset + layout->_pixelBytes );
+        image._listRGB.assign( pData + layout->_offset, pData + layout->_offset + layout->_pixelBytes );
         return image;
     }
 
     bool AutomationImage::tryParseRegion( string_view text, AutomationImageRegion& outRegion )
     {
-        const vector<string_view> parts = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
-        if ( parts.size() != 4 )
+        const vector<string_view> listPart = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
+        if ( listPart.size() != 4 )
             return false;
-        float32 values[4]{};
+        float32 arrValue[4]{};
         for ( size_t index = 0; index < 4; ++index )
         {
-            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( parts[index] ), values[index] ) == false || values[index] < 0.0f || values[index] > 1.0f;
+            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( listPart[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
             if ( bInvalidRectComponent )
                 return false;
         }
-        if ( values[0] >= values[2] || values[1] >= values[3] )
+        if ( arrValue[0] >= arrValue[2] || arrValue[1] >= arrValue[3] )
             return false;
-        outRegion = AutomationImageRegion{ values[0], values[1], values[2], values[3] };
+        outRegion = AutomationImageRegion{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
         return true;
     }
 
@@ -143,7 +143,7 @@ namespace sw
         headerBuilder.appendFormat( "P6\n%# %#\n255\n", image._width, image._height );
         const string header = headerBuilder.toString();
         outBytes.assign( header.begin(), header.end() );
-        outBytes.insert( outBytes.end(), image._rgbs.begin(), image._rgbs.end() );
+        outBytes.insert( outBytes.end(), image._listRGB.begin(), image._listRGB.end() );
     }
 
     AutomationImage AutomationImage::unrotate( const AutomationImage& physical, RHISurfaceTransform transform )
@@ -156,7 +156,7 @@ namespace sw
         AutomationImage logical;
         logical._width  = rotation._logicalExtent._width;
         logical._height = rotation._logicalExtent._height;
-        logical._rgbs.resize( physical._rgbs.size() );
+        logical._listRGB.resize( physical._listRGB.size() );
         for ( uint32 y = 0; y < logical._height; ++y )
         {
             for ( uint32 x = 0; x < logical._width; ++x )
@@ -164,7 +164,7 @@ namespace sw
                 const RHIPhysicalRect source  = rotation.mapLogicalRect( RHILogicalRect{ x, y, 1, 1 } );
                 const size_t          fromRGB = ( static_cast<size_t>( source._y ) * physical._width + source._x ) * 3u;
                 const size_t          toRGB   = ( static_cast<size_t>( y ) * logical._width + x ) * 3u;
-                std::copy_n( physical._rgbs.begin() + static_cast<ptrdiff_t>( fromRGB ), 3, logical._rgbs.begin() + static_cast<ptrdiff_t>( toRGB ) );
+                std::copy_n( physical._listRGB.begin() + static_cast<ptrdiff_t>( fromRGB ), 3, logical._listRGB.begin() + static_cast<ptrdiff_t>( toRGB ) );
             }
         }
         return logical;
@@ -189,31 +189,31 @@ namespace sw
         AutomationImage reduced;
         reduced._width  = width;
         reduced._height = height;
-        reduced._rgbs.assign( static_cast<size_t>( width ) * height * 3u, 0 );
+        reduced._listRGB.assign( static_cast<size_t>( width ) * height * 3u, 0 );
         for ( uint32 y = 0; y < height; ++y )
         {
             const uint32 sy0 = y0 + static_cast<uint32>( static_cast<uint64>( y ) * sourceHeight / height );
             const uint32 sy1 = MathUtil::max( sy0 + 1, y0 + static_cast<uint32>( static_cast<uint64>( y + 1 ) * sourceHeight / height ) );
             for ( uint32 x = 0; x < width; ++x )
             {
-                const uint32 sx0     = x0 + static_cast<uint32>( static_cast<uint64>( x ) * sourceWidth / width );
-                const uint32 sx1     = MathUtil::max( sx0 + 1, x0 + static_cast<uint32>( static_cast<uint64>( x + 1 ) * sourceWidth / width ) );
-                uint64       sums[3] = { 0, 0, 0 };
+                const uint32 sx0       = x0 + static_cast<uint32>( static_cast<uint64>( x ) * sourceWidth / width );
+                const uint32 sx1       = MathUtil::max( sx0 + 1, x0 + static_cast<uint32>( static_cast<uint64>( x + 1 ) * sourceWidth / width ) );
+                uint64       arrSum[3] = { 0, 0, 0 };
                 for ( uint32 sy = sy0; sy < sy1; ++sy )
                 {
                     for ( uint32 sx = sx0; sx < sx1; ++sx )
                     {
-                        const uint8* pPixel = &image._rgbs[( static_cast<size_t>( sy ) * image._width + sx ) * 3u];
-                        sums[0] += pPixel[0];
-                        sums[1] += pPixel[1];
-                        sums[2] += pPixel[2];
+                        const uint8* pPixel = &image._listRGB[( static_cast<size_t>( sy ) * image._width + sx ) * 3u];
+                        arrSum[0] += pPixel[0];
+                        arrSum[1] += pPixel[1];
+                        arrSum[2] += pPixel[2];
                     }
                 }
                 const uint64 count = static_cast<uint64>( sy1 - sy0 ) * ( sx1 - sx0 );
-                uint8*       pOut  = &reduced._rgbs[( static_cast<size_t>( y ) * width + x ) * 3u];
+                uint8*       pOut  = &reduced._listRGB[( static_cast<size_t>( y ) * width + x ) * 3u];
                 for ( uint32 channel = 0; channel < 3; ++channel )
                 {
-                    pOut[channel] = static_cast<uint8>( ( sums[channel] + count / 2 ) / count );
+                    pOut[channel] = static_cast<uint8>( ( arrSum[channel] + count / 2 ) / count );
                 }
             }
         }
@@ -231,37 +231,37 @@ namespace sw
         const size_t  pixelCount     = static_cast<size_t>( actual._width ) * actual._height;
         size_t        differingCount = 0;
         uint64        distanceSum    = 0;
-        vector<uint8> deepList( pixelCount, 0 ); // 1 = 아직 덩어리에 세지 않은 깊은 화소
+        vector<uint8> listDeep( pixelCount, 0 ); // 1 = 아직 덩어리에 세지 않은 깊은 화소
         for ( size_t pixel = 0; pixel < pixelCount; ++pixel )
         {
-            const uint8* pA       = &actual._rgbs[pixel * 3u];
-            const uint8* pB       = &golden._rgbs[pixel * 3u];
+            const uint8* pA       = &actual._listRGB[pixel * 3u];
+            const uint8* pB       = &golden._listRGB[pixel * 3u];
             const uint32 distance = static_cast<uint32>( MathUtil::abs( pA[0] - pB[0] ) + MathUtil::abs( pA[1] - pB[1] ) + MathUtil::abs( pA[2] - pB[2] ) );
             distanceSum += distance;
             if ( distance >= measure._differingMinDistance )
                 ++differingCount;
-            deepList[pixel] = distance >= measure._deepMinDistance ? 1u : 0u;
+            listDeep[pixel] = distance >= measure._deepMinDistance ? 1u : 0u;
         }
         // 깊은 화소의 4 이웃 덩어리 중 가장 큰 것 — 골든은 가로 160 이하라 스택 하나로 훑는다(재귀하지 않는다).
         uint32         largestRegion = 0;
-        vector<size_t> stacks;
+        vector<size_t> listStack;
         const auto     pushDeep = [&]( size_t pixel )
         {
-            if ( deepList[pixel] == 0 )
+            if ( listDeep[pixel] == 0 )
                 return;
-            deepList[pixel] = 0;
-            stacks.push_back( pixel );
+            listDeep[pixel] = 0;
+            listStack.push_back( pixel );
         };
         for ( size_t seed = 0; seed < pixelCount; ++seed )
         {
-            if ( deepList[seed] == 0 )
+            if ( listDeep[seed] == 0 )
                 continue;
             pushDeep( seed );
             uint32 regionPixels = 0;
-            while ( stacks.empty() == false )
+            while ( listStack.empty() == false )
             {
-                const size_t pixel = stacks.back();
-                stacks.pop_back();
+                const size_t pixel = listStack.back();
+                listStack.pop_back();
                 ++regionPixels;
                 const size_t x = pixel % actual._width;
                 const size_t y = pixel / actual._width;

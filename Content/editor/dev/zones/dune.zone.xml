@@ -4,32 +4,32 @@
   중심(distanceToCenter < 0.75)에 2 초 → 삼켜짐 → 즉사(무적을 넘는다), 다시 나오는 순간 끌려감 해제. 소용돌이 · 블랙홀 · 강물은 방향 종류와 식만 다르다(whirlpool).
 -->
 <ZoneProfile _base="guid:017ad72b980733a1bee80ffb4478a86a">
-	<_modules>
+	<_listModule>
 		<ZoneBehaviorDef _name="sink" _condition="zoneDepth01 &lt; 0.5" />
 		<ZoneBehaviorDef _name="pull" _type="PhysicsField" _condition="zoneDepth01 &gt;= 0.5">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="direction" _value="ToCenter" />
 				<ZoneParamDef _name="strength" _value="8 * zoneDepth01" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="dragged" _type="Action" _condition="zoneDepth01 &gt;= 0.5">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Dragged); flag.add(flag=sandWarnings)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="freed" _type="Action" _condition="zoneDepth01 &gt;= 0.5">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Lost" />
 				<ZoneParamDef _name="do" _value="ability.removeEffect(effect=GE_Dragged)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="swallow" _type="Action" _condition="distanceToCenter &lt; 0.75">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="delay" _value="2" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Engulfed); health.kill(ignoreInvulnerable=true)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
-	</_modules>
+	</_listModule>
 </ZoneProfile>

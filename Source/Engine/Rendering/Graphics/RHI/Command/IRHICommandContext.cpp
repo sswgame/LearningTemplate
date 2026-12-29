@@ -44,7 +44,7 @@ namespace sw
                     return beginInfo._depthTarget == nullptr;
                 for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
                 {
-                    if ( beginInfo._colorTargets[colorIndex] == nullptr )
+                    if ( beginInfo._arrColorTarget[colorIndex] == nullptr )
                         return true;
                 }
                 return false;
@@ -83,7 +83,7 @@ namespace sw
                 uint32 sampleCount = 0;
                 for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
                 {
-                    outTexture                = beginInfo._colorTargets[colorIndex];
+                    outTexture                = beginInfo._arrColorTarget[colorIndex];
                     const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
                                                                                                           : findTargetProblem( device, outTexture, false, sampleCount );
                     if ( pReason != nullptr )
@@ -130,11 +130,11 @@ namespace sw
 
     void IRHICommandContext::markBindingsDirty()
     {
-        for ( RHIShaderSlots& slots : _bindings._slots )
+        for ( RHIShaderSlots& slots : _bindings._arrSlots )
         {
             slots.markAllDirty();
         }
-        for ( RHIRootConstants& constants : _bindings._rootConstants )
+        for ( RHIRootConstants& constants : _bindings._arrRootConstants )
         {
             constants.markAllDirty();
         }
@@ -356,9 +356,9 @@ namespace sw
             return false;
         for ( uint32 colorIndex = 0; colorIndex < next.getBoundColorCount(); ++colorIndex )
         {
-            const bool bSameColor = open._colorTargets[colorIndex] == next._colorTargets[colorIndex] && open._colorTargetSlices[colorIndex] == next._colorTargetSlices[colorIndex] &&
-                                    open._colorTargetMips[colorIndex] == next._colorTargetMips[colorIndex] && isStoreCompatible( open._storeOps[colorIndex], next._storeOps[colorIndex] );
-            if ( bSameColor == false || keepsContent( next._loadOps[colorIndex] ) == false )
+            const bool bSameColor = open._arrColorTarget[colorIndex] == next._arrColorTarget[colorIndex] && open._arrColorTargetSlice[colorIndex] == next._arrColorTargetSlice[colorIndex] &&
+                                    open._arrColorTargetMip[colorIndex] == next._arrColorTargetMip[colorIndex] && isStoreCompatible( open._arrStoreOp[colorIndex], next._arrStoreOp[colorIndex] );
+            if ( bSameColor == false || keepsContent( next._arrLoadOp[colorIndex] ) == false )
                 return false;
         }
         return true;
@@ -368,7 +368,7 @@ namespace sw
     {
         for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
         {
-            recordTextureUse( beginInfo._colorTargets[colorIndex] );
+            recordTextureUse( beginInfo._arrColorTarget[colorIndex] );
         }
         recordTextureUse( beginInfo._depthTarget );
     }
@@ -386,7 +386,7 @@ namespace sw
         // 보조 창 스왑체인(`_pSwapChain`)은 데스크톱 창이라 미리 돌리지 않는다.
         const bool         bScreen = _openPassInfo._bBindColor != SW_FALSE && _openPassInfo._pSwapChain == nullptr;
         RHISurfaceRotation rotation{
-            bScreen ? getContextDevice().getTargetTransform( _openPassInfo._colorTargets[0] ) : RHISurfaceTransform::Identity,
+            bScreen ? getContextDevice().getTargetTransform( _openPassInfo._arrColorTarget[0] ) : RHISurfaceTransform::Identity,
             RHILogicalExtent{ _passExtent._width, _passExtent._height }
         };
         if ( rotation.isAxisSwapped() )
@@ -581,7 +581,7 @@ namespace sw
         // 정점 슬롯은 시작 정점 하나만 본다. 끝까지 읽는지는 셰이더가 읽는 속성에 달려 있다.
         for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )
         {
-            if ( slot != constant::render::kInstanceSlotStreamSlot && isInside( _bindings._geometry._vertexSlots[slot], start, 1 ) == false )
+            if ( slot != constant::render::kInstanceSlotStreamSlot && isInside( _bindings._geometry._arrVertexSlot[slot], start, 1 ) == false )
                 return false;
         }
         return true;

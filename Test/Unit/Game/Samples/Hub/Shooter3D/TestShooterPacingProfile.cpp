@@ -65,16 +65,16 @@ SW_TEST_CASE( ShooterPacingProfileTest, EnemyTypesMatchTheSpawnTableByID )
   <Entry id="crab" cost="1" weight="1" max="6"/>
 </SpawnTable>)",
                                                  "ShooterPacingProfileTest" ) );
-    vector<ShooterEnemyType> types( 3 );
-    types[0]._spawnEntryID = hashed_string( "skeleton" );
-    types[1]._spawnEntryID = hashed_string( "skeleton" );
-    types[2]._spawnEntryID = hashed_string( "crab" );
-    SW_EXPECT_TRUE( ShooterGameModeComponent::matchesSpawnTable( table, types, "test" ) );
-    types[2]._spawnEntryID = hashed_string( "skeleton" ); // crab 을 맡은 종류가 없다
-    SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, types, "test" ) );
-    types[2]._spawnEntryID = hashed_string( "crab" );
-    types[0]._spawnEntryID = hashed_string{}; // 적지 않았다
-    SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, types, "test" ) );
+    vector<ShooterEnemyType> listType( 3 );
+    listType[0]._spawnEntryID = hashed_string( "skeleton" );
+    listType[1]._spawnEntryID = hashed_string( "skeleton" );
+    listType[2]._spawnEntryID = hashed_string( "crab" );
+    SW_EXPECT_TRUE( ShooterGameModeComponent::matchesSpawnTable( table, listType, "test" ) );
+    listType[2]._spawnEntryID = hashed_string( "skeleton" ); // crab 을 맡은 종류가 없다
+    SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, listType, "test" ) );
+    listType[2]._spawnEntryID = hashed_string( "crab" );
+    listType[0]._spawnEntryID = hashed_string{}; // 적지 않았다
+    SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, listType, "test" ) );
 }
 
 SW_TEST_FILE_END()

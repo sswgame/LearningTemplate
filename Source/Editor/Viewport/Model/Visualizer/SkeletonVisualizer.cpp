@@ -35,19 +35,19 @@ namespace sw::editor
 
             static void gatherBones( const SkeletalMeshComponent& unit, EditorVisualizerDrawList& outDrawList )
             {
-                const vector<int32>&    parents = unit.getSkeleton().getParentIndices();
-                const vector<float4x4>& models  = unit.getModelSpaceTransforms();
-                const float4x4          world   = unit.getWorldMatrix();
+                const vector<int32>&    listParent = unit.getSkeleton().getParentIndices();
+                const vector<float4x4>& listModel  = unit.getModelSpaceTransforms();
+                const float4x4          world      = unit.getWorldMatrix();
                 EditorVisualizerLine    line{};
                 line._color    = kBoneColor;
                 line._statSlot = EditorVisualizerStatSlot::Bone;
-                for ( size_t bone = 0; bone < models.size() && bone < parents.size(); ++bone )
+                for ( size_t bone = 0; bone < listModel.size() && bone < listParent.size(); ++bone )
                 {
-                    const int32 parent = parents[bone];
+                    const int32 parent = listParent[bone];
                     if ( parent < 0 )
                         continue; // 루트 본은 이을 부모가 없다
-                    line._from = ( models[static_cast<size_t>( parent )] * world ).getTranslation();
-                    line._to   = ( models[bone] * world ).getTranslation();
+                    line._from = ( listModel[static_cast<size_t>( parent )] * world ).getTranslation();
+                    line._to   = ( listModel[bone] * world ).getTranslation();
                     outDrawList.addLine( line );
                 }
             }
@@ -56,9 +56,9 @@ namespace sw::editor
             {
                 EditorVisualizerLine prototype{};
                 prototype._statSlot = EditorVisualizerStatSlot::Socket;
-                EditorVisualizerGeometryUtil::appendAxes( outDrawList._lines, world.getTranslation(), world.getRotationLossy(), kSocketAxisLength, prototype );
+                EditorVisualizerGeometryUtil::appendAxes( outDrawList._listLine, world.getTranslation(), world.getRotationLossy(), kSocketAxisLength, prototype );
                 if ( bNamed )
-                    outDrawList._texts.push_back( EditorVisualizerText{ world.getTranslation(), prototype._color, string( name.c_str() ) } );
+                    outDrawList._listText.push_back( EditorVisualizerText{ world.getTranslation(), prototype._color, string( name.c_str() ) } );
             }
 
             /** @brief 스켈레톤이 정한 소켓과 소켓 표(`SocketSetComponent`)의 항목입니다. 표는 플레이 전이라 컴포넌트가 아직 읽지 않았어도 경로로 받는다. */

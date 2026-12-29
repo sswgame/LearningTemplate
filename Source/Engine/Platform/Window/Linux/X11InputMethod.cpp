@@ -288,8 +288,8 @@ namespace sw
         XKeyPressedEvent* const pEvent = static_cast<XKeyPressedEvent*>( pKeyPressEvent );
         KeySym                  keySym{ 0 };
         Status                  status{ 0 };
-        utf8                    stacks[constant::buffer::kMax256];
-        int32                   byteCount = Xutf8LookupString( static_cast<XIC>( _pInputContext ), pEvent, stacks, static_cast<int32>( sizeof( stacks ) ), &keySym, &status );
+        utf8                    arrStack[constant::buffer::kMax256];
+        int32                   byteCount = Xutf8LookupString( static_cast<XIC>( _pInputContext ), pEvent, arrStack, static_cast<int32>( sizeof( arrStack ) ), &keySym, &status );
         if ( status == XBufferOverflow )
         {
             // 입력기가 긴 글을 한 번에 확정했다. 글은 버퍼를 키워 다시 읽을 때까지 문맥에 남는다(XIM 규약).
@@ -302,7 +302,7 @@ namespace sw
         }
         const bool bTextRead = ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0;
         if ( bTextRead && _textSink.isBound() )
-            _textSink( WindowTextInputType::Commit, string_view( stacks, static_cast<size_t>( byteCount ) ) );
+            _textSink( WindowTextInputType::Commit, string_view( arrStack, static_cast<size_t>( byteCount ) ) );
     }
 
     void X11InputMethod::emitKeySymText( void* pKeyPressEvent )
@@ -311,13 +311,13 @@ namespace sw
         if ( _textSink.isBound() == false )
             return;
         XKeyEvent* const pEvent = static_cast<XKeyEvent*>( pKeyPressEvent );
-        utf8             rawBytes[constant::buffer::kMax16]{};
+        utf8             arrBytes[constant::buffer::kMax16]{};
         KeySym           keySym{ 0 };
-        const int32      byteCount = XLookupString( pEvent, rawBytes, static_cast<int32>( sizeof( rawBytes ) ), &keySym, nullptr );
+        const int32      byteCount = XLookupString( pEvent, arrBytes, static_cast<int32>( sizeof( arrBytes ) ), &keySym, nullptr );
         // ASCII 는 로캘과 무관하게 같은 바이트다(제어 문자 포함 - Win32 의 WM_CHAR 처럼 받는 쪽이 고른다). 그 밖의 바이트는 로캘 인코딩이라 키심으로 읽는다.
-        if ( byteCount == 1 && CharUtil::isASCII( rawBytes[0] ) )
+        if ( byteCount == 1 && CharUtil::isASCII( arrBytes[0] ) )
         {
-            _textSink( WindowTextInputType::Commit, string_view( rawBytes, 1 ) );
+            _textSink( WindowTextInputType::Commit, string_view( arrBytes, 1 ) );
             return;
         }
         const uint64 sym      = static_cast<uint64>( keySym );

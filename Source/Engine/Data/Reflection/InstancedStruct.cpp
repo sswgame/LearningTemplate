@@ -132,19 +132,19 @@ namespace sw
         return true;
     }
 
-    expected<void> InstancedStructText::read( void* pInstance, const TypeInfo& typeInfo, const vector<string_view>& tokens )
+    expected<void> InstancedStructText::read( void* pInstance, const TypeInfo& typeInfo, const vector<string_view>& listToken )
     {
-        using Internal                     = InstancedStructInternal;
-        const SerializeContext& context    = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const PropertyListView  properties = typeInfo.getProperties();
-        vector<uint8>           writtenList( properties.size(), uint8{ 0 } );
-        vector<string>          writtenTexts( properties.size() ); // 필수 칸 판정(빈 이름)에 쓴다 — 따옴표를 푼 글이다
+        using Internal                       = InstancedStructInternal;
+        const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const PropertyListView  listProperty = typeInfo.getProperties();
+        vector<uint8>           listWritten( listProperty.size(), uint8{ 0 } );
+        vector<string>          listWrittenText( listProperty.size() ); // 필수 칸 판정(빈 이름)에 쓴다 — 따옴표를 푼 글이다
         size_t                  nextPositional = 0;
         string                  unquoted;
-        for ( const string_view token : tokens )
+        for ( const string_view token : listToken )
         {
             // 이름을 적었으면 그 칸, 아니면 다음 칸이다. 목록 칸은 남은 글을 모두 받으므로 다음 칸으로 넘어가지 않는다. 따옴표 뒤의 `=` 는 글자다.
-            size_t       propIndex     = properties.size();
+            size_t       propIndex     = listProperty.size();
             string_view  value         = token;
             const size_t equalPosition = token.find( '=' );
             const bool   bNamed        = equalPosition != string_view::npos && equalPosition < token.find( kQuote );
@@ -152,52 +152,52 @@ namespace sw
             {
                 const string_view name = StringUtil::trim( token.substr( 0, equalPosition ) );
                 value                  = StringUtil::trim( token.substr( equalPosition + 1 ) );
-                for ( size_t index = 0; index < properties.size(); ++index )
+                for ( size_t index = 0; index < listProperty.size(); ++index )
                 {
-                    if ( XMLFields::getAttributeName( properties[index] ) == name )
+                    if ( XMLFields::getAttributeName( listProperty[index] ) == name )
                         propIndex = index;
                 }
-                if ( propIndex == properties.size() )
+                if ( propIndex == listProperty.size() )
                     return unexpected( Error{ ErrorType::NotFound, "not a field of the type", name }.appendDetail( " in " ).appendDetail( typeInfo._name.c_str() ) );
-                if ( PropertySerializer::findTextList( properties[propIndex], context ) != nullptr )
+                if ( PropertySerializer::findTextList( listProperty[propIndex], context ) != nullptr )
                     nextPositional = propIndex; // 이름을 적은 목록 칸도 뒤의 이름 없는 글을 받는다(`write` 가 `values=a, b` 로 쓴다)
             }
             else
             {
                 propIndex = nextPositional;
-                if ( propIndex >= properties.size() )
+                if ( propIndex >= listProperty.size() )
                     return unexpected( Error{ ErrorType::InvalidArgument, "too many arguments", typeInfo._name.c_str() }.appendDetail( " at '" ).appendDetail( token ).appendDetail( "'" ) );
-                if ( PropertySerializer::findTextList( properties[propIndex], context ) == nullptr )
+                if ( PropertySerializer::findTextList( listProperty[propIndex], context ) == nullptr )
                     ++nextPositional;
             }
             if ( unquote( value, unquoted ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a quoted value has no closing quote", value } );
             // 적은 목록은 기본값을 갈아 끼운다(뒤에 더하면 `write` 의 글을 읽을 때 기본 원소가 겹친다). `이름=` 만 적으면 빈 목록이다.
-            const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( properties[propIndex], context );
-            if ( pList != nullptr && writtenList[propIndex] == 0 )
-                pList->clear( properties[propIndex].getRawPointer( pInstance ) );
+            const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( listProperty[propIndex], context );
+            if ( pList != nullptr && listWritten[propIndex] == 0 )
+                pList->clear( listProperty[propIndex].getRawPointer( pInstance ) );
             const bool bEmptyList = pList != nullptr && value.empty();
-            if ( bEmptyList == false && Internal::applyToken( properties[propIndex], pInstance, unquoted, context ) == false )
+            if ( bEmptyList == false && Internal::applyToken( listProperty[propIndex], pInstance, unquoted, context ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
-                detailBuilder.appendFormat( "'%#' as %# of %#", value, XMLFields::getAttributeName( properties[propIndex] ).c_str(), typeInfo._name.c_str() );
+                detailBuilder.appendFormat( "'%#' as %# of %#", value, XMLFields::getAttributeName( listProperty[propIndex] ).c_str(), typeInfo._name.c_str() );
                 return unexpected( Error{ ErrorType::InvalidArgument, "a value cannot be read as its field", detailBuilder.view() } );
             }
-            writtenList[propIndex]  = 1;
-            writtenTexts[propIndex] = unquoted;
+            listWritten[propIndex]     = 1;
+            listWrittenText[propIndex] = unquoted;
         }
-        vector<string> rangeErrors;
-        for ( size_t index = 0; index < properties.size(); ++index )
+        vector<string> listRangeError;
+        for ( size_t index = 0; index < listProperty.size(); ++index )
         {
-            if ( writtenList[index] != 0 )
-                PropertyConstraints::collectPropertyRangeErrors( properties[index], ObjectAddress{ pInstance }, string(), rangeErrors );
+            if ( listWritten[index] != 0 )
+                PropertyConstraints::collectPropertyRangeErrors( listProperty[index], ObjectAddress{ pInstance }, string(), listRangeError );
             // 판정은 직렬화기 · XMLFields 와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
-            const string_view writtenText = writtenTexts[index];
-            if ( PropertyConstraints::isRequiredValueMissing( properties[index], writtenList[index] != 0, writtenList[index] != 0 ? &writtenText : nullptr, RequiredScope::Root ) )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a required field is missing", typeInfo._name.c_str() }.appendDetail( "." ).appendDetail( XMLFields::getAttributeName( properties[index] ).c_str() ) );
+            const string_view writtenText = listWrittenText[index];
+            if ( PropertyConstraints::isRequiredValueMissing( listProperty[index], listWritten[index] != 0, listWritten[index] != 0 ? &writtenText : nullptr, RequiredScope::Root ) )
+                return unexpected( Error{ ErrorType::InvalidArgument, "a required field is missing", typeInfo._name.c_str() }.appendDetail( "." ).appendDetail( XMLFields::getAttributeName( listProperty[index] ).c_str() ) );
         }
-        if ( rangeErrors.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a field is out of range", rangeErrors.front() } );
+        if ( listRangeError.empty() == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "a field is out of range", listRangeError.front() } );
         // 읽기 검사(`REFLECT( ReadValidate )`)는 다른 읽기 끝과 같이 여기서도 돈다. 동작 · 조건 칸의 이름 대조(선언된 플래그)가 이 길로 들어온다.
         const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance, context.getTypeRegistry() );
         if ( readCheck.hasError() )

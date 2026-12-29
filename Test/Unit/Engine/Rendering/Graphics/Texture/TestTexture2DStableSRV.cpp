@@ -78,7 +78,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     const uint32           firstMip = Texture2D::computeStreamInFirstMip( layout, 0 );
     uint64                 offset{ 0 };
     uint64                 size{ 0 };
-    layout.getRange( firstMip, static_cast<uint32>( layout._mips.size() ) - firstMip, offset, size );
+    layout.getRange( firstMip, static_cast<uint32>( layout._listMip.size() ) - firstMip, offset, size );
     vector<uint8> mipBytes;
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
@@ -397,7 +397,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     const DDSImageData     image    = makeStreamedImage();
     const TextureMipLayout layout   = Texture2D::makeMipLayout( image );
     const uint32           tailMip  = Texture2D::computeResidentFirstMip( layout );
-    const uint32           mipCount = static_cast<uint32>( layout._mips.size() );
+    const uint32           mipCount = static_cast<uint32>( layout._listMip.size() );
     SW_REQUIRE_EQUAL( 1u, tailMip ); // 128 → 64 — 64 가 `kMinMipDropExtent` 라 밉 하나를 버린다
     const auto copyMipRange = [&image, &layout]( uint32 firstMip, uint32 count )
     {
@@ -512,14 +512,14 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     TextureHandle load = cache.request( assetID.str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
     SW_REQUIRE_NOT_NULL( load.wait().get() );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) ); // 대기 목록이 쥔 로드 작업을 놓는다
-    SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._waitingList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._listWaiting.size() );
     load.reset();
 
     const TextureStreamingSettings settings{};
     const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_EXPECT_EQUAL( 0u, cache.captureStreamingQueue()._readingCount );
-    SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._waitingList.size() );
+    SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._listWaiting.size() );
 
     load = cache.request( assetID.str(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
@@ -570,26 +570,26 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     SW_REQUIRE_EQUAL( 1u, cache.captureStreamingQueue()._readingCount );
 
     constexpr uint32      kOtherCount = 256; // 표를 여러 번 다시 잡을 만큼
-    vector<TextureHandle> others;
-    device._onNextTextureCreate = [&cache, &others]()
+    vector<TextureHandle> listOther;
+    device._onNextTextureCreate = [&cache, &listOther]()
     {
         for ( uint32 index = 0; index < kOtherCount; ++index )
         {
             fixed_string<constant::buffer::kMax64> otherID;
             formatstring( otherID, "rendertarget/test_grow_%#", index );
-            others.push_back( cache.request( otherID.toString(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ) );
+            listOther.push_back( cache.request( otherID.toString(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ) );
         }
     };
     while ( cache.captureStreamingQueue()._readingCount + cache.captureStreamingQueue()._uploadingCount > 0 )
     {
         (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     }
-    SW_REQUIRE_EQUAL( size_t( kOtherCount ), others.size() );
+    SW_REQUIRE_EQUAL( size_t( kOtherCount ), listOther.size() );
     SW_EXPECT_EQUAL( kMipCount - 1u, pTexture->getMipCount() );
     SW_EXPECT_TRUE( pTexture->isFullyResident() );
 
     (void)cache.flushPendingLoads( &device );
-    others.clear();
+    listOther.clear();
     load.reset();
     cache.releasePlaceholderTextures();
     cache.linkDevice( nullptr );

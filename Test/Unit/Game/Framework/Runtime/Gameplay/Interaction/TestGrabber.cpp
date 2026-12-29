@@ -74,10 +74,10 @@ namespace
             (void)"Test.Grabbable"_tag;
             GameObject* pHolder = manager.createGameObject( hashed_string( "Holder" ) );
             const bool  bLoaded = ObjectStateSerializer::load( pHolder,
-                                                               R"(<GameObject _schemaVersion="0" _name="Holder" _bActive="true"><_components><SceneComponent _localPosition="0,0,0" />)"
-                                                                R"(<PawnComponent _autoPossess="None"><_buttons><item>Carry</item></_buttons></PawnComponent>)"
-                                                                R"(<GrabberComponent _grabButton="Carry" _reach="2" _throwSpeed="4"><_grabbableTags><_tags><item>Test.Grabbable</item></_tags></_grabbableTags></GrabberComponent>)"
-                                                                R"(</_components></GameObject>)",
+                                                               R"(<GameObject _schemaVersion="0" _name="Holder" _bActive="true"><_listComponent><SceneComponent _localPosition="0,0,0" />)"
+                                                                R"(<PawnComponent _autoPossess="None"><_listButton><item>Carry</item></_listButton></PawnComponent>)"
+                                                                R"(<GrabberComponent _grabButton="Carry" _reach="2" _throwSpeed="4"><_grabbableTags><_listTag><item>Test.Grabbable</item></_listTag></_grabbableTags></GrabberComponent>)"
+                                                                R"(</_listComponent></GameObject>)",
                                                                SerializeFormat::XML,
                                                                ObjectLoadContext{ SerializePurpose::Authoring } );
             return bLoaded ? pHolder->getComponent<GrabberComponent>() : nullptr;
@@ -87,8 +87,8 @@ namespace
         static size_t countIndexedSources( const GameObjectManager& manager, const GameObjectHandle& held )
         {
             const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
-            const vector<GameObjectHandle>* pSources = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Hold, held ) : nullptr;
-            return pSources != nullptr ? pSources->size() : 0;
+            const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Hold, held ) : nullptr;
+            return pListSource != nullptr ? pListSource->size() : 0;
         }
 
         static void expectPosition( const float3& expected, const GameObject& object )

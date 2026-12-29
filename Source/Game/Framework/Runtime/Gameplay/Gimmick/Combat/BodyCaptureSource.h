@@ -35,16 +35,16 @@ namespace sw
 
         void setBodyTags( const TagContainer& bodyTags ) { _bodyTags = bodyTags; }
 
-        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outTakenList ) override;
+        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken ) override;
         [[nodiscard]] bool drive( GameObjectManager& manager, uint64 key, const float3& position ) override;
         void               release( GameObjectManager& manager, uint64 key, const float3& position, const float3& velocity ) override;
 
-        vector<CaptureBodyRecord>& getMutableRecords() { return _records; }
+        vector<CaptureBodyRecord>& getMutableRecords() { return _listRecord; }
 
     private:
         TagContainer              _bodyTags{};
-        vector<CaptureBodyRecord> _records{};
-        vector<uint64>            _releasedIDs{}; ///< 놓은 뒤 아직 범위 안에 있는 것
-        vector<GameObject*>       _taggedList{};
+        vector<CaptureBodyRecord> _listRecord{};
+        vector<uint64>            _listReleasedID{}; ///< 놓은 뒤 아직 범위 안에 있는 것
+        vector<GameObject*>       _listTagged{};
     };
 } // namespace sw

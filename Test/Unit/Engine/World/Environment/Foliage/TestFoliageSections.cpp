@@ -19,48 +19,48 @@ namespace
 {
     struct FoliageSectionsTestInternal
     {
-        /** @brief 사각형(정점 넷 · 삼각형 둘)마다 구간 하나인 메시입니다. @p names 이 비면 구간 없는 메시입니다. */
-        static shared_ptr<Mesh> makeMesh( const vector<string>& names )
+        /** @brief 사각형(정점 넷 · 삼각형 둘)마다 구간 하나인 메시입니다. @p listName 이 비면 구간 없는 메시입니다. */
+        static shared_ptr<Mesh> makeMesh( const vector<string>& listName )
         {
-            const uint32        quadCount = static_cast<uint32>( names.empty() ? 1u : names.size() );
-            vector<MeshVertex>  vertices( MathUtil::multiplySize( quadCount, 4u ) );
-            vector<uint32>      indices;
-            vector<MeshSection> sections;
+            const uint32        quadCount = static_cast<uint32>( listName.empty() ? 1u : listName.size() );
+            vector<MeshVertex>  listVertex( MathUtil::multiplySize( quadCount, 4u ) );
+            vector<uint32>      listIndex;
+            vector<MeshSection> listSection;
             for ( uint32 quad = 0; quad < quadCount; ++quad )
             {
                 const uint32 first = quad * 4u;
                 for ( uint32 corner = 0; corner < 4u; ++corner )
                 {
-                    MeshVertex& vertex     = vertices[first + corner];
-                    vertex._positions[0] = static_cast<float>( corner % 2u );
+                    MeshVertex& vertex     = listVertex[first + corner];
+                    vertex._arrPosition[0] = static_cast<float>( corner % 2u );
                     const uint32 cornerRow = corner / 2u;
-                    vertex._positions[1] = static_cast<float>( cornerRow );
-                    vertex._positions[2] = static_cast<float>( quad );
-                    vertex._normals[2]   = 1.0f;
-                    vertex._colors[3]    = 1.0f;
+                    vertex._arrPosition[1] = static_cast<float>( cornerRow );
+                    vertex._arrPosition[2] = static_cast<float>( quad );
+                    vertex._arrNormal[2]   = 1.0f;
+                    vertex._arrColor[3]    = 1.0f;
                 }
-                const uint32 firstIndex = static_cast<uint32>( indices.size() );
-                indices.insert( indices.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );
-                if ( names.empty() )
+                const uint32 firstIndex = static_cast<uint32>( listIndex.size() );
+                listIndex.insert( listIndex.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );
+                if ( listName.empty() )
                     continue;
                 MeshSection section;
-                section._name       = hashed_string( names[quad].c_str() );
+                section._name       = hashed_string( listName[quad].c_str() );
                 section._firstIndex = firstIndex;
                 section._indexCount = 6u;
-                sections.push_back( section );
+                listSection.push_back( section );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            SW_EXPECT_TRUE( mesh->setGeometry( std::move( vertices ), std::move( indices ) ) );
-            if ( sections.empty() == false )
-                SW_EXPECT_TRUE( mesh->setSections( std::move( sections ) ) );
+            SW_EXPECT_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
+            if ( listSection.empty() == false )
+                SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
         }
 
-        static FoliageMesh makeFoliageMesh( const vector<MeshSectionMaterial>& sections )
+        static FoliageMesh makeFoliageMesh( const vector<MeshSectionMaterial>& listSection )
         {
             FoliageMesh foliageMesh;
             foliageMesh._meshID      = "test/tree.mesh";
-            foliageMesh._sections = sections;
+            foliageMesh._listSection = listSection;
             return foliageMesh;
         }
 

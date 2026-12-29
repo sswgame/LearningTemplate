@@ -7,13 +7,13 @@
 
 namespace sw
 {
-    optional<int32> StrangerBond::findPartner( const StrangerBondRules& rules, const float3& position, const vector<float3>& candidates )
+    optional<int32> StrangerBond::findPartner( const StrangerBondRules& rules, const float3& position, const vector<float3>& listCandidate )
     {
         optional<int32> best;
         float32         bestDistance = rules._pairRange;
-        for ( size_t candidateIndex = 0; candidateIndex < candidates.size(); ++candidateIndex )
+        for ( size_t candidateIndex = 0; candidateIndex < listCandidate.size(); ++candidateIndex )
         {
-            const float32 distance = ( candidates[candidateIndex] - position ).getLength();
+            const float32 distance = ( listCandidate[candidateIndex] - position ).getLength();
             if ( distance > bestDistance )
                 continue;
             bestDistance = distance;
@@ -52,42 +52,42 @@ namespace sw
         return true;
     }
 
-    void StrangerPairSet::update( const StrangerBondRules& rules, const vector<StrangerCandidate>& candidates, GameSeconds frameTime )
+    void StrangerPairSet::update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime )
     {
-        VectorUtil::removeIf( _pairs, [&]( Pair& pair )
+        VectorUtil::removeIf( _listPair, [&]( Pair& pair )
         {
-            const StrangerCandidate* pFirst  = VectorUtil::findBy<&StrangerCandidate::_id>( candidates, pair._first );
-            const StrangerCandidate* pSecond = VectorUtil::findBy<&StrangerCandidate::_id>( candidates, pair._second );
+            const StrangerCandidate* pFirst  = VectorUtil::findBy<&StrangerCandidate::_id>( listCandidate, pair._first );
+            const StrangerCandidate* pSecond = VectorUtil::findBy<&StrangerCandidate::_id>( listCandidate, pair._second );
             if ( pFirst == nullptr || pSecond == nullptr )
                 return true;
             pair._distance = ( pSecond->_position - pFirst->_position ).getLength();
             return pair._distance > rules._pairRange;
         } );
-        vector<float3> positions;
-        vector<int32>  ids;
-        for ( const StrangerCandidate& candidate : candidates )
+        vector<float3> listPosition;
+        vector<int32>  listID;
+        for ( const StrangerCandidate& candidate : listCandidate )
         {
             if ( findPair( candidate._id ) != nullptr )
                 continue;
-            positions.clear();
-            ids.clear();
-            for ( const StrangerCandidate& other : candidates )
+            listPosition.clear();
+            listID.clear();
+            for ( const StrangerCandidate& other : listCandidate )
             {
                 if ( other._id == candidate._id || findPair( other._id ) != nullptr )
                     continue;
-                positions.push_back( other._position );
-                ids.push_back( other._id );
+                listPosition.push_back( other._position );
+                listID.push_back( other._id );
             }
-            const optional<int32> found = StrangerBond::findPartner( rules, candidate._position, positions );
+            const optional<int32> found = StrangerBond::findPartner( rules, candidate._position, listPosition );
             if ( found.has_value() == false )
                 continue;
             Pair pair;
             pair._first    = candidate._id;
-            pair._second   = ids[static_cast<size_t>( *found )];
-            pair._distance = ( positions[static_cast<size_t>( *found )] - candidate._position ).getLength();
-            _pairs.push_back( pair );
+            pair._second   = listID[static_cast<size_t>( *found )];
+            pair._distance = ( listPosition[static_cast<size_t>( *found )] - candidate._position ).getLength();
+            _listPair.push_back( pair );
         }
-        for ( Pair& pair : _pairs )
+        for ( Pair& pair : _listPair )
         {
             pair._bond.update( rules, pair._distance, frameTime );
             pair._firstPingWait  = MathUtil::max( 0.0f, pair._firstPingWait - frameTime.count() );
@@ -97,7 +97,7 @@ namespace sw
 
     bool StrangerPairSet::ping( const StrangerBondRules& rules, int32 id )
     {
-        for ( Pair& pair : _pairs )
+        for ( Pair& pair : _listPair )
         {
             if ( pair._first != id && pair._second != id )
                 continue;
@@ -127,7 +127,7 @@ namespace sw
 
     const StrangerPairSet::Pair* StrangerPairSet::findPair( int32 id ) const
     {
-        for ( const Pair& pair : _pairs )
+        for ( const Pair& pair : _listPair )
         {
             if ( pair._first == id || pair._second == id )
                 return &pair;

@@ -2,16 +2,16 @@
     "_name": "Game_ExtractionRaid",
     "_type": "Kit",
     "_description": "출격 · 탈출 키트(탑다운 익스트랙션) — 보관함과 출격 가방의 경계 · 정산, 관통 등급, 출혈, 시야 원뿔, 봇",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

@@ -79,10 +79,10 @@ SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
     const AdventureRegionDef* pRidge = regions.find( hashed_string( "ridge" ) );
     SW_REQUIRE_TRUE( pRidge != nullptr );
     SW_EXPECT_TRUE( pRidge->hasEncounter() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pRidge->_bossSpawns.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pRidge->_listBossSpawn.size() );
     SW_EXPECT_TRUE( regions.findAt( float2{ 25.0f, 0.0f } ) == pRidge );
     SW_EXPECT_TRUE( regions.findAt( float2{ 40.0f, 0.0f } ) == nullptr );
-    SW_EXPECT_TRUE( regions.find( hashed_string( "hearth" ) )->_startQuests.size() == 1 );
+    SW_EXPECT_TRUE( regions.find( hashed_string( "hearth" ) )->_listStartQuest.size() == 1 );
 
     // 틀린 지역이 하나라도 있으면 표 전체가 로드 실패다. 맞는 앞 지역 a 도 남지 않는다
     AdventureRegionCatalog overlapping;

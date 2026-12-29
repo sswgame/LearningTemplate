@@ -43,9 +43,9 @@ namespace sw
 
     bool PairedAnimationNetState::tryMakeBody( PairedAnimationSessionStateBody& outBody ) const
     {
-        outBody._sessionID  = _snapshot._sessionID;
-        outBody._assetPath  = _assetPath;
-        outBody._roleNetIDs = _roleNetIDs;
+        outBody._sessionID     = _snapshot._sessionID;
+        outBody._assetPath     = _assetPath;
+        outBody._listRoleNetID = _listRoleNetID;
         return _assetPath.empty() == false && _snapshot.writeBytes( outBody._snapshotBytes );
     }
 
@@ -57,9 +57,9 @@ namespace sw
         PairedAnimationNetState state{};
         if ( PairedAnimationSessionSnapshot::readBytes( body._snapshotBytes, state._snapshot ) != ReadResult::Read || state._snapshot._sessionID != body._sessionID )
             return false;
-        state._assetPath  = body._assetPath;
-        state._roleNetIDs = body._roleNetIDs;
-        outState          = std::move( state );
+        state._assetPath     = body._assetPath;
+        state._listRoleNetID = body._listRoleNetID;
+        outState             = std::move( state );
         return true;
     }
 
@@ -67,7 +67,7 @@ namespace sw
     {
         const NetObjectTableSubsystem& table  = manager.getSubsystem<NetObjectTableSubsystem>();
         const SceneComponent*          pFirst = nullptr;
-        for ( const NetObjectID netID : _roleNetIDs )
+        for ( const NetObjectID netID : _listRoleNetID )
         {
             const GameObject*     pObject = table.findObject( netID );
             const SceneComponent* pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -84,7 +84,7 @@ namespace sw
 
     PairedAnimationReplicationServer::PairedAnimationReplicationServer()
         : _liveSession{}
-        , _refusedIDs{}
+        , _listRefusedID{}
         , _stats{}
         , _writer{}
         , _pHost{ nullptr }
@@ -97,7 +97,7 @@ namespace sw
         _pHost    = pHost;
         _pManager = pManager;
         _liveSession.reset();
-        _refusedIDs.clear();
+        _listRefusedID.clear();
         _stats = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
             pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
@@ -164,7 +164,7 @@ namespace sw
             return false;
         }
         outState._assetPath = def.getSourcePath();
-        outState._roleNetIDs.assign( def.getRoles().size(), NetObjectID{ 0 } );
+        outState._listRoleNetID.assign( def.getRoles().size(), NetObjectID{ 0 } );
         for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( def.getRoles().size() ); ++roleIndex )
         {
             const TComponentHandle<SkeletalAnimatorComponent>& animator = session.getRoleAnimator( roleIndex );
@@ -177,7 +177,7 @@ namespace sw
                                  def.getRoles()[roleIndex]._name.c_str(), def.getSourcePath().c_str() );
                 return false;
             }
-            outState._roleNetIDs[roleIndex] = netID;
+            outState._listRoleNetID[roleIndex] = netID;
         }
         if ( session.captureSnapshot( outState._snapshot ) == false )
             return false; // 재생 중이 아니다 — 부르는 쪽이 재생 중인 세션만 넘긴다
@@ -190,7 +190,7 @@ namespace sw
         if ( state.tryMakeBody( body ) && _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationSessionStateMessage>( body ) )
             return true;
         SW_LOG_ERROR_ID( "PairedAnimationReplication.PairedAnimationSessionNot4", "Paired animation session %# is not replicated: path '%#' or %# roles exceed the message limits", state._snapshot._sessionID, state._assetPath.c_str(),
-                         static_cast<uint32>( state._roleNetIDs.size() ) );
+                         static_cast<uint32>( state._listRoleNetID.size() ) );
         return false;
     }
 
@@ -206,7 +206,7 @@ namespace sw
 
     void PairedAnimationReplicationServer::removeEndedRefused( const PairedAnimationSystem* pSystem )
     {
-        (void)VectorUtil::removeIf( _refusedIDs, [pSystem]( uint32 sessionID )
+        (void)VectorUtil::removeIf( _listRefusedID, [pSystem]( uint32 sessionID )
         {
             const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( sessionID ) : nullptr;
             return pSession == nullptr || pSession->isPlaying() == false;
@@ -218,14 +218,14 @@ namespace sw
         for ( uint32 index = 0; index < system.getSessionCount(); ++index )
         {
             const PairedAnimationSession& session  = system.getSessionAt( index );
-            const bool                    bIsKnown = VectorUtil::contains( _liveSession.getItems(), session.getID() ) || VectorUtil::contains( _refusedIDs, session.getID() );
+            const bool                    bIsKnown = VectorUtil::contains( _liveSession.getItems(), session.getID() ) || VectorUtil::contains( _listRefusedID, session.getID() );
             if ( session.isPlaying() == false || bIsKnown )
                 continue;
             PairedAnimationNetState state{};
             const bool              bWritten = tryMakeSessionState( session, state ) && writeStateMessage( state );
             if ( bWritten == false )
             {
-                _refusedIDs.push_back( session.getID() );
+                _listRefusedID.push_back( session.getID() );
                 ++_stats._unreplicableCount;
                 continue;
             }

@@ -54,9 +54,9 @@ namespace sw
             }
 
             /** @brief 값을 넣거나 바꿉니다. 이미 같은 값이면 false 입니다(매 프레임 같은 키워드를 켜는 코드가 퍼뮤테이션 변경을 적지 않게). */
-            static bool insertOrAssign( vector<pair<hashed_string, bool>>& pairs, const hashed_string& key, bool bState )
+            static bool insertOrAssign( vector<pair<hashed_string, bool>>& listPair, const hashed_string& key, bool bState )
             {
-                for ( pair<hashed_string, bool>& entry : pairs )
+                for ( pair<hashed_string, bool>& entry : listPair )
                 {
                     if ( entry.first == key )
                     {
@@ -66,7 +66,7 @@ namespace sw
                         return true;
                     }
                 }
-                pairs.push_back( { key, bState } );
+                listPair.push_back( { key, bState } );
                 return true;
             }
 
@@ -82,9 +82,9 @@ namespace sw
 
     MaterialInstance::MaterialInstance( const CreateKey&, Material* pParentMaterial )
         : _pParentMaterial{ pParentMaterial }
-        , _valueOverrides{}
-        , _textureOverrides{}
-        , _keywordOverrides{}
+        , _listValueOverride{}
+        , _listTextureOverride{}
+        , _listKeywordOverride{}
         , _renderProxy{ MaterialRenderProxy::create() }
         , _renderData{}
         , _parentBufferGeneration{ 0 }
@@ -117,7 +117,7 @@ namespace sw
 
     bool MaterialInstance::hasPendingTextureLoad() const
     {
-        for ( const TextureOverride& texture : _textureOverrides )
+        for ( const TextureOverride& texture : _listTextureOverride )
         {
             const bool bLoadComplete = texture._load.isReady() || texture._load.hasFailed();
             if ( texture._load.isValid() && bLoadComplete == false )
@@ -180,13 +180,13 @@ namespace sw
         if ( data->_bytes.empty() == false )
         {
             dropShapeMismatchedOverrides();
-            for ( ValueOverride& valueOverride : _valueOverrides )
+            for ( ValueOverride& valueOverride : _listValueOverride )
             {
                 packValueOverride( valueOverride, data->_bytes );
             }
             // 덮어쓴 텍스처: 네이티브 bindless 는 지금 SRV 인덱스를, 슬롯 바인딩 백엔드(DX11 · GL)는 부모의 슬롯 서수를 넣는다(부모와 같은 입구 `Texture2D::getMaterialTextureIndex`).
             const bool bNativeBindless = pDevice != nullptr && pDevice->supportsNativeBindlessSampling();
-            for ( TextureOverride& texture : _textureOverrides )
+            for ( TextureOverride& texture : _listTextureOverride )
             {
                 const RHITextureSRVIndex srv = texture.getStableSRV();
                 if ( srv == kInvalidDescriptorIndex || pDevice == nullptr )
@@ -199,7 +199,7 @@ namespace sw
                 (void)MaterialPacking::packTextureIndexIntoBuffer( *pProp, textureIndex, data->_bytes ); // 텍스처 칸이 아닌 이름은 부모 `setTextureParameter` 처럼 쓰지 않는다
             }
         }
-        fillTextureSlots( data->_textureSRVs, shaderslot::kMaterialTextureCount );
+        fillTextureSlots( data->_arrTextureSRV, shaderslot::kMaterialTextureCount );
         _renderData = std::move( data );
     }
 
@@ -210,7 +210,7 @@ namespace sw
             return; // 부모의 레이아웃 오류 — 부모가 다시 맞춰지면 통째로 짓는다
         shared_ptr<MaterialRenderSnapshot> data;
         const vector<uint8>&               parentBytes = _pParentMaterial->getBuffer();
-        for ( ValueOverride& valueOverride : _valueOverrides )
+        for ( ValueOverride& valueOverride : _listValueOverride )
         {
             if ( valueOverride._bDirty == SW_FALSE )
                 continue;
@@ -235,7 +235,7 @@ namespace sw
             else
                 valueOverride._name = hashed_string{}; // 알렸다 — 아래에서 뺀다
         }
-        VectorUtil::removeIf( _valueOverrides, []( const ValueOverride& valueOverride )
+        VectorUtil::removeIf( _listValueOverride, []( const ValueOverride& valueOverride )
         { return valueOverride._name.empty(); } );
         if ( data != nullptr )
             _renderData = std::move( data );
@@ -251,32 +251,32 @@ namespace sw
         if ( inoutOverride._type == ValueType::Text )
             (void)MaterialPacking::packValueIntoBuffer( *pProp, inoutOverride._text, inoutBytes );
         else if ( inoutOverride._type == ValueType::LinearColor )
-            (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._values, inoutBytes );
+            (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._arrValue, inoutBytes );
         else
-            (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._values, inoutOverride.getFloatCount(), inoutBytes );
+            (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._arrValue, inoutOverride.getFloatCount(), inoutBytes );
     }
 
     void MaterialInstance::dropShapeMismatchedOverrides()
     {
         // 어긋난 값은 한 번 알리고 버린다(쓸 때 거절하던 것과 같은 결과) — 남겨 두면 사본을 만들 때마다 다시 알린다.
         const Material* pParent = _pParentMaterial;
-        VectorUtil::removeIf( _valueOverrides, [pParent]( const ValueOverride& valueOverride )
+        VectorUtil::removeIf( _listValueOverride, [pParent]( const ValueOverride& valueOverride )
         { return valueOverride._type != ValueType::Text && MaterialInstanceInternal::validateShape( pParent->findProperty( valueOverride._name ), valueOverride._type == ValueType::Scalar ) == false; } );
     }
 
     string MaterialInstance::ValueOverride::makeText() const
     {
-        return _type == ValueType::Text ? _text : MaterialPacking::formatFloats( _values, getFloatCount() );
+        return _type == ValueType::Text ? _text : MaterialPacking::formatFloats( _arrValue, getFloatCount() );
     }
 
     const MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ValueOverride::_name>( _valueOverrides, name );
+        return VectorUtil::findBy<&ValueOverride::_name>( _listValueOverride, name );
     }
 
     MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( const hashed_string& name )
     {
-        return VectorUtil::findBy<&ValueOverride::_name>( _valueOverrides, name );
+        return VectorUtil::findBy<&ValueOverride::_name>( _listValueOverride, name );
     }
 
     void MaterialInstance::assignFloats( const hashed_string& name, ValueType type, const float32* pValue, uint32 count )
@@ -288,23 +288,23 @@ namespace sw
         ValueOverride*             pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
-            pOverride        = &_valueOverrides.emplace_back();
+            pOverride        = &_listValueOverride.emplace_back();
             pOverride->_name = name;
         }
-        else if ( pOverride->_type == type && Memory::compare( pOverride->_values, pValue, count * sizeof( float32 ) ) == 0 )
+        else if ( pOverride->_type == type && Memory::compare( pOverride->_arrValue, pValue, count * sizeof( float32 ) ) == 0 )
         {
             return;
         }
         pOverride->_text.clear();
         pOverride->_type   = type;
         pOverride->_bDirty = SW_TRUE;
-        Memory::copy( pOverride->_values, pValue, count * sizeof( float32 ) );
+        Memory::copy( pOverride->_arrValue, pValue, count * sizeof( float32 ) );
         markRenderDirty();
     }
 
     bool MaterialInstance::syncTextureOverrides( IRHIDevice* pRHI )
     {
-        if ( _textureOverrides.empty() )
+        if ( _listTextureOverride.empty() )
             return false; // 인스턴스마다 updateRenderBinding 이 부르므로 비었으면 캐시 조회 전에 나간다
         TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pTextures == nullptr )
@@ -319,7 +319,7 @@ namespace sw
         }
         _pTextureDevice = pRHI;
 
-        for ( TextureOverride& texture : _textureOverrides )
+        for ( TextureOverride& texture : _listTextureOverride )
         {
             if ( texture._acquiredPath != texture._assetPath )
             {
@@ -352,7 +352,7 @@ namespace sw
             }
         }
         // 지운 덮어쓰기(빈 경로)는 놓은 뒤 뺀다.
-        VectorUtil::removeIf( _textureOverrides, []( const TextureOverride& texture )
+        VectorUtil::removeIf( _listTextureOverride, []( const TextureOverride& texture )
         { return texture._assetPath.empty() && texture._load.isValid() == false; } );
 
         return bChanged;
@@ -360,7 +360,7 @@ namespace sw
 
     void MaterialInstance::releaseTextureOverrides()
     {
-        for ( TextureOverride& texture : _textureOverrides )
+        for ( TextureOverride& texture : _listTextureOverride )
         {
             texture._load.reset(); // 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다(`Material::releaseTextureAssets` 와 같다)
             texture._acquiredPath.clear();
@@ -384,7 +384,7 @@ namespace sw
         if ( pOutSlot == nullptr || _pParentMaterial == nullptr )
             return;
         _pParentMaterial->copyTextureSRVs( pOutSlot, slotCount );
-        for ( const TextureOverride& texture : _textureOverrides )
+        for ( const TextureOverride& texture : _listTextureOverride )
         {
             const RHITextureSRVIndex srv = texture.getStableSRV();
             if ( srv == kInvalidDescriptorIndex )
@@ -401,16 +401,16 @@ namespace sw
         const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), hashed_string( "(all overrides)" ), [this]
         {
             StringBuilder<constant::buffer::kMax32> text;
-            text.appendFormat( "%# overrides", static_cast<uint32>( _valueOverrides.size() + _keywordOverrides.size() ) );
+            text.appendFormat( "%# overrides", static_cast<uint32>( _listValueOverride.size() + _listKeywordOverride.size() ) );
             return text.toString();
         } );
-        _valueOverrides.clear();
+        _listValueOverride.clear();
         // 텍스처는 돌려준 뒤 뺀다(syncTextureOverrides) — 여기서 지우면 빌린 참조를 잃는다.
-        for ( TextureOverride& texture : _textureOverrides )
+        for ( TextureOverride& texture : _listTextureOverride )
         {
             texture._assetPath.clear();
         }
-        _keywordOverrides.clear();
+        _listKeywordOverride.clear();
         _bRebuildAll = SW_TRUE;
         _defineCache.markChanged( this );
         markRenderDirty();
@@ -444,7 +444,7 @@ namespace sw
         const hashed_string        name( pSwitch->_name.c_str() );
         const ScopedMaterialChange change( MaterialChangeType::Permutation, this, getParentName(), name, [this, name]
         { return describeValue( MaterialChangeType::Permutation, name ); } );
-        if ( MaterialInstanceInternal::insertOrAssign( _keywordOverrides, name, bEnabled ) == false )
+        if ( MaterialInstanceInternal::insertOrAssign( _listKeywordOverride, name, bEnabled ) == false )
             return true; // 이미 그 상태다 — 퍼뮤테이션이 그대로다
         _defineCache.markChanged( this );
         markRenderDirty();
@@ -471,7 +471,7 @@ namespace sw
         ValueOverride*             pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
-            pOverride        = &_valueOverrides.emplace_back();
+            pOverride        = &_listValueOverride.emplace_back();
             pOverride->_name = name;
         }
         else if ( pOverride->_type == ValueType::Text && pOverride->_text == value )
@@ -492,14 +492,14 @@ namespace sw
 
     void MaterialInstance::setVectorParameter( const hashed_string& name, const float4& value )
     {
-        const float32 values[4] = { value._x, value._y, value._z, value._w };
-        assignFloats( name, ValueType::Vector, values, 4 );
+        const float32 arrValue[4] = { value._x, value._y, value._z, value._w };
+        assignFloats( name, ValueType::Vector, arrValue, 4 );
     }
 
     void MaterialInstance::setLinearColorParameter( const hashed_string& name, const float4& linearColor )
     {
-        const float32 values[4] = { linearColor._x, linearColor._y, linearColor._z, linearColor._w };
-        assignFloats( name, ValueType::LinearColor, values, 4 );
+        const float32 arrValue[4] = { linearColor._x, linearColor._y, linearColor._z, linearColor._w };
+        assignFloats( name, ValueType::LinearColor, arrValue, 4 );
     }
 
     void MaterialInstance::setTextureParameter( const hashed_string& name, string_view textureAssetPath )
@@ -509,7 +509,7 @@ namespace sw
         // 원하는 경로만 적는다. 빌리고 돌려주는 것은 다음 updateRenderBinding 이다(syncTextureOverrides).
         _bRebuildAll = SW_TRUE;
         markRenderDirty();
-        for ( TextureOverride& texture : _textureOverrides )
+        for ( TextureOverride& texture : _listTextureOverride )
         {
             if ( texture._name != name )
                 continue;
@@ -524,7 +524,7 @@ namespace sw
         TextureOverride texture{};
         texture._name      = name;
         texture._assetPath = string( textureAssetPath );
-        _textureOverrides.push_back( std::move( texture ) );
+        _listTextureOverride.push_back( std::move( texture ) );
     }
 
     string_view MaterialInstance::getParentName() const
@@ -535,7 +535,7 @@ namespace sw
     MaterialPermutationDef MaterialInstance::makePermutations() const
     {
         MaterialPermutationDef permutations = _pParentMaterial->getPermutations();
-        for ( const pair<hashed_string, bool>& keywordOverride : _keywordOverrides )
+        for ( const pair<hashed_string, bool>& keywordOverride : _listKeywordOverride )
         {
             const hashed_string&  name    = keywordOverride.first;
             MaterialStaticSwitch* pSwitch = permutations.findSwitch( name, false );
@@ -550,35 +550,35 @@ namespace sw
         return permutations;
     }
 
-    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& bOutOverridden )
+    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& outbOverridden )
     {
         outValue                      = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
-        bOutOverridden                = false;
+        outbOverridden                = false;
         const MaterialProperty* pProp = parent.findProperty( name );
         const uint32            count = pProp != nullptr ? MaterialPacking::getFloatComponentCount( pProp->_type ) : 0;
         if ( count == 0 )
             return 0;
         const ValueOverride* pOverride = pInstance != nullptr ? pInstance->findValueOverride( name ) : nullptr;
-        bOutOverridden                 = pOverride != nullptr;
-        float32 values[4]{};
+        outbOverridden                 = pOverride != nullptr;
+        float32 arrValue[4]{};
         if ( pOverride != nullptr && pOverride->_type != ValueType::Text )
         {
-            Memory::copy( values, pOverride->_values, sizeof( values ) );
+            Memory::copy( arrValue, pOverride->_arrValue, sizeof( arrValue ) );
         }
         else
         {
             const string_view text = pOverride != nullptr ? string_view{ pOverride->_text } : string_view{ pProp->getValueText() };
             if ( pProp->_type == MaterialPropertyType::Color )
-                values[3] = 1.0f; // 알파를 적지 않은 색은 1 이다(패커 `MaterialPacking` 과 같은 규칙) — 0 이면 이 값을 되쓴 애니메이션이 투명하게 만든다
+                arrValue[3] = 1.0f; // 알파를 적지 않은 색은 1 이다(패커 `MaterialPacking` 과 같은 규칙) — 0 이면 이 값을 되쓴 애니메이션이 투명하게 만든다
             size_t      cursor = 0;
             string_view token;
             for ( uint32 index = 0; index < count && StringUtil::takeToken( text, cursor, MaterialPacking::kValueSeparators, StringUtil::kSplitDropEmpty, token ); ++index )
             {
-                if ( StringUtil::parseFloat( token, values[index] ) == false )
+                if ( StringUtil::parseFloat( token, arrValue[index] ) == false )
                     return 0;
             }
         }
-        outValue = float4{ values[0], values[1], values[2], values[3] };
+        outValue = float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
         return count;
     }
 
@@ -600,7 +600,7 @@ namespace sw
             return;
         const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
         { return describeValue( MaterialChangeType::Parameter, name ); } );
-        VectorUtil::removeIf( _valueOverrides, [name]( const ValueOverride& valueOverride )
+        VectorUtil::removeIf( _listValueOverride, [name]( const ValueOverride& valueOverride )
         { return valueOverride._name == name; } );
         _bRebuildAll = SW_TRUE; // 지운 칸의 바이트는 통째로 다시 지어야 부모 값이 된다
         markRenderDirty();
@@ -631,7 +631,7 @@ namespace sw
         string text;
         if ( type == MaterialChangeType::Permutation )
         {
-            const pair<hashed_string, bool>* const pOverride = VectorUtil::findIf( _keywordOverrides, [name]( const pair<hashed_string, bool>& entry )
+            const pair<hashed_string, bool>* const pOverride = VectorUtil::findIf( _listKeywordOverride, [name]( const pair<hashed_string, bool>& entry )
             { return entry.first == name; } );
             const MaterialStaticSwitch* const      pSwitch   = _pParentMaterial->getPermutations().findSwitch( name, false );
             const bool                             bParent   = pSwitch != nullptr && pSwitch->_bEnabled;
@@ -639,7 +639,7 @@ namespace sw
         }
         if ( type == MaterialChangeType::Texture )
         {
-            const TextureOverride* const pTexture = VectorUtil::findBy<&TextureOverride::_name>( _textureOverrides, name );
+            const TextureOverride* const pTexture = VectorUtil::findBy<&TextureOverride::_name>( _listTextureOverride, name );
             if ( pTexture != nullptr && pTexture->_assetPath.empty() == false )
                 return pTexture->_assetPath;
         }
@@ -660,7 +660,7 @@ namespace sw
     const vector<string>& MaterialInstance::getCachedShaderDefines() const
     {
         refreshCachedDefines();
-        return _defineCache._defines;
+        return _defineCache._listDefine;
     }
 
     void MaterialInstance::refreshCachedDefines() const
@@ -675,19 +675,19 @@ namespace sw
             _defineCache._bDirty   = true; // 부모가 바뀐 것은 부모가 이미 변경으로 적었다
         }
 
-        _defineCache.refresh( [this]( vector<string>& outDefines ) -> uint64
+        _defineCache.refresh( [this]( vector<string>& outListDefine ) -> uint64
         {
             if ( _pParentMaterial == nullptr )
             {
-                outDefines.clear();
+                outListDefine.clear();
                 Hasher defineHasher;
-                defineHasher.addEach( outDefines, TextCase::Exact );
+                defineHasher.addEach( outListDefine, TextCase::Exact );
                 return defineHasher.finish();
             }
             // 부모와 같은 정의 함수 · 해시 규칙이다 — 렌더 상태 · 그리기 순서는 부모의 것이라 다른 렌더 상태의 부모가 한 배치로 합쳐지지 않는다.
             Material::computeShaderDefines( _pParentMaterial->getDesc(), _pParentMaterial->getProperties(), makePermutations(), _pParentMaterial->getQualityLevel(),
-                                            _pParentMaterial->getMaxShaderLOD(), outDefines );
-            return _pParentMaterial->computePermutationHash( outDefines );
+                                            _pParentMaterial->getMaxShaderLOD(), outListDefine );
+            return _pParentMaterial->computePermutationHash( outListDefine );
         } );
     }
 
@@ -705,11 +705,11 @@ namespace sw
 
     bool MaterialInstance::isParameterOverridden( const hashed_string& name ) const
     {
-        if ( VectorUtil::containsBy<&ValueOverride::_name>( _valueOverrides, name ) )
+        if ( VectorUtil::containsBy<&ValueOverride::_name>( _listValueOverride, name ) )
             return true;
-        const bool bTextureSet = ContainerUtil::containsIf( _textureOverrides, [&name]( const TextureOverride& texture )
+        const bool bTextureSet = ContainerUtil::containsIf( _listTextureOverride, [&name]( const TextureOverride& texture )
         { return texture._name == name && texture._assetPath.empty() == false; } );
-        return bTextureSet || ContainerUtil::containsIf( _keywordOverrides, [&name]( const pair<hashed_string, bool>& entry )
+        return bTextureSet || ContainerUtil::containsIf( _listKeywordOverride, [&name]( const pair<hashed_string, bool>& entry )
         { return entry.first == name; } );
     }
 

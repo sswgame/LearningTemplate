@@ -35,8 +35,8 @@ namespace sw::editor
 
     SequencerViewModel::SequencerViewModel()
         : _preview{}
-        , _previewSpawns{}
-        , _noSlots{}
+        , _listPreviewSpawn{}
+        , _listNoSlot{}
         , _contextPlayer{}
     {
     }
@@ -70,8 +70,8 @@ namespace sw::editor
     {
         SequenceBindingView view;
         view._pAsset       = &asset;
-        view._pSlots       = pContext != nullptr ? &pContext->getBindings() : &_noSlots;
-        view._pSpawnedList = &_previewSpawns;
+        view._pListSlot    = pContext != nullptr ? &pContext->getBindings() : &_listNoSlot;
+        view._pListSpawned = &_listPreviewSpawn;
         return view;
     }
 
@@ -133,7 +133,7 @@ namespace sw::editor
         const SequenceBindingView view     = makeBindingView( asset, findBindingContext( documentPath ) );
         GameObjectManager*        pManager = editor::EditorSceneUtil::getActiveObjectManager();
         uint32                    unbound  = 0;
-        for ( const SequenceBinding& binding : asset._bindings )
+        for ( const SequenceBinding& binding : asset._listBinding )
         {
             const bool bSpawned = asset.findSpawnItem( binding._id ) != nullptr;
             if ( bSpawned == false && SequenceTimelineUtil::findTarget( pManager, view, binding._id ) == nullptr )
@@ -142,18 +142,18 @@ namespace sw::editor
         return unbound;
     }
 
-    bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutValues, const uint32 valueCapacity ) const
+    bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
     {
         GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::EditorSceneUtil::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
-        const uint32 channelCount = static_cast<uint32>( track._channels.size() );
-        float64      values[kSequenceMaxChannelCount]{};
-        const bool   bValuesRead = pOutValues != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, values, kSequenceMaxChannelCount );
+        const uint32 channelCount = static_cast<uint32>( track._listChannel.size() );
+        float64      arrValue[kSequenceMaxChannelCount]{};
+        const bool   bValuesRead = pOutArrValue != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount );
         if ( bValuesRead == false )
             return false;
         // 키는 float32 커브다. 에디터는 읽은 값을 키로 찍으므로 여기서 줄인다.
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            pOutValues[channelIndex] = static_cast<float32>( values[channelIndex] );
+            pOutArrValue[channelIndex] = static_cast<float32>( arrValue[channelIndex] );
         }
         return true;
     }
@@ -178,7 +178,7 @@ namespace sw::editor
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         SequenceTimelineUtil::releaseSpans( pManager, asset, makeBindingView( asset, findBindingContext( documentPath ) ), SequencerViewModelInternal::kDefaultFramesPerSecond, 1.0f,
-                                            _preview._spans ); // 미리보기는 속도가 없다(`EditorViewportPreview::applySequenceFrame` 과 같다)
+                                            _preview._listSpan ); // 미리보기는 속도가 없다(`EditorViewportPreview::applySequenceFrame` 과 같다)
         _preview._cameraCut.reset();
     }
 
@@ -192,24 +192,24 @@ namespace sw::editor
         return EditorToolAssetCommands::saveToolDocument( writer, asset, path );
     }
 
-    void SequenceClipTiming::captureTiming( const vector<SequenceTrackItem>& items, vector<SequenceClipTiming>& outTimings )
+    void SequenceClipTiming::captureTiming( const vector<SequenceTrackItem>& listItem, vector<SequenceClipTiming>& outListTiming )
     {
-        outTimings.clear();
-        outTimings.reserve( items.size() );
-        for ( const SequenceTrackItem& item : items )
+        outListTiming.clear();
+        outListTiming.reserve( listItem.size() );
+        for ( const SequenceTrackItem& item : listItem )
         {
-            outTimings.push_back( SequenceClipTiming{ item._start, item._end, item._type } );
+            outListTiming.push_back( SequenceClipTiming{ item._start, item._end, item._type } );
         }
     }
 
-    bool SequenceClipTiming::hasTimingChanged( const vector<SequenceClipTiming>& timingBeforeList, const vector<SequenceTrackItem>& items )
+    bool SequenceClipTiming::hasTimingChanged( const vector<SequenceClipTiming>& listTimingBefore, const vector<SequenceTrackItem>& listItem )
     {
-        if ( timingBeforeList.size() != items.size() )
+        if ( listTimingBefore.size() != listItem.size() )
             return true;
-        for ( size_t itemIndex = 0; itemIndex < items.size(); ++itemIndex )
+        for ( size_t itemIndex = 0; itemIndex < listItem.size(); ++itemIndex )
         {
-            const SequenceClipTiming& before = timingBeforeList[itemIndex];
-            const SequenceTrackItem&  after  = items[itemIndex];
+            const SequenceClipTiming& before = listTimingBefore[itemIndex];
+            const SequenceTrackItem&  after  = listItem[itemIndex];
             const bool                bSame  = before._start == after._start && before._end == after._end && before._type == after._type;
             if ( bSame == false )
                 return true;

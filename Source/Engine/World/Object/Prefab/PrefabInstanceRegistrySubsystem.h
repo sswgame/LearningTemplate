@@ -60,7 +60,7 @@ namespace sw
         /** @brief 씬을 비울 때 항목을 모두 버립니다. */
         void onSceneCleared() override;
         /** @brief 놓인 오브젝트의 항목을 지웁니다. 삭제 대기(아직 놓지 않은) 오브젝트의 항목은 남는다. */
-        void onObjectsDestroyed( span<const uint64> objectIDs ) override;
+        void onObjectsDestroyed( span<const uint64> listObjectID ) override;
 
         /** @brief @p objectID 를 @p ownerObjectID 인스턴스의 부품으로 기록합니다(@p partKey · @p sourceHash 는 `PrefabNestedPart` 의 같은 칸). 이미 있으면 바꿉니다. */
         void registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey, uint64 sourceHash );
@@ -81,28 +81,28 @@ namespace sw
          * @brief @p ownerObjectID 인스턴스가 스폰한 부품의 오브젝트 id 를 기록 순서(스폰 순서)로 채웁니다(비우고 채웁니다).
          * @details 표 전체를 돈다 — 프리팹으로 저장하는 에디터 경로가 쓴다. 프레임마다 부르지 않는다.
          */
-        void collectNestedPartsOf( uint64 ownerObjectID, vector<uint64>& outObjectIDs ) const;
+        void collectNestedPartsOf( uint64 ownerObjectID, vector<uint64>& outListObjectID ) const;
         /**
          * @brief @p rootObjectID 인스턴스가 스폰한 부품과 그 부품들이 스폰한 부품을 모두 채웁니다(비우고 채웁니다).
          * @details 차례는 루트의 부품(스폰 순서), 그다음 앞에 든 부품마다 그 부품의 부품(스폰 순서)이다. 표를 한 번 정렬한다.
          */
-        void collectPartTreeOf( uint64 rootObjectID, vector<uint64>& outObjectIDs ) const;
+        void collectPartTreeOf( uint64 rootObjectID, vector<uint64>& outListObjectID ) const;
         /**
-         * @brief @p inoutObjectIDSet 의 오브젝트가 스폰한, 아직 붙어 있는(`isAttachedNestedPart`) 부품을 그 부품의 부품까지 @p inoutObjectIDSet 와 @p inoutObjectIDs 의 끝에 더합니다(스폰 순서 — 부모 부품이 앞).
+         * @brief @p inoutUniqueObjectID 의 오브젝트가 스폰한, 아직 붙어 있는(`isAttachedNestedPart`) 부품을 그 부품의 부품까지 @p inoutUniqueObjectID 와 @p inoutListObjectID 의 끝에 더합니다(스폰 순서 — 부모 부품이 앞).
          * @details 표를 한 번 돈다 — 씬 컴포넌트가 없어 계층으로 찾을 수 없는 부품까지 모은다(스트리밍이 내리며 뜨는 오브젝트, `Scene::collectCellGroup`).
          */
-        void collectAttachedPartsOf( unordered_set<uint64>& inoutObjectIDSet, vector<uint64>& inoutObjectIDs ) const;
+        void collectAttachedPartsOf( unordered_set<uint64>& inoutUniqueObjectID, vector<uint64>& inoutListObjectID ) const;
         /**
          * @brief @p rootObjectID 인스턴스에서 부품 @p objectID 까지의 부품 경로(`PrefabPartOverride::_partPath`)를 만듭니다 — 바깥 인스턴스를 따라 올라가며 키를 잇습니다.
          * @return 부품이 아니거나, 키가 빈 부품을 지나거나, @p rootObjectID 에 닿지 않으면 false 입니다.
          */
         [[nodiscard]] bool tryMakePartPath( uint64 objectID, uint64 rootObjectID, string& outPath ) const;
         /** @brief 기록된 부품 수입니다. */
-        size_t getNestedPartCount() const { return _nestedPartMap.size(); }
+        size_t getNestedPartCount() const { return _mapNestedPart.size(); }
 
     private:
         GameObjectManager*                      _pManager;         ///< 이 레지스트리를 가진 매니저(빌림)
-        unordered_map<uint64, PrefabNestedPart> _nestedPartMap;    ///< 부품 오브젝트 id → 기록
+        unordered_map<uint64, PrefabNestedPart> _mapNestedPart;    ///< 부품 오브젝트 id → 기록
         uint64                                  _nextRegistration; ///< 다음 기록에 줄 순서
     };
 } // namespace sw

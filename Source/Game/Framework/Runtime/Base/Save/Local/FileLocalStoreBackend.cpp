@@ -66,13 +66,13 @@ namespace sw
         return FileUtil::removeFile( path ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
-    LocalStoreResult FileLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outSlotInfos )
+    LocalStoreResult FileLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo )
     {
-        const size_t            firstIndex = outSlotInfos.size();
-        const size_t            rootSize   = _rootFolder.str().size() + 1;
-        const string            extension  = kSlotExtension;
-        vector<LocalSlotEntry>& slotInfos  = outSlotInfos;
-        const bool              bListed    = FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&]( const FolderEntry& entry )
+        const size_t            firstIndex   = outListSlotInfo.size();
+        const size_t            rootSize     = _rootFolder.str().size() + 1;
+        const string            extension    = kSlotExtension;
+        vector<LocalSlotEntry>& listSlotInfo = outListSlotInfo;
+        const bool              bListed      = FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&]( const FolderEntry& entry )
         {
             const bool bSlotFile = entry._bFolder == false && entry._path.size() > rootSize + extension.size() &&
                                    entry._path.substr( entry._path.size() - extension.size() ) == extension;
@@ -81,7 +81,7 @@ namespace sw
             const string_view slot = entry._path.substr( rootSize, entry._path.size() - rootSize - extension.size() );
             if ( slot.substr( 0, groupPrefix.size() ) != groupPrefix || ILocalStore::isValidSlotName( slot ) == false )
                 return true;
-            LocalSlotEntry& slotInfo = slotInfos.emplace_back();
+            LocalSlotEntry& slotInfo = listSlotInfo.emplace_back();
             slotInfo._slot           = string( slot );
             FileStat slotStat{};
             if ( FileUtil::tryGetFileStat( entry.makePath(), slotStat ) )
@@ -93,7 +93,7 @@ namespace sw
         } );
         if ( bListed == false )
             return LocalStoreResult::IOError;
-        VectorUtil::sortRange( outSlotInfos.begin() + static_cast<ptrdiff_t>( firstIndex ), outSlotInfos.end(), Ascending<&LocalSlotEntry::_slot>{} );
+        VectorUtil::sortRange( outListSlotInfo.begin() + static_cast<ptrdiff_t>( firstIndex ), outListSlotInfo.end(), Ascending<&LocalSlotEntry::_slot>{} );
         return LocalStoreResult::Ok;
     }
 

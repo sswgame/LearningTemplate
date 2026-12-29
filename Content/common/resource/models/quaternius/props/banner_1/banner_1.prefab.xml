@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="banner_1">
 	<GameObject _schemaVersion="0" _name="banner_1" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _componentName="MeshComponent"
 			               _localID="1"
 			               _bActive="true"
@@ -19,6 +19,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:422c5331d5956b7c472d53b3b1078b63"
 			                      _sectionName="mi_banner" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

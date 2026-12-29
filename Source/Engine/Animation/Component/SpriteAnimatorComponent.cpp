@@ -113,15 +113,15 @@ namespace sw
 
         // 그래프가 없으면 클립의 이름 붙은 구간이 애니메이션 목록이다. 구간 이름이 없는 클립은 프레임 전체가 애니메이션 하나다.
         const SpriteClipAsset* pClip = findClip();
-        if ( _animations.empty() && pClip != nullptr )
+        if ( _listAnimation.empty() && pClip != nullptr )
         {
-            for ( const SpriteClipAnimation& animation : pClip->_animations )
+            for ( const SpriteClipAnimation& animation : pClip->_listAnimation )
             {
-                _animations.push_back( animation._name );
+                _listAnimation.push_back( animation._name );
             }
         }
 
-        if ( _animations.empty() == false )
+        if ( _listAnimation.empty() == false )
         {
             const string startAnimation = findStartAnimation();
             if ( startAnimation.empty() == false )
@@ -169,15 +169,15 @@ namespace sw
             (void)configurePlayable( _currentAnimation );
 
         // 시간 · 반복 · 끝 · "끝나면 다음" 은 상태 기계가 한다(스켈레탈 애니메이터와 같은 `AnimationGraphPlayer`).
-        vector<AnimationFiredNotify>* const pFiredList = _notifyDispatch.beginFrame();
+        vector<AnimationFiredNotify>* const pListFired = _notifyDispatch.beginFrame();
         const bool                          bListening = _notifyDispatch.getListener() != nullptr;
-        _graphPlayer.update( context.getDeltaTime().count(), nullptr, bListening ? pFiredList : nullptr );
+        _graphPlayer.update( context.getDeltaTime().count(), nullptr, bListening ? pListFired : nullptr );
         syncStateFromPlayer();
         if ( bListening )
         {
             // 워커다 — 받는 쪽(알림 디스패치)이 베껴 두고 틱 뒤 게임 스레드에서 처리한다.
-            const IAnimationPlayable* const activeArray[1] = { &_playable };
-            _notifyDispatch.dispatch( vector_reference<const IAnimationPlayable* const>{ activeArray, 1 }, context.getDeltaTime().count(), true, _bRangeChanged == SW_TRUE );
+            const IAnimationPlayable* const arrActive[1] = { &_playable };
+            _notifyDispatch.dispatch( vector_reference<const IAnimationPlayable* const>{ arrActive, 1 }, context.getDeltaTime().count(), true, _bRangeChanged == SW_TRUE );
             _bRangeChanged = SW_FALSE;
         }
 
@@ -350,7 +350,7 @@ namespace sw
             return;
         _bGraphLoaded = SW_TRUE;
         _graphPlayer.setGraph( &_graph );
-        _graph.collectNodeNames( _animations );
+        _graph.collectNodeNames( _listAnimation );
     }
 
     string SpriteAnimatorComponent::findStartAnimation() const
@@ -371,7 +371,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SpriteAnimator.GraphHasNoEntry", "SpriteAnimator animation graph '%#' has no nodes - nothing plays", _animationGraphPath.c_str() );
             return string{};
         }
-        if ( _startAnimation.empty() == false && VectorUtil::contains( _animations, _startAnimation ) )
+        if ( _startAnimation.empty() == false && VectorUtil::contains( _listAnimation, _startAnimation ) )
             return _startAnimation;
         SW_LOG_ERROR_ID( "SpriteAnimator.StartAnimationUnknown", "SpriteAnimator _startAnimation '%#' is empty or not one of its animations - nothing plays (set it, or give the animator a graph)",
                          _startAnimation.c_str() );

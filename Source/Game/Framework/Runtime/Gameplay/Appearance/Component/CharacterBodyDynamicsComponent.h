@@ -85,7 +85,7 @@ namespace sw
         FUNCTION( Watch = "Body.FluidEffects", Tooltip = "Tear drip / saliva strand effects emitting on the target" )
         float32 computeActiveFluidEffects() const;
         /** @brief 해석 순서의 피부 층 번짐 상태입니다(굽기가 읽는다). */
-        const vector<SkinLayerSmearState>& getSmearStates() const { return _smears; }
+        const vector<SkinLayerSmearState>& getSmearStates() const { return _listSmear; }
 
     protected:
         /** @brief 맞음 · 애니메이션 알림 사건을 구독하고, 몸 동작 프레임 시스템(`CharacterBodyDynamicsSystem`)을 붙입니다. */
@@ -97,7 +97,7 @@ namespace sw
         /** @brief 체액 방출 하나의 실행 상태입니다. */
         struct FluidStream
         {
-            vector<float32>                _distances{}; ///< 흐르는 줄기마다 경로 위 거리(UV)
+            vector<float32>                _listDistance{}; ///< 흐르는 줄기마다 경로 위 거리(UV)
             hashed_string                  _name{};
             TComponentHandle<VFXComponent> _effect{};              ///< 방울 · 가닥 효과(이 오브젝트에 붙인 것 — 처음 켤 때 만든다)
             RateAccumulator                _emitAccumulator{};     ///< 새 줄기까지 쌓인 몫
@@ -177,17 +177,17 @@ namespace sw
         float32 _runFlushSpeed{ 3.5f };
 
         PROPERTY( Transient )
-        vector<FluidStream> _fluids;
+        vector<FluidStream> _listFluid;
         PROPERTY( Transient )
-        vector<ManualTrigger> _manualTriggers;
+        vector<ManualTrigger> _listManualTrigger;
         PROPERTY( CustomState )
-        vector<SkinLayerSmearState> _smears; ///< 해석의 피부 층 순서
+        vector<SkinLayerSmearState> _listSmear; ///< 해석의 피부 층 순서
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 프로필을 적용하기 전에 받은 상태
         PROPERTY( Transient )
-        vector<float32> _smearResistances;
+        vector<float32> _listSmearResistance;
         PROPERTY( Transient )
-        vector<PendingHit> _pendingHits;
+        vector<PendingHit> _listPendingHit;
         PROPERTY( Transient )
         optional<float3> _lastPosition; ///< 지난 갱신의 자리(운동 홍조의 속력)
         PROPERTY( Transient )

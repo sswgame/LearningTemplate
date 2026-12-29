@@ -58,16 +58,16 @@ namespace sw::editor
             }
 
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
-            static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutChoices, int64& inoutEditedValue )
+            static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& inoutEditedValue )
             {
                 const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( ImGui::IsWindowAppearing() )
-                    model.collectEnumChoices( row._typeName, inoutChoices ); // 선택지는 콤보가 열리는 프레임에만 짓는다
+                    model.collectEnumChoices( row._typeName, inoutListChoice ); // 선택지는 콤보가 열리는 프레임에만 짓는다
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
                 {
-                    for ( const PropertyEnumChoice& choice : inoutChoices )
+                    for ( const PropertyEnumChoice& choice : inoutListChoice )
                     {
                         inoutEditedValue |= choice._value;
                     }
@@ -76,7 +76,7 @@ namespace sw::editor
                     inoutEditedValue = 0;
                 ImGui::Separator();
 
-                for ( const PropertyEnumChoice& choice : inoutChoices )
+                for ( const PropertyEnumChoice& choice : inoutListChoice )
                 {
                     if ( choice._value == 0 )
                         continue;
@@ -93,14 +93,14 @@ namespace sw::editor
             }
 
             /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
-            static void drawPlainEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutChoices, int64& outEditedValue )
+            static void drawPlainEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& outEditedValue )
             {
                 const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( ImGui::IsWindowAppearing() )
-                    model.collectEnumChoices( row._typeName, inoutChoices ); // 선택지는 콤보가 열리는 프레임에만 짓는다
-                for ( const PropertyEnumChoice& choice : inoutChoices )
+                    model.collectEnumChoices( row._typeName, inoutListChoice ); // 선택지는 콤보가 열리는 프레임에만 짓는다
+                for ( const PropertyEnumChoice& choice : inoutListChoice )
                 {
                     const bool bSelected = ( choice._value == row._enumValue );
                     if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bSelected } ) )
@@ -117,21 +117,21 @@ namespace sw::editor
 
     EditorPropertyGrid::EditorPropertyGrid()
         : _propertyFilter{}
-        , _methodArgumentSlotMap{}
-        , _runLabelMap{}
+        , _mapMethodArgumentSlot{}
+        , _mapRunLabel{}
         , _containerAddDraft{}
-        , _methodArgumentChoices{}
-        , _enumChoices{}
+        , _listMethodArgumentChoice{}
+        , _listEnumChoice{}
         , _methodArgumentTagCombo{}
         , _model{}
         , _viewState{}
         , _invokeResultText{}
         , _inheritsText{}
-        , _itemHiddenList{}
-        , _openScopes{}
-        , _openNodes{}
-        , _rowIDScopes{}
-        , _rowDisabledScopes{}
+        , _listItemHidden{}
+        , _listOpenScope{}
+        , _listOpenNode{}
+        , _listRowIDScope{}
+        , _listRowDisabledScope{}
         , _pendingEditText{}
         , _pendingEdit{ PendingRowEdit::None }
         , _pendingEditRowID{ 0 }
@@ -196,12 +196,12 @@ namespace sw::editor
         EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ) );
     }
 
-    void EditorPropertyGrid::drawProperties( const EditorPropertyGridTarget& target, const utf8* pSectionTitle, const vector<hashed_string>& drawnNames )
+    void EditorPropertyGrid::drawProperties( const EditorPropertyGridTarget& target, const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName )
     {
         // 씬 대상은 이 프레임에 id 로 다시 찾는다 — 사라졌으면 그리지 않는다.
         if ( _model.beginTarget( target ) )
         {
-            drawTargetProperties( pSectionTitle, drawnNames );
+            drawTargetProperties( pSectionTitle, listDrawnName );
             _model.endTarget();
         }
         _bFavoritesOnly = SW_FALSE;
@@ -240,10 +240,10 @@ namespace sw::editor
         }
         EditorAutomationTags::record( desc._pRemoveMark );
         drawSearchBar( desc._pSearchMark );
-        _itemHiddenList.clear();
+        _listItemHidden.clear();
         if ( desc._hiddenProperty.empty() == false )
-            _itemHiddenList.push_back( desc._hiddenProperty );
-        drawProperties( desc._target, nullptr, _itemHiddenList );
+            _listItemHidden.push_back( desc._hiddenProperty );
+        drawProperties( desc._target, nullptr, _listItemHidden );
         if ( bDuplicate )
             return EditorItemEdit::Duplicate;
         return bRemove ? EditorItemEdit::Remove : EditorItemEdit::None;
@@ -315,13 +315,13 @@ namespace sw::editor
         return window;
     }
 
-    void EditorPropertyGrid::drawTargetProperties( const utf8* pSectionTitle, const vector<hashed_string>& drawnNames )
+    void EditorPropertyGrid::drawTargetProperties( const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName )
     {
         resetFrameCounts();
         PropertyGridGatherParams params{};
         params._window         = makeRowVisibleRange();
         params._filterText     = _propertyFilter.c_str();
-        params._pDrawnNames    = &drawnNames;
+        params._pListDrawnName = &listDrawnName;
         params._openAllRequest = _openAllRequest;
         params._bFavoritesOnly = _bFavoritesOnly;
         params._bModifiedOnly  = _bShowModifiedOnly ? SW_TRUE : SW_FALSE;
@@ -344,16 +344,16 @@ namespace sw::editor
 
     void EditorPropertyGrid::drawRows()
     {
-        _openScopes.clear();
+        _listOpenScope.clear();
         _measureRowID = constant::invalid_index::kUint32;
         ScopedEditorTable categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
         uint32            index = 0;
         while ( index < _viewState._rowCount )
         {
-            const PropertyValueRow& row = _viewState._rows[index];
+            const PropertyValueRow& row = _viewState._listRow[index];
             if ( row._type == PropertyRowType::Category )
             {
-                while ( _openScopes.empty() == false )
+                while ( _listOpenScope.empty() == false )
                 {
                     closeRowScope();
                 }
@@ -369,11 +369,11 @@ namespace sw::editor
                 ++index;
                 continue;
             }
-            while ( _openScopes.empty() == false && _openScopes.back()._depth >= row._depth )
+            while ( _listOpenScope.empty() == false && _listOpenScope.back()._depth >= row._depth )
             {
                 closeRowScope();
             }
-            const bool bParentClosed = _openScopes.empty() || _openScopes.back()._bTreeOpen == 0;
+            const bool bParentClosed = _listOpenScope.empty() || _listOpenScope.back()._bTreeOpen == 0;
             if ( row._depth > 0 && bParentClosed )
             {
                 ++index;
@@ -395,7 +395,7 @@ namespace sw::editor
             openRowScope( row );
             ++index;
         }
-        while ( _openScopes.empty() == false )
+        while ( _listOpenScope.empty() == false )
         {
             closeRowScope();
         }
@@ -449,9 +449,9 @@ namespace sw::editor
         // 화면 밖 행은 높이만 차지한다 — 이어진 묶음을 표 행 하나로 두어 스크롤 길이와 다음 행 자리를 지킨다(`HierarchyPanel` 의 묶음과 같다).
         float32 totalHeight = 0.0f;
         uint32  endIndex    = firstIndex;
-        while ( endIndex < _viewState._rowCount && _viewState._rows[endIndex]._type == PropertyRowType::Skipped )
+        while ( endIndex < _viewState._rowCount && _viewState._listRow[endIndex]._type == PropertyRowType::Skipped )
         {
-            totalHeight += _viewState._rows[endIndex]._height;
+            totalHeight += _viewState._listRow[endIndex]._height;
             ++endIndex;
         }
         beginTableRow( totalHeight );
@@ -467,7 +467,7 @@ namespace sw::editor
             const float32 valueMaxX = valueMinX + ImGui::GetContentRegionAvail().x;
             for ( uint32 index = firstIndex; index < endIndex; ++index )
             {
-                const PropertyValueRow& skipped = _viewState._rows[index];
+                const PropertyValueRow& skipped = _viewState._listRow[index];
                 if ( skipped._markName.empty() == false )
                 {
                     EditorPropertyGridInternal::recordSkippedMark( "inspector.label", skipped._markName, nameMinX, rowY, nameMaxX, rowY + skipped._height );
@@ -629,15 +629,15 @@ namespace sw::editor
         // id 는 예전 재귀 그리기와 같다 — 깊이 0 · 구조체 필드는 프로퍼티 이름, 원소 · 맵 항목은 자리(위젯 id 가 되돌리기 키다).
         // 닫기(`closeRowScope`)가 다른 함수라 범위를 쌓아 둔다.
         if ( row._child == nullopt || row._child == PropertyPathStep::Field )
-            _rowIDScopes.emplace_back( row._propName.c_str() );
+            _listRowIDScope.emplace_back( row._propName.c_str() );
         else
-            _rowIDScopes.emplace_back( static_cast<int32>( row._ordinal ) );
+            _listRowIDScope.emplace_back( static_cast<int32>( row._ordinal ) );
 
         if ( row._type == PropertyRowType::KeyedElement )
         {
             drawKeyedElementRow( row );
-            _rowDisabledScopes.push_back( EditorChrome::beginDisabled( false ) ); // 닫기가 행마다 하나씩 뺀다
-            _openScopes.push_back( ScopedOpenRow{ row._rowID, row._depth, 0 } );
+            _listRowDisabledScope.push_back( EditorChrome::beginDisabled( false ) ); // 닫기가 행마다 하나씩 뺀다
+            _listOpenScope.push_back( ScopedOpenRow{ row._rowID, row._depth, 0 } );
             return;
         }
         if ( row._child.has_value() )
@@ -669,7 +669,7 @@ namespace sw::editor
             }
         }
         ImGui::SetNextItemWidth( -FLT_MIN );
-        _rowDisabledScopes.push_back( EditorChrome::beginDisabled( row._bDisabled != SW_FALSE ) );
+        _listRowDisabledScope.push_back( EditorChrome::beginDisabled( row._bDisabled != SW_FALSE ) );
         // 되돌리기 구간은 행 단위다 — 행을 그리는 사이 활성 위젯이 그려졌으면 그 행의 구간이 이어진다(위젯 여럿인 행도 하나다).
         const bool bActiveDrawnBefore = PropertyGridUndo::isActiveItemDrawn();
         // 노드 머리는 펼치면 들여쓰기를 연 채 자식 행으로 이어져 묶음으로 감싸지 않는다 — 그 행의 휠클릭 자리는 이름 칸이다.
@@ -689,14 +689,14 @@ namespace sw::editor
             handleRowPointer( row, bResetRequested, bHovered );
         }
         PropertyGridUndo::trackRow( _model, row._rowID, bActiveDrawnBefore );
-        _openScopes.push_back( ScopedOpenRow{ row._rowID, row._depth, static_cast<uint8>( bTreeOpen ? 1 : 0 ) } );
+        _listOpenScope.push_back( ScopedOpenRow{ row._rowID, row._depth, static_cast<uint8>( bTreeOpen ? 1 : 0 ) } );
     }
 
     void EditorPropertyGrid::closeRowScope()
     {
-        const ScopedOpenRow scope = _openScopes.back();
-        _openScopes.pop_back();
-        const PropertyValueRow& row = _viewState._rows[scope._rowID];
+        const ScopedOpenRow scope = _listOpenScope.back();
+        _listOpenScope.pop_back();
+        const PropertyValueRow& row = _viewState._listRow[scope._rowID];
         if ( scope._bTreeOpen != 0 )
         {
             // 맵 · `set` 의 끝에 "추가" 입력란을 둔다. Enter 로 받은 글은 행을 다 그린 뒤에 넣는다(같은 키가 있으면 모델이 넣지 않는다).
@@ -708,13 +708,13 @@ namespace sw::editor
                 _pendingEditRowID = row._rowID;
                 _pendingEditText  = std::move( addText );
             }
-            _openNodes.pop_back();
+            _listOpenNode.pop_back();
         }
-        _rowDisabledScopes.pop_back();
+        _listRowDisabledScope.pop_back();
         // 시나리오가 누를 수 있게 값 입력란에 이름을 남긴다(`inspector.property.<타입>.<프로퍼티>`) — 펴진 노드는 예전처럼 마지막으로 그린 자식 위젯이다.
         if ( row._markName.empty() == false )
             EditorPropertyGridInternal::recordMark( "inspector.property", row._markName );
-        _rowIDScopes.pop_back();
+        _listRowIDScope.pop_back();
     }
 
     bool EditorPropertyGrid::drawRowWidget( const PropertyValueRow& row )
@@ -772,7 +772,7 @@ namespace sw::editor
             ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
             bOpen                     = node.isOpen();
             if ( bOpen )
-                _openNodes.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
+                _listOpenNode.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
         }
         // 펼침은 모델이 든다 — 펼친 다음 gather 가 자식 행을 낸다.
         if ( bOpen != bExpanded )
@@ -806,9 +806,9 @@ namespace sw::editor
         }
         int64 editedValue = row._enumValue;
         if ( row._type == PropertyRowType::BitFlagEnum )
-            EditorPropertyGridInternal::drawBitFlagEnum( row, _model, _enumChoices, editedValue );
+            EditorPropertyGridInternal::drawBitFlagEnum( row, _model, _listEnumChoice, editedValue );
         else
-            EditorPropertyGridInternal::drawPlainEnum( row, _model, _enumChoices, editedValue );
+            EditorPropertyGridInternal::drawPlainEnum( row, _model, _listEnumChoice, editedValue );
         if ( editedValue != row._enumValue )
             _model.setEnumValue( row._rowID, editedValue );
     }
@@ -1026,7 +1026,7 @@ namespace sw::editor
                 const ScopedEditorID idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 const string_view labelView   = pLabelName;
-                const string&     buttonLabel = _runLabelMap[Hash::compute( labelView, TextCase::Exact )].getOrCreateByText( labelView, [labelView]
+                const string&     buttonLabel = _mapRunLabel[Hash::compute( labelView, TextCase::Exact )].getOrCreateByText( labelView, [labelView]
                 {
                     return SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", labelView ) );
                 } );
@@ -1058,15 +1058,15 @@ namespace sw::editor
         // 키는 타입 · 메서드 이름 원문의 해시이고, 칸에 원문을 함께 둬 부딪히면 다른 메서드의 인자 슬롯을 쓰지 않고 새로 비운다.
         StringBuilder<constant::buffer::kMax512> slotKeyBuilder;
         slotKeyBuilder.appendFormat( "%#\x1F%#", pTypeInfo->_fullyQualifiedName.c_str(), method._hashName.c_str() );
-        MethodArgumentSlots& slots = _methodArgumentSlotMap[Hash::compute( slotKeyBuilder.view(), TextCase::Exact )];
+        MethodArgumentSlots& slots = _mapMethodArgumentSlot[Hash::compute( slotKeyBuilder.view(), TextCase::Exact )];
         if ( string_view{ slots._key } != slotKeyBuilder.view() )
         {
             slots._key = slotKeyBuilder.toString();
-            slots._slots.clear();
+            slots._listSlot.clear();
         }
-        vector<PropertyGridMethodArgumentSlot>& slotList = slots._slots;
-        const bool                              bArgsOk  = PropertyGridBuiltinValue::prepareMethodArgs( method, slotList );
-        drawMethodArgumentInputs( method, slotList );
+        vector<PropertyGridMethodArgumentSlot>& listSlot = slots._listSlot;
+        const bool                              bArgsOk  = PropertyGridBuiltinValue::prepareMethodArgs( method, listSlot );
+        drawMethodArgumentInputs( method, listSlot );
 
         if ( paramCount > PropertyGridBuiltinValue::kMaxMethodArgumentCount )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TooManyArgumentsMax", TextArgumentList().addInteger( "maxMethodArgCount", static_cast<int64>( PropertyGridBuiltinValue::kMaxMethodArgumentCount ) ) ).c_str() );
@@ -1084,23 +1084,23 @@ namespace sw::editor
             const bool bInvoke = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
             EditorAutomationTags::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
             if ( bInvoke )
-                _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( slotList ) );
+                _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( listSlot ) );
         }
     }
 
-    void EditorPropertyGrid::drawMethodArgumentInputs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutSlots )
+    void EditorPropertyGrid::drawMethodArgumentInputs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot )
     {
-        for ( uint32 paramIndex = 0; paramIndex < static_cast<uint32>( inoutSlots.size() ); ++paramIndex )
+        for ( uint32 paramIndex = 0; paramIndex < static_cast<uint32>( inoutListSlot.size() ); ++paramIndex )
         {
             const ScopedEditorID idScope( static_cast<int32>( paramIndex ) );
             // 선언에 인자 이름이 있으면 그것을 쓰고, 없으면 순번을 쓴다.
-            const FunctionParameterInfo&           parameter = method._parameters[paramIndex];
+            const FunctionParameterInfo&           parameter = method._listParameter[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
             if ( parameter._name.empty() )
                 formatstring( label, "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
                 formatstring( label, "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
-            PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutSlots[paramIndex], parameter, _model, _methodArgumentChoices, _methodArgumentTagCombo );
+            PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice, _methodArgumentTagCombo );
             if ( EditorAutomationTags::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어
@@ -1127,7 +1127,7 @@ namespace sw::editor
         pTypeInfo->forEachEvent( [this]( const EventInfo& event )
         {
             const ScopedEditorID idScope( event._name.c_str() );
-            const string         signature = PropertyGridLayout::formatParameterList( event._parameters );
+            const string         signature = PropertyGridLayout::formatParameterList( event._listParameter );
             ImGui::BulletText( "%s(%s)", event._name.c_str(), signature.c_str() );
             EditorWidgets::drawTooltip( event._metadata->getEditor()._tooltip.c_str() );
             ImGui::SameLine();

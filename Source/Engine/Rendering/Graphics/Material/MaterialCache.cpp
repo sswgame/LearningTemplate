@@ -58,17 +58,17 @@ namespace sw
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
 
-        EntryTable                                   _entryTable;
-        vector<string> _pendingKeys                  SW_GUARDED_BY( _mutex );  ///< `requestInitialize` 가 등록한, GPU 자원을 초기화할 경로(`_mutex` 아래)
-        atomic<IRHIDevice*>                          _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 로드가 쓴다
-        unordered_set<string> _psoWarmKeySet         SW_GUARDED_BY( _mutex );  ///< 고정(`pinAsset`)이 넣은, 초기화를 기다리는 PSO 미리 만들기 경로(`_mutex` 아래)
-        vector<MaterialPSOWarmEntry> _psoWarmEntries SW_GUARDED_BY( _mutex );  ///< 초기화를 마쳐 렌더 스레드가 꺼내 갈 PSO 미리 만들기 값(`_mutex` 아래)
-        atomic<uint32>                               _pendingCount;            ///< `_pendingKeys` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
-        atomic<uint32>                               _psoWarmCount;            ///< `_psoWarmKeySet` 의 크기. 0 이면 `initializePending` 이 줄을 보지 않는다
-        atomic<uint32>                               _psoWarmEntryCount;       ///< `_psoWarmEntries` 의 크기. 0 이면 `takePSOWarmEntries` 가 잠그지 않는다(매 프레임 불린다)
-        MaterialQualityLevel _qualityLevel           SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
-        uint32 _maxShaderLOD                         SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
-        shared_mutex                                 _mutex;
+        EntryTable                                     _entryTable;
+        vector<string> _listPendingKey                 SW_GUARDED_BY( _mutex );  ///< `requestInitialize` 가 등록한, GPU 자원을 초기화할 경로(`_mutex` 아래)
+        atomic<IRHIDevice*>                            _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 로드가 쓴다
+        unordered_set<string> _uniquePSOWarmKey        SW_GUARDED_BY( _mutex );  ///< 고정(`pinAsset`)이 넣은, 초기화를 기다리는 PSO 미리 만들기 경로(`_mutex` 아래)
+        vector<MaterialPSOWarmEntry> _listPSOWarmEntry SW_GUARDED_BY( _mutex );  ///< 초기화를 마쳐 렌더 스레드가 꺼내 갈 PSO 미리 만들기 값(`_mutex` 아래)
+        atomic<uint32>                                 _pendingCount;            ///< `_listPendingKey` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
+        atomic<uint32>                                 _psoWarmCount;            ///< `_uniquePSOWarmKey` 의 크기. 0 이면 `initializePending` 이 줄을 보지 않는다
+        atomic<uint32>                                 _psoWarmEntryCount;       ///< `_listPSOWarmEntry` 의 크기. 0 이면 `takePSOWarmEntries` 가 잠그지 않는다(매 프레임 불린다)
+        MaterialQualityLevel _qualityLevel             SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
+        uint32 _maxShaderLOD                           SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
+        shared_mutex                                   _mutex;
         /// @brief 디바이스로 머티리얼을 초기화하는 구간(`ScopedDeviceInit`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
         atomic<thread::id> _initOwner;
         uint32             _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
@@ -96,15 +96,15 @@ namespace sw
             if ( material.getInitState() != AsyncLoadState::Idle )
                 return;
             material.setInitState( AsyncLoadState::Pending );
-            _pendingKeys.push_back( key );
-            _pendingCount.store( static_cast<uint32>( _pendingKeys.size() ), std::memory_order_release );
+            _listPendingKey.push_back( key );
+            _pendingCount.store( static_cast<uint32>( _listPendingKey.size() ), std::memory_order_release );
         }
 
         Impl()
             : _entryTable{}
-            , _pendingKeys{}
-            , _psoWarmKeySet{}
-            , _psoWarmEntries{}
+            , _listPendingKey{}
+            , _uniquePSOWarmKey{}
+            , _listPSOWarmEntry{}
             , _pendingCount{ 0 }
             , _psoWarmCount{ 0 }
             , _psoWarmEntryCount{ 0 }
@@ -168,13 +168,13 @@ namespace sw
 
         struct MaterialCacheInternal
         {
-            /** @brief @p material 의 define 조합 하나(@p defines · @p permutationHash)로 PSO 미리 만들기 값을 만듭니다. 바탕 조합(@p baseDefines)과 같으면 바탕 변형으로 적는다. */
-            static MaterialPSOWarmEntry makeWarmEntry( const Material& material, vector<string> defines, uint64 permutationHash, const vector<string>& baseDefines )
+            /** @brief @p material 의 define 조합 하나(@p listDefine · @p permutationHash)로 PSO 미리 만들기 값을 만듭니다. 바탕 조합(@p listBaseDefine)과 같으면 바탕 변형으로 적는다. */
+            static MaterialPSOWarmEntry makeWarmEntry( const Material& material, vector<string> listDefine, uint64 permutationHash, const vector<string>& listBaseDefine )
             {
                 MaterialPSOWarmEntry entry{};
-                entry._bBaseVariant        = defines == baseDefines;
+                entry._bBaseVariant        = listDefine == listBaseDefine;
                 entry._shaderPath          = material.getShaderPath();
-                entry._defines             = std::move( defines );
+                entry._listDefine          = std::move( listDefine );
                 entry._shaderPathHash      = material.getShaderPathHash();
                 entry._permutationHash     = permutationHash;
                 entry._renderStateOverride = material.getRenderStateOverride();
@@ -266,7 +266,7 @@ namespace sw
     void MaterialCache::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
     {
         const ScopedMemoryTag        memoryScope{ kMemoryTag }; // 상한을 넣는 쪽(렌더러)의 태그로 머티리얼 안쪽이 자라지 않게
-        vector<shared_ptr<Material>> materials;
+        vector<shared_ptr<Material>> listMaterial;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
             if ( _impl->_qualityLevel == level && _impl->_maxShaderLOD == maxShaderLOD )
@@ -275,10 +275,10 @@ namespace sw
             _impl->_maxShaderLOD = maxShaderLOD;
             for ( const auto& [key, entry] : _impl->_entryTable )
             {
-                materials.push_back( entry._material );
+                listMaterial.push_back( entry._material );
             }
         }
-        for ( const shared_ptr<Material>& material : materials )
+        for ( const shared_ptr<Material>& material : listMaterial )
         {
             material->setQualityCap( level, maxShaderLOD );
         }
@@ -304,12 +304,12 @@ namespace sw
     size_t MaterialCache::collectUnused( uint32 graceFrames )
     {
         // 지우는 머티리얼은 잠금을 놓은 뒤(이 목록이 사라질 때) 놓는다 — `release` 와 같은 까닭.
-        vector<shared_ptr<Material>> erasedList;
+        vector<shared_ptr<Material>> listErased;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            _impl->_entryTable.collectUnused( graceFrames, erasedList );
+            _impl->_entryTable.collectUnused( graceFrames, listErased );
         }
-        return erasedList.size();
+        return listErased.size();
     }
 
     void MaterialCache::dropRetention()
@@ -322,16 +322,16 @@ namespace sw
     {
         // 되돌리기는 잠금 밖에서 한다 — 퍼뮤테이션 변경 기록이 이 캐시를 다시 찾는다(`setQualityCap` 과 같은 까닭).
         const ScopedMemoryTag        memoryScope{ kMemoryTag };
-        vector<shared_ptr<Material>> materials;
+        vector<shared_ptr<Material>> listMaterial;
         {
             ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
             for ( const auto& [key, entry] : _impl->_entryTable )
             {
-                materials.push_back( entry._material );
+                listMaterial.push_back( entry._material );
             }
         }
         size_t restoredCount{ 0 };
-        for ( const shared_ptr<Material>& material : materials )
+        for ( const shared_ptr<Material>& material : listMaterial )
         {
             restoredCount += material->restoreFileValues();
         }
@@ -343,12 +343,12 @@ namespace sw
         return _impl != nullptr ? _impl->_entryTable.getCachedCount( _impl->_mutex ) : 0;
     }
 
-    void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const
+    void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
         for ( const auto& [key, entry] : _impl->_entryTable )
         {
-            outEntries.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry.getRefCount() } );
+            outListEntry.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry.getRefCount() } );
         }
     }
 
@@ -381,73 +381,73 @@ namespace sw
         // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
         const Impl::ScopedDeviceInit initScope{ *_impl };
 
-        vector<string> keys;
+        vector<string> listKey;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            keys.swap( _impl->_pendingKeys );
+            listKey.swap( _impl->_listPendingKey );
             _impl->_pendingCount.store( 0, std::memory_order_release );
         }
 
         // 초기화하는 동안(파일 읽기와 버퍼 생성)에는 잠그지 않는다. 소유권을 하나 빌려 그 사이 참조가 0 이 되어도 머티리얼이 살아 있게 한다.
         // 프레임당 상한을 넘는 키는 줄 앞에 되돌려 다음 프레임이 이어 한다(게임 스레드가 한 프레임에 파일을 여럿 읽지 않게 한다).
-        const size_t                 processed = MathUtil::min( keys.size(), static_cast<size_t>( maxCount ) );
-        vector<shared_ptr<Material>> materials( processed );
+        const size_t                 processed = MathUtil::min( listKey.size(), static_cast<size_t>( maxCount ) );
+        vector<shared_ptr<Material>> listMaterial( processed );
         {
             ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
             for ( size_t index = 0; index < processed; ++index )
             {
-                const auto it = _impl->_entryTable.find( keys[index] );
+                const auto it = _impl->_entryTable.find( listKey[index] );
                 if ( it != _impl->_entryTable.end() && it->second._material->getInitState() != AsyncLoadState::Ready ) // 그 사이 해제됐거나 이미 올랐으면 빈 칸
-                    materials[index] = it->second._material;
+                    listMaterial[index] = it->second._material;
             }
         }
 
         // 파일 글은 워커에서 앞당겨 읽는다 — 머티리얼마다 게임 스레드에서 차례로 읽던 몫이다(씬을 받을 때 수십 개가 한 프레임에 몰린다, `GT.Scene.apply.defaults`).
         // 본문은 키 · 머티리얼 목록을 읽기만 하고 제 칸(`outText`)에만 쓴다. 쿠킹 세션은 읽은 파일을 부른 스레드의 기록에 적어야 해 차례로 읽는다.
-        vector<optional<string>> texts( processed );
+        vector<optional<string>> listText( processed );
         {
             SW_PROFILE_SCOPE( "GT.Material.readTexts" );
-            const auto readText = [&keys, &materials]( uint32 index, optional<string>& outText )
+            const auto readText = [&listKey, &listMaterial]( uint32 index, optional<string>& outText )
             {
-                if ( materials[index] != nullptr )
-                    outText = Material::readAssetText( AssetID{ keys[index] } );
+                if ( listMaterial[index] != nullptr )
+                    outText = Material::readAssetText( AssetID{ listKey[index] } );
             };
             if ( CookJob::needsCallingThreadRead() )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( processed ); ++index )
                 {
-                    readText( index, texts[index] );
+                    readText( index, listText[index] );
                 }
             }
             else
             {
-                EngineThreadAccess::parallelFor( span<optional<string>>( texts ), ParallelSchedule::byCost(), readText );
+                EngineThreadAccess::parallelFor( span<optional<string>>( listText ), ParallelSchedule::byCost(), readText );
             }
         }
 
         for ( size_t index = 0; index < processed; ++index )
         {
-            Material* const pMaterial = materials[index].get();
+            Material* const pMaterial = listMaterial[index].get();
             // 지워졌다 다시 생긴 키는 줄에 두 번 들 수 있다 — 앞 칸이 올렸으면 건너뛴다.
             if ( pMaterial == nullptr )
                 continue;
             const AsyncLoadState state = pMaterial->getInitState();
             if ( state == AsyncLoadState::Ready || state == AsyncLoadState::Failed )
                 continue;
-            const string& key = keys[index];
+            const string& key = listKey[index];
             // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
-            if ( _impl->initializeMaterial( *pMaterial, key, pDevice, texts[index] ) == false )
+            if ( _impl->initializeMaterial( *pMaterial, key, pDevice, listText[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "MaterialCache.FailedInitializeMaterial", "Failed to initialize Material %#", key.c_str() );
                 continue;
             }
             appendRuntimeSwitchWarmEntries( *pMaterial );
         }
-        if ( processed < keys.size() )
+        if ( processed < listKey.size() )
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            _impl->_pendingKeys.insert( _impl->_pendingKeys.begin(), keys.begin() + static_cast<std::ptrdiff_t>( processed ), keys.end() );
-            _impl->_pendingCount.store( static_cast<uint32>( _impl->_pendingKeys.size() ), std::memory_order_release );
+            _impl->_listPendingKey.insert( _impl->_listPendingKey.begin(), listKey.begin() + static_cast<std::ptrdiff_t>( processed ), listKey.end() );
+            _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
         }
     }
 
@@ -455,19 +455,19 @@ namespace sw
     {
         // 런타임 스위치(`bShaderFeature="0"`)를 가진 머티리얼은 지금 상태 밖의 조합 PSO 도 낮은 우선순위로 미리 만든다(언리얼 PSO 프리캐시) — `setStaticSwitch` 가 바꾼 프레임에
         // 새 변형이 이미 있다. 조합은 쿠커와 같은 함수다. 지금 상태(0 번)는 배치가 그릴 때 만든다.
-        vector<vector<string>> defines;
-        vector<uint64>         permutationHashes;
-        material.collectRuntimeSwitchVariants( defines, permutationHashes );
-        if ( defines.size() <= 1 )
+        vector<vector<string>> listDefine;
+        vector<uint64>         listPermutationHash;
+        material.collectRuntimeSwitchVariants( listDefine, listPermutationHash );
+        if ( listDefine.size() <= 1 )
             return;
-        vector<string> baseDefines;
-        material.computeBaseShaderDefines( baseDefines );
+        vector<string> listBaseDefine;
+        material.computeBaseShaderDefines( listBaseDefine );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        for ( size_t variantIndex = 1; variantIndex < defines.size(); ++variantIndex )
+        for ( size_t variantIndex = 1; variantIndex < listDefine.size(); ++variantIndex )
         {
-            _impl->_psoWarmEntries.push_back( MaterialCacheInternal::makeWarmEntry( material, std::move( defines[variantIndex] ), permutationHashes[variantIndex], baseDefines ) );
+            _impl->_listPSOWarmEntry.push_back( MaterialCacheInternal::makeWarmEntry( material, std::move( listDefine[variantIndex] ), listPermutationHash[variantIndex], listBaseDefine ) );
         }
-        _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_psoWarmEntries.size() ), std::memory_order_release );
+        _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
     }
 
     void MaterialCache::promoteReadyPSOWarmKeys()
@@ -476,8 +476,8 @@ namespace sw
             return;
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        auto                     itKey = _impl->_psoWarmKeySet.begin();
-        while ( itKey != _impl->_psoWarmKeySet.end() )
+        auto                     itKey = _impl->_uniquePSOWarmKey.begin();
+        while ( itKey != _impl->_uniquePSOWarmKey.end() )
         {
             const auto           it    = _impl->_entryTable.find( *itKey );
             const AsyncLoadState state = it != _impl->_entryTable.end() ? it->second._material->getInitState() : AsyncLoadState::Failed;
@@ -489,14 +489,14 @@ namespace sw
             if ( state == AsyncLoadState::Ready ) // 실패(`Failed`)한 것과 캐시에서 빠진 것은 버린다
             {
                 const Material& material = *it->second._material;
-                vector<string>  baseDefines;
-                material.computeBaseShaderDefines( baseDefines );
-                _impl->_psoWarmEntries.push_back( MaterialCacheInternal::makeWarmEntry( material, material.getCachedShaderDefines(), material.getPermutationHash(), baseDefines ) );
+                vector<string>  listBaseDefine;
+                material.computeBaseShaderDefines( listBaseDefine );
+                _impl->_listPSOWarmEntry.push_back( MaterialCacheInternal::makeWarmEntry( material, material.getCachedShaderDefines(), material.getPermutationHash(), listBaseDefine ) );
             }
-            itKey = _impl->_psoWarmKeySet.erase( itKey );
+            itKey = _impl->_uniquePSOWarmKey.erase( itKey );
         }
-        _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_psoWarmKeySet.size() ), std::memory_order_release );
-        _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_psoWarmEntries.size() ), std::memory_order_release );
+        _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
+        _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
     }
 
     bool MaterialCache::isCached( string_view relativePath ) const
@@ -515,20 +515,20 @@ namespace sw
         SW_ASSERT( pMaterial != nullptr );
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            (void)_impl->_psoWarmKeySet.insert( key ); // 이미 기다리면 그대로다
-            _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_psoWarmKeySet.size() ), std::memory_order_release );
+            (void)_impl->_uniquePSOWarmKey.insert( key ); // 이미 기다리면 그대로다
+            _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
         }
         // 읽기는 게임 스레드의 초기화(`initializePending`)가 한 번 한다 — 내줄 로드가 없다.
         return AssetPin{ shared_ptr<const void>( pMaterial, MaterialUnpin{ this, key } ), {} };
     }
 
-    void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outEntries )
+    void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry )
     {
-        outEntries.clear();
+        outListEntry.clear();
         if ( _impl->_psoWarmEntryCount.load( std::memory_order_acquire ) == 0 )
             return;
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        outEntries.swap( _impl->_psoWarmEntries );
+        outListEntry.swap( _impl->_listPSOWarmEntry );
         _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
     }
 
@@ -546,8 +546,8 @@ namespace sw
     {
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         _impl->_entryTable.clear();
-        _impl->_psoWarmKeySet.clear();
-        _impl->_psoWarmEntries.clear();
+        _impl->_uniquePSOWarmKey.clear();
+        _impl->_listPSOWarmEntry.clear();
         _impl->_psoWarmCount.store( 0, std::memory_order_release );
         _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
         getCacheStats().recordClear();

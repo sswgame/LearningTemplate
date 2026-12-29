@@ -17,9 +17,9 @@ namespace sw
     namespace
     {
         /** @brief `scenario.expectpassed <absolute path>` — 보고가 없거나(보고를 쓰기 전에 죽음) 종료 코드가 통과가 아니면 실패합니다. 보고를 쓴 뒤 종료하다 죽은 것은 보지 못한다. */
-        DevCommandResult runExpectPassed( const vector<string>& arguments )
+        DevCommandResult runExpectPassed( const vector<string>& listArgument )
         {
-            const expected<AbsolutePath, DevCommandFailure> reportPath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
+            const expected<AbsolutePath, DevCommandFailure> reportPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
             if ( reportPath.has_value() == false )
                 return DevCommandFailure::make( reportPath.error() );
             const expected<AutomationStageReport> report = AutomationStageReport::load( *reportPath );

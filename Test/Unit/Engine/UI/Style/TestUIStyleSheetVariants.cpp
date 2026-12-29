@@ -21,7 +21,7 @@ namespace
         /** @brief 규칙에서 필드 하나의 글입니다. 없으면 빈 글입니다. */
         static string findValue( const UIStyleRule& rule, UIStyleField field )
         {
-            for ( const UIStyleAssignment& assignment : rule._assignments )
+            for ( const UIStyleAssignment& assignment : rule._listAssignment )
             {
                 if ( assignment._field == field )
                     return assignment._text;
@@ -33,10 +33,10 @@ namespace
         static const UIStyleRule* findRule( const UIStyleSheetAsset& sheet, const utf8* pClassName, UIStyleState stateMask )
         {
             const hashed_string className( pClassName );
-            for ( const UIStyleRule& rule : sheet._rules )
+            for ( const UIStyleRule& rule : sheet._listRule )
             {
-                const UIStyleSelectorPart& part = rule._selector._parts.back();
-                for ( const hashed_string& written : part._classes )
+                const UIStyleSelectorPart& part = rule._selector._listPart.back();
+                for ( const hashed_string& written : part._listClass )
                 {
                     if ( written == className && part._stateMask == stateMask )
                         return &rule;
@@ -74,7 +74,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
 
     UIStyleSheetAsset sheet;
     SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( flat, "child.uistyle.xml", AssetComposeContext::forDocument(), sheet ).has_value() );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._rules.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._listRule.size() ) );
     const UIStyleRule* pPrimary = Util::findRule( sheet, "primary", UIStyleState::None );
     SW_REQUIRE_NOT_NULL( pPrimary );
     SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pPrimary, UIStyleField::BackgroundColor ) );
@@ -97,7 +97,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
                                                "sheet.uistyle.xml", AssetComposeContext::forDocument(), sheet )
                          .has_value() );
     // 적은 넷 + danger 의 복제 둘(primary 둘) + dangerSmall 의 복제 셋(danger 하나, danger 복제 둘)
-    SW_REQUIRE_EQUAL( 9u, static_cast<uint32>( sheet._rules.size() ) );
+    SW_REQUIRE_EQUAL( 9u, static_cast<uint32>( sheet._listRule.size() ) );
 
     const UIStyleRule* pHover = Util::findRule( sheet, "danger", UIStyleState::Hover );
     SW_REQUIRE_NOT_NULL( pHover );
@@ -106,11 +106,11 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
     // 같은 특정도면 뒤가 이긴다 — 마지막 danger 규칙이 시트에 적은 자기 규칙이어야 한다.
     const hashed_string danger( "danger" );
     const UIStyleRule*  pLast = nullptr;
-    for ( const UIStyleRule& rule : sheet._rules )
+    for ( const UIStyleRule& rule : sheet._listRule )
     {
-        const UIStyleSelectorPart& part = rule._selector._parts.back();
-        const bool                 bPlainClassRule = part._stateMask == UIStyleState::None && part._classes.empty() == false;
-        if ( bPlainClassRule && part._classes[0] == danger )
+        const UIStyleSelectorPart& part = rule._selector._listPart.back();
+        const bool                 bPlainClassRule = part._stateMask == UIStyleState::None && part._listClass.empty() == false;
+        if ( bPlainClassRule && part._listClass[0] == danger )
             pLast = &rule;
     }
     SW_REQUIRE_NOT_NULL( pLast );

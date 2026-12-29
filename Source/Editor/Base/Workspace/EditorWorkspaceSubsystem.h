@@ -70,8 +70,8 @@ namespace sw::editor
      */
     struct EditorAssetMoveEvent
     {
-        vector<EditorAssetIDMove> _moves;        ///< 옮기기마다 옛 · 새 에셋 id
-        vector<string>            _rewrittenIDs; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
+        vector<EditorAssetIDMove> _listMove;        ///< 옮기기마다 옛 · 새 에셋 id
+        vector<string>            _listRewrittenID; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
     };
     /** @brief 에셋 옮김 알림입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`). */
     using EditorAssetsMovedDelegate = Delegate<void( const EditorAssetMoveEvent& )>;
@@ -130,7 +130,7 @@ namespace sw::editor
 
         void selectGameObject( GameObject* pSelected, SelectionMode mode = SelectionMode::Replace );
         /** @brief 여러 오브젝트를 한 번에 고릅니다(`EditorSelectionSubsystem::selectObjects` — 알림 한 번). 행마다 `selectGameObject` 를 부르면 제곱이다. */
-        void selectGameObjects( const vector<GameObject*>& objects, SelectionMode mode = SelectionMode::Replace );
+        void selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode = SelectionMode::Replace );
         void selectComponent( GameObject* pSelected, Component* pComp );
         /** @brief 편집기가 방금 쓴(저장 · 옮김) 활성 씬의 원본 파일 내용을 기준으로 적습니다. 원본이 없으면 아무것도 하지 않습니다. */
         void captureWrittenScene();
@@ -202,8 +202,8 @@ namespace sw::editor
          * @details 받는 패널이 없으면 포커스만 남는다. 문서 자체는 작업 공간 포커스로 넘기므로 부르는 쪽이 `setFocusedAssetPath` 를 먼저 부른다.
          */
         void requestOpenPanelForDocument( string_view assetPath );
-        /** @brief 쌓인 열기 요청을 요청한 순서대로 @p outRequests 에 옮깁니다. 없으면 false 입니다(씬 파일 요청과 같은 꼴 — 한 프레임에 둘이 와도 앞 것이 사라지지 않는다). */
-        [[nodiscard]] bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outRequests );
+        /** @brief 쌓인 열기 요청을 요청한 순서대로 @p outListRequest 에 옮깁니다. 없으면 false 입니다(씬 파일 요청과 같은 꼴 — 한 프레임에 둘이 와도 앞 것이 사라지지 않는다). */
+        [[nodiscard]] bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest );
 
         // ------------------------------------------------------------------------------
         // 5) 씬 파일 요청. UI 는 요청만 남기고 게임 단계(`EditorGameStepOrder::kSceneSession`)가 요청한 순서대로 연다 · 저장한다
@@ -214,8 +214,8 @@ namespace sw::editor
         void requestSaveSceneAs( string_view absPath );
         /** @brief 미저장 확인 창(View)의 선택 @p choice 를 요청합니다 — 저장 · 버리기 · 이어서 할 동작은 게임 단계가 한다. */
         void requestUnsavedSceneChoice( EditorUnsavedChoice choice );
-        /** @brief 쌓인 씬 파일 요청을 요청한 순서대로 @p outRequests 에 옮깁니다(게임 단계 쪽). 없으면 false 입니다. */
-        [[nodiscard]] bool takeSceneFileRequests( vector<EditorSceneFileRequest>& outRequests );
+        /** @brief 쌓인 씬 파일 요청을 요청한 순서대로 @p outListRequest 에 옮깁니다(게임 단계 쪽). 없으면 false 입니다. */
+        [[nodiscard]] bool takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest );
 
         /** @brief 미저장 확인 뒤에 이어서 할 씬 동작을 등록합니다. */
         void                     setPendingSceneAction( EditorPendingSceneAction action, string_view loadPath = {} );
@@ -310,19 +310,19 @@ namespace sw::editor
         // 10) 에셋 옮김 뒤 메모리 참조 고치기 · 창 제목 — ImGui 없이 값만 다룬다
         // ------------------------------------------------------------------------------
         /**
-         * @brief @p component 의 에셋 경로 칸(`AssetRef<T>` · `DataPath` 와 그 시퀀스, 상속 칸 포함)이 @p oldToNew 의 옛 id 면 새 id 로 바꿉니다(감사 P0-4).
+         * @brief @p component 의 에셋 경로 칸(`AssetRef<T>` · `DataPath` 와 그 시퀀스, 상속 칸 포함)이 @p mapOldToNew 의 옛 id 면 새 id 로 바꿉니다(감사 P0-4).
          * @details 옮김 맵(옛 id → 새 id)으로 메모리의 참조를 고친다 — 언리얼 "Fix Up Redirectors" 가 로드된 참조자를 고치는 자리다.
-         *          바꾼 칸 이름을 @p outChangedList 끝에 더한다 — 부른 쪽이 `onPropertyChanged` 로 알린다(자원을 다시 잡는다). 이 함수는 알리지 않는다.
+         *          바꾼 칸 이름을 @p outListChanged 끝에 더한다 — 부른 쪽이 `onPropertyChanged` 로 알린다(자원을 다시 잡는다). 이 함수는 알리지 않는다.
          * @return 바꾼 값 수입니다(시퀀스는 원소마다).
          */
-        static uint32 remapComponentAssetPaths( Component& component, const unordered_map<string, string>& oldToNew, vector<hashed_string>& outChangedList );
+        static uint32 remapComponentAssetPaths( Component& component, const unordered_map<string, string>& mapOldToNew, vector<hashed_string>& outListChanged );
         /**
          * @brief @p scene 의 조립 기록(`Scene::remapAssetPaths` — 부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹), 모든 오브젝트 컴포넌트(`remapComponentAssetPaths` + `onPropertyChanged`),
          *        중첩 프리팹 부품의 프리팹 경로를 고칩니다. 바꾼 참조 수입니다.
          * @details 씬을 다시 읽지 않는다 — 되돌리기 · 선택 · 플레이 상태가 그대로다. 디스크의 씬 글은 `applyAssetMoves` 가 같은 묶음으로 이미 고쳤으므로
          *          메모리를 디스크에 맞출 뿐이라 씬을 dirty 로 만들지 않는다(언리얼은 고친 참조자를 dirty 로 표시해 저장을 요구한다 — 거기서는 디스크를 아직 고치지 않았다).
          */
-        static uint32 remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& oldToNew );
+        static uint32 remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& mapOldToNew );
 
         /**
          * @brief 에디터 창 제목 `<게임> — <씬>[*] — SW Editor` 를 씁니다. 씬이 없으면 `<게임> — (no scene) — SW Editor`(언리얼 `MyGame - Lvl_Main* - Unreal Editor`, 유니티 `MyGame - Main.unity* - Unity` 에 해당).
@@ -359,8 +359,8 @@ namespace sw::editor
         optional<AssetReadBaseline>                            _requestedSceneBaseline;         ///< 마지막으로 요청된 씬 파일의 읽기 앞 내용(`acceptOpenedScene` 이 받는다)
         Subscription                                           _sceneLoadRequestedSubscription; ///< `onSceneLoadRequested`
         AssetWriter                                            _prefabApplyWriter;              ///< `getPrefabApplyWriter`
-        array<CameraBookmark, 9>                               _cameraBookmarks;
-        unordered_set<uint64>                                  _lockedObjectIDSet; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
+        array<CameraBookmark, 9>                               _arrCameraBookmark;
+        unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
         GizmoOperation                                         _gizmoOperation;
         EditorPendingSceneAction                               _pendingSceneAction;
         uint32                                                 _sceneEditSerial; ///< 씬 편집 횟수(`notifySceneEdited` — `getSceneEditSerial`)

@@ -20,7 +20,7 @@ namespace sw
      */
     struct SW_API AudioPCM
     {
-        vector<uint8>          _dataBytes;
+        vector<uint8>          _listData;
         uint32                 _sampleRate{ 0 };
         uint32                 _channelMask{ 0 }; ///< 확장형일 때 스피커 배치(0 = 정하지 않음)
         uint16                 _channelCount{ 0 };
@@ -59,7 +59,7 @@ namespace sw
         /** @brief RIFF WAV 의 PCM 과 IEEE float(확장형 포함)를 읽습니다. ADPCM 같은 압축 WAV 는 false 를 반환합니다. */
         [[nodiscard]] static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
         /**
-         * @brief WAV 의 형식과 `data` 청크 위치만 읽습니다(샘플을 복사하지 않습니다). @p outFormat 의 `_dataBytes` 는 비어 있습니다.
+         * @brief WAV 의 형식과 `data` 청크 위치만 읽습니다(샘플을 복사하지 않습니다). @p outFormat 의 `_listData` 는 비어 있습니다.
          * @details 스트리밍이 바이트 안의 샘플 자리를 바로 읽으려고 씁니다. `decodeWAV` 가 같은 코드를 씁니다.
          */
         [[nodiscard]] static bool parseWAVLayout( const uint8* pBytes, size_t byteCount, AudioPCM& outFormat, size_t& outDataOffset, uint32& outDataSize );

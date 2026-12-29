@@ -45,7 +45,7 @@ namespace sw
         /** @brief 숨음 태그를 가지고 있으면 true 입니다. AI 감각이 이 값을 묻습니다. */
         static bool isHidden( const GameObject& object );
         /** @brief 지금 안에 숨은 쪽입니다(수색하는 적이 끌어낼 때 씁니다). */
-        const vector<GameObjectHandle>& getOccupants() const { return _occupants; }
+        const vector<GameObjectHandle>& getOccupants() const { return _listOccupant; }
 
     private:
         /** @brief 상호작용(Hide)을 끝낸 쪽이 숨었으면 나오고, 아니면 들어갑니다. */
@@ -58,7 +58,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<GameObjectHandle> _occupants{};      ///< 숨은 쪽 — 숨음 태그를 붙였고 아직 떼지 않았다
+        vector<GameObjectHandle> _listOccupant{};   ///< 숨은 쪽 — 숨음 태그를 붙였고 아직 떼지 않았다
         Subscription             _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
     };
 } // namespace sw

@@ -33,12 +33,12 @@ namespace sw
                                       fluid._name.c_str() );
                     return;
                 }
-                if ( fluid._pathPoints.size() < 2 )
+                if ( fluid._listPathPoint.size() < 2 )
                 {
                     context.addError( "Appearance.FluidPathInvalid", "%#: body profile '%#' fluid '%#' needs a 'path' of two or more 'u v' points separated by ';'", source._path, inoutProfile._id.c_str(), fluid._name.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique<&BodyFluidDef::_name>( fluid, node, source, context, inoutProfile._fluids, inoutProfile._id.c_str() ); // 겹친 이름은 오류로 남는다
+                (void)GameDataXML::addUnique<&BodyFluidDef::_name>( fluid, node, source, context, inoutProfile._listFluid, inoutProfile._id.c_str() ); // 겹친 이름은 오류로 남는다
             }
 
             static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
@@ -46,20 +46,20 @@ namespace sw
                 auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, source, context );
                 if ( bRegionRead == false )
                     return;
-                using Element                        = XMLCatalogElement<WrinkleReader>;
-                static constexpr Element kElements[] = {
+                using Element                          = XMLCatalogElement<WrinkleReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&WrinkleReader::readSource>( "Source" ),
                 };
                 WrinkleReader reader{ region, source };
-                XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
-                (void)GameDataXML::addUnique<&WrinkleRegionDef::_region>( region, node, source, context, inoutProfile._wrinkles, inoutProfile._id.c_str() ); // 겹친 영역은 오류로 남는다
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
+                (void)GameDataXML::addUnique<&WrinkleRegionDef::_region>( region, node, source, context, inoutProfile._listWrinkle, inoutProfile._id.c_str() ); // 겹친 영역은 오류로 남는다
             }
 
             static void readProfileChildren( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
                 // 동공은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게).
-                using Element                        = XMLCatalogElement<ProfileReader>;
-                static constexpr Element kElements[] = {
+                using Element                          = XMLCatalogElement<ProfileReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&ProfileReader::readChannel>( "BodyChannel" ),
                     Element::of<&ProfileReader::readJiggle>( "Jiggle" ),
                     Element::of<&ProfileReader::readActionScale>( "ActionScale" ),
@@ -68,7 +68,7 @@ namespace sw
                     Element::of<&ProfileReader::readFluid>( "Fluid" ),
                 };
                 ProfileReader reader{ inoutProfile, source };
-                XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
             }
 
             /** @brief 주름 영역의 `<Source>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
@@ -81,7 +81,7 @@ namespace sw
                 {
                     auto [source, bSourceRead] = GameDataXML::readDef<WrinkleSourceDef>( node, _source, context );
                     if ( bSourceRead )
-                        _region._sources.push_back( source );
+                        _region._listSource.push_back( source );
                     return true;
                 }
             };
@@ -96,21 +96,21 @@ namespace sw
                 {
                     auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, _source, context );
                     if ( bLayerRead )
-                        _profile._channels.push_back( layer );
+                        _profile._listChannel.push_back( layer );
                     return true;
                 }
                 bool readJiggle( const XMLNode& node, ValidationContext& context )
                 {
                     auto [group, bRead] = GameDataXML::readDef<RigJiggleGroupParams>( node, _source, context );
                     if ( bRead )
-                        (void)GameDataXML::addUnique<&RigJiggleGroupParams::_group>( group, node, _source, context, _profile._jiggles, _profile._id.c_str() ); // 겹친 묶음은 오류로 남는다
+                        (void)GameDataXML::addUnique<&RigJiggleGroupParams::_group>( group, node, _source, context, _profile._listJiggle, _profile._id.c_str() ); // 겹친 묶음은 오류로 남는다
                     return true;
                 }
                 bool readActionScale( const XMLNode& node, ValidationContext& context )
                 {
                     auto [scale, bScaleRead] = GameDataXML::readDef<BodyActionScaleDef>( node, _source, context );
                     if ( bScaleRead )
-                        _profile._actionScales.push_back( scale );
+                        _profile._listActionScale.push_back( scale );
                     return true;
                 }
                 bool readWrinkle( const XMLNode& node, ValidationContext& context )
@@ -172,34 +172,34 @@ namespace sw
     float32 BodyFluidDef::computePathLength() const
     {
         float32 length = 0.0f;
-        for ( size_t index = 1; index < _pathPoints.size(); ++index )
+        for ( size_t index = 1; index < _listPathPoint.size(); ++index )
         {
-            length += ( _pathPoints[index] - _pathPoints[index - 1] ).getLength();
+            length += ( _listPathPoint[index] - _listPathPoint[index - 1] ).getLength();
         }
         return length;
     }
 
     float2 BodyFluidDef::samplePath( float32 distance ) const
     {
-        if ( _pathPoints.empty() )
+        if ( _listPathPoint.empty() )
             return float2{};
         float32 remaining = MathUtil::max( distance, 0.0f );
-        for ( size_t index = 1; index < _pathPoints.size(); ++index )
+        for ( size_t index = 1; index < _listPathPoint.size(); ++index )
         {
-            const float2  segment = _pathPoints[index] - _pathPoints[index - 1];
+            const float2  segment = _listPathPoint[index] - _listPathPoint[index - 1];
             const float32 length  = segment.getLength();
             if ( remaining <= length && length > 0.0f )
-                return _pathPoints[index - 1] + segment * ( remaining / length );
+                return _listPathPoint[index - 1] + segment * ( remaining / length );
             remaining -= length;
         }
-        return _pathPoints.back();
+        return _listPathPoint.back();
     }
 
     float32 CharacterBodyProfileDef::computeActionScale( const TagContainer& tags ) const
     {
         float32 scale  = 1.0f;
         bool    bFound = false;
-        for ( const BodyActionScaleDef& action : _actionScales )
+        for ( const BodyActionScaleDef& action : _listActionScale )
         {
             if ( tags.hasTag( action._tag ) == false )
                 continue;

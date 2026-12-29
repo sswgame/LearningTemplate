@@ -97,7 +97,7 @@ namespace sw
         uint64                      _requestTag{ 0 };
         LoginServiceResult          _result{ LoginResult::Ok };
         LoginOperation              _operation{ LoginOperation::Login };
-        vector<AccountSanctionView> _sanctions{};             ///< SubmitAppeal, ReadSanctions
+        vector<AccountSanctionView> _listSanction{};          ///< SubmitAppeal, ReadSanctions
         int32                       _maxAppealCount{ 0 };     ///< SubmitAppeal, ReadSanctions
         uint64                      _suspendedAccountID{ 0 }; ///< 정지로 거절한 로그인의 계정이다. 바인딩이 그 연결에 이의 신청만 연다
         UnixMilliseconds            _appealExpiry{};
@@ -126,13 +126,13 @@ namespace sw
 
         /**
          * @brief @p pStore · @p pCrypto · @p pHasher · @p pTaskManager 는 빌려 씁니다. @p pCrypto 와 @p pHasher 는 스레드 안전해야 합니다(저장소 워커 · 작업 풀 워커에서 부른다).
-         *        @p ticketMasterKeys 는 게임 서버와 나눠 가진 티켓 마스터 키입니다.
+         *        @p arrTicketMasterKey 는 게임 서버와 나눠 가진 티켓 마스터 키입니다.
          * @details 비밀번호 해시는 저장소 워커가 아니라 @p pTaskManager 위의 상한 있는 줄(`PasswordHashQueue`, `_maxConcurrentPasswordHashes` · `_maxQueuedPasswordHashes`)에서 돈다.
          *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다). 시도 한도(`_attemptBurst` 2 이상 · `_attemptRefill`,
          *          `_sharedAttemptLimit` · `_sharedAttemptSpan`)가 창으로 셀 수 없는 값이어도 오류입니다.
          */
         [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
-                                                 const uint8 ( &ticketMasterKeys )[LoginTicketAuthority::kMasterKeySize] );
+                                                 const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] );
         void                         shutdown();
 
         /** @brief 외부 로그인 제공자를 등록합니다. 빌려 쓰는 포인터입니다. 같은 이름이 있거나 이름 규칙(`[a-z0-9_]`)을 어기면 false 를 반환합니다. */
@@ -151,7 +151,7 @@ namespace sw
          *          @p rollout 은 순차 배포 창이다(`OnlineServerConfig::getBackfillRollout`).
          *          판이 1 보다 작거나, 키트 이름이 저장소 키가 될 수 없거나, 다시 돌 훅이 있는데 예약 테이블이 없으면 오류 로그와 false 입니다.
          */
-        [[nodiscard]] bool setAccountDeletionHook( vector<AccountDeletionHookEntry> entries, ServiceScheduler* pScheduler, Duration rollout );
+        [[nodiscard]] bool setAccountDeletionHook( vector<AccountDeletionHookEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout );
         /** @brief 외부 확인 결과와 끝난 비밀번호 해시를 회수합니다. 제공자의 `tick` 과 `pollVerifications` 를 부르며, 서비스 스레드의 틱마다 호출합니다. */
         void update( UnixMilliseconds now );
         /**
@@ -176,7 +176,7 @@ namespace sw
         /** @brief 비밀번호로 로그인합니다. @p clientKey 는 시도 제한의 단위이며 원격 주소 해시로, 바인딩이 정합니다. */
         void login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 장치 비밀로 들어옵니다. 장치 비밀은 32 B 이며 클라이언트가 로컬에 봉인해 저장합니다. 그 장치의 게스트 계정이 없으면 만듭니다. */
-        void guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
+        void guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                          uint64 requestTag );
         /** @brief 외부 제공자 티켓(ID 토큰, 액세스 토큰)으로 들어옵니다. 없는 제공자는 `ProviderUnavailable` 입니다. */
         void platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
@@ -222,17 +222,17 @@ namespace sw
         /** @brief 접속해 있는 세션 @p maxCount 개를 돌아가며 다시 읽습니다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아냅니다. */
         void refreshOnlineSessions( UnixMilliseconds now, int32 maxCount );
 
-        void takeCompletions( vector<LoginCompletion>& outCompletions );
-        void pollEvents( vector<LoginEvent>& outEvents ) { _eventBuffer.takeAll( outEvents ); }
+        void takeCompletions( vector<LoginCompletion>& outListCompletion );
+        void pollEvents( vector<LoginEvent>& outListEvent ) { _eventBuffer.takeAll( outListEvent ); }
         /** @brief 이 프로세스에 접속해 있지 않은 세션을 끊은 기록입니다. 밀려남과 운영 조치가 해당하며, 바인딩이 버스로 다른 서버에 알립니다. */
-        void pollRemoteRevocations( vector<LoginEvent>& outEvents ) { _remoteRevokeBuffer.takeAll( outEvents ); }
+        void pollRemoteRevocations( vector<LoginEvent>& outListEvent ) { _remoteRevokeBuffer.takeAll( outListEvent ); }
         /** @brief 다른 서버가 이 세션을 끊었음을 버스로 받았을 때 부릅니다. 이 프로세스에 접속해 있으면 접속 테이블에서 빼고 `Revoked` 이벤트를 냅니다. */
         void recordRevokedElsewhere( AccountID accountID, uint64 sessionID, LoginRevokeReason reason );
 
         // IAccountDirectory 구현이다. 이 프로세스에 접속해 있는 계정만 메모리에서 조회하며 저장소는 읽지 않는다
         [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override;
         [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override;
-        bool               isAccountOnline( AccountID accountID ) const override { return ContainerUtil::contains( _accountToSession, accountID ); }
+        bool               isAccountOnline( AccountID accountID ) const override { return ContainerUtil::contains( _mapAccountToSession, accountID ); }
 
         /** @brief 맡겨 두고 아직 끝나지 않은 요청 수입니다. 외부 확인 대기 · 캐시 요청 · 해시 줄의 자리도 포함합니다. */
         int32 getPendingCount() const;
@@ -313,7 +313,7 @@ namespace sw
         void updateRevocations( UnixMilliseconds now );
         void pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant );
         /** @brief 연결이 닫혀 커밋하지 않을 요청인지입니다(`abandonRequest`). */
-        [[nodiscard]] bool isAbandoned( uint64 requestTag ) const { return _abandonedTagSet.count( requestTag ) != 0; }
+        [[nodiscard]] bool isAbandoned( uint64 requestTag ) const { return _uniqueSetAbandonedTag.count( requestTag ) != 0; }
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
         /** @brief 빌드 버전을 확인합니다(`evaluateClientBuild`). 받지 않는 빌드면 그 결과로 즉시 완료를 쌓고 false 입니다. */
@@ -368,13 +368,13 @@ namespace sw
         LoginLogicDesc                                                     _settings;
         RegistrationList<IPlatformLoginProvider>                           _registeredPlatformProvider; ///< 이름은 제공자 이름이다. 빈 이름 · 겹치는 이름은 이 형식이 거절한다
         PendingRequestTable<ProviderRequestKey, PlatformLoginVerification> _verifications;              ///< 제공자의 확인을 기다리는 요청(완료가 `finishVerification` 으로 잇는다)
-        vector<PlatformLoginVerification>                                  _verificationScratchList;
-        vector<PlatformLoginRevocation>                                    _revocationScratchList;
+        vector<PlatformLoginVerification>                                  _listVerificationScratch;
+        vector<PlatformLoginRevocation>                                    _listRevocationScratch;
         PendingRequestTable<ProviderRequestKey, PlatformLoginRevocation>   _revocations; ///< 제공자에 맡긴 연동 철회(완료가 대기열 항목을 지운다)
         PROPERTY( Transient )
-        unordered_map<uint64, uint64>                        _accountToSession;  ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
-        unordered_map<uint64, AccountIdentity>               _accountToIdentity; ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
-        unordered_map<string, uint64>                        _nameKeyToAccount;  ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다
+        unordered_map<uint64, uint64>                        _mapAccountToSession;  ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
+        unordered_map<uint64, AccountIdentity>               _mapAccountToIdentity; ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
+        unordered_map<string, uint64>                        _mapNameKeyToAccount;  ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다
         ILoginCrypto*                                        _pCrypto;
         const RemoteConfig*                                  _pRemoteConfig;
         const LoginSecretVault*                              _pSecretVault;
@@ -387,12 +387,12 @@ namespace sw
         Subscription                                         _cacheReplyOwner;         ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
         CacheStoreRouter*                                    _pRouter{ nullptr };      ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
         SharedWindowCounter                                  _sharedWindow;            ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
-        vector<AccountDeletionHookEntry>                     _accountDeletionHooks;    ///< 탈퇴 뒤 키트 정리 훅(`setAccountDeletionHook`)
+        vector<AccountDeletionHookEntry>                     _listAccountDeletionHook; ///< 탈퇴 뒤 키트 정리 훅(`setAccountDeletionHook`)
         PasswordHashQueue                                    _hashQueue;               ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
-        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _passwordCallMap;         ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
-        unordered_map<uint64, uint64>                        _hashJobToCall;           ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
-        vector<PasswordHashCompletion>                       _hashCompletionScratchList;
-        unordered_set<uint64>                                _abandonedTagSet; ///< 연결이 닫혀 커밋하지 않을 요청 태그(그 완료를 가져갈 때 뺀다)
+        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _mapPasswordCall;         ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
+        unordered_map<uint64, uint64>                        _mapHashJobToCall;        ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
+        vector<PasswordHashCompletion>                       _listHashCompletionScratch;
+        unordered_set<uint64>                                _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(그 완료를 가져갈 때 뺀다)
         IDAllocator<uint64>                                  _passwordCallIDAllocator;
     };
 } // namespace sw

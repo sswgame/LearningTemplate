@@ -56,9 +56,9 @@ namespace
     }
 
     /** @brief 목록에서 @p pPath 항목의 무게입니다. 없으면 -1 입니다. */
-    float32 findWeight( const vector<PostProcessBlendable>& blendableList, const char* pPath )
+    float32 findWeight( const vector<PostProcessBlendable>& listBlendable, const char* pPath )
     {
-        for ( const PostProcessBlendable& blendable : blendableList )
+        for ( const PostProcessBlendable& blendable : listBlendable )
         {
             if ( blendable._materialPath == string_view( pPath ) )
                 return blendable._weight;
@@ -70,25 +70,25 @@ namespace
 /** @brief [PostProcessVolumeTest] 덮어쓰기 표시는 값 칸마다 하나이고 같은 차례 · 이름(`_b` + 첫 글자 대문자)이다. 모든 값 칸은 섞을 수 있는 형식이거나 섞기가 따로 다루는 칸이다 */
 SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
 {
-    const PropertyListView valueList    = PostProcessSettings::StaticType()->getProperties();
-    const PropertyListView overrideList = PostProcessOverrides::StaticType()->getProperties();
-    SW_REQUIRE_EQUAL( valueList.size(), overrideList.size() );
+    const PropertyListView listValue    = PostProcessSettings::StaticType()->getProperties();
+    const PropertyListView listOverride = PostProcessOverrides::StaticType()->getProperties();
+    SW_REQUIRE_EQUAL( listValue.size(), listOverride.size() );
     PostProcessSettings       scratch;
     const PostProcessSettings other;
-    for ( size_t index = 0; index < valueList.size(); ++index )
+    for ( size_t index = 0; index < listValue.size(); ++index )
     {
-        const string_view valueName = valueList[index]._name.view();
+        const string_view valueName = listValue[index]._name.view();
         SW_REQUIRE_TRUE( valueName.size() > 1 && valueName[0] == '_' );
         string expected = "_b";
         expected.push_back( CharUtil::toUpper( valueName[1] ) );
         expected.append( valueName.substr( 2 ) );
-        SW_EXPECT_EQUAL( string_view( expected ), overrideList[index]._name.view() );
-        SW_EXPECT_TRUE( overrideList[index]._bIsBitField == SW_TRUE );
+        SW_EXPECT_EQUAL( string_view( expected ), listOverride[index]._name.view() );
+        SW_EXPECT_TRUE( listOverride[index]._bIsBitField == SW_TRUE );
         // 섞을 수 없는 칸은 경로(DataPath) · 톤 곡선(종류) · 후처리 머티리얼 목록뿐이다. 섞기가 주소로 골라 따로 다룬다. 다른 형식을 더하면 blendOverrides 에 줄을 더하고 여기를 넓힌다.
-        const bool bHandledByAddress = valueList[index]._typeName.view() == "DataPath" || valueName == "_toneCurve" || valueName == "_blendableList";
+        const bool bHandledByAddress = listValue[index]._typeName.view() == "DataPath" || valueName == "_toneCurve" || valueName == "_listBlendable";
         if ( bHandledByAddress == false )
         {
-            const PropertyInfo& prop = valueList[index];
+            const PropertyInfo& prop = listValue[index];
             SW_EXPECT_TRUE( PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &scratch ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &scratch ) ) ),
                                                                  ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ) );
         }
@@ -164,19 +164,19 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesAddByWeight )
 {
     vector<PostProcessBlendable> list;
     list.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
-    vector<PostProcessBlendable> volumes;
-    volumes.push_back( makeBlendable( "engine/materials/post_process/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
-    volumes.push_back( makeBlendable( "engine/materials/post_process/b.material", 0.8f, PostProcessBlendableLocation::BeforeTonemap ) );
-    PostProcessBlendable::blendList( list, volumes, 0.5f, false );
+    vector<PostProcessBlendable> listVolume;
+    listVolume.push_back( makeBlendable( "engine/materials/post_process/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    listVolume.push_back( makeBlendable( "engine/materials/post_process/b.material", 0.8f, PostProcessBlendableLocation::BeforeTonemap ) );
+    PostProcessBlendable::blendList( list, listVolume, 0.5f, false );
     SW_EXPECT_NEAR( 0.5f, findWeight( list, "engine/materials/post_process/a.material" ), 1.0e-5f ); // 1 → 0 의 절반
     SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/post_process/b.material" ), 1.0e-5f ); // 0 → 0.8 의 절반
     SW_EXPECT_TRUE( PostProcessBlendable::hasActive( list, PostProcessBlendableLocation::BeforeTonemap ) );
     SW_EXPECT_FALSE( PostProcessBlendable::hasActive( list, PostProcessBlendableLocation::ReplacingTonemap ) );
 
     // 같은 경로라도 자리가 다르면 다른 항목이다. 무게가 0 이 된 항목은 지워진다.
-    vector<PostProcessBlendable> offList;
-    offList.push_back( makeBlendable( "engine/materials/post_process/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
-    PostProcessBlendable::blendList( list, offList, 1.0f, false );
+    vector<PostProcessBlendable> listOff;
+    listOff.push_back( makeBlendable( "engine/materials/post_process/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    PostProcessBlendable::blendList( list, listOff, 1.0f, false );
     SW_EXPECT_NEAR( -1.0f, findWeight( list, "engine/materials/post_process/a.material" ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/post_process/b.material" ), 1.0e-5f );
 }
@@ -185,15 +185,15 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesAddByWeight )
 SW_TEST_CASE( PostProcessVolumeTest, PoseBlendFadesMissingBlendables )
 {
     PostProcessSettings from;
-    from._blendableList.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    from._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
     PostProcessSettings to;
-    to._blendableList.push_back( makeBlendable( "engine/materials/post_process/b.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    to._listBlendable.push_back( makeBlendable( "engine/materials/post_process/b.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
     const PostProcessSettings quarter = PostProcessSettings::blend( from, to, 0.25f );
-    SW_EXPECT_NEAR( 0.75f, findWeight( quarter._blendableList, "engine/materials/post_process/a.material" ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.25f, findWeight( quarter._blendableList, "engine/materials/post_process/b.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.75f, findWeight( quarter._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, findWeight( quarter._listBlendable, "engine/materials/post_process/b.material" ), 1.0e-5f );
     const PostProcessSettings full = PostProcessSettings::blend( from, to, 1.0f );
-    SW_EXPECT_NEAR( -1.0f, findWeight( full._blendableList, "engine/materials/post_process/a.material" ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, findWeight( full._blendableList, "engine/materials/post_process/b.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( -1.0f, findWeight( full._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, findWeight( full._listBlendable, "engine/materials/post_process/b.material" ), 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 볼륨은 목록 칸을 켜야 머티리얼을 더한다 — 켜지 않은 볼륨은 카메라 목록 그대로다 */
@@ -203,16 +203,16 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverrideFlag )
     PostProcessVolumeComponent* pVolume = addVolume( manager, "Volume", float3{} );
     SW_REQUIRE_NOT_NULL( pVolume );
     PostProcessSettings values;
-    values._blendableList.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
+    values._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
     PostProcessOverrides overrides;
     pVolume->setSettings( values, overrides );
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
-    SW_EXPECT_TRUE( PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._blendableList.empty() );
+    SW_EXPECT_TRUE( PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._listBlendable.empty() );
 
     overrides._bBlendableList = SW_TRUE;
     pVolume->setSettings( values, overrides );
     const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
-    SW_EXPECT_NEAR( 1.0f, findWeight( resolved._blendableList, "engine/materials/post_process/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, findWeight( resolved._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 포즈 블렌드는 모든 칸을 섞고, 레터박스는 한쪽에만 있으면 절반에서 바꾼다 */

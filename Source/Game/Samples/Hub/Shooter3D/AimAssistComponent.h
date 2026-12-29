@@ -49,7 +49,7 @@ namespace sw
          * @brief 대상을 고르거나 넘기고, 조종 회전에 더할 (요, 피치) 라디안을 돌려줍니다. 조준 중이 아니면 대상을 놓습니다.
          * @details 가려진 동안(유예)에는 끌어당기지 않습니다. 벽 너머로 시선이 따라가지 않게 합니다.
          */
-        [[nodiscard]] float2 update( const AimAssistFrame& frame, const vector<LockOnCandidate>& candidates );
+        [[nodiscard]] float2 update( const AimAssistFrame& frame, const vector<LockOnCandidate>& listCandidate );
 
         uint64 getTarget() const { return _selector.getTarget(); }
         FUNCTION( Watch = "AimAssist.HasTarget", Tooltip = "True while aim assist holds a target" )

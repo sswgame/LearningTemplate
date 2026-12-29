@@ -68,9 +68,9 @@ namespace sw
         template <class... TInterface>
         struct ProviderKitList
         {
-            static constexpr const utf8* kNames[sizeof...( TInterface ) + 1] = { std::remove_const_t<TInterface>::kProviderKit..., nullptr };
+            static constexpr const utf8* kArrName[sizeof...( TInterface ) + 1] = { std::remove_const_t<TInterface>::kProviderKit..., nullptr };
 
-            static span<const utf8* const> get() { return { kNames, sizeof...( TInterface ) }; }
+            static span<const utf8* const> get() { return { kArrName, sizeof...( TInterface ) }; }
         };
     } // namespace ServerKitInterfaceList
 

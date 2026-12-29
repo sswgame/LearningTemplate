@@ -62,6 +62,6 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Proximity Static", DisplayName = "Burst Count", Tooltip = "Runtime, static bursts played" )
         int32 _burstCount{ 0 };
         PROPERTY( Transient )
-        vector<GameObject*> _taggedList{};
+        vector<GameObject*> _listTagged{};
     };
 } // namespace sw

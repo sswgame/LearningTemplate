@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,0"
 					                 _localRotation="-0.45,0,0"
 					                 _localScale="1,1,1"
@@ -20,12 +20,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.803281,-2.084012,0"
 					                           _localScale="1,1,1"
@@ -37,12 +37,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkyComponent _localID="14376368575749838118" _intensity="1"
 					              _groundColor="0.3,0.27,0.24,1"
 					              _mode="Atmosphere"
@@ -50,12 +50,12 @@
 						<_atmosphere _rayleighScale="1" _mieScale="1" _mieAnisotropy="0.76" _sunIntensity="20" _observerAltitudeKm="0" _sunDiscAngle="1.71887335" _planetRadiusKm="6360" _atmosphereHeightKm="60" />
 						<_clouds _mode="Volumetric" _coverage="0.5" _altitudeKm="2" _scale="0.4" _opacity="0.9" _windDirection="0" _windSpeedKmPerSecond="0" _softness="0.15" _thicknessKm="1.5" _extinctionPerKm="18" />
 					</SkyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Tower">
 			<GameObject _schemaVersion="0" _name="Tower" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304"
 					               _localPosition="2,5,12"
 					               _localRotation="0,0.4,0"
@@ -65,7 +65,7 @@
 					               _meshID="Cube"
 					               _materialPath="guid:51749176fa5a59f663092304d160221f"
 					               _boundsRadius="6" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

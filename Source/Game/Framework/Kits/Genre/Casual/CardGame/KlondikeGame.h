@@ -45,9 +45,9 @@ namespace sw
         static constexpr int32 kColumnCount     = 7;
         static constexpr int32 kFoundationCount = 4;
 
-        CardPile _tableaus[kColumnCount]{};
-        int32    _faceDownCounts[kColumnCount]{};  ///< 열마다 아래에서부터 뒤집혀 있는 장수이다
-        CardPile _foundations[kFoundationCount]{}; ///< index 가 무늬(StandardSuit)이다
+        CardPile _arrTableau[kColumnCount]{};
+        int32    _arrFaceDownCount[kColumnCount]{};  ///< 열마다 아래에서부터 뒤집혀 있는 장수이다
+        CardPile _arrFoundation[kFoundationCount]{}; ///< index 가 무늬(StandardSuit)이다
         CardPile _stock{};
         CardPile _waste{};
         int32    _recycleCount{ 0 };
@@ -101,7 +101,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         const KlondikeState& getState() const { return _state; }
-        int32                getUndoCount() const { return static_cast<int32>( _histories.size() ); }
+        int32                getUndoCount() const { return static_cast<int32>( _listHistory.size() ); }
         /** @brief 판이 바뀔 때마다 오르는 번호입니다(옮기기 · 뽑기 · 되돌리기 · 새 판 · 읽기). 같은 번호면 판이 같아 HUD 글을 다시 짜지 않아도 됩니다. 저장하지 않습니다. */
         uint32 getRevision() const { return _revision; }
 
@@ -112,7 +112,7 @@ namespace sw
         void moveToFoundation( const Card& card );
 
     private:
-        vector<KlondikeState> _histories;
+        vector<KlondikeState> _listHistory;
         KlondikeState         _state;
         KlondikeRules         _settings;
         uint32                _revision;

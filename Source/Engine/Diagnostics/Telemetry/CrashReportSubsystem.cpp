@@ -36,12 +36,12 @@ namespace sw
         struct CrashReportSubsystemInternal
         {
             // 열거자 순서의 이름 표 — 항목 수가 열거자 수와 다르면 컴파일이 멈춘다.
-            static constexpr auto kConsentNames = EnumArray<CrashReportConsent, const utf8*>::makeKeyed( {
+            static constexpr auto kArrConsentName = EnumArray<CrashReportConsent, const utf8*>::makeKeyed( {
                 {CrashReportConsent::Local, "local"},
                 {  CrashReportConsent::Ask,   "ask"},
                 { CrashReportConsent::Send,  "send"},
             } );
-            static constexpr auto kStateNames   = EnumArray<CrashReportState, const utf8*>::makeKeyed( {
+            static constexpr auto kArrStateName   = EnumArray<CrashReportState, const utf8*>::makeKeyed( {
                 {           CrashReportState::Local,            "local"},
                 {CrashReportState::AwaitingDecision, "awaitingDecision"},
                 {          CrashReportState::Queued,           "queued"},
@@ -55,7 +55,7 @@ namespace sw
                 const utf8* _pExtension;
                 const utf8* _pReportFileName;
             };
-            static constexpr CrashFileType kCrashFiles[] = {
+            static constexpr CrashFileType kArrCrashFile[] = {
                 {            "txt",             "crash.txt"},
                 {            "dmp",             "crash.dmp"},
                 {      "stack.txt",       "crash.stack.txt"},
@@ -63,14 +63,14 @@ namespace sw
             };
 
             /**
-             * @brief 이름 표 @p names 에서 @p text 의 열거자를 찾습니다. 모르는 이름이면 false 입니다.
+             * @brief 이름 표 @p arrName 에서 @p text 의 열거자를 찾습니다. 모르는 이름이면 false 입니다.
              * @details 리플렉션 `ENUM()` 이름(PascalCase)을 쓰지 않는다 — 글은 사용자 설정 선택지 · 번역 키(`settings.privacy.crashReports.local`) · 매니페스트에 저장된 소문자 값이다.
              */
             template <typename E>
-            [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& names, string_view text, E& outValue )
+            [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& arrName, string_view text, E& outValue )
             {
                 return EnumTableUtil::tryGetEnumIf( [&]( E value )
-                { return StringUtil::equals( text, names[value] ); }, outValue );
+                { return StringUtil::equals( text, arrName[value] ); }, outValue );
             }
 
             static AbsolutePath makeCrashFilePath( const AbsolutePath& folder, string_view sessionID, const utf8* pExtension )
@@ -141,8 +141,8 @@ namespace sw
                 if ( text.empty() )
                     return nullopt;
                 const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportManifest>() }; // 보고 프로세스는 엔진 없이 돈다
-                vector<string>                  ignoredKeys;
-                auto [manifest, bRead] = JSONFields::readExternalText<CrashReportManifest>( text, path.str(), ignoredKeys );
+                vector<string>                  listIgnoredKey;
+                auto [manifest, bRead] = JSONFields::readExternalText<CrashReportManifest>( text, path.str(), listIgnoredKey );
                 return bRead ? optional<CrashReportManifest>{ std::move( manifest ) } : nullopt;
             }
 
@@ -162,12 +162,12 @@ namespace sw
             /** @brief 매니페스트가 적은 파일들입니다. `files` 를 적지 않았으면 빈 목록, 읽지 못하면 비어 있습니다(읽기가 알린다). 모르는 키는 `loadManifest` 처럼 넘긴다. */
             [[nodiscard]] static optional<vector<CrashReportFileEntry>> readFileEntries( const CrashReportManifest& manifest, string_view sourceName )
             {
-                vector<CrashReportFileEntry>    fileList;
-                vector<string>                  ignoredKeys;
+                vector<CrashReportFileEntry>    listFile;
+                vector<string>                  listIgnoredKey;
                 const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportFileEntry>() };
-                if ( manifest._files.empty() == false && JSONFields::readExternalListText( manifest._files, sourceName, fileList, ignoredKeys ) == false )
+                if ( manifest._files.empty() == false && JSONFields::readExternalListText( manifest._files, sourceName, listFile, listIgnoredKey ) == false )
                     return nullopt;
-                return fileList;
+                return listFile;
             }
 
             static string readText( const AbsolutePath& path )
@@ -183,23 +183,23 @@ namespace sw
             static CrashReportState getState( const CrashReportManifest& manifest )
             {
                 CrashReportState state = CrashReportState::Local;
-                (void)parseName( kStateNames, manifest._state, state ); // 모르는 이름이면 Local 로 둔다 — 보내지 않는 쪽이 안전하다
+                (void)parseName( kArrStateName, manifest._state, state ); // 모르는 이름이면 Local 로 둔다 — 보내지 않는 쪽이 안전하다
                 return state;
             }
 
             /** @brief 묶음 폴더들(이름 `crash_*`)입니다. */
-            static void collectReportFolders( const AbsolutePath& reportsFolder, vector<AbsolutePath>& outFolders )
+            static void collectReportFolders( const AbsolutePath& reportsFolder, vector<AbsolutePath>& outListFolder )
             {
-                outFolders.clear();
-                vector<AbsolutePath> folders;
-                if ( FileUtil::isFolder( reportsFolder ) == false || FileUtil::collectFolders( reportsFolder, folders, ScanDepth::TopOnly ) == false )
+                outListFolder.clear();
+                vector<AbsolutePath> listFolder;
+                if ( FileUtil::isFolder( reportsFolder ) == false || FileUtil::collectFolders( reportsFolder, listFolder, ScanDepth::TopOnly ) == false )
                     return;
-                for ( const AbsolutePath& folder : folders )
+                for ( const AbsolutePath& folder : listFolder )
                 {
                     if ( StringUtil::startsWith( PathUtil::getFileNamePart( folder.str() ), CrashReportSubsystem::kReportFolderPrefix ) )
-                        outFolders.push_back( folder );
+                        outListFolder.push_back( folder );
                 }
-                VectorUtil::sort( outFolders );
+                VectorUtil::sort( outListFolder );
             }
 
             /** @brief 묶음이 담는 로그 파일 이름입니다. */
@@ -208,7 +208,7 @@ namespace sw
             /** @brief 묶음 폴더가 담을 수 있는 파일 이름(묶기가 쓰는 이름)이면 true 입니다. 매니페스트의 `files[].name` 은 이 이름만 받는다. */
             [[nodiscard]] static bool isReportFileName( string_view name )
             {
-                for ( const CrashFileType& type : kCrashFiles )
+                for ( const CrashFileType& type : kArrCrashFile )
                 {
                     if ( StringUtil::equals( name, type._pReportFileName ) )
                         return true;
@@ -239,34 +239,34 @@ namespace sw
              */
             static string collectSessionLog( const AbsolutePath& crashFolder, string_view sessionID, const AbsolutePath& fixedLogPath, uint64 maxBytes )
             {
-                vector<AbsolutePath> logs;
+                vector<AbsolutePath> listLog;
                 if ( fixedLogPath.empty() == false )
                 {
-                    logs.push_back( fixedLogPath );
+                    listLog.push_back( fixedLogPath );
                 }
                 else
                 {
-                    vector<AbsolutePath> fileList;
-                    if ( FileUtil::collectFiles( crashFolder, "", fileList, ScanDepth::TopOnly ) == false )
+                    vector<AbsolutePath> listFile;
+                    if ( FileUtil::collectFiles( crashFolder, "", listFile, ScanDepth::TopOnly ) == false )
                         return {};
-                    VectorUtil::sort( fileList );
+                    VectorUtil::sort( listFile );
                     string suffix( "_" );
                     suffix += sessionID;
                     suffix += ".txt";
-                    for ( const AbsolutePath& path : fileList )
+                    for ( const AbsolutePath& path : listFile )
                     {
                         const string name{ PathUtil::getFileNamePart( path.str() ) };
                         const bool   bDumpName = StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) == false && StringUtil::endsWith( name, suffix );
                         if ( bDumpName == false || FileUtil::isPathUnderFolder( crashFolder, path ) == false )
                             continue;
-                        logs.push_back( path );
+                        listLog.push_back( path );
                     }
                 }
                 string log;
                 uint64 totalBytes = 0;
-                for ( size_t index = logs.size(); index-- > 0; )
+                for ( size_t index = listLog.size(); index-- > 0; )
                 {
-                    totalBytes += prependTail( logs[index], maxBytes - log.size(), log );
+                    totalBytes += prependTail( listLog[index], maxBytes - log.size(), log );
                 }
                 if ( totalBytes > log.size() )
                 {
@@ -281,17 +281,17 @@ namespace sw
 
     const utf8* CrashReportSubsystem::toString( CrashReportConsent consent )
     {
-        return CrashReportSubsystemInternal::kConsentNames[consent];
+        return CrashReportSubsystemInternal::kArrConsentName[consent];
     }
 
     const utf8* CrashReportSubsystem::toString( CrashReportState state )
     {
-        return CrashReportSubsystemInternal::kStateNames[state];
+        return CrashReportSubsystemInternal::kArrStateName[state];
     }
 
     bool CrashReportSubsystem::parseCrashReportConsent( string_view text, CrashReportConsent& outConsent )
     {
-        return CrashReportSubsystemInternal::parseName( CrashReportSubsystemInternal::kConsentNames, text, outConsent );
+        return CrashReportSubsystemInternal::parseName( CrashReportSubsystemInternal::kArrConsentName, text, outConsent );
     }
 
     CrashReportSubsystem::CrashReportSubsystem()
@@ -337,11 +337,11 @@ namespace sw
         const bool bNoCrashFolder = _bInitialized == SW_FALSE || _crashFolder.empty() || FileUtil::isFolder( _crashFolder ) == false;
         if ( bNoCrashFolder )
             return 0;
-        vector<AbsolutePath> fileList;
-        if ( FileUtil::collectFiles( _crashFolder, "", fileList, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath> listFile;
+        if ( FileUtil::collectFiles( _crashFolder, "", listFile, ScanDepth::TopOnly ) == false )
             return 0;
         uint32 createdCount = 0;
-        for ( const AbsolutePath& path : fileList )
+        for ( const AbsolutePath& path : listFile )
         {
             string sessionID;
             if ( Internal::tryGetSessionOfContextFile( PathUtil::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
@@ -416,8 +416,8 @@ namespace sw
         // 로그는 복사만 한다. 로그 폴더의 것은 로그 정리가 맡는다.
         JSONDocument            filesDocument;
         const JSONValue         files = filesDocument.makeArray();
-        vector<FileWriteTarget> copiedSources; // 지울 원본은 가둔 판정 때 연 폴더로 지운다(판정 뒤 링크를 바꿔도 밖을 지우지 않는다)
-        for ( const Internal::CrashFileType& type : Internal::kCrashFiles )
+        vector<FileWriteTarget> listCopiedSource; // 지울 원본은 가둔 판정 때 연 폴더로 지운다(판정 뒤 링크를 바꿔도 밖을 지우지 않는다)
+        for ( const Internal::CrashFileType& type : Internal::kArrCrashFile )
         {
             const AbsolutePath source = Internal::makeCrashFilePath( _crashFolder, sessionID, type._pExtension );
             if ( FileUtil::exists( source ) == false )
@@ -436,7 +436,7 @@ namespace sw
             }
             if ( StringUtil::equals( type._pExtension, "breadcrumbs.txt" ) )
                 manifest._breadcrumbCount = StringUtil::countChar( Internal::readText( target ), '\n' );
-            copiedSources.push_back( std::move( *sourceTarget ) );
+            listCopiedSource.push_back( std::move( *sourceTarget ) );
             uint64   byteCount = 0;
             FileStat targetStat{};
             if ( FileUtil::tryGetFileStat( target, targetStat ) )
@@ -460,7 +460,7 @@ namespace sw
             SW_LOG_WARNING_ID( "CrashReport.CrashReportManifestCould", "Crash report: manifest of '%#' could not be written", reportFolder.c_str() );
             return false;
         }
-        for ( const FileWriteTarget& source : copiedSources )
+        for ( const FileWriteTarget& source : listCopiedSource )
         {
             (void)FileUtil::removeFile( source ); // 실패는 removeFile 이 경고로 남긴다. 사본과 매니페스트는 이미 묶음에 있다
         }
@@ -472,9 +472,9 @@ namespace sw
     void CrashReportSubsystem::applyConsentToExisting()
     {
         using Internal = CrashReportSubsystemInternal;
-        vector<AbsolutePath> folders;
-        Internal::collectReportFolders( _reportsFolder, folders );
-        for ( const AbsolutePath& folder : folders )
+        vector<AbsolutePath> listFolder;
+        Internal::collectReportFolders( _reportsFolder, listFolder );
+        for ( const AbsolutePath& folder : listFolder )
         {
             optional<CrashReportManifest> manifest = Internal::loadManifest( folder );
             if ( manifest.has_value() == false )
@@ -496,42 +496,42 @@ namespace sw
     void CrashReportSubsystem::enforceReportCap()
     {
         using Internal = CrashReportSubsystemInternal;
-        vector<AbsolutePath> folders;
-        Internal::collectReportFolders( _reportsFolder, folders );
-        if ( folders.size() <= kMaxReports )
+        vector<AbsolutePath> listFolder;
+        Internal::collectReportFolders( _reportsFolder, listFolder );
+        if ( listFolder.size() <= kMaxReports )
             return;
         // 크래시 시각 순으로 — 오래된 것부터 지운다.
-        vector<pair<uint64, AbsolutePath>> byTimeList;
-        for ( const AbsolutePath& folder : folders )
+        vector<pair<uint64, AbsolutePath>> listByTime;
+        for ( const AbsolutePath& folder : listFolder )
         {
             // 매니페스트를 읽지 못한 묶음은 가장 오래된 것으로 쳐 먼저 지운다(보낼 수 없는 묶음이다).
             const optional<CrashReportManifest> manifest = Internal::loadManifest( folder );
-            byTimeList.push_back( { manifest.has_value() ? manifest->_crashTime : uint64{ 0 }, folder } );
+            listByTime.push_back( { manifest.has_value() ? manifest->_crashTime : uint64{ 0 }, folder } );
         }
-        VectorUtil::sort( byTimeList );
-        vector<AbsolutePath> claimedList;
-        for ( size_t index = 0; index + kMaxReports < byTimeList.size(); ++index )
+        VectorUtil::sort( listByTime );
+        vector<AbsolutePath> listClaimed;
+        for ( size_t index = 0; index + kMaxReports < listByTime.size(); ++index )
         {
             // 같은 폴더를 쓰는 다른 프로세스(서버 · 클라이언트를 함께 띄운 실행)도 같은 묶음을 정리한다 — 이름을 옮긴 하나만 지운다. 옮기지 못했으면 남이 지우는 중이거나 읽는 중이다(다음 정리가 다시 본다).
-            const AbsolutePath&                      report     = byTimeList[index].second;
+            const AbsolutePath&                      report     = listByTime[index].second;
             const string_view                        reportName = PathUtil::getFileNamePart( report.str() );
             StringBuilder<constant::buffer::kMax256> claimedName;
             claimedName.appendFormat( "removing_%#", reportName );
             const AbsolutePath claimed = report.getParent().join( claimedName.view() );
             if ( FileUtil::renamePath( report, claimed ).has_value() )
-                claimedList.push_back( claimed );
+                listClaimed.push_back( claimed );
         }
-        vector<uint8> removedList; // 실패는 removeFolder 가 경고로 남긴다
-        (void)engine::PathRemovalUtil::removePaths( claimedList, engine::PathRemovalType::Folder, removedList );
+        vector<uint8> listRemoved; // 실패는 removeFolder 가 경고로 남긴다
+        (void)engine::PathRemovalUtil::removePaths( listClaimed, engine::PathRemovalType::Folder, listRemoved );
     }
 
-    void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outReports ) const
+    void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outListReport ) const
     {
         using Internal = CrashReportSubsystemInternal;
-        outReports.clear();
-        vector<AbsolutePath> folders;
-        Internal::collectReportFolders( _reportsFolder, folders );
-        for ( const AbsolutePath& folder : folders )
+        outListReport.clear();
+        vector<AbsolutePath> listFolder;
+        Internal::collectReportFolders( _reportsFolder, listFolder );
+        for ( const AbsolutePath& folder : listFolder )
         {
             const optional<CrashReportManifest> manifest = Internal::loadManifest( folder );
             if ( manifest.has_value() == false )
@@ -544,9 +544,9 @@ namespace sw
             summary._crashTime = manifest->_crashTime;
             summary._attempts  = manifest->_attempts;
             summary._state     = Internal::getState( *manifest );
-            outReports.push_back( summary );
+            outListReport.push_back( summary );
         }
-        VectorUtil::sort<SortStability::Stable>( outReports, Internal::CrashTimeLess{} );
+        VectorUtil::sort<SortStability::Stable>( outListReport, Internal::CrashTimeLess{} );
     }
 
     bool CrashReportSubsystem::decide( string_view sessionID, bool bSend )
@@ -562,10 +562,10 @@ namespace sw
 
     uint32 CrashReportSubsystem::countPendingUploads() const
     {
-        vector<CrashReportSummary> reports;
-        collectReports( reports );
+        vector<CrashReportSummary> listReport;
+        collectReports( listReport );
         uint32 count = 0;
-        for ( const CrashReportSummary& report : reports )
+        for ( const CrashReportSummary& report : listReport )
         {
             count += report._state == CrashReportState::Queued && report._attempts < kMaxAttempts ? 1u : 0u;
         }
@@ -587,10 +587,10 @@ namespace sw
     uint32 CrashReportSubsystem::runReporter( const AbsolutePath& reportsFolder, IUploader<CrashReportPayload>& uploader )
     {
         using Internal = CrashReportSubsystemInternal;
-        vector<AbsolutePath> folders;
-        Internal::collectReportFolders( reportsFolder.join( {} ), folders );
+        vector<AbsolutePath> listFolder;
+        Internal::collectReportFolders( reportsFolder.join( {} ), listFolder );
         uint32 sentCount = 0;
-        for ( const AbsolutePath& folder : folders )
+        for ( const AbsolutePath& folder : listFolder )
         {
             if ( FileUtil::isPathUnderFolder( reportsFolder, folder ) == false )
             {
@@ -612,17 +612,17 @@ namespace sw
             }
             report._manifest = std::move( *manifestText );
             // 매니페스트는 디스크의 글이다. 묶기가 쓰는 이름만 받고, 링크를 푼 실제 경로도 묶음 폴더 안이어야 읽어 올린다.
-            const optional<vector<CrashReportFileEntry>> fileList = Internal::readFileEntries( *manifest, folder.str() );
-            if ( fileList.has_value() == false )
+            const optional<vector<CrashReportFileEntry>> listFile = Internal::readFileEntries( *manifest, folder.str() );
+            if ( listFile.has_value() == false )
                 continue; // 깨진 목록은 보내지 않는다(읽기가 알렸다)
             bool bFilesValid = true;
-            for ( size_t index = 0; index < fileList->size() && bFilesValid; ++index )
+            for ( size_t index = 0; index < listFile->size() && bFilesValid; ++index )
             {
-                const string&      name = ( *fileList )[index]._name;
+                const string&      name = ( *listFile )[index]._name;
                 const AbsolutePath path = folder.join( name );
                 bFilesValid             = Internal::isReportFileName( name ) && FileUtil::isPathUnderFolder( folder, path );
                 if ( bFilesValid )
-                    report._filePaths.push_back( path );
+                    report._listFilePath.push_back( path );
                 else
                     SW_LOG_ERROR_ID( "CrashReport.ManifestFileRejected", "Crash report manifest in %# lists '%#', which is not a bundle file inside the folder - not sent", folder.str(), name );
             }
@@ -676,8 +676,8 @@ namespace sw
 
     span<const utf8* const> CrashReportStartupSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { UserSettingsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { UserSettingsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     uint32 CrashReportStartupSubsystem::start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable )

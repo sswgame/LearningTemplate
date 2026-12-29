@@ -40,13 +40,13 @@ namespace sw
         uint64         getRevision() const { return _status._revision; }
         /** @brief 화면이 이 모델을 약하게 빌리는 출처입니다(`WeakRef`) — 모델이 화면보다 먼저 사라져도 화면이 사라진 모델을 부르지 않는다. */
         WeakRefSource&                 getWeakRefSource() { return _weakRefSource; }
-        const vector<ServerListEntry>& getEntries() const { return _entries; }
+        const vector<ServerListEntry>& getEntries() const { return _listEntry; }
 
     private:
         void onServerList( const OnlineResult<ServerListReply>& result );
 
     private:
-        vector<ServerListEntry> _entries;
+        vector<ServerListEntry> _listEntry;
         ServerDirectoryClient*  _pClient;
         OnlineLoadStatus        _status;
         WeakRefSource           _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다

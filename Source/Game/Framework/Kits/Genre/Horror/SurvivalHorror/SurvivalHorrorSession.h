@@ -155,7 +155,7 @@ namespace sw
         /** @brief 가방의 열쇠로 자물쇠를 엽니다. 플래그를 세우고(`AreaGraph` 연결이 읽습니다), 정의에 따라 열쇠를 씁니다. */
         SurvivalHorrorPuzzleResult useKey( const hashed_string& lockID );
         /** @brief 다이얼 자물쇠에 번호를 넣습니다. */
-        SurvivalHorrorPuzzleResult enterDialCode( const hashed_string& lockID, const vector<int32>& digits );
+        SurvivalHorrorPuzzleResult enterDialCode( const hashed_string& lockID, const vector<int32>& listDigit );
         /**
          * @brief 순서 퍼즐의 버튼 @p step(걸음 회로의 트리거 노드 id)을 누르고 결과를 그 자리에서 돌려줍니다. 틀리면 벌칙을 받고 회로가 처음 상태로 돌아갑니다.
          * @details 걸음 회로는 이벤트로 돈다(시간으로 돌지 않는다). 누름 하나가 충격 + 스텝이고, 결과를 읽은 뒤 충격이 빠진 정리 스텝을 한 번 더 돌린다.
@@ -182,7 +182,7 @@ namespace sw
          */
         SurvivalHorrorPuzzleResult submitDeduction( const hashed_string& deductionID, const hashed_string& answer );
 
-        void pollEvents( vector<SurvivalHorrorEvent>& outEvents );
+        void pollEvents( vector<SurvivalHorrorEvent>& outListEvent );
 
         /**
          * @brief 정신력과 배터리 게이지, 본 괴물, 읽은 문서, 단서, 푼 퍼즐(이름 순), 다이얼 시도(이름 순), 순서 퍼즐의 걸음 회로 상태(카탈로그 순서), 단서 연결, 현재 위치, 체력, 세이브 수,
@@ -216,7 +216,7 @@ namespace sw
         struct SequenceState
         {
             Gimmick                    _circuit{};
-            vector<GimmickFlagBinding> _flags{};
+            vector<GimmickFlagBinding> _listFlag{};
             int32                      _orderNode{ 0 }; ///< 결과를 내는 `Sequence` 노드(카탈로그가 하나뿐임을 보았다)
             int32                      _donePort{ 0 };  ///< `_orderNode` 의 `Done` 출력 포트 번호(판을 열 때 `Gimmick::resolveOutput` 으로 한 번 푼다)
             int32                      _stepPort{ 0 };  ///< `_orderNode` 의 `OnStep` 출력 포트 번호
@@ -224,15 +224,15 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        unordered_set<hashed_string> _seenMonsterSet;
+        unordered_set<hashed_string> _uniqueSeenMonster;
         PROPERTY( CustomState )
-        unordered_set<hashed_string> _readDocumentSet;
+        unordered_set<hashed_string> _uniqueReadDocument;
         PROPERTY( CustomState )
-        unordered_set<hashed_string> _solvedPuzzleSet;
+        unordered_set<hashed_string> _uniqueSolvedPuzzle;
         PROPERTY( CustomState )
-        unordered_map<hashed_string, int32> _dialAttemptMap; ///< 다이얼 자물쇠별 틀린 횟수
+        unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
         PROPERTY( CustomState )
-        vector<SequenceState> _sequences; ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
+        vector<SequenceState> _listSequence; ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         ClueBoard _clueBoard{}; ///< 가진 단서와 연결(공용 단서 보드)
         PROPERTY( Transient )

@@ -83,10 +83,10 @@ namespace sw::editor
     /** @brief 화면 도구가 이번 프레임에 그릴 값입니다(`gather`). */
     struct MeshModifierHandleViewState
     {
-        vector<MeshModifierRangeShape> _ranges;   ///< 범위 도형
-        vector<MeshModifierHandle>     _handles;  ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
-        vector<float3>                 _points;   ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
-        MeshModifierHandle             _active{}; ///< 끄는 손잡이(`_bDragging` 일 때만)
+        vector<MeshModifierRangeShape> _listRange;  ///< 범위 도형
+        vector<MeshModifierHandle>     _listHandle; ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
+        vector<float3>                 _listPoint;  ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
+        MeshModifierHandle             _active{};   ///< 끄는 손잡이(`_bDragging` 일 때만)
         float3                         _centerWorld{ 0.0f, 0.0f, 0.0f };
         float3                         _axisFrom{ 0.0f, 0.0f, 0.0f }; ///< 주축 선(기존 표시)
         float3                         _axisTo{ 0.0f, 0.0f, 0.0f };
@@ -128,12 +128,12 @@ namespace sw::editor
          * @brief 끄는 중의 한 프레임입니다. 대상이 없어졌거나 다른 모디파이어로 바뀌었거나 단추를 놓았으면 놓기를, 아니면 끌기를 냅니다.
          * @return 끌기가 이어지면 true 입니다(끄지 않는 중이면 아무것도 내지 않고 false).
          */
-        static bool step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outCommands );
+        static bool step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand );
         /** @brief 누름입니다 — 손잡이 @p hoveredHandle 이 있으면 그것을, 없고 제어점 @p hoveredPoint 가 있으면 그 점을 골라 평면 끌기로 잡는다. 둘 다 없으면 아무것도 내지 않는다. */
         static void press( const MeshModifierHandleViewState& state, optional<int32> hoveredHandle, optional<int32> hoveredPoint, const Ray& ray,
-                           vector<MeshModifierHandleCommand>& outCommands );
+                           vector<MeshModifierHandleCommand>& outListCommand );
         /** @brief 명령들을 차례로 적용합니다(에디터 범위의 세션 — 바로 앞 `gather` 의 공간 정보를 쓴다). */
-        static void apply( const vector<MeshModifierHandleCommand>& commands );
+        static void apply( const vector<MeshModifierHandleCommand>& listCommand );
         /** @brief 손잡이 · 제어점을 끄는 중이면 true 입니다. 세션의 편집 창구가 끄는 구간을 쥘지 정할 때 읽는다(`MeshModifierEditorSubsystem::applyEdit`). */
         [[nodiscard]] static bool isDragging();
     };

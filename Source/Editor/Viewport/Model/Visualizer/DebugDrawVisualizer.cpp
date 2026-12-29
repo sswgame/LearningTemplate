@@ -47,10 +47,10 @@ namespace sw::editor
                     return;
 
                 // 펼치는 규칙(구는 축마다 대원 하나, 2D 뷰는 XY 원 하나)은 큐 한 곳에 있다. 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
-                vector<DebugLine>& debugLines = args._pTools->getDebugLineScratch();
-                debugLines.clear();
-                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, debugLines );
-                for ( const DebugLine& debugLine : debugLines )
+                vector<DebugLine>& listDebugLine = args._pTools->getDebugLineScratch();
+                listDebugLine.clear();
+                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, listDebugLine );
+                for ( const DebugLine& debugLine : listDebugLine )
                 {
                     EditorVisualizerLine line{};
                     line._from     = debugLine._from;
@@ -61,17 +61,17 @@ namespace sw::editor
                 }
                 for ( const DebugText& text : args._pDebugDrawQueue->getVisibleTexts() )
                 {
-                    outDrawList._texts.push_back( EditorVisualizerText{ text._position, text._color, text._text, EditorVisualizerStatSlot::DebugDraw } );
+                    outDrawList._listText.push_back( EditorVisualizerText{ text._position, text._color, text._text, EditorVisualizerStatSlot::DebugDraw } );
                 }
             }
 
             /**
              * @brief 씬 뷰 카메라 앞 6 m 에 디버그 도형 네 개(상자, 화살표, 구, 글자)와 오버레이 값 하나를 둡니다. 씬 뷰 시각화와 게임 뷰 HUD 가 동작하는지 눈으로 확인할 때 씁니다.
              */
-            static DevCommandResult runDebugDrawDemo( const vector<string>& arguments )
+            static DevCommandResult runDebugDrawDemo( const vector<string>& listArgument )
             {
                 uint32     seconds      = DebugDrawVisualizerInternal::kDemoSeconds;
-                const bool bSecondsRead = arguments.empty() || DevCommandRegistrySubsystem::readCountArgument( arguments[0], seconds );
+                const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
                 const CameraComponent* pCamera = EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() );

@@ -114,8 +114,8 @@ namespace sw::editor
     public:
         /** @brief 새 문서입니다. 비우고 다음 id 를 1 로 돌린다(캔버스 저장 파일의 노드 상태가 파일 순서의 같은 노드에 붙는다). */
         void reset();
-        /** @brief 노드 번호 순의 이름 @p names 에 id 를 다시 맞춥니다. 같은 이름은 옛 id 를 받고(둘이면 하나만), 나머지는 새 id 를 받는다. */
-        void rebuild( const vector<string_view>& names );
+        /** @brief 노드 번호 순의 이름 @p listName 에 id 를 다시 맞춥니다. 같은 이름은 옛 id 를 받고(둘이면 하나만), 나머지는 새 id 를 받는다. */
+        void rebuild( const vector<string_view>& listName );
         /** @brief 이름이 @p oldName 에서 @p newName 으로 바뀐 노드가 id 를 지키게 합니다(속성 그리드의 이름 고치기). */
         void rename( string_view oldName, string_view newName );
         /** @brief 노드 @p nodeIndex 의 id 입니다. 0 은 쓰지 않는다. */
@@ -124,8 +124,8 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findIndex( uint32 nodeID ) const;
 
     private:
-        vector<string> _names{}; ///< 노드 번호 순의 이름(다음 `rebuild` 가 옛 id 를 찾는 열쇠)
-        vector<uint32> _ids{};   ///< 노드 번호 순의 id
+        vector<string> _listName{}; ///< 노드 번호 순의 이름(다음 `rebuild` 가 옛 id 를 찾는 열쇠)
+        vector<uint32> _listID{};   ///< 노드 번호 순의 id
         uint32         _nextID{ 1 };
     };
 
@@ -135,7 +135,7 @@ namespace sw::editor
      * @details 복사 · 붙여 넣기 · 복제는 모든 그래프 패널이 `copyNodes` · `pasteNodes` · `duplicateNodes` 한 벌을 쓴다(언리얼 `FEdGraphUtilities::ExportNodesToText` ·
      *          `ImportNodesFromText`, SGraphEditor 의 Duplicate 는 복사한 뒤 붙여 넣기). 패널은 조각을 만들고 넣는 법만 정책 `Policy` 로 준다.
      *          - `using Fragment` — 조각 형식(애셋 XML 조각, 노드 이름 목록, 하위 트리 글).
-     *          - `bool copyFragment( vector<uint32>& inoutNodeIDs, Fragment& out ) const` — 고른 노드의 조각. 복사하지 않을 노드는 목록에서 뺀다(잘라내기는 남은 목록을 지운다). 담을 노드가 없으면 false.
+     *          - `bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& out ) const` — 고른 노드의 조각. 복사하지 않을 노드는 목록에서 뺀다(잘라내기는 남은 목록을 지운다). 담을 노드가 없으면 false.
      *          - `string writeFragment( const Fragment& ) const`, `bool readFragment( string_view, Fragment& out ) const` — 복사 버퍼 글. 읽기는 지금 그래프에 남은 노드만 담는다.
      *          - `void collectFragmentPositions( const Fragment&, vector<float2>& out ) const` — 조각 노드의 캔버스 자리. 자리를 그래프가 정하면(행동 트리) 비워 둔다.
      *          - `void insertFragment( Fragment&&, EditorGraphEditCommand command, const float2& offset )` — 조각에 새 id 를 매겨 넣고 되돌리기 한 단계로 남긴다. 노드 자리에 offset 을 더한다.
@@ -147,12 +147,12 @@ namespace sw::editor
         /** @brief 복제가 원본에서 비켜 놓는 거리(캔버스 좌표)입니다. 노드 머리줄 하나쯤이라 원본과 사본이 함께 보인다(언리얼 Ctrl+W, 유니티 Ctrl+D 의 비켜 놓기). */
         static constexpr float32 kDuplicateOffset = 40.0f;
 
-        /** @brief 고른 노드 @p inoutNodeIDs 를 복사 버퍼 글로 씁니다. 담을 노드가 없으면 빈 글입니다(복사 버퍼를 그대로 둔다). */
+        /** @brief 고른 노드 @p inoutListNodeID 를 복사 버퍼 글로 씁니다. 담을 노드가 없으면 빈 글입니다(복사 버퍼를 그대로 둔다). */
         template <typename Policy>
-        [[nodiscard]] static string copyNodes( const Policy& policy, vector<uint32>& inoutNodeIDs )
+        [[nodiscard]] static string copyNodes( const Policy& policy, vector<uint32>& inoutListNodeID )
         {
             typename Policy::Fragment fragment{};
-            if ( policy.copyFragment( inoutNodeIDs, fragment ) == false )
+            if ( policy.copyFragment( inoutListNodeID, fragment ) == false )
                 return string{};
             return policy.writeFragment( fragment );
         }
@@ -166,30 +166,30 @@ namespace sw::editor
             typename Policy::Fragment fragment{};
             if ( policy.readFragment( text, fragment ) == false )
                 return false;
-            vector<float2> positions;
-            policy.collectFragmentPositions( fragment, positions );
-            const float2 offset = positions.empty() ? float2{} : anchor - findTopLeft( positions );
+            vector<float2> listPosition;
+            policy.collectFragmentPositions( fragment, listPosition );
+            const float2 offset = listPosition.empty() ? float2{} : anchor - findTopLeft( listPosition );
             policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Paste, offset );
             return true;
         }
-        /** @brief 노드 @p nodeIDs 를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다(Ctrl+D, 노드 메뉴의 Duplicate). 복사 버퍼는 건드리지 않습니다. */
+        /** @brief 노드 @p listNodeID 를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다(Ctrl+D, 노드 메뉴의 Duplicate). 복사 버퍼는 건드리지 않습니다. */
         template <typename Policy>
-        static void duplicateNodes( Policy& policy, const vector<uint32>& nodeIDs )
+        static void duplicateNodes( Policy& policy, const vector<uint32>& listNodeID )
         {
-            vector<uint32>            copies = nodeIDs;
+            vector<uint32>            listCopy = listNodeID;
             typename Policy::Fragment fragment{};
-            if ( copies.empty() || policy.copyFragment( copies, fragment ) == false )
+            if ( listCopy.empty() || policy.copyFragment( listCopy, fragment ) == false )
                 return;
             policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Duplicate, float2{ kDuplicateOffset, kDuplicateOffset } );
         }
-        /** @brief 점들의 왼쪽 위(가장 작은 x, y)입니다. @p positions 은 비어 있지 않아야 합니다. */
-        static float2 findTopLeft( const vector<float2>& positions );
+        /** @brief 점들의 왼쪽 위(가장 작은 x, y)입니다. @p listPosition 은 비어 있지 않아야 합니다. */
+        static float2 findTopLeft( const vector<float2>& listPosition );
 
         /**
          * @brief 검색어 @p filter 에 맞는 종류를 그룹 순서(처음 나온 그룹 순서)로, 그룹 안에서는 목록 순서로 고릅니다. 먼저 출력 목록을 비웁니다.
-         * @details 이름이나 그룹이 대소문자를 무시하고 부분 일치하면 맞는다. 빈 검색어는 전부 맞는다. 결과는 @p types 에 담는다.
+         * @details 이름이나 그룹이 대소문자를 무시하고 부분 일치하면 맞는다. 빈 검색어는 전부 맞는다. 결과는 @p listType 에 담는다.
          */
-        static void filterNodeTypes( const vector<EditorGraphNodeType>& types, string_view filter, vector<uint32>& outIndices );
+        static void filterNodeTypes( const vector<EditorGraphNodeType>& listType, string_view filter, vector<uint32>& outListIndex );
         /**
          * @brief 두 핀을 연결해도 되는지 확인합니다. 되면 true 이고 @p outFromPin 과 @p outToPin 에 나가는 쪽과 들어오는 쪽을 순서대로 담습니다.
          * @param outReason 안 되면 그 이유입니다. 지금 언어의 한 줄이며(`SW_LOCKEY`) 캔버스 툴팁에 그대로 보입니다.
@@ -197,30 +197,30 @@ namespace sw::editor
         static bool canConnect( uint32 pinA, const EditorGraphPinInfo& infoA, uint32 pinB, const EditorGraphPinInfo& infoB, uint32& outFromPin, uint32& outToPin,
                                 const utf8*& outReason );
         /**
-         * @brief @p nodes 가운데 시작 노드에서 링크를 따라 닿지 못하는 노드를 문제로 모읍니다. 먼저 출력 목록을 비웁니다. 그런 노드는 실행 중에 돌지 않습니다.
-         * @param nodes      검사할 노드 id 입니다.
-         * @param startNodes 실행이 시작하는 노드 id 입니다(상태 기계의 진입, 대화의 시작). 비어 있으면 모든 노드가 문제다.
+         * @brief @p listNode 가운데 시작 노드에서 링크를 따라 닿지 못하는 노드를 문제로 모읍니다. 먼저 출력 목록을 비웁니다. 그런 노드는 실행 중에 돌지 않습니다.
+         * @param listNode      검사할 노드 id 입니다.
+         * @param listStartNode 실행이 시작하는 노드 id 입니다(상태 기계의 진입, 대화의 시작). 비어 있으면 모든 노드가 문제다.
          */
-        static void collectUnreachableNodes( const vector<uint32>& nodes, const vector<uint32>& startNodes, const vector<EditorGraphEdge>& edges,
-                                             vector<EditorGraphNodeIssue>& outIssues );
+        static void collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<EditorGraphEdge>& listEdge,
+                                             vector<EditorGraphNodeIssue>& outListIssue );
         /**
-         * @brief @p inoutRects 의 위치를 @p align 대로 바꿉니다. 노드가 둘 미만이면(나누기는 셋 미만이면) 그대로 두고 false 입니다.
+         * @brief @p inoutListRect 의 위치를 @p align 대로 바꿉니다. 노드가 둘 미만이면(나누기는 셋 미만이면) 그대로 두고 false 입니다.
          * @details 나누기는 양 끝 노드를 두고 노드 사이 빈칸을 같게 한다(크기가 다른 노드도 간격이 같다). 결과의 순서는 입력 순서다.
          */
-        static bool alignNodes( vector<EditorGraphNodeRect>& inoutRects, EditorGraphAlign align );
+        static bool alignNodes( vector<EditorGraphNodeRect>& inoutListRect, EditorGraphAlign align );
         /**
          * @brief 노드 사각형들과 보이는 사각형(@p viewMin ~ @p viewMax)을 모두 담는 범위를 @p mapSize 안에 비율을 지켜 넣는 변환을 만듭니다.
          * @return 담을 것이 없거나 미니맵 크기가 0 이면 false 입니다.
          */
-        static bool fitMinimap( const vector<EditorGraphNodeRect>& rects, const float2& viewMin, const float2& viewMax, const float2& mapSize,
+        static bool fitMinimap( const vector<EditorGraphNodeRect>& listRect, const float2& viewMin, const float2& viewMax, const float2& mapSize,
                                 EditorGraphMinimapTransform& outTransform );
         /** @brief 캔버스 점 @p canvasPoint 를 미니맵 점으로 옮깁니다. */
         static float2 canvasToMinimap( const EditorGraphMinimapTransform& transform, const float2& canvasPoint );
         /** @brief 미니맵 점 @p mapPoint 를 캔버스 점으로 되돌립니다. */
         static float2 minimapToCanvas( const EditorGraphMinimapTransform& transform, const float2& mapPoint );
         /** @brief 캔버스 점 @p canvasPoint 에 가운데가 가장 가까운 노드의 id 입니다. 노드가 없으면 비어 있습니다. */
-        static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& rects, const float2& canvasPoint );
+        static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */
-        static optional<uint32> findAssetNodeType( const vector<EditorGraphAssetNodeRule>& rules, string_view assetPath );
+        static optional<uint32> findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
     };
 } // namespace sw::editor

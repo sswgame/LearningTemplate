@@ -55,75 +55,75 @@ namespace sw::editor
         getEditRecorder().notifyEdited( "Retarget height ratio" );
     }
 
-    void RetargetProfileEditModel::setChains( vector<RetargetChain>&& chains )
+    void RetargetProfileEditModel::setChains( vector<RetargetChain>&& listChain )
     {
-        _profile.setChains( std::move( chains ) );
+        _profile.setChains( std::move( listChain ) );
         getEditRecorder().notifyEdited( "Retarget chains" );
     }
 
-    void RetargetProfileEditModel::setTargetPose( vector<RetargetPoseBone>&& poses )
+    void RetargetProfileEditModel::setTargetPose( vector<RetargetPoseBone>&& listPose )
     {
-        _profile.setTargetPose( std::move( poses ) );
+        _profile.setTargetPose( std::move( listPose ) );
         getEditRecorder().notifyEdited( "Retarget pose" );
     }
 
-    void RetargetProfileEditModel::setBonePairs( vector<RetargetBonePair>&& pairs )
+    void RetargetProfileEditModel::setBonePairs( vector<RetargetBonePair>&& listPair )
     {
-        _profile.setBonePairs( std::move( pairs ) );
+        _profile.setBonePairs( std::move( listPair ) );
         getEditRecorder().notifyEdited( "Retarget bone map" );
     }
 
     vector<hashed_string> RetargetProfileEditModel::parseNames( string_view text )
     {
-        vector<hashed_string> names;
-        StringUtil::forEachToken( text, ", ", [&names]( string_view token )
+        vector<hashed_string> listName;
+        StringUtil::forEachToken( text, ", ", [&listName]( string_view token )
         {
             if ( token.empty() == false )
-                names.push_back( hashed_string( token ) );
+                listName.push_back( hashed_string( token ) );
         } );
-        return names;
+        return listName;
     }
 
-    string RetargetProfileEditModel::joinNames( const vector<hashed_string>& names )
+    string RetargetProfileEditModel::joinNames( const vector<hashed_string>& listName )
     {
         string text;
-        StringUtil::appendJoined( text, names, ", ", []( const hashed_string& name )
+        StringUtil::appendJoined( text, listName, ", ", []( const hashed_string& name )
         { return name.c_str(); } );
         return text;
     }
 
-    bool RetargetProfileEditModel::canAddChain( const vector<RetargetChain>& chains, const hashed_string& name )
+    bool RetargetProfileEditModel::canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name )
     {
-        return name.empty() == false && VectorUtil::containsBy<&RetargetChain::_name>( chains, name ) == false;
+        return name.empty() == false && VectorUtil::containsBy<&RetargetChain::_name>( listChain, name ) == false;
     }
 
-    optional<RetargetChain> RetargetProfileEditModel::makeChain( const vector<RetargetChain>& chains, string_view name, string_view sourceText, string_view targetText )
+    optional<RetargetChain> RetargetProfileEditModel::makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText )
     {
         RetargetChain chain{};
-        chain._name          = hashed_string( name );
-        chain._sourceBones   = parseNames( sourceText );
-        chain._targetBones   = parseNames( targetText );
-        const bool bHasBones = chain._sourceBones.empty() == false && chain._targetBones.empty() == false;
-        if ( canAddChain( chains, chain._name ) == false || bHasBones == false )
+        chain._name           = hashed_string( name );
+        chain._listSourceBone = parseNames( sourceText );
+        chain._listTargetBone = parseNames( targetText );
+        const bool bHasBones  = chain._listSourceBone.empty() == false && chain._listTargetBone.empty() == false;
+        if ( canAddChain( listChain, chain._name ) == false || bHasBones == false )
             return nullopt;
         return chain;
     }
 
-    bool RetargetProfileEditModel::renameChain( vector<RetargetChain>& inoutChains, size_t chainIndex, const hashed_string& name )
+    bool RetargetProfileEditModel::renameChain( vector<RetargetChain>& inoutListChain, size_t chainIndex, const hashed_string& name )
     {
-        if ( chainIndex >= inoutChains.size() || canAddChain( inoutChains, name ) == false )
+        if ( chainIndex >= inoutListChain.size() || canAddChain( inoutListChain, name ) == false )
             return false;
-        inoutChains[chainIndex]._name = name;
+        inoutListChain[chainIndex]._name = name;
         return true;
     }
 
-    bool RetargetProfileEditModel::canAddPoseBone( const vector<RetargetPoseBone>& poses, const hashed_string& bone )
+    bool RetargetProfileEditModel::canAddPoseBone( const vector<RetargetPoseBone>& listPose, const hashed_string& bone )
     {
-        return bone.empty() == false && VectorUtil::containsBy<&RetargetPoseBone::_bone>( poses, bone ) == false;
+        return bone.empty() == false && VectorUtil::containsBy<&RetargetPoseBone::_bone>( listPose, bone ) == false;
     }
 
-    bool RetargetProfileEditModel::canAddBonePair( const vector<RetargetBonePair>& pairs, const hashed_string& source, const hashed_string& target )
+    bool RetargetProfileEditModel::canAddBonePair( const vector<RetargetBonePair>& listPair, const hashed_string& source, const hashed_string& target )
     {
-        return source.empty() == false && target.empty() == false && VectorUtil::containsBy<&RetargetBonePair::_target>( pairs, target ) == false;
+        return source.empty() == false && target.empty() == false && VectorUtil::containsBy<&RetargetBonePair::_target>( listPair, target ) == false;
     }
 } // namespace sw::editor

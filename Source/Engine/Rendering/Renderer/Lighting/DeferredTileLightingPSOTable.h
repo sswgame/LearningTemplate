@@ -30,6 +30,6 @@ namespace sw
         [[nodiscard]] RHIPipelineStateHandle find( const FramePSOManager& psoManager, uint32 tileClass ) const;
 
     private:
-        uint64 _descHashes[SW_DEFERRED_TILE_CLASS_COUNT]{}; ///< 종류마다의 서술체 지문 — 0 이면 그 종류의 PSO 가 없다
+        uint64 _arrDescHash[SW_DEFERRED_TILE_CLASS_COUNT]{}; ///< 종류마다의 서술체 지문 — 0 이면 그 종류의 PSO 가 없다
     };
 } // namespace sw

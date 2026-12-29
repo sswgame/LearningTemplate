@@ -54,12 +54,12 @@ namespace sw
             }
             static string numberToText( const UIBindingValue& value )
             {
-                utf8 buffers[constant::buffer::kMax64];
+                utf8 arrBuffer[constant::buffer::kMax64];
                 if ( value._bInteger )
-                    StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( value._number ) );
+                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( value._number ) );
                 else
-                    StringUtil::formatNumber( buffers, sizeof( buffers ), value._number );
-                return buffers;
+                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), value._number );
+                return arrBuffer;
             }
 
             static bool   textToBool( const UIBindingValue& value ) { return value._text.empty() == false; }
@@ -156,7 +156,7 @@ namespace sw
 
         // 칸 차례는 `TypeOps` 선언 차례다: 수로 읽나, 글인가, toBool, toNumber, 같은 값, toText, 읽기, 쓰기
         // clang-format off
-        constexpr auto kTypeOps = EnumArray<ReflectBuiltinType, UIBindingValueInternal::TypeOps>::makeKeyed( {
+        constexpr auto kArrTypeOp = EnumArray<ReflectBuiltinType, UIBindingValueInternal::TypeOps>::makeKeyed( {
             { ReflectBuiltinType::None,   { false, false, &Ops::returnFalse,  &Ops::returnZero,     &Ops::returnSame,   &Ops::returnEmptyText, &Ops::readNone,   &Ops::writeNone } },
             { ReflectBuiltinType::Bool,   { true,  false, &Ops::boolToBool,   &Ops::boolToNumber,   &Ops::isSameBool,   &Ops::boolToText,      &Ops::readBool,   &Ops::writeBool } },
             { ReflectBuiltinType::Number, { true,  false, &Ops::numberToBool, &Ops::numberToNumber, &Ops::isSameNumber, &Ops::numberToText,    &Ops::readNumber, &Ops::writeNumber } },
@@ -167,7 +167,7 @@ namespace sw
 
         const UIBindingValueInternal::TypeOps& UIBindingValueInternal::getTypeOps( ReflectBuiltinType type )
         {
-            return type < ReflectBuiltinType::Count ? kTypeOps[type] : kTypeOps[ReflectBuiltinType::None];
+            return type < ReflectBuiltinType::Count ? kArrTypeOp[type] : kArrTypeOp[ReflectBuiltinType::None];
         }
     } // namespace
 
@@ -218,9 +218,9 @@ namespace sw
 
     bool UIPropertyPath::isValid() const
     {
-        if ( _properties.empty() )
+        if ( _listProperty.empty() )
             return false;
-        for ( const PropertyHandle& handle : _properties )
+        for ( const PropertyHandle& handle : _listProperty )
         {
             if ( handle.find() == nullptr )
                 return false;
@@ -236,9 +236,9 @@ namespace sw
     void* UIPropertyPath::findLeafOwner( void* pRoot ) const
     {
         void* pOwner = pRoot;
-        for ( uint32 index = 0; index + 1 < static_cast<uint32>( _properties.size() ) && pOwner != nullptr; ++index )
+        for ( uint32 index = 0; index + 1 < static_cast<uint32>( _listProperty.size() ) && pOwner != nullptr; ++index )
         {
-            pOwner = _properties[index].get().getRawPointer( pOwner );
+            pOwner = _listProperty[index].get().getRawPointer( pOwner );
         }
         return pOwner;
     }
@@ -282,7 +282,7 @@ namespace sw
                 outPath = UIPropertyPath{};
                 return unexpected( Error{ ErrorType::Unsupported, "the path goes through a container", path } );
             }
-            outPath._properties.push_back( PropertyHandle::of( *pType, *pProperty ) );
+            outPath._listProperty.push_back( PropertyHandle::of( *pType, *pProperty ) );
             if ( bIsLast == false )
                 pType = pProperty->resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._pType;
         }

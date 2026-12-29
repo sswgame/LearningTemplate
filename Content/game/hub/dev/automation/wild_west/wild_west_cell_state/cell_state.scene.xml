@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="201" name="CellNpc">
 			<GameObject _schemaVersion="0" _name="CellNpc" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="-72,0,8"
@@ -28,12 +28,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="202" name="CellChest">
 			<GameObject _schemaVersion="0" _name="CellChest" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="-68,0,4"
@@ -60,12 +60,12 @@
 					                          _activator="4"
 					                          _radius="2"
 					                          _bOnce="true" _onEnter="save.autosave(Checkpoint, cellstate_chest)" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="203" name="CellDoor">
 			<GameObject _schemaVersion="0" _name="CellDoor" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="-76,0,2"
@@ -87,12 +87,12 @@
 					               _boundsRadius="1.2"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="204" name="CellLedge">
 			<GameObject _schemaVersion="0" _name="CellLedge" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="-70,3,12"
@@ -105,12 +105,12 @@
 					                    _layer="Default"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,0.25,1.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -125,12 +125,12 @@
 					               _boundsRadius="2.2"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="205" name="LedgeCrate">
 			<GameObject _schemaVersion="0" _name="LedgeCrate" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="-70,3.5,12"
@@ -143,12 +143,12 @@
 					                    _layer="Default"
 					                    _material="None"
 					                    _mass="8">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,0.25,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -163,12 +163,12 @@
 					               _boundsRadius="0.45"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="206" name="GroundCrate">
 			<GameObject _schemaVersion="0" _name="GroundCrate" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="-74,0.25,10"
@@ -181,12 +181,12 @@
 					                    _layer="Default"
 					                    _material="None"
 					                    _mass="8">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,0.25,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -201,14 +201,14 @@
 					               _boundsRadius="0.45"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 셀 경계의 컷씬 트리거(automation/cellcutscene) — 셀 A 에 든 시퀀스 트리거가 늘 올라 있는 ArrivalDirector(prairie)를 튼다. 본 기록은 판 상태 플래그 cellstate.gateSeen 이고,
 		     _bIgnoreSpawnInside false(트리거 계약 그대로) — 기수가 선 자리에 셀이 올라오면 안에서 생긴 것이라 진입이다. 셀이 내려가면 트리거는 파괴 길로 이탈하고 재생은 이어진다. -->
 		<node id="207" name="CellGate">
 			<GameObject _schemaVersion="0" _name="CellGate" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="-72,0,12"
@@ -225,7 +225,7 @@
 					                          _bOnce="true"
 					                          _bIgnoreSpawnInside="false"
 					                          _sequence="112" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

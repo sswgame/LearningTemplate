@@ -29,7 +29,7 @@ namespace
     /** @brief 정점 풀의 복사 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
     struct GPUMeshVertexPoolTestAccess
     {
-        static constexpr const utf8* kPendingCopyListField = "_pendingCopies";
+        static constexpr const utf8* kPendingCopyListField = "_listPendingCopy";
 
         static uint32 getPendingCopyCount( const GPUMeshVertexPool& pool )
         {
@@ -62,10 +62,10 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
     test::FakeRHICommandList list{ 0 };
     pool.recordPendingCopies( list, device );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), list._bufferCopies.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), list._listBufferCopy.size() );
     const GPUMeshVertexPool::Placement          placement = pool.getPlacementOf( mesh.get() );
-    const test::FakeRHICommandList::BufferCopy& position  = list._bufferCopies[0];
-    const test::FakeRHICommandList::BufferCopy& attribute = list._bufferCopies[1];
+    const test::FakeRHICommandList::BufferCopy& position  = list._listBufferCopy[0];
+    const test::FakeRHICommandList::BufferCopy& attribute = list._listBufferCopy[1];
     SW_EXPECT_EQUAL( proxy, position._source );
     SW_EXPECT_EQUAL( pool.getVertexBuffer(), position._destination );
     SW_EXPECT_EQUAL( uint64{ 0 }, position._sourceOffset );
@@ -99,8 +99,8 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
     SW_EXPECT_EQUAL( 2u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
     test::FakeRHICommandList list{ 0 };
     pool.recordPendingCopies( list, device );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), list._bufferCopies.size() );
-    for ( const test::FakeRHICommandList::BufferCopy& copy : list._bufferCopies )
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), list._listBufferCopy.size() );
+    for ( const test::FakeRHICommandList::BufferCopy& copy : list._listBufferCopy )
     {
         SW_EXPECT_EQUAL( meshB->getRenderData().getVertexBuffer(), copy._source );
     }
@@ -178,7 +178,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, PartlyPlacedMeshesRefillFromTheirProxyO
     pool.recordPendingCopies( list, device );
     uint32 fromOldPool = 0;
     uint32 fromProxyB  = 0;
-    for ( const test::FakeRHICommandList::BufferCopy& copy : list._bufferCopies )
+    for ( const test::FakeRHICommandList::BufferCopy& copy : list._listBufferCopy )
     {
         fromOldPool += copy._source == oldPool ? 1u : 0u;
         fromProxyB += copy._source == meshB->getRenderData().getVertexBuffer() ? 1u : 0u;
@@ -208,10 +208,10 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) ); // 같은 내용 — 올릴 것이 없다
 
     const Mesh* const  pAddress = mesh.get();
-    vector<MeshVertex> vertices( 3 );
-    vertices[1]._positions[0] = 2.0f;
-    vertices[2]._positions[1] = 2.0f;
-    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ) );
+    vector<MeshVertex> listVertex( 3 );
+    listVertex[1]._arrPosition[0] = 2.0f;
+    listVertex[2]._arrPosition[1] = 2.0f;
+    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
@@ -226,12 +226,12 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, LimitComesFromTheCaller )
     test::FakeRHIDevice    device;
     constexpr uint32       kSmallLimit = 64u * 1024u;
     const shared_ptr<Mesh> mesh        = Mesh::create( MeshCPUAccess::Keep );
-    vector<uint32>         indices;
+    vector<uint32>         listIndex;
     for ( uint32 index = 0; index < kSmallLimit + 2u; ++index )
     {
-        indices.push_back( index );
+        listIndex.push_back( index );
     }
-    SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( kSmallLimit + 2u ), std::move( indices ) ) );
+    SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( kSmallLimit + 2u ), std::move( listIndex ) ) );
     SW_EXPECT_LOG( "GPUMeshVertexPool.VertexPoolFullVertices" );
     GPUMeshVertexPool small{ MeshVertexFormat::Packed };
     (void)small.update( &device, vector<Mesh*>{ mesh.get() }, kSmallLimit );
@@ -257,16 +257,16 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOverwritesItsSpan )
     SW_REQUIRE_TRUE( baseVertex != kInvalidPoolBase );
     const uint32 afterPlace = device._bufferUpdateCount; // 자리만 받았다(정점은 아직 없다)
 
-    vector<GPUDynamicMesh> dynamicList{ GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } };
-    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, dynamicList ) );
-    SW_EXPECT_FALSE( pool.uploadDynamicVertices( device, dynamicList ) ); // 같은 벌
+    vector<GPUDynamicMesh> listDynamic{ GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } };
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    SW_EXPECT_FALSE( pool.uploadDynamicVertices( device, listDynamic ) ); // 같은 벌
     SW_EXPECT_EQUAL( afterPlace + 1u, device._bufferUpdateCount );
 
     SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
     SW_EXPECT_FALSE( mesh->setDynamicVertices( vector<MeshVertex>( 6 ) ) ); // 수가 다르면 새 메시를 만든다
     SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    dynamicList[0]._pVertices = mesh->getDynamicVertices();
-    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, dynamicList ) );
+    listDynamic[0]._pVertices = mesh->getDynamicVertices();
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
     SW_EXPECT_EQUAL( afterPlace + 2u, device._bufferUpdateCount );
     SW_EXPECT_EQUAL( baseVertex, pool.getPlacementOf( mesh.get() )._baseVertex );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
@@ -280,12 +280,12 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOverwritesItsSpan )
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshKeepsItsFirstGeometry )
 {
     const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-    vector<MeshVertex>     vertices( 3 );
-    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( vertices ) ) );
-    vertices[0].setPosition( float3{ 1.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( vertices ) ) );
-    SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._positions[0], 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices()[0]._positions[0], 1.0e-6f );
+    vector<MeshVertex>     listVertex( 3 );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( listVertex ) ) );
+    listVertex[0].setPosition( float3{ 1.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+    SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._arrPosition[0], 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices()[0]._arrPosition[0], 1.0e-6f );
 
     SW_EXPECT_LOG( "Mesh.DynamicMeshRefusesChange" );
     const IdentityToken contentID = mesh->getContentID();

@@ -65,7 +65,7 @@ namespace sw
         bool   _bStow{ false };          ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
         bool   _bSwapOrbReward{ false }; ///< 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다
         bool   _bSprint{ false };        ///< 누르고 있는 동안 질주한다(전투 중에는 대시가 대신한다)
-        bool   _bSense{ false };         ///< 누르고 있는 동안 변한 모습이 냄새 자국을 본다(`AdventureShadowFragmentDef::_trail`)
+        bool   _bSense{ false };         ///< 누르고 있는 동안 변한 모습이 냄새 자국을 본다(`AdventureShadowFragmentDef::_listTrail`)
     };
 
     /**
@@ -82,7 +82,7 @@ namespace sw
      *          - 벼락: 폭풍 동안 가방의 `Metal` 태그 장비를 꺼내 두었거나 금속을 들었으면 불꽃이 튄 뒤 벼락이 플레이어를 친다. 장비를 넣으면 놓인 금속을 친다.
      *          - 겹세계: 거울 능력은 빛 세계의 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로 넘긴다(`AdventureShadowWorld`). 한쪽 겹에만 선 벽이 걷기를 막고, 어둠의 공기는 등불 밖에서 체력을 깎고,
      *            부적 깃발 없이 들어간 모습은 거울 말고는 능력을 쓰지 못한다. 쓰러지면 빛 세계에서 일어선다.
-     *            거울 없는 판은 `_bUseCrossesPortal` 로 틈에서 쓰기를 눌러 넘는다. 어둠의 조각(`_fragments`)을 걸어서 다 모으면 부적 깃발이 켜져 제 모습을 찾고,
+     *            거울 없는 판은 `_bUseCrossesPortal` 로 틈에서 쓰기를 눌러 넘는다. 어둠의 조각(`_listFragment`)을 걸어서 다 모으면 부적 깃발이 켜져 제 모습을 찾고,
      *            변한 모습은 쓰기를 누르고 있는 동안 조각으로 이어지는 냄새 자국을 본다.
      *          - 월드 지도: 방 그래프(`AreaGraph`)는 지역에 들어설 때 방문하고, 봉화는 탑(`AdventureWorldMap`)이라 켜면 그 지역의 방이 드러난다. 전투 지역은 사당이라 들어서면 찾고 깨면 증표를 받으며,
      *            증표는 야영지에서 쉴 때 하트 그릇이나 지구력 그릇(증표 보상 바꾸기 명령으로 고른다)으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
@@ -387,7 +387,7 @@ namespace sw
         PROPERTY( Required, Category = "World", DisplayName = "Villager Schedule", Tooltip = "Daily schedule of the villagers (*.schedules.xml), driven by the relic clock" )
         AssetRef<ScheduleCatalog> _villagerSchedulePath;
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventType Sounds", Tooltip = "Sound event per HealthEventType; an empty value is silent (every key must be written)" )
-        EnumArray<HealthEventType, hashed_string> _eventSounds;
+        EnumArray<HealthEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
         hashed_string _coinSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Quest Sound" )
@@ -443,13 +443,13 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _pendingCheckpoint; ///< 체크포인트(야영지)
         PROPERTY( Transient )
-        vector<AdventureElementEvent> _elementEvents; ///< 이 아래 넷은 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
+        vector<AdventureElementEvent> _listElementEvent; ///< 이 아래 넷은 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         PROPERTY( Transient )
-        vector<AdventureDungeonEvent> _dungeonEvents;
+        vector<AdventureDungeonEvent> _listDungeonEvent;
         PROPERTY( Transient )
-        vector<WalletEvent> _walletEvents;
+        vector<WalletEvent> _listWalletEvent;
         PROPERTY( Transient )
-        vector<HealthEvent> _healthEvents;
+        vector<HealthEvent> _listHealthEvent;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fallCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Adventure.Treasures", Tooltip = "Dungeon chests opened this game" )

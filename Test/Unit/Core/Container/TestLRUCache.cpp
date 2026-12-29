@@ -18,12 +18,12 @@ namespace
     /** @brief 쓴 순서대로 키를 모읍니다. */
     vector<int32> collectKeys( const LRUCache<int32, int32>& map )
     {
-        vector<int32> keys;
+        vector<int32> listKey;
         for ( const auto& entry : map )
         {
-            keys.push_back( entry._key );
+            listKey.push_back( entry._key );
         }
-        return keys;
+        return listKey;
     }
 
     using test::HashCountingKey;
@@ -96,18 +96,18 @@ SW_TEST_CASE( LRUMapTest, EraseWhileWalkingVisitsEachEntryOnce )
     }
     SW_EXPECT_NOT_NULL( map.touch( 2 ) ); // 순서 0 1 3 4 5 6 7 2
 
-    vector<int32> visitedList;
+    vector<int32> listVisited;
     auto          it = map.begin();
     while ( it != map.end() )
     {
-        visitedList.push_back( it->_key );
+        listVisited.push_back( it->_key );
         SW_EXPECT_EQUAL( it->_key, *it->_value );
         if ( it->_key % 2 == 0 )
             it = map.erase( it );
         else
             ++it;
     }
-    SW_EXPECT_TRUE( visitedList == vector<int32>( { 0, 1, 3, 4, 5, 6, 7, 2 } ) );
+    SW_EXPECT_TRUE( listVisited == vector<int32>( { 0, 1, 3, 4, 5, 6, 7, 2 } ) );
     SW_EXPECT_EQUAL( size_t( 4 ), map.size() );
     SW_EXPECT_NULL( map.find( 4 ) );
     SW_EXPECT_NOT_NULL( map.find( 7 ) );

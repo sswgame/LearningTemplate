@@ -116,7 +116,7 @@ namespace sw
             }
             if ( bRead )
             {
-                merged._triggers.clear();
+                merged._listTrigger.clear();
                 _lastIntent     = merged;
                 _bHasLastIntent = true;
                 merged.appendTriggers( triggers );

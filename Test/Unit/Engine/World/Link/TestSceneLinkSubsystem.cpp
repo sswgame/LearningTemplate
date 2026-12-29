@@ -38,7 +38,7 @@ namespace
         static string makeObject( const utf8* pID, const utf8* pName, string_view components, const utf8* pActive = "true" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"%#\"><_components>%#</_components></GameObject></node>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"%#\"><_listComponent>%#</_listComponent></GameObject></node>",
                                   pID, pName, pName, pActive, components );
             return builder.toString();
         }
@@ -232,9 +232,9 @@ SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
     SignificanceSubsystem& significance = objects.getSubsystem<SignificanceSubsystem>();
     SignificancePolicy     policy;
     policy._tag = hashed_string( "Crate" );
-    policy._table._tiers.push_back( SignificanceTier{} );
-    policy._table._tiers.push_back( SignificanceTier{} );
-    policy._table._tiers[0]._maxDistance = 20.0f;
+    policy._table._listTier.push_back( SignificanceTier{} );
+    policy._table._listTier.push_back( SignificanceTier{} );
+    policy._table._listTier[0]._maxDistance = 20.0f;
     const Subscription subscription         = significance.registerPolicy( policy );
 
     Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
@@ -421,7 +421,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, HeldNestedWorldKeepsEffectiveTimeScale )
     SceneSubLevelSubsystem::SaveState saved;
     SW_REQUIRE_TRUE( subLevels.captureSaveState( saved ) );
     bool bFound{ false };
-    for ( const SceneSubLevelSubsystem::SavedSubLevel& entry : saved._subLevels )
+    for ( const SceneSubLevelSubsystem::SavedSubLevel& entry : saved._listSubLevel )
     {
         if ( entry._name != "Deep" )
             continue;

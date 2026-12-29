@@ -1,6 +1,6 @@
 /**
  * @file AdminKitConfig.h
- * @brief GM 키트의 서버 설정입니다(`_kitMap` 의 `admin` 객체).
+ * @brief GM 키트의 서버 설정입니다(`_mapKit` 의 `admin` 객체).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -30,7 +30,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        vector<AdminSeedEntry> _seedAdmins{};
+        vector<AdminSeedEntry> _listSeedAdmin{};
         /** @brief 등급마다의 상한과 명령별 가장 낮은 등급입니다(권한 표 — 값은 데이터, 서비스가 그대로 쓴다). */
         PROPERTY( Required )
         AdminRoleLimit _roleLimit{};

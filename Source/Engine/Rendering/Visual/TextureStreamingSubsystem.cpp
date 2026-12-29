@@ -80,14 +80,14 @@ namespace sw
         /** @brief 넘기는 일의 입력입니다. */
         struct MeasureInput
         {
-            vector<MeasureSlot> _slots; ///< 이번 몫의 칸(재사용)
-            LODViewSet          _views; ///< `MeshLODSubsystem` 의 뷰
+            vector<MeasureSlot> _listSlot; ///< 이번 몫의 칸(재사용)
+            LODViewSet          _views;    ///< `MeshLODSubsystem` 의 뷰
         };
         /** @brief 넘긴 일의 출력입니다. */
         struct MeasureOutput
         {
-            vector<TextureStreamingDemand>                         _meshDemands;       ///< 이번 몫의 칸 순서 요구(재사용)
-            unordered_map<const Material*, TextureStreamingDemand> _materialDemandMap; ///< 머티리얼별 합친 요구(재사용). 키의 머티리얼은 입력이 살려 둔다
+            vector<TextureStreamingDemand>                         _listMeshDemand;    ///< 이번 몫의 칸 순서 요구(재사용)
+            unordered_map<const Material*, TextureStreamingDemand> _mapMaterialDemand; ///< 머티리얼별 합친 요구(재사용). 키의 머티리얼은 입력이 살려 둔다
         };
 
         /** @brief 넘긴 일의 본문입니다(워커). */
@@ -96,7 +96,7 @@ namespace sw
     private:
         GameObjectManager&                            _manager;
         TextureStreamingRound                         _round;               ///< 메시 칸(`PrimitiveRegistry::getAll` 은 칸을 옮기지 않는다)을 도는 바퀴
-        vector<string_view>                           _cacheKeyScratchList; ///< 텍스처 캐시 열쇠 뷰(재사용)
+        vector<string_view>                           _listCacheKeyScratch; ///< 텍스처 캐시 열쇠 뷰(재사용)
         SnapshotFrameJob<MeasureInput, MeasureOutput> _job;                 ///< 넘긴 재기 일
         uint32                                        _viewCutSerial;       ///< 마지막으로 본 뷰 컷(`MeshLODSubsystem::getViewCutSerial`)
     };
@@ -107,7 +107,7 @@ namespace sw
     TextureStreamingSubsystem::TextureStreamingSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _round{}
-        , _cacheKeyScratchList{}
+        , _listCacheKeyScratch{}
         , _job{ "TextureStreamingSubsystem", &TextureStreamingSubsystem::runMeasureJob }
         , _viewCutSerial{ 0 }
     {
@@ -115,8 +115,8 @@ namespace sw
 
     span<const utf8* const> TextureStreamingSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { MeshLODSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { MeshLODSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     void TextureStreamingSubsystem::onSceneCleared()
@@ -144,20 +144,20 @@ namespace sw
         }
         _job.launch( [this, &lodSystem]( MeasureInput& inoutInput, MeasureOutput& /*inoutOutput*/ )
         {
-            const vector<MeshLODSubsystem::MeshSlotCopy>& copies           = lodSystem.getSlotCopies();
-            const vector<MeshComponent*>&                 primitives       = _manager.getPrimitiveRegistry().getAll();
+            const vector<MeshLODSubsystem::MeshSlotCopy>& listCopy         = lodSystem.getSlotCopies();
+            const vector<MeshComponent*>&                 listPrimitive    = _manager.getPrimitiveRegistry().getAll();
             const SceneStreamingSubsystem&                streaming        = _manager.getSubsystem<SceneStreamingSubsystem>();
             const bool                                    bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
-            const TextureStreamingRound::Slice            slice            = _round.beginSlice( static_cast<uint32>( copies.size() ), bFinishEachFrame );
+            const TextureStreamingRound::Slice            slice            = _round.beginSlice( static_cast<uint32>( listCopy.size() ), bFinishEachFrame );
             inoutInput._views                                              = lodSystem.getViews();
-            inoutInput._slots.resize( slice._count );
+            inoutInput._listSlot.resize( slice._count );
             for ( uint32 sliceIndex = 0; sliceIndex < slice._count; ++sliceIndex )
             {
                 const uint32                          slot       = slice._begin + sliceIndex;
-                const MeshLODSubsystem::MeshSlotCopy& copy       = copies[slot];
-                const MeshComponent* const            pComponent = primitives[slot];
+                const MeshLODSubsystem::MeshSlotCopy& copy       = listCopy[slot];
+                const MeshComponent* const            pComponent = listPrimitive[slot];
                 Material* const                       pMaterial  = pComponent != nullptr ? pComponent->getMaterial() : nullptr;
-                MeasureSlot&                          outSlot    = inoutInput._slots[sliceIndex];
+                MeasureSlot&                          outSlot    = inoutInput._listSlot[sliceIndex];
                 outSlot                                          = MeasureSlot{};
                 if ( pMaterial == nullptr )
                     continue;
@@ -175,25 +175,25 @@ namespace sw
     void TextureStreamingSubsystem::runMeasureJob( const MeasureInput& input, MeasureOutput& outOutput )
     {
         SW_PROFILE_SCOPE( "Job.TextureStreaming.recordScreenSize" );
-        outOutput._meshDemands.resize( input._slots.size() );
+        outOutput._listMeshDemand.resize( input._listSlot.size() );
         // 화면 크기 재기는 메시마다 독립이라 워커로 나눈다 — 본문은 일의 입력을 읽고 자기 칸에만 쓴다.
-        EngineThreadAccess::parallelFor( span<TextureStreamingDemand>( outOutput._meshDemands ), ParallelSchedule::byCost(), [&input]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
+        EngineThreadAccess::parallelFor( span<TextureStreamingDemand>( outOutput._listMeshDemand ), ParallelSchedule::byCost(), [&input]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
         {
-            const MeasureSlot& slot = input._slots[sliceIndex];
+            const MeasureSlot& slot = input._listSlot[sliceIndex];
             // 화면 크기 × UV 밀도 / 반지름 — 화면에서 UV 한 단위가 덮는 픽셀의 대리값이다(배율은 밀도 · 반지름에 같이 들어 지워진다). 같은 화면 크기라도
             // UV 를 촘촘히 펼친 메시가 위쪽 밉을 먼저 받는다(언리얼 텍스처 스트리밍의 UV density). UV 가 없는 메시는 0 이라 알리지 않는다.
             outDemand             = slot._demand;
             outDemand._screenSize = input._views.computeScreenSize( slot._center, slot._radius ) * slot._uvDensity;
         } );
         // 머티리얼별 최댓값 모으기는 일 하나가 목록 순서로 한다(맵은 공유 쓰기다). 최댓값 규칙이라 결과는 나누는 방법과 무관하다.
-        outOutput._materialDemandMap.clear();
-        for ( uint32 sliceIndex = 0; sliceIndex < static_cast<uint32>( input._slots.size() ); ++sliceIndex )
+        outOutput._mapMaterialDemand.clear();
+        for ( uint32 sliceIndex = 0; sliceIndex < static_cast<uint32>( input._listSlot.size() ); ++sliceIndex )
         {
-            const Material* const         pMaterial = input._slots[sliceIndex]._material.get();
-            const TextureStreamingDemand& demand    = outOutput._meshDemands[sliceIndex];
+            const Material* const         pMaterial = input._listSlot[sliceIndex]._material.get();
+            const TextureStreamingDemand& demand    = outOutput._listMeshDemand[sliceIndex];
             if ( demand._screenSize <= 0.0f || pMaterial == nullptr )
                 continue;
-            const auto [it, bInserted] = outOutput._materialDemandMap.emplace( pMaterial, demand );
+            const auto [it, bInserted] = outOutput._mapMaterialDemand.emplace( pMaterial, demand );
             if ( bInserted == false )
                 it->second.merge( demand );
         }
@@ -206,17 +206,17 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.TextureStreaming.publish" );
         // 글 만들기 · 경로 정규화 · 잠금은 머티리얼마다 한 번이다.
-        for ( const auto& [pMaterial, demand] : pOutput->_materialDemandMap )
+        for ( const auto& [pMaterial, demand] : pOutput->_mapMaterialDemand )
         {
-            _cacheKeyScratchList.clear();
-            pMaterial->collectTextureCacheKeys( _cacheKeyScratchList );
-            for ( const string_view cacheKey : _cacheKeyScratchList )
+            _listCacheKeyScratch.clear();
+            pMaterial->collectTextureCacheKeys( _listCacheKeyScratch );
+            for ( const string_view cacheKey : _listCacheKeyScratch )
             {
                 _round.record( cacheKey, demand );
             }
         }
         _round.endSlice();
         // 넘길 때 에셋 매니저가 있었다(`update`).
-        _manager.getSceneEngineSubsystems()._pAssetManager->getAssetCache<TextureCache>().recordStreamingDemand( _round._publishedMap );
+        _manager.getSceneEngineSubsystems()._pAssetManager->getAssetCache<TextureCache>().recordStreamingDemand( _round._mapPublished );
     }
 } // namespace sw

@@ -126,9 +126,9 @@ namespace sw::editor
     span<const utf8* const> EditorBuiltinSubsystems::getModuleUnloadDependencies()
     {
         // 위 동기화가 부르는 서브시스템 모두와 기본값 인스턴스 저장소다 — 명령 GUI 동기화는 명령 등록부 · 입력 맵을 쓴다. 현지화는 찾아 쓰는 선택이라 뺀다.
-        static constexpr const utf8* kDependencies[] = { EditorExtensionHostSubsystem::kSubsystemName, EditorPanelCollectionSubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName,
-                                                         ComponentInspectorSubsystem::kSubsystemName, PropertyDrawerSubsystem::kSubsystemName, EditorCommandSubsystem::kSubsystemName,
-                                                         EditorInputActionSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { EditorExtensionHostSubsystem::kSubsystemName, EditorPanelCollectionSubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName,
+                                                          ComponentInspectorSubsystem::kSubsystemName, PropertyDrawerSubsystem::kSubsystemName, EditorCommandSubsystem::kSubsystemName,
+                                                          EditorInputActionSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 } // namespace sw::editor

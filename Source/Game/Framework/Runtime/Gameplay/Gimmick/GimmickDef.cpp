@@ -31,10 +31,10 @@ namespace sw
 
     void GimmickNodeDef::setParam( const hashed_string& name, string_view text )
     {
-        GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _params, name );
+        GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
         if ( pParam == nullptr )
         {
-            pParam        = &_params.emplace_back();
+            pParam        = &_listParam.emplace_back();
             pParam->_name = name;
         }
         pParam->_text = string( text );
@@ -54,11 +54,11 @@ namespace sw
 
     const string* GimmickNodeDef::findParam( const hashed_string& name ) const
     {
-        const GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _params, name );
+        const GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
         return pParam != nullptr ? &pParam->_text : nullptr;
     }
 
-    void GimmickNodeDef::applyParamsText( string_view text, vector<string_view>& outBadPairs )
+    void GimmickNodeDef::applyParamsText( string_view text, vector<string_view>& outListBadPair )
     {
         string unquoted;
         for ( const string_view pair : InstancedStructText::splitList( text, ';' ) )
@@ -67,7 +67,7 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( pair, name, value ) == false || InstancedStructText::unquote( value, unquoted ) == false )
             {
-                outBadPairs.push_back( pair );
+                outListBadPair.push_back( pair );
                 continue;
             }
             setParam( hashed_string( name ), unquoted );
@@ -105,14 +105,14 @@ namespace sw
     bool GimmickDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않으면 칸 선언의 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
-        auto [rootParams, bRoot]             = root.readProperties<GimmickRootParams>( context ); // stepTime > 0 은 PROPERTY 가 본다
-        _stepTime                            = bRoot ? rootParams._stepTime : _stepTime;
-        using Element                        = XMLCatalogElement<GimmickDef>;
-        static constexpr Element kElements[] = {
+        auto [rootParams, bRoot]               = root.readProperties<GimmickRootParams>( context ); // stepTime > 0 은 PROPERTY 가 본다
+        _stepTime                              = bRoot ? rootParams._stepTime : _stepTime;
+        using Element                          = XMLCatalogElement<GimmickDef>;
+        static constexpr Element kArrElement[] = {
             Element::of<&GimmickDef::loadNode>( "Node" ).uncounted(),
             Element::of<&GimmickDef::loadWire>( "Wire" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ).isClean() && bRoot;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )
@@ -124,7 +124,7 @@ namespace sw
             context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and type" );
             return false;
         }
-        addNode( params._id, params._type )._params = std::move( params._params );
+        addNode( params._id, params._type )._listParam = std::move( params._listParam );
         return true;
     }
 
@@ -146,8 +146,8 @@ namespace sw
         GimmickNodeDef node;
         node._id   = id;
         node._type = type;
-        _nodes.push_back( node );
-        return _nodes.back();
+        _listNode.push_back( node );
+        return _listNode.back();
     }
 
     bool GimmickDef::addWire( string_view from, string_view to, bool bInvert )
@@ -156,14 +156,14 @@ namespace sw
         if ( splitPortReference( from, wire._fromNode, wire._fromPort ) == false || splitPortReference( to, wire._toNode, wire._toPort ) == false )
             return false;
         wire._bInvert = bInvert ? SW_TRUE : SW_FALSE;
-        _wires.push_back( wire );
+        _listWire.push_back( wire );
         return true;
     }
 
     void GimmickDef::clear()
     {
-        _nodes.clear();
-        _wires.clear();
+        _listNode.clear();
+        _listWire.clear();
         _stepTime = constant::time::kDefaultFixedStepSeconds;
     }
 
@@ -181,7 +181,7 @@ namespace sw
 
     const GimmickNodeDef* GimmickDef::findNode( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&GimmickNodeDef::_id>( _nodes, id );
+        return VectorUtil::findBy<&GimmickNodeDef::_id>( _listNode, id );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GimmickDef>::load`). 접미사(`.circuit.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */

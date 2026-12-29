@@ -19,7 +19,7 @@ namespace sw
     DebugKeyActionsSubsystem::DebugKeyActionsSubsystem()
         : _mapDebugAction{ nullptr }
         , _userBindingsPath{}
-        , _actionNames{}
+        , _arrActionName{}
         , _titleLayerName{}
     {
     }
@@ -32,10 +32,10 @@ namespace sw
         {
             _mapDebugAction = createInputMap( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._debugKeyInputMap.get() } );
             // 이름은 여기서 한 번 intern 한다 — 프레임마다 묻는 이름을 글로 넘기면 묻을 때마다 이름 풀의 샤드 잠금을 지난다. 생성자는 풀보다 먼저 설 수 있어 쓰지 않는다.
-            const span<const utf8* const> actionTexts = ActionRows::view( kDebugKeyActionNames );
-            for ( size_t actionIndex = 0; actionIndex < actionTexts.size(); ++actionIndex )
+            const span<const utf8* const> listActionText = ActionRows::view( kDebugKeyActionNames );
+            for ( size_t actionIndex = 0; actionIndex < listActionText.size(); ++actionIndex )
             {
-                _actionNames[actionIndex] = hashed_string( actionTexts[actionIndex] );
+                _arrActionName[actionIndex] = hashed_string( listActionText[actionIndex] );
             }
             _titleLayerName = hashed_string( DefaultInputActions::Layer::kTitle );
             // 플레이어가 디버그 키(콘솔 여는 키 …)를 바꿨으면 에셋의 기본 위에 입힌다. 읽지 못한 파일은 로그가 알리고 기본 키로 돈다.
@@ -77,7 +77,7 @@ namespace sw
     {
         if ( _mapDebugAction == nullptr )
             return false;
-        return _mapDebugAction->wasActionTriggered( _actionNames[ActionRows::getIndex( kDebugKeyActionNames, pAction )] );
+        return _mapDebugAction->wasActionTriggered( _arrActionName[ActionRows::getIndex( kDebugKeyActionNames, pAction )] );
     }
 
     AbsolutePath DebugKeyActionsSubsystem::makeUserBindingsPath( const AbsolutePath& userSettingsFilePath )

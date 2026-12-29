@@ -59,7 +59,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 		LINK_PUBLIC GameFramework Engine sw_public_source_includes
 		REFLECTION_EXCLUDE "${kit_directory_regex}/(.*/)?Editor/|${kit_directory_regex}/(Client|Server)/"   # 리플렉션 자동 훑기도 하위 모듈 폴더를 넘지 않는다
 	)
-	# 매니페스트의 키트 의존(`_dependencies` 가운데 Kit)을 PUBLIC 으로 링크한다 — 서버 · 클라이언트 키트(Game_Server_<X> · Game_Client_<X>)가 같은 기능의
+	# 매니페스트의 키트 의존(`_listDependency` 가운데 Kit)을 PUBLIC 으로 링크한다 — 서버 · 클라이언트 키트(Game_Server_<X> · Game_Client_<X>)가 같은 기능의
 	# 런타임 키트(Game_<X>)와 Game_Server_OnlineCore 를 쓰는 자리. CMake 에 다시 적지 않는다(매니페스트가 원본, 에디터 확장 · 게임 모듈과 같은 방식).
 	# 일반 import 다 — 모듈 호스트가 런타임 키트의 섀도 복사본에 세대 이름을 주고 이 키트 복사본의 import 이름을 그 이름으로 바꾼다
 	# (`ModuleShadowCopy::writeShadowCopy`). 키트를 의존 순서로 만들므로(`sw_add_modules_of_type`) 의존 키트 타깃이 먼저 서 있다.

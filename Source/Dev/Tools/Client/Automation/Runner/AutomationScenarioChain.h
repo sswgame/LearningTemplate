@@ -50,12 +50,12 @@ namespace sw
         /** @brief 단계 @p stageIndex(0 부터)의 보고 경로입니다. 단계가 하나면 @p reportPath 그대로이고, 여럿이면 확장자 앞에 `.<번호>`(1 부터)를 붙입니다. 빈 경로는 빈 채로 둡니다. */
         static AbsolutePath makeStageReportPath( const AbsolutePath& reportPath, size_t stageIndex, size_t stageCount );
         /**
-         * @brief @p paths 에서 @p passedList 에 든 단계를 뺍니다(철자 그대로 견준다). 뺀 경로는 @p outRemovedList 에 체인 순서로 둡니다.
+         * @brief @p listPath 에서 @p listPassed 에 든 단계를 뺍니다(철자 그대로 견준다). 뺀 경로는 @p outListRemoved 에 체인 순서로 둡니다.
          * @details 첫 단계는 늘 남긴다. 첫 게임은 명령줄(`<Launch>` 값)로 그 단계에 맞춰 서고 단계 사이 재시작을 거치지 않기 때문이다. 둘째부터는 단계마다 게임을 다시 세우고
          *          남은 상태를 실패로 잡으므로(`AutomationSessionSubsystem::startStage`, `StageStateLeak`) 앞 단계에 기대는 단계가 없어 빼도 뒤 단계가 같게 돈다.
          *          남은 목록을 다시 걸러도 같은 목록이 나온다. 백엔드별 부모가 거른 목록을 자식이 환경을 물려받아 또 거르기 때문에 필요한 성질이다.
          */
-        static vector<string> removePassedStages( const vector<string>& paths, const vector<string>& passedList, vector<string>& outRemovedList );
+        static vector<string> removePassedStages( const vector<string>& listPath, const vector<string>& listPassed, vector<string>& outListRemoved );
         /**
          * @brief 환경 변수 `kScenarioSkipFileVariable` 이 가리키는 표의 단계를 @p scenarioList(`a,b,c`)에서 뺀 목록입니다. 변수가 없으면 그대로입니다.
          *        뺀 단계마다 `[Scenario] chain stage skipped - already passed: <경로>` 를 남긴다. 표를 읽지 못하면 오류다(빼지 않고 다 도는 폴백은 없다).
@@ -66,19 +66,19 @@ namespace sw
          * @brief 목록으로 시작합니다. 빈 목록이면 끝난 것으로 봅니다. @p failurePolicy 가 `KeepGoing` 이면 실패한 단계 뒤에도 다음 단계를 돌립니다.
          * @param repeatedFailureLimit 같은 대기 실패가 이만큼 나오면 체인을 멈춘다(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`, 1 이상)
          */
-        void begin( vector<string> paths, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit );
+        void begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit );
         /** @brief 지금 단계의 시나리오를 바로 뒤에 @p count 번 더 끼웁니다 — 부하 시나리오가 규모마다 한 단계를 쓴다. 끝난 체인이면 아무것도 하지 않습니다. */
         void repeatCurrentStage( size_t count );
 
         /** @brief 아직 돌릴 단계가 있습니다(시작했고 끝나지 않았다). */
         bool   isActive() const { return _bBegun && _bFinished == false; }
-        size_t getStageCount() const { return _paths.size(); }
+        size_t getStageCount() const { return _listPath.size(); }
         /** @brief 지금 단계 번호(0 부터)입니다. */
         size_t getStageIndex() const { return _stageIndex; }
         /** @brief 지금 단계의 시나리오 경로입니다(끝났으면 빈 글). */
         const string& getCurrentPath() const;
         /** @brief 시나리오가 둘 이상이면 true 입니다(요약과 보고 이름이 단계를 말한다). */
-        bool isChain() const { return _paths.size() > 1; }
+        bool isChain() const { return _listPath.size() > 1; }
 
         /**
          * @brief 지금 단계(@p scenarioName)가 판정 @p runResult 로 끝났음을 알립니다. 진 단계는 체인 끝 표(`describeFailedStages`)에 남는다.
@@ -106,7 +106,7 @@ namespace sw
          */
         string describeStageEnd( size_t stageIndex, const AutomationRunResult& runResult, string_view scenarioName ) const;
         /** @brief 체인 끝 표 — 진 단계마다 `<번호>/<수> <이름>: <종류> - <까닭>` 한 줄(체인 순서)입니다. 반복 실패로 멈췄으면 마지막 줄이 `RepeatedFailure - …` 입니다. */
-        const vector<string>& describeFailedStages() const { return _failedStageLines; }
+        const vector<string>& describeFailedStages() const { return _listFailedStageLine; }
         /** @brief 반복 실패로 멈췄으면 그 한 줄(`RepeatedFailure - WaitStalled Screenshot RenderTemporalAccumulation x3`)입니다. 아니면 빈 글입니다. */
         const string& getRepeatedFailureLine() const { return _repeatedFailureLine; }
 
@@ -122,9 +122,9 @@ namespace sw
         [[nodiscard]] bool recordRepeat( const AutomationRunResult& runResult );
 
     private:
-        vector<string>        _paths;
-        vector<string>        _failedStageLines;    ///< 진 단계의 끝 표 줄(`describeFailedStages`)
-        vector<RepeatCount>   _repeatCounts;        ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
+        vector<string>        _listPath;
+        vector<string>        _listFailedStageLine; ///< 진 단계의 끝 표 줄(`describeFailedStages`)
+        vector<RepeatCount>   _listRepeatCount;     ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
         string                _repeatedFailureLine; ///< 반복 실패로 멈춘 까닭(`getRepeatedFailureLine`)
         uint32                _repeatedFailureLimit;
         size_t                _stageIndex;

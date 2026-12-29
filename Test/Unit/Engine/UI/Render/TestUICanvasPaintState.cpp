@@ -41,7 +41,7 @@ namespace
         {
             CanvasQuad quad{};
             quad._color._x = red;
-            canvas._quads.push_back( quad );
+            canvas._listQuad.push_back( quad );
         }
     };
     using Util = UICanvasPaintStateTestUtil;
@@ -78,8 +78,8 @@ SW_TEST_CASE( UICanvasPaintStateTest, OutputChangesOnlyWithContentOrSize )
     Util::paintQuad( output.beginPaint( Util::kSize ), 0.5f );
     output.endPaint();
     SW_EXPECT_EQUAL( firstRevision + 1, output.getRevision() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, first->_quads.size() );
-    SW_EXPECT_NEAR( 0.25f, first->_quads[0]._color._x, 1.0e-6f ); // 렌더 스레드가 쥔 목록에 제자리로 쓰지 않는다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, first->_listQuad.size() );
+    SW_EXPECT_NEAR( 0.25f, first->_listQuad[0]._color._x, 1.0e-6f ); // 렌더 스레드가 쥔 목록에 제자리로 쓰지 않는다
 
     const float2 resized{ 1920.0f, 1080.0f };
     Util::paintQuad( output.beginPaint( resized ), 0.5f );
@@ -115,8 +115,8 @@ SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
     first._targetSize = float2{ 64.0f, 64.0f };
     CanvasPainter firstPainter( first, 1.0f );
     (void)UIPaintContext::paint( tree, context, firstPainter, first );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, first._quads.size() );
-    SW_EXPECT_NEAR( 0.8f, first._quads[0]._color._w, 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, first._listQuad.size() );
+    SW_EXPECT_NEAR( 0.8f, first._listQuad[0]._color._w, 1e-5f );
 
     pRoot->setOpacity( 0.5f );
     pLeaf->setOpacity( 0.5f );
@@ -125,8 +125,8 @@ SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
     CanvasPainter secondPainter( second, 1.0f );
     const uint32  paintedCount = UIPaintContext::paint( tree, context, secondPainter, second );
     SW_EXPECT_EQUAL( 0u, paintedCount );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, second._quads.size() );
-    SW_EXPECT_NEAR( 0.2f, second._quads[0]._color._w, 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, second._listQuad.size() );
+    SW_EXPECT_NEAR( 0.2f, second._listQuad[0]._color._w, 1e-5f );
 }
 
 /** @brief [UICanvasPaintStateTest] 숨김은 요청 수다 — 겹친 요청은 모두 풀려야 보이고, 다른 레이어는 그대로다 */
@@ -232,7 +232,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     struct Scene
     {
         WidgetTree     _tree;
-        TextWidget*    _texts[kTextCount]{};
+        TextWidget*    _arrText[kTextCount]{};
         UIPaintScratch _scratch;
     };
     const auto buildScene = []( Scene& scene )
@@ -247,7 +247,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
             slot._offsetMin = float2{ 0.0f, 20.0f * static_cast<float32>( index ) };
             slot._offsetMax = float2{ 160.0f, 20.0f * static_cast<float32>( index + 1 ) };
             text->setLayoutSlot( slot );
-            scene._texts[index] = text.get();
+            scene._arrText[index] = text.get();
             (void)root->addChild( std::move( text ) );
         }
         scene._tree.setRoot( std::move( root ) );
@@ -277,7 +277,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     paintScene( serial, serialList );
     for ( uint32 index = 0; index < kTextCount; ++index ) // 한 번에 하나씩 — 직렬 기준 목록
     {
-        serial._texts[index]->setText( makeText( index ) );
+        serial._arrText[index]->setText( makeText( index ) );
         paintScene( serial, serialList );
     }
 
@@ -287,14 +287,14 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     paintScene( prepared, preparedList );
     for ( uint32 index = 0; index < kTextCount; ++index )
     {
-        prepared._texts[index]->setText( makeText( index ) );
+        prepared._arrText[index]->setText( makeText( index ) );
     }
     paintScene( prepared, preparedList );
 
     SW_EXPECT_FALSE( preparedList.isEmpty() );
     SW_EXPECT_TRUE( preparedList.isSameContent( serialList ) );
-    SW_EXPECT_FALSE( prepared._texts[kVisibleCount - 1]->getLastLayout()._glyphs.empty() );
-    SW_EXPECT_TRUE( prepared._texts[kTextCount - 1]->getLastLayout()._glyphs.empty() );
+    SW_EXPECT_FALSE( prepared._arrText[kVisibleCount - 1]->getLastLayout()._listGlyph.empty() );
+    SW_EXPECT_TRUE( prepared._arrText[kTextCount - 1]->getLastLayout()._listGlyph.empty() );
 }
 
 /** @brief [UICanvasPaintStateTest] 워커에 나눠 다시 칠한 목록은 호출 스레드에서 칠한 목록과 같다 — 자르기, 둥근 모서리, 불투명도, 글, 자식 위 그림(스크롤 막대)을 거친다 */

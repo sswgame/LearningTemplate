@@ -60,12 +60,12 @@ namespace
                 if ( desc._stage != ShaderStage::Pixel )
                     return nullptr;
                 ShaderBufferInfo element{};
-                element._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
+                element._name      = shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials];
                 element._totalSize = kSchemaSize;
-                element._variables.push_back( makeMember( "_roughness", 0, 4, 1 ) );
-                element._variables.push_back( makeMember( "_color", 16, 16, 4 ) );
+                element._listVariable.push_back( makeMember( "_roughness", 0, 4, 1 ) );
+                element._listVariable.push_back( makeMember( "_color", 16, 16, 4 ) );
                 shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
-                pReflection->_structuredElements.push_back( std::move( element ) );
+                pReflection->_listStructuredElement.push_back( std::move( element ) );
                 return pReflection;
             }
         };

@@ -11,7 +11,7 @@
 namespace sw
 {
     EngineConstantRing::EngineConstantRing()
-        : _frameSlots{}
+        : _arrFrameSlots{}
         , _pDevice{ nullptr }
         , _frameSlotsCount{ 1 }
         , _currentFrameSlots{ 0 }
@@ -31,7 +31,7 @@ namespace sw
         const RHIBufferHandle chunk = pDevice->createBuffer( RHIResourceCreateKey{}, chunkDesc );
         if ( chunk == nullptr )
             return false;
-        Slot slotArray[kSlotsPerChunk]{};
+        Slot arrSlot[kSlotsPerChunk]{};
         for ( uint32 slotIndex = 0; slotIndex < kSlotsPerChunk; ++slotIndex )
         {
             const RHIBufferSlice    range{ chunk, slotIndex * kSlotBytes, kSlotBytes };
@@ -41,17 +41,17 @@ namespace sw
                 // 덩어리를 반쯤 붙이지 않는다. 등록한 구간을 되돌리고 버퍼를 놓는다(등록 입구가 이유를 남겼다).
                 for ( uint32 registered = 0; registered < slotIndex; ++registered )
                 {
-                    pDevice->releaseBindlessIndex( slotArray[registered]._index );
+                    pDevice->releaseBindlessIndex( arrSlot[registered]._index );
                 }
                 pDevice->releaseHandle( chunk );
                 return false;
             }
-            slotArray[slotIndex] = Slot{ range, index };
+            arrSlot[slotIndex] = Slot{ range, index };
         }
-        frameSlots._chunks.push_back( chunk );
-        for ( const Slot& slot : slotArray )
+        frameSlots._listChunk.push_back( chunk );
+        for ( const Slot& slot : arrSlot )
         {
-            frameSlots._slots.push_back( slot );
+            frameSlots._listSlot.push_back( slot );
         }
         return true;
     }
@@ -60,7 +60,7 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return false;
-        if ( _frameSlots[0]._slots.empty() == false )
+        if ( _arrFrameSlots[0]._listSlot.empty() == false )
             return true;
 
         _pDevice           = pDevice;
@@ -70,7 +70,7 @@ namespace sw
         _cursor.store( 0, std::memory_order_relaxed );
         for ( uint32 setIndex = 0; setIndex < _frameSlotsCount; ++setIndex )
         {
-            if ( _frameSlots[setIndex]._slots.empty() )
+            if ( _arrFrameSlots[setIndex]._listSlot.empty() )
                 return false;
         }
         return true;
@@ -81,13 +81,13 @@ namespace sw
         if ( pDevice != nullptr )
         {
             // 디스크립터를 먼저 놓고 버퍼를 놓는다(`RHIConstantBuffer::release` 와 같은 차례). 반대면 bindless 표에 죽은 버퍼를 가리키는 칸이 남는다.
-            for ( FrameSlots& frameSlots : _frameSlots )
+            for ( FrameSlots& frameSlots : _arrFrameSlots )
             {
-                for ( const Slot& slot : frameSlots._slots )
+                for ( const Slot& slot : frameSlots._listSlot )
                 {
                     pDevice->releaseBindlessIndex( slot._index );
                 }
-                for ( const RHIBufferHandle chunk : frameSlots._chunks )
+                for ( const RHIBufferHandle chunk : frameSlots._listChunk )
                 {
                     pDevice->releaseHandle( chunk );
                 }
@@ -98,10 +98,10 @@ namespace sw
 
     void EngineConstantRing::clear()
     {
-        for ( FrameSlots& frameSlots : _frameSlots )
+        for ( FrameSlots& frameSlots : _arrFrameSlots )
         {
-            frameSlots._chunks.clear();
-            frameSlots._slots.clear();
+            frameSlots._listChunk.clear();
+            frameSlots._listSlot.clear();
         }
         _pDevice           = nullptr; // 장치가 사라졌거나 놓았다 — 늘리지 않는다
         _currentFrameSlots = 0;
@@ -130,26 +130,26 @@ namespace sw
 
         // 분배는 위의 atomic 커서가 하므로 락이 필요 없다. 다만 const 로 읽어야 한다. 비-const 접근은
         // "쓰기"로 취급되어, 서로 다른 슬롯을 읽기만 하는 드로우 둘도 레이스로 잡힌다.
-        if ( ticket >= static_cast<uint32>( std::as_const( _frameSlots[_currentFrameSlots] )._slots.size() ) )
+        if ( ticket >= static_cast<uint32>( std::as_const( _arrFrameSlots[_currentFrameSlots] )._listSlot.size() ) )
             growForTicket( ticket );
-        const vector<Slot>& slotList = std::as_const( _frameSlots[_currentFrameSlots] )._slots;
-        return slotList[ticket];
+        const vector<Slot>& listSlot = std::as_const( _arrFrameSlots[_currentFrameSlots] )._listSlot;
+        return listSlot[ticket];
     }
 
     void EngineConstantRing::growForTicket( uint32 ticket )
     {
-        FrameSlots&  frameSlots = _frameSlots[_currentFrameSlots];
-        const uint32 slotCount  = static_cast<uint32>( frameSlots._slots.size() );
+        FrameSlots&  frameSlots = _arrFrameSlots[_currentFrameSlots];
+        const uint32 slotCount  = static_cast<uint32>( frameSlots._listSlot.size() );
         // 병렬 기록 중에는 다른 기록 스레드가 이 배열을 읽고 레지스트리도 바꿀 수 없다. 앞 슬롯을 나눠 주거나 드로우를 건너뛰면 틀린 그림이라 멈춘다.
         if ( _pDevice == nullptr || _pDevice->isParallelRecording() )
         {
             FatalFormat::reportFatalError( "EngineConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
                                            ticket, slotCount );
         }
-        while ( static_cast<uint32>( frameSlots._slots.size() ) <= ticket )
+        while ( static_cast<uint32>( frameSlots._listSlot.size() ) <= ticket )
         {
             if ( appendChunk( _pDevice, frameSlots ) == false )
-                FatalFormat::reportFatalError( "EngineConstantRing: could not add a %#-byte engine constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._slots.size() ) );
+                FatalFormat::reportFatalError( "EngineConstantRing: could not add a %#-byte engine constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._listSlot.size() ) );
         }
     }
 
@@ -159,13 +159,13 @@ namespace sw
             return;
         for ( uint32 setIndex = 0; setIndex < _frameSlotsCount; ++setIndex )
         {
-            FrameSlots& frameSlots = _frameSlots[setIndex];
-            while ( static_cast<uint32>( frameSlots._slots.size() ) < needed )
+            FrameSlots& frameSlots = _arrFrameSlots[setIndex];
+            while ( static_cast<uint32>( frameSlots._listSlot.size() ) < needed )
             {
                 if ( appendChunk( pDevice, frameSlots ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "EngineConstantRing.CouldNotGrow", "Could not add a %#-byte engine constant chunk (have %# slots, need %#)", kChunkBytes,
-                                          static_cast<uint32>( frameSlots._slots.size() ), needed );
+                                          static_cast<uint32>( frameSlots._listSlot.size() ), needed );
                     break;
                 }
             }

@@ -48,10 +48,10 @@ private:
 def _problem_lines(source: str, header: str = HEADER) -> list[int]:
     """`.cpp` 는 짝 헤더의 색인 사실로, 헤더는 그 파일만으로 판정한 줄."""
     is_header = source is header
-    local_list, pending_list = inspect_property_ctor_constants("Source/Engine/Turret.h" if is_header else "Source/Engine/Turret.cpp", strip_code(source), source)
+    list_local, list_pending = inspect_property_ctor_constants("Source/Engine/Turret.h" if is_header else "Source/Engine/Turret.cpp", strip_code(source), source)
     classes = extract_header_property_defaults("Source/Engine/Turret.h", header)
-    constants = [(line, *key.split("|", 2)) for line, key, _, _ in pending_list]
-    return sorted([line for line, _ in local_list] + [line for line, _ in find_property_ctor_problems(constants, classes)])
+    list_constant = [(line, *key.split("|", 2)) for line, key, _, _ in list_pending]
+    return sorted([line for line, _ in list_local] + [line for line, _ in find_property_ctor_problems(list_constant, classes)])
 
 
 class PropertyCtorDefaultTest(unittest.TestCase):
@@ -91,11 +91,11 @@ class PropertyCtorDefaultTest(unittest.TestCase):
         """`;` 없는 별칭 매크로 정의 줄 다음의 별칭도 모은다(선언은 줄로 이어 읽는다). 파일 글에서 뽑은 선언(색인의 사실)을 이어도 같은 이름이다."""
         output = ("#define SW_DECLARE_DELEGATE( ReturnType, DelegateName, ... ) using DelegateName = sw::Delegate<ReturnType( __VA_ARGS__ )>\n"
                   "using OnHit = sw::Delegate<void()>;\nusing OnHitAlias = OnHit;\nSW_DECLARE_DELEGATE( void, OnDone );\nusing Other = vector<int32>;\n")
-        name_set = frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"})
-        self.assertEqual(cpp_statements.collect_delegate_names(output), name_set)
-        aliases = cpp_statements.extract_delegate_aliases("Source/X/A.h", "void run()\n{\n    use( a );\n}\n" + output)
-        self.assertEqual(len(aliases), 5)   # 매크로 정의 줄 · 별칭 셋 · 선언 매크로 하나
-        self.assertEqual(cpp_statements.collect_delegate_names("\n".join(aliases)), name_set)
+        set_name = frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"})
+        self.assertEqual(cpp_statements.collect_delegate_names(output), set_name)
+        list_alias = cpp_statements.extract_delegate_aliases("Source/X/A.h", "void run()\n{\n    use( a );\n}\n" + output)
+        self.assertEqual(len(list_alias), 5)   # 매크로 정의 줄 · 별칭 셋 · 선언 매크로 하나
+        self.assertEqual(cpp_statements.collect_delegate_names("\n".join(list_alias)), set_name)
 
     def test_header_facts_survive_runs_on_other_files(self) -> None:
         """파일 하나만 보는 실행(커밋 훅 · lint-shape 탐침)이 다른 짝 헤더의 색인을 버리지 않는다. 다음 저장소 전체 실행이 헤더를 다시 뽑지 않는다."""
@@ -107,8 +107,8 @@ class PropertyCtorDefaultTest(unittest.TestCase):
                 (root / f"Source/X/{name}.h").write_text(HEADER.replace("Turret", name), encoding="utf-8")
                 (root / f"Source/X/{name}.cpp").write_text(f"{name}::{name}() : _count{{ 2 }} {{}}\n", encoding="utf-8")
 
-            def run(name_list: list[str]) -> tuple[int, list[str]]:
-                found = {f"Source/X/{name}.cpp": [(1, f"{name}|_count|2", PROPERTY_CTOR_PENDING, "")] for name in name_list}
+            def run(list_name: list[str]) -> tuple[int, list[str]]:
+                found = {f"Source/X/{name}.cpp": [(1, f"{name}|_count|2", PROPERTY_CTOR_PENDING, "")] for name in list_name}
                 with mock.patch.object(cpp_statements, "extract_header_property_defaults", wraps=extract_header_property_defaults) as extract:
                     count = len(find_pending_property_ctor_problems(root, found))
                 return count, sorted(call.args[0] for call in extract.call_args_list)
@@ -311,10 +311,10 @@ class FacilityBanTest(unittest.TestCase):
         code = strip_code("void f()\n{\n    std::fprintf( stderr, \"x\" );\n    assert( p );\n    int32 r = rand();\n    std::system( \"ls\" );\n"
                           "    void* h = dlopen( \"a.so\", 0 );\n    sscanf( s, \"%d\", &n );\n    auto f = std::async( g );\n"
                           "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n    std::fputs( \"x\", stdout );\n}\n")
-        findings = find_facility_ban_problems(code, "Source/A.cpp")
-        self.assertEqual([line for line, *_ in findings], [3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+        list_finding = find_facility_ban_problems(code, "Source/A.cpp")
+        self.assertEqual([line for line, *_ in list_finding], [3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
         # 예외 열쇠는 종류까지 적는다 — 한 종류의 구현 파일이 다른 금지까지 통째로 빠지지 않는다.
-        self.assertEqual([key for *_, key in findings][:3], ["Source/A.cpp|printf", "Source/A.cpp|stderr", "Source/A.cpp|assert"])
+        self.assertEqual([key for *_, key in list_finding][:3], ["Source/A.cpp|printf", "Source/A.cpp|stderr", "Source/A.cpp|assert"])
 
     def test_wrapped_primitive_pairs_are_flagged(self) -> None:
         # 장치가 감싼 원시 함수의 짝(쓰기 · 지우기 · 플랫폼 이름)도 읽기와 같이 짚는다(사용자 결정 2026-12-19).
@@ -345,20 +345,20 @@ class FacilityBanTest(unittest.TestCase):
 
     def test_std_names_with_engine_types_are_flagged(self) -> None:
         # 자체 형식 · 창구가 있는 표준 이름 하나씩(사용자 지시 2026-12-26). 줄마다 한 번 걸린다.
-        line_list = ["std::thread::id i{};", "std::this_thread::yield();", "std::jthread t;", "std::condition_variable_any c;", "std::condition_variable c;", "std::call_once( o, f );", "std::once_flag o;",
+        list_line = ["std::thread::id i{};", "std::this_thread::yield();", "std::jthread t;", "std::condition_variable_any c;", "std::condition_variable c;", "std::call_once( o, f );", "std::once_flag o;",
                      "std::string_view v;", "std::wstring_view v;", "std::pair<int32, int32> p;", "auto p = std::make_pair( a, b );", "std::unique_ptr<T> p;", "auto p = std::make_shared<T>();",
                      "std::weak_ptr<T> p;", "std::memcpy( d, s, 4 );", "::memmove( d, s, 4 );", "memset( d, 0, 4 );", "if ( std::memcmp( a, b, 4 ) == 0 )", "x = std::sqrt( y );", "x = ::expf( y );",
                      "x = fabsf( y );", "x = logf( y );", "x = log2f( y );", "x = std::min( a, b );", "x = std::max<size_t>( a, b );", "b = std::isfinite( x );", "std::sort( a, b );", "std::stable_sort( v.begin(), v.end(), f );",
                      "b = std::any_of( v.begin(), v.end(), f );", "b = std::none_of( p->_list.begin(), p->_list.end(), f );", "std::reverse( v.begin(), v.end() );",
                      "v.erase( std::remove_if( v.begin(), v.end(), f ), v.end() );", "std::reverse( a[i].begin(), a[i].end() );"]
-        code = strip_code("\n".join(line_list) + "\n")
-        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(line_list) + 1)))
+        code = strip_code("\n".join(list_line) + "\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
 
     def test_raw_source_sites_are_flagged(self) -> None:
         # 부른 자리는 sw::source_location 하나로 받는다(사용자 지시 2026-12-26). `__LINE__` 은 매크로가 이름을 이어 붙이는 데 필요하고, 서명 매크로는 형식 이름을 읽는 데 쓴다.
-        line_list = ["f( __FILE__ );", "f( __func__ );", "f( __FUNCTION__ );", "f( __builtin_FILE() );", "f( __builtin_FUNCTION() );", "std::source_location l;"]
-        code = strip_code("\n".join(line_list) + "\n")
-        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(line_list) + 1)))
+        list_line = ["f( __FILE__ );", "f( __func__ );", "f( __FUNCTION__ );", "f( __builtin_FILE() );", "f( __builtin_FUNCTION() );", "std::source_location l;"]
+        code = strip_code("\n".join(list_line) + "\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
         passing = strip_code("sw::source_location l = source_location::current();\nint SW_CONCAT( a, __LINE__ );\nf( __PRETTY_FUNCTION__ );\n// __FILE__\nlog( \"__func__\" );\n")
         self.assertEqual(find_facility_ban_problems(passing, "Source/A.cpp"), [])
 
@@ -419,9 +419,9 @@ class FacilityBanTest(unittest.TestCase):
                 " std::shared_ptr<T> p; std::memcpy( d, s, 4 ); ::memset( d, 0, 4 ); memcmp( a, b, 4 ); x.memcpy( d ); std::min<size_t>( a, b ); std::isnan( x ); ::sqrtf( x );"
                 " expf( x ); logf( x ); log2f( x ); q.logf( x ); q.floorf( x ); std::stable_sort( a, b ); std::any_of( v.begin(), v.end(), f ); std::any_of( v.begin(), it, f ); std::remove( p->_a.begin(), p->_a.end(), 0 );"
                 " std::source_location l; f( __FILE__, __func__ ); x__FILE__; __builtin_LINE(); __builtin_LINES();")
-        expected_list = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
-        self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], expected_list)
-        self.assertGreater(len(expected_list), 40)
+        list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
+        self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
+        self.assertGreater(len(list_expected), 40)
 
 
 CATALOG = "#pragma once\n#include \"Core/Entry.h\"\nnamespace sw\n{\nclass ModuleCatalog\n{\npublic:\n    int32 getCount() const;\n};\n} // namespace sw\n"
@@ -454,7 +454,7 @@ class ForwardDeclarationTest(unittest.TestCase):
         self.assertEqual(self.loader("    int32 count( const ModuleCatalog& catalog ) const { return catalog.getCount(); }"), [], "인라인 본문이 매개변수를 쓴다")
         self.assertEqual(self.loader("    int32 count() const { return _pCatalog->getCount(); }\n    ModuleCatalog* _pCatalog = nullptr;"), [],
                          "인라인 본문이 포인터 멤버를 쓴다")
-        self.assertEqual(self.loader("    vector<ModuleCatalog> _catalogs;"), [], "템플릿 인자")
+        self.assertEqual(self.loader("    vector<ModuleCatalog> _listCatalog;"), [], "템플릿 인자")
         self.assertEqual(self.loader("    PROPERTY() ModuleCatalog* _pCatalog = nullptr;"), [], "리플렉션은 가리키는 형식을 읽는다")
         self.assertEqual(self.loader("    int32 count() const { return sizeof( ModuleCatalog ); }"), [], "sizeof 는 정의가 필요하다")
         self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog = {} );"), [], "기본 인자 `= {}` 는 값을 만든다")

@@ -117,21 +117,21 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<hashed_string> _nodes{}; ///< 기여도를 들여 이은 거점(마을은 적지 않는다)
+        vector<hashed_string> _listNode{}; ///< 기여도를 들여 이은 거점(마을은 적지 않는다)
         PROPERTY()
-        vector<EstateHiredWorker> _hires{};
+        vector<EstateHiredWorker> _listHire{};
         PROPERTY()
-        vector<EstateStock> _stocks{};
+        vector<EstateStock> _listStock{};
         PROPERTY()
-        vector<EstateShipment> _shipments{};
+        vector<EstateShipment> _listShipment{};
         PROPERTY()
-        vector<EstateDemand> _demands{};
+        vector<EstateDemand> _listDemand{};
         PROPERTY()
-        vector<EstateBond> _bonds{};
+        vector<EstateBond> _listBond{};
         PROPERTY()
-        vector<hashed_string> _knowledges{};
+        vector<hashed_string> _listKnowledge{};
         PROPERTY()
-        vector<hashed_string> _usedTopics{}; ///< 이번 대화에서 꺼낸 화제
+        vector<hashed_string> _listUsedTopic{}; ///< 이번 대화에서 꺼낸 화제
         PROPERTY()
         hashed_string _talkPerson{};
         PROPERTY()

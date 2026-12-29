@@ -143,16 +143,16 @@ namespace
             modifier._op                           = op;
             modifier._scalableMagnitude._baseValue = magnitude;
             modifier._scalableMagnitude._perLevel  = perLevel;
-            def._modifiers.push_back( modifier );
+            def._listModifier.push_back( modifier );
         }
     };
 
     struct AbilityTestUtil
     {
-        static TagContainer makeTags( std::initializer_list<TagID> tagList )
+        static TagContainer makeTags( std::initializer_list<TagID> listTag )
         {
             TagContainer tags;
-            for ( const TagID& tag : tagList )
+            for ( const TagID& tag : listTag )
             {
                 tags.addTag( tag );
             }
@@ -252,7 +252,7 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
         AbilitySetAttributeEntry entry;
         entry._attribute = name;
         entry._baseValue = name == CombatAttributes::moveSpeed() ? 2.5f : 40.0f;
-        row._attributes.push_back( entry );
+        row._listAttribute.push_back( entry );
     }
 
     AbilitySystemComponent* pFilled = manager.createGameObject( hashed_string( "Filled" ) )->addComponent<AbilitySystemComponent>();
@@ -343,9 +343,9 @@ SW_TEST_CASE( AbilityEffectTest, MissingBackingAttributeIsWarnedAndSkipped )
     modifier._attribute        = AbilityFixture::kMana;
     modifier._magnitudeSource  = EffectMagnitudeSource::AttributeBased;
     modifier._backingAttribute = hashed_string( "Nope" );
-    pDef->_modifiers.push_back( modifier );
+    pDef->_listModifier.push_back( modifier );
     modifier._bFromSource = SW_FALSE;
-    pDef->_modifiers.push_back( modifier );
+    pDef->_listModifier.push_back( modifier );
     (void)fixture.apply( pDef );
     SW_EXPECT_EQUAL( 50.0f, fixture.base( AbilityFixture::kMana ) );
 }
@@ -361,12 +361,12 @@ SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
     fromSource._preMultiplyAdditive  = 2.0f;
     fromSource._coefficient          = -1.0f;
     fromSource._postMultiplyAdditive = -3.0f; // ( 10 + 2 ) × -1 - 3 = -15
-    pDef->_modifiers.push_back( fromSource );
+    pDef->_listModifier.push_back( fromSource );
     AbilityEffectModifier byCaller;
     byCaller._attribute       = AbilityFixture::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Spent" );
-    pDef->_modifiers.push_back( byCaller );
+    pDef->_listModifier.push_back( byCaller );
 
     AbilityEffectSpec spec = fixture._pAbilities->makeOutgoingSpec( pDef );
     spec.setSetByCallerMagnitude( hashed_string( "Spent" ), -20.0f );
@@ -386,9 +386,9 @@ SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeSkipsTheModifier )
     byCaller._attribute       = AbilityFixture::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Unset" );
-    pDef->_modifiers.push_back( byCaller );
+    pDef->_listModifier.push_back( byCaller );
     byCaller._op = AttributeModOp::Override;
-    pDef->_modifiers.push_back( byCaller );
+    pDef->_listModifier.push_back( byCaller );
     (void)fixture.apply( pDef );
     SW_EXPECT_EQUAL( 50.0f, fixture.base( AbilityFixture::kMana ) );
 }
@@ -405,7 +405,7 @@ SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
     byCaller._attribute       = AbilityFixture::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Spent" );
-    pDef->_modifiers.push_back( byCaller );
+    pDef->_listModifier.push_back( byCaller );
     AbilityEffectSpec spec = fixture._pAbilities->makeOutgoingSpec( pDef );
     spec.setSetByCallerMagnitude( hashed_string( "Spent" ), std::nanf( "" ) );
     (void)fixture._pAbilities->applyEffectSpecToSelf( spec );
@@ -575,13 +575,13 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
     SW_EXPECT_FALSE( fixture.apply( pBlocked ).isValid() );
 
     // 디버거 기록: 거부는 까닭으로, 적용은 적용으로 남는다(늦은 것이 뒤)
-    vector<AbilityEffectLogEntry> logs;
-    fixture._pAbilities->collectEffectLog( logs );
-    SW_REQUIRE_EQUAL( size_t( 4 ), logs.size() );
-    SW_EXPECT_TRUE( logs[0]._type == AbilityEffectLogType::RejectedMissingTag );
-    SW_EXPECT_TRUE( logs[1]._type == AbilityEffectLogType::Applied );
-    SW_EXPECT_TRUE( logs[2]._type == AbilityEffectLogType::Applied );
-    SW_EXPECT_TRUE( logs[3]._type == AbilityEffectLogType::RejectedBlockedTag );
+    vector<AbilityEffectLogEntry> listLog;
+    fixture._pAbilities->collectEffectLog( listLog );
+    SW_REQUIRE_EQUAL( size_t( 4 ), listLog.size() );
+    SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::RejectedMissingTag );
+    SW_EXPECT_TRUE( listLog[1]._type == AbilityEffectLogType::Applied );
+    SW_EXPECT_TRUE( listLog[2]._type == AbilityEffectLogType::Applied );
+    SW_EXPECT_TRUE( listLog[3]._type == AbilityEffectLogType::RejectedBlockedTag );
 }
 
 // 디버거 기록: 건 길이 적히고, 제거 원인이 남으며, 고정 용량을 넘으면 오래된 것이 밀린다.
@@ -594,19 +594,19 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
     const ActiveEffectHandle handle = fixture._pAbilities->applyEffectSpecToSelf( spec );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_REQUIRE_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
-    vector<AbilityEffectLogEntry> logs;
-    fixture._pAbilities->collectEffectLog( logs );
-    SW_REQUIRE_EQUAL( size_t( 2 ), logs.size() );
-    SW_EXPECT_TRUE( logs[0]._sourceName == hashed_string( "volume:Swamp" ) );
-    SW_EXPECT_TRUE( logs[1]._type == AbilityEffectLogType::RemovedExplicitly );
+    vector<AbilityEffectLogEntry> listLog;
+    fixture._pAbilities->collectEffectLog( listLog );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listLog.size() );
+    SW_EXPECT_TRUE( listLog[0]._sourceName == hashed_string( "volume:Swamp" ) );
+    SW_EXPECT_TRUE( listLog[1]._type == AbilityEffectLogType::RemovedExplicitly );
 
     for ( uint32 index = 0; index < AbilitySystemComponent::kEffectLogCapacity; ++index )
     {
         (void)fixture.apply( AbilityFixture::makeEffect( EffectDurationPolicy::Infinite ) );
     }
-    fixture._pAbilities->collectEffectLog( logs );
-    SW_EXPECT_EQUAL( size_t( AbilitySystemComponent::kEffectLogCapacity ), logs.size() );
-    SW_EXPECT_TRUE( logs[0]._type == AbilityEffectLogType::Applied );
+    fixture._pAbilities->collectEffectLog( listLog );
+    SW_EXPECT_EQUAL( size_t( AbilitySystemComponent::kEffectLogCapacity ), listLog.size() );
+    SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::Applied );
 }
 
 SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
@@ -716,16 +716,16 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
 SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
 {
     AbilityFixture                              fixture;
-    vector<AbilityCuePhase> phases;
+    vector<AbilityCuePhase> listPhase;
     Subscription                     subscription = fixture._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& event )
-                        { phases.push_back( event._phase ); } ) );
+                        { listPhase.push_back( event._phase ); } ) );
     shared_ptr<AbilityEffectDef>     pDef         = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_cueTags                                = Util::makeTags( { "Test.Cue.Aura"_tag } );
     const ActiveEffectHandle handle               = fixture.apply( pDef );
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, phases.size() );
-    SW_EXPECT_TRUE( phases[0] == AbilityCuePhase::Added );
-    SW_EXPECT_TRUE( phases[1] == AbilityCuePhase::Removed );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPhase.size() );
+    SW_EXPECT_TRUE( listPhase[0] == AbilityCuePhase::Added );
+    SW_EXPECT_TRUE( listPhase[1] == AbilityCuePhase::Removed );
 }
 
 // ---------------------------------------------------------------------- 비용

@@ -81,11 +81,11 @@ SW_TEST_CASE( CharacterDataReaderTest, ElementErrorNamesElement )
     SW_REQUIRE_TRUE( reader.parseRoot( document, "<C/>", "C", root ) );
     reader.addError( "Character.TestElementError", root, "is wrong" );
     reader.addError( "Character.TestElementError", XMLNode{}, "is wrong" );
-    const vector<ValidationIssue>& issues = reader.getIssues().getIssues();
-    SW_REQUIRE_EQUAL( size_t( 2 ), issues.size() );
-    SW_EXPECT_EQUAL( string( "<C> is wrong" ), issues[0]._message );
-    SW_EXPECT_EQUAL( string( "<?> is wrong" ), issues[1]._message );
-    SW_EXPECT_EQUAL( string( "test" ), issues[0]._sourceLabel );
+    const vector<ValidationIssue>& listIssue = reader.getIssues().getIssues();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listIssue.size() );
+    SW_EXPECT_EQUAL( string( "<C> is wrong" ), listIssue[0]._message );
+    SW_EXPECT_EQUAL( string( "<?> is wrong" ), listIssue[1]._message );
+    SW_EXPECT_EQUAL( string( "test" ), listIssue[0]._sourceLabel );
 }
 
 namespace
@@ -102,7 +102,7 @@ SW_TEST_CASE( CharacterDataReaderTest, StagedLoadKeepsValueOnError )
 {
     SW_EXPECT_LOG( "Character.ElementUnknown" );
     SW_EXPECT_LOG( "Character.RootMissing" );
-    const auto readFunction = []( StagedLoadTarget& staged, const XMLNode& root, CharacterDataReader& reader )
+    const auto fnRead = []( StagedLoadTarget& staged, const XMLNode& root, CharacterDataReader& reader )
     {
         (void)XMLReadUtil::readAttribute( root, "value", Requirement::Required, reader.getIssues(), staged._value ); // 오류는 읽개의 문맥에 쌓인다
         for ( const XMLNode child : root.children() )
@@ -111,10 +111,10 @@ SW_TEST_CASE( CharacterDataReaderTest, StagedLoadKeepsValueOnError )
         }
     };
     StagedLoadTarget target;
-    SW_EXPECT_TRUE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<T value=\"3\"/>", "test" ), "T", target, readFunction ) );
+    SW_EXPECT_TRUE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<T value=\"3\"/>", "test" ), "T", target, fnRead ) );
     SW_EXPECT_EQUAL( 3, target._value );
-    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<T value=\"5\"><X/></T>", "test" ), "T", target, readFunction ) );
-    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<Other value=\"5\"/>", "test" ), "T", target, readFunction ) );
+    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<T value=\"5\"><X/></T>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<Other value=\"5\"/>", "test" ), "T", target, fnRead ) );
     SW_EXPECT_EQUAL( 3, target._value );
 }
 

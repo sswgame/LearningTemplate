@@ -1,5 +1,5 @@
 <AssetMeta _guid="e69261f4152e469282a4457dd7794498" _source="dynamo.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="7fc4027437334d55bf8b390293c9777a" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -5,7 +5,7 @@
 namespace sw
 {
     ServerList::ServerList()
-        : _entries{}
+        : _listEntry{}
         , _pClient{ nullptr }
         , _status{}
     {
@@ -17,7 +17,7 @@ namespace sw
             return false;
         if ( _pClient == nullptr )
         {
-            _entries.clear();
+            _listEntry.clear();
             _status.fail( OnlineError::kUnavailable );
             return false;
         }
@@ -33,11 +33,11 @@ namespace sw
     {
         if ( result._errorCode != OnlineError::kOk )
         {
-            _entries.clear(); // 낡은 목록을 새것처럼 남기지 않는다
+            _listEntry.clear(); // 낡은 목록을 새것처럼 남기지 않는다
             _status.fail( result._errorCode );
             return;
         }
-        _entries = result._reply._entries;
+        _listEntry = result._reply._listEntry;
         _status.finish();
     }
 } // namespace sw

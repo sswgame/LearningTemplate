@@ -2,7 +2,7 @@
     "_name": "Game_Client_ActionAdventure",
     "_type": "Kit",
     "_description": "액션 어드벤처 키트(클라이언트) — 입력 맵 액션을 디렉터 명령으로 바꾸고 지역 · 봉화 · 야영지 · 플레이어를 그린다(뷰 · 입력). 규칙 · 디렉터는 Game_ActionAdventure",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ActionAdventure"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

@@ -28,12 +28,12 @@ namespace sw
             FrameRecorder& recorder = input._recorder;
             // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`CullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다
             // (풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
-            if ( recorder.getActivePool().isForwarded( input._declaredColors[0]._attachment ) )
+            if ( recorder.getActivePool().isForwarded( input._listDeclaredColor[0]._attachment ) )
                 return;
             const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
             SW_ASSERT( pSourceInput != nullptr );
             if ( pSourceInput != nullptr )
-                (void)recorder.copyAttachment( input._context, pSourceInput->_attachment, input._declaredColors[0]._attachment ); // 이번 프레임에 없는 첨부면 복사할 것이 없다
+                (void)recorder.copyAttachment( input._context, pSourceInput->_attachment, input._listDeclaredColor[0]._attachment ); // 이번 프레임에 없는 첨부면 복사할 것이 없다
         }
 
         static inline const ViewPassExecutorRegistration s_copyExecutor{ "Copy", &PassExecutorBody<CopyPassExecutor>::executeCopyPass };

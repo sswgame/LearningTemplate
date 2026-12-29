@@ -70,7 +70,7 @@ namespace
             const sw::hashed_string name( pName );
             for ( uint32 index = 0; index < state._rowCount; ++index )
             {
-                const sw::editor::PropertyValueRow& row = state._rows[index];
+                const sw::editor::PropertyValueRow& row = state._listRow[index];
                 const bool                          bTopValueRow = row._depth == 0 && row._type != sw::editor::PropertyRowType::Category;
                 if ( bTopValueRow && row._propName == name )
                     return &row;
@@ -295,15 +295,15 @@ SW_TEST_CASE( PropertyGridViewModelTest, EnumChoicesAreCollectedOnDemandInDeclar
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Enum );
 
-    sw::vector<sw::editor::PropertyEnumChoice> choices;
-    model.collectEnumChoices( pRow->_typeName, choices );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, choices.size() );
-    SW_EXPECT_TRUE( choices[0]._value == static_cast<int64>( sw::CameraOutputTarget::MainView ) );
-    SW_EXPECT_TRUE( choices[1]._value == static_cast<int64>( sw::CameraOutputTarget::ScreenRect ) );
-    SW_EXPECT_TRUE( choices[2]._value == static_cast<int64>( sw::CameraOutputTarget::RenderTexture ) );
+    sw::vector<sw::editor::PropertyEnumChoice> listChoice;
+    model.collectEnumChoices( pRow->_typeName, listChoice );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listChoice.size() );
+    SW_EXPECT_TRUE( listChoice[0]._value == static_cast<int64>( sw::CameraOutputTarget::MainView ) );
+    SW_EXPECT_TRUE( listChoice[1]._value == static_cast<int64>( sw::CameraOutputTarget::ScreenRect ) );
+    SW_EXPECT_TRUE( listChoice[2]._value == static_cast<int64>( sw::CameraOutputTarget::RenderTexture ) );
 
-    model.collectEnumChoices( sw::hashed_string( "NoSuchEnum" ), choices );
-    SW_EXPECT_TRUE( choices.empty() );
+    model.collectEnumChoices( sw::hashed_string( "NoSuchEnum" ), listChoice );
+    SW_EXPECT_TRUE( listChoice.empty() );
     model.endTarget();
 }
 
@@ -315,23 +315,23 @@ SW_TEST_CASE( PropertyGridViewModelTest, NameChoicesKeepTheUnlistedCurrentValue 
     using Model = sw::editor::PropertyGridViewModel;
     const sw::hashed_string source( "CollisionProfile" );
 
-    sw::vector<sw::hashed_string> names;
-    SW_REQUIRE_TRUE( Model::collectNameChoices( source, sw::hashed_string{}, names ) );
-    const size_t tableCount = names.size();
+    sw::vector<sw::hashed_string> listName;
+    SW_REQUIRE_TRUE( Model::collectNameChoices( source, sw::hashed_string{}, listName ) );
+    const size_t tableCount = listName.size();
     SW_REQUIRE_TRUE( tableCount > 0 );
 
-    const sw::hashed_string listed = names.front();
-    SW_REQUIRE_TRUE( Model::collectNameChoices( source, listed, names ) );
-    SW_EXPECT_EQUAL( tableCount, names.size() );
+    const sw::hashed_string listed = listName.front();
+    SW_REQUIRE_TRUE( Model::collectNameChoices( source, listed, listName ) );
+    SW_EXPECT_EQUAL( tableCount, listName.size() );
 
     const sw::hashed_string removed( "RemovedProfile" );
-    SW_REQUIRE_TRUE( Model::collectNameChoices( source, removed, names ) );
-    SW_REQUIRE_EQUAL( tableCount + 1, names.size() );
-    SW_EXPECT_TRUE( names.back() == removed );
+    SW_REQUIRE_TRUE( Model::collectNameChoices( source, removed, listName ) );
+    SW_REQUIRE_EQUAL( tableCount + 1, listName.size() );
+    SW_EXPECT_TRUE( listName.back() == removed );
 
     SW_EXPECT_LOG( "Reflection.UnknownNameSource" ); // 출처마다 한 번만 남으므로 다른 테스트와 겹치지 않는 이름을 쓴다
-    SW_EXPECT_FALSE( Model::collectNameChoices( sw::hashed_string( "NoSuchGridNameSource" ), removed, names ) );
-    SW_EXPECT_TRUE( names.empty() );
+    SW_EXPECT_FALSE( Model::collectNameChoices( sw::hashed_string( "NoSuchGridNameSource" ), removed, listName ) );
+    SW_EXPECT_TRUE( listName.empty() );
 }
 
 /**

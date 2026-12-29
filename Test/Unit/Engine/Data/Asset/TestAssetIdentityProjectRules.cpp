@@ -63,38 +63,38 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
     SW_REQUIRE_TRUE( AssetIdentityProjectRules::load( projectRoot, rules ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.loadFromFile( projectRoot.join( "Test/Unit/Engine/Data/Asset/AssetIdentityCases.json" ) ) );
-    const JSONValue cases = document.getRoot().get( "_cases" );
-    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue           testCase = cases.at( caseIndex );
+        const JSONValue           testCase = listCase.at( caseIndex );
         const string              caseName = testCase.get( "_name" ).asString();
-        const JSONValue           files    = testCase.get( "_files" );
-        vector<AssetIdentityFile> fileList;
+        const JSONValue           files    = testCase.get( "_listFile" );
+        vector<AssetIdentityFile> listFile;
         for ( size_t fileIndex = 0; fileIndex < files.size(); ++fileIndex )
         {
-            fileList.push_back( AssetIdentityFile{ files.at( fileIndex ).get( "_assetID" ).asString(), files.at( fileIndex ).get( "_text" ).asString() } );
+            listFile.push_back( AssetIdentityFile{ files.at( fileIndex ).get( "_assetID" ).asString(), files.at( fileIndex ).get( "_text" ).asString() } );
         }
 
-        vector<AssetIdentityIssue> issueList;
-        const AssetDatabase        database = AssetDatabase::create( fileList, rules, issueList );
-        vector<string>             actualList;
-        for ( const AssetIdentityIssue& issue : issueList )
+        vector<AssetIdentityIssue> listIssue;
+        const AssetDatabase        database = AssetDatabase::create( listFile, rules, listIssue );
+        vector<string>             listActual;
+        for ( const AssetIdentityIssue& issue : listIssue )
         {
-            actualList.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getTypeName( issue._type ), issue._assetID, issue._otherAssetID ) );
+            listActual.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getTypeName( issue._type ), issue._assetID, issue._otherAssetID ) );
         }
-        const JSONValue issues = testCase.get( "_issues" );
-        vector<string>  expectedList;
+        const JSONValue issues = testCase.get( "_listIssue" );
+        vector<string>  listExpected;
         for ( size_t issueIndex = 0; issueIndex < issues.size(); ++issueIndex )
         {
             const JSONValue issue = issues.at( issueIndex );
-            expectedList.push_back( AssetIdentityCasesTestUtil::makeIssueLine( issue.get( "_type" ).asString(), issue.get( "_assetID" ).asString(), issue.get( "_otherAssetID" ).asString() ) );
+            listExpected.push_back( AssetIdentityCasesTestUtil::makeIssueLine( issue.get( "_type" ).asString(), issue.get( "_assetID" ).asString(), issue.get( "_otherAssetID" ).asString() ) );
         }
-        VectorUtil::sort( actualList );
-        VectorUtil::sort( expectedList );
-        SW_EXPECT_TRUE_MSG( actualList == expectedList, caseName.c_str() );
+        VectorUtil::sort( listActual );
+        VectorUtil::sort( listExpected );
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, caseName.c_str() );
 
-        const JSONValue map = testCase.get( "_guidMap" );
+        const JSONValue map = testCase.get( "_mapGUID" );
         SW_EXPECT_TRUE_MSG( database.getCount() == map.size(), caseName.c_str() );
         for ( const string& guidText : map.getMemberNames() )
         {
@@ -109,11 +109,11 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
 SW_TEST_CASE( AssetIdentityProjectRulesTest, MissingFileLeavesTheRulesUntouched )
 {
     AssetIdentityRules rules;
-    rules._skipPatterns = { "*.md" };
+    rules._listSkipPattern = { "*.md" };
     SW_EXPECT_LOG( "AssetIdentityRules.ConfigMissing" );
     SW_EXPECT_FALSE( AssetIdentityProjectRules::load( test::TestRunner::makeScratchPath( "NoIdentityRules" ), rules ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rules._skipPatterns.size() );
-    SW_EXPECT_EQUAL( string( "*.md" ), rules._skipPatterns[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rules._listSkipPattern.size() );
+    SW_EXPECT_EQUAL( string( "*.md" ), rules._listSkipPattern[0] );
 }
 
 SW_TEST_FILE_END()

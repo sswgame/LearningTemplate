@@ -77,8 +77,8 @@ static const uint kSortStageResolve  = SW_SORT_STAGE_RESOLVE;  // 정렬한 차�
 /// 개수 밖의 칸 — 어떤 차례보다 뒤다.
 static const uint kSortPastEnd = 0xFFFFFFFFu;
 
-groupshared uint s_orders[SW_SORT_MAX_ELEMENTS];
-groupshared uint s_keys[SW_SORT_MAX_ELEMENTS];
+groupshared uint s_arrOrder[SW_SORT_MAX_ELEMENTS];
+groupshared uint s_arrKey[SW_SORT_MAX_ELEMENTS];
 
 /** @brief 차례의 정렬 키입니다 — 주 시점은 차례 그대로, 추가 뷰는 그 뷰의 순번(t2)이다. */
 uint computeSortKey( uint orderIndex )
@@ -97,16 +97,16 @@ bool isSortedAfter( uint keyA, uint orderA, uint keyB, uint orderB )
 /** @brief 그룹공유의 두 칸을 오름차순으로 맞춥니다(low < high). */
 void exchangeLocal( uint low, uint high )
 {
-    const uint keyLow    = s_keys[low];
-    const uint keyHigh   = s_keys[high];
-    const uint orderLow  = s_orders[low];
-    const uint orderHigh = s_orders[high];
+    const uint keyLow    = s_arrKey[low];
+    const uint keyHigh   = s_arrKey[high];
+    const uint orderLow  = s_arrOrder[low];
+    const uint orderHigh = s_arrOrder[high];
     if ( isSortedAfter( keyLow, orderLow, keyHigh, orderHigh ) )
     {
-        s_keys[low]    = keyHigh;
-        s_keys[high]   = keyLow;
-        s_orders[low]  = orderHigh;
-        s_orders[high] = orderLow;
+        s_arrKey[low]    = keyHigh;
+        s_arrKey[high]   = keyLow;
+        s_arrOrder[low]  = orderHigh;
+        s_arrOrder[high] = orderLow;
     }
 }
 
@@ -167,8 +167,8 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
             order = g_VisibleInstanceIDs[slots + blockBase + local];
             key   = computeSortKey( order );
         }
-        s_orders[local] = order;
-        s_keys[local]   = key;
+        s_arrOrder[local] = order;
+        s_arrKey[local]   = key;
     }
     GroupMemoryBarrierWithGroupSync();
 
@@ -205,12 +205,12 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     {
         const uint local = threadIndex + storeIndex * (uint)SW_SORT_THREADS;
         if ( blockBase + local < count )
-            g_VisibleInstanceIDs[slots + blockBase + local] = s_orders[local];
+            g_VisibleInstanceIDs[slots + blockBase + local] = s_arrOrder[local];
     }
 }
 #else
 // 정렬할 값은 인스턴스 번호 하나다 — 번호가 곧 CPU 가 정한 그리는 순서다(위 주석).
-groupshared uint s_ids[SW_SORT_MAX_ELEMENTS];
+groupshared uint s_arrID[SW_SORT_MAX_ELEMENTS];
 
 SW_NUMTHREADS( SW_SORT_THREADS, 1, 1 )
 void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
@@ -257,16 +257,16 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
                 key = instanceID;
             }
         }
-        s_ids[loadIndex] = key;
+        s_arrID[loadIndex] = key;
     }
     GroupMemoryBarrierWithGroupSync();
 
     // 바이토닉 정렬 — **오름차순**(번호가 작은 것 = CPU 순서에서 먼저 그릴 것이 앞). sortLength 를 넘는 단계는 할 일이 없다(bitonic_sort.hlsli).
-    SW_BITONIC_SORT_ASCENDING( s_ids, sortLength, groupThreadID.x )
+    SW_BITONIC_SORT_ASCENDING( s_arrID, sortLength, groupThreadID.x )
 
     for ( uint storeIndex = groupThreadID.x; storeIndex < count; storeIndex += SW_SORT_THREADS )
     {
-        const uint key        = s_ids[storeIndex];
+        const uint key        = s_arrID[storeIndex];
         const uint orderIndex = ( g_Sort._bUseViewRank != 0u ) ? ( base + ( key & 0x1FFu ) ) : key;
         // 차례를 칸으로 바꿔 쓴다 — 정점 셰이더는 가시 목록에서 칸을 읽는다. 차례가 범위 밖이면(있어선 안 된다) 칸 0 을 그리지 않게 그대로 둔다(그리는 쪽이 g_SwInstanceCount 로 막는다).
         g_VisibleInstanceIDs[slots + storeIndex] = ( orderIndex < g_Sort._instanceCount ) ? g_InstanceOrder[orderIndex] : orderIndex;

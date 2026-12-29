@@ -19,7 +19,7 @@ namespace sw
         , _tradeCatalog{}
         , _zoneCatalog{}
         , _disasterCatalog{}
-        , _houseLevels{}
+        , _listHouseLevel{}
         , _roadCost{ CityCatalogRootDef{}._roadCost }
     {
     }
@@ -32,7 +32,7 @@ namespace sw
 
     const CityHouseLevelDef* CityCatalog::findHouseLevel( int32 level ) const
     {
-        return VectorUtil::findAt( _houseLevels, level );
+        return VectorUtil::findAt( _listHouseLevel, level );
     }
 
     XMLElementReadResult CityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -41,16 +41,16 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<CityCatalogRootDef>( context );
         if ( bRootDefRead )
             _roadCost = rootDef._roadCost;
-        _houseLevels.clear();
-        using Element                        = XMLCatalogElement<CityCatalog>;
-        static constexpr Element kElements[] = {
+        _listHouseLevel.clear();
+        using Element                          = XMLCatalogElement<CityCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&CityCatalog::loadTrade>( "Trade" ).uncounted(),
             Element::of<&CityCatalog::loadDisaster>( "Disaster" ).uncounted(),
             Element::of<&CityCatalog::loadBuilding>( "Building" ),
             Element::of<&CityCatalog::loadZone>( "Zone" ).uncounted(),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kArrElement ) ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
 
         // 땅이 없으면 칸이 무엇인지 모른다 — 기본 땅을 지어내지 않고 로드 실패로 본다(첫 행이 새 도시의 땅이다).
         const size_t terrainCount = _terrainCatalog.getCount();
@@ -60,7 +60,7 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         }
         // 집 단계가 없으면 집이 자랄 곳이 없다 — 기본 단계를 지어내지 않고 로드 실패로 본다.
-        if ( _houseLevels.empty() )
+        if ( _listHouseLevel.empty() )
         {
             context.addError( "CityCatalog.NoHouseLevelEntriesHouses", "no <HouseLevel> entries - houses have no level to live at" );
             return XMLElementReadResult::makeFailed();
@@ -132,22 +132,22 @@ namespace sw
     bool CityCatalog::loadHouseLevel( const XMLNode& node, ValidationContext& context )
     {
         auto [level, bValid] = XMLFields::readProperties<CityHouseLevelDef>( node, context );
-        for ( const hashed_string& serviceID : level._requiredServices )
+        for ( const hashed_string& serviceID : level._listRequiredService )
         {
             if ( const optional<int32> service = _serviceCatalog.findIndex( serviceID ) )
-                level._serviceIndices.push_back( *service );
+                level._listServiceIndex.push_back( *service );
             else
                 bValid = false;
         }
-        for ( const hashed_string& utilityID : level._requiredUtilities )
+        for ( const hashed_string& utilityID : level._listRequiredUtility )
         {
             if ( const optional<int32> utility = _utilityCatalog.findIndex( utilityID ) )
-                level._utilityIndices.push_back( *utility );
+                level._listUtilityIndex.push_back( *utility );
             else
                 bValid = false;
         }
         if ( bValid )
-            _houseLevels.push_back( level ); // 적힌 순서가 단계다(0 = 처음 짓는 집)
+            _listHouseLevel.push_back( level ); // 적힌 순서가 단계다(0 = 처음 짓는 집)
         return bValid;
     }
 

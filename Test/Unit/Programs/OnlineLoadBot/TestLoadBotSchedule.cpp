@@ -52,7 +52,7 @@ namespace
     expected<LoadBotScenario> makeArrivalScenario( Duration rampUp )
     {
         expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-            R"({ "_load": { "_clients": 4, "_rampUp": 0, "_duration": 1 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStop": 0, "_steps": [ { "_action": "logout" } ] })" );
+            R"({ "_load": { "_clients": 4, "_rampUp": 0, "_duration": 1 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStop": 0, "_listStep": [ { "_action": "logout" } ] })" );
         if ( scenario.has_value() )
             scenario->_rampUp = rampUp;
         return scenario;
@@ -91,7 +91,7 @@ SW_TEST_CASE( LoadBotScheduleTest, OpenPacingNeverAnchorsAfterTheSend )
 /** @brief [LoadBotScheduleTest] 시나리오는 `_pacing` 을 반드시 적고(숨은 기본값 없음), 모르는 값은 거절한다 */
 SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresPacing )
 {
-    constexpr string_view kSteps = R"("_executor": "per_vu_iterations", "_steps": [ { "_action": "logout" } ] })";
+    constexpr string_view kSteps = R"("_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, )" ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "fast", )" ).append( kSteps ) ).has_value() );
     const expected<LoadBotScenario> open = LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "open", )" ).append( kSteps ) );
@@ -104,7 +104,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresLoad )
 {
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
-    constexpr string_view kSteps = R"("_pacing": "open", "_executor": "per_vu_iterations", "_steps": [ { "_action": "logout" } ] })";
+    constexpr string_view kSteps = R"("_pacing": "open", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( "{ " ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 0, "_rampUp": 0, "_duration": 1 }, )" ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 2, "_rampUp": 0 }, )" ).append( kSteps ) ).has_value() );
@@ -119,7 +119,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresLoad )
 SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresExecutor )
 {
     constexpr string_view kHead  = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "open", )";
-    constexpr string_view kSteps = R"("_steps": [ { "_action": "logout" } ] })";
+    constexpr string_view kSteps = R"("_listStep": [ { "_action": "logout" } ] })";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "constant_arrival_rate", )" ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "per_vu_iterations", "_arrivalRatePerSecond": 5, )" ).append( kSteps ) ).has_value() );
@@ -134,16 +134,16 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresExecutor )
 /** @brief [LoadBotScheduleTest] `pick` 의 자식은 모두 `_weight`(1 이상)를 적고, 그 밖의 단계는 `_weight` 를 적지 못한다 — 행동 비율은 데이터가 정한다 */
 SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
 {
-    constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ )";
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "pick", "_steps": [ { "_action": "logout" } ] } ] })" ) ).has_value() );
-    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "pick", "_steps": [ { "_action": "logout", "_weight": 0 } ] } ] })" ) ).has_value() );
+    constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "logout" } ] } ] })" ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "logout", "_weight": 0 } ] } ] })" ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "logout", "_weight": 3 } ] })" ) ).has_value() );
     const expected<LoadBotScenario> pick = LoadBotScenario::loadFromDetachedText(
-        string( kHead ).append( R"({ "_action": "pick", "_steps": [ { "_action": "economy_wallet", "_weight": 3 }, { "_action": "guild_deposit", "_asset": "cur.gold", "_amount": 2, "_weight": 1 } ] } ] })" ) );
+        string( kHead ).append( R"({ "_action": "pick", "_listStep": [ { "_action": "economy_wallet", "_weight": 3 }, { "_action": "guild_deposit", "_asset": "cur.gold", "_amount": 2, "_weight": 1 } ] } ] })" ) );
     SW_REQUIRE_TRUE( pick.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pick->_steps[0]._steps.size() );
-    SW_EXPECT_EQUAL( 3, pick->_steps[0]._steps[0]._weight );
-    SW_EXPECT_EQUAL( int64( 2 ), pick->_steps[0]._steps[1].getParams<LoadBotAssetParams>()._amount );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pick->_listStep[0]._listStep.size() );
+    SW_EXPECT_EQUAL( 3, pick->_listStep[0]._listStep[0]._weight );
+    SW_EXPECT_EQUAL( int64( 2 ), pick->_listStep[0]._listStep[1].getParams<LoadBotAssetParams>()._amount );
 }
 
 /** @brief [LoadBotScheduleTest] 단계는 동작의 칸 구조체를 그대로 든다 — 음수 시간 · `_maxWait` < `_minWait` · 표 밖 로그인 방식은 읽기 오류다 */
@@ -152,7 +152,7 @@ SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
     // 단계의 칸은 열린 이름 목록에서 그 동작의 구조체로 읽힌다 — 범위 오류는 속성 읽기의 id 다.
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ )";
+    constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": -1 } ] })" ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": 20, "_maxWait": 10 } ] })" ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait_match", "_timeout": -1 } ] })" ) ).has_value() );
@@ -160,20 +160,20 @@ SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
     const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
         string( kHead ).append( R"({ "_action": "wait", "_minWait": 10 }, { "_action": "chat_send", "_channel": "lobby", "_text": "hi" }, { "_action": "matchmaking_queue", "_mode": "duel" } ] })" ) );
     SW_REQUIRE_TRUE( scenario.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), scenario->_steps.size() );
-    const LoadBotWaitParams& wait = scenario->_steps[0].getParams<LoadBotWaitParams>();
+    SW_REQUIRE_EQUAL( size_t( 3 ), scenario->_listStep.size() );
+    const LoadBotWaitParams& wait = scenario->_listStep[0].getParams<LoadBotWaitParams>();
     SW_EXPECT_TRUE( wait.getEffectiveMaxWait() == Duration::fromMilliseconds( 10 ) );
-    const LoadBotChatSendParams& send = scenario->_steps[1].getParams<LoadBotChatSendParams>();
+    const LoadBotChatSendParams& send = scenario->_listStep[1].getParams<LoadBotChatSendParams>();
     SW_EXPECT_EQUAL( string( "lobby" ), send._channel );
     SW_EXPECT_EQUAL( string( "hi" ), send._text );
-    SW_EXPECT_EQUAL( string( "duel" ), scenario->_steps[2].getParams<LoadBotModeParams>()._mode ); // 로그인 방식 표는 `login` 에만 걸린다
+    SW_EXPECT_EQUAL( string( "duel" ), scenario->_listStep[2].getParams<LoadBotModeParams>()._mode ); // 로그인 방식 표는 `login` 에만 걸린다
 }
 
 /** @brief [LoadBotScheduleTest] 규모 적용: 도착률 실행기는 봇 수와 도착률이 같은 비율로 바뀐다. 상한은 받고, 범위 밖 봇 수 · 정수가 아닌 도착률은 거절하고 값을 바꾸지 않는다 */
 SW_TEST_CASE( LoadBotScheduleTest, ScaleChangesArrivalRateWithTheBots )
 {
     expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-        R"({ "_load": { "_clients": 100, "_rampUp": 0, "_duration": 20 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStop": 0, "_steps": [ { "_action": "logout" } ] })" );
+        R"({ "_load": { "_clients": 100, "_rampUp": 0, "_duration": 20 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStop": 0, "_listStep": [ { "_action": "logout" } ] })" );
     SW_REQUIRE_TRUE( scenario.has_value() );
     SW_EXPECT_TRUE( scenario->scaleToBotCount( 400 ).has_value() );
     SW_EXPECT_EQUAL( 400, scenario->_botCount );
@@ -193,7 +193,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ScaleChangesArrivalRateWithTheBots )
 SW_TEST_CASE( LoadBotScheduleTest, ScaleChangesOnlyTheBotsPerUser )
 {
     SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
-    constexpr string_view     kSteps   = R"("_rampUp": 1, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ { "_action": "logout" } ] })";
+    constexpr string_view     kSteps   = R"("_rampUp": 1, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })";
     expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 100, )" ).append( kSteps ) );
     SW_REQUIRE_TRUE( scenario.has_value() );
     SW_EXPECT_TRUE( scenario->scaleToBotCount( 7 ).has_value() );
@@ -206,7 +206,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ScaleChangesOnlyTheBotsPerUser )
 SW_TEST_CASE( LoadBotScheduleTest, FindsActionsInsideNestedSteps )
 {
     const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-        R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ { "_action": "repeat", "_count": 2, "_steps": [ { "_action": "pick", "_steps": [ { "_action": "game_connect", "_weight": 1 } ] } ] } ] })" );
+        R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "repeat", "_count": 2, "_listStep": [ { "_action": "pick", "_listStep": [ { "_action": "game_connect", "_weight": 1 } ] } ] } ] })" );
     SW_REQUIRE_TRUE( scenario.has_value() );
     SW_EXPECT_TRUE( scenario->hasAction( LoadBotAction::GameConnect ) );
     SW_EXPECT_FALSE( scenario->hasAction( LoadBotAction::GameDisconnect ) );
@@ -221,10 +221,10 @@ SW_TEST_CASE( LoadBotScheduleTest, EveryShippedScenarioLoads )
     if ( ProcessRoots::get()._bSourceTree == 0 )
         SW_TEST_SKIP( "the bot scenario files live in the source tree" );
     const AbsolutePath   folder = ProcessRoots::get()._project.join( "Source/Programs/OnlineLoadBot/Scenarios" );
-    vector<AbsolutePath> files;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( folder, {}, files, ScanDepth::TopOnly ) );
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( folder, {}, listFile, ScanDepth::TopOnly ) );
     uint32 loadedCount = 0;
-    for ( const AbsolutePath& path : files )
+    for ( const AbsolutePath& path : listFile )
     {
         if ( StringUtil::endsWith( path.str(), ".json" ) == false )
             continue;
@@ -232,7 +232,7 @@ SW_TEST_CASE( LoadBotScheduleTest, EveryShippedScenarioLoads )
         SW_EXPECT_TRUE_MSG( scenario.has_value(), path.str() );
         if ( scenario.has_value() == false )
             continue;
-        SW_EXPECT_FALSE_MSG( scenario->_steps.empty(), path.str() );
+        SW_EXPECT_FALSE_MSG( scenario->_listStep.empty(), path.str() );
         SW_EXPECT_TRUE_MSG( scenario->_botCount >= 1, path.str() );
         SW_EXPECT_FALSE_MSG( scenario->_name.empty(), path.str() );
         ++loadedCount;
@@ -309,14 +309,14 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioSurvivesRewrite )
 {
     FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::LoadBotScenarioRoot",
                                                         R"({ "_load": { "_clients": 4, "_rampUp": 2, "_duration": 0.5 }, "_seed": 7, "_region": "us", "_pacing": "open", "_executor": "constant_arrival_rate",)"
-                                                        R"( "_arrivalRatePerSecond": 3, "_gracefulStop": 250, "_steps": [ { "_action": "wait", "_weight": 2, "_seconds": 1 } ] })" );
+                                                        R"( "_arrivalRatePerSecond": 3, "_gracefulStop": 250, "_listStep": [ { "_action": "wait", "_weight": 2, "_seconds": 1 } ] })" );
 }
 
 /** @brief [LoadBotScheduleTest] 서버가 연결만 받고 답하지 않으면 실행 시한에 끊긴 봇마다 `run.timeout` 오류 하나다 — 갱신을 더 해도 두 번 세지 않는다 */
 SW_TEST_CASE( LoadBotScheduleTest, RunLimitCountsUnfinishedBotsAsErrors )
 {
     const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-        R"({ "_load": { "_clients": 2, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ { "_action": "logout" } ] })" );
+        R"({ "_load": { "_clients": 2, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })" );
     SW_REQUIRE_TRUE( scenario.has_value() );
     LoopbackStreamNetwork        network;
     unique_ptr<IStreamTransport> silentTransport = network.createTransport();
@@ -352,7 +352,7 @@ SW_TEST_CASE( LoadBotScheduleTest, RunLimitCountsUnfinishedBotsAsErrors )
 SW_TEST_CASE( LoadBotScheduleTest, ServerCloseMidScenarioIsAnError )
 {
     const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-        R"({ "_load": { "_clients": 2, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ { "_action": "logout" } ] })" );
+        R"({ "_load": { "_clients": 2, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })" );
     SW_REQUIRE_TRUE( scenario.has_value() );
     LoopbackStreamNetwork        network;
     unique_ptr<IStreamTransport> silentTransport = network.createTransport();
@@ -388,7 +388,7 @@ SW_TEST_CASE( LoadBotScheduleTest, OnlyUnfinishedBotsCountTheCloseAsAnError )
 {
     // `reconnect` 는 이미 붙어 있으면 Hello 를 기다리지 않고 성공한다 — 답하지 않는 서버와도 시나리오를 다 돈다
     const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-        R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_steps": [ { "_action": "reconnect" } ] })" );
+        R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "reconnect" } ] })" );
     SW_REQUIRE_TRUE( scenario.has_value() );
     for ( const bool bListening : { true, false } )
     {

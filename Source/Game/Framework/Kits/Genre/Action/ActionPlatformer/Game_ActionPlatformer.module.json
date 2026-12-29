@@ -2,7 +2,7 @@
     "_name": "Game_ActionPlatformer",
     "_type": "Kit",
     "_description": "스테이지형 액션 플랫포머 키트 — 체크포인트 · 목숨 · 비밀 수집 · 클리어 시간 · 등급, 활공 · 갈고리 진자 · 드릴 이동 모드, 근접 콤보 · 총 · 패리 반사 · 히트스톱 · 적 패턴",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ActionBase"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

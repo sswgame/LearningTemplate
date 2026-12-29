@@ -54,7 +54,7 @@ namespace sw
 
         // 표면 질의 도우미입니다(전부 static, 게임 스레드에서 부른다 — 물리 씬 질의).
         /**
-         * @brief @p from → @p to 로 땅 광선을 쏘아(오브젝트 @p ignoreObjectID 의 바디는 건너뜀, 층은 `_groundQueryLayers`) 맞은 표면을 고릅니다.
+         * @brief @p from → @p to 로 땅 광선을 쏘아(오브젝트 @p ignoreObjectID 의 바디는 건너뜀, 층은 `_listGroundQueryLayer`) 맞은 표면을 고릅니다.
          * @return 맞은 것이 없거나 맞은 재질의 종류가 표에 없으면 false 입니다(후자는 이름마다 한 번 오류를 남긴다 — 다른 종류로 대신하지 않는다).
          */
         [[nodiscard]] static bool trySampleBelow( GameObjectManager& manager, const SurfaceTypeCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,

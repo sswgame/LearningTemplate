@@ -69,35 +69,35 @@ SW_TEST_CASE( PlacementRuleTest, SameSeedGivesTheSameInstances )
 {
     const PlacementRule       rule   = PlacementRuleTestUtil::makeRule();
     const AABB2D              region = PlacementRuleTestUtil::makeRegion( 40.0f );
-    const vector<float32>     weights{ 1.0f, 2.0f };
-    vector<PlacementInstance> firstList;
-    vector<PlacementInstance> seconds;
-    PlacementScatter::scatter( rule, region, nullptr, {}, weights, firstList );
-    PlacementScatter::scatter( rule, region, nullptr, {}, weights, seconds );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 800 ), firstList.size() ); // 밀도 0.5 × 40 × 40, 필터 없음
-    SW_REQUIRE_EQUAL( firstList.size(), seconds.size() );
+    const vector<float32>     listWeight{ 1.0f, 2.0f };
+    vector<PlacementInstance> listFirst;
+    vector<PlacementInstance> listSecond;
+    PlacementScatter::scatter( rule, region, nullptr, {}, listWeight, listFirst );
+    PlacementScatter::scatter( rule, region, nullptr, {}, listWeight, listSecond );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 800 ), listFirst.size() ); // 밀도 0.5 × 40 × 40, 필터 없음
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
     bool   bSame    = true;
     bool   bInRange = true;
-    uint32 entryCounts[2]{};
-    for ( size_t index = 0; index < firstList.size(); ++index )
+    uint32 arrEntryCount[2]{};
+    for ( size_t index = 0; index < listFirst.size(); ++index )
     {
-        const PlacementInstance& instance = firstList[index];
-        bSame                             = bSame && PlacementRuleTestUtil::isSameInstance( instance, seconds[index] );
+        const PlacementInstance& instance = listFirst[index];
+        bSame                             = bSame && PlacementRuleTestUtil::isSameInstance( instance, listSecond[index] );
         bInRange                          = bInRange && 0.8f <= instance._scale && instance._scale <= 1.2f && 0.0f <= instance._yaw && instance._yaw <= 6.2831853f;
         bInRange                          = bInRange && 0.0f <= instance._planePosition._x && instance._planePosition._x <= 40.0f && 0.0f <= instance._planePosition._y && instance._planePosition._y <= 40.0f;
-        ++entryCounts[instance._entryIndex];
+        ++arrEntryCount[instance._entryIndex];
     }
     SW_EXPECT_TRUE( bSame );
     SW_EXPECT_TRUE( bInRange );
     // 비중 1 : 2 — 넉넉한 표본이라 두 번째가 첫째보다 많다.
-    SW_EXPECT_TRUE( entryCounts[1] > entryCounts[0] );
+    SW_EXPECT_TRUE( arrEntryCount[1] > arrEntryCount[0] );
 
     PlacementRule otherRule = rule;
     otherRule._seed         = 4321u;
-    vector<PlacementInstance> otherList;
-    PlacementScatter::scatter( otherRule, region, nullptr, {}, weights, otherList );
-    SW_REQUIRE_EQUAL( firstList.size(), otherList.size() );
-    SW_EXPECT_FALSE( PlacementRuleTestUtil::isSameInstance( firstList[0], otherList[0] ) );
+    vector<PlacementInstance> listOther;
+    PlacementScatter::scatter( otherRule, region, nullptr, {}, listWeight, listOther );
+    SW_REQUIRE_EQUAL( listFirst.size(), listOther.size() );
+    SW_EXPECT_FALSE( PlacementRuleTestUtil::isSameInstance( listFirst[0], listOther[0] ) );
 }
 
 /**
@@ -108,27 +108,27 @@ SW_TEST_CASE( PlacementRuleTest, PoissonMinimumDistanceHolds )
     PlacementRule rule = PlacementRuleTestUtil::makeRule();
     rule._density      = 2.0f;
     rule._minDistance  = 1.5f;
-    vector<PlacementInstance> instances;
-    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 30.0f ), nullptr, {}, {}, instances );
-    SW_REQUIRE_TRUE( instances.size() > 100 );
+    vector<PlacementInstance> listInstance;
+    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 30.0f ), nullptr, {}, {}, listInstance );
+    SW_REQUIRE_TRUE( listInstance.size() > 100 );
     float32 closest = MathUtil::kMaxFloat;
-    for ( size_t first = 0; first < instances.size(); ++first )
+    for ( size_t first = 0; first < listInstance.size(); ++first )
     {
-        for ( size_t second = first + 1; second < instances.size(); ++second )
+        for ( size_t second = first + 1; second < listInstance.size(); ++second )
         {
-            closest = MathUtil::min( closest, ( instances[first]._planePosition - instances[second]._planePosition ).getLength() );
+            closest = MathUtil::min( closest, ( listInstance[first]._planePosition - listInstance[second]._planePosition ).getLength() );
         }
     }
     SW_EXPECT_TRUE( closest >= 1.5f );
 
     rule._minDistance = 0.0f;
-    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 30.0f ), nullptr, {}, {}, instances );
+    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 30.0f ), nullptr, {}, {}, listInstance );
     float32 closestFree = MathUtil::kMaxFloat;
-    for ( size_t first = 0; first < instances.size(); ++first )
+    for ( size_t first = 0; first < listInstance.size(); ++first )
     {
-        for ( size_t second = first + 1; second < instances.size(); ++second )
+        for ( size_t second = first + 1; second < listInstance.size(); ++second )
         {
-            closestFree = MathUtil::min( closestFree, ( instances[first]._planePosition - instances[second]._planePosition ).getLength() );
+            closestFree = MathUtil::min( closestFree, ( listInstance[first]._planePosition - listInstance[second]._planePosition ).getLength() );
         }
     }
     SW_EXPECT_TRUE( closestFree < 1.5f );
@@ -142,11 +142,11 @@ SW_TEST_CASE( PlacementRuleTest, SlopeAndHeightFiltersAreRespected )
     const AnalyticSlopeSurface surface;
     PlacementRule              rule = PlacementRuleTestUtil::makeRule();
     rule._slopeMax                  = Radians::fromDegrees( 20.0f );
-    vector<PlacementInstance> instances;
-    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, instances );
-    SW_REQUIRE_TRUE( instances.empty() == false );
+    vector<PlacementInstance> listInstance;
+    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, listInstance );
+    SW_REQUIRE_TRUE( listInstance.empty() == false );
     bool bFlatOnly = true;
-    for ( const PlacementInstance& instance : instances )
+    for ( const PlacementInstance& instance : listInstance )
     {
         bFlatOnly = bFlatOnly && instance._planePosition._x >= 50.0f && PlacementScatter::computeSlope( instance._normal ) <= rule._slopeMax.radians();
     }
@@ -157,10 +157,10 @@ SW_TEST_CASE( PlacementRuleTest, SlopeAndHeightFiltersAreRespected )
     rule._slopeMin  = Radians::fromDegrees( 20.0f );
     rule._heightMin = 5.0f;
     rule._heightMax = 15.0f;
-    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, instances );
-    SW_REQUIRE_TRUE( instances.empty() == false );
+    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, listInstance );
+    SW_REQUIRE_TRUE( listInstance.empty() == false );
     bool bInBand = true;
-    for ( const PlacementInstance& instance : instances )
+    for ( const PlacementInstance& instance : listInstance )
     {
         bInBand = bInBand && 5.0f <= instance._height && instance._height <= 15.0f;
         bInBand = bInBand && 10.0f <= instance._planePosition._x && instance._planePosition._x <= 30.0f;
@@ -185,10 +185,10 @@ SW_TEST_CASE( PlacementRuleTest, SurfaceWithoutANormalPlacesNothing )
         }
     };
     const NormalLessSurface   surface;
-    vector<PlacementInstance> instances;
+    vector<PlacementInstance> listInstance;
     SW_EXPECT_LOG( "Placement.SurfaceNormalMissing" );
-    PlacementScatter::scatter( PlacementRuleTestUtil::makeRule(), PlacementRuleTestUtil::makeRegion( 20.0f ), &surface, {}, {}, instances );
-    SW_EXPECT_TRUE( instances.empty() );
+    PlacementScatter::scatter( PlacementRuleTestUtil::makeRule(), PlacementRuleTestUtil::makeRegion( 20.0f ), &surface, {}, {}, listInstance );
+    SW_EXPECT_TRUE( listInstance.empty() );
 }
 
 /**
@@ -200,11 +200,11 @@ SW_TEST_CASE( PlacementRuleTest, LayerFilterAndDensityMap )
     PlacementRule              rule = PlacementRuleTestUtil::makeRule();
     rule._layerIndex                = 1;
     rule._layerMinWeight            = 0.5f;
-    vector<PlacementInstance> instances;
-    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, instances );
-    SW_REQUIRE_TRUE( instances.empty() == false );
+    vector<PlacementInstance> listInstance;
+    PlacementScatter::scatter( rule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, listInstance );
+    SW_REQUIRE_TRUE( listInstance.empty() == false );
     bool bUpperOnly = true;
-    for ( const PlacementInstance& instance : instances )
+    for ( const PlacementInstance& instance : listInstance )
     {
         bUpperOnly = bUpperOnly && instance._planePosition._y > 50.0f;
     }
@@ -212,19 +212,19 @@ SW_TEST_CASE( PlacementRuleTest, LayerFilterAndDensityMap )
 
     PlacementRule densityRule      = PlacementRuleTestUtil::makeRule();
     densityRule._densityLayerIndex = 1; // 가중치 0 → 확률 0, 1 → 확률 1
-    vector<PlacementInstance> denseList;
-    PlacementScatter::scatter( densityRule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, denseList );
-    SW_EXPECT_EQUAL( instances.size(), denseList.size() );
+    vector<PlacementInstance> listDense;
+    PlacementScatter::scatter( densityRule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, listDense );
+    SW_EXPECT_EQUAL( listInstance.size(), listDense.size() );
 
     // 높은 평면의 레이어(4..7)도 같은 필터를 받는다 - 레이어 6 은 x > 50 에만 있다.
     PlacementRule highRule   = PlacementRuleTestUtil::makeRule();
     highRule._layerIndex     = 6;
     highRule._layerMinWeight = 0.5f;
-    vector<PlacementInstance> highList;
-    PlacementScatter::scatter( highRule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, highList );
-    SW_REQUIRE_TRUE( highList.empty() == false );
+    vector<PlacementInstance> listHigh;
+    PlacementScatter::scatter( highRule, PlacementRuleTestUtil::makeRegion( 100.0f ), &surface, {}, {}, listHigh );
+    SW_REQUIRE_TRUE( listHigh.empty() == false );
     bool bRightOnly = true;
-    for ( const PlacementInstance& instance : highList )
+    for ( const PlacementInstance& instance : listHigh )
     {
         bRightOnly = bRightOnly && instance._planePosition._x > 50.0f;
     }
@@ -239,24 +239,24 @@ SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
 {
     const PlacementRule       rule   = PlacementRuleTestUtil::makeRule();
     const AABB2D              region = PlacementRuleTestUtil::makeRegion( 40.0f );
-    vector<PlacementInstance> openList;
-    PlacementScatter::scatter( rule, region, nullptr, {}, {}, openList );
+    vector<PlacementInstance> listOpen;
+    PlacementScatter::scatter( rule, region, nullptr, {}, {}, listOpen );
 
     PlacedVolumeShape circle; // 가운데 (10, 10), 반지름 6, 높이로 끝없는 원기둥
     circle._bSphere   = SW_TRUE;
-    circle._rows[0] = float4{ 1.0f / 6.0f, 0.0f, 0.0f, -10.0f / 6.0f };
-    circle._rows[2] = float4{ 0.0f, 0.0f, 1.0f / 6.0f, -10.0f / 6.0f };
+    circle._arrRow[0] = float4{ 1.0f / 6.0f, 0.0f, 0.0f, -10.0f / 6.0f };
+    circle._arrRow[2] = float4{ 0.0f, 0.0f, 1.0f / 6.0f, -10.0f / 6.0f };
     PlacedVolumeShape rect; // 가운데 (30, 25), 반폭 (4, 10), 높이로 끝없는 기둥
-    rect._rows[0] = float4{ 0.25f, 0.0f, 0.0f, -30.0f * 0.25f };
-    rect._rows[2] = float4{ 0.0f, 0.0f, 0.1f, -25.0f * 0.1f };
+    rect._arrRow[0] = float4{ 0.25f, 0.0f, 0.0f, -30.0f * 0.25f };
+    rect._arrRow[2] = float4{ 0.0f, 0.0f, 0.1f, -25.0f * 0.1f };
     PlacedVolumeShape floating; // 높이 5..15 에 뜬 상자 — 땅을 비우지 않는다
-    floating._rows[0] = float4{ 0.05f, 0.0f, 0.0f, -1.0f };
-    floating._rows[1] = float4{ 0.0f, 0.2f, 0.0f, -2.0f };
-    floating._rows[2] = float4{ 0.0f, 0.0f, 0.05f, -1.0f };
-    const vector<PlacedVolumeShape> exclusions{ circle, rect, floating };
-    vector<PlacementInstance>       excludedList;
-    PlacementScatter::scatter( rule, region, nullptr, exclusions, {}, excludedList );
-    SW_REQUIRE_TRUE( excludedList.size() < openList.size() );
+    floating._arrRow[0] = float4{ 0.05f, 0.0f, 0.0f, -1.0f };
+    floating._arrRow[1] = float4{ 0.0f, 0.2f, 0.0f, -2.0f };
+    floating._arrRow[2] = float4{ 0.0f, 0.0f, 0.05f, -1.0f };
+    const vector<PlacedVolumeShape> listExclusion{ circle, rect, floating };
+    vector<PlacementInstance>       listExcluded;
+    PlacementScatter::scatter( rule, region, nullptr, listExclusion, {}, listExcluded );
+    SW_REQUIRE_TRUE( listExcluded.size() < listOpen.size() );
 
     // 옛 평면 판정(원 · 축 정렬 사각형)과 같은 자리를 거른다.
     auto isInOldArea = []( const float2& point )
@@ -267,19 +267,19 @@ SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
     };
     size_t keptCount = 0;
     bool   bOutside  = true;
-    for ( const PlacementInstance& instance : openList )
+    for ( const PlacementInstance& instance : listOpen )
     {
         if ( isInOldArea( instance._planePosition ) )
             continue;
         ++keptCount;
     }
-    for ( const PlacementInstance& instance : excludedList )
+    for ( const PlacementInstance& instance : listExcluded )
     {
         const float3 position{ instance._planePosition._x, instance._height, instance._planePosition._y };
-        bOutside = bOutside && isInOldArea( instance._planePosition ) == false && PlacementScatter::isExcluded( exclusions, position ) == false;
+        bOutside = bOutside && isInOldArea( instance._planePosition ) == false && PlacementScatter::isExcluded( listExclusion, position ) == false;
     }
     SW_EXPECT_TRUE( bOutside );
-    SW_EXPECT_EQUAL( keptCount, excludedList.size() );
+    SW_EXPECT_EQUAL( keptCount, listExcluded.size() );
 }
 
 /**
@@ -288,19 +288,19 @@ SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
 SW_TEST_CASE( PlacementRuleTest, ScatterOnTwoDimensionalTiles )
 {
     // 8 × 4 타일(한 변 2): 왼쪽 반은 풀(0), 오른쪽 반은 모래(1), 가운데 한 줄은 벽.
-    vector<uint8> tiles( size_t{ 8 } * 4, 0u );
+    vector<uint8> listTile( size_t{ 8 } * 4, 0u );
     for ( uint32 tileY = 0; tileY < 4; ++tileY )
     {
         for ( uint32 tileX = 4; tileX < 8; ++tileX )
         {
-            tiles[tileY * 8 + tileX] = 1u;
+            listTile[tileY * 8 + tileX] = 1u;
         }
-        tiles[tileY * 8 + 3] = PlacementTileSurface::kBlockedTile;
+        listTile[tileY * 8 + 3] = PlacementTileSurface::kBlockedTile;
     }
     PlacementTileSurface surface;
-    SW_REQUIRE_TRUE( surface.setTiles( 8, 4, 2.0f, tiles ) );
+    SW_REQUIRE_TRUE( surface.setTiles( 8, 4, 2.0f, listTile ) );
     SW_EXPECT_LOG( "Placement.TilesRefused" );                   // 거절 이유를 알리는 로그가 이 확인이 보려는 것이다
-    SW_EXPECT_FALSE( surface.setTiles( 8, 5, 2.0f, tiles ) ); // 타일 수가 맞지 않으면 거절한다
+    SW_EXPECT_FALSE( surface.setTiles( 8, 5, 2.0f, listTile ) ); // 타일 수가 맞지 않으면 거절한다
 
     PlacementRule rule   = PlacementRuleTestUtil::makeRule();
     rule._density        = 3.0f;
@@ -310,26 +310,26 @@ SW_TEST_CASE( PlacementRuleTest, ScatterOnTwoDimensionalTiles )
     AABB2D region;
     region._min = float2{ -4.0f, -4.0f }; // 맵 밖까지 덮는다 — 밖은 표면이 아니다
     region._max = float2{ 20.0f, 12.0f };
-    vector<PlacementInstance> instances;
-    PlacementScatter::scatter( rule, region, &surface, {}, {}, instances );
-    SW_REQUIRE_TRUE( instances.size() > 20 );
+    vector<PlacementInstance> listInstance;
+    PlacementScatter::scatter( rule, region, &surface, {}, {}, listInstance );
+    SW_REQUIRE_TRUE( listInstance.size() > 20 );
     bool    bOnGrass = true;
     float32 closest  = MathUtil::kMaxFloat;
-    for ( size_t first = 0; first < instances.size(); ++first )
+    for ( size_t first = 0; first < listInstance.size(); ++first )
     {
-        bOnGrass = bOnGrass && surface.getTileAt( instances[first]._planePosition ) == 0u && instances[first]._height == 0.0f;
-        for ( size_t second = first + 1; second < instances.size(); ++second )
+        bOnGrass = bOnGrass && surface.getTileAt( listInstance[first]._planePosition ) == 0u && listInstance[first]._height == 0.0f;
+        for ( size_t second = first + 1; second < listInstance.size(); ++second )
         {
-            closest = MathUtil::min( closest, ( instances[first]._planePosition - instances[second]._planePosition ).getLength() );
+            closest = MathUtil::min( closest, ( listInstance[first]._planePosition - listInstance[second]._planePosition ).getLength() );
         }
     }
     SW_EXPECT_TRUE( bOnGrass );
     SW_EXPECT_TRUE( closest >= 0.4f );
 
-    vector<PlacementInstance> againList;
-    PlacementScatter::scatter( rule, region, &surface, {}, {}, againList );
-    SW_REQUIRE_EQUAL( instances.size(), againList.size() );
-    SW_EXPECT_TRUE( PlacementRuleTestUtil::isSameInstance( instances.back(), againList.back() ) );
+    vector<PlacementInstance> listAgain;
+    PlacementScatter::scatter( rule, region, &surface, {}, {}, listAgain );
+    SW_REQUIRE_EQUAL( listInstance.size(), listAgain.size() );
+    SW_EXPECT_TRUE( PlacementRuleTestUtil::isSameInstance( listInstance.back(), listAgain.back() ) );
 }
 
 /**

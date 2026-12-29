@@ -137,7 +137,7 @@
 				<item>Rule</item>
 			</elements>
 		</rule>
-		<rule files=".contentrules.xml" attribute="choices" type="TextList" context="Content rule choice">
+		<rule files=".contentrules.xml" attribute="listChoice" type="TextList" context="Content rule choice">
 			<elements>
 				<item>Rule</item>
 			</elements>

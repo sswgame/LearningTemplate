@@ -53,9 +53,9 @@ namespace sw
         combined.append( desc._geometryEntryPoint ).append( kSeparator ).append( desc._hullEntryPoint ).append( kSeparator ).append( desc._domainEntryPoint ).append( kSeparator );
         combined.append( static_cast<uint32>( targetFormat ) );
 
-        vector<string> sortedDefines = desc._shaderDefines;
-        VectorUtil::sort( sortedDefines );
-        for ( const string& define : sortedDefines )
+        vector<string> listSortedDefine = desc._listShaderDefine;
+        VectorUtil::sort( listSortedDefine );
+        for ( const string& define : listSortedDefine )
         {
             combined.append( kSeparator );
             combined.append( define );
@@ -71,56 +71,56 @@ namespace sw
         uint64 invalidateSerialAtStart{ 0 };
         {
             ScopedLock<mutex> lock{ _mutex };
-            auto              it = _entryMap.find( key );
-            if ( it != _entryMap.end() )
+            auto              it = _mapEntry.find( key );
+            if ( it != _mapEntry.end() )
                 return it->second->_layout;
             invalidateSerialAtStart = _invalidateSerial;
         }
 
         // 스테이지 · 진입점 · define 은 PSO 를 만드는 요청 해석(`RHIShaderRequest`)과 같은 함수로 푼다 — 따로 풀던 때는 지오메트리 스테이지가 빠져 GS 만 읽는 자원이 레이아웃에 없었다.
         // 헐 · 도메인만 읽는 자원(변위 머티리얼의 높이 맵 · 머티리얼 버퍼 — 깊이 패스에는 픽셀 스테이지가 없다)도 그래서 묶인다.
-        vector<ShaderCompileDesc> compileDescs;
-        vector<string>            sourcePaths;
+        vector<ShaderCompileDesc> listCompileDesc;
+        vector<string>            listSourcePath;
         // 무효화 매칭용 경로는 리플렉션 성패와 무관하게 적는다 — 셰이더가 깨진 동안 지은 빈 레이아웃도 고친 뒤의 재컴파일이 버려야 한다.
         if ( desc._computeShaderPath.empty() == false )
         {
-            sourcePaths.push_back( desc._computeShaderPath );
-            compileDescs.push_back( RHIShaderRequest::resolveCompute( desc._computeShaderPath, desc._computeEntryPoint, desc._shaderDefines, targetFormat ) );
+            listSourcePath.push_back( desc._computeShaderPath );
+            listCompileDesc.push_back( RHIShaderRequest::resolveCompute( desc._computeShaderPath, desc._computeEntryPoint, desc._listShaderDefine, targetFormat ) );
         }
         else
         {
             if ( desc._vertexShaderPath.empty() == false )
-                sourcePaths.push_back( desc._vertexShaderPath );
+                listSourcePath.push_back( desc._vertexShaderPath );
             if ( desc._pixelShaderPath.empty() == false && desc._pixelShaderPath != desc._vertexShaderPath )
-                sourcePaths.push_back( desc._pixelShaderPath );
-            RHIShaderRequest::appendGraphicsStages( targetFormat, capabilities, desc, compileDescs );
+                listSourcePath.push_back( desc._pixelShaderPath );
+            RHIShaderRequest::appendGraphicsStages( targetFormat, capabilities, desc, listCompileDesc );
         }
 
-        vector<ShaderReflectionData>                           reflections( compileDescs.size() );
-        vector<pair<ShaderStage, const ShaderReflectionData*>> stages;
-        for ( size_t stageIndex = 0; stageIndex < compileDescs.size(); ++stageIndex )
+        vector<ShaderReflectionData>                           listReflection( listCompileDesc.size() );
+        vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+        for ( size_t stageIndex = 0; stageIndex < listCompileDesc.size(); ++stageIndex )
         {
-            const ShaderCompileDesc& compileDesc = compileDescs[stageIndex];
-            if ( compileDesc._source.isEmpty() == false && ShaderBindingLayoutCacheInternal::reflectStage( compileDesc, reflections[stageIndex] ) )
-                stages.push_back( { compileDesc._stage, &reflections[stageIndex] } );
+            const ShaderCompileDesc& compileDesc = listCompileDesc[stageIndex];
+            if ( compileDesc._source.isEmpty() == false && ShaderBindingLayoutCacheInternal::reflectStage( compileDesc, listReflection[stageIndex] ) )
+                listStage.push_back( { compileDesc._stage, &listReflection[stageIndex] } );
         }
 
         unique_ptr<CacheEntry> entry = make_unique<CacheEntry>();
-        entry->_layout               = ShaderBindingLayout::make( stages );
-        entry->_sourcePaths          = std::move( sourcePaths );
+        entry->_layout               = ShaderBindingLayout::make( listStage );
+        entry->_listSourcePath       = std::move( listSourcePath );
 
         ScopedLock<mutex> lock{ _mutex };
-        auto              it = _entryMap.find( key );
-        if ( it != _entryMap.end() )
+        auto              it = _mapEntry.find( key );
+        if ( it != _mapEntry.end() )
             return it->second->_layout;
         // 리플렉션하는 동안 무효화가 지나갔으면 옛 셰이더를 읽었을 수 있다(빌더 스레드는 렌더 스레드의 핫 리로드와 함께 돈다). 표에 넣지 않고 부른 쪽에만 준다 —
         // 그 PSO 는 같은 리로드의 세대 버림(`MaterialPSOBuilder::discardPending`)으로 쓰이지 않고, 다음 요청이 새 셰이더로 다시 짓는다.
         if ( _invalidateSerial != invalidateSerialAtStart )
         {
-            _retiredList.push_back( std::move( entry ) );
-            return _retiredList.back()->_layout;
+            _listRetired.push_back( std::move( entry ) );
+            return _listRetired.back()->_layout;
         }
-        return _entryMap.emplace( key, std::move( entry ) ).first->second->_layout;
+        return _mapEntry.emplace( key, std::move( entry ) ).first->second->_layout;
     }
 
     bool ShaderBindingLayoutCache::matchesShaderPath( string_view sourcePath, string_view shaderPath )
@@ -135,17 +135,17 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다
         ScopedLock<mutex>     lock{ _mutex };
         ++_invalidateSerial;
-        for ( auto it = _entryMap.begin(); it != _entryMap.end(); )
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
         {
-            const bool bMatch = ContainerUtil::containsIf( it->second->_sourcePaths, [&]( const string& source )
+            const bool bMatch = ContainerUtil::containsIf( it->second->_listSourcePath, [&]( const string& source )
             { return matchesShaderPath( source, shaderRelativePath ); } );
             if ( bMatch == false )
             {
                 ++it;
                 continue;
             }
-            _retiredList.push_back( std::move( it->second ) );
-            it = _entryMap.erase( it );
+            _listRetired.push_back( std::move( it->second ) );
+            it = _mapEntry.erase( it );
         }
     }
 
@@ -154,10 +154,10 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다
         ScopedLock<mutex>     lock{ _mutex };
         ++_invalidateSerial;
-        for ( auto& [key, entry] : _entryMap )
+        for ( auto& [key, entry] : _mapEntry )
         {
-            _retiredList.push_back( std::move( entry ) );
+            _listRetired.push_back( std::move( entry ) );
         }
-        _entryMap.clear();
+        _mapEntry.clear();
     }
 } // namespace sw

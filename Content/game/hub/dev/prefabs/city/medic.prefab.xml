@@ -1,10 +1,10 @@
 <Prefab formatVersion="0" name="CityMedic">
 	<!-- 출동이 거점에서 보내는 구급대원 하나. 목적지는 DispatchComponent 가 준다. -->
 	<GameObject _schemaVersion="0" _name="CityMedic" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 			<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.7,0.9,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 			<NavMeshAgentComponent _localID="1184447121065519204" _agentType="Humanoid" _maxSpeed="5" _maxAcceleration="12" _stoppingDistance="0.3" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

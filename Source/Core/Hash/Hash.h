@@ -380,10 +380,10 @@ namespace sw
          * @details 구분 없이 이어 붙이면 {"AB","C"} 와 {"A","BC"} 가 같은 값이 된다. 차례를 정하는(정렬 · 정규화) 것은 부르는 쪽이다.
          */
         template <typename ListType>
-        Hasher& addEach( const ListType& texts, const TextCase textCase )
+        Hasher& addEach( const ListType& listText, const TextCase textCase )
         {
-            add( static_cast<uint32>( texts.size() ) );
-            for ( const auto& text : texts )
+            add( static_cast<uint32>( listText.size() ) );
+            for ( const auto& text : listText )
             {
                 add( text, textCase );
             }

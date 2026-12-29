@@ -36,7 +36,7 @@ namespace sw::editor
         float32        _at{ 0.0f };
         float32        _offset{ 0.0f }; ///< 옆 비킴(m, 오른쪽이 +). 체크포인트는 0 이다
         int32          _element{ 0 };   ///< 원소 번호
-        uint32         _index{ 0 };     ///< 같은 종류 안의 문서 차례 — 런타임 목록(`KartTrackDef::_coins` …)의 번호다
+        uint32         _index{ 0 };     ///< 같은 종류 안의 문서 차례 — 런타임 목록(`KartTrackDef::_listCoin` …)의 번호다
         KartMarkerType _type{ KartMarkerType::Checkpoint };
     };
 
@@ -46,22 +46,22 @@ namespace sw::editor
         float32 _from{ 0.0f };
         float32 _to{ 0.0f };
         int32   _element{ 0 }; ///< `<Surface>` 원소 번호
-        uint32  _zone{ 0 };    ///< `<Surface>` 의 문서 차례 — 런타임 목록(`KartTrackDef::_surfaceZones`)의 번호다(행이 아닌 구간도 센다)
+        uint32  _zone{ 0 };    ///< `<Surface>` 의 문서 차례 — 런타임 목록(`KartTrackDef::_listSurfaceZone`)의 번호다(행이 아닌 구간도 센다)
     };
 
     /** @brief 트랙 하나의 원문 원소와 달리는 길입니다. 번호는 런타임 카탈로그(`KartTrackCatalog::getAt`)와 같다. */
     struct KartTrackRow
     {
-        vector<int32>          _points;       ///< `<Point>` 원소 번호(조절점 순서)
-        vector<KartMarkerRow>  _markers;      ///< 표지(종류 순, 같은 종류는 문서 순서)
-        vector<KartSurfaceRow> _surfaces;     ///< 노면 구간(문서 순서)
+        vector<int32>          _listPoint;    ///< `<Point>` 원소 번호(조절점 순서)
+        vector<KartMarkerRow>  _listMarker;   ///< 표지(종류 순, 같은 종류는 문서 순서)
+        vector<KartSurfaceRow> _listSurface;  ///< 노면 구간(문서 순서)
         KartTrack              _path;         ///< 조절점으로 세운 길. 조절점이 없는 트랙(씬 스플라인을 쓴다)은 비어 있다(`isValid` 가 false)
         int32                  _element{ 0 }; ///< `<Track>` 원소 번호
     };
 
     /**
      * @class KartTrackEditModel
-     * @brief 파일 머리말 참고. 표지 번호는 그 트랙의 `_markers` 번호, 조절점 번호는 `_points` 번호다.
+     * @brief 파일 머리말 참고. 표지 번호는 그 트랙의 `_listMarker` 번호, 조절점 번호는 `_listPoint` 번호다.
      */
     class KartTrackEditModel final : public CatalogRuntimeEditModel<KartTrackCatalog>
     {
@@ -76,7 +76,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 코스 목록입니다. `getTrackCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
         const KartTrackCatalog& getCatalog() const { return _runtime; }
         /** @brief 고칠 수 있는 트랙 수입니다. 읽지 못한 문서는 0 입니다. */
-        uint32 getTrackCount() const { return static_cast<uint32>( _tracks.size() ); }
+        uint32 getTrackCount() const { return static_cast<uint32>( _listTrack.size() ); }
         /** @brief 트랙 @p track 의 행입니다. 번호가 틀리면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
         const KartTrackRow* findTrack( uint32 track ) const;
         /** @brief 트랙의 중심선 길이(m)입니다. 조절점이 없는 트랙 · 없는 번호는 0 입니다. */
@@ -112,6 +112,6 @@ namespace sw::editor
         void collectMarkers( int32 trackElement, KartTrackRow& outRow ) const;
 
     private:
-        vector<KartTrackRow> _tracks; ///< 트랙(카탈로그 순서 = 문서 순서)
+        vector<KartTrackRow> _listTrack; ///< 트랙(카탈로그 순서 = 문서 순서)
     };
 } // namespace sw::editor

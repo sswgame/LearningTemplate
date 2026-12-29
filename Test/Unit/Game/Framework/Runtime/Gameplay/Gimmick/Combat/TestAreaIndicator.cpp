@@ -48,13 +48,13 @@ SW_TEST_CASE( AreaIndicatorTest, DrawnPointsAreInsideTheShape )
 
 SW_TEST_CASE( AreaIndicatorTest, BuildKeepsVertexCount )
 {
-    vector<float3> points( AreaIndicatorComponent::kPointCount, float3{ 0.0f, 0.0f, 0.0f } );
-    points.back() = float3{ 1.0f, 0.0f, 1.0f };
-    vector<MeshVertex> vertices;
-    AreaIndicatorComponent::rebuildVertices( points, 1, vertices );
-    SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), vertices.size() );
+    vector<float3> listPoint( AreaIndicatorComponent::kPointCount, float3{ 0.0f, 0.0f, 0.0f } );
+    listPoint.back() = float3{ 1.0f, 0.0f, 1.0f };
+    vector<MeshVertex> listVertex;
+    AreaIndicatorComponent::rebuildVertices( listPoint, 1, listVertex );
+    SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), listVertex.size() );
     // 채우지 않은 행은 첫 점에 접는다.
-    SW_EXPECT_NEAR( 0.0f, vertices.back().getPosition()._x, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, listVertex.back().getPosition()._x, 0.0001f );
 }
 
 /** @brief [AreaIndicatorTest] 범위 표시의 바닥은 땅 층이다 — 대상 태그가 없는 캐릭터가 서 있어도 그 몸 위로 올라가지 않는다 */
@@ -83,9 +83,9 @@ SW_TEST_CASE( AreaIndicatorTest, GroundSkipsUntaggedCharacters )
     AreaShape               shape{};
     shape._radius = 2.0f;
     pIndicator->showPreview( manager, shape );
-    const vector<float3>& points = test::ReflectedFieldRead::readReference<vector<float3>>( *pIndicator, "_points" );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kPointCount ), points.size() );
-    for ( const float3& point : points )
+    const vector<float3>& listPoint = test::ReflectedFieldRead::readReference<vector<float3>>( *pIndicator, "_listPoint" );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kPointCount ), listPoint.size() );
+    for ( const float3& point : listPoint )
     {
         SW_EXPECT_NEAR( -0.5f, point._y, 0.05f ); // 바닥 + 띄움. 몸 위면 1.5
     }

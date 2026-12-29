@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.2,3.2"
 					                 _localRotation="0.35877067,3.1415927,0"
 					                 _localScale="1,1,1"
@@ -18,12 +18,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="TestMesh">
 			<GameObject _schemaVersion="0" _name="TestMesh" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0"
 					               _localRotation="0,0,0"
 					               _localScale="1,1,1"
@@ -32,12 +32,12 @@
 					               _meshID=""
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="TestSprite">
 			<GameObject _schemaVersion="0" _name="TestSprite" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="-2.5,0,0"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -49,12 +49,12 @@
 					                 _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31"
 					                 _textureName=""
 					                 _clipPath="" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="TestCollider">
 			<GameObject _schemaVersion="0" _name="TestCollider" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2.5,0,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -68,12 +68,12 @@
 					                        _offsetPosition="0,0"
 					                        _halfExtents="0.75,0.75"
 					                        _layer="Default" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="TestGameCamera">
 			<GameObject _schemaVersion="0" _name="TestGameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.5,-6"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -86,12 +86,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="TestKeyLight">
 			<GameObject _schemaVersion="0" _name="TestKeyLight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,4,0"
 					                           _localRotation="1.102345,-2.191046,0"
 					                           _localScale="1,1,1"
@@ -103,18 +103,18 @@
 					                           _shadowExtent="2.2222223"
 					                           _shadowDistance="2"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="TestParent">
 			<GameObject _schemaVersion="0" _name="TestParent" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
 					                _attachOwner="None"
 					                _attachComponent="None" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="TestProp" prefab="guid:11f82e6344740714b4eddc32bfd88be8" />

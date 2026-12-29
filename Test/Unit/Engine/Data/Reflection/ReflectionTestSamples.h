@@ -319,7 +319,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<PurposePlainSample> _samples;
+        vector<PurposePlainSample> _listSample;
 
         PROPERTY()
         int32 _after = 0; ///< 목록 뒤의 칸 — 목록을 읽다 어긋나면 여기가 틀린다
@@ -374,10 +374,10 @@ namespace sw
         string _texture;
 
         PROPERTY()
-        int32 _slots[3] = { 1, 2, 3 };
+        int32 _arrSlot[3] = { 1, 2, 3 };
 
         PROPERTY()
-        float3 _points[2]{};
+        float3 _arrPoint[2]{};
 
         PROPERTY()
         int32 _after = 0; ///< 배열 뒤의 칸 — 배열을 읽다 스트림이 어긋나면 여기가 틀린다
@@ -419,7 +419,7 @@ namespace sw
         ValidatedPart _part;
 
         PROPERTY()
-        vector<ValidatedPart> _parts;
+        vector<ValidatedPart> _listPart;
 
         /** @brief 이름은 비지 않는다(경고). */
         static void validateName( const void* pInstance, ValidationContext& context )
@@ -523,10 +523,10 @@ namespace sw
         DummyBitFlag _flags = static_cast<DummyBitFlag>( static_cast<int64>( DummyBitFlag::OptionA ) | static_cast<int64>( DummyBitFlag::OptionC ) );
 
         PROPERTY()
-        vector<int32> _scores;
+        vector<int32> _listScore;
 
         PROPERTY()
-        map<string, int32> _statMap;
+        map<string, int32> _mapStat;
     };
 
     /** @brief 같은 잎 이름(`Type`)의 클래스 안 열거를 가진 두 형식 가운데 하나입니다(`ReflectionEnumInfoTest`). 열거자 이름 · 값을 서로 다르게 둔다. */
@@ -547,10 +547,10 @@ namespace sw
         Type _type = Type::Off;
 
         PROPERTY()
-        vector<Type> _types;
+        vector<Type> _listType;
 
         PROPERTY()
-        map<Type, int32> _typeCountMap;
+        map<Type, int32> _mapTypeCount;
 
         /** @brief 생성 코드의 인자 형식 이름도 컴파일되는지 봅니다. */
         FUNCTION()
@@ -574,7 +574,7 @@ namespace sw
         Type _type = Type::Shut;
 
         PROPERTY()
-        vector<Type> _types;
+        vector<Type> _listType;
     };
 
     /** @brief 메타(`Meta = "…"`)가 붙은 열거형입니다(`ReflectionMetadataTest`). */
@@ -643,19 +643,19 @@ namespace sw
         vector<vector<int32>> _grid;
 
         PROPERTY()
-        map<string, vector<float32>> _namedRows;
+        map<string, vector<float32>> _mapNamedRow;
 
         /** @brief 중첩 맵: map<K, map<K, V>>. */
         PROPERTY()
-        map<string, map<string, int32>> _nestedMap;
+        map<string, map<string, int32>> _mapNested;
 
         /** @brief 구조체 원소 시퀀스. */
         PROPERTY()
-        vector<NestedInner> _innerList;
+        vector<NestedInner> _listInner;
 
         /** @brief 맵 값이 구조체인 경우. */
         PROPERTY()
-        map<string, NestedInner> _innerMap;
+        map<string, NestedInner> _mapInner;
 
         PROPERTY()
         NestedInner _inner;
@@ -980,25 +980,25 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        set<string> _tagSet;
+        set<string> _uniqueTag;
 
         PROPERTY()
-        unordered_set<int32> _idSet;
+        unordered_set<int32> _uniqueID;
 
         PROPERTY()
-        unordered_map<int32, string> _idToName;
+        unordered_map<int32, string> _mapIDToName;
 
         PROPERTY()
-        map<SampleStatus, int32> _statusToCount;
+        map<SampleStatus, int32> _mapStatusToCount;
 
         PROPERTY()
-        map<string, set<int32>> _groupToID;
+        map<string, set<int32>> _mapGroupToID;
 
         PROPERTY()
-        vector<map<string, int32>> _scoreTables;
+        vector<map<string, int32>> _listScoreTable;
 
         PROPERTY()
-        unordered_map<string, vector<vector<int32>>> _nameToGrid;
+        unordered_map<string, vector<vector<int32>>> _mapNameToGrid;
 
         PROPERTY()
         int32 _after = 0; ///< 컨테이너 뒤의 칸 — 컨테이너를 읽다 스트림이 어긋나면 여기가 틀린다
@@ -1023,7 +1023,7 @@ namespace sw
 
     /**
      * @brief 값이 객체 밖에 있는 프로퍼티(접근자 프로퍼티) 샘플입니다. 씬 컴포넌트의 로컬 TRS 가 트랜스폼 저장소의 칸에 사는 모양의 축소판입니다.
-     * @details `_position` 은 필드처럼 붙인 프로퍼티 이름일 뿐이고, 값은 바깥 배열 `s_externalPositions` 의 이 객체 칸(`_storageIndex`)에 있습니다.
+     * @details `_position` 은 필드처럼 붙인 프로퍼티 이름일 뿐이고, 값은 바깥 배열 `s_arrExternalPosition` 의 이 객체 칸(`_storageIndex`)에 있습니다.
      *          `_level` 은 보통 필드입니다. 둘이 한 타입에 섞여도 선언 순서대로 등록되는지, 직렬화가 두 자리를 다 따라가는지 봅니다.
      */
     REFLECT()
@@ -1032,16 +1032,16 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 값 저장소입니다. 객체마다 칸 하나를 씁니다(헤더의 inline 정의는 모듈마다 사본이 생겨 직렬화 테스트 TU 에 정의한다). */
-        static float3 s_externalPositions[4];
+        static float3 s_arrExternalPosition[4];
 
         /** @brief 이 객체 칸의 위치 값 자리입니다. 리플렉션은 이 함수로 값을 찾습니다. */
         PROPERTY( Name = "_position", Category = "Transform" )
-        float3& getPositionRef() const { return s_externalPositions[_storageIndex]; }
+        float3& getPositionRef() const { return s_arrExternalPosition[_storageIndex]; }
 
         PROPERTY()
         int32 _level{ 0 };
 
-        /** @brief `s_externalPositions` 에서 이 객체가 쓰는 칸입니다. 리플렉션 대상이 아닙니다. */
+        /** @brief `s_arrExternalPosition` 에서 이 객체가 쓰는 칸입니다. 리플렉션 대상이 아닙니다. */
         uint32 _storageIndex{ 0 };
     };
 
@@ -1059,13 +1059,13 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        TestAliasScoreList _aliasScores;
+        TestAliasScoreList _listAliasScore;
 
         PROPERTY()
         TestAliasCount _aliasCount{ 0 };
 
         PROPERTY()
-        sw::vector<TestAliasElementID> _aliasIDs;
+        sw::vector<TestAliasElementID> _listAliasID;
     };
 
     /** @brief 고정 배열 프로퍼티 샘플입니다. */
@@ -1075,7 +1075,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        array<int32, 3> _slots{};
+        array<int32, 3> _arrSlot{};
 
         PROPERTY()
         int32 _after{ 0 }; ///< 배열 뒤의 칸 — 배열을 읽다 스트림이 어긋나면 여기가 틀린다
@@ -1088,7 +1088,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        EnumArray<TestTrailingCountEnum, int32> _scores{};
+        EnumArray<TestTrailingCountEnum, int32> _arrScore{};
 
         PROPERTY()
         int32 _after{ 0 }; ///< 맵 뒤의 칸 — 칸을 읽다 스트림이 어긋나면 여기가 틀린다
@@ -1101,7 +1101,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        EnumArray<TestTrailingCountEnum, hashed_string> _names{};
+        EnumArray<TestTrailingCountEnum, hashed_string> _arrName{};
     };
 
     /** @brief optional 칸 샘플입니다(`ReflectionContainersTest.Optional…`). 빈 값 · 0 · 값이 세 형식 모두에서 서로 다르게 왕복해야 한다. */
@@ -1183,7 +1183,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "items" )
-        vector<ExternalLineSubject> _items{};
+        vector<ExternalLineSubject> _listItem{};
     };
 
     /** @brief 벡터 칸의 숫자 꼴(배열 · 축 객체)과 비밀 컨테이너 거절 샘플입니다(`ReflectionContainersTest.JSONVectorShapesAndSecretContainer`). */
@@ -1197,7 +1197,7 @@ namespace sw
         PROPERTY()
         float4 _tint{};
         PROPERTY()
-        vector<SecretText> _tokens{};
+        vector<SecretText> _listToken{};
     };
 
     /** @brief 앞 밑줄이 있는 바깥 키를 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExternalKeyKeepsLeadingUnderscore`). */
@@ -1233,7 +1233,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<hashed_string> _names{};
+        vector<hashed_string> _listName{};
     };
 
     /** @brief 속성 하나에 적는 목록 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
@@ -1243,15 +1243,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "units" )
-        vector<TextListEntrySubject> _units{};
+        vector<TextListEntrySubject> _listUnit{};
         PROPERTY( Name = "points" )
-        vector<float2> _points{};
+        vector<float2> _listPoint{};
         PROPERTY( Name = "slots", Min = 0 )
-        int32 _slots[3]{ 1, 1, 1 };
+        int32 _arrSlot[3]{ 1, 1, 1 };
         PROPERTY( Name = "names" )
         TextListStructSubject _names{};
         PROPERTY( Name = "waits", Units = s )
-        vector<Duration> _waits{};
+        vector<Duration> _listWait{};
     };
 
     /** @brief 선언하지 않은 이름을 받는 목록 샘플입니다(`ReflectionContainersTest.ExtraAttributesCollectUndeclaredNames`). */
@@ -1263,7 +1263,7 @@ namespace sw
         PROPERTY()
         int32 _limit{ 1 };
         PROPERTY( ExtraAttributes )
-        vector<TextListEntrySubject> _entries{};
+        vector<TextListEntrySubject> _listEntry{};
     };
 
     /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
@@ -1273,7 +1273,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<float32> _weights{};
+        vector<float32> _listWeight{};
     };
 
     /** @brief 범위가 있는 칸 하나뿐인 줄 샘플입니다(`<level>3</level>`). */
@@ -1297,7 +1297,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _count{ 1 };
         PROPERTY( ChildElement, Name = "tags" )
-        vector<hashed_string> _tags{};
+        vector<hashed_string> _listTag{};
     };
 
     /** @brief 자식 원소로 적는 칸 샘플입니다(`ReflectionContainersTest.ChildElementsRoundTrip`). */
@@ -1313,15 +1313,15 @@ namespace sw
         PROPERTY( ChildElement )
         optional<ElementRowSubject> _target{};
         PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
-        vector<ElementRowSubject> _nodes{};
+        vector<ElementRowSubject> _listNode{};
         PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
-        vector<ElementTextRowSubject> _frames{};
+        vector<ElementTextRowSubject> _listFrame{};
         PROPERTY( RepeatedElement, Name = "clip" )
-        vector<ElementRowSubject> _clips{};
+        vector<ElementRowSubject> _listClip{};
         PROPERTY( RepeatedElement, Name = "level" )
-        vector<ElementRangedRowSubject> _levels{};
+        vector<ElementRangedRowSubject> _listLevel{};
         PROPERTY( ChildElement, NonEmpty, Name = "marks" )
-        vector<hashed_string> _marks{};
+        vector<hashed_string> _listMark{};
     };
 
     /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.TypeKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
@@ -1333,7 +1333,7 @@ namespace sw
         PROPERTY( Required )
         string _type{};
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _arguments{};
+        vector<NamedText> _listArgument{};
     };
 
     /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */
@@ -1357,7 +1357,7 @@ namespace sw
         PROPERTY( Name = "body", RawJSON )
         string _body{};
         PROPERTY( Name = "rest", ExtraAttributes )
-        vector<RawJSONEntrySubject> _rests{};
+        vector<RawJSONEntrySubject> _listRest{};
     };
 
     /** @brief 맵 · optional 칸이 담는 구조체 샘플입니다(`StructMapSubject`). */
@@ -1379,9 +1379,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "states" )
-        map<SampleStatus, StructMapValueSubject> _stateMap{};
+        map<SampleStatus, StructMapValueSubject> _mapState{};
         PROPERTY( Name = "names" )
-        map<string, StructMapValueSubject> _nameMap{};
+        map<string, StructMapValueSubject> _mapName{};
         PROPERTY()
         optional<StructMapValueSubject> _choice{};
     };
@@ -1395,7 +1395,7 @@ namespace sw
         PROPERTY()
         hashed_string _name{};
         PROPERTY( ElementText )
-        vector<int32> _values{};
+        vector<int32> _listValue{};
     };
 
     /** @brief 본문 칸이 필수인 원소 샘플입니다 — 빈 본문은 적지 않은 것이다. */

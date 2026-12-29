@@ -77,7 +77,7 @@ namespace sw
     struct SW_GAME_API ElementMaterialDef
     {
         hashed_string                _id{};
-        vector<ElementMaterialParam> _params{};
+        vector<ElementMaterialParam> _listParam{};
         uint32                       _flags{ 0 };
 
         /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
@@ -117,9 +117,9 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY( Name = "flags" )
-        vector<hashed_string> _flags{};
+        vector<hashed_string> _listFlag{};
         PROPERTY( ExtraAttributes )
-        vector<ElementMaterialParam> _params{};
+        vector<ElementMaterialParam> _listParam{};
     };
 
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
@@ -210,7 +210,7 @@ namespace sw
     struct ElementStimulusDef
     {
         hashed_string               _id{};
-        vector<ElementStimulusRule> _rules{};
+        vector<ElementStimulusRule> _listRule{};
     };
 
     /** @brief 스텝 규칙 하나입니다. 해당 종류가 쓰지 않는 필드는 읽지 않습니다. */
@@ -254,10 +254,10 @@ namespace sw
         optional<int32> findStimulus( const hashed_string& id ) const;
 
         bool                              hasFlag( int32 material, int32 flag ) const;
-        const vector<ElementMaterialDef>& getMaterials() const { return _materials; }
-        const vector<ElementStatusDef>&   getStatuses() const { return _statuses; }
-        const vector<ElementStimulusDef>& getStimuli() const { return _stimuli; }
-        const vector<ElementStepRule>&    getStepRules() const { return _stepRules; }
+        const vector<ElementMaterialDef>& getMaterials() const { return _listMaterial; }
+        const vector<ElementStatusDef>&   getStatuses() const { return _listStatus; }
+        const vector<ElementStimulusDef>& getStimuli() const { return _listStimulus; }
+        const vector<ElementStepRule>&    getStepRules() const { return _listStepRule; }
         float32                           getStepTime() const { return _stepTime; }
 
     private:
@@ -265,7 +265,7 @@ namespace sw
         /** @brief 플래그를 추가합니다. 이미 있으면 그 번호를 반환하고, 개수가 넘치면 비어 있습니다. */
         optional<int32> addFlag( const hashed_string& id );
         /** @brief 재질을 추가하고 재질 번호를 반환합니다. 겹치는 이름 · 넘치는 개수 · 추가하지 않은 플래그 이름이면 비어 있습니다. */
-        optional<int32> addMaterial( const hashed_string& id, const vector<hashed_string>& flags );
+        optional<int32> addMaterial( const hashed_string& id, const vector<hashed_string>& listFlag );
         /** @brief 상태를 추가하고 번호를 반환합니다. 겹치는 이름이거나 개수가 넘치면 비어 있습니다. */
         optional<int32> addStatus( const hashed_string& id, ElementStatusType type, int32 steps );
         int32           addStimulus( const hashed_string& id );
@@ -288,11 +288,11 @@ namespace sw
                                       ValidationContext& context ) const;
 
     private:
-        vector<hashed_string>      _flags{};
-        vector<ElementMaterialDef> _materials{};
-        vector<ElementStatusDef>   _statuses{};
-        vector<ElementStimulusDef> _stimuli{};
-        vector<ElementStepRule>    _stepRules{};
+        vector<hashed_string>      _listFlag{};
+        vector<ElementMaterialDef> _listMaterial{};
+        vector<ElementStatusDef>   _listStatus{};
+        vector<ElementStimulusDef> _listStimulus{};
+        vector<ElementStepRule>    _listStepRule{};
         float32                    _stepTime{ ElementRuleRootParams::kDefaultStepTime };
     };
 

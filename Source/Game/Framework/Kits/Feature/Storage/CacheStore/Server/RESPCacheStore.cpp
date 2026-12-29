@@ -51,8 +51,8 @@ namespace sw
         , _commandConnection{ false, clock }
         , _subscribeConnection{ true, clock }
         , _messageBuffer{}
-        , _channels{}
-        , _operations{}
+        , _listChannel{}
+        , _listOperation{}
         , _transport{}
         , _tlsContext{}
         , _subscribeActivityTime{ 0 }
@@ -103,7 +103,7 @@ namespace sw
     uint64 RESPCacheStore::submit( const CacheRequest& request )
     {
         const uint64 requestID      = _requestIDAllocator.allocate();
-        Operation&   operation      = _operations.emplace_back();
+        Operation&   operation      = _listOperation.emplace_back();
         operation._request          = request;
         operation._reply._requestID = requestID;
         operation._reply._operation = request._operation;
@@ -128,17 +128,17 @@ namespace sw
         return requestID;
     }
 
-    int32 RESPCacheStore::pollReplies( vector<CacheReply>& outReplies )
+    int32 RESPCacheStore::pollReplies( vector<CacheReply>& outListReply )
     {
         if ( _bInitialized == SW_TRUE && _bShutdown == SW_FALSE )
         {
             pollTransport();
-            vector<RESPReplyRecord> records;
+            vector<RESPReplyRecord> listRecord;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                _commandConnection.takeReplyRecords( records );
+                _commandConnection.takeReplyRecords( listRecord );
             }
-            for ( const RESPReplyRecord& record : records )
+            for ( const RESPReplyRecord& record : listRecord )
             {
                 Operation* pOperation = findOperation( record._tag._requestID );
                 if ( pOperation == nullptr || pOperation->_bDone == SW_TRUE )
@@ -151,10 +151,10 @@ namespace sw
             abortTimedOutRequests();
         }
         int32 replyCount = 0;
-        while ( _operations.empty() == false && _operations.front()._bDone == SW_TRUE )
+        while ( _listOperation.empty() == false && _listOperation.front()._bDone == SW_TRUE )
         {
-            outReplies.push_back( std::move( _operations.front()._reply ) );
-            _operations.pop_front();
+            outListReply.push_back( std::move( _listOperation.front()._reply ) );
+            _listOperation.pop_front();
             ++replyCount;
         }
         return replyCount;
@@ -171,10 +171,10 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         // 이미 구독한 채널이면 정렬 · 중복 제거 뒤 개수가 그대로다(채널은 수십 이하, 다시 구독하는 순서는 상관없다).
-        const size_t channelCount = _channels.size();
-        _channels.emplace_back( channel );
-        VectorUtil::sortUnique( _channels );
-        if ( _channels.size() == channelCount )
+        const size_t channelCount = _listChannel.size();
+        _listChannel.emplace_back( channel );
+        VectorUtil::sortUnique( _listChannel );
+        if ( _listChannel.size() == channelCount )
             return;
         if ( _subscribeConnection.getState() == NetConnectionState::Disconnected )
             (void)ensureSubscribeConnection(); // 열리면 모든 채널을 다시 구독한다. 이 채널도 포함한다
@@ -186,32 +186,32 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        if ( VectorUtil::removeSingle( _channels, channel ) == 0 )
+        if ( VectorUtil::removeSingle( _listChannel, channel ) == 0 )
             return;
         if ( _subscribeConnection.getState() == NetConnectionState::Disconnected )
             return;
         sendSubscribeCommand( RESPCommand{ "UNSUBSCRIBE" }.addText( makeKey( channel ) ) ); // 확인은 `subscribe` 와 같이 기다리지 않는다
     }
 
-    int32 RESPCacheStore::pollMessages( vector<CacheMessage>& outMessages )
+    int32 RESPCacheStore::pollMessages( vector<CacheMessage>& outListMessage )
     {
         if ( _bInitialized == SW_TRUE && _bShutdown == SW_FALSE )
         {
             pollTransport();
-            vector<RESPValue> values;
+            vector<RESPValue> listValue;
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
-                if ( _channels.empty() == false )
+                if ( _listChannel.empty() == false )
                     maintainSubscribeConnection();
-                _subscribeConnection.takePushValues( values );
+                _subscribeConnection.takePushValues( listValue );
             }
-            for ( const RESPValue& value : values )
+            for ( const RESPValue& value : listValue )
             {
                 handlePushValue( value );
             }
         }
-        return static_cast<int32>( _messageBuffer.takeAll( outMessages ) );
+        return static_cast<int32>( _messageBuffer.takeAll( outListMessage ) );
     }
 
     void RESPCacheStore::shutdown()
@@ -224,7 +224,7 @@ namespace sw
             _commandConnection.closeForShutdown( *_transport.get() );
             _subscribeConnection.closeForShutdown( *_transport.get() );
         }
-        for ( Operation& operation : _operations )
+        for ( Operation& operation : _listOperation )
         {
             if ( operation._bDone == SW_FALSE )
                 failOperation( operation );
@@ -232,7 +232,7 @@ namespace sw
         _transport->shutdown(); // 콜백이 우리 락을 잡으므로 락 밖에서 호출한다
         {
             ScopedLock<mutex> lock{ _mutex };
-            _channels.clear();
+            _listChannel.clear();
         }
         _messageBuffer.clear();
         _blockingRequestID = 0;
@@ -272,17 +272,17 @@ namespace sw
 
     RESPCacheStore::Operation* RESPCacheStore::findOperation( uint64 requestID )
     {
-        if ( _operations.empty() )
+        if ( _listOperation.empty() )
             return nullptr;
-        const uint64 firstRequestID = _operations.front()._reply._requestID;
-        if ( requestID < firstRequestID || requestID - firstRequestID >= _operations.size() )
+        const uint64 firstRequestID = _listOperation.front()._reply._requestID;
+        if ( requestID < firstRequestID || requestID - firstRequestID >= _listOperation.size() )
             return nullptr;
-        return &_operations[static_cast<size_t>( requestID - firstRequestID )];
+        return &_listOperation[static_cast<size_t>( requestID - firstRequestID )];
     }
 
     void RESPCacheStore::sendDeferredOperations()
     {
-        for ( Operation& operation : _operations )
+        for ( Operation& operation : _listOperation )
         {
             if ( _blockingRequestID != 0 )
                 return;
@@ -498,19 +498,19 @@ namespace sw
             }
             case CacheOperation::ScoreRange:
             {
-                if ( value._type != RESPValueType::Array || value._elements.size() % 2 != 0 )
+                if ( value._type != RESPValueType::Array || value._listElement.size() % 2 != 0 )
                 {
                     reply._result = ServiceStoreResult::Invalid;
                     break;
                 }
-                for ( size_t index = 0; index < value._elements.size(); index += 2 )
+                for ( size_t index = 0; index < value._listElement.size(); index += 2 )
                 {
-                    CacheScoredMember& member = reply._members.emplace_back();
-                    member._member            = string( value._elements[index].getText() );
-                    if ( value._elements[index + 1].tryReadIntegerText( member._score ) == false )
+                    CacheScoredMember& member = reply._listMember.emplace_back();
+                    member._member            = string( value._listElement[index].getText() );
+                    if ( value._listElement[index + 1].tryReadIntegerText( member._score ) == false )
                     {
                         reply._result = ServiceStoreResult::Invalid;
-                        reply._members.clear();
+                        reply._listMember.clear();
                         break;
                     }
                 }
@@ -543,13 +543,13 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepFourth )
             return; // MULTI 와 QUEUED 의 답이다
-        const bool bExecuted = value._type == RESPValueType::Array && value._elements.size() == 2;
-        if ( bExecuted == false || value._elements[1]._type != RESPValueType::Integer )
+        const bool bExecuted = value._type == RESPValueType::Array && value._listElement.size() == 2;
+        if ( bExecuted == false || value._listElement[1]._type != RESPValueType::Integer )
         {
             reply._result = ServiceStoreResult::Invalid;
             return;
         }
-        reply._integer = value._elements[1]._integer;
+        reply._integer = value._listElement[1]._integer;
     }
 
     void RESPCacheStore::handleScoreRankReply( Operation& operation, uint32 step, const RESPValue& value )
@@ -611,7 +611,7 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepCompareExec )
             return;
-        const bool bWritten = value._type == RESPValueType::Array && value._elements.size() == 1 && value._elements[0].isError() == false;
+        const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
         if ( value.isNull() )
             reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
         else if ( bWritten == false )
@@ -652,13 +652,13 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepCompareExec )
             return;
-        const bool bWritten = value._type == RESPValueType::Array && value._elements.size() == 1 && value._elements[0]._type == RESPValueType::Integer;
+        const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0]._type == RESPValueType::Integer;
         if ( value.isNull() )
             reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 셈을 바꿨다 — 부른 쪽이 다시 맡긴다
         else if ( bWritten == false )
             reply._result = ServiceStoreResult::Invalid;
         else
-            reply._integer = value._elements[0]._integer;
+            reply._integer = value._listElement[0]._integer;
     }
 
     void RESPCacheStore::resumeAfterWatch( const Operation& operation )
@@ -680,7 +680,7 @@ namespace sw
     void RESPCacheStore::failOperation( Operation& operation )
     {
         accessValue( operation._reply ).secureZero();
-        operation._reply._members.clear();
+        operation._reply._listMember.clear();
         finishOperation( operation, ServiceStoreResult::Unavailable );
         if ( _blockingRequestID == operation._reply._requestID )
         {
@@ -705,7 +705,7 @@ namespace sw
             return false;
         _subscribeActivityTime = _clock.now();
         // 새 연결에는 구독이 없으므로 채널을 모두 다시 구독한다. 끊긴 동안의 메시지는 받지 못하며, 배달은 최대 한 번이다.
-        for ( const string& channel : _channels )
+        for ( const string& channel : _listChannel )
         {
             sendSubscribeCommand( RESPCommand{ "SUBSCRIBE" }.addText( makeKey( channel ) ) ); // 연결 중이라 모아 둔다
         }
@@ -742,7 +742,7 @@ namespace sw
         const Duration             timeout  = _settings->_endpoint._timeout;
         const MonotonicNanoseconds now      = _clock.now();
         bool                       bExpired = false;
-        for ( const Operation& operation : _operations )
+        for ( const Operation& operation : _listOperation )
         {
             if ( operation._bDone == SW_TRUE || operation._bSent == SW_FALSE )
                 continue;
@@ -751,14 +751,14 @@ namespace sw
         }
         if ( bExpired == false )
             return;
-        vector<RESPReplyRecord> records;
+        vector<RESPReplyRecord> listRecord;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
             _commandConnection.abort( *_transport.get(), "request timed out" );
-            _commandConnection.takeReplyRecords( records );
+            _commandConnection.takeReplyRecords( listRecord );
         }
-        for ( const RESPReplyRecord& record : records )
+        for ( const RESPReplyRecord& record : listRecord )
         {
             Operation* pOperation = findOperation( record._tag._requestID );
             if ( pOperation != nullptr && pOperation->_bDone == SW_FALSE )
@@ -768,15 +768,15 @@ namespace sw
 
     void RESPCacheStore::handlePushValue( const RESPValue& value )
     {
-        if ( value._elements.size() < 3 ) // 연결이 `message` 배열만 넘긴다
+        if ( value._listElement.size() < 3 ) // 연결이 `message` 배열만 넘긴다
             return;
-        const string_view channel = value._elements[1].getText();
+        const string_view channel = value._listElement[1].getText();
         if ( StringUtil::startsWith( channel, _settings->_endpoint._keyPrefix ) == false )
             return;
         _messageBuffer.push( CacheMessage{} );
         CacheMessage& message    = _messageBuffer.getLast();
         message._channel         = string( channel.substr( _settings->_endpoint._keyPrefix.size() ) );
-        const SecretBuffer& body = value._elements[2]._bytes;
+        const SecretBuffer& body = value._listElement[2]._bytes;
         accessBytes( message ).assign( body.data(), body.size() );
     }
 

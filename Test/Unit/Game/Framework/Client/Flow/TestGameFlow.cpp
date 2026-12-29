@@ -81,22 +81,22 @@ namespace
 /** @brief [GameFlowTest] 팁 파일: 적은 순서대로 읽고 먼저 비운다. 팁이 없어도 파일은 맞다 */
 SW_TEST_CASE( GameFlowTest, TipsFileReads )
 {
-    vector<string> tips{ "stale" };
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"first\"/><Tip text=\"second\"/></LoadingTips>", "tips", tips ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), tips.size() );
-    SW_EXPECT_EQUAL( string( "second" ), tips[1] );
+    vector<string> listTip{ "stale" };
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"first\"/><Tip text=\"second\"/></LoadingTips>", "tips", listTip ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listTip.size() );
+    SW_EXPECT_EQUAL( string( "second" ), listTip[1] );
 
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips/>", "tips", tips ) );
-    SW_EXPECT_TRUE( tips.empty() );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips/>", "tips", listTip ) );
+    SW_EXPECT_TRUE( listTip.empty() );
 }
 
 /** @brief [GameFlowTest] 팁 파일: 글이 빈 팁이 하나라도 있으면 오류이고 목록은 비어 있다(깨진 파일과 팁 없음을 섞지 않는다) */
 SW_TEST_CASE( GameFlowTest, TipsFileRejectsEmptyText )
 {
     SW_EXPECT_LOG( "LoadingScreen.TipNeedsNonEmpty" );
-    vector<string> tips;
-    SW_EXPECT_FALSE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", tips ) );
-    SW_EXPECT_TRUE( tips.empty() );
+    vector<string> listTip;
+    SW_EXPECT_FALSE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", listTip ) );
+    SW_EXPECT_TRUE( listTip.empty() );
 }
 
 /**
@@ -110,21 +110,21 @@ SW_TEST_CASE( GameFlowTest, TipsAssetIsReadOnceUntilTheFileChanges )
     const AssetID                   tipsID   = test::ScopedScratchDomain::makeID( "tips.loadingtips.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( tipsPath, string_view( R"(<LoadingTips><Tip text="first"/></LoadingTips>)" ) ).has_value() );
 
-    vector<string> tips;
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    vector<string> listTip;
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, listTip ) );
     const CacheStatsCounters* const pStats = CacheStats::getOrCreate( "LoadingTipsRead" ).getCounters();
     SW_REQUIRE_TRUE( pStats != nullptr );
     const uint64 missCount = pStats->getMissCount();
 
-    tips.clear();
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    listTip.clear();
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, listTip ) );
     SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
-    SW_EXPECT_EQUAL( size_t( 1 ), tips.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), listTip.size() );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( tipsPath, string_view( R"(<LoadingTips><Tip text="first"/><Tip text="second"/></LoadingTips>)" ) ).has_value() );
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, listTip ) );
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
-    SW_EXPECT_EQUAL( size_t( 2 ), tips.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listTip.size() );
 }
 
 /** @brief [GameFlowTest] UI 시스템이 없으면(전용 서버) 로딩 화면은 뜨지 않고, 넘겨받은 페이드를 건드리지 않으며 표시 시간도 흐르지 않는다 */

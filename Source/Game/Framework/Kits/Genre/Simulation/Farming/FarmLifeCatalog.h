@@ -254,11 +254,11 @@ namespace sw
         static constexpr const utf8*   kDataType  = "farmlife";
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
-        const vector<FarmForageDef>&      getForages() const { return _forages; }
-        const vector<FarmFishDef>&        getFishes() const { return _fishes; }
-        const vector<FarmOreDef>&         getOres() const { return _ores; }
-        const vector<FarmStockDef>&       getStocks() const { return _stocks; }
-        const vector<FarmFoodDef>&        getFoods() const { return _foods; }
+        const vector<FarmForageDef>&      getForages() const { return _listForage; }
+        const vector<FarmFishDef>&        getFishes() const { return _listFish; }
+        const vector<FarmOreDef>&         getOres() const { return _listOre; }
+        const vector<FarmStockDef>&       getStocks() const { return _listStock; }
+        const vector<FarmFoodDef>&        getFoods() const { return _listFood; }
         const vector<FarmAnimalDef>&      getAnimals() const { return _animalCatalog.getAll(); }
         const FarmAnimalDef*              findAnimal( const hashed_string& animalID ) const { return _animalCatalog.find( animalID ); }
         const FarmProjectDef*             findProject( const hashed_string& projectID ) const { return _projectCatalog.find( projectID ); }
@@ -279,11 +279,11 @@ namespace sw
 
     private:
         XMLCatalogFieldList<FarmLifeCatalog> _elementRows{};
-        vector<FarmForageDef>                _forages{ _elementRows.add<&FarmLifeCatalog::_forages>( "Forage" ) };
-        vector<FarmFishDef>                  _fishes{ _elementRows.add<&FarmLifeCatalog::_fishes>( "Fish" ) };
-        vector<FarmOreDef>                   _ores{ _elementRows.add<&FarmLifeCatalog::_ores>( "Ore" ) };
-        vector<FarmStockDef>                 _stocks{ _elementRows.add<&FarmLifeCatalog::_stocks>( "Stock" ) };
-        vector<FarmFoodDef>                  _foods{ _elementRows.add<&FarmLifeCatalog::_foods>( "Food" ) };
+        vector<FarmForageDef>                _listForage{ _elementRows.add<&FarmLifeCatalog::_listForage>( "Forage" ) };
+        vector<FarmFishDef>                  _listFish{ _elementRows.add<&FarmLifeCatalog::_listFish>( "Fish" ) };
+        vector<FarmOreDef>                   _listOre{ _elementRows.add<&FarmLifeCatalog::_listOre>( "Ore" ) };
+        vector<FarmStockDef>                 _listStock{ _elementRows.add<&FarmLifeCatalog::_listStock>( "Stock" ) };
+        vector<FarmFoodDef>                  _listFood{ _elementRows.add<&FarmLifeCatalog::_listFood>( "Food" ) };
         GameCatalog<FarmAnimalDef>           _animalCatalog{ _elementRows.add<&FarmLifeCatalog::_animalCatalog>( "Animal" ) };
         GameCatalog<FarmProjectDef>          _projectCatalog;
         FarmMineDef                          _mine;

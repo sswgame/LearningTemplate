@@ -46,7 +46,7 @@ namespace sw
      * @brief 컴퓨트 패스(`_type="Compute"`)와 풀스크린 패스(`_type="Fullscreen"`)가 첨부를 셰이더에 거는 방식입니다. 파이프라인 XML 의 `_inputBinding` 이 적는다.
      * @details Role 은 RW 칸 셋(출력 + 입력 둘, `compute_pass.hlsli` 의 `g_ComputeInput0Index`)이고 모든 백엔드에서 돈다. Name 은 셰이더의 루트 상수를 선언 차례로 채운다 —
      *          `g_ComputeWidth` · `g_ComputeHeight` · `g_<출력>Index`(RW) · 출력이 기록 첨부면 `g_<출력>HistoryIndex`(지난 프레임, 셰이더 읽기) · 입력마다 `g_<입력>Index`(셰이더 읽기) ·
-     *          `_values` 마다 `g_<이름>`(실수). 입력 수는 루트 상수 칸(`SW_ROOT_DWORD_COUNT`)이 정하고 깊이 형식도 읽는다. 셰이더 읽기를 번호로 하므로 네이티브 bindless(DX12 · Vulkan)에서만 돈다
+     *          `_listValue` 마다 `g_<이름>`(실수). 입력 수는 루트 상수 칸(`SW_ROOT_DWORD_COUNT`)이 정하고 깊이 형식도 읽는다. 셰이더 읽기를 번호로 하므로 네이티브 bindless(DX12 · Vulkan)에서만 돈다
      *          (유니티 Fullscreen Pass · Godot Compositor Effect 가 셰이더 프로퍼티 이름으로 텍스처를 거는 자리).
      *          풀스크린 패스는 Name 만 받는다. 크기 · 출력 칸이 없고 같은 이름들(기록 · 입력 · 값)이 루트 상수 대신 PassCB 끝 칸으로 간다 — 차례가 아니라 이름으로 맞춘다.
      */
@@ -85,7 +85,7 @@ namespace sw
 
     /**
      * @struct RenderPassValue
-     * @brief 이름 바인딩 패스의 이름 있는 실수 값 하나입니다(`_values`). 컴퓨트는 루트 상수, 풀스크린은 PassCB 의 `g_<이름>` 으로 간다(언리얼 RDG 패스 파라미터 · 유니티 머티리얼 프로퍼티 자리).
+     * @brief 이름 바인딩 패스의 이름 있는 실수 값 하나입니다(`_listValue`). 컴퓨트는 루트 상수, 풀스크린은 PassCB 의 `g_<이름>` 으로 간다(언리얼 RDG 패스 파라미터 · 유니티 머티리얼 프로퍼티 자리).
      * @details 실행은 `_resolvedValue` 만 읽는다. 적은 값 `_value` 를 셰이더에 바로 넘기면 sRGB 로 적은 색이 풀리지 않은 채 간다.
      */
     REFLECT()
@@ -109,7 +109,7 @@ namespace sw
 
     /**
      * @struct RenderPassInputRoleOverride
-     * @brief 패스 입력 하나를 이 패스에서 어느 역할(셰이더 칸 `g_<역할>Index` · `SW_EMU_SLOT_<역할>`)로 걸지 적습니다(`RenderGraphPassDesc::_inputRoles`).
+     * @brief 패스 입력 하나를 이 패스에서 어느 역할(셰이더 칸 `g_<역할>Index` · `SW_EMU_SLOT_<역할>`)로 걸지 적습니다(`RenderGraphPassDesc::_listInputRole`).
      * @details 첨부의 `_role` 은 기본값이고 이 칸이 그 패스에서만 덮는다. 같은 텍스처를 앞 패스는 출력으로, 다음 패스는 원본(SourceColor)으로 읽는 다단 체인(블룸 피라미드)이 쓴다.
      *          언리얼 RDG 는 패스 파라미터 구조체의 멤버가, 유니티 RenderGraph 는 `SetTexture` 의 셰이더 프로퍼티 이름이 이 자리다. 텍스처 이름은 바인딩을 정하지 않는다.
      *          파생 값(`g_SourceTexel`)은 걸린 역할을 따라 그 첨부의 크기로 채워진다(`FrameRecorder::registerPassTexture`).
@@ -118,7 +118,7 @@ namespace sw
     struct RenderPassInputRoleOverride
     {
         REFLECT_BODY();
-        /// 덮을 입력 이름입니다. 같은 패스의 `_inputs` 에 있어야 한다(검증).
+        /// 덮을 입력 이름입니다. 같은 패스의 `_listInput` 에 있어야 한다(검증).
         PROPERTY( Required, InheritKey )
         hashed_string _input;
 
@@ -143,7 +143,7 @@ namespace sw
 
     /**
      * @brief 파이프라인 출력에 쓰는 예약어입니다. 디바이스가 주는 백버퍼를 가리킵니다.
-     * @details `_attachments` 에 선언되지 않는 유일한 출력이라 검증에서 예외로 다룬다.
+     * @details `_listAttachment` 에 선언되지 않는 유일한 출력이라 검증에서 예외로 다룬다.
      */
     inline constexpr const utf8* kSwapchainOutputName = "Swapchain";
 
@@ -247,7 +247,7 @@ namespace sw
          * @brief 프레임을 넘어 지난 프레임 내용의 복사본(기록)을 뷰마다 두고, 패스가 그 기록을 섞는 방식을 고른다(언리얼 `FTemporalAAHistory` · 유니티 `RTHandle` 기록 자리). None(기본)이면 기록이 없다.
          *        시간 누적 패스(TAA · VolumetricClouds)의 출력은 None 이 아니어야 한다(검증).
          * @details 기록은 출력과 같은 크기 · 형식의 텍스처 하나를 더 잡는다. 메모리 예산에 든다는 것을 데이터가 말한다. 이 첨부를 쓰는 패스는 하나이고(검증) 그 패스가 끝에 출력을 기록으로 복사한다.
-         *          패스 종류와 상관없이 칸 하나로 붙는다(`FrameViewTarget::_attachmentHistories`, 그래프 자원 `<첨부>History`).
+         *          패스 종류와 상관없이 칸 하나로 붙는다(`FrameViewTarget::_listAttachmentHistory`, 그래프 자원 `<첨부>History`).
          *          기록을 두려면 섞는 방식을 함께 골라야 하므로, 새 기록이 사진 앞 정착 조건에서 말없이 빠지지 않는다.
          */
         PROPERTY()
@@ -301,7 +301,7 @@ namespace sw
     };
 
     /**
-     * @brief 프레임 그래프의 자원 하나(이름, 수명 종류)입니다. 파이프라인 XML 의 `_resources` 원소입니다.
+     * @brief 프레임 그래프의 자원 하나(이름, 수명 종류)입니다. 파이프라인 XML 의 `_listResource` 원소입니다.
      * @details 첨부가 아닌 자원, 곧 서브시스템이 가진 버퍼(인스턴스 · 라이트 · 컬링 결과)와 프레임을 넘는 히스토리(깊이 히스토리 · 가림 타일 · 입자 상태 · 프로브)의 이름이다.
      *          프레임 패스가 이 이름으로 읽기 · 쓰기를 선언하면 그래프가 순서를 정한다. 그래프는 버퍼를 만들지 않는다(주인은 서브시스템이다 — 언리얼 RDG 의 외부 버퍼 등록과 같다).
      *          `_type` 는 Persistent 또는 External 이다(Transient 는 첨부의 몫이라 검증이 막는다).
@@ -341,7 +341,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_outputs`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
+        /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_listOutput`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
         static const hashed_string& getSwapchainOutputName()
         {
             static const hashed_string s_name{ kSwapchainOutputName };
@@ -361,34 +361,34 @@ namespace sw
 
         /// 입력 · 출력 · 깊이 첨부 이름은 실행 열쇠와 같은 `hashed_string`(대소문자 무시)이다. `string` 이면 검사마다 `==` 와 대소문자 무시가 섞여 검증을 지난 `Foo` · `foo` 가 실행에서 한 첨부가 된다.
         PROPERTY( SkipIfEmpty )
-        vector<hashed_string> _inputs;
+        vector<hashed_string> _listInput;
 
         /** @brief 이 패스에서 입력의 역할을 덮는 목록입니다(`RenderPassInputRoleOverride`). 적지 않은 입력은 첨부 선언의 역할로 걸린다. 역할 바인딩 뷰 패스만 받는다(검증). */
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassInputRoleOverride> _inputRoles;
+        vector<RenderPassInputRoleOverride> _listInputRole;
 
         PROPERTY( SkipIfEmpty )
-        vector<hashed_string> _outputs;
+        vector<hashed_string> _listOutput;
 
         /**
-         * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::makeFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_resources` 의 버퍼다.
+         * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::makeFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_listResource` 의 버퍼다.
          * @details 간접 인자(그리기 · 디스패치가 읽는 인자 버퍼), 복사 원본, 복사 대상. 한 이름은 한 패스에서 한 접근이다(입출력과 겹치면 로드 오류 — 언리얼 RDG 패스 파라미터의 접근 하나).
          */
         PROPERTY( SkipIfEmpty )
-        vector<hashed_string> _indirectArgsList;
+        vector<hashed_string> _listIndirectArgs;
 
         PROPERTY( SkipIfEmpty )
-        vector<hashed_string> _copySources;
+        vector<hashed_string> _listCopySource;
 
         PROPERTY( SkipIfEmpty )
-        vector<hashed_string> _copyDestinations;
+        vector<hashed_string> _listCopyDestination;
 
         /**
          * @brief 이 패스가 바인딩할 뎁스 첨부 이름입니다. 비어 있으면 뎁스 없이 엽니다.
          * @details 패스 타입마다 코드에 박으면("GBuffer 면 SceneDepth") "이 패스는 일부러 뎁스를 쓰지 않는다" 를
          *          표현할 방법이 없어, DepthPrepass 를 넣거나 빼는 구성을 바꾸려면 엔진 코드를 고쳐야 한다.
          *          선언으로 두면 파이프라인 XML 만으로 바뀐다.
-         * @note 읽기와 쓰기 여부는 `_inputs` 과 `_outputs` 이 따로 말해 준다. Transparent 는 SceneDepth 를
+         * @note 읽기와 쓰기 여부는 `_listInput` 과 `_listOutput` 이 따로 말해 준다. Transparent 는 SceneDepth 를
          *       입력으로 읽으면서 뎁스로 바인딩한다(테스트만 하고 쓰지 않는다). 그래서 출력에서
          *       유추하지 않고 별도 필드로 둔다.
          */
@@ -401,18 +401,18 @@ namespace sw
          */
         EngineTextureRole _resolvedDepthRole{ EngineTextureRole::Invalid };
 
-        /** @brief `_depthAttachment` 가 선언한 첨부의 번호(`RenderPipelineDesc::_attachments` 자리)입니다. 깊이 첨부가 없으면 비어 있다. XML 로드 시 RenderPipelineAsset 가 채웁니다. */
+        /** @brief `_depthAttachment` 가 선언한 첨부의 번호(`RenderPipelineDesc::_listAttachment` 자리)입니다. 깊이 첨부가 없으면 비어 있다. XML 로드 시 RenderPipelineAsset 가 채웁니다. */
         optional<uint32> _resolvedDepthIndex{};
 
         /**
-         * @brief `_outputs` 가운데 선언한 첨부(컬러 · 깊이)의 번호입니다(선언 밖 이름 — 스왑체인 — 은 빠진다). XML 로드 시 RenderPipelineAsset 가 채웁니다.
+         * @brief `_listOutput` 가운데 선언한 첨부(컬러 · 깊이)의 번호입니다(선언 밖 이름 — 스왑체인 — 은 빠진다). XML 로드 시 RenderPipelineAsset 가 채웁니다.
          * @details 뷰마다 프레임마다 도는 패스 고르기(`FrameViewResources::applyViewPassSelection`)가 이름으로 선언 목록을 훑지 않고 번호로 칸을 읽는다.
          */
-        vector<uint32> _resolvedOutputIndices;
+        vector<uint32> _listResolvedOutputIndex;
 
         /**
          * @brief 해석한 첨부 하나(이름, 역할)입니다. 입력 목록과 컬러 출력 목록이 같은 구조를 씁니다.
-         * @details 역할은 입력이면 패스의 `_inputRoles`, 없으면 첨부가 선언한 역할(`RenderPassAttachment::_resolvedRole`)이다.
+         * @details 역할은 입력이면 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`RenderPassAttachment::_resolvedRole`)이다.
          */
         struct ResolvedAttachment
         {
@@ -424,25 +424,25 @@ namespace sw
             /// @brief 이름 바인딩 풀스크린 패스가 이 첨부의 번호를 적는 PassCB 칸(입력 `g_<첨부>Index`, 기록 있는 출력 `g_<첨부>HistoryIndex`)입니다. 다른 패스는 비어 있다.
             hashed_string     _indexConstant;
             EngineTextureRole _role{ EngineTextureRole::Invalid };
-            /// @brief 선언한 첨부의 번호(`RenderPipelineDesc::_attachments` 자리)입니다. 선언 밖 이름이면 비어 있다(컬러 출력은 늘 선언한 첨부다).
+            /// @brief 선언한 첨부의 번호(`RenderPipelineDesc::_listAttachment` 자리)입니다. 선언 밖 이름이면 비어 있다(컬러 출력은 늘 선언한 첨부다).
             optional<uint32> _declaredIndex{};
         };
 
         /**
-         * @brief `_inputs` 하나하나의 (첨부 이름, 역할)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다.
+         * @brief `_listInput` 하나하나의 (첨부 이름, 역할)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다.
          * @details 직렬화 대상이 아니다. 실행은 이 목록을 그대로 바인딩하고(역할 이름이 곧 셰이더의 `g_<Role>Index` 다),
          *          검증은 패스 타입의 계약(RenderPassInputSignature)과 대조한다. 둘이 같은 해석을 본다.
          */
-        vector<ResolvedAttachment> _resolvedInputs;
+        vector<ResolvedAttachment> _listResolvedInput;
 
         /**
-         * @brief `_outputs` 중 컬러 첨부만 선언 순서대로 모은 목록입니다(뎁스 포맷, 스왑체인, 선언되지 않은 이름은 빠집니다). 역할도 함께 가집니다.
+         * @brief `_listOutput` 중 컬러 첨부만 선언 순서대로 모은 목록입니다(뎁스 포맷, 스왑체인, 선언되지 않은 이름은 빠집니다). 역할도 함께 가집니다.
          *        XML 로드 시 RenderPipelineAsset 가 채웁니다.
          * @details 지오메트리 패스(ForwardOpaque, GBuffer, Transparent)는 이 목록에서 컬러 타깃을 고른다. GBuffer 는 역할(GBufferAlbedo,
          *          GBufferNormal, GBufferMaterial)로 고르고, 역할이 없으면 선언 순서([0] 알베도, [1] 노멀, [2] 머티리얼)로 고른다. 주의: 첨부 이름(SceneColor, GBufferAlbedo 등)을 코드에
          *          박으면 다른 이름을 쓰는 파이프라인에서 없는 첨부를 열고, 없는 첨부의 핸들 0 은 무효라 그 패스가 빠진다.
          */
-        vector<ResolvedAttachment> _resolvedColorOutputs;
+        vector<ResolvedAttachment> _listResolvedColorOutput;
 
         /** @brief HLSL 경로(engine/... 또는 common/...)입니다. 비면 FrameRenderer 가 패스 타입의 기본 셰이더를 씁니다. */
         PROPERTY( SkipIfEmpty )
@@ -478,7 +478,7 @@ namespace sw
          *          값만 바꾸려면 옛 글을 지우고 새 글을 더한다.
          */
         PROPERTY( SkipIfEmpty, InheritKey )
-        vector<string> _permutations;
+        vector<string> _listPermutation;
 
         /**
          * @brief 이 패스가 그리는 배치의 머티리얼에 있어야 하는 define 입니다(유니티 Pass Tag `LightMode` 자리 — 예: 외곽선 패스의 `MATERIAL_TAG_OUTLINE`). 씬 메시 패스만 적는다(검증).
@@ -495,7 +495,7 @@ namespace sw
         MaterialPassFilter _resolvedMaterialFilter;
 
         /**
-         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_blendTargets` 과 함께 적을 수 없습니다(검증).
+         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
          * @details 셰이더의 출력 규약(알파를 곱했는가)에 맞춰 고른다 — 캔버스 · 안개는 `Premultiplied` 다.
          */
         PROPERTY( SkipIfEmpty )
@@ -503,7 +503,7 @@ namespace sw
 
         /** @brief 렌더 타깃마다 따로 적는 블렌드입니다. 하나면 모든 타깃에 같은 값이고, 둘 이상이면 컬러 출력 수와 같아야 합니다(검증). */
         PROPERTY( SkipIfEmpty )
-        vector<BlendTargetState> _blendTargets;
+        vector<BlendTargetState> _listBlendTarget;
 
         /** @brief `FixedRenderState` 칸과 블렌드를 합친 PSO 값입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
         RenderState _resolvedRenderState;
@@ -535,7 +535,7 @@ namespace sw
 
         /** @brief 이름 바인딩 패스의 값입니다 — 컴퓨트는 선언 차례로 입력 번호 뒤의 루트 상수, 풀스크린은 PassCB 칸 `g_<이름>` 이 된다. 이름이 열쇠라 `_base` 자식은 값 하나씩 고친다. 이름 바인딩 패스만 적는다(검증). */
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassValue> _values;
+        vector<RenderPassValue> _listValue;
 
         /**
          * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassTypeInfo::_defaultHistoryRole`)이다.
@@ -583,13 +583,13 @@ namespace sw
          * @details 선언된 텍스처 읽기, 기록, 지난 프레임 잇기(`Load`), 엔진 읽기(장면 깊이 · 그림자 맵 역할)가 없을 때만 든다(`RenderPipelineAsset::validate` 의 `resolveDiscardedAttachments`).
          *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
          */
-        vector<hashed_string> _discardedAttachments;
+        vector<hashed_string> _listDiscardedAttachment;
 
         /**
          * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
          * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
          */
-        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& passes, const hashed_string& attachmentName, bool bNativeBindless );
+        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless );
 
         /** @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸의 상한입니다(4 바이트 칸). PassCB 는 엔진 상수 링 슬롯(`EngineConstantRing::kSlotBytes`) 하나에 든다 — 엔진 칸 뒤에 남은 자리보다 작게 둔다. */
         static constexpr uint32 kMaxNamedPassCBParams = 16;
@@ -603,13 +603,13 @@ namespace sw
 
         RenderGraphPassDesc(); // 셰이더 종류(`ShaderSourceAsset`)가 완전한 자리(.cpp)에서 짓는다(깃발 칸은 비트필드라 생성자가 정한다)
 
-        /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_discardedAttachments`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
+        /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
         [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
         /** @brief 이 패스가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. 여는 첨부는 입력에 적혀 있어도 차례 선언일 뿐 셰이더가 읽지 못한다(`FrameRecorder::registerDeclaredInputs`). */
         [[nodiscard]] bool usesAttachmentAsTarget( const hashed_string& name ) const;
 
-        /** @brief 선언한 입력(`_resolvedInputs`) 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
+        /** @brief 선언한 입력(`_listResolvedInput`) 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
         [[nodiscard]] const ResolvedAttachment* findInputByRole( EngineTextureRole role ) const;
 
         /**
@@ -623,27 +623,27 @@ namespace sw
          */
         [[nodiscard]] uint32 countNamedParams() const
         {
-            const bool bOutputHistory = _resolvedColorOutputs.empty() == false && _resolvedColorOutputs[0]._historyResource.empty() == false;
-            return ( bOutputHistory ? 1u : 0u ) + static_cast<uint32>( _resolvedInputs.size() + _values.size() );
+            const bool bOutputHistory = _listResolvedColorOutput.empty() == false && _listResolvedColorOutput[0]._historyResource.empty() == false;
+            return ( bOutputHistory ? 1u : 0u ) + static_cast<uint32>( _listResolvedInput.size() + _listValue.size() );
         }
 
         /**
          * @brief 풀스크린 패스가 이름으로 채우는 칸(입력 · 출력 기록 · 값)이 셰이더 PassCB 의 덧붙인 칸(`shaderslot::kPassUserParamsBegin` 뒤)과 같은 이름 집합인지 봅니다. 어긋나면 알리고 false 입니다.
          * @details PSO 를 만들 때 한 번 부른다(`FramePSOManager`). 실행은 이름으로 값을 넣기만 해서, 셰이더에 없는 이름은 조용히 버려지고 패스가 채우지 않는 칸은 늘 0 이다.
          *          유니티 Full Screen Pass 가 머티리얼 프로퍼티 이름으로 거는 자리인데, 여기는 이름이 패스 데이터라 굽기가 아니라 PSO 리플렉션과 견준다.
-         * @param passCbMembers 그 PSO 리플렉션의 PassCB 멤버(`ShaderBindingSlot::_cbMembers`)
+         * @param listPassCbMember 그 PSO 리플렉션의 PassCB 멤버(`ShaderBindingSlot::_listCbMember`)
          */
-        [[nodiscard]] bool validateNamedPassCBParams( const vector<ShaderVariableInfo>& passCbMembers ) const;
+        [[nodiscard]] bool validateNamedPassCBParams( const vector<ShaderVariableInfo>& listPassCbMember ) const;
 
         /**
-         * @brief `_outputs` 의 컬러 첨부 포맷을 차례대로 모읍니다. 반환값은 컬러 RT 수입니다.
+         * @brief `_listOutput` 의 컬러 첨부 포맷을 차례대로 모읍니다. 반환값은 컬러 RT 수입니다.
          * @details PSO 의 RT 포맷(`FramePSOManager::tryMakePassPSODesc`)과 패스의 셰이더 단계(`RenderPassTypeInfo::enumerateShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
          *          출력 선언이 아예 없으면 알 수 없으므로 @p fallbackCount 를 돌려준다(부르는 쪽이 종류 표로 정한 값). Swapchain 출력은 컬러 하나로 세고 포맷은 Unknown 이다
          *          (대상 포맷은 출력 패스가 정한다). 첨부에 없는 다른 이름은 파이프라인 로드가 이미 거절했으므로 세지 않는다 — 선언이 있으면 넘긴 수로 물러나지 않는다.
          * @param pOutFormat 컬러 포맷을 받을 배열입니다. nullptr 이면 개수만 셉니다.
          * @param capacity   @p pOutFormat 의 크기입니다. 그보다 많은 컬러 출력은 버립니다.
          */
-        [[nodiscard]] uint32 collectColorOutputFormats( const vector<RenderPassAttachment>& attachments, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const;
+        [[nodiscard]] uint32 collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const;
 
         // 아래 판정은 종류 표(`RenderPassTypeInfo`)를 읽는다. 표 헤더가 이 헤더를 포함하므로 몸통은 RenderPassTypeInfo.cpp 에 둔다(패스마다 한 번이라 인라인을 잃어도 된다).
         /**

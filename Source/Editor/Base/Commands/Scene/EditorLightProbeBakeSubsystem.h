@@ -37,7 +37,7 @@ namespace sw::editor
         float32 getVolumeProgress() const;
 
     protected:
-        void collectTargets( GameObjectManager& manager, vector<uint64>& outObjectIDs ) const override;
+        void collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const override;
         void bakeSlice( Scene& scene ) override;
         void onFinish() override;
 

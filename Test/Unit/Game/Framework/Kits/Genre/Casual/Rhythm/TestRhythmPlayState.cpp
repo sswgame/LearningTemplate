@@ -73,7 +73,7 @@ namespace
     };
 
     /** @brief 채보, 판정기, 시작한 판입니다. */
-    /** @brief 씬 데이터(`stage.scene.xml` 의 `_ranks`)와 같은 등급 표를 든 설정입니다 — 등급 표가 없으면 판이 열리지 않는다. */
+    /** @brief 씬 데이터(`stage.scene.xml` 의 `_listRank`)와 같은 등급 표를 든 설정입니다 — 등급 표가 없으면 판이 열리지 않는다. */
     sw::RhythmPlayRules makeSettings()
     {
         sw::RhythmPlayRules settings;
@@ -88,24 +88,24 @@ namespace
         cool._window._earlyWidth = sw::Duration::fromMilliseconds( 100 );
         cool._window._lateWidth  = sw::Duration::fromMilliseconds( 100 );
         cool._window._score      = 100;
-        settings._windows.push_back( cool );
+        settings._listWindow.push_back( cool );
         const struct
         {
             const utf8* _pRank;
             float32     _minAccuracy;
-        } ranks[] = {
+        } arrRank[] = {
             {"S", 95.0f},
             {"A", 90.0f},
             {"B", 80.0f},
             {"C", 70.0f},
             {"D",  0.0f}
         };
-        for ( const auto& source : ranks )
+        for ( const auto& source : arrRank )
         {
             sw::GradeThreshold threshold;
             threshold._grade = sw::hashed_string( source._pRank );
             threshold._min   = source._minAccuracy;
-            settings._ranks.push_back( threshold );
+            settings._listRank.push_back( threshold );
         }
         return settings;
     }
@@ -347,7 +347,7 @@ SW_TEST_CASE( RhythmPlayStateTest, RefusesSettingsWithoutWindows )
     sw::RhythmChart chart;
     SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "NoWindows" ) );
     sw::RhythmPlayRules settings = makeSettings();
-    settings._windows.clear();
+    settings._listWindow.clear();
     sw::RhythmPlaySession session;
     SW_EXPECT_LOG( "RhythmPlaySession.NoTimingWindows" );
     SW_EXPECT_FALSE( session.initialize( chart, settings ) );
@@ -360,7 +360,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
 {
     SW_EXPECT_LOG( "RhythmPlaySession.NoRankThresholds" );
     sw::RhythmPlayRules settings = makeSettings();
-    settings._ranks.clear();
+    settings._listRank.clear();
     sw::RhythmPlaySession refused;
     SW_EXPECT_FALSE( refused.initialize( _chart, settings ) );
 
@@ -369,7 +369,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     sw::GradeThreshold only;
     only._grade = sw::hashed_string( "Gold" );
     only._min   = 0.0f;
-    settings._ranks.push_back( only );
+    settings._listRank.push_back( only );
     sw::RhythmPlaySession custom;
     SW_REQUIRE_TRUE( custom.initialize( _chart, settings ) );
     SW_EXPECT_TRUE( custom.computeRank() == sw::hashed_string( "Gold" ) );

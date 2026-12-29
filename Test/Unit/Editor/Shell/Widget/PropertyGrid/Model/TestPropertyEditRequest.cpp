@@ -35,7 +35,7 @@ namespace
             sw::editor::PropertyPathNode node{};
             node._step = sw::editor::PropertyPathStep::Field;
             node._name = sw::hashed_string( pName );
-            request._path._nodes.push_back( node );
+            request._path._listNode.push_back( node );
         }
 
         static sw::editor::PropertyEditResult apply( const sw::editor::PropertyEditRequest& request, sw::Component& component )
@@ -98,7 +98,7 @@ SW_TEST_CASE( PropertyEditRequestTest, UnresolvedPathWritesNothing )
     sw::editor::PropertyPathNode    element{};
     element._step    = sw::editor::PropertyPathStep::Element;
     element._ordinal = 0;
-    elementOfStruct._path._nodes.push_back( element );
+    elementOfStruct._path._listNode.push_back( element );
     elementOfStruct._number = 1.0;
     SW_EXPECT_TRUE( Internal::apply( elementOfStruct, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
     SW_EXPECT_EQUAL( widthBefore, pCamera->getRenderOutput()._renderTextureWidth );
@@ -116,23 +116,23 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
 {
     using Internal = PropertyEditRequestTestInternal;
     sw::ComplexData data;
-    data._statMap["a"]        = 1;
-    data._statMap["b"]        = 2;
-    data._statMap["c"]        = 3;
+    data._mapStat["a"]        = 1;
+    data._mapStat["b"]        = 2;
+    data._mapStat["c"]        = 3;
     const sw::TypeInfo* pType = sw::ComplexData::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_statMap" ) );
+    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_mapStat" ) );
     SW_REQUIRE_NOT_NULL( pProp );
 
-    sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_statMap", sw::editor::PropertyEditType::RemoveMapEntry );
-    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._statMap, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
-    data._statMap["0"] = 0;                                                                                           // 적용 전에 앞에 항목이 끼어 순번이 밀린다
+    sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditType::RemoveMapEntry );
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._mapStat, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
+    data._mapStat["0"] = 0;                                                                                           // 적용 전에 앞에 항목이 끼어 순번이 밀린다
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Applied );
-    SW_EXPECT_FALSE( sw::ContainerUtil::contains( data._statMap, sw::string{ "b" } ) );
-    SW_EXPECT_TRUE( sw::ContainerUtil::contains( data._statMap, sw::string{ "a" } ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, data._statMap.size() );
+    SW_EXPECT_FALSE( sw::ContainerUtil::contains( data._mapStat, sw::string{ "b" } ) );
+    SW_EXPECT_TRUE( sw::ContainerUtil::contains( data._mapStat, sw::string{ "a" } ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, data._mapStat.size() );
     SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Rejected ); // 이미 없다
 }
 
@@ -144,27 +144,27 @@ SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
 {
     using Internal = PropertyEditRequestTestInternal;
     sw::ComplexData data;
-    data._statMap["a"]        = 1;
-    data._statMap["b"]        = 2;
+    data._mapStat["a"]        = 1;
+    data._mapStat["b"]        = 2;
     const sw::TypeInfo* pType = sw::ComplexData::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_statMap" ) );
+    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_mapStat" ) );
     SW_REQUIRE_NOT_NULL( pProp );
 
-    sw::editor::PropertyEditRequest set = Internal::makeRequest( "_statMap", sw::editor::PropertyEditType::SetText );
+    sw::editor::PropertyEditRequest set = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditType::SetText );
     sw::editor::PropertyPathNode    node{};
     node._step = sw::editor::PropertyPathStep::MapValue;
-    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._statMap, 1, node._keyText ) ); // UI 프레임의 1 번째 = "b"
-    set._path._nodes.push_back( node );
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._mapStat, 1, node._keyText ) ); // UI 프레임의 1 번째 = "b"
+    set._path._listNode.push_back( node );
     set._text          = "7";
-    data._statMap["0"] = 0; // 적용 전에 앞에 항목이 끼어 순번이 밀린다
+    data._mapStat["0"] = 0; // 적용 전에 앞에 항목이 끼어 순번이 밀린다
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     SW_EXPECT_TRUE( set.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Applied );
-    SW_EXPECT_EQUAL( 7, data._statMap[sw::string{ "b" }] );
-    SW_EXPECT_EQUAL( 1, data._statMap[sw::string{ "a" }] );
+    SW_EXPECT_EQUAL( 7, data._mapStat[sw::string{ "b" }] );
+    SW_EXPECT_EQUAL( 1, data._mapStat[sw::string{ "a" }] );
 
-    set._path._nodes[0]._keyText = "missing";
+    set._path._listNode[0]._keyText = "missing";
     SW_EXPECT_TRUE( set.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Unresolved );
 }
 
@@ -205,7 +205,7 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     // 첫 요청 직전에 구간을 연다(`PropertyGridViewModel::ensureEditSpan` 와 같은 차례).
     sw::editor::PropertyEditTransactionSet spans;
     spans.open( kKey, sw::editor::PropertyEditTransaction::captureProperty( *pObject, pScene, *pProp, {}, "Edit Position" ) );
-    sw::vector<sw::editor::PropertyEditTransaction> closedList;
+    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
     for ( const float32 x : { 1.0f, 2.0f, 3.0f } )
     {
         sw::editor::PropertyEditRequest drag = Internal::makeRequest( "_localPosition", sw::editor::PropertyEditType::SetValue );
@@ -215,20 +215,20 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
         SW_EXPECT_TRUE( Internal::apply( drag, *pScene ) == sw::editor::PropertyEditResult::Applied );
         SW_EXPECT_TRUE( spans.isHeld( kKey ) ); // 끄는 프레임의 요청은 구간을 다시 찍지 않는다
         spans.touch( kKey );
-        spans.collectClosed( closedList );
-        SW_EXPECT_TRUE( closedList.empty() );
+        spans.collectClosed( listClosed );
+        SW_EXPECT_TRUE( listClosed.empty() );
     }
-    spans.collectClosed( closedList ); // 놓은 프레임
-    SW_REQUIRE_EQUAL( closedList.size(), size_t{ 1 } );
-    const sw::editor::PropertyEditTransaction& span = closedList[0];
-    SW_REQUIRE_EQUAL( span._targets.size(), size_t{ 1 } );
+    spans.collectClosed( listClosed ); // 놓은 프레임
+    SW_REQUIRE_EQUAL( listClosed.size(), size_t{ 1 } );
+    const sw::editor::PropertyEditTransaction& span = listClosed[0];
+    SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 1 } );
 
-    const sw::editor::PropertyEditTarget& target = span._targets[0];
+    const sw::editor::PropertyEditTarget& target = span._listTarget[0];
     sw::string                            afterText;
     SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, afterText ) );
-    SW_EXPECT_FALSE( afterText == span._beforeList[0] ); // 처음 값 → 마지막 값 한 쌍
+    SW_EXPECT_FALSE( afterText == span._listBefore[0] ); // 처음 값 → 마지막 값 한 쌍
 
-    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, span._beforeList[0] ) ); // 되돌리기
+    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, span._listBefore[0] ) ); // 되돌리기
     SW_EXPECT_NEAR( 0.0f, pScene->getLocalPosition()._x, 1.0e-5f );
     SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, afterText ) ); // 다시 하기
     SW_EXPECT_NEAR( 3.0f, pScene->getLocalPosition()._x, 1.0e-5f );

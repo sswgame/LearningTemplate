@@ -99,8 +99,8 @@ namespace sw::editor
             _viewModel.requestRefresh();
 
         ImGui::Separator();
-        const vector<BugReportRow>& rows = _viewState._rows;
-        if ( rows.empty() )
+        const vector<BugReportRow>& listRow = _viewState._listRow;
+        if ( listRow.empty() )
         {
             drawEmptyState( SW_LOCKEY( "EditorBugReport", "NoReports" ) );
             return;
@@ -115,12 +115,12 @@ namespace sw::editor
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        EditorVirtualList virtualList( static_cast<int32>( rows.size() ) ); // 리포트는 쌓이기만 한다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( listRow.size() ) ); // 리포트는 쌓이기만 한다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const BugReportRow&  row = rows[static_cast<size_t>( rowIndex )];
+                const BugReportRow&  row = listRow[static_cast<size_t>( rowIndex )];
                 const ScopedEditorID idScope( rowIndex );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );

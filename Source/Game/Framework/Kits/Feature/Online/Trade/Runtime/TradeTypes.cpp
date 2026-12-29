@@ -10,9 +10,9 @@ namespace sw
     {
         if ( accountID == kInvalidAccountID )
             return nullopt;
-        if ( _sides[0]._accountID == accountID )
+        if ( _arrSide[0]._accountID == accountID )
             return 0;
-        if ( _sides[1]._accountID == accountID )
+        if ( _arrSide[1]._accountID == accountID )
             return 1;
         return nullopt;
     }

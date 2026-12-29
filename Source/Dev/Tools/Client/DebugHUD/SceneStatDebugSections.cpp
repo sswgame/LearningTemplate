@@ -66,8 +66,8 @@ namespace sw
             {
                 uint64                      _structureGeneration{ 0 };
                 uint32                      _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
-                vector<LevelCount>          _levels;
-                vector<DebugSceneTypeCount> _types;
+                vector<LevelCount>          _listLevel;
+                vector<DebugSceneTypeCount> _listType;
             };
 
             static const SceneCount& countScene( const SceneIterationKey& key, const GameObjectManager& manager )
@@ -75,26 +75,26 @@ namespace sw
                 static thread_local SceneCount t_count{};
                 const SceneSubLevelSubsystem&  subLevels  = manager.getSubsystem<SceneSubLevelSubsystem>();
                 const uint64                   generation = manager.getStructureGeneration();
-                vector<string>                 levelNames;
-                subLevels.collectSubLevelNames( levelNames );
+                vector<string>                 listLevelName;
+                subLevels.collectSubLevelNames( listLevelName );
                 const uint32 loadedCount = subLevels.getLoadedSubLevelCount();
-                const bool   bSameLevels = t_count._levels.size() == levelNames.size() && t_count._loadedLevelCount == loadedCount;
+                const bool   bSameLevels = t_count._listLevel.size() == listLevelName.size() && t_count._loadedLevelCount == loadedCount;
                 if ( t_count._structureGeneration == generation && bSameLevels )
                     return t_count;
 
                 t_count                      = SceneCount{};
                 t_count._structureGeneration = generation;
                 t_count._loadedLevelCount    = loadedCount;
-                for ( const string& name : levelNames )
+                for ( const string& name : listLevelName )
                 {
-                    t_count._levels.push_back( LevelCount{ name, 0, 0 } );
+                    t_count._listLevel.push_back( LevelCount{ name, 0, 0 } );
                 }
                 manager.forEachGameObject( key, [&subLevels]( const GameObject* pObject )
                 {
                     if ( pObject == nullptr )
                         return;
                     const uint32 componentCount = static_cast<uint32>( pObject->getComponentCount() );
-                    for ( LevelCount& level : t_count._levels )
+                    for ( LevelCount& level : t_count._listLevel )
                     {
                         if ( subLevels.isObjectInSubLevel( level._name, pObject->getObjectID() ) == false )
                             continue;
@@ -102,10 +102,10 @@ namespace sw
                         level._componentCount += componentCount;
                     }
                     pObject->forEachComponent( []( const Component* pComponent )
-                    { addType( t_count._types, pComponent->getTypeInfo()->_name, pComponent->canEverTick() ); } );
+                    { addType( t_count._listType, pComponent->getTypeInfo()->_name, pComponent->canEverTick() ); } );
                 } );
                 // 순회 차례는 실행마다 다르다 — 많은 것 먼저, 같으면 이름순으로 고정한다.
-                VectorUtil::sort( t_count._types, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
+                VectorUtil::sort( t_count._listType, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
                 {
                     if ( left._count != right._count )
                         return left._count > right._count;
@@ -114,10 +114,10 @@ namespace sw
                 return t_count;
             }
 
-            static void addType( vector<DebugSceneTypeCount>& types, const hashed_string& name, bool bTicking )
+            static void addType( vector<DebugSceneTypeCount>& listType, const hashed_string& name, bool bTicking )
             {
                 const uint32 ticking = bTicking ? 1u : 0u;
-                for ( DebugSceneTypeCount& type : types )
+                for ( DebugSceneTypeCount& type : listType )
                 {
                     if ( type._name == name )
                     {
@@ -126,7 +126,7 @@ namespace sw
                         return;
                     }
                 }
-                types.push_back( DebugSceneTypeCount{ name, 1, ticking } );
+                listType.push_back( DebugSceneTypeCount{ name, 1, ticking } );
             }
 
             /** @brief 렌더러가 머티리얼을 넘어 배치를 묶는가입니다(`RenderPacketSceneCollector` 가 빌더에 주는 값). 장치가 없으면 아닙니다. */
@@ -155,7 +155,7 @@ namespace sw
                 // 영속 레벨은 어느 하위 레벨에도 들지 않은 것이다.
                 uint32 persistentObjectCount    = total._objectCount;
                 uint32 persistentComponentCount = total._componentCount;
-                for ( const LevelCount& level : count._levels )
+                for ( const LevelCount& level : count._listLevel )
                 {
                     persistentObjectCount -= level._objectCount;
                     persistentComponentCount -= level._componentCount;
@@ -171,7 +171,7 @@ namespace sw
                         writer.addLineFormat( "persistent load ms", "%.1f", persistentDuration->toSeconds() * constant::time::kMillisecondsPerSecond );
                 }
 #endif
-                for ( const LevelCount& level : count._levels )
+                for ( const LevelCount& level : count._listLevel )
                 {
                     SubLevelState state{};
                     if ( subLevels.tryGetSubLevelState( level._name, state ) == false )
@@ -197,12 +197,12 @@ namespace sw
                 Scene* const pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr )
                     return;
-                vector<string> levelNames;
-                for ( const LevelCount& level : count._levels )
+                vector<string> listLevelName;
+                for ( const LevelCount& level : count._listLevel )
                 {
-                    levelNames.push_back( level._name );
+                    listLevelName.push_back( level._name );
                 }
-                DebugSceneStatLines::writeLevelCosts( writer, *pScene, levelNames, isMergingAcrossMaterials() );
+                DebugSceneStatLines::writeLevelCosts( writer, *pScene, listLevelName, isMergingAcrossMaterials() );
             }
 
             /** @brief 위에서 본 지도의 요약입니다 — 점 그림은 Debug Stats 창이 같은 자료(`DebugLevelMapData`)로 그립니다. */
@@ -216,13 +216,13 @@ namespace sw
                 }
                 DebugLevelMapData data;
                 data.collect( writer.getSceneIterationKey(), *pManager );
-                writer.addLineFormat( "objects", "%#", static_cast<uint32>( data._points.size() ) );
-                for ( uint32 level = 0; level < static_cast<uint32>( data._levelNames.size() ); ++level )
+                writer.addLineFormat( "objects", "%#", static_cast<uint32>( data._listPoint.size() ) );
+                for ( uint32 level = 0; level < static_cast<uint32>( data._listLevelName.size() ); ++level )
                 {
-                    const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._points, level );
+                    const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._listPoint, level );
                     if ( bounds._bEmpty )
                         continue;
-                    string label = data._levelNames[level];
+                    string label = data._listLevelName[level];
                     label += " area";
                     writer.addLineFormat( label, "x %.1f..%.1f z %.1f..%.1f", bounds._min._x, bounds._max._x, bounds._min._y, bounds._max._y );
                 }
@@ -237,16 +237,16 @@ namespace sw
                     return;
                 }
                 const SceneCount& count = countScene( writer.getSceneIterationKey(), *pManager );
-                writer.addLineFormat( "types", "%#", static_cast<uint32>( count._types.size() ) );
+                writer.addLineFormat( "types", "%#", static_cast<uint32>( count._listType.size() ) );
                 uint32 tickingCount = 0;
-                for ( const DebugSceneTypeCount& type : count._types )
+                for ( const DebugSceneTypeCount& type : count._listType )
                 {
                     tickingCount += type._tickingCount;
                 }
                 writer.addLineFormat( "ticking components", "%#", tickingCount );
-                for ( size_t index = 0; index < writer.getShownCount( count._types.size(), kMaxComponentTypes ); ++index )
+                for ( size_t index = 0; index < writer.getShownCount( count._listType.size(), kMaxComponentTypes ); ++index )
                 {
-                    const DebugSceneTypeCount& type = count._types[index];
+                    const DebugSceneTypeCount& type = count._listType[index];
                     if ( type._tickingCount > 0 )
                         writer.addLineFormat( type._name.c_str(), "%# (%# ticking)", type._count, type._tickingCount );
                     else
@@ -254,17 +254,17 @@ namespace sw
                 }
 #if defined( SW_DO_CHECKS )
                 // 풀 사용량은 쓰는 바이트가 큰 차례다
-                vector<ObjectPoolUsage> usages;
-                pManager->collectPoolUsage( usages );
-                VectorUtil::sort( usages, []( const ObjectPoolUsage& left, const ObjectPoolUsage& right )
+                vector<ObjectPoolUsage> listUsage;
+                pManager->collectPoolUsage( listUsage );
+                VectorUtil::sort( listUsage, []( const ObjectPoolUsage& left, const ObjectPoolUsage& right )
                 {
                     if ( left._bytes != right._bytes )
                         return left._bytes > right._bytes;
                     return left._name < right._name;
                 } );
-                for ( size_t index = 0; index < writer.getShownCount( usages.size(), kMaxComponentTypes ); ++index )
+                for ( size_t index = 0; index < writer.getShownCount( listUsage.size(), kMaxComponentTypes ); ++index )
                 {
-                    const ObjectPoolUsage&                  pool = usages[index];
+                    const ObjectPoolUsage&                  pool = listUsage[index];
                     fixed_string<constant::buffer::kMax256> label;
                     formatstring( label, "pool %#", pool._name.c_str() );
                     writer.addLineFormat( label.view(), "%# / %# used, %# KiB", pool._usedCount, pool._capacityCount, pool._bytes / constant::memory::kBytesPerKilobyte );
@@ -276,17 +276,17 @@ namespace sw
             {
                 const FrameProfilerSubsystem&     profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
                 const GameObjectManager* const    pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-                const vector<DebugSceneTypeCount> noneList;
+                const vector<DebugSceneTypeCount> listNone;
                 const bool                        bCount = profiler.isEnabled() && pManager != nullptr;
-                DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._types : noneList, kMaxTickTypes );
+                DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._listType : listNone, kMaxTickTypes );
             }
 
             /** @brief 메시 · 머티리얼별 배치 합을 앞에서부터 `kMaxMeshes` 줄까지 `<@p pType> <이름>` 줄로 적습니다. */
-            static void writeBatches( DebugHUDSectionWriter& writer, const utf8* pType, const vector<RenderBatchStats>& batches )
+            static void writeBatches( DebugHUDSectionWriter& writer, const utf8* pType, const vector<RenderBatchStats>& listBatch )
             {
-                for ( size_t index = 0; index < writer.getShownCount( batches.size(), kMaxMeshes ); ++index )
+                for ( size_t index = 0; index < writer.getShownCount( listBatch.size(), kMaxMeshes ); ++index )
                 {
-                    const RenderBatchStats&                 batch = batches[index];
+                    const RenderBatchStats&                 batch = listBatch[index];
                     fixed_string<constant::buffer::kMax256> label;
                     formatstring( label, "%# %#", pType, batch._name.c_str() );
                     writer.addLineFormat( label.view(), "%# tris in %# batches", batch._triangleCount, batch._batchCount );
@@ -301,22 +301,22 @@ namespace sw
                     return;
                 pDebug->requestStats();
                 const RenderFrameStats stats = pDebug->getStats();
-                writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._passes.size() ) );
-                for ( size_t index = 0; index < writer.getShownCount( stats._passes.size(), kMaxPasses ); ++index )
+                writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._listPass.size() ) );
+                for ( size_t index = 0; index < writer.getShownCount( stats._listPass.size(), kMaxPasses ); ++index )
                 {
-                    const RenderPassStats& pass = stats._passes[index];
+                    const RenderPassStats& pass = stats._listPass[index];
                     writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
                 }
-                writeBatches( writer, "mesh", stats._meshes );
-                writeBatches( writer, "material", stats._materials );
+                writeBatches( writer, "mesh", stats._listMesh );
+                writeBatches( writer, "material", stats._listMaterial );
                 // 묶음이 끊긴 까닭(0 인 까닭은 적지 않는다)
                 for ( uint32 reason = 0; reason < static_cast<uint32>( DrawGroupBreak::Count ); ++reason )
                 {
-                    if ( stats._groupBreaks[reason] == 0 )
+                    if ( stats._arrGroupBreak[reason] == 0 )
                         continue;
                     fixed_string<constant::buffer::kMax256> label;
                     formatstring( label, "break %#", EnumNameCache::getEnumName( static_cast<DrawGroupBreak>( reason ) ) );
-                    writer.addLineFormat( label.view(), "%# draws", stats._groupBreaks[reason] );
+                    writer.addLineFormat( label.view(), "%# draws", stats._arrGroupBreak[reason] );
                 }
             }
 

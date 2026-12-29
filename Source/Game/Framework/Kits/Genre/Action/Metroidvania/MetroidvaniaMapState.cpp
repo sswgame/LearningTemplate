@@ -35,7 +35,7 @@ namespace sw
             return MetroidvaniaMapPurchase::AlreadyOwned;
         if ( inoutWallet.trySpend( currency, pMap->_price ) == false )
             return MetroidvaniaMapPurchase::NotEnoughCurrency;
-        _regionMaps.push_back( pMap->_id );
+        _listRegionMap.push_back( pMap->_id );
         if ( _pCatalog->getRules()._bMapVisitedOnRest == false )
             (void)_pGraph->discoverRegion( pMap->_id );
         return MetroidvaniaMapPurchase::Bought;
@@ -43,7 +43,7 @@ namespace sw
 
     bool MetroidvaniaMapState::hasRegionMap( const hashed_string& region ) const
     {
-        return VectorUtil::contains( _regionMaps, region );
+        return VectorUtil::contains( _listRegionMap, region );
     }
 
     void MetroidvaniaMapState::recordVisitedAreas()
@@ -52,8 +52,8 @@ namespace sw
             return;
         for ( const AreaDef& area : _pGraph->getAreas() )
         {
-            if ( _pGraph->isVisited( area._id ) && VectorUtil::contains( _mapAreas, area._id ) == false )
-                _mapAreas.push_back( area._id );
+            if ( _pGraph->isVisited( area._id ) && VectorUtil::contains( _listMapArea, area._id ) == false )
+                _listMapArea.push_back( area._id );
         }
     }
 
@@ -62,7 +62,7 @@ namespace sw
         const AreaDef* pArea = _pGraph->findArea( areaID );
         if ( pArea == nullptr || hasRegionMap( pArea->_region ) == false )
             return false;
-        return _pCatalog->getRules()._bMapVisitedOnRest ? VectorUtil::contains( _mapAreas, areaID ) : _pGraph->isDiscovered( areaID );
+        return _pCatalog->getRules()._bMapVisitedOnRest ? VectorUtil::contains( _listMapArea, areaID ) : _pGraph->isDiscovered( areaID );
     }
 
     int32 MetroidvaniaMapState::computeShownAreaCount() const
@@ -82,24 +82,24 @@ namespace sw
         const MetroidvaniaPickupDef* pPickup = _pCatalog->findPickup( pickupID );
         if ( pPickup == nullptr )
             return nullptr;
-        _pickups.push_back( pPickup->_id );
+        _listPickup.push_back( pPickup->_id );
         return pPickup;
     }
 
     bool MetroidvaniaMapState::isCollected( const hashed_string& pickupID ) const
     {
-        return VectorUtil::contains( _pickups, pickupID );
+        return VectorUtil::contains( _listPickup, pickupID );
     }
 
-    void MetroidvaniaMapState::collectItemMarkers( vector<const MetroidvaniaPickupDef*>& outPickups ) const
+    void MetroidvaniaMapState::collectItemMarkers( vector<const MetroidvaniaPickupDef*>& outListPickup ) const
     {
-        outPickups.clear();
+        outListPickup.clear();
         for ( const MetroidvaniaPickupDef& pickup : _pCatalog->getPickups() )
         {
             const bool bPickupHidden = isCollected( pickup._id ) || _pGraph->isVisited( pickup._area ) || isShownOnMap( pickup._area ) == false;
             if ( bPickupHidden )
                 continue;
-            outPickups.push_back( &pickup );
+            outListPickup.push_back( &pickup );
         }
     }
 
@@ -110,13 +110,13 @@ namespace sw
         const MetroidvaniaSiteDef* pSite = _pCatalog->findSite( siteID );
         if ( pSite == nullptr || _pGraph->isVisited( pSite->_area ) == false )
             return false;
-        _sites.push_back( pSite->_id );
+        _listSite.push_back( pSite->_id );
         return true;
     }
 
     bool MetroidvaniaMapState::isSiteActive( const hashed_string& siteID ) const
     {
-        return VectorUtil::contains( _sites, siteID );
+        return VectorUtil::contains( _listSite, siteID );
     }
 
     bool MetroidvaniaMapState::canFastTravel( const hashed_string& fromSiteID, const hashed_string& toSiteID ) const
@@ -140,7 +140,7 @@ namespace sw
     {
         if ( _pCatalog->getPickups().empty() )
             return 1.0f;
-        return static_cast<float32>( _pickups.size() ) / static_cast<float32>( _pCatalog->getPickups().size() );
+        return static_cast<float32>( _listPickup.size() ) / static_cast<float32>( _pCatalog->getPickups().size() );
     }
 
     float32 MetroidvaniaMapState::computeCompletionPercent() const
@@ -148,7 +148,7 @@ namespace sw
         const size_t total = _pGraph->getAreas().size() + _pCatalog->getPickups().size();
         if ( total == 0 )
             return constant::ratio::kPercent<float32>;
-        const size_t done = static_cast<size_t>( _pGraph->getVisitedCount() ) + _pickups.size();
+        const size_t done = static_cast<size_t>( _pGraph->getVisitedCount() ) + _listPickup.size();
         return constant::ratio::kPercent<float32> * static_cast<float32>( done ) / static_cast<float32>( total );
     }
 
@@ -158,27 +158,27 @@ namespace sw
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        for ( const hashed_string& id : _regionMaps )
+        for ( const hashed_string& id : _listRegionMap )
         {
             io.validate( _pCatalog->findRegionMap( id ) != nullptr );
         }
-        for ( const hashed_string& id : _sites )
+        for ( const hashed_string& id : _listSite )
         {
             io.validate( _pCatalog->findSite( id ) != nullptr );
         }
-        for ( const hashed_string& id : _pickups )
+        for ( const hashed_string& id : _listPickup )
         {
             io.validate( _pCatalog->findPickup( id ) != nullptr );
         }
-        for ( const hashed_string& id : _mapAreas )
+        for ( const hashed_string& id : _listMapArea )
         {
             io.validate( _pGraph->findArea( id ) != nullptr );
         }
-        const bool bAllUnique = VectorUtil::findDuplicate( _regionMaps ) == nullptr && VectorUtil::findDuplicate( _sites ) == nullptr && VectorUtil::findDuplicate( _pickups ) == nullptr &&
-                                VectorUtil::findDuplicate( _mapAreas ) == nullptr;
+        const bool bAllUnique = VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr &&
+                                VectorUtil::findDuplicate( _listMapArea ) == nullptr;
         if ( io.validate( bAllUnique ) == false || _pCatalog->getRules()._bMapVisitedOnRest )
             return;
-        for ( const hashed_string& region : _regionMaps )
+        for ( const hashed_string& region : _listRegionMap )
         {
             (void)_pGraph->discoverRegion( region );
         }

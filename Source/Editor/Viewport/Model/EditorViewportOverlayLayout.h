@@ -52,7 +52,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY()
-        vector<EditorOverlayBarState> _bars; ///< 저장한 바(등록 순)
+        vector<EditorOverlayBarState> _listBar; ///< 저장한 바(등록 순)
     };
 
     /**
@@ -61,8 +61,8 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorViewportOverlayLayout
     {
-        vector<EditorOverlayBarState> _bars;
-        vector<EditorOverlayBarState> _defaultList; ///< 등록한 기본값(Reset 이 되돌린다)
+        vector<EditorOverlayBarState> _listBar;
+        vector<EditorOverlayBarState> _listDefault; ///< 등록한 기본값(Reset 이 되돌린다)
 
         /** @brief 바를 등록합니다. 저장된 상태가 없으면 기본값을 쓴다. 이미 있으면 기본값만 적는다. */
         void registerBar( const EditorOverlayBarState& defaultState );

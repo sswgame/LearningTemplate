@@ -12,16 +12,16 @@ namespace sw
         _store.linkStore( nullptr );
     }
 
-    void MatchSanctionSource::requestMatchBan( uint64 checkTag, const vector<AccountID>& accounts, UnixMilliseconds now, const ReadDelegate& onRead )
+    void MatchSanctionSource::requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds now, const ReadDelegate& onRead )
     {
         if ( _store.hasStore() == false )
         {
             onRead( checkTag, MatchmakingServiceResult::fail( OnlineError::kUnavailable ) );
             return;
         }
-        _store.submit( [accounts, now]( IServiceStoreConnection& connection ) -> MatchmakingServiceResult
+        _store.submit( [listAccount, now]( IServiceStoreConnection& connection ) -> MatchmakingServiceResult
         {
-            for ( const AccountID accountID : accounts )
+            for ( const AccountID accountID : listAccount )
             {
                 ServiceSanctionState state;
                 if ( ServiceSanctionStore::readState( connection, accountID, state ) != ServiceStoreResult::Ok )

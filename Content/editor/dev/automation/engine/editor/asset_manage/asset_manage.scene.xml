@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="ProbeMesh">
 			<GameObject _schemaVersion="0" _name="ProbeMesh" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -19,7 +19,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

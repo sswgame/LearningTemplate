@@ -63,17 +63,17 @@ namespace sw
             SW_LOG_WARNING_ID( "CommerceCounter.OpenRefused", "Commerce counter '%#' could not open the '%#' panel", getOwnerName().c_str(), _type.c_str() );
     }
 
-    void CommerceKioskComponent::populateRows( vector<PanelRow>& outRows )
+    void CommerceKioskComponent::populateRows( vector<PanelRow>& outListRow )
     {
-        outRows.clear();
+        outListRow.clear();
         CommerceDemoComponent* const pDemo = findDemo();
         if ( pDemo == nullptr )
             return;
-        vector<CommerceKioskRow> rows;
-        pDemo->collectKioskRows( rows );
-        for ( const CommerceKioskRow& row : rows )
+        vector<CommerceKioskRow> listRow;
+        pDemo->collectKioskRows( listRow );
+        for ( const CommerceKioskRow& row : listRow )
         {
-            outRows.push_back( PanelRow{ row._label, hashed_string{}, row._bEnabled ? hashed_string( PanelRow::kIndexed ) : hashed_string{} } );
+            outListRow.push_back( PanelRow{ row._label, hashed_string{}, row._bEnabled ? hashed_string( PanelRow::kIndexed ) : hashed_string{} } );
         }
     }
 

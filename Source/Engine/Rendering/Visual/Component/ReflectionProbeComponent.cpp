@@ -43,7 +43,7 @@ namespace sw
     const ReflectionProbeAsset* ReflectionProbeComponent::findProbeData() const
     {
         const ReflectionProbeAsset& data = _probeData.get();
-        if ( data._texels.empty() )
+        if ( data._listTexel.empty() )
             return nullptr;
         // 프로브를 옮기고 다시 베이크하지 않았으면 옛 자리의 반사다 — 쓰지 않는다. 실시간 데이터는 한 바퀴 뒤에 새 자리로 갈아 끼워지므로 견주지 않는다.
         if ( _bRealtimeData == SW_FALSE && matchesCapturePosition( data ) == false )

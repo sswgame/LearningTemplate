@@ -62,7 +62,7 @@ namespace sw
             {
                 Unsupported,
                 Bool,
-                Number,   ///< num Layout — `kValueNumbers` 의 그 타입 칸
+                Number,   ///< num Layout — `kArrValueNumber` 의 그 타입 칸
                 Float32s, ///< f32 · angle Layout — float32 를 성분 수만큼
                 Int32s,   ///< i32 Layout — int32 를 성분 수만큼
                 String,
@@ -95,12 +95,12 @@ namespace sw
             /** @brief num 줄마다 칸 함수입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
             static ValueNumberFunction findValueNumber( const ReflectBuiltinIndex builtinIndex )
             {
-                static constexpr ValueNumberFunction kValueNumbers[] = {
+                static constexpr ValueNumberFunction kArrValueNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
-                return builtinIndex < ReflectBuiltinIndex::kCount ? kValueNumbers[static_cast<size_t>( builtinIndex )] : nullptr;
+                return builtinIndex < ReflectBuiltinIndex::kCount ? kArrValueNumber[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
             static LeafType classifyBuiltin( const ReflectBuiltinIndex builtinIndex )
@@ -700,9 +700,9 @@ namespace sw
             uint32 _generation{ 0 };
             uint64 _layoutHash{ 0 };
         };
-        thread_local unordered_map<const TypeInfo*, LayoutSlot> t_layoutSlotMap;
+        thread_local unordered_map<const TypeInfo*, LayoutSlot> t_mapLayoutSlot;
         const uint32                                            generation = TypeRegistry::getGeneration();
-        LayoutSlot&                                             slot       = t_layoutSlotMap[&type];
+        LayoutSlot&                                             slot       = t_mapLayoutSlot[&type];
         if ( slot._generation != generation || generation == 0 )
         {
             slot._generation = generation;
@@ -854,7 +854,7 @@ namespace sw
 
         // 잇닿은 비트필드 깃발은 8 개까지 한 바이트에 선언 순서대로(낮은 비트부터) 싣는다 — 언리얼 bitfield bool UPROPERTY 와 같은 자리이고 손 본문이 깃발을 한 바이트로 묶던 모양이다.
         constexpr uint8     kBitsPerByte = 8;
-        const PropertyInfo* bitRuns[kBitsPerByte]{};
+        const PropertyInfo* arrBitRun[kBitsPerByte]{};
         uint8               bitRunCount = 0;
         auto                flushBitRun = [&]
         {
@@ -863,14 +863,14 @@ namespace sw
             uint8 packed = 0;
             for ( uint8 bitIndex = 0; isWriting() && bitIndex < bitRunCount; ++bitIndex )
             {
-                packed = static_cast<uint8>( packed | ( bitRuns[bitIndex]->getValue<bool>( pObject ) ? 1u << bitIndex : 0u ) );
+                packed = static_cast<uint8>( packed | ( arrBitRun[bitIndex]->getValue<bool>( pObject ) ? 1u << bitIndex : 0u ) );
             }
             value( packed );
             if ( isReading() && validate( ( packed >> bitRunCount ) == 0 ) ) // 칸이 없는 높은 비트가 선 바이트는 다른 배치다
             {
                 for ( uint8 bitIndex = 0; bitIndex < bitRunCount; ++bitIndex )
                 {
-                    bitRuns[bitIndex]->setValue<bool>( pObject, ( ( packed >> bitIndex ) & 1u ) != 0 );
+                    arrBitRun[bitIndex]->setValue<bool>( pObject, ( ( packed >> bitIndex ) & 1u ) != 0 );
                 }
             }
             bitRunCount = 0;
@@ -882,7 +882,7 @@ namespace sw
                 continue;
             if ( prop._bIsBitField == SW_TRUE )
             {
-                bitRuns[bitRunCount++] = &prop;
+                arrBitRun[bitRunCount++] = &prop;
                 if ( bitRunCount == kBitsPerByte )
                     flushBitRun();
                 if ( isOk() == false )

@@ -74,10 +74,10 @@ class ScenarioReachTest(unittest.TestCase):
         source_guid = "0123456789abcdef0011223344556677"
         output_guid = "a1b2c3d4e5f60718293a4b5c6d7e8f90"   # 표의 줄 — 이름에서 짐작하지 않는다
         meta_text = make_meta_text(SOURCE, source_guid, outputs=((".mesh", output_guid),))
-        guid_map = dict.fromkeys(extract_tokens(SOURCE + ".meta", meta_text).guids, SOURCE)   # 메타의 GUID 는 모두 그 원본을 가리킨다(`read_reference_map`)
-        self.assertEqual(guid_map, {source_guid: SOURCE, output_guid: SOURCE})
+        map_guid = dict.fromkeys(extract_tokens(SOURCE + ".meta", meta_text).guids, SOURCE)   # 메타의 GUID 는 모두 그 원본을 가리킨다(`read_reference_map`)
+        self.assertEqual(map_guid, {source_guid: SOURCE, output_guid: SOURCE})
         scene = "game/g/maps/a.scene.xml"
-        self.assertEqual(resolve_references(scene, extract_tokens(scene, f'<Mesh mesh="guid:{output_guid}"/>'), CONTENT, guid_map, IMPORTED), {SOURCE})
+        self.assertEqual(resolve_references(scene, extract_tokens(scene, f'<Mesh mesh="guid:{output_guid}"/>'), CONTENT, map_guid, IMPORTED), {SOURCE})
         self.assertEqual(extract_tokens(SOURCE + ".meta", "<NotMeta/>").guids, (), "읽지 못한 메타는 GUID 가 없다")
 
     def test_include_resolves_from_the_shader_root_of_a_domain(self) -> None:
@@ -87,58 +87,58 @@ class ScenarioReachTest(unittest.TestCase):
 
     def test_changed_include_model_and_guid_target_reach_the_scenario(self) -> None:
         for changed in ("engine/shaders/light.hlsli", SOURCE, SOURCE + ".meta", "game/g/textures/wall.png"):
-            reaches = find_asset_reach([changed], REFERENCES)
-            self.assertEqual([reach.scenario_list for reach in reaches], [("dev/game/automation/g/walk.scenario.xml",)], changed)
+            list_reach = find_asset_reach([changed], REFERENCES)
+            self.assertEqual([reach.list_scenario for reach in list_reach], [("dev/game/automation/g/walk.scenario.xml",)], changed)
 
     def test_unused_asset_and_changed_scenario_reach_nothing(self) -> None:
         self.assertEqual(find_asset_reach(["game/g/textures/other.png", "dev/game/automation/g/walk.scenario.xml"], REFERENCES), [])
 
     def test_source_of_used_names_reaches_the_scenario(self) -> None:
-        scenario_map = {path: extract_tokens(path, text).uses for path, text in TEXT.items() if path.endswith(".scenario.xml")}
+        map_scenario = {path: extract_tokens(path, text).uses for path, text in TEXT.items() if path.endswith(".scenario.xml")}
         for source in ('SW_AUTOMATION_WATCH( navAgents, "Nav.Agents", "x", &read );', 'SW_AUTOMATION_QUERY_WATCH( navAgents, "Nav.Agents", "x", &read, false, false );',
                        'SW_AUTOMATION_STEP( click, "Click", &run, nullptr, {} );', 'SW_LOG_ERROR_ID( "Nav.Lost", "x" );',
                        'FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;'):
-            self.assertEqual([reach.scenario_list for reach in find_source_reach({"Source/a.cpp": source}, scenario_map, {}, {})], [("dev/game/automation/g/idle.scenario.xml",)], source)
-        self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, scenario_map, {}, {}), [])
+            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {})], [("dev/game/automation/g/idle.scenario.xml",)], source)
+        self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario, {}, {}), [])
 
     def test_source_of_command_line_names_reaches_the_scenario(self) -> None:
         """개발 명령 · 반사 개발 명령 · Exec 메서드 · HUD 섹션은 시나리오 명령 줄의 낱말로(다른 프로세스로 넘기는 줄의 뒤 낱말도), 허용한 로그 id 는 `<AllowLog>` 로 닿는다."""
         scenario = "dev/game/automation/g/shop.scenario.xml"
         text = ('<Scenario><DevCommand line="exec Shop pickRow 2"/><DevCommand line="netplay.command clients hud.print economy"/><DevCommand line="shop.restock all"/>'
                 '<DevCommand line="shop.audit"/><AllowLog id="Shop.Empty"/><!-- <DevCommand line="shop.close"/> --></Scenario>')
-        scenario_map = {scenario: extract_tokens(scenario, text).uses}
+        map_scenario = {scenario: extract_tokens(scenario, text).uses}
         for source in ('SW_DEV_COMMAND( restock, "shop.restock", "shop.restock <what>", "Refills (all; none)", &run );', 'FUNCTION( DevCommand = "shop.audit", Tooltip = "x" )\nvoid audit();',
                        '[[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );', 'FUNCTION( Exec, Tooltip = "Exec (row)" )\nexpected<void> pickRow( int32 row );',
                        'SW_DEBUG_HUD_SECTION( economy, "economy", "Economy", 1, 0, &write );', 'SW_LOG_WARN_ID( "Shop.Empty", "x" );'):
-            self.assertEqual([reach.scenario_list for reach in find_source_reach({"Source/a.cpp": source}, scenario_map, {}, {})], [(scenario,)], source)
+            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {})], [(scenario,)], source)
         for source in ('SW_DEV_COMMAND( close, "shop.close", "shop.close", "x", &run );', 'FUNCTION( Tooltip = "Exec" ) bool pickRow( int32 row );',
                        'FUNCTION( Category = "Demo", Exec ) bool pick( int32 row );'):
-            self.assertEqual(find_source_reach({"Source/a.cpp": source}, scenario_map, {}, {}), [], source)
+            self.assertEqual(find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {}), [], source)
         self.assertEqual(set(affected_tests.REGISTRATION_USES), set(DEV_REGISTRATION_TYPES), "등록 종류를 더하면 시나리오가 그 이름을 쓰는 꼴도 정한다")
 
     def test_changed_header_with_watch_reaches_the_scenario(self) -> None:
         """반사 감시 값은 헤더에 있다 — 바뀐 헤더도 소스로 읽는다(.cpp 만 읽으면 그 시나리오를 고르지 않았다)."""
-        scenario_map = {path: extract_tokens(path, text).uses for path, text in TEXT.items() if path.endswith(".scenario.xml")}
+        map_scenario = {path: extract_tokens(path, text).uses for path, text in TEXT.items() if path.endswith(".scenario.xml")}
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             header = root / "Source" / "Game" / "Probe.h"
             header.parent.mkdir(parents=True)
             header.write_text('FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;\n', encoding="utf-8")
-            with mock.patch.object(affected_tests, "read_reference_map", return_value=(scenario_map, {})):
-                reaches = affected_tests.read_reach(root, ["Source/Game/Probe.h"], [])
-        self.assertEqual([(reach.path, reach.scenario_list) for reach in reaches], [("Source/Game/Probe.h", ("dev/game/automation/g/idle.scenario.xml",))])
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_scenario, {})):
+                list_reach = affected_tests.read_reach(root, ["Source/Game/Probe.h"], [])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("dev/game/automation/g/idle.scenario.xml",))])
 
     def test_changed_body_reaches_the_names_its_type_declares(self) -> None:
         """반사 감시 값은 헤더의 메타데이터 한 줄이고 몸통은 .cpp 에 있다 — .cpp 만 바뀌어도 같은 형식의 헤더가 선언한 이름을 쓰는 시나리오를 고른다.
         상거래 줄 · 직업 줄 글을 현지화 메시지로 바꾼 두 커밋(5f2c2860d54 · 946979fd6ff)이 .cpp 만 바꿔 두 시나리오가 돌지 않았고, 풀지 않은 메시지를 내는 감시 값이 push 됐다."""
         commerce, career = "game/hub/dev/automation/gameplay/commerce_terminals.scenario.xml", "game/hub/dev/automation/harvest_valley/harvest_valley_career.scenario.xml"
-        scenario_map = {commerce: extract_tokens(commerce, '<Scenario><Expect watch="Commerce.PanelLabel" target="CommerceDemo" key="1" is="Savings 0   Debt 0"/></Scenario>').uses,
+        map_scenario = {commerce: extract_tokens(commerce, '<Scenario><Expect watch="Commerce.PanelLabel" target="CommerceDemo" key="1" is="Savings 0   Debt 0"/></Scenario>').uses,
                         career: extract_tokens(career, '<Scenario><Expect watch="Career.Summary" is="YoungAdult G1  NO JOB"/></Scenario>').uses}
         commerce_body, career_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp", "Source/Game/Framework/Runtime/Gameplay/Progression/Growth/LifeCareerComponent.cpp"
         other_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceDemoRows.cpp"
         include = f'#include "{commerce_body.removeprefix("Source/")[:-4]}.h"\n'
         caller_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceCaller.cpp"
-        text_map = {commerce_body: "string CommerceDemoComponent::describePanelRow( int32 row ) const { return _listCounterRow[ row ]._label; }\n",
+        map_text = {commerce_body: "string CommerceDemoComponent::describePanelRow( int32 row ) const { return _listCounterRow[ row ]._label; }\n",
                     other_body: include + "void CommerceDemoComponent::rebuildRows() {}\n",
                     caller_body: include + "void CommerceCaller::open( CommerceDemoComponent& demo ) { demo.rebuildRows(); }\n",
                     commerce_body[:-4] + ".h": 'class CommerceDemoComponent : public Component\n{\n    FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )\n    string describePanelRow( int32 row ) const;\n};\n',
@@ -146,15 +146,15 @@ class ScenarioReachTest(unittest.TestCase):
                     career_body[:-4] + ".h": 'FUNCTION( Watch = "Career.Summary", Tooltip = "Stage, generation and job as one HUD line" )\nstring describeSummary() const;\n'}
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for path, text in text_map.items():
+            for path, text in map_text.items():
                 write_fixture_file(root / path, text)
-            with mock.patch.object(affected_tests, "read_reference_map", return_value=(scenario_map, {})):
-                reaches = affected_tests.read_reach(root, [career_body, commerce_body], [])
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_scenario, {})):
+                list_reach = affected_tests.read_reach(root, [career_body, commerce_body], [])
                 list_split = affected_tests.read_reach(root, [other_body], [])
                 list_caller = affected_tests.read_reach(root, [caller_body], [])
-        self.assertEqual([(reach.path, reach.scenario_list) for reach in reaches], [(career_body, (career,)), (commerce_body, (commerce,))])
-        self.assertEqual(sorted(select_reached(reaches, set(), per_file=3, total=8)[0]), [commerce, career])
-        self.assertEqual([(reach.path, reach.scenario_list) for reach in list_split], [(other_body, (commerce,))], "몸통을 나눠 둔 .cpp 는 그 메서드의 형식을 선언한 헤더까지 읽는다")
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(career_body, (career,)), (commerce_body, (commerce,))])
+        self.assertEqual(sorted(select_reached(list_reach, set(), per_file=3, total=8)[0]), [commerce, career])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_split], [(other_body, (commerce,))], "몸통을 나눠 둔 .cpp 는 그 메서드의 형식을 선언한 헤더까지 읽는다")
         self.assertEqual(list_caller, [], "포함해 부르기만 하는 .cpp 는 그 헤더의 형식 파일이 아니다 — 포함 관계로 넓히지 않는다")
 
     def test_changed_type_reaches_its_reading_registrations_and_attached_components(self) -> None:
@@ -162,10 +162,10 @@ class ScenarioReachTest(unittest.TestCase):
         로그 id 는 정의 매크로가 아니라 도우미(`reportSelfTest` · `addError`)를 거쳐 나가는 것도 있다."""
         idle, ranch = "dev/game/automation/g/idle.scenario.xml", "dev/game/automation/g/ranch.scenario.xml"
         scene = "game/g/maps/ranch.scene.xml"
-        use_map = {idle: extract_tokens(idle, TEXT[idle]).uses, scene: extract_tokens(scene, "<Scene><RanchViewComponent/></Scene>").uses}
+        map_use = {idle: extract_tokens(idle, TEXT[idle]).uses, scene: extract_tokens(scene, "<Scene><RanchViewComponent/></Scene>").uses}
         type_body, part_body = "Source/Engine/Nav/NavSystem.cpp", "Source/Engine/Ranch/CowComponent.cpp"
         unread_body, self_test = "Source/Engine/Nav/PathCache.cpp", "Test/Unit/Editor/Shell/PingSelfTests.cpp"
-        text_map = {
+        map_text = {
             type_body: "void NavSystem::update() {}\n", type_body[:-4] + ".h": "class SW_API NavSystem\n{\n};\n",
             unread_body: "void PathCache::clear() {}\n", unread_body[:-4] + ".h": "class PathCache\n{\n};\n",
             part_body: "void CowComponent::onTick() {}\n", part_body[:-4] + ".h": "class CowComponent : public Component\n{\n};\n",
@@ -177,86 +177,86 @@ class ScenarioReachTest(unittest.TestCase):
             self_test: 'void runPing() { reportSelfTest( "Nav.Lost" ); }\n'}
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for path, text in text_map.items():
+            for path, text in map_text.items():
                 write_fixture_file(root / path, text)
-            with mock.patch.object(affected_tests, "read_reference_map", return_value=(use_map, {ranch: {scene}})):
-                reaches = affected_tests.read_reach(root, [type_body, part_body, unread_body, self_test], [])
-        self.assertEqual({reach.path: reach.scenario_list for reach in reaches}, {type_body: (idle,), part_body: (ranch,), self_test: (idle,)})
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_use, {ranch: {scene}})):
+                list_reach = affected_tests.read_reach(root, [type_body, part_body, unread_body, self_test], [])
+        self.assertEqual({reach.path: reach.list_scenario for reach in list_reach}, {type_body: (idle,), part_body: (ranch,), self_test: (idle,)})
 
     def test_changed_type_reaches_a_registration_with_a_constant_getter(self) -> None:
         """게터를 상수에 담아 등록하면 형식 이름은 상수의 식 · 그 식이 부르는 함수에만 있다(`RenderQuality.*` 셋이 설정 형식을 바꿔도 닿지 않았다)."""
         idle = "dev/game/automation/g/idle.scenario.xml"
-        use_map = {idle: extract_tokens(idle, TEXT[idle]).uses}
+        map_use = {idle: extract_tokens(idle, TEXT[idle]).uses}
         settings, config, nav = "Source/Engine/Config/RenderSettings.h", "Source/Engine/Config/EngineConfig.h", "Source/Engine/Nav/NavSystem.h"
         getter = ('namespace\n{\ntemplate <auto... TPath>\nbool tryGetNumber( float64& out ) { const EngineConfig& config = getConfig(); return true; }\n'
                   'constexpr auto kReadPool = &tryGetNumber<&RenderSettings::_pool>;\n'
                   'constexpr auto kReadAgents = []( float64& out ) { int32 count = 0; const NavSystem* nav = findNav(); return true; };\n}\n'
                   'SW_AUTOMATION_WATCH( pool, "Nav.Agents", "x", kReadPool, DrawnFrame );\n'
                   'SW_AUTOMATION_WATCH( agents, "Nav.Agents", "x", kReadAgents, DrawnFrame );\n')
-        text_map = {settings: "struct RenderSettings\n{\n};\n", config: "class EngineConfig\n{\n};\n", nav: "class NavSystem\n{\n};\n",
+        map_text = {settings: "struct RenderSettings\n{\n};\n", config: "class EngineConfig\n{\n};\n", nav: "class NavSystem\n{\n};\n",
                     "Source/Dev/Nav/NavWatches.cpp": getter}
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for path, text in text_map.items():
+            for path, text in map_text.items():
                 write_fixture_file(root / path, text)
-            with mock.patch.object(affected_tests, "read_reference_map", return_value=(use_map, {})):
-                reaches = affected_tests.read_reach(root, [settings, config, nav], [])
-        self.assertEqual({reach.path: reach.scenario_list for reach in reaches}, {settings: (idle,), config: (idle,), nav: (idle,)})
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_use, {})):
+                list_reach = affected_tests.read_reach(root, [settings, config, nav], [])
+        self.assertEqual({reach.path: reach.list_scenario for reach in list_reach}, {settings: (idle,), config: (idle,), nav: (idle,)})
 
     def test_changed_kit_file_reaches_the_scenario_of_a_scene_with_its_components(self) -> None:
         """키트의 뷰 · 규칙 .cpp 만 바꾼 커밋은 이름(감시 값 · 로그 id)을 정의하지 않아 키트 시나리오를 하나도 뽑지 않았다(2026-12-28 HUD 현지화 결함이 gpu-release 끝에서야 나왔다).
         씬이 그 컴포넌트를 태그로 놓으면 씬을 여는 시나리오에 닿는다."""
         scenario, scene = "game/g/dev/automation/ranch.scenario.xml", "game/g/maps/ranch.scene.xml"
-        use_map = {scene: extract_tokens(scene, '<Scene><!-- <OtherComponent/> --><RanchViewComponent _bActive="true"/></Scene>').uses}
-        self.assertEqual(use_map[scene], (("component", "RanchViewComponent"),))
+        map_use = {scene: extract_tokens(scene, '<Scene><!-- <OtherComponent/> --><RanchViewComponent _bActive="true"/></Scene>').uses}
+        self.assertEqual(map_use[scene], (("component", "RanchViewComponent"),))
         kit = "Source/Game/Framework/Kits/Genre/RPG/Ranch"
         rule, forward = f"{kit}/RanchRules.cpp", "Source/Game/Framework/Runtime/World/Probe.cpp"
-        text_map = {rule: "int32 countCows() { return 0; }\n", f"{kit}/Client/RanchViewComponent.h": "class SW_API RanchViewComponent : public GameModeViewComponent\n{\n};\n",
+        map_text = {rule: "int32 countCows() { return 0; }\n", f"{kit}/Client/RanchViewComponent.h": "class SW_API RanchViewComponent : public GameModeViewComponent\n{\n};\n",
                     forward: "class RanchViewComponent;\nvoid RanchViewComponent::updateView() {}\n"}
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for path, text in text_map.items():
+            for path, text in map_text.items():
                 write_fixture_file(root / path, text)
             catalog, hub = "game/g/definitions/minigames.xml", "game/g/dev/automation/hub.scenario.xml"
-            with mock.patch.object(affected_tests, "read_reference_map", return_value=(use_map, {scenario: {scene}, catalog: {scene}, hub: {catalog}})):
-                reaches = affected_tests.read_reach(root, [rule, forward], [])
-        self.assertEqual([(reach.path, reach.scenario_list) for reach in reaches], [(rule, (scenario,))], "씬을 바로 여는 시나리오만 — 목록을 거쳐 여는 것은 뺀다")
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_use, {scenario: {scene}, catalog: {scene}, hub: {catalog}})):
+                list_reach = affected_tests.read_reach(root, [rule, forward], [])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(rule, (scenario,))], "씬을 바로 여는 시나리오만 — 목록을 거쳐 여는 것은 뺀다")
 
     def test_gpu_release_runs_every_scenario_of_a_narrow_type(self) -> None:
         """changed 의 파일 표본(3)은 형식의 시나리오 여덟 가운데 `commerce_terminals` 를 뽑지 않았다 — gpu-release 는 좁게 닿는 형식의 시나리오를 모두, 넓게 닿는 파일은 표본만 고른다."""
         narrow = Reach("Source/Game/CommerceDemoComponent.cpp", tuple(f"commerce{index}.scenario.xml" for index in range(8)))
         wide = Reach("Source/Dev/AutomationRunnerSteps.cpp", tuple(f"s{index:02}.scenario.xml" for index in range(41)))
-        self.assertLess(len(select_reached([narrow], set(), per_file=3, total=8)[0]), len(narrow.scenario_list))
-        self.assertEqual(select_source_scenarios([narrow, wide], wide=40, sample=3), {*narrow.scenario_list, "s00.scenario.xml", "s13.scenario.xml", "s27.scenario.xml"})
-        self.assertEqual(select_source_scenarios([wide], wide=41, sample=3), set(wide.scenario_list))
+        self.assertLess(len(select_reached([narrow], set(), per_file=3, total=8)[0]), len(narrow.list_scenario))
+        self.assertEqual(select_source_scenarios([narrow, wide], wide=40, sample=3), {*narrow.list_scenario, "s00.scenario.xml", "s13.scenario.xml", "s27.scenario.xml"})
+        self.assertEqual(select_source_scenarios([wide], wide=41, sample=3), set(wide.list_scenario))
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
         wide = Reach("engine/shaders/common/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))
         narrow = Reach("game/g/a.material", ("z.scenario.xml",))
-        chosen, line_list = select_reached([wide, narrow], {"s0.scenario.xml"}, per_file=3, total=3)
+        chosen, list_line = select_reached([wide, narrow], {"s0.scenario.xml"}, per_file=3, total=3)
         self.assertEqual(len(chosen), 3)
         self.assertIn("z.scenario.xml", chosen)
         self.assertNotIn("s0.scenario.xml", chosen)   # 이미 고른 것은 다시 세지 않는다
-        self.assertEqual(len(line_list), 2)           # 파일 표본 · 모두 합친 상한
+        self.assertEqual(len(list_line), 2)           # 파일 표본 · 모두 합친 상한
         self.assertEqual(chosen, select_reached([wide, narrow], {"s0.scenario.xml"}, per_file=3, total=3)[0])
 
     def test_unchanged_files_are_not_opened_again(self) -> None:
         """낱말 캐시: 고친 시각 · 크기가 같은 파일은 다시 열지 않고, 고친 파일만 다시 뽑는다. 캐시 없이 뽑은 것과 같은 낱말이다."""
         with tempfile.TemporaryDirectory() as folder:
             root, cache = Path(folder), Path(folder) / "cache" / "tokens.json"
-            disk_map = {asset_id: root / affected_tests.make_source_disk_path(asset_id) for asset_id in TEXT}
-            for asset_id, path in disk_map.items():
+            map_disk = {asset_id: root / affected_tests.make_source_disk_path(asset_id) for asset_id in TEXT}
+            for asset_id, path in map_disk.items():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(TEXT[asset_id], encoding="utf-8")
             old = time.time() - 60   # 방금 고친 파일은 캐시에 두지 않는다(같은 시각 칸 안의 고침을 가리지 못한다)
-            for path in disk_map.values():
+            for path in map_disk.values():
                 os.utime(path, (old, old))
             want = {asset_id: extract_tokens(asset_id, text) for asset_id, text in TEXT.items()}
             self.assertEqual(read_file_tokens(root, list(TEXT), cache), want)
             self.assertEqual(read_file_tokens(root, list(TEXT), None), want, "캐시 없이도 같다")
             changed = next(asset_id for asset_id in TEXT if asset_id.endswith(".material"))
-            disk_map[changed].write_text('<MaterialDef shader="engine/shaders/other.hlsl"/>', encoding="utf-8")
-            os.utime(disk_map[changed], (old + 1, old + 1))
+            map_disk[changed].write_text('<MaterialDef shader="engine/shaders/other.hlsl"/>', encoding="utf-8")
+            os.utime(map_disk[changed], (old + 1, old + 1))
             with mock.patch.object(affected_tests, "extract_tokens", wraps=extract_tokens) as extract:
                 got = read_file_tokens(root, list(TEXT), cache)
             self.assertEqual([call.args[0] for call in extract.call_args_list], [changed], "고친 파일만 다시 연다")
@@ -266,9 +266,9 @@ class ScenarioReachTest(unittest.TestCase):
 
     def test_token_code_change_uses_a_new_cache(self) -> None:
         """낱말을 뽑는 코드가 바뀌면 에셋 파일이 그대로여도 새 캐시 파일을 쓴다. 메타를 읽는 코드가 GUID 를 못 읽던 때의 빈 낱말이 남지 않게."""
-        code_set = {path.resolve() for path in affected_tests.TOKEN_CODE_FILES}
+        set_code = {path.resolve() for path in affected_tests.TOKEN_CODE_FILES}
         for function in (extract_tokens, affected_tests.parse_meta):
-            self.assertIn(Path(inspect.getfile(function)).resolve(), code_set, function.__name__)
+            self.assertIn(Path(inspect.getfile(function)).resolve(), set_code, function.__name__)
         with tempfile.TemporaryDirectory() as folder:
             code = Path(folder) / "asset_guid.py"
             code.write_text("a", encoding="utf-8")
@@ -329,20 +329,20 @@ def _backend(backend: str, *stages: tuple[str, str | None], result: str = "faile
                                                for path, stage_result in stages])
 
 
-def _write_chain_report(automation: Path, folder: str, backend_map: dict[str, tuple[str, list[tuple[str, str]]]], run: dict | None = None) -> Path:
-    """체인 실행 하나의 부모 보고와 단계 보고를 App 이 쓰는 꼴로 쓴다(@p backend_map: 백엔드 → (자식 결과 이름, 단계마다 (경로, 결과))). 부모 보고 경로를 돌려준다."""
+def _write_chain_report(automation: Path, folder: str, map_backend: dict[str, tuple[str, list[tuple[str, str]]]], run: dict | None = None) -> Path:
+    """체인 실행 하나의 부모 보고와 단계 보고를 App 이 쓰는 꼴로 쓴다(@p map_backend: 백엔드 → (자식 결과 이름, 단계마다 (경로, 결과))). 부모 보고 경로를 돌려준다."""
     run_folder = automation / folder
     run_folder.mkdir(parents=True)
-    entry_list = []
-    for backend, (label, stage_list) in backend_map.items():
+    list_entry = []
+    for backend, (label, list_stage) in map_backend.items():
         report = run_folder / f"{backend}.json"
-        for index, (path, result) in enumerate(stage_list):
-            make_stage_report_path(report, index, len(stage_list)).write_text(
+        for index, (path, result) in enumerate(list_stage):
+            make_stage_report_path(report, index, len(list_stage)).write_text(
                 json.dumps(make_scenario_report({ReportKey.name: path, ReportKey.result: result, ReportKey.startedAtUnixMs: 1, ReportKey.backend: backend})), encoding="utf-8")
-        entry_list.append({ReportKey.name: backend, ReportKey.result: label, ReportKey.exitCode: 0, ReportKey.log: "", ReportKey.report: report.as_posix(),
-                           ReportKey.startedAtUnixMs: 1, ReportKey.stages: [{ReportKey.path: path, ReportKey.name: path} for path, _ in stage_list]})
+        list_entry.append({ReportKey.name: backend, ReportKey.result: label, ReportKey.exitCode: 0, ReportKey.log: "", ReportKey.report: report.as_posix(),
+                           ReportKey.startedAtUnixMs: 1, ReportKey.stages: [{ReportKey.path: path, ReportKey.name: path} for path, _ in list_stage]})
     parent = run_folder / PARENT_REPORT_NAME
-    parent.write_text(json.dumps(make_test_report(ReportType.ScenarioParent, run or {}, entry_list)), encoding="utf-8")
+    parent.write_text(json.dumps(make_test_report(ReportType.ScenarioParent, run or {}, list_entry)), encoding="utf-8")
     return parent
 
 
@@ -356,24 +356,24 @@ class GpuScopeTest(unittest.TestCase):
                 self.assertEqual(_scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
 
     def test_content_only_runs_units_and_reached_items(self) -> None:
-        list_run, skips, _ = _scope(f"{GPU_CONTENT}/materials/tree.material")
+        list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/tree.material")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub"], "단위 · 임포트는 늘, 시나리오 항목은 닿은 것만, 부하는 빼고")
-        self.assertEqual(skips, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
-        list_run, skips, _ = _scope(f"{GPU_CONTENT}/materials/rock.material")
-        self.assertEqual((list_run, skips), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
-        list_run, skips, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{GPU_CONTENT}/automation/sequence/s.2.scenario.xml",
+        self.assertEqual(list_skip, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
+        list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/rock.material")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
+        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{GPU_CONTENT}/automation/sequence/s.2.scenario.xml",
                                        f"{GPU_CONTENT}/automation/net_pair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
-        self.assertEqual(skips, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
+        self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
         list_run, _, _ = _scope("Scripts/verify/stage_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
 
     def test_source_reached_scenarios_run_like_asset_reached_ones(self) -> None:
         """바뀐 소스가 정의한 이름을 쓰는 시나리오(`read_scope_inputs` 의 셋째 값)는 에셋으로 닿은 시나리오와 같이 그 단계만 돈다. changed 가 통과시킨 것은 뺀다."""
-        list_run, skips, reason = decide_scope(["Source/Game/CommerceDemoComponent.cpp"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, source_scenario_set={B})
-        self.assertEqual((list_run, skips), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]))
+        list_run, list_skip, reason = decide_scope(["Source/Game/CommerceDemoComponent.cpp"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, set_source_scenario={B})
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]))
         self.assertIn("시나리오 1 개에 닿는다", reason)
-        self.assertEqual(decide_scope(["Source/Game/CommerceDemoComponent.cpp"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, (B,), source_scenario_set={B})[0], ["UnitTests.0", "Import.Assets"])
+        self.assertEqual(decide_scope(["Source/Game/CommerceDemoComponent.cpp"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, (B,), set_source_scenario={B})[0], ["UnitTests.0", "Import.Assets"])
 
     def test_scope_inputs_reach_the_scenarios_of_a_changed_body(self) -> None:
         """gpu-release 의 범위 입력이 몸통(.cpp)만 바뀐 형식의 감시 값을 쓰는 시나리오를 싣는다 — changed 의 표본에 들지 않은 시나리오가 여기서 돈다."""
@@ -391,64 +391,64 @@ class GpuScopeTest(unittest.TestCase):
             base = read_head_commit(root)
             write_fixture_file(root / "Source/Game/CommerceDemoComponent.cpp", "string CommerceDemoComponent::describePanelRow( int32 row ) const { return makeMessage(); }\n")
             run_fixture_git(root, "commit", "-q", "-a", "-m", "b")
-            list_changed, _, source_scenario_set = read_scope_inputs(root, "HEAD", base)
-        self.assertEqual((list_changed, source_scenario_set), (["Source/Game/CommerceDemoComponent.cpp"], {find_asset_id(scenario)}))
+            list_changed, _, set_source_scenario = read_scope_inputs(root, "HEAD", base)
+        self.assertEqual((list_changed, set_source_scenario), (["Source/Game/CommerceDemoComponent.cpp"], {find_asset_id(scenario)}))
 
     def test_chain_split_into_two_items_runs_both_parts(self) -> None:
         """체인을 두 몫(모든 백엔드 · 하나씩)의 항목으로 가르면 두 항목이 같은 목록을 든다. 닿은 시나리오가 어느 몫인지는 App 이 정하므로 둘 다 돌고 뺄 단계도 같다."""
         one_part = CtestItem("Scenario.hub.onebackend", (*CHAIN.command, "-scenario-backend-split=one-backend", "-scenario-backend-slots=2"), "", labels=("hostgpu",))
-        list_run, skips, _ = decide_scope([f"{GPU_CONTENT}/materials/tree.material"], FIND_SCENARIO, GPU_REFERENCES, [*ITEMS, one_part], NET_TESTS, ())
+        list_run, list_skip, _ = decide_scope([f"{GPU_CONTENT}/materials/tree.material"], FIND_SCENARIO, GPU_REFERENCES, [*ITEMS, one_part], NET_TESTS, ())
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.onebackend"])
-        self.assertEqual(sorted(set(skips)), [B])
-        self.assertEqual(apply_changed_passed(list_run, [], "r", skips).skip_scenario_list, (B,), "두 항목이 낸 같은 단계는 한 번만 적는다")
+        self.assertEqual(sorted(set(list_skip)), [B])
+        self.assertEqual(apply_changed_passed(list_run, [], "r", list_skip).list_skip_scenario, (B,), "두 항목이 낸 같은 단계는 한 번만 적는다")
 
     def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
         """같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오는 돌 단계에서 빠진다 — 닿은 단계가 모두 그것이면 항목도 돌지 않는다."""
-        list_run, skips, _ = _scope(f"{GPU_CONTENT}/materials/tree.material", passed=(A,))
-        self.assertEqual((list_run, skips), (["UnitTests.0", "Import.Assets"], []))
-        list_run, skips, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{GPU_CONTENT}/materials/tree.material", passed=(A,))
-        self.assertEqual((list_run, skips), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
+        list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/tree.material", passed=(A,))
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []))
+        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{GPU_CONTENT}/materials/tree.material", passed=(A,))
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
 
     def test_unreached_asset_is_noted_not_run_in_full(self) -> None:
-        list_run, skips, reason = _scope(f"{GPU_CONTENT}/ui/theme.json")
-        self.assertEqual((list_run, skips), (["UnitTests.0", "Import.Assets"], []), "코드가 이름으로 고르는 에셋이어도 전체로 바꾸지 않는다")
+        list_run, list_skip, reason = _scope(f"{GPU_CONTENT}/ui/theme.json")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []), "코드가 이름으로 고르는 에셋이어도 전체로 바꾸지 않는다")
         self.assertIn("theme.json - 필요하면 --full", reason)
 
     def test_resume_runs_pending_and_reached_only(self) -> None:
         """앞 실행이 진 항목을 잇는 범위: 단위 · 임포트는 진 것만, 진 체인은 뺄 단계 없이 통째로, 없어진 이름은 뺀다."""
-        list_run, skips, _ = decide_scope([f"{GPU_CONTENT}/materials/rock.material"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, include_plain=False)
+        list_run, list_skip, _ = decide_scope([f"{GPU_CONTENT}/materials/rock.material"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, include_plain=False)
         self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
-        list_run, skips, gone_list = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
-        self.assertEqual((list_run, skips, gone_list), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
+        list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
+        self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
         self.assertEqual(merge_pending(["Scenario.hub"], [], ["Scenario.hub"], ITEMS, NET_TESTS, {B})[1], [B], "이 커밋의 changed 가 통과시킨 단계는 진 체인에서도 뺀다")
 
     def test_self_test_only_change_runs_only_its_items(self) -> None:
         """이 단계의 바뀐 입력이 스크립트 자체 테스트뿐이면 시나리오 없는 항목은 그 파일을 띄우는 항목만 돈다. 다른 입력 · 지운 파일이 섞이면 전처럼 모두 돈다."""
         bake = CtestItem("Bake.Portraits.Vulkan", ("App", "--render-portraits=common/prefabs/gun.prefab.xml"), "", labels=("hostgpu",))   # 시나리오를 모르는 시나리오 항목 — 범위로는 늘 돈다
-        items, plains = [*ITEMS, *SELF_ITEMS, bake], ["UnitTests.0", "Import.Assets", "Scripts.Preflight", "Scripts.Rules", "Build.RetiredLayout", "Bake.Portraits.Vulkan"]
+        items, list_plain = [*ITEMS, *SELF_ITEMS, bake], ["UnitTests.0", "Import.Assets", "Scripts.Preflight", "Scripts.Rules", "Build.RetiredLayout", "Bake.Portraits.Vulkan"]
 
-        def scope(list_changed: list[str], input_list: list[str] | None, **options: bool) -> list[str]:
-            return decide_scope(list_changed, FIND_SCENARIO, GPU_REFERENCES, items, NET_TESTS, input_list=input_list, **options)[0]
+        def scope(list_changed: list[str], list_input: list[str] | None, **options: bool) -> list[str]:
+            return decide_scope(list_changed, FIND_SCENARIO, GPU_REFERENCES, items, NET_TESTS, list_input=list_input, **options)[0]
 
         self.assertEqual(scope([SELF_TEST], [SELF_TEST]), ["Scripts.Preflight"], "시나리오를 모르는 굽기 항목도 자체 테스트에는 닿지 않는다")
         self.assertEqual(scope([SELF_TEST, OTHER_SELF_TEST], [SELF_TEST, OTHER_SELF_TEST]), ["Scripts.Preflight", "Scripts.Rules"], "역슬래시로 적힌 명령줄도 같은 파일이다")
         self.assertEqual(scope([SELF_TEST, "Scripts/verify/load_budget.py"], [SELF_TEST]), ["Scripts.Preflight"], "이 단계가 실행하지 않는 검증 스크립트는 입력이 아니다")
-        self.assertIn("바뀐 입력 1 개가 모두 자체 테스트라", decide_scope([SELF_TEST], FIND_SCENARIO, GPU_REFERENCES, items, NET_TESTS, input_list=[SELF_TEST])[2])
-        self.assertEqual(scope([SELF_TEST, "Source/a.cpp"], [SELF_TEST, "Source/a.cpp"]), plains, "소스가 함께 바뀌면 모두 돈다")
-        self.assertEqual(scope([SELF_TEST], [SELF_TEST, "Source/Removed.cpp"]), plains, "지운 소스는 더하거나 바뀐 목록에 없어도 입력이다")
-        self.assertEqual(scope([SELF_TEST], [SELF_TEST, f"{SCRIPT_TEST_ROOT}verify/test_removed.py"]), plains, "지운 자체 테스트는 띄우는 항목이 없어 좁히지 않는다")
-        self.assertEqual(scope([f"{SCRIPT_TEST_ROOT}verify/shared_fixture.py"], [f"{SCRIPT_TEST_ROOT}verify/shared_fixture.py"]), plains, "어느 항목도 띄우지 않는 도우미는 누가 쓰는지 모른다")
-        self.assertEqual(scope([LAYOUT_SCRIPT], [LAYOUT_SCRIPT]), plains, "자체 테스트 폴더 밖의 파일은 항목이 인자로 받아도 좁히지 않는다")
-        for input_list in ([], None):
-            self.assertEqual(scope([SELF_TEST], input_list), plains, "바뀐 입력을 모르거나 없으면 좁히지 않는다")
+        self.assertIn("바뀐 입력 1 개가 모두 자체 테스트라", decide_scope([SELF_TEST], FIND_SCENARIO, GPU_REFERENCES, items, NET_TESTS, list_input=[SELF_TEST])[2])
+        self.assertEqual(scope([SELF_TEST, "Source/a.cpp"], [SELF_TEST, "Source/a.cpp"]), list_plain, "소스가 함께 바뀌면 모두 돈다")
+        self.assertEqual(scope([SELF_TEST], [SELF_TEST, "Source/Removed.cpp"]), list_plain, "지운 소스는 더하거나 바뀐 목록에 없어도 입력이다")
+        self.assertEqual(scope([SELF_TEST], [SELF_TEST, f"{SCRIPT_TEST_ROOT}verify/test_removed.py"]), list_plain, "지운 자체 테스트는 띄우는 항목이 없어 좁히지 않는다")
+        self.assertEqual(scope([f"{SCRIPT_TEST_ROOT}verify/shared_fixture.py"], [f"{SCRIPT_TEST_ROOT}verify/shared_fixture.py"]), list_plain, "어느 항목도 띄우지 않는 도우미는 누가 쓰는지 모른다")
+        self.assertEqual(scope([LAYOUT_SCRIPT], [LAYOUT_SCRIPT]), list_plain, "자체 테스트 폴더 밖의 파일은 항목이 인자로 받아도 좁히지 않는다")
+        for list_input in ([], None):
+            self.assertEqual(scope([SELF_TEST], list_input), list_plain, "바뀐 입력을 모르거나 없으면 좁히지 않는다")
         self.assertEqual(scope([SELF_TEST, "Source/a.cpp"], None, include_plain=False), ["Scripts.Preflight", "Bake.Portraits.Vulkan"], "진 항목을 잇는 실행도 그 뒤 바뀐 자체 테스트는 돈다")
 
     def test_self_tests_do_not_import_each_other(self) -> None:
         """자체 테스트만 바뀐 실행이 그 파일의 항목만 돌아도 되는 전제 — 자체 테스트 파일을 다른 테스트가 import 하지 않는다(함께 쓰는 코드는 `Scripts/common` 에 둔다)."""
         root = get_project_root()
-        found_list = [path.relative_to(root).as_posix() for path in sorted((root / SCRIPT_TEST_ROOT).rglob("*.py"))
+        list_found = [path.relative_to(root).as_posix() for path in sorted((root / SCRIPT_TEST_ROOT).rglob("*.py"))
                       if re.search(r"^\s*(?:from|import)\s.*\btest_\w+", path.read_text(encoding="utf-8"), re.MULTILINE)]
-        self.assertEqual(found_list, [])
+        self.assertEqual(list_found, [])
 
     def test_resumed_chain_runs_failed_and_reached_stages_only(self) -> None:
         """진 체인은 진 커밋까지 통과했다고 적힌 단계를 빼고 돈다. 그 뒤 바뀐 것이 닿는 단계는 통과 기록이 있어도 돌고, 단계를 나누지 않는 항목은 통째로 돈다."""
@@ -466,20 +466,20 @@ class GpuScopeTest(unittest.TestCase):
         """실제 범위 판정(`read_gpu_plan`)이 진 커밋의 통과 기록을 읽어 진 체인에서 진 단계와 그 뒤 바뀐 단계만 고른다."""
         failed_sha = "f" * 40
         read_record = mock.Mock(side_effect=lambda root, record, sha: (A, D) if (record, sha) == ("gpu-release", failed_sha) else ())
-        input_list = mock.Mock(return_value=[f"{GPU_CONTENT}/automation/a.scenario.xml"])
+        list_input = mock.Mock(return_value=[f"{GPU_CONTENT}/automation/a.scenario.xml"])
         with mock.patch.multiple("verify.stage_scope", get_main_working_tree=mock.Mock(return_value=Path(".")), get_build_dir=mock.Mock(return_value=Path(".")),
                                  read_changed_passed=mock.Mock(return_value=([], [])), read_scope_inputs=mock.Mock(return_value=([f"{GPU_CONTENT}/automation/a.scenario.xml"], GPU_REFERENCES, set())),
-                                 read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record, list_stage_input_changes=input_list), \
+                                 read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record, list_stage_input_changes=list_input), \
                 mock.patch("network_sessions.process_session.read_items", return_value=[]):
             plan = read_gpu_plan(Path("."), "P", SHA, failed_sha, ["Scenario.hub"])
-            self.assertEqual((plan.list_run, plan.skip_scenario_list), (("Scenario.hub",), (D,)), "a 는 그 뒤 바뀌어 돌고, 진 b 도 돌고, d 만 뺀다")
+            self.assertEqual((plan.list_run, plan.list_skip_scenario), (("Scenario.hub",), (D,)), "a 는 그 뒤 바뀌어 돌고, 진 b 도 돌고, d 만 뺀다")
             self.assertIn("앞 실행의 진 항목 1 개 더함(Scenario.hub 2/3 단계)", plan.reason)
-            self.assertEqual(read_gpu_plan(Path("."), "P", SHA, "e" * 40, ["Scenario.hub"]).skip_scenario_list, (), "다른 커밋의 통과 기록으로는 빼지 않는다")
+            self.assertEqual(read_gpu_plan(Path("."), "P", SHA, "e" * 40, ["Scenario.hub"]).list_skip_scenario, (), "다른 커밋의 통과 기록으로는 빼지 않는다")
             read_record.reset_mock()
-            input_list.assert_not_called()   # 진 항목을 잇는 실행은 시나리오 없는 항목을 어차피 좁혀 돈다
-            self.assertEqual(read_gpu_plan(Path("."), "P", SHA, failed_sha).skip_scenario_list, (B, D), "진 항목 없이 도는 범위는 닿은 단계만 돈다")
+            list_input.assert_not_called()   # 진 항목을 잇는 실행은 시나리오 없는 항목을 어차피 좁혀 돈다
+            self.assertEqual(read_gpu_plan(Path("."), "P", SHA, failed_sha).list_skip_scenario, (B, D), "진 항목 없이 도는 범위는 닿은 단계만 돈다")
             read_record.assert_not_called()
-            input_list.assert_called_once_with(Path("."), "gpu-release", failed_sha, SHA)   # 바뀐 입력은 단계 건너뛰기와 같은 판정으로 읽는다(지운 파일 포함)
+            list_input.assert_called_once_with(Path("."), "gpu-release", failed_sha, SHA)   # 바뀐 입력은 단계 건너뛰기와 같은 판정으로 읽는다(지운 파일 포함)
 
     def test_only_confirmed_stages_count_as_passed(self) -> None:
         """진 체인의 단계 가운데 통과로 적는 것은 맡은 백엔드가 모두 보고로 확인한 것뿐이다 - 여기서 참이면 다음 실행이 그 단계를 돌지 않는다."""
@@ -525,11 +525,11 @@ class GpuScopeTest(unittest.TestCase):
             _write_chain_report(automation, "hub/per-backend-1", {"dx12": ("failed", [(B, "Failed")])}, {ReportKey.scenario: listed, ReportKey.exitCode: 1})
             _write_chain_report(automation, "hub/per-backend-2", {"dx12": ("passed", [(A, "Passed"), (D, "Passed")])}, {ReportKey.scenario: listed, ReportKey.exitCode: 0})
             _write_chain_report(automation, "net/per-backend-3", {"dx12": ("passed", [(N, "Passed")])}, {ReportKey.scenario: N, ReportKey.exitCode: 0})
-            stage_map = read_failed_chain_stages(automation, 0.0)
-        self.assertEqual(stage_map, {A: True, B: False, D: True}, "목록이 다른 통과 체인(n)은 싣지 않는다")
+            map_stage = read_failed_chain_stages(automation, 0.0)
+        self.assertEqual(map_stage, {A: True, B: False, D: True}, "목록이 다른 통과 체인(n)은 싣지 않는다")
         one_part = CtestItem("Scenario.hub.onebackend", (*CHAIN3.command, "-scenario-backend-split=one-backend"), "", labels=("hostgpu",))
-        _, skips, _ = merge_pending([], [], [one_part.name], [CHAIN3, one_part], NET_TESTS, passed_stage_set={path for path, passed in stage_map.items() if passed})
-        self.assertEqual(skips, [A, D])
+        _, list_skip, _ = merge_pending([], [], [one_part.name], [CHAIN3, one_part], NET_TESTS, set_passed_stage={path for path, passed in map_stage.items() if passed})
+        self.assertEqual(list_skip, [A, D])
 
     def test_moved_golden_is_read_at_its_new_path_only(self) -> None:
         """옮긴 골든의 옛 경로는 메타가 없다 - 범위 입력에 들면 시나리오를 묻다가 단계가 진다."""
@@ -570,24 +570,24 @@ class GpuScopeTest(unittest.TestCase):
     def test_changed_passed_scenarios_are_skipped_in_chains(self) -> None:
         """통과한 시나리오는 전체 · 범위 어느 쪽이든 체인에서 뺄 단계로 실리고, 끝 줄 칸에 수가 붙는다."""
         plan = apply_changed_passed(None, [], "r", ["game/b.scenario.xml", "game/a.scenario.xml", "game/b.scenario.xml"])
-        self.assertEqual(plan.skip_scenario_list, ("game/a.scenario.xml", "game/b.scenario.xml"))
+        self.assertEqual(plan.list_skip_scenario, ("game/a.scenario.xml", "game/b.scenario.xml"))
         self.assertEqual(plan.describe(), "전체 · 뺀 항목 0 · 뺀 단계 2")
-        self.assertEqual(apply_changed_passed(["Scenario.hub"], [], "r", ["game/a.scenario.xml"]).skip_scenario_list, ("game/a.scenario.xml",))
+        self.assertEqual(apply_changed_passed(["Scenario.hub"], [], "r", ["game/a.scenario.xml"]).list_skip_scenario, ("game/a.scenario.xml",))
 
     def test_changed_passed_lists_keep_passed_runs_only(self) -> None:
         """통째로 돈 실행 · 묶음 시나리오 가운데 진 줄이 없는 것만 — 좁힌 단위 실행은 들지 않고, 진 실행에서도 통과한 몫은 남는다."""
         changed = [ChangedFile("M", "Content/x")]
         single = CtestItem("Scenario.hub.desktop.d", ("App", f"-scenario={D}"), "")
-        batches = [ScenarioBatch(CHAIN, [(A, changed), (B, changed)], [], Path("."), 1), ScenarioBatch(single, [(D, changed)], [], Path("."), 1)]
+        list_batch = [ScenarioBatch(CHAIN, [(A, changed), (B, changed)], [], Path("."), 1), ScenarioBatch(single, [(D, changed)], [], Path("."), 1)]
         list_run = [ChangedRun("UnitTests", changed, [], "", Path("."), 1),
                     ChangedRun("UnitTests.Editor", changed, [], "", Path("."), 1, whole_test="UnitTests.Editor"),
                     ChangedRun("Net.login.mmo", changed, [], "", Path("."), 1, whole_test="Net.login.mmo")]
         passed, failed = ChangedRow("x", "바뀐 것", "", "통과", "?"), ChangedRow("x", "바뀐 것", "Assertion", "졌다", "?")
-        row_map = {id(list_run[0]): [passed], id(list_run[1]): [passed], id(list_run[2]): [failed],
-                   id(batches[0]): [ChangedRow(A, "바뀐 것", "", "통과 — dx12", "?"), ChangedRow(B, "바뀐 것", "GoldenMismatch", "[백엔드 vk] 다르다", "?")],
-                   id(batches[1]): [ChangedRow(D, "바뀐 것", "", "통과 — dx12", "?")]}
-        self.assertEqual(list_passed_whole_tests(list_run, row_map), ["UnitTests.Editor"], "진 Net 항목과 좁힌 단위 실행은 뺀다")
-        self.assertEqual(list_passed_batch_scenarios(batches, row_map), [A, D], "같은 묶음에서 진 b 만 뺀다")
+        map_row = {id(list_run[0]): [passed], id(list_run[1]): [passed], id(list_run[2]): [failed],
+                   id(list_batch[0]): [ChangedRow(A, "바뀐 것", "", "통과 — dx12", "?"), ChangedRow(B, "바뀐 것", "GoldenMismatch", "[백엔드 vk] 다르다", "?")],
+                   id(list_batch[1]): [ChangedRow(D, "바뀐 것", "", "통과 — dx12", "?")]}
+        self.assertEqual(list_passed_whole_tests(list_run, map_row), ["UnitTests.Editor"], "진 Net 항목과 좁힌 단위 실행은 뺀다")
+        self.assertEqual(list_passed_batch_scenarios(list_batch, map_row), [A, D], "같은 묶음에서 진 b 만 뺀다")
         self.assertEqual(list_session_scenarios(ITEMS, {N: "Net.login.mmo"}),
                          {"Scenario.hub.sequence.s": [f"{GAME}/automation/sequence/s.1.scenario.xml", f"{GAME}/automation/sequence/s.2.scenario.xml"], "Net.login.mmo": [N]})
 

@@ -47,7 +47,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "UI", Exec )
         bool pickRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. 상태 줄, 능력치 줄, 활동 줄(데이터 차례) 순서입니다. */
-        void populateRows( vector<PanelRow>& outRows );
+        void populateRows( vector<PanelRow>& outListRow );
 
         // 줄 명령이다(`RowPanelScreen::runCommand`).
         FUNCTION( Category = "Raising Screen Row", Tooltip = "Spend a schedule slot on the activity id" )

@@ -75,24 +75,24 @@ namespace sw
             ScheduleDebugTextInternal::appendClock( text, segment._departMinute );
             text.appendFormat( " (travel %# min) for '%#'\n", segment._travelMinutes, segment._target._area.c_str() );
         }
-        const vector<ScheduleSimulation::Interruption>& interruptions = simulation.getInterruptions( npcIndex );
-        if ( interruptions.empty() )
+        const vector<ScheduleSimulation::Interruption>& listInterruption = simulation.getInterruptions( npcIndex );
+        if ( listInterruption.empty() )
             text.append( "  interruptions: none\n" );
-        for ( size_t interruptionIndex = interruptions.size(); interruptionIndex > 0; --interruptionIndex )
+        for ( size_t interruptionIndex = listInterruption.size(); interruptionIndex > 0; --interruptionIndex )
         {
-            const ScheduleSimulation::Interruption& interruption = interruptions[interruptionIndex - 1];
+            const ScheduleSimulation::Interruption& interruption = listInterruption[interruptionIndex - 1];
             text.appendFormat( "  interruption: %# priority %# since minute %# until %#\n", interruption._id.c_str(), interruption._priority, interruption._startMinute,
                                interruption._expireMinute );
         }
 
         // 후보 — 지금 시각을 덮는 루틴 · 행사 칸과 그 조건 결과. 판정은 계획과 같은 `ScheduleSimulation::evaluateBlock` 이다.
         text.append( "  candidates now:\n" );
-        for ( const ScheduleRoutineDef& routine : def._routines )
+        for ( const ScheduleRoutineDef& routine : def._listRoutine )
         {
             const uint32 routineKey = ScheduleSimulation::mixKey( ScheduleSimulation::computeNameKey( def._id ), ScheduleSimulation::computeNameKey( routine._id ) );
-            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( routine._blocks.size() ); ++blockIndex )
+            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( routine._listBlock.size() ); ++blockIndex )
             {
-                const ScheduleBlockDef& block = routine._blocks[static_cast<size_t>( blockIndex )];
+                const ScheduleBlockDef& block = routine._listBlock[static_cast<size_t>( blockIndex )];
                 if ( block._startMinute > now || now >= block._endMinute )
                     continue;
                 ScheduleDebugTextInternal::appendBlock( text, "routine", routine._id, routine._priority, block, blockIndex,
@@ -107,9 +107,9 @@ namespace sw
             if ( simulation.getCatalog()->isEventAttendee( def, event ) == false )
                 continue; // 참가자가 아닌 행사는 계획의 후보에도 없다
             const uint32 eventKey = ScheduleSimulation::computeNameKey( event._id );
-            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._blocks.size() ); ++blockIndex )
+            for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._listBlock.size() ); ++blockIndex )
             {
-                const ScheduleBlockDef& block = event._blocks[static_cast<size_t>( blockIndex )];
+                const ScheduleBlockDef& block = event._listBlock[static_cast<size_t>( blockIndex )];
                 if ( block._startMinute > now || now >= block._endMinute )
                     continue;
                 ScheduleDebugTextInternal::appendBlock( text, "event", event._id, event._priority, block, blockIndex,

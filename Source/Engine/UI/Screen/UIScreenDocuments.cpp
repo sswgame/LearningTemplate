@@ -31,7 +31,7 @@ namespace sw
         , _screens{ screens }
         , _pDocumentCache{ nullptr }
         , _pThemes{ nullptr }
-        , _externalScreens{}
+        , _listExternalScreen{}
         , _documentReloadedSubscription{}
         , _styleSheetReloadedSubscription{}
         , _widgetSkinChangedSubscription{}
@@ -57,13 +57,13 @@ namespace sw
         _styleSheetReloadedSubscription.reset();
         _widgetSkinChangedSubscription.reset();
         _themeChangedSubscription.reset();
-        _externalScreens.clear();
+        _listExternalScreen.clear();
         _pDocumentCache = nullptr;
         _pThemes        = nullptr;
     }
 
-    unique_ptr<Widget> UIScreenDocuments::instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outBindings,
-                                                       vector<string>& outStyleSheets )
+    unique_ptr<Widget> UIScreenDocuments::instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding,
+                                                       vector<string>& outListStyleSheet )
     {
         unique_ptr<Widget>                                root;
         const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->loadDocument( documentPath, tagOverride );
@@ -73,7 +73,7 @@ namespace sw
             return root;
         }
         const shared_ptr<const UIDocumentAsset>& document = *loaded;
-        expected<unique_ptr<Widget>>             built    = ( *document ).instantiate( *_pDocumentCache, tagOverride, outBindings, 0 ); // 화면 트리의 루트가 된다
+        expected<unique_ptr<Widget>>             built    = ( *document ).instantiate( *_pDocumentCache, tagOverride, outListBinding, 0 ); // 화면 트리의 루트가 된다
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %#", built.error() );
@@ -83,9 +83,9 @@ namespace sw
         outDesc = document->_screenDesc;
         // 스타일 시트: 문서의 것 다음에 조각의 것. 조각은 생성 단계에서 이미 캐시에 올라가 있다.
         const DocumentChain chain = collectDocumentChain( document->_path, tagOverride );
-        for ( const string& sheet : chain._styleSheets )
+        for ( const string& sheet : chain._listStyleSheet )
         {
-            VectorUtil::addUnique( outStyleSheets, sheet );
+            VectorUtil::addUnique( outListStyleSheet, sheet );
         }
         return root;
     }
@@ -93,43 +93,43 @@ namespace sw
     UIScreenDocuments::DocumentChain UIScreenDocuments::collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const
     {
         DocumentChain chain{};
-        chain._documents.push_back( string( rootPath ) );
-        for ( size_t index = 0; index < chain._documents.size(); ++index )
+        chain._listDocument.push_back( string( rootPath ) );
+        for ( size_t index = 0; index < chain._listDocument.size(); ++index )
         {
-            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( chain._documents[index], tagOverride );
+            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( chain._listDocument[index], tagOverride );
             if ( document.has_value() == false )
                 continue;
-            for ( const string& sheet : ( *document )->_styleSheets )
+            for ( const string& sheet : ( *document )->_listStyleSheet )
             {
-                VectorUtil::addUnique( chain._styleSheets, sheet );
+                VectorUtil::addUnique( chain._listStyleSheet, sheet );
             }
-            for ( const string& fragment : ( *document )->_fragments )
+            for ( const string& fragment : ( *document )->_listFragment )
             {
-                VectorUtil::addUnique( chain._documents, fragment );
+                VectorUtil::addUnique( chain._listDocument, fragment );
             }
         }
         return chain;
     }
 
-    void UIScreenDocuments::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> bindings, vector<string> styleSheets )
+    void UIScreenDocuments::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
     {
-        screen._documentPath = PathUtil::normalizePath( documentPath ).str();
-        screen._bindings     = std::move( bindings );
-        screen._styleSheets  = std::move( styleSheets );
+        screen._documentPath   = PathUtil::normalizePath( documentPath ).str();
+        screen._listBinding    = std::move( listBinding );
+        screen._listStyleSheet = std::move( listStyleSheet );
         applyAnimations( screen );
     }
 
     unique_ptr<UIScreen> UIScreenDocuments::createScreen( string_view documentPath )
     {
         UIScreenDef          desc{};
-        vector<UIBindingDef> bindings{};
-        vector<string>       styleSheets{};
-        unique_ptr<Widget>   root = instantiate( documentPath, AssetTagSet{}, desc, bindings, styleSheets );
+        vector<UIBindingDef> listBinding{};
+        vector<string>       listStyleSheet{};
+        unique_ptr<Widget>   root = instantiate( documentPath, AssetTagSet{}, desc, listBinding, listStyleSheet );
         if ( root == nullptr )
             return nullptr;
         unique_ptr<UIScreen> screen = sw::make_unique<UIScreen>( desc, std::move( root ) );
         screen->_handle             = _screens.allocateHandle();
-        assignDocument( *screen, documentPath, std::move( bindings ), std::move( styleSheets ) ); // 애니메이션은 등록만 한다 — `Open` 은 스택에 올릴 때(`pushScreen`) 튼다
+        assignDocument( *screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) ); // 애니메이션은 등록만 한다 — `Open` 은 스택에 올릴 때(`pushScreen`) 튼다
         _pThemes->rebuildStyleResolver( *screen );
         return screen;
     }
@@ -139,13 +139,13 @@ namespace sw
         // 애니메이션은 문서의 것을 쓴다(방금 만들었으므로 캐시에 이미 있다).
         screen._animationPlayer.stopAll();
         const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( screen._documentPath, screen._assetTagOverride );
-        screen._animationPlayer.setAnimations( document.has_value() ? ( *document )->_animations : vector<UIAnimation>{} );
+        screen._animationPlayer.setAnimations( document.has_value() ? ( *document )->_listAnimation : vector<UIAnimation>{} );
     }
 
     bool UIScreenDocuments::isDocumentUsing( const UIScreen& screen, string_view usedPath ) const
     {
         const DocumentChain chain = collectDocumentChain( screen._documentPath, screen._assetTagOverride );
-        return VectorUtil::contains( chain._documents, string( usedPath ) );
+        return VectorUtil::contains( chain._listDocument, string( usedPath ) );
     }
 
     bool UIScreenDocuments::setAssetTagOverride( UIScreen& screen, const AssetTagSet& tagOverride )
@@ -170,36 +170,36 @@ namespace sw
     {
         if ( screen.getHandle() == kInvalidUIScreenHandle )
             screen._handle = _screens.allocateHandle(); // 코드로 지은 화면(`createScreen` 밖)에도 핸들을 낸다 — 스택 밖 화면 소유자의 열쇠가 된다
-        (void)VectorUtil::addUnique( _externalScreens, &screen );
+        (void)VectorUtil::addUnique( _listExternalScreen, &screen );
     }
 
     void UIScreenDocuments::unregisterExternalScreen( const UIScreen& screen )
     {
-        (void)VectorUtil::removeIf( _externalScreens, [&screen]( const UIScreen* pScreen )
+        (void)VectorUtil::removeIf( _listExternalScreen, [&screen]( const UIScreen* pScreen )
         { return pScreen == &screen; } );
     }
 
     vector<UIScreen*> UIScreenDocuments::collectScreens() const
     {
-        vector<UIScreen*> screenList;
-        screenList.reserve( _screens.getScreens().size() + _externalScreens.size() );
+        vector<UIScreen*> listScreen;
+        listScreen.reserve( _screens.getScreens().size() + _listExternalScreen.size() );
         for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
         {
-            screenList.push_back( screen.get() );
+            listScreen.push_back( screen.get() );
         }
-        for ( UIScreen* pScreen : _externalScreens )
+        for ( UIScreen* pScreen : _listExternalScreen )
         {
-            screenList.push_back( pScreen );
+            listScreen.push_back( pScreen );
         }
-        return screenList;
+        return listScreen;
     }
 
     bool UIScreenDocuments::rebuildScreen( UIScreen& screen )
     {
         UIScreenDef          desc{};
-        vector<UIBindingDef> bindings{};
-        vector<string>       styleSheets{};
-        unique_ptr<Widget>   root = instantiate( screen._documentPath, screen._assetTagOverride, desc, bindings, styleSheets );
+        vector<UIBindingDef> listBinding{};
+        vector<string>       listStyleSheet{};
+        unique_ptr<Widget>   root = instantiate( screen._documentPath, screen._assetTagOverride, desc, listBinding, listStyleSheet );
         if ( root == nullptr )
             return false; // 기존 트리를 유지한다. 오류는 instantiate 가 남겼다
 
@@ -212,23 +212,23 @@ namespace sw
         const Widget*         pLastFocused  = tree.findWidgetByID( screen._lastFocused );
         const hashed_string   focusedName   = pFocused != nullptr ? pFocused->getName() : hashed_string{};
         const hashed_string   lastFocusName = pLastFocused != nullptr ? pLastFocused->getName() : hashed_string{};
-        vector<Widget*>       oldWidgets;
-        vector<hashed_string> scrollNames;
-        vector<float2>        scrollOffsets;
-        tree.collectWidgetsInDocumentOrder( oldWidgets );
-        for ( const Widget* pWidget : oldWidgets )
+        vector<Widget*>       listOldWidget;
+        vector<hashed_string> listScrollName;
+        vector<float2>        listScrollOffset;
+        tree.collectWidgetsInDocumentOrder( listOldWidget );
+        for ( const Widget* pWidget : listOldWidget )
         {
             const ScrollPanel* pScroll = TypeCastUtil::castTo<const ScrollPanel>( pWidget );
             if ( pScroll == nullptr || pWidget->getName().empty() )
                 continue;
-            scrollNames.push_back( pWidget->getName() );
-            scrollOffsets.push_back( pScroll->getScrollOffset() );
+            listScrollName.push_back( pWidget->getName() );
+            listScrollOffset.push_back( pScroll->getScrollOffset() );
         }
 
         tree.setRoot( std::move( root ) );
-        screen._bindings    = std::move( bindings );
-        screen._styleSheets = std::move( styleSheets );
-        screen._lastFocused = kInvalidWidgetID;
+        screen._listBinding    = std::move( listBinding );
+        screen._listStyleSheet = std::move( listStyleSheet );
+        screen._lastFocused    = kInvalidWidgetID;
         // 뷰모델은 화면이 그대로 가진다. 식이 새 위젯 번호를 가리키므로 다음 바인딩 단계가 다시 연결하고 모든 필드를 쓴다.
         screen._bindingManager->markRebind();
         screen.onTreeRebuilt();
@@ -239,11 +239,11 @@ namespace sw
             (void)UIStylePass::update( tree, *screen._styleResolver, input.getInputMode() == UIInputMode::Navigation );
         (void)UILayoutPass::update( tree, _ui.makeLayoutContext() );
 
-        for ( size_t index = 0; index < scrollNames.size(); ++index )
+        for ( size_t index = 0; index < listScrollName.size(); ++index )
         {
-            ScrollPanel* pScroll = tree.findWidget<ScrollPanel>( scrollNames[index] );
+            ScrollPanel* pScroll = tree.findWidget<ScrollPanel>( listScrollName[index] );
             if ( pScroll != nullptr )
-                pScroll->setScrollOffset( scrollOffsets[index] );
+                pScroll->setScrollOffset( listScrollOffset[index] );
         }
         const Widget* pNewLast = lastFocusName.empty() ? nullptr : tree.findWidgetByName( lastFocusName );
         if ( pNewLast != nullptr )

@@ -125,7 +125,7 @@ namespace sw
                 GamepadButton _button;
             };
 
-            static constexpr ButtonBit kButtonBits[] = {
+            static constexpr ButtonBit kArrButtonBit[] = {
                 {             XINPUT_GAMEPAD_A,             GamepadButton::A},
                 {             XINPUT_GAMEPAD_B,             GamepadButton::B},
                 {             XINPUT_GAMEPAD_X,             GamepadButton::X},
@@ -200,7 +200,7 @@ namespace sw
 
         const WORD buttons = state.Gamepad.wButtons;
         uint32     mask    = 0;
-        for ( const XInputGamepadBackendInternal::ButtonBit& entry : XInputGamepadBackendInternal::kButtonBits )
+        for ( const XInputGamepadBackendInternal::ButtonBit& entry : XInputGamepadBackendInternal::kArrButtonBit )
         {
             if ( ( buttons & entry._platformBit ) != 0 )
                 mask |= EnumUtil::bit<uint32>( entry._button );

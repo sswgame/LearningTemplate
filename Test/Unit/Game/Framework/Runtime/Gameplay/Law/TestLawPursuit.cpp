@@ -48,7 +48,7 @@ SW_TEST_CASE( LawPursuitTest, SendsReservesAndRecalls )
     pPost->getPrimarySceneComponent()->setWorldPosition( float3{ 5.0f, 0.0f, 0.0f } );
     LawPursuitComponent* pPursuit = pPost->addComponent<LawPursuitComponent>();
     SW_REQUIRE_NOT_NULL( pPursuit );
-    test::ReflectedFieldRead::write( *pPursuit, "_units", vector<hashed_string>{ hashed_string{ "First" }, hashed_string{ "Second" } } );
+    test::ReflectedFieldRead::write( *pPursuit, "_listUnit", vector<hashed_string>{ hashed_string{ "First" }, hashed_string{ "Second" } } );
 
     const float3 target{ 20.0f, 0.0f, 0.0f };
     pPursuit->update( manager, 1, target, true );
@@ -78,14 +78,14 @@ SW_TEST_CASE( LawPursuitTest, DisabledObserverIsNoWitnessAndDoesNotChase )
     StealthObserverComponent* pObserver = pGuard->addComponent<StealthObserverComponent>();
     SW_REQUIRE_NOT_NULL( pObserver );
 
-    vector<LawWitness> witnesses;
-    LawWitnessComponent::collect( manager, witnesses );
-    SW_EXPECT_EQUAL( size_t{ 1 }, witnesses.size() );
+    vector<LawWitness> listWitness;
+    LawWitnessComponent::collect( manager, listWitness );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listWitness.size() );
 
     pObserver->disable();
     pObserver->chase( float3{ 3.0f, 0.0f, 0.0f } );
-    LawWitnessComponent::collect( manager, witnesses );
-    SW_EXPECT_TRUE( witnesses.empty() );
+    LawWitnessComponent::collect( manager, listWitness );
+    SW_EXPECT_TRUE( listWitness.empty() );
     SW_EXPECT_TRUE( pObserver->getAwareness()._stage == AwarenessLevel::Unaware );
 }
 

@@ -32,7 +32,7 @@ namespace sw
         void   publish( string_view topic, const uint8* pData, int32 size ) override;
         void   subscribe( string_view topic ) override;
         void   unsubscribe( string_view topic ) override;
-        int32  pollMessages( vector<ServerBusMessage>& outMessages ) override;
+        int32  pollMessages( vector<ServerBusMessage>& outListMessage ) override;
         uint64 getServerID() const override { return _serverID; }
 
     private:

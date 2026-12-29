@@ -47,8 +47,8 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     writer.writeVarUint( 300u );
     writer.writeVarInt( -70000 );
     writer.alignToByte();
-    const uint8 rawArray[3] = { 1, 2, 250 };
-    writer.writeBytes( rawArray, 3 );
+    const uint8 arrRaw[3] = { 1, 2, 250 };
+    writer.writeBytes( arrRaw, 3 );
     SW_EXPECT_EQUAL( 7, BitMath::computeBitsRequired( 0, 100 ) );
     SW_EXPECT_EQUAL( 5, BitMath::computeBitsRequired( -10, 10 ) );
 
@@ -64,16 +64,16 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     SW_EXPECT_EQUAL( 300, static_cast<int32>( reader.readVarUint() ) );
     SW_EXPECT_EQUAL( -70000, static_cast<int32>( reader.readVarInt() ) );
     reader.alignToByte();
-    uint8 reads[3] = {};
-    SW_EXPECT_TRUE( reader.readBytes( reads, 3 ) );
-    SW_EXPECT_EQUAL( 250, reads[2] );
+    uint8 arrRead[3] = {};
+    SW_EXPECT_TRUE( reader.readBytes( arrRead, 3 ) );
+    SW_EXPECT_EQUAL( 250, arrRead[2] );
     SW_EXPECT_FALSE( reader.hasFailed() );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( reader.readBits( 32 ) ) );
     SW_EXPECT_TRUE( reader.hasFailed() );
 
     // 끝나지 않는 가변 정수.
-    const uint8 brokenArray[2] = { 0xFF, 0xFF };
-    BitReader   broken( brokenArray, 2 );
+    const uint8 arrBroken[2] = { 0xFF, 0xFF };
+    BitReader   broken( arrBroken, 2 );
     (void)broken.readVarUint(); // 넘침을 일으키는 것이 목적이다 — 아래 단언이 본다
     SW_EXPECT_TRUE( broken.hasFailed() );
 }
@@ -84,8 +84,8 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
  */
 SW_TEST_CASE( BitStreamTest, BitReaderRejectsNonFiniteFloatsAndTruncatedVarUint32 )
 {
-    const float32 nonFiniteArray[3] = { std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity(), -std::numeric_limits<float32>::infinity() };
-    for ( const float32 nonFinite : nonFiniteArray )
+    const float32 arrNonFinite[3] = { std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity(), -std::numeric_limits<float32>::infinity() };
+    for ( const float32 nonFinite : arrNonFinite )
     {
         BitWriter writer;
         writer.writeFloat( nonFinite );
@@ -101,8 +101,8 @@ SW_TEST_CASE( BitStreamTest, BitReaderRejectsNonFiniteFloatsAndTruncatedVarUint3
     }
 
     // 모자란 비트도 실패다.
-    const uint8 shortArray[2] = { 0, 0 };
-    BitReader   shortReader( shortArray, 2 );
+    const uint8 arrShort[2] = { 0, 0 };
+    BitReader   shortReader( arrShort, 2 );
     SW_EXPECT_EQUAL( 0.0f, shortReader.readFiniteFloat() );
     SW_EXPECT_TRUE( shortReader.hasFailed() );
 
@@ -267,8 +267,8 @@ SW_TEST_CASE( BitStreamTest, SkippedBytesLeaveTheFollowingPropertiesInPlace )
 {
     BitWriter writer;
     writer.writeVarUint( 3u );
-    const uint8 payloads[3] = { 9, 8, 7 };
-    writer.writeBytes( payloads, 3 );
+    const uint8 arrPayload[3] = { 9, 8, 7 };
+    writer.writeBytes( arrPayload, 3 );
     writer.writeVarUint( 4242u );
 
     BitReader   reader( writer.getBytes().data(), writer.getByteCount() );
@@ -330,8 +330,8 @@ SW_TEST_CASE( BitStreamTest, BlobRoundTripsAndRejectsOversize )
     SW_EXPECT_EQUAL( position, huge.getBitPosition() );
 
     // 가변 정수 비트 수는 실제로 쓴 비트와 같다(경계마다).
-    const uint64 values[] = { 0u, 1u, 127u, 128u, 16383u, 16384u, 0x1FFFFFu, 0x200000u, 0xFFFFFFFFu, 0xFFFFFFFFFFFFFFFFull };
-    for ( const uint64 value : values )
+    const uint64 arrValue[] = { 0u, 1u, 127u, 128u, 16383u, 16384u, 0x1FFFFFu, 0x200000u, 0xFFFFFFFFu, 0xFFFFFFFFFFFFFFFFull };
+    for ( const uint64 value : arrValue )
     {
         BitWriter varWriter;
         varWriter.writeVarUint( value );
@@ -382,11 +382,11 @@ SW_TEST_CASE( BitStreamTest, SecretWriterWritesTheSameBytesAndStaysSecret )
         const int32  bitCount = static_cast<int32>( value % 33u );
         plain.writeBits( value, bitCount );
         secret.writeBits( value, bitCount );
-        const uint8 byteArray[3] = { static_cast<uint8>( value ), static_cast<uint8>( value >> 8 ), static_cast<uint8>( value >> 16 ) };
+        const uint8 arrByte[3] = { static_cast<uint8>( value ), static_cast<uint8>( value >> 8 ), static_cast<uint8>( value >> 16 ) };
         plain.alignToByte();
         secret.alignToByte();
-        plain.writeBytes( byteArray, 3 );
-        secret.writeBytes( byteArray, 3 );
+        plain.writeBytes( arrByte, 3 );
+        secret.writeBytes( arrByte, 3 );
     }
     SW_EXPECT_TRUE( plain.getBytes() == secret.getBytes() );
 
@@ -457,7 +457,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
 {
     // 선 위의 비트 배치는 바꾸지 않는다 — 바이트 단위로 빨라진 쓰기가 옛 비트 단위 쓰기와 같은 바이트를 낸다.
     BitWriter   writer;
-    const uint8 rawArray[5] = { 1, 2, 3, 0xFE, 0x80 };
+    const uint8 arrRaw[5] = { 1, 2, 3, 0xFE, 0x80 };
     writer.writeBits( 5, 3 );
     writer.writeBool( true );
     writer.writeBits( 0xABCDE, 20 );
@@ -466,17 +466,17 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
     writer.writeBits( 1150, 11 ); // 바이트 경계가 아닌 11 비트 칸(1.5 를 -10..10 에서 0.01 간격으로 양자화한 번호)
     writer.writeVarUint( 300u );
     writer.writeVarInt( -12345 );
-    writer.writeBytes( rawArray, 5 ); // 바이트 경계가 아닌 곳
+    writer.writeBytes( arrRaw, 5 ); // 바이트 경계가 아닌 곳
     writer.writeBits( 0xFFFFFFFFu, 32 );
     writer.alignToByte();
-    writer.writeBytes( rawArray, 3 ); // 바이트 경계
-    const uint8 expectedArray[] = { 0xED, 0xCD, 0xAB, 0x5D, 0x00, 0x00, 0x50, 0x40, 0x7E, 0x64, 0x15, 0x88, 0x07, 0x0E,
+    writer.writeBytes( arrRaw, 3 ); // 바이트 경계
+    const uint8 arrExpected[] = { 0xED, 0xCD, 0xAB, 0x5D, 0x00, 0x00, 0x50, 0x40, 0x7E, 0x64, 0x15, 0x88, 0x07, 0x0E,
                                   0x08, 0x10, 0x18, 0xF0, 0x07, 0xFC, 0xFF, 0xFF, 0xFF, 0x07, 0x01, 0x02, 0x03 };
-    SW_REQUIRE_EQUAL( static_cast<int32>( sizeof( expectedArray ) ), writer.getByteCount() );
+    SW_REQUIRE_EQUAL( static_cast<int32>( sizeof( arrExpected ) ), writer.getByteCount() );
     SW_EXPECT_EQUAL( 216, writer.getBitCount() );
-    for ( size_t index = 0; index < sizeof( expectedArray ); ++index )
+    for ( size_t index = 0; index < sizeof( arrExpected ); ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<int32>( expectedArray[index] ), static_cast<int32>( writer.getBytes()[index] ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( arrExpected[index] ), static_cast<int32>( writer.getBytes()[index] ) );
     }
 
     // 무작위 — 폭 1..32 비트와 경계를 가리지 않는 바이트 덩어리를 섞어 쓰고 그대로 읽는다. 쓰기를 비워도 다시 쓸 수 있다.
@@ -484,40 +484,40 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
     for ( int32 round = 0; round < 500; ++round )
     {
         writer.clear();
-        uint32      values[48]{};
-        int32       widths[48]{};
-        uint8       blobs[48][6]{};
+        uint32      arrValue[48]{};
+        int32       arrWidth[48]{};
+        uint8       arrBlob[48][6]{};
         const int32 fieldCount = 1 + static_cast<int32>( nextBitStreamTestRandom( state ) % 48 );
         for ( int32 field = 0; field < fieldCount; ++field )
         {
             if ( nextBitStreamTestRandom( state ) % 4 == 0 )
             {
-                widths[field] = -static_cast<int32>( nextBitStreamTestRandom( state ) % 7 ); // 0..6 바이트
-                for ( int32 byteIndex = 0; byteIndex < -widths[field]; ++byteIndex )
+                arrWidth[field] = -static_cast<int32>( nextBitStreamTestRandom( state ) % 7 ); // 0..6 바이트
+                for ( int32 byteIndex = 0; byteIndex < -arrWidth[field]; ++byteIndex )
                 {
-                    blobs[field][byteIndex] = static_cast<uint8>( nextBitStreamTestRandom( state ) );
+                    arrBlob[field][byteIndex] = static_cast<uint8>( nextBitStreamTestRandom( state ) );
                 }
-                writer.writeBytes( blobs[field], -widths[field] );
+                writer.writeBytes( arrBlob[field], -arrWidth[field] );
                 continue;
             }
-            widths[field] = 1 + static_cast<int32>( nextBitStreamTestRandom( state ) % 32 );
-            values[field] = nextBitStreamTestRandom( state ) & ( widths[field] == 32 ? 0xFFFFFFFFu : ( 1u << widths[field] ) - 1u );
-            writer.writeBits( values[field], widths[field] );
+            arrWidth[field] = 1 + static_cast<int32>( nextBitStreamTestRandom( state ) % 32 );
+            arrValue[field] = nextBitStreamTestRandom( state ) & ( arrWidth[field] == 32 ? 0xFFFFFFFFu : ( 1u << arrWidth[field] ) - 1u );
+            writer.writeBits( arrValue[field], arrWidth[field] );
         }
         BitReader reader( writer.getBytes().data(), writer.getByteCount() );
         for ( int32 field = 0; field < fieldCount; ++field )
         {
-            if ( widths[field] <= 0 )
+            if ( arrWidth[field] <= 0 )
             {
-                uint8 reads[6]{};
-                SW_REQUIRE_TRUE( reader.readBytes( reads, -widths[field] ) );
-                for ( int32 byteIndex = 0; byteIndex < -widths[field]; ++byteIndex )
+                uint8 arrRead[6]{};
+                SW_REQUIRE_TRUE( reader.readBytes( arrRead, -arrWidth[field] ) );
+                for ( int32 byteIndex = 0; byteIndex < -arrWidth[field]; ++byteIndex )
                 {
-                    SW_REQUIRE_EQUAL( static_cast<int32>( blobs[field][byteIndex] ), static_cast<int32>( reads[byteIndex] ) );
+                    SW_REQUIRE_EQUAL( static_cast<int32>( arrBlob[field][byteIndex] ), static_cast<int32>( arrRead[byteIndex] ) );
                 }
                 continue;
             }
-            SW_REQUIRE_TRUE( reader.readBits( widths[field] ) == values[field] );
+            SW_REQUIRE_TRUE( reader.readBits( arrWidth[field] ) == arrValue[field] );
         }
         SW_REQUIRE_FALSE( reader.hasFailed() );
         SW_EXPECT_TRUE( reader.getBitsRemaining() < 8 );

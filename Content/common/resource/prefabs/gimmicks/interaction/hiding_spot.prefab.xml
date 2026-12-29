@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="HidingSpot">
 	<GameObject _schemaVersion="0" _name="HidingSpot" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 			                _bActive="true"
 			                _localPosition="0,0,0"
@@ -34,17 +34,17 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<SmartObjectComponent _localID="5375787612174973679" _componentName="SmartObjectComponent"
 			                      _bActive="true"
 			                      _smartObjectID="HidingSpot"
 			                      _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
-				<_claimants />
+				<_listClaimant />
 			</SmartObjectComponent>
 			<HidingSpotComponent _localID="16525640875737534310" _componentName="HidingSpotComponent" _bActive="true" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

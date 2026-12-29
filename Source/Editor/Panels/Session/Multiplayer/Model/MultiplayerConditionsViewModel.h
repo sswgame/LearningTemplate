@@ -65,7 +65,7 @@ namespace sw::editor
     /** @brief Conditions 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerConditionsViewState
     {
-        vector<string>           _presetLabels{};                 ///< 프리셋 단추 이름(엔진 프리셋 표의 순서 — `applyPreset` 의 번호)
+        vector<string>           _listPresetLabel{};              ///< 프리셋 단추 이름(엔진 프리셋 표의 순서 — `applyPreset` 의 번호)
         EditorNetEmulationParams _up{};                           ///< 대상의 보내는 쪽 패널 값
         EditorNetEmulationParams _down{};                         ///< 대상의 받는 쪽 패널 값
         uint8                    _bActive{ SW_FALSE };            ///< 세션이 돌고 대상이 있다 — 아니면 안내 한 줄만 그린다
@@ -118,9 +118,9 @@ namespace sw::editor
 
     private:
         PROPERTY( Transient )
-        vector<ProcessLink>     _links;
+        vector<ProcessLink>     _listLink;
         NetEmulationPresetTable _presetTable;
-        uint16                  _sessionPort;               ///< `_links` 가 맞춰진 세션(포트) — 바뀌면 지운다
+        uint16                  _sessionPort;               ///< `_listLink` 가 맞춰진 세션(포트) — 바뀌면 지운다
         uint8                   _bPresetTableAttempted : 1; ///< 표를 읽어 봤다(실패도 한 번만 알린다)
         uint8                   _bPresetTableFailed    : 1;
     };

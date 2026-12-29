@@ -33,7 +33,7 @@ namespace sw
     } // namespace
 
     MonsterHuntGameModeComponent::MonsterHuntGameModeComponent( GameObject& owner )
-        : GroundWalkGameModeComponent{ owner }, _pCatalog{}, _pChart{}, _pRecipes{}, _pItemCatalog{}, _pQuests{}, _questLog{}, _pSkillTreeCatalog{}, _skills{}, _bWeaknessKnown{ SW_FALSE }, _reserved{ 0 }, _bag{}, _run{}, _investigationEvents{}, _bestiaryEvents{}
+        : GroundWalkGameModeComponent{ owner }, _pCatalog{}, _pChart{}, _pRecipes{}, _pItemCatalog{}, _pQuests{}, _questLog{}, _pSkillTreeCatalog{}, _skills{}, _bWeaknessKnown{ SW_FALSE }, _reserved{ 0 }, _bag{}, _run{}, _listInvestigationEvent{}, _listBestiaryEvent{}
     {
     }
 
@@ -100,14 +100,14 @@ namespace sw
     bool MonsterHuntGameModeComponent::initializeBag()
     {
         _bag.emplace( *_pItemCatalog, _bagSlotCount ); // 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
-        const vector<hashed_string>& alcohols = _pCatalog->getAlchemy()._alcohols;
-        const bool                   bPacked  = _bag->addItem( _oil.key(), 1 ) == 1 && _bag->addItem( _potion.key(), 1 ) == 1 && alcohols.empty() == false && _bag->addItem( alcohols.front(), 1 ) == 1;
+        const vector<hashed_string>& listAlcohol = _pCatalog->getAlchemy()._listAlcohol;
+        const bool                   bPacked     = _bag->addItem( _oil.key(), 1 ) == 1 && _bag->addItem( _potion.key(), 1 ) == 1 && listAlcohol.empty() == false && _bag->addItem( listAlcohol.front(), 1 ) == 1;
         if ( _bomb.empty() == false && _bag->addItem( _bomb.key(), 1 ) != 1 )
         {
             SW_LOG_ERROR_ID( "MonsterHunt.BombNotPacked", "Monster hunt game mode: bomb '%#' does not fit %# slots - the contract does not open", _bomb.c_str(), _bagSlotCount );
             return false;
         }
-        for ( const CatalogKey<ItemDef>& item : _brewItems )
+        for ( const CatalogKey<ItemDef>& item : _listBrewItem )
         {
             if ( _bag->addItem( item.key(), 1 ) == 1 )
                 continue;
@@ -158,21 +158,21 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::initializeSkills()
     {
-        _learnedSkills.clear();
-        for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _mutagens )
+        _listLearnedSkill.clear();
+        for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _listMutagen )
         {
             if ( _pCatalog->findMutagen( mutagen.key() ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "MonsterHunt.UnknownMutagen", "Monster hunt game mode: the catalog has no mutagen '%#' - the contract does not open", mutagen.c_str() );
             return false;
         }
-        const utf8* const statNames[] = { _attackStat.c_str(), _pCatalog->getCombat()._intensityStat.c_str() }; // 판이 읽는 능력치 둘
-        if ( _pCatalog->validateStatNames( statNames ) == false )
+        const utf8* const arrStatName[] = { _attackStat.c_str(), _pCatalog->getCombat()._intensityStat.c_str() }; // 판이 읽는 능력치 둘
+        if ( _pCatalog->validateStatNames( arrStatName ) == false )
             return false;
         _skills.initialize( nullptr );
         if ( _skillTreeCatalog.empty() )
             return true;
-        if ( loadRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false || _pSkillTreeCatalog->validateStatNames( statNames ) == false )
+        if ( loadRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false || _pSkillTreeCatalog->validateStatNames( arrStatName ) == false )
             return false;
         const SkillTreeDef* const pTree = _pSkillTreeCatalog->find( _skillTree.key() );
         if ( pTree == nullptr )
@@ -190,9 +190,9 @@ namespace sw
         // 슬롯에 끼운(열린 그룹) 스킬만 능력치를 준다 — 배웠어도 빼면 빠진다. 변이원은 그 위에 더한다.
         outStats.clear();
         const SkillTreeDef* const pTree = _skills.getTree();
-        vector<hashed_string>     equippedList;
-        getMutagens().collectEquippedSkills( equippedList );
-        for ( const hashed_string& skillID : equippedList )
+        vector<hashed_string>     listEquipped;
+        getMutagens().collectEquippedSkills( listEquipped );
+        for ( const hashed_string& skillID : listEquipped )
         {
             const SkillDef* const pSkill = pTree != nullptr ? pTree->findSkill( skillID ) : nullptr;
             if ( pSkill != nullptr )
@@ -223,9 +223,9 @@ namespace sw
     {
         if ( _run.has_value() == false )
             return nullopt;
-        vector<hashed_string> equippedList;
-        getMutagens().collectEquippedSkills( equippedList );
-        return static_cast<int32>( equippedList.size() );
+        vector<hashed_string> listEquipped;
+        getMutagens().collectEquippedSkills( listEquipped );
+        return static_cast<int32>( listEquipped.size() );
     }
 
     string MonsterHuntGameModeComponent::describeStep() const
@@ -247,23 +247,23 @@ namespace sw
         const bool                bHunterActive = isStarted() && isAlive();
         if ( bHunterActive == false || pTree == nullptr )
             return false;
-        vector<hashed_string> equippedList;
-        requireRun()._mutagens.collectEquippedSkills( equippedList );
-        for ( const hashed_string& learnedID : _learnedSkills )
+        vector<hashed_string> listEquipped;
+        requireRun()._mutagens.collectEquippedSkills( listEquipped );
+        for ( const hashed_string& learnedID : _listLearnedSkill )
         {
             // 배우고도 슬롯에서 빠진 스킬(`submitUnequip`)은 새 스킬보다 먼저 다시 끼운다
-            if ( VectorUtil::contains( equippedList, learnedID ) || equipInFreeSlot( learnedID ) == false )
+            if ( VectorUtil::contains( listEquipped, learnedID ) || equipInFreeSlot( learnedID ) == false )
                 continue;
             getSoundQueue().queueEvent( _learnSound );
             SW_LOG_INFO_ID( "MonsterHunt.SkillEquipped", "[MonsterHunt] '%#' is back in a slot", learnedID.c_str() );
             refreshSignIntensity();
             return true;
         }
-        for ( const SkillDef& skill : pTree->_skills )
+        for ( const SkillDef& skill : pTree->_listSkill )
         {
             if ( _skills.rankUp( skill._id, getHunterLevel() ) != SkillResult::Ok )
                 continue;
-            _learnedSkills.push_back( skill._id );
+            _listLearnedSkill.push_back( skill._id );
             (void)equipInFreeSlot( skill._id ); // 슬롯이 없으면 배우기만 한다
             getSoundQueue().queueEvent( _learnSound );
             SW_LOG_INFO_ID( "MonsterHunt.SkillLearned", "[MonsterHunt] learned '%#' (%# points left)", skill._id.c_str(), _skills.getPoints() );
@@ -278,18 +278,18 @@ namespace sw
         if ( isStarted() == false || isAlive() == false )
             return false;
         MonsterHuntMutagens&  mutagens = requireRun()._mutagens;
-        vector<hashed_string> usedList;
+        vector<hashed_string> listUsed;
         for ( int32 group = 0; group < mutagens.getGroupCount(); ++group )
         {
-            usedList.push_back( mutagens.getMutagen( group ) );
+            listUsed.push_back( mutagens.getMutagen( group ) );
         }
         for ( int32 group = 0; group < mutagens.getGroupCount(); ++group )
         {
             if ( mutagens.getMutagen( group ).empty() == false )
                 continue;
-            for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _mutagens )
+            for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _listMutagen )
             {
-                if ( VectorUtil::contains( usedList, mutagen.key() ) || mutagens.equipMutagen( group, mutagen.key() ) != MonsterHuntSlotResult::Ok )
+                if ( VectorUtil::contains( listUsed, mutagen.key() ) || mutagens.equipMutagen( group, mutagen.key() ) != MonsterHuntSlotResult::Ok )
                     continue;
                 getSoundQueue().queueEvent( _mutagenSound );
                 SW_LOG_INFO_ID( "MonsterHunt.MutagenEquipped", "[MonsterHunt] mutagen '%#' in group %# matches %# skills", mutagen.c_str(), group, mutagens.countMatches( group ) );
@@ -341,16 +341,16 @@ namespace sw
         return float2::getDistance( getGroundPosition(), _monsterPosition );
     }
 
-    void MonsterHuntGameModeComponent::collectNearbyClues( vector<const MonsterHuntClueDef*>& outClues ) const
+    void MonsterHuntGameModeComponent::collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const
     {
-        getInvestigation().senseClues( getPlayerPosition()._value, _senseRadius, outClues );
+        getInvestigation().senseClues( getPlayerPosition()._value, _senseRadius, outListClue );
     }
 
     void MonsterHuntGameModeComponent::refreshWeaknessKnown()
     {
-        vector<const MonsterHuntWeakness*> weaknesses;
-        getBestiary().collectKnownWeaknesses( _monster.key(), weaknesses );
-        _bWeaknessKnown = weaknesses.empty() == false ? SW_TRUE : SW_FALSE;
+        vector<const MonsterHuntWeakness*> listWeakness;
+        getBestiary().collectKnownWeaknesses( _monster.key(), listWeakness );
+        _bWeaknessKnown = listWeakness.empty() == false ? SW_TRUE : SW_FALSE;
     }
 
     bool MonsterHuntGameModeComponent::openProgress()
@@ -402,17 +402,17 @@ namespace sw
     {
         if ( isMatchInProgress() == false )
             return false;
-        const vector<JobDef>& jobs  = _pCatalog->getJobTree()._jobs;
-        const int32           count = static_cast<int32>( jobs.size() );
-        int32                 start = 0; // 지금 직업의 다음 칸(직업이 없으면 처음)
+        const vector<JobDef>& listJob = _pCatalog->getJobTree()._listJob;
+        const int32           count   = static_cast<int32>( listJob.size() );
+        int32                 start   = 0; // 지금 직업의 다음 칸(직업이 없으면 처음)
         for ( int32 index = 0; index < count; ++index )
         {
-            if ( jobs[static_cast<size_t>( index )]._id == _progress._job.getMainJob() )
+            if ( listJob[static_cast<size_t>( index )]._id == _progress._job.getMainJob() )
                 start = index + 1;
         }
         for ( int32 offset = 0; offset < count; ++offset )
         {
-            const hashed_string& jobID = jobs[static_cast<size_t>( MathUtil::wrapIndex( start + offset, count ) )]._id;
+            const hashed_string& jobID = listJob[static_cast<size_t>( MathUtil::wrapIndex( start + offset, count ) )]._id;
             if ( jobID != _progress._job.getMainJob() && submitJob( jobID ) )
                 return true;
         }
@@ -476,9 +476,9 @@ namespace sw
         if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Investigate )
             return false;
         MonsterHuntInvestigation&         investigation = requireRun()._investigation;
-        vector<const MonsterHuntClueDef*> clues;
-        collectNearbyClues( clues );
-        for ( const MonsterHuntClueDef* pClue : clues )
+        vector<const MonsterHuntClueDef*> listClue;
+        collectNearbyClues( listClue );
+        for ( const MonsterHuntClueDef* pClue : listClue )
         {
             if ( investigation.investigate( pClue->_id, getPlayerPosition()._value ) != MonsterHuntClueResult::Found )
                 continue; // 감각 안이지만 아직 멀다
@@ -644,19 +644,19 @@ namespace sw
         if ( isStarted() == false || isAlive() == false )
             return false;
         MonsterHuntMutagens&  mutagens = requireRun()._mutagens;
-        vector<hashed_string> equippedList;
-        mutagens.collectEquippedSkills( equippedList );
-        if ( equippedList.empty() )
+        vector<hashed_string> listEquipped;
+        mutagens.collectEquippedSkills( listEquipped );
+        if ( listEquipped.empty() )
             return false;
         for ( int32 group = 0; group < mutagens.getGroupCount(); ++group )
         {
             const int32 slotCount = _pCatalog->getSlotGroups()[static_cast<size_t>( group )]._slotCount;
             for ( int32 slot = 0; slot < slotCount; ++slot )
             {
-                if ( mutagens.getSkill( group, slot ) == equippedList.front() )
+                if ( mutagens.getSkill( group, slot ) == listEquipped.front() )
                 {
                     mutagens.clearSlot( group, slot );
-                    SW_LOG_INFO_ID( "MonsterHunt.SkillUnequipped", "[MonsterHunt] '%#' leaves its slot", equippedList.front().c_str() );
+                    SW_LOG_INFO_ID( "MonsterHunt.SkillUnequipped", "[MonsterHunt] '%#' leaves its slot", listEquipped.front().c_str() );
                     refreshSignIntensity();
                     return true;
                 }
@@ -724,11 +724,11 @@ namespace sw
     void MonsterHuntGameModeComponent::reportEvents()
     {
         MonsterHuntGameState& run = requireRun();
-        _investigationEvents.clear();
-        run._investigation.pollEvents( _investigationEvents );
-        for ( const MonsterHuntInvestigationEvent& event : _investigationEvents )
+        _listInvestigationEvent.clear();
+        run._investigation.pollEvents( _listInvestigationEvent );
+        for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
         {
-            getSoundQueue().queueEvent( _investigationSounds[event._type] );
+            getSoundQueue().queueEvent( _arrInvestigationSound[event._type] );
             switch ( event._type )
             {
                 case MonsterHuntInvestigationEvent::Type::ClueFound:
@@ -759,11 +759,11 @@ namespace sw
             getSoundQueue().queueEvent( _questSound );
             SW_LOG_INFO_ID( "MonsterHunt.QuestCompleted", "[MonsterHunt] quest '%#' is done", event._questID.c_str() );
         }
-        _bestiaryEvents.clear();
-        run._bestiary.pollEvents( _bestiaryEvents );
-        if ( _bestiaryEvents.empty() == false )
+        _listBestiaryEvent.clear();
+        run._bestiary.pollEvents( _listBestiaryEvent );
+        if ( _listBestiaryEvent.empty() == false )
             refreshWeaknessKnown(); // 도감은 이 알림과 함께 바뀐다
-        for ( const MonsterHuntBestiaryEvent& event : _bestiaryEvents )
+        for ( const MonsterHuntBestiaryEvent& event : _listBestiaryEvent )
         {
             getSoundQueue().queueEvent( _knowledgeSound );
             if ( event._type == MonsterHuntBestiaryEvent::Type::KnowledgeRaised )
@@ -838,10 +838,10 @@ namespace sw
             updateHunt( frameTime );
     }
 
-    void MonsterHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
+    void MonsterHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( getMatchResult() == MatchResult::Win )
-            MinigameResultValue::addMoney( outValues, getHaggle().getFinalReward() );
+            MinigameResultValue::addMoney( outListValue, getHaggle().getFinalReward() );
     }
 
     void MonsterHuntGameModeComponent::serializeGameState( StateIO& io )
@@ -899,10 +899,10 @@ namespace sw
         if ( io.validate( bStateValid && bExtraValid ) == false )
             return;
         _run->_mutagens.setCharacterLevel( getHunterLevel() ); // 변이원 슬롯은 레벨을 싣지 않는다 — 훈련으로 오른 레벨까지 다시 건다
-        SkillTreeState skills;                                 // 배운 것은 상태 칸(`_learnedSkills`)이다 — 트리에 다시 건다
+        SkillTreeState skills;                                 // 배운 것은 상태 칸(`_listLearnedSkill`)이다 — 트리에 다시 건다
         skills.initialize( _skills.getTree() );
         skills.addPoints( _skillPoints );
-        for ( const hashed_string& skillID : _learnedSkills )
+        for ( const hashed_string& skillID : _listLearnedSkill )
         {
             if ( io.validate( skills.rankUp( skillID, getHunterLevel() ) == SkillResult::Ok ) == false ) // 트리가 바뀌어 배울 수 없는 저장은 거절한다
                 return;

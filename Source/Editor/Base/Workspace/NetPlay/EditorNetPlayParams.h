@@ -95,15 +95,15 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<EditorNetPlayPreset> _presets{};
+        vector<EditorNetPlayPreset> _listPreset{};
         PROPERTY( Required )
-        string _selectedPresetName{}; ///< 마지막으로 고른 프리셋. 비어 있으면 고른 것이 없다. 비어 있지 않으면 `_presets` 에 있어야 한다
+        string _selectedPresetName{}; ///< 마지막으로 고른 프리셋. 비어 있으면 고른 것이 없다. 비어 있지 않으면 `_listPreset` 에 있어야 한다
     };
 
     /** @brief 세션이 모은 로그 한 줄입니다. Multiplayer 창의 Session 탭도 이 줄을 값으로 받는다(MVVM 값 헤더라 여기 둔다). */
     struct EditorNetPlayLogLine
     {
         string _text;
-        int32  _processIndex{ 0 }; ///< `EditorNetPlaySessionSubsystem::getProcessLabel` · `MultiplayerSessionViewState::_processes` 의 번호
+        int32  _processIndex{ 0 }; ///< `EditorNetPlaySessionSubsystem::getProcessLabel` · `MultiplayerSessionViewState::_listProcess` 의 번호
     };
 } // namespace sw::editor

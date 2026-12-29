@@ -34,15 +34,15 @@ namespace
         }
 
         /** @brief 셰이더 `LightProbe::evaluateSphericalHarmonics` 와 같은 식으로 GPU 원소를 평가합니다(채널 하나). */
-        static float32 evaluateGPUChannel( const float4 ( &elements )[SH9Color::kGPUFloat4Count], uint32 channel, const float3& normal )
+        static float32 evaluateGPUChannel( const float4 ( &arrElement )[SH9Color::kGPUFloat4Count], uint32 channel, const float3& normal )
         {
-            const float4& linear    = elements[channel];
-            const float4& quadratic = elements[3 + channel];
-            const float32 squares[3]{ elements[6]._x, elements[6]._y, elements[6]._z };
+            const float4& linear    = arrElement[channel];
+            const float4& quadratic = arrElement[3 + channel];
+            const float32 arrSquare[3]{ arrElement[6]._x, arrElement[6]._y, arrElement[6]._z };
             const float32 linearTerm    = linear._x * normal._x + linear._y * normal._y + linear._z * normal._z + linear._w;
             const float32 quadraticTerm = quadratic._x * normal._x * normal._y + quadratic._y * normal._y * normal._z + quadratic._z * normal._z * normal._z +
                                           quadratic._w * normal._x * normal._z;
-            return linearTerm + quadraticTerm + squares[channel] * ( normal._x * normal._x - normal._y * normal._y );
+            return linearTerm + quadraticTerm + arrSquare[channel] * ( normal._x * normal._x - normal._y * normal._y );
         }
     };
 } // namespace
@@ -54,14 +54,14 @@ SW_TEST_CASE( SphericalHarmonicsTest, ConstantSkyIsTheSameInEveryDirection )
 {
     const sw::float3   sky{ 0.2f, 0.4f, 0.8f };
     const sw::SH9Color color       = sw::SH9Color::makeConstant( sky );
-    const sw::float3   normals[] = {
+    const sw::float3   arrNormal[] = {
         {1.0f, 0.0f,  0.0f},
         {0.0f, 1.0f,  0.0f},
         {0.0f, 0.0f, -1.0f},
         sw::float3{1.0f, 1.0f,  1.0f}
             .normalized()
     };
-    for ( const sw::float3& normal : normals )
+    for ( const sw::float3& normal : arrNormal )
     {
         const sw::float3 radiance   = color.evaluateRadiance( normal );
         const sw::float3 irradiance = color.evaluateIrradiance( normal );
@@ -114,7 +114,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
     const sw::SH9Color second = Internal::projectHemisphere( up, sw::float3{ 1.0f, 0.5f, 0.25f } );
     for ( uint32 index = 0; index < sw::SH9Color::kCoefficientCount; ++index )
     {
-        SW_EXPECT_EQUAL( first._coefficients[index], second._coefficients[index] );
+        SW_EXPECT_EQUAL( first._arrCoefficient[index], second._arrCoefficient[index] );
     }
     sw::SH9Color       sum = first;
     const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 0.1f, 0.1f, 0.1f } );
@@ -132,10 +132,10 @@ SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
     using Internal     = SH9ColorTestInternal;
     sw::SH9Color color = Internal::projectHemisphere( sw::float3{ 0.3f, 0.9f, 0.2f }.normalized(), sw::float3{ 0.9f, 0.6f, 0.3f } );
     color.add( sw::SH9Color::makeDirectional( sw::float3{ -0.5f, 0.2f, 0.8f }, sw::float3{ 0.4f, 0.8f, 1.2f } ) );
-    sw::float4 elements[sw::SH9Color::kGPUFloat4Count];
-    color.makeGPUElement( elements );
-    SW_EXPECT_NEAR( 0.0f, elements[6]._w, 0.0f );
-    const sw::float3 normals[] = {
+    sw::float4 arrElement[sw::SH9Color::kGPUFloat4Count];
+    color.makeGPUElement( arrElement );
+    SW_EXPECT_NEAR( 0.0f, arrElement[6]._w, 0.0f );
+    const sw::float3 arrNormal[] = {
         { 1.0f,  0.0f,  0.0f},
         { 0.0f, -1.0f,  0.0f},
         sw::float3{ 0.3f,  0.5f, -0.8f}
@@ -143,12 +143,12 @@ SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
         sw::float3{-0.7f,  0.1f,  0.7f}
             .normalized()
     };
-    for ( const sw::float3& normal : normals )
+    for ( const sw::float3& normal : arrNormal )
     {
         const sw::float3 expected = color.evaluateIrradiance( normal ) * ( 1.0f / sw::MathUtil::kPi );
-        SW_EXPECT_NEAR( expected._x, Internal::evaluateGPUChannel( elements, 0, normal ), 1e-4f );
-        SW_EXPECT_NEAR( expected._y, Internal::evaluateGPUChannel( elements, 1, normal ), 1e-4f );
-        SW_EXPECT_NEAR( expected._z, Internal::evaluateGPUChannel( elements, 2, normal ), 1e-4f );
+        SW_EXPECT_NEAR( expected._x, Internal::evaluateGPUChannel( arrElement, 0, normal ), 1e-4f );
+        SW_EXPECT_NEAR( expected._y, Internal::evaluateGPUChannel( arrElement, 1, normal ), 1e-4f );
+        SW_EXPECT_NEAR( expected._z, Internal::evaluateGPUChannel( arrElement, 2, normal ), 1e-4f );
     }
 }
 

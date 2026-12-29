@@ -28,16 +28,16 @@ namespace sw
         for ( uint32 boneIndex = 0; bSameShape && boneIndex < boneCount; ++boneIndex )
         {
             const SkeletonBone& bone = skeleton.getBone( boneIndex );
-            bSameShape               = inoutBones._names[boneIndex] == bone._name && inoutBones._parents[boneIndex] == bone._parentIndex;
+            bSameShape               = inoutBones._listName[boneIndex] == bone._name && inoutBones._listParent[boneIndex] == bone._parentIndex;
         }
         if ( bSameShape == false )
             makeBindBones( skeleton, inoutBones );
-        const vector<float4x4>& models = skeletalMesh.getModelSpaceTransforms();
-        if ( models.size() != static_cast<size_t>( boneCount ) )
+        const vector<float4x4>& listModel = skeletalMesh.getModelSpaceTransforms();
+        if ( listModel.size() != static_cast<size_t>( boneCount ) )
             return false;
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            inoutBones._models[boneIndex] = models[boneIndex];
+            inoutBones._listModel[boneIndex] = listModel[boneIndex];
         }
         return true;
     }

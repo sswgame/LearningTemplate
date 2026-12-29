@@ -1,7 +1,7 @@
 <!-- 컴포넌트 아이콘 표(EditorComponentIconTable). 메타(Icon= · IconColor=)가 없는 컴포넌트가 리플렉션 Category 로 여기서 맞는다.
      _icon 은 아이콘 표(editor/fonts/sw_editor_icons.glyphs.xml)의 이름, _color 는 테마 색 키 Component.<이름>(Content/editor/resource/theme/*.tokens.json)이다. -->
 <EditorComponentIconTable _defaultIcon="Component" _objectIcon="GameObject" _neutralColor="Neutral">
-	<_categories>
+	<_listCategory>
 		<EditorComponentCategoryIcon _category="Camera" _icon="Camera" _color="Camera" />
 		<EditorComponentCategoryIcon _category="Audio" _icon="Audio" _color="Audio" />
 		<EditorComponentCategoryIcon _category="Physics" _icon="Physics" _color="Physics" />
@@ -22,5 +22,5 @@
 		<EditorComponentCategoryIcon _category="Gimmick" _icon="Trigger" _color="Neutral" />
 		<EditorComponentCategoryIcon _category="Cinematics" _icon="Sequence" _color="Neutral" />
 		<EditorComponentCategoryIcon _category="Gameplay" _icon="Ability" _color="Neutral" />
-	</_categories>
+	</_listCategory>
 </EditorComponentIconTable>

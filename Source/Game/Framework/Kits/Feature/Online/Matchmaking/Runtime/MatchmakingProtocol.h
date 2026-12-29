@@ -114,7 +114,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbyList )
-        vector<LobbySnapshot> _lobbies{}; ///< 상한은 `PartyLobbyLimit::kMaxLobbyList` 와 같다
+        vector<LobbySnapshot> _listLobby{}; ///< 상한은 `PartyLobbyLimit::kMaxLobbyList` 와 같다
         PROPERTY()
         MatchmakingResult _result{ MatchmakingResult::Ok }; ///< 모르는 모드면 `UnknownMode`
     };

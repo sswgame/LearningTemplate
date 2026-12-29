@@ -223,8 +223,8 @@ namespace sw
 
         /** @brief 선분 @p from → @p to 가 이 벽을 지나면 true 입니다. 가장자리에 닿아도 지난 것이고, 길이가 없는 선분은 그 점이 벽 안인지입니다. */
         bool isCrossedBy( const float2& from, const float2& to ) const;
-        /** @brief 네 모서리에서 @p margin 만큼 밖으로 나간 점을 @p inoutCorners 에 더합니다(벽을 돌아가는 길의 마디). */
-        void appendCorners( float32 margin, vector<float2>& inoutCorners ) const;
+        /** @brief 네 모서리에서 @p margin 만큼 밖으로 나간 점을 @p inoutListCorner 에 더합니다(벽을 돌아가는 길의 마디). */
+        void appendCorners( float32 margin, vector<float2>& inoutListCorner ) const;
     };
 
     /** @brief 뒤질 수 있는 상자 하나입니다. */
@@ -311,9 +311,9 @@ namespace sw
 
         const ExtractionRaidRules&             getRules() const { return _rules; }
         const ExtractionRaidBaseDef&           getBase() const { return _base; }
-        const vector<ExtractionRaidSupplyDef>& getSupplies() const { return _supplies; }
+        const vector<ExtractionRaidSupplyDef>& getSupplies() const { return _listSupply; }
         const vector<ExtractionRaidExitDef>&   getExits() const { return _exitCatalog.getAll(); }
-        const vector<ExtractionRaidWallDef>&   getWallDefs() const { return _walls; }
+        const vector<ExtractionRaidWallDef>&   getWallDefs() const { return _listWall; }
         const vector<ExtractionRaidCrateDef>&  getCrateDefs() const { return _crateCatalog.getAll(); }
         const vector<ExtractionRaidBotDef>&    getBots() const { return _botCatalog.getAll(); }
         /** @brief 선분 @p from → @p to 사이에 벽이 있으면 true 입니다. 시야 · 탄 · 걸음이 함께 쓰는 하나뿐인 가림 판정입니다. */
@@ -333,9 +333,9 @@ namespace sw
         XMLCatalogFieldList<ExtractionRaidCatalog> _elementRows{};
         ExtractionRaidRules                        _rules{ _elementRows.addRequired<&ExtractionRaidCatalog::_rules>( "Rules" ) };
         ExtractionRaidBaseDef                      _base{ _elementRows.addRequired<&ExtractionRaidCatalog::_base>( "Base" ) };
-        vector<ExtractionRaidSupplyDef>            _supplies{ _elementRows.add<&ExtractionRaidCatalog::_supplies>( "Supply" ) };
+        vector<ExtractionRaidSupplyDef>            _listSupply{ _elementRows.add<&ExtractionRaidCatalog::_listSupply>( "Supply" ) };
         GameCatalog<ExtractionRaidExitDef>         _exitCatalog{ _elementRows.add<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ) };
-        vector<ExtractionRaidWallDef>              _walls{ _elementRows.add<&ExtractionRaidCatalog::_walls>( "Wall" ) };
+        vector<ExtractionRaidWallDef>              _listWall{ _elementRows.add<&ExtractionRaidCatalog::_listWall>( "Wall" ) };
         GameCatalog<ExtractionRaidCrateDef>        _crateCatalog{ _elementRows.add<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ) };
         GameCatalog<ExtractionRaidBotDef>          _botCatalog{ _elementRows.add<&ExtractionRaidCatalog::_botCatalog>( "Bot" ) };
     };

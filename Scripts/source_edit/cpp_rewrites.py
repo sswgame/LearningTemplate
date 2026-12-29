@@ -57,7 +57,7 @@ def _find_call_open(code: str, index: int) -> int | None:
 
 def _split_arguments(code: str, open_index: int) -> list[tuple[int, int]]:
     """`(` 에서 닫는 `)` 까지 맨 바깥 쉼표로 나눈 인자의 (시작, 끝) 목록."""
-    spans: list[tuple[int, int]] = []
+    list_span: list[tuple[int, int]] = []
     depth = 0
     start = open_index + 1
     for position in range(open_index + 1, len(code)):
@@ -66,13 +66,13 @@ def _split_arguments(code: str, open_index: int) -> list[tuple[int, int]]:
             depth += 1
         elif char in ")]}":
             if depth == 0:
-                spans.append((start, position))
-                return spans
+                list_span.append((start, position))
+                return list_span
             depth -= 1
         elif char == "," and depth == 0:
-            spans.append((start, position))
+            list_span.append((start, position))
             start = position + 1
-    return spans
+    return list_span
 
 
 def _find_literals(text: str, start: int, end: int) -> list[tuple[int, int]]:
@@ -85,25 +85,25 @@ def _plan_site(text: str, code: str, pair: re.Match[str]) -> tuple[list[Edit], s
     open_index = _find_call_open(code, pair.start())
     if open_index is None:
         return "감싼 부르기를 못 찾음"
-    argument_list = _split_arguments(code, open_index)
-    message_index = next((index for index, (start, end) in enumerate(argument_list) if start <= pair.start() < end), None)
-    if message_index is None or message_index + 1 >= len(argument_list) or argument_list[message_index + 1][1] < pair.end():
+    list_argument = _split_arguments(code, open_index)
+    message_index = next((index for index, (start, end) in enumerate(list_argument) if start <= pair.start() < end), None)
+    if message_index is None or message_index + 1 >= len(list_argument) or list_argument[message_index + 1][1] < pair.end():
         return "두 인자가 한 부르기의 이웃 인자가 아님"
     format_index = None
     for index in range(message_index - 1, -1, -1):
-        start, end = argument_list[index]
+        start, end = list_argument[index]
         if code[start:end].replace('"', "").strip() == "" and "%" in text[start:end]:   # strip_code 는 따옴표를 남기고 몸통만 지운다
             format_index = index
             break
     if format_index is None:
         return "서식 글이 리터럴이 아님"
-    literals = _find_literals(text, *argument_list[format_index])
-    placeholders = [(match.start(), match.end(), match.group(0)) for start, end in literals for match in PLACEHOLDER.finditer(text, start, end) if match.group(0) != "%%"]
-    if len(placeholders) != len(argument_list) - format_index - 1:
+    list_literal = _find_literals(text, *list_argument[format_index])
+    list_placeholder = [(match.start(), match.end(), match.group(0)) for start, end in list_literal for match in PLACEHOLDER.finditer(text, start, end) if match.group(0) != "%%"]
+    if len(list_placeholder) != len(list_argument) - format_index - 1:
         return "서식 자리 수와 인자 수가 어긋남"
     slot = message_index - format_index - 1
-    (first_start, first_end, first), (second_start, second_end, second) = placeholders[slot], placeholders[slot + 1]
-    literal_end = next(end for start, end in literals if start <= first_start < end)
+    (first_start, first_end, first), (second_start, second_end, second) = list_placeholder[slot], list_placeholder[slot + 1]
+    literal_end = next(end for start, end in list_literal if start <= first_start < end)
     if first != "%#" or second != "%#" or second_end > literal_end:
         return "두 자리가 한 리터럴의 `%#` 둘이 아님"
     separator = text[first_end:second_start]
@@ -120,24 +120,24 @@ def _plan_site(text: str, code: str, pair: re.Match[str]) -> tuple[list[Edit], s
 def rewrite_text(text: str) -> tuple[str, list[str], list[tuple[int, str]]]:
     """바꾼 글, 바꾼 자리의 사이 글 목록, 못 바꾼 자리의 (줄, 까닭) 목록."""
     code = strip_code(text)
-    edits: list[Edit] = []
-    separators: list[str] = []
-    left_list: list[tuple[int, str]] = []
-    pair_spans: list[tuple[int, int]] = []
+    list_edit: list[Edit] = []
+    list_separator: list[str] = []
+    list_left: list[tuple[int, str]] = []
+    list_pair_span: list[tuple[int, int]] = []
     for pair in PAIR.finditer(code):
-        pair_spans.append((pair.start(), pair.end()))
+        list_pair_span.append((pair.start(), pair.end()))
         planned = _plan_site(text, code, pair)
         if isinstance(planned, str):
-            left_list.append((get_line_of(text, pair.start()), planned))
+            list_left.append((get_line_of(text, pair.start()), planned))
             continue
-        edits.extend(planned[0])
-        separators.append(planned[1])
+        list_edit.extend(planned[0])
+        list_separator.append(planned[1])
     for loose in LOOSE_PAIR.finditer(code):
-        if not any(start <= loose.start() < end for start, end in pair_spans):
-            left_list.append((get_line_of(text, loose.start()), "받는 식이 둘이 다르거나 모양을 못 읽음"))
-    for edit in sorted(edits, key=lambda item: item.start, reverse=True):
+        if not any(start <= loose.start() < end for start, end in list_pair_span):
+            list_left.append((get_line_of(text, loose.start()), "받는 식이 둘이 다르거나 모양을 못 읽음"))
+    for edit in sorted(list_edit, key=lambda item: item.start, reverse=True):
         text = text[:edit.start] + edit.text + text[edit.end:]
-    return text, separators, left_list
+    return text, list_separator, list_left
 
 
 def _count_sites(text: str) -> int:
@@ -162,32 +162,32 @@ class ErrorTextCommand(Command):
         parser.add_argument("--dry-run", action="store_true", help="고치지 않고 수 · 사이 글 · 못 바꾼 자리만 찍는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        root_list = [Path(path) if Path(path).is_absolute() else context.root / path for path in args.paths] or [context.root / "Source", context.root / "Test"]
-        file_list = sorted({file for root in root_list for file in ([root] if root.is_file() else root.rglob("*")) if file.suffix in (".h", ".cpp", ".inl")})
+        list_root = [Path(path) if Path(path).is_absolute() else context.root / path for path in args.paths] or [context.root / "Source", context.root / "Test"]
+        list_file = sorted({file for root in list_root for file in ([root] if root.is_file() else root.rglob("*")) if file.suffix in (".h", ".cpp", ".inl")})
         before = after = 0
-        separator_map: dict[str, int] = {}
-        left_list: list[str] = []
+        map_separator: dict[str, int] = {}
+        list_left: list[str] = []
         changed = 0
-        for file in file_list:
+        for file in list_file:
             text = file.read_bytes().decode("utf-8")   # 줄 끝(CRLF)을 그대로 둔다
             count = _count_sites(text)
             if count == 0:
                 continue
             before += count
-            rewritten, file_separators, file_left_list = rewrite_text(text)
-            for separator in file_separators:
-                separator_map[separator] = separator_map.get(separator, 0) + 1
+            rewritten, list_file_separator, list_file_left = rewrite_text(text)
+            for separator in list_file_separator:
+                map_separator[separator] = map_separator.get(separator, 0) + 1
             relative = file.relative_to(context.root).as_posix()
-            left_list.extend(f"{relative}:{line}: {reason}" for line, reason in file_left_list)
+            list_left.extend(f"{relative}:{line}: {reason}" for line, reason in list_file_left)
             after += _count_sites(rewritten)
             if rewritten != text:
                 changed += 1
                 if not args.dry_run:
                     file.write_bytes(rewritten.encode("utf-8"))
         print(f"[error-text] 펼친 자리 {before} → {after}, 바꾼 파일 {changed}{' (dry-run)' if args.dry_run else ''}")
-        for separator, count in sorted(separator_map.items(), key=lambda item: -item[1]):
+        for separator, count in sorted(map_separator.items(), key=lambda item: -item[1]):
             print(f"  사이 글 '{separator}': {count}")
-        for line in left_list:
+        for line in list_left:
             print(f"  손으로: {line}")
         return ExitCode.PASSED
 
@@ -215,27 +215,27 @@ class MergeNamespacesCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root.resolve()
-        root_list = [(root / path).resolve() for path in args.paths] or [root / "Source", root / "Test"]
-        file_list = sorted({file for start in root_list for file in ([start] if start.is_file() else start.rglob("*"))})
+        list_root = [(root / path).resolve() for path in args.paths] or [root / "Source", root / "Test"]
+        list_file = sorted({file for start in list_root for file in ([start] if start.is_file() else start.rglob("*"))})
         counts: collections.Counter[str] = collections.Counter()
         gap_reasons: collections.Counter[str] = collections.Counter()
         file_reasons: collections.Counter[str] = collections.Counter()
         merged_gaps = 0
-        for file in file_list:
+        for file in list_file:
             relative = file.relative_to(root).as_posix()
             if is_our_cpp(relative) is False:
                 continue
             raw = file.read_bytes().decode("utf-8")
             text = raw.replace("\r\n", "\n")
-            gaps = find_gap_list(text)
-            if gaps is None:
+            list_gap = find_gap_list(text)
+            if list_gap is None:
                 if text.count("namespace sw") > 2:   # 블록 하나는 여는 줄 · 닫는 주석 둘이다
                     counts["못 합침"] += 1
                     file_reasons[BRACE_MISMATCH] += 1
                     if args.list:
                         print(f"  못 합침: {relative}: {BRACE_MISMATCH}")
                 continue
-            if not gaps:
+            if not list_gap:
                 continue
             try:
                 merged, merged_count = merge_text(text)

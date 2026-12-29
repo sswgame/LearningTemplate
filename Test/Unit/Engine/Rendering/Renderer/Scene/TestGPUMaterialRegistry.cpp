@@ -45,17 +45,17 @@ SW_TEST_CASE( GPUMaterialRegistryTest, TagOnlyVariantsSharePSOHash )
 {
     MaterialPSOWarmEntry entry;
     entry._shaderPath      = "engine/shaders/mesh.hlsl";
-    entry._defines         = { "MATERIAL_TEXTURE_SLOTS=4" };
+    entry._listDefine         = { "MATERIAL_TEXTURE_SLOTS=4" };
     entry._permutationHash = 1;
     const uint64 psoHash   = GPUMaterialRegistry::makeShaderPermutation( entry, false )._psoHash;
 
     MaterialPSOWarmEntry tagged = entry;
-    tagged._defines.push_back( kMaterialOutlineDefine );
+    tagged._listDefine.push_back( kMaterialOutlineDefine );
     tagged._permutationHash = 2; // 배치 키는 표지로 갈린다
     SW_EXPECT_EQUAL( psoHash, GPUMaterialRegistry::makeShaderPermutation( tagged, false )._psoHash );
 
     MaterialPSOWarmEntry switched = entry;
-    switched._defines.push_back( "USE_EMISSIVE=1" );
+    switched._listDefine.push_back( "USE_EMISSIVE=1" );
     SW_EXPECT_NOT_EQUAL( psoHash, GPUMaterialRegistry::makeShaderPermutation( switched, false )._psoHash );
 
     MaterialPSOWarmEntry overridden                    = entry;

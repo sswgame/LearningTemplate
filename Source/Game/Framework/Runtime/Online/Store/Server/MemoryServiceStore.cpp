@@ -34,7 +34,7 @@ namespace sw
                 }
 
             protected:
-                ServiceStoreResult listRecords( const hashed_string& /*table*/, const ServiceListQuery& /*query*/, vector<ServiceRecord>& /*outRecords*/ ) override
+                ServiceStoreResult listRecords( const hashed_string& /*table*/, const ServiceListQuery& /*query*/, vector<ServiceRecord>& /*outListRecord*/ ) override
                 {
                     return ServiceStoreResult::Unavailable;
                 }
@@ -48,7 +48,7 @@ namespace sw
 
     MemoryServiceDatabase::MemoryServiceDatabase()
         : _mutex{}
-        , _tableMap{}
+        , _mapTable{}
         , _commitVersion{ 0 }
         , _commitCount{ 0 }
         , _faultSkipCount{ 0 }
@@ -74,21 +74,21 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    ServiceStoreResult MemoryServiceDatabase::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords )
+    ServiceStoreResult MemoryServiceDatabase::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
         if ( table.empty() || query.isWellFormed() == false )
             return ServiceStoreResult::Invalid;
         ScopedLock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
             return ServiceStoreResult::Unavailable;
-        listLocked( table, query, ListContent::Full, outRecords );
+        listLocked( table, query, ListContent::Full, outListRecord );
         return ServiceStoreResult::Ok;
     }
 
-    void MemoryServiceDatabase::listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outRecords ) const
+    void MemoryServiceDatabase::listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const
     {
-        const auto tableIt = _tableMap.find( table );
-        if ( tableIt == _tableMap.end() )
+        const auto tableIt = _mapTable.find( table );
+        if ( tableIt == _mapTable.end() )
             return;
         const string_view keyPrefix  = query._keyPrefix;
         const string_view cursorKey  = query._cursorKey;
@@ -97,7 +97,7 @@ namespace sw
         int32             addedCount = 0;
         const auto        append     = [&]( const Table::value_type& item )
         {
-            ServiceRecord& record = outRecords.emplace_back();
+            ServiceRecord& record = outListRecord.emplace_back();
             record._key           = item.first;
             if ( content == ListContent::Full )
                 accessBytes( record ) = item.second._bytes;
@@ -150,15 +150,15 @@ namespace sw
             {
                 case ServiceWrite::Type::Put:
                 {
-                    Entry& entry   = _tableMap[write._table][write._key];
+                    Entry& entry   = _mapTable[write._table][write._key];
                     entry._bytes   = accessBytes( write );
                     entry._version = _commitVersion;
                     break;
                 }
                 case ServiceWrite::Type::Erase:
                 {
-                    const auto tableIt = _tableMap.find( write._table );
-                    if ( tableIt != _tableMap.end() )
+                    const auto tableIt = _mapTable.find( write._table );
+                    if ( tableIt != _mapTable.end() )
                         tableIt->second.erase( write._key );
                     break;
                 }
@@ -193,27 +193,27 @@ namespace sw
     int32 MemoryServiceDatabase::countRecords( const hashed_string& table ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        tableIt = _tableMap.find( table );
-        return tableIt == _tableMap.end() ? 0 : static_cast<int32>( tableIt->second.size() );
+        const auto        tableIt = _mapTable.find( table );
+        return tableIt == _mapTable.end() ? 0 : static_cast<int32>( tableIt->second.size() );
     }
 
     uint64 MemoryServiceDatabase::computeContentHash() const
     {
         ScopedLock<mutex>     lock{ _mutex };
-        vector<hashed_string> tables;
-        tables.reserve( _tableMap.size() );
-        for ( const auto& [table, entries] : _tableMap )
+        vector<hashed_string> listTable;
+        listTable.reserve( _mapTable.size() );
+        for ( const auto& [table, entries] : _mapTable )
         {
             if ( entries.empty() == false )
-                tables.push_back( table );
+                listTable.push_back( table );
         }
-        VectorUtil::sort( tables, HashedStringLexicalLess{} );
+        VectorUtil::sort( listTable, HashedStringLexicalLess{} );
         // 칸마다 길이를 앞에 둔다. 이어 붙이기만 하면 키 "ab" + 값 "c" 와 키 "a" + 값 "bc" 가 같은 해시가 된다.
         Hasher hasher;
-        for ( const hashed_string& table : tables )
+        for ( const hashed_string& table : listTable )
         {
             hasher.add( table );
-            for ( const auto& [key, entry] : _tableMap.find( table )->second )
+            for ( const auto& [key, entry] : _mapTable.find( table )->second )
             {
                 hasher.add( key, TextCase::Exact );
                 hasher.add( static_cast<uint64>( entry._bytes.size() ) );
@@ -238,8 +238,8 @@ namespace sw
 
     const MemoryServiceDatabase::Entry* MemoryServiceDatabase::findEntry( const hashed_string& table, string_view key ) const
     {
-        const auto tableIt = _tableMap.find( table );
-        if ( tableIt == _tableMap.end() )
+        const auto tableIt = _mapTable.find( table );
+        if ( tableIt == _mapTable.end() )
             return nullptr;
         const auto entryIt = tableIt->second.find( key );
         return entryIt == tableIt->second.end() ? nullptr : &entryIt->second;
@@ -249,16 +249,16 @@ namespace sw
     {
         if ( transaction.isWellFormed() == false )
             return ServiceStoreResult::Invalid;
-        const vector<ServiceWrite>& writes = transaction.getWrites();
-        for ( size_t writeIndex = 0; writeIndex < writes.size(); ++writeIndex )
+        const vector<ServiceWrite>& listWrite = transaction.getWrites();
+        for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
         {
-            const ServiceWrite& write = writes[writeIndex];
+            const ServiceWrite& write = listWrite[writeIndex];
             if ( write._type == ServiceWrite::Type::RequireRange )
             {
                 // 쓰기를 적용하기 전에 잠금 안에서 범위를 다시 읽는다 — 이 트랜잭션의 쓰기는 견줄 대상이 아니다
-                vector<ServiceRecord> records;
-                listLocked( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, ListContent::KeyVersion, records );
-                if ( ServiceTransaction::computeRangeDigest( records, 0 ) != write._range._digest )
+                vector<ServiceRecord> listRecord;
+                listLocked( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, ListContent::KeyVersion, listRecord );
+                if ( ServiceTransaction::computeRangeDigest( listRecord, 0 ) != write._range._digest )
                 {
                     outInfo._conflictIndex = static_cast<int32>( writeIndex );
                     return ServiceStoreResult::Conflict;
@@ -281,7 +281,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ source._mutex };
         ScopedLock<mutex> copyLock{ _copy._mutex }; // 사본은 아직 아무도 보지 않지만 잠금 규칙(`SW_GUARDED_BY`)을 지킨다
-        _copy._tableMap      = source._tableMap;
+        _copy._mapTable      = source._mapTable;
         _copy._commitVersion = source._commitVersion;
     }
 
@@ -290,9 +290,9 @@ namespace sw
         return _copy.readRecord( table, key, outRecord );
     }
 
-    ServiceStoreResult MemoryServiceSnapshot::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords )
+    ServiceStoreResult MemoryServiceSnapshot::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
-        return _copy.listRecords( table, query, outRecords );
+        return _copy.listRecords( table, query, outListRecord );
     }
 
     ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& /*transaction*/, ServiceCommitResult* /*pOutInfo*/ )
@@ -302,7 +302,7 @@ namespace sw
 
     MemoryServiceStore::MemoryServiceStore( MemoryServiceDatabase* pDatabase )
         : _mutex{}
-        , _completedList{}
+        , _listCompleted{}
         , _pDatabase{ pDatabase }
         , _bShutdown{ SW_FALSE }
     {
@@ -312,7 +312,7 @@ namespace sw
     {
         // 회수하지 않은 일은 complete 없이 버린다 — 서비스가 먼저 종료해 complete 가 가리킬 곳이 없다(SQL 구현도 같다).
         ScopedLock<mutex> lock{ _mutex };
-        _completedList.clear();
+        _listCompleted.clear();
     }
 
     void MemoryServiceStore::submit( unique_ptr<ServiceStoreJob> job )
@@ -342,29 +342,29 @@ namespace sw
             }
         }
         ScopedLock<mutex> lock{ _mutex };
-        _completedList.push_back( std::move( job ) );
+        _listCompleted.push_back( std::move( job ) );
     }
 
     int32 MemoryServiceStore::pollCompletions()
     {
         // complete 안에서 새 일을 맡길 수 있다 — 꺼낸 목록을 따로 돌고, 새로 쌓인 것은 다음 poll 이 회수한다(SQL 구현과 같은 순서 약속).
-        vector<unique_ptr<ServiceStoreJob>> readyList;
+        vector<unique_ptr<ServiceStoreJob>> listReady;
         {
             ScopedLock<mutex> lock{ _mutex };
-            readyList.swap( _completedList );
+            listReady.swap( _listCompleted );
         }
-        for ( unique_ptr<ServiceStoreJob>& job : readyList )
+        for ( unique_ptr<ServiceStoreJob>& job : listReady )
         {
             ScopedLogContext scope( job->getLogContext() ); // 문맥 없는 스레드에서 거둬도 맡긴 요청의 꼬리표로
             job->complete();
         }
-        return static_cast<int32>( readyList.size() );
+        return static_cast<int32>( listReady.size() );
     }
 
     int32 MemoryServiceStore::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _completedList.size() );
+        return static_cast<int32>( _listCompleted.size() );
     }
 
     void MemoryServiceStore::shutdown()

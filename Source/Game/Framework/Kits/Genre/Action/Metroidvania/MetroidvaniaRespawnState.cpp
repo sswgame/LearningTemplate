@@ -136,7 +136,7 @@ namespace sw
         MetroidvaniaKillRecord record;
         record._spawnID = spawnID;
         record._bBoss   = pEnemy->_bBoss ? SW_TRUE : SW_FALSE;
-        _kills.push_back( record );
+        _listKill.push_back( record );
         _pWallet->add( getCurrencyName(), pEnemy->_currency );
         if ( pEnemy->_lootTable.empty() == false )
             (void)_pLoot->roll( pEnemy->_lootTable, random, outDrops );
@@ -151,12 +151,12 @@ namespace sw
 
     bool MetroidvaniaRespawnState::isSpawnAlive( const hashed_string& spawnID ) const
     {
-        return VectorUtil::containsBy<&MetroidvaniaKillRecord::_spawnID>( _kills, spawnID ) == false;
+        return VectorUtil::containsBy<&MetroidvaniaKillRecord::_spawnID>( _listKill, spawnID ) == false;
     }
 
-    void MetroidvaniaRespawnState::pollEvents( vector<MetroidvaniaDeathRestEvent>& outEvents )
+    void MetroidvaniaRespawnState::pollEvents( vector<MetroidvaniaDeathRestEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void MetroidvaniaRespawnState::refreshWorld( HealthStateMachine& healthMachine )
@@ -164,7 +164,7 @@ namespace sw
         healthMachine.respawn();
         _flaskCharges = _flaskMaxCharges;
         // 보스는 남기고 나머지 적은 모두 다시 나온다.
-        VectorUtil::removeIf( _kills, []( const MetroidvaniaKillRecord& record )
+        VectorUtil::removeIf( _listKill, []( const MetroidvaniaKillRecord& record )
         { return record._bBoss == SW_FALSE; } );
     }
 
@@ -190,7 +190,7 @@ namespace sw
         if ( io.isReading() )
         {
             // 같은 위치를 두 번 쓰러뜨릴 수는 없다.
-            io.validate( VectorUtil::findDuplicateBy<&MetroidvaniaKillRecord::_spawnID>( _kills ) == nullptr );
+            io.validate( VectorUtil::findDuplicateBy<&MetroidvaniaKillRecord::_spawnID>( _listKill ) == nullptr );
             // 쉰 곳은 모두 쉬는 지점이어야 한다(안쪽 반사 구조체는 범위만 검사된다 — 칸 사이 규칙은 `isConsistent`).
             io.validate( _checkpoints.isConsistent() );
             for ( const CheckpointRecord& record : _checkpoints.getActivated() )

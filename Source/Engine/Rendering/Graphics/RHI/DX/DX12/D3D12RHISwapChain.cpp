@@ -13,8 +13,8 @@ namespace sw
 {
     D3D12RHISwapChain::D3D12RHISwapChain()
         : _renderThread{}
-        , _backBuffers{}
-        , _backBufferRTVs{}
+        , _listBackBuffer{}
+        , _listBackBufferRTV{}
         , _ownedRTVHeap{}
         , _pBarrierWatcher{ nullptr }
         , _bufferCount{ 2 }
@@ -101,21 +101,21 @@ namespace sw
         if ( bCannotCreateBackBuffers )
             return;
 
-        _backBuffers.resize( _bufferCount );
-        _backBufferRTVs.resize( _bufferCount );
+        _listBackBuffer.resize( _bufferCount );
+        _listBackBufferRTV.resize( _bufferCount );
         D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle( pRTVHeap->GetCPUDescriptorHandleForHeapStart() );
 
         for ( uint32 bufferIndex = 0; bufferIndex < _bufferCount; ++bufferIndex )
         {
-            const HRESULT getHr = getNative()->GetBuffer( bufferIndex, IID_PPV_ARGS( _backBuffers[bufferIndex].GetAddressOf() ) );
+            const HRESULT getHr = getNative()->GetBuffer( bufferIndex, IID_PPV_ARGS( _listBackBuffer[bufferIndex].GetAddressOf() ) );
             if ( FAILED( getHr ) )
             {
                 SW_LOG_ERROR_ID( "D3D12.GetBufferFailedHrX", "GetBuffer(%#) failed hr=0x%#", bufferIndex, static_cast<uint32>( getHr ) );
                 releaseBackBuffers();
                 return;
             }
-            pDevice->CreateRenderTargetView( _backBuffers[bufferIndex].Get(), nullptr, rtvHandle );
-            _backBufferRTVs[bufferIndex] = rtvHandle;
+            pDevice->CreateRenderTargetView( _listBackBuffer[bufferIndex].Get(), nullptr, rtvHandle );
+            _listBackBufferRTV[bufferIndex] = rtvHandle;
             rtvHandle.ptr += rtvDescriptorSize;
         }
     }
@@ -123,12 +123,12 @@ namespace sw
     void D3D12RHISwapChain::releaseBackBuffers()
     {
         _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
-        for ( Microsoft::WRL::ComPtr<ID3D12Resource>& backBuffer : _backBuffers )
+        for ( Microsoft::WRL::ComPtr<ID3D12Resource>& backBuffer : _listBackBuffer )
         {
             backBuffer.Reset();
         }
-        _backBuffers.clear();
-        _backBufferRTVs.clear();
+        _listBackBuffer.clear();
+        _listBackBufferRTV.clear();
     }
 
     bool D3D12RHISwapChain::resize( const RHISurfaceRotation& rotation )
@@ -173,7 +173,7 @@ namespace sw
         if ( _pBarrierWatcher != nullptr )
             _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
 
-        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeTransitionBarrier( _backBuffers[_backBufferIndex].Get(), stateBefore, stateAfter );
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeTransitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
         pCmdList->ResourceBarrier( 1, &barrier );
     }
 
@@ -192,15 +192,15 @@ namespace sw
         _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크가 부른다(렌더 스레드가 합류를 기다린다 — 인덱스는 기록 밖에서만 바뀐다)
         if ( isBackBufferReady() == false )
             return nullptr;
-        return _backBuffers[_backBufferIndex].Get();
+        return _listBackBuffer[_backBufferIndex].Get();
     }
 
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12RHISwapChain::getCurrentRTV() const
     {
         _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크가 부른다(렌더 스레드가 합류를 기다린다 — 인덱스는 기록 밖에서만 바뀐다)
-        if ( _backBufferIndex >= _backBufferRTVs.size() )
+        if ( _backBufferIndex >= _listBackBufferRTV.size() )
             return D3D12_CPU_DESCRIPTOR_HANDLE{ 0 };
-        return _backBufferRTVs[_backBufferIndex];
+        return _listBackBufferRTV[_backBufferIndex];
     }
 } // namespace sw
 #endif

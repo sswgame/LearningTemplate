@@ -115,10 +115,10 @@ namespace sw::editor
             }
 
             /** @brief 범위 도형을 그립니다. */
-            static void drawRanges( const EditorViewportVisualizerArgs& args, const vector<MeshModifierRangeShape>& ranges )
+            static void drawRanges( const EditorViewportVisualizerArgs& args, const vector<MeshModifierRangeShape>& listRange )
             {
                 const ImU32 color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierRange" ) );
-                for ( const MeshModifierRangeShape& shape : ranges )
+                for ( const MeshModifierRangeShape& shape : listRange )
                 {
                     switch ( shape._type )
                     {
@@ -155,11 +155,11 @@ namespace sw::editor
              * @brief 자동화가 켜졌으면 이동 화살표마다 화면 사각형 이름(`meshmodifiers.handle.move.<축>`)를 남깁니다 — 시나리오가 손잡이를 끌어 양보를 검증한다.
              * @details 화살표 끝 쪽(길이의 90 %)을 고른다. 가운데 쪽은 다른 축 회전 고리(반경 80 %)와 겹친다.
              */
-            static void recordMarks( const EditorViewportVisualizerArgs& args, const vector<MeshModifierHandle>& handles )
+            static void recordMarks( const EditorViewportVisualizerArgs& args, const vector<MeshModifierHandle>& listHandle )
             {
                 if ( EditorAutomationTags::isEnabled() == false )
                     return;
-                for ( const MeshModifierHandle& handle : handles )
+                for ( const MeshModifierHandle& handle : listHandle )
                 {
                     ImVec2 screen;
                     if ( handle._type != MeshModifierHandleType::GizmoMove )
@@ -174,7 +174,7 @@ namespace sw::editor
             /** @brief 격자 선과 제어점을 그립니다(고른 점 · 호버 점은 강조). */
             static void drawPoints( const EditorViewportVisualizerArgs& args, const MeshModifierHandleViewState& state, int32 selectedPoint, const optional<int32>& hoveredPoint )
             {
-                const vector<float3>& worlds    = state._points;
+                const vector<float3>& listWorld = state._listPoint;
                 const ImU32           lineColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticeLine" ) );
                 for ( int32 indexZ = 0; indexZ < state._countZ; ++indexZ )
                 {
@@ -183,15 +183,15 @@ namespace sw::editor
                         for ( int32 indexX = 0; indexX < state._countX; ++indexX )
                         {
                             const int32 index = indexX + state._countX * ( indexY + state._countY * indexZ );
-                            if ( static_cast<size_t>( index ) >= worlds.size() )
+                            if ( static_cast<size_t>( index ) >= listWorld.size() )
                                 continue;
-                            const float3& point = worlds[static_cast<size_t>( index )];
+                            const float3& point = listWorld[static_cast<size_t>( index )];
                             if ( indexX + 1 < state._countX )
-                                drawSegment( args, point, worlds[static_cast<size_t>( index ) + 1], lineColor, 1.0f );
+                                drawSegment( args, point, listWorld[static_cast<size_t>( index ) + 1], lineColor, 1.0f );
                             if ( indexY + 1 < state._countY )
-                                drawSegment( args, point, worlds[static_cast<size_t>( index ) + static_cast<size_t>( state._countX )], lineColor, 1.0f );
+                                drawSegment( args, point, listWorld[static_cast<size_t>( index ) + static_cast<size_t>( state._countX )], lineColor, 1.0f );
                             if ( indexZ + 1 < state._countZ )
-                                drawSegment( args, point, worlds[static_cast<size_t>( index ) + MathUtil::multiplySize( state._countX, state._countY )], lineColor, 1.0f );
+                                drawSegment( args, point, listWorld[static_cast<size_t>( index ) + MathUtil::multiplySize( state._countX, state._countY )], lineColor, 1.0f );
                             ImVec2 screen;
                             if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPosition, args._canvasSize, screen ) == false )
                                 continue;
@@ -216,16 +216,16 @@ namespace sw::editor
             {
                 MeshModifierHandleViewState state;
                 MeshModifierHandleViewState::gather( state );
-                vector<MeshModifierHandleCommand> commands; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
+                vector<MeshModifierHandleCommand> listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
                 const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
                                             mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
                 Ray          ray{};
                 const bool   bHasRay   = state._bAvailable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
-                const bool   bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, commands );
-                if ( commands.empty() == false )
-                    MeshModifierHandleCommand::apply( commands );
+                const bool   bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, listCommand );
+                if ( listCommand.empty() == false )
+                    MeshModifierHandleCommand::apply( listCommand );
                 if ( state._bAvailable == false )
                     return;
 
@@ -238,26 +238,26 @@ namespace sw::editor
                     state.pick( ray, hoveredHandle, hoveredPoint );
                     if ( EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) )
                     {
-                        commands.clear();
-                        MeshModifierHandleCommand::press( state, hoveredHandle, hoveredPoint, ray, commands );
-                        if ( commands.empty() == false )
-                            MeshModifierHandleCommand::apply( commands );
+                        listCommand.clear();
+                        MeshModifierHandleCommand::press( state, hoveredHandle, hoveredPoint, ray, listCommand );
+                        if ( listCommand.empty() == false )
+                            MeshModifierHandleCommand::apply( listCommand );
                         if ( hoveredHandle.has_value() == false && hoveredPoint.has_value() )
                             selectedPoint = *hoveredPoint;
                     }
                 }
 
                 drawSegment( args, state._axisFrom, state._axisTo, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 1.0f );
-                drawRanges( args, state._ranges );
+                drawRanges( args, state._listRange );
                 if ( state._bPointSet )
                     drawPoints( args, state, selectedPoint, hoveredPoint );
-                for ( size_t index = 0; index < state._handles.size(); ++index )
+                for ( size_t index = 0; index < state._listHandle.size(); ++index )
                 {
-                    const MeshModifierHandle& handle  = state._handles[index];
+                    const MeshModifierHandle& handle  = state._listHandle[index];
                     const bool                bActive = bDragging && state._active.isSameAs( handle );
                     drawHandle( args, handle, bActive || static_cast<int32>( index ) == hoveredHandle );
                 }
-                recordMarks( args, state._handles );
+                recordMarks( args, state._listHandle );
                 ImVec2 centerScreen;
                 if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, state._centerWorld, args._canvasPosition, args._canvasSize, centerScreen ) )
                     args._pDrawList->AddCircle( centerScreen, kCenterRingRadius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 0, 2.0f );

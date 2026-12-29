@@ -32,9 +32,9 @@ namespace sw
         _reservationList.clear();
     }
 
-    void SmartObjectScheduleSlotProvider::collectCandidates( const hashed_string& type, vector<Candidate>& outCandidates ) const
+    void SmartObjectScheduleSlotProvider::collectCandidates( const hashed_string& type, vector<Candidate>& outListCandidate ) const
     {
-        outCandidates.clear();
+        outListCandidate.clear();
         // 씬을 훑지 않는다 — 스마트 오브젝트는 붙을 때 컴포넌트 레지스트리에 등록된다.
         for ( SmartObjectComponent* pSmart : _manager.getComponentRegistry().getAll<SmartObjectComponent>() )
         {
@@ -54,11 +54,11 @@ namespace sw
                     continue;
                 candidate._position = _manager.getWorldOrigin().toAbsolute( candidate._position ); // 일정은 절대 자리로 산다
                 candidate._slot     = fileID != 0 ? ScheduleSlotKey{ 0, slot, fileID } : ScheduleSlotKey{ owner.getObjectID(), slot };
-                outCandidates.push_back( candidate );
+                outListCandidate.push_back( candidate );
             }
         }
         // 순회 순서에 기대지 않는다 — (오브젝트 id, 파일 id, 슬롯) 순이라 같은 씬이면 늘 같은 후보 순서다.
-        VectorUtil::sort( outCandidates, []( const Candidate& a, const Candidate& b )
+        VectorUtil::sort( outListCandidate, []( const Candidate& a, const Candidate& b )
         {
             return Ascending<&ScheduleSlotKey::_objectID, &ScheduleSlotKey::_fileID, &ScheduleSlotKey::_index>{}( a._slot, b._slot );
         } );
@@ -113,13 +113,13 @@ namespace sw
             break;
         }
 
-        vector<Candidate> candidates;
-        collectCandidates( request._objectType, candidates );
+        vector<Candidate> listCandidate;
+        collectCandidates( request._objectType, listCandidate );
         int32   bestIndex    = constant::invalid_index::kInt32;
         float32 bestDistance = 0.0f;
-        for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( candidates.size() ); ++candidateIndex )
+        for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listCandidate.size() ); ++candidateIndex )
         {
-            const Candidate& candidate = candidates[static_cast<size_t>( candidateIndex )];
+            const Candidate& candidate = listCandidate[static_cast<size_t>( candidateIndex )];
             if ( _reservationList.countOthersOverlapping( request._npc, candidate._slot, request._day, request._startMinute, request._endMinute ) >= kSlotCapacity )
                 continue;
             const float32 distance = float3::getDistance( candidate._position, request._near );
@@ -132,7 +132,7 @@ namespace sw
         if ( bestIndex < 0 )
             return false;
 
-        const Candidate& chosen = candidates[static_cast<size_t>( bestIndex )];
+        const Candidate& chosen = listCandidate[static_cast<size_t>( bestIndex )];
         outReservationID        = _reservationList.add( request, chosen._slot, chosen._position );
         outLocation             = ScheduleLocation{ chosen._position, area };
         return true;
@@ -167,9 +167,9 @@ namespace sw
         return pSmart != nullptr && pSmart->releaseSlot( npc );
     }
 
-    void SmartObjectScheduleSlotProvider::fillState( vector<ScheduleReservationSaveState>& outReservations ) const
+    void SmartObjectScheduleSlotProvider::fillState( vector<ScheduleReservationSaveState>& outListReservation ) const
     {
-        outReservations.clear();
+        outListReservation.clear();
         for ( const ScheduleReservation& reservation : _reservationList.getAll() )
         {
             float3     position{};
@@ -182,7 +182,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "SmartObject.ReservationHasNoIdentity", "The smart object reserved by '%#' has no saved identity in scene '%#' - the reservations are not saved",
                                  reservation._npc.c_str(), _scene.getSourcePath() );
-                outReservations.clear();
+                outListReservation.clear();
                 return;
             }
             ScheduleReservationSaveState state;
@@ -195,14 +195,14 @@ namespace sw
             state._day         = reservation._day;
             state._startMinute = reservation._startMinute;
             state._endMinute   = reservation._endMinute;
-            outReservations.push_back( std::move( state ) );
+            outListReservation.push_back( std::move( state ) );
         }
     }
 
-    void SmartObjectScheduleSlotProvider::restoreState( const vector<ScheduleReservationSaveState>& reservations )
+    void SmartObjectScheduleSlotProvider::restoreState( const vector<ScheduleReservationSaveState>& listReservation )
     {
         clear();
-        for ( const ScheduleReservationSaveState& state : reservations )
+        for ( const ScheduleReservationSaveState& state : listReservation )
         {
             uint64                        objectID = 0;
             const GameObjectResolveResult result   = GameObjectReference::resolveInScene( _scene, state._object, objectID );

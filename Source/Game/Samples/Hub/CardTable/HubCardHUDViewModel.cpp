@@ -19,22 +19,22 @@ namespace sw
             return;
         CardPile deck;
         pInfo->_makeDeck( deck );
-        vector<string> hands;
-        hands.reserve( view._handCardIDs.size() );
-        for ( const uint16 cardID : view._handCardIDs )
+        vector<string> listHand;
+        listHand.reserve( view._listHandCardID.size() );
+        for ( const uint16 cardID : view._listHandCardID )
         {
-            hands.push_back( pInfo->_makeCardText( deck, cardID ) );
+            listHand.push_back( pInfo->_makeCardText( deck, cardID ) );
         }
         // 셰딩 카드 게임은 버린 더미의 맨 위 한 장, 맞고와 포커는 바닥과 보드의 카드 전부다.
-        vector<string> tables;
+        vector<string> listTable;
         if ( pInfo->_bShowsTopCard )
-            tables.push_back( pInfo->_makeCardText( deck, view._topCardID ) );
-        for ( const uint16 cardID : view._tableCardIDs )
+            listTable.push_back( pInfo->_makeCardText( deck, view._topCardID ) );
+        for ( const uint16 cardID : view._listTableCardID )
         {
-            tables.push_back( pInfo->_makeCardText( deck, cardID ) );
+            listTable.push_back( pInfo->_makeCardText( deck, cardID ) );
         }
-        (void)set( _hand, LocalizedMessage::join( " ", hands ) );
-        (void)set( _tableCards, LocalizedMessage::join( " ", tables ) );
+        (void)set( _hand, LocalizedMessage::join( " ", listHand ) );
+        (void)set( _tableCards, LocalizedMessage::join( " ", listTable ) );
         (void)set( _opponentCount, view._opponentCardCount );
         (void)set( _status, pInfo->_makeStatusText( view ) );
     }

@@ -82,7 +82,7 @@ namespace sw
             float3           _prefabScale{ 1.0f, 1.0f, 1.0f }; ///< 프리팹이 적은 메시 크기
         };
 
-        vector<Slot>      _slots;
+        vector<Slot>      _listSlot;
         MaterialTintCache _tintCache;
         uint32            _shownCount;
         uint8             _bRefused; ///< 이 프리팹은 세우지 못했다 — 프레임마다 다시 해 보지 않는다

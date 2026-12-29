@@ -118,7 +118,7 @@ namespace sw
         /** @brief 종료 드레인 시작을 키트마다 알립니다(초기화 순서). */
         void beginShutdown( const ServerShutdownNotification& notification );
         /** @brief 붙은 키트 이름입니다(시작 순서). */
-        void collectKitNames( vector<string>& outNames ) const;
+        void collectKitNames( vector<string>& outListName ) const;
         /** @brief 키트가 내놓은 인터페이스와 기반을 가진 문맥입니다(테스트와 진단). */
         const OnlineServerKitContext& getContext() const;
         /** @brief 키트가 인터페이스를 건 지역 범위입니다. 게임 모듈 창구(`publish` · `withdraw`)와 테스트가 봅니다 — 키트는 형식 목록 묶음으로만 받는다(`OnlineServerKit`). */

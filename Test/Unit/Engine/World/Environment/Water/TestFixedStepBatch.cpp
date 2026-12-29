@@ -28,8 +28,8 @@ namespace
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
-        /** @brief 호수 위에 상자 몇 개(부력 있는 것 · 없는 것이 섞여 단계 목록에서 타입이 갈린다)를 놓고 @p frameCount 프레임 돈 뒤 자리를 @p outPositions 에 적습니다. */
-        static void simulate( uint32 frameCount, vector<float3>& outPositions )
+        /** @brief 호수 위에 상자 몇 개(부력 있는 것 · 없는 것이 섞여 단계 목록에서 타입이 갈린다)를 놓고 @p frameCount 프레임 돈 뒤 자리를 @p outListPosition 에 적습니다. */
+        static void simulate( uint32 frameCount, vector<float3>& outListPosition )
         {
             GameObjectManager manager;
             GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
@@ -42,7 +42,7 @@ namespace
             pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
             pWater->rebuildSurface();
 
-            vector<RigidBodyComponent*> bodies;
+            vector<RigidBodyComponent*> listBody;
             for ( uint32 index = 0; index < 6; ++index )
             {
                 GameObject* pObject = manager.createGameObject( hashed_string( "Crate" ) );
@@ -64,7 +64,7 @@ namespace
                     pFloat->setPontoons( { pontoon } );
                     pFloat->setLinearDrag( 1500.0f );
                 }
-                bodies.push_back( pBody );
+                listBody.push_back( pBody );
             }
 
             manager.beginPlay();
@@ -72,9 +72,9 @@ namespace
             {
                 manager.update( GameSeconds{ kFrame } );
             }
-            for ( const RigidBodyComponent* pBody : bodies )
+            for ( const RigidBodyComponent* pBody : listBody )
             {
-                outPositions.push_back( pBody->getWorldPosition() );
+                outListPosition.push_back( pBody->getWorldPosition() );
             }
         }
     };
@@ -111,20 +111,20 @@ SW_TEST_CASE( FixedStepBatchTest, RegisteredGroupsMatchComponents )
  */
 SW_TEST_CASE( FixedStepBatchTest, BuoyancySceneIsDeterministic )
 {
-    vector<float3> firstList;
-    vector<float3> seconds;
-    FixedStepBatchTestInternal::simulate( 90, firstList );
-    FixedStepBatchTestInternal::simulate( 90, seconds );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, firstList.size() );
-    SW_REQUIRE_EQUAL( firstList.size(), seconds.size() );
-    for ( size_t index = 0; index < firstList.size(); ++index )
+    vector<float3> listFirst;
+    vector<float3> listSecond;
+    FixedStepBatchTestInternal::simulate( 90, listFirst );
+    FixedStepBatchTestInternal::simulate( 90, listSecond );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listFirst.size() );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
     {
-        SW_EXPECT_EQUAL( firstList[index]._x, seconds[index]._x );
-        SW_EXPECT_EQUAL( firstList[index]._y, seconds[index]._y );
-        SW_EXPECT_EQUAL( firstList[index]._z, seconds[index]._z );
+        SW_EXPECT_EQUAL( listFirst[index]._x, listSecond[index]._x );
+        SW_EXPECT_EQUAL( listFirst[index]._y, listSecond[index]._y );
+        SW_EXPECT_EQUAL( listFirst[index]._z, listSecond[index]._z );
     }
-    SW_EXPECT_TRUE( firstList[0]._y > -1.0f );
-    SW_EXPECT_TRUE( firstList[1]._y < 0.0f );
+    SW_EXPECT_TRUE( listFirst[0]._y > -1.0f );
+    SW_EXPECT_TRUE( listFirst[1]._y < 0.0f );
 }
 
 SW_TEST_FILE_END()

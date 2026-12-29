@@ -56,14 +56,14 @@ namespace sw
     } // namespace
 
     ZoneTracker::ZoneTracker()
-        : _occupancies{}
-        , _spawnHeldList{}
-        , _spawnHeldNextList{}
+        : _listOccupancy{}
+        , _listSpawnHeld{}
+        , _listSpawnHeldNext{}
         , _spawnInterval{}
-        , _targetScratchList{}
-        , _keyScratchList{}
-        , _candidateScratchList{}
-        , _logs{}
+        , _listTargetScratch{}
+        , _listKeyScratch{}
+        , _listCandidateScratch{}
+        , _listLog{}
         , _generation{ 0 }
         , _bIgnoreSpawnInside{ SW_FALSE }
     {
@@ -72,19 +72,19 @@ namespace sw
     void ZoneTracker::markAppeared( const GameObjectManager& manager )
     {
         _spawnInterval.markAppeared( manager );
-        _spawnHeldList.clear();
-        _spawnHeldNextList.clear();
+        _listSpawnHeld.clear();
+        _listSpawnHeldNext.clear();
     }
 
     bool ZoneTracker::holdSpawnedInside( const GameObject& target )
     {
         const GameObjectHandle   handle   = target.getHandle();
         const GameObjectManager* pManager = target.getManager();
-        bool                     bHeld    = VectorUtil::contains( _spawnHeldList, handle );
+        bool                     bHeld    = VectorUtil::contains( _listSpawnHeld, handle );
         // 이미 대상인 것(걸어 들어와 안에 있다)은 빼지 않는다 — 새로 안에 든 것만 나타남인지 본다.
         bHeld = bHeld || ( findOccupancy( handle ) == nullptr && pManager != nullptr && _spawnInterval.isSampledSpawnEntry( *pManager, target ) ); // 지역은 프레임마다 재는 표본(touch)이다 — 물리 겹침 사건이 아니다
         if ( bHeld )
-            _spawnHeldNextList.push_back( handle );
+            _listSpawnHeldNext.push_back( handle );
         return bHeld;
     }
 
@@ -98,7 +98,7 @@ namespace sw
         if ( _bIgnoreSpawnInside && holdSpawnedInside( target ) )
             return;
         const GameObjectHandle handle     = target.getHandle();
-        OccupantRecord* const  pOccupancy = VectorUtil::findBy<&OccupantRecord::_target>( _occupancies, handle );
+        OccupantRecord* const  pOccupancy = VectorUtil::findBy<&OccupantRecord::_target>( _listOccupancy, handle );
         if ( pOccupancy != nullptr )
         {
             const float32 timeInside        = pOccupancy->_sample._timeInside;
@@ -112,20 +112,20 @@ namespace sw
         created._sample             = sample;
         created._sample._timeInside = 0.0f;
         created._touchGeneration    = _generation;
-        _occupancies.push_back( std::move( created ) );
+        _listOccupancy.push_back( std::move( created ) );
     }
 
     void ZoneTracker::dispatchOverlapEvents( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, float32 deltaTime )
     {
         // 나타남으로 빠진 대상 중 이번에 알리지 않은 것(나갔다)은 풀린다 — 다시 들어오면 진입이다.
-        _spawnHeldList.swap( _spawnHeldNextList );
-        _spawnHeldNextList.clear();
+        _listSpawnHeld.swap( _listSpawnHeldNext );
+        _listSpawnHeldNext.clear();
         if ( _bIgnoreSpawnInside )
             _spawnInterval.advance( manager );
         // 알리지 않은 대상은 나갔다. 사라진 대상(파괴 · 씬 전환)도 나간 것으로 친다 — 대상이 없으면 처리기는 부르지 않고 기록만 버린다.
-        for ( size_t index = _occupancies.size(); index > 0; --index )
+        for ( size_t index = _listOccupancy.size(); index > 0; --index )
         {
-            OccupantRecord& occupancy = _occupancies[index - 1];
+            OccupantRecord& occupancy = _listOccupancy[index - 1];
             if ( occupancy._touchGeneration == _generation )
                 continue;
             if ( occupancy._bEntered == SW_TRUE )
@@ -133,10 +133,10 @@ namespace sw
             appendLog( source, occupancy, ZoneEvent::Exit );
         }
         // 나감을 다 알린 뒤 한 번에 뺀다(알리는 동안 목록은 그대로다).
-        VectorUtil::removeIf( _occupancies, [this]( const OccupantRecord& occupancy )
+        VectorUtil::removeIf( _listOccupancy, [this]( const OccupantRecord& occupancy )
         { return occupancy._touchGeneration != _generation; } );
         // 처리기가 오브젝트를 만들고 지우면(재로 바뀜) 목록이 흔들리지 않게 차례로 다룬다 — 사건 안에서 이 목록은 바뀌지 않는다.
-        for ( OccupantRecord& occupancy : _occupancies )
+        for ( OccupantRecord& occupancy : _listOccupancy )
         {
             if ( occupancy._bEntered == SW_FALSE )
             {
@@ -164,14 +164,14 @@ namespace sw
 
     const ZoneTracker::OccupantRecord* ZoneTracker::findOccupancy( GameObjectHandle target ) const
     {
-        return VectorUtil::findBy<&OccupantRecord::_target>( _occupancies, target );
+        return VectorUtil::findBy<&OccupantRecord::_target>( _listOccupancy, target );
     }
 
-    void ZoneTracker::collectEventLog( vector<ZoneLogEntry>& outEntries ) const
+    void ZoneTracker::collectEventLog( vector<ZoneLogEntry>& outListEntry ) const
     {
-        for ( const ZoneLogEntry& entry : _logs )
+        for ( const ZoneLogEntry& entry : _listLog )
         {
-            outEntries.push_back( entry );
+            outListEntry.push_back( entry );
         }
     }
 
@@ -182,12 +182,12 @@ namespace sw
         entry._target     = occupancy._target;
         entry._timeInside = occupancy._sample._timeInside;
         entry._event      = event;
-        _logs.push( entry );
+        _listLog.push( entry );
     }
 
     void ZoneTracker::updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime )
     {
-        const vector<ZoneCompiledBehavior>& modules      = profile.getModules();
+        const vector<ZoneCompiledBehavior>& listModule   = profile.getModules();
         const GameObjectHandle              occupant     = occupancy._target;
         const auto                          findOccupant = [&manager, occupant]() -> GameObject*
         {
@@ -196,53 +196,53 @@ namespace sw
         };
 
         // 1. 대상이 바뀐 모듈의 이탈 · 진입
-        vector<ModuleTarget>& heldList = occupancy._moduleTargets;
-        vector<GameObject*>&  targets  = _targetScratchList;
-        for ( size_t moduleIndex = 0; moduleIndex < modules.size(); ++moduleIndex )
+        vector<ModuleTarget>& listHeld   = occupancy._listModuleTarget;
+        vector<GameObject*>&  listTarget = _listTargetScratch;
+        for ( size_t moduleIndex = 0; moduleIndex < listModule.size(); ++moduleIndex )
         {
-            const ZoneCompiledBehavior& module = modules[moduleIndex];
+            const ZoneCompiledBehavior& module = listModule[moduleIndex];
             if ( GameplayAuthorityInfo::hasAuthority( module._pProcessor->getAuthority(), manager ) == false )
                 continue; // 이 월드가 판정하지 않는 효과(클라이언트의 Server 모듈) — 대상 기록은 같이 두고 결과는 복제로 온다
-            targets.clear();
+            listTarget.clear();
             GameObject* const pOccupant = bInside ? findOccupant() : nullptr;
             if ( bInside && pOccupant == nullptr )
                 return; // 앞 모듈의 할 일이 지웠다(재로 바뀜 · 파괴) — 남은 대상의 이탈은 다음 갱신이 부른다
             if ( pOccupant != nullptr )
             {
-                resolveRoleTargets( manager, module, *pOccupant, targets );
-                VectorUtil::removeIf( targets, []( const GameObject* pTarget )
+                resolveRoleTargets( manager, module, *pOccupant, listTarget );
+                VectorUtil::removeIf( listTarget, []( const GameObject* pTarget )
                 { return pTarget->isDestroyed(); } ); // 역할과 상관없이 부서진 것(되감기가 꺼 둔 것 포함)은 대상이 아니다 — 쥐고 있었으면 아래가 이탈을 부른다
             }
             // 이번에 알리지 않은 대상을 먼저 다 빼고(처리기가 목록을 건드려도 반복이 어긋나지 않는다) 뒤에서부터 나감을 알린다.
-            vector<ModuleTarget> exitedList = VectorUtil::extractIf( heldList, [&manager, &targets, moduleIndex]( const ModuleTarget& held )
+            vector<ModuleTarget> listExited = VectorUtil::extractIf( listHeld, [&manager, &listTarget, moduleIndex]( const ModuleTarget& held )
             {
                 if ( held._module != moduleIndex )
                     return false;
                 GameObject* const pTarget = manager.resolveGameObject( held._target );
-                return pTarget == nullptr || VectorUtil::contains( targets, pTarget ) == false;
+                return pTarget == nullptr || VectorUtil::contains( listTarget, pTarget ) == false;
             } );
-            for ( size_t exitedIndex = exitedList.size(); exitedIndex > 0; --exitedIndex )
+            for ( size_t exitedIndex = listExited.size(); exitedIndex > 0; --exitedIndex )
             {
-                ModuleTarget&     held    = exitedList[exitedIndex - 1];
+                ModuleTarget&     held    = listExited[exitedIndex - 1];
                 GameObject* const pTarget = manager.resolveGameObject( held._target );
                 // 되감기가 꺼 둔 대상(`isDestroyed`)에도 이탈은 부른다 — 되살아났을 때 지역이 건 효과가 남지 않게.
                 if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
                     dispatch( manager, module, source, occupancy, *pTarget, held._memory, ZoneEvent::Exit, 0.0f );
             }
-            for ( GameObject* pTarget : targets )
+            for ( GameObject* pTarget : listTarget )
             {
                 if ( pTarget->isDestroyed() )
                     continue; // 이 모듈의 이탈 · 앞 대상의 할 일이 지웠다
                 const GameObjectHandle target = pTarget->getHandle();
-                const bool             bHeld  = ContainerUtil::containsIf( heldList, [moduleIndex, target]( const ModuleTarget& held )
+                const bool             bHeld  = ContainerUtil::containsIf( listHeld, [moduleIndex, target]( const ModuleTarget& held )
                 { return held._module == moduleIndex && held._target == target; } );
                 if ( bHeld )
                     continue;
                 ModuleTarget entered;
                 entered._target = target;
                 entered._module = static_cast<uint32>( moduleIndex );
-                heldList.push_back( entered );
-                dispatch( manager, module, source, occupancy, *pTarget, heldList.back()._memory, ZoneEvent::Enter, 0.0f );
+                listHeld.push_back( entered );
+                dispatch( manager, module, source, occupancy, *pTarget, listHeld.back()._memory, ZoneEvent::Enter, 0.0f );
             }
         }
         if ( bInside == false )
@@ -250,18 +250,18 @@ namespace sw
 
         // 2. 체류 — 진입을 모두 부른 뒤다(모듈의 조건이 같은 프레임에 다른 모듈이 건 것을 본다)
         occupancy._sample._timeInside += deltaTime;
-        for ( size_t moduleIndex = 0; moduleIndex < modules.size(); ++moduleIndex )
+        for ( size_t moduleIndex = 0; moduleIndex < listModule.size(); ++moduleIndex )
         {
             // NOLINTNEXTLINE(modernize-loop-convert): 처리기(`dispatch`)가 쥔 대상 목록을 건드릴 수 있어 자리 번호로 돌며 매번 크기를 다시 본다
-            for ( size_t heldIndex = 0; heldIndex < heldList.size(); ++heldIndex )
+            for ( size_t heldIndex = 0; heldIndex < listHeld.size(); ++heldIndex )
             {
                 if ( findOccupant() == nullptr )
                     return; // 앞 모듈의 할 일이 지웠다 — 남은 모듈은 할 대상이 없다
-                if ( heldList[heldIndex]._module != moduleIndex )
+                if ( listHeld[heldIndex]._module != moduleIndex )
                     continue;
-                GameObject* const pTarget = manager.resolveGameObject( heldList[heldIndex]._target );
+                GameObject* const pTarget = manager.resolveGameObject( listHeld[heldIndex]._target );
                 if ( pTarget != nullptr && pTarget->isDestroyed() == false )
-                    dispatch( manager, modules[moduleIndex], source, occupancy, *pTarget, heldList[heldIndex]._memory, ZoneEvent::Stay, deltaTime );
+                    dispatch( manager, listModule[moduleIndex], source, occupancy, *pTarget, listHeld[heldIndex]._memory, ZoneEvent::Stay, deltaTime );
             }
         }
     }
@@ -312,14 +312,14 @@ namespace sw
         }
     }
 
-    void ZoneTracker::resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledBehavior& module, GameObject& occupant, vector<GameObject*>& outTargets )
+    void ZoneTracker::resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledBehavior& module, GameObject& occupant, vector<GameObject*>& outListTarget )
     {
         switch ( module._target )
         {
             case ZoneTargetRole::Inherit:
             case ZoneTargetRole::Occupant:
             {
-                outTargets.push_back( &occupant );
+                outListTarget.push_back( &occupant );
                 return;
             }
             case ZoneTargetRole::Vehicle:
@@ -327,13 +327,13 @@ namespace sw
                 // 들어온 것이 탈것이면 그 자신, 탑승자면 그 좌석의 탈것이다.
                 if ( occupant.getComponent<VehicleSeatComponent>() != nullptr )
                 {
-                    outTargets.push_back( &occupant );
+                    outListTarget.push_back( &occupant );
                     return;
                 }
                 VehicleSeatComponent* const pSeat    = VehicleSeatComponent::findSeatOf( manager, occupant.getHandle() );
                 GameObject* const           pVehicle = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
                 if ( pVehicle != nullptr )
-                    outTargets.push_back( pVehicle );
+                    outListTarget.push_back( pVehicle );
                 return;
             }
             case ZoneTargetRole::Riders:
@@ -342,23 +342,23 @@ namespace sw
                 {
                     GameObject* const pRider = pSeat->isFree() ? nullptr : manager.resolveGameObject( pSeat->getOccupant() );
                     if ( pRider != nullptr )
-                        outTargets.push_back( pRider );
+                        outListTarget.push_back( pRider );
                 } );
                 return;
             }
             case ZoneTargetRole::Nearby:
             {
                 const optional<uint32>& radiusParam = module._nearbyRadiusParam;
-                const float32           radius      = radiusParam.has_value() ? ZoneCompiledBehavior::evaluateNumber( module._params[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
+                const float32           radius      = radiusParam.has_value() ? ZoneCompiledBehavior::evaluateNumber( module._listParam[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
                 const float3            center      = occupant.findWorldPosition().value_or( float3{} );
                 // 근처는 물리로 움직이는 개체(캐릭터 · 움직이는 강체)다 — 씬을 훑지 않고 씬 공간 색인의 물리 층에서 고른다(지역 볼륨 · 표면 지역이 그 층의 사용자다).
-                ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, _keyScratchList, _candidateScratchList );
-                for ( const ZoneOccupantCandidate& candidate : _candidateScratchList )
+                ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, _listKeyScratch, _listCandidateScratch );
+                for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
                 {
                     GameObject* const pObject = candidate._pObject;
                     if ( pObject == &occupant || ( pObject->findWorldPosition().value_or( float3{} ) - center ).getLength() > radius )
                         continue;
-                    VectorUtil::addUnique( outTargets, pObject );
+                    VectorUtil::addUnique( outListTarget, pObject );
                 }
                 return;
             }

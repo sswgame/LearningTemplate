@@ -132,12 +132,12 @@ SW_TEST_CASE( PackedValueSerializationTest, BinaryRoundTripKeepsEveryBit )
     Test::expectBinaryRoundTrip( context, "snorm8", snorm8::fromRaw( -128 ) );
     Test::expectBinaryRoundTrip( context, "snorm16", snorm16::fromRaw( -32768 ) );
     unorm8x4 color{};
-    color._values[0] = unorm8::fromRaw( 1 );
-    color._values[3] = unorm8::fromRaw( 255 );
+    color._arrValue[0] = unorm8::fromRaw( 1 );
+    color._arrValue[3] = unorm8::fromRaw( 255 );
     Test::expectBinaryRoundTrip( context, "unorm8x4", color );
     snorm16x4 vector4{};
-    vector4._values[1] = snorm16::fromRaw( -32768 );
-    vector4._values[2] = snorm16::fromRaw( 32767 );
+    vector4._arrValue[1] = snorm16::fromRaw( -32768 );
+    vector4._arrValue[2] = snorm16::fromRaw( 32767 );
     Test::expectBinaryRoundTrip( context, "snorm16x4", vector4 );
     Test::expectBinaryRoundTrip( context, "OctahedralNormal", OctahedralNormal{ snorm16::fromRaw( -32768 ), snorm16::fromRaw( 7 ) } );
     Test::expectBinaryRoundTrip( context, "RGB10A2", RGB10A2::fromPacked( 0xDEADBEEFu ) );
@@ -203,21 +203,21 @@ SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsNormalizedAndPacke
     for ( uint32 sampleIndex = 0; sampleIndex < 500; ++sampleIndex )
     {
         unorm8x4 color{};
-        for ( unorm8& channel : color._values )
+        for ( unorm8& channel : color._arrValue )
         {
             channel = unorm8::fromRaw( static_cast<uint8>( random.nextUint() % 256u ) );
         }
         Test::expectTextRoundTrip( context, "unorm8x4", color );
 
         snorm8x4 signedColor{};
-        for ( snorm8& channel : signedColor._values )
+        for ( snorm8& channel : signedColor._arrValue )
         {
             channel = snorm8::fromRaw( static_cast<int8>( static_cast<int32>( random.nextUint() % 255u ) - 127 ) );
         }
         Test::expectTextRoundTrip( context, "snorm8x4", signedColor );
 
         snorm16x4 vector4{};
-        for ( snorm16& component : vector4._values )
+        for ( snorm16& component : vector4._arrValue )
         {
             component = snorm16::fromRaw( static_cast<int16>( static_cast<int32>( random.nextUint() % 65535u ) - 32767 ) );
         }
@@ -351,9 +351,9 @@ SW_TEST_CASE( PackedValueSerializationTest, FloatArgumentConversionRejectsNonFin
     TaskValue            converted;
     const float64        infinity = std::numeric_limits<float64>::infinity();
     const float64        nan      = std::numeric_limits<float64>::quiet_NaN();
-    const ReflectedValue badArray[] = { ReflectedValue::make( infinity ), ReflectedValue::make( -infinity ), ReflectedValue::make( nan ),
+    const ReflectedValue arrBad[] = { ReflectedValue::make( infinity ), ReflectedValue::make( -infinity ), ReflectedValue::make( nan ),
                                       ReflectedValue::make( std::numeric_limits<float32>::infinity() ), ReflectedValue::make( std::numeric_limits<float32>::quiet_NaN() ) };
-    for ( const ReflectedValue& bad : badArray )
+    for ( const ReflectedValue& bad : arrBad )
     {
         SW_EXPECT_FALSE( ReflectTypeOpsOf<int32>::convert( bad, converted ) );
         SW_EXPECT_FALSE( ReflectTypeOpsOf<int64>::convert( bad, converted ) );

@@ -1,8 +1,8 @@
 <AssetMeta _guid="db8a7ac5c0a5d7f80ced41e4b1705da5" _source="grid_orange.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="e2a3e153a66a28a1f4491c33730128d1" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

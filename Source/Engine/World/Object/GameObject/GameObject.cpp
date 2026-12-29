@@ -61,13 +61,13 @@ namespace sw
             if ( state._pIdentity == nullptr || state._pTarget != pOwner )
                 return false;
 
-            const vector<ObjectIdentity::ComponentEntry>& entries = state._pIdentity->_components;
-            for ( size_t entryIndex = state._cursor; entryIndex < entries.size(); ++entryIndex )
+            const vector<ObjectIdentity::ComponentEntry>& listEntry = state._pIdentity->_listComponent;
+            for ( size_t entryIndex = state._cursor; entryIndex < listEntry.size(); ++entryIndex )
             {
-                if ( entries[entryIndex]._typeFullyQualifiedName != typeFullyQualifiedName )
+                if ( listEntry[entryIndex]._typeFullyQualifiedName != typeFullyQualifiedName )
                     continue;
                 state._cursor  = entryIndex + 1;
-                outComponentID = entries[entryIndex]._componentID;
+                outComponentID = listEntry[entryIndex]._componentID;
                 return outComponentID != 0;
             }
             return false;
@@ -97,8 +97,8 @@ namespace sw
         , _managerIndex{ constant::invalid_index::kUint32 }
         , _pPrimaryScene{ nullptr }
         , _pEvents{}
-        , _tickItems{}
-        , _tickIndices{ TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList }
+        , _listTickItem{}
+        , _arrTickIndex{ TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList }
         , _tickPrerequisiteCount{ 0 }
         , _bTickDirty{ SW_FALSE }
         , _timeClock{ SceneTimeClocks::kInheritClock }
@@ -121,7 +121,7 @@ namespace sw
         detachFromParent();
 
         clearComponents();
-        SW_ASSERT( _components.empty() );
+        SW_ASSERT( _listComponent.empty() );
 
         // 검증 결과는 이 오브젝트가 출처다. 오브젝트와 함께 사라진다(파괴 · 씬 언로드 · 매니저 소멸이 모두 여기를 지난다). 배포에는 결과 표가 없다.
         ObjectValidation::removeGameObjectIssues( _pOwnerManager, _objectID );
@@ -147,9 +147,9 @@ namespace sw
         // 인덱스로 순회한다. onBeginPlay 가 컴포넌트를 붙이면(`addTag` 가 TagComponent 를) 목록이 자라고, 인라인 슬롯 네 개를 넘으면 힙으로
         // 옮겨 가 범위 for 의 반복자가 해제된 메모리를 읽는다. 크기는 매번 다시 읽는다. 새로 붙은 것도 순회한다. 활성 여부와 무관하다(짝은 비트가 맞춘다).
         // NOLINTNEXTLINE(modernize-loop-convert): 위 까닭으로 색인으로 돈다
-        for ( size_t compIndex = 0; compIndex < _components.size(); ++compIndex )
+        for ( size_t compIndex = 0; compIndex < _listComponent.size(); ++compIndex )
         {
-            Component* pComp = _components[compIndex];
+            Component* pComp = _listComponent[compIndex];
             if ( pComp != nullptr )
                 pComp->dispatchBeginPlay();
         }
@@ -161,9 +161,9 @@ namespace sw
     void GameObject::endPlay()
     {
         // NOLINTNEXTLINE(modernize-loop-convert): `beginPlay` 와 같다 — onEndPlay 가 컴포넌트를 붙여 목록이 자라도 색인은 유효하다
-        for ( size_t compIndex = 0; compIndex < _components.size(); ++compIndex )
+        for ( size_t compIndex = 0; compIndex < _listComponent.size(); ++compIndex )
         {
-            Component* pComp = _components[compIndex];
+            Component* pComp = _listComponent[compIndex];
             if ( pComp != nullptr )
                 pComp->dispatchEndPlay();
         }
@@ -230,7 +230,7 @@ namespace sw
     bool GameObject::tryGetWorldBox( AABB& outBox ) const
     {
         bool bAny = false;
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             const bool bSkipInactiveComponent = pComp == nullptr || pComp->isPendingDestroy() || pComp->isSceneComponent() == false || pComp->isActiveSelf() == false;
             if ( bSkipInactiveComponent )
@@ -265,7 +265,7 @@ namespace sw
             return;
         // 그룹 사이는 장벽이다 — 이 오브젝트가 지금 그룹에서 틱하지 않으면 같은 순간 쓰는 워커가 없다(항목 목록은 틱 전에만 다시 짓는다).
         bool bTicksInGroup = false;
-        for ( const TickItem& item : _tickItems )
+        for ( const TickItem& item : _listTickItem )
         {
             bTicksInGroup = bTicksInGroup || item._group == group;
         }
@@ -391,12 +391,12 @@ namespace sw
     void GameObject::refreshActiveInHierarchy()
     {
         // 자손으로는 명시적 스택으로 내려간다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다(`SceneComponent::markDescendantsDirty` 와 같다).
-        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> stacks;
-        stacks.push_back( this );
-        while ( stacks.empty() == false )
+        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        listStack.push_back( this );
+        while ( listStack.empty() == false )
         {
-            GameObject* const pObject = stacks.back();
-            stacks.pop_back();
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
 
             bool        bParentActive = true;
             GameObject* pParent       = pObject->getParent();
@@ -415,12 +415,12 @@ namespace sw
             // 틱 목록은 켜진 오브젝트만 가진다(`TickRegistry`. 언리얼과 유니티처럼 꺼진 것은 목록에서 뺀다). 다음 틱 전에 항목을 넣거나 뺀다.
             // 틱 항목이 없는 오브젝트는 목록에 항목이 없으니 알릴 것도 없다(깊은 계층을 켜고 끌 때 오브젝트마다 잠금을 잡지 않는다). 항목이 막
             // 생겨 아직 만들어지지 않았다면 그 오브젝트는 이미 표시되어 있고, 다시 만들 때 현재의 활성을 읽는다.
-            if ( pObject->_tickItems.empty() == false )
+            if ( pObject->_listTickItem.empty() == false )
                 pObject->markTickOrderDirty();
 
             // 이 값이 곧 렌더 스냅샷의 포함 여부다. 자기 컴포넌트에만 알린다. 메시가 자기 슬롯을 더티로 표시한다. 프리미티브 집합 세대를
             // 올리면 메시 하나 없는 오브젝트(라이트, 트리거)를 켜고 꺼도 GPUScene 이 전체를 다시 모은다.
-            for ( Component* pComp : pObject->_components )
+            for ( Component* pComp : pObject->_listComponent )
             {
                 if ( pComp != nullptr )
                     pComp->onOwnerActiveInHierarchyChanged();
@@ -429,8 +429,8 @@ namespace sw
             // 자식 오브젝트는 primary 가 아닌 씬 컴포넌트(소켓)에도 붙는다. 자식의 부모는 "자기 primary 가 붙은 컴포넌트의 소유자"다. 그래서
             // primary 만이 아니라 자기 씬 컴포넌트 전부의 자식을 본다. primary 의 자식만 보면 소켓에 붙은 무기가 캐릭터를 꺼도
             // 켜진 채다(틱하고 그려진다). 이 걷기는 계층을 바꾸지 않으므로 자식 목록을 복사하지 않는다.
-            const size_t firstChild = stacks.size();
-            for ( Component* pOwnComp : pObject->_components )
+            const size_t firstChild = listStack.size();
+            for ( Component* pOwnComp : pObject->_listComponent )
             {
                 const bool bSkipNonSceneComponent = pOwnComp == nullptr || pOwnComp->isPendingDestroy() || pOwnComp->isSceneComponent() == false;
                 if ( bSkipNonSceneComponent )
@@ -439,10 +439,10 @@ namespace sw
                 {
                     GameObject* pChildObject = ( pChildComp != nullptr ) ? &pChildComp->getOwner() : nullptr;
                     if ( pChildObject != nullptr && pChildObject != pObject )
-                        stacks.push_back( pChildObject );
+                        listStack.push_back( pChildObject );
                 }
             }
-            std::reverse( stacks.begin() + static_cast<ptrdiff_t>( firstChild ), stacks.end() ); // 형제는 붙은 순서대로 알린다(재귀일 때와 같은 차례)
+            std::reverse( listStack.begin() + static_cast<ptrdiff_t>( firstChild ), listStack.end() ); // 형제는 붙은 순서대로 알린다(재귀일 때와 같은 차례)
         }
     }
 
@@ -468,7 +468,7 @@ namespace sw
         // primary 만이 아니라 자기 씬 컴포넌트 전부의 자식을 본다. 소켓(primary 가 아닌 씬 컴포넌트)에 붙은 오브젝트도 자식이다
         // (`getParent` 와 `refreshActiveInHierarchy` 도 그렇게 본다). primary 의 자식만 보면 `destroyGameObject( 캐릭터 )` 가
         // 소켓에 붙은 무기를 남기고, 그 무기는 루트가 되어 계속 틱하고 그려진다. 파괴 대기 컴포넌트의 자식도 본다(활성 전파 `refreshActiveInHierarchy` 만 건너뛴다).
-        for ( Component* pOwnComp : _components )
+        for ( Component* pOwnComp : _listComponent )
         {
             if ( pOwnComp == nullptr || pOwnComp->isSceneComponent() == false )
                 continue;
@@ -492,30 +492,30 @@ namespace sw
 
     void GameObject::markTimeClockDirty()
     {
-        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> stacks;
-        stacks.push_back( this );
-        while ( stacks.empty() == false )
+        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        listStack.push_back( this );
+        while ( listStack.empty() == false )
         {
-            GameObject* const pObject = stacks.back();
-            stacks.pop_back();
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
             // 항목이 없는 오브젝트는 다시 지을 것이 없다(`refreshActiveInHierarchy` 와 같은 까닭).
-            if ( pObject->_tickItems.empty() == false )
+            if ( pObject->_listTickItem.empty() == false )
                 pObject->markTickOrderDirty();
-            (void)pObject->visitChildObjects( [&stacks]( GameObject& child )
+            (void)pObject->visitChildObjects( [&listStack]( GameObject& child )
             {
                 if ( child._timeClock == SceneTimeClocks::kInheritClock )
-                    stacks.push_back( &child );
+                    listStack.push_back( &child );
                 return false;
             } );
         }
     }
 
-    void GameObject::getChildren( vector<GameObject*>& outChildren ) const
+    void GameObject::getChildren( vector<GameObject*>& outListChild ) const
     {
-        outChildren.clear();
-        (void)visitChildObjects( [&outChildren]( GameObject& child )
+        outListChild.clear();
+        (void)visitChildObjects( [&outListChild]( GameObject& child )
         {
-            outChildren.push_back( &child );
+            outListChild.push_back( &child );
             return false;
         } );
     }
@@ -548,7 +548,7 @@ namespace sw
 
         // 캐시가 비었거나 죽었다. 살아 있는 첫 씬 컴포넌트를 목록에서 찾아 기록한다(리플렉션 캐스트 없이 플래그 비트로 찾는다).
         Component* pFound = nullptr;
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             const bool bLiveSceneComponent = pComp != nullptr && pComp->isPendingDestroy() == false && pComp->isSceneComponent();
             if ( bLiveSceneComponent )
@@ -618,7 +618,7 @@ namespace sw
     size_t GameObject::getComponentCount() const
     {
         size_t count = 0;
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             if ( pComp != nullptr && pComp->isPendingDestroy() == false )
                 ++count;
@@ -633,7 +633,7 @@ namespace sw
 #endif
         if ( typeName.empty() )
             return nullptr;
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             if ( pComp == nullptr || pComp->isPendingDestroy() )
                 continue;
@@ -642,7 +642,7 @@ namespace sw
             if ( pTypeInfo != nullptr && pTypeInfo->_name == typeName )
                 return pComp;
         }
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             const bool bLiveNamedComponent = pComp != nullptr && pComp->isPendingDestroy() == false && pComp->getComponentName() == typeName;
             if ( bLiveNamedComponent )
@@ -717,7 +717,7 @@ namespace sw
         // 순회가 컴포넌트만 본다(`isPendingDestroy` 설명). 오브젝트를 파괴할 때 함께 해체되므로 지연 파괴 목록에는 넣지 않는다.
         if ( isPendingDestroy() )
             pComp->markPendingDestroy();
-        _components.push_back( pComp );
+        _listComponent.push_back( pComp );
         // 오브젝트 목록에 넣는 바로 그 시점에 매니저의 타입별 목록(버킷)에도 넣는다. `onRegister` 안에서 씬을 찾는 코드가 둘 중 어느 순회로든 같은 답을 받는다.
         _pOwnerManager->registerTypedComponent( pComp );
         _pOwnerManager->notifyStructureChanged();
@@ -781,7 +781,7 @@ namespace sw
         // 들고 있을 수 있다.
         if ( isComponentDestroyDeferred() )
         {
-            for ( Component* pComp : _components )
+            for ( Component* pComp : _listComponent )
             {
                 if ( pComp != nullptr && pComp->isPendingDestroy() == false )
                     _pOwnerManager->destroyComponent( pComp );
@@ -790,22 +790,22 @@ namespace sw
         }
 
         // 인라인 슬롯 네 개를 그대로 복사한다. 힙을 쓰지 않는다(다섯 개 이상일 때만 쓴다).
-        ComponentList ownedList( _components.begin(), _components.end() );
-        _components.clear();
+        ComponentList listOwned( _listComponent.begin(), _listComponent.end() );
+        _listComponent.clear();
         _pPrimaryScene.store( nullptr, std::memory_order_relaxed );
         // 파괴 뒤에는 물을 수 없으니 지금 확인한다. 틱에 참여하던 것이 하나라도 있었을 때만 틱 항목을 다시 만든다.
         bool bTickJobs = false;
-        for ( Component* pComp : ownedList )
+        for ( Component* pComp : listOwned )
         {
             bTickJobs = bTickJobs || ( pComp != nullptr && pComp->hasTickJobs() );
         }
         // 모두 끝낸 뒤에 하나씩 소멸한다 — 형제의 onEndPlay 가 먼저 소멸한 형제를 만지지 않는다(언리얼 AActor::EndPlay 가 컴포넌트를 다 끝낸 뒤 파괴하는 순서).
-        for ( Component* pComp : ownedList )
+        for ( Component* pComp : listOwned )
         {
             if ( pComp != nullptr )
                 pComp->dispatchEndPlay();
         }
-        for ( Component* pComp : ownedList )
+        for ( Component* pComp : listOwned )
         {
             if ( pComp != nullptr )
                 destroyOwnedComponent( pComp );
@@ -836,7 +836,7 @@ namespace sw
 
     Component* GameObject::findComponentByID( uint64 componentID, bool bIncludePendingDestroy ) const
     {
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             if ( pComp == nullptr || pComp->getComponentID() != componentID )
                 continue;
@@ -853,18 +853,18 @@ namespace sw
         if ( bInvalidMoveRequest )
             return false;
         ComponentStableKey::freezeLocalIDs( *this ); // 순서가 바뀌면 순번이 바뀐다 — 지역 id 를 먼저 굳힌다
-        const optional<size_t> found = VectorUtil::findIndex( _components, pComp );
+        const optional<size_t> found = VectorUtil::findIndex( _listComponent, pComp );
         if ( found.has_value() == false )
             return false;
         const size_t index        = *found;
         const size_t target       = direction < 0 ? index - 1 : index + 1;
         const bool   bBeforeFirst = direction < 0 && index == 0;
-        if ( bBeforeFirst || target >= _components.size() )
+        if ( bBeforeFirst || target >= _listComponent.size() )
             return false;
         const Component* pPrimary = getPrimarySceneComponent();
-        if ( _components[index] == pPrimary || _components[target] == pPrimary )
+        if ( _listComponent[index] == pPrimary || _listComponent[target] == pPrimary )
             return false;
-        std::swap( _components[index], _components[target] );
+        std::swap( _listComponent[index], _listComponent[target] );
         return true;
     }
 
@@ -892,7 +892,7 @@ namespace sw
         // 순서를 지키며 뺀다(swap-remove 금지). 목록 순서에는 의미가 있다. primary 는 "살아 있는 첫 SceneComponent", `getComponent<T>` 는
         // 첫 일치, id 를 적지 않은 컴포넌트의 지역 id(`ComponentStableKey`)는 같은 이름 안의 순번에서 정한다. 살아 있는 동안은 primary 캐시가 가려 주지만 저장했다 다시 읽으면
         // 바뀐 순서가 그대로 굳는다. 목록은 대개 네 개 이하다.
-        if ( VectorUtil::removeSingle( _components, pComp ) == 0 )
+        if ( VectorUtil::removeSingle( _listComponent, pComp ) == 0 )
         {
             SW_LOG_ERROR_ID( "GameObject.FailedRemoveComponentActor", "Failed to remove component '%#' from actor list.", pComp->getComponentName().c_str() );
             return false;
@@ -927,7 +927,7 @@ namespace sw
 
     void GameObject::prepareSerialize( const ObjectSaveParams& params ) const
     {
-        for ( Component* pComp : _components )
+        for ( Component* pComp : _listComponent )
         {
             SceneComponent* pSceneComp = TypeCastUtil::castTo<SceneComponent>( pComp );
             if ( pSceneComp != nullptr )

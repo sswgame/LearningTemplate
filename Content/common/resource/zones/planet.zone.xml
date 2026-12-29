@@ -3,11 +3,11 @@
   행성 중력 — 지역 중심 쪽으로 당긴다(up=FromCenter). 안의 캐릭터 · 강체가 둥근 표면에 서고 아랫면도 걷는다. 볼륨은 행성을 감싸는 Sphere 로 둔다.
 -->
 <ZoneProfile>
-	<_modules>
+	<_listModule>
 		<ZoneBehaviorDef _name="gravity" _type="PhysicsField">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="up" _value="FromCenter" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
-	</_modules>
+	</_listModule>
 </ZoneProfile>

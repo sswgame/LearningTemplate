@@ -43,103 +43,103 @@ namespace sw
         return name;
     }
 
-    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& startupSet, const vector<PackSceneDependency>& scenes )
+    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene )
     {
         PackSceneChunkPlan   result;
-        const expected<void> appended = result.append( startupSet, scenes );
+        const expected<void> appended = result.append( uniqueStartup, listScene );
         if ( appended.has_value() == false )
             return unexpected( appended.error() );
         return result;
     }
 
-    expected<void> PackSceneChunkPlan::append( const unordered_set<string>& startupSet, const vector<PackSceneDependency>& scenes )
+    expected<void> PackSceneChunkPlan::append( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene )
     {
         // 씬 이름이 겹치면 두 씬의 에셋이 한 청크에 섞여 한쪽을 열 때 다른 쪽까지 받는다 — 이름을 바꾸게 멈춘다.
-        unordered_map<string, string> nameSceneMap;
-        unordered_map<string, string> sceneNameMap; // 씬 id → 청크 이름 — 에셋마다 이름을 다시 짓지 않는다
-        for ( const PackSceneDependency& scene : scenes )
+        unordered_map<string, string> mapNameScene;
+        unordered_map<string, string> mapSceneName; // 씬 id → 청크 이름 — 에셋마다 이름을 다시 짓지 않는다
+        for ( const PackSceneDependency& scene : listScene )
         {
             string name                    = makeSceneChunkName( scene._sceneID );
-            const auto [itName, bInserted] = nameSceneMap.try_emplace( name, scene._sceneID );
+            const auto [itName, bInserted] = mapNameScene.try_emplace( name, scene._sceneID );
             if ( bInserted == false && itName->second != scene._sceneID )
             {
                 StringBuilder<constant::buffer::kMax512> detail;
                 detail.appendFormat( "%# / %#", itName->second, scene._sceneID );
                 return unexpected( Error{ ErrorType::InvalidArgument, "two scenes make the same pack chunk name - rename one", detail.view() } );
             }
-            sceneNameMap.try_emplace( scene._sceneID, std::move( name ) );
+            mapSceneName.try_emplace( scene._sceneID, std::move( name ) );
         }
 
         // 에셋마다 쓰는 씬을 센다(기동 필수와 이미 놓인 에셋은 셈하지 않는다). 새 자리는 다 센 뒤에 적어, 세는 동안의 "이미 놓임" 은 부르기 전의 계획이다.
-        unordered_map<string, string> firstSceneMap;
-        unordered_set<string>         sharedSet;
-        for ( const PackSceneDependency& scene : scenes )
+        unordered_map<string, string> mapFirstScene;
+        unordered_set<string>         uniqueShared;
+        for ( const PackSceneDependency& scene : listScene )
         {
-            for ( const string& assetID : scene._reachedSet )
+            for ( const string& assetID : scene._uniqueReached )
             {
-                const bool bPlaced = ContainerUtil::contains( startupSet, assetID ) || ContainerUtil::contains( _assetChunkMap, assetID );
+                const bool bPlaced = ContainerUtil::contains( uniqueStartup, assetID ) || ContainerUtil::contains( _mapAssetChunk, assetID );
                 if ( bPlaced )
                     continue;
-                const auto [itAsset, bInserted] = firstSceneMap.try_emplace( assetID, scene._sceneID );
+                const auto [itAsset, bInserted] = mapFirstScene.try_emplace( assetID, scene._sceneID );
                 if ( bInserted == false && itAsset->second != scene._sceneID )
-                    sharedSet.insert( assetID );
+                    uniqueShared.insert( assetID );
             }
         }
-        for ( const auto& [assetID, sceneID] : firstSceneMap )
+        for ( const auto& [assetID, sceneID] : mapFirstScene )
         {
-            _assetChunkMap.emplace( assetID, ContainerUtil::contains( sharedSet, assetID ) ? string( kSharedChunk ) : sceneNameMap.find( sceneID )->second );
+            _mapAssetChunk.emplace( assetID, ContainerUtil::contains( uniqueShared, assetID ) ? string( kSharedChunk ) : mapSceneName.find( sceneID )->second );
         }
         return {};
     }
 
-    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneDependency>& scenes, const unordered_map<string, string>& assetChunkMap )
+    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk )
     {
-        vector<PackSceneEntry> results;
-        for ( const PackSceneDependency& scene : scenes )
+        vector<PackSceneEntry> listResult;
+        for ( const PackSceneDependency& scene : listScene )
         {
-            unordered_set<string> chunkSet;
-            for ( const string& assetID : scene._reachedSet )
+            unordered_set<string> uniqueChunk;
+            for ( const string& assetID : scene._uniqueReached )
             {
-                const auto itChunk = assetChunkMap.find( assetID );
-                if ( itChunk != assetChunkMap.end() && itChunk->second.empty() == false )
-                    chunkSet.insert( itChunk->second );
+                const auto itChunk = mapAssetChunk.find( assetID );
+                if ( itChunk != mapAssetChunk.end() && itChunk->second.empty() == false )
+                    uniqueChunk.insert( itChunk->second );
             }
-            PackSceneEntry& entry = results.emplace_back();
+            PackSceneEntry& entry = listResult.emplace_back();
             entry._sceneID        = scene._sceneID;
-            entry._chunks.assign( chunkSet.begin(), chunkSet.end() );
-            VectorUtil::sort( entry._chunks );
+            entry._listChunk.assign( uniqueChunk.begin(), uniqueChunk.end() );
+            VectorUtil::sort( entry._listChunk );
         }
-        VectorUtil::sort( results, []( const PackSceneEntry& left, const PackSceneEntry& right )
+        VectorUtil::sort( listResult, []( const PackSceneEntry& left, const PackSceneEntry& right )
         { return left._sceneID < right._sceneID; } );
-        return results;
+        return listResult;
     }
 
-    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneDependency>& scenes, const unordered_map<string, string>& assetChunkMap,
-                                                              const vector<PackSceneEntry>& sceneChunks )
+    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk,
+                                                              const vector<PackSceneEntry>& listSceneChunk )
     {
-        unordered_map<string, const PackSceneEntry*> sceneEntryMap; // 씬마다 목록 전체를 훑지 않는다
-        for ( const PackSceneEntry& entry : sceneChunks )
+        unordered_map<string, const PackSceneEntry*> mapSceneEntry; // 씬마다 목록 전체를 훑지 않는다
+        for ( const PackSceneEntry& entry : listSceneChunk )
         {
-            sceneEntryMap[entry._sceneID] = &entry;
+            mapSceneEntry[entry._sceneID] = &entry;
         }
-        vector<PackChunkIssue> issues;
-        for ( const PackSceneDependency& scene : scenes )
+        vector<PackChunkIssue> listIssue;
+        for ( const PackSceneDependency& scene : listScene )
         {
-            const auto                  entryIter = sceneEntryMap.find( scene._sceneID );
-            const PackSceneEntry* const pEntry    = entryIter != sceneEntryMap.end() ? entryIter->second : nullptr;
-            for ( const string& assetID : scene._reachedSet )
+            const auto                  entryIter = mapSceneEntry.find( scene._sceneID );
+            const PackSceneEntry* const pEntry    = entryIter != mapSceneEntry.end() ? entryIter->second : nullptr;
+            for ( const string& assetID : scene._uniqueReached )
             {
-                const auto   itChunk  = assetChunkMap.find( assetID );
-                const bool   bPacked  = itChunk != assetChunkMap.end();
+                const auto   itChunk  = mapAssetChunk.find( assetID );
+                const bool   bPacked  = itChunk != mapAssetChunk.end();
                 const string chunk    = bPacked ? itChunk->second : string{};
                 const bool   bStartup = bPacked && chunk.empty();
-                const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_chunks, chunk );
+                const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_listChunk, chunk );
                 if ( bStartup == false && bListed == false )
-                    issues.push_back( PackChunkIssue{ scene._sceneID, assetID, chunk } );
+                    listIssue.push_back( PackChunkIssue{ scene._sceneID, assetID, chunk } );
             }
         }
-        VectorUtil::sort( issues, []( const PackChunkIssue& left, const PackChunkIssue& right )
+        VectorUtil::sort( listIssue, []( const PackChunkIssue& left, const PackChunkIssue& right )
         { return left._sceneID != right._sceneID ? left._sceneID < right._sceneID : left._assetID < right._assetID; } );
-        return issues;
+        return listIssue;
     }
 } // namespace sw

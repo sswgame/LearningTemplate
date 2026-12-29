@@ -125,7 +125,7 @@ namespace sw
         FramePassContext&                                      _context;
         hashed_string                                          _passType;
         const RenderGraphPassDesc&                             _passDesc;            ///< 패스 서술
-        const vector<RenderGraphPassDesc::ResolvedAttachment>& _declaredColors;      ///< 선언한 컬러 출력(선언 순서). DrawsDeclaredColor 패스는 비어 있지 않다
+        const vector<RenderGraphPassDesc::ResolvedAttachment>& _listDeclaredColor;   ///< 선언한 컬러 출력(선언 순서). DrawsDeclaredColor 패스는 비어 있지 않다
         hashed_string                                          _passDepth;           ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
         bool                                                   _bTransparentBatch{}; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
 

@@ -2,16 +2,16 @@
     "_name": "Game_GhostHunt",
     "_type": "Kit",
     "_description": "유령 사냥 키트(루이지 맨션 장르) — 손전등 원뿔 · 스트로브 기절, 청소기 흡입 줄다리기 · 강화 단계, 가구 보물, 부(Boo), 저택 방 불 켜기 · 열쇠 문",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

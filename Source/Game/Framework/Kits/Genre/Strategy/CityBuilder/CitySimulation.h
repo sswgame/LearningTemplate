@@ -80,7 +80,7 @@ namespace sw
         float32                         _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
         Countdown                       _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
         float32                         _productionProgress{ 0.0f };
-        vector<optional<CityStepCount>> _lastServedList{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
+        vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
         float32                         _evolveTimer{ 0.0f };
         float32                         _devolveTimer{ 0.0f };
         Countdown                       _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
@@ -98,8 +98,8 @@ namespace sw
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
     struct CityWalker
     {
-        vector<int2>   _paths{};       ///< 정해 둔 경로이다(수레와 돌아가는 일꾼이 쓴다). 맨 뒤가 다음 타일이다
-        vector<int2>   _visitedList{}; ///< 돌아다니며 지난 타일이다(되도록 새 길로 가게 하려는 용도)
+        vector<int2>   _listPath{};    ///< 정해 둔 경로이다(수레와 돌아가는 일꾼이 쓴다). 맨 뒤가 다음 타일이다
+        vector<int2>   _listVisited{}; ///< 돌아다니며 지난 타일이다(되도록 새 길로 가게 하려는 용도)
         hashed_string  _cargoGood{};
         int2           _tile{};
         int2           _previousTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
@@ -181,7 +181,7 @@ namespace sw
 
         /** @brief 닫힌 첫 거래를 엽니다. 모두 열려 있으면 모두 닫습니다. 거래가 없는 카탈로그면 false 입니다. */
         bool  stepTrade();
-        int32 getOpenTradeCount() const { return static_cast<int32>( _openTrades.size() ); }
+        int32 getOpenTradeCount() const { return static_cast<int32>( _listOpenTrade.size() ); }
         /** @brief 지금까지 거래로 옮긴 물자 수입니다. */
         int32 getTradeUnitCount() const { return _tradeUnitCount; }
 
@@ -220,8 +220,8 @@ namespace sw
         NotificationPoller<CityEvent> makeEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
 
         const CityTile*             findTile( int32 x, int32 y ) const;
-        const vector<CityBuilding>& getBuildings() const { return _buildings; }
-        const vector<CityWalker>&   getWalkers() const { return _walkers; }
+        const vector<CityBuilding>& getBuildings() const { return _listBuilding; }
+        const vector<CityWalker>&   getWalkers() const { return _listWalker; }
         const CityBuilding*         findBuildingAt( int32 x, int32 y ) const;
         /** @brief 일꾼을 그릴 위치를 셀 단위 실수로 반환합니다. 셀 가운데가 .5 입니다. */
         static float2 computeWalkerPosition( const CityWalker& walker );
@@ -279,7 +279,7 @@ namespace sw
         void startReturn( CityWalker& walker );
         void removeWalker( CityWalker& walker );
         /** @brief 도로 타일 사이의 가장 짧은 경로(너비 우선)를 구합니다. 갈 수 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outPaths ) const;
+        [[nodiscard]] bool tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
         /** @brief 그 물건을 @p amount 만큼 받을 수 있고 같은 도로망에 있는 가장 가까운 창고입니다. 없으면 비어 있습니다. */
         optional<int32> findStorageFor( const hashed_string& goodID, int32 roadComponent, const int2& from, int32 amount ) const;
         static int32    computeStorageFree( const CityBuilding& storage );
@@ -292,11 +292,11 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<CityTile> _tiles;
+        vector<CityTile> _listTile;
         PROPERTY( CustomState )
-        vector<CityBuilding> _buildings;
+        vector<CityBuilding> _listBuilding;
         PROPERTY( CustomState )
-        vector<CityWalker> _walkers;
+        vector<CityWalker> _listWalker;
         PROPERTY( Transient )
         NotificationBuffer<CityEvent> _eventBuffer;
         PROPERTY( Transient )
@@ -322,7 +322,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _monthIncome{ 0 };
         PROPERTY( RuntimeState )
-        vector<hashed_string> _openTrades{};
+        vector<hashed_string> _listOpenTrade{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _tradeUnitCount{ 0 };
         PROPERTY( RuntimeState )
@@ -332,13 +332,13 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _casualtyCount{ 0 };
         PROPERTY( Transient )
-        vector<uint8> _utilityOkList{}; ///< 도로 조각 × 공급망. 걸음마다 다시 센다
+        vector<uint8> _listUtilityOk{}; ///< 도로 조각 × 공급망. 걸음마다 다시 센다
         PROPERTY( Transient )
-        vector<float32> _utilitySupplies{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
+        vector<float32> _listUtilitySupply{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
         PROPERTY( Transient )
-        vector<float32> _utilityDemands{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
+        vector<float32> _listUtilityDemand{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
         PROPERTY( Transient )
-        vector<int32> _openStorages{}; ///< 이번 걸음에 일하는 창고의 건물 번호(오름차순, `assignLabor` 가 채운다). 걸음 안에서만 쓴다
+        vector<int32> _listOpenStorage{}; ///< 이번 걸음에 일하는 창고의 건물 번호(오름차순, `assignLabor` 가 채운다). 걸음 안에서만 쓴다
         PROPERTY( Transient )
         int32 _roadComponentCount{ 0 };
         PROPERTY( Transient )

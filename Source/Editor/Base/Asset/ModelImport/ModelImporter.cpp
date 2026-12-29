@@ -139,28 +139,28 @@ namespace sw::editor
             /** @brief 노드의 로컬 변환 행렬(엔진 공간)입니다. */
             static float4x4 readLocalMatrix( const cgltf_node& node )
             {
-                float32 localArray[ModelImportUtil::kMatrixFloatCount]{};
-                cgltf_node_transform_local( &node, localArray );
-                return ModelImportUtil::convertMatrixToEngineSpace( localArray );
+                float32 arrLocal[ModelImportUtil::kMatrixFloatCount]{};
+                cgltf_node_transform_local( &node, arrLocal );
+                return ModelImportUtil::convertMatrixToEngineSpace( arrLocal );
             }
 
             /**
              * @brief 모든 스킨의 관절(노드가 같으면 한 본)로 스켈레톤을 만듭니다. 부모가 앞에 오도록 깊이 우선 순서로 정렬하고, 관절 위의 비관절 조상의
              *        변환은 루트 본에 합칩니다. 역 바인드(메시의 값)는 그 관절을 처음 가진 스킨의 것입니다. 스킨끼리 다르면 경고합니다.
-             * @param outJointBoneMap 관절 노드에서 본 번호로의 대응입니다.
-             * @param outParentOffsets 본마다 부모 본(루트는 장면)과 그 사이 관절이 아닌 노드들의 변환(엔진 공간)입니다. 사이에 노드가 없으면 단위 행렬이며, 클립 샘플에도 같은 행렬을 곱합니다.
-             * @param outBoneInverseBinds 본 순서의 역 바인드입니다.
+             * @param outMapJointBone 관절 노드에서 본 번호로의 대응입니다.
+             * @param outListParentOffset 본마다 부모 본(루트는 장면)과 그 사이 관절이 아닌 노드들의 변환(엔진 공간)입니다. 사이에 노드가 없으면 단위 행렬이며, 클립 샘플에도 같은 행렬을 곱합니다.
+             * @param outListBoneInverseBind 본 순서의 역 바인드입니다.
              */
-            static bool tryMakeSkeleton( const cgltf_data& data, Skeleton& outSkeleton, unordered_map<const cgltf_node*, int32>& outJointBoneMap,
-                                         vector<float4x4>& outParentOffsets, vector<float4x4>& outBoneInverseBinds, string_view sourcePath )
+            static bool tryMakeSkeleton( const cgltf_data& data, Skeleton& outSkeleton, unordered_map<const cgltf_node*, int32>& outMapJointBone,
+                                         vector<float4x4>& outListParentOffset, vector<float4x4>& outListBoneInverseBind, string_view sourcePath )
             {
                 outSkeleton.clear();
-                outJointBoneMap.clear();
-                outParentOffsets.clear();
-                outBoneInverseBinds.clear();
-                unordered_map<const cgltf_node*, uint32> jointSlotMap;
-                vector<const cgltf_node*>                jointList;
-                vector<float4x4>                         inverseBinds;
+                outMapJointBone.clear();
+                outListParentOffset.clear();
+                outListBoneInverseBind.clear();
+                unordered_map<const cgltf_node*, uint32> mapJointSlot;
+                vector<const cgltf_node*>                listJoint;
+                vector<float4x4>                         listInverseBind;
                 for ( cgltf_size skinIndex = 0; skinIndex < data.skins_count; ++skinIndex )
                 {
                     const cgltf_skin& skin = data.skins[skinIndex];
@@ -168,26 +168,26 @@ namespace sw::editor
                     {
                         // 역 바인드 행렬이 없는 스킨은 단위 행렬이다(glTF 규약). 적었는데 읽지 못하면 단위 행렬로 두지 않고 실패한다.
                         float4x4 inverseBind = float4x4::Identity;
-                        float32  matrices[ModelImportUtil::kMatrixFloatCount]{};
+                        float32  arrMatrix[ModelImportUtil::kMatrixFloatCount]{};
                         if ( skin.inverse_bind_matrices != nullptr )
                         {
-                            if ( ModelImportUtil::readFloats( skin.inverse_bind_matrices, jointIndex, matrices, ModelImportUtil::kMatrixFloatCount ) == false )
+                            if ( ModelImportUtil::readFloats( skin.inverse_bind_matrices, jointIndex, arrMatrix, ModelImportUtil::kMatrixFloatCount ) == false )
                             {
                                 SW_LOG_ERROR_ID( "ModelImporter.GlTFInverseBindMatrix", "glTF '%#': inverse bind matrix %# of a skin cannot be read", sourcePath, static_cast<uint32>( jointIndex ) );
                                 return false;
                             }
-                            inverseBind = ModelImportUtil::convertMatrixToEngineSpace( matrices );
+                            inverseBind = ModelImportUtil::convertMatrixToEngineSpace( arrMatrix );
                         }
-                        const auto it = jointSlotMap.find( skin.joints[jointIndex] );
-                        if ( it == jointSlotMap.end() )
+                        const auto it = mapJointSlot.find( skin.joints[jointIndex] );
+                        if ( it == mapJointSlot.end() )
                         {
-                            jointSlotMap.emplace( skin.joints[jointIndex], static_cast<uint32>( jointList.size() ) );
-                            jointList.push_back( skin.joints[jointIndex] );
-                            inverseBinds.push_back( inverseBind );
+                            mapJointSlot.emplace( skin.joints[jointIndex], static_cast<uint32>( listJoint.size() ) );
+                            listJoint.push_back( skin.joints[jointIndex] );
+                            listInverseBind.push_back( inverseBind );
                             continue;
                         }
                         // 한 관절을 두 스킨이 다른 바인드로 쓰면 한 팔레트로 둘 다 맞출 수 없으므로 알린다. 대개는 같다.
-                        const float4x4& existing  = inverseBinds[it->second];
+                        const float4x4& existing  = listInverseBind[it->second];
                         float32         maxDiffer = 0.0f;
                         for ( uint32 element = 0; element < ModelImportUtil::kMatrixFloatCount; ++element )
                         {
@@ -202,23 +202,23 @@ namespace sw::editor
                 }
 
                 // 깊이 우선으로 순회한다. 관절이 아닌 노드도 지나가지만 본은 관절만 만든다. 부모 본은 가장 가까운 관절 조상이다.
-                vector<const cgltf_node*> stacks;
-                for ( size_t jointIndex = jointList.size(); jointIndex > 0; --jointIndex )
+                vector<const cgltf_node*> listStack;
+                for ( size_t jointIndex = listJoint.size(); jointIndex > 0; --jointIndex )
                 {
-                    const cgltf_node* pJoint = jointList[jointIndex - 1];
-                    if ( ModelImportAnimation::findJointAncestor( *pJoint, jointSlotMap ) == nullptr )
-                        stacks.push_back( pJoint );
+                    const cgltf_node* pJoint = listJoint[jointIndex - 1];
+                    if ( ModelImportAnimation::findJointAncestor( *pJoint, mapJointSlot ) == nullptr )
+                        listStack.push_back( pJoint );
                 }
-                while ( stacks.empty() == false )
+                while ( listStack.empty() == false )
                 {
-                    const cgltf_node* pNode = stacks.back();
-                    stacks.pop_back();
-                    const auto itSlot = jointSlotMap.find( pNode );
-                    if ( itSlot != jointSlotMap.end() && ContainerUtil::contains( outJointBoneMap, pNode ) == false )
+                    const cgltf_node* pNode = listStack.back();
+                    listStack.pop_back();
+                    const auto itSlot = mapJointSlot.find( pNode );
+                    if ( itSlot != mapJointSlot.end() && ContainerUtil::contains( outMapJointBone, pNode ) == false )
                     {
-                        const cgltf_node* pParentJoint = ModelImportAnimation::findJointAncestor( *pNode, jointSlotMap );
-                        const auto        itParent     = pParentJoint != nullptr ? outJointBoneMap.find( pParentJoint ) : outJointBoneMap.end();
-                        if ( pParentJoint != nullptr && itParent == outJointBoneMap.end() )
+                        const cgltf_node* pParentJoint = ModelImportAnimation::findJointAncestor( *pNode, mapJointSlot );
+                        const auto        itParent     = pParentJoint != nullptr ? outMapJointBone.find( pParentJoint ) : outMapJointBone.end();
+                        if ( pParentJoint != nullptr && itParent == outMapJointBone.end() )
                         {
                             // 깊이 우선이라 부모 관절이 먼저 본이 된다. 없으면 0 번 본으로 조용히 묶지 않고 멈춘다(D4-09).
                             SW_LOG_ERROR_ID( "ModelImporter.GlTFParentJointMissing", "glTF '%#': the parent joint of '%#' has no bone yet", sourcePath, ModelImportUtil::makeNodeName( data, *pNode ).c_str() );
@@ -230,9 +230,9 @@ namespace sw::editor
                         float4x4 parentOffset = float4x4::Identity;
                         if ( parentBone < 0 && pNode->parent != nullptr )
                         {
-                            float32 parentWorlds[ModelImportUtil::kMatrixFloatCount]{};
-                            cgltf_node_transform_world( pNode->parent, parentWorlds );
-                            parentOffset = ModelImportUtil::convertMatrixToEngineSpace( parentWorlds );
+                            float32 arrParentWorld[ModelImportUtil::kMatrixFloatCount]{};
+                            cgltf_node_transform_world( pNode->parent, arrParentWorld );
+                            parentOffset = ModelImportUtil::convertMatrixToEngineSpace( arrParentWorld );
                         }
                         for ( const cgltf_node* pBetween = pNode->parent; pParentJoint != nullptr && pBetween != nullptr && pBetween != pParentJoint; pBetween = pBetween->parent )
                         {
@@ -246,51 +246,51 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinBoneRejected", "glTF '%#': %#", sourcePath, boneIndex.error() );
                             return false;
                         }
-                        outBoneInverseBinds.push_back( inverseBinds[itSlot->second] );
-                        outJointBoneMap.emplace( pNode, *boneIndex );
-                        outParentOffsets.push_back( parentOffset );
+                        outListBoneInverseBind.push_back( listInverseBind[itSlot->second] );
+                        outMapJointBone.emplace( pNode, *boneIndex );
+                        outListParentOffset.push_back( parentOffset );
                     }
                     for ( cgltf_size childIndex = pNode->children_count; childIndex > 0; --childIndex )
                     {
                         if ( pNode->children[childIndex - 1] != nullptr )
-                            stacks.push_back( pNode->children[childIndex - 1] );
+                            listStack.push_back( pNode->children[childIndex - 1] );
                     }
                 }
-                if ( outJointBoneMap.size() != jointList.size() )
+                if ( outMapJointBone.size() != listJoint.size() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinJointsNot", "glTF '%#': skin joints are not one connected hierarchy reachable from their roots", sourcePath );
                     return false;
                 }
-                if ( jointList.size() > 0xFFFFu )
+                if ( listJoint.size() > 0xFFFFu )
                 {
-                    SW_LOG_ERROR_ID( "ModelImporter.GlTFJointsDoNot", "glTF '%#': %# joints do not fit 16-bit bone indices", sourcePath, jointList.size() );
+                    SW_LOG_ERROR_ID( "ModelImporter.GlTFJointsDoNot", "glTF '%#': %# joints do not fit 16-bit bone indices", sourcePath, listJoint.size() );
                     return false;
                 }
                 return true;
             }
 
             /**
-             * @brief 스킨마다 관절 번호 → 본 번호 표를 @p outBindings 에 만듭니다.
+             * @brief 스킨마다 관절 번호 → 본 번호 표를 @p outListBinding 에 만듭니다.
              * @return 본이 없는 관절이 있으면 오류를 남기고 false 입니다 — 표의 `operator[]` 가 없는 관절을 0 번 본으로 채우던 자리다(D4-09).
              */
-            [[nodiscard]] static bool tryMakeSkinBindings( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& jointBoneMap, string_view sourcePath, vector<ModelImportUtil::SkinBinding>& outBindings )
+            [[nodiscard]] static bool tryMakeSkinBindings( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& mapJointBone, string_view sourcePath, vector<ModelImportUtil::SkinBinding>& outListBinding )
             {
-                outBindings.assign( data.skins_count, ModelImportUtil::SkinBinding{} );
+                outListBinding.assign( data.skins_count, ModelImportUtil::SkinBinding{} );
                 for ( cgltf_size skinIndex = 0; skinIndex < data.skins_count; ++skinIndex )
                 {
                     const cgltf_skin&             skin    = data.skins[skinIndex];
-                    ModelImportUtil::SkinBinding& binding = outBindings[skinIndex];
+                    ModelImportUtil::SkinBinding& binding = outListBinding[skinIndex];
                     binding._pSkin                        = &skin;
-                    binding._jointToBone.resize( skin.joints_count, constant::invalid_index::kInt32 );
+                    binding._listJointToBone.resize( skin.joints_count, constant::invalid_index::kInt32 );
                     for ( cgltf_size jointIndex = 0; jointIndex < skin.joints_count; ++jointIndex )
                     {
-                        const auto itBone = jointBoneMap.find( skin.joints[jointIndex] );
-                        if ( itBone == jointBoneMap.end() )
+                        const auto itBone = mapJointBone.find( skin.joints[jointIndex] );
+                        if ( itBone == mapJointBone.end() )
                         {
                             SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinJointWithoutBone", "glTF '%#': skin %# joint %# has no bone", sourcePath, static_cast<uint32>( skinIndex ), static_cast<uint32>( jointIndex ) );
                             return false;
                         }
-                        binding._jointToBone[jointIndex] = itBone->second;
+                        binding._listJointToBone[jointIndex] = itBone->second;
                     }
                 }
                 return true;
@@ -300,16 +300,16 @@ namespace sw::editor
              * @brief 관절 아래의 스킨 없는 메시를 부착으로 읽어 결과에 더합니다. 부착은 메시가 노드 로컬 공간에 있고, 변환은 가장 가까운 관절을 기준으로 한다. 사이의 비관절 노드는 곱해서 합친다.
              * @return 메시를 읽지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool readAttachment( const cgltf_data& data, const cgltf_node& node, const cgltf_node& joint, const unordered_map<const cgltf_node*, int32>& jointBoneMap,
-                                                      unordered_set<string>& inoutUsedStemSet, string_view sourcePath, ModelImportResult& inoutResult )
+            [[nodiscard]] static bool readAttachment( const cgltf_data& data, const cgltf_node& node, const cgltf_node& joint, const unordered_map<const cgltf_node*, int32>& mapJointBone,
+                                                      unordered_set<string>& inoutUniqueUsedStem, string_view sourcePath, ModelImportResult& inoutResult )
             {
-                const auto itJointBone = jointBoneMap.find( &joint );
-                if ( itJointBone == jointBoneMap.end() )
+                const auto itJointBone = mapJointBone.find( &joint );
+                if ( itJointBone == mapJointBone.end() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFAttachmentJointMissing", "glTF '%#': attachment '%#' hangs under a joint with no bone", sourcePath, ModelImportUtil::makeNodeName( data, node ).c_str() );
                     return false; // 0 번 본에 조용히 붙이지 않는다(D4-09)
                 }
-                float32               identities[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+                float32               arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
                 ModelImportAttachment attachment{};
                 attachment._name       = ModelImportUtil::makeNodeName( data, node );
                 attachment._parentBone = inoutResult._skeleton.getBone( static_cast<uint32>( itJointBone->second ) )._name;
@@ -319,89 +319,89 @@ namespace sw::editor
                     local = local * readLocalMatrix( *pStep );
                 }
                 attachment._localTransform = BoneTransform::makeFromMatrix( local );
-                attachment._fileStem       = ModelImportUtil::makeUniqueStem( ModelImportUtil::makeFileStem( attachment._name ), inoutUsedStemSet );
+                attachment._fileStem       = ModelImportUtil::makeUniqueStem( ModelImportUtil::makeFileStem( attachment._name ), inoutUniqueUsedStem );
                 ModelImportUtil::ImportMesh part;
                 for ( cgltf_size primitiveIndex = 0; primitiveIndex < node.mesh->primitives_count; ++primitiveIndex )
                 {
-                    if ( ModelImportGeometry::appendPrimitive( node.mesh->primitives[primitiveIndex], node.mesh, identities, nullptr, part ) == false )
+                    if ( ModelImportGeometry::appendPrimitive( node.mesh->primitives[primitiveIndex], node.mesh, arrIdentity, nullptr, part ) == false )
                         return reportUnreadableMesh( sourcePath, node, data );
                 }
                 ModelImportGeometry::makeMeshData( part, 0, attachment._mesh );
-                if ( attachment._mesh._vertices.empty() == false )
-                    inoutResult._attachments.push_back( std::move( attachment ) );
+                if ( attachment._mesh._listVertex.empty() == false )
+                    inoutResult._listAttachment.push_back( std::move( attachment ) );
                 return true;
             }
 
             /**
              * @brief 스킨드 모델을 읽습니다. 모든 스킨이 한 스켈레톤을 쓰며, 관절 노드가 같으면 한 본입니다.
-             * @param sectionMaterialNames 구간을 나누는 glTF 머티리얼마다의 이름입니다(VRM · 머티리얼이 여럿인 텍스처 glTF). 본 메시를 머티리얼 구간으로도 나눕니다.
+             * @param listSectionMaterialName 구간을 나누는 glTF 머티리얼마다의 이름입니다(VRM · 머티리얼이 여럿인 텍스처 glTF). 본 메시를 머티리얼 구간으로도 나눕니다.
              */
-            [[nodiscard]] static bool readSkinnedModel( const cgltf_data& data, const vector<const cgltf_node*>& roots, const ModelImportRule& rule, const AbsolutePath& sourcePath,
-                                                        const vector<string>& sectionMaterialNames, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
+            [[nodiscard]] static bool readSkinnedModel( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const ModelImportRule& rule, const AbsolutePath& sourcePath,
+                                                        const vector<string>& listSectionMaterialName, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
             {
-                unordered_map<const cgltf_node*, int32> jointBoneMap;
-                vector<float4x4>                        parentOffsets;
-                vector<float4x4>                        boneInverseBinds;
-                if ( tryMakeSkeleton( data, outResult._skeleton, jointBoneMap, parentOffsets, boneInverseBinds, sourcePath.str() ) == false )
+                unordered_map<const cgltf_node*, int32> mapJointBone;
+                vector<float4x4>                        listParentOffset;
+                vector<float4x4>                        listBoneInverseBind;
+                if ( tryMakeSkeleton( data, outResult._skeleton, mapJointBone, listParentOffset, listBoneInverseBind, sourcePath.str() ) == false )
                     return false;
                 outResult._skeleton.setPartial( rule._bPartialSkeleton == SW_TRUE );
                 const uint32 boneCount = outResult._skeleton.getBoneCount();
 
-                vector<ModelImportUtil::SkinBinding> bindings;
-                if ( tryMakeSkinBindings( data, jointBoneMap, sourcePath.str(), bindings ) == false )
+                vector<ModelImportUtil::SkinBinding> listBinding;
+                if ( tryMakeSkinBindings( data, mapJointBone, sourcePath.str(), listBinding ) == false )
                     return false;
                 // 스킨 없는 메시를 몸에 합칠 때 쓰는 고정 본 매핑이다. 루트 본 0 에 가중치 1 을 준다.
                 ModelImportUtil::SkinBinding rigidBinding{};
 
                 // 노드를 순회하며 메시를 나눈다. 이 스킨을 쓰는 메시는 몸, 관절 아래의 스킨 없는 메시는 부착, 그 밖의 스킨 없는 메시는 몸(루트 본에 가중치 1)이다.
                 ModelImportUtil::ImportMesh body;
-                const bool                  bSections = sectionMaterialNames.empty() == false;
+                const bool                  bSections = listSectionMaterialName.empty() == false;
                 // 머티리얼(구간 머티리얼 · 텍스처 PBR 머티리얼 하나)이 색 계수를 가지면 정점에 굽지 않는다 — 두 번 곱한다(정적 모델과 같은 규칙)
                 const bool bPBRMaterial  = bSections == false && rule._bImportMaterials == SW_TRUE && ModelImportMaterial::findPBRMaterial( data ) != nullptr;
                 body._bBakeMaterialColor = bSections == false && bPBRMaterial == false;
                 if ( bPBRMaterial && ModelImportMaterial::readPBRMaterial( data, sourcePath, outResult ) == false )
                     return false;
-                vector<const cgltf_node*> stacks( roots.rbegin(), roots.rend() );
-                unordered_set<string>     usedStemSet;
-                float32                   identities[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
-                while ( stacks.empty() == false )
+                vector<const cgltf_node*> listStack( listRoot.rbegin(), listRoot.rend() );
+                unordered_set<string>     uniqueUsedStem;
+                float32                   arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+                while ( listStack.empty() == false )
                 {
-                    const cgltf_node* pNode = stacks.back();
-                    stacks.pop_back();
+                    const cgltf_node* pNode = listStack.back();
+                    listStack.pop_back();
                     for ( cgltf_size childIndex = pNode->children_count; childIndex > 0; --childIndex )
                     {
                         if ( pNode->children[childIndex - 1] != nullptr )
-                            stacks.push_back( pNode->children[childIndex - 1] );
+                            listStack.push_back( pNode->children[childIndex - 1] );
                     }
                     if ( pNode->mesh == nullptr )
                         continue;
                     if ( pNode->skin != nullptr )
                     {
                         // glTF 규약상 스킨드 메시는 노드 변환을 쓰지 않는다. 정점은 바인드 공간에 있다.
-                        const ModelImportUtil::SkinBinding& binding = bindings[static_cast<size_t>( pNode->skin - data.skins )];
+                        const ModelImportUtil::SkinBinding& binding = listBinding[static_cast<size_t>( pNode->skin - data.skins )];
                         for ( cgltf_size primitiveIndex = 0; primitiveIndex < pNode->mesh->primitives_count; ++primitiveIndex )
                         {
-                            if ( ModelImportGeometry::appendPrimitive( pNode->mesh->primitives[primitiveIndex], pNode->mesh, identities, &binding, body ) == false )
+                            if ( ModelImportGeometry::appendPrimitive( pNode->mesh->primitives[primitiveIndex], pNode->mesh, arrIdentity, &binding, body ) == false )
                                 return reportUnreadableMesh( sourcePath.str(), *pNode, data );
                         }
                         continue;
                     }
-                    const cgltf_node* pJoint = ModelImportAnimation::findJointAncestor( *pNode, jointBoneMap );
+                    const cgltf_node* pJoint = ModelImportAnimation::findJointAncestor( *pNode, mapJointBone );
                     if ( pJoint == nullptr || rule._bImportAttachments == SW_FALSE )
                     {
-                        float32 worlds[ModelImportUtil::kMatrixFloatCount]{};
-                        cgltf_node_transform_world( pNode, worlds );
+                        float32 arrWorld[ModelImportUtil::kMatrixFloatCount]{};
+                        cgltf_node_transform_world( pNode, arrWorld );
                         for ( cgltf_size primitiveIndex = 0; primitiveIndex < pNode->mesh->primitives_count; ++primitiveIndex )
                         {
-                            if ( ModelImportGeometry::appendPrimitive( pNode->mesh->primitives[primitiveIndex], pNode->mesh, worlds, &rigidBinding, body ) == false )
+                            if ( ModelImportGeometry::appendPrimitive( pNode->mesh->primitives[primitiveIndex], pNode->mesh, arrWorld, &rigidBinding, body ) == false )
                                 return reportUnreadableMesh( sourcePath.str(), *pNode, data );
                         }
                         continue;
                     }
-                    if ( readAttachment( data, *pNode, *pJoint, jointBoneMap, usedStemSet, sourcePath.str(), outResult ) == false )
+                    if ( readAttachment( data, *pNode, *pJoint, mapJointBone, uniqueUsedStem, sourcePath.str(), outResult ) == false )
                         return false;
                 }
-                if ( body._indices.empty() )
+                if ( body._listIndex.empty() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinButNo", "glTF '%#' has a skin but no triangles bound to it", sourcePath.str() );
                     return false;
@@ -409,34 +409,34 @@ namespace sw::editor
                 if ( bSections )
                 {
                     // 본 메시 한 벌에 (머티리얼, 1인칭 가시성) 구간을 둔다. 구간마다 순서를 최적화했으므로 그 순서대로 펼친다.
-                    if ( ModelImportMaterial::populateMaterialSections( body, data, sectionMaterialNames, sourcePath.str(), outResult ) == false )
+                    if ( ModelImportMaterial::populateMaterialSections( body, data, listSectionMaterialName, sourcePath.str(), outResult ) == false )
                         return false;
-                    if ( outResult._toonMaterials.empty() == false && ModelImportMaterial::collectSectionTextures( data, sourcePath, outResult ) == false )
+                    if ( outResult._listToonMaterial.empty() == false && ModelImportMaterial::collectSectionTextures( data, sourcePath, outResult ) == false )
                         return false;
                     ModelImportGeometry::makeMeshDataInOrder( body, boneCount, outResult._mesh );
-                    outResult._mesh._sections = ModelImportVrm::makeMeshSections( outResult._sections );
+                    outResult._mesh._listSection = ModelImportVrm::makeMeshSections( outResult._listSection );
                 }
                 else
                 {
                     // LOD 는 구간 · 모프 없는 스킨드 메시만 받는다(`Mesh::setLODs`) — 규칙이 맞지 않는 모델에 걸렸으면 LOD 없이 쓰지 않고 임포트를 멈춘다.
-                    if ( rule._lods.empty() == false && body._morphNames.empty() == false )
+                    if ( rule._listLOD.empty() == false && body._listMorphName.empty() == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.GlTFMorphTargetsImport", "glTF '%#' has morph targets - import rule '%#' asks for mesh LODs, which only meshes without morph targets take", sourcePath.str(), rule._name.c_str() );
                         return false;
                     }
                     ModelImportGeometry::makeMeshData( body, boneCount, outResult._mesh );
-                    if ( ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), body, rule, sourcePath.str(), boneCount, outResult._mesh._lods ) == false )
+                    if ( ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), body, rule, sourcePath.str(), boneCount, outResult._mesh._listLOD ) == false )
                         return false;
                 }
-                if ( rule._lods.empty() == false && bSections )
+                if ( rule._listLOD.empty() == false && bSections )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFMaterialSectionsImport", "glTF '%#' has material sections - import rule '%#' asks for mesh LODs, which only meshes without sections take", sourcePath.str(), rule._name.c_str() );
                     return false;
                 }
-                outResult._mesh._skinBinding._inverseBinds = std::move( boneInverseBinds );
-                outResult._mesh._skinBinding._layoutHash   = outResult._skeleton.getHierarchyHash( boneCount );
-                outResult._bSkinned                        = SW_TRUE;
-                return readClips( data, jointBoneMap, parentOffsets, rule, sourcePath, pTaskManager, outResult );
+                outResult._mesh._skinBinding._listInverseBind = std::move( listBoneInverseBind );
+                outResult._mesh._skinBinding._layoutHash      = outResult._skeleton.getHierarchyHash( boneCount );
+                outResult._bSkinned                           = SW_TRUE;
+                return readClips( data, mapJointBone, listParentOffset, rule, sourcePath, pTaskManager, outResult );
             }
 
             /** @brief 클립 하나를 다시 표본하고 압축하는 일의 입력과 결과입니다(`readClips`). */
@@ -451,7 +451,7 @@ namespace sw::editor
             };
 
             /** @brief 애니메이션마다 클립 하나를 만들어 규칙의 코덱으로 압축합니다(@p pTaskManager 가 있으면 클립끼리 나눠 돈다 — 결과는 같다). 규칙의 클립 목록에 원본에 없는 이름이 있으면 false 입니다. */
-            [[nodiscard]] static bool readClips( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& jointBoneMap, const vector<float4x4>& parentOffsets,
+            [[nodiscard]] static bool readClips( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& mapJointBone, const vector<float4x4>& listParentOffset,
                                                  const ModelImportRule& rule, const AbsolutePath& sourcePath, TaskSubsystem* pTaskManager, ModelImportResult& inoutResult )
             {
                 if ( rule._bImportAnimations == SW_FALSE )
@@ -462,8 +462,8 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFUnknownAnimationCodec", "glTF '%#': unknown animation codec '%#'", sourcePath.str(), rule._animationCodec.c_str() );
                     return false;
                 }
-                unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
-                if ( ModelImportAnimation::readClipData( sourcePath, extraMap ) == false )
+                unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+                if ( ModelImportAnimation::readClipData( sourcePath, mapExtra ) == false )
                     return false;
 
                 const Skeleton& skeleton       = inoutResult._skeleton;
@@ -479,19 +479,19 @@ namespace sw::editor
                     rootMotionBone = static_cast<int32>( *foundBone );
                 }
                 // 관절의 레스트 TRS(glTF 공간, 루트에 합치기 전)다. 채널이 없는 성분은 이 값을 쓴다.
-                vector<BoneTransform> rests( skeleton.getBoneCount() );
-                for ( const auto& [pNode, boneIndex] : jointBoneMap )
+                vector<BoneTransform> listRest( skeleton.getBoneCount() );
+                for ( const auto& [pNode, boneIndex] : mapJointBone )
                 {
-                    rests[static_cast<uint32>( boneIndex )] = ModelImportAnimation::readNodeLocal( *pNode );
+                    listRest[static_cast<uint32>( boneIndex )] = ModelImportAnimation::readNodeLocal( *pNode );
                 }
 
-                vector<uint8>          requestedFoundList( rule._clipNames.size(), SW_FALSE );
-                unordered_set<string>  usedStemSet;
+                vector<uint8>          listRequestedFound( rule._listClipName.size(), SW_FALSE );
+                unordered_set<string>  uniqueUsedStem;
                 AnimationCodecSettings animationCodecSettings{};
                 animationCodecSettings._precision              = rule._animationPrecision;
                 animationCodecSettings._shellDistance          = rule._animationShellDistance;
                 animationCodecSettings._keyFrameStripThreshold = rule._animationKeyFrameStripThreshold;
-                vector<ClipTask> tasks;
+                vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {
                     const cgltf_animation&                   animation = data.animations[animationIndex];
@@ -501,30 +501,30 @@ namespace sw::editor
                     else
                         clipNameBuilder.appendFormat( "clip%#", static_cast<uint64>( animationIndex ) );
                     const string clipName = clipNameBuilder.toString();
-                    if ( rule._clipNames.empty() == false )
+                    if ( rule._listClipName.empty() == false )
                     {
-                        const optional<size_t> requestedIndex = VectorUtil::findIndex( rule._clipNames, clipName );
+                        const optional<size_t> requestedIndex = VectorUtil::findIndex( rule._listClipName, clipName );
                         if ( requestedIndex.has_value() == false )
                             continue;
-                        requestedFoundList[*requestedIndex] = SW_TRUE;
+                        listRequestedFound[*requestedIndex] = SW_TRUE;
                     }
 
                     ClipTask task;
                     task._pAnimation   = &animation;
                     task._name         = clipName;
-                    const auto itExtra = extraMap.find( clipName );
-                    if ( itExtra != extraMap.end() )
+                    const auto itExtra = mapExtra.find( clipName );
+                    if ( itExtra != mapExtra.end() )
                     {
                         task._extra = std::move( itExtra->second );
-                        extraMap.erase( itExtra );
+                        mapExtra.erase( itExtra );
                     }
                     task._imported._fileStem = ModelImportUtil::makeFileStem( clipName );
-                    if ( usedStemSet.insert( task._imported._fileStem ).second == false )
+                    if ( uniqueUsedStem.insert( task._imported._fileStem ).second == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.ClipNameTaken", "glTF '%#': two clips write the same file name '%#' (clip '%#') - rename one of them in the source", sourcePath.str(), task._imported._fileStem.c_str(), clipName.c_str() );
                         return false;
                     }
-                    tasks.push_back( std::move( task ) );
+                    listTask.push_back( std::move( task ) );
                 }
 
                 // 클립끼리는 독립이다(원본은 읽기만 하고 클립마다 자기 칸에 쓴다) — 다시 표본 · 압축을 워커와 나눈다. 오류는 아래에서 클립 순서로 남긴다.
@@ -533,14 +533,14 @@ namespace sw::editor
                     task._imported._clip.setName( hashed_string( task._name ) );
                     task._imported._clip.setRootMotionTrack( rootMotionBone );
                     // 모프 가중치 채널은 타깃 이름의 커브가 된다. 가중치만 움직이는 클립(말하기)도 그 길이를 가진다.
-                    vector<AnimationClipCurve> morphCurves;
+                    vector<AnimationClipCurve> listMorphCurve;
                     float32                    morphDuration = 0.0f;
                     AnimationRawClip           rawClip;
-                    task._bChannelsRead = ModelImportAnimation::readMorphWeightCurves( *task._pAnimation, rule._animationSampleRate, morphCurves, morphDuration ) &&
-                                          ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, jointBoneMap, rests, parentOffsets, rule._animationSampleRate, Duration::fromSeconds( morphDuration ), rawClip );
+                    task._bChannelsRead = ModelImportAnimation::readMorphWeightCurves( *task._pAnimation, rule._animationSampleRate, listMorphCurve, morphDuration ) &&
+                                          ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, Duration::fromSeconds( morphDuration ), rawClip );
                     if ( task._bChannelsRead == false )
                         return;
-                    for ( AnimationClipCurve& curve : morphCurves )
+                    for ( AnimationClipCurve& curve : listMorphCurve )
                     {
                         // 구운 곡선은 키가 원본 키마다 · 표본마다 있다 — 규칙이 허용 오차를 주면 선형 보간으로 되살아나는 키를 뺀다(손으로 적은 곁 데이터의 곡선은 그대로 둔다).
                         if ( rule._animationCurveTolerance > 0.0f )
@@ -550,9 +550,9 @@ namespace sw::editor
                     applyClipExtra( task._extra, task._imported );
                     task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, animationCodecSettings, &task._imported._stats );
                 };
-                TaskSubsystem::parallelFor( pTaskManager, span<ClipTask>( tasks ), ParallelSchedule::serialBelow( 2 ), importClip );
+                TaskSubsystem::parallelFor( pTaskManager, span<ClipTask>( listTask ), ParallelSchedule::serialBelow( 2 ), importClip );
 
-                for ( ClipTask& task : tasks )
+                for ( ClipTask& task : listTask )
                 {
                     if ( task._bChannelsRead == false )
                     {
@@ -564,9 +564,9 @@ namespace sw::editor
                         SW_LOG_ERROR_ID( "ModelImporter.GlTFClipCouldNot", "glTF '%#': clip '%#' could not be compressed with '%#'", sourcePath.str(), task._name.c_str(), pCodec->getName() );
                         return false;
                     }
-                    inoutResult._clips.push_back( std::move( task._imported ) );
+                    inoutResult._listClip.push_back( std::move( task._imported ) );
                 }
-                return validateClipNamesMatched( rule, requestedFoundList, extraMap, sourcePath.str() );
+                return validateClipNamesMatched( rule, listRequestedFound, mapExtra, sourcePath.str() );
             }
 
             /** @brief 클립 부가 데이터(루프 덮어쓰기 · 알림 · 커브)를 가져온 클립에 얹습니다. */
@@ -574,11 +574,11 @@ namespace sw::editor
             {
                 if ( extra._loopMode.has_value() )
                     inoutImported._clip.setDefaultLoopMode( *extra._loopMode );
-                for ( const AnimationNotifyEvent& event : extra._notifies )
+                for ( const AnimationNotifyEvent& event : extra._listNotify )
                 {
                     inoutImported._clip.addNotify( event );
                 }
-                for ( const AnimationClipCurve& curve : extra._curves )
+                for ( const AnimationClipCurve& curve : extra._listCurve )
                 {
                     inoutImported._clip.addCurve( curve );
                 }
@@ -588,18 +588,18 @@ namespace sw::editor
              * @brief 규칙이 고른 클립이 원본에 모두 있었는지, 부가 데이터가 가리킨 클립이 모두 가져와졌는지 봅니다. 하나라도 어긋나면 이름을 남기고 false 입니다.
              * @details 부가 데이터에 남은 이름은 원본(또는 규칙이 고른 클립)에 없는 클립입니다. 철자가 틀린 알림이 조용히 사라지지 않도록 오류로 처리합니다.
              */
-            [[nodiscard]] static bool validateClipNamesMatched( const ModelImportRule& rule, const vector<uint8>& requestedFoundList,
-                                                                const unordered_map<string, ModelImportAnimation::ClipExtra>& leftoverExtraMap, string_view sourcePath )
+            [[nodiscard]] static bool validateClipNamesMatched( const ModelImportRule& rule, const vector<uint8>& listRequestedFound,
+                                                                const unordered_map<string, ModelImportAnimation::ClipExtra>& mapLeftoverExtra, string_view sourcePath )
             {
                 bool bValid = true;
-                for ( size_t requestIndex = 0; requestIndex < rule._clipNames.size(); ++requestIndex )
+                for ( size_t requestIndex = 0; requestIndex < rule._listClipName.size(); ++requestIndex )
                 {
-                    if ( requestedFoundList[requestIndex] == SW_TRUE )
+                    if ( listRequestedFound[requestIndex] == SW_TRUE )
                         continue;
-                    SW_LOG_ERROR_ID( "ModelImporter.GlTFImportRuleAsks", "glTF '%#': import rule asks for clip '%#' which the source does not have", sourcePath, rule._clipNames[requestIndex].c_str() );
+                    SW_LOG_ERROR_ID( "ModelImporter.GlTFImportRuleAsks", "glTF '%#': import rule asks for clip '%#' which the source does not have", sourcePath, rule._listClipName[requestIndex].c_str() );
                     bValid = false;
                 }
-                for ( const auto& [clipName, extra] : leftoverExtraMap )
+                for ( const auto& [clipName, extra] : mapLeftoverExtra )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ClipDataNamesClip", "Clip data for '%#' names clip '%#' which is not imported", sourcePath, clipName.c_str() );
                     bValid = false;
@@ -652,16 +652,16 @@ namespace sw::editor
             }
 
             /** @brief 스킨이 있는 모델을 읽습니다. 규칙의 이동 · 재중심이나 LOD 는 스킨드 모델에 맞지 않아 거절합니다. 읽었으면 아바타에 없는 본을 경고합니다. */
-            [[nodiscard]] static bool readSkinnedAsset( const cgltf_data& data, const vector<const cgltf_node*>& roots, const vector<string>& sectionMaterialNames, const ModelImportRule& rule,
+            [[nodiscard]] static bool readSkinnedAsset( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const vector<string>& listSectionMaterialName, const ModelImportRule& rule,
                                                         const AbsolutePath& sourcePath, TaskSubsystem* pTaskManager, ModelImportResult& outResult )
             {
-                const bool bMoves = rule._recenter != ModelRecenter::None || rule._translations[0] != 0.0f || rule._translations[1] != 0.0f || rule._translations[2] != 0.0f;
+                const bool bMoves = rule._recenter != ModelRecenter::None || rule._arrTranslation[0] != 0.0f || rule._arrTranslation[1] != 0.0f || rule._arrTranslation[2] != 0.0f;
                 if ( bMoves )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinnedImportRule", "glTF '%#' is skinned - import rule translation / recenter would break its bind matrices", sourcePath.str() );
                     return false;
                 }
-                if ( readSkinnedModel( data, roots, rule, sourcePath, sectionMaterialNames, pTaskManager, outResult ) == false )
+                if ( readSkinnedModel( data, listRoot, rule, sourcePath, listSectionMaterialName, pTaskManager, outResult ) == false )
                     return false;
                 ModelImportVrm::warnMissingAvatarBones( outResult, sourcePath.str() );
                 return true;
@@ -669,16 +669,16 @@ namespace sw::editor
 
             /**
              * @brief 스킨 없는 정적 모델을 읽습니다 — 장면 루트마다 메시를 합치고 규칙을 적용해 머티리얼 구간 또는 LOD 단계를 만든다.
-             * @param sectionMaterialNames 구간을 나누는 glTF 머티리얼마다의 이름입니다(VRM · 머티리얼이 여럿인 텍스처 glTF). 비면 구간 없는 메시다.
+             * @param listSectionMaterialName 구간을 나누는 glTF 머티리얼마다의 이름입니다(VRM · 머티리얼이 여럿인 텍스처 glTF). 비면 구간 없는 메시다.
              */
-            [[nodiscard]] static bool readStaticModel( const cgltf_data& data, const vector<const cgltf_node*>& roots, const vector<string>& sectionMaterialNames,
+            [[nodiscard]] static bool readStaticModel( const cgltf_data& data, const vector<const cgltf_node*>& listRoot, const vector<string>& listSectionMaterialName,
                                                        const ModelImportRule& rule, const AbsolutePath& sourcePath, ModelImportResult& outResult )
             {
-                const bool                  bSections = sectionMaterialNames.empty() == false;
+                const bool                  bSections = listSectionMaterialName.empty() == false;
                 ModelImportUtil::ImportMesh merged;
                 // 머티리얼(구간 머티리얼 · 텍스처 PBR 머티리얼 하나)이 색 계수를 가지면 정점에 굽지 않는다 — 두 번 곱한다
                 merged._bBakeMaterialColor = bSections == false && ( rule._bImportMaterials == SW_FALSE || ModelImportMaterial::findPBRMaterial( data ) == nullptr );
-                for ( const cgltf_node* pRoot : roots )
+                for ( const cgltf_node* pRoot : listRoot )
                 {
                     if ( ModelImportGeometry::appendNode( *pRoot, merged ) == false )
                     {
@@ -689,7 +689,7 @@ namespace sw::editor
                 if ( data.animations_count > 0 )
                     SW_LOG_WARNING_ID( "ModelImporter.GlTFAnimationsButNo", "glTF '%#' has %# animations but no skin - node animations are not imported", sourcePath.str(), data.animations_count );
 
-                if ( merged._indices.empty() )
+                if ( merged._listIndex.empty() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFNoTrianglesDefault", "glTF '%#' has no triangles in its default scene (%# primitives skipped)", sourcePath.str(), merged._skippedPrimitiveCount );
                     return false;
@@ -701,7 +701,7 @@ namespace sw::editor
 
                 ModelImportGeometry::applyRule( rule, merged );
                 // LOD 는 구간 · 모프 없는 메시만 받는다(`Mesh::setLODs`) — 규칙이 맞지 않는 모델에 걸렸으면 LOD 없이 쓰지 않고 임포트를 멈춘다.
-                const bool bLODUnsupported = rule._lods.empty() == false && ( bSections || merged._morphNames.empty() == false );
+                const bool bLODUnsupported = rule._listLOD.empty() == false && ( bSections || merged._listMorphName.empty() == false );
                 if ( bLODUnsupported )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFMaterialSectionsMorph", "glTF '%#' has material sections or morph targets - import rule '%#' asks for mesh LODs, which only plain static meshes take", sourcePath.str(),
@@ -710,16 +710,16 @@ namespace sw::editor
                 }
                 if ( bSections )
                 {
-                    if ( ModelImportMaterial::populateMaterialSections( merged, data, sectionMaterialNames, sourcePath.str(), outResult ) == false )
+                    if ( ModelImportMaterial::populateMaterialSections( merged, data, listSectionMaterialName, sourcePath.str(), outResult ) == false )
                         return false;
-                    if ( outResult._toonMaterials.empty() == false && ModelImportMaterial::collectSectionTextures( data, sourcePath, outResult ) == false )
+                    if ( outResult._listToonMaterial.empty() == false && ModelImportMaterial::collectSectionTextures( data, sourcePath, outResult ) == false )
                         return false;
                     ModelImportGeometry::makeMeshDataInOrder( merged, 0, outResult._mesh );
-                    outResult._mesh._sections = ModelImportVrm::makeMeshSections( outResult._sections );
+                    outResult._mesh._listSection = ModelImportVrm::makeMeshSections( outResult._listSection );
                     return true;
                 }
                 ModelImportGeometry::makeMeshData( merged, 0, outResult._mesh );
-                return ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._lods );
+                return ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._listLOD );
             }
 
             /**
@@ -743,7 +743,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FractureRuleMatchedSkinned", "Fracture rule '%#' matched skinned model %# - only static meshes fracture", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( hashCombineBakeSteps( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._vertices, result._mesh._indices, *rule._fracture );
+                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( hashCombineBakeSteps( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._listVertex, result._mesh._listIndex, *rule._fracture );
                 if ( fractured.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %#", sourcePath, fractured.error() );
@@ -756,7 +756,7 @@ namespace sw::editor
                     return false;
                 }
                 SW_LOG_INFO_ID( "ModelImporter.FracturedPiecesLinksLevels", "Fractured %# -> %# (%# pieces, %# links, %# levels, %# interior triangles)", sourcePath, fracturePath.c_str(), fracture.getPieceCount(),
-                                fracture._graph._links.size(), fracture._graph.getDepthCount(), fracture.countTriangles( FractureSurfaceSlot::Interior ) );
+                                fracture._graph._listLink.size(), fracture._graph.getDepthCount(), fracture.countTriangles( FractureSurfaceSlot::Interior ) );
                 return true;
             }
 
@@ -769,7 +769,7 @@ namespace sw::editor
                 outSurface                       = MeshImpostorSurface{};
                 outSurface._baseColor            = pbr._baseColor;
                 outSurface._alphaCutoff          = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
-                const ModelImportTexture& albedo = pbr._textures[PBRTextureSlot::Albedo];
+                const ModelImportTexture& albedo = pbr._arrTexture[PBRTextureSlot::Albedo];
                 if ( albedo._bytes.empty() )
                     return true;
                 RawImageData image;
@@ -779,15 +779,15 @@ namespace sw::editor
                                      albedo._fileStem.c_str(), pbr._name.c_str() );
                     return false;
                 }
-                outSurface._texels = std::move( image._bytes );
-                outSurface._width  = static_cast<uint32>( image._width );
-                outSurface._height = static_cast<uint32>( image._height );
+                outSurface._listTexel = std::move( image._bytes );
+                outSurface._width     = static_cast<uint32>( image._width );
+                outSurface._height    = static_cast<uint32>( image._height );
                 return true;
             }
 
             /**
              * @brief 규칙에 `impostor` 가 있으면 메시의 팔면체 임포스터를 굽고 서술을 메시 데이터에 싣습니다(`.mesh` 의 `IMPO`). 아틀라스는 `writeImpostorAtlas` 가 옆 폴더에 쓴다.
-             * @details 표면은 구간마다 그 구간의 glTF PBR 머티리얼이고(`ModelImportResult::_pbrMaterials`), 구간이 없으면 모델 머티리얼(`_pbrMaterial`)이다. 머티리얼 색을 정점에 구운
+             * @details 표면은 구간마다 그 구간의 glTF PBR 머티리얼이고(`ModelImportResult::_listPBRMaterial`), 구간이 없으면 모델 머티리얼(`_pbrMaterial`)이다. 머티리얼 색을 정점에 구운
              *          모델은 기본 색 흰색 × 정점 색이다. 툰(VRM) 구간 · 스킨드 모델은 임포스터를 받지 않는다(식생의 정적 메시만).
              */
             [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostorAtlas& outAtlas )
@@ -795,27 +795,27 @@ namespace sw::editor
                 outAtlas = MeshImpostorAtlas{};
                 if ( rule._impostor.has_value() == false )
                     return true;
-                if ( inoutResult._bSkinned == SW_TRUE || inoutResult._toonMaterials.empty() == false )
+                if ( inoutResult._bSkinned == SW_TRUE || inoutResult._listToonMaterial.empty() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorRuleMatchedSkinned", "Impostor rule '%#' matched %# - only static non-VRM meshes bake an impostor", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                vector<MeshImpostorSurface> surfaces;
-                if ( inoutResult._sections.empty() )
+                vector<MeshImpostorSurface> listSurface;
+                if ( inoutResult._listSection.empty() )
                 {
-                    surfaces.emplace_back();
-                    if ( inoutResult._pbrMaterial._bPresent == SW_TRUE && tryMakeImpostorSurface( inoutResult._pbrMaterial, sourcePath, surfaces.back() ) == false )
+                    listSurface.emplace_back();
+                    if ( inoutResult._pbrMaterial._bPresent == SW_TRUE && tryMakeImpostorSurface( inoutResult._pbrMaterial, sourcePath, listSurface.back() ) == false )
                         return false;
                 }
-                for ( const ModelImportSection& section : inoutResult._sections )
+                for ( const ModelImportSection& section : inoutResult._listSection )
                 {
-                    surfaces.emplace_back();
-                    const bool bHasMaterial = section._materialIndex < inoutResult._pbrMaterials.size();
-                    if ( bHasMaterial && tryMakeImpostorSurface( inoutResult._pbrMaterials[section._materialIndex], sourcePath, surfaces.back() ) == false )
+                    listSurface.emplace_back();
+                    const bool bHasMaterial = section._materialIndex < inoutResult._listPBRMaterial.size();
+                    if ( bHasMaterial && tryMakeImpostorSurface( inoutResult._listPBRMaterial[section._materialIndex], sourcePath, listSurface.back() ) == false )
                         return false;
                 }
                 const ModelImportImpostorRule& impostorRule = *rule._impostor;
-                if ( MeshImpostor::bake( hashCombineBakeSteps( rule, 0 ).makeKey<MeshImpostor>(), inoutResult._mesh, surfaces, impostorRule._framesPerAxis, impostorRule._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                if ( MeshImpostor::bake( hashCombineBakeSteps( rule, 0 ).makeKey<MeshImpostor>(), inoutResult._mesh, listSurface, impostorRule._framesPerAxis, impostorRule._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
                     return false;
@@ -840,22 +840,22 @@ namespace sw::editor
                     return false;
                 }
                 // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 멈춘다 — BC 본만 두면 Android 가 말없이 비압축 RGBA8 을 읽는다.
-                vector<TextureFormatFamily> cookFamilies;
-                if ( TextureFormatFamily::tryResolveEngineCookFamilies( cookFamilies ) == false )
+                vector<TextureFormatFamily> listCookFamily;
+                if ( TextureFormatFamily::tryResolveEngineCookFamilies( listCookFamily ) == false )
                     return false;
                 for ( const bool bAlbedo : { true, false } )
                 {
-                    const vector<vector<uint8>> mipBytes = impostor.makeAtlasMipChain( atlas, bAlbedo );
-                    vector<const uint8*>        mips;
-                    for ( const vector<uint8>& level : mipBytes )
+                    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, bAlbedo );
+                    vector<const uint8*>        listMip;
+                    for ( const vector<uint8>& level : listMipBytes )
                     {
-                        mips.push_back( level.data() );
+                        listMip.push_back( level.data() );
                     }
                     const AbsolutePath& basePath = bAlbedo ? albedoPath : normalPath;
-                    for ( const TextureFormatFamily& family : cookFamilies )
+                    for ( const TextureFormatFamily& family : listCookFamily )
                     {
                         const AbsolutePath variantPath = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( basePath.str(), family._suffix ) );
-                        if ( TextureImporter::writeVariantMipChain( mips, atlas._size, atlas._size, family, TextureFormatUsage::Color, bAlbedo, sourcePath, variantPath ) == false )
+                        if ( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, bAlbedo, sourcePath, variantPath ) == false )
                         {
                             SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostorVariant", "Failed to write impostor atlas variant %#", variantPath.c_str() );
                             return false;
@@ -893,7 +893,7 @@ namespace sw::editor
                 {
                     if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
                         return false;
-                    SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._indices.size() / 3 );
+                    SW_LOG_INFO_ID( "ModelImporter.ImportedModelTriangles", "Imported model: %# -> %# (%# triangles)", sourcePath.str(), outputPath.str(), result._mesh._listIndex.size() / 3 );
                     return true;
                 }
 
@@ -914,7 +914,7 @@ namespace sw::editor
                 if ( writeClips( assetPaths, result, rule, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
                     return false;
                 SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(),
-                                outputPath.str(), result._mesh._indices.size() / 3, result._skeleton.getBoneCount(), result._attachments.size(), result._clips.size(), rawByteTotal,
+                                outputPath.str(), result._mesh._listIndex.size() / 3, result._skeleton.getBoneCount(), result._listAttachment.size(), result._listClip.size(), rawByteTotal,
                                 compressedByteTotal );
                 return true;
             }
@@ -922,26 +922,26 @@ namespace sw::editor
             /** @brief 옆 폴더가 아니라 제 형식 폴더(`ModelImporter::makeImportedFormatFolder`)에 쓰는 결과의 접미사들입니다. */
             static vector<string_view> collectFormatSuffixes()
             {
-                vector<string_view> suffixes;
-                for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._importedFolders )
+                vector<string_view> listSuffix;
+                for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._listImportedFolder )
                 {
                     if ( imported._folder != ModelImporter::kImportFolder )
                         continue;
-                    for ( const AssetFormatFolder& format : imported._formatFolders )
+                    for ( const AssetFormatFolder& format : imported._listFormatFolder )
                     {
-                        suffixes.push_back( format._suffix );
+                        listSuffix.push_back( format._suffix );
                     }
                 }
-                return suffixes;
+                return listSuffix;
             }
 
             /**
-             * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outStemKeySet 에 모읍니다(원본 트리의 같은 자리 `Content/<x>/raw/models/<y>/` 의 모델 파일).
+             * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueStemKey 에 모읍니다(원본 트리의 같은 자리 `Content/<x>/raw/models/<y>/` 의 모델 파일).
              * @return 원본 폴더를 끝까지 훑지 못하면 false 입니다. 모자란 목록이면 상위 모델 임포트가 하위 모델의 결과를 제 옆 파일로 알고 치운다(D4-09).
              */
-            [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outStemKeySet )
+            [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueStemKey )
             {
-                outStemKeySet.clear();
+                outUniqueStemKey.clear();
                 const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
                 if ( contentRoot.has_value() == false )
                     return true; // 뿌리 밖 결과(테스트 임시 폴더)는 다른 원본의 자취가 없다
@@ -949,29 +949,29 @@ namespace sw::editor
                 const AbsolutePath rawPath   = contentID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( *contentRoot, AssetIdentityRules::makeImportSourceID( contentID ) );
                 if ( rawPath.empty() || FileUtil::isFolder( rawPath ) == false )
                     return true;
-                vector<AbsolutePath> sources;
-                if ( EditorContentScan::collectFiles( rawPath, "", sources, ScanDepth::Recursive ) == false )
+                vector<AbsolutePath> listSource;
+                if ( EditorContentScan::collectFiles( rawPath, "", listSource, ScanDepth::Recursive ) == false )
                     return false; // 훑기가 이유를 남겼다
-                const vector<string_view> formatSuffixes = collectFormatSuffixes();
-                for ( const AbsolutePath& source : sources )
+                const vector<string_view> listFormatSuffix = collectFormatSuffixes();
+                for ( const AbsolutePath& source : listSource )
                 {
                     if ( ModelImportUtil::isSourceModel( source.str() ) == false )
                         continue;
                     const AbsolutePath nestedMesh = ModelImporter::makeImportedModelPath( *contentRoot, source );
-                    outStemKeySet.insert( EditorFileTransaction::makeStemKey( nestedMesh.str() ) );
-                    for ( const string_view suffix : formatSuffixes )
+                    outUniqueStemKey.insert( EditorFileTransaction::makeStemKey( nestedMesh.str() ) );
+                    for ( const string_view suffix : listFormatSuffix )
                     {
                         const AbsolutePath nestedFolder = ModelImporter::makeImportedFormatFolder( ModelImporter::makeImportedSideFolder( nestedMesh ), suffix );
-                        outStemKeySet.insert( PathUtil::normalizePath( nestedFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
+                        outUniqueStemKey.insert( PathUtil::normalizePath( nestedFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
                     }
                 }
                 return true;
             }
 
-            /** @brief 결과 파일 @p path 가 @p stemKeySet 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
-            static bool matchesStem( const string& path, const unordered_set<string>& stemKeySet )
+            /** @brief 결과 파일 @p path 가 @p uniqueStemKey 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
+            static bool matchesStem( const string& path, const unordered_set<string>& uniqueStemKey )
             {
-                const optional<FileEntryType> hit = EditorFileTransaction::findStemMatch( path, stemKeySet );
+                const optional<FileEntryType> hit = EditorFileTransaction::findStemMatch( path, uniqueStemKey );
                 if ( hit == FileEntryType::File )
                     return MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
                 return hit == FileEntryType::Folder;
@@ -980,7 +980,7 @@ namespace sw::editor
             /** @brief 부착 메시를 옆 폴더에 쓰고 @p inoutResult 의 스켈레톤에 부착 표를 싣습니다. 쓰기에 실패하면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool writeAttachments( const AssetPaths& assetPaths, const AbsolutePath& sideFolder, ModelImportResult& inoutResult )
             {
-                for ( const ModelImportAttachment& attachment : inoutResult._attachments )
+                for ( const ModelImportAttachment& attachment : inoutResult._listAttachment )
                 {
                     const AbsolutePath partPath = ModelImportUtil::makeSidePath( sideFolder.join( ModelImportUtil::kPartFolder ), attachment._fileStem, MeshAssetFormat::kExtension );
                     if ( MeshAssetFormat::saveToFile( partPath, attachment._mesh ) == false )
@@ -1006,11 +1006,11 @@ namespace sw::editor
             [[nodiscard]] static bool writeClips( const AssetPaths& assetPaths, const ModelImportResult& result, const ModelImportRule& rule, const AbsolutePath& sideFolder, string_view stem,
                                                   uint64& inoutRawByteTotal, uint64& inoutCompressedByteTotal )
             {
-                if ( result._clips.empty() )
+                if ( result._listClip.empty() )
                     return true;
                 const AbsolutePath clipFolder = ModelImporter::makeImportedFormatFolder( sideFolder, AnimationClip::kExtension );
                 AnimationSet       animationSet;
-                for ( const ModelImportClip& imported : result._clips )
+                for ( const ModelImportClip& imported : result._listClip )
                 {
                     vector<uint8> bytes;
                     imported._clip.makeBytes( bytes );
@@ -1046,21 +1046,21 @@ namespace sw::editor
             }
 
             /**
-             * @brief 모델이 꺼낸 이미지 원본 가운데 있는 것을 @p outPaths 끝에 더합니다. 같은 폴더의 손 텍스처는 뺍니다(`AssetImportPipeline::isExtractedSource`).
+             * @brief 모델이 꺼낸 이미지 원본 가운데 있는 것을 @p outListPath 끝에 더합니다. 같은 폴더의 손 텍스처는 뺍니다(`AssetImportPipeline::isExtractedSource`).
              * @return 폴더를 끝까지 훑지 못하면 false 입니다.
              */
-            [[nodiscard]] static bool collectExtractedImages( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outPaths )
+            [[nodiscard]] static bool collectExtractedImages( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
             {
                 const AbsolutePath imageFolder = findImageFolder( importedMeshPath );
                 if ( imageFolder.empty() || FileUtil::isFolder( imageFolder ) == false )
                     return true;
-                vector<AbsolutePath> files;
-                if ( EditorContentScan::collectFiles( imageFolder, "", files, ScanDepth::TopOnly ) == false )
+                vector<AbsolutePath> listFile;
+                if ( EditorContentScan::collectFiles( imageFolder, "", listFile, ScanDepth::TopOnly ) == false )
                     return false; // 훑기가 이유를 남겼다
-                for ( AbsolutePath& file : files )
+                for ( AbsolutePath& file : listFile )
                 {
                     if ( AssetMeta::isSidecarPath( file.str() ) == false && AssetImportPipeline::isExtractedSource( file ) )
-                        outPaths.push_back( std::move( file ) );
+                        outListPath.push_back( std::move( file ) );
                 }
                 return true;
             }
@@ -1076,17 +1076,17 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
                 const string_view           ending = endingBuilder.view();
-                vector<AssetImportedSource> sources;
+                vector<AssetImportedSource> listSource;
                 for ( size_t at = text.find( ending ); at != string_view::npos; at = text.find( ending, at + ending.size() ) )
                 {
                     const size_t begin = text.rfind( '"', at );
                     if ( begin == string_view::npos )
                         continue;
-                    sources.clear();
-                    rules.collectImportedSources( text.substr( begin + 1, at + ending.size() - 1 - ( begin + 1 ) ), sources );
+                    listSource.clear();
+                    rules.collectImportedSources( text.substr( begin + 1, at + ending.size() - 1 - ( begin + 1 ) ), listSource );
                     bool bInFolder = false;
                     bool bFound    = false;
-                    for ( const AssetImportedSource& source : sources )
+                    for ( const AssetImportedSource& source : listSource )
                     {
                         const AbsolutePath sourcePath = AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID );
                         if ( PathUtil::normalizePath( sourcePath.getParent().str() ).str() != folderKey )
@@ -1126,7 +1126,7 @@ namespace sw::editor
             uint64      findCodeDigest() const override { return CookCodeDigest::find( CookerID::ModelImport ); }
             /** @brief 결과 글이 자기 클립 · 머티리얼 · 텍스처의 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */
             bool         isImportedPathEmbedded() const override { return true; }
-            void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outPaths ) const override { ModelImporter::collectImportedFiles( importedPath, outPaths ); }
+            void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override { ModelImporter::collectImportedFiles( importedPath, outListPath ); }
             bool         isSourceFile( string_view path ) const override { return ModelImportUtil::isSourceModel( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return ModelImporter::makeImportedModelPath( contentRoot, sourcePath ); }
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
@@ -1140,10 +1140,10 @@ namespace sw::editor
             /** @brief 규칙에 몸 메시(`body_surface`)가 있으면 그 메시의 임포트 결과(`transferBodySurface`)를 읽으므로 몸 메시를 임포트한 뒤에 직렬로 임포트합니다. */
             bool hasOrderDependency( const AbsolutePath& sourcePath, string_view assetPath ) const override
             {
-                vector<AssetImportOverride> overrides;
-                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, overrides ) == false )
+                vector<AssetImportOverride> listOverride;
+                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, listOverride ) == false )
                     return false; // 서술 오류는 importSource 가 다시 만나 임포트를 멈춘다
-                const ModelImportRuleMatch match = _config.resolveRule( assetPath, overrides );
+                const ModelImportRuleMatch match = _config.resolveRule( assetPath, listOverride );
                 return match.hasError() == false && match._rule._bodySurface.empty() == false; // 겹침 · 예외 오류는 importSource 가 전한다
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
@@ -1172,28 +1172,28 @@ namespace sw::editor
             return false;
         const cgltf_data& data = *holder._pData;
 
-        vector<const cgltf_node*> roots;
-        ModelImportGeometry::collectSceneRoots( data, roots );
-        if ( ModelImportMaterial::readToonMaterials( data, sourcePath.str(), outResult._toonMaterials, outResult._ignoredMaterialKeys ) == false ||
+        vector<const cgltf_node*> listRoot;
+        ModelImportGeometry::collectSceneRoots( data, listRoot );
+        if ( ModelImportMaterial::readToonMaterials( data, sourcePath.str(), outResult._listToonMaterial, outResult._listIgnoredMaterialKey ) == false ||
              ModelImportVrm::readVrmAvatar( data, sourcePath.str(), outResult ) == false )
             return false;
-        const bool bPBRSections = outResult._toonMaterials.empty() && rule._bImportMaterials == SW_TRUE;
+        const bool bPBRSections = outResult._listToonMaterial.empty() && rule._bImportMaterials == SW_TRUE;
         if ( bPBRSections && ModelImportMaterial::readSectionPBRMaterials( data, sourcePath, outResult ) == false )
             return false;
         // 구간을 나누는 머티리얼 표(툰 또는 PBR)의 이름 — 비어 있으면 구간 없는 메시다.
-        vector<string> sectionMaterialNames;
-        for ( const ToonMaterialDef& toon : outResult._toonMaterials )
+        vector<string> listSectionMaterialName;
+        for ( const ToonMaterialDef& toon : outResult._listToonMaterial )
         {
-            sectionMaterialNames.push_back( toon._name );
+            listSectionMaterialName.push_back( toon._name );
         }
-        for ( const ModelImportPBRMaterial& pbr : outResult._pbrMaterials )
+        for ( const ModelImportPBRMaterial& pbr : outResult._listPBRMaterial )
         {
-            sectionMaterialNames.push_back( pbr._name );
+            listSectionMaterialName.push_back( pbr._name );
         }
 
         if ( data.skins_count > 0 )
-            return Internal::readSkinnedAsset( data, roots, sectionMaterialNames, rule, sourcePath, pTaskManager, outResult );
-        return Internal::readStaticModel( data, roots, sectionMaterialNames, rule, sourcePath, outResult );
+            return Internal::readSkinnedAsset( data, listRoot, listSectionMaterialName, rule, sourcePath, pTaskManager, outResult );
+        return Internal::readStaticModel( data, listRoot, listSectionMaterialName, rule, sourcePath, outResult );
     }
 
     bool ModelImporter::transferBodySurface( const BakeStepKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
@@ -1201,7 +1201,7 @@ namespace sw::editor
         // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
         MeshAssetData    bodyData{};
         shared_ptr<Mesh> body      = Mesh::create( MeshCPUAccess::Keep );
-        const bool       bBodyRead = MeshAssetFormat::loadFromAsset( AssetID{ rule._bodySurface }, bodyData ) && body->setGeometryWithTangents( std::move( bodyData._vertices ), std::move( bodyData._indices ) );
+        const bool       bBodyRead = MeshAssetFormat::loadFromAsset( AssetID{ rule._bodySurface }, bodyData ) && body->setGeometryWithTangents( std::move( bodyData._listVertex ), std::move( bodyData._listIndex ) );
         if ( bBodyRead == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyMesh", "Import rule '%#': body mesh '%#' for the surface transfer of %# cannot be read", rule._name.c_str(), rule._bodySurface.c_str(), sourcePath );
@@ -1214,13 +1214,13 @@ namespace sw::editor
                              rule._bodySurface.c_str(), sourcePath );
             return false;
         }
-        if ( body->setSkin( std::move( bodyData._skinVertices ), std::move( bodyData._skinBinding ) ) == false || body->setMorphTargets( std::move( bodyData._morphTargets ) ) == false )
+        if ( body->setSkin( std::move( bodyData._listSkinVertex ), std::move( bodyData._skinBinding ) ) == false || body->setMorphTargets( std::move( bodyData._listMorphTarget ) ) == false )
             return false; // 메시가 까닭을 남겼다
         shared_ptr<Mesh> garment = Mesh::create( MeshCPUAccess::Keep );
-        if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._vertices ), vector<uint32>( inoutMesh._indices ) ) == false )
+        if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._listVertex ), vector<uint32>( inoutMesh._listIndex ) ) == false )
             return false; // 메시가 까닭을 남겼다(임포트가 만든 번호라 생기지 않아야 한다)
         // 옷의 뼈 번호가 몸 본 수 밖이면 setSkin 이 거절한다(옷 규칙이 몸과 다른 스켈레톤을 쓴 것이다).
-        if ( garment->setSkin( inoutMesh._skinVertices, body->getSkinBinding() ) == false || garment->setMorphTargets( inoutMesh._morphTargets ) == false )
+        if ( garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() ) == false || garment->setMorphTargets( inoutMesh._listMorphTarget ) == false )
             return false;
         const uint32 unboundCount = BodySurfaceTransfer::transfer( key, *body, *garment, rule._bodySurfaceDistance );
         if ( unboundCount > 0 )
@@ -1229,10 +1229,10 @@ namespace sw::editor
                              rule._name.c_str(), unboundCount, garment->getVertexCount(), sourcePath, rule._bodySurfaceDistance, rule._bodySurface.c_str() );
             return false;
         }
-        inoutMesh._skinVertices = garment->getSkinVertices();
-        inoutMesh._skinBinding  = garment->getSkinBinding(); // 가중치의 번호가 몸의 본이므로 바인드도 몸의 것이다
-        inoutMesh._morphTargets = garment->getMorphTargets();
-        SW_LOG_INFO_ID( "ModelImporter.TransferredSkinMorphTargets", "Transferred skin and %# morph targets of '%#' onto %#", static_cast<uint32>( inoutMesh._morphTargets.size() ), rule._bodySurface.c_str(), sourcePath );
+        inoutMesh._listSkinVertex  = garment->getSkinVertices();
+        inoutMesh._skinBinding     = garment->getSkinBinding(); // 가중치의 번호가 몸의 본이므로 바인드도 몸의 것이다
+        inoutMesh._listMorphTarget = garment->getMorphTargets();
+        SW_LOG_INFO_ID( "ModelImporter.TransferredSkinMorphTargets", "Transferred skin and %# morph targets of '%#' onto %#", static_cast<uint32>( inoutMesh._listMorphTarget.size() ), rule._bodySurface.c_str(), sourcePath );
         return true;
     }
 
@@ -1255,50 +1255,50 @@ namespace sw::editor
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "import model" };
         if ( transaction.begin() == false )
             return false;
-        vector<AbsolutePath> oldSideFiles;
+        vector<AbsolutePath> listOldSideFile;
         // 옆 파일 목록이 모자라면 남은 앞 판 파일이 새 판에 섞이고, 하위 모델 자취가 모자라면 그 결과를 치운다 — 임포트하지 않는다(D4-09).
-        bool bSetAside = collectSideFiles( outputPath, oldSideFiles );
+        bool bSetAside = collectSideFiles( outputPath, listOldSideFile );
         // `.mesh` · `.fracture` 는 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
         bSetAside = bSetAside && transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
-        for ( size_t index = 0; bSetAside && index < oldSideFiles.size(); ++index )
+        for ( size_t index = 0; bSetAside && index < listOldSideFile.size(); ++index )
         {
-            bSetAside = transaction.setAside( oldSideFiles[index] );
+            bSetAside = transaction.setAside( listOldSideFile[index] );
         }
         // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
-        unordered_set<string> nestedSet;
-        bSetAside                     = bSetAside && ModelImporterInternal::collectNestedStems( outputPath, nestedSet );
+        unordered_set<string> uniqueNested;
+        bSetAside                     = bSetAside && ModelImporterInternal::collectNestedStems( outputPath, uniqueNested );
         const AbsolutePath sideFolder = makeImportedSideFolder( outputPath );
-        vector<string>     keeps( nestedSet.begin(), nestedSet.end() );
-        bSetAside = bSetAside && transaction.recordFill( sideFolder, keeps );
+        vector<string>     listKeep( uniqueNested.begin(), uniqueNested.end() );
+        bSetAside = bSetAside && transaction.recordFill( sideFolder, listKeep );
         // 꺼낸 이미지는 옮겨 두고 서술은 백업만 한다 — 산출물 표와 사람이 적은 임포트 예외가 다시 임포트해도 남는다.
-        vector<AbsolutePath> oldImages;
-        bSetAside = bSetAside && ModelImporterInternal::collectExtractedImages( outputPath, oldImages );
-        for ( size_t index = 0; bSetAside && index < oldImages.size(); ++index )
+        vector<AbsolutePath> listOldImage;
+        bSetAside = bSetAside && ModelImporterInternal::collectExtractedImages( outputPath, listOldImage );
+        for ( size_t index = 0; bSetAside && index < listOldImage.size(); ++index )
         {
-            bSetAside = transaction.prepareOverwrite( AssetMeta::makePath( oldImages[index] ) ) && transaction.setAside( oldImages[index] );
+            bSetAside = transaction.prepareOverwrite( AssetMeta::makePath( listOldImage[index] ) ) && transaction.setAside( listOldImage[index] );
         }
         // 형식 폴더와 텍스처 원본 폴더에는 손 에셋이 섞일 수 있다 — 옮겨 두고도 남은 파일은 모두 지킨다.
-        vector<AbsolutePath> fillFolders;
+        vector<AbsolutePath> listFillFolder;
         for ( const string_view suffix : ModelImporterInternal::collectFormatSuffixes() )
         {
-            fillFolders.push_back( makeImportedFormatFolder( sideFolder, suffix ) );
+            listFillFolder.push_back( makeImportedFormatFolder( sideFolder, suffix ) );
         }
         const AbsolutePath imageFolder = ModelImporterInternal::findImageFolder( outputPath );
         if ( imageFolder.empty() == false )
-            fillFolders.push_back( imageFolder );
-        for ( const AbsolutePath& folder : fillFolders )
+            listFillFolder.push_back( imageFolder );
+        for ( const AbsolutePath& folder : listFillFolder )
         {
-            vector<AbsolutePath> keptList;
-            bSetAside                = bSetAside && ( FileUtil::isFolder( folder ) == false || EditorContentScan::collectFiles( folder, "", keptList, ScanDepth::Recursive ) );
-            vector<string> keptStems = keeps;
-            for ( const AbsolutePath& kept : keptList )
+            vector<AbsolutePath> listKept;
+            bSetAside                   = bSetAside && ( FileUtil::isFolder( folder ) == false || EditorContentScan::collectFiles( folder, "", listKept, ScanDepth::Recursive ) );
+            vector<string> listKeptStem = listKeep;
+            for ( const AbsolutePath& kept : listKept )
             {
-                keptStems.push_back( EditorFileTransaction::makeStemKey( kept.str() ) );
+                listKeptStem.push_back( EditorFileTransaction::makeStemKey( kept.str() ) );
             }
-            bSetAside = bSetAside && transaction.recordFill( folder, std::move( keptStems ) );
+            bSetAside = bSetAside && transaction.recordFill( folder, std::move( listKeptStem ) );
         }
         bool bWritten = bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas );
-        for ( const AbsolutePath& oldImage : oldImages )
+        for ( const AbsolutePath& oldImage : listOldImage )
         {
             if ( bWritten && FileUtil::isRegularFile( oldImage ) == false )
                 bWritten = transaction.remove( AssetMeta::makePath( oldImage ) ); // 이번 판이 꺼내지 않은 이미지다
@@ -1311,7 +1311,7 @@ namespace sw::editor
     {
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 쓰는 길은 `importAllModels` 와 같은 `AssetImportPipeline` 한 곳이라
         // 에디터에서 임포트한 것과 `App --import-models` 로 임포트한 것이 같은 판정을 받는다.
-        const vector<AssetSourceBatchEntry> entries = batch.collectSourceEntries( []( string_view path )
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
             if ( MeshAssetFormat::isMeshAssetPath( path ) )
                 return AssetSourcePick::NotSource; // 산출물이다 — 캐시가 다시 읽는다
@@ -1323,7 +1323,7 @@ namespace sw::editor
         } );
         // 규칙 파일이 없거나 깨졌으면 규칙 없이 임포트하지 않는다(결과가 말없이 바뀐다) — 로드가 오류를 남겼다.
         ModelImportConfig config{};
-        if ( entries.empty() || config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
+        if ( listEntry.empty() || config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
             return;
         expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
         if ( hashInput.has_value() == false )
@@ -1332,7 +1332,7 @@ namespace sw::editor
             return;
         }
         const ModelSourceImporter importer{ batch._assetPaths, config, std::move( *hashInput ), batch._pTaskManager };
-        AssetImportPipeline::importChangedSources( batch, entries, importer );
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 
     AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode )
@@ -1347,11 +1347,11 @@ namespace sw::editor
         TaskSubsystem* const      pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelSourceImporter importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
         AssetImportSummary        summary = AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager );
-        for ( const string& rule : config.findRulesMatchingNothing( summary._sourcePaths ) )
+        for ( const string& rule : config.findRulesMatchingNothing( summary._listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
-            summary._problems.push_back( problemBuilder.toString() );
+            summary._listProblem.push_back( problemBuilder.toString() );
         }
         bakeRetargetedClips( assetPaths, contentRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 파일이다
         return summary;
@@ -1361,14 +1361,14 @@ namespace sw::editor
     {
         // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋도 훑지만 리타깃 줄이 없어 건너뛴다(폴더 이름으로 거르지 않는다).
         // 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
-        vector<AbsolutePath> setFiles;
-        if ( AssetPaths::collectContentFiles( contentRoot, AnimationSet::kExtension, setFiles ) == false )
+        vector<AbsolutePath> listSetFile;
+        if ( AssetPaths::collectContentFiles( contentRoot, AnimationSet::kExtension, listSetFile ) == false )
         {
-            inoutSummary._problems.push_back( "retarget bake: the animation sets under the content root could not be listed" );
+            inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
             return;
         }
-        unordered_map<string, string> clipInputMap; // 구운 클립 자리 → 그 입력(프로필 · 원본 클립)
-        for ( const AbsolutePath& setFile : setFiles )
+        unordered_map<string, string> mapClipInput; // 구운 클립 자리 → 그 입력(프로필 · 원본 클립)
+        for ( const AbsolutePath& setFile : listSetFile )
         {
             AnimationSet set;
             if ( set.loadCopyFromAsset( AssetID{ assetPaths.toAssetID( setFile ) } ) == false )
@@ -1380,12 +1380,12 @@ namespace sw::editor
                 // 구운 클립은 프로필 폴더 아래 원본 클립의 파일 이름이다. 이름이 같은 다른 원본이면 뒤의 것이 앞의 것을 덮으므로 굽지 않고 알린다.
                 StringBuilder<constant::buffer::kMax512> inputBuilder;
                 inputBuilder.appendFormat( "%#|%#", entry._retargetProfile, entry._retargetSourceClip );
-                const auto owner = clipInputMap.emplace( string( entry._clipPath ), inputBuilder.toString() );
+                const auto owner = mapClipInput.emplace( string( entry._clipPath ), inputBuilder.toString() );
                 if ( owner.second == false && string_view{ owner.first->second } != inputBuilder.view() )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' is written by two source clips (%# and %#) - rename one of the clips in its model", entry._clipPath, owner.first->second, inputBuilder.view() );
-                    inoutSummary._problems.push_back( problemBuilder.toString() );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     continue;
                 }
                 const optional<DiskPath> outFile = assetPaths.toDiskPath( entry._clipPath );
@@ -1393,7 +1393,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' has no disk place", entry._clipPath );
-                    inoutSummary._problems.push_back( problemBuilder.toString() );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     continue;
                 }
                 const optional<BakeStepList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
@@ -1408,7 +1408,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "retarget bake: '%#' is missing or stale (source, profile, skeleton or bake version changed) - run App --import-models", entry._clipPath );
-                        inoutSummary._problems.push_back( problemBuilder.toString() );
+                        inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     }
                     continue;
                 }
@@ -1421,7 +1421,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );
-                    inoutSummary._problems.push_back( problemBuilder.toString() );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
             }
         }
@@ -1439,7 +1439,7 @@ namespace sw::editor
 
     AbsolutePath ModelImporter::makeImportedFormatFolder( const AbsolutePath& sideFolder, string_view outputSuffix )
     {
-        for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._importedFolders )
+        for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._listImportedFolder )
         {
             const string_view formatFolder = imported._folder == kImportFolder ? imported.findFormatFolder( outputSuffix ) : string_view{};
             if ( formatFolder.empty() )
@@ -1457,7 +1457,7 @@ namespace sw::editor
         return ModelImportUtil::makeSidePath( makeImportedFormatFolder( sideFolder, Skeleton::kExtension ), stem, Skeleton::kExtension );
     }
 
-    bool ModelImporter::collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outMoves )
+    bool ModelImporter::collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outListMove )
     {
         if ( ModelImportUtil::isSourceModel( oldSourcePath.str() ) == false || ModelImportUtil::isSourceModel( newSourcePath.str() ) == false )
             return true;
@@ -1466,18 +1466,18 @@ namespace sw::editor
         const bool         bSameFolder = oldFolder == newFolder || newFolder.empty();
         if ( bSameFolder || FileUtil::isFolder( oldFolder ) == false )
             return true;
-        vector<AbsolutePath> files;
-        if ( EditorContentScan::collectSidecarFiles( oldFolder, files, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath> listFile;
+        if ( EditorContentScan::collectSidecarFiles( oldFolder, listFile, ScanDepth::TopOnly ) == false )
             return false; // 훑기가 이유를 남겼다
-        for ( const AbsolutePath& metaPath : files )
+        for ( const AbsolutePath& metaPath : listFile )
         {
             const AbsolutePath imagePath = oldFolder.join( PathUtil::getFileNamePart( AssetMeta::getSourcePath( metaPath.str() ) ) );
             if ( AssetImportPipeline::isExtractedSource( imagePath ) == false )
                 continue;
             const AbsolutePath newImagePath = newFolder.join( PathUtil::getFileNamePart( imagePath.str() ) );
             if ( FileUtil::isRegularFile( imagePath ) )
-                outMoves.emplace_back( imagePath, newImagePath );
-            outMoves.emplace_back( metaPath, AssetMeta::makePath( newImagePath ) );
+                outListMove.emplace_back( imagePath, newImagePath );
+            outListMove.emplace_back( metaPath, AssetMeta::makePath( newImagePath ) );
         }
         return true;
     }
@@ -1491,19 +1491,19 @@ namespace sw::editor
         return outputID;
     }
 
-    bool ModelImporter::collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outPaths )
+    bool ModelImporter::collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
     {
-        outPaths.clear();
+        outListPath.clear();
         const AbsolutePath sideFolder = makeImportedSideFolder( importedMeshPath );
         if ( FileUtil::isFolder( sideFolder ) )
         {
-            unordered_set<string> nestedSet;
-            if ( FileUtil::collectFiles( sideFolder, "", outPaths, ScanDepth::Recursive ) == false || ModelImporterInternal::collectNestedStems( importedMeshPath, nestedSet ) == false )
+            unordered_set<string> uniqueNested;
+            if ( FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ) == false || ModelImporterInternal::collectNestedStems( importedMeshPath, uniqueNested ) == false )
                 return false; // 훑기가 이유를 남겼다
-            if ( nestedSet.empty() == false )
+            if ( uniqueNested.empty() == false )
             {
-                VectorUtil::removeIf( outPaths, [&nestedSet]( const AbsolutePath& path )
-                { return ModelImporterInternal::matchesStem( path.str(), nestedSet ); } );
+                VectorUtil::removeIf( outListPath, [&uniqueNested]( const AbsolutePath& path )
+                { return ModelImporterInternal::matchesStem( path.str(), uniqueNested ); } );
             }
         }
         // 형식 폴더의 결과는 폴더 직속뿐이다 — 하위 폴더는 옆 폴더 아래 다른 원본의 것이다. 뿌리 밖 모델은 옆 폴더 안이라 위에서 모았다.
@@ -1511,10 +1511,10 @@ namespace sw::editor
         {
             const AbsolutePath folder    = makeImportedFormatFolder( sideFolder, suffix );
             const bool         bSeparate = PathUtil::isPathUnderRoot( sideFolder.str(), folder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( folder );
-            if ( bSeparate && EditorContentScan::collectFiles( folder, suffix, outPaths, ScanDepth::TopOnly ) == false )
+            if ( bSeparate && EditorContentScan::collectFiles( folder, suffix, outListPath, ScanDepth::TopOnly ) == false )
                 return false;
         }
-        VectorUtil::sort( outPaths );
+        VectorUtil::sort( outListPath );
         return true;
     }
 
@@ -1551,7 +1551,7 @@ namespace sw::editor
         hasher.add( bytes.data(), bytes.size() );
         hasher.add( versionText.view(), TextCase::Exact );
         // 이동은 실수 값 그대로 섞는다. 문자열로 반올림하면 작은 변경이 같은 해시가 된다.
-        for ( const float32 translation : rule._translations )
+        for ( const float32 translation : rule._arrTranslation )
         {
             hasher.add( translation );
         }
@@ -1576,10 +1576,10 @@ namespace sw::editor
         // 임포스터 아틀라스는 쿠킹 묶음마다 변형을 함께 굽는다(`writeImpostorAtlas`) — 표의 형식 · 접미사를 바꾸면 임포스터 모델만 다시 굽는다.
         if ( rule._impostor.has_value() )
         {
-            vector<TextureFormatFamily> cookFamilies;
-            if ( TextureFormatFamily::tryResolveEngineCookFamilies( cookFamilies ) == false )
+            vector<TextureFormatFamily> listCookFamily;
+            if ( TextureFormatFamily::tryResolveEngineCookFamilies( listCookFamily ) == false )
                 return 0;
-            hash = TextureImporter::mixCookFamiliesHash( hash, cookFamilies );
+            hash = TextureImporter::mixCookFamiliesHash( hash, listCookFamily );
         }
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
@@ -1602,7 +1602,7 @@ namespace sw::editor
             return 0; // 읽기가 이유를 남겼다
         hasher = Hasher{ hash };
         hasher.add( sourceMeta._guid, TextCase::Exact );
-        for ( const AssetMaterialRemap& remap : sourceMeta._materialRemaps )
+        for ( const AssetMaterialRemap& remap : sourceMeta._listMaterialRemap )
         {
             hasher.add( remap._slot, TextCase::Exact );
             hasher.add( remap._material, TextCase::Exact );
@@ -1611,7 +1611,7 @@ namespace sw::editor
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
         vector<uint8>      clipDataBytes;
         const AbsolutePath clipDataPath = makeClipDataPath( sourcePath );
-        outInput._files.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
+        outInput._listFile.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
         const bool   bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
         const size_t clipDataSize = bHasClipData ? clipDataBytes.size() : 0; // 없으면 길이 0 을 넣어 다음 칸(옆 파일)과 경계가 남는다
         hasher                    = Hasher{ hash };
@@ -1619,33 +1619,33 @@ namespace sw::editor
         hasher.add( clipDataBytes.data(), clipDataSize );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 텍스처 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
-        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, hasher.finish(), outInput._files );
+        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, hasher.finish(), outInput._listFile );
     }
 
-    void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outPaths )
+    void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
     {
         // 메시가 없어도(손으로 지웠다) 남은 옆 폴더 · 파쇄 파일은 이 원본의 결과다.
         if ( FileUtil::isRegularFile( importedMeshPath ) )
-            outPaths.push_back( importedMeshPath );
+            outListPath.push_back( importedMeshPath );
         const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( importedMeshPath.str() ) );
         if ( FileUtil::isRegularFile( fracturePath ) )
-            outPaths.push_back( fracturePath );
-        vector<AbsolutePath> files;
-        (void)collectSideFiles( importedMeshPath, files );                              // 모자란 목록이면 `hasAllOutputs` 가 false 라 결과 해시가 0 이다 — 다음 대조가 다시 임포트한다
-        (void)ModelImporterInternal::collectExtractedImages( importedMeshPath, files ); // 빠진 이미지는 결과 해시가 어긋나 다시 임포트한다
-        outPaths.insert( outPaths.end(), files.begin(), files.end() );
+            outListPath.push_back( fracturePath );
+        vector<AbsolutePath> listFile;
+        (void)collectSideFiles( importedMeshPath, listFile );                              // 모자란 목록이면 `hasAllOutputs` 가 false 라 결과 해시가 0 이다 — 다음 대조가 다시 임포트한다
+        (void)ModelImporterInternal::collectExtractedImages( importedMeshPath, listFile ); // 빠진 이미지는 결과 해시가 어긋나 다시 임포트한다
+        outListPath.insert( outListPath.end(), listFile.begin(), listFile.end() );
     }
 
     bool ModelImporter::hasAllOutputs( const AbsolutePath& importedMeshPath )
     {
-        vector<AbsolutePath> files;
-        if ( collectSideFiles( importedMeshPath, files ) == false )
+        vector<AbsolutePath> listFile;
+        if ( collectSideFiles( importedMeshPath, listFile ) == false )
             return false; // 모자란 목록으로 "다 있다" 고 답하지 않는다(D4-09)
         const AbsolutePath imageFolder = ModelImporterInternal::findImageFolder( importedMeshPath );
         if ( imageFolder.empty() )
             return true;                                                                                               // 뿌리 밖 결과는 이미지를 꺼내지 않는다
         const AbsolutePath contentRoot = AssetPaths::findContentRootOf( importedMeshPath ).value_or( AbsolutePath{} ); // 이미지 폴더를 찾았으면 뿌리도 있다
-        for ( const AbsolutePath& file : files )
+        for ( const AbsolutePath& file : listFile )
         {
             string     text;
             const bool bImagesMissing = StringUtil::endsWith( file.str(), ".material" ) && FileUtil::readTextFile( file, text ).has_value() && ModelImporterInternal::hasImageSources( contentRoot, imageFolder, text ) == false;

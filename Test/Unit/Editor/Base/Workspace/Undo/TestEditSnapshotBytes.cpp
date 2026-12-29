@@ -17,12 +17,12 @@ SW_TEST_FILE_BEGIN( TestEditSnapshotBytes )
 SW_TEST_CASE( EditSnapshotBytesTest, BytesFollowHeldContent )
 {
     SW_EXPECT_EQUAL( uint64{ 4 }, sw::editor::EditSnapshotBytes::measure( sw::string{ "abcd" } ) );
-    const sw::vector<sw::string> texts{ sw::string{ "ab" }, sw::string{ "cde" } };
-    SW_EXPECT_EQUAL( uint64{ 5 }, sw::editor::EditSnapshotBytes::measure( texts ) );
+    const sw::vector<sw::string> listText{ sw::string{ "ab" }, sw::string{ "cde" } };
+    SW_EXPECT_EQUAL( uint64{ 5 }, sw::editor::EditSnapshotBytes::measure( listText ) );
 
     sw::ComplexData small;
     sw::ComplexData large;
-    large._scores.resize( 1000, 7 );
+    large._listScore.resize( 1000, 7 );
     const uint64 smallBytes = sw::editor::EditSnapshotBytes::measure( small );
     const uint64 largeBytes = sw::editor::EditSnapshotBytes::measure( large );
     SW_EXPECT_TRUE( smallBytes > 0 );

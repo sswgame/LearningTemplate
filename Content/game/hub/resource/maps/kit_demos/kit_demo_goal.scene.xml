@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,2,-6"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -19,20 +19,20 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 플레이어 상태 — 지갑만 있다(디렉터의 _playerState) -->
 		<node id="2" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_components>
+				<_listComponent>
 					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<!-- 판 상태를 여는 디렉터이자, 이긴 판의 결과에 목표 디렉터의 승리 보상과 함께 실리는 번 돈의 출처다. 순무 한 칸은 이틀을 자라도 30 골드라 목표(50)에 닿지 않는다. -->
 					<FarmPlotGameModeComponent _localID="5093718264401927365" _componentName="FarmPlotGameModeComponent"
@@ -48,10 +48,10 @@
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_stateSettings _landWidth="1" _landHeight="1" _landCellSize="1">
 							<_clock _dayLength="600" _startHour="6" _daysPerSeason="2">
-								<_seasons>
+								<_listSeason>
 									<item>Spring</item>
 									<item>Summer</item>
-								</_seasons>
+								</_listSeason>
 							</_clock>
 						</_stateSettings>
 					</FarmPlotGameModeComponent>
@@ -62,12 +62,12 @@
 					                            _winReward="5"
 					                            _winWhen="money &gt;= 50"
 					                            _loseWhen="date(fromSeason=Summer, fromDay=1)" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -82,7 +82,7 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

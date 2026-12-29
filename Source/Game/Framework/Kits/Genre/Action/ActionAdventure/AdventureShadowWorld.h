@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Required, Units = m )
         float2 _at{ 0.0f, 0.0f };
         PROPERTY( Tooltip = "Scent marks leading to the fragment, shown while the transformed player senses", Units = m )
-        vector<float2> _trail{};
+        vector<float2> _listTrail{};
     };
 
     /** @brief 겹세계에 놓인 것과 수치입니다. 자리는 평면 (x, z) 입니다. */
@@ -75,17 +75,17 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Portals of the light world that lead into the shadow world" )
-        vector<float2> _portals{};
+        vector<float2> _listPortal{};
         PROPERTY( Tooltip = "The use command at a portal crosses the layers too (into the shadow world and back), without the mirror relic" )
         bool _bUseCrossesPortal{ false };
         PROPERTY( Tooltip = "Fragments of the shadow world; collecting all of them sets Charm Flag" )
-        vector<AdventureShadowFragmentDef> _fragments{};
+        vector<AdventureShadowFragmentDef> _listFragment{};
         PROPERTY( Min = 0.1, Units = m )
         float32 _fragmentRadius{ 0.8f };
         PROPERTY( Tooltip = "Lamps of the shadow world; its air does not hurt within Lamp Radius of one" )
-        vector<float2> _lamps{};
+        vector<float2> _listLamp{};
         PROPERTY( Tooltip = "Walls that stand in one layer only" )
-        vector<AdventureLayerWallDef> _walls{};
+        vector<AdventureLayerWallDef> _listWall{};
         PROPERTY( Min = 0.1, Units = m )
         float32 _portalRadius{ 1.5f };
         PROPERTY( Min = 0.0, Units = m )
@@ -134,7 +134,7 @@ namespace sw
         bool                                            hasFragment( const hashed_string& id ) const;
         /** @brief 조각이 있는 규칙에서 모두 모았으면 true 입니다. */
         bool  hasAllFragments( const AdventureShadowWorldRules& rules ) const;
-        int32 getFragmentCount() const { return static_cast<int32>( _collectedFragments.size() ); }
+        int32 getFragmentCount() const { return static_cast<int32>( _listCollectedFragment.size() ); }
 
         AdventureWorldLayer getLayer() const { return _layer; }
         bool                isShadow() const { return _layer == AdventureWorldLayer::Shadow; }
@@ -145,7 +145,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<hashed_string> _collectedFragments{}; ///< 모은 조각 id(`AdventureShadowFragmentDef::_id`)
+        vector<hashed_string> _listCollectedFragment{}; ///< 모은 조각 id(`AdventureShadowFragmentDef::_id`)
         PROPERTY( RuntimeState )
         float2 _returnPortal{ 0.0f, 0.0f }; ///< 거울이 빛 세계에 남긴 틈
         PROPERTY( RuntimeState, Min = 0 )

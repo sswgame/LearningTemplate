@@ -21,7 +21,7 @@
 namespace sw
 {
     HubPickupReplication::HubPickupReplication()
-        : _slots{}
+        : _listSlot{}
         , _remoteTable{}
         , _bytesScratch{}
         , _bOverflowReported{ SW_FALSE }
@@ -31,9 +31,9 @@ namespace sw
     void HubPickupReplication::publish( GameObjectManager& manager, HubPawnNetSession& session )
     {
         // 사라진 것의 칸을 먼저 비운다. 이번에 놓인 것이 그 칸을 이어 쓴다
-        for ( size_t slotIndex = 0; slotIndex < _slots.size(); ++slotIndex )
+        for ( size_t slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
         {
-            ServerSlot&             slot    = _slots[slotIndex];
+            ServerSlot&             slot    = _listSlot[slotIndex];
             const GameObject* const pObject = slot._objectID != 0 ? manager.findGameObjectByID( slot._objectID ) : nullptr;
             const bool              bGone   = pObject == nullptr || pObject->isDestroyed();
             if ( slot._objectID == 0 || bGone == false )
@@ -45,9 +45,9 @@ namespace sw
         assignSlots( manager );
 
         const WorldOrigin& origin = manager.getWorldOrigin();
-        for ( size_t slotIndex = 0; slotIndex < _slots.size(); ++slotIndex )
+        for ( size_t slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
         {
-            const ServerSlot&            slot    = _slots[slotIndex];
+            const ServerSlot&            slot    = _listSlot[slotIndex];
             const GameObject* const      pObject = slot._objectID != 0 ? manager.findGameObjectByID( slot._objectID ) : nullptr;
             const PickupComponent* const pPickup = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
             const SceneComponent* const  pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -72,13 +72,13 @@ namespace sw
         {
             GameObject& object   = pPickup->getOwner();
             const bool  bDropped = pPickup->getSpawnPrefab().empty() == false && pPickup->getItem().isEmpty() == false;
-            const bool  bKnown   = VectorUtil::findBy<&ServerSlot::_objectID>( _slots, object.getObjectID() ) != nullptr;
+            const bool  bKnown   = VectorUtil::findBy<&ServerSlot::_objectID>( _listSlot, object.getObjectID() ) != nullptr;
             const bool  bNew     = bDropped && bKnown == false;
             if ( bNew == false || object.isDestroyed() )
                 continue;
-            ServerSlot* pSlot = VectorUtil::findBy<&ServerSlot::_objectID>( _slots, uint64{ 0 } );
-            if ( pSlot == nullptr && _slots.size() < kHubNetIDRanges._pickups.getCount() )
-                pSlot = &_slots.emplace_back();
+            ServerSlot* pSlot = VectorUtil::findBy<&ServerSlot::_objectID>( _listSlot, uint64{ 0 } );
+            if ( pSlot == nullptr && _listSlot.size() < kHubNetIDRanges._pickups.getCount() )
+                pSlot = &_listSlot.emplace_back();
             if ( pSlot == nullptr )
             {
                 if ( _bOverflowReported == SW_FALSE )
@@ -91,11 +91,11 @@ namespace sw
         }
     }
 
-    void HubPickupReplication::applyVisible( GameObjectManager& manager, const ReplicationClient& client, const vector<uint32>& visibleNetObjectIDs )
+    void HubPickupReplication::applyVisible( GameObjectManager& manager, const ReplicationClient& client, const vector<uint32>& listVisibleNetObjectID )
     {
-        _remoteTable.retainVisible( visibleNetObjectIDs, [&manager]( const RemotePickup& remote )
+        _remoteTable.retainVisible( listVisibleNetObjectID, [&manager]( const RemotePickup& remote )
         { manager.destroyGameObject( remote._object ); } );
-        for ( const uint32 netObjectID : visibleNetObjectIDs )
+        for ( const uint32 netObjectID : listVisibleNetObjectID )
         {
             if ( kHubNetIDRanges._pickups.contains( netObjectID ) == false )
                 continue;
@@ -156,7 +156,7 @@ namespace sw
     void HubPickupReplication::clear()
     {
         _remoteTable.clear( []( const RemotePickup& ) {} );
-        _slots.clear();
+        _listSlot.clear();
         _bOverflowReported = SW_FALSE;
     }
 } // namespace sw

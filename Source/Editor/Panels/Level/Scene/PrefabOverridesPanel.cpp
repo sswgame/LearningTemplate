@@ -60,7 +60,7 @@ namespace sw::editor
 
     private:
         PrefabOverridesViewModel _model;
-        vector<size_t>           _visibleOverrides; ///< 이번 프레임에 보이는 오버라이드의 `_model` 자리(버퍼를 다시 쓴다)
+        vector<size_t>           _listVisibleOverride; ///< 이번 프레임에 보이는 오버라이드의 `_model` 자리(버퍼를 다시 쓴다)
     };
 
     SW_EDITOR_PANEL( PrefabOverridesPanel, PrefabOverridesPanel::kPanelID, EditorPanelCategory::Tool, PrefabOverrides );
@@ -69,7 +69,7 @@ namespace sw::editor
     PrefabOverridesPanel::PrefabOverridesPanel()
         : EditorPanel{ EditorPanelOpenState::Open, kInitialSize }
         , _model{}
-        , _visibleOverrides{}
+        , _listVisibleOverride{}
     {
     }
 
@@ -135,21 +135,21 @@ namespace sw::editor
 
     void PrefabOverridesPanel::drawNestedPrefabSection( PrefabEditorPanel* pIsolatingWindow )
     {
-        const vector<string>& nestedPrefabs = _model.getNestedPrefabs();
+        const vector<string>& listNestedPrefab = _model.getNestedPrefabs();
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "NestedPrefabsSubAssets" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            for ( size_t prefabIndex = 0; prefabIndex < nestedPrefabs.size(); ++prefabIndex )
+            for ( size_t prefabIndex = 0; prefabIndex < listNestedPrefab.size(); ++prefabIndex )
             {
                 const ScopedEditorID idScope( static_cast<int32>( prefabIndex ) );
-                ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "Nested", TextArgumentList().addText( "prefabIndex", nestedPrefabs[prefabIndex].c_str() ) ).c_str() );
+                ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "Nested", TextArgumentList().addText( "prefabIndex", listNestedPrefab[prefabIndex].c_str() ) ).c_str() );
                 if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Edit" ) } ) )
                 {
                     // 창이 이 프리팹을 열고 있으면 그 안에서 중첩 부분만 보이게 하고, 아니면 중첩 프리팹을 창의 문서로 연다.
                     const bool bWindowShowsThisPrefab = pIsolatingWindow != nullptr && PathUtil::isSameAssetID( pIsolatingWindow->getIsolatedPrefabPath(), _model.getPrefabPath() ); // 프리팹 경로는 에셋 id 다
                     if ( bWindowShowsThisPrefab )
-                        pIsolatingWindow->requestNestedIsolation( nestedPrefabs[prefabIndex] );
+                        pIsolatingWindow->requestNestedIsolation( listNestedPrefab[prefabIndex] );
                     else
-                        (void)PrefabEditorPanel::openWindow( nestedPrefabs[prefabIndex] ); // 창이 없거나 플레이 중이면 열리지 않는다 — 버튼이 아무 일도 하지 않을 뿐이다
+                        (void)PrefabEditorPanel::openWindow( listNestedPrefab[prefabIndex] ); // 창이 없거나 플레이 중이면 열리지 않는다 — 버튼이 아무 일도 하지 않을 뿐이다
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "EditNestedPrefab" ) );
             }
@@ -179,21 +179,21 @@ namespace sw::editor
                                                                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
         {
 
-            const vector<PrefabOverrideItem>& overrides = _model.getOverrides();
+            const vector<PrefabOverrideItem>& listOverride = _model.getOverrides();
             // 거르기를 끄면 컴포넌트 전체의 프로퍼티가 수백 줄이다 — 보이는 줄만 그린다(거른 자리 목록은 버퍼를 다시 쓴다).
-            _visibleOverrides.clear();
-            for ( size_t overrideIndex = 0; overrideIndex < overrides.size(); ++overrideIndex )
+            _listVisibleOverride.clear();
+            for ( size_t overrideIndex = 0; overrideIndex < listOverride.size(); ++overrideIndex )
             {
-                if ( _model.isVisible( overrides[overrideIndex] ) )
-                    _visibleOverrides.push_back( overrideIndex );
+                if ( _model.isVisible( listOverride[overrideIndex] ) )
+                    _listVisibleOverride.push_back( overrideIndex );
             }
-            EditorVirtualList virtualList( static_cast<int32>( _visibleOverrides.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( _listVisibleOverride.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
-                    const size_t              overrideIndex = _visibleOverrides[static_cast<size_t>( rowPosition )];
-                    const PrefabOverrideItem& item          = overrides[overrideIndex];
+                    const size_t              overrideIndex = _listVisibleOverride[static_cast<size_t>( rowPosition )];
+                    const PrefabOverrideItem& item          = listOverride[overrideIndex];
 
                     ImGui::TableNextRow();
 

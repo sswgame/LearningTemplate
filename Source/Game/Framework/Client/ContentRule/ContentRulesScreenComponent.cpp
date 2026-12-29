@@ -79,15 +79,15 @@ namespace sw
         return _screen.isHeld();
     }
 
-    void ContentRulesScreenComponent::populateRows( vector<PanelRow>& outRows )
+    void ContentRulesScreenComponent::populateRows( vector<PanelRow>& outListRow )
     {
-        outRows.clear();
+        outListRow.clear();
         const ContentRulesComponent* const pRules = getOwner().getComponent<ContentRulesComponent>();
         if ( pRules == nullptr )
             return;
         if ( _entry != Entry::None )
         {
-            populateKeypadRows( outRows );
+            populateKeypadRows( outListRow );
             return;
         }
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 분류 · 이름 · 선택지는 데이터의 글이 원문이고 프로젝트의 수집 규칙(`assetRules`)이 모은다.
@@ -99,13 +99,13 @@ namespace sw
             const bool       bLimited = value != pRules->getChosenValue( rule );
             LocalizedMessage label    = bLimited ? SW_LOCALIZED_MESSAGE( "ContentRules", "RuleLimited" ) : SW_LOCALIZED_MESSAGE( "ContentRules", "Rule" );
             label.addKey( "category", rule._category.c_str() ).addKey( "name", rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
-            if ( choice < rule._choices.size() )
-                label.addKey( "value", rule._choices[choice] );
+            if ( choice < rule._listChoice.size() )
+                label.addKey( "value", rule._listChoice[choice] );
             else
                 label.addInteger( "value", value );
             if ( bLimited )
                 label.addInteger( "age", pRules->getAllowedAge() );
-            outRows.push_back( PanelRow{ label.str(), rule._id, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cycleRule ) ), 0, bCanEdit } );
+            outListRow.push_back( PanelRow{ label.str(), rule._id, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cycleRule ) ), 0, bCanEdit } );
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
@@ -116,8 +116,8 @@ namespace sw
         const bool               bAnswered = profile._band != ContentAgeProfile::kUnknown;
         const bool               bHasPin   = profile.hasPin();
         // `pCommand` 는 누르면 부를 줄 명령 함수 이름이다.
-        const auto addRow = [&outRows]( string label, const utf8* pCommand, bool bEnabled )
-        { outRows.push_back( PanelRow{ std::move( label ), hashed_string{}, hashed_string( pCommand ), 0, bEnabled } ); };
+        const auto addRow = [&outListRow]( string label, const utf8* pCommand, bool bEnabled )
+        { outListRow.push_back( PanelRow{ std::move( label ), hashed_string{}, hashed_string( pCommand ), 0, bEnabled } ); };
         addRow( bAnswered ? SW_LOCKEYREF( "ContentRules", "ResetAge" ) : SW_LOCKEYREF( "ContentRules", "AgeCheck" ), bAnswered ? SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, resetAge ) : SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, beginAgeCheck ), bAnswered == false || bHasPin );
         addRow( bHasPin ? SW_LOCKEYREF( "ContentRules", "ChangePin" ) : SW_LOCKEYREF( "ContentRules", "SetPin" ), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, setPin ), true );
         if ( profile._lockAge == ContentAgeProfile::kUnknown )
@@ -126,12 +126,12 @@ namespace sw
             addRow( SW_LOCALIZED_MESSAGE( "ContentRules", "ParentalLimit" ).addInteger( "age", profile._lockAge ).str(), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cycleParentalLimit ), bHasPin );
         addRow( SW_LOCKEYREF( "ContentRules", "ExtendPlayTime" ), SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, extendPlayTime ), bHasPin && pRating->isPlayTimeExceeded() );
         if ( pRating->isPlayTimeExceeded() )
-            outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "PlayTimeOver" ) ) } );
+            outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "PlayTimeOver" ) ) } );
         if ( _status.empty() == false )
-            outRows.push_back( PanelRow{ _status } );
+            outListRow.push_back( PanelRow{ _status } );
     }
 
-    void ContentRulesScreenComponent::populateKeypadRows( vector<PanelRow>& outRows ) const
+    void ContentRulesScreenComponent::populateKeypadRows( vector<PanelRow>& outListRow ) const
     {
         const utf8* pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryPin" );
         if ( _entry == Entry::BirthYear )
@@ -142,17 +142,17 @@ namespace sw
             pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryOldPin" );
         const bool   bSecret = _entry == Entry::Pin || _entry == Entry::OldPin;
         const string shown   = bSecret ? string( _digits.size(), '*' ) : _digits;
-        outRows.push_back( PanelRow{ LocalizedMessage( pTitleKey ).addText( "digits", shown ).str() } );
+        outListRow.push_back( PanelRow{ LocalizedMessage( pTitleKey ).addText( "digits", shown ).str() } );
         StringBuilder<constant::buffer::kMax64> builder;
         for ( int32 digit = 0; digit <= 9; ++digit )
         {
             builder.clear();
             builder.append( digit );
-            outRows.push_back( PanelRow{ builder.toString(), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, pressDigit ) ), digit } );
+            outListRow.push_back( PanelRow{ builder.toString(), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, pressDigit ) ), digit } );
         }
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, clearDigits ) ) } );
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, confirmEntry ) ) } );
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cancelEntry ) ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, clearDigits ) ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, confirmEntry ) ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( ContentRulesScreenComponent, cancelEntry ) ) } );
     }
 
     bool ContentRulesScreenComponent::beginEntry( const utf8* pCommand, Entry entry )

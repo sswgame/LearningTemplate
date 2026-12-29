@@ -31,9 +31,9 @@ namespace sw::editor
         };
     } // namespace
 
-    void EditorTestSelection::setCases( vector<string> cases )
+    void EditorTestSelection::setCases( vector<string> listCase )
     {
-        _cases = std::move( cases );
+        _listCase = std::move( listCase );
         rebuildVisible();
     }
 
@@ -47,11 +47,11 @@ namespace sw::editor
 
     void EditorTestSelection::setSelected( string_view name, bool bSelected )
     {
-        const auto selectedIt = ContainerUtil::find( _selectedSet, name );
-        if ( bSelected && selectedIt == _selectedSet.end() )
-            _selectedSet.insert( string( name ) );
-        else if ( bSelected == false && selectedIt != _selectedSet.end() )
-            _selectedSet.erase( selectedIt );
+        const auto selectedIt = ContainerUtil::find( _uniqueSelected, name );
+        if ( bSelected && selectedIt == _uniqueSelected.end() )
+            _uniqueSelected.insert( string( name ) );
+        else if ( bSelected == false && selectedIt != _uniqueSelected.end() )
+            _uniqueSelected.erase( selectedIt );
         rebuildSelectedPattern();
     }
 
@@ -63,31 +63,31 @@ namespace sw::editor
 
     void EditorTestSelection::rebuildVisible()
     {
-        _groups.clear();
+        _listGroup.clear();
         _visiblePattern.clear();
         const EditorListFilter filter{ string_view( _filter ) };
-        for ( uint32 index = 0; index < static_cast<uint32>( _cases.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _listCase.size() ); ++index )
         {
-            const string& name = _cases[index];
+            const string& name = _listCase[index];
             if ( filter.matches( name ) == false )
                 continue;
             EditorTestSelectionInternal::appendToPattern( _visiblePattern, name );
 
             // 뒤에서부터 찾는다 — 스위트는 대개 붙어 있어 바로 맞는다.
             const string_view suite  = TestRunOutputParser::findSuiteName( name );
-            size_t            group  = _groups.size();
+            size_t            group  = _listGroup.size();
             bool              bFound = false;
             while ( group > 0 && bFound == false )
             {
                 --group;
-                bFound = string_view( _groups[group]._name ) == suite;
+                bFound = string_view( _listGroup[group]._name ) == suite;
             }
             if ( bFound == false )
             {
-                group = _groups.size();
-                _groups.push_back( EditorTestGroup{ string( suite ), {} } );
+                group = _listGroup.size();
+                _listGroup.push_back( EditorTestGroup{ string( suite ), {} } );
             }
-            _groups[group]._caseIndices.push_back( index );
+            _listGroup[group]._listCaseIndex.push_back( index );
         }
         rebuildSelectedPattern();
     }
@@ -95,28 +95,28 @@ namespace sw::editor
     void EditorTestSelection::rebuildSelectedPattern()
     {
         _selectedPattern.clear();
-        for ( const EditorTestGroup& group : _groups )
+        for ( const EditorTestGroup& group : _listGroup )
         {
-            for ( const uint32 index : group._caseIndices )
+            for ( const uint32 index : group._listCaseIndex )
             {
-                if ( isSelected( _cases[index] ) )
-                    EditorTestSelectionInternal::appendToPattern( _selectedPattern, _cases[index] );
+                if ( isSelected( _listCase[index] ) )
+                    EditorTestSelectionInternal::appendToPattern( _selectedPattern, _listCase[index] );
             }
         }
     }
 
-    void EditorScenarioList::setFromFiles( const vector<AbsolutePath>& filePaths, const AbsolutePath& root )
+    void EditorScenarioList::setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root )
     {
-        _paths.clear();
-        for ( const AbsolutePath& filePath : filePaths )
+        _listPath.clear();
+        for ( const AbsolutePath& filePath : listFilePath )
         {
             string     assetID   = AssetPaths::toContentAssetID( root, filePath.str() ); // 뿌리 밖 파일은 빈 글이다
             const bool bScenario = StringUtil::endsWith( assetID, AutomationScenario::kExtension ) && EditorContentScan::isAutomationAsset( assetID );
             if ( bScenario )
-                _paths.push_back( std::move( assetID ) );
+                _listPath.push_back( std::move( assetID ) );
         }
-        VectorUtil::sort( _paths );
-        if ( VectorUtil::contains( _paths, _chosen ) == false )
+        VectorUtil::sort( _listPath );
+        if ( VectorUtil::contains( _listPath, _chosen ) == false )
             _chosen.clear();
     }
 } // namespace sw::editor

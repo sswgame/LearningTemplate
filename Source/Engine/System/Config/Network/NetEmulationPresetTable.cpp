@@ -26,11 +26,11 @@ namespace sw
 
     void NetEmulationPresetTable::validate( ValidationContext& context ) const
     {
-        if ( _presets.empty() )
-            context.addError( "Net.PresetTableEmpty", "no presets in <_presets>" );
-        for ( size_t presetIndex = 0; presetIndex < _presets.size(); ++presetIndex )
+        if ( _listPreset.empty() )
+            context.addError( "Net.PresetTableEmpty", "no presets in <_listPreset>" );
+        for ( size_t presetIndex = 0; presetIndex < _listPreset.size(); ++presetIndex )
         {
-            const NetEmulationPresetDef& preset = _presets[presetIndex];
+            const NetEmulationPresetDef& preset = _listPreset[presetIndex];
             if ( preset._name.empty() )
             {
                 context.addError( "NetEmulationPresetTable.PresetNoName", "preset %# has no _name", static_cast<int32>( presetIndex ) );
@@ -39,7 +39,7 @@ namespace sw
             // 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
             for ( size_t otherIndex = 0; otherIndex < presetIndex; ++otherIndex )
             {
-                if ( StringUtil::equals( _presets[otherIndex]._name, preset._name, TextCase::IgnoreCase ) )
+                if ( StringUtil::equals( _listPreset[otherIndex]._name, preset._name, TextCase::IgnoreCase ) )
                     context.addError( "Net.PresetDuplicate", "preset '%#' appears twice", preset._name.c_str() );
             }
         }
@@ -47,7 +47,7 @@ namespace sw
 
     const NetEmulationPresetDef* NetEmulationPresetTable::findPreset( string_view name ) const
     {
-        return VectorUtil::findIf( _presets, [&]( const NetEmulationPresetDef& preset )
+        return VectorUtil::findIf( _listPreset, [&]( const NetEmulationPresetDef& preset )
         { return StringUtil::equals( preset._name, name, TextCase::IgnoreCase ); } );
     }
 
@@ -63,7 +63,7 @@ namespace sw
     string NetEmulationPresetTable::makePresetNames() const
     {
         string names;
-        StringUtil::appendJoined( names, _presets, ", ", []( const NetEmulationPresetDef& preset ) -> const string&
+        StringUtil::appendJoined( names, _listPreset, ", ", []( const NetEmulationPresetDef& preset ) -> const string&
         { return preset._name; } );
         return names;
     }

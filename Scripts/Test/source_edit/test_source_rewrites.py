@@ -33,17 +33,17 @@ from source_edit.name_reports import NewName, make_census, count_concepts, find_
 # ------------------------------------------------------------------------------
 class PathRuleTest(unittest.TestCase):
     def test_include_root_crossing(self) -> None:
-        file_map = {"Source/Core/TestFramework/TestRunner.h": "Test/Framework/TestRunner.h", "Source/Engine/A/Tests/TestA.cpp": "Test/Unit/Engine/A/TestA.cpp"}
-        include_map = map_include_paths(file_map)
-        assert include_map == {"Core/TestFramework/TestRunner.h": "Framework/TestRunner.h"}, include_map   # .cpp 는 include 글이 없다
-        pattern, replacement = make_path_rule({**include_map, **file_map}, [], root_base=True)
+        map_file = {"Source/Core/TestFramework/TestRunner.h": "Test/Framework/TestRunner.h", "Source/Engine/A/Tests/TestA.cpp": "Test/Unit/Engine/A/TestA.cpp"}
+        map_include = map_include_paths(map_file)
+        assert map_include == {"Core/TestFramework/TestRunner.h": "Framework/TestRunner.h"}, map_include   # .cpp 는 include 글이 없다
+        pattern, replacement = make_path_rule({**map_include, **map_file}, [], root_base=True)
         text = '#include "Core/TestFramework/TestRunner.h"\nSource/Core/TestFramework/TestRunner.h\nSource/Engine/A/Tests/TestA.cpp'
         expected = '#include "Framework/TestRunner.h"\nTest/Framework/TestRunner.h\nTest/Unit/Engine/A/TestA.cpp'
         assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
 
     def test_macro_table_include(self) -> None:
-        include_map = map_include_paths({"Source/Core/A/List.xxx": "Source/Core/B/List.xxx"})
-        assert include_map == {"Core/A/List.xxx": "Core/B/List.xxx"}, include_map
+        map_include = map_include_paths({"Source/Core/A/List.xxx": "Source/Core/B/List.xxx"})
+        assert map_include == {"Core/A/List.xxx": "Core/B/List.xxx"}, map_include
 
     def test_single_pass(self) -> None:
         pattern, replacement = make_path_rule({"A/X.h": "A/Server/X.h"}, [("A/", "A/Server/")])
@@ -58,7 +58,7 @@ class PathRuleTest(unittest.TestCase):
         text = "<item>Source/Games/Old</item> Games/Oldish Games/Old/G.cpp Engine Games/Old."
         expected = "<item>Source/Games/New</item> Games/Oldish Games/New/G.cpp Engine Games/Old."   # 끝 `/` 없는 폴더 이름도, 더 긴 이름 · 문장 끝 점은 아니다
         assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
-        pattern, replacement = make_path_rule({"Config/Server/Old.json": "Config/Server/New.json"}, [], root_base=True, stems=[("Config/Server/Old", "Config/Server/New")])
+        pattern, replacement = make_path_rule({"Config/Server/Old.json": "Config/Server/New.json"}, [], root_base=True, list_stem=[("Config/Server/Old", "Config/Server/New")])
         text = '"Config/Server/Old.json" "Config/Server/Old.online.json" "Config/Server/Old" Config/Server/Older.json'
         expected = '"Config/Server/New.json" "Config/Server/New.online.json" "Config/Server/New" Config/Server/Older.json'   # 곁 이름 · 확장자 없는 이름
         assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
@@ -118,11 +118,11 @@ class PathRuleTest(unittest.TestCase):
 class TableRuleTest(unittest.TestCase):
     """층 표 · `.clang-format` · View 허용 폴더 경고. 임시 저장소에 표를 만들고 고친다."""
 
-    def make_root(self, text_map: dict[str, str]) -> Path:
+    def make_root(self, map_text: dict[str, str]) -> Path:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
-        for relative, text in text_map.items():
+        for relative, text in map_text.items():
             (root / relative).parent.mkdir(parents=True, exist_ok=True)
             (root / relative).write_text(text, encoding="utf-8")
         return root
@@ -134,13 +134,13 @@ class TableRuleTest(unittest.TestCase):
                                            'Audio = 2\n[folderGuard]\nPhysics = ["Physics/X.h"]\n'),
             f"{layers}TargetLayers.toml": '[guard]\ncore = ["App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n',
             GRID_FILE: 'heights = ["App"]\n[cell]\n"App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n'})
-        move_list = to_source_moves([("Engine/Reflection/ReflectionEnumMacros.h", "Engine/Base/ReflectionEnumMacros.h"), ("Engine/Physics", "Engine/Sim/Physics"),
+        list_move = to_source_moves([("Engine/Reflection/ReflectionEnumMacros.h", "Engine/Base/ReflectionEnumMacros.h"), ("Engine/Physics", "Engine/Sim/Physics"),
                                      ("Engine/Audio", "Foundation/Audio"), ("App", "Host/App")], SOURCE_PREFIX)
-        warnings = rewrite_layer_tables(root, move_list)
+        list_warning = rewrite_layer_tables(root, list_move)
         engine = (root / f"{layers}EngineLayers.toml").read_text(encoding="utf-8")
         assert engine == ('[layer]\nReflection = 1\n"Base/ReflectionEnumMacros.h" = 1   # Reflection/ReflectionEnumMacros.h 는 주석이라 둔다\n'
                           'Audio = 2\n[folderGuard]\n"Sim/Physics" = ["Physics/X.h"]\n'), engine   # 값은 Source 기준이라 경로 규칙이 맡는다
-        assert len(warnings) == 1 and "'Audio'" in warnings[0], warnings   # 기준 폴더(Source/Engine) 밖으로 나간 키
+        assert len(list_warning) == 1 and "'Audio'" in list_warning[0], list_warning   # 기준 폴더(Source/Engine) 밖으로 나간 키
         target = (root / f"{layers}TargetLayers.toml").read_text(encoding="utf-8")
         assert target == '[guard]\ncore = ["Host/App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n', target   # [guardFolder] 는 폴더 이름이다
         grid = (root / GRID_FILE).read_text(encoding="utf-8")
@@ -150,24 +150,24 @@ class TableRuleTest(unittest.TestCase):
         """층 표 파일을 옮기는 실행도 끝까지 간다(표를 옮긴 뒤 옛 자리에서 읽어 반쯤 옮긴 채 멈췄다)."""
         root = self.make_root({"Scripts/common/layer_rules.py": "MODULE_ROOT_FOLDER = {}\n", "Scripts/lint/rules/layers.py": "NAME_GUARDS = {}\n",
                                ".clang-format": "", "Source/Engine/A.txt": ""})
-        table_list = [*(get_layer_table_path(module, root) for module in ("Core", "Engine", "GameFramework", "Editor")), root / TARGET_LAYERS_FILE, root / GRID_FILE]
-        for path in table_list:
+        list_table = [*(get_layer_table_path(module, root) for module in ("Core", "Engine", "GameFramework", "Editor")), root / TARGET_LAYERS_FILE, root / GRID_FILE]
+        for path in list_table:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("", encoding="utf-8")
         run_git_or_raise(["init", "-q"], cwd=root)
         run_git_or_raise(["add", "-A"], cwd=root)
-        folder = table_list[0].parent.relative_to(root).as_posix()
+        folder = list_table[0].parent.relative_to(root).as_posix()
         args = argparse.Namespace(pair=[f"{folder}=Config/Elsewhere"], pairs_file=None, base=".", dry_run=False)
         assert MoveSourceCommand().run(ScriptContext(root), args) == ExitCode.PASSED
-        assert (root / "Config/Elsewhere" / table_list[0].name).is_file()
+        assert (root / "Config/Elsewhere" / list_table[0].name).is_file()
 
     def test_python_folder_tables_follow_one_word_folders(self) -> None:
         """`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키의 한 마디 이름은 표 규칙이, 여러 마디 값(`OldTop/Runtime`)은 경로 규칙이 바꾼다."""
         root = self.make_root({
             "Scripts/common/layer_rules.py": 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "OldTop", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n',
             "Scripts/lint/rules/layers.py": 'NAME_GUARDS = {"OldTop": "oldtop", "Core": "core"}\n'})
-        move_list = to_source_moves([("Source/OldTop", "Source/New/Top")], "")
-        assert rewrite_python_folder_tables(root, move_list) == []
+        list_move = to_source_moves([("Source/OldTop", "Source/New/Top")], "")
+        assert rewrite_python_folder_tables(root, list_move) == []
         table = (root / "Scripts/common/layer_rules.py").read_text(encoding="utf-8")
         assert table == 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "New/Top", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n', table
         pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/")], root_base=True)
@@ -176,20 +176,20 @@ class TableRuleTest(unittest.TestCase):
         assert guards == 'NAME_GUARDS = {"New/Top": "oldtop", "Core": "core"}\n', guards
         (root / "Scripts/lint/rules/layers.py").write_text("GUARDS = {}\n", encoding="utf-8")
         with self.assertRaises(ValueError):   # 변수 이름이 바뀌면 조용히 건너뛰지 않는다
-            rewrite_python_folder_tables(root, move_list)
+            rewrite_python_folder_tables(root, list_move)
 
     def test_clang_format_category_follows_the_top_folder(self) -> None:
         root = self.make_root({".clang-format": "IncludeCategories :\n  - Regex : '^\"App/'\n  - Regex : '^\"Engine/'\n  - Regex : '^\"Server/'\n"})
-        warnings = rewrite_clang_format(root / ".clang-format", [("App", "Host/App"), ("Server", "Engine/Server")])
+        list_warning = rewrite_clang_format(root / ".clang-format", [("App", "Host/App"), ("Server", "Engine/Server")])
         text = (root / ".clang-format").read_text(encoding="utf-8")
         assert text == "IncludeCategories :\n  - Regex : '^\"Host/'\n  - Regex : '^\"Engine/'\n  - Regex : '^\"Server/'\n", text
-        assert len(warnings) == 1 and "Server/" in warnings[0], warnings   # 이미 있는 묶음(Engine)으로 가면 사람이 합친다
+        assert len(list_warning) == 1 and "Server/" in list_warning[0], list_warning   # 이미 있는 묶음(Engine)으로 가면 사람이 합친다
 
     def test_split_view_folder_has_warning(self) -> None:
         root = self.make_root({"Config/Build/Layers/EditorLayers.toml": '[panelViewAllowedFolders]\n"Engine/Audio/" = "값"\n',
                                "Source/Engine/Audio/A.h": "", "Source/Engine/Audio/B.h": ""})
-        warnings = find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h")])
-        assert len(warnings) == 1 and "Engine/Sound/" in warnings[0], warnings
+        list_warning = find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h")])
+        assert len(list_warning) == 1 and "Engine/Sound/" in list_warning[0], list_warning
         assert find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Audio/Sub/A.h")]) == []   # 허용 폴더 안으로 옮긴 것은 덮인다
         assert find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h"), ("Engine/Audio/B.h", "Engine/Sound/B.h")]) == []   # 폴더째 옮기면 쪼갠 것이 아니다
 
@@ -206,10 +206,10 @@ class ErrorTextTest(unittest.TestCase):
             'SW_LOG_WARNING_ID( "A.B",\r\n    "x %# - %#", e.message(),\r\n    e.detail() );': 'SW_LOG_WARNING_ID( "A.B",\r\n    "x %#", e );',
         }
         for before, after in cases.items():
-            text, separators, left_list = rewrite_text(before)
+            text, list_separator, list_left = rewrite_text(before)
             self.assertEqual(after, text)
-            self.assertEqual([], left_list)
-            self.assertEqual(1, len(separators))
+            self.assertEqual([], list_left)
+            self.assertEqual(1, len(list_separator))
 
     def test_unreadable_sites_are_left_with_a_reason(self) -> None:
         for before in ('f( pFormat, e.message(), e.detail() );',            # 서식 글이 리터럴이 아니다
@@ -219,9 +219,9 @@ class ErrorTextTest(unittest.TestCase):
                        'f( "%# (%#) %#", e.message(), e.detail() );',        # 자리 수가 어긋난다
                        'f( "%# (%#)", string( e.message() ), string( e.detail() ) );',   # 감싼 두 인자
                        'f( "%# (%#)", e.messageText(), e.detail().data() );'):            # messageText
-            text, _, left_list = rewrite_text(before)
+            text, _, list_left = rewrite_text(before)
             self.assertEqual(before, text)
-            self.assertEqual(1, len(left_list), before)
+            self.assertEqual(1, len(list_left), before)
 
     def test_comments_and_strings_are_not_touched(self) -> None:
         before = '// "%# (%#)", e.message(), e.detail()\nconst char* p = "e.message(), e.detail()";\n'

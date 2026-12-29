@@ -16,7 +16,7 @@ namespace sw
 
     SocketPartPoolSubsystem::SocketPartPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
-        , _restingMap{}
+        , _mapResting{}
         , _takeHitCount{}
         , _takeMissCount{}
         , _storedCount{}
@@ -25,19 +25,19 @@ namespace sw
 
     void SocketPartPoolSubsystem::onSceneCleared()
     {
-        _restingMap.clear();
+        _mapResting.clear();
     }
 
     GameObject* SocketPartPoolSubsystem::takePart( const hashed_string& assetPath )
     {
-        const auto found = _restingMap.find( assetPath );
-        if ( found != _restingMap.end() )
+        const auto found = _mapResting.find( assetPath );
+        if ( found != _mapResting.end() )
         {
-            vector<GameObjectHandle>& restingList = found->second;
-            while ( restingList.empty() == false )
+            vector<GameObjectHandle>& listResting = found->second;
+            while ( listResting.empty() == false )
             {
-                GameObject* pObject = _pManager->resolveGameObject( restingList.back() );
-                restingList.pop_back();
+                GameObject* pObject = _pManager->resolveGameObject( listResting.back() );
+                listResting.pop_back();
                 if ( pObject == nullptr || pObject->isPendingDestroy() )
                     continue; // 쉬는 동안 누가 지웠다
                 pObject->setActive( true );
@@ -63,7 +63,7 @@ namespace sw
             return false;
         object.setActive( false );
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 쉬는 목록은 풀의 것이다(돌려준 쪽의 용도로 세지 않는다)
-        _restingMap[assetPath].push_back( object.getHandle() );
+        _mapResting[assetPath].push_back( object.getHandle() );
         _storedCount.add();
         return true;
     }

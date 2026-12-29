@@ -7,11 +7,11 @@
  *          읽는 형식의 칸은 표에 적지 않고 선언 옆에 원소 이름을 적는다(`XMLElementFieldList`). 표에는 손 읽기 함수만 남는다.
  * @code
  *     using Element = XMLElementRow<StyleReader>;
- *     static constexpr Element kElements[] = {
+ *     static constexpr Element kArrElement[] = {
  *         Element::of<&StyleReader::_theme>( "Theme" ).once(), // 설정 하나: 리플렉션 칸으로 읽는다
  *         Element::of<&StyleReader::readRule>( "Rule" ),       // 손 읽기 멤버 함수
  *     };
- *     return XMLElementReadResult::readChildren( reader, node, context, kElements, XMLSourceText::make( document ) ).isClean();
+ *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText::make( document ) ).isClean();
  * @endcode
  */
 #pragma once
@@ -143,16 +143,16 @@ namespace sw
     template <auto pField>
     XMLElementFieldValue<pField> XMLElementFieldList<TReader, TValueRead>::addRow( const Row& row )
     {
-        _rows.push_back( row );
+        _listRow.push_back( row );
         return XMLElementFieldValue<pField>{};
     }
 
     template <typename TReader, typename TValueRead>
     template <size_t Count>
-    XMLElementFieldList<TReader, TValueRead> XMLElementFieldList<TReader, TValueRead>::with( const Row ( &readRows )[Count] ) const
+    XMLElementFieldList<TReader, TValueRead> XMLElementFieldList<TReader, TValueRead>::with( const Row ( &arrReadRow )[Count] ) const
     {
         XMLElementFieldList merged = *this;
-        merged._rows.insert( merged._rows.end(), readRows, readRows + Count );
+        merged._listRow.insert( merged._listRow.end(), arrReadRow, arrReadRow + Count );
         return merged;
     }
 

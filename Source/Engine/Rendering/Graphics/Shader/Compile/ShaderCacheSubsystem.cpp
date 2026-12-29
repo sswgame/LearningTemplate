@@ -61,13 +61,13 @@ namespace sw
         {
             // 이 로드 작업의 칸일 때만 뺀다(캐시를 비운 뒤 같은 요청이 새 로드 작업을 넣었을 수 있다).
             ScopedLock<mutex> lock{ _pCache->_mutexCache };
-            const auto        it       = _pCache->_loadingMap.find( _cacheKey );
-            const bool        bOwnSlot = it != _pCache->_loadingMap.end() && ( it->second.expired() || it->second.lock().get() == this );
+            const auto        it       = _pCache->_mapLoading.find( _cacheKey );
+            const bool        bOwnSlot = it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this );
             if ( bOwnSlot )
-                _pCache->_loadingMap.erase( it );
+                _pCache->_mapLoading.erase( it );
             // 읽는 동안 재컴파일이 이 항목을 바꿨다(핫 리로드) — 이 로드는 옛 소스를 읽었을 수 있어 바뀐 항목을 답으로 쓴다. 칸을 빼는 것과 한 잠금이라 합류한 요청도 새 답을 받는다.
-            const auto entryIt = _pCache->_cacheMap.find( _cacheKey );
-            if ( entryIt != _pCache->_cacheMap.end() && entryIt->second._replaceSerial > _replaceCountAtStart )
+            const auto entryIt = _pCache->_mapCache.find( _cacheKey );
+            if ( entryIt != _pCache->_mapCache.end() && entryIt->second._replaceSerial > _replaceCountAtStart )
                 pResult = entryIt->second._pResult;
         }
         expected<void> loaded = {};
@@ -101,9 +101,9 @@ namespace sw
     ShaderCacheSubsystem::ShaderCacheSubsystem()
         : _pProvider{}
         , _reflectionManifests{}
-        , _cacheMap{}
-        , _loadingMap{}
-        , _failedLoadMap{}
+        , _mapCache{}
+        , _mapLoading{}
+        , _mapFailedLoad{}
         , _mutexCache{}
         , _enginePolicy{}
         , _replaceCount{ 0 }
@@ -117,7 +117,7 @@ namespace sw
         , _compileBusy{}
         , _compileRetryDialog{}
         , _mutexRetryDialog{}
-        , _skippedRetryKeys{}
+        , _listSkippedRetryKey{}
         , _pLoadThread{ make_unique<LoadThread>() }
         , _bEditCompileAllowed{ SW_TRUE }
         , _bLiveDebugCodegen{ SW_FALSE }
@@ -189,8 +189,8 @@ namespace sw
     span<const utf8* const> ShaderCacheSubsystem::getSubsystemDependencies() const
     {
         // 콘텐츠 정책(`AssetIO::getContentSource`)은 에셋 매니저의 초기화가 정한다. 셰이더에 들어가는 설정 값은 Config 에서 뜬다.
-        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName, ConfigSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName, ConfigSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     void ShaderCacheSubsystem::shutdown()
@@ -211,7 +211,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> sb;
         sb.append( desc._source.str() ).append( kSeparator ).append( desc._entryPoint ).append( kSeparator ).append( static_cast<int32>( desc._stage ) ).append( kSeparator ).append( static_cast<int32>( desc._targetFormat ) );
         sb.append( kSeparator ).append( desc._bDebugCodegen != SW_FALSE ? "dbg" : "opt" );
-        for ( const string& define : ShaderCooker::makeCanonicalDefines( desc._defines ) )
+        for ( const string& define : ShaderCooker::makeCanonicalDefines( desc._listDefine ) )
         {
             sb.append( kSeparator ).append( define );
         }
@@ -230,14 +230,14 @@ namespace sw
         shared_ptr<ShaderLoadOperation> pOperation;
         {
             ScopedLock<mutex> lock{ _mutexCache };
-            const auto        it = _loadingMap.find( cacheKey );
-            if ( it != _loadingMap.end() )
+            const auto        it = _mapLoading.find( cacheKey );
+            if ( it != _mapLoading.end() )
                 pOperation = it->second.lock();
             if ( pOperation != nullptr )
                 return ShaderHandle{ std::move( pOperation ) };
             // 인메모리 적중도 로드 단계가 본다 — 적중인지는 소스 해시를 구해야 알고, 그 계산(파일 읽기)은 잠금 밖에서 한다.
             pOperation            = sw::make_shared<ShaderLoadOperation>( this, makeLoadDescLocked( desc ), cacheKey, _replaceCount );
-            _loadingMap[cacheKey] = pOperation;
+            _mapLoading[cacheKey] = pOperation;
         }
         AssetLoadOperation::startLoad( pOperation, placement );
         return ShaderHandle{ std::move( pOperation ) };
@@ -286,8 +286,8 @@ namespace sw
             ShaderCompileDesc                     currentDesc;
             {
                 ScopedLock<mutex> lock{ _mutexCache };
-                const auto        iter = _cacheMap.find( cacheKey );
-                if ( iter != _cacheMap.end() )
+                const auto        iter = _mapCache.find( cacheKey );
+                if ( iter != _mapCache.end() )
                 {
                     pCached     = iter->second._pResult;
                     currentDesc = makeLoadDescLocked( desc );
@@ -320,17 +320,17 @@ namespace sw
 
     void ShaderCacheSubsystem::waitForLoadsInFlight()
     {
-        vector<shared_ptr<ShaderLoadOperation>> loadingList;
+        vector<shared_ptr<ShaderLoadOperation>> listLoading;
         {
             ScopedLock<mutex> lock{ _mutexCache };
-            for ( const auto& [key, weakOperation] : _loadingMap )
+            for ( const auto& [key, weakOperation] : _mapLoading )
             {
                 shared_ptr<ShaderLoadOperation> pOperation = weakOperation.lock();
                 if ( pOperation != nullptr )
-                    loadingList.push_back( std::move( pOperation ) );
+                    listLoading.push_back( std::move( pOperation ) );
             }
         }
-        for ( const shared_ptr<ShaderLoadOperation>& pOperation : loadingList )
+        for ( const shared_ptr<ShaderLoadOperation>& pOperation : listLoading )
         {
             pOperation->wait();
         }
@@ -368,8 +368,8 @@ namespace sw
         shared_ptr<const ShaderCompileResult> pCached;
         {
             ScopedLock<mutex> lock{ _mutexCache };
-            const auto        iter = _cacheMap.find( cacheKey );
-            if ( iter != _cacheMap.end() )
+            const auto        iter = _mapCache.find( cacheKey );
+            if ( iter != _mapCache.end() )
                 pCached = iter->second._pResult;
         }
         const bool bCached = pCached != nullptr;
@@ -412,21 +412,21 @@ namespace sw
         ScopedLock<mutex> lock{ _mutexCache };
         if ( pResult->_bSuccess == false )
         {
-            const bool bFirstMiss = pResult->_bNotBaked && ContainerUtil::contains( _failedLoadMap, cacheKey ) == false;
+            const bool bFirstMiss = pResult->_bNotBaked && ContainerUtil::contains( _mapFailedLoad, cacheKey ) == false;
             if ( bFirstMiss )
             {
                 SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ShaderNotBaked", "Shader '%#' (%#, %#, define: %#): %#", desc._source.str(), desc._entryPoint, ShaderCooker::getSubfolderForFormat( desc._targetFormat ),
-                                 StringUtil::join( ShaderCooker::makeCanonicalDefines( desc._defines ), " " ), pResult->_errorMessage );
+                                 StringUtil::join( ShaderCooker::makeCanonicalDefines( desc._listDefine ), " " ), pResult->_errorMessage );
             }
-            _failedLoadMap.insert_or_assign( std::move( cacheKey ), ShaderFailedLoad{ desc, pResult->_errorMessage } );
+            _mapFailedLoad.insert_or_assign( std::move( cacheKey ), ShaderFailedLoad{ desc, pResult->_errorMessage } );
             return pResult;
         }
-        _failedLoadMap.erase( cacheKey );
+        _mapFailedLoad.erase( cacheKey );
         // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `ShaderLoadOperation::runLoad` 가 그 항목으로 바꾼다).
-        const auto iter = _cacheMap.find( cacheKey );
-        if ( iter != _cacheMap.end() && iter->second._replaceSerial > replaceCountAtStart )
+        const auto iter = _mapCache.find( cacheKey );
+        if ( iter != _mapCache.end() && iter->second._replaceSerial > replaceCountAtStart )
             return pResult;
-        _cacheMap.insert_or_assign( std::move( cacheKey ), ShaderCacheEntry{ desc, 0, pResult } );
+        _mapCache.insert_or_assign( std::move( cacheKey ), ShaderCacheEntry{ desc, 0, pResult } );
         return pResult;
     }
 
@@ -442,11 +442,11 @@ namespace sw
             {
                 // 잠금은 창에만 건다. 다시 컴파일하는 동안 다른 워커의 실패가 창을 띄워도 된다.
                 ScopedLock<mutex> lock{ _mutexRetryDialog };
-                if ( VectorUtil::contains( _skippedRetryKeys, cacheKey ) )
+                if ( VectorUtil::contains( _listSkippedRetryKey, cacheKey ) )
                     return result;
                 action = pfnDialog( desc, result._errorMessage );
                 if ( action == ShaderCompileRetryAction::Skip )
-                    _skippedRetryKeys.push_back( cacheKey );
+                    _listSkippedRetryKey.push_back( cacheKey );
             }
             if ( action == ShaderCompileRetryAction::Skip )
                 return result;
@@ -501,42 +501,42 @@ namespace sw
 
     void ShaderCacheSubsystem::clearCache()
     {
-        unordered_map<string, ShaderCacheEntry> retiredMap; // 바이트코드는 잠금을 놓은 뒤 푼다
+        unordered_map<string, ShaderCacheEntry> mapRetired; // 바이트코드는 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutexCache };
-        std::swap( retiredMap, _cacheMap );
-        _failedLoadMap.clear();
+        std::swap( mapRetired, _mapCache );
+        _mapFailedLoad.clear();
     }
 
-    void ShaderCacheSubsystem::collectCompiledDescs( vector<ShaderCompileDesc>& outDescs ) const
+    void ShaderCacheSubsystem::collectCompiledDescs( vector<ShaderCompileDesc>& outListDesc ) const
     {
         ScopedLock<mutex> lock{ _mutexCache };
-        outDescs.clear();
-        outDescs.reserve( _cacheMap.size() );
-        for ( const auto& entry : _cacheMap )
+        outListDesc.clear();
+        outListDesc.reserve( _mapCache.size() );
+        for ( const auto& entry : _mapCache )
         {
             // 파일 경로가 없는 항목은 다시 컴파일할 수 없다.
             if ( entry.second._desc._source.isEmpty() == false )
-                outDescs.push_back( entry.second._desc );
+                outListDesc.push_back( entry.second._desc );
         }
-        for ( const auto& [cacheKey, weakOperation] : _loadingMap )
+        for ( const auto& [cacheKey, weakOperation] : _mapLoading )
         {
             const shared_ptr<ShaderLoadOperation> pOperation = weakOperation.lock();
-            const bool                            bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || ContainerUtil::contains( _cacheMap, cacheKey );
+            const bool                            bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || ContainerUtil::contains( _mapCache, cacheKey );
             if ( bListed == false )
-                outDescs.push_back( pOperation->_desc );
+                outListDesc.push_back( pOperation->_desc );
         }
-        for ( const auto& [cacheKey, failed] : _failedLoadMap )
+        for ( const auto& [cacheKey, failed] : _mapFailedLoad )
         {
-            const bool bListed = failed._desc._source.isEmpty() || ContainerUtil::contains( _cacheMap, cacheKey ) || ContainerUtil::contains( _loadingMap, cacheKey );
+            const bool bListed = failed._desc._source.isEmpty() || ContainerUtil::contains( _mapCache, cacheKey ) || ContainerUtil::contains( _mapLoading, cacheKey );
             if ( bListed == false )
-                outDescs.push_back( failed._desc );
+                outListDesc.push_back( failed._desc );
         }
     }
 
     optional<string> ShaderCacheSubsystem::findCompileFailure( string_view shaderPath ) const
     {
         ScopedLock<mutex> lock{ _mutexCache };
-        for ( const auto& [cacheKey, failed] : _failedLoadMap )
+        for ( const auto& [cacheKey, failed] : _mapFailedLoad )
         {
             if ( failed._desc._source.str() == shaderPath )
                 return failed._errorMessage;
@@ -551,8 +551,8 @@ namespace sw
         shared_ptr<const ShaderCompileResult> pResult;
         {
             ScopedLock<mutex> lock{ _mutexCache };
-            const auto        iter = _cacheMap.find( cacheKey );
-            if ( iter == _cacheMap.end() )
+            const auto        iter = _mapCache.find( cacheKey );
+            if ( iter == _mapCache.end() )
                 return false;
             pResult = iter->second._pResult;
         }
@@ -573,8 +573,8 @@ namespace sw
         string            cacheKey = makeCacheKey( desc );
         ScopedLock<mutex> lock{ _mutexCache };
         entry._replaceSerial = ++_replaceCount;
-        _failedLoadMap.erase( cacheKey );
-        _cacheMap.insert_or_assign( std::move( cacheKey ), std::move( entry ) );
+        _mapFailedLoad.erase( cacheKey );
+        _mapCache.insert_or_assign( std::move( cacheKey ), std::move( entry ) );
         return true;
     }
 

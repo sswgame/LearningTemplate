@@ -20,9 +20,9 @@ namespace sw
     {
         struct AudioBusNameSourcesInternal
         {
-            static void collectBusNames( vector<hashed_string>& outNames )
+            static void collectBusNames( vector<hashed_string>& outListName )
             {
-                PropertyNameSource::collectDefNames( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<AudioMixerDef, &EngineDefaultAssets::_audioMixer>>()._buses, outNames );
+                PropertyNameSource::collectDefNames( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<AudioMixerDef, &EngineDefaultAssets::_audioMixer>>()._listBus, outListName );
             }
         };
     } // namespace

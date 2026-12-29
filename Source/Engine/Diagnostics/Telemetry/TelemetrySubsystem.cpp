@@ -68,13 +68,13 @@ namespace sw
             /** @brief 값 형식 표입니다. 형식마다 한 줄이라 형식을 더할 때 고치는 곳은 열거자와 이 줄이다(줄이 빠지면 컴파일이 멈춘다). */
             static const ValueWriter& getValueWriter( TelemetryFieldType type )
             {
-                static constexpr auto kWriters = EnumArray<TelemetryFieldType, ValueWriter>::makeKeyed( {
+                static constexpr auto kArrWriter = EnumArray<TelemetryFieldType, ValueWriter>::makeKeyed( {
                     {  TelemetryFieldType::Bool,     { &setBoolJSON, &appendBoolText }},
                     {   TelemetryFieldType::Int,       { &setIntJSON, &appendIntText }},
                     { TelemetryFieldType::Float,   { &setFloatJSON, &appendFloatText }},
                     {TelemetryFieldType::String, { &setStringJSON, &appendStringText }},
                 } );
-                return kWriters[type];
+                return kArrWriter[type];
             }
 
             static void setValueJSON( const JSONValue& target, const TelemetryValue& value ) { getValueWriter( value._type )._pSetJSON( target, value ); }
@@ -84,12 +84,12 @@ namespace sw
     } // namespace
 
     TelemetryFrameHistogram::TelemetryFrameHistogram()
-        : _buckets{}
+        : _listBucket{}
         , _totalMs{ 0.0 }
         , _maxMs{ 0.0f }
         , _count{ 0 }
     {
-        _buckets.assign( kBucketCount, 0u );
+        _listBucket.assign( kBucketCount, 0u );
     }
 
     void TelemetryFrameHistogram::add( float32 milliseconds )
@@ -97,7 +97,7 @@ namespace sw
         const float32 clamped     = MathUtil::max( 0.0f, milliseconds );
         const uint32  bucketIndex = static_cast<uint32>( clamped / kBucketMs );
         if ( bucketIndex < kBucketCount )
-            ++_buckets[bucketIndex]; // 넘는 프레임은 `_count` 와 `_maxMs` 에만 든다
+            ++_listBucket[bucketIndex]; // 넘는 프레임은 `_count` 와 `_maxMs` 에만 든다
         _totalMs += static_cast<float64>( clamped );
         _maxMs = MathUtil::max( _maxMs, clamped );
         ++_count;
@@ -105,7 +105,7 @@ namespace sw
 
     void TelemetryFrameHistogram::reset()
     {
-        std::fill( _buckets.begin(), _buckets.end(), 0u );
+        std::fill( _listBucket.begin(), _listBucket.end(), 0u );
         _totalMs = 0.0;
         _maxMs   = 0.0f;
         _count   = 0;
@@ -120,7 +120,7 @@ namespace sw
         uint64       cumulative = 0;
         for ( uint32 bucketIndex = 0; bucketIndex < kBucketCount; ++bucketIndex )
         {
-            cumulative += _buckets[bucketIndex];
+            cumulative += _listBucket[bucketIndex];
             if ( cumulative >= rank )
                 return ( static_cast<float32>( bucketIndex ) + 0.5f ) * kBucketMs;
         }
@@ -134,8 +134,8 @@ namespace sw
         , _stats{}
         , _frames{}
         , _consentSettingListener{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentSettingListener<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
-        , _pendingLines{}
-        , _eventOccurrences{}
+        , _listPendingLine{}
+        , _listEventOccurrence{}
         , _spoolFolder{}
         , _currentScene{}
         , _sessionSeconds{ 0.0 }
@@ -166,7 +166,7 @@ namespace sw
         _spoolFolder.set( folderPath );
         _context.set( context );
         _stats = TelemetryStats{};
-        _pendingLines.clear();
+        _listPendingLine.clear();
         _frames.reset();
         _currentScene.clear();
         _sequence       = 0;
@@ -174,7 +174,7 @@ namespace sw
         _flushTimer.start( _schema.getSettings()._flush ); // 첫 flush 도 한 간격 뒤다
         _bConsent     = SW_FALSE;
         _bInitialized = SW_TRUE;
-        _eventOccurrences.assign( _schema.getEvents().size(), 0u );
+        _listEventOccurrence.assign( _schema.getEvents().size(), 0u );
         _bSessionSampled = Internal::isSampled( _schema.getSettings()._sessionSampleRate, Internal::toUnit( Hash::compute( _context->_sessionID, TextCase::IgnoreCase ) ) ) ? SW_TRUE : SW_FALSE;
     }
 
@@ -218,8 +218,8 @@ namespace sw
 
     span<const utf8* const> TelemetrySubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SubsystemInitResult TelemetrySubsystem::initializeSubsystem()
@@ -265,7 +265,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         const bool              bLoaded = _schema.loadFromAsset( assetID );
-        _eventOccurrences.resize( _schema.getEvents().size(), 0u );
+        _listEventOccurrence.resize( _schema.getEvents().size(), 0u );
         return bLoaded;
     }
 
@@ -274,7 +274,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         const bool              bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
-        _eventOccurrences.resize( _schema.getEvents().size(), 0u );
+        _listEventOccurrence.resize( _schema.getEvents().size(), 0u );
         return bLoaded;
     }
 
@@ -289,7 +289,7 @@ namespace sw
             return;
         if ( bEnabled == false )
         {
-            _pendingLines.clear();
+            _listPendingLine.clear();
             _frames.reset();
             _currentScene.clear();
             (void)submitSpoolJobLocked( TelemetrySpoolJobType::RemoveAll ); // 앞서 넘긴 쓰기 뒤에 온다 — 그것들이 남긴 파일까지 지운다
@@ -353,7 +353,7 @@ namespace sw
                                pField != nullptr ? EnumNameCache::getEnumName( pField->_type ) : "declared field" );
             return TelemetryRecordResult::InvalidField;
         }
-        for ( const TelemetryFieldDef& field : pDef->_params )
+        for ( const TelemetryFieldDef& field : pDef->_listParam )
         {
             if ( field._bRequired == SW_FALSE || event.findValue( field._name ) != nullptr )
                 continue;
@@ -365,12 +365,12 @@ namespace sw
         if ( _bConsent == SW_FALSE )
             return TelemetryRecordResult::NoConsent;
         const size_t defIndex   = static_cast<size_t>( pDef - _schema.getEvents().data() );
-        const uint32 occurrence = _eventOccurrences[defIndex]++;
+        const uint32 occurrence = _listEventOccurrence[defIndex]++;
         if ( _bSessionSampled == SW_FALSE || isEventSampledLocked( *pDef, occurrence ) == false )
             return TelemetryRecordResult::SampledOut;
-        _pendingLines.push_back( makeEventLineLocked( event, *pDef ) );
+        _listPendingLine.push_back( makeEventLineLocked( event, *pDef ) );
         ++_stats._recorded;
-        if ( _pendingLines.size() >= _schema.getSettings()._batchEvents )
+        if ( _listPendingLine.size() >= _schema.getSettings()._batchEvents )
             (void)submitSpoolJobLocked( TelemetrySpoolJobType::Write );
         return TelemetryRecordResult::Recorded;
     }
@@ -391,7 +391,7 @@ namespace sw
         const JSONValue root = doc.makeObject();
         root.set( "type" ).setString( "event" );
         root.set( "event" ).setString( def._id.c_str() );
-        root.set( "seq" ).setUint( _sequence + static_cast<uint64>( _pendingLines.size() ) );
+        root.set( "seq" ).setUint( _sequence + static_cast<uint64>( _listPendingLine.size() ) );
         root.set( "t" ).setFloat( MathUtil::roundToFraction( _sessionSeconds, static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
         root.set( "sample" ).setFloat( static_cast<float64>( def._sampleRate ) );
         const JSONValue params = root.set( "fields" );
@@ -419,9 +419,9 @@ namespace sw
         engine::EngineScopeUtil::getSubsystem<CrashHandler>().addBreadcrumb( text.view() );
     }
 
-    void TelemetrySubsystem::collectSpoolFiles( vector<AbsolutePath>& outFilePaths ) const
+    void TelemetrySubsystem::collectSpoolFiles( vector<AbsolutePath>& outListFilePath ) const
     {
-        _spool.collectFiles( outFilePaths );
+        _spool.collectFiles( outListFilePath );
     }
 
     bool TelemetrySubsystem::isInitialized() const
@@ -516,8 +516,8 @@ namespace sw
         job._settings      = _schema.getSettings();
         job._schemaVersion = _schema.getVersion();
         job._nowSeconds    = _sessionSeconds;
-        job._lines.swap( _pendingLines );
-        const uint32 lineCount = static_cast<uint32>( job._lines.size() );
+        job._listLine.swap( _listPendingLine );
+        const uint32 lineCount = static_cast<uint32>( job._listLine.size() );
         // 넘기기는 워커 큐의 잠금 한 번이다 — `_mutex` 를 쥔 채 넘겨 일 id 순서와 큐 순서가 같다.
         if ( _spool.submit( job ) == false )
         {

@@ -75,7 +75,7 @@ namespace sw
         MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
     };
 
-    /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_values`)에 적습니다. */
+    /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_listValue`)에 적습니다. */
     struct MaterialGraphSettingInfo
     {
         string_view            _name;
@@ -129,17 +129,17 @@ namespace sw
         [[nodiscard]] const MaterialGraphInputInfo& getInput( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _inputCount );
-            return _inputs[index];
+            return _arrInput[index];
         }
         [[nodiscard]] const MaterialGraphOutputInfo& getOutput( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _outputCount );
-            return _outputs[index];
+            return _arrOutput[index];
         }
         [[nodiscard]] const MaterialGraphSettingInfo& getSetting( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _settingCount );
-            return _settings[index];
+            return _arrSetting[index];
         }
         /** @brief 머티리얼 칸의 HLSL 형식입니다. 파라미터 노드가 아니면 빈 글입니다. */
         [[nodiscard]] string_view getParameterHLSLType() const { return _parameterHLSLType; }
@@ -164,9 +164,9 @@ namespace sw
         string_view              _include;
         string_view              _source;
         MaterialPropertyType     _parameterPropertyType;
-        MaterialGraphInputInfo   _inputs[kMaxInput];
-        MaterialGraphOutputInfo  _outputs[kMaxOutput];
-        MaterialGraphSettingInfo _settings[kMaxSetting];
+        MaterialGraphInputInfo   _arrInput[kMaxInput];
+        MaterialGraphOutputInfo  _arrOutput[kMaxOutput];
+        MaterialGraphSettingInfo _arrSetting[kMaxSetting];
         uint32                   _inputCount;
         uint32                   _outputCount;
         uint32                   _settingCount;
@@ -198,10 +198,10 @@ namespace sw
         static constexpr uint32 kFirstVaryingSemantic = 8;
         /** @brief 정점 단계 입력 표입니다. 생성물은 표 차례로 칸을 싣는다. */
         [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingInfo> getVaryingTable();
-        /** @brief 등록 순서의 종류 목록을 @p outTypes 에 담습니다(편집기 메뉴). */
-        SW_DEV_TOOLS_API static void collectTypes( vector<const MaterialGraphNodeType*>& outTypes );
-        /** @brief 문법이 틀린 등록을 글로 @p outProblems 에 더합니다(단위 테스트가 본다). */
-        SW_DEV_TOOLS_API static void collectProblems( vector<string>& outProblems );
+        /** @brief 등록 순서의 종류 목록을 @p outListType 에 담습니다(편집기 메뉴). */
+        SW_DEV_TOOLS_API static void collectTypes( vector<const MaterialGraphNodeType*>& outListType );
+        /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
+        SW_DEV_TOOLS_API static void collectProblems( vector<string>& outListProblem );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static bool parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */

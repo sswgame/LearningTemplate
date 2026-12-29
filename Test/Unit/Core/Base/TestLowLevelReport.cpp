@@ -168,11 +168,11 @@ namespace
             (void)std::fflush( stderr );
             (void)std::fseek( LowLevelReportTestInternal::s_pCapture, 0, SEEK_SET );
             string text;
-            utf8   chunks[constant::buffer::kMax256];
+            utf8   arrChunk[constant::buffer::kMax256];
             size_t readCount = 0;
-            while ( ( readCount = std::fread( chunks, 1, sizeof( chunks ), LowLevelReportTestInternal::s_pCapture ) ) > 0 )
+            while ( ( readCount = std::fread( arrChunk, 1, sizeof( arrChunk ), LowLevelReportTestInternal::s_pCapture ) ) > 0 )
             {
-                text.append( chunks, readCount );
+                text.append( arrChunk, readCount );
             }
             return text;
         }
@@ -282,11 +282,11 @@ SW_TEST_CASE( LowLevelReportTest, WithoutReporterWarningGoesToStderr )
     const uint32 expectedLine = source_location::current().line() + 1;
     SW_LOW_LEVEL_WARNING( "no reporter %d", 5 );
 
-    utf8 expectedSites[constant::buffer::kMax64];
-    (void)std::snprintf( expectedSites, sizeof( expectedSites ), "TestLowLevelReport.cpp:%u", expectedLine );
+    utf8 arrExpectedSite[constant::buffer::kMax64];
+    (void)std::snprintf( arrExpectedSite, sizeof( arrExpectedSite ), "TestLowLevelReport.cpp:%u", expectedLine );
     const string stderrText = capture.readStderr();
     SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "[Warning] " ), stderrText );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, expectedSites ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, arrExpectedSite ), stderrText );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "no reporter 5" ), stderrText );
 }
 

@@ -30,14 +30,14 @@ namespace
         static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
         /** @brief 기동이 읽어 둔 배포 표의 줄입니다. */
-        static const vector<RenderPassTypeInfo>& getTypes() { return RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types; }
+        static const vector<RenderPassTypeInfo>& getTypes() { return RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType; }
 
-        /** @brief 줄 글 @p types(`<_types>` 의 안쪽)로 표를 읽습니다. 읽기 · 표 검사 · 읽은 뒤 단계가 모두 받으면 true 입니다. */
+        /** @brief 줄 글 @p types(`<_listType>` 의 안쪽)로 표를 읽습니다. 읽기 · 표 검사 · 읽은 뒤 단계가 모두 받으면 true 입니다. */
         static bool loadTable( string_view types, RenderPassTypeTable& outTable )
         {
-            string text{ "<RenderPassTypeTable><_types>" };
+            string text{ "<RenderPassTypeTable><_listType>" };
             text.append( types.data(), types.size() );
-            text += "</_types></RenderPassTypeTable>";
+            text += "</_listType></RenderPassTypeTable>";
             return outTable.loadFromDetachedText( string_view( text ), "TestRenderPassTypeInfo" );
         }
 
@@ -60,14 +60,14 @@ namespace
          * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. include 글은 컴파일러(`ShaderIncludeResolver`)처럼 `shaders` 루트 기준이고,
          *          `.hlsl` · `.hlsli` 만 따라간다(`Core/...h` 는 C++ 공유 헤더다).
          */
-        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisitedList, string& inoutPreprocessorText )
+        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutListVisited, string& inoutPreprocessorText )
         {
-            for ( const string& visited : inoutVisitedList )
+            for ( const string& visited : inoutListVisited )
             {
                 if ( visited == assetPath )
                     return true;
             }
-            inoutVisitedList.push_back( assetPath );
+            inoutListVisited.push_back( assetPath );
             string text;
             if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
                 return false;
@@ -101,7 +101,7 @@ namespace
                         {
                             string includePath( root.data(), root.size() );
                             includePath.append( name.data(), name.size() );
-                            bReadAll = collectPreprocessorText( includePath, inoutVisitedList, inoutPreprocessorText ) && bReadAll;
+                            bReadAll = collectPreprocessorText( includePath, inoutListVisited, inoutPreprocessorText ) && bReadAll;
                         }
                     }
                 }
@@ -113,9 +113,9 @@ namespace
         /** @brief @p assetPath 를 뿌리로 모은 전처리 줄에 @p define 의 이름이 있는지 봅니다. 없으면 무엇이 어긋났는지 남긴다. */
         static void expectDefineUsed( const string& assetPath, string_view define, string_view owner )
         {
-            vector<string> visitedList;
+            vector<string> listVisited;
             string         preprocessorText;
-            SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, visitedList, preprocessorText ) );
+            SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, listVisited, preprocessorText ) );
             const string_view                       name = getDefineName( define );
             fixed_string<constant::buffer::kMax512> message;
             formatstring( message, "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
@@ -130,7 +130,7 @@ namespace
         const utf8* _pTypes; ///< 이 질의가 참이어야 하는 종류 이름(빈칸으로 가른다) — 코드가 이름으로 견주던 종류 그대로다
     };
 
-    const PassTypeBranchCase kPassTypeBranchCases[] = {
+    const PassTypeBranchCase kArrPassTypeBranchCase[] = {
         { "후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChain(); }, "Tonemap Present" },
         { "톤맵 자리", []( const RenderPassTypeInfo& info ) { return info.isTonemapStage(); }, "Tonemap" },
         { "주 출력의 후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChainOutput(); }, "Present" },
@@ -162,12 +162,12 @@ namespace
 
     struct BrokenPassTypeTable
     {
-        const utf8* _pTypes; ///< `<_types>` 의 안쪽
+        const utf8* _pTypes; ///< `<_listType>` 의 안쪽
         const utf8* _pExpectedID;
         const utf8* _pExpectedCauseID{ nullptr }; ///< 같은 읽기가 앞서 내는 까닭 로그(모르는 열거자 경고 뒤에 고아 값 오류가 온다). 없으면 nullptr
     };
 
-    const BrokenPassTypeTable kBrokenPassTypeTables[] = {
+    const BrokenPassTypeTable kArrBrokenPassTypeTable[] = {
         // 빈 이름의 열쇠가 읽을 줄이 없다
         { R"(<RenderPassTypeInfo _name="K" _scope="Internal"/>)", "RenderPassTypeTable.InvalidTypeMissing" },
         // 필수 칸(범위)을 적지 않았다
@@ -182,7 +182,7 @@ namespace
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View"/>)", "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassTypeTable.RuleBroken" },
         // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_rules><item>DepthAttachment</item></_rules></RenderPassTypeInfo>)",
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_listRule><item>DepthAttachment</item></_listRule></RenderPassTypeInfo>)",
           "RenderPassTypeTable.RuleBroken" },
         { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassTypeTable.RuleBroken" },
         // 파이프라인 XML 밖의 씬 메시 줄은 적지 않는다(대신 그리는 슬롯은 `_depthPrimedSlot` 이 만든다)
@@ -257,20 +257,20 @@ SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 {
     const RenderPassTypeInfo& prepass = RenderPassTypeInfo::find( "DepthPrepass" );
     const RenderPassTypeInfo& shadow  = RenderPassTypeInfo::find( "Shadow" );
-    const vector<string>      deforms{ string( kMaterialVertexDeformDefine ) };
-    const vector<string>      deformNoShadows{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
-    const vector<string>      deformDithers{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
-    const vector<string>      plains{};
-    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deforms ) );
-    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &deforms ) );
-    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deformNoShadows ) );
-    SW_EXPECT_TRUE( prepass.getDefaultMaterialFilter().shouldDraw( &deformNoShadows ) );
-    SW_EXPECT_FALSE( shadow.getDefaultMaterialFilter().shouldDraw( &deformNoShadows ) );
-    SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( &deforms ) );
+    const vector<string>      listDeform{ string( kMaterialVertexDeformDefine ) };
+    const vector<string>      listDeformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
+    const vector<string>      listDeformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
+    const vector<string>      listPlain{};
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeform ) );
+    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &listDeform ) );
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeformNoShadow ) );
+    SW_EXPECT_TRUE( prepass.getDefaultMaterialFilter().shouldDraw( &listDeformNoShadow ) );
+    SW_EXPECT_FALSE( shadow.getDefaultMaterialFilter().shouldDraw( &listDeformNoShadow ) );
+    SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( &listDeform ) );
     SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 그림자를 드리운다
-    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &plains ) );
-    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &deforms ) );
-    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &deformDithers ) );
+    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &listPlain ) );
+    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &listDeform ) );
+    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &listDeformDither ) );
 }
 
 /**
@@ -280,10 +280,10 @@ SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, NoMeshPassDrawsPostProcessMaterials )
 {
-    const vector<string> postProcesses{ string( kMaterialDomainPostProcessDefine ) };
+    const vector<string> listPostProcess{ string( kMaterialDomainPostProcessDefine ) };
     for ( const RenderPassTypeInfo& info : RenderPassTypeInfoTestInternal::getTypes() )
     {
-        SW_EXPECT_FALSE( info.getDefaultMaterialFilter().shouldDraw( &postProcesses ) );
+        SW_EXPECT_FALSE( info.getDefaultMaterialFilter().shouldDraw( &listPostProcess ) );
     }
     SW_EXPECT_TRUE( RenderState::supportsFadeDither( BlendMode::Opaque ) );
     SW_EXPECT_FALSE( RenderState::supportsFadeDither( BlendMode::Transparent ) );
@@ -295,12 +295,12 @@ SW_TEST_CASE( RenderPassTypeInfoTest, NoMeshPassDrawsPostProcessMaterials )
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, TypesAreFoundByNameKey )
 {
-    const vector<RenderPassTypeInfo>& types = RenderPassTypeInfoTestInternal::getTypes();
-    SW_EXPECT_TRUE( types.size() > 80u ); // 배포 표를 못 읽어 하나도 안 본 채 지나가지 않게
-    for ( const RenderPassTypeInfo& info : types )
+    const vector<RenderPassTypeInfo>& listType = RenderPassTypeInfoTestInternal::getTypes();
+    SW_EXPECT_TRUE( listType.size() > 80u ); // 배포 표를 못 읽어 하나도 안 본 채 지나가지 않게
+    for ( const RenderPassTypeInfo& info : listType )
     {
         SW_EXPECT_TRUE( RenderPassTypeInfo::tryGet( hashed_string{ info.getName() } ) == &info );
-        SW_EXPECT_TRUE( &types[info.getIndex()] == &info );
+        SW_EXPECT_TRUE( &listType[info.getIndex()] == &info );
     }
     SW_EXPECT_TRUE( RenderPassTypeInfo::find( "GPUCull" ).isFramePass() );                                               // 리터럴 이름은 컴파일 때 해시가 된다
     SW_EXPECT_TRUE( &RenderPassTypeInfo::find( "GPUCull" ) == &RenderPassTypeInfo::find( hashed_string{ "gpucull" } ) ); // XML 의 철자는 대소문자를 가리지 않는다
@@ -318,8 +318,8 @@ SW_TEST_CASE( RenderPassTypeInfoTest, TypeAddedInDataNeedsNoCode )
     SW_REQUIRE_TRUE( RenderPassTypeInfoTestInternal::loadTable(
         R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/>
            <RenderPassTypeInfo _name="Sepia" _scope="View" _defaultShader="_shaderTonemap" _flags="HasInputContract | GenericFullscreen | BypassesToSource | PostChain">
-               <_requiredInputs><item>SourceColor</item></_requiredInputs>
-               <_rules><item>DepthAttachment</item></_rules>
+               <_listRequiredInput><item>SourceColor</item></_listRequiredInput>
+               <_listRule><item>DepthAttachment</item></_listRule>
            </RenderPassTypeInfo>)",
         table ) );
     const RenderPassTypeInfo* const pAdded = table.tryGet( "Sepia" );
@@ -343,7 +343,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, TypeAddedInDataNeedsNoCode )
  * @brief [RenderPassTypeInfoTest] 코드가 종류 이름으로 가르던 일(`pass._type == "Sky"`)은 표의 칸이 고른다 — 배포 표에서 그 칸이 참인 종류가 전에 이름으로 견주던 종류와 같다
  * @details 변이: 표의 줄에서 깃발 · 규칙을 빼거나 다른 줄에 붙이면 그 줄의 단언이 진다(이름 비교를 칸으로 옮기며 받는 종류가 달라진 것을 잡는다).
  */
-SW_TEST_CASE_EACH( RenderPassTypeInfoTest, TypesOnceComparedByNameAreColumns, kPassTypeBranchCases )
+SW_TEST_CASE_EACH( RenderPassTypeInfoTest, TypesOnceComparedByNameAreColumns, kArrPassTypeBranchCase )
 {
     uint32 trueCount{ 0 };
     for ( const RenderPassTypeInfo& info : RenderPassTypeInfoTestInternal::getTypes() )
@@ -368,7 +368,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrimedSlotRowComesFromItsSource )
         R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/>
            <RenderPassTypeInfo _name="Sepia" _scope="View" _executor="Geometry" _defaultShader="_shaderTonemap" _passDefine="SW_PASS_SEPIA=1" _excludedMaterialDefine="MATERIAL_FORWARD_ONLY"
                                _flags="HasInputContract | DepthTest | DepthWrite | DrawsSceneMeshes" _depthPrimedSlot="SepiaPrimed">
-               <_optionalInputs><item>ShadowMap</item></_optionalInputs>
+               <_listOptionalInput><item>ShadowMap</item></_listOptionalInput>
            </RenderPassTypeInfo>)",
         table ) );
     const RenderPassTypeInfo* const pSource = table.tryGet( "Sepia" );
@@ -387,14 +387,14 @@ SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrimedSlotRowComesFromItsSource )
  * @brief [RenderPassTypeInfoTest] 틀린 표는 로드 시점에 오류다 — 빠진 칸, 겹친 이름, 등록되지 않은 이름, 줄 사이 규칙, 모르는 깃발 · 칸. 실패하면 표가 비어 코드 폴백이 없다
  * @details 표가 코드였을 때 static_assert 가 보던 규칙이다. 변이: `RenderPassTypeTable::validate` 에서 그 규칙을 빼면 그 줄의 읽기가 통과한다.
  */
-SW_TEST_CASE_EACH( RenderPassTypeInfoTest, BrokenTableIsRejectedAtLoad, kBrokenPassTypeTables )
+SW_TEST_CASE_EACH( RenderPassTypeInfoTest, BrokenTableIsRejectedAtLoad, kArrBrokenPassTypeTable )
 {
     SW_EXPECT_LOG( param._pExpectedID );
     if ( param._pExpectedCauseID != nullptr )
         SW_EXPECT_LOG( param._pExpectedCauseID );
     RenderPassTypeTable table;
     SW_EXPECT_FALSE_MSG( RenderPassTypeInfoTestInternal::loadTable( param._pTypes, table ), param._pTypes );
-    SW_EXPECT_TRUE( table._types.empty() );
+    SW_EXPECT_TRUE( table._listType.empty() );
 }
 
 /**
@@ -404,14 +404,14 @@ SW_TEST_CASE_EACH( RenderPassTypeInfoTest, BrokenTableIsRejectedAtLoad, kBrokenP
 SW_TEST_CASE( RenderPassTypeInfoTest, MeshOutlineDepthDrawsTheShellWithTheMaterialShader )
 {
     const RenderPassTypeInfo& outlineDepth = RenderPassTypeInfo::find( "MeshOutlineDepth" );
-    const vector<string>      outlines{ string( kMaterialOutlineDefine ) };
-    const vector<string>      cutoffs{ string( kMaterialOutlineDefine ), string( kMaterialAlphaCutoffDefine ) };
-    const vector<string>      dithers{ string( kMaterialOutlineDefine ), string( kAppearanceDitherDefine ) };
-    SW_EXPECT_TRUE( outlineDepth.usesMaterialShaderForDepth( &outlines ) );
-    SW_EXPECT_FALSE( outlineDepth.hasMaterialDepthPixelStage( &outlines ) );
-    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &cutoffs ) );
-    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &dithers ) );
-    SW_EXPECT_TRUE( outlineDepth.getDefaultMaterialFilter().shouldDraw( &outlines ) );
+    const vector<string>      listOutline{ string( kMaterialOutlineDefine ) };
+    const vector<string>      listCutoff{ string( kMaterialOutlineDefine ), string( kMaterialAlphaCutoffDefine ) };
+    const vector<string>      listDither{ string( kMaterialOutlineDefine ), string( kAppearanceDitherDefine ) };
+    SW_EXPECT_TRUE( outlineDepth.usesMaterialShaderForDepth( &listOutline ) );
+    SW_EXPECT_FALSE( outlineDepth.hasMaterialDepthPixelStage( &listOutline ) );
+    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &listCutoff ) );
+    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &listDither ) );
+    SW_EXPECT_TRUE( outlineDepth.getDefaultMaterialFilter().shouldDraw( &listOutline ) );
 }
 
 /**
@@ -448,46 +448,46 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PassAndViewModeDefinesAreReadByTheirShader
 }
 
 /**
- * @brief [RenderPassTypeInfoTest] 파이프라인 패스가 적은 define(`_permutations`)은 모두 어느 셰이더 원본에 낱말로 있는 이름이다
+ * @brief [RenderPassTypeInfoTest] 파이프라인 패스가 적은 define(`_listPermutation`)은 모두 어느 셰이더 원본에 낱말로 있는 이름이다
  * @details 아무 셰이더도 읽지 않는 define 은 그림을 바꾸지 않으면서 그 패스가 그리는 머티리얼 변형(요청 · 바이너리 · PSO)을 한 벌 더 만든다. 포워드 계열의 불투명 · 반투명 패스가
  *          그런 표지 define 을 하나씩 적어 배포 열거 97,465 개 가운데 42,432 개가 같은 글의 다른 해시였다. 유니티가 셰이더에 선언(`#pragma multi_compile`)이 없는 키워드로는 변형을 만들지 않는 자리다.
  *          값 define(가중 누적의 무게 상한)은 `#if` 가 아닌 식에서 읽으므로 위 케이스와 달리 글 전체에서 찾고, 머티리얼 셰이더가 읽는 이름도 있어 패스 셰이더만 보지 않는다.
- *          변이: 파이프라인 패스의 `_permutations` 에 `<item>SW_FORWARD=1</item>` 을 더하면 진다.
+ *          변이: 파이프라인 패스의 `_listPermutation` 에 `<item>SW_FORWARD=1</item>` 을 더하면 진다.
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
 {
     using Internal                  = RenderPassTypeInfoTestInternal;
     const AbsolutePath& contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
-    vector<string>      shaderTexts;
+    vector<string>      listShaderText;
     for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
     {
-        vector<AbsolutePath> shaderFiles;
-        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, shaderFiles ) );
-        for ( const AbsolutePath& shaderFile : shaderFiles )
+        vector<AbsolutePath> listShaderFile;
+        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );
+        for ( const AbsolutePath& shaderFile : listShaderFile )
         {
             string text;
             SW_REQUIRE_TRUE_MSG( FileUtil::readTextFile( shaderFile, text ).has_value(), shaderFile.str().c_str() );
-            shaderTexts.push_back( std::move( text ) );
+            listShaderText.push_back( std::move( text ) );
         }
     }
-    SW_REQUIRE_TRUE( shaderTexts.size() > 50u ); // 원본을 못 모은 채 모든 define 이 "읽지 않는다" 로 지지 않게
+    SW_REQUIRE_TRUE( listShaderText.size() > 50u ); // 원본을 못 모은 채 모든 define 이 "읽지 않는다" 로 지지 않게
 
-    unordered_set<string> checkedNameSet; // 물려받은 패스가 파이프라인마다 같은 이름을 되풀이한다 — 이름마다 한 번만 찾는다
+    unordered_set<string> uniqueCheckedName; // 물려받은 패스가 파이프라인마다 같은 이름을 되풀이한다 — 이름마다 한 번만 찾는다
     for ( const string& id : test::RenderPipelineTestUtil::collectPipelineIDs( true ) )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
-        for ( const vector<RenderGraphPassDesc>* pPasses : { &asset.getDesc()._passes, &asset.getDesc()._framePasses } )
+        for ( const vector<RenderGraphPassDesc>* pListPass : { &asset.getDesc()._listPass, &asset.getDesc()._listFramePass } )
         {
-            for ( const RenderGraphPassDesc& pass : *pPasses )
+            for ( const RenderGraphPassDesc& pass : *pListPass )
             {
-                for ( const string& define : pass._permutations )
+                for ( const string& define : pass._listPermutation )
                 {
                     const string_view name = Internal::getDefineName( define );
-                    if ( checkedNameSet.insert( string( name ) ).second == false )
+                    if ( uniqueCheckedName.insert( string( name ) ).second == false )
                         continue;
                     bool bRead = false;
-                    for ( const string& text : shaderTexts )
+                    for ( const string& text : listShaderText )
                     {
                         bRead = bRead || Internal::containsToken( text, name );
                     }
@@ -498,7 +498,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
             }
         }
     }
-    SW_EXPECT_TRUE( checkedNameSet.size() > 10u ); // 파이프라인을 못 읽어 하나도 안 본 채 지나가지 않게
+    SW_EXPECT_TRUE( uniqueCheckedName.size() > 10u ); // 파이프라인을 못 읽어 하나도 안 본 채 지나가지 않게
 }
 
 /**
@@ -508,20 +508,20 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, MeshPassDrawsOnlyItsBatchList )
 {
-    const vector<string> translucentList{ string( kMaterialTranslucentDefine ) };
-    const vector<string> cutoffs{ string( kMaterialAlphaCutoffDefine ) };
+    const vector<string> listTranslucent{ string( kMaterialTranslucentDefine ) };
+    const vector<string> listCutoff{ string( kMaterialAlphaCutoffDefine ) };
     for ( const hashed_string transparentType : std::initializer_list<hashed_string>{ "Transparent", "WeightedTransparent", "Distortion" } )
     {
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( transparentType );
-        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &translucentList ) );
-        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &cutoffs ) );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &listTranslucent ) );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &listCutoff ) );
         SW_EXPECT_FALSE( info.shouldDrawBatchListOf( nullptr ) ); // 머티리얼 없는 배치는 불투명 목록이다
     }
     for ( const hashed_string opaqueType : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass", "ForwardOpaque", "GBuffer", "MeshOutline" } )
     {
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( opaqueType );
-        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &translucentList ) );
-        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &cutoffs ) );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &listTranslucent ) );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &listCutoff ) );
         SW_EXPECT_TRUE( info.shouldDrawBatchListOf( nullptr ) );
     }
 }
@@ -535,36 +535,36 @@ SW_TEST_CASE( RenderPassTypeInfoTest, MeshPassDrawsOnlyItsBatchList )
 SW_TEST_CASE( RenderPassTypeInfoTest, PassShaderBatchesTakeOnlyTheFadeDither )
 {
     const string         materialCount = MaterialPermutation::makeTextureCountDefine( 4 );
-    const vector<string> passes{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ) };
-    const vector<string> passDithers{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ), string( kAppearanceDitherDefine ) };
-    const vector<string> plains{ materialCount, "MATERIAL_PATTERN_WOOD=1" };
-    const vector<string> dithers{ materialCount, "MATERIAL_PATTERN_WOOD=1", string( kAppearanceDitherDefine ) };
-    const vector<string> cutoffs{ materialCount, string( kMaterialAlphaCutoffDefine ) };
+    const vector<string> listPass{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ) };
+    const vector<string> listPassDither{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ), string( kAppearanceDitherDefine ) };
+    const vector<string> listPlain{ materialCount, "MATERIAL_PATTERN_WOOD=1" };
+    const vector<string> listDither{ materialCount, "MATERIAL_PATTERN_WOOD=1", string( kAppearanceDitherDefine ) };
+    const vector<string> listCutoff{ materialCount, string( kMaterialAlphaCutoffDefine ) };
     for ( const hashed_string depthType : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
     {
         const RenderPassTypeInfo& info       = RenderPassTypeInfo::find( depthType );
-        vector<string>            defines = passes;
-        SW_EXPECT_FALSE( info.mergeMaterialDefines( plains, defines ) );
-        SW_EXPECT_TRUE( defines == passes );
-        SW_EXPECT_TRUE( info.mergeMaterialDefines( dithers, defines ) );
-        SW_EXPECT_TRUE( defines == passDithers ); // 칸 수는 패스의 0 그대로다 — 패스 셰이더는 머티리얼 칸을 읽지 않는다
+        vector<string>            listDefine = listPass;
+        SW_EXPECT_FALSE( info.mergeMaterialDefines( listPlain, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listPass );
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listDither, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listPassDither ); // 칸 수는 패스의 0 그대로다 — 패스 셰이더는 머티리얼 칸을 읽지 않는다
         // 컷오프는 머티리얼 셰이더로 그리므로 모두 받는다(칸 수가 머티리얼 값으로 바뀐다).
-        const vector<string> cutoffMergedList{ "SW_PASS_TEST=1", materialCount, string( kMaterialAlphaCutoffDefine ) };
-        defines = passes;
-        SW_EXPECT_TRUE( info.mergeMaterialDefines( cutoffs, defines ) );
-        SW_EXPECT_TRUE( defines == cutoffMergedList );
+        const vector<string> listCutoffMerged{ "SW_PASS_TEST=1", materialCount, string( kMaterialAlphaCutoffDefine ) };
+        listDefine = listPass;
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listCutoff, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listCutoffMerged );
     }
     // 인스턴스 강조는 깊이만 쓰는 패스가 아니라 디더도 받지 않는다(셰이더가 늘 켠다 — highlight_outline.hlsl).
     for ( const hashed_string highlightType : std::initializer_list<hashed_string>{ "HighlightOutline", "HighlightSense", "HighlightOccludedMask", "HighlightOccluded" } )
     {
-        vector<string> defines = passes;
-        SW_EXPECT_FALSE( RenderPassTypeInfo::find( highlightType ).mergeMaterialDefines( dithers, defines ) );
-        SW_EXPECT_TRUE( defines == passes );
+        vector<string> listDefine = listPass;
+        SW_EXPECT_FALSE( RenderPassTypeInfo::find( highlightType ).mergeMaterialDefines( listDither, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listPass );
     }
-    const vector<string> forwardMergedList{ "SW_PASS_TEST=1", materialCount, "MATERIAL_PATTERN_WOOD=1", string( kAppearanceDitherDefine ) };
-    vector<string>       forwards = passes;
-    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "ForwardOpaque" ).mergeMaterialDefines( dithers, forwards ) );
-    SW_EXPECT_TRUE( forwards == forwardMergedList );
+    const vector<string> listForwardMerged{ "SW_PASS_TEST=1", materialCount, "MATERIAL_PATTERN_WOOD=1", string( kAppearanceDitherDefine ) };
+    vector<string>       listForward = listPass;
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "ForwardOpaque" ).mergeMaterialDefines( listDither, listForward ) );
+    SW_EXPECT_TRUE( listForward == listForwardMerged );
 }
 
 /**
@@ -604,39 +604,39 @@ SW_TEST_CASE( RenderPassTypeInfoTest, MaterialTagsNeverReachTheShader )
     SW_EXPECT_FALSE( MaterialPermutation::isMaterialTag( kAppearanceDitherDefine ) );
 
     const string         materialCount = MaterialPermutation::makeTextureCountDefine( 2 );
-    const vector<string> passes{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ) };
-    const vector<string> plains{ materialCount, "MATERIAL_PATTERN_WOOD=1" };
-    const vector<string> taggedList{ materialCount, "MATERIAL_PATTERN_WOOD=1", string( kMaterialOutlineDefine ), string( kMaterialShadowCastOffDefine ) };
-    const vector<string> mergedList{ "SW_PASS_TEST=1", materialCount, "MATERIAL_PATTERN_WOOD=1" };
+    const vector<string> listPass{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ) };
+    const vector<string> listPlain{ materialCount, "MATERIAL_PATTERN_WOOD=1" };
+    const vector<string> listTagged{ materialCount, "MATERIAL_PATTERN_WOOD=1", string( kMaterialOutlineDefine ), string( kMaterialShadowCastOffDefine ) };
+    const vector<string> listMerged{ "SW_PASS_TEST=1", materialCount, "MATERIAL_PATTERN_WOOD=1" };
     for ( const hashed_string materialType : std::initializer_list<hashed_string>{ "ForwardOpaque", "GBuffer", "MeshOutline" } )
     {
         const RenderPassTypeInfo& info       = RenderPassTypeInfo::find( materialType );
-        vector<string>            defines = passes;
-        SW_EXPECT_TRUE( info.mergeMaterialDefines( taggedList, defines ) );
-        SW_EXPECT_TRUE( defines == mergedList );
-        vector<string> plainDefines = passes;
-        SW_EXPECT_TRUE( info.mergeMaterialDefines( plains, plainDefines ) );
-        SW_EXPECT_TRUE( plainDefines == defines );
+        vector<string>            listDefine = listPass;
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listTagged, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listMerged );
+        vector<string> listPlainDefine = listPass;
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listPlain, listPlainDefine ) );
+        SW_EXPECT_TRUE( listPlainDefine == listDefine );
     }
     // 표지만 다른 머티리얼은 패스의 define 을 바꾸지 않는다(칸 수가 패스와 같은 0 — 셰이더가 같으면 변형을 만들 것이 없다).
-    const vector<string> onlyTags{ MaterialPermutation::makeTextureCountDefine( 0 ), string( kMaterialMeshletCullingDefine ) };
-    vector<string>       unchangedList = passes;
-    SW_EXPECT_FALSE( RenderPassTypeInfo::find( "ForwardOpaque" ).mergeMaterialDefines( onlyTags, unchangedList ) );
-    SW_EXPECT_TRUE( unchangedList == passes );
-    SW_EXPECT_TRUE( MaterialPermutation::makeShaderDefines( taggedList ) == plains );
+    const vector<string> listOnlyTag{ MaterialPermutation::makeTextureCountDefine( 0 ), string( kMaterialMeshletCullingDefine ) };
+    vector<string>       listUnchanged = listPass;
+    SW_EXPECT_FALSE( RenderPassTypeInfo::find( "ForwardOpaque" ).mergeMaterialDefines( listOnlyTag, listUnchanged ) );
+    SW_EXPECT_TRUE( listUnchanged == listPass );
+    SW_EXPECT_TRUE( MaterialPermutation::makeShaderDefines( listTagged ) == listPlain );
     // 거르기는 표지를 그대로 읽는다.
-    SW_EXPECT_FALSE( RenderPassTypeInfo::find( "Shadow" ).getDefaultMaterialFilter().shouldDraw( &taggedList ) );
-    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "DepthPrepass" ).getDefaultMaterialFilter().shouldDraw( &taggedList ) );
-    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &taggedList ) );
-    SW_EXPECT_FALSE( RenderPassTypeInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &plains ) );
+    SW_EXPECT_FALSE( RenderPassTypeInfo::find( "Shadow" ).getDefaultMaterialFilter().shouldDraw( &listTagged ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "DepthPrepass" ).getDefaultMaterialFilter().shouldDraw( &listTagged ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &listTagged ) );
+    SW_EXPECT_FALSE( RenderPassTypeInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &listPlain ) );
 
     const AbsolutePath& contentRoot     = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     uint32              shaderFileCount = 0;
     for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
     {
-        vector<AbsolutePath> shaderFiles;
-        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, shaderFiles ) );
-        for ( const AbsolutePath& shaderFile : shaderFiles )
+        vector<AbsolutePath> listShaderFile;
+        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );
+        for ( const AbsolutePath& shaderFile : listShaderFile )
         {
             string text;
             SW_REQUIRE_TRUE_MSG( FileUtil::readTextFile( shaderFile, text ).has_value(), shaderFile.str().c_str() );

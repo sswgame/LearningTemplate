@@ -122,7 +122,7 @@ namespace sw
     {
         if ( isTriggerInRange( buttonIndex ) == false )
             return false;
-        for ( const ControlTrigger& trigger : _triggers )
+        for ( const ControlTrigger& trigger : _listTrigger )
         {
             if ( trigger.getButton() == *buttonIndex )
                 return true;
@@ -132,21 +132,21 @@ namespace sw
 
     bool ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
     {
-        const bool bFull = _triggers.size() >= static_cast<size_t>( kMaxTriggers );
+        const bool bFull = _listTrigger.size() >= static_cast<size_t>( kMaxTriggers );
         if ( bFull || isTriggerInRange( buttonIndex ) == false )
             return false;
-        _triggers.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
+        _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
         return true;
     }
 
     bool ControlIntent::canAppendTriggers( const ControlIntent& other ) const
     {
-        return _triggers.size() + other._triggers.size() <= static_cast<size_t>( kMaxTriggers );
+        return _listTrigger.size() + other._listTrigger.size() <= static_cast<size_t>( kMaxTriggers );
     }
 
     void ControlIntent::appendTriggers( const ControlIntent& other )
     {
-        for ( const ControlTrigger& trigger : other._triggers )
+        for ( const ControlTrigger& trigger : other._listTrigger )
         {
             if ( addTrigger( trigger.getButton(), trigger.getYaw(), trigger.getPitch(), trigger.getViewTick() ) == false )
                 return;
@@ -156,7 +156,7 @@ namespace sw
     void ControlIntent::setViewTick( ControlViewTick viewTick )
     {
         _viewTick = viewTick;
-        for ( ControlTrigger& trigger : _triggers )
+        for ( ControlTrigger& trigger : _listTrigger )
         {
             trigger.setViewTick( viewTick );
         }
@@ -166,7 +166,7 @@ namespace sw
     {
         const float64 intentTick = MathUtil::clamp( _viewTick.getServerTick( presentTick ), lowestTick, presentTick );
         _viewTick                = ControlViewTick::makeSeen( intentTick );
-        for ( ControlTrigger& trigger : _triggers )
+        for ( ControlTrigger& trigger : _listTrigger )
         {
             trigger.clampViewTick( lowestTick, intentTick );
         }
@@ -207,16 +207,16 @@ namespace sw
                         Internal::writeValue( writer, _moveUp, kAxisSteps, Internal::kAxisMaxStep ) &&
                         Internal::writeValue( writer, MathUtil::wrapAngle( _controlYaw ), kAngleStepsPerRadian, Internal::kYawMaxStep ) &&
                         Internal::writeValue( writer, _controlPitch, kAngleStepsPerRadian, Internal::kPitchMaxStep );
-        for ( const float32 analog : _analogArray )
+        for ( const float32 analog : _arrAnalog )
         {
             bWritten = bWritten && Internal::writeValue( writer, analog, kAxisSteps, Internal::kAxisMaxStep );
         }
-        if ( bWritten == false || _triggers.size() > static_cast<size_t>( kMaxTriggers ) )
+        if ( bWritten == false || _listTrigger.size() > static_cast<size_t>( kMaxTriggers ) )
             return false;
         writer.writeVarUint( _buttonDown );
         _viewTick.write( writer );
-        writer.writeVarUint( _triggers.size() );
-        for ( const ControlTrigger& trigger : _triggers )
+        writer.writeVarUint( _listTrigger.size() );
+        for ( const ControlTrigger& trigger : _listTrigger )
         {
             bWritten = bWritten && writer.writeInt( trigger.getButton(), 0, kTriggerIndexCount - 1 ) &&
                        Internal::writeValue( writer, trigger.getYaw(), kAngleStepsPerRadian, Internal::kYawMaxStep ) &&
@@ -230,11 +230,11 @@ namespace sw
             writer.writeFloat( _cursorPoint->_y );
             writer.writeFloat( _cursorPoint->_z );
         }
-        if ( _commandBytes.size() > static_cast<size_t>( kMaxCommandBytes ) )
+        if ( _listCommandByte.size() > static_cast<size_t>( kMaxCommandBytes ) )
             return false;
-        writer.writeBool( _commandBytes.empty() == false );
-        if ( _commandBytes.empty() == false )
-            writer.writeBlob( _commandBytes.data(), static_cast<int32>( _commandBytes.size() ) );
+        writer.writeBool( _listCommandByte.empty() == false );
+        if ( _listCommandByte.empty() == false )
+            writer.writeBlob( _listCommandByte.data(), static_cast<int32>( _listCommandByte.size() ) );
         return bWritten;
     }
 
@@ -245,13 +245,13 @@ namespace sw
                          Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, _moveUp ) &&
                          Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, _controlYaw ) &&
                          Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, _controlPitch );
-        for ( float32& analog : _analogArray )
+        for ( float32& analog : _arrAnalog )
         {
             bRead = bRead && Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, analog );
         }
         _buttonDown = reader.readVarUint<uint32>();
         _viewTick   = ControlViewTick::read( reader );
-        _triggers.clear();
+        _listTrigger.clear();
         const uint32 triggerCount = reader.readCount( static_cast<uint32>( kMaxTriggers ) ); // 상한을 넘는 수는 깨진 것이다(할당하지 않는다)
         for ( uint32 triggerIndex = 0; bRead && reader.hasFailed() == false && triggerIndex < triggerCount; ++triggerIndex )
         {
@@ -269,9 +269,9 @@ namespace sw
             const float32 z = reader.readFiniteFloat();
             _cursorPoint    = float3{ x, y, z };
         }
-        _commandBytes.clear();
+        _listCommandByte.clear();
         if ( bRead && reader.readBool() )
-            bRead = reader.readBlob( _commandBytes, kMaxCommandBytes );
+            bRead = reader.readBlob( _listCommandByte, kMaxCommandBytes );
         if ( bRead == false || reader.hasFailed() )
         {
             *this = ControlIntent{};
@@ -290,11 +290,11 @@ namespace sw
         _moveUp       = Internal::quantizeValue( _moveUp, kAxisSteps, Internal::kAxisMaxStep );
         _controlYaw   = Internal::quantizeValue( MathUtil::wrapAngle( _controlYaw ), kAngleStepsPerRadian, Internal::kYawMaxStep );
         _controlPitch = Internal::quantizeValue( _controlPitch, kAngleStepsPerRadian, Internal::kPitchMaxStep );
-        for ( float32& analog : _analogArray )
+        for ( float32& analog : _arrAnalog )
         {
             analog = Internal::quantizeValue( analog, kAxisSteps, Internal::kAxisMaxStep );
         }
-        for ( ControlTrigger& trigger : _triggers )
+        for ( ControlTrigger& trigger : _listTrigger )
         {
             trigger = ControlTrigger{ trigger.getButton(), Internal::quantizeValue( trigger.getYaw(), kAngleStepsPerRadian, Internal::kYawMaxStep ),
                                       Internal::quantizeValue( trigger.getPitch(), kAngleStepsPerRadian, Internal::kPitchMaxStep ), trigger.getViewTick() };
@@ -309,12 +309,12 @@ namespace sw
     {
         for ( int32 analogIndex = 0; analogIndex < kAnalogCount; ++analogIndex )
         {
-            if ( _analogArray[analogIndex] != other._analogArray[analogIndex] )
+            if ( _arrAnalog[analogIndex] != other._arrAnalog[analogIndex] )
                 return false;
         }
         return _move._x == other._move._x && _move._y == other._move._y && _moveUp == other._moveUp && _controlYaw == other._controlYaw &&
-               _controlPitch == other._controlPitch && _buttonDown == other._buttonDown && _viewTick == other._viewTick && _triggers == other._triggers &&
-               _commandBytes == other._commandBytes && _cursorPoint.has_value() == other._cursorPoint.has_value() &&
+               _controlPitch == other._controlPitch && _buttonDown == other._buttonDown && _viewTick == other._viewTick && _listTrigger == other._listTrigger &&
+               _listCommandByte == other._listCommandByte && _cursorPoint.has_value() == other._cursorPoint.has_value() &&
                ( _cursorPoint.has_value() == false ||
                  ( _cursorPoint->_x == other._cursorPoint->_x && _cursorPoint->_y == other._cursorPoint->_y && _cursorPoint->_z == other._cursorPoint->_z ) );
     }

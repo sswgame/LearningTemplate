@@ -60,10 +60,10 @@ namespace sw::editor
         /** @brief 메인 씬에서 선택한 오브젝트를 대상으로 둡니다(`setTarget` — 모델링 도구는 레벨의 오브젝트를 고친다, 언리얼 Modeling Mode 는 레벨 선택). */
         [[nodiscard]] expected<void> setTargetFromSelection();
         /**
-         * @brief 참조 매개변수가 고를 수 있는 오브젝트 이름을 @p outNames 에 채웁니다(먼저 비운다). 참조는 이름으로 찾으므로 이름 없는 오브젝트는 뺀다.
-         * @param pRequiredComponentHint 걸러 볼 컴포넌트입니다. 그것을 가진 오브젝트가 하나도 없으면 @p bOutAnyMatch 가 false 이고 전체를 담는다.
+         * @brief 참조 매개변수가 고를 수 있는 오브젝트 이름을 @p outListName 에 채웁니다(먼저 비운다). 참조는 이름으로 찾으므로 이름 없는 오브젝트는 뺀다.
+         * @param pRequiredComponentHint 걸러 볼 컴포넌트입니다. 그것을 가진 오브젝트가 하나도 없으면 @p outbAnyMatch 가 false 이고 전체를 담는다.
          */
-        void collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outNames, bool& bOutAnyMatch ) const;
+        void collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const;
         /** @brief 메인 씬에서 선택한 오브젝트의 이름을 @p outName 에 씁니다. 없거나 @p pRequiredComponentHint 컴포넌트가 없으면 경고를 남기고 false 입니다. */
         [[nodiscard]] bool tryPickSelectedReference( const utf8* pRequiredComponentHint, string& outName ) const;
 
@@ -209,7 +209,7 @@ namespace sw::editor
         // 바깥 입력 — 모디파이어 평가에는 `getModifierInputs` 가 이 함수들로 넘긴다
         [[nodiscard]] bool                        tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const;
         [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const;
-        [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outPositions ) const;
+        [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
         /** @brief 모디파이어 평가(`MeshModifierEvaluation::_pInputs`)에 넘기는 바깥 입력 창구입니다. 이 세션과 수명이 같습니다. */
         const IMeshModifierInputs& getModifierInputs() const { return _modifierInputs; }
 
@@ -225,9 +225,9 @@ namespace sw::editor
 
             [[nodiscard]] bool                        tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const override { return _session.tryGetWorldMatrix( reference, outMatrix ); }
             [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const override { return _session.findCurve( reference ); }
-            [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outPositions ) const override
+            [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const override
             {
-                return _session.tryGetMeshTriangles( reference, outPositions );
+                return _session.tryGetMeshTriangles( reference, outListPosition );
             }
             // CPU 표본기가 이미지를 읽어 캐시한다(파일 내용으로 갱신하므로 여기서 캐시를 비우지 않는다). 못 읽으면 nullptr 라 모디파이어가 항등이 된다
             [[nodiscard]] shared_ptr<const MeshModifierTexture> loadTexture( string_view assetPath ) const override { return _session._textureSampler.load( assetPath ); }
@@ -248,9 +248,9 @@ namespace sw::editor
          * @param bStackChanged 스택 · 시간이 바뀌었을 수 있으면 true(앞부분 저장 글을 비교한다). false 면 고른 번호가 바뀌었을 때만 비교한다.
          */
         void        updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged );
-        static void makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outSegmentPoints );
+        static void makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outListSegmentPoint );
         /** @brief 방금 건 CPU 적용의 평가 · 입력 상자로 셰이딩 미리보기를 맞춥니다(GPU 로 못 옮기면 CPU 결과 메시를 끼운다). */
-        void updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& inputBoundsList, const vector<vector<float32>>& inputWeights );
+        void updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds, const vector<vector<float32>>& listInputWeight );
         /** @brief 미리보기 메시 @p mesh 를 대상에 끼웁니다. 대상에 우리 것이 아닌 메시가 걸려 있으면 그것을 원래 메시로 잡아 둡니다. */
         void mountPreviewMesh( MeshComponent& meshComponent, const shared_ptr<Mesh>& mesh );
         /** @brief 대상에 끼워 둔 미리보기 메시를 원래 메시로 되돌립니다. 대상이 지워졌으면 잡아 둔 포인터만 놓습니다. */
@@ -264,31 +264,31 @@ namespace sw::editor
         uint8                       _bPreviewDirty        : 1;
         uint8                       _bStagePreviewDirty   : 1;
         uint8                       _bInputBoundsDirty    : 1;
-        uint8                       _bPreviewSegmentDirty : 1; ///< `_previewMesh` 가 바뀌어 `_previewSegments` 를 다시 만들어야 한다
-        uint8                       _bStageSegmentDirty   : 1; ///< `_stagePreviewMesh` 가 바뀌어 `_stageSegments` 를 다시 만들어야 한다
+        uint8                       _bPreviewSegmentDirty : 1; ///< `_previewMesh` 가 바뀌어 `_listPreviewSegment` 를 다시 만들어야 한다
+        uint8                       _bStageSegmentDirty   : 1; ///< `_stagePreviewMesh` 가 바뀌어 `_listStageSegment` 를 다시 만들어야 한다
         uint8                       _bMirrorEditing       : 1;
         uint8                       _bPreviewPlaying      : 1;
         shared_ptr<Mesh>            _cpuPreviewMesh; ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
         shared_ptr<Mesh>            _originalMesh;   ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
-        vector<float4>              _gpuPrograms;
+        vector<float4>              _listGPUProgram;
         int32                       _gpuBlockingIndex;
         MeshModifierMesh            _previewMesh;
         MeshModifierMesh            _stagePreviewMesh;          ///< 고른 모디파이어까지만 건 결과
         MeshModifierMesh            _prefixMesh;                ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
-        vector<AABB>                _prefixInputBoundsList;     ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
-        vector<vector<float32>>     _prefixInputWeights;        ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
-        vector<float3>              _previewSegments;           ///< `getOrCreatePreviewSegments` 의 캐시(월드 선분 끝점)
+        vector<AABB>                _listPrefixInputBounds;     ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
+        vector<vector<float32>>     _listPrefixInputWeight;     ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
+        vector<float3>              _listPreviewSegment;        ///< `getOrCreatePreviewSegments` 의 캐시(월드 선분 끝점)
         float4x4                    _previewSegmentMeshToWorld; ///< 위 캐시를 만든 메시 변환
-        vector<float3>              _stageSegments;             ///< `getOrCreateStagePreviewSegments` 의 캐시
+        vector<float3>              _listStageSegment;          ///< `getOrCreateStagePreviewSegments` 의 캐시
         float4x4                    _stageSegmentMeshToWorld;   ///< 위 캐시를 만든 메시 변환
-        vector<AABB>                _previewInputBoundsList;    ///< `refreshPreview` 가 앞부분 사본에 이어 모으는 입력 상자. 멤버라 갱신마다 저장 공간을 다시 쓴다
-        vector<vector<float32>>     _previewInputWeights;       ///< 위와 같은 입력 가중치(지역 사본이면 갱신마다 모디파이어 수 × 정점 수를 새로 할당한다)
+        vector<AABB>                _listPreviewInputBounds;    ///< `refreshPreview` 가 앞부분 사본에 이어 모으는 입력 상자. 멤버라 갱신마다 저장 공간을 다시 쓴다
+        vector<vector<float32>>     _listPreviewInputWeight;    ///< 위와 같은 입력 가중치(지역 사본이면 갱신마다 모디파이어 수 × 정점 수를 새로 할당한다)
         string                      _prefixKey;                 ///< 앞부분 모디파이어의 한 줄 저장 글(`MeshModifierStack::makePrefixJSONText`)
         float4x4                    _prefixMeshToWorld;         ///< 앞부분을 건 메시 변환
         float32                     _prefixTime;                ///< 앞부분을 건 미리보기 시간
         int32                       _prefixEnd;                 ///< 앞부분의 끝 번호(-1 이면 캐시 없음)
         MeshAssetData               _sourceData;
-        vector<float3>              _sourcePositions;       ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
+        vector<float3>              _listSourcePosition;    ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
         unique_ptr<EditorDocument>  _pDocument;             ///< 되돌리기 스택과 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 기록보다 먼저 선언해 나중에 사라진다. 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
         EditSnapshotHistory<string> _history;               ///< 스택 글(JSON) 되돌리기. 명령은 `_pDocument` 의 스택에 쌓인다
         Delegate<EditInteraction()> _readWidgetInteraction; ///< `bindWidgetInteraction`. 비면 위젯은 끄지 않는 것으로 본다

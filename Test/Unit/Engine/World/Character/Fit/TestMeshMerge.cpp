@@ -26,40 +26,40 @@ namespace
         /** @brief 사각형(정점 넷 · 삼각형 둘)마다 구간 하나인 스킨드 메시입니다. 정점 i 는 x = i, 뼈 i % 4 에 가중치 1 이다. */
         static shared_ptr<Mesh> makeQuads( uint32 quadCount, bool bSections )
         {
-            vector<MeshVertex>     vertices( MathUtil::multiplySize( quadCount, 4u ) );
-            vector<uint32>         indices;
-            vector<MeshSkinVertex> skins( vertices.size() );
-            vector<MeshSection>    sections;
+            vector<MeshVertex>     listVertex( MathUtil::multiplySize( quadCount, 4u ) );
+            vector<uint32>         listIndex;
+            vector<MeshSkinVertex> listSkin( listVertex.size() );
+            vector<MeshSection>    listSection;
             for ( uint32 quad = 0; quad < quadCount; ++quad )
             {
                 const uint32 first = quad * 4u;
                 for ( uint32 corner = 0; corner < 4u; ++corner )
                 {
-                    MeshVertex& vertex     = vertices[first + corner];
-                    vertex._positions[0] = static_cast<float>( first + corner );
+                    MeshVertex& vertex     = listVertex[first + corner];
+                    vertex._arrPosition[0] = static_cast<float>( first + corner );
                     const uint32 cornerRow = corner / 2u;
-                    vertex._positions[1] = static_cast<float>( cornerRow );
-                    vertex._normals[2]   = 1.0f;
-                    vertex._colors[3]    = 1.0f;
-                    MeshSkinVertex& skin   = skins[first + corner];
-                    skin._joints[0]      = static_cast<uint16>( ( first + corner ) % 4u );
-                    skin._weights[0]     = 1.0f;
+                    vertex._arrPosition[1] = static_cast<float>( cornerRow );
+                    vertex._arrNormal[2]   = 1.0f;
+                    vertex._arrColor[3]    = 1.0f;
+                    MeshSkinVertex& skin   = listSkin[first + corner];
+                    skin._arrJoint[0]      = static_cast<uint16>( ( first + corner ) % 4u );
+                    skin._arrWeight[0]     = 1.0f;
                 }
-                const uint32 firstIndex = static_cast<uint32>( indices.size() );
-                indices.insert( indices.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );
+                const uint32 firstIndex = static_cast<uint32>( listIndex.size() );
+                listIndex.insert( listIndex.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );
                 MeshSection                            section;
                 fixed_string<constant::buffer::kMax16> sectionName;
                 formatstring( sectionName, "s%#", static_cast<utf8>( '0' + quad ) );
                 section._name       = hashed_string( sectionName.view() );
                 section._firstIndex = firstIndex;
                 section._indexCount = 6u;
-                sections.push_back( section );
+                listSection.push_back( section );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( vertices ), std::move( indices ) ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 4u ) ) );
+            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 4u ) ) );
             if ( bSections )
-                SW_EXPECT_TRUE( mesh->setSections( std::move( sections ) ) );
+                SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
         }
 
@@ -83,15 +83,15 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
     const shared_ptr<Mesh> body   = Internal::makeQuads( 3u, true ); // 구간 s0 · s1 · s2 — s1 은 고르지 않는다(숨기는 머리카락 같은 것)
     const shared_ptr<Mesh> outfit = Internal::makeQuads( 1u, false );
 
-    vector<MeshMergePart> parts( 2 );
-    parts[0]._name  = hashed_string( "Body" );
-    parts[0]._pMesh = body.get();
-    parts[0]._sections.push_back( MeshMergeSectionSelection{ hashed_string( "s2" ), hashed_string( "s2" ), hashed_string( "m2" ) } );
-    parts[0]._sections.push_back( MeshMergeSectionSelection{ hashed_string( "s0" ), hashed_string( "s0" ), hashed_string( "m0" ) } );
-    parts[1]._name  = hashed_string( "Outfit.Body" );
-    parts[1]._pMesh = outfit.get();
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name  = hashed_string( "Body" );
+    listPart[0]._pMesh = body.get();
+    listPart[0]._listSection.push_back( MeshMergeSectionSelection{ hashed_string( "s2" ), hashed_string( "s2" ), hashed_string( "m2" ) } );
+    listPart[0]._listSection.push_back( MeshMergeSectionSelection{ hashed_string( "s0" ), hashed_string( "s0" ), hashed_string( "m0" ) } );
+    listPart[1]._name  = hashed_string( "Outfit.Body" );
+    listPart[1]._pMesh = outfit.get();
 
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     const Mesh& merged = *result->_mesh;
     // 구간은 고른 순서(s2 · s0) 뒤에 옷이고, 고르지 않은 s1 의 정점 넷은 빠졌다.
@@ -103,18 +103,18 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
     SW_EXPECT_EQUAL( 18u, merged.getIndexCount() );
     // 첫 구간의 첫 정점은 몸의 정점 8(s2 의 첫 정점)이고 스킨도 그 정점 것이다.
     const uint32 firstCorner = merged.getIndices()[merged.getSections()[0]._firstIndex];
-    SW_EXPECT_NEAR( 8.0f, merged.getCPUView().getVertices()[firstCorner]._positions[0], 1e-6f );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( merged.getSkinVertices()[firstCorner]._joints[0] ) );
+    SW_EXPECT_NEAR( 8.0f, merged.getCPUView().getVertices()[firstCorner]._arrPosition[0], 1e-6f );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( merged.getSkinVertices()[firstCorner]._arrJoint[0] ) );
     SW_EXPECT_EQUAL( 4u, merged.getSkinBoneCount() );
 
     // 고른 구간이 메시에 없으면 · 훅 없이 조각 이름이 겹치면 까닭과 함께 거절한다.
-    parts[0]._sections[1]._source     = hashed_string( "missing" );
-    const expected<MeshMergeResult> missing = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    listPart[0]._listSection[1]._source     = hashed_string( "missing" );
+    const expected<MeshMergeResult> missing = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().detail().find( "missing" ) != string_view::npos || missing.error().message().find( "missing" ) != string_view::npos );
-    parts[0]._sections[1]._source   = hashed_string( "s0" );
-    parts[0]._sections[1]._name     = hashed_string( "s2" );
-    const expected<MeshMergeResult> twice = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    listPart[0]._listSection[1]._source   = hashed_string( "s0" );
+    listPart[0]._listSection[1]._name     = hashed_string( "s2" );
+    const expected<MeshMergeResult> twice = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_FALSE( twice.has_value() );
     SW_EXPECT_TRUE( twice.error().message().find( "used twice" ) != string_view::npos || twice.error().detail().find( "used twice" ) != string_view::npos );
 }
@@ -128,24 +128,24 @@ SW_TEST_CASE( MeshMergeTest, PartsWithAnotherBindPoseMoveToTheFirstPose )
     const shared_ptr<Mesh> body          = Internal::makeQuads( 1u, false );
     const shared_ptr<Mesh> outfit        = Internal::makeQuads( 1u, false );
     MeshSkinBinding        outfitBinding = MeshSkinBinding::makeIdentity( 4u );
-    outfitBinding._inverseBinds[1].setTranslation( float3{ 0.0f, 0.0f, 5.0f } ); // 2 번째 정점(본 1)이 이 본을 쓴다
-    vector<MeshSkinVertex> outfitSkins = outfit->getSkinVertices();
-    SW_REQUIRE_TRUE( outfit->setSkin( std::move( outfitSkins ), outfitBinding ) );
+    outfitBinding._listInverseBind[1].setTranslation( float3{ 0.0f, 0.0f, 5.0f } ); // 2 번째 정점(본 1)이 이 본을 쓴다
+    vector<MeshSkinVertex> listOutfitSkin = outfit->getSkinVertices();
+    SW_REQUIRE_TRUE( outfit->setSkin( std::move( listOutfitSkin ), outfitBinding ) );
 
-    vector<MeshMergePart> parts( 2 );
-    parts[0]._name  = hashed_string( "Body" );
-    parts[0]._pMesh = body.get();
-    parts[1]._name  = hashed_string( "Outfit.Body" );
-    parts[1]._pMesh = outfit.get();
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name  = hashed_string( "Body" );
+    listPart[0]._pMesh = body.get();
+    listPart[1]._name  = hashed_string( "Outfit.Body" );
+    listPart[1]._pMesh = outfit.get();
 
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_TRUE( result->_mesh->getSkinBinding().matches( body->getSkinBinding() ) );
-    const vector<MeshVertex>& vertices = result->_mesh->getCPUView().getVertices();
-    SW_REQUIRE_TRUE( vertices.size() == 8u );
-    SW_EXPECT_NEAR( 0.0f, vertices[1]._positions[2], 1e-4f ); // 몸은 그대로다
-    SW_EXPECT_NEAR( 5.0f, vertices[5]._positions[2], 1e-4f ); // 옷의 본 1 정점은 옮겼다
-    SW_EXPECT_NEAR( 0.0f, vertices[4]._positions[2], 1e-4f ); // 옷의 본 0 정점은 바인드가 같아 그대로다
+    const vector<MeshVertex>& listVertex = result->_mesh->getCPUView().getVertices();
+    SW_REQUIRE_TRUE( listVertex.size() == 8u );
+    SW_EXPECT_NEAR( 0.0f, listVertex[1]._arrPosition[2], 1e-4f ); // 몸은 그대로다
+    SW_EXPECT_NEAR( 5.0f, listVertex[5]._arrPosition[2], 1e-4f ); // 옷의 본 1 정점은 옮겼다
+    SW_EXPECT_NEAR( 0.0f, listVertex[4]._arrPosition[2], 1e-4f ); // 옷의 본 0 정점은 바인드가 같아 그대로다
 }
 
 /**
@@ -159,15 +159,15 @@ SW_TEST_CASE( MeshMergeTest, RefusesMixingSkinnedAndUnskinnedParts )
     const shared_ptr<Mesh> body = Internal::makeQuads( 1u, false );
     const shared_ptr<Mesh> prop = Internal::makeRigidQuad();
 
-    vector<MeshMergePart> parts( 2 );
-    parts[0]._name  = hashed_string( "Body" );
-    parts[0]._pMesh = body.get();
-    parts[1]._name  = hashed_string( "Prop" );
-    parts[1]._pMesh = prop.get();
-    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( parts, nullptr ).has_value() );
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name  = hashed_string( "Body" );
+    listPart[0]._pMesh = body.get();
+    listPart[1]._name  = hashed_string( "Prop" );
+    listPart[1]._pMesh = prop.get();
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
 
-    parts[1]._socketBone                = 2u;
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    listPart[1]._socketBone                = 2u;
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     const Mesh& merged = *result->_mesh;
     SW_REQUIRE_EQUAL( 8u, merged.getVertexCount() );
@@ -175,21 +175,21 @@ SW_TEST_CASE( MeshMergeTest, RefusesMixingSkinnedAndUnskinnedParts )
     SW_EXPECT_EQUAL( 4u, merged.getSkinBoneCount() ); // 뼈대는 첫 부품의 것이다
     for ( uint32 vertex = 4u; vertex < 8u; ++vertex )
     {
-        SW_EXPECT_EQUAL( 2u, static_cast<uint32>( merged.getSkinVertices()[vertex]._joints[0] ) );
-        SW_EXPECT_NEAR( 1.0f, merged.getSkinVertices()[vertex]._weights[0], 1e-6f );
+        SW_EXPECT_EQUAL( 2u, static_cast<uint32>( merged.getSkinVertices()[vertex]._arrJoint[0] ) );
+        SW_EXPECT_NEAR( 1.0f, merged.getSkinVertices()[vertex]._arrWeight[0], 1e-6f );
     }
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( merged.getSkinVertices()[1]._joints[0] ) ); // 몸의 스킨은 그대로다
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( merged.getSkinVertices()[1]._arrJoint[0] ) ); // 몸의 스킨은 그대로다
 
     // 강체 부품의 거절: 소켓 본이 첫 부품의 본 수 밖 · 제 스킨이 있는 메시 · 뼈대를 줄 스킨 부품보다 앞.
-    parts[1]._socketBone = 4u;
-    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( parts, nullptr ).has_value() );
+    listPart[1]._socketBone = 4u;
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
     const shared_ptr<Mesh> skinnedProp = Internal::makeQuads( 1u, false );
-    parts[1]._socketBone            = 2u;
-    parts[1]._pMesh                 = skinnedProp.get();
-    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( parts, nullptr ).has_value() );
-    parts[1]._pMesh = prop.get();
-    std::swap( parts[0], parts[1] );
-    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( parts, nullptr ).has_value() );
+    listPart[1]._socketBone            = 2u;
+    listPart[1]._pMesh                 = skinnedProp.get();
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
+    listPart[1]._pMesh = prop.get();
+    std::swap( listPart[0], listPart[1] );
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
 }
 
 /**
@@ -204,30 +204,30 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     // X 축으로 세워 +X 로 5 옮긴다 — 회전이 x 를 바꾸지 않아 옮긴 x 는 곱 순서 규약과 무관하게 원래 x + 5 다.
     const float4x4 rest = float4x4::makeRotationX( MathUtil::kHalfPi ) * float4x4::makeTranslation( 5.0f, 0.0f, 0.0f );
 
-    vector<MeshMergePart> parts( 2 );
-    parts[0]._name          = hashed_string( "Body" );
-    parts[0]._pMesh         = body.get();
-    parts[1]._name          = hashed_string( "Prop" );
-    parts[1]._pMesh         = prop.get();
-    parts[1]._socketBone    = 3u;
-    parts[1]._restTransform = rest;
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name          = hashed_string( "Body" );
+    listPart[0]._pMesh         = body.get();
+    listPart[1]._name          = hashed_string( "Prop" );
+    listPart[1]._pMesh         = prop.get();
+    listPart[1]._socketBone    = 3u;
+    listPart[1]._restTransform = rest;
 
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
-    const vector<MeshVertex>& mergedList = result->_mesh->getCPUView().getVertices();
-    const vector<MeshVertex>& props   = prop->getCPUView().getVertices();
-    SW_REQUIRE_EQUAL( size_t( 8 ), mergedList.size() );
-    for ( size_t vertex = 0; vertex < props.size(); ++vertex )
+    const vector<MeshVertex>& listMerged = result->_mesh->getCPUView().getVertices();
+    const vector<MeshVertex>& listProp   = prop->getCPUView().getVertices();
+    SW_REQUIRE_EQUAL( size_t( 8 ), listMerged.size() );
+    for ( size_t vertex = 0; vertex < listProp.size(); ++vertex )
     {
-        const float3 expectedPosition = float3::transform( props[vertex].getPosition(), rest );
-        const float3 mergedPosition   = mergedList[4 + vertex].getPosition();
-        SW_EXPECT_NEAR( props[vertex]._positions[0] + 5.0f, mergedPosition._x, 1e-4f );
+        const float3 expectedPosition = float3::transform( listProp[vertex].getPosition(), rest );
+        const float3 mergedPosition   = listMerged[4 + vertex].getPosition();
+        SW_EXPECT_NEAR( listProp[vertex]._arrPosition[0] + 5.0f, mergedPosition._x, 1e-4f );
         SW_EXPECT_NEAR( 0.0f, ( mergedPosition - expectedPosition ).getLengthSquared(), 1e-6f );
         // 노멀 +Z 는 X 축 회전으로 Y 축에 눕는다.
-        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( mergedList[4 + vertex]._normals[1] ), 1e-4f );
-        SW_EXPECT_NEAR( 0.0f, mergedList[4 + vertex]._normals[2], 1e-4f );
+        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( listMerged[4 + vertex]._arrNormal[1] ), 1e-4f );
+        SW_EXPECT_NEAR( 0.0f, listMerged[4 + vertex]._arrNormal[2], 1e-4f );
     }
-    SW_EXPECT_NEAR( 1.0f, mergedList[0]._normals[2], 1e-6f ); // 몸은 그대로다
+    SW_EXPECT_NEAR( 1.0f, listMerged[0]._arrNormal[2], 1e-6f ); // 몸은 그대로다
 
     const expected<shared_ptr<Mesh>> extracted = result->extractPart( hashed_string( "Prop" ) );
     SW_REQUIRE_TRUE( extracted.has_value() );
@@ -235,11 +235,11 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     SW_EXPECT_FALSE( part.hasSkin() );
     SW_REQUIRE_EQUAL( prop->getVertexCount(), part.getVertexCount() );
     SW_REQUIRE_EQUAL( prop->getIndexCount(), part.getIndexCount() );
-    for ( size_t vertex = 0; vertex < props.size(); ++vertex )
+    for ( size_t vertex = 0; vertex < listProp.size(); ++vertex )
     {
-        const float3 difference = part.getCPUView().getVertices()[vertex].getPosition() - props[vertex].getPosition();
+        const float3 difference = part.getCPUView().getVertices()[vertex].getPosition() - listProp[vertex].getPosition();
         SW_EXPECT_NEAR( 0.0f, difference.getLengthSquared(), 1e-6f );
-        SW_EXPECT_NEAR( 1.0f, part.getCPUView().getVertices()[vertex]._normals[2], 1e-4f );
+        SW_EXPECT_NEAR( 1.0f, part.getCPUView().getVertices()[vertex]._arrNormal[2], 1e-4f );
     }
     for ( size_t corner = 0; corner < prop->getIndices().size(); ++corner )
     {
@@ -274,26 +274,26 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     fit.initialize( outfit->getIndexCount() / 3u, welded.getVertexCount() );
     fit.setTriangleVisible( 2u, false );
     fit.setTriangleVisible( 3u, false );
-    fit._vertexDeltas[welded._indices[1]] = float3{ 0.0f, 0.0f, 3.0f }; // 삼각형 0 의 둘째 모서리(메시 정점 1)
+    fit._listVertexDelta[welded._listIndex[1]] = float3{ 0.0f, 0.0f, 3.0f }; // 삼각형 0 의 둘째 모서리(메시 정점 1)
 
     const shared_ptr<Mesh> baked = CharacterMeshUtil::createBakedMesh( *outfit, vector_reference<const BodyMorphWeight>{}, &welded, &fit );
     SW_REQUIRE_TRUE( baked != nullptr );
     SW_REQUIRE_EQUAL( 4u, baked->getVertexCount() ); // 덮인 사각형의 정점 넷이 빠졌다
     SW_EXPECT_EQUAL( 6u, baked->getIndexCount() );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( baked->getSkinVertices().size() ) );
-    SW_EXPECT_NEAR( 3.0f, baked->getCPUView().getVertices()[1]._positions[2], 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, baked->getCPUView().getVertices()[0]._positions[2], 1e-5f );
+    SW_EXPECT_NEAR( 3.0f, baked->getCPUView().getVertices()[1]._arrPosition[2], 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, baked->getCPUView().getVertices()[0]._arrPosition[2], 1e-5f );
 
-    vector<MeshMergePart> parts( 2 );
-    parts[0]._name  = hashed_string( "Body" );
-    parts[0]._pMesh = body.get();
-    parts[1]._name  = hashed_string( "Outfit.Body" );
-    parts[1]._pMesh = baked.get();
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( parts, nullptr );
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name  = hashed_string( "Body" );
+    listPart[0]._pMesh = body.get();
+    listPart[1]._name  = hashed_string( "Outfit.Body" );
+    listPart[1]._pMesh = baked.get();
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( 8u, result->_mesh->getVertexCount() );
     SW_EXPECT_EQUAL( 12u, result->_mesh->getIndexCount() );
-    SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._positions[2], 1e-5f );
+    SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._arrPosition[2], 1e-5f );
 }
 
 /**
@@ -304,37 +304,37 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
 {
     using Internal              = MeshMergeTestInternal;
     const shared_ptr<Mesh> mesh = Internal::makeQuads( 1u, false );
-    vector<MeshMorphTarget> targets( 2 );
-    targets[0]._name = hashed_string( "Belly" );
-    targets[0]._deltas.push_back( MeshMorphDelta{ 1u, float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.5f, 0.0f } } );
-    targets[1]._name = hashed_string( "Chest" );
-    targets[1]._deltas.push_back( MeshMorphDelta{ 2u, float3{ 0.0f, 0.0f, 5.0f }, float3{} } );
-    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( targets ) ) );
-    vector<BodyMorphWeight> weightList( 2 );
-    weightList[0] = BodyMorphWeight{ hashed_string( "Belly" ), 0.5f };
-    weightList[1] = BodyMorphWeight{ hashed_string( "Chest" ), 0.0f };
-    const vector_reference<const BodyMorphWeight> weights( weightList.data(), weightList.size() );
+    vector<MeshMorphTarget> listTarget( 2 );
+    listTarget[0]._name = hashed_string( "Belly" );
+    listTarget[0]._listDelta.push_back( MeshMorphDelta{ 1u, float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.5f, 0.0f } } );
+    listTarget[1]._name = hashed_string( "Chest" );
+    listTarget[1]._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 0.0f, 0.0f, 5.0f }, float3{} } );
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
+    vector<BodyMorphWeight> listWeight( 2 );
+    listWeight[0] = BodyMorphWeight{ hashed_string( "Belly" ), 0.5f };
+    listWeight[1] = BodyMorphWeight{ hashed_string( "Chest" ), 0.0f };
+    const vector_reference<const BodyMorphWeight> listWeightView( listWeight.data(), listWeight.size() );
 
     AppearanceGeometry expectedGeometry;
     CharacterMeshUtil::makeWeldedGeometry( *mesh, expectedGeometry );
-    expectedGeometry.applyMorphs( weights );
+    expectedGeometry.applyMorphs( listWeightView );
     AppearanceGeometry morphed;
-    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, weights, morphed );
+    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, listWeightView, morphed );
 
     SW_REQUIRE_EQUAL( expectedGeometry.getVertexCount(), morphed.getVertexCount() );
-    SW_REQUIRE_EQUAL( expectedGeometry._indices.size(), morphed._indices.size() );
-    for ( size_t corner = 0; corner < morphed._indices.size(); ++corner )
+    SW_REQUIRE_EQUAL( expectedGeometry._listIndex.size(), morphed._listIndex.size() );
+    for ( size_t corner = 0; corner < morphed._listIndex.size(); ++corner )
     {
-        SW_EXPECT_EQUAL( expectedGeometry._indices[corner], morphed._indices[corner] );
+        SW_EXPECT_EQUAL( expectedGeometry._listIndex[corner], morphed._listIndex[corner] );
     }
     for ( uint32 vertex = 0; vertex < morphed.getVertexCount(); ++vertex )
     {
-        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._positions[vertex], &morphed._positions[vertex], sizeof( float3 ) ) == 0 );
-        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._normals[vertex], &morphed._normals[vertex], sizeof( float3 ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._listPosition[vertex], &morphed._listPosition[vertex], sizeof( float3 ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._listNormal[vertex], &morphed._listNormal[vertex], sizeof( float3 ) ) == 0 );
     }
-    SW_EXPECT_NEAR( 1.0f, morphed._positions[1]._z, 1e-6f );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( morphed._morphs.size() ) );
-    SW_EXPECT_TRUE( morphed._morphs[0]._name == hashed_string( "Belly" ) );
+    SW_EXPECT_NEAR( 1.0f, morphed._listPosition[1]._z, 1e-6f );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( morphed._listMorph.size() ) );
+    SW_EXPECT_TRUE( morphed._listMorph[0]._name == hashed_string( "Belly" ) );
 }
 
 SW_TEST_FILE_END()

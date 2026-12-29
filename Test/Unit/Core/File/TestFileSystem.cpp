@@ -146,14 +146,14 @@ SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
 SW_TEST_CASE( FileSystemTest, OptionalReadOfAFileAppearingMeanwhileIsNotAnError )
 {
     constexpr uint32     kFileCount = 200;
-    vector<AbsolutePath> files;
+    vector<AbsolutePath> listFile;
     for ( uint32 index = 0; index < kFileCount; ++index )
     {
-        files.push_back( test::TestRunner::makeScratchPath( sw::to_string( index ) ) );
+        listFile.push_back( test::TestRunner::makeScratchPath( sw::to_string( index ) ) );
     }
     atomic<uint32> readingIndex{ 0 };
     atomic<bool>   bWriteFailed{ false };
-    sw::thread     writer( ThreadTestAccess::getKey(), "TestWorker", [&files, &readingIndex, &bWriteFailed]()
+    sw::thread     writer( ThreadTestAccess::getKey(), "TestWorker", [&listFile, &readingIndex, &bWriteFailed]()
         {
         for ( uint32 index = 0; index < kFileCount; ++index )
         {
@@ -161,7 +161,7 @@ SW_TEST_CASE( FileSystemTest, OptionalReadOfAFileAppearingMeanwhileIsNotAnError 
             {
                 ThreadUtil::yield();
             }
-            if ( FileUtil::writeFile( files[index], "abc" ).has_value() == false )
+            if ( FileUtil::writeFile( listFile[index], "abc" ).has_value() == false )
                 bWriteFailed.store( true ); // 아래 읽기가 오지 않을 파일을 기다리지 않는다
         }
     } );
@@ -173,7 +173,7 @@ SW_TEST_CASE( FileSystemTest, OptionalReadOfAFileAppearingMeanwhileIsNotAnError 
         ReadResult result = ReadResult::Missing;
         while ( result == ReadResult::Missing && bWriteFailed.load() == false )
         {
-            result = FileUtil::readOptionalTextFile( files[index], text );
+            result = FileUtil::readOptionalTextFile( listFile[index], text );
         }
         if ( result == ReadResult::Invalid )
             ++invalidCount;

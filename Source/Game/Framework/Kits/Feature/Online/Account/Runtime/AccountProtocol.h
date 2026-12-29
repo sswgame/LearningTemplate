@@ -204,7 +204,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceSanctionState::kMaxSanctionCount )
-        vector<AccountSanctionView> _sanctions{};
+        vector<AccountSanctionView> _listSanction{};
         PROPERTY()
         int32 _maxAppealCount{ 0 };
         PROPERTY()

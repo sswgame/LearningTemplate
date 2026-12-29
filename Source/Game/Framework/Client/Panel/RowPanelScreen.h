@@ -96,8 +96,8 @@ namespace sw
         void clickRow();
         void onTick( float32 deltaSeconds ) override;
 
-        /** @brief @p rows 에서 명령이 @p command 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
-        static optional<int32> findNthRow( const vector<PanelRow>& rows, const hashed_string& command, int32 nth );
+        /** @brief @p listRow 에서 명령이 @p command 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
+        static optional<int32> findNthRow( const vector<PanelRow>& listRow, const hashed_string& command, int32 nth );
         /**
          * @brief 줄을 만든 컴포넌트 @p owner 의 반사 함수 @p command 를 `( id, argument )` 로 부르고 그 답을 돌려줍니다.
          * @details 받는 것은 `bool 이름( const hashed_string&, int32 )` 꼴의 `FUNCTION()` 뿐이다 — 그 형식에 없는 이름 · 다른 꼴이면 오류를 남기고 false 다
@@ -108,14 +108,14 @@ namespace sw
          * @brief 화면 없이 줄 @p row 를 누릅니다: 범위 안의 켜진 명령 줄이면 그 줄의 명령을 @p owner 에 부릅니다(`runCommand`).
          * @return 누를 수 없는 줄이거나 명령이 거절하면 false 입니다. 명령이 @p rows 를 다시 만들어도 됩니다.
          */
-        [[nodiscard]] static bool pressRow( Component& owner, const vector<PanelRow>& rows, int32 row );
+        [[nodiscard]] static bool pressRow( Component& owner, const vector<PanelRow>& listRow, int32 row );
         /** @brief @p owner 의 @p kFillRows 로 지금 줄을 다시 만들어 줄 @p row 를 누릅니다(개발 명령 · 시나리오의 `pick…Row`). */
         template <auto kFillRows, typename TOwner>
         [[nodiscard]] static bool pressRow( TOwner& owner, int32 row )
         {
-            vector<PanelRow> rows;
-            ( owner.*kFillRows )( rows );
-            return pressRow( owner, rows, row );
+            vector<PanelRow> listRow;
+            ( owner.*kFillRows )( listRow );
+            return pressRow( owner, listRow, row );
         }
 
         /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
@@ -133,7 +133,7 @@ namespace sw
         FillRowsDelegate    _source;
         RowClickedDelegate  _action;
         RowRevisionDelegate _revision;
-        vector<PanelRow>    _rows;
+        vector<PanelRow>    _listRow;
         uint64              _shownRevision; ///< 마지막으로 그린 때의 `_revision`
     };
 } // namespace sw

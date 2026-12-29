@@ -39,9 +39,9 @@ namespace sw
     struct EngineConstantBufferSlots
     {
         RHIBufferSlice _passSlice{};
-        /// @brief 버퍼마다 걸 슬롯 번호입니다. ViewCB · FrameCB 는 `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올린 것이다. 이름 · 레지스터는 `shaderslot::kEngineConstantBuffers`.
+        /// @brief 버퍼마다 걸 슬롯 번호입니다. ViewCB · FrameCB 는 `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올린 것이다. 이름 · 레지스터는 `shaderslot::kArrEngineConstantBuffer`.
         /// 처음 값은 모두 무효 번호다(`RHIDescriptorIndex` 의 기본 생성) — 버퍼마다 무효 값을 적은 표를 두지 않는다.
-        EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _indices{};
+        EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _arrIndex{};
     };
 
     /**

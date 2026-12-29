@@ -61,7 +61,7 @@ SW_TEST_CASE( AutomationLogPolicyTest, RunnerPrefixDoesNotExemptALine )
     policy.evaluate( LogLevel::Error, "Test.ModuleError", "[Scenario] a module error that borrows the runner prefix", result );
     SW_EXPECT_EQUAL( 1u, result._notAllowedCount );
     policy.evaluate( LogLevel::Warning, "Automation.GoldenNearLimit", "[Scenario] golden near its limit", result );
-    SW_EXPECT_EQUAL( size_t{ 1 }, result._unhandledList.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, result._listUnhandled.size() );
 }
 
 // 단위 테스트 케이스(`TestRunner`)와 시나리오가 부르는 판정 하나 — 케이스는 허용 목록이 없어 선언 아니면 실패다.

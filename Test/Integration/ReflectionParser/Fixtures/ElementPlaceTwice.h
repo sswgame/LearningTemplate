@@ -12,6 +12,6 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY( ChildElement, RepeatedElement )
-        vector<int32> _values{};
+        vector<int32> _listValue{};
     };
 } // namespace sw::fixture

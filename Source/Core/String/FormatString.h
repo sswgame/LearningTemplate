@@ -478,7 +478,7 @@ namespace sw
     FormatResult formatstring( utf8* pBuffer, uint32 capacity, string_view format, const Args&... args ) noexcept
     {
         // 인자가 없어도 배열은 있어야 하므로 빈 칸 하나를 뒤에 둔다
-        const FormatString::Argument arguments[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
-        return FormatString::write( pBuffer, capacity, format, arguments, sizeof...( args ) );
+        const FormatString::Argument arrArgument[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
+        return FormatString::write( pBuffer, capacity, format, arrArgument, sizeof...( args ) );
     }
 } // namespace sw

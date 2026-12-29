@@ -44,45 +44,45 @@ namespace
         /** @brief 칸마다 수명 비율입니다(`writeParticles` 와 `writeInstanceSlots` 가 같은 순서라 짝짓는다). */
         static unordered_map<uint32, float32> readLifeBySlot( const VFXCPUSimulation& simulation )
         {
-            vector<GPUParticle> particles;
-            vector<uint32>      slots;
-            simulation.writeParticles( particles );
-            simulation.writeInstanceSlots( slots );
-            unordered_map<uint32, float32> lifeBySlot;
-            for ( size_t index = 0; index < slots.size() && index < particles.size(); ++index )
+            vector<GPUParticle> listParticle;
+            vector<uint32>      listSlot;
+            simulation.writeParticles( listParticle );
+            simulation.writeInstanceSlots( listSlot );
+            unordered_map<uint32, float32> mapLifeBySlot;
+            for ( size_t index = 0; index < listSlot.size() && index < listParticle.size(); ++index )
             {
-                lifeBySlot[slots[index]] = particles[index]._rotationLife._y;
+                mapLifeBySlot[listSlot[index]] = listParticle[index]._rotationLife._y;
             }
-            return lifeBySlot;
+            return mapLifeBySlot;
         }
 
         /** @brief 배치에서 보이는 항목 번호입니다(오름차순). */
         static vector<uint32> readVisibleEntries( const MeshInstanceBatch& batch )
         {
-            vector<uint32> visibleList;
+            vector<uint32> listVisible;
             for ( uint32 entry = 0; entry < batch.getCount(); ++entry )
             {
                 if ( batch.isEntryVisible( entry ) )
-                    visibleList.push_back( entry );
+                    listVisible.push_back( entry );
             }
-            return visibleList;
+            return listVisible;
         }
 
         /** @brief 레지스트리의 더티 칸을 가져와 배치 안 항목 번호로 바꿉니다(오름차순, 표시는 지운다). */
         static vector<uint32> consumeDirtyEntries( PrimitiveRegistry& registry, const MeshInstanceBatch& batch )
         {
-            vector<uint32> states;
-            vector<uint32> transforms;
-            registry.consumeDirty( states, transforms );
-            states.insert( states.end(), transforms.begin(), transforms.end() );
+            vector<uint32> listState;
+            vector<uint32> listTransform;
+            registry.consumeDirty( listState, listTransform );
+            listState.insert( listState.end(), listTransform.begin(), listTransform.end() );
             const uint32   firstSlot = static_cast<uint32>( registry.getAll().size() ) + batch.getFirstEntrySlot();
-            vector<uint32> entries;
-            for ( const uint32 slot : states )
+            vector<uint32> listEntry;
+            for ( const uint32 slot : listState )
             {
-                entries.push_back( slot - firstSlot );
+                listEntry.push_back( slot - firstSlot );
             }
-            VectorUtil::sort( entries );
-            return entries;
+            VectorUtil::sort( listEntry );
+            return listEntry;
         }
     };
     using Util = VFXMeshSlotsTestUtil;
@@ -104,24 +104,24 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
         float32 _life{ 0.0f };
         uint32  _stepIndex{ 0 };
     };
-    unordered_map<uint32, SlotState> lastSeenMap; // 칸마다 마지막으로 본 수명 비율과 단계
+    unordered_map<uint32, SlotState> mapLastSeen; // 칸마다 마지막으로 본 수명 비율과 단계
     uint32                           maxSlot     = 0;
     uint32                           reusedCount = 0;
     for ( uint32 stepIndex = 1; stepIndex <= 40; ++stepIndex )
     {
         simulation.step( kStep, nullptr );
-        vector<uint32> slots;
-        simulation.writeInstanceSlots( slots );
-        SW_REQUIRE_EQUAL( simulation.getAliveCount(), static_cast<uint32>( slots.size() ) );
-        vector<uint32> uniqueList = slots;
-        VectorUtil::sortUnique( uniqueList );
-        SW_EXPECT_EQUAL( slots.size(), uniqueList.size() ); // 두 입자가 한 칸을 쥐지 않는다
+        vector<uint32> listSlot;
+        simulation.writeInstanceSlots( listSlot );
+        SW_REQUIRE_EQUAL( simulation.getAliveCount(), static_cast<uint32>( listSlot.size() ) );
+        vector<uint32> listUnique = listSlot;
+        VectorUtil::sortUnique( listUnique );
+        SW_EXPECT_EQUAL( listSlot.size(), listUnique.size() ); // 두 입자가 한 칸을 쥐지 않는다
 
         for ( const auto& [slot, life] : Util::readLifeBySlot( simulation ) )
         {
             maxSlot   = MathUtil::max( maxSlot, slot );
-            auto seen = lastSeenMap.find( slot );
-            if ( seen != lastSeenMap.end() )
+            auto seen = mapLastSeen.find( slot );
+            if ( seen != mapLastSeen.end() )
             {
                 // 바로 앞 단계에도 있었으면 같은 입자이거나(비율이 한 단계만큼 늘었다) 그 사이 죽고 새 입자가 받은 칸이다(비율이 줄었다). 비었다 돌아왔으면 다시 쓴 칸이다.
                 const bool bContinuous   = seen->second._stepIndex + 1u == stepIndex;
@@ -130,7 +130,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
                 SW_EXPECT_TRUE( bSameParticle || bReused );
                 reusedCount += bReused ? 1u : 0u;
             }
-            lastSeenMap[slot] = SlotState{ life, stepIndex };
+            mapLastSeen[slot] = SlotState{ life, stepIndex };
         }
     }
     // 살아 있는 수는 넷 안팎이다 — 죽은 칸을 다시 쓰지 않으면 칸이 40 단계 동안 계속 커진다.
@@ -147,14 +147,14 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
     {
         simulation.step( 0.1f, nullptr );
     }
-    vector<uint32> firstList;
-    simulation.writeInstanceSlots( firstList );
-    SW_REQUIRE_TRUE( firstList.empty() == false );
-    vector<uint32> sortedList = firstList;
-    VectorUtil::sort( sortedList );
-    for ( uint32 index = 0; index < static_cast<uint32>( sortedList.size() ); ++index )
+    vector<uint32> listFirst;
+    simulation.writeInstanceSlots( listFirst );
+    SW_REQUIRE_TRUE( listFirst.empty() == false );
+    vector<uint32> listSorted = listFirst;
+    VectorUtil::sort( listSorted );
+    for ( uint32 index = 0; index < static_cast<uint32>( listSorted.size() ); ++index )
     {
-        SW_EXPECT_EQUAL( index, sortedList[index] ); // 아직 죽은 입자가 없다 — 0, 1, 2 … 를 빈틈없이 받는다
+        SW_EXPECT_EQUAL( index, listSorted[index] ); // 아직 죽은 입자가 없다 — 0, 1, 2 … 를 빈틈없이 받는다
     }
 
     for ( uint32 stepIndex = 0; stepIndex < 20; ++stepIndex )
@@ -162,16 +162,16 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
         simulation.step( 0.1f, nullptr );
     }
     simulation.restart();
-    vector<uint32> emptyList;
-    simulation.writeInstanceSlots( emptyList );
-    SW_EXPECT_TRUE( emptyList.empty() );
+    vector<uint32> listEmpty;
+    simulation.writeInstanceSlots( listEmpty );
+    SW_EXPECT_TRUE( listEmpty.empty() );
     for ( uint32 stepIndex = 0; stepIndex < 3; ++stepIndex )
     {
         simulation.step( 0.1f, nullptr );
     }
-    vector<uint32> againList;
-    simulation.writeInstanceSlots( againList );
-    SW_EXPECT_TRUE( againList == firstList );
+    vector<uint32> listAgain;
+    simulation.writeInstanceSlots( listAgain );
+    SW_EXPECT_TRUE( listAgain == listFirst );
 }
 
 /**

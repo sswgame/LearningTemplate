@@ -102,7 +102,7 @@ namespace sw
         PROPERTY( Category = "Data", DisplayName = "Unit Models", Tooltip = "Unit model table XML (unit id -> kit model and width); every unit of the unit catalog needs a row" )
         AssetRef<RuleViewCatalog> _unitModelPath;
         PROPERTY( Category = "Prefabs", DisplayName = "Cliff Prefabs", Tooltip = "One is placed on every blocked terrain tile, picked and turned by the tile position; required when the map has blocked terrain" )
-        vector<AssetRef<PrefabAsset>> _cliffPrefabs{};
+        vector<AssetRef<PrefabAsset>> _listCliffPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Water Prefab", Tooltip = "A 1 m box flattened onto every water tile; required when the map has water" )
         AssetRef<PrefabAsset> _waterPrefab;
         PROPERTY( Category = "Look", DisplayName = "Water Color" )
@@ -112,7 +112,7 @@ namespace sw
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Pool", Tooltip = "Pool of the unit views that come and go with deaths and the fog (0 spawns every time)" )
         PrefabPoolPolicy _unitPool{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player Colors", Tooltip = "Tint of each player's units by player number (multiplies the kit's white body); a match needs one for every player" )
-        vector<SRGBColor> _playerColors{};
+        vector<SRGBColor> _listPlayerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )
         SRGBColor _neutralColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Mineral Color" )
@@ -127,11 +127,11 @@ namespace sw
         PROPERTY( Transient )
         SimulationViewSync<UnitView> _unitViews; ///< 유닛 슬롯 번호 → 보일 유닛(죽음 · 안개면 없다)
         PROPERTY( Transient )
-        vector<GameObjectHandle> _cliffs;
+        vector<GameObjectHandle> _listCliff;
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 유닛 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
-        MaterialTintTable _unitLooks; ///< (팀 또는 자원 종류) x 2 + 선택 여부로 만든 유닛 모습 인스턴스.
+        MaterialTintTable _listUnitLook; ///< (팀 또는 자원 종류) x 2 + 선택 여부로 만든 유닛 모습 인스턴스.
         PROPERTY( Transient )
         uint8 _bModelsChecked : 1;
         PROPERTY( Transient )

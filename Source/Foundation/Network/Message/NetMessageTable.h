@@ -255,12 +255,12 @@ namespace sw
         /** @brief 번호와 이름표가 줄마다 다르면 true 입니다. */
         static constexpr bool hasUniqueRows()
         {
-            constexpr uint8 offsets[] = { TMessage::kOffset... };
+            constexpr uint8 arrOffset[] = { TMessage::kOffset... };
             for ( size_t first = 0; first < sizeof...( TMessage ); ++first )
             {
                 for ( size_t second = first + 1; second < sizeof...( TMessage ); ++second )
                 {
-                    if ( offsets[first] == offsets[second] )
+                    if ( arrOffset[first] == arrOffset[second] )
                         return false;
                 }
             }

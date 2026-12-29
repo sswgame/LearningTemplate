@@ -83,9 +83,9 @@ namespace sw
         PROPERTY( Transient )
         GameSoundQueue _soundQueue; ///< 이번 걸음에 총이 낸 소리
         PROPERTY( Transient )
-        vector<GameObject*> _taggedList; ///< 걸음마다 쓰는 버퍼(아래도)
+        vector<GameObject*> _listTagged; ///< 걸음마다 쓰는 버퍼(아래도)
         PROPERTY( Transient )
-        vector<InteractionCandidate> _candidates;
+        vector<InteractionCandidate> _listCandidate;
         PROPERTY( RuntimeState )
         uint8 _bArmed : 1; ///< 총을 들었다(내려가 있으면 다음 걸음이 새로 든다)
         PROPERTY( Transient )

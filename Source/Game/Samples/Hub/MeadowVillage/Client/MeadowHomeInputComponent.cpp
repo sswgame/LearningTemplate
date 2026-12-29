@@ -73,7 +73,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Actions", Tooltip = "Input action -> what it does on the plot" )
-        vector<MeadowHomeAction> _actions{};
+        vector<MeadowHomeAction> _listAction{};
     };
 
     MeadowHomeInputComponent::MeadowHomeInputComponent( GameObject& owner )
@@ -85,7 +85,7 @@ namespace sw
 
     void MeadowHomeInputComponent::submitInput( const GameModeInput& input, HousingPlotComponent& plot )
     {
-        for ( const MeadowHomeAction& action : _actions )
+        for ( const MeadowHomeAction& action : _listAction )
         {
             if ( input.wasActionTriggered( action._action ) )
                 runAction( action, plot );

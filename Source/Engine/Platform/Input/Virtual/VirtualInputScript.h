@@ -83,7 +83,7 @@ namespace sw
         /** @brief 이벤트를 모두 지웁니다. */
         void clear();
 
-        void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outEvents ) override;
+        void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent ) override;
         bool isFinished( uint32 frameIndex ) const override;
         /**
          * @brief 적은 이벤트를 모두 낸 뒤에도 쥔 채 남는 컨트롤(뗌 없는 누름 · 0 이 아닌 축 · 떼지 않은 손가락)이 있으면 true 입니다.
@@ -92,7 +92,7 @@ namespace sw
          */
         [[nodiscard]] bool hasHeldControlAtEnd() const;
 
-        uint32 getEntryCount() const { return static_cast<uint32>( _entries.size() ); }
+        uint32 getEntryCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
         /** @brief 슬롯 하나의 누르기 · 떼기 이벤트를 만듭니다. 이벤트로 만들 수 없는 슬롯이면 false 입니다. */
@@ -109,9 +109,9 @@ namespace sw
         int2 getPointerPosition( uint32 frameIndex ) const;
 
     private:
-        vector<VirtualInputScriptEntry> _entries;                ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
-        vector<RawInputEvent>           _delayedPresses;         ///< 앞 구간을 뗀 다음 프레임에 낼 누름이다. 시계를 멈춰도(`delayEventsFrom`) 밀리지 않는다
-        uint32                          _delayedPressFrameIndex; ///< `_delayedPresses` 를 낼 프레임이다
+        vector<VirtualInputScriptEntry> _listEntry;              ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
+        vector<RawInputEvent>           _listDelayedPress;       ///< 앞 구간을 뗀 다음 프레임에 낼 누름이다. 시계를 멈춰도(`delayEventsFrom`) 밀리지 않는다
+        uint32                          _delayedPressFrameIndex; ///< `_listDelayedPress` 를 낼 프레임이다
         uint32                          _cursor;                 ///< 다음에 낼 항목입니다(프레임 번호가 되돌아가면 처음부터 찾습니다).
     };
 } // namespace sw

@@ -1,19 +1,19 @@
 <Prefab formatVersion="0" name="CityPoliceCar">
 	<!-- 도로를 막는 봉쇄 차 하나. 차로에 세우고 멈추는 일은 DispatchComponent 가 한다. -->
 	<GameObject _schemaVersion="0" _name="CityPoliceCar" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="72623859790382856" _localPosition="0,0,0" />
 			<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.8,1.2,4.4" _attachComponent="#0102030405060708" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 			<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-				<_buttons>
+				<_listButton>
 					<item>Drift</item>
 					<item>Boost</item>
 					<item>Jump</item>
-				</_buttons>
-				<_analogList />
+				</_listButton>
+				<_listAnalog />
 			</PawnComponent>
 			<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _bUsePhysicsGround="true" />
 			<TrafficVehicleComponent _localID="6148914691236517205" _distance="0" _desiredSpeed="6" _nearDistance="60" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

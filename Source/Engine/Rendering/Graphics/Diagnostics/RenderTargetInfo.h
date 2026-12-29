@@ -28,9 +28,9 @@ namespace sw
         RHIFormat        _format{ RHIFormat::R8G8B8A8_UNORM };
         uint32           _mipCount{ 1 }; ///< 밉 수(렌더 타깃 창이 밉을 골라 읽는다 — 1 이면 고르기가 없다)
         /** @brief 이 첨부에 쓰는 패스(파이프라인 순서, 깊이로 붙인 패스는 `이름 (depth)`)입니다. 그래픽 문제의 원인을 거슬러 찾는다. */
-        vector<string> _producers;
+        vector<string> _listProducer;
         /** @brief 이 첨부를 읽는 패스(파이프라인 순서)입니다. */
-        vector<string>  _consumers;
+        vector<string>  _listConsumer;
         optional<int32> _firstPass;              ///< 이 첨부가 처음 쓰이는 패스 번호(파이프라인 순서 — 수명의 시작, 쓰이지 않으면 비어 있다)
         optional<int32> _lastPass;               ///< 마지막으로 쓰이는 패스 번호(수명의 끝)
         uint8           _bDepth{ SW_FALSE };     ///< 깊이 첨부면 1입니다. 미리보기가 색으로 나오지 않습니다

@@ -306,6 +306,6 @@ namespace sw
         PROPERTY( Transient )
         uint32 _cutSequence; ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
         PROPERTY( Transient )
-        EnumArray<CameraCutReader, uint32> _cutSeenSequences; ///< 읽는 쪽마다 마지막으로 본 차례입니다
+        EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다
     };
 } // namespace sw

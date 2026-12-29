@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="16,4,-20"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -18,12 +18,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<ActionPlatformerGameModeComponent _localID="4169608954724604248" _componentName="ActionPlatformerGameModeComponent"
 					                                   _bActive="true"
 					                                   _stageID="rogue-1"
@@ -37,12 +37,12 @@
                                    _progressFile="rogue.descent.progress"
                                    _upgradeDataPath="guid:dc4d8a4a454ad338476c471f61444cf3"
                                    _rogueSeed="1">
-						<_terrainRows>
+						<_listTerrainRow>
 							<item>........................</item>
 							<item>#......................#</item>
 							<item>#......................#</item>
 							<item>########################</item>
-						</_terrainRows>
+						</_listTerrainRow>
 					</ActionPlatformerGameModeComponent>
 					<HUDControllerComponent _localID="7401958266113029751" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:cbb1e14b1023cbaa436fc2f4b48c005e" />
 					<ActionPlatformerViewComponent _localID="6094217358812046127" _componentName="ActionPlatformerViewComponent"
@@ -66,12 +66,12 @@
 					                                 _enemyColor="0.9,0.25,0.2,1"
 					                                 _projectileColor="1,0.9,0.3,1"
 					                                 _strikeColor="1,1,1,1" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -86,7 +86,7 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

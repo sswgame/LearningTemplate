@@ -55,31 +55,31 @@ function makeGlobRegExp(glob) {
 
 /** @brief glob 의 와일드카드 앞 고정 폴더입니다(`Source/**\/*.cpp` → `Source`). 그 아래만 걷습니다. */
 function getGlobBaseFolder(glob) {
-    const segments = glob.split('/');
-    const bases = [];
-    for (const segment of segments.slice(0, -1)) {
+    const listSegment = glob.split('/');
+    const listBase = [];
+    for (const segment of listSegment.slice(0, -1)) {
         if (/[*?{]/.test(segment))
             break;
-        bases.push(segment);
+        listBase.push(segment);
     }
-    return bases.join('/');
+    return listBase.join('/');
 }
 
 /**
  * @brief 일감 목록을 @p concurrency 개씩 함께 처리합니다. 처리 함수가 목록 끝에 일감을 더해도 됩니다(폴더 걷기).
  * @param processWork `(일감) → Promise` 입니다. 거절하면 이 함수도 거절합니다.
  */
-function runPooled(workList, concurrency, processWork) {
+function runPooled(listWork, concurrency, processWork) {
     let nextIndex = 0;
     let activeCount = 0;
     return new Promise((resolve, reject) => {
         const startNext = () => {
-            if (workList.length <= nextIndex && activeCount === 0) {
+            if (listWork.length <= nextIndex && activeCount === 0) {
                 resolve();
                 return;
             }
-            while (activeCount < concurrency && nextIndex < workList.length) {
-                const work = workList[nextIndex];
+            while (activeCount < concurrency && nextIndex < listWork.length) {
+                const work = listWork[nextIndex];
                 nextIndex += 1;
                 activeCount += 1;
                 processWork(work).then(() => {
@@ -96,31 +96,31 @@ function runPooled(workList, concurrency, processWork) {
  * @brief glob 목록에 맞는 파일(작업 폴더 기준 경로)을 경로 순으로 모읍니다. glob 의 고정 폴더 아래만, 폴더 여럿을 함께 걷습니다.
  * @param fileSystem `fs.promises` 모양의 `readdir` 입니다. 읽지 못하는 폴더는 건너뜁니다.
  */
-async function collectGlobFiles(workspaceRoot, globs, fileSystem = fs.promises) {
-    const fileRes = globs.map(makeGlobRegExp);
-    const baseSet = new Set(globs.map(getGlobBaseFolder));
-    const fileSet = new Set();
-    const directories = Array.from(baseSet, (baseFolder) => path.join(workspaceRoot, ...baseFolder.split('/').filter((part) => part !== '')));
-    await runPooled(directories, kFileConcurrency, async (directoryPath) => {
-        let dirents;
+async function collectGlobFiles(workspaceRoot, listGlob, fileSystem = fs.promises) {
+    const listFileRe = listGlob.map(makeGlobRegExp);
+    const uniqueBase = new Set(listGlob.map(getGlobBaseFolder));
+    const uniqueFile = new Set();
+    const listDirectory = Array.from(uniqueBase, (baseFolder) => path.join(workspaceRoot, ...baseFolder.split('/').filter((part) => part !== '')));
+    await runPooled(listDirectory, kFileConcurrency, async (directoryPath) => {
+        let listDirent;
         try {
-            dirents = await fileSystem.readdir(directoryPath, { withFileTypes: true });
+            listDirent = await fileSystem.readdir(directoryPath, { withFileTypes: true });
         } catch (error) {
             return;
         }
-        for (const dirent of dirents) {
+        for (const dirent of listDirent) {
             const entryPath = path.join(directoryPath, dirent.name);
             if (dirent.isDirectory()) {
                 if (kSkippedFolderNameSet.has(dirent.name) === false)
-                    directories.push(entryPath);
+                    listDirectory.push(entryPath);
                 continue;
             }
             const relativePath = path.relative(workspaceRoot, entryPath).split(path.sep).join('/');
-            if (dirent.isFile() && fileRes.some((fileRe) => fileRe.test(relativePath)))
-                fileSet.add(relativePath);
+            if (dirent.isFile() && listFileRe.some((fileRe) => fileRe.test(relativePath)))
+                uniqueFile.add(relativePath);
         }
     });
-    return Array.from(fileSet).sort();
+    return Array.from(uniqueFile).sort();
 }
 
 module.exports = {

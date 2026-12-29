@@ -115,7 +115,7 @@
                     _nameplateFillColor="0.2,0.85,0.3,1"
                     _nameplateBackgroundColor="0.1,0.1,0.1,0.8"
                     _hangulTextWidth="900">
-	<_scanProps>
+	<_listScanProp>
 		<StressTestScanProp _mesh="guid:d687e9ad1468083b43a5853e622571bf" _material="guid:8019c36c607865404f18b442ea604cc2" />
 		<StressTestScanProp _mesh="guid:7c2aec7992f38bfe2711ee6735319ea8" _material="guid:b859dd90e58e900f2c07cad6bb977a25" />
 		<StressTestScanProp _mesh="guid:5dc84b0be15d28e8c72c5d2d3450d3b0" _material="guid:632f3252acf21ae3a348722b098fb613" />
@@ -124,11 +124,11 @@
 		<StressTestScanProp _mesh="guid:4c680031b8b67419161950a43191a08b" _material="guid:91108e848cda3caac31371996b31ad75" />
 		<StressTestScanProp _mesh="guid:b51b00e9ade33bfd129f43c246bc6c55" _material="guid:795b84a1a681b8bd8762d04cd83e255b" />
 		<StressTestScanProp _mesh="guid:6af190870e0fae6cbcebf85dd5f15286" _material="guid:7d8d7737abb8b89751cb6a1fbe61d0d9" />
-	</_scanProps>
-	<_benchTextures>
+	</_listScanProp>
+	<_listBenchTexture>
 		<item>guid:887e9b5c653e21bc77edc7e35a35b2ed</item>
 		<item>guid:45ff141f99d3f2477b12482a56bae6be</item>
 		<item>guid:5ad6a63ceff5b4a3f0ffa9d8389af734</item>
 		<item>guid:f2e47addd7264b67b9610de9eb3d5bdc</item>
-	</_benchTextures>
+	</_listBenchTexture>
 </StressTestSceneSettings>

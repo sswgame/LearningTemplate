@@ -55,8 +55,8 @@ namespace sw
         void updateAvatar( GameObjectManager& manager, MonsterHuntGameModeComponent& director );
         void submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const;
         void updateHUD( const MonsterHuntGameModeComponent& director, bool bClueNearby );
-        /** @brief 감각 안의 단서(@p clues) · 사냥꾼 · 괴물을 그립니다. */
-        void draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& clues, GameObjectManager& manager );
+        /** @brief 감각 안의 단서(@p listClue) · 사냥꾼 · 괴물을 그립니다. */
+        void draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& listClue, GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the hunter (required)" )
@@ -118,7 +118,7 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _markers;
         PROPERTY( Transient )
-        vector<const MonsterHuntClueDef*> _clues; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
+        vector<const MonsterHuntClueDef*> _listClue; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
         PROPERTY( Transient, ReadOnly, Watch = "MonsterHunt.HighlightedClues", Tooltip = "Clue markers the view shows now" )
         int32 _highlightedClueCount{ 0 };
     };
@@ -128,7 +128,7 @@ namespace sw
         , _bodies{ *this }
         , _monsters{ *this }
         , _markers{ *this }
-        , _clues{}
+        , _listClue{}
     {
     }
 
@@ -137,11 +137,11 @@ namespace sw
     void MonsterHuntViewComponent::updateAvatar( GameObjectManager& manager, MonsterHuntGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        _clues.clear();
+        _listClue.clear();
         if ( director.getPhase() == MonsterHuntPhase::Investigate )
-            director.collectNearbyClues( _clues );
-        updateHUD( director, _clues.empty() == false );
-        drawFrame( manager, &MonsterHuntViewComponent::draw, director, _clues, manager );
+            director.collectNearbyClues( _listClue );
+        updateHUD( director, _listClue.empty() == false );
+        drawFrame( manager, &MonsterHuntViewComponent::draw, director, _listClue, manager );
     }
 
     void MonsterHuntViewComponent::submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const
@@ -204,10 +204,10 @@ namespace sw
         hud.setShown( hud._senseVisibility, bClueNearby );
     }
 
-    void MonsterHuntViewComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& clues, GameObjectManager& manager )
+    void MonsterHuntViewComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& listClue, GameObjectManager& manager )
     {
-        _highlightedClueCount = static_cast<int32>( clues.size() );
-        for ( const MonsterHuntClueDef* pClue : clues )
+        _highlightedClueCount = static_cast<int32>( listClue.size() );
+        for ( const MonsterHuntClueDef* pClue : listClue )
         {
             _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, kClueSize, _clueColor );
         }

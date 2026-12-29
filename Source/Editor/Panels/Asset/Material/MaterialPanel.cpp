@@ -71,13 +71,13 @@ namespace sw::editor
         /** @brief 실수 @p count 개짜리 프로퍼티를 그립니다. 읽지 못한 값은 원문 칸으로 보인다. 바뀌었으면 true 입니다. */
         static bool drawFloatProperty( const utf8* pLabel, EditorWidgetID widgetID, MaterialProperty& prop, uint32 count )
         {
-            float32 values[4]{};
-            if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyType::Color, values ) == false )
+            float32 arrValue[4]{};
+            if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyType::Color, arrValue ) == false )
                 return drawUnreadableValue( pLabel, prop );
             const bool bRange   = prop._type == MaterialPropertyType::Range && prop._min < prop._max;
-            const bool bChanged = EditorWidgets::drawFloatsRow( pLabel, widgetID, values, count, count == 4, bRange ? prop._min : 0.0f, bRange ? prop._max : 0.0f );
+            const bool bChanged = EditorWidgets::drawFloatsRow( pLabel, widgetID, arrValue, count, count == 4, bRange ? prop._min : 0.0f, bRange ? prop._max : 0.0f );
             if ( bChanged )
-                prop._value = MaterialPacking::formatFloats( values, count );
+                prop._value = MaterialPacking::formatFloats( arrValue, count );
             return bChanged;
         }
 
@@ -146,7 +146,7 @@ namespace sw::editor
                     if ( StringUtil::parseInt( prop._value, selected ) == false )
                         return drawUnreadableValue( pLabel, prop );
                     const utf8* pPreview = prop._value.c_str();
-                    for ( const MaterialEnumEntry& entry : prop._enumEntries )
+                    for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                     {
                         if ( static_cast<int32>( entry._value ) == selected )
                             pPreview = entry._name.c_str();
@@ -154,7 +154,7 @@ namespace sw::editor
                     bool bChanged{ false };
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                     {
-                        for ( const MaterialEnumEntry& entry : prop._enumEntries )
+                        for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                         {
                             const bool bSelected = ( static_cast<int32>( entry._value ) == selected );
                             if ( EditorWidgets::drawSelectable( { entry._name.c_str(), bSelected } ) )
@@ -240,8 +240,8 @@ namespace sw::editor
     private:
         MaterialViewModel                      _model;
         fixed_string<constant::buffer::kMax64> _propertyFilter;      ///< 프로퍼티 검색 글(이름 · 표시 이름 부분 일치)
-        MaterialPreviewInputs                  _previewInputs;       ///< `_previewVertices` 를 셈한 때의 입력
-        vector<PreviewVertex>                  _previewVertices;     ///< 구 미리보기 꼭짓점(비어 있으면 아직 셈하지 않았다)
+        MaterialPreviewInputs                  _previewInputs;       ///< `_listPreviewVertex` 를 셈한 때의 입력
+        vector<PreviewVertex>                  _listPreviewVertex;   ///< 구 미리보기 꼭짓점(비어 있으면 아직 셈하지 않았다)
         float32                                _previewRedMinusBlue; ///< 같은 입력의 평균 (R - B)
         MaterialProperty                       _editedProperty;      ///< 프로퍼티 목록이 행마다 위젯으로 고치는 사본(`drawPropertyList` 안에서만 쓴다)
     };
@@ -269,7 +269,7 @@ namespace sw::editor
         , _model{}
         , _propertyFilter{}
         , _previewInputs{}
-        , _previewVertices{}
+        , _listPreviewVertex{}
         , _previewRedMinusBlue{ 0.0f }
         , _editedProperty{}
     {
@@ -336,11 +336,11 @@ namespace sw::editor
 
         const EditorListFilter          filter{ _propertyFilter.c_str() };
         const Material&                 material = _model.getMaterial();
-        const vector<MaterialProperty>& props    = material.getProperties();
+        const vector<MaterialProperty>& listProp = material.getProperties();
         uint32                          shownCount{ 0 };
-        for ( uint32 propIndex = 0; propIndex < static_cast<uint32>( props.size() ); ++propIndex )
+        for ( uint32 propIndex = 0; propIndex < static_cast<uint32>( listProp.size() ); ++propIndex )
         {
-            const MaterialProperty& source = props[propIndex];
+            const MaterialProperty& source = listProp[propIndex];
             if ( source._bHidden == SW_TRUE || filter.matchesAny( { source._name, source._displayName } ) == false )
                 continue;
             // 위젯은 프로퍼티 사본을 고친다 — 사본에 쓰는 것은 모델 연산이다(되돌리기 이름 · 알림도 모델이 정한다, 감사 E-16)
@@ -394,15 +394,15 @@ namespace sw::editor
 
         // 꼭짓점 색 961 개와 평균 (R - B) 는 입력(기본색 · 방출 · 거칠기 · 금속성)이 바뀐 프레임에만 셈한다 — 셰이딩은 꼭짓점마다 sqrt · pow 가 든다.
         const MaterialPreviewInputs inputs = MaterialPreviewInputs::makeFromProperties( _model.getMaterial().getProperties() );
-        if ( _previewVertices.empty() || inputs != _previewInputs )
+        if ( _listPreviewVertex.empty() || inputs != _previewInputs )
         {
             _previewInputs = inputs;
-            _previewVertices.clear();
-            _previewVertices.reserve( 1 + MathUtil::multiplySize( kRingCount, kSegmentCount ) );
+            _listPreviewVertex.clear();
+            _listPreviewVertex.reserve( 1 + MathUtil::multiplySize( kRingCount, kSegmentCount ) );
             const auto addVertex = [&]( float32 nx, float32 ny )
             {
                 const float3 color = MaterialPreviewInputs::shadePoint( inputs, nx, ny );
-                _previewVertices.push_back( PreviewVertex{ nx, ny, EditorColorUtil::toImU32( Color{ color._x, color._y, color._z, 1.0f } ) } );
+                _listPreviewVertex.push_back( PreviewVertex{ nx, ny, EditorColorUtil::toImU32( Color{ color._x, color._y, color._z, 1.0f } ) } );
             };
             addVertex( 0.0f, 0.0f );
             for ( int32 ring = 1; ring <= kRingCount; ++ring )
@@ -433,7 +433,7 @@ namespace sw::editor
         const int32  indexCount = 3 * kSegmentCount + 6 * kSegmentCount * ( kRingCount - 1 );
         pDrawList->PrimReserve( indexCount, vtxCount );
         const ImDrawIdx baseIndex = static_cast<ImDrawIdx>( pDrawList->_VtxCurrentIdx );
-        for ( const PreviewVertex& vertex : _previewVertices )
+        for ( const PreviewVertex& vertex : _listPreviewVertex )
         {
             pDrawList->PrimWriteVtx( ImVec2( center.x + vertex._nx * radius, center.y + vertex._ny * radius ), whiteUV, vertex._color );
         }

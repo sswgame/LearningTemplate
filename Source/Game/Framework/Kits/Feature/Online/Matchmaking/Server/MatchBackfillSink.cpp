@@ -26,7 +26,7 @@ namespace sw
     {
         SW_ASSERT( _pQueue != nullptr ); // `initialize` 전에 부르지 않는다
         MatchBackfillRequest request;
-        request._openSlots     = slots._openSlots;
+        request._listOpenSlot  = slots._listOpenSlot;
         request._modeID        = slots._modeID;
         request._matchID       = slots._matchID;
         request._averageRating = slots._averageRating;
@@ -48,11 +48,11 @@ namespace sw
         if ( _pAgent->getSeatCount( seat._matchID ) == 0 )
             return MatchmakingResult::NotQueued; // 경기가 비었다 — 이을 판이 없다. 백필로 한 사람, 새 경기로 또 한 사람이 같은 자리에 오지 않게 새 경기만 받는다
         MatchBackfillSlots slots;
-        slots._openSlots.assign( static_cast<size_t>( seat._teamCount ), 0 );
-        slots._openSlots[static_cast<size_t>( seat._team )] = 1;
-        slots._modeID                                       = std::move( seat._modeID );
-        slots._matchID                                      = seat._matchID;
-        slots._averageRating                                = seat._averageRating;
+        slots._listOpenSlot.assign( static_cast<size_t>( seat._teamCount ), 0 );
+        slots._listOpenSlot[static_cast<size_t>( seat._team )] = 1;
+        slots._modeID                                          = std::move( seat._modeID );
+        slots._matchID                                         = seat._matchID;
+        slots._averageRating                                   = seat._averageRating;
         return submitBackfill( slots, now );
     }
 
@@ -75,6 +75,6 @@ namespace sw
         const MatchPlayerSlot* const pSeat = _pAgent->findSeat( accountID );
         if ( pSeat == nullptr )
             return nullopt;
-        return pSeat->_settings;
+        return pSeat->_listSetting;
     }
 } // namespace sw

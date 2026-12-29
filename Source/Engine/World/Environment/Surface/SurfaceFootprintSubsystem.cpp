@@ -25,13 +25,13 @@ namespace sw
 
     const SurfaceFootstepTypeStats* SurfaceFootstepRecord::findType( const hashed_string& type ) const
     {
-        const auto found = _typeMap.find( type );
-        return found != _typeMap.end() ? &found->second : nullptr;
+        const auto found = _mapType.find( type );
+        return found != _mapType.end() ? &found->second : nullptr;
     }
 
     void SurfaceFootstepRecord::record( const hashed_string& type, const SurfaceReactionDef& step, bool bWet )
     {
-        SurfaceFootstepTypeStats& note = _typeMap[type];
+        SurfaceFootstepTypeStats& note = _mapType[type];
         ++note._count;
         note._lastSound  = step._sound;
         note._lastEffect = step._effect.isSet() ? step._effect.get() : string{};
@@ -44,8 +44,8 @@ namespace sw
     SurfaceFootprintSubsystem::SurfaceFootprintSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
         , _sceneRecord{}
-        , _objectRecordMap{}
-        , _wetFeetMap{}
+        , _mapObjectRecord{}
+        , _mapWetFeet{}
         , _placedCount{ 0 }
         , _wetPrintCount{ 0 }
     {
@@ -54,18 +54,18 @@ namespace sw
     void SurfaceFootprintSubsystem::onSceneCleared()
     {
         _sceneRecord = SurfaceFootstepRecord{};
-        _objectRecordMap.clear();
-        _wetFeetMap.clear();
+        _mapObjectRecord.clear();
+        _mapWetFeet.clear();
         _placedCount   = 0;
         _wetPrintCount = 0;
     }
 
-    void SurfaceFootprintSubsystem::onObjectsDestroyed( span<const uint64> objectIDs )
+    void SurfaceFootprintSubsystem::onObjectsDestroyed( span<const uint64> listObjectID )
     {
-        for ( const uint64 objectID : objectIDs )
+        for ( const uint64 objectID : listObjectID )
         {
-            _objectRecordMap.erase( objectID );
-            _wetFeetMap.erase( objectID );
+            _mapObjectRecord.erase( objectID );
+            _mapWetFeet.erase( objectID );
         }
     }
 
@@ -81,7 +81,7 @@ namespace sw
         const bool                      bWet       = step._bWet;
         _sceneRecord.record( type._name, step, bWet );
         if ( ownerObjectID != 0 )
-            _objectRecordMap[ownerObjectID].record( type._name, step, bWet );
+            _mapObjectRecord[ownerObjectID].record( type._name, step, bWet );
 
         SurfaceDeformSubsystem& deform    = _pManager->getSubsystem<SurfaceDeformSubsystem>();
         const uint32            stampedBy = deform.getStampCount();
@@ -100,8 +100,8 @@ namespace sw
 
     const SurfaceFootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
     {
-        const auto found = _objectRecordMap.find( objectID );
-        return found != _objectRecordMap.end() ? &found->second : nullptr;
+        const auto found = _mapObjectRecord.find( objectID );
+        return found != _mapObjectRecord.end() ? &found->second : nullptr;
     }
 
     void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceTypeCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
@@ -110,13 +110,13 @@ namespace sw
             return;
         if ( step._feetWetness > 0.0f )
         {
-            WetFeetState& feet   = _wetFeetMap[ownerObjectID];
+            WetFeetState& feet   = _mapWetFeet[ownerObjectID];
             feet._remainingSteps = table._wetFeetSteps;
             feet._wetness        = step._feetWetness;
             return;
         }
-        const auto found = _wetFeetMap.find( ownerObjectID );
-        if ( found == _wetFeetMap.end() )
+        const auto found = _mapWetFeet.find( ownerObjectID );
+        if ( found == _mapWetFeet.end() )
             return;
         WetFeetState& feet = found->second;
         // 걸음마다 옅어진다 — 첫 자국이 가장 젖고 마지막 자국은 1 / _wetFeetSteps 만큼이다.
@@ -124,7 +124,7 @@ namespace sw
         if ( bGroundWet == false && _pManager->getSubsystem<SurfaceDeformSubsystem>().applyWetPrint( point, yaw, table._wetPrintSize, strength, table._wetPrintDrySpeed ) )
             ++_wetPrintCount;
         if ( feet._remainingSteps <= 1 )
-            _wetFeetMap.erase( found );
+            _mapWetFeet.erase( found );
         else
             --feet._remainingSteps;
     }

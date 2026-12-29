@@ -113,18 +113,18 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyThenSlotsInOrder )
     equip( "MainHand", "rifle" );
     resolve();
 
-    SW_REQUIRE_EQUAL( _resolved._parts.size(), size_t{ 3 } );
-    SW_EXPECT_TRUE( _resolved._parts[0]._partName == hashed_string( "Body" ) );
-    SW_EXPECT_TRUE( _resolved._parts[1]._owner == hashed_string( "Head" ) );
-    SW_EXPECT_TRUE( _resolved._parts[2]._asset == hashed_string( "rifle.prefab" ) );
-    SW_EXPECT_TRUE( _resolved._parts[2]._type == AppearancePartType::SocketPrefab );
-    SW_EXPECT_TRUE( _resolved._parts[1]._placement._sockets.size() == 2 );
-    SW_EXPECT_NEAR( _resolved._parts[1]._placement._offset._y, 1.0f, 1.0e-6f );
+    SW_REQUIRE_EQUAL( _resolved._listPart.size(), size_t{ 3 } );
+    SW_EXPECT_TRUE( _resolved._listPart[0]._partName == hashed_string( "Body" ) );
+    SW_EXPECT_TRUE( _resolved._listPart[1]._owner == hashed_string( "Head" ) );
+    SW_EXPECT_TRUE( _resolved._listPart[2]._asset == hashed_string( "rifle.prefab" ) );
+    SW_EXPECT_TRUE( _resolved._listPart[2]._type == AppearancePartType::SocketPrefab );
+    SW_EXPECT_TRUE( _resolved._listPart[1]._placement._listSocket.size() == 2 );
+    SW_EXPECT_NEAR( _resolved._listPart[1]._placement._offset._y, 1.0f, 1.0e-6f );
 
-    SW_REQUIRE_EQUAL( _resolved._socketSources.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( _resolved._socketSources[0]._owner.empty() );
-    SW_EXPECT_TRUE( _resolved._socketSources[1]._owner == hashed_string( "MainHand" ) );
-    SW_EXPECT_TRUE( _resolved._socketSources[1]._socketSet == hashed_string( "rifle.sockets.xml" ) );
+    SW_REQUIRE_EQUAL( _resolved._listSocketSource.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( _resolved._listSocketSource[0]._owner.empty() );
+    SW_EXPECT_TRUE( _resolved._listSocketSource[1]._owner == hashed_string( "MainHand" ) );
+    SW_EXPECT_TRUE( _resolved._listSocketSource[1]._socketSet == hashed_string( "rifle.sockets.xml" ) );
 }
 
 // 한 세트에 같은 체형의 변형이 둘이거나 한 변형에 같은 슬롯 조각이 둘이면 로드 오류다 — 뒤 것이 말없이 이기지 않는다.
@@ -387,13 +387,13 @@ SW_TEST_CASE_F( AppearanceResolverTest, DamageStageAppliesAboveItsThreshold )
     armor._damage                = 0.2f;
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Plate" )->_damageStage.empty() );
-    SW_EXPECT_TRUE( _resolved._materialValues.empty() );
+    SW_EXPECT_TRUE( _resolved._listMaterialValue.empty() );
 
     _spec.findSlot( hashed_string( "Torso" ) )->_damage = 0.25f;
     resolve();
-    SW_REQUIRE_EQUAL( _resolved._materialValues.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( _resolved._materialValues[0]._part == hashed_string( "Plate" ) );
-    SW_EXPECT_TRUE( _resolved._materialValues[0]._owner == hashed_string( "Torso" ) );
+    SW_REQUIRE_EQUAL( _resolved._listMaterialValue.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( _resolved._listMaterialValue[0]._part == hashed_string( "Plate" ) );
+    SW_EXPECT_TRUE( _resolved._listMaterialValue[0]._owner == hashed_string( "Torso" ) );
 
     SW_EXPECT_NEAR( ResolvedAppearance::snapDamage( -1.0f ), 0.0f, 1.0e-6f );
     SW_EXPECT_NEAR( ResolvedAppearance::snapDamage( 2.0f ), 1.0f, 1.0e-6f );
@@ -404,22 +404,22 @@ SW_TEST_CASE_F( AppearanceResolverTest, DamageStageAppliesAboveItsThreshold )
 SW_TEST_CASE_F( AppearanceResolverTest, DetachedPartsLeaveTheDrawList )
 {
     AppearanceSlotRequest& armor = equip( "Torso", "armor" );
-    armor._detachedParts      = { hashed_string( "Strap" ), hashed_string( "Rivet" ) };
+    armor._listDetachedPart      = { hashed_string( "Strap" ), hashed_string( "Rivet" ) };
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Strap" ) == nullptr );
     SW_EXPECT_TRUE( findPart( "Torso", "Rivet" ) != nullptr );
-    SW_REQUIRE_EQUAL( _resolved._detachedParts.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( _resolved._detachedParts[0]._partName == hashed_string( "Strap" ) );
-    SW_EXPECT_NEAR( _resolved._detachedParts[0]._impulse._y, 2.0f, 1.0e-6f );
-    SW_EXPECT_TRUE( _resolved._detachedParts[0]._bFromDamageStage == SW_FALSE );
+    SW_REQUIRE_EQUAL( _resolved._listDetachedPart.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( _resolved._listDetachedPart[0]._partName == hashed_string( "Strap" ) );
+    SW_EXPECT_NEAR( _resolved._listDetachedPart[0]._impulse._y, 2.0f, 1.0e-6f );
+    SW_EXPECT_TRUE( _resolved._listDetachedPart[0]._bFromDamageStage == SW_FALSE );
 
-    _spec.findSlot( hashed_string( "Torso" ) )->_detachedParts.clear();
+    _spec.findSlot( hashed_string( "Torso" ) )->_listDetachedPart.clear();
     _spec.findSlot( hashed_string( "Torso" ) )->_damage = 0.9f;
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Pad" ) == nullptr );
     SW_EXPECT_TRUE( findPart( "Torso", "Strap" ) != nullptr );
-    SW_REQUIRE_EQUAL( _resolved._detachedParts.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( _resolved._detachedParts[0]._bFromDamageStage == SW_TRUE );
+    SW_REQUIRE_EQUAL( _resolved._listDetachedPart.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( _resolved._listDetachedPart[0]._bFromDamageStage == SW_TRUE );
 }
 
 // 외형 상태는 부품을 옮기거나 숨기고, 없는 상태는 기본 상태로 돌아간다.
@@ -429,13 +429,13 @@ SW_TEST_CASE_F( AppearanceResolverTest, StateMovesAndHidesParts )
     armor._state                 = hashed_string( "Stowed" );
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Rivet" ) == nullptr );
-    SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_placement._sockets[0] == hashed_string( "Hip" ) );
+    SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_placement._listSocket[0] == hashed_string( "Hip" ) );
     SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_state == hashed_string( "Stowed" ) );
 
     _spec.findSlot( hashed_string( "Torso" ) )->_state = hashed_string( "Nope" );
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Rivet" ) != nullptr );
-    SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_placement._sockets[0] == hashed_string( "Back" ) );
+    SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_placement._listSocket[0] == hashed_string( "Back" ) );
     SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_state == hashed_string( "Worn" ) );
 }
 
@@ -449,12 +449,12 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyModificationAppliesToTheBody )
     const ResolvedMorph* pMorph = _resolved.findMorph( hashed_string{}, hashed_string( "Flat" ) );
     SW_REQUIRE_NOT_NULL( pMorph );
     SW_EXPECT_NEAR( pMorph->_weight, 0.25f, 1.0e-6f );
-    SW_REQUIRE_EQUAL( _resolved._materialValues.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( _resolved._materialValues[0]._owner.empty() );
-    SW_EXPECT_NEAR( _resolved._materialValues[0]._value._x, 1.0f, 1.0e-6f );
-    SW_REQUIRE_EQUAL( _resolved._hiddenRegions.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( _resolved._hiddenRegions[0] == hashed_string( "Chest" ) );
-    SW_EXPECT_TRUE( _resolved._hiddenRegions[1] == hashed_string( "Arm" ) );
+    SW_REQUIRE_EQUAL( _resolved._listMaterialValue.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( _resolved._listMaterialValue[0]._owner.empty() );
+    SW_EXPECT_NEAR( _resolved._listMaterialValue[0]._value._x, 1.0f, 1.0e-6f );
+    SW_REQUIRE_EQUAL( _resolved._listHiddenRegion.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( _resolved._listHiddenRegion[0] == hashed_string( "Chest" ) );
+    SW_EXPECT_TRUE( _resolved._listHiddenRegion[1] == hashed_string( "Arm" ) );
 }
 
 // 슬라이더 · 색은 정해진 곳으로 가고, 스키마에 없는 값은 버려지며, 조건이 안 맞는 값은 쓰지 않는다.
@@ -475,8 +475,8 @@ SW_TEST_CASE_F( AppearanceResolverTest, CharacterCustomizationDrivesItsTargets )
     resolve();
 
     SW_EXPECT_NEAR( _resolved.findMorph( hashed_string{}, hashed_string( "Tall" ) )->_weight, 10.0f, 1.0e-5f );
-    SW_REQUIRE_EQUAL( _resolved._boneProportions.size(), size_t{ 1 } );
-    SW_EXPECT_NEAR( _resolved._boneProportions[0]._value, 2.0f, 1.0e-5f );
+    SW_REQUIRE_EQUAL( _resolved._listBoneProportion.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( _resolved._listBoneProportion[0]._value, 2.0f, 1.0e-5f );
     SW_EXPECT_EQUAL( countTrace( "Stranger" ), 1u );
     SW_EXPECT_TRUE( _resolved.findMorph( hashed_string{}, hashed_string( "Beard" ) ) == nullptr );
     SW_EXPECT_EQUAL( countTrace( "Beard" ), 1u ); // 꺼진 이유가 남는다
@@ -484,7 +484,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, CharacterCustomizationDrivesItsTargets )
     uint32 scalarCount  = 0;
     uint32 dyeChannel   = 0;
     uint32 paletteCount = 0;
-    for ( const ResolvedMaterialValue& value : _resolved._materialValues )
+    for ( const ResolvedMaterialValue& value : _resolved._listMaterialValue )
     {
         scalarCount += value._shape == ResolvedMaterialShape::Scalar ? 1u : 0u;
         dyeChannel += value._target == ResolvedMaterialTarget::DyeChannel ? static_cast<uint32>( value._channel ) : 0u;
@@ -524,9 +524,9 @@ SW_TEST_CASE_F( AppearanceResolverTest, ItemCustomizationChangesThatItemOnly )
     SW_EXPECT_TRUE( pGun->_materialVariant == hashed_string( "Desert" ) );
     SW_EXPECT_TRUE( pGun->_material == hashed_string( "desert.material" ) );
     SW_EXPECT_TRUE( findPart( "MainHand", "Lens" ) != nullptr );
-    SW_REQUIRE_EQUAL( _resolved._attachments.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( _resolved._attachments[0]._placement._sockets[0] == hashed_string( "MainHand.Rail" ) );
-    SW_EXPECT_NEAR( _resolved._attachments[0]._placement._offset._z, 1.0f, 1.0e-6f );
+    SW_REQUIRE_EQUAL( _resolved._listAttachment.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( _resolved._listAttachment[0]._placement._listSocket[0] == hashed_string( "MainHand.Rail" ) );
+    SW_EXPECT_NEAR( _resolved._listAttachment[0]._placement._offset._z, 1.0f, 1.0e-6f );
 }
 
 // 규칙의 소켓 덮어쓰기는 요청의 같은 이름을 바꾸고, 새 이름은 뒤에 붙는다. 규칙 모프는 값을 덮어쓴다.
@@ -538,16 +538,16 @@ SW_TEST_CASE_F( AppearanceResolverTest, RuleOverridesSocketsAndMorphs )
     </AppearanceRuleCatalog>)" );
     AppearanceSocketOverride existing;
     existing._name = hashed_string( "Grip" );
-    existing._placement._sockets.push_back( hashed_string( "Old" ) );
-    _spec._socketOverrides.push_back( existing );
+    existing._placement._listSocket.push_back( hashed_string( "Old" ) );
+    _spec._listSocketOverride.push_back( existing );
     equip( "Torso", "tattoo" );
     resolve();
 
-    SW_REQUIRE_EQUAL( _resolved._socketOverrides.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( _resolved._socketOverrides[0]._placement._sockets[0] == hashed_string( "Hand" ) );
-    SW_EXPECT_TRUE( _resolved._socketOverrides[1]._name == hashed_string( "Extra" ) );
+    SW_REQUIRE_EQUAL( _resolved._listSocketOverride.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( _resolved._listSocketOverride[0]._placement._listSocket[0] == hashed_string( "Hand" ) );
+    SW_EXPECT_TRUE( _resolved._listSocketOverride[1]._name == hashed_string( "Extra" ) );
     SW_EXPECT_NEAR( _resolved.findMorph( hashed_string{}, hashed_string( "Flat" ) )->_weight, 0.75f, 1.0e-6f );
-    SW_EXPECT_EQUAL( _resolved._morphs.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( _resolved._listMorph.size(), size_t{ 1 } );
 }
 
 // 같은 입력은 같은 해시다. 외형 상태만 바뀌면 병합 메시 해시는 그대로이고 전체 해시만 바뀐다.
@@ -567,7 +567,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, MeshHashIgnoresWhatTheBakeDoesNotUse )
     SW_EXPECT_EQUAL( _resolved._meshHash, meshHash );
     SW_EXPECT_NOT_EQUAL( _resolved._hash, hash );
 
-    _resolved._traces.clear(); // 설명은 해시에 들지 않는다
+    _resolved._listTrace.clear(); // 설명은 해시에 들지 않는다
     SW_EXPECT_EQUAL( ResolvedAppearance::computeHash( _resolved ), _resolved._hash );
 
     _spec.findSlot( hashed_string( "Torso" ) )->_damage = 0.5f; // 메시 변형이 바뀐다
@@ -594,29 +594,29 @@ SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
     ResolvedMaterialValue value;
     value._name  = hashed_string( "_x" );
     value._value = float4( 1.0f, 0.0f, 0.0f, 0.0f );
-    base._materialValues.push_back( value );
+    base._listMaterialValue.push_back( value );
     ResolvedDetachedPart detached;
     detached._partName = hashed_string( "Strap" );
     detached._asset    = hashed_string( "a.prefab" );
-    base._detachedParts.push_back( detached );
+    base._listDetachedPart.push_back( detached );
 
     ResolvedAppearance scalar           = base;
-    scalar._materialValues[0]._shape = ResolvedMaterialShape::Scalar;
+    scalar._listMaterialValue[0]._shape = ResolvedMaterialShape::Scalar;
     SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( scalar ), ResolvedAppearance::computeHash( base ) );
     SW_EXPECT_EQUAL( ResolvedAppearance::computeMeshHash( scalar ), ResolvedAppearance::computeMeshHash( base ) ); // 머티리얼 값은 메시를 다시 굽지 않는다(메시 해시 밖)
 
     ResolvedAppearance otherAsset          = base;
-    otherAsset._detachedParts[0]._asset = hashed_string( "b.prefab" );
+    otherAsset._listDetachedPart[0]._asset = hashed_string( "b.prefab" );
     SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( otherAsset ), ResolvedAppearance::computeHash( base ) );
 
     ResolvedAppearance otherPlace                      = base;
-    otherPlace._detachedParts[0]._placement._offset = float3{ 1.0f, 0.0f, 0.0f };
+    otherPlace._listDetachedPart[0]._placement._offset = float3{ 1.0f, 0.0f, 0.0f };
     SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( otherPlace ), ResolvedAppearance::computeHash( base ) );
 
     ResolvedPart spritePart;
     spritePart._type          = AppearancePartType::Sprite;
     ResolvedAppearance sprite = base;
-    sprite._parts.push_back( spritePart );
+    sprite._listPart.push_back( spritePart );
     SW_EXPECT_EQUAL( ResolvedAppearance::computeMeshHash( sprite ), ResolvedAppearance::computeMeshHash( base ) ); // 스킨드가 아니면 병합에 들지 않는다
 }
 
@@ -632,33 +632,33 @@ SW_TEST_CASE( CharacterAppearanceSpecTest, ApplyEquipmentCopiesTheInstanceState 
     item._count      = 1;
     item._durability = 25.0f;
     item._damage     = 0.5f;
-    item._detachedParts.push_back( hashed_string( "Visor" ) );
+    item._listDetachedPart.push_back( hashed_string( "Visor" ) );
     CustomizationValueSet tint;
     tint.setNumber( hashed_string( "Tint" ), 0.5f );
     tint.setSchemaVersion( 0 );
     SW_REQUIRE_TRUE( item.setCustomization( tint ) );
-    vector<InventorySlot> removedList;
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), item, removedList ) == EquipResult::Ok );
+    vector<InventorySlot> listRemoved;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), item, listRemoved ) == EquipResult::Ok );
 
     ExpandedAppearance spec;
-    spec._slots.resize( 2 );
-    spec._slots[0]._slot   = hashed_string( "Head" );
-    spec._slots[0]._state  = hashed_string( "Kept" );
-    spec._slots[1]._slot   = hashed_string( "Unknown" );
-    spec._slots[1]._itemID = hashed_string( "stale" );
-    spec._slots[1]._damage = 1.0f;
-    spec._slots[1]._detachedParts.push_back( hashed_string( "Stale" ) );
+    spec._listSlot.resize( 2 );
+    spec._listSlot[0]._slot   = hashed_string( "Head" );
+    spec._listSlot[0]._state  = hashed_string( "Kept" );
+    spec._listSlot[1]._slot   = hashed_string( "Unknown" );
+    spec._listSlot[1]._itemID = hashed_string( "stale" );
+    spec._listSlot[1]._damage = 1.0f;
+    spec._listSlot[1]._listDetachedPart.push_back( hashed_string( "Stale" ) );
     spec.applyEquipment( equipment );
 
-    SW_EXPECT_TRUE( spec._slots[0]._itemID == hashed_string( "helm" ) );
-    SW_EXPECT_NEAR( spec._slots[0]._damage, ResolvedAppearance::snapDamage( 0.75f ), 1.0e-6f ); // 닳음 0.75 > 맞음 0.5
-    SW_EXPECT_EQUAL( spec._slots[0]._detachedParts.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( spec._slots[0]._customization.findValue( hashed_string( "Tint" ) ) != nullptr );
-    SW_EXPECT_TRUE( spec._slots[0]._state == hashed_string( "Kept" ) ); // 외형 상태는 요청의 것이다
+    SW_EXPECT_TRUE( spec._listSlot[0]._itemID == hashed_string( "helm" ) );
+    SW_EXPECT_NEAR( spec._listSlot[0]._damage, ResolvedAppearance::snapDamage( 0.75f ), 1.0e-6f ); // 닳음 0.75 > 맞음 0.5
+    SW_EXPECT_EQUAL( spec._listSlot[0]._listDetachedPart.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( spec._listSlot[0]._customization.findValue( hashed_string( "Tint" ) ) != nullptr );
+    SW_EXPECT_TRUE( spec._listSlot[0]._state == hashed_string( "Kept" ) ); // 외형 상태는 요청의 것이다
 
-    SW_EXPECT_TRUE( spec._slots[1]._itemID.empty() );
-    SW_EXPECT_NEAR( spec._slots[1]._damage, 0.0f, 1.0e-6f );
-    SW_EXPECT_TRUE( spec._slots[1]._detachedParts.empty() );
+    SW_EXPECT_TRUE( spec._listSlot[1]._itemID.empty() );
+    SW_EXPECT_NEAR( spec._listSlot[1]._damage, 0.0f, 1.0e-6f );
+    SW_EXPECT_TRUE( spec._listSlot[1]._listDetachedPart.empty() );
 }
 
 // 부품 숨김 규칙은 입은 순서와 상관없고(A → B 와 B → A 가 같은 결과 · 같은 해시), 겹치면 우선순위가 높은 규칙이 이유가 되며, 하나를 벗으면 그 규칙만 풀린다.
@@ -679,18 +679,18 @@ SW_TEST_CASE_F( AppearanceResolverTest, PartHideRulesIgnoreWearOrderAndReleaseOn
     resolve();
     const ResolvedAppearance forward = _resolved;
     // 반대 순서
-    _spec._slots.clear();
+    _spec._listSlot.clear();
     equip( "OffHand", "shield" );
     equip( "Head", "helmet" );
     equip( "Torso", "armor" );
     resolve();
     SW_EXPECT_EQUAL( _resolved._hash, forward._hash );
     SW_EXPECT_EQUAL( _resolved._meshHash, forward._meshHash );
-    SW_REQUIRE_EQUAL( _resolved._parts.size(), forward._parts.size() );
-    for ( size_t index = 0; index < forward._parts.size(); ++index )
+    SW_REQUIRE_EQUAL( _resolved._listPart.size(), forward._listPart.size() );
+    for ( size_t index = 0; index < forward._listPart.size(); ++index )
     {
-        SW_EXPECT_TRUE( _resolved._parts[index]._owner == forward._parts[index]._owner );
-        SW_EXPECT_TRUE( _resolved._parts[index]._partName == forward._parts[index]._partName );
+        SW_EXPECT_TRUE( _resolved._listPart[index]._owner == forward._listPart[index]._owner );
+        SW_EXPECT_TRUE( _resolved._listPart[index]._partName == forward._listPart[index]._partName );
     }
     SW_EXPECT_TRUE( findPart( "Torso", "Pad" ) == nullptr );
     SW_EXPECT_TRUE( _resolved.findHidingRule( torso, hashed_string( "Pad" ) ) == hashed_string( "ShieldHidesPad" ) ); // 우선순위가 높은 쪽이 이유
@@ -698,14 +698,14 @@ SW_TEST_CASE_F( AppearanceResolverTest, PartHideRulesIgnoreWearOrderAndReleaseOn
     SW_EXPECT_TRUE( _resolved.findHidingRule( torso, hashed_string( "Rivet" ) ).empty() );
 
     // 방패를 벗으면 그 규칙만 풀린다 — 투구 규칙의 숨김은 남는다
-    _spec._slots.pop_back();
-    _spec._slots.erase( _spec._slots.begin() );
+    _spec._listSlot.pop_back();
+    _spec._listSlot.erase( _spec._listSlot.begin() );
     equip( "Torso", "armor" );
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Pad" ) == nullptr );
     SW_EXPECT_TRUE( _resolved.findHidingRule( torso, hashed_string( "Pad" ) ) == hashed_string( "HelmHidesPad" ) );
     // 투구도 벗으면 보인다
-    _spec._slots.clear();
+    _spec._listSlot.clear();
     equip( "Torso", "armor" );
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Pad" ) != nullptr );
@@ -740,8 +740,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, SameSourceReloadReplacesThePreset 
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
     const CharacterAppearanceDef* pPreset = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pPreset );
-    SW_REQUIRE_EQUAL( pPreset->_faces.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( pPreset->_faces[0] == hashed_string( "face_b" ) );
+    SW_REQUIRE_EQUAL( pPreset->_listFace.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( pPreset->_listFace[0] == hashed_string( "face_b" ) );
 }
 
 // 다른 파일(카탈로그 파일 · 다른 프리셋 에셋)이 같은 id 를 쓰면 오류를 남기고 먼저 읽은 것을 둔다. 오류에는 두 파일 이름이 다 있다(데이터 작성자가 겹친 쪽을 찾는다).
@@ -771,7 +771,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 2 } );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
-    SW_EXPECT_TRUE( pSoldier->_faces[0] == hashed_string( "face_a" ) );
+    SW_EXPECT_TRUE( pSoldier->_listFace[0] == hashed_string( "face_a" ) );
     SW_EXPECT_TRUE( pSoldier->_source == string( "presets.xml" ) );
 }
 
@@ -790,7 +790,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedIDInOneFileIsRejected )
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
     SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel.empty() ); // 파일 이름은 글 머리에 달고 문맥의 출처 이름은 바꾸지 않는다
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( catalog.getPresets()[0]._faces[0] == hashed_string( "face_a" ) );
+    SW_EXPECT_TRUE( catalog.getPresets()[0]._listFace[0] == hashed_string( "face_a" ) );
 }
 
 // 정의 하나 안의 자식 목록(프리셋 값 · 견본)에 같은 키를 두 번 적으면 오류에 파일 · 원소 · 주인 id 가 다 있고 먼저 적은 것이 남는다.
@@ -807,8 +807,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: <Value> 'Height' is listed twice in 'Soldier'" ) );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
-    SW_REQUIRE_EQUAL( pSoldier->_values.size(), size_t{ 1 } );
-    SW_EXPECT_NEAR( pSoldier->_values[0]._min, 0.5f, MathUtil::kEpsilon );
+    SW_REQUIRE_EQUAL( pSoldier->_listValue.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( pSoldier->_listValue[0]._min, 0.5f, MathUtil::kEpsilon );
 
     CustomizationSchemaCatalog schemas;
     ValidationContext          schemaContext;
@@ -819,8 +819,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_EXPECT_EQUAL( schemaContext.getIssues()[0]._message, string( "schemas.xml: <Swatch> 'Red' is listed twice in 'Lips'" ) );
     const CustomizationSchemaCatalog::Palette* pLips = schemas.findPalette( hashed_string( "Lips" ) );
     SW_REQUIRE_NOT_NULL( pLips );
-    SW_REQUIRE_EQUAL( pLips->_swatches.size(), size_t{ 1 } ); // 이름과 색이 함께 빠진다
-    SW_EXPECT_NEAR( pLips->_swatches[0]._x, 0.8f, MathUtil::kEpsilon );
+    SW_REQUIRE_EQUAL( pLips->_listSwatch.size(), size_t{ 1 } ); // 이름과 색이 함께 빠진다
+    SW_EXPECT_NEAR( pLips->_listSwatch[0]._x, 0.8f, MathUtil::kEpsilon );
 }
 
 // 소켓 덮어쓰기의 부모 후보가 몸의 본 · 소켓에 하나도 없으면 몸 원점에 말없이 붙지 않고 소켓 표 오류다.
@@ -829,11 +829,11 @@ SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
     CharacterBoneArray bones;
     SW_REQUIRE_TRUE( bones.addBone( hashed_string( "root" ), -1, float4x4::Identity ).has_value() );
     ResolvedAppearance resolved;
-    resolved._parts.push_back( ResolvedPart{} ); // 주인 없는 휘는 스킨드 = 몸, 소켓 에셋 없음
+    resolved._listPart.push_back( ResolvedPart{} ); // 주인 없는 휘는 스킨드 = 몸, 소켓 에셋 없음
     AppearanceSocketOverride socketOverride;
     socketOverride._name = hashed_string( "Grip" );
-    socketOverride._placement._sockets.push_back( hashed_string( "Nope" ) );
-    resolved._socketOverrides.push_back( socketOverride );
+    socketOverride._placement._listSocket.push_back( hashed_string( "Nope" ) );
+    resolved._listSocketOverride.push_back( socketOverride );
 
     NoSocketSource      source;
     AppearanceSocketRig fixture;
@@ -841,7 +841,7 @@ SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
     SW_EXPECT_FALSE( fixture.rebuild( resolved, bones, source, issues ) );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( issues, "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 1 } );
 
-    resolved._socketOverrides[0]._placement._sockets[0] = hashed_string( "root" );
+    resolved._listSocketOverride[0]._placement._listSocket[0] = hashed_string( "root" );
     ValidationContext knownIssues;
     SW_EXPECT_TRUE( fixture.rebuild( resolved, bones, source, knownIssues ) );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( knownIssues, "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
@@ -853,12 +853,12 @@ SW_TEST_CASE( AppearanceSocketRigTest, SocketUnitTransformNamesItsUnit )
     CharacterBoneArray bones;
     SW_REQUIRE_TRUE( bones.addBone( hashed_string( "root" ), -1, float4x4::Identity ).has_value() );
     ResolvedAppearance resolved;
-    resolved._parts.push_back( ResolvedPart{} ); // 몸
+    resolved._listPart.push_back( ResolvedPart{} ); // 몸
     AppearanceSocketOverride socketOverride;
     socketOverride._name              = hashed_string( "Grip" );
     socketOverride._placement._offset = float3( 0.0f, 1.0f, 0.0f );
-    socketOverride._placement._sockets.push_back( hashed_string( "root" ) );
-    resolved._socketOverrides.push_back( socketOverride );
+    socketOverride._placement._listSocket.push_back( hashed_string( "root" ) );
+    resolved._listSocketOverride.push_back( socketOverride );
 
     NoSocketSource      source;
     AppearanceSocketRig fixture;

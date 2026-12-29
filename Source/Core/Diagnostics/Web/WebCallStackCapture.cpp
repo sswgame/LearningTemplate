@@ -38,9 +38,9 @@ namespace sw
         if ( ppFrame == nullptr || frameCount == 0 )
         {
             // 주소가 없으니 지금 자리의 글 스택을 낸다 — 보고를 쓰는 자리(크래시 · 행 보고)가 곧 문제의 자리다.
-            utf8        texts[constant::buffer::kMax4096]{};
-            const int32 written = emscripten_get_callstack( EM_LOG_C_STACK | EM_LOG_NO_PATHS, texts, static_cast<int32>( sizeof( texts ) ) );
-            return written > 0 ? string( texts ) : string( kEmptyCallStackText );
+            utf8        arrText[constant::buffer::kMax4096]{};
+            const int32 written = emscripten_get_callstack( EM_LOG_C_STACK | EM_LOG_NO_PATHS, arrText, static_cast<int32>( sizeof( arrText ) ) );
+            return written > 0 ? string( arrText ) : string( kEmptyCallStackText );
         }
         return CallStackCapture::formatRawFrames( ppFrame, frameCount );
     }

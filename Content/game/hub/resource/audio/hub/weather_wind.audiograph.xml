@@ -1,27 +1,27 @@
 <!-- 바람 소리(이벤트 Weather.Wind) — 흰 잡음을 낮은 대역으로 거르고, 세지면(WeatherWind) 대역이 올라간다. 받은 소리 파일이 아니라 그래프가 만든다. -->
 <AudioGraphDef _output="Level" _duration="60">
-	<_nodes>
+	<_listNode>
 		<AudioGraphNodeDef _name="Source" _type="Noise" />
 		<AudioGraphNodeDef _name="Howl" _type="BandPass">
-			<_inputs>
+			<_listInput>
 				<item>Source</item>
-			</_inputs>
-			<_parameters>
+			</_listInput>
+			<_listParameter>
 				<AudioGraphParameterDef _name="frequencyHz" _value="300" _parameter="WeatherWind">
-					<_curve><_keys>
+					<_curve><_listKey>
 						<FloatCurveKey _interpolation="Linear" _time="0" _value="180" />
 						<FloatCurveKey _interpolation="Linear" _time="1" _value="620" />
-					</_keys></_curve>
+					</_listKey></_curve>
 				</AudioGraphParameterDef>
-			</_parameters>
+			</_listParameter>
 		</AudioGraphNodeDef>
 		<AudioGraphNodeDef _name="Level" _type="Gain">
-			<_inputs>
+			<_listInput>
 				<item>Howl</item>
-			</_inputs>
-			<_parameters>
+			</_listInput>
+			<_listParameter>
 				<AudioGraphParameterDef _name="volumeDb" _value="-10" />
-			</_parameters>
+			</_listParameter>
 		</AudioGraphNodeDef>
-	</_nodes>
+	</_listNode>
 </AudioGraphDef>

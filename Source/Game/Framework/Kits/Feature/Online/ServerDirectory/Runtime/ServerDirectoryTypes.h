@@ -79,7 +79,7 @@ namespace sw
 
         /// 점검 중에도 들어갈 수 있는 계정이다. GM 과 테스터가 해당하며 클라이언트에는 보내지 않는다.
         PROPERTY()
-        vector<AccountID> _allowedAccounts{};
+        vector<AccountID> _listAllowedAccount{};
         PROPERTY()
         string _scope{};
         PROPERTY()
@@ -94,7 +94,7 @@ namespace sw
 
         bool isActive( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); }
         bool isApplicableTo( string_view type ) const { return _scope == kScopeAll || _scope == type; }
-        bool allowsAccount( AccountID accountID ) const { return VectorUtil::contains( _allowedAccounts, accountID ); }
+        bool allowsAccount( AccountID accountID ) const { return VectorUtil::contains( _listAllowedAccount, accountID ); }
         /** @brief 지금 @p type 서버에 들어오려는 @p accountID 를 이 창이 막으면 true 입니다. 배정과 게임 포트 받아들이기가 같은 판정을 쓴다. */
         bool isBlocking( string_view type, AccountID accountID, UnixMilliseconds now ) const { return isActive( now ) && isApplicableTo( type ) && allowsAccount( accountID ) == false; }
         /** @brief 클라이언트에 보이는 부분입니다. 허용 목록은 빠집니다. */
@@ -131,9 +131,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxWindowCount )
-        vector<MaintenanceView> _maintenances{}; ///< 상한은 `ServerDirectoryLimit::kMaxWindowCount` 와 같다
+        vector<MaintenanceView> _listMaintenance{}; ///< 상한은 `ServerDirectoryLimit::kMaxWindowCount` 와 같다
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxAnnouncementCount )
-        vector<ServiceAnnouncement> _announcements{}; ///< 상한은 `ServerDirectoryLimit::kMaxAnnouncementCount` 와 같다
+        vector<ServiceAnnouncement> _listAnnouncement{}; ///< 상한은 `ServerDirectoryLimit::kMaxAnnouncementCount` 와 같다
     };
 
     /** @brief 배정 요청입니다. 종류와 지역 상한은 `ServerRecord::kMaxNameSize` 와 같습니다. */

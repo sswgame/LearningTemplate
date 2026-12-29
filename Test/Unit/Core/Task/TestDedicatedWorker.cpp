@@ -15,12 +15,12 @@ using namespace sw;
 SW_TEST_CASE( DedicatedWorkerTest, ProcessesInOrderAndDrainsOnStop )
 {
     using Worker = DedicatedWorker<int32>;
-    vector<int32> processedList;
+    vector<int32> listProcessed;
     Worker        worker;
-    worker.start( ThreadTestAccess::getKey(), "TestWorker", SW_DELEGATE_LAMBDA( Worker::ProcessDelegate, [&processedList]( int32& job, bool bStopping )
+    worker.start( ThreadTestAccess::getKey(), "TestWorker", SW_DELEGATE_LAMBDA( Worker::ProcessDelegate, [&listProcessed]( int32& job, bool bStopping )
     {
         (void)bStopping; // 정지 뒤에 꺼낸 일도 처리 함수에 온다 — 여기서는 모두 센다
-        processedList.push_back( job );
+        listProcessed.push_back( job );
     } ) );
 
     constexpr int32 kJobCount = 200;
@@ -29,12 +29,12 @@ SW_TEST_CASE( DedicatedWorkerTest, ProcessesInOrderAndDrainsOnStop )
         int32 job = index;
         SW_EXPECT_TRUE( worker.submit( job ) );
     }
-    worker.stop(); // 합류한 뒤라 processedList 를 이 스레드가 읽어도 된다
+    worker.stop(); // 합류한 뒤라 listProcessed 를 이 스레드가 읽어도 된다
 
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kJobCount ), processedList.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kJobCount ), listProcessed.size() );
     for ( int32 index = 0; index < kJobCount; ++index )
     {
-        SW_EXPECT_EQUAL( index, processedList[static_cast<size_t>( index )] );
+        SW_EXPECT_EQUAL( index, listProcessed[static_cast<size_t>( index )] );
     }
 
     int32 lateJob = 7;
@@ -57,19 +57,19 @@ SW_TEST_CASE( DedicatedWorkerTest, RejectedJobKeepsValue )
 SW_TEST_CASE( DedicatedWorkerTest, ProcessesEachJobUnderItsSubmittersMemoryTag )
 {
     using Worker = DedicatedWorker<int32>;
-    vector<MemoryTag> tags;
+    vector<MemoryTag> listTag;
     Worker            worker;
     {
         const ScopedMemoryTag startTag{ MemoryTag::Shader };
-        worker.start( ThreadTestAccess::getKey(), "TestWorker", SW_DELEGATE_LAMBDA( Worker::ProcessDelegate, [&tags]( int32& job, bool bStopping )
+        worker.start( ThreadTestAccess::getKey(), "TestWorker", SW_DELEGATE_LAMBDA( Worker::ProcessDelegate, [&listTag]( int32& job, bool bStopping )
         {
             (void)job;
             (void)bStopping;
-            tags.push_back( Memory::getCurrentMemoryTag() );
+            listTag.push_back( Memory::getCurrentMemoryTag() );
         } ) );
     }
-    constexpr MemoryTag kTags[] = { MemoryTag::Texture, MemoryTag::Audio };
-    for ( const MemoryTag tag : kTags )
+    constexpr MemoryTag kArrTag[] = { MemoryTag::Texture, MemoryTag::Audio };
+    for ( const MemoryTag tag : kArrTag )
     {
         const ScopedMemoryTag submitTag{ tag };
         int32                 job = 0;
@@ -77,9 +77,9 @@ SW_TEST_CASE( DedicatedWorkerTest, ProcessesEachJobUnderItsSubmittersMemoryTag )
     }
     worker.stop();
 
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( kTags ), tags.size() );
-    SW_EXPECT_TRUE( tags[0] == kTags[0] );
-    SW_EXPECT_TRUE( tags[1] == kTags[1] );
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( kArrTag ), listTag.size() );
+    SW_EXPECT_TRUE( listTag[0] == kArrTag[0] );
+    SW_EXPECT_TRUE( listTag[1] == kArrTag[1] );
 }
 
 SW_TEST_FILE_END()

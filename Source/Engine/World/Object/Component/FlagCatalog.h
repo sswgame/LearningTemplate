@@ -46,17 +46,17 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /**
          * @brief 읽은 플래그를 모두 `FlagRegistry` 에 선언합니다. 실패하면 오류(`FlagCatalog.DeclareFailed`)를 남기고 false 입니다.
-         * @param pOutAddedList 있으면 이 표가 새로 더한 플래그(다른 표가 이미 선언한 것은 빼고)를 뒤에 붙인다(`TagCatalog::declareAll` 과 같다).
+         * @param pOutListAdded 있으면 이 표가 새로 더한 플래그(다른 표가 이미 선언한 것은 빼고)를 뒤에 붙인다(`TagCatalog::declareAll` 과 같다).
          */
-        [[nodiscard]] bool declareAll( string_view sourceName, vector<FlagName>* pOutAddedList = nullptr ) const;
+        [[nodiscard]] bool declareAll( string_view sourceName, vector<FlagName>* pOutListAdded = nullptr ) const;
 
-        size_t getCount() const { return _entries.size(); }
+        size_t getCount() const { return _listEntry.size(); }
 
     private:
         /** @brief 찾은 루트의 줄을 빈 표에 읽습니다(`XMLReadUtil::loadAssetDocument` 의 읽기). 오류가 하나라도 있으면 표를 비우고 false 입니다(`TagCatalog::readRoot` 와 같다). */
         [[nodiscard]] bool readRoot( const XMLNode& root, ValidationContext& context );
 
     private:
-        vector<FlagCatalogEntryParams> _entries;
+        vector<FlagCatalogEntryParams> _listEntry;
     };
 } // namespace sw

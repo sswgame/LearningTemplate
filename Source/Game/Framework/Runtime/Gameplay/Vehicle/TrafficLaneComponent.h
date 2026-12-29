@@ -39,7 +39,7 @@ namespace sw
         /** @brief 오브젝트 @p pLane 의 차로 곡선(월드)입니다. 스플라인이 없거나 곡선이 비었으면 nullptr 입니다. */
         static const SplinePath* findPath( const GameObject* pLane );
 
-        const vector<GameObjectHandle>& getNextLanes() const { return _nextList; }
+        const vector<GameObjectHandle>& getNextLanes() const { return _listNext; }
         float32                         getSpeedLimit() const { return _speedLimit; }
         /** @brief 지금 신호 색입니다. */
         TrafficLight getLight() const { return _signal.computeLight( _clock ); }
@@ -48,7 +48,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Lane", DisplayName = "Next Lanes", Tooltip = "Lanes starting where this one ends (several at an intersection)" )
-        vector<GameObjectHandle> _nextList{};
+        vector<GameObjectHandle> _listNext{};
         PROPERTY( Category = "Lane", DisplayName = "Speed Limit", Min = 0.1, Tooltip = "Metres per second" )
         float32 _speedLimit{ 10.0f };
         PROPERTY( Category = "Lane", DisplayName = "Signal" )

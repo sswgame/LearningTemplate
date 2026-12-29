@@ -20,6 +20,6 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY()
-        unordered_map<int32, vector<CatalogKey<FixtureMapEntryDef>>> _keyMap;
+        unordered_map<int32, vector<CatalogKey<FixtureMapEntryDef>>> _mapKey;
     };
 } // namespace sw::fixture

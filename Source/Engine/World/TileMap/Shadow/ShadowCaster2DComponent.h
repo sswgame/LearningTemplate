@@ -37,8 +37,8 @@ namespace sw
         }
         ~ShadowCaster2DComponent() override = default;
 
-        /** @brief 토막마다 그림자 원소 하나를 @p inoutLights 뒤에 붙입니다(빛 수집이 부릅니다). */
-        void appendGPUShadowSegments( vector<GPULight>& inoutLights ) const;
+        /** @brief 토막마다 그림자 원소 하나를 @p inoutListLight 뒤에 붙입니다(빛 수집이 부릅니다). */
+        void appendGPUShadowSegments( vector<GPULight>& inoutListLight ) const;
 
         void          setSize( const float2& size ) { _size = size; }
         const float2& getSize() const { return _size; }

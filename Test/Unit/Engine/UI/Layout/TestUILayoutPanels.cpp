@@ -353,12 +353,12 @@ SW_TEST_CASE( UILayoutPanelsTest, CanvasPaintOrderFollowsZStably )
     (void)UITestUtil::addLeaf( canvas, float2{}, slot );
     slot._zOrder = 1;
     (void)UITestUtil::addLeaf( canvas, float2{}, slot );
-    vector<uint32> orders;
-    canvas.collectPaintOrder( orders );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, orders.size() );
-    SW_EXPECT_EQUAL( 1u, orders[0] );
-    SW_EXPECT_EQUAL( 0u, orders[1] );
-    SW_EXPECT_EQUAL( 2u, orders[2] );
+    vector<uint32> listOrder;
+    canvas.collectPaintOrder( listOrder );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listOrder.size() );
+    SW_EXPECT_EQUAL( 1u, listOrder[0] );
+    SW_EXPECT_EQUAL( 0u, listOrder[1] );
+    SW_EXPECT_EQUAL( 2u, listOrder[2] );
 }
 
 // ---------------------------------------------------------------------- 겹침 · 안전 영역
@@ -534,20 +534,20 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollIntoViewMovesOnlyAsMuchAsNeeded )
     WidgetLayoutSlot contentSlot;
     BoxPanel&        content = UITestUtil::addPanel<BoxPanel>( scroll, contentSlot );
     content.setOrientation( UIOrientation::Vertical );
-    vector<UITestLeaf*> leaves;
+    vector<UITestLeaf*> listLeaf;
     for ( uint32 index = 0; index < 10; ++index )
     {
-        leaves.push_back( &UITestUtil::addLeaf( content, float2{ 10.0f, 50.0f } ) );
+        listLeaf.push_back( &UITestUtil::addLeaf( content, float2{ 10.0f, 50.0f } ) );
     }
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     scroll.setNavigationMargin( 8.0f );
 
-    SW_EXPECT_TRUE( scroll.scrollIntoView( *leaves[4] ) ); // y 200..250 의 끝이 92 까지 와야 한다
+    SW_EXPECT_TRUE( scroll.scrollIntoView( *listLeaf[4] ) ); // y 200..250 의 끝이 92 까지 와야 한다
     SW_EXPECT_NEAR( 158.0f, scroll.getScrollOffset()._y, 1e-3f );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
-    SW_EXPECT_FALSE( scroll.scrollIntoView( *leaves[4] ) ); // 이미 보인다
+    SW_EXPECT_FALSE( scroll.scrollIntoView( *listLeaf[4] ) ); // 이미 보인다
 
-    SW_EXPECT_TRUE( scroll.scrollIntoView( *leaves[0] ) ); // 위로 돌아가면 처음에 닿는다
+    SW_EXPECT_TRUE( scroll.scrollIntoView( *listLeaf[0] ) ); // 위로 돌아가면 처음에 닿는다
     SW_EXPECT_EQUAL( 0.0f, scroll.getScrollOffset()._y );
 
     SW_EXPECT_FALSE( scroll.scrollIntoView( scroll ) ); // 자손이 아니다

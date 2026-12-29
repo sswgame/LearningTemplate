@@ -109,17 +109,17 @@ namespace sw
         const float32 pitch = length / static_cast<float32>( count ); // 닫힌 궤도에서 이음매가 벌어지지 않게 길이에 맞춘다
         _travel             = MathUtil::repeat( _travel + _speed * seconds, pitch );
 
-        vector<InstancedMeshTransform> links( count );
+        vector<InstancedMeshTransform> listLink( count );
         for ( uint32 index = 0; index < count; ++index )
         {
             const SplineSample sample = path.sampleAtDistance( _travel + pitch * static_cast<float32>( index ) );
-            links[index]._position    = sample._position;
+            listLink[index]._position = sample._position;
             // 링크 +X 는 접선, +Z 는 옆 축에서 접선 성분을 뺀 방향이다. 어느 평면의 궤도든 같은 식이다.
-            const float3 side      = ( _sideAxis - sample._tangent * _sideAxis.dot( sample._tangent ) ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
-            links[index]._rotation = OrientationUtil::computeEulerFromForwardUp( side, side.cross( sample._tangent ) );
-            links[index]._scale    = _linkScale;
+            const float3 side         = ( _sideAxis - sample._tangent * _sideAxis.dot( sample._tangent ) ).normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
+            listLink[index]._rotation = OrientationUtil::computeEulerFromForwardUp( side, side.cross( sample._tangent ) );
+            listLink[index]._scale    = _linkScale;
         }
-        pLinks->moveInstances( std::move( links ) ); // 링크 메시 · 머티리얼은 인스턴스 메시 컴포넌트의 데이터다
+        pLinks->moveInstances( std::move( listLink ) ); // 링크 메시 · 머티리얼은 인스턴스 메시 컴포넌트의 데이터다
     }
 } // namespace sw
 

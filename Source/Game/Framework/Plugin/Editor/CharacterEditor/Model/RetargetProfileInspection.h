@@ -33,9 +33,9 @@ namespace sw::editor
     /** @brief 프로필 점검 결과입니다(에디터 리타깃 창이 보인다). */
     struct RetargetProfileInspection
     {
-        vector<RetargetChainInspection> _chains{};
-        vector<string>                  _problems{}; ///< 묶지 못하게 하는 까닭(없는 본 · 빈 칸). 하나라도 있으면 저장하지 않는다
-        vector<string>                  _warnings{}; ///< 묶이지만 뜻대로 돌지 않을 곳(뒤집힌 사슬 · 겹친 대상 본 · 짧은 IK 사슬)
+        vector<RetargetChainInspection> _listChain{};
+        vector<string>                  _listProblem{}; ///< 묶지 못하게 하는 까닭(없는 본 · 빈 칸). 하나라도 있으면 저장하지 않는다
+        vector<string>                  _listWarning{}; ///< 묶이지만 뜻대로 돌지 않을 곳(뒤집힌 사슬 · 겹친 대상 본 · 짧은 IK 사슬)
         float32                         _heightRatio{ 0.0f };
         uint32                          _mappedTargetBoneCount{ 0 };
         uint32                          _targetBoneCount{ 0 };
@@ -47,7 +47,7 @@ namespace sw::editor
         [[nodiscard]] static expected<void> inspect( const RetargetProfile& profile, RetargetProfileInspection& outInspection );
         /**
          * @brief 이미 읽어 둔 스켈레톤으로 점검합니다. 편집마다 디스크를 읽지 않게 창이 씁니다. 못 읽은 쪽은 nullptr 입니다.
-         * @return 위와 같습니다. 없는 본은 줄마다 `_problems` 에 담고 오류의 대상(`detail`)에는 첫 줄을 담습니다.
+         * @return 위와 같습니다. 없는 본은 줄마다 `_listProblem` 에 담고 오류의 대상(`detail`)에는 첫 줄을 담습니다.
          */
         [[nodiscard]] static expected<void> inspect( const RetargetProfile& profile, const Skeleton* pSourceSkeleton, const Skeleton* pTargetSkeleton, RetargetProfileInspection& outInspection );
     };

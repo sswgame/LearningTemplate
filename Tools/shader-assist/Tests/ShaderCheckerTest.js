@@ -32,8 +32,8 @@ ${body}`);
 }
 
 function makeChecker(root, command) {
-    const states = [];
-    return { checker: new ShaderChecker(root, (state) => states.push(state), command), states };
+    const listState = [];
+    return { checker: new ShaderChecker(root, (state) => listState.push(state), command), listState };
 }
 
 async function waitUntil(predicate, description) {
@@ -57,7 +57,7 @@ test('a save during a run stops that run and checks both files', async (context)
     const folder = makeFolder(context);
     const logPath = path.join(folder, 'log.txt');
     // 첫 실행은 손자를 띄우고 멈춰 있다. 끊으면 손자도 끝나고 작업 폴더도 지워져야 한다.
-    const { checker, states } = makeChecker(folder, makeFakeCommand(folder, `
+    const { checker, listState } = makeChecker(folder, makeFakeCommand(folder, `
 if (files.length === 1) {
     const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
     fs.writeFileSync(path.join(path.dirname(reportPath), 'left.bin'), 'x');
@@ -72,15 +72,15 @@ if (files.length === 1) {
     checker.request('b.hlsl');
     await checker.running;
     assert.deepEqual([isAlive(pid), isAlive(childPid), fs.existsSync(workFolder)], [false, false, false]);
-    assert.deepEqual(states.map(({ bRunning, reason }) => [bRunning, reason]), [[true, null], [true, null], [false, null]]);
+    assert.deepEqual(listState.map(({ bRunning, reason }) => [bRunning, reason]), [[true, null], [true, null], [false, null]]);
 });
 
 test('dispose stops the run and does not start another', async (context) => {
     const folder = makeFolder(context);
-    const { checker, states } = makeChecker(folder, makeFakeCommand(folder, 'setInterval(() => {}, 1000);'));
+    const { checker, listState } = makeChecker(folder, makeFakeCommand(folder, 'setInterval(() => {}, 1000);'));
     checker.request('a.hlsl');
     await checker.dispose();
-    assert.deepEqual(states.map(({ bRunning }) => bRunning), [true]);
+    assert.deepEqual(listState.map(({ bRunning }) => bRunning), [true]);
 });
 
 test('results replace the last results of the same shaders only, and one header error is one diagnostic', async (context) => {
@@ -93,7 +93,7 @@ test('results replace the last results of the same shaders only, and one header 
         fs.writeFileSync(nextReportPath, JSON.stringify({ sources, unreached: [], diagnostics }));
         checker.request(header);
         await checker.running;
-        return checker.getDiagnostics().map(({ path: filePath, message, sourceList, variantList }) => [path.basename(filePath), message, sourceList.length, variantList.length]);
+        return checker.getDiagnostics().map(({ path: filePath, message, listSource, listVariant }) => [path.basename(filePath), message, listSource.length, listVariant.length]);
     };
     const makeRow = (source, filePath, message) => ({ source, path: filePath, line: 3, column: 2, severity: 'error', message, variants: ['[vk] PSMain (ps)', '[vk] VSMain (vs)'] });
     assert.deepEqual(await check([first, second], [makeRow(first, header, 'x'), makeRow(second, header, 'x'), makeRow(second, second, 'y')]), [['h.hlsli', 'x', 2, 4], ['b.hlsl', 'y', 1, 2]]);
@@ -103,20 +103,20 @@ test('results replace the last results of the same shaders only, and one header 
 });
 
 test('a command that cannot start says why', async (context) => {
-    const { checker, states } = makeChecker(makeFolder(context), ['no-such-command-sw']);
+    const { checker, listState } = makeChecker(makeFolder(context), ['no-such-command-sw']);
     checker.request('a.hlsl');
     await checker.running;
-    assert.match(states[1].reason, /no-such-command-sw/);
+    assert.match(listState[1].reason, /no-such-command-sw/);
     assert.equal(findFailureReason('Traceback\n  File "x"\nValueError: bad\n'), 'ValueError: bad');
 });
 
 const kIsPythonFound = childProcess.spawnSync(kCheckCommand[0], ['--version'], { windowsHide: true }).status === 0;
 
 test('without a built App the real command reports why there is no compile plan', { skip: !kIsPythonFound && 'Python 이 없다' }, async () => {
-    const { checker, states } = makeChecker(kRepositoryRoot, [...kCheckCommand, '--preset', 'No-Such-Preset']);
+    const { checker, listState } = makeChecker(kRepositoryRoot, [...kCheckCommand, '--preset', 'No-Such-Preset']);
     checker.request('Content/any.hlsli');
     await checker.running;
-    assert.match(states[1].reason, /^\[shader-syntax-check\].*No-Such-Preset.*App/);
+    assert.match(listState[1].reason, /^\[shader-syntax-check\].*No-Such-Preset.*App/);
     assert.deepEqual(checker.getDiagnostics(), []);
 });
 
@@ -138,10 +138,10 @@ test('the real command places the error of a temporary shader', { skip: !(kIsPyt
         includeRoots: ['engine/shaders'], engineDefines: [], stages: { ps: { macro: 'SW_SHADER_STAGE_PIXEL', entry: 'PSMain' } }, formats: { vk: { ps: ['dxc', '-T', 'ps_6_0', '-spirv'] } },
         formatDefines: { vk: [] }, wgslFormat: 'web', pixelStage: 'ps', tint: [], requests: [{ source, entry: '', stage: 'ps', defines: ['A=1'], formats: ['vk'] }],
     }));
-    const { checker, states } = makeChecker(kRepositoryRoot, [...kCheckCommand, '--plan', planPath]);
+    const { checker, listState } = makeChecker(kRepositoryRoot, [...kCheckCommand, '--plan', planPath]);
     checker.request(header);   // 헤더를 저장하면 그것을 include 하는 셰이더를 컴파일한다
     await checker.running;
-    assert.equal(states[1].reason, null, states[1].output);
-    assert.deepEqual(checker.getDiagnostics().filter(({ message }) => message.includes('undefined_in')).map(({ path: filePath, line, column, severity, variantList }) => [filePath, line, column, severity, variantList]),
+    assert.equal(listState[1].reason, null, listState[1].output);
+    assert.deepEqual(checker.getDiagnostics().filter(({ message }) => message.includes('undefined_in')).map(({ path: filePath, line, column, severity, listVariant }) => [filePath, line, column, severity, listVariant]),
         [[header, 3, 12, 'error', ['[vk] PSMain (ps) A=1']], [source, 4, 18, 'error', ['[vk] PSMain (ps) A=1']]]);
 });

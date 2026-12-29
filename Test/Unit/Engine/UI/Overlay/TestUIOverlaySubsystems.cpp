@@ -28,9 +28,9 @@ namespace
         config._maxVisibleLineCount = 2;
         config._minDisplay          = Duration::fromSeconds( 2.0 );
         config._readingPerCharacter = Duration::fromSeconds( 0.06 );
-        config._sizeScales[0]     = 0.85f;
-        config._sizeScales[1]     = 1.0f;
-        config._sizeScales[2]     = 1.3f;
+        config._arrSizeScale[0]     = 0.85f;
+        config._arrSizeScale[1]     = 1.0f;
+        config._arrSizeScale[2]     = 1.3f;
         return config;
     }
 
@@ -98,7 +98,7 @@ SW_TEST_CASE( UIScreenServicesTest, CursorAndTooltipOwnerTraverseThePath )
     UITestLeaf&  leaf  = UITestUtil::addLeaf( panel, float2{ 10.0f, 10.0f } );
 
     UIWidgetPath path;
-    path._widgets = { root.getID(), panel.getID(), leaf.getID() };
+    path._listWidget = { root.getID(), panel.getID(), leaf.getID() };
 
     SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Arrow );
     SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == nullptr );
@@ -116,7 +116,7 @@ SW_TEST_CASE( UIScreenServicesTest, CursorAndTooltipOwnerTraverseThePath )
     leaf.setCursorShape( nullopt ); // 다시 부모를 따른다
     SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Hand );
 
-    path._widgets.push_back( kInvalidWidgetID ); // 지난 프레임의 경로에 사라진 위젯이 있어도 건너뛴다
+    path._listWidget.push_back( kInvalidWidgetID ); // 지난 프레임의 경로에 사라진 위젯이 있어도 건너뛴다
     SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &leaf );
 }
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleSettingsMustBeComplete )
     UISubtitleSubsystem service;
     SW_EXPECT_FALSE( service.configure( SubtitleSettings{} ) );
     SubtitleSettings noScale = makeSubtitleTestConfig();
-    noScale._sizeScales[2] = 0.0f;
+    noScale._arrSizeScale[2] = 0.0f;
     SW_EXPECT_FALSE( service.configure( noScale ) );
     SW_EXPECT_TRUE( service.configure( makeSubtitleTestConfig() ) );
     SW_EXPECT_EQUAL( uint32( 2 ), service.getConfig()._maxVisibleLineCount );

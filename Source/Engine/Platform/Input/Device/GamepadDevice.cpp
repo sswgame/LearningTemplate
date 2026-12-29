@@ -46,7 +46,7 @@ namespace sw
         , _hiddenRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
         , _rightMotorSpeed{ 0.0f }
-        , _triggerEffects{}
+        , _arrTriggerEffect{}
         , _triggerDeadzone{ 0.0f }
         , _triggerPressThreshold{ 0.0f }
         , _feedbackOutput{ *this }
@@ -112,10 +112,10 @@ namespace sw
         // 적응형 방아쇠 · 진동이 없는 패드면 낼 것이 없어 결과를 버린다
         if ( _leftMotorSpeed != 0.0f || _rightMotorSpeed != 0.0f )
             (void)_pBackend->setVibration( bSilent ? 0.0f : _leftMotorSpeed, bSilent ? 0.0f : _rightMotorSpeed );
-        for ( uint32 index = 0; index < SW_COUNT_OF( _triggerEffects ); ++index )
+        for ( uint32 index = 0; index < SW_COUNT_OF( _arrTriggerEffect ); ++index )
         {
-            if ( _triggerEffects[index]._mode != GamepadTriggerEffectMode::Off )
-                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), bSilent ? GamepadTriggerEffect{} : _triggerEffects[index] );
+            if ( _arrTriggerEffect[index]._mode != GamepadTriggerEffectMode::Off )
+                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), bSilent ? GamepadTriggerEffect{} : _arrTriggerEffect[index] );
         }
     }
 
@@ -141,7 +141,7 @@ namespace sw
 
     bool GamepadDevice::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
     {
-        _triggerEffects[static_cast<uint32>( trigger )] = effect;
+        _arrTriggerEffect[static_cast<uint32>( trigger )] = effect;
         return canSendOutput() == false || _pBackend->setTriggerEffect( trigger, effect );
     }
 
@@ -426,7 +426,7 @@ namespace sw
         };
         // https://w3c.github.io/gamepad/#remapping — 0 아래 · 1 오른쪽 · 2 왼쪽 · 3 위 얼굴 버튼, 4 · 5 어깨, 8 · 9 가운데 왼쪽 · 오른쪽, 10 · 11 스틱 누름, 12 ~ 15 D패드 위 · 아래 · 왼쪽 · 오른쪽.
         // 엔진 버튼이 없는 번호(6 · 7 방아쇠, 16 홈)는 줄이 없다 — 번호로 바로 짚는 표에 "없음" 칸을 두면 끝 표식이 값으로 샌다.
-        static constexpr IndexButton kButtons[] = {
+        static constexpr IndexButton kArrButton[] = {
             { 0,             GamepadButton::A},
             { 1,             GamepadButton::B},
             { 2,             GamepadButton::X},
@@ -442,7 +442,7 @@ namespace sw
             {14,      GamepadButton::DPadLeft},
             {15,     GamepadButton::DPadRight},
         };
-        for ( const IndexButton& entry : kButtons )
+        for ( const IndexButton& entry : kArrButton )
         {
             if ( entry._index == index )
                 return entry._button;
@@ -462,9 +462,9 @@ namespace sw
         return mask;
     }
 
-    void PlatformGamepadLayout::splitHatAxis( float32 value, bool& bOutNegative, bool& bOutPositive )
+    void PlatformGamepadLayout::splitHatAxis( float32 value, bool& outbNegative, bool& outbPositive )
     {
-        bOutNegative = value <= -kHatThreshold;
-        bOutPositive = value >= kHatThreshold;
+        outbNegative = value <= -kHatThreshold;
+        outbPositive = value >= kHatThreshold;
     }
 } // namespace sw

@@ -67,40 +67,40 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 {
     const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pAssets.get() );
-    vector<ShaderCookRequest> requests;
+    vector<ShaderCookRequest> listRequest;
     // 엔진 도메인만 훑는다(파이프라인 XML 의 전체 화면 패스 기본 셰이더까지 — 전체 콘텐츠의 머티리얼은 느리다)
     const AbsolutePath engineRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "engine" );
-    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, requests ) );
+    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, listRequest ) );
 
     bool                 bGTAOFromPipeline     = false;
     bool                 bTableRequest         = false;
     uint32               weightedRequestCount  = 0;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
-    const vector<string> giPipelines{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
-    const vector<string> defaultAssets{ "engine/definitions/catalogs/engine.defaultassets.xml" };
-    const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& assets )
-    { return ContainerUtil::containsIf( request._origins, [&assets]( const ShaderCookRequest::OriginAssets& pOrigin )
-      { return *pOrigin == assets; } ); };
-    for ( const ShaderCookRequest& request : requests )
+    const vector<string> listGIPipeline{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
+    const vector<string> listDefaultAsset{ "engine/definitions/catalogs/engine.defaultassets.xml" };
+    const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
+    { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
+      { return *pOrigin == listAsset; } ); };
+    for ( const ShaderCookRequest& request : listRequest )
     {
-        SW_EXPECT_FALSE( request._origins.empty() );
+        SW_EXPECT_FALSE( request._listOrigin.empty() );
         // 7) 표지는 컴파일 요청에 없다.
-        for ( const string& define : request._permutations )
+        for ( const string& define : request._listPermutation )
         {
             fixed_string<constant::buffer::kMax512> message;
             formatstring( message, "%# [%#] is cooked with the material tag %# - tags split no shader variant", request._shaderPath, request._entryPoint, define );
             SW_EXPECT_FALSE_MSG( MaterialPermutation::isMaterialTag( define ), message );
         }
         if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
-            bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, giPipelines );
+            bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
         if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
-            bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, defaultAssets );
+            bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
         // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
-        if ( VectorUtil::contains( request._permutations, RenderPassTypeInfo::find( "WeightedTransparent" ).getPassDefine() ) )
+        if ( VectorUtil::contains( request._listPermutation, RenderPassTypeInfo::find( "WeightedTransparent" ).getPassDefine() ) )
         {
             ++weightedRequestCount;
-            SW_EXPECT_TRUE( ContainerUtil::containsIf( request._permutations, []( const string& define )
+            SW_EXPECT_TRUE( ContainerUtil::containsIf( request._listPermutation, []( const string& define )
                                                        { return string_view( define ).substr( 0, 26 ) == "SW_TRANSPARENT_WEIGHT_MAX="; } ) );
         }
     }
@@ -116,17 +116,17 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         SW_REQUIRE_TRUE( info.getPassDefine().empty() == false );
         const string& passDefine = info.getPassDefine();
         uint32       discardVariantCount = 0;
-        for ( const ShaderCookRequest& request : requests )
+        for ( const ShaderCookRequest& request : listRequest )
         {
-            if ( request._stage != ShaderStage::Vertex || VectorUtil::contains( request._permutations, passDefine ) == false )
+            if ( request._stage != ShaderStage::Vertex || VectorUtil::contains( request._listPermutation, passDefine ) == false )
                 continue;
-            const vector<string>& defines  = request._permutations;
-            const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &defines ) ? info.hasMaterialDepthPixelStage( &defines )
-                                                                                               : info.needsFadeDitherPixelStage( &defines );
+            const vector<string>& listDefine  = request._listPermutation;
+            const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &listDefine ) ? info.hasMaterialDepthPixelStage( &listDefine )
+                                                                                               : info.needsFadeDitherPixelStage( &listDefine );
             if ( bNeedsPixel == false )
                 continue;
             ++discardVariantCount;
-            const bool                              bHasPixel = ContainerUtil::containsIf( requests, [&request]( const ShaderCookRequest& other )
+            const bool                              bHasPixel = ContainerUtil::containsIf( listRequest, [&request]( const ShaderCookRequest& other )
                                          { return other._stage == ShaderStage::Pixel && other._permutationHash == request._permutationHash && other._shaderPath == request._shaderPath; } );
             fixed_string<constant::buffer::kMax512> message;
             formatstring( message, "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
@@ -141,32 +141,32 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         const RenderPassTypeInfo* _pInfo{ nullptr };
         string                    _define;
     };
-    vector<MeshPassDefine> meshPassDefines;
-    vector<string>         passShaders; // 6) 머티리얼 셰이더를 쓰지 않는 메시 패스의 기본 셰이더(shadow_depth · highlight_outline)
-    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
+    vector<MeshPassDefine> listMeshPassDefine;
+    vector<string>         listPassShader; // 6) 머티리얼 셰이더를 쓰지 않는 메시 패스의 기본 셰이더(shadow_depth · highlight_outline)
+    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
     {
         if ( info.shouldDrawSceneMeshes() && info.getPassDefine().empty() == false )
-            meshPassDefines.push_back( MeshPassDefine{ &info, info.getPassDefine() } );
+            listMeshPassDefine.push_back( MeshPassDefine{ &info, info.getPassDefine() } );
         const bool bPassShader = info.shouldDrawSceneMeshes() && info.usesMaterialShader() == false && info.hasDefaultShader();
         if ( bPassShader )
-            VectorUtil::addUnique( passShaders, PathUtil::normalizeSeparators( info.findDefaultShader( *pAssets )->get() ) );
+            VectorUtil::addUnique( listPassShader, PathUtil::normalizeSeparators( info.findDefaultShader( *pAssets )->get() ) );
     }
     const string translucentDefine{ kMaterialTranslucentDefine };
     const string passTextureCountDefine = MaterialPermutation::makeTextureCountDefine( 0 ); // 머티리얼 없는 배치의 칸 수(`RenderPassTypeInfo::selectShader`)
     uint32       opaqueListVariantCount  = 0;
     uint32       translucentRequestCount = 0;
-    uint32       qualityRequestCounts[3]{}; // Low · Medium · High
+    uint32       arrQualityRequestCount[3]{}; // Low · Medium · High
     uint32       passShaderRequestCount  = 0;
     uint32       passShaderDitherCount   = 0;
     uint32       passOnlyVariantCount    = 0;
-    for ( const ShaderCookRequest& request : requests )
+    for ( const ShaderCookRequest& request : listRequest )
     {
         // 6) 패스 셰이더의 요청은 머티리얼 변형마다 갈리지 않는다 — 머티리얼에서 받는 것은 깊이 패스의 등장 디더뿐이고 칸 수는 패스의 0 이다.
-        if ( VectorUtil::contains( passShaders, request._shaderPath ) )
+        if ( VectorUtil::contains( listPassShader, request._shaderPath ) )
         {
             ++passShaderRequestCount;
-            passShaderDitherCount += VectorUtil::contains( request._permutations, kAppearanceDitherDefine ) ? 1u : 0u;
-            for ( const string& define : request._permutations )
+            passShaderDitherCount += VectorUtil::contains( request._listPermutation, kAppearanceDitherDefine ) ? 1u : 0u;
+            for ( const string& define : request._listPermutation )
             {
                 const bool bMaterialDefine = StringUtil::startsWith( define, "MATERIAL_" ) && define != passTextureCountDefine;
                 fixed_string<constant::buffer::kMax512> message;
@@ -174,31 +174,31 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
                 SW_EXPECT_FALSE_MSG( bMaterialDefine, message );
             }
         }
-        if ( ContainerUtil::containsIf( request._origins, isMaterialOrigin ) == false )
+        if ( ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
             continue;
-        translucentRequestCount += VectorUtil::contains( request._permutations, translucentDefine ) ? 1u : 0u;
+        translucentRequestCount += VectorUtil::contains( request._listPermutation, translucentDefine ) ? 1u : 0u;
         // 5) 품질 define 은 품질을 읽는다고 적은 머티리얼의 요청에만 있다.
-        const bool bQualitySwitch = MaterialPermutation::hasDefineName( request._permutations, kMaterialQualitySwitchDefine );
-        SW_EXPECT_TRUE_MSG( bQualitySwitch || MaterialPermutation::hasDefineName( request._permutations, "MATERIAL_QUALITY" ) == false, request._shaderPath.c_str() );
+        const bool bQualitySwitch = MaterialPermutation::hasDefineName( request._listPermutation, kMaterialQualitySwitchDefine );
+        SW_EXPECT_TRUE_MSG( bQualitySwitch || MaterialPermutation::hasDefineName( request._listPermutation, "MATERIAL_QUALITY" ) == false, request._shaderPath.c_str() );
         for ( uint32 quality = 0; quality < 3u; ++quality )
         {
             fixed_string<constant::buffer::kMax64> define;
             formatstring( define, "MATERIAL_QUALITY=%#", quality );
-            qualityRequestCounts[quality] += VectorUtil::contains( request._permutations, define.toString() ) ? 1u : 0u;
+            arrQualityRequestCount[quality] += VectorUtil::contains( request._listPermutation, define.toString() ) ? 1u : 0u;
         }
-        for ( const MeshPassDefine& meshPass : meshPassDefines )
+        for ( const MeshPassDefine& meshPass : listMeshPassDefine )
         {
-            if ( VectorUtil::contains( request._permutations, meshPass._define ) == false )
+            if ( VectorUtil::contains( request._listPermutation, meshPass._define ) == false )
                 continue;
             opaqueListVariantCount += meshPass._pInfo->usesTransparentBatch() ? 0u : 1u;
             fixed_string<constant::buffer::kMax512> message;
             formatstring( message, "%# is cooked for the pass define %# although that pass never draws this material's batch list", request._shaderPath, meshPass._define );
-            SW_EXPECT_TRUE_MSG( meshPass._pInfo->shouldDrawBatchListOf( &request._permutations ), message );
+            SW_EXPECT_TRUE_MSG( meshPass._pInfo->shouldDrawBatchListOf( &request._listPermutation ), message );
             // 8) 엔진 슬롯이 없는 종류의 변형은 출처 묶음마다 그 패스를 선언한 파이프라인이 있다.
             if ( meshPass._pInfo->hasEngineGraphicsSlot( true ) )
                 continue;
             ++passOnlyVariantCount;
-            for ( const ShaderCookRequest::OriginAssets& pOrigin : request._origins )
+            for ( const ShaderCookRequest::OriginAssets& pOrigin : request._listOrigin )
             {
                 const bool bFromPipeline = ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".xml" ); } );
                 formatstring( message, "%# with the pass define %# is cooked without a pipeline origin - no pipeline pass draws it", request._shaderPath, meshPass._define );
@@ -212,8 +212,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_EXPECT_TRUE( passShaderDitherCount > 0u ); // 깊이 패스의 등장 디더 변형은 남는다(3 의 픽셀 스테이지 짝)
     SW_EXPECT_TRUE( passOnlyVariantCount > 0u );  // 디퍼드 파이프라인의 G버퍼 변형 — 없으면 8) 이 아무것도 보지 않았다
     // 품질을 읽는 엔진 머티리얼(물 · 텍스처 PBR, 에셋 품질 High)은 Low 부터 에셋 품질까지 단계마다 굽는다.
-    SW_EXPECT_TRUE( qualityRequestCounts[2] > 0u );
-    SW_EXPECT_TRUE( qualityRequestCounts[0] >= qualityRequestCounts[1] && qualityRequestCounts[1] >= qualityRequestCounts[2] );
+    SW_EXPECT_TRUE( arrQualityRequestCount[2] > 0u );
+    SW_EXPECT_TRUE( arrQualityRequestCount[0] >= arrQualityRequestCount[1] && arrQualityRequestCount[1] >= arrQualityRequestCount[2] );
 
     uint32 shaderFieldCount = 0;
     for ( const PropertyInfo& property : EngineDefaultAssets::StaticType()->getProperties() )
@@ -226,7 +226,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         SW_REQUIRE_NOT_NULL( pPath );
         const string normPath = PathUtil::normalizeSeparators( pPath->get() );
         bool         bCooked  = false;
-        for ( const ShaderCookRequest& request : requests )
+        for ( const ShaderCookRequest& request : listRequest )
         {
             bCooked = bCooked || request._shaderPath == normPath;
         }
@@ -244,34 +244,34 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
  */
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
-    vector<ShaderCookRequest> requests;
+    vector<ShaderCookRequest> listRequest;
     const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
-    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, requests ) );
+    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     uint32         tessellatedVertexCount = 0;
-    vector<string> tessellatedShaders;
-    for ( const ShaderCookRequest& request : requests )
+    vector<string> listTessellatedShader;
+    for ( const ShaderCookRequest& request : listRequest )
     {
         // 레이아웃 리플렉션 변형(파이프라인 스테이지 없음)의 VS 도 뺀다 — 그 VS 도 Tint 가 옮기지 못한다.
         const bool bLayoutVertex = request._stage == ShaderStage::Vertex && request._pipelineStages == ShaderStageFlag::None;
-        if ( bLayoutVertex && MaterialPermutation::hasDefineName( request._permutations, kMaterialDisplacementDefine ) )
+        if ( bLayoutVertex && MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) )
             SW_EXPECT_TRUE( request._bMaterialTessellation != SW_FALSE );
         if ( request._bMaterialTessellation == SW_FALSE )
             continue;
-        SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( request._permutations, kMaterialDisplacementDefine ) );
+        SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) );
         const ShaderStageFlag stages = ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages;
         SW_EXPECT_TRUE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::DirectX12, stages, true ) );
         SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::OpenGL, stages, true ) );
         SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::WebGPU, stages, true ) );
         if ( request._stage == ShaderStage::Vertex )
             ++tessellatedVertexCount;
-        VectorUtil::addUnique( tessellatedShaders, request._shaderPath );
+        VectorUtil::addUnique( listTessellatedShader, request._shaderPath );
     }
     SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
     // 같은 머티리얼 셰이더의 변위 VS 는 리플렉션용 레이아웃 변형까지 모두 표시를 든다.
-    for ( const ShaderCookRequest& request : requests )
+    for ( const ShaderCookRequest& request : listRequest )
     {
-        const bool bDisplacementVertex = request._stage == ShaderStage::Vertex && MaterialPermutation::hasDefineName( request._permutations, kMaterialDisplacementDefine );
-        if ( bDisplacementVertex && VectorUtil::contains( tessellatedShaders, request._shaderPath ) )
+        const bool bDisplacementVertex = request._stage == ShaderStage::Vertex && MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine );
+        if ( bDisplacementVertex && VectorUtil::contains( listTessellatedShader, request._shaderPath ) )
             SW_EXPECT_TRUE( request._bMaterialTessellation != SW_FALSE );
     }
 }
@@ -285,40 +285,40 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
  */
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
-    vector<ShaderCookRequest> requests;
+    vector<ShaderCookRequest> listRequest;
     const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
-    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, requests ) );
+    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     uint32 materialRequestCount = 0;
-    for ( const ShaderCookRequest& request : requests )
+    for ( const ShaderCookRequest& request : listRequest )
     {
-        if ( ContainerUtil::containsIf( request._origins, isMaterialOrigin ) == false )
+        if ( ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
             continue;
         ++materialRequestCount;
         fixed_string<constant::buffer::kMax512> message;
         formatstring( message, "%# [%#] is requested for a material without %#", request._shaderPath, request._entryPoint, kMaterialTextureCountDefine );
-        SW_EXPECT_TRUE_MSG( MaterialPermutation::hasDefineName( request._permutations, kMaterialTextureCountDefine ), message );
+        SW_EXPECT_TRUE_MSG( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialTextureCountDefine ), message );
     }
     SW_EXPECT_TRUE( materialRequestCount > 0u );
 
-    vector<AbsolutePath> materialFiles;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( displacementRoot, ".material", materialFiles, ScanDepth::Recursive ) );
-    SW_REQUIRE_TRUE( materialFiles.empty() == false );
+    vector<AbsolutePath> listMaterialFile;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( displacementRoot, ".material", listMaterialFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
     uint32 displacementLayoutCount = 0;
-    for ( const AbsolutePath& materialFile : materialFiles )
+    for ( const AbsolutePath& materialFile : listMaterialFile )
     {
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromFile( materialFile ), materialFile.str().c_str() );
         if ( material->getShaderPath().empty() )
             continue;
-        const vector<string> layoutDefines = material->getShaderLayoutDefines();
-        const bool           bLayoutCooked    = ContainerUtil::containsIf( requests, [&material, &layoutDefines]( const ShaderCookRequest& request )
-                                                               { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Pixel && request._permutations == layoutDefines; } );
+        const vector<string> listLayoutDefine = material->getShaderLayoutDefines();
+        const bool           bLayoutCooked    = ContainerUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
+                                                               { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Pixel && request._listPermutation == listLayoutDefine; } );
         SW_EXPECT_TRUE_MSG( bLayoutCooked, materialFile.str().c_str() );
-        if ( MaterialPermutation::hasDefineName( layoutDefines, kMaterialDisplacementDefine ) == false )
+        if ( MaterialPermutation::hasDefineName( listLayoutDefine, kMaterialDisplacementDefine ) == false )
             continue;
         ++displacementLayoutCount;
-        const bool bVertexTessellated = ContainerUtil::containsIf( requests, [&material, &layoutDefines]( const ShaderCookRequest& request )
-                                                                   { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Vertex && request._permutations == layoutDefines && request._bMaterialTessellation == SW_TRUE; } );
+        const bool bVertexTessellated = ContainerUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
+                                                                   { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Vertex && request._listPermutation == listLayoutDefine && request._bMaterialTessellation == SW_TRUE; } );
         SW_EXPECT_TRUE_MSG( bVertexTessellated, materialFile.str().c_str() );
     }
     SW_EXPECT_TRUE( displacementLayoutCount > 0u );
@@ -344,14 +344,14 @@ SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentR
     };
     const auto countUses = [&]( ShaderRequestUse use )
     {
-        vector<ShaderCookRequest> requests;
-        SW_EXPECT_TRUE( ShaderCookRequestCollector::collectAllRequests( developmentRoot, requests, use ) );
+        vector<ShaderCookRequest> listRequest;
+        SW_EXPECT_TRUE( ShaderCookRequestCollector::collectAllRequests( developmentRoot, listRequest, use ) );
         UseCount count;
-        for ( const ShaderCookRequest& request : requests )
+        for ( const ShaderCookRequest& request : listRequest )
         {
-            const bool bMaterial = ContainerUtil::containsIf( request._origins, isMaterialOrigin );
-            const bool bViewMode = ContainerUtil::containsIf( request._permutations, []( const string& define ) { return StringUtil::startsWith( define, "SW_VIEWMODE_" ); } );
-            count._messageMaterial += bMaterial && MaterialPermutation::hasDefineName( request._permutations, kGPUMessagesDefine ) ? 1u : 0u;
+            const bool bMaterial = ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin );
+            const bool bViewMode = ContainerUtil::containsIf( request._listPermutation, []( const string& define ) { return StringUtil::startsWith( define, "SW_VIEWMODE_" ); } );
+            count._messageMaterial += bMaterial && MaterialPermutation::hasDefineName( request._listPermutation, kGPUMessagesDefine ) ? 1u : 0u;
             count._viewModeMaterial += bMaterial && bViewMode ? 1u : 0u;
             count._viewModeEngine += bMaterial == false && bViewMode ? 1u : 0u;
             count._editorUI += request._shaderPath == "editor/shaders/imgui.hlsl" ? 1u : 0u;

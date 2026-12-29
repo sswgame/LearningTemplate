@@ -12,13 +12,13 @@ using namespace sw;
 
 SW_TEST_CASE( StringUtilSplitTest, ForEachLineStripsCarriageReturnAndKeepsEmptyLines )
 {
-    vector<string> lines;
+    vector<string> listLine;
     StringUtil::forEachLine( "a\r\n\nb\n", [&]( string_view line )
-    { lines.push_back( string( line ) ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), lines.size() );
-    SW_EXPECT_TRUE( lines[0] == "a" );
-    SW_EXPECT_TRUE( lines[1].empty() );
-    SW_EXPECT_TRUE( lines[2] == "b" );
+    { listLine.push_back( string( line ) ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listLine.size() );
+    SW_EXPECT_TRUE( listLine[0] == "a" );
+    SW_EXPECT_TRUE( listLine[1].empty() );
+    SW_EXPECT_TRUE( listLine[2] == "b" );
 
     uint32 count = 0;
     StringUtil::forEachLine( "", [&]( string_view )
@@ -73,13 +73,13 @@ SW_TEST_CASE( StringUtilSplitTest, TrimCharsRemovesOnlyGivenCharacters )
 
 SW_TEST_CASE( StringUtilSplitTest, ForEachTokenSkipsEmptyTokensAndStops )
 {
-    vector<string> tokens;
+    vector<string> listToken;
     StringUtil::forEachToken( ",,Spring, Fall;;Winter ", ",; ", [&]( string_view token )
-    { tokens.push_back( string( token ) ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), tokens.size() );
-    SW_EXPECT_TRUE( tokens[0] == "Spring" );
-    SW_EXPECT_TRUE( tokens[1] == "Fall" );
-    SW_EXPECT_TRUE( tokens[2] == "Winter" );
+    { listToken.push_back( string( token ) ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listToken.size() );
+    SW_EXPECT_TRUE( listToken[0] == "Spring" );
+    SW_EXPECT_TRUE( listToken[1] == "Fall" );
+    SW_EXPECT_TRUE( listToken[2] == "Winter" );
 
     uint32 count = 0;
     StringUtil::forEachToken( "a b c", " ", [&]( string_view token )
@@ -100,12 +100,12 @@ SW_TEST_CASE( StringUtilSplitTest, TakeTokenKeepsTrailingEmptyTokenAndHonorsQuot
     SW_EXPECT_TRUE( token.empty() ); // 구분자 뒤의 빈 토큰도 토큰이다(`split` 과 같다)
     SW_EXPECT_FALSE( StringUtil::takeToken( "a,", cursor, ",", {}, token ) );
 
-    vector<string> tokens;
+    vector<string> listToken;
     StringUtil::forEachToken( R"( x , "y, z" ,, )", ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"' }, [&]( string_view value )
-    { tokens.push_back( string( value ) ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), tokens.size() );
-    SW_EXPECT_TRUE( tokens[0] == "x" );
-    SW_EXPECT_TRUE( tokens[1] == "\"y, z\"" );
+    { listToken.push_back( string( value ) ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listToken.size() );
+    SW_EXPECT_TRUE( listToken[0] == "x" );
+    SW_EXPECT_TRUE( listToken[1] == "\"y, z\"" );
 }
 
 SW_TEST_CASE( StringUtilSplitTest, SplitOnceKeepsBothSidesAsIsAndJoinSeparatesOnlyBetween )
@@ -117,27 +117,27 @@ SW_TEST_CASE( StringUtilSplitTest, SplitOnceKeepsBothSidesAsIsAndJoinSeparatesOn
     SW_EXPECT_FALSE( StringUtil::trySplitOnce( "abc", ':', left, right ) );
     SW_EXPECT_TRUE( left == " a " ); // 실패하면 출력은 그대로다
 
-    const vector<string> names{ "x", "y", "z" };
-    SW_EXPECT_TRUE( StringUtil::join( names, ", " ) == "x, y, z" );
+    const vector<string> listName{ "x", "y", "z" };
+    SW_EXPECT_TRUE( StringUtil::join( listName, ", " ) == "x, y, z" );
     SW_EXPECT_TRUE( StringUtil::join( vector<string>{}, ", " ).empty() );
 }
 
 SW_TEST_CASE( StringUtilSplitTest, ParseExactFloatsRequiresExactCountOfNumbers )
 {
-    float32 values[3]{ 9.0f, 9.0f, 9.0f };
-    SW_EXPECT_TRUE( StringUtil::parseExactFloats( "(1, 0.5 -2)", " ,()", values, 3 ) );
-    SW_EXPECT_NEAR( 1.0f, values[0], 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, values[1], 1e-6f );
-    SW_EXPECT_NEAR( -2.0f, values[2], 1e-6f );
+    float32 arrValue[3]{ 9.0f, 9.0f, 9.0f };
+    SW_EXPECT_TRUE( StringUtil::parseExactFloats( "(1, 0.5 -2)", " ,()", arrValue, 3 ) );
+    SW_EXPECT_NEAR( 1.0f, arrValue[0], 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, arrValue[1], 1e-6f );
+    SW_EXPECT_NEAR( -2.0f, arrValue[2], 1e-6f );
 
     // 실패하면 출력은 그대로다: 남는 토큰(숫자든 아니든) · 모자란 토큰 · 숫자 아닌 토큰 · 빈 글.
-    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "4 5 6 7", " ", values, 3 ) );
-    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "4 5 6 x", " ", values, 3 ) );
-    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "4 5", " ", values, 3 ) );
-    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "8 x 9", " ", values, 3 ) );
-    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "", " ", values, 3 ) );
-    SW_EXPECT_NEAR( 1.0f, values[0], 1e-6f );
-    SW_EXPECT_NEAR( -2.0f, values[2], 1e-6f );
+    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "4 5 6 7", " ", arrValue, 3 ) );
+    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "4 5 6 x", " ", arrValue, 3 ) );
+    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "4 5", " ", arrValue, 3 ) );
+    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "8 x 9", " ", arrValue, 3 ) );
+    SW_EXPECT_FALSE( StringUtil::parseExactFloats( "", " ", arrValue, 3 ) );
+    SW_EXPECT_NEAR( 1.0f, arrValue[0], 1e-6f );
+    SW_EXPECT_NEAR( -2.0f, arrValue[2], 1e-6f );
 }
 
 SW_TEST_FILE_END()

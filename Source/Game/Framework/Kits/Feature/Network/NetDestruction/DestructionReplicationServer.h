@@ -182,7 +182,7 @@ namespace sw
         PROPERTY()
         DestructionEventPayload _event{};
         PROPERTY( MaxCount = 1 )
-        vector<DestructionExactPoseNetState> _groupPoses{}; ///< 떨어진 덩어리를 맞힌 이벤트면 맞기 직전의 그 덩어리 자세 하나
+        vector<DestructionExactPoseNetState> _listGroupPose{}; ///< 떨어진 덩어리를 맞힌 이벤트면 맞기 직전의 그 덩어리 자세 하나
     };
 
     /** @brief 멈춘 덩어리 하나의 자세입니다. */
@@ -217,9 +217,9 @@ namespace sw
         PROPERTY()
         uint32 _serverTick{ 0 };
         PROPERTY( MaxCount = NetDestructionLimit::kMaxPoseCount )
-        vector<DestructionRestPose> _rests{};
+        vector<DestructionRestPose> _listRest{};
         PROPERTY( MaxCount = NetDestructionLimit::kMaxPoseCount )
-        vector<DestructionMovingPose> _movingList{};
+        vector<DestructionMovingPose> _listMoving{};
     };
 
     /** @brief 파괴 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
@@ -302,7 +302,7 @@ namespace sw
 
         struct Entry
         {
-            vector<ChunkSendState>                  _chunks{};
+            vector<ChunkSendState>                  _listChunk{};
             TComponentHandle<FractureBaseComponent> _component{};
             NetObjectID                             _netID{ 0 };
             uint32                                  _sentEventCount{ 0 };
@@ -338,25 +338,25 @@ namespace sw
          * @details 멈춘 자세(@p bRest)는 비트 그대로, 움직이는 자세는 양자화해서 쓴다. 예산(`NetBodyBudget`)에 들지 않는 자세는 다음 메시지로 넘긴다.
          *          실을 수 없는 자세(선언 범위 밖)는 빼고 `_outOfRangePoseCount` 에 센다.
          */
-        void sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& poses, bool bRest, bool bReliable, uint32 serverTick );
+        void sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& listPose, bool bRest, bool bReliable, uint32 serverTick );
         void sendHash( const Entry& entry, const FractureBaseComponent& component );
         /** @brief 쓴 메시지를 서술자에 묶인 채널(시작에서 정했다)로 모두에게 보내고 보낸 수를 통계에 더합니다. 신뢰 창이 찬 연결은 거절로 센다. */
         int32 broadcastMessage();
 
     private:
-        vector<Entry>                                            _entries;
-        vector<Request>                                          _requests;        ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        unordered_map<NetObjectID, size_t>                       _entryIndexMap;   ///< netID → `_entries` 칸(사라진 오브젝트를 지우면 다시 적는다)
-        unordered_map<int32, unordered_map<NetObjectID, size_t>> _requestIndexMap; ///< 연결 → netID → `_requests` 칸. 보내는 차례는 목록이 지킨다
+        vector<Entry>                                            _listEntry;
+        vector<Request>                                          _listRequest;     ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        unordered_map<NetObjectID, size_t>                       _mapEntryIndex;   ///< netID → `_listEntry` 칸(사라진 오브젝트를 지우면 다시 적는다)
+        unordered_map<int32, unordered_map<NetObjectID, size_t>> _mapRequestIndex; ///< 연결 → netID → `_listRequest` 칸. 보내는 차례는 목록이 지킨다
         /** @brief 연결 → netID → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
-        unordered_map<int32, unordered_map<NetObjectID, uint32>> _sentSnapshotTickMap;
-        unordered_map<NetObjectID, vector<uint8>>                _tickSnapshotMap; ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
-        // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_keepScratchList` 는 끝에서 `Entry::_chunks` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
-        vector<FractureGroupPose>        _poseScratchList;
-        vector<const FractureGroupPose*> _movingScratchList;
-        vector<const FractureGroupPose*> _restScratchList;
-        vector<const FractureGroupPose*> _restRepeatScratchList;
-        vector<ChunkSendState>           _keepScratchList;
+        unordered_map<int32, unordered_map<NetObjectID, uint32>> _mapSentSnapshotTick;
+        unordered_map<NetObjectID, vector<uint8>>                _mapTickSnapshot; ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
+        // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_listKeepScratch` 는 끝에서 `Entry::_listChunk` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
+        vector<FractureGroupPose>        _listPoseScratch;
+        vector<const FractureGroupPose*> _listMovingScratch;
+        vector<const FractureGroupPose*> _listRestScratch;
+        vector<const FractureGroupPose*> _listRestRepeatScratch;
+        vector<ChunkSendState>           _listKeepScratch;
         DestructionReplicationDesc       _settings;
         DestructionReplicationStats      _stats;
         NetMessageWriter                 _writer;
@@ -427,9 +427,9 @@ namespace sw
 
         struct Entry
         {
-            vector<BufferedEvent>                   _futureEvents{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트(번호 오름차순). 번호 순서로 이어서 적용한다
-            vector<HashCheck>                       _hashChecks{};
-            vector<ChunkTrack>                      _chunks{};
+            vector<BufferedEvent>                   _listFutureEvent{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트(번호 오름차순). 번호 순서로 이어서 적용한다
+            vector<HashCheck>                       _listHashCheck{};
+            vector<ChunkTrack>                      _listChunk{};
             TComponentHandle<FractureBaseComponent> _component{};
             NetObjectID                             _netID{ 0 };
             uint32                                  _nextEventIndex{ 0 };
@@ -456,8 +456,8 @@ namespace sw
         [[nodiscard]] bool sendSnapshotRequest( const Entry& entry );
 
     private:
-        vector<Entry>                      _entries;
-        unordered_map<NetObjectID, size_t> _entryIndexMap; ///< netID → `_entries` 칸(메시지마다 목록을 훑지 않는다)
+        vector<Entry>                      _listEntry;
+        unordered_map<NetObjectID, size_t> _mapEntryIndex; ///< netID → `_listEntry` 칸(메시지마다 목록을 훑지 않는다)
         DestructionReplicationDesc         _settings;
         DestructionReplicationStats        _stats;
         NetMessageWriter                   _writer;

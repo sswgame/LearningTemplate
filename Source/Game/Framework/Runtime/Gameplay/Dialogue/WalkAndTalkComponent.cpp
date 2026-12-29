@@ -76,11 +76,11 @@ namespace sw
         pSelf->setLocalPosition( sample._position );
         pSelf->setLocalRotation( OrientationUtil::computeEulerFromForwardUp( sample._tangent, float3{ 0.0f, 1.0f, 0.0f } ) );
 
-        const bool bLineDue = _nextLine < static_cast<uint32>( _lines.size() ) && _distance >= static_cast<float32>( _nextLine ) * _lineSpacing;
+        const bool bLineDue = _nextLine < static_cast<uint32>( _listLine.size() ) && _distance >= static_cast<float32>( _nextLine ) * _lineSpacing;
         if ( bLineDue == false )
             return;
         if ( ISubtitleSink* const pSink = GameInstanceSubsystem::findSubsystem<ISubtitleSink>() )
-            (void)pSink->postSubtitle( _speaker, _lines[_nextLine], Duration::zero() );
+            (void)pSink->postSubtitle( _speaker, _listLine[_nextLine], Duration::zero() );
         ++_nextLine;
     }
 } // namespace sw

@@ -75,7 +75,7 @@ namespace sw::editor
 
         /** @brief 런타임 로더가 읽은 채보입니다(마디선 · 판정 수 · 곡 길이). `getLaneCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
         const RhythmChart&           getChart() const { return _runtime; }
-        const vector<RhythmNoteRow>& getNoteRows() const { return _notes; }
+        const vector<RhythmNoteRow>& getNoteRows() const { return _listNote; }
         /** @brief 레인 수입니다. 읽지 못한 문서는 0 입니다. */
         int32  getLaneCount() const { return isRuntimeLoaded() ? _runtime.getLaneCount() : 0; }
         uint32 getLongNoteCount() const;
@@ -100,7 +100,7 @@ namespace sw::editor
         [[nodiscard]] bool setLongNote( uint32 note, bool bLong );
 
         /** @brief 빠르기 표지(변속 · 정지 · 변박)입니다. 번호는 이 목록의 번호다. */
-        const vector<RhythmTimingRow>& getTimingRows() const { return _timings; }
+        const vector<RhythmTimingRow>& getTimingRows() const { return _listTiming; }
         /** @brief 빠르기 표지 종류의 수입니다. 시간축은 종류마다 한 행을 둔다 — 종류와 그 차례는 모델의 표 하나에서 온다. */
         static uint32 getTimingTypeCount();
         /** @brief 차례 @p index 의 빠르기 표지 종류입니다(@p index 는 `getTimingTypeCount` 보다 작다). */
@@ -137,8 +137,8 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        vector<RhythmNoteRow>   _notes;              ///< 노트(문서 순서)
-        vector<RhythmTimingRow> _timings;            ///< 빠르기 표지(종류 순, 같은 종류는 문서 순서)
+        vector<RhythmNoteRow>   _listNote;           ///< 노트(문서 순서)
+        vector<RhythmTimingRow> _listTiming;         ///< 빠르기 표지(종류 순, 같은 종류는 문서 순서)
         uint8                   _bPreviewActive : 1; ///< 미리 듣기를 시작했고 아직 끝나지 않았다
         uint8                   _bPreviewHeard  : 1; ///< 미리 듣기의 음악이 흐르는 것을 한 번이라도 보았다(끝남과 "아직 시작 전" 을 가른다)
     };

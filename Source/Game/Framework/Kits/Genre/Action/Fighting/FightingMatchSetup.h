@@ -25,9 +25,9 @@ namespace sw
     public:
         static constexpr int32 kTeamCount = 2;
 
-        hashed_string _pickedStage{};              ///< 투표로 정한 무대. 비어 있으면 씬의 규칙
-        hashed_string _pickedIDs[kTeamCount]{};    ///< 밴픽으로 고른 캐릭터. 비어 있으면 씬의 캐릭터
-        hashed_string _pickedStyles[kTeamCount]{}; ///< 고른 시작 스타일(장비 id). 비어 있으면 캐릭터의 첫 스타일
+        hashed_string _pickedStage{};                ///< 투표로 정한 무대. 비어 있으면 씬의 규칙
+        hashed_string _arrPickedID[kTeamCount]{};    ///< 밴픽으로 고른 캐릭터. 비어 있으면 씬의 캐릭터
+        hashed_string _arrPickedStyle[kTeamCount]{}; ///< 고른 시작 스타일(장비 id). 비어 있으면 캐릭터의 첫 스타일
 
         /**
          * @brief 처음부터 엽니다. 차례 글이 비면 그 단계는 없고, 차례 글이 틀렸거나 후보가 모자라면 오류를 남기고 false 입니다.
@@ -75,13 +75,13 @@ namespace sw
     private:
         const FighterCatalog* _pCatalog{ nullptr };
         FightingRules         _rules{};
-        hashed_string         _defaultIDs[kTeamCount]{};
+        hashed_string         _arrDefaultID[kTeamCount]{};
         optional<DraftState>  _stageDraft{};
         optional<DraftState>  _fighterDraft{};
         optional<DraftState>  _styleDraft{}; ///< `_styleTeam` 한 쪽의 고르기(팀 하나짜리 차례표)
-        vector<hashed_string> _stageIDs{};
-        vector<hashed_string> _fighterIDs{};
-        vector<hashed_string> _styleIDs{};
+        vector<hashed_string> _listStageID{};
+        vector<hashed_string> _listFighterID{};
+        vector<hashed_string> _listStyleID{};
         Duration              _turnDuration{};
         int32                 _styleTeam{ 0 };
         uint32                _seed{ 1 };

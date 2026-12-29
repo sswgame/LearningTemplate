@@ -45,39 +45,39 @@ namespace
 
 SW_TEST_CASE( TileMapViewModelCellTest, LineVisitsEveryCellBetweenTheEnds )
 {
-    vector<int2> cells;
-    TileMapViewModel::collectLineCells( int2{ 2, 2 }, int2{ 2, 2 }, cells );
-    SW_EXPECT_EQUAL( size_t{ 1 }, cells.size() );
+    vector<int2> listCell;
+    TileMapViewModel::collectLineCells( int2{ 2, 2 }, int2{ 2, 2 }, listCell );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listCell.size() );
 
-    TileMapViewModel::collectLineCells( int2{ 0, 0 }, int2{ 3, 0 }, cells );
-    SW_EXPECT_EQUAL( size_t{ 4 }, cells.size() );
+    TileMapViewModel::collectLineCells( int2{ 0, 0 }, int2{ 3, 0 }, listCell );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
 
-    TileMapViewModel::collectLineCells( int2{ 3, 3 }, int2{ 0, 0 }, cells );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, cells.size() );
-    SW_EXPECT_EQUAL( 3, cells[0]._x );
-    SW_EXPECT_EQUAL( 0, cells[3]._y );
+    TileMapViewModel::collectLineCells( int2{ 3, 3 }, int2{ 0, 0 }, listCell );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listCell.size() );
+    SW_EXPECT_EQUAL( 3, listCell[0]._x );
+    SW_EXPECT_EQUAL( 0, listCell[3]._y );
 
     // 이웃한 칸끼리 이어져 구멍이 없다.
-    TileMapViewModel::collectLineCells( int2{ -2, 5 }, int2{ 7, -1 }, cells );
-    SW_EXPECT_EQUAL( -2, cells.front()._x );
-    SW_EXPECT_EQUAL( -1, cells.back()._y );
-    for ( size_t index = 1; index < cells.size(); ++index )
+    TileMapViewModel::collectLineCells( int2{ -2, 5 }, int2{ 7, -1 }, listCell );
+    SW_EXPECT_EQUAL( -2, listCell.front()._x );
+    SW_EXPECT_EQUAL( -1, listCell.back()._y );
+    for ( size_t index = 1; index < listCell.size(); ++index )
     {
-        const int32 stepX = cells[index]._x - cells[index - 1]._x;
-        const int32 stepY = cells[index]._y - cells[index - 1]._y;
+        const int32 stepX = listCell[index]._x - listCell[index - 1]._x;
+        const int32 stepY = listCell[index]._y - listCell[index - 1]._y;
         SW_EXPECT_TRUE( -1 <= stepX && stepX <= 1 && -1 <= stepY && stepY <= 1 );
     }
 }
 
 SW_TEST_CASE( TileMapViewModelCellTest, RectIsClippedToTheMapAndAcceptsAnyCorners )
 {
-    vector<int2> cells;
-    TileMapViewModel::collectRectCells( int2{ 2, 2 }, int2{ 1, 1 }, 8, 8, cells );
-    SW_EXPECT_EQUAL( size_t{ 4 }, cells.size() );
-    TileMapViewModel::collectRectCells( int2{ -5, -5 }, int2{ 100, 0 }, 3, 3, cells );
-    SW_EXPECT_EQUAL( size_t{ 3 }, cells.size() );
-    TileMapViewModel::collectRectCells( int2{ 9, 9 }, int2{ 10, 10 }, 3, 3, cells );
-    SW_EXPECT_TRUE( cells.empty() );
+    vector<int2> listCell;
+    TileMapViewModel::collectRectCells( int2{ 2, 2 }, int2{ 1, 1 }, 8, 8, listCell );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
+    TileMapViewModel::collectRectCells( int2{ -5, -5 }, int2{ 100, 0 }, 3, 3, listCell );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listCell.size() );
+    TileMapViewModel::collectRectCells( int2{ 9, 9 }, int2{ 10, 10 }, 3, 3, listCell );
+    SW_EXPECT_TRUE( listCell.empty() );
 }
 
 SW_TEST_CASE( TileMapViewModelCellTest, FloodFillStopsAtOtherValuesAndEdges )
@@ -85,16 +85,16 @@ SW_TEST_CASE( TileMapViewModelCellTest, FloodFillStopsAtOtherValuesAndEdges )
     // 1 1 0
     // 0 1 0
     // 1 0 0   왼쪽 아래 1 은 대각선이라 이어지지 않는다
-    const vector<uint64> values = { 1, 1, 0, 0, 1, 0, 1, 0, 0 };
-    vector<int2>         cells;
-    TileMapViewModel::collectFloodFillCells( values, 3, 3, int2{ 0, 0 }, cells );
-    SW_EXPECT_EQUAL( size_t{ 3 }, cells.size() );
-    TileMapViewModel::collectFloodFillCells( values, 3, 3, int2{ 2, 2 }, cells );
-    SW_EXPECT_EQUAL( size_t{ 4 }, cells.size() );
-    TileMapViewModel::collectFloodFillCells( values, 3, 3, int2{ 3, 0 }, cells );
-    SW_EXPECT_TRUE( cells.empty() );
-    TileMapViewModel::collectFloodFillCells( values, 4, 3, int2{ 0, 0 }, cells ); // 크기가 맞지 않는 값 목록
-    SW_EXPECT_TRUE( cells.empty() );
+    const vector<uint64> listValue = { 1, 1, 0, 0, 1, 0, 1, 0, 0 };
+    vector<int2>         listCell;
+    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 0, 0 }, listCell );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listCell.size() );
+    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 2, 2 }, listCell );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
+    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 3, 0 }, listCell );
+    SW_EXPECT_TRUE( listCell.empty() );
+    TileMapViewModel::collectFloodFillCells( listValue, 4, 3, int2{ 0, 0 }, listCell ); // 크기가 맞지 않는 값 목록
+    SW_EXPECT_TRUE( listCell.empty() );
 }
 
 SW_TEST_CASE( TileMapViewModelCellTest, CellUnderThePointerFloorsTowardNegative )
@@ -149,12 +149,12 @@ SW_TEST_CASE( TileMapViewModelTest, VisualBrushReportsOnlyRealChanges )
     document.setErase( false );
     document.editPaintHeight() = 3;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( document.getMap()._visualList[0]._height ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( document.getMap()._listVisual[0]._height ) );
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
 
     document.setErase( true ); // 지우기는 새 칸의 값으로 되돌린다
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( document.getMap()._visualList[0]._height ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( document.getMap()._listVisual[0]._height ) );
 }
 
 // 칸은 0..255 를 받는다 - 그대로 자르면 -1 이 255, 300 이 44 가 됐다.
@@ -166,8 +166,8 @@ SW_TEST_CASE( TileMapViewModelTest, VisualBrushClampsHeightAndAtlas )
     document.editPaintHeight() = 300;
     document.editAtlasID()     = -1;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
-    SW_EXPECT_EQUAL( 255, static_cast<int32>( document.getMap()._visualList[0]._height ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( document.getMap()._visualList[0]._atlasID ) );
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( document.getMap()._listVisual[0]._height ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( document.getMap()._listVisual[0]._atlasID ) );
 }
 
 // 스포이트로 집어 다시 칠해도 틴트가 줄어들지 않는다 - 내림이면 칠할 때마다 한 단계씩 어두워졌다.
@@ -180,7 +180,7 @@ SW_TEST_CASE( TileMapViewModelTest, PickedTintPaintsTheSameBytes )
     {
         document.editTint()[0] = static_cast<float32>( byteValue ) / 255.0f;
         (void)document.applyToolInput( Util::makeBrushInput( 0, 0 ) );
-        SW_REQUIRE_EQUAL( byteValue, static_cast<int32>( document.getMap()._visualList[0]._tintR ) );
+        SW_REQUIRE_EQUAL( byteValue, static_cast<int32>( document.getMap()._listVisual[0]._tintR ) );
     }
 }
 
@@ -196,17 +196,17 @@ SW_TEST_CASE( TileMapViewModelTest, WarpPaintReplacesAndErases )
     document.editWarpTarget() = "maps/next.tilemap.xml";
     document.editWarpTileX()  = 4;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._warps.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._listWarp.size() );
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) ); // 같은 내용이다
 
     document.editWarpTileX() = 5;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._warps.size() ); // 칸마다 하나다
-    SW_EXPECT_EQUAL( 5, document.getMap()._warps[0]._targetTileX );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._listWarp.size() ); // 칸마다 하나다
+    SW_EXPECT_EQUAL( 5, document.getMap()._listWarp[0]._targetTileX );
 
     document.setErase( true );
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
-    SW_EXPECT_TRUE( document.getMap()._warps.empty() );
+    SW_EXPECT_TRUE( document.getMap()._listWarp.empty() );
 }
 
 // 빈 대상은 같은 맵 워프다(스키마). 비었다고 칠하면서 지우지 않는다.
@@ -218,9 +218,9 @@ SW_TEST_CASE( TileMapViewModelTest, WarpWithoutTargetIsASameMapWarp )
     document.editWarpTarget().clear();
     document.editWarpTileX() = 6;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._warps.size() );
-    SW_EXPECT_TRUE( document.getMap()._warps[0]._targetMap.empty() );
-    SW_EXPECT_EQUAL( 6, document.getMap()._warps[0]._targetTileX );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._listWarp.size() );
+    SW_EXPECT_TRUE( document.getMap()._listWarp[0]._targetMap.empty() );
+    SW_EXPECT_EQUAL( 6, document.getMap()._listWarp[0]._targetTileX );
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
 }
 
@@ -233,7 +233,7 @@ SW_TEST_CASE( TileMapViewModelTest, WarpToSomethingOtherThanATileMapIsRefused )
     SW_EXPECT_LOG( "AssetRef.WrongType" );
     document.editWarpTarget() = "maps/next.scene.xml";
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
-    SW_EXPECT_TRUE( document.getMap()._warps.empty() );
+    SW_EXPECT_TRUE( document.getMap()._listWarp.empty() );
 }
 
 // 다시 칠해도 파일의 짝 id 가 남는다 - 지우고 새로 만들면 양쪽 짝이 끊겼다.
@@ -247,15 +247,15 @@ SW_TEST_CASE( TileMapViewModelTest, RepaintingAWarpKeepsItsPairID )
     warp._tileX     = 1;
     warp._targetMap = "maps/a.tilemap.xml";
     warp._pairID    = "door";
-    data._warps.push_back( warp );
+    data._listWarp.push_back( warp );
     SW_REQUIRE_TRUE( document.applyText( data.toXML() ) );
 
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Warp );
     document.editWarpTarget() = "maps/b.tilemap.xml";
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 1, 0 ) ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._warps.size() );
-    SW_EXPECT_TRUE( document.getMap()._warps[0]._pairID == "door" );
-    SW_EXPECT_TRUE( document.getMap()._warps[0]._targetMap == "maps/b.tilemap.xml" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._listWarp.size() );
+    SW_EXPECT_TRUE( document.getMap()._listWarp[0]._pairID == "door" );
+    SW_EXPECT_TRUE( document.getMap()._listWarp[0]._targetMap == "maps/b.tilemap.xml" );
 }
 
 // 빠르게 끌어도 지난 칸에서 이번 칸까지 끊기지 않는다.
@@ -453,14 +453,14 @@ SW_TEST_CASE( TileMapViewModelTest, LayerListAndIndexAgree )
     TileMapViewModel document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
-    vector<const utf8*> names;
-    document.collectPaintLayerNames( names );
-    for ( int32 index = 0; index < static_cast<int32>( names.size() ); ++index )
+    vector<const utf8*> listName;
+    document.collectPaintLayerNames( listName );
+    for ( int32 index = 0; index < static_cast<int32>( listName.size() ); ++index )
     {
         document.selectPaintLayer( index );
         SW_EXPECT_EQUAL( index, document.getPaintLayerIndex() );
     }
-    SW_EXPECT_TRUE( string_view( names.back() ) == "Depth" );
+    SW_EXPECT_TRUE( string_view( listName.back() ) == "Depth" );
 }
 
 SW_TEST_CASE( TileMapViewModelTest, EdgeWarpCoversTheEdgeWithoutDuplicates )
@@ -474,13 +474,13 @@ SW_TEST_CASE( TileMapViewModelTest, EdgeWarpCoversTheEdgeWithoutDuplicates )
     document.setErase( true );
     (void)document.applyToolInput( Util::makeBrushInput( 7, 3 ) ); // 동쪽 끝 한 칸을 막아 둔다
     SW_REQUIRE_TRUE( document.paintEdgeWarp( 1 ) );
-    SW_EXPECT_EQUAL( size_t{ 8 }, document.getMap()._warps.size() );
+    SW_EXPECT_EQUAL( size_t{ 8 }, document.getMap()._listWarp.size() );
     SW_EXPECT_TRUE( Util::isWalkable( document, 7, 3 ) ); // 넘어갈 칸은 걸을 수 있다
     SW_EXPECT_FALSE( document.paintEdgeWarp( 1 ) );       // 바뀐 칸이 없다
-    SW_EXPECT_EQUAL( size_t{ 8 }, document.getMap()._warps.size() );
+    SW_EXPECT_EQUAL( size_t{ 8 }, document.getMap()._listWarp.size() );
     document.editEdgePreset( 2 )._target = "maps/south.tilemap.xml";
     SW_REQUIRE_TRUE( document.paintEdgeWarp( 2 ) );
-    SW_EXPECT_EQUAL( size_t{ 15 }, document.getMap()._warps.size() ); // 남동쪽 모서리는 겹친다
+    SW_EXPECT_EQUAL( size_t{ 15 }, document.getMap()._listWarp.size() ); // 남동쪽 모서리는 겹친다
 }
 
 SW_TEST_CASE( TileMapViewModelTest, SnapshotRoundTripRestoresTheMap )
@@ -558,7 +558,7 @@ SW_TEST_CASE( TileMapViewModelTest, ResizeKeepsOverlappingCellsAndWarps )
     SW_EXPECT_EQUAL( 9, value );
     SW_REQUIRE_TRUE( document.getMap().tryGetCellData( 0, 2, 11, value ) );
     SW_EXPECT_EQUAL( 2, value );
-    SW_EXPECT_EQUAL( size_t{ 3 }, document.getMap()._warps.size() ); // 맵 밖 워프는 빠진다
+    SW_EXPECT_EQUAL( size_t{ 3 }, document.getMap()._listWarp.size() ); // 맵 밖 워프는 빠진다
 
     SW_EXPECT_FALSE( document.applyInputSize() ); // 크기가 그대로다
 }
@@ -611,7 +611,7 @@ SW_TEST_CASE( TileMapViewModelTest, RemovingDataLayersFallsBackToFlags )
     SW_EXPECT_EQUAL( 0, document.getDataLayerIndex() );
     SW_EXPECT_TRUE( document.removeSelectedDataLayer() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
-    SW_EXPECT_TRUE( document.getMap()._dataLayers.empty() );
+    SW_EXPECT_TRUE( document.getMap()._listDataLayer.empty() );
 }
 
 // 없는 파일은 새 문서다 - 앞 문서의 내용으로 시작하면 저장할 때 그 내용이 새 파일에 쓰였고, "저장 안 함" 도 편집을 버리지 못했다.
@@ -626,7 +626,7 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
     const AbsolutePath missingPath = test::TestRunner::makeScratchPath( "SwTileMapDocumentMissing.tilemap.xml" );
     SW_EXPECT_TRUE( document.loadDocument( missingPath.str() ) == ReadResult::Missing );
     SW_EXPECT_EQUAL( TileMapViewModel::kNewMapSide, document.getMap()._width );
-    SW_EXPECT_TRUE( document.getMap()._dataLayers.empty() );
+    SW_EXPECT_TRUE( document.getMap()._listDataLayer.empty() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
 }
 

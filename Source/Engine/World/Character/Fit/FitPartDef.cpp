@@ -48,7 +48,7 @@ namespace sw
                 FitHideParams        hide   = reader.readProperties<FitHideParams>( child )._value;
                 const hashed_string& region = hide._region;
                 if ( region.empty() == false )
-                    _hiddenRegions.push_back( region );
+                    _listHiddenRegion.push_back( region );
             }
             else if ( XMLNode::isSameName( pName, "Ring" ) )
             {
@@ -56,7 +56,7 @@ namespace sw
                 if ( bPropertiesRead && ring._axis.getLengthSquared() <= 0.0f )
                     reader.addError( "Character.FitRingInvalid", child, "needs a non-zero axis" );
                 else
-                    _rings.push_back( ring );
+                    _listRing.push_back( ring );
             }
             else if ( XMLNode::isSameName( pName, "Corrective" ) )
             {
@@ -70,9 +70,9 @@ namespace sw
                     }
                     auto [delta, bDeltaRead] = reader.readProperties<FitCorrectiveDelta>( deltaNode );
                     if ( bDeltaRead ) // 정점 번호는 부호 없는 수라 음수는 읽기 오류다
-                        corrective._deltas.push_back( delta );
+                        corrective._listDelta.push_back( delta );
                 }
-                _correctives.push_back( std::move( corrective ) );
+                _listCorrective.push_back( std::move( corrective ) );
             }
             else
             {
@@ -94,7 +94,7 @@ namespace sw
             bValid = false;
             FitPartDefInternal::addNameIssue( outIssues, "profile", _profile );
         }
-        for ( const hashed_string& region : _hiddenRegions )
+        for ( const hashed_string& region : _listHiddenRegion )
         {
             if ( tables.findRegionIndex( region ).has_value() )
                 continue;
@@ -109,7 +109,7 @@ namespace sw
         bool bValid = true;
         if ( pBones != nullptr )
         {
-            for ( const FitRingDef& ring : _rings )
+            for ( const FitRingDef& ring : _listRing )
             {
                 if ( ring._bone.empty() || pBones->findBone( ring._bone ).has_value() )
                     continue;
@@ -119,9 +119,9 @@ namespace sw
         }
         if ( pGeometry != nullptr )
         {
-            for ( const FitCorrectiveDef& corrective : _correctives )
+            for ( const FitCorrectiveDef& corrective : _listCorrective )
             {
-                for ( const FitCorrectiveDelta& delta : corrective._deltas )
+                for ( const FitCorrectiveDelta& delta : corrective._listDelta )
                 {
                     if ( delta._vertex < pGeometry->getVertexCount() )
                         continue;

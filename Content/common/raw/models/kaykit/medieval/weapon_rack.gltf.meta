@@ -1,5 +1,5 @@
 <AssetMeta _guid="608a241fbc3b73aa90fe3c772e9a6d5a" _source="weapon_rack.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="32085c2ba74a19ef4243a73b420fc4b5" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -88,32 +88,32 @@ namespace sw
         return true;
     }
 
-    void MarkupToken::collectTagSequence( string_view markup, vector<string>& outTags )
+    void MarkupToken::collectTagSequence( string_view markup, vector<string>& outListTag )
     {
-        outTags.clear();
+        outListTag.clear();
         size_t      offset = 0;
         MarkupToken token{};
         while ( read( markup, offset, token ) )
         {
             if ( token._type == MarkupTokenType::OpenTag )
             {
-                outTags.emplace_back( token._name );
+                outListTag.emplace_back( token._name );
             }
             else if ( token._type == MarkupTokenType::CloseTag )
             {
                 StringBuilder<constant::buffer::kMax64> closeTag;
                 closeTag.appendFormat( "/%#", token._name );
-                outTags.push_back( closeTag.toString() );
+                outListTag.push_back( closeTag.toString() );
             }
         }
     }
 
     bool MarkupToken::hasSameTags( string_view sourceMarkup, string_view translatedMarkup )
     {
-        vector<string> sources;
-        vector<string> translatedList;
-        collectTagSequence( sourceMarkup, sources );
-        collectTagSequence( translatedMarkup, translatedList );
-        return sources == translatedList;
+        vector<string> listSource;
+        vector<string> listTranslated;
+        collectTagSequence( sourceMarkup, listSource );
+        collectTagSequence( translatedMarkup, listTranslated );
+        return listSource == listTranslated;
     }
 } // namespace sw

@@ -15,7 +15,7 @@ namespace sw::test
             AutomationImage image;
             image._width  = width;
             image._height = height;
-            image._rgbs.assign( static_cast<size_t>( width ) * height * 3u, value );
+            image._listRGB.assign( static_cast<size_t>( width ) * height * 3u, value );
             return image;
         }
     };

@@ -30,7 +30,7 @@ namespace sw
     } // namespace
 
     CacheServerBus::CacheServerBus( CacheStoreRouter* pRouter, uint64 serverID )
-        : _subscriptions{}
+        : _listSubscription{}
         , _messageBuffer{}
         , _pRouter{ pRouter }
         , _serverID{ serverID }
@@ -43,7 +43,7 @@ namespace sw
 
     bool CacheServerBus::linkRouter( CacheStoreRouter* pRouter )
     {
-        if ( _subscriptions.empty() == false )
+        if ( _listSubscription.empty() == false )
             return false;
         _pRouter = pRouter;
         return true;
@@ -72,7 +72,7 @@ namespace sw
     {
         if ( validateSubscription( topic ) == false )
             return;
-        if ( VectorUtil::containsBy<&TopicSubscription::_topic>( _subscriptions, topic ) )
+        if ( VectorUtil::containsBy<&TopicSubscription::_topic>( _listSubscription, topic ) )
             return;
         if ( _pRouter == nullptr )
         {
@@ -83,19 +83,19 @@ namespace sw
                                                                SW_DELEGATE_METHOD( CacheStoreRouter::MessageDelegate, &CacheServerBus::onChannelMessage, this ) );
         if ( routerSubscription.isActive() == false )
             return; // 라우터가 이유(초기화 전)를 오류로 남겼다
-        TopicSubscription& subscription = _subscriptions.emplace_back();
+        TopicSubscription& subscription = _listSubscription.emplace_back();
         subscription._topic             = string( topic );
         subscription._subscription      = std::move( routerSubscription );
     }
 
     void CacheServerBus::unsubscribe( string_view topic )
     {
-        VectorUtil::removeSingleBy<&TopicSubscription::_topic>( _subscriptions, topic );
+        VectorUtil::removeSingleBy<&TopicSubscription::_topic>( _listSubscription, topic );
     }
 
-    int32 CacheServerBus::pollMessages( vector<ServerBusMessage>& outMessages )
+    int32 CacheServerBus::pollMessages( vector<ServerBusMessage>& outListMessage )
     {
-        return static_cast<int32>( _messageBuffer.takeAll( outMessages ) );
+        return static_cast<int32>( _messageBuffer.takeAll( outListMessage ) );
     }
 
     void CacheServerBus::onChannelMessage( const CacheMessage& message )

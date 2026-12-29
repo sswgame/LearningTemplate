@@ -16,9 +16,9 @@ using namespace sw;
 SW_TEST_CASE( GlobalAssetPathTest, ReadsGUIDReferencesThroughTheIndex )
 {
     const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e7" );
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "dev/game/maps/a.scene.xml" } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "dev/game/maps/a.scene.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     GlobalAssetPath variable{ "" };
     SW_EXPECT_TRUE( variable.isEmpty() );

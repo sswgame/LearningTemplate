@@ -71,14 +71,14 @@ namespace
         {
             // 키를 일부러 뒤집어 적는다 — 읽기가 정렬한다.
             StringBuilder<constant::buffer::kMax256> xml;
-            xml.appendFormat( "<%#><_keys><FloatCurveKey _time=\"1\" _value=\"0\"/><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></%#>", pTag, pTag );
+            xml.appendFormat( "<%#><_listKey><FloatCurveKey _time=\"1\" _value=\"0\"/><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></%#>", pTag, pTag );
             return xml.toString();
         }
 
         /** @brief 방출기 하나의 효과 문서입니다. @p attributes 를 방출기 원소에 그대로 넣습니다. */
         static string makeEffectXML( string_view attributes )
         {
-            string xml = "<VFXEffectDef><_emitters><VFXEmitterDef ";
+            string xml = "<VFXEffectDef><_listEmitter><VFXEmitterDef ";
             xml += string( attributes );
             xml += ">";
             xml += makeCurveXML( "_sizeOverLife" );
@@ -87,7 +87,7 @@ namespace
             xml += makeCurveXML( "_green" );
             xml += makeCurveXML( "_blue" );
             xml += makeCurveXML( "_alpha" );
-            xml += "</_colorOverLife></VFXEmitterDef></_emitters></VFXEffectDef>";
+            xml += "</_colorOverLife></VFXEmitterDef></_listEmitter></VFXEffectDef>";
             return xml;
         }
 
@@ -102,7 +102,7 @@ namespace
 /** @brief [VFXEffectDefTest] 변형은 방출기를 이름으로 합친다 — 적은 칸만 바뀌고 물려받은 칸(커브)은 그대로이며, 새 이름은 끝에 더해지고 _op="Remove" 는 지운다 */
 SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
 {
-    string parent = "<VFXEffectDef><_emitters>";
+    string parent = "<VFXEffectDef><_listEmitter>";
     for ( const utf8* pName : { "Sparks", "Smoke" } )
     {
         StringBuilder<constant::buffer::kMax256> attributes;
@@ -112,11 +112,11 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
         const size_t last  = one.find( "</VFXEmitterDef>" ) + string_view( "</VFXEmitterDef>" ).size();
         parent += one.substr( first, last - first );
     }
-    parent += "</_emitters></VFXEffectDef>";
+    parent += "</_listEmitter></VFXEffectDef>";
 
     test::MapDataInheritanceSource source;
     source.add( "parent.vfx.xml", parent );
-    const string    child = "<VFXEffectDef _base=\"parent.vfx.xml\"><_emitters><VFXEmitterDef _name=\"Sparks\" _maxParticles=\"8\" _spawnRate=\"4\" /><VFXEmitterDef _name=\"Smoke\" _op=\"Remove\" /></_emitters></VFXEffectDef>";
+    const string    child = "<VFXEffectDef _base=\"parent.vfx.xml\"><_listEmitter><VFXEmitterDef _name=\"Sparks\" _maxParticles=\"8\" _spawnRate=\"4\" /><VFXEmitterDef _name=\"Smoke\" _op=\"Remove\" /></_listEmitter></VFXEffectDef>";
     string          flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( child, "child.vfx.xml", DataInheritanceSchema::makeFromType( *VFXEffectDef::StaticType() ), source, flat ) );
     const AbsolutePath path = test::TestRunner::makeScratchPath( "variant.vfx.xml" );
@@ -124,10 +124,10 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
 
     VFXEffectDef effect;
     SW_REQUIRE_TRUE( effect.loadFromFile( path ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._emitters.size() ) );
-    SW_EXPECT_EQUAL( 8u, effect._emitters[0]._maxParticles );
-    SW_EXPECT_NEAR( 0.8f, effect._emitters[0]._lifetimeMax.toSecondsFloat32(), 0.0001f );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( effect._emitters[0]._sizeOverLife._keys.size() ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._listEmitter.size() ) );
+    SW_EXPECT_EQUAL( 8u, effect._listEmitter[0]._maxParticles );
+    SW_EXPECT_NEAR( 0.8f, effect._listEmitter[0]._lifetimeMax.toSecondsFloat32(), 0.0001f );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( effect._listEmitter[0]._sizeOverLife._listKey.size() ) );
 }
 
 /** @brief [VFXEffectDefTest] 묶음이 없는 사용자 파라미터를 가리키거나 파라미터 이름이 겹치면 로드를 멈춘다 */
@@ -136,17 +136,17 @@ SW_TEST_CASE( VFXEffectDefTest, UserParameterNamesAreChecked )
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitterUnknownUserParameter" );
     SW_EXPECT_LOG( "VFXEffectDef.VFXUserParameterName" );
     VFXEffectDef effect;
-    effect._emitters.push_back( Util::makeEmitter() );
-    effect._emitters[0]._tintParameter = "Tint";
+    effect._listEmitter.push_back( Util::makeEmitter() );
+    effect._listEmitter[0]._tintParameter = "Tint";
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
     VFXUserParameterDef tint;
     tint._name = "Tint";
-    effect._userParameters.push_back( tint );
+    effect._listUserParameter.push_back( tint );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( effect, "test" ) );
     SW_REQUIRE_NOT_NULL( effect.findUserParameter( "Tint" ) );
 
-    effect._userParameters.push_back( tint );
+    effect._listUserParameter.push_back( tint );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 }
 
@@ -157,28 +157,28 @@ SW_TEST_CASE( VFXEffectDefTest, UserValuesMultiplyTheOutput )
     VFXCPUSimulation                simulation{ pDef, 7u, 1.0f };
     simulation.step( 0.2f, nullptr );
     SW_REQUIRE_TRUE( simulation.getAliveCount() > 0u );
-    vector<GPUParticle> plains;
-    simulation.writeParticles( plains );
+    vector<GPUParticle> listPlain;
+    simulation.writeParticles( listPlain );
 
     VFXEmitterUserValues values{};
     values._tint      = float4{ 0.5f, 0.25f, 2.0f, 1.0f };
     values._sizeScale = 3.0f;
     simulation.setUserValues( values );
-    vector<GPUParticle> scaledList;
-    simulation.writeParticles( scaledList );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( plains.size() ), static_cast<uint32>( scaledList.size() ) );
-    SW_EXPECT_NEAR( plains[0]._positionSize._w * 3.0f, scaledList[0]._positionSize._w, 0.0001f );
-    SW_EXPECT_NEAR( plains[0]._positionSize._x, scaledList[0]._positionSize._x, 0.0f );
-    SW_EXPECT_NEAR( plains[0]._color._x * 0.5f, scaledList[0]._color._x, 0.0001f );
-    SW_EXPECT_NEAR( plains[0]._color._z * 2.0f, scaledList[0]._color._z, 0.0001f );
+    vector<GPUParticle> listScaled;
+    simulation.writeParticles( listScaled );
+    SW_REQUIRE_EQUAL( static_cast<uint32>( listPlain.size() ), static_cast<uint32>( listScaled.size() ) );
+    SW_EXPECT_NEAR( listPlain[0]._positionSize._w * 3.0f, listScaled[0]._positionSize._w, 0.0001f );
+    SW_EXPECT_NEAR( listPlain[0]._positionSize._x, listScaled[0]._positionSize._x, 0.0f );
+    SW_EXPECT_NEAR( listPlain[0]._color._x * 0.5f, listScaled[0]._color._x, 0.0001f );
+    SW_EXPECT_NEAR( listPlain[0]._color._z * 2.0f, listScaled[0]._color._z, 0.0001f );
 }
 
 /** @brief [VFXEffectDefTest] 방출기의 모든 리플렉션 칸이 모듈 표에 줄을 가진다 — 칸을 더하고 대상을 선언하지 않는 길을 막는다 */
 SW_TEST_CASE( VFXEffectDefTest, EveryEmitterFieldDeclaresItsTargets )
 {
-    const PropertyListView properties = VFXEmitterDef::StaticType()->getProperties();
-    SW_REQUIRE_FALSE( properties.empty() );
-    for ( const PropertyInfo& property : properties )
+    const PropertyListView listProperty = VFXEmitterDef::StaticType()->getProperties();
+    SW_REQUIRE_FALSE( listProperty.empty() );
+    for ( const PropertyInfo& property : listProperty )
     {
         SW_EXPECT_TRUE_MSG( VFXEmitterDef::hasModuleRow( property._name.view() ), property._name.view() );
     }
@@ -316,14 +316,14 @@ SW_TEST_CASE( VFXEffectDefTest, EachBrokenFieldFailsValidation )
     {
         VFXBurstDef burst;
         burst._count = 0;
-        emitter._bursts.push_back( burst );
+        emitter._listBurst.push_back( burst );
     } );
     Util::expectRejected( "late burst", []( VFXEmitterDef& emitter )
     {
         VFXBurstDef burst;
         burst._count = 1;
         burst._time  = 1.5f;
-        emitter._bursts.push_back( burst );
+        emitter._listBurst.push_back( burst );
     } );
     Util::expectRejected( "scene depth without thickness", []( VFXEmitterDef& emitter )
     {
@@ -337,15 +337,15 @@ SW_TEST_CASE( VFXEffectDefTest, EveryCurveNeedsKeys )
 {
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitterNeedsKeys" );
     Util::expectRejected( "size", []( VFXEmitterDef& emitter )
-    { emitter._sizeOverLife._keys.clear(); } );
+    { emitter._sizeOverLife._listKey.clear(); } );
     Util::expectRejected( "red", []( VFXEmitterDef& emitter )
-    { emitter._colorOverLife._red._keys.clear(); } );
+    { emitter._colorOverLife._red._listKey.clear(); } );
     Util::expectRejected( "green", []( VFXEmitterDef& emitter )
-    { emitter._colorOverLife._green._keys.clear(); } );
+    { emitter._colorOverLife._green._listKey.clear(); } );
     Util::expectRejected( "blue", []( VFXEmitterDef& emitter )
-    { emitter._colorOverLife._blue._keys.clear(); } );
+    { emitter._colorOverLife._blue._listKey.clear(); } );
     Util::expectRejected( "alpha", []( VFXEmitterDef& emitter )
-    { emitter._colorOverLife._alpha._keys.clear(); } );
+    { emitter._colorOverLife._alpha._listKey.clear(); } );
 }
 
 /** @brief [VFXEffectDefTest] 커브 키 시각은 수명 비율 0..1 안이다 — 경계는 되고 밖은 안 된다 */
@@ -353,9 +353,9 @@ SW_TEST_CASE( VFXEffectDefTest, CurveKeyTimeIsALifeRatio )
 {
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitterKeyTime" );
     Util::expectRejected( "above one", []( VFXEmitterDef& emitter )
-    { emitter._sizeOverLife._keys[1]._time = 1.001f; } );
+    { emitter._sizeOverLife._listKey[1]._time = 1.001f; } );
     Util::expectRejected( "below zero", []( VFXEmitterDef& emitter )
-    { emitter._colorOverLife._alpha._keys[0]._time = -0.001f; } );
+    { emitter._colorOverLife._alpha._listKey[0]._time = -0.001f; } );
     Util::expectAccepted( "both ends", []( VFXEmitterDef& /*emitter*/ ) {} );
 }
 
@@ -369,13 +369,13 @@ SW_TEST_CASE( VFXEffectDefTest, BoundaryValuesAreAccepted )
         VFXBurstDef burst;
         burst._count = 1;
         burst._time  = emitter._duration.toSecondsFloat32();
-        emitter._bursts.push_back( burst );
+        emitter._listBurst.push_back( burst );
     } );
     Util::expectAccepted( "burst only", []( VFXEmitterDef& emitter )
     {
         VFXBurstDef burst;
         burst._count = 1;
-        emitter._bursts.push_back( burst );
+        emitter._listBurst.push_back( burst );
         emitter._spawnRate = 0.0f;
     } );
     Util::expectAccepted( "two particle ribbon", []( VFXEmitterDef& emitter )
@@ -502,15 +502,15 @@ SW_TEST_CASE( VFXEffectDefTest, EffectValidationRules )
     VFXEffectDef effect;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
-    effect._emitters.push_back( Util::makeEmitter( "A" ) );
-    effect._emitters.push_back( Util::makeEmitter( "B" ) );
+    effect._listEmitter.push_back( Util::makeEmitter( "A" ) );
+    effect._listEmitter.push_back( Util::makeEmitter( "B" ) );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( effect, "test" ) );
 
-    effect._emitters.push_back( Util::makeEmitter( "A" ) );
+    effect._listEmitter.push_back( Util::makeEmitter( "A" ) );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
-    effect._emitters.pop_back();
-    effect._emitters[1]._duration = Duration::fromSeconds( 0.0 );
+    effect._listEmitter.pop_back();
+    effect._listEmitter[1]._duration = Duration::fromSeconds( 0.0 );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 }
 
@@ -522,17 +522,17 @@ SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
 
     VFXEffectDef effect;
     SW_REQUIRE_TRUE( effect.loadFromFile( path ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._emitters.size() ) );
-    const VFXEmitterDef& emitter = effect._emitters[0];
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._listEmitter.size() ) );
+    const VFXEmitterDef& emitter = effect._listEmitter[0];
     SW_EXPECT_TRUE( emitter._name == "Sparks" );
     SW_EXPECT_EQUAL( VFXBlendMode::Additive, emitter._blendMode );
     SW_EXPECT_EQUAL( 64u, emitter._maxParticles );
     SW_EXPECT_NEAR( 0.8f, emitter._lifetimeMax.toSecondsFloat32(), 0.0001f );
     SW_EXPECT_NEAR( -9.8f, emitter._gravity._y, 0.0001f );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( emitter._sizeOverLife._keys.size() ) );
-    SW_EXPECT_NEAR( 0.0f, emitter._sizeOverLife._keys[0]._time, 0.0f );
-    SW_EXPECT_NEAR( 1.0f, emitter._sizeOverLife._keys[0]._value, 0.0f );
-    SW_EXPECT_NEAR( 1.0f, emitter._colorOverLife._alpha._keys[1]._time, 0.0f );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( emitter._sizeOverLife._listKey.size() ) );
+    SW_EXPECT_NEAR( 0.0f, emitter._sizeOverLife._listKey[0]._time, 0.0f );
+    SW_EXPECT_NEAR( 1.0f, emitter._sizeOverLife._listKey[0]._value, 0.0f );
+    SW_EXPECT_NEAR( 1.0f, emitter._colorOverLife._alpha._listKey[1]._time, 0.0f );
 }
 
 /** @brief [VFXEffectDefTest] 모르는 이름은 오류이고, 진 다시 읽기는 앞서 읽은 효과를 그대로 둔다 */
@@ -548,10 +548,10 @@ SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeKeepsThePreviousEffect )
 
     VFXEffectDef effect;
     SW_REQUIRE_TRUE( effect.loadFromFile( goodPath ) );
-    const size_t emitterCount = effect._emitters.size();
+    const size_t emitterCount = effect._listEmitter.size();
     SW_EXPECT_FALSE( effect.loadFromFile( badPath ) );
-    SW_EXPECT_FALSE( effect._emitters.empty() );
-    SW_EXPECT_EQUAL( emitterCount, effect._emitters.size() );
+    SW_EXPECT_FALSE( effect._listEmitter.empty() );
+    SW_EXPECT_EQUAL( emitterCount, effect._listEmitter.size() );
 }
 
 /** @brief [VFXEffectDefTest] 필수 칸이 빠지면 칸의 최솟값 검사가 읽기에서 거절하고 효과가 빈다 */
@@ -562,7 +562,7 @@ SW_TEST_CASE( VFXEffectDefTest, MissingRequiredFieldLeavesAnEmptyEffect )
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( "_name=\"Sparks\" _duration=\"1\" _spawnRate=\"40\"" ) ) );
     VFXEffectDef effect;
     SW_EXPECT_FALSE( effect.loadFromFile( path ) );
-    SW_EXPECT_TRUE( effect._emitters.empty() );
+    SW_EXPECT_TRUE( effect._listEmitter.empty() );
 }
 
 /** @brief [VFXEffectDefTest] 없는 파일 · 빈 파일 · 방출기 없는 문서는 모두 실패다 */
@@ -600,7 +600,7 @@ SW_TEST_CASE( VFXEffectDefTest, PoolTooSmallWarnsButLoads )
         path, Util::makeEffectXML( "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"2\" _duration=\"1\" _spawnRate=\"40\" _lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\"" ) ) );
     VFXEffectDef effect;
     SW_EXPECT_TRUE( effect.loadFromFile( path ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( effect._emitters.size() ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( effect._listEmitter.size() ) );
 }
 
 /**
@@ -617,8 +617,8 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
     const shared_ptr<const VFXEffectDef> pAgain = SharedAssetCache<VFXEffectDef>::load( id ).snapshot();
     SW_REQUIRE_TRUE( pHeld != nullptr );
     SW_EXPECT_TRUE( pHeld.get() == pAgain.get() );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pHeld->_emitters.size() ) );
-    SW_EXPECT_EQUAL( 64u, pHeld->_emitters[0]._maxParticles );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pHeld->_listEmitter.size() ) );
+    SW_EXPECT_EQUAL( 64u, pHeld->_listEmitter[0]._maxParticles );
 
     string       changed = Util::makeEffectXML( Util::kValidAttributes );
     const size_t at      = changed.find( "_maxParticles=\"64\"" );
@@ -626,12 +626,12 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
     changed.replace( at, string_view( "_maxParticles=\"64\"" ).size(), "_maxParticles=\"128\"" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sparks.vfx.xml" ), changed ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<VFXEffectDef>::reloadShared( id ) );
-    SW_EXPECT_EQUAL( 64u, pHeld->_emitters[0]._maxParticles ); // 쥔 쪽은 옛 객체 그대로(Detach)
+    SW_EXPECT_EQUAL( 64u, pHeld->_listEmitter[0]._maxParticles ); // 쥔 쪽은 옛 객체 그대로(Detach)
 
     const shared_ptr<const VFXEffectDef> pFresh = SharedAssetCache<VFXEffectDef>::load( id ).snapshot();
     SW_REQUIRE_TRUE( pFresh != nullptr );
     SW_EXPECT_TRUE( pFresh.get() != pHeld.get() );
-    SW_EXPECT_EQUAL( 128u, pFresh->_emitters[0]._maxParticles );
+    SW_EXPECT_EQUAL( 128u, pFresh->_listEmitter[0]._maxParticles );
 }
 
 SW_TEST_FILE_END()

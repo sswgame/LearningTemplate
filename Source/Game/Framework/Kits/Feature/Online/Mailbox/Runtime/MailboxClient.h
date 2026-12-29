@@ -1,7 +1,7 @@
 /**
  * @file MailboxClient.h
  * @brief 우편함 키트의 클라이언트입니다. 요청은 `call<MailboxClaimMethod>( request, onReply )` 이고, 이 클래스는 첫 페이지 목록 캐시와 안 읽은 수를 보관합니다.
- * @details - 수령 응답의 잔액(`_balances`)은 표시용이다. 경제 클라이언트는 서버의 잔액 변경 알림으로 맞는다. 키트끼리는 서로 모르며 원장이 원본이다.
+ * @details - 수령 응답의 잔액(`_listBalance`)은 표시용이다. 경제 클라이언트는 서버의 잔액 변경 알림으로 맞는다. 키트끼리는 서로 모르며 원장이 원본이다.
  *          - 커서 없는 목록 응답이 캐시를 교체한다. 수령, 읽음, 지우기가 성공하면 그 키의 우편을 바로 고친다. 모두 받기는 다음 목록으로 맞춘다.
  *          - 새 우편 알림(`MailboxNewMailPush`)은 `makeNewMailPoller` 로 꺼낸다. 게임은 받으면 목록을 다시 읽는다.
  *          - 수령을 재시도할 때는 같은 멱등 키(결과의 `_idempotencyKey`)를 쓴다. 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다.
@@ -29,7 +29,7 @@ namespace sw
         MailboxClient();
 
         /** @brief 마지막 첫 페이지 목록에 그 뒤의 상태 변화를 반영한 것입니다. */
-        const vector<MailView>& getMails() const { return _mails; }
+        const vector<MailView>& getMails() const { return _listMail; }
         int32                   countUnread() const;
         /** @brief 받은 새 우편 알림을 꺼내는 창구입니다. 표는 클라이언트마다 한 곳만 받을 수 있습니다. */
         NotificationPoller<MailboxNewMail> makeNewMailPoller() { return NotificationPoller<MailboxNewMail>{ _newMailBuffer }; }
@@ -45,7 +45,7 @@ namespace sw
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {
-            _mails.clear();
+            _listMail.clear();
             _newMailBuffer.clear();
         }
 
@@ -54,7 +54,7 @@ namespace sw
         [[nodiscard]] optional<int32> findMailIndex( const string& mailKey ) const;
 
     private:
-        vector<MailView>                   _mails;
+        vector<MailView>                   _listMail;
         NotificationBuffer<MailboxNewMail> _newMailBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
     };
 } // namespace sw

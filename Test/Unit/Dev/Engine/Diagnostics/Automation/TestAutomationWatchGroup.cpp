@@ -61,26 +61,26 @@ namespace
 /** @brief [AutomationWatchGroupTest] 앞만 같은 이름 · 대상이 필요한 값 · 바깥 일을 따르는 값은 빠진다 */
 SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
 {
-    const AutomationWatchRegistration watchArray[] = {
+    const AutomationWatchRegistration arrWatch[] = {
         {     "WatchGroupTest.A", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
         {     "WatchGroupTest.B", "",  nullptr, &readQuery, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
         {     "WatchGroupTest.C", "", &readOne,    nullptr, false, false,  true, nullptr, nullptr, false, AutomationReadSource::Simulation},
         {"WatchGroupTestOther.D", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
     };
-    Subscription registrations[SW_COUNT_OF( watchArray )];
-    for ( size_t index = 0; index < SW_COUNT_OF( watchArray ); ++index )
+    Subscription arrRegistration[SW_COUNT_OF( arrWatch )];
+    for ( size_t index = 0; index < SW_COUNT_OF( arrWatch ); ++index )
     {
-        registrations[index] = AutomationWatchRegistry::subscribeEntry( &watchArray[index] );
-        SW_EXPECT_TRUE( registrations[index].isActive() );
+        arrRegistration[index] = AutomationWatchRegistry::subscribeEntry( &arrWatch[index] );
+        SW_EXPECT_TRUE( arrRegistration[index].isActive() );
     }
-    vector<const AutomationWatchRegistration*> watchList;
-    AutomationWatchRegistry::collectSceneWatches( "WatchGroupTest", watchList );
-    for ( Subscription& registration : registrations )
+    vector<const AutomationWatchRegistration*> listWatch;
+    AutomationWatchRegistry::collectSceneWatches( "WatchGroupTest", listWatch );
+    for ( Subscription& registration : arrRegistration )
     {
         registration.reset();
     }
-    SW_REQUIRE_EQUAL( size_t( 1 ), watchList.size() );
-    SW_EXPECT_TRUE( watchList[0] == &watchArray[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listWatch.size() );
+    SW_EXPECT_TRUE( listWatch[0] == &arrWatch[0] );
 }
 
 /**

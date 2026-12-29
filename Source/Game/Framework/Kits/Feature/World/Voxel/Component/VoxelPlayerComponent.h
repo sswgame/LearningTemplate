@@ -162,7 +162,7 @@ namespace sw
             optional<int32> _craft{};
             optional<int32> _bag{};
             optional<int32> _mode{};
-            optional<int32> _slots[VoxelSurvivalState::kHotbarSlotCount]{};
+            optional<int32> _arrSlot[VoxelSurvivalState::kHotbarSlotCount]{};
             optional<int32> _hotbarScroll{};
         };
 
@@ -179,7 +179,7 @@ namespace sw
         /** @brief 겨눈 작업대에 맞춰 레시피를 고르고 만들거나 강화합니다. 가방 교체와 창작 모드 전환도 여기서 받습니다. */
         void updateCrafting( const PawnComponent& pawn, const VoxelBlockCatalog& catalog );
         /** @brief 의도에서 이번 틱의 이동과 손동작을 읽고 핫바 슬롯을 고릅니다. */
-        void readIntent( const PawnComponent& pawn, float3& outWish, bool& bOutJump, bool& bOutSprint, bool& bOutBreak, bool& bOutPlace );
+        void readIntent( const PawnComponent& pawn, float3& outWish, bool& outbJump, bool& outbSprint, bool& outbBreak, bool& outbPlace );
         void updateTarget( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
         void updateBreaking( float32 deltaTime, const VoxelBlockCatalog& catalog, bool bBreakHeld );
         void placeBlock( const VoxelGameModeComponent& gameMode, const VoxelBlockCatalog& catalog );
@@ -212,7 +212,7 @@ namespace sw
         Radians _startPitch{ Radians::fromRadians( -0.2f ) };
         PROPERTY( Required, Category = "Player", DisplayName = "Body", Tooltip = "Size and movement of the body; every value is required" )
         VoxelBodySettings _bodySettings{};
-        // ---- 폰 의도 이름입니다. 같은 오브젝트의 PawnComponent 스키마(_buttons, _analogList)에 있어야 합니다 ----
+        // ---- 폰 의도 이름입니다. 같은 오브젝트의 PawnComponent 스키마(_listButton, _listAnalog)에 있어야 합니다 ----
         PROPERTY( Category = "Intent", DisplayName = "Jump Button" )
         hashed_string _jumpButton{};
         PROPERTY( Category = "Intent", DisplayName = "Sprint Button" )
@@ -236,12 +236,12 @@ namespace sw
         PROPERTY( Category = "Intent", DisplayName = "Hotbar Scroll Analog" )
         hashed_string _hotbarScrollAnalog{};
         PROPERTY( Category = "Intent", DisplayName = "Slot Buttons", Tooltip = "One button per hotbar slot" )
-        vector<hashed_string> _slotButtons{};
+        vector<hashed_string> _listSlotButton{};
         // ---- 블록 이름입니다. 블록 카탈로그(*.voxelblocks.xml)의 id 입니다 ----
         PROPERTY( Category = "Blocks", DisplayName = "Water Block", Tooltip = "Block the body swims in" )
         CatalogKey<VoxelBlockDef> _waterBlock{};
         PROPERTY( Category = "Items", DisplayName = "Start Items", Tooltip = "Items in the first bag, a full stack each; the first nine are the hotbar" )
-        vector<CatalogKey<ItemDef>> _startItems{};
+        vector<CatalogKey<ItemDef>> _listStartItem{};
         PROPERTY( Required, Category = "Items", DisplayName = "Item Catalog" )
         AssetRef<ItemCatalog> _itemCatalog{};
         PROPERTY( Required, Category = "Items", DisplayName = "Recipe Catalog" )
@@ -286,7 +286,7 @@ namespace sw
         PROPERTY( Transient )
         VoxelRayHit _target;
         PROPERTY( Transient )
-        vector<BlockEdit> _pendingEdits;
+        vector<BlockEdit> _listPendingEdit;
         PROPERTY( Transient )
         VoxelBlueprint _blueprint; ///< 떠 둔 설계도. 클립보드라 저장하지 않는다
         PROPERTY( Transient )

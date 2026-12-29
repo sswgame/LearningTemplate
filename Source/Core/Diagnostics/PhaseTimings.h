@@ -38,8 +38,8 @@ namespace sw
         [[nodiscard]] uint32 findIndex( const utf8* pPhaseName ) const;
 
     private:
-        const utf8*          _phaseNames[kMaxPhaseCount]{};
-        Duration             _phaseDurations[kMaxPhaseCount]{};
+        const utf8*          _arrPhaseName[kMaxPhaseCount]{};
+        Duration             _arrPhaseDuration[kMaxPhaseCount]{};
         uint32               _phaseCount{ 0 };
         MonotonicNanoseconds _start{};
         MonotonicNanoseconds _lastMark{};

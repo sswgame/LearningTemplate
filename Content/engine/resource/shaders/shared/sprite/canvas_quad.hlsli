@@ -1,7 +1,7 @@
 /**
  * canvas_quad.hlsli — 캔버스 사각형 원소 하나(CanvasQuad)의 정의와 화면 마커 투영 식(CanvasMarkerMath). 그리기(canvas.hlsl)와 화면 마커 투영 컴퓨트(canvas_marker.hlsl)가 이 파일 하나를 쓴다.
  *
- * C++ 도 이 선언을 컴파일한다(`sw::shadermath::CanvasQuad`, C++ `sw::CanvasQuad` 가 물려받는다 — CanvasDrawList.h). 굽기 크기 표(shaderslot::kGPUStructSizes)는 이 sizeof 로 채운다.
+ * C++ 도 이 선언을 컴파일한다(`sw::shadermath::CanvasQuad`, C++ `sw::CanvasQuad` 가 물려받는다 — CanvasDrawList.h). 굽기 크기 표(shaderslot::kArrGPUStructSize)는 이 sizeof 로 채운다.
  * 칸은 float4 여덟과 uint 넷(144 바이트)이다. 컴퓨트는 구조 버퍼의 같은 원소 중 맨 앞 앵커 원소의 `_rect` 만 쓴다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  */
 
@@ -27,7 +27,7 @@ struct CanvasQuad
     // 일괄 텍스처 번호(0..3), 없음 = kInvalidIndex(C++ CanvasQuad::kNoTextureSlot)
     uint _textureSlot SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
     uint _flags       SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadFlag
-    // 화면 앵커 번호(C++ CanvasFrameData::_anchors), 없음 = kInvalidIndex — 앵커는 버퍼 맨 앞 원소들이고 rect 가 (x, y, 배율, -) 다(C++ CanvasAnchor)
+    // 화면 앵커 번호(C++ CanvasFrameData::_listAnchor), 없음 = kInvalidIndex — 앵커는 버퍼 맨 앞 원소들이고 rect 가 (x, y, 배율, -) 다(C++ CanvasAnchor)
     uint _anchor SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
 };
 

@@ -12,23 +12,23 @@ namespace sw
 
     FractureNetworkSync::FractureNetworkSync()
         : _driveMutex{}
-        , _pendingDriveTargets{}
+        , _listPendingDriveTarget{}
         , _mapPendingDriveSlot{}
-        , _recentHashes{}
+        , _listRecentHash{}
     {
     }
 
     void FractureNetworkSync::recordStateHash( uint32 eventCount, uint64 hash )
     {
         // 받는 쪽 컴포넌트만 처음 기록할 때 슬롯을 잡는다. 권한 쪽이나 파괴를 받지 않는 컴포넌트는 슬롯을 갖지 않는다.
-        if ( _recentHashes.getCapacity() != static_cast<int32>( kRecentHashCount ) )
-            _recentHashes.initialize( static_cast<int32>( kRecentHashCount ) );
-        _recentHashes.claim( eventCount ) = hash;
+        if ( _listRecentHash.getCapacity() != static_cast<int32>( kRecentHashCount ) )
+            _listRecentHash.initialize( static_cast<int32>( kRecentHashCount ) );
+        _listRecentHash.claim( eventCount ) = hash;
     }
 
     bool FractureNetworkSync::tryGetStateHash( uint32 eventCount, uint64& outHash ) const
     {
-        const uint64* pHash = _recentHashes.find( eventCount );
+        const uint64* pHash = _listRecentHash.find( eventCount );
         if ( pHash == nullptr )
             return false;
         outHash = *pHash;
@@ -41,31 +41,31 @@ namespace sw
         const auto        slotIt = _mapPendingDriveSlot.find( target._groupID );
         if ( slotIt != _mapPendingDriveSlot.end() )
         {
-            _pendingDriveTargets[slotIt->second] = target; // 같은 그룹의 목표는 자리를 지켜 바꾼다(용량을 쓰지 않는다)
+            _listPendingDriveTarget[slotIt->second] = target; // 같은 그룹의 목표는 자리를 지켜 바꾼다(용량을 쓰지 않는다)
             return true;
         }
-        if ( _pendingDriveTargets.size() >= kMaxDriveTargets )
+        if ( _listPendingDriveTarget.size() >= kMaxDriveTargets )
             return false;
-        _mapPendingDriveSlot.emplace( target._groupID, static_cast<uint32>( _pendingDriveTargets.size() ) );
-        _pendingDriveTargets.push_back( target );
+        _mapPendingDriveSlot.emplace( target._groupID, static_cast<uint32>( _listPendingDriveTarget.size() ) );
+        _listPendingDriveTarget.push_back( target );
         return true;
     }
 
-    void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outTargets )
+    void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outListTarget )
     {
-        outTargets.clear();
+        outListTarget.clear();
         ScopedLock<mutex> lock{ _driveMutex };
-        outTargets.swap( _pendingDriveTargets ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
+        outListTarget.swap( _listPendingDriveTarget ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
         _mapPendingDriveSlot.clear();
     }
 
-    void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& poses, vector<uint8>& outBytes )
+    void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes )
     {
         BitWriter writer;
         kFormat.write( writer );
         writer.writeBlob( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
-        writer.writeVarUint( poses.size() );
-        for ( const FractureGroupPose& pose : poses )
+        writer.writeVarUint( listPose.size() );
+        for ( const FractureGroupPose& pose : listPose )
         {
             writer.writeVarUint( pose._groupID );
             writer.writeBits( pose._bGone == SW_TRUE ? 1u : 0u, 1 );
@@ -80,10 +80,10 @@ namespace sw
         outBytes = writer.releaseBytes();
     }
 
-    ReadResult FractureNetworkSync::readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outPoses )
+    ReadResult FractureNetworkSync::readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose )
     {
         outStateBytes.clear();
-        outPoses.clear();
+        outListPose.clear();
         if ( bytes.size() > kMaxSnapshotBytes )
             return ReadResult::Invalid;
         BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
@@ -107,7 +107,7 @@ namespace sw
             pose._bGone   = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
             if ( reader.hasFailed() == false && pose._groupID <= previousGroupID )
             {
-                outPoses.clear();
+                outListPose.clear();
                 return ReadResult::Invalid;
             }
             previousGroupID = pose._groupID;
@@ -124,15 +124,15 @@ namespace sw
                     break;
                 if ( pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ) == false )
                 {
-                    outPoses.clear();
+                    outListPose.clear();
                     return ReadResult::Invalid;
                 }
             }
-            outPoses.push_back( pose );
+            outListPose.push_back( pose );
         }
         if ( reader.hasFailed() )
         {
-            outPoses.clear();
+            outListPose.clear();
             return ReadResult::Invalid;
         }
         return ReadResult::Read;

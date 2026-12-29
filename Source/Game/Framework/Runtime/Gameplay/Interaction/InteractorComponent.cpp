@@ -139,9 +139,9 @@ namespace sw
         , _montageStep{ constant::invalid_index::kInt32 }
         , _pairedSessionID{ 0 }
         , _prompt{}
-        , _candidates{}
-        , _candidateComponents{}
-        , _sessionEvents{}
+        , _listCandidate{}
+        , _listCandidateComponent{}
+        , _listSessionEvent{}
         , _focusComponent{}
         , _highlightComponent{}
         , _bHeld{ SW_FALSE }
@@ -149,7 +149,7 @@ namespace sw
         , _bPressed{ SW_FALSE }
         , _bPairedStartPending{ SW_FALSE }
         , _bSpatialIndexUser{ SW_FALSE }
-        , _gridTargets{}
+        , _listGridTarget{}
         , _pairedAnimationPath{}
         , _restore{}
         , _pendingPairedBytes{}
@@ -238,16 +238,16 @@ namespace sw
 
     void InteractorComponent::collectCandidates( const GameObjectManager& manager, const GameObject& owner, const InteractionView& viewer )
     {
-        _candidates.clear();
-        _candidateComponents.clear();
+        _listCandidate.clear();
+        _listCandidateComponent.clear();
         // 하는 쪽이 여럿이면 씬 공간 색인(`SceneSpatialGridSubsystem` — 대상마다 반 크기 = 도달 거리 상자)에서 눈이 든 상자만 받는다. 아니면 등록된 대상 목록(`ComponentRegistry`)을
         // 한 번 돈다. 둘 다 씬 전체는 돌지 않고, 닿는지 · 쓸 수 있는지는 `considerCandidate` 한 곳이 현재 위치로 판정한다. 색인의 자리는 지난 `SpatialIndex` 단계의 것이다.
         const SceneSpatialGridSubsystem& grid  = manager.getSubsystem<SceneSpatialGridSubsystem>();
         const SpatialGridLayerDesc&      layer = InteractableComponent::getSpatialLayer( viewer._space );
         if ( grid.isActive( layer ) )
         {
-            grid.queryAround( layer, viewer._position, 0.0f, _gridTargets );
-            for ( Component* pTarget : _gridTargets )
+            grid.queryAround( layer, viewer._position, 0.0f, _listGridTarget );
+            for ( Component* pTarget : _listGridTarget )
             {
                 // 이 층의 열쇠는 대상 자신이다(`InteractableComponent::onRegister`). 해제가 항목을 빼므로 살아 있다.
                 considerCandidate( *static_cast<const InteractableComponent*>( pTarget ), owner, viewer );
@@ -280,8 +280,8 @@ namespace sw
         float32 distance{ 0.0f };
         if ( InteractionView::isInReach( viewer, candidate, distance ) == false )
             return;
-        _candidates.push_back( candidate );
-        _candidateComponents.push_back( TComponentHandle<InteractableComponent>{ &interactable } );
+        _listCandidate.push_back( candidate );
+        _listCandidateComponent.push_back( TComponentHandle<InteractableComponent>{ &interactable } );
     }
 
     void InteractorComponent::setFocus( GameObjectHandle focus, TComponentHandle<InteractableComponent> focusComponent )
@@ -350,9 +350,9 @@ namespace sw
             _session.cancel();
             return;
         }
-        vector<shared_ptr<const PairedAnimationDef>> defs;
-        defs.reserve( step._pairedAnimationPaths.size() );
-        for ( const string& path : step._pairedAnimationPaths )
+        vector<shared_ptr<const PairedAnimationDef>> listDef;
+        listDef.reserve( step._listPairedAnimationPath.size() );
+        for ( const string& path : step._listPairedAnimationPath )
         {
             shared_ptr<const PairedAnimationDef> def = SharedAssetCache<PairedAnimationDef>::load( path ).snapshot();
             if ( def == nullptr )
@@ -362,15 +362,15 @@ namespace sw
                 _session.cancel();
                 return;
             }
-            defs.push_back( std::move( def ) );
+            listDef.push_back( std::move( def ) );
         }
-        const vector<PairedAnimationBinding> bindings = {
+        const vector<PairedAnimationBinding> listBinding = {
             PairedAnimationBinding{  step._interactorRole,       TComponentHandle<SkeletalAnimatorComponent>( pAnimator )},
             PairedAnimationBinding{step._interactableRole, TComponentHandle<SkeletalAnimatorComponent>( pTargetAnimator )},
         };
         uint32                           sessionID = 0;
         uint32                           setIndex  = 0;
-        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( manager ).startMatchingSession( manager, defs, bindings, sessionID, setIndex );
+        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( manager ).startMatchingSession( manager, listDef, listBinding, sessionID, setIndex );
         // 거절(자리에 맞는 세트 없음, 너무 멂, 다른 세션 중)은 진행 중인 상호작용을 취소한다 — 애니메이션 없이 진행하지 않는다. 데이터 결함은 세션이 오류로 남겼다.
         if ( result != PairedAnimationStartResult::Started )
         {
@@ -380,9 +380,9 @@ namespace sw
         }
         // 세션 주인은 시스템이고, 연 쪽은 세션이 끝날 때까지 진행을 상태에 싣는다. 이미 끝난 상호작용(누름 단계)의 세션은 다음 상호작용의 취소가 끊지 않는다.
         _pairedSessionID      = sessionID;
-        _pairedAnimationPath  = step._pairedAnimationPaths[setIndex];
+        _pairedAnimationPath  = step._listPairedAnimationPath[setIndex];
         _bPairedAbortOnCancel = _session.isActive() ? SW_TRUE : SW_FALSE;
-        PairedAnimationSystem::getOrCreate( manager ).collectRoleObjects( sessionID, manager, _pairedRoleObjects );
+        PairedAnimationSystem::getOrCreate( manager ).collectRoleObjects( sessionID, manager, _listPairedRoleObject );
     }
 
     void InteractorComponent::deferPairedAnimationAbort( TickContext& context )
@@ -394,7 +394,7 @@ namespace sw
         _pairedSessionID       = 0;
         _bPairedAbortOnCancel  = SW_FALSE;
         _pendingPairedBytes.clear();
-        _pairedRoleObjects.clear();
+        _listPairedRoleObject.clear();
         _pairedAnimationPath.clear();
         context.deferPostTickOnScene( [sessionID]( GameObjectManager& manager )
         {
@@ -425,12 +425,12 @@ namespace sw
 
     void InteractorComponent::updateFocusAndBegin( const GameObjectManager& manager, GameObject& owner, const InteractionView& viewer, bool bPressed )
     {
-        const optional<int32> best = InteractionView::selectBest( viewer, _candidates, _bUseLineOfSight ? &manager : nullptr );
+        const optional<int32> best = InteractionView::selectBest( viewer, _listCandidate, _bUseLineOfSight ? &manager : nullptr );
         if ( best.has_value() )
         {
             const size_t            index  = static_cast<size_t>( *best );
-            const GameObject* const pFocus = manager.findGameObjectByID( _candidates[index]._objectID );
-            setFocus( pFocus != nullptr ? pFocus->getHandle() : GameObjectHandle{}, _candidateComponents[index] );
+            const GameObject* const pFocus = manager.findGameObjectByID( _listCandidate[index]._objectID );
+            setFocus( pFocus != nullptr ? pFocus->getHandle() : GameObjectHandle{}, _listCandidateComponent[index] );
         }
         else
         {
@@ -455,11 +455,11 @@ namespace sw
 
     void InteractorComponent::handleSessionEvents( TickContext& context, GameObject& owner )
     {
-        _sessionEvents.clear();
-        _session.pollEvents( _sessionEvents );
+        _listSessionEvent.clear();
+        _session.pollEvents( _listSessionEvent );
         // 세션이 쥔 정의로 본다 — 대상이 진행 중에 사라지거나(파괴 · 스트리밍) 표를 다시 읽어도 시작할 때 건 것을 끝이 지운다.
         const InteractionDef* pEventDef = _session.getDefinition();
-        for ( const InteractionSessionEvent event : _sessionEvents )
+        for ( const InteractionSessionEvent event : _listSessionEvent )
         {
             if ( event == InteractionSessionEvent::Started )
             {
@@ -472,12 +472,12 @@ namespace sw
                 ++_montageStep;
             }
             const bool bStepStarts       = event == InteractionSessionEvent::Started || event == InteractionSessionEvent::StepCompleted;
-            const bool bStartMontageStep = bStepStarts && pEventDef != nullptr && VectorUtil::isValidIndex( pEventDef->_steps, _montageStep );
+            const bool bStartMontageStep = bStepStarts && pEventDef != nullptr && VectorUtil::isValidIndex( pEventDef->_listStep, _montageStep );
             if ( bStartMontageStep )
             {
-                const InteractionStepDef& step = pEventDef->_steps[static_cast<size_t>( _montageStep )];
+                const InteractionStepDef& step = pEventDef->_listStep[static_cast<size_t>( _montageStep )];
                 InteractorComponentInternal::playStepMontage( owner, step, _resumeState );
-                if ( step._pairedAnimationPaths.empty() == false )
+                if ( step._listPairedAnimationPath.empty() == false )
                     deferPairedAnimationStart( context, step );
             }
             if ( event == InteractionSessionEvent::Cancelled && pEventDef != nullptr )
@@ -519,10 +519,10 @@ namespace sw
         _prompt._progress                   = _session.getStepProgress();
         _prompt._bReactionOpen              = _session.isReactionOpen() ? SW_TRUE : SW_FALSE;
         _prompt._stepIndex                  = _session.isActive() ? _session.getStepIndex() : 0;
-        _prompt._stepCount                  = pDef != nullptr ? static_cast<int32>( pDef->_steps.size() ) : 0;
-        const bool bFallbackToFirstStep     = pStep == nullptr && pDef != nullptr && pDef->_steps.empty() == false;
+        _prompt._stepCount                  = pDef != nullptr ? static_cast<int32>( pDef->_listStep.size() ) : 0;
+        const bool bFallbackToFirstStep     = pStep == nullptr && pDef != nullptr && pDef->_listStep.empty() == false;
         if ( bFallbackToFirstStep )
-            pStep = &pDef->_steps.front();
+            pStep = &pDef->_listStep.front();
         if ( pStep != nullptr )
         {
             _prompt._prompt = pStep->_prompt;
@@ -563,7 +563,7 @@ namespace sw
         else
         {
             if ( bDead )
-                _candidates.clear();
+                _listCandidate.clear();
             else
                 collectCandidates( manager, owner, viewer );
             updateFocusAndBegin( manager, owner, viewer, bPressed );
@@ -670,7 +670,7 @@ namespace sw
             return;
         shared_ptr<const PairedAnimationDef> def       = _pairedAnimationPath.empty() ? nullptr : SharedAssetCache<PairedAnimationDef>::load( _pairedAnimationPath ).snapshot();
         uint32                               sessionID = 0;
-        const PairedAnimationStartResult     result    = def != nullptr ? PairedAnimationSystem::getOrCreate( manager ).resumeSession( manager, std::move( def ), _pairedRoleObjects, _pendingPairedBytes, sessionID )
+        const PairedAnimationStartResult     result    = def != nullptr ? PairedAnimationSystem::getOrCreate( manager ).resumeSession( manager, std::move( def ), _listPairedRoleObject, _pendingPairedBytes, sessionID )
                                                                         : PairedAnimationStartResult::AssetNotLoaded;
         if ( result == PairedAnimationStartResult::ParticipantNotReady && _pairedResumeFrames < InteractorComponentInternal::kMaxPairedResumeFrames )
         {

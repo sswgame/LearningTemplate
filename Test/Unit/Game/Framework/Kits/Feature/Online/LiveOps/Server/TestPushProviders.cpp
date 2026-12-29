@@ -37,7 +37,7 @@ namespace
             message._titleKey       = "title.key";
             message._bodyKey        = "body.key";
             message._deepLink       = "mailbox";
-            message._arguments[0] = "first";
+            message._arrArgument[0] = "first";
             message._badgeCount     = 3;
             return message;
         }
@@ -51,7 +51,7 @@ namespace
             else
                 response.setStatusCode( statusCode );
             if ( retryAfter.empty() == false )
-                response._headers.push_back( HTTPHeader{ "retry-after", string( retryAfter ) } );
+                response._listHeader.push_back( HTTPHeader{ "retry-after", string( retryAfter ) } );
             response._bodyBytes.assign( body.data(), body.size() );
             return response;
         }
@@ -73,9 +73,9 @@ namespace
         HTTPClient                  _client{ _clock };
         INetSecurityProvider&       _security{ GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
         unique_ptr<FCMPushProvider> _pProvider{};
-        vector<string>              _sendPaths{};
-        vector<string>              _authorizations{};
-        vector<string>              _sendBodies{};
+        vector<string>              _listSendPath{};
+        vector<string>              _listAuthorization{};
+        vector<string>              _listSendBody{};
         string                      _sendBody{};
         string                      _retryAfter{};
         int32                       _sendStatus{ HTTPConstant::kStatusOk };
@@ -120,14 +120,14 @@ namespace
             }
             else
             {
-                _sendPaths.push_back( request._path );
+                _listSendPath.push_back( request._path );
                 const HTTPHeader* pAuthorization = request.findHeader( "Authorization" );
-                _authorizations.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
-                _sendBodies.emplace_back( request.getBodyText() );
+                _listAuthorization.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
+                _listSendBody.emplace_back( request.getBodyText() );
                 body                    = _sendBody;
                 outResponse._statusCode = _sendStatus;
                 if ( _retryAfter.empty() == false )
-                    outResponse._headers.push_back( HTTPHeader{ "Retry-After", _retryAfter } );
+                    outResponse._listHeader.push_back( HTTPHeader{ "Retry-After", _retryAfter } );
             }
             outResponse._bodyBytes.assign( body.begin(), body.end() );
         }
@@ -151,13 +151,13 @@ namespace
         PushDeliveryResult take()
         {
             poll();
-            vector<PushDeliveryResult> results;
-            (void)_pProvider->pollResults( results );
-            SW_EXPECT_EQUAL( size_t( 1 ), results.size() );
-            if ( results.empty() )
+            vector<PushDeliveryResult> listResult;
+            (void)_pProvider->pollResults( listResult );
+            SW_EXPECT_EQUAL( size_t( 1 ), listResult.size() );
+            if ( listResult.empty() )
                 return PushDeliveryResult{};
-            SW_EXPECT_EQUAL( kDeliveryID, results[0]._deliveryID );
-            return results[0];
+            SW_EXPECT_EQUAL( kDeliveryID, listResult[0]._deliveryID );
+            return listResult[0];
         }
     };
 } // namespace
@@ -169,12 +169,12 @@ SW_TEST_CASE( FCMPushProviderTest, SendsTheV1RequestWithAnAccessToken )
     SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Delivered );
     SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Delivered );
     SW_EXPECT_EQUAL( 1, fixture._tokenRequestCount );
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._sendPaths.size() );
-    SW_EXPECT_EQUAL( string( "/v1/projects/proj/messages:send" ), fixture._sendPaths[0] );
-    SW_EXPECT_EQUAL( string( "Bearer T" ), fixture._authorizations[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listSendPath.size() );
+    SW_EXPECT_EQUAL( string( "/v1/projects/proj/messages:send" ), fixture._listSendPath[0] );
+    SW_EXPECT_EQUAL( string( "Bearer T" ), fixture._listAuthorization[0] );
 
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.tryParse( fixture._sendBodies[0] ) );
+    SW_REQUIRE_TRUE( document.tryParse( fixture._listSendBody[0] ) );
     SW_EXPECT_EQUAL( string( "device-token" ), PushTestUtil::readText( document, "message.token" ) );
     SW_EXPECT_EQUAL( string( "title.key" ), PushTestUtil::readText( document, "message.android.notification.title_loc_key" ) );
     SW_EXPECT_EQUAL( string( "body.key" ), PushTestUtil::readText( document, "message.apns.payload.aps.alert.loc-key" ) );
@@ -247,12 +247,12 @@ SW_TEST_CASE( FCMPushProviderTest, TokenFailuresEndTheWaitingDeliveries )
     SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Transient );
     fixture._tokenStatus = 400;
     SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Rejected );
-    SW_EXPECT_TRUE( fixture._sendPaths.empty() );
+    SW_EXPECT_TRUE( fixture._listSendPath.empty() );
 
     FCMFixture unreadableKey( false );
     SW_EXPECT_TRUE( unreadableKey.send()._status == PushDeliveryStatus::Rejected );
     SW_EXPECT_EQUAL( 0, unreadableKey._tokenRequestCount );
-    SW_EXPECT_TRUE( unreadableKey._sendPaths.empty() );
+    SW_EXPECT_TRUE( unreadableKey._listSendPath.empty() );
 }
 
 /** @brief [FCMPushProviderTest] 토픽: 규칙에 맞는 이름만 `message.topic` 으로 보내고 틀린 이름은 Rejected 다 */
@@ -267,9 +267,9 @@ SW_TEST_CASE( FCMPushProviderTest, Topics )
     SW_EXPECT_TRUE( fixture._pProvider->supportsTopics() );
     fixture._pProvider->sendToTopic( kDeliveryID, "news", PushTestUtil::makeAlert(), kNow );
     SW_EXPECT_TRUE( fixture.take()._status == PushDeliveryStatus::Delivered );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sendBodies.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listSendBody.size() );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.tryParse( fixture._sendBodies[0] ) );
+    SW_REQUIRE_TRUE( document.tryParse( fixture._listSendBody[0] ) );
     SW_EXPECT_EQUAL( string( "news" ), PushTestUtil::readText( document, "message.topic" ) );
     SW_EXPECT_TRUE( PushTestUtil::readText( document, "message.token" ).empty() );
 
@@ -342,13 +342,13 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
     APNSPushProvider provider( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), nullptr ); // 닿으면 null 역참조로 드러난다
     SW_EXPECT_FALSE( provider.supportsTopics() );
 
-    vector<PushDeliveryResult> results;
+    vector<PushDeliveryResult> listResult;
     provider.send( 1, "not hex", "ko-KR", PushTestUtil::makeAlert(), kNow );
     provider.send( 2, "00ff", "ko-KR", PushTestUtil::makeAlert(), kNow );
-    SW_EXPECT_EQUAL( 2, provider.pollResults( results ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), results.size() );
-    SW_EXPECT_TRUE( results[0]._status == PushDeliveryStatus::InvalidToken );
-    SW_EXPECT_TRUE( results[1]._status == PushDeliveryStatus::Rejected );
+    SW_EXPECT_EQUAL( 2, provider.pollResults( listResult ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
+    SW_EXPECT_TRUE( listResult[0]._status == PushDeliveryStatus::InvalidToken );
+    SW_EXPECT_TRUE( listResult[1]._status == PushDeliveryStatus::Rejected );
 }
 
 /** @brief [PushProviderSetTest] 설정 읽기: 종류마다 필수 키가 있고, 모르는 종류 · 모르는 키 · 다른 종류의 키는 오류다. 자격은 환경 변수 이름만 받는다 */

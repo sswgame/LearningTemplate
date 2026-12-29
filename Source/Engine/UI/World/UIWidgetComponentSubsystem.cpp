@@ -36,7 +36,7 @@ namespace sw
 {
     UIWidgetComponentSubsystem::UIWidgetComponentSubsystem()
         : _pUI{ nullptr }
-        , _components{}
+        , _listComponent{}
         , _markers{}
         , _worldPointer{}
         , _pointerSubscription{}
@@ -62,12 +62,12 @@ namespace sw
         _beforeLayoutSubscription.reset();
         _pointerSubscription.reset();
         // 위젯 컴포넌트가 이 서비스보다 오래 남을 수 있으므로 등록과 마커를 잊게 한다(그 뒤 소멸자가 이 서비스를 부르지 않게).
-        for ( WidgetComponent* pComponent : _components )
+        for ( WidgetComponent* pComponent : _listComponent )
         {
             _worldPointer.untrackComponent( *pComponent );
             pComponent->onWidgetSubsystemRemoved();
         }
-        _components.clear();
+        _listComponent.clear();
         // 화면 스택은 아직 있다(이것이 먼저 내려간다) — 마커 화면을 닫는다.
         _markers.clear();
         _pUI = nullptr;
@@ -75,8 +75,8 @@ namespace sw
 
     span<const utf8* const> UIWidgetComponentSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { UISubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     const EngineDefaultAssets& UIWidgetComponentSubsystem::getEngineDefaultAssets() const
@@ -89,16 +89,16 @@ namespace sw
     {
         UIDocumentCacheSubsystem&                         documents = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document  = documents.loadDocument( documentPath );
-        vector<UIBindingDef>                              bindings;
+        vector<UIBindingDef>                              listBinding;
         // 화면 공간 내용은 마커 화면의 루트 캔버스(깊이 1) 아래에 붙는다(`addScreenMarker`). 월드 공간은 자기 트리의 루트라 더 얕다.
         constexpr uint32             kMarkerParentDepth = 1;
-        expected<unique_ptr<Widget>> built              = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, bindings, kMarkerParentDepth ) : unexpected( document.error() );
+        expected<unique_ptr<Widget>> built              = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, kMarkerParentDepth ) : unexpected( document.error() );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UIWidgetComponents.DocumentFailed", "[UI] Widget component document failed: %#", built.error() );
             return {};
         }
-        if ( bindings.empty() == false || ( *document )->_styleSheets.empty() == false )
+        if ( listBinding.empty() == false || ( *document )->_listStyleSheet.empty() == false )
         {
             SW_LOG_ERROR_ID( "UIWidgetComponents.DocumentNeedsScreen", "[UI] Widget component document '%#' has bindings or style sheets - they need a screen of their own", ( *document )->_path );
             return {};
@@ -108,14 +108,14 @@ namespace sw
 
     void UIWidgetComponentSubsystem::registerComponent( WidgetComponent& component )
     {
-        VectorUtil::addUnique( _components, &component );
+        VectorUtil::addUnique( _listComponent, &component );
     }
 
     void UIWidgetComponentSubsystem::unregisterComponent( WidgetComponent& component )
     {
         // 등록하지 않은 컴포넌트도 잊게 해도 된다(호버 · 잡기가 그것일 수 없다).
         _worldPointer.untrackComponent( component );
-        VectorUtil::removeSingle( _components, &component );
+        VectorUtil::removeSingle( _listComponent, &component );
     }
 
     WidgetID UIWidgetComponentSubsystem::addScreenMarker( unique_ptr<Widget> widget )
@@ -163,14 +163,14 @@ namespace sw
 
     bool UIWidgetComponentSubsystem::routeWorldPointer( const Ray& ray, const UIPointerEvent& event )
     {
-        return _worldPointer.route( _components, ray, event );
+        return _worldPointer.route( _listComponent, ray, event );
     }
 
-    void UIWidgetComponentSubsystem::appendWorldCanvases( vector<CanvasTargetDrawList>& inoutTargets ) const
+    void UIWidgetComponentSubsystem::appendWorldCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const
     {
-        for ( const WidgetComponent* pComponent : _components )
+        for ( const WidgetComponent* pComponent : _listComponent )
         {
-            pComponent->appendWorldCanvas( inoutTargets );
+            pComponent->appendWorldCanvas( inoutListTarget );
         }
     }
 
@@ -178,7 +178,7 @@ namespace sw
     {
         // 입력을 켠 World 위젯이 하나도 없으면 광선을 만들 필요가 없다. 호버가 남아 있으면 푼다.
         const WidgetComponent* pAnchorComponent = nullptr;
-        for ( const WidgetComponent* pComponent : _components )
+        for ( const WidgetComponent* pComponent : _listComponent )
         {
             if ( pComponent->canAcceptWorldInput() )
             {
@@ -217,7 +217,7 @@ namespace sw
             Ray ray{};
             if ( SceneViewQuery::unprojectScreenToRay( inverseViewProjection, routed._event._position, viewport._size, ray ) == false )
                 continue;
-            const bool bHandled = _worldPointer.route( _components, ray, routed._event );
+            const bool bHandled = _worldPointer.route( _listComponent, ray, routed._event );
             // 위젯이 처리한 누름 · 뗌은 게임이 받지 않게 소비한다(화면 위젯과 같은 규칙).
             const bool bButtonEvent = routed._event._type == UIPointerEventType::Down || routed._event._type == UIPointerEventType::Up;
             if ( bHandled && bButtonEvent )
@@ -231,7 +231,7 @@ namespace sw
         const UIViewport& viewport = _pUI->getViewport();
         WidgetMarkerView  view{}; // 카메라와 뷰 · 투영은 관리자마다 한 번 구한다
         view._pMarkerScreen = _markers.findScreen();
-        for ( WidgetComponent* pComponent : _components )
+        for ( WidgetComponent* pComponent : _listComponent )
         {
             pComponent->updateScreenMarker( viewport, view );
         }
@@ -250,12 +250,12 @@ namespace sw
         const float32 uiScale = _pUI->getViewport()._uiScale;
         _markers.publishCanvasAnchors( uiScale > 0.0f ? uiScale : 1.0f );
         // 월드 공간 위젯: 컴포넌트마다 자기 트리를 렌더 텍스처 크기(배율 1)로 배치하고 칠한다.
-        if ( _components.empty() )
+        if ( _listComponent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.UI.WorldCanvas" );
         const UILayoutContext layout = _pUI->makeLayoutContext();
         const UIPaintContext  paint  = _pUI->makePaintContext();
-        for ( WidgetComponent* pComponent : _components )
+        for ( WidgetComponent* pComponent : _listComponent )
         {
             pComponent->updateWorldCanvas( layout, paint );
         }
@@ -277,7 +277,7 @@ namespace sw
         return bHitPlane ? hit._point : lastPoint;
     }
 
-    bool UIWorldPointerRouter::route( const vector<WidgetComponent*>& components, const Ray& ray, UIPointerEvent event )
+    bool UIWorldPointerRouter::route( const vector<WidgetComponent*>& listComponent, const Ray& ray, UIPointerEvent event )
     {
         WidgetComponent* pTarget = nullptr;
         WorldWidgetHit   hit{};
@@ -291,7 +291,7 @@ namespace sw
         else
         {
             float32 nearest = 0.0f;
-            for ( WidgetComponent* pComponent : components )
+            for ( WidgetComponent* pComponent : listComponent )
             {
                 WorldWidgetHit candidate{};
                 if ( pComponent->pickWorld( ray, true, candidate ) == false )

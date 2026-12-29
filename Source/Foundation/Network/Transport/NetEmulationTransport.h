@@ -180,18 +180,18 @@ namespace sw
          * @details 지우지 않으면 한 번이라도 보낸 주소가 모두 남는다(위조 주소로 가는 답마다 하나씩).
          */
         void removeIdleLinkLocked( const NetAddress& to ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p bOutReordered 가 참이다. */
-        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& bOutReordered ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outbReordered 가 참이다. */
+        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 안쪽 전송에서 받은 것을 받는 쪽 조건으로 큐에 넣습니다. */
         void pullIncomingLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                              _mutex;
         INetTransport* const                       _pInner;                 ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
-        vector<Delayed> _pendingList               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
-        vector<Delayed> _incomingList              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
+        vector<Delayed> _listPending               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
+        vector<Delayed> _listIncoming              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
         SecretBuffer                               _receivedBytes;
-        unordered_map<NetAddress, LinkState>       _linkMap; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
+        unordered_map<NetAddress, LinkState>       _mapLink; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );
         NetEmulationStats _stats                   SW_GUARDED_BY( _mutex );

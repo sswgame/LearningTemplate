@@ -66,7 +66,7 @@ namespace sw::editor
          * @details 목록 길이 + 선택 수에 비례한다. `selectObject` 를 행마다 부르면 부를 때마다 선택 전체를 풀고(`pruneInvalid`) 알리므로 제곱이 된다
          *          (언리얼 `USelection::BeginBatchSelectOperation` · 유니티 `Selection.objects = 배열` 처럼 한 번 대입이다).
          */
-        void selectObjects( const vector<GameObject*>& selectedObjects, SelectionMode mode = SelectionMode::Replace );
+        void selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode = SelectionMode::Replace );
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
         bool hasObject( const GameObject* pObject ) const;
         /**
@@ -87,22 +87,22 @@ namespace sw::editor
         uint64      getPrimaryObjectID() const;
         /** @brief 선택한 순서의 핸들입니다. 사라진 대상이 섞여 있을 수 있으므로, 대상 포인터가 필요하면 `getSelectedObjects` 를 쓰십시오. */
         const vector<GameObjectHandle>& getSelectedHandles() const { return _selectedObject.getList(); }
-        /** @brief 아직 살아 있는 선택 오브젝트를 선택한 순서로 @p outObjects 에 채웁니다(먼저 비웁니다). */
-        void getSelectedObjects( vector<GameObject*>& outObjects ) const;
+        /** @brief 아직 살아 있는 선택 오브젝트를 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다). */
+        void getSelectedObjects( vector<GameObject*>& outListObject ) const;
         /** @brief 아직 살아 있는 선택 오브젝트가 하나라도 있으면 true 입니다. 명령 켜짐 검사가 프레임마다 부르므로 목록을 만들지 않는다(`getSelectedObjectCount` 는 사라진 핸들도 센다). */
         bool hasLiveSelectedObject() const;
         /** @brief 살아 있는 선택 가운데 부모가 있는 것이 있으면 true 입니다. 명령 켜짐 검사가 프레임마다 부르므로 선택 차례와 구조 세대가 같으면 지난 답입니다(부모 바꿈은 구조 세대를 올린다). */
         bool hasParentedSelectedObject() const;
-        /** @brief 아직 살아 있는 선택 오브젝트의 id 를 선택한 순서로 @p outIDs 에 채웁니다(먼저 비웁니다). 프레임을 넘어 드는 쪽(창 상태 · 메뉴)은 포인터 대신 이것을 듭니다. */
-        void   getSelectedObjectIDs( vector<uint64>& outIDs ) const;
+        /** @brief 아직 살아 있는 선택 오브젝트의 id 를 선택한 순서로 @p outListID 에 채웁니다(먼저 비웁니다). 프레임을 넘어 드는 쪽(창 상태 · 메뉴)은 포인터 대신 이것을 듭니다. */
+        void   getSelectedObjectIDs( vector<uint64>& outListID ) const;
         size_t getSelectedObjectCount() const { return _selectedObject.size(); }
         /**
-         * @brief 살아 있는 선택에서 조상이 함께 선택된 오브젝트를 뺀 "최상위 집합" 을 선택한 순서로 @p outObjects 에 채웁니다(먼저 비웁니다).
+         * @brief 살아 있는 선택에서 조상이 함께 선택된 오브젝트를 뺀 "최상위 집합" 을 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다).
          * @details 옮기기 · 회전 · 정렬 · 스냅 · 복제 · 삭제처럼 오브젝트 묶음을 바꾸는 조작은 이것을 쓴다. 자식은 부모를 따라 바뀌므로 자기 차례에 또 바꾸면
          *          이중 변환 · 이중 복제가 된다(유니티 `Selection.GetTransforms( SelectionMode.TopLevel )` · 언리얼은 부모가 선택된 액터를 이동에서 뺀다).
          *          기즈모가 프레임마다 부르므로 선택 차례와 구조 세대가 같으면 지난번에 거른 핸들만 푼다.
          */
-        void getTopLevelObjects( vector<GameObject*>& outObjects ) const;
+        void getTopLevelObjects( vector<GameObject*>& outListObject ) const;
         /** @brief 선택한 순서로 처음 @p isMatch 가 true 인 살아 있는 오브젝트입니다. 없으면 nullptr 입니다. 프레임마다 "선택 중 첫 대상" 을 찾는 쪽이 쓴다(목록을 만들지 않는다). */
         template <typename Predicate>
         GameObject* findSelectedObject( Predicate&& isMatch ) const
@@ -142,26 +142,26 @@ namespace sw::editor
             return findSelectedCandidate( hasParts, hasParts );
         }
         /**
-         * @brief @p objects 에서 조상이 함께 든 오브젝트와 nullptr 를 뺀 목록을 원래 순서로 반환합니다. `getTopLevelObjects` 와 같은 거르기이며,
+         * @brief @p listObject 에서 조상이 함께 든 오브젝트와 nullptr 를 뺀 목록을 원래 순서로 반환합니다. `getTopLevelObjects` 와 같은 거르기이며,
          *        선택이 아니라 id 목록(명령 대상 · 시나리오 인자)으로 오브젝트를 받은 조작이 씁니다.
          */
-        static vector<GameObject*> filterTopLevel( const vector<GameObject*>& objects );
+        static vector<GameObject*> filterTopLevel( const vector<GameObject*>& listObject );
 
         void selectAsset( string_view assetPath, SelectionMode mode = SelectionMode::Replace );
         /**
          * @brief 여러 에셋을 한 번에 고르고 알림은 한 번만 보냅니다. 여러 개를 고르는 길(되돌리기 복원 등)은 이것만 씁니다.
          * @details `selectObjects` 와 같은 모양이다 — 포함 확인은 해시 색인, 뺀 것은 끝에 한 번 접는다(유니티 `Selection.objects = 배열` 처럼 한 번 대입).
          */
-        void selectAssets( const vector<string>& assetPaths, SelectionMode mode = SelectionMode::Replace );
+        void selectAssets( const vector<string>& listAssetPath, SelectionMode mode = SelectionMode::Replace );
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(콘텐츠 브라우저 칸 그리기). */
         bool                  hasAsset( string_view assetPath ) const;
         string_view           getPrimaryAsset() const;
         const vector<string>& getSelectedAssets() const { return _selectedAsset.getList(); }
         /**
-         * @brief 고른 에셋 id 를 @p oldToNew(옛 id → 새 id)로 한 번에 바꿉니다(에셋 옮김 — `EditorWorkspaceSubsystem::notifyAssetsMoved`). 바뀐 것이 있을 때만 알린다.
+         * @brief 고른 에셋 id 를 @p mapOldToNew(옛 id → 새 id)로 한 번에 바꿉니다(에셋 옮김 — `EditorWorkspaceSubsystem::notifyAssetsMoved`). 바뀐 것이 있을 때만 알린다.
          * @details 선택 수에 비례한다(옮긴 수 × 선택 수로 훑지 않는다). 두 id 가 한 새 id 로 모이면 앞 칸 하나만 남긴다.
          */
-        void remapAssets( const unordered_map<string, string>& oldToNew );
+        void remapAssets( const unordered_map<string, string>& mapOldToNew );
 
         void              clearObjectSelection();
         void              clearAssetSelection();
@@ -209,7 +209,7 @@ namespace sw::editor
         {
             StructureFilter          _hasParts{ nullptr };
             AnswerKey                _key{};
-            vector<GameObjectHandle> _handles{};
+            vector<GameObjectHandle> _listHandle{};
         };
 
         void notifyChanged();
@@ -227,8 +227,8 @@ namespace sw::editor
         Subscription                     _previewRegistration;          ///< 미리보기 목록 등록(`editor::EditorFocusUtil::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
         mutable AnswerKey                _parentedKey;                  ///< `_bHasParented` 를 낸 때
         mutable uint8                    _bHasParented{ SW_FALSE };
-        mutable AnswerKey                _topLevelKey; ///< `_topLevels` 을 거른 때
-        mutable vector<GameObjectHandle> _topLevels;   ///< `getTopLevelObjects` 의 지난 답
-        mutable vector<Candidates>       _candidates;  ///< `findSelectedCandidate` 의 거르기마다 지난 답
+        mutable AnswerKey                _topLevelKey;    ///< `_listTopLevel` 을 거른 때
+        mutable vector<GameObjectHandle> _listTopLevel;   ///< `getTopLevelObjects` 의 지난 답
+        mutable vector<Candidates>       _listCandidates; ///< `findSelectedCandidate` 의 거르기마다 지난 답
     };
 } // namespace sw::editor

@@ -76,10 +76,10 @@ namespace sw
 
     RestaurantSimulation::RestaurantSimulation( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
                                                 ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings )
-        : _menus{}
+        : _listMenu{}
         , _eventBuffer{}
-        , _spoilageScratchList{}
-        , _seatTakenList{}
+        , _listSpoilageScratch{}
+        , _listSeatTaken{}
         , _crafter{ recipeCatalog }
         , _market{ shopCatalog, itemCatalog }
         , _settings{ settings }
@@ -97,20 +97,20 @@ namespace sw
         _random.setSeed( settings._randomSeed );
         for ( const DishDef& dish : catalog.getDishes() )
         {
-            _menus.push_back( MenuEntry{ dish._id, dish._basePrice, SW_TRUE } );
+            _listMenu.push_back( MenuEntry{ dish._id, dish._basePrice, SW_TRUE } );
         }
         rollMarketPrices();
     }
 
     void RestaurantSimulation::setStationCount( const hashed_string& station, int32 count )
     {
-        StationSlot* pSlot = VectorUtil::findBy<&StationSlot::_station>( _stations, station );
+        StationSlot* pSlot = VectorUtil::findBy<&StationSlot::_station>( _listStation, station );
         if ( pSlot != nullptr )
         {
             pSlot->_count = MathUtil::max( 0, count );
             return;
         }
-        _stations.push_back( StationSlot{ station, MathUtil::max( 0, count ) } );
+        _listStation.push_back( StationSlot{ station, MathUtil::max( 0, count ) } );
     }
 
     int32 RestaurantSimulation::hireStaff( const hashed_string& name, StaffRole role, int64 dailyWage, int32 level )
@@ -121,18 +121,18 @@ namespace sw
         staff._dailyWage = MathUtil::max<int64>( 0, dailyWage );
         if ( _pStaffCurve != nullptr )
             staff._level.setLevel( *_pStaffCurve, MathUtil::max( 1, level ) );
-        _staffs.push_back( staff );
-        return static_cast<int32>( _staffs.size() ) - 1;
+        _listStaff.push_back( staff );
+        return static_cast<int32>( _listStaff.size() ) - 1;
     }
 
     bool RestaurantSimulation::fireStaff( int32 staffIndex )
     {
-        StaffMember* const pStaff             = VectorUtil::findAt( _staffs, staffIndex );
+        StaffMember* const pStaff             = VectorUtil::findAt( _listStaff, staffIndex );
         const bool         bInvalidStaffIndex = pStaff == nullptr || pStaff->_bHired == SW_FALSE;
         if ( bInvalidStaffIndex )
             return false;
         StaffMember& staff = *pStaff;
-        for ( KitchenOrder& order : _orders )
+        for ( KitchenOrder& order : _listOrder )
         {
             if ( order._cook == staffIndex )
                 order._cook = constant::invalid_index::kInt32; // 남은 시간은 다음 요리사가 이어받는다
@@ -140,7 +140,7 @@ namespace sw
         const optional<int32> customerIndex = findCustomerIndex( staff._taskCustomer );
         if ( customerIndex.has_value() && staff._role != StaffRole::Cook )
         {
-            RestaurantCustomer& customer = _customers[static_cast<size_t>( *customerIndex )];
+            RestaurantCustomer& customer = _listCustomer[static_cast<size_t>( *customerIndex )];
             customer._bServing           = SW_FALSE;
             customer._bCheckingOut       = SW_FALSE;
         }
@@ -152,7 +152,7 @@ namespace sw
 
     bool RestaurantSimulation::setMenuPrice( const hashed_string& dishID, int64 price )
     {
-        MenuEntry* pEntry = VectorUtil::findBy<&MenuEntry::_dishID>( _menus, dishID );
+        MenuEntry* pEntry = VectorUtil::findBy<&MenuEntry::_dishID>( _listMenu, dishID );
         if ( pEntry == nullptr )
             return false;
         pEntry->_price = MathUtil::max<int64>( 1, price );
@@ -161,7 +161,7 @@ namespace sw
 
     bool RestaurantSimulation::setDishOnMenu( const hashed_string& dishID, bool bOnMenu )
     {
-        MenuEntry* pEntry = VectorUtil::findBy<&MenuEntry::_dishID>( _menus, dishID );
+        MenuEntry* pEntry = VectorUtil::findBy<&MenuEntry::_dishID>( _listMenu, dishID );
         if ( pEntry == nullptr )
             return false;
         pEntry->_bOnMenu = bOnMenu ? SW_TRUE : SW_FALSE;
@@ -193,9 +193,9 @@ namespace sw
         _today._spoilageCost = _pendingSpoilageCost;
         _pendingSpoilageCost = 0;
         _stepTimer.reset();
-        _customers.clear();
-        _orders.clear();
-        for ( StaffMember& staff : _staffs )
+        _listCustomer.clear();
+        _listOrder.clear();
+        for ( StaffMember& staff : _listStaff )
         {
             staff._busyMinutes  = 0.0f;
             staff._taskCustomer = RestaurantCustomer::kNoCustomer;
@@ -221,7 +221,7 @@ namespace sw
         customer._typeID   = typeID;
         customer._id       = _nextCustomerID++;
         customer._patience = pType->_patience;
-        _customers.push_back( customer );
+        _listCustomer.push_back( customer );
         ++_today._arrivals;
         _eventBuffer.push( RestaurantEvent{ typeID, 0, customer._id, RestaurantEvent::Type::CustomerArrived } );
         return customer._id;
@@ -229,7 +229,7 @@ namespace sw
 
     void RestaurantSimulation::closeDay( RestaurantDaySummary& outSummary )
     {
-        for ( RestaurantCustomer& customer : _customers )
+        for ( RestaurantCustomer& customer : _listCustomer )
         {
             if ( customer._state == CustomerState::Eating || customer._state == CustomerState::WaitingCheckout )
             {
@@ -242,9 +242,9 @@ namespace sw
                 ++_today._unservedAtClose;
             }
         }
-        _orders.clear();
+        _listOrder.clear();
         const hashed_string currency = getCurrency();
-        for ( StaffMember& staff : _staffs )
+        for ( StaffMember& staff : _listStaff )
         {
             staff._busyMinutes  = 0.0f;
             staff._taskCustomer = RestaurantCustomer::kNoCustomer;
@@ -267,9 +267,9 @@ namespace sw
 
     void RestaurantSimulation::advanceDay()
     {
-        _spoilageScratchList.clear();
-        _stock.advanceDay( _spoilageScratchList );
-        for ( const IngredientSpoilage& spoilage : _spoilageScratchList )
+        _listSpoilageScratch.clear();
+        _stock.advanceDay( _listSpoilageScratch );
+        for ( const IngredientSpoilage& spoilage : _listSpoilageScratch )
         {
             _pendingSpoilageCost += spoilage._cost;
             _eventBuffer.push( RestaurantEvent{ spoilage._itemID, spoilage._count, nullopt, RestaurantEvent::Type::IngredientSpoiled } );
@@ -278,9 +278,9 @@ namespace sw
         rollMarketPrices();
     }
 
-    void RestaurantSimulation::pollEvents( vector<RestaurantEvent>& outEvents )
+    void RestaurantSimulation::pollEvents( vector<RestaurantEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void RestaurantSimulation::serializeState( StateIO& io )
@@ -289,9 +289,9 @@ namespace sw
         io.reflected( *this );
         // 메뉴는 카탈로그의 요리마다 하나이다 — 저장한 항목은 요리 id 로 짝짓는다(감사 A-6: 요리를 더하거나 순서를 바꾼 패치 뒤에도 가격 · 켜짐이 남는다).
         // 카탈로그에서 빠진 요리의 항목은 버리고(아이템이 아니라 그 요리의 설정이다), 새 요리는 지금 값 그대로다. 이름(4) + 가격(8) + 켜짐(1)
-        vector<MenuEntry>  savedMenus;
-        vector<MenuEntry>& menus = io.isWriting() ? _menus : savedMenus;
-        io.list( menus, RestaurantSimulationInternal::kMenuEntryStateMinBytes, [&]( MenuEntry& entry )
+        vector<MenuEntry>  listSavedMenu;
+        vector<MenuEntry>& listMenu = io.isWriting() ? _listMenu : listSavedMenu;
+        io.list( listMenu, RestaurantSimulationInternal::kMenuEntryStateMinBytes, [&]( MenuEntry& entry )
         {
             io.value( entry._dishID );
             io.value( entry._price );
@@ -303,12 +303,12 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            vector<hashed_string> seenDishes;
-            for ( const MenuEntry& saved : savedMenus )
+            vector<hashed_string> listSeenDish;
+            for ( const MenuEntry& saved : listSavedMenu )
             {
-                if ( io.validate( VectorUtil::addUnique( seenDishes, saved._dishID ) ) == false )
+                if ( io.validate( VectorUtil::addUnique( listSeenDish, saved._dishID ) ) == false )
                     return;
-                for ( MenuEntry& entry : _menus )
+                for ( MenuEntry& entry : _listMenu )
                 {
                     if ( entry._dishID == saved._dishID )
                         entry = saved;
@@ -318,51 +318,51 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 설정 · 칸 사이 검사만 손으로
-        const int32 staffCount = static_cast<int32>( _staffs.size() );
-        for ( const StaffMember& staff : _staffs )
+        const int32 staffCount = static_cast<int32>( _listStaff.size() );
+        for ( const StaffMember& staff : _listStaff )
         {
             io.validate( staff._level.getXP() <= staff._level.getTotalXP() ); // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다
         }
-        for ( const RestaurantCustomer& customer : _customers )
+        for ( const RestaurantCustomer& customer : _listCustomer )
         {
             // 앉은 손님만 자리를 가진다(`leaveCustomer`, `settlePayment` 가 비운다).
             io.validate( customer._seat < _settings._seatCount && RestaurantSimulationInternal::isSeated( customer ) == ( customer._seat >= 0 ) );
         }
-        for ( const KitchenOrder& order : _orders )
+        for ( const KitchenOrder& order : _listOrder )
         {
             // 기다리는 주문과 조리 중인 주문의 남은 시간은 음수가 아니다. 다 된 주문만 걸음만큼 넘긴 값이 남는다. 다 되면 요리사를 풀어 준다.
             const bool bProgressValid = order._bReady == SW_FALSE ? 0.0f <= order._remaining : order._cook < 0;
             io.validate( order._cook < staffCount && bProgressValid );
         }
-        for ( const StationSlot& slot : _stations )
+        for ( const StationSlot& slot : _listStation )
         {
             io.validate( slot._station.empty() == false );
         }
         io.validate( RestaurantSimulationInternal::isDaySummaryValid( _today ) && isEveryLinkValid() );
         _eventBuffer.clear();
-        _spoilageScratchList.clear();
+        _listSpoilageScratch.clear();
     }
 
     bool RestaurantSimulation::isEveryLinkValid() const
     {
         // 메뉴와 스테이션은 요리와 이름마다 한 줄이다. 찾기는 앞의 것만 돌려주어 뒤의 줄은 쓰이지 않는다.
-        for ( const MenuEntry& entry : _menus )
+        for ( const MenuEntry& entry : _listMenu )
         {
             if ( _pCatalog->findDish( entry._dishID ) == nullptr )
                 return false;
         }
-        const bool bRepeatedLine = VectorUtil::findDuplicateBy<&MenuEntry::_dishID>( _menus ) != nullptr || VectorUtil::findDuplicateBy<&StationSlot::_station>( _stations ) != nullptr;
+        const bool bRepeatedLine = VectorUtil::findDuplicateBy<&MenuEntry::_dishID>( _listMenu ) != nullptr || VectorUtil::findDuplicateBy<&StationSlot::_station>( _listStation ) != nullptr;
         // 별점 창보다 많은 만족도는 `pushSatisfaction` 이 남기지 않는다.
-        const bool bTooManySatisfaction = _satisfactions.size() > static_cast<size_t>( _pCatalog->getRatingWindow() );
+        const bool bTooManySatisfaction = _listSatisfaction.size() > static_cast<size_t>( _pCatalog->getRatingWindow() );
         // 손님 id 는 엄격한 오름차순이다(중복도 걸러지고, `findCustomerIndex` 의 이분 탐색이 기댄다).
-        const bool bCustomerOrderBroken = std::adjacent_find( _customers.begin(), _customers.end(), []( const RestaurantCustomer& left, const RestaurantCustomer& right )
-        { return left._id >= right._id; } ) != _customers.end();
+        const bool bCustomerOrderBroken = std::adjacent_find( _listCustomer.begin(), _listCustomer.end(), []( const RestaurantCustomer& left, const RestaurantCustomer& right )
+        { return left._id >= right._id; } ) != _listCustomer.end();
         const bool bListsInvalid        = bRepeatedLine || bTooManySatisfaction || bCustomerOrderBroken;
         if ( bListsInvalid )
             return false;
 
-        vector<uint8> seatTakenList( static_cast<size_t>( MathUtil::max( 0, _settings._seatCount ) ), SW_FALSE );
-        for ( const RestaurantCustomer& customer : _customers )
+        vector<uint8> listSeatTaken( static_cast<size_t>( MathUtil::max( 0, _settings._seatCount ) ), SW_FALSE );
+        for ( const RestaurantCustomer& customer : _listCustomer )
         {
             const DishDef* pDish      = customer._dishID.empty() ? nullptr : _pCatalog->findDish( customer._dishID );
             const bool     bDishKnown = customer._dishID.empty() || pDish != nullptr;
@@ -376,14 +376,14 @@ namespace sw
                 return false;
             if ( bSeated == false )
                 continue;
-            if ( customer._seat < 0 || static_cast<size_t>( customer._seat ) >= seatTakenList.size() )
+            if ( customer._seat < 0 || static_cast<size_t>( customer._seat ) >= listSeatTaken.size() )
                 return false; // 읽기 쪽 io.check 는 실패만 표시하고 이 검사까지 온다 — 깨진 자리 번호로 표를 넘어 읽지 않는다
-            uint8& bTaken = seatTakenList[static_cast<size_t>( customer._seat )];
+            uint8& bTaken = listSeatTaken[static_cast<size_t>( customer._seat )];
             if ( bTaken != SW_FALSE )
                 return false; // 앉은 손님 둘이 한 자리에 있으면 그 자리가 비어도 빈 줄 모른다
             bTaken = SW_TRUE;
         }
-        for ( const StaffMember& staff : _staffs )
+        for ( const StaffMember& staff : _listStaff )
         {
             // 맡은 일이 있는 직원은 고용 중이고 그 손님이 있다(`fireStaff` 가 풀어 준다). 레벨은 곡선 안이다.
             const bool bTaskValid  = staff._taskCustomer == RestaurantCustomer::kNoCustomer || ( staff._bHired != SW_FALSE && findCustomerIndex( staff._taskCustomer ).has_value() );
@@ -391,20 +391,20 @@ namespace sw
             if ( bTaskValid == false || bLevelValid == false )
                 return false;
         }
-        for ( const KitchenOrder& order : _orders )
+        for ( const KitchenOrder& order : _listOrder )
         {
             // 주문은 요리를 기다리는 손님의 것이다. 계산이 끝난 손님의 주문은 나르면 먹기로 되돌아가 또 계산한다.
             const optional<int32> customerIndex = findCustomerIndex( order._customerID );
-            if ( customerIndex.has_value() == false || _customers[static_cast<size_t>( *customerIndex )]._state != CustomerState::WaitingFood )
+            if ( customerIndex.has_value() == false || _listCustomer[static_cast<size_t>( *customerIndex )]._state != CustomerState::WaitingFood )
                 return false;
             const DishDef* pDish = _pCatalog->findDish( order._dishID );
             if ( pDish == nullptr || order._quality > pDish->getMaxQuality() )
                 return false;
             if ( order._cook < 0 )
                 continue;
-            if ( static_cast<size_t>( order._cook ) >= _staffs.size() )
+            if ( static_cast<size_t>( order._cook ) >= _listStaff.size() )
                 return false; // 자리 번호와 같이 — 이 검사는 읽기 쪽 io.check 결과에 기대지 않고 스스로 범위를 막는다
-            const StaffMember& cook = _staffs[static_cast<size_t>( order._cook )];
+            const StaffMember& cook = _listStaff[static_cast<size_t>( order._cook )];
             if ( cook._bHired == SW_FALSE || cook._role != StaffRole::Cook )
                 return false;
         }
@@ -441,7 +441,7 @@ namespace sw
     int32 RestaurantSimulation::countHiredStaff( StaffRole role ) const
     {
         int32 hiredCount = 0;
-        for ( const StaffMember& staff : _staffs )
+        for ( const StaffMember& staff : _listStaff )
         {
             if ( staff._bHired != SW_FALSE && staff._role == role )
                 ++hiredCount;
@@ -453,7 +453,7 @@ namespace sw
     {
         float32 ratioSum   = 0.0f;
         int32   entryCount = 0;
-        for ( const MenuEntry& entry : _menus )
+        for ( const MenuEntry& entry : _listMenu )
         {
             const DishDef* pDish = _pCatalog->findDish( entry._dishID );
             if ( entry._bOnMenu == SW_FALSE || pDish == nullptr )
@@ -476,19 +476,19 @@ namespace sw
 
     float32 RestaurantSimulation::computeRating() const
     {
-        if ( _satisfactions.empty() )
+        if ( _listSatisfaction.empty() )
             return 0.0f;
         float32 total = 0.0f;
-        for ( const float32 satisfaction : _satisfactions )
+        for ( const float32 satisfaction : _listSatisfaction )
         {
             total += satisfaction;
         }
-        return 1.0f + RestaurantSimulationInternal::kStarSpan * total / static_cast<float32>( _satisfactions.size() );
+        return 1.0f + RestaurantSimulationInternal::kStarSpan * total / static_cast<float32>( _listSatisfaction.size() );
     }
 
     int32 RestaurantSimulation::countCooking() const
     {
-        return VectorUtil::countBy<&KitchenOrder::isCooking>( _orders, true );
+        return VectorUtil::countBy<&KitchenOrder::isCooking>( _listOrder, true );
     }
 
     int32 RestaurantSimulation::getCurrentHour() const
@@ -505,7 +505,7 @@ namespace sw
     int32 RestaurantSimulation::countOccupiedSeats() const
     {
         int32 count = 0;
-        for ( const RestaurantCustomer& customer : _customers )
+        for ( const RestaurantCustomer& customer : _listCustomer )
         {
             if ( RestaurantSimulationInternal::isSeated( customer ) )
                 ++count;
@@ -524,18 +524,18 @@ namespace sw
         assignServers();
         assignCheckouts();
         // 나간 손님을 남기면 걸음 비용 · 상태 바이트가 하루에 온 손님 수를 따라 는다. 주문 · 직원은 나갈 때 이미 풀렸다.
-        VectorUtil::removeIf( _customers, &RestaurantSimulationInternal::isGone );
+        VectorUtil::removeIf( _listCustomer, &RestaurantSimulationInternal::isGone );
         _minutes += kStepMinutes;
     }
 
     void RestaurantSimulation::finishStaffJob()
     {
         // 조리: 주문의 남은 시간이 요리사의 시계이다.
-        for ( KitchenOrder& order : _orders )
+        for ( KitchenOrder& order : _listOrder )
         {
             if ( order._cook < 0 || order._bReady != SW_FALSE )
                 continue;
-            StaffMember& cook = _staffs[static_cast<size_t>( order._cook )];
+            StaffMember& cook = _listStaff[static_cast<size_t>( order._cook )];
             order._remaining -= kStepMinutes;
             cook._busyMinutes = MathUtil::max( 0.0f, order._remaining );
             if ( order._remaining > 0.0f )
@@ -548,7 +548,7 @@ namespace sw
         }
 
         // 손님이 먹는다.
-        for ( RestaurantCustomer& customer : _customers )
+        for ( RestaurantCustomer& customer : _listCustomer )
         {
             if ( customer._state != CustomerState::Eating )
                 continue;
@@ -558,7 +558,7 @@ namespace sw
         }
 
         // 서빙과 계산.
-        for ( StaffMember& staff : _staffs )
+        for ( StaffMember& staff : _listStaff )
         {
             const bool bNoPendingStaffTask = staff._bHired == SW_FALSE || staff._role == StaffRole::Cook || staff._taskCustomer == RestaurantCustomer::kNoCustomer;
             if ( bNoPendingStaffTask )
@@ -571,16 +571,16 @@ namespace sw
             staff._busyMinutes                  = 0.0f;
             if ( customerIndex.has_value() == false )
                 continue;
-            RestaurantCustomer& customer = _customers[static_cast<size_t>( *customerIndex )];
+            RestaurantCustomer& customer = _listCustomer[static_cast<size_t>( *customerIndex )];
             if ( customer._bServing != SW_FALSE )
             {
                 customer._bServing                = SW_FALSE;
-                const optional<size_t> orderIndex = VectorUtil::findIndexIf( _orders, [&customer]( const KitchenOrder& order )
+                const optional<size_t> orderIndex = VectorUtil::findIndexIf( _listOrder, [&customer]( const KitchenOrder& order )
                 { return order._customerID == customer._id && order._bReady != SW_FALSE; } );
                 if ( orderIndex.has_value() )
                 {
-                    customer._quality = _orders[*orderIndex]._quality;
-                    VectorUtil::removeAt( _orders, *orderIndex );
+                    customer._quality = _listOrder[*orderIndex]._quality;
+                    VectorUtil::removeAt( _listOrder, *orderIndex );
                 }
                 const CustomerTypeDef* pType = _pCatalog->findCustomerType( customer._typeID );
                 customer._eatRemaining       = pType != nullptr ? pType->_eatMinutes : 0.0f;
@@ -598,7 +598,7 @@ namespace sw
 
     void RestaurantSimulation::updatePatience()
     {
-        for ( RestaurantCustomer& customer : _customers )
+        for ( RestaurantCustomer& customer : _listCustomer )
         {
             const bool bWaiting = customer._state == CustomerState::Queued || ( customer._state == CustomerState::WaitingFood && customer._bServing == SW_FALSE );
             if ( bWaiting == false )
@@ -610,26 +610,26 @@ namespace sw
 
     void RestaurantSimulation::spawnArrivals()
     {
-        const vector<CustomerTypeDef>& types     = _pCatalog->getCustomerTypes();
+        const vector<CustomerTypeDef>& listType  = _pCatalog->getCustomerTypes();
         auto                           getWeight = []( const CustomerTypeDef& customerType )
         { return customerType._weight; };
         _arrival.add( computeArrivalRate() * kStepMinutes / static_cast<float32>( constant::time::kMinutesPerHour ) );
         while ( _arrival.takeOne() )
         {
-            const optional<int32> typeIndex = _random.pickWeightedIndex( types, getWeight );
+            const optional<int32> typeIndex = _random.pickWeightedIndex( listType, getWeight );
             if ( typeIndex.has_value() == false )
             {
                 _arrival.reset(); // 올 수 있는 성향이 없다 — 쌓아 두지 않는다(누적은 1 아래라는 규칙을 지킨다)
                 return;
             }
-            (void)admitCustomer( types[static_cast<size_t>( *typeIndex )]._id );
+            (void)admitCustomer( listType[static_cast<size_t>( *typeIndex )]._id );
         }
     }
 
     void RestaurantSimulation::seatCustomers()
     {
         bool bSeatsMarked = false;
-        for ( RestaurantCustomer& customer : _customers )
+        for ( RestaurantCustomer& customer : _listCustomer )
         {
             if ( customer._state != CustomerState::Queued )
                 continue;
@@ -637,19 +637,19 @@ namespace sw
             {
                 // 앉은 손님을 한 번만 훑어 자리별 표를 만든다 — 줄이 없는 걸음(거의 전부)은 훑지 않는다.
                 bSeatsMarked = true;
-                _seatTakenList.clear();
-                _seatTakenList.resize( static_cast<size_t>( _settings._seatCount ), uint8{ 0 } );
-                for ( const RestaurantCustomer& other : _customers )
+                _listSeatTaken.clear();
+                _listSeatTaken.resize( static_cast<size_t>( _settings._seatCount ), uint8{ 0 } );
+                for ( const RestaurantCustomer& other : _listCustomer )
                 {
                     const bool bSeatInRange = 0 <= other._seat && other._seat < _settings._seatCount;
                     if ( bSeatInRange && RestaurantSimulationInternal::isSeated( other ) )
-                        _seatTakenList[static_cast<size_t>( other._seat )] = 1;
+                        _listSeatTaken[static_cast<size_t>( other._seat )] = 1;
                 }
             }
             int32 freeSeat = constant::invalid_index::kInt32;
             for ( int32 seat = 0; seat < _settings._seatCount && freeSeat < 0; ++seat )
             {
-                if ( _seatTakenList[static_cast<size_t>( seat )] == 0 )
+                if ( _listSeatTaken[static_cast<size_t>( seat )] == 0 )
                     freeSeat = seat;
             }
             if ( freeSeat < 0 )
@@ -660,13 +660,13 @@ namespace sw
                 leaveCustomer( customer, false );
                 continue;
             }
-            _seatTakenList[static_cast<size_t>( freeSeat )] = 1; // 주문이 받아져 앉았다
+            _listSeatTaken[static_cast<size_t>( freeSeat )] = 1; // 주문이 받아져 앉았다
         }
     }
 
     void RestaurantSimulation::startCooking()
     {
-        for ( KitchenOrder& order : _orders )
+        for ( KitchenOrder& order : _listOrder )
         {
             if ( order._cook >= 0 || order._bReady != SW_FALSE )
                 continue;
@@ -677,7 +677,7 @@ namespace sw
             if ( order._station.empty() == false && countCookingAt( order._station ) >= countStations( order._station ) )
                 continue; // 그 스테이션이 다 찼으므로, 다른 스테이션의 주문은 먼저 시작해도 된다
             const int32    cookIndex = *foundCook;
-            StaffMember&   cook      = _staffs[static_cast<size_t>( cookIndex )];
+            StaffMember&   cook      = _listStaff[static_cast<size_t>( cookIndex )];
             const DishDef* pDish     = _pCatalog->findDish( order._dishID );
             const int32    level     = cook._level.getLevel();
             order._cook              = cookIndex;
@@ -696,27 +696,27 @@ namespace sw
 
     void RestaurantSimulation::assignServers()
     {
-        for ( const KitchenOrder& order : _orders )
+        for ( const KitchenOrder& order : _listOrder )
         {
             if ( order._bReady == SW_FALSE )
                 continue;
             const optional<int32> foundCustomer = findCustomerIndex( order._customerID );
-            if ( foundCustomer.has_value() == false || _customers[static_cast<size_t>( *foundCustomer )]._bServing != SW_FALSE )
+            if ( foundCustomer.has_value() == false || _listCustomer[static_cast<size_t>( *foundCustomer )]._bServing != SW_FALSE )
                 continue;
             const int32           customerIndex = *foundCustomer;
             const optional<int32> serverIndex   = findIdleStaff( StaffRole::Server );
             if ( serverIndex.has_value() == false )
                 return;
-            StaffMember& server                                        = _staffs[static_cast<size_t>( *serverIndex )];
-            server._taskCustomer                                       = order._customerID;
-            server._busyMinutes                                        = _settings._serveMinutes;
-            _customers[static_cast<size_t>( customerIndex )]._bServing = SW_TRUE;
+            StaffMember& server                                           = _listStaff[static_cast<size_t>( *serverIndex )];
+            server._taskCustomer                                          = order._customerID;
+            server._busyMinutes                                           = _settings._serveMinutes;
+            _listCustomer[static_cast<size_t>( customerIndex )]._bServing = SW_TRUE;
         }
     }
 
     void RestaurantSimulation::assignCheckouts()
     {
-        for ( RestaurantCustomer& customer : _customers )
+        for ( RestaurantCustomer& customer : _listCustomer )
         {
             if ( customer._state != CustomerState::WaitingCheckout || customer._bCheckingOut != SW_FALSE )
                 continue;
@@ -725,7 +725,7 @@ namespace sw
                 staffIndex = findIdleStaff( StaffRole::Server );
             if ( staffIndex.has_value() == false )
                 return;
-            StaffMember& staff     = _staffs[static_cast<size_t>( *staffIndex )];
+            StaffMember& staff     = _listStaff[static_cast<size_t>( *staffIndex )];
             staff._taskCustomer    = customer._id;
             staff._busyMinutes     = _settings._checkoutMinutes;
             customer._bCheckingOut = SW_TRUE;
@@ -737,8 +737,8 @@ namespace sw
         const CustomerTypeDef* pType = _pCatalog->findCustomerType( customer._typeID );
         if ( pType == nullptr )
             return false;
-        vector<RestaurantSimulationInternal::DishChoice> choices;
-        for ( const MenuEntry& entry : _menus )
+        vector<RestaurantSimulationInternal::DishChoice> listChoice;
+        for ( const MenuEntry& entry : _listMenu )
         {
             const DishDef* pDish = _pCatalog->findDish( entry._dishID );
             if ( pDish == nullptr || canServe( entry._dishID ) == false )
@@ -747,16 +747,16 @@ namespace sw
             if ( ratio > pType->_budget )
                 continue; // 지불 의사를 넘는다
             float32 weight = computeDishDemand( *pDish, entry._price );
-            if ( VectorUtil::contains( pType->_categories, pDish->_category ) )
+            if ( VectorUtil::contains( pType->_listCategory, pDish->_category ) )
                 weight *= _settings._preferredWeight;
             if ( weight <= 0.0f )
                 continue; // 고를 가중치가 없는 요리는 후보가 아니다. 모두 0 이면 시킬 것이 없어 나간다
-            choices.push_back( RestaurantSimulationInternal::DishChoice{ pDish, weight } );
+            listChoice.push_back( RestaurantSimulationInternal::DishChoice{ pDish, weight } );
         }
-        const optional<int32> pickIndex = _random.pickWeightedIndex( choices, &RestaurantSimulationInternal::getChoiceWeight );
+        const optional<int32> pickIndex = _random.pickWeightedIndex( listChoice, &RestaurantSimulationInternal::getChoiceWeight );
         if ( pickIndex.has_value() == false )
             return false;
-        const DishDef*   pDish   = choices[static_cast<size_t>( *pickIndex )]._pDish;
+        const DishDef*   pDish   = listChoice[static_cast<size_t>( *pickIndex )]._pDish;
         const RecipeDef* pRecipe = findRecipe( *pDish );
         int64            cost    = 0;
         if ( pRecipe == nullptr || _stock.consumeItems( pRecipe->_inputs, 1, cost ) == false )
@@ -769,7 +769,7 @@ namespace sw
         order._dishID     = pDish->_id;
         order._station    = pRecipe->_station;
         order._customerID = customer._id;
-        _orders.push_back( order );
+        _listOrder.push_back( order );
         _eventBuffer.push( RestaurantEvent{ pDish->_id, customer._price, customer._id, RestaurantEvent::Type::OrderPlaced } );
         return true;
     }
@@ -799,9 +799,9 @@ namespace sw
     void RestaurantSimulation::leaveCustomer( RestaurantCustomer& customer, bool bWalkout )
     {
         // 꺼낸 재료는 버린다(원가는 이미 반영했다)
-        VectorUtil::removeIf( _orders, [&customer]( const KitchenOrder& order )
+        VectorUtil::removeIf( _listOrder, [&customer]( const KitchenOrder& order )
         { return order._customerID == customer._id; } );
-        for ( StaffMember& staff : _staffs )
+        for ( StaffMember& staff : _listStaff )
         {
             if ( staff._taskCustomer == customer._id )
             {
@@ -826,8 +826,8 @@ namespace sw
 
     void RestaurantSimulation::pushSatisfaction( float32 satisfaction )
     {
-        _satisfactions.push_back( satisfaction );
-        VectorUtil::keepLast( _satisfactions, _pCatalog->getRatingWindow() );
+        _listSatisfaction.push_back( satisfaction );
+        VectorUtil::keepLast( _listSatisfaction, _pCatalog->getRatingWindow() );
     }
 
     void RestaurantSimulation::addXP( StaffMember& staff, int64 amount )
@@ -840,13 +840,13 @@ namespace sw
 
     void RestaurantSimulation::rollMarketPrices()
     {
-        const vector<ShopDef>& shops = _pShopCatalog->getAll();
-        const int32            day   = _pClock->getDay();
-        for ( int32 shopIndex = 0; shopIndex < static_cast<int32>( shops.size() ); ++shopIndex )
+        const vector<ShopDef>& listShop = _pShopCatalog->getAll();
+        const int32            day      = _pClock->getDay();
+        for ( int32 shopIndex = 0; shopIndex < static_cast<int32>( listShop.size() ); ++shopIndex )
         {
             const float32 unit     = RandomMix::toUnitFloat( RandomMix::hashCoord( day, shopIndex, _settings._randomSeed ) );
             const float32 modifier = MathUtil::max( RestaurantSimulationInternal::kMinMarketModifier, 1.0f + _settings._marketVolatility * ( unit * 2.0f - 1.0f ) );
-            if ( _market.setPriceModifier( shops[static_cast<size_t>( shopIndex )]._id, modifier, 1.0f ) == false )
+            if ( _market.setPriceModifier( listShop[static_cast<size_t>( shopIndex )]._id, modifier, 1.0f ) == false )
                 SW_LOG_ERROR_ID( "RestaurantSimulation.RestaurantSimulationMarketCouldNot", "RestaurantSimulation: the market could not price shop %#", static_cast<int32>( shopIndex ) );
         }
     }
@@ -854,17 +854,17 @@ namespace sw
     optional<int32> RestaurantSimulation::findCustomerIndex( uint32 customerID ) const
     {
         // 손님은 id 오름차순으로만 쌓이고(`_nextCustomerID` 가 늘기만 한다) 읽을 때도 그 순서를 검사하므로 이분 탐색이다.
-        const RestaurantCustomer* const pCustomer = VectorUtil::findSortedBy<&RestaurantCustomer::_id>( _customers, customerID );
+        const RestaurantCustomer* const pCustomer = VectorUtil::findSortedBy<&RestaurantCustomer::_id>( _listCustomer, customerID );
         if ( pCustomer == nullptr )
             return nullopt;
-        return static_cast<int32>( pCustomer - _customers.data() );
+        return static_cast<int32>( pCustomer - _listCustomer.data() );
     }
 
     optional<int32> RestaurantSimulation::findIdleStaff( StaffRole role ) const
     {
-        for ( int32 staffIndex = 0; staffIndex < static_cast<int32>( _staffs.size() ); ++staffIndex )
+        for ( int32 staffIndex = 0; staffIndex < static_cast<int32>( _listStaff.size() ); ++staffIndex )
         {
-            const StaffMember& staff           = _staffs[static_cast<size_t>( staffIndex )];
+            const StaffMember& staff           = _listStaff[static_cast<size_t>( staffIndex )];
             const bool         bStaffAvailable = staff._bHired != SW_FALSE && staff._role == role && staff._taskCustomer == RestaurantCustomer::kNoCustomer;
             if ( bStaffAvailable )
                 return staffIndex;
@@ -875,7 +875,7 @@ namespace sw
     int32 RestaurantSimulation::findBestCookLevel() const
     {
         int32 bestLevel = 0;
-        for ( const StaffMember& staff : _staffs )
+        for ( const StaffMember& staff : _listStaff )
         {
             if ( staff._bHired != SW_FALSE && staff._role == StaffRole::Cook )
                 bestLevel = MathUtil::max( bestLevel, staff._level.getLevel() );
@@ -885,14 +885,14 @@ namespace sw
 
     int32 RestaurantSimulation::countStations( const hashed_string& station ) const
     {
-        const StationSlot* pSlot = VectorUtil::findBy<&StationSlot::_station>( _stations, station );
+        const StationSlot* pSlot = VectorUtil::findBy<&StationSlot::_station>( _listStation, station );
         return pSlot != nullptr ? pSlot->_count : 0;
     }
 
     int32 RestaurantSimulation::countCookingAt( const hashed_string& station ) const
     {
         int32 count = 0;
-        for ( const KitchenOrder& order : _orders )
+        for ( const KitchenOrder& order : _listOrder )
         {
             if ( order.isCooking() && order._station == station )
                 ++count;
@@ -902,7 +902,7 @@ namespace sw
 
     const MenuEntry* RestaurantSimulation::findMenuEntry( const hashed_string& dishID ) const
     {
-        return VectorUtil::findBy<&MenuEntry::_dishID>( _menus, dishID );
+        return VectorUtil::findBy<&MenuEntry::_dishID>( _listMenu, dishID );
     }
 
     const RecipeDef* RestaurantSimulation::findRecipe( const DishDef& dish ) const

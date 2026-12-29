@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string            _id{};
         ScheduleCondition        _condition{};
-        vector<ScheduleBlockDef> _blocks{};
+        vector<ScheduleBlockDef> _listBlock{};
         PROPERTY()
         int32 _priority{ 0 };
     };
@@ -171,7 +171,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         hashed_string              _parent{};
-        vector<ScheduleRoutineDef> _routines{};
+        vector<ScheduleRoutineDef> _listRoutine{};
     };
 
     /** @brief NPC 하나입니다. 읽을 때 자기 루틴과 아키타입 체인의 루틴을 모아 둡니다. 같은 id 면 자기 것이 덮어씁니다. */
@@ -191,8 +191,8 @@ namespace sw
         PROPERTY( Name = "idle" )
         hashed_string _idleActivity{}; ///< 어느 블록도 없는 시간의 활동(기본 `StayHome`)
         PROPERTY( Name = "tags" )
-        vector<TagID>              _tags{};     ///< 처음 태그(직업, 성격)
-        vector<ScheduleRoutineDef> _routines{}; ///< 자기 루틴 다음에 아키타입 체인의 루틴이 온다
+        vector<TagID>              _listTag{};     ///< 처음 태그(직업, 성격)
+        vector<ScheduleRoutineDef> _listRoutine{}; ///< 자기 루틴 다음에 아키타입 체인의 루틴이 온다
         PROPERTY( Name = "speed", Min = 0.01 )
         float32 _unitsPerMinute{ 60.0f };
     };
@@ -207,10 +207,10 @@ namespace sw
         hashed_string     _id{};
         ScheduleCondition _condition{};
         PROPERTY( Name = "npcs" )
-        vector<hashed_string> _npcs{}; ///< 참가 NPC id
+        vector<hashed_string> _listNPC{}; ///< 참가 NPC id
         PROPERTY( Name = "archetypes" )
-        vector<hashed_string>    _archetypes{}; ///< 참가 아키타입(체인 어디에 있어도 된다). NPC 와 아키타입이 둘 다 비면 모두 참가한다
-        vector<ScheduleBlockDef> _blocks{};
+        vector<hashed_string>    _listArchetype{}; ///< 참가 아키타입(체인 어디에 있어도 된다). NPC 와 아키타입이 둘 다 비면 모두 참가한다
+        vector<ScheduleBlockDef> _listBlock{};
         PROPERTY()
         int32 _priority{ 100 };
     };
@@ -226,7 +226,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string         _place{};
         ScheduleCondition     _condition{};
-        vector<hashed_string> _attendees{}; ///< 읽을 때 채운다(읽은 순서)
+        vector<hashed_string> _listAttendee{}; ///< 읽을 때 채운다(읽은 순서)
         PROPERTY( Name = "start" )
         optional<string> _startText{}; ///< `HH:MM`
         PROPERTY( Name = "end" )
@@ -314,23 +314,23 @@ namespace sw
         [[nodiscard]] bool loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
         [[nodiscard]] bool loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
         [[nodiscard]] bool loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
-        /** @brief `Routine` 자식을 모두 읽어 @p outRoutines 에 더합니다. 틀린 루틴이나 모르는 자식(`XMLElementReadResult::readChildren`)이 있으면 false 입니다. */
-        [[nodiscard]] bool readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outRoutines ) const;
+        /** @brief `Routine` 자식을 모두 읽어 @p outListRoutine 에 더합니다. 틀린 루틴이나 모르는 자식(`XMLElementReadResult::readChildren`)이 있으면 false 입니다. */
+        [[nodiscard]] bool readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
         /** @brief `Block` 자식을 모두 `readBlock` 으로 읽습니다(행사 · 루틴). 모르는 자식이 있으면 false 입니다. */
-        [[nodiscard]] bool readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutBlocks ) const;
+        [[nodiscard]] bool readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
         /** @brief 루틴 하나를 새 값으로 읽어 돌려줍니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 `_bValid` 가 false 입니다(부르는 쪽이 넣지 않는다). */
         [[nodiscard]] PropertyReadResult<ScheduleRoutineDef> readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const;
         /**
-         * @brief 블록을 읽어 @p inoutBlocks 에 더합니다. 쓸 수 없는 블록이면 경고하고 더하지 않습니다. @p bInRoutine 이면 `Meet` 를 받습니다.
+         * @brief 블록을 읽어 @p inoutListBlock 에 더합니다. 쓸 수 없는 블록이면 경고하고 더하지 않습니다. @p bInRoutine 이면 `Meet` 를 받습니다.
          * @details 자정을 넘는 블록(`overnight="true" start="22:00" end="6:00"`)은 `[22:00, 24:00)` 과 `[0:00, 6:00)` 두 블록으로 나눠 더합니다.
          *          조건은 두 블록이 같고, 각 블록이 그날에 대해 따로 판정합니다.
          *          `overnight` 표시가 없는 start ≥ end 는 실수라서 경고하고 뺍니다.
          */
-        void readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutBlocks ) const;
+        void readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
         /** @brief 블록 하나를 읽습니다. 자정을 넘는 블록이면 @p outTailEndMinute 에 다음 날 새벽 블록의 끝(분)을 적고 `outBlock` 은 24:00 에서 끝납니다. 아니면 -1 입니다. */
         [[nodiscard]] bool readSingleBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, ScheduleBlockDef& outBlock,
                                             int32& outTailEndMinute ) const;
-        void               warnOverlappingBlocks( const vector<ScheduleBlockDef>& blocks, ValidationContext& context, string_view ownerName ) const;
+        void               warnOverlappingBlocks( const vector<ScheduleBlockDef>& listBlock, ValidationContext& context, string_view ownerName ) const;
         /**
          * @brief 원문의 모든 `Block` 의 `activity` 가 활동 레지스트리에 있는지 봅니다(NPC 의 `idle` 은 `loadNPC` 가 보고 `_bUnknownIdleActivity` 에 적는다).
          * @return 모르는 이름이 있으면 오류를 남기고 false 입니다(로드 실패 — 코드 등록 이름은 참조 표에 적을 수 없다).

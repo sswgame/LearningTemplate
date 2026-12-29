@@ -25,7 +25,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<string> _storedExtensions; ///< 압축하지 않고 담는 확장자(`.dds` - 이미 압축된 형식, 대소문자 무시)
+        vector<string> _listStoredExtension; ///< 압축하지 않고 담는 확장자(`.dds` - 이미 압축된 형식, 대소문자 무시)
 
         /** @brief 목록이 비지 않았고 확장자가 모두 `.` 로 시작하는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;

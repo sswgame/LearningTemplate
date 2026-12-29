@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="CoasterCar">
 	<GameObject _schemaVersion="0" _name="CoasterCar" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -20,6 +20,6 @@
 			                     _coasterIndex="-1"
 			                     _carIndex="0"
 			                     _carSpacing="2.4" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

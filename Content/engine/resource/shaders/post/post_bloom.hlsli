@@ -85,7 +85,7 @@ static float3 Bloom::computeBrightDownsampled( float2 uv, float2 sourceTexel )
 /**
  * @brief 피라미드 다운 단계입니다. 앞 단계를 13 탭으로 반씩 줄인다(Jimenez 2014 "Next Generation Post Processing in Call of Duty: AW", 언리얼 · 유니티 URP 블룸과 같은 필터).
  * @details 바이리니어 탭 13 개가 원본 6x6 을 덮는다. 가운데 2x2 네 묶음(무게 0.5)과 모서리 2x2 묶음 넷(0.125 씩)이 겹쳐 박스 필터의 계단 무늬가 생기지 않는다.
- *          앞 단계는 늘 원본 역할로 걸린다. 둘째 단계는 BloomBright 를 파이프라인 XML 의 `_inputRoles` 로 원본에 건다.
+ *          앞 단계는 늘 원본 역할로 걸린다. 둘째 단계는 BloomBright 를 파이프라인 XML 의 `_listInputRole` 로 원본에 건다.
  */
 static float3 Bloom::computePyramidDown( float2 uv )
 {

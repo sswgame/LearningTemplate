@@ -21,7 +21,7 @@ namespace sw
     }
 
     ServiceHealthRegistry::ServiceHealthRegistry( const Duration livenessTimeout )
-        : _checks{}
+        : _listCheck{}
         , _mutex{}
         , _lastTick{}
         , _livenessTimeout{ livenessTimeout }
@@ -34,9 +34,9 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         // 같은 이름은 같은 검사다. 서비스를 멈췄다 다시 시작해도(모듈 리로드) 보고에 같은 줄이 둘 생기지 않는다.
-        for ( size_t entryIndex = 0; entryIndex < _checks.size(); ++entryIndex )
+        for ( size_t entryIndex = 0; entryIndex < _listCheck.size(); ++entryIndex )
         {
-            Check& existing = _checks[entryIndex];
+            Check& existing = _listCheck[entryIndex];
             if ( existing._name != name )
                 continue;
             existing._state = HealthState::Failing;
@@ -44,18 +44,18 @@ namespace sw
             existing._bRequiredForReady = bRequiredForReady ? SW_TRUE : SW_FALSE;
             return static_cast<int32>( entryIndex );
         }
-        Check& check             = _checks.emplace_back();
+        Check& check             = _listCheck.emplace_back();
         check._name              = string( name );
         check._bRequiredForReady = bRequiredForReady ? SW_TRUE : SW_FALSE;
-        return static_cast<int32>( _checks.size() ) - 1;
+        return static_cast<int32>( _listCheck.size() ) - 1;
     }
 
     void ServiceHealthRegistry::setCheck( int32 entryIndex, HealthState state, string_view detail )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( VectorUtil::isValidIndex( _checks, entryIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listCheck, entryIndex ) == false )
             return;
-        Check& check  = _checks[static_cast<size_t>( entryIndex )];
+        Check& check  = _listCheck[static_cast<size_t>( entryIndex )];
         check._state  = state;
         check._detail = string( detail );
     }
@@ -91,7 +91,7 @@ namespace sw
         outText += isLiveLocked( now ) ? "live 1\n" : "live 0\n";
         outText += isReadyLocked( now ) ? "ready 1\n" : "ready 0\n";
         outText += _bDraining == SW_TRUE ? "draining 1\n" : "draining 0\n";
-        for ( const Check& check : _checks )
+        for ( const Check& check : _listCheck )
         {
             outText += "check ";
             outText += check._name;
@@ -115,7 +115,7 @@ namespace sw
     {
         if ( isLiveLocked( now ) == false || _bDraining == SW_TRUE )
             return false;
-        for ( const Check& check : _checks )
+        for ( const Check& check : _listCheck )
         {
             if ( check._bRequiredForReady == SW_TRUE && check._state == HealthState::Failing )
                 return false;

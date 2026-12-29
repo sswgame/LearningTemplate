@@ -39,7 +39,7 @@
 	<ExpectLog id="ContentBrowser.FileDropImported" contains="Imported 1 of 1" count="3"/>
 	<ExpectLog id="AssetImportDigest.ChangedSourceNotImported" count="0"/>
 	<!-- ② 음성의 입모양 트랙 -->
-	<DevCommand line="asset.expectScratchContains scratch/importsources/voice/test_line.visemes.xml _visemes"/>
+	<DevCommand line="asset.expectScratchContains scratch/importsources/voice/test_line.visemes.xml _listViseme"/>
 	<!-- ③ 머리카락을 새 오브젝트에 붙인다 -->
 	<Variable name="gv_strandHair" value="true"/>
 	<EditorClick mark="hierarchy.create"/>

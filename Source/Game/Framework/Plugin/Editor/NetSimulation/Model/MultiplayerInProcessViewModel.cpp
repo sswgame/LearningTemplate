@@ -31,11 +31,11 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::gather( MultiplayerInProcessViewState& outState ) const
     {
-        const vector<const NetSimulationGameEntry*>& games = NetSimulationGameRegistry::getGames();
-        outState._gameNames.resize( games.size() );
-        for ( size_t index = 0; index < games.size(); ++index )
+        const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
+        outState._listGameName.resize( listGame.size() );
+        for ( size_t index = 0; index < listGame.size(); ++index )
         {
-            outState._gameNames[index] = games[index]->_name;
+            outState._listGameName[index] = listGame[index]->_name;
         }
         const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
         outState._lastError                         = _lastError;
@@ -49,17 +49,17 @@ namespace sw::editor
     {
         const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
         outState._inputFocus                        = session.getInputFocus();
-        session.collectWorldIndices( outState._worldIndices );
+        session.collectWorldIndices( outState._listWorldIndex );
     }
 
     void MultiplayerInProcessViewModel::start( int32 gameIndex, int32 clientCount )
     {
-        const vector<const NetSimulationGameEntry*>& games = NetSimulationGameRegistry::getGames();
-        if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= games.size() )
+        const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
+        if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= listGame.size() )
             return;
         NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
         EditorNetSimulationDesc       settings;
-        settings._gameName    = games[static_cast<size_t>( gameIndex )]->_name;
+        settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();
         const expected<void> started = session.start( settings ); // 성공하면 첫 클라이언트가 입력 초점을 받는다

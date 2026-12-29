@@ -66,8 +66,8 @@ namespace sw::editor
     private:
         MultiplayerSessionViewModel _viewModel;
         MultiplayerSessionViewState _viewState; ///< 프레임 첫머리에 모은 세션 값(목록 저장 공간을 다시 쓴다)
-        vector<TabEntry>            _tabs;
-        uint32                      _tabGeneration;      ///< `_tabs` 을 맞춘 등록 세대
+        vector<TabEntry>            _listTab;
+        uint32                      _tabGeneration;      ///< `_listTab` 을 맞춘 등록 세대
         int32                       _targetProcessIndex; ///< 고른 대상(0 = 서버)
     };
 
@@ -75,7 +75,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _viewModel{}
         , _viewState{}
-        , _tabs{}
+        , _listTab{}
         , _tabGeneration{ constant::invalid_index::kUint32 }
         , _targetProcessIndex{ EditorNetPlayParams::kServerProcessIndex }
     {
@@ -98,12 +98,12 @@ namespace sw::editor
         if ( list.getGeneration() == _tabGeneration )
             return;
         _tabGeneration = list.getGeneration();
-        _tabs.clear();
-        _tabs.reserve( Registry::getCount() );
+        _listTab.clear();
+        _listTab.reserve( Registry::getCount() );
         for ( uint32 index = 0; index < Registry::getCount(); ++index )
         {
             const EditorMultiplayerTabRegistration& registration = Registry::getAt( index );
-            TabEntry&                               entry        = _tabs.emplace_back();
+            TabEntry&                               entry        = _listTab.emplace_back();
             entry._pRegistration                                 = &registration;
             entry._pTab                                          = registration._pCreate();
         }
@@ -111,7 +111,7 @@ namespace sw::editor
 
     optional<int32> MultiplayerPanel::drawTargetPicker()
     {
-        const int32 processCount = static_cast<int32>( _viewState._processes.size() );
+        const int32 processCount = static_cast<int32>( _viewState._listProcess.size() );
         if ( processCount == 0 )
             return nullopt; // 안내는 탭마다 제 자리에 있다(Session 의 "No processes" · Conditions · Profiler) — 탭 위에 한 줄 더 두면 같은 말을 두 번 한다
         _targetProcessIndex = MathUtil::clamp( _targetProcessIndex, 0, processCount - 1 );
@@ -120,7 +120,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         const auto getProcessLabel = [this]( uint32 index )
-        { return _viewState._processes[index]._label.c_str(); };
+        { return _viewState._listProcess[index]._label.c_str(); };
         uint32 targetIndex = static_cast<uint32>( _targetProcessIndex );
         if ( EditorWidgets::comboIndex( "##MultiplayerTarget", getProcessLabel( targetIndex ), static_cast<uint32>( processCount ), getProcessLabel, targetIndex ) )
             _targetProcessIndex = static_cast<int32>( targetIndex );
@@ -138,7 +138,7 @@ namespace sw::editor
         context._targetProcessIndex = drawTargetPicker();
         if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##MultiplayerTabs" ) )
         {
-            for ( TabEntry& entry : _tabs )
+            for ( TabEntry& entry : _listTab )
             {
                 const ScopedEditorTab tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
                 EditorAutomationTags::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다

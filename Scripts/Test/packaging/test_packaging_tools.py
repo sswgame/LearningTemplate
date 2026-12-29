@@ -427,8 +427,8 @@ class VscodeExtensionTest(unittest.TestCase):
             stale.parent.mkdir(parents=True)
             stale.write_text("old", encoding="utf-8")
             with zipfile.ZipFile(vscode_extension.write_package(extension)) as archive:
-                shared_list = [name for name in archive.namelist() if "node_modules" in name]
-                self.assertEqual(sorted(shared_list), ["extension/node_modules/shared/Source/Common.js", "extension/node_modules/shared/package.json"])
+                list_shared = [name for name in archive.namelist() if "node_modules" in name]
+                self.assertEqual(sorted(list_shared), ["extension/node_modules/shared/Source/Common.js", "extension/node_modules/shared/package.json"])
                 self.assertEqual(archive.read("extension/node_modules/shared/Source/Common.js"), b"new")
             package_path.write_text(json.dumps(dict(package_json, dependencies={"left-pad": "^1.0.0"})), encoding="utf-8")
             with self.assertRaises(CommandError):
@@ -441,20 +441,20 @@ class VscodeExtensionTest(unittest.TestCase):
                 shutil.copytree(repository / "Tools" / "vscode-shared", Path(folder) / "vscode-shared")
                 shutil.copytree(repository / "Tools" / name, Path(folder) / name, ignore=shutil.ignore_patterns("node_modules", "dist"))
                 with zipfile.ZipFile(vscode_extension.write_package(Path(folder) / name)) as archive:
-                    name_set = set(archive.namelist())
-                    requires = [(entry, spec) for entry in name_set if entry.endswith(".js") for spec in re.findall(r"require\('((?:\.|vscode-shared/)[^']*)'\)", archive.read(entry).decode("utf-8"))]
-                self.assertTrue(any(spec.startswith("vscode-shared/") for _entry, spec in requires))
-                for entry, spec in requires:
+                    set_name = set(archive.namelist())
+                    list_require = [(entry, spec) for entry in set_name if entry.endswith(".js") for spec in re.findall(r"require\('((?:\.|vscode-shared/)[^']*)'\)", archive.read(entry).decode("utf-8"))]
+                self.assertTrue(any(spec.startswith("vscode-shared/") for _entry, spec in list_require))
+                for entry, spec in list_require:
                     base = entry.rsplit("/", 1)[0] if spec.startswith("./") else "extension/node_modules"
-                    self.assertIn(f"{base}/{spec.removeprefix('./')}.js", name_set, f"{entry} 의 {spec}")
+                    self.assertIn(f"{base}/{spec.removeprefix('./')}.js", set_name, f"{entry} 의 {spec}")
 
     def test_locked_temporary_file_keeps_the_result(self) -> None:
-        open_list = []
+        list_open = []
 
         def run_and_keep_file_open(command: list, **_options: object) -> SimpleNamespace:
             workspace = Path(command[-1])
             (workspace / "integration-result.txt").write_text("PASS\n", encoding="utf-8")
-            open_list.append((workspace.parent, open(workspace.parent / "held.bdic", "wb")))   # Windows 는 열린 파일을 지우지 못한다
+            list_open.append((workspace.parent, open(workspace.parent / "held.bdic", "wb")))   # Windows 는 열린 파일을 지우지 못한다
             return SimpleNamespace(timed_out=False, return_code=0, succeeded=True)
 
         with tempfile.TemporaryDirectory() as folder:
@@ -465,7 +465,7 @@ class VscodeExtensionTest(unittest.TestCase):
                 with mock.patch.object(vscode_extension, "run_process", side_effect=run_and_keep_file_open):
                     self.assertTrue(vscode_extension.run_host_test(Path("code"), extension))
             finally:
-                for temporary_root, held in open_list:
+                for temporary_root, held in list_open:
                     held.close()
                     shutil.rmtree(temporary_root, ignore_errors=True)
 

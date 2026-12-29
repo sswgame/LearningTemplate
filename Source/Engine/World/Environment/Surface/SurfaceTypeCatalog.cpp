@@ -23,23 +23,23 @@ namespace sw
     bool SurfaceTypeCatalog::postLoad( string_view path )
     {
         bool bOk = true;
-        if ( _types.empty() )
+        if ( _listType.empty() )
         {
-            SW_LOG_ERROR_ID( "Surface.TypeTableEmpty", "%#: no surface types in <_types>", path );
+            SW_LOG_ERROR_ID( "Surface.TypeTableEmpty", "%#: no surface types in <_listType>", path );
             bOk = false;
         }
         // 칸 · 범위(이동 계수 0..1, 도장 칸 >= 0, 변형 격자 크기)는 PROPERTY 가 정본이고 `loadDesc` 가 본다. 여기서는 칸 사이의 규칙만 본다.
-        _typeIndexMap.clear();
-        _typeIndexMap.reserve( _types.size() );
-        for ( size_t typeIndex = 0; typeIndex < _types.size(); ++typeIndex )
+        _mapTypeIndex.clear();
+        _mapTypeIndex.reserve( _listType.size() );
+        for ( size_t typeIndex = 0; typeIndex < _listType.size(); ++typeIndex )
         {
-            const SurfaceTypeDef& type = _types[typeIndex];
-            if ( _typeIndexMap.emplace( type._name, static_cast<uint32>( typeIndex ) ).second == false )
+            const SurfaceTypeDef& type = _listType[typeIndex];
+            if ( _mapTypeIndex.emplace( type._name, static_cast<uint32>( typeIndex ) ).second == false )
             {
                 SW_LOG_ERROR_ID( "Surface.TypeDuplicate", "%#: surface type '%#' appears twice", path, type._name.c_str() );
                 bOk = false;
             }
-            for ( const SurfaceReactionDef& reaction : type._reactions )
+            for ( const SurfaceReactionDef& reaction : type._listReaction )
             {
                 if ( reaction._footprint.validate( path, type._name.view() ) == false )
                     bOk = false;
@@ -104,8 +104,8 @@ namespace sw
 
     const SurfaceTypeDef* SurfaceTypeCatalog::findType( const hashed_string& name ) const
     {
-        const auto found = _typeIndexMap.find( name );
-        return found != _typeIndexMap.end() ? &_types[found->second] : nullptr;
+        const auto found = _mapTypeIndex.find( name );
+        return found != _mapTypeIndex.end() ? &_listType[found->second] : nullptr;
     }
 
     SurfaceContact SurfaceContact::make( const float3& velocity, const float3& normal, uint32 seed )
@@ -131,16 +131,16 @@ namespace sw
         // 줄 번호를 섞어 뽑는다 — 앞 줄에서 떨어진 굴림을 뒷 줄이 그대로 쓰면 뒷 줄의 확률이 적은 값과 달라진다.
         if ( DeterministicRandom32::toUnit24( DeterministicRandom32::deriveSeed( contact._seed, rowIndex ) ) >= _chance )
             return false;
-        return ContainerUtil::containsIf( _requiredTags, [&tags]( const TagID& tag )
+        return ContainerUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
         { return tags.hasTag( tag ) == false; } ) == false;
     }
 
     const SurfaceReactionDef* SurfaceTypeDef::findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags, const SurfaceContact& contact ) const
     {
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _reactions.size() ); ++rowIndex )
+        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listReaction.size() ); ++rowIndex )
         {
-            if ( _reactions[rowIndex].matches( event, bGroundWet, tags, contact, rowIndex ) )
-                return &_reactions[rowIndex];
+            if ( _listReaction[rowIndex].matches( event, bGroundWet, tags, contact, rowIndex ) )
+                return &_listReaction[rowIndex];
         }
         return nullptr;
     }

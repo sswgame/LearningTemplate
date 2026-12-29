@@ -23,7 +23,7 @@ namespace
         static string joinGroup( const EditorTestSelection& selection, const EditorTestGroup& group )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            for ( const uint32 index : group._caseIndices )
+            for ( const uint32 index : group._listCaseIndex )
             {
                 text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", selection.getCases()[index] );
             }

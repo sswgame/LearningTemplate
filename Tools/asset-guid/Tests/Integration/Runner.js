@@ -44,7 +44,7 @@ async function runChecks() {
         writeFile(tablePath, fs.readFileSync(path.join(kRepositoryRoot, tablePath), 'utf8'));
     writeFile(kKnownPath, '<UI />\n');
     writeFile(`${kKnownPath}.meta`, `<AssetMeta _guid="${kGuidKnown}" _source="known (1).ui.xml" />`);
-    writeFile('Content/engine/raw/textures/t.png.meta', `<AssetMeta _guid="${'d'.repeat(32)}" _source="t.png">\n\t<_outputs>\n\t\t<AssetImportOutput _name=".dds" _guid="${kGuidOutput}" />\n\t</_outputs>\n</AssetMeta>`);
+    writeFile('Content/engine/raw/textures/t.png.meta', `<AssetMeta _guid="${'d'.repeat(32)}" _source="t.png">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=".dds" _guid="${kGuidOutput}" />\n\t</_listOutput>\n</AssetMeta>`);
     writeFile('Use.xml', `<A ref="guid:${kGuidKnown}" />\n<B ref="guid:${kGuidOutput}" other="guid:${kGuidLater}" />\n<C />\n`);
 
     const extension = vscode.extensions.getExtension(kExtensionId);
@@ -72,9 +72,9 @@ async function runChecks() {
     assert.deepEqual(await readDefinition(1, 65), []);
 
     // 3) 줄 끝 글과 끄는 설정
-    const initialLabels = ['0:engine/ui/known (1).ui.xml', '1:engine/textures/t.dds  |  unknown GUID'];
+    const listInitialLabel = ['0:engine/ui/known (1).ui.xml', '1:engine/textures/t.dds  |  unknown GUID'];
     await waitUntil(() => vscode.window.activeTextEditor.visibleRanges.length > 0, '편집기가 줄을 보인다');
-    assert.deepEqual(readLabels(), initialLabels);
+    assert.deepEqual(readLabels(), listInitialLabel);
     await vscode.workspace.getConfiguration('assetGuid').update('showPaths', false, vscode.ConfigurationTarget.Global);
     await waitUntil(() => readLabels().length === 0, '설정이 줄 끝 글을 끈다');
     await vscode.workspace.getConfiguration('assetGuid').update('showPaths', undefined, vscode.ConfigurationTarget.Global);

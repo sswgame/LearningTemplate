@@ -51,9 +51,9 @@ namespace sw
             }
 
             /** @brief @p name 의 인덱스입니다. 의도 칸 수(@p slotCount) 밖이면 비어 있다. 그 칸은 조종자가 채우지 않아 늘 꺼져 있으므로 없는 이름과 같이 알린다. */
-            static optional<int32> findName( const vector<hashed_string>& names, const hashed_string& name, int32 slotCount )
+            static optional<int32> findName( const vector<hashed_string>& listName, const hashed_string& name, int32 slotCount )
             {
-                const optional<int32> index = VectorUtil::findIndex<int32>( names, name );
+                const optional<int32> index = VectorUtil::findIndex<int32>( listName, name );
                 return index.has_value() && *index < slotCount ? index : nullopt;
             }
 
@@ -146,12 +146,12 @@ namespace sw
 
     optional<int32> PawnComponent::findButton( const hashed_string& name ) const
     {
-        return PawnComponentInternal::findName( _buttons, name, ControlIntent::kButtonCount );
+        return PawnComponentInternal::findName( _listButton, name, ControlIntent::kButtonCount );
     }
 
     int32 PawnComponent::getButtonCount() const
     {
-        return MathUtil::min( static_cast<int32>( _buttons.size() ), ControlIntent::kButtonCount );
+        return MathUtil::min( static_cast<int32>( _listButton.size() ), ControlIntent::kButtonCount );
     }
 
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
@@ -176,7 +176,7 @@ namespace sw
 
     optional<int32> PawnComponent::findAnalog( const hashed_string& name ) const
     {
-        return PawnComponentInternal::findName( _analogList, name, ControlIntent::kAnalogCount );
+        return PawnComponentInternal::findName( _listAnalog, name, ControlIntent::kAnalogCount );
     }
 
     void PawnComponent::addControlRotationOffset( float32 deltaYaw, float32 deltaPitch )

@@ -23,26 +23,26 @@ namespace sw::editor
         };
     } // namespace
 
-    void ContentBrowserBreadcrumb::makeFavoriteTrail( string_view label, const AbsolutePath& absolutePath, vector<ContentBrowserBreadcrumb>& outBreadcrumbs )
+    void ContentBrowserBreadcrumb::makeFavoriteTrail( string_view label, const AbsolutePath& absolutePath, vector<ContentBrowserBreadcrumb>& outListBreadcrumb )
     {
-        outBreadcrumbs.clear();
-        outBreadcrumbs.push_back( ContentBrowserBreadcrumb{ string{ ContentBrowserBreadcrumbInternal::kFavoritesLabel }, AbsolutePath{} } );
-        outBreadcrumbs.push_back( ContentBrowserBreadcrumb{ string{ label }, ContentBrowserBreadcrumbInternal::makeFolderPath( absolutePath ) } );
+        outListBreadcrumb.clear();
+        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ ContentBrowserBreadcrumbInternal::kFavoritesLabel }, AbsolutePath{} } );
+        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ label }, ContentBrowserBreadcrumbInternal::makeFolderPath( absolutePath ) } );
     }
 
-    void ContentBrowserBreadcrumb::makeFolderTrail( string_view rootLabel, const AbsolutePath& rootAbs, const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outBreadcrumbs )
+    void ContentBrowserBreadcrumb::makeFolderTrail( string_view rootLabel, const AbsolutePath& rootAbs, const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outListBreadcrumb )
     {
-        outBreadcrumbs.clear();
+        outListBreadcrumb.clear();
         const AbsolutePath root       = ContentBrowserBreadcrumbInternal::makeFolderPath( rootAbs );
         const AbsolutePath folder     = ContentBrowserBreadcrumbInternal::makeFolderPath( folderAbs );
         const bool         bUnderRoot = root.empty() == false && PathUtil::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot );
         if ( bUnderRoot == false )
         {
-            outBreadcrumbs.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( folder.str() ) }, folder } );
+            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( folder.str() ) }, folder } );
             return;
         }
 
-        outBreadcrumbs.push_back( ContentBrowserBreadcrumb{ string{ rootLabel }, root } );
+        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ rootLabel }, root } );
         // 루트 뒤의 폴더마다 한 조각 — 조각의 경로는 원래 경로의 그 위치까지다(대소문자 · 구분자 그대로).
         const string_view folderView{ folder.str() };
         const size_t      rootSize = root.str().size();
@@ -51,18 +51,18 @@ namespace sw::editor
         for ( const string_view segment : StringUtil::split( folderView.substr( rootSize + 1 ), "/", StringUtil::kSplitDropEmpty ) )
         {
             const size_t segmentEnd = static_cast<size_t>( segment.data() - folderView.data() ) + segment.size();
-            outBreadcrumbs.push_back( ContentBrowserBreadcrumb{ string{ segment }, root.join( folderView.substr( rootSize, segmentEnd - rootSize ) ) } );
+            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ segment }, root.join( folderView.substr( rootSize, segmentEnd - rootSize ) ) } );
         }
     }
 
-    void ContentBrowserBreadcrumb::appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutBreadcrumbs )
+    void ContentBrowserBreadcrumb::appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb )
     {
         const AbsolutePath child = ContentBrowserBreadcrumbInternal::makeFolderPath( childAbs );
-        inoutBreadcrumbs.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( child.str() ) }, child } );
+        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( child.str() ) }, child } );
     }
 
     ContentBrowserFolderCache::ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan )
-        : _childFolderMap{}
+        : _mapChildFolder{}
         , _pfnScan{ pfnScan }
         , _keyScratch{}
     {
@@ -71,45 +71,45 @@ namespace sw::editor
     const vector<AbsolutePath>& ContentBrowserFolderCache::loadChildFolders( const AbsolutePath& folderAbs )
     {
         PathUtil::normalizePathInto( PathRules::trimTrailingSlashes( folderAbs.str() ), _keyScratch );
-        const auto it = _childFolderMap.find( _keyScratch );
-        if ( it != _childFolderMap.end() )
+        const auto it = _mapChildFolder.find( _keyScratch );
+        if ( it != _mapChildFolder.end() )
             return *it->second;
 
-        unique_ptr<vector<AbsolutePath>> pChildren = make_unique<vector<AbsolutePath>>();
+        unique_ptr<vector<AbsolutePath>> pListChild = make_unique<vector<AbsolutePath>>();
         if ( _pfnScan != nullptr )
-            _pfnScan( folderAbs, *pChildren );
-        VectorUtil::sort( *pChildren );
-        const vector<AbsolutePath>& children = *pChildren;
-        _childFolderMap.emplace( _keyScratch, std::move( pChildren ) );
-        return children;
+            _pfnScan( folderAbs, *pListChild );
+        VectorUtil::sort( *pListChild );
+        const vector<AbsolutePath>& listChild = *pListChild;
+        _mapChildFolder.emplace( _keyScratch, std::move( pListChild ) );
+        return listChild;
     }
 
     ContentBrowserHistory::ContentBrowserHistory()
-        : _entries{}
+        : _listEntry{}
         , _currentIndex{ constant::invalid_index::kInt32 }
     {
     }
 
-    void ContentBrowserHistory::record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& breadcrumbs )
+    void ContentBrowserHistory::record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& listBreadcrumb )
     {
-        const bool bSameAsCurrent = VectorUtil::isValidIndex( _entries, _currentIndex ) &&
-                                    _entries[static_cast<size_t>( _currentIndex )]._folderPathAbs.isSamePath( folderAbs );
+        const bool bSameAsCurrent = VectorUtil::isValidIndex( _listEntry, _currentIndex ) &&
+                                    _listEntry[static_cast<size_t>( _currentIndex )]._folderPathAbs.isSamePath( folderAbs );
         if ( bSameAsCurrent )
             return;
 
         if ( canNavigateForward() )
-            _entries.erase( _entries.begin() + ( _currentIndex + 1 ), _entries.end() );
+            _listEntry.erase( _listEntry.begin() + ( _currentIndex + 1 ), _listEntry.end() );
         ContentBrowserHistoryEntry newEntry;
-        newEntry._folderPathAbs = folderAbs;
-        newEntry._breadcrumbs   = breadcrumbs;
-        _entries.push_back( std::move( newEntry ) );
+        newEntry._folderPathAbs  = folderAbs;
+        newEntry._listBreadcrumb = listBreadcrumb;
+        _listEntry.push_back( std::move( newEntry ) );
 
-        if ( _entries.size() > kMaxEntryCount )
+        if ( _listEntry.size() > kMaxEntryCount )
         {
-            const size_t dropCount = _entries.size() - kMaxEntryCount;
-            _entries.erase( _entries.begin(), _entries.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
+            const size_t dropCount = _listEntry.size() - kMaxEntryCount;
+            _listEntry.erase( _listEntry.begin(), _listEntry.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
         }
-        _currentIndex = static_cast<int32>( _entries.size() ) - 1;
+        _currentIndex = static_cast<int32>( _listEntry.size() ) - 1;
     }
 
     const ContentBrowserHistoryEntry* ContentBrowserHistory::stepBack()
@@ -117,7 +117,7 @@ namespace sw::editor
         if ( canNavigateBack() == false )
             return nullptr;
         --_currentIndex;
-        return &_entries[static_cast<size_t>( _currentIndex )];
+        return &_listEntry[static_cast<size_t>( _currentIndex )];
     }
 
     const ContentBrowserHistoryEntry* ContentBrowserHistory::stepForward()
@@ -125,6 +125,6 @@ namespace sw::editor
         if ( canNavigateForward() == false )
             return nullptr;
         ++_currentIndex;
-        return &_entries[static_cast<size_t>( _currentIndex )];
+        return &_listEntry[static_cast<size_t>( _currentIndex )];
     }
 } // namespace sw::editor

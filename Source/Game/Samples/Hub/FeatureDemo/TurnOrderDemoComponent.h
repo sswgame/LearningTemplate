@@ -56,7 +56,7 @@ namespace sw
         PROPERTY( Category = "Turn Order", DisplayName = "Mode" )
         TurnOrderMode _mode{ TurnOrderMode::Rounds };
         PROPERTY( Category = "Turn Order", DisplayName = "Speeds", Tooltip = "Speed of each actor (the index is the actor id)" )
-        vector<float32> _speeds{};
+        vector<float32> _listSpeed{};
         PROPERTY( Category = "Turn Order", DisplayName = "Preview Count", Min = 1 )
         int32 _previewCount{ 6 };
         PROPERTY( Category = "Turn Order", DisplayName = "Seed", Min = 1 )

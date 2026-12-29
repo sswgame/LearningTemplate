@@ -2,7 +2,7 @@
     "_name": "Game_RuinTrial",
     "_type": "Kit",
     "_description": "폐허 시련 키트(3D 소울라이크) — 무게 구르기 · 바닥 메시지 · 혈흔 · 소환 · 침입 · 마상 전투 · 거인 올라타기 · 자세 · 변신 · 분신 · 상대 정지 · 일기토 · 공포 도주 · 바람 길 안내",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ActionBase"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

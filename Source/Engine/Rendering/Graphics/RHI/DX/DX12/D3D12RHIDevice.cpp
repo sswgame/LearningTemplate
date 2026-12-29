@@ -175,12 +175,12 @@ namespace sw
         , _drawCommandSignature{ nullptr }
         , _drawIndexedCommandSignature{ nullptr }
         , _dispatchCommandSignature{ nullptr }
-        , _commandAllocators{}
+        , _arrCommandAllocator{}
         , _commandList{ nullptr }
         , _pActiveFrameList{ nullptr }
         , _commandListPoolMutex{}
-        , _freeCmdListEntries{}
-        , _freeComputeCmdListEntries{}
+        , _listFreeCmdListEntry{}
+        , _listFreeComputeCmdListEntry{}
         , _onlineBlockMutex{}
         , _freeOnlineBlock{}
         , _timestampFrequency{ 0 }
@@ -203,14 +203,14 @@ namespace sw
         , _bVertexPipelineShaderWrites{ SW_FALSE }
         , _reservedPassFlags{ 0 }
         , _bDeviceRemovedLogged{ SW_FALSE }
-        , _breadcrumbs{}
+        , _arrBreadcrumb{}
         , _bOnlineHeapExhaustedLogged{ SW_FALSE }
         , _validationMessageCount{ 0 }
         , _validationCallbackCookie{ 0 }
         , _frameStreamState{}
         , _bindlessIndexAllocator{ kBindlessDescriptorCapacity, kNullTextureBindlessIndex + 1 }
         , _bindless{ _bindlessIndexAllocator }
-        , _bindlessReadSlots{ makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>() }
+        , _arrBindlessReadSlot{ makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>() }
         , _rtvDescriptorSize{ 0 }
         , _cbvDescriptorSize{ 0 }
         , _commandListEntryCreated{ 0 }
@@ -225,7 +225,7 @@ namespace sw
         , _readbackRing{}
         , _transferJobPool{}
         , _textureTransferMutex{}
-        , _textureTransferMarksMap{}
+        , _mapTextureTransferMarks{}
         , _readbackTable{}
         , _frameStreamContext{ nullptr }
     {
@@ -308,15 +308,15 @@ namespace sw
         {
             if ( viewIndex == 0 )
                 outView._rtvHandle = record._rtvHandle;
-            else if ( extraIndex < record._extraRTVHandles.size() )
-                outView._rtvHandle = record._extraRTVHandles[extraIndex];
+            else if ( extraIndex < record._listExtraRTVHandle.size() )
+                outView._rtvHandle = record._listExtraRTVHandle[extraIndex];
         }
         if ( record._bHasDSV != SW_FALSE )
         {
             if ( viewIndex == 0 )
                 outView._dsvHandle = record._dsvHandle;
-            else if ( extraIndex < record._extraDSVHandles.size() )
-                outView._dsvHandle = record._extraDSVHandles[extraIndex];
+            else if ( extraIndex < record._listExtraDSVHandle.size() )
+                outView._dsvHandle = record._listExtraDSVHandle[extraIndex];
         }
         outView._bSliceInRange = ( outView._rtvHandle.ptr != 0 || outView._dsvHandle.ptr != 0 ) ? SW_TRUE : SW_FALSE;
         return true;
@@ -326,7 +326,7 @@ namespace sw
     {
         IDAllocator<uint32, IDPolicy::Reuse>&                 freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
         uint32&                                               nextSlot = bDepth ? _nextOffscreenDSVIndex : _nextOffscreenRTVIndex;
-        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>>& pages    = bDepth ? _offscreenDSVPages : _offscreenRTVPages;
+        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>>& listPage = bDepth ? _listOffscreenDSVPage : _listOffscreenRTVPage;
         const D3D12_DESCRIPTOR_HEAP_TYPE                      heapType = bDepth ? D3D12_DESCRIPTOR_HEAP_TYPE_DSV : D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
         if ( _device == nullptr )
             return false;
@@ -334,7 +334,7 @@ namespace sw
         if ( freeList.tryPop( slot ) == false )
         {
             slot = nextSlot;
-            if ( slot / kOffscreenViewPageSize >= pages.size() )
+            if ( slot / kOffscreenViewPageSize >= listPage.size() )
             {
                 D3D12_DESCRIPTOR_HEAP_DESC pageDesc{};
                 pageDesc.NumDescriptors = kOffscreenViewPageSize;
@@ -343,12 +343,12 @@ namespace sw
                 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> page;
                 if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &pageDesc, IID_PPV_ARGS( page.GetAddressOf() ) ), "CreateDescriptorHeap (offscreen view page)" ) == false )
                     return false;
-                pages.push_back( std::move( page ) );
+                listPage.push_back( std::move( page ) );
             }
             ++nextSlot;
         }
         outSlot   = slot;
-        outHandle = pages[slot / kOffscreenViewPageSize]->GetCPUDescriptorHandleForHeapStart();
+        outHandle = listPage[slot / kOffscreenViewPageSize]->GetCPUDescriptorHandleForHeapStart();
         outHandle.ptr += static_cast<SIZE_T>( slot % kOffscreenViewPageSize ) * _device->GetDescriptorHandleIncrementSize( heapType );
         return true;
     }
@@ -359,11 +359,11 @@ namespace sw
             _freeOffscreenRTV.push( offscreen._rtvIndex );
         if ( offscreen._bHasDSV != SW_FALSE )
             _freeOffscreenDSV.push( offscreen._dsvIndex );
-        for ( const uint32 rtvSlot : offscreen._extraRTVIndices )
+        for ( const uint32 rtvSlot : offscreen._listExtraRTVIndex )
         {
             _freeOffscreenRTV.push( rtvSlot );
         }
-        for ( const uint32 dsvSlot : offscreen._extraDSVIndices )
+        for ( const uint32 dsvSlot : offscreen._listExtraDSVIndex )
         {
             _freeOffscreenDSV.push( dsvSlot );
         }
@@ -459,7 +459,7 @@ namespace sw
     {
         state._onlineCursor = 0;
         state._onlineEnd    = 0;
-        if ( state._onlineBlocks.empty() )
+        if ( state._listOnlineBlock.empty() )
             return;
 
         // GPU 가 이 리스트의 테이블을 아직 읽는 중이다. 현재 펜스가 지난 뒤에야 블록을 다시 내준다.
@@ -467,13 +467,13 @@ namespace sw
         ScopedLock<mutex>       lock{ _onlineBlockMutex };
         OnlineBlockRecycleBatch batch{};
         batch._fence = _frameFenceRing.getRecordingSerial();
-        if ( _onlineRecyclePools.empty() == false )
+        if ( _listOnlineRecyclePool.empty() == false )
         {
-            batch._blocks.swap( _onlineRecyclePools.back() );
-            _onlineRecyclePools.pop_back();
+            batch._listBlock.swap( _listOnlineRecyclePool.back() );
+            _listOnlineRecyclePool.pop_back();
         }
-        batch._blocks.swap( state._onlineBlocks );
-        _pendingOnlineRecycles.push_back( std::move( batch ) );
+        batch._listBlock.swap( state._listOnlineBlock );
+        _listPendingOnlineRecycle.push_back( std::move( batch ) );
     }
 
     void D3D12RHIDevice::recycleCompletedOnlineBlocks( uint64 completedFence )
@@ -484,21 +484,21 @@ namespace sw
 
     void D3D12RHIDevice::recycleCompletedOnlineBlocksLocked( uint64 completedFence )
     {
-        for ( size_t index = 0; index < _pendingOnlineRecycles.size(); )
+        for ( size_t index = 0; index < _listPendingOnlineRecycle.size(); )
         {
-            OnlineBlockRecycleBatch& batch = _pendingOnlineRecycles[index];
+            OnlineBlockRecycleBatch& batch = _listPendingOnlineRecycle[index];
             if ( batch._fence > completedFence )
             {
                 ++index;
                 continue;
             }
-            for ( const uint32 block : batch._blocks )
+            for ( const uint32 block : batch._listBlock )
             {
                 _freeOnlineBlock.push( block );
             }
-            batch._blocks.clear();
-            _onlineRecyclePools.push_back( std::move( batch._blocks ) );
-            VectorUtil::removeAtSwap( _pendingOnlineRecycles, index );
+            batch._listBlock.clear();
+            _listOnlineRecyclePool.push_back( std::move( batch._listBlock ) );
+            VectorUtil::removeAtSwap( _listPendingOnlineRecycle, index );
         }
     }
 
@@ -675,10 +675,10 @@ namespace sw
         // DRED 페이지 폴트 출력(flushDebugMessages)은 폴트 주소를 덮는 할당을 이 이름으로 보여 준다. 이름이 없으면 "unnamed" 뿐이다.
         // 핸들 번호를 넣어 RHI 로그(핸들로 적는다)와 맞춰 볼 수 있게 한다. 크기 · 포맷은 같은 종류의 여러 할당을 가린다.
         const D3D12_RESOURCE_DESC desc = pResource->GetDesc();
-        utf16                     names[constant::buffer::kMax128]{};
-        (void)swprintf_s( names, L"SW %ls %llu (%llux%u fmt %u)", pType, handle, static_cast<uint64>( desc.Width ),
+        utf16                     arrName[constant::buffer::kMax128]{};
+        (void)swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pType, handle, static_cast<uint64>( desc.Width ),
                           static_cast<uint32>( desc.Height ), static_cast<uint32>( desc.Format ) );
-        setResourceName( pResource, names );
+        setResourceName( pResource, arrName );
     }
     #endif
 
@@ -818,23 +818,23 @@ namespace sw
             return nullopt;
         D3D12MA::TotalStatistics statistics{};
         _allocator->CalculateStatistics( &statistics );
-        D3D12MA::Budget budgets[2]{}; // MemorySegmentGroup 과 같은 차례(0 로컬 · 1 비로컬)
-        _allocator->GetBudget( &budgets[0], &budgets[1] );
-        vector<RHIMemoryHeapStats> heapList;
-        for ( uint32 groupIndex = 0; groupIndex < SW_COUNT_OF( budgets ); ++groupIndex )
+        D3D12MA::Budget arrBudget[2]{}; // MemorySegmentGroup 과 같은 차례(0 로컬 · 1 비로컬)
+        _allocator->GetBudget( &arrBudget[0], &arrBudget[1] );
+        vector<RHIMemoryHeapStats> listHeap;
+        for ( uint32 groupIndex = 0; groupIndex < SW_COUNT_OF( arrBudget ); ++groupIndex )
         {
             const D3D12MA::DetailedStatistics& detail = statistics.MemorySegmentGroup[groupIndex];
             RHIMemoryHeapStats                 heap{};
             heap._blockBytes            = detail.Stats.BlockBytes;
             heap._allocationBytes       = detail.Stats.AllocationBytes;
             heap._largestFreeRangeBytes = detail.UnusedRangeSizeMax;
-            heap._budgetBytes           = budgets[groupIndex].BudgetBytes;
+            heap._budgetBytes           = arrBudget[groupIndex].BudgetBytes;
             heap._bBudgetKnown          = SW_TRUE;
             heap._heapIndex             = groupIndex;
             heap._bDeviceLocal          = groupIndex == 0 ? SW_TRUE : SW_FALSE;
-            heapList.push_back( heap );
+            listHeap.push_back( heap );
         }
-        return heapList;
+        return listHeap;
     }
 
     IRHICommandContext* D3D12RHIDevice::getFrameStreamContext()
@@ -921,12 +921,12 @@ namespace sw
         DXGI_ADAPTER_DESC1 adapterDesc{};
         if ( SUCCEEDED( adapter->GetDesc1( &adapterDesc ) ) )
         {
-            utf8         names[constant::buffer::kMax256]{};
+            utf8         arrName[constant::buffer::kMax256]{};
             const string name = StringUtil::utf16ToUTF8( adapterDesc.Description );
-            formatstring( names, constant::buffer::kMax256, "%# (vendor %#, device %#, VRAM %# MB)", name.c_str(), adapterDesc.VendorId, adapterDesc.DeviceId,
+            formatstring( arrName, constant::buffer::kMax256, "%# (vendor %#, device %#, VRAM %# MB)", name.c_str(), adapterDesc.VendorId, adapterDesc.DeviceId,
                           static_cast<uint32>( adapterDesc.DedicatedVideoMemory / constant::memory::kBytesPerMegabyte ) );
-            engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::GPU, names );
-            SW_LOG_INFO_ID( "D3D12.AdapterSelected", "Direct3D 12 adapter: %#", names );
+            engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::GPU, arrName );
+            SW_LOG_INFO_ID( "D3D12.AdapterSelected", "Direct3D 12 adapter: %#", arrName );
         }
         markInitPhase( "adapter" );
 
@@ -959,10 +959,10 @@ namespace sw
         D3D12_FEATURE_DATA_D3D12_OPTIONS1 options1{};
         _bWaveOperations = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS1, &options1, sizeof( options1 ) ) ) && options1.WaveOps != FALSE ? SW_TRUE : SW_FALSE;
         // 정점 ~ 지오메트리 단계의 UAV 는 기능 수준 11_1 부터다(https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro "UAVs at every stage"). 장치를 11_0 으로 만들어도 어댑터가 가진 수준을 묻는다.
-        constexpr D3D_FEATURE_LEVEL       featureLevelArray[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1 };
+        constexpr D3D_FEATURE_LEVEL       arrFeatureLevel[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1 };
         D3D12_FEATURE_DATA_FEATURE_LEVELS featureLevels{};
-        featureLevels.NumFeatureLevels        = SW_COUNT_OF( featureLevelArray );
-        featureLevels.pFeatureLevelsRequested = featureLevelArray;
+        featureLevels.NumFeatureLevels        = SW_COUNT_OF( arrFeatureLevel );
+        featureLevels.pFeatureLevelsRequested = arrFeatureLevel;
         const bool bFeatureLevelKnown         = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_FEATURE_LEVELS, &featureLevels, sizeof( featureLevels ) ) );
         _bVertexPipelineShaderWrites          = bFeatureLevelKnown && featureLevels.MaxSupportedFeatureLevel >= D3D_FEATURE_LEVEL_11_1 ? SW_TRUE : SW_FALSE;
 
@@ -976,10 +976,10 @@ namespace sw
                 infoQueue->SetBreakOnSeverity( D3D12_MESSAGE_SEVERITY_ERROR, FALSE );
                 // 생성 때 준 최적 클리어 값과 다른 색으로 지우면 "느릴 수 있다" 는 성능 안내뿐이다(지우기는 맞게 된다). 렌더 타깃을 여러 클리어 색으로 다시 쓰는
                 // 그래프 · 에디터 뷰에서 늘 나므로 언리얼 D3D12RHI 처럼 거른다.
-                D3D12_MESSAGE_ID        deniedIDs[] = { D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE, D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE };
+                D3D12_MESSAGE_ID        arrDeniedID[] = { D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE, D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE };
                 D3D12_INFO_QUEUE_FILTER filter{};
-                filter.DenyList.NumIDs  = static_cast<UINT>( SW_COUNT_OF( deniedIDs ) );
-                filter.DenyList.pIDList = deniedIDs;
+                filter.DenyList.NumIDs  = static_cast<UINT>( SW_COUNT_OF( arrDeniedID ) );
+                filter.DenyList.pIDList = arrDeniedID;
                 if ( FAILED( infoQueue->PushStorageFilter( &filter ) ) )
                     SW_LOG_INFO_ID( "D3D12.D3D12DebugLayerStorage", "D3D12 debug layer storage filter was not applied" );
             }
@@ -1113,16 +1113,16 @@ namespace sw
 
         for ( uint32 frameIndex = 0; frameIndex < constant::render::kMaxFrameCountInFlight; ++frameIndex )
         {
-            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( _commandAllocators[frameIndex].GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( _arrCommandAllocator[frameIndex].GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
                 return false;
             // 디버그 레이어의 "allocator is being reset [in use]" 메시지는 객체 이름을 찍는다. 이름이 없으면
             // 어느 얼로케이터가 문제인지 주소만 남아 추적이 안 된다.
-            utf16 names[constant::buffer::kMax64]{};
-            (void)swprintf_s( names, L"FrameStreamAllocator%u", frameIndex );
-            _commandAllocators[frameIndex]->SetName( names );
+            utf16 arrName[constant::buffer::kMax64]{};
+            (void)swprintf_s( arrName, L"FrameStreamAllocator%u", frameIndex );
+            _arrCommandAllocator[frameIndex]->SetName( arrName );
         }
 
-        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandList( 0, D3D12_COMMAND_LIST_TYPE_DIRECT, _commandAllocators[0].Get(), nullptr, IID_PPV_ARGS( _commandList.GetAddressOf() ) ), "CreateCommandList" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandList( 0, D3D12_COMMAND_LIST_TYPE_DIRECT, _arrCommandAllocator[0].Get(), nullptr, IID_PPV_ARGS( _commandList.GetAddressOf() ) ), "CreateCommandList" ) == false )
             return false;
 
         // 갓 만든 리스트는 열린 채라 닫아 둔다(첫 프레임이 Reset 으로 연다). 빈 리스트 닫기가 실패하면 장치가 쓸 수 없는 상태다.
@@ -1174,7 +1174,7 @@ namespace sw
             return;
         // 큐마다 읽기 힙(CPU 가 읽는 시스템 메모리) uint32 둘 — [0] 시작 표지 · [1] 끝 표지. GPU 가 소실 중에 쓴 값이 소실 뒤에도 CPU 에서 읽힌다. 읽기 힙 버퍼의 상태는 COPY_DEST 로 고정이다.
         const D3D12_RESOURCE_DESC bufferDesc = D3D12RHIResourcePreset::makeBufferDesc( sizeof( uint32 ) * kBreadcrumbSlotCount );
-        for ( BreadcrumbTrack& track : _breadcrumbs )
+        for ( BreadcrumbTrack& track : _arrBreadcrumb )
         {
             if ( createResource( D3D12_HEAP_TYPE_READBACK, bufferDesc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"Breadcrumbs", track._buffer ) == false )
             {
@@ -1198,7 +1198,7 @@ namespace sw
 
     D3D12_GPU_VIRTUAL_ADDRESS D3D12RHIDevice::getBreadcrumbAddress( bool bComputeQueue ) const
     {
-        return _breadcrumbs[bComputeQueue ? 1 : 0]._address;
+        return _arrBreadcrumb[bComputeQueue ? 1 : 0]._address;
     }
 
     uint32 D3D12RHIDevice::readLastBreadcrumbs( uint32* pOutID, uint32 capacity )
@@ -1207,7 +1207,7 @@ namespace sw
             return 0;
         // 큐마다 [0] 시작 표지 · [1] 끝 표지 — 그래픽스 다음 컴퓨트. 푸는 일은 GPUBreadcrumbs::parse 가 한다.
         uint32 filled = 0;
-        for ( const BreadcrumbTrack& track : _breadcrumbs )
+        for ( const BreadcrumbTrack& track : _arrBreadcrumb )
         {
             if ( track._pMapped != nullptr )
                 filled = GPUBreadcrumbs::appendFilledMarkers( track._pMapped, kBreadcrumbSlotCount, pOutID, filled, capacity );
@@ -1232,13 +1232,13 @@ namespace sw
         (void)adapter.CheckInterfaceSupport( __uuidof( IDXGIDevice ), &driverVersion ); // 못 물으면(WARP) 0 — 드라이버가 바뀌면 아래 CreatePipelineLibrary 가 거절한다
         const AbsolutePath path = ProcessRoots::get()._cache.join(
             RHIPipelineCacheFile::makeRelativePath( "d3d12_pipeline_library", adapterDesc.VendorId, adapterDesc.DeviceId, static_cast<uint64>( driverVersion.QuadPart ) ) );
-        _pipelineCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &D3D12RHIDevice::serializePipelineLibrary, this ), _pipelineLibraryBlobBytes );
+        _pipelineCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &D3D12RHIDevice::serializePipelineLibrary, this ), _listPipelineLibraryBlob );
 
-        HRESULT hr = device1->CreatePipelineLibrary( _pipelineLibraryBlobBytes.data(), _pipelineLibraryBlobBytes.size(), IID_PPV_ARGS( _pipelineLibrary.GetAddressOf() ) );
-        if ( FAILED( hr ) && _pipelineLibraryBlobBytes.empty() == false )
+        HRESULT hr = device1->CreatePipelineLibrary( _listPipelineLibraryBlob.data(), _listPipelineLibraryBlob.size(), IID_PPV_ARGS( _pipelineLibrary.GetAddressOf() ) );
+        if ( FAILED( hr ) && _listPipelineLibraryBlob.empty() == false )
         {
             SW_LOG_INFO_ID( "D3D12.PipelineLibraryDiscarded", "Saved pipeline library was discarded (hr=0x%08x, other driver or damaged file) - starting empty", static_cast<uint32>( hr ) );
-            _pipelineLibraryBlobBytes.clear();
+            _listPipelineLibraryBlob.clear();
             hr = device1->CreatePipelineLibrary( nullptr, 0, IID_PPV_ARGS( _pipelineLibrary.GetAddressOf() ) );
         }
         if ( FAILED( hr ) )
@@ -1247,8 +1247,8 @@ namespace sw
             _pipelineLibrary.Reset();
             return;
         }
-        if ( _pipelineLibraryBlobBytes.empty() == false )
-            SW_LOG_INFO_ID( "D3D12.LoadedPipelineLibraryBytes", "Loaded pipeline library (%# bytes).", _pipelineLibraryBlobBytes.size() );
+        if ( _listPipelineLibraryBlob.empty() == false )
+            SW_LOG_INFO_ID( "D3D12.LoadedPipelineLibraryBytes", "Loaded pipeline library (%# bytes).", _listPipelineLibraryBlob.size() );
     }
 
     void D3D12RHIDevice::savePipelineLibrary()
@@ -1273,10 +1273,10 @@ namespace sw
     {
         if ( _pipelineLibrary == nullptr )
             return _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
-        utf16 names[D3D12RHIDeviceInternal::kNameLength]{};
-        D3D12RHIDeviceInternal::makeName( D3D12RHIDeviceInternal::computeHash( desc, _rootSignatureHash ), names );
+        utf16 arrName[D3D12RHIDeviceInternal::kNameLength]{};
+        D3D12RHIDeviceInternal::makeName( D3D12RHIDeviceInternal::computeHash( desc, _rootSignatureHash ), arrName );
         return D3D12RHIDeviceInternal::loadOrCreate(
-            *_pipelineLibrary.Get(), _pipelineLibraryMutex, names, outPSO,
+            *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
             [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
         { return _pipelineLibrary->LoadGraphicsPipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
             [this, &desc]( ID3D12PipelineState** ppPSO )
@@ -1287,13 +1287,13 @@ namespace sw
     {
         if ( _pipelineLibrary == nullptr )
             return _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
-        utf16  names[D3D12RHIDeviceInternal::kNameLength]{};
+        utf16  arrName[D3D12RHIDeviceInternal::kNameLength]{};
         Hasher computeHasher;
         computeHasher.add( _rootSignatureHash );
         D3D12RHIDeviceInternal::appendShader( computeHasher, desc.CS );
-        D3D12RHIDeviceInternal::makeName( computeHasher.finish(), names );
+        D3D12RHIDeviceInternal::makeName( computeHasher.finish(), arrName );
         return D3D12RHIDeviceInternal::loadOrCreate(
-            *_pipelineLibrary.Get(), _pipelineLibraryMutex, names, outPSO,
+            *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
             [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
         { return _pipelineLibrary->LoadComputePipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
             [this, &desc]( ID3D12PipelineState** ppPSO )
@@ -1304,7 +1304,7 @@ namespace sw
     {
         savePipelineLibrary();
         logShutdownPhase( "pipelineCache" );
-        for ( BreadcrumbTrack& track : _breadcrumbs )
+        for ( BreadcrumbTrack& track : _arrBreadcrumb )
         {
             if ( track._buffer != nullptr && track._pMapped != nullptr )
                 track._buffer->Unmap( 0, nullptr );
@@ -1320,7 +1320,7 @@ namespace sw
             _bindlessRingMirror.clear();
             _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         }
-        _bindlessReadSlots = makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>(); // 읽는 쪽은 앞 단계(`detachCommandRecordingInternal`)에서 떼었다
+        _arrBindlessReadSlot = makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>(); // 읽는 쪽은 앞 단계(`detachCommandRecordingInternal`)에서 떼었다
         _gpuBuffers.clear();
         _gpuTextures.clear();
         logShutdownPhase( "resources" );
@@ -1331,8 +1331,8 @@ namespace sw
             _nextOffscreenDSVIndex = 0;
             _freeOffscreenRTV.clear();
             _freeOffscreenDSV.clear();
-            _offscreenRTVPages.clear();
-            _offscreenDSVPages.clear();
+            _listOffscreenRTVPage.clear();
+            _listOffscreenDSVPage.clear();
         }
 
         _windowSwapChains.clearFrame();
@@ -1358,14 +1358,14 @@ namespace sw
         }
         _rtvHeap.Reset();
         _commandList.Reset();
-        for ( Microsoft::WRL::ComPtr<ID3D12CommandAllocator>& allocator : _commandAllocators )
+        for ( Microsoft::WRL::ComPtr<ID3D12CommandAllocator>& allocator : _arrCommandAllocator )
         {
             allocator.Reset();
         }
         {
             ScopedLock<mutex> lock{ _commandListPoolMutex };
-            _freeCmdListEntries.clear();
-            _freeComputeCmdListEntries.clear();
+            _listFreeCmdListEntry.clear();
+            _listFreeComputeCmdListEntry.clear();
         }
         _frameStreamState._bRecording = SW_FALSE;
         // 전송 작업 · 스테이징 링 · 전송을 기다리던 해제는 큐와 펜스를 놓기 전에 정리한다(GPU 는 종료 2단계에서 쉬었다).
@@ -1381,7 +1381,7 @@ namespace sw
         _commandQueue.Reset();
         logShutdownPhase( "queues" );
         // 할당기보다 자원이 먼저 사라진다 — 표 밖에 든 것(구조 버퍼 업로드 칸 · 타임스탬프 읽기 버퍼 · 트랜지언트 힙)까지 여기서 놓는다.
-        for ( StructuredUploadSlot& slot : _structuredUploadSlots )
+        for ( StructuredUploadSlot& slot : _arrStructuredUploadSlot )
         {
             slot = StructuredUploadSlot{};
         }
@@ -1398,7 +1398,7 @@ namespace sw
         _validationCallbackCookie = 0;
         infoQueue1.Reset();
         _device.Reset();
-        _pipelineLibraryBlobBytes.clear(); // 라이브러리에서 나온 파이프라인이 모두 사라진 뒤다
+        _listPipelineLibraryBlob.clear(); // 라이브러리에서 나온 파이프라인이 모두 사라진 뒤다
 
         _frameFenceRing.reset();
         _rtvDescriptorSize = 0;
@@ -1502,9 +1502,9 @@ namespace sw
             }
             _frameStreamContext->endRenderPass();
             D3DInfoQueueUtil::requireHr( _commandList->Close(), "ID3D12GraphicsCommandList::Close (resize)" );
-            ID3D12CommandList* commandLists[] = { _commandList.Get() };
+            ID3D12CommandList* arrCommandList[] = { _commandList.Get() };
             if ( _commandQueue != nullptr )
-                _commandQueue->ExecuteCommandLists( 1, commandLists );
+                _commandQueue->ExecuteCommandLists( 1, arrCommandList );
             _frameStreamState._bRecording = SW_FALSE;
             freeOnlineBlocksDeferred( _frameStreamState );
             _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
@@ -1573,7 +1573,7 @@ namespace sw
         bindBindlessRootState( entry._list.Get() );
 
         ID3D12GraphicsCommandList4* pList = entry._list.Get();
-        _frameSegments.push_back( std::move( entry ) );
+        _listFrameSegment.push_back( std::move( entry ) );
         return pList;
     }
 
@@ -1625,7 +1625,7 @@ namespace sw
         const bool bSegmentEmpty = ( _frameStreamState._bRecordedAny == SW_FALSE );
         if ( bSegmentEmpty )
         {
-            _pendingSubmits.push_back( pList );
+            _listPendingSubmit.push_back( pList );
             submitPendingIfImmediate();
             return;
         }
@@ -1634,8 +1634,8 @@ namespace sw
         _frameStreamContext->endRenderPass();
         D3DInfoQueueUtil::requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment)" );
         freeOnlineBlocksDeferred( _frameStreamState );
-        _pendingSubmits.push_back( _pActiveFrameList );
-        _pendingSubmits.push_back( pList );
+        _listPendingSubmit.push_back( _pActiveFrameList );
+        _listPendingSubmit.push_back( pList );
         submitPendingIfImmediate();
         openNextFrameSegment();
     }
@@ -1673,7 +1673,7 @@ namespace sw
 
     void D3D12RHIDevice::submitPendingIfImmediate()
     {
-        if ( _bImmediateSubmit == false || _pendingSubmits.empty() )
+        if ( _bImmediateSubmit == false || _listPendingSubmit.empty() )
             return;
 
         // 여기까지 기록된 구조 버퍼 갱신 복사가 이 리스트들보다 먼저 가야 한다. 앞에 끼운다. 실행까지 업로드 락을 쥔다 — 닫아서 대기열에 넣은 복사
@@ -1681,8 +1681,8 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
         flushPendingUploads( false );
-        _commandQueue->ExecuteCommandLists( static_cast<UINT>( _pendingSubmits.size() ), _pendingSubmits.data() );
-        _pendingSubmits.clear();
+        _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ), _listPendingSubmit.data() );
+        _listPendingSubmit.clear();
     }
 
     void D3D12RHIDevice::submitFrameJobNow()
@@ -1696,16 +1696,16 @@ namespace sw
             _frameStreamContext->endRenderPass();
             D3DInfoQueueUtil::requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment, queue sync)" );
             freeOnlineBlocksDeferred( _frameStreamState );
-            _pendingSubmits.push_back( _pActiveFrameList );
+            _listPendingSubmit.push_back( _pActiveFrameList );
         }
         // 구조 버퍼 복사가 앞에 끼고, 실행까지 업로드 락을 쥔다(submitPendingIfImmediate 와 같은 이유).
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
             flushPendingUploads( false );
-            if ( _pendingSubmits.empty() == false )
-                _commandQueue->ExecuteCommandLists( static_cast<UINT>( _pendingSubmits.size() ), _pendingSubmits.data() );
-            _pendingSubmits.clear();
+            if ( _listPendingSubmit.empty() == false )
+                _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ), _listPendingSubmit.data() );
+            _listPendingSubmit.clear();
         }
         if ( bSegmentHasJobs )
             openNextFrameSegment();
@@ -1737,8 +1737,8 @@ namespace sw
         ++_queueSyncValue;
         D3DInfoQueueUtil::requireHr( _commandQueue->Signal( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Signal (fork)" );
         D3DInfoQueueUtil::requireHr( _computeQueue->Wait( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Wait (fork)" );
-        ID3D12CommandList* lists[] = { pNative->getNativeCommandList() };
-        _computeQueue->ExecuteCommandLists( 1, lists );
+        ID3D12CommandList* arrList[] = { pNative->getNativeCommandList() };
+        _computeQueue->ExecuteCommandLists( 1, arrList );
         ++_computeFenceValue;
         D3DInfoQueueUtil::requireHr( _computeQueue->Signal( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Signal (compute)" );
         return RHIQueueSyncPoint{ _computeFenceValue };
@@ -1768,7 +1768,7 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.Upload.flush" ); // 기다리지 않고 제출만 한다
         if ( _openUploadSlotIndex.has_value() == false )
             return;
-        StructuredUploadSlot& slot = _structuredUploadSlots[*_openUploadSlotIndex];
+        StructuredUploadSlot& slot = _arrStructuredUploadSlot[*_openUploadSlotIndex];
         _openUploadSlotIndex.reset();
         D3DInfoQueueUtil::requireHr( slot._copyCommandList->Close(), "ID3D12GraphicsCommandList::Close (structured upload)" );
         // 이 얼로케이터의 기록이 모두 끝났다고 믿어도 되는 펜스는 이 제출 뒤 첫 Signal 이다. 주의: 리스트를 열 때 적으면, 프레임 제출 뒤 ·
@@ -1777,19 +1777,19 @@ namespace sw
         slot._resetFence = _frameFenceRing.getRecordingSerial();
         if ( bExecuteNow )
         {
-            ID3D12CommandList* lists[] = { slot._copyCommandList.Get() };
-            _commandQueue->ExecuteCommandLists( 1, lists );
+            ID3D12CommandList* arrList[] = { slot._copyCommandList.Get() };
+            _commandQueue->ExecuteCommandLists( 1, arrList );
         }
         else
         {
             // 프레임 리스트 앞에 넣는다. 큐 순서가 실행 순서다.
-            _pendingSubmits.insert( _pendingSubmits.begin(), slot._copyCommandList.Get() );
+            _listPendingSubmit.insert( _listPendingSubmit.begin(), slot._copyCommandList.Get() );
         }
     }
 
     void D3D12RHIDevice::retireFrameCopies()
     {
-        for ( StructuredUploadSlot& slot : _structuredUploadSlots )
+        for ( StructuredUploadSlot& slot : _arrStructuredUploadSlot )
         {
             if ( slot._bFrameCopies == SW_FALSE )
                 continue;
@@ -1946,7 +1946,7 @@ namespace sw
 
     ID3D12CommandAllocator* D3D12RHIDevice::currentAllocator()
     {
-        return _commandAllocators[_frameFenceRing.getRecordingSlot()].Get();
+        return _arrCommandAllocator[_frameFenceRing.getRecordingSlot()].Get();
     }
 
     D3D12CommandListEntry D3D12RHIDevice::acquireCommandListEntry( D3D12_COMMAND_LIST_TYPE type )
@@ -1957,11 +1957,11 @@ namespace sw
         entry._type = type;
         {
             ScopedLock<mutex>              lock{ _commandListPoolMutex };
-            vector<D3D12CommandListEntry>& freeEntries = ( type == D3D12_COMMAND_LIST_TYPE_COMPUTE ) ? _freeComputeCmdListEntries : _freeCmdListEntries;
-            if ( freeEntries.empty() == false )
+            vector<D3D12CommandListEntry>& listFree = ( type == D3D12_COMMAND_LIST_TYPE_COMPUTE ) ? _listFreeComputeCmdListEntry : _listFreeCmdListEntry;
+            if ( listFree.empty() == false )
             {
-                entry = std::move( freeEntries.back() );
-                freeEntries.pop_back();
+                entry = std::move( listFree.back() );
+                listFree.pop_back();
                 return entry;
             }
         }
@@ -2003,11 +2003,11 @@ namespace sw
             return entry;
         }
         const uint32 entryIndex = _commandListEntryCreated++;
-        utf16        names[constant::buffer::kMax64]{};
-        (void)swprintf_s( names, L"PoolAllocator%u", entryIndex );
-        entry._allocator->SetName( names );
-        (void)swprintf_s( names, L"PoolList%u", entryIndex );
-        entry._list->SetName( names );
+        utf16        arrName[constant::buffer::kMax64]{};
+        (void)swprintf_s( arrName, L"PoolAllocator%u", entryIndex );
+        entry._allocator->SetName( arrName );
+        (void)swprintf_s( arrName, L"PoolList%u", entryIndex );
+        entry._list->SetName( arrName );
         // 빈 리스트 닫기가 실패하면 장치가 쓸 수 없는 상태다 — 빈 쌍을 돌려줘 부르는 쪽이 생성 실패로 다룬다.
         if ( D3DInfoQueueUtil::isHrSuccess( entry._list->Close(), "ID3D12GraphicsCommandList::Close (pool entry)" ) == false )
             entry = D3D12CommandListEntry{};
@@ -2028,9 +2028,9 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _commandListPoolMutex };
             if ( entry._type == D3D12_COMMAND_LIST_TYPE_COMPUTE )
-                _freeComputeCmdListEntries.push_back( std::move( entry ) );
+                _listFreeComputeCmdListEntry.push_back( std::move( entry ) );
             else
-                _freeCmdListEntries.push_back( std::move( entry ) );
+                _listFreeCmdListEntry.push_back( std::move( entry ) );
         } ) );
     }
 
@@ -2110,8 +2110,8 @@ namespace sw
         const int64 cpuFrequency = MonotonicClock::getCountsPerSecond();
         if ( cpuFrequency <= 0 )
             return false;
-        vector<RHIQueueClockSample> samples;
-        samples.reserve( kSampleCount );
+        vector<RHIQueueClockSample> listSample;
+        listSample.reserve( kSampleCount );
         for ( uint32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
         {
             UINT64     directGPUTick{ 0 };
@@ -2122,9 +2122,9 @@ namespace sw
                                   SUCCEEDED( _computeQueue->GetClockCalibration( &computeGPUTick, &computeCPUTick ) );
             if ( bSampled == false )
                 return false;
-            samples.push_back( RHIQueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
+            listSample.push_back( RHIQueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
         }
-        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( samples, directFrequency, static_cast<uint64>( cpuFrequency ), kSameClockTolerance );
+        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency ), kSameClockTolerance );
         _computeClockAgeFrames  = 0;
         return true;
     }
@@ -2132,7 +2132,7 @@ namespace sw
     void D3D12RHIDevice::collectTimestampsForSlot()
     {
         // 이 슬롯은 방금 펜스를 통과했다. 지난번 이 슬롯에 적은 값이 GPU 에서 이미 끝나 있다.
-        _timestampFrame._micros.clear();
+        _timestampFrame._listMicro.clear();
         const GPUTimestampSlotMask writtenMask         = _timestampRing.getSlotMask( _frameFenceRing.getRecordingSlot() );
         const bool                 bNoTimestampsToRead = _timestampReadback == nullptr || _timestampFrequency == 0 || writtenMask.any() == false;
         if ( bNoTimestampsToRead )
@@ -2148,8 +2148,8 @@ namespace sw
 
         // DX12 는 쿼리 힙을 리셋하지 않는다. 안 적은 칸에는 지난 사이클의 값이 그대로 남는다.
         // 그래서 어느 칸이 이번 것인지 비트로 가려야 한다. 안 그러면 건너뛴 패스가 0us 로 보고된다.
-        uint64 ticks[constant::render::kMaxGPUTimestampSlot]{};
-        Memory::copy( ticks, static_cast<const uint8*>( pMapped ) + byteOffset, sizeof( ticks ) );
+        uint64 arrTick[constant::render::kMaxGPUTimestampSlot]{};
+        Memory::copy( arrTick, static_cast<const uint8*>( pMapped ) + byteOffset, sizeof( arrTick ) );
         // 컴퓨트 큐의 시계가 다른 장치는 그 큐의 틱을 직접 큐 시계로 옮긴다(같은 장치는 0 이라 할 일이 없다).
         const GPUTimestampSlotMask& computeQueueMask = _timestampRing.getComputeQueueMask( _frameFenceRing.getRecordingSlot() );
         if ( _computeClockOffsetTick != 0 && computeQueueMask.any() )
@@ -2160,11 +2160,11 @@ namespace sw
             for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
             {
                 if ( computeQueueMask.test( slotIndex ) )
-                    ticks[slotIndex] += static_cast<uint64>( _computeClockOffsetTick ); // 부호는 2 의 보수 덧셈이 지킨다
+                    arrTick[slotIndex] += static_cast<uint64>( _computeClockOffsetTick ); // 부호는 2 의 보수 덧셈이 지킨다
             }
         }
         // 그래서 writtenMask 가 곧 준비 비트다. 이 슬롯은 방금 펜스를 통과했다.
-        RHITimestampFrame::tryResolve( ticks, writtenMask, computeQueueMask, constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
+        RHITimestampFrame::tryResolve( arrTick, writtenMask, computeQueueMask, constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
                                        _timestampFrame );
 
         const D3D12_RANGE emptyRange{ 0, 0 };
@@ -2195,7 +2195,7 @@ namespace sw
             _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
             // 프레임 스트림은 세그먼트로 나뉜다. 첫 세그먼트는 디바이스 소유 리스트를 그대로 쓰고,
             // 커맨드 리스트가 제출될 때마다 executeCommandList 가 잘라 새 세그먼트를 연다.
-            _pendingSubmits.clear();
+            _listPendingSubmit.clear();
             ID3D12CommandAllocator* pAllocator = currentAllocator();
             if ( pAllocator == nullptr || _commandList == nullptr )
                 return;
@@ -2275,7 +2275,7 @@ namespace sw
                     }
                 }
                 D3DInfoQueueUtil::requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (end frame)" );
-                _pendingSubmits.push_back( _pActiveFrameList );
+                _listPendingSubmit.push_back( _pActiveFrameList );
                 _frameStreamState._bRecording = SW_FALSE;
                 freeOnlineBlocksDeferred( _frameStreamState );
             }
@@ -2296,14 +2296,14 @@ namespace sw
                 flushPendingUploads( false );
 
                 // 프레임 세그먼트와 패스 리스트를 기록 순서 그대로 한 번에 제출한다.
-                if ( _pendingSubmits.empty() == false && _commandQueue != nullptr )
+                if ( _listPendingSubmit.empty() == false && _commandQueue != nullptr )
                 {
                     SW_PROFILE_SCOPE( "RT.Present.submit.execute" );
-                    engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _pendingSubmits.size() );
-                    _commandQueue->ExecuteCommandLists( static_cast<UINT>( _pendingSubmits.size() ),
-                                                        _pendingSubmits.data() );
+                    engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _listPendingSubmit.size() );
+                    _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ),
+                                                        _listPendingSubmit.data() );
                 }
-                _pendingSubmits.clear();
+                _listPendingSubmit.clear();
                 retireFrameCopies();
             }
             _pActiveFrameList = nullptr;
@@ -2311,11 +2311,11 @@ namespace sw
         _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
 
         // 빌려 쓴 추가 세그먼트는 이번 프레임 펜스를 통과한 뒤 풀로 돌아간다.
-        for ( D3D12CommandListEntry& segment : _frameSegments )
+        for ( D3D12CommandListEntry& segment : _listFrameSegment )
         {
             releaseCommandListEntryDeferred( std::move( segment ) );
         }
-        _frameSegments.clear();
+        _listFrameSegment.clear();
 
         if ( bPresent )
         {
@@ -2382,8 +2382,8 @@ namespace sw
     {
         if ( pList == nullptr || _cbvHeap == nullptr )
             return;
-        ID3D12DescriptorHeap* heaps[] = { _cbvHeap.Get() };
-        pList->SetDescriptorHeaps( 1, heaps );
+        ID3D12DescriptorHeap* arrHeap[] = { _cbvHeap.Get() };
+        pList->SetDescriptorHeaps( 1, arrHeap );
         if ( _rootSignature == nullptr )
             return;
         pList->SetComputeRootSignature( _rootSignature.Get() );
@@ -2431,13 +2431,13 @@ namespace sw
         // 비용: shaderslot::dx12::kRootSignatureDwords = 3*2 + 3*1 + 16 = 25 dword (한계 64). t/u 를 루트 디스크립터로 두면 51 이 된다.
         // [5] 의 무제한 배열이 요구하는 Resource Binding Tier 2 는 장치를 만들 때 이미 봤다(못 미치면 DriverUnsupported).
 
-        D3D12_ROOT_PARAMETER params[kRootParameterCount]{};
+        D3D12_ROOT_PARAMETER arrParam[kRootParameterCount]{};
         auto                 setRootDescriptor = [&]( uint32 paramIndex, D3D12_ROOT_PARAMETER_TYPE type, uint32 shaderRegister )
         {
-            params[paramIndex].ParameterType             = type;
-            params[paramIndex].Descriptor.ShaderRegister = shaderRegister;
-            params[paramIndex].Descriptor.RegisterSpace  = 0;
-            params[paramIndex].ShaderVisibility          = D3D12_SHADER_VISIBILITY_ALL;
+            arrParam[paramIndex].ParameterType             = type;
+            arrParam[paramIndex].Descriptor.ShaderRegister = shaderRegister;
+            arrParam[paramIndex].Descriptor.RegisterSpace  = 0;
+            arrParam[paramIndex].ShaderVisibility          = D3D12_SHADER_VISIBILITY_ALL;
         };
         for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
         {
@@ -2446,60 +2446,60 @@ namespace sw
 
         // t/u 슬롯 테이블. 범위 하나씩. 테이블 시작은 드로우 · 디스패치 직전 flushBindings 가 온라인 블록에 굳혀 건다.
         D3D12_DESCRIPTOR_RANGE srvSlotRange{};
-        srvSlotRange.RangeType                                     = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-        srvSlotRange.NumDescriptors                                = shaderslot::kSRVSlotCount;
-        srvSlotRange.BaseShaderRegister                            = 0;
-        srvSlotRange.RegisterSpace                                 = 0;
-        srvSlotRange.OffsetInDescriptorsFromTableStart             = 0;
-        params[kSRVTableParam].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-        params[kSRVTableParam].DescriptorTable.NumDescriptorRanges = 1;
-        params[kSRVTableParam].DescriptorTable.pDescriptorRanges   = &srvSlotRange;
-        params[kSRVTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+        srvSlotRange.RangeType                                       = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+        srvSlotRange.NumDescriptors                                  = shaderslot::kSRVSlotCount;
+        srvSlotRange.BaseShaderRegister                              = 0;
+        srvSlotRange.RegisterSpace                                   = 0;
+        srvSlotRange.OffsetInDescriptorsFromTableStart               = 0;
+        arrParam[kSRVTableParam].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        arrParam[kSRVTableParam].DescriptorTable.NumDescriptorRanges = 1;
+        arrParam[kSRVTableParam].DescriptorTable.pDescriptorRanges   = &srvSlotRange;
+        arrParam[kSRVTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
 
         D3D12_DESCRIPTOR_RANGE uavSlotRange{};
-        uavSlotRange.RangeType                                     = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-        uavSlotRange.NumDescriptors                                = shaderslot::kComputeUAVSlotCount;
-        uavSlotRange.BaseShaderRegister                            = 0;
-        uavSlotRange.RegisterSpace                                 = 0;
-        uavSlotRange.OffsetInDescriptorsFromTableStart             = 0;
-        params[kUAVTableParam].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-        params[kUAVTableParam].DescriptorTable.NumDescriptorRanges = 1;
-        params[kUAVTableParam].DescriptorTable.pDescriptorRanges   = &uavSlotRange;
-        params[kUAVTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+        uavSlotRange.RangeType                                       = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
+        uavSlotRange.NumDescriptors                                  = shaderslot::kComputeUAVSlotCount;
+        uavSlotRange.BaseShaderRegister                              = 0;
+        uavSlotRange.RegisterSpace                                   = 0;
+        uavSlotRange.OffsetInDescriptorsFromTableStart               = 0;
+        arrParam[kUAVTableParam].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        arrParam[kUAVTableParam].DescriptorTable.NumDescriptorRanges = 1;
+        arrParam[kUAVTableParam].DescriptorTable.pDescriptorRanges   = &uavSlotRange;
+        arrParam[kUAVTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
 
         // 텍스처 테이블. 범위 둘이 같은 힙 시작을 가리킨다: t0 space1 = Texture2D g_SwBindlessTex2D[], u0 space1 = RWTexture2D
         // g_SwBindlessRWTex2D[] (컴퓨트). 인덱스는 등록이 준 힙 슬롯이라 둘 다 offset 0 이다.
-        D3D12_DESCRIPTOR_RANGE textureRanges[2]{};
-        textureRanges[0].RangeType                                             = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-        textureRanges[0].NumDescriptors                                        = UINT_MAX; // 무제한
-        textureRanges[0].BaseShaderRegister                                    = 0;
-        textureRanges[0].RegisterSpace                                         = shaderslot::bindless::kTextureSpace;
-        textureRanges[0].OffsetInDescriptorsFromTableStart                     = 0;
-        textureRanges[1].RangeType                                             = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-        textureRanges[1].NumDescriptors                                        = UINT_MAX;
-        textureRanges[1].BaseShaderRegister                                    = 0;
-        textureRanges[1].RegisterSpace                                         = shaderslot::bindless::kTextureSpace;
-        textureRanges[1].OffsetInDescriptorsFromTableStart                     = 0;
-        params[kBindlessTextureTableParam].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-        params[kBindlessTextureTableParam].DescriptorTable.NumDescriptorRanges = 2;
-        params[kBindlessTextureTableParam].DescriptorTable.pDescriptorRanges   = textureRanges;
-        params[kBindlessTextureTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
+        D3D12_DESCRIPTOR_RANGE arrTextureRange[2]{};
+        arrTextureRange[0].RangeType                                             = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+        arrTextureRange[0].NumDescriptors                                        = UINT_MAX; // 무제한
+        arrTextureRange[0].BaseShaderRegister                                    = 0;
+        arrTextureRange[0].RegisterSpace                                         = shaderslot::bindless::kTextureSpace;
+        arrTextureRange[0].OffsetInDescriptorsFromTableStart                     = 0;
+        arrTextureRange[1].RangeType                                             = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
+        arrTextureRange[1].NumDescriptors                                        = UINT_MAX;
+        arrTextureRange[1].BaseShaderRegister                                    = 0;
+        arrTextureRange[1].RegisterSpace                                         = shaderslot::bindless::kTextureSpace;
+        arrTextureRange[1].OffsetInDescriptorsFromTableStart                     = 0;
+        arrParam[kBindlessTextureTableParam].ParameterType                       = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        arrParam[kBindlessTextureTableParam].DescriptorTable.NumDescriptorRanges = 2;
+        arrParam[kBindlessTextureTableParam].DescriptorTable.pDescriptorRanges   = arrTextureRange;
+        arrParam[kBindlessTextureTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
 
-        params[kRootConstantsParam].ParameterType            = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-        params[kRootConstantsParam].Constants.ShaderRegister = shaderslot::kRootConstantRegister;
-        params[kRootConstantsParam].Constants.RegisterSpace  = shaderslot::kRootConstantSpace;
-        params[kRootConstantsParam].Constants.Num32BitValues = shaderslot::kRootConstantDwords;
-        params[kRootConstantsParam].ShaderVisibility         = D3D12_SHADER_VISIBILITY_ALL;
+        arrParam[kRootConstantsParam].ParameterType            = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+        arrParam[kRootConstantsParam].Constants.ShaderRegister = shaderslot::kRootConstantRegister;
+        arrParam[kRootConstantsParam].Constants.RegisterSpace  = shaderslot::kRootConstantSpace;
+        arrParam[kRootConstantsParam].Constants.Num32BitValues = shaderslot::kRootConstantDwords;
+        arrParam[kRootConstantsParam].ShaderVisibility         = D3D12_SHADER_VISIBILITY_ALL;
 
         // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
         // 서술은 RHIStaticSamplerDesc.h 의 표다. 비교 샘플러는 그림자 맵이 밉 하나라 밉 필터를 최근접으로 둔다.
-        D3D12_STATIC_SAMPLER_DESC staticSamplers[shaderslot::kStaticSamplerCount]{};
-        constexpr auto            kFilters   = EnumArray<RHISamplerFilter, D3D12_FILTER>::makeKeyed( {
+        D3D12_STATIC_SAMPLER_DESC arrStaticSampler[shaderslot::kStaticSamplerCount]{};
+        constexpr auto            kArrFilter  = EnumArray<RHISamplerFilter, D3D12_FILTER>::makeKeyed( {
             {      RHISamplerFilter::Point,  D3D12_FILTER_MIN_MAG_MIP_POINT},
             {     RHISamplerFilter::Linear, D3D12_FILTER_MIN_MAG_MIP_LINEAR},
             {RHISamplerFilter::Anisotropic,        D3D12_FILTER_ANISOTROPIC},
         } );
-        constexpr auto            kAddresses = EnumArray<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>::makeKeyed( {
+        constexpr auto            kArrAddress = EnumArray<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>::makeKeyed( {
             {  RHISamplerAddress::Wrap,   D3D12_TEXTURE_ADDRESS_MODE_WRAP},
             { RHISamplerAddress::Clamp,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP},
             {RHISamplerAddress::Mirror, D3D12_TEXTURE_ADDRESS_MODE_MIRROR},
@@ -2509,11 +2509,11 @@ namespace sw
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerCount; ++samplerIndex )
         {
             const RHIStaticSamplerDesc& samplerDesc = RHIStaticSamplerDesc::get( samplerIndex );
-            D3D12_STATIC_SAMPLER_DESC&  sampler     = staticSamplers[samplerIndex];
-            sampler.Filter                          = samplerDesc._bCompare != 0 ? D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT : kFilters[samplerDesc._filter];
-            sampler.AddressU                        = kAddresses[samplerDesc._address];
-            sampler.AddressV                        = kAddresses[samplerDesc._address];
-            sampler.AddressW                        = kAddresses[samplerDesc._address];
+            D3D12_STATIC_SAMPLER_DESC&  sampler     = arrStaticSampler[samplerIndex];
+            sampler.Filter                          = samplerDesc._bCompare != 0 ? D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT : kArrFilter[samplerDesc._filter];
+            sampler.AddressU                        = kArrAddress[samplerDesc._address];
+            sampler.AddressV                        = kArrAddress[samplerDesc._address];
+            sampler.AddressW                        = kArrAddress[samplerDesc._address];
             sampler.MipLODBias                      = 0.0f;
             sampler.MaxAnisotropy                   = samplerDesc._maxAnisotropy;
             sampler.ComparisonFunc                  = samplerDesc._bCompare != 0 ? D3D12_COMPARISON_FUNC_LESS_EQUAL : D3D12_COMPARISON_FUNC_ALWAYS;
@@ -2527,9 +2527,9 @@ namespace sw
 
         D3D12_ROOT_SIGNATURE_DESC rootSigDesc{};
         rootSigDesc.NumParameters     = kRootParameterCount;
-        rootSigDesc.pParameters       = params;
-        rootSigDesc.NumStaticSamplers = _countof( staticSamplers );
-        rootSigDesc.pStaticSamplers   = staticSamplers;
+        rootSigDesc.pParameters       = arrParam;
+        rootSigDesc.NumStaticSamplers = _countof( arrStaticSampler );
+        rootSigDesc.pStaticSamplers   = arrStaticSampler;
         rootSigDesc.Flags             = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
         Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob;
@@ -2581,8 +2581,8 @@ namespace sw
         // 텍스처는 GPU 주소가 없다(GetGPUVirtualAddress 는 버퍼만 뜻이 있다). 상수 버퍼 크기는 등록이 같은 배타 락 안에서 읽는다. 값을 다 쓴 뒤 공개한다(`RHIBindlessReadSlot::publish`).
         const RHIBindlessResourceEntry& entry   = record._entry;
         const BufferRecord* const       pBuffer = entry._buffer != nullptr ? findBufferRecord( entry._buffer ) : nullptr;
-        _bindlessReadSlots.get()[index].publish( registry, entry._buffer != nullptr && record._resource != nullptr ? record._resource->GetGPUVirtualAddress() + entry._sliceOffset : 0, record._offlineCPUHandle.ptr,
-                                                 pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, entry._texture != nullptr );
+        _arrBindlessReadSlot.get()[index].publish( registry, entry._buffer != nullptr && record._resource != nullptr ? record._resource->GetGPUVirtualAddress() + entry._sliceOffset : 0, record._offlineCPUHandle.ptr,
+                                                   pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, entry._texture != nullptr );
     }
 
     const RHIBindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const
@@ -2590,7 +2590,7 @@ namespace sw
         if ( index >= kBindlessDescriptorCapacity )
             return nullptr;
         // 락이 없다 — 표는 크기가 고정이고 `_registry` 를 acquire 로 본 뒤에만 값을 읽는다(`RHIBindlessReadSlot`).
-        const RHIBindlessReadSlot& slot = _bindlessReadSlots.get()[index];
+        const RHIBindlessReadSlot& slot = _arrBindlessReadSlot.get()[index];
         return slot.isLiveIn( bUAV ? RHIBindlessReadRegistry::UnorderedAccess : RHIBindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
     }
 
@@ -2598,13 +2598,13 @@ namespace sw
     {
         if ( index >= kBindlessDescriptorCapacity )
             return;
-        _bindlessReadSlots.get()[index].retire();
+        _arrBindlessReadSlot.get()[index].retire();
     }
 
     bool D3D12RHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
         // 락이 없다(L-1). 드로우마다 묻는 진단이 `_bindless._mutex` 읽기 락을 잡던 자리다. 기록 경로와 같은 고정 표를 본다(종류까지, `RHIBindlessReadSlot::isLive`).
-        return index < kBindlessDescriptorCapacity && _bindlessReadSlots.get()[index].isLive( space );
+        return index < kBindlessDescriptorCapacity && _arrBindlessReadSlot.get()[index].isLive( space );
     }
 
     bool D3D12RHIDevice::initializeTransfers( const RHIDeviceDesc& desc )
@@ -2626,12 +2626,12 @@ namespace sw
         // 전송을 기다리던 해제를 프레임 해제 큐로 넘기고 바로 비운다 — 네이티브 디바이스가 사라진 뒤의 소멸자에 맡기지 않는다(종료 3 · 4단계가 넣은 해제는 부를 단계가 없다).
         abandonReleases();
         {
-            vector<D3D12TransferJob> freeJobs;
-            _transferJobPool.takeAll( freeJobs ); // ComPtr 를 놓는다
+            vector<D3D12TransferJob> listFreeJob;
+            _transferJobPool.takeAll( listFreeJob ); // ComPtr 를 놓는다
         }
         {
             ScopedLock<mutex> lock{ _textureTransferMutex };
-            _textureTransferMarksMap.clear();
+            _mapTextureTransferMarks.clear();
         }
         // 가져가지 않은 읽기는 읽기 버퍼와 함께 사라진다. 그 뒤의 가져가기 · 버리기는 업로드 티켓처럼 아무 일도 하지 않는다.
         _readbackTable.clear();
@@ -2751,8 +2751,8 @@ namespace sw
         // 그래픽스 큐의 구간 쓰기 · 되읽기가 앞서 복사 큐에 낸 같은 텍스처의 첫 업로드를 앞지르지 않게 한다.
         if ( bCopyQueue == false )
             waitForCopyQueue();
-        ID3D12CommandList* lists[] = { job._list.Get() };
-        pQueue->ExecuteCommandLists( 1, lists );
+        ID3D12CommandList* arrList[] = { job._list.Get() };
+        pQueue->ExecuteCommandLists( 1, arrList );
         const UINT64  fenceToSignal = ( bCopyQueue ? _copyFenceValue.load( std::memory_order_relaxed ) : _transferFenceValue ) + 1;
         const HRESULT signalHr      = pQueue->Signal( pFence, fenceToSignal );
         if ( FAILED( signalHr ) )
@@ -2838,27 +2838,27 @@ namespace sw
     void D3D12RHIDevice::recordTextureTransfer( RHITextureHandle texture, uint64 serial )
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
-        _textureTransferMarksMap[texture].recordWrite( serial );
+        _mapTextureTransferMarks[texture].recordWrite( serial );
     }
 
     uint64 D3D12RHIDevice::findTextureTransferSerial( RHITextureHandle texture ) const
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
-        const auto        foundIt = _textureTransferMarksMap.find( texture );
-        return foundIt != _textureTransferMarksMap.end() ? foundIt->second._lastSerial.load() : 0;
+        const auto        foundIt = _mapTextureTransferMarks.find( texture );
+        return foundIt != _mapTextureTransferMarks.end() ? foundIt->second._lastSerial.load() : 0;
     }
 
     bool D3D12RHIDevice::isTextureFirstUploadComplete( RHITextureHandle texture ) const
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
-        const auto        foundIt = _textureTransferMarksMap.find( texture );
-        return foundIt == _textureTransferMarksMap.end() || _transferSerials.isFirstUploadComplete( foundIt->second );
+        const auto        foundIt = _mapTextureTransferMarks.find( texture );
+        return foundIt == _mapTextureTransferMarks.end() || _transferSerials.isFirstUploadComplete( foundIt->second );
     }
 
     void D3D12RHIDevice::removeTextureTransfer( RHITextureHandle texture )
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
-        _textureTransferMarksMap.erase( texture );
+        _mapTextureTransferMarks.erase( texture );
     }
 } // namespace sw
 #endif

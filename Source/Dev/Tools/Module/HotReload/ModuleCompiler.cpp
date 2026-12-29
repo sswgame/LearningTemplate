@@ -169,14 +169,14 @@ namespace sw
 
     vector<string> ModuleCompiler::makeBuildArguments( const AbsolutePath& buildDir, string_view targetName )
     {
-        vector<string> arguments{ "--build", buildDir.str() };
+        vector<string> listArgument{ "--build", buildDir.str() };
         if ( targetName.empty() == false ) // 전체 빌드에는 스탬프 대상이 이미 든다(ALL)
         {
-            arguments.push_back( "--target" );
-            arguments.push_back( string( targetName ) );
-            arguments.push_back( config::kTargetModuleBuildMarker );
+            listArgument.push_back( "--target" );
+            listArgument.push_back( string( targetName ) );
+            listArgument.push_back( config::kTargetModuleBuildMarker );
         }
-        return arguments;
+        return listArgument;
     }
 
     void ModuleCompiler::failBeforeBuild( const string& moduleName )

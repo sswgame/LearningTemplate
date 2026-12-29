@@ -13,20 +13,20 @@ using namespace sw::editor;
 /** @brief [ZoneBehaviorOriginTest] 덮어쓰기와 프리셋 유무가 출처를 정한다 */
 SW_TEST_CASE( ZoneBehaviorOriginTest, OverrideAndPresetDecideTheOrigin )
 {
-    vector<ZoneBehaviorDef> overrides( 2 );
-    overrides[0]._name = hashed_string( "heat" );
-    overrides[0]._op   = ZoneOverrideOp::Merge;
-    overrides[1]._name = hashed_string( "fog" );
-    overrides[1]._op   = ZoneOverrideOp::Replace;
+    vector<ZoneBehaviorDef> listOverride( 2 );
+    listOverride[0]._name = hashed_string( "heat" );
+    listOverride[0]._op   = ZoneOverrideOp::Merge;
+    listOverride[1]._name = hashed_string( "fog" );
+    listOverride[1]._op   = ZoneOverrideOp::Replace;
 
-    const ZoneBehaviorDef* pHeat = &overrides[0];
-    const ZoneBehaviorDef* pFog  = &overrides[1];
+    const ZoneBehaviorDef* pHeat = &listOverride[0];
+    const ZoneBehaviorDef* pFog  = &listOverride[1];
 
     SW_EXPECT_TRUE( ZoneBehaviorOriginClassifier::classify( nullptr, true ) == ZoneBehaviorOrigin::Inherited );
     SW_EXPECT_TRUE( ZoneBehaviorOriginClassifier::classify( pHeat, true ) == ZoneBehaviorOrigin::Changed );
     SW_EXPECT_TRUE( ZoneBehaviorOriginClassifier::classify( pFog, true ) == ZoneBehaviorOrigin::Replaced );
     SW_EXPECT_TRUE( ZoneBehaviorOriginClassifier::classify( pFog, false ) == ZoneBehaviorOrigin::Added );
-    overrides[1]._op = ZoneOverrideOp::Remove;
+    listOverride[1]._op = ZoneOverrideOp::Remove;
     SW_EXPECT_TRUE( ZoneBehaviorOriginClassifier::classify( pFog, true ) == ZoneBehaviorOrigin::Removed );
 }
 

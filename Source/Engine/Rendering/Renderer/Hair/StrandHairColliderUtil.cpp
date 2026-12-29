@@ -28,16 +28,16 @@ namespace sw
                 }
                 if ( pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr )
                     return;
-                const vector<PhysicsAssetBodyDef>& bodies = pRagdoll->findPhysicsAsset()->_bodies;
-                const vector<PhysicsBodyHandle>&   ids    = pRagdoll->getRagdoll()._bodies;
+                const vector<PhysicsAssetBodyDef>& listBody = pRagdoll->findPhysicsAsset()->_listBody;
+                const vector<PhysicsBodyHandle>&   listID   = pRagdoll->getRagdoll()._listBody;
                 StrandHairCapsulePicker            picker{ headCenter };
-                for ( size_t bodyIndex = 0; bodyIndex < ids.size() && bodyIndex < bodies.size(); ++bodyIndex )
+                for ( size_t bodyIndex = 0; bodyIndex < listID.size() && bodyIndex < listBody.size(); ++bodyIndex )
                 {
                     float3     position;
                     quaternion rotation;
-                    if ( physics.tryGetBodyTransform( ids[bodyIndex], position, rotation ) == false )
+                    if ( physics.tryGetBodyTransform( listID[bodyIndex], position, rotation ) == false )
                         continue;
-                    for ( const PhysicsShapeDesc3D& shape : bodies[bodyIndex]._shapes )
+                    for ( const PhysicsShapeDesc3D& shape : listBody[bodyIndex]._listShape )
                     {
                         StrandHairCapsule capsule{};
                         if ( StrandHairColliderUtil::tryMakeCapsule( shape, position, rotation, capsule ) )
@@ -59,7 +59,7 @@ namespace sw
         outData._capsuleCount = _nearest.size();
         for ( uint32 capsuleIndex = 0; capsuleIndex < _nearest.size(); ++capsuleIndex )
         {
-            outData._capsules[capsuleIndex] = _nearest[capsuleIndex];
+            outData._arrCapsule[capsuleIndex] = _nearest[capsuleIndex];
         }
     }
 

@@ -16,11 +16,11 @@ namespace sw
     {
         if ( _colorCount >= kMaxColorAttachments )
             return;
-        _colorFormats[_colorCount]        = vkFormat;
-        _colorLoadOps[_colorCount]        = loadOp;
-        _colorStoreOps[_colorCount]       = VK_ATTACHMENT_STORE_OP_STORE;
-        _colorInitialLayouts[_colorCount] = initialLayout;
-        _colorFinalLayouts[_colorCount]   = finalLayout;
+        _arrColorFormat[_colorCount]        = vkFormat;
+        _arrColorLoadOp[_colorCount]        = loadOp;
+        _arrColorStoreOp[_colorCount]       = VK_ATTACHMENT_STORE_OP_STORE;
+        _arrColorInitialLayout[_colorCount] = initialLayout;
+        _arrColorFinalLayout[_colorCount]   = finalLayout;
         ++_colorCount;
     }
 
@@ -62,7 +62,7 @@ namespace sw
             return false;
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            if ( _colorFormats[colorIndex] != other._colorFormats[colorIndex] )
+            if ( _arrColorFormat[colorIndex] != other._arrColorFormat[colorIndex] )
                 return false;
         }
         return true;
@@ -74,16 +74,16 @@ namespace sw
         { return Hash::compute<HashAlgorithm::Local>( field... ); }, getHeadKey() );
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            hash = Hash::compute<HashAlgorithm::Local>( hash, _colorFormats[colorIndex] );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColorFormat[colorIndex] );
         }
         return static_cast<size_t>( hash );
     }
 
     VulkanRHIRenderPassCache::VulkanRHIRenderPassCache()
         : _compositeMutex{}
-        , _compositeMap{}
+        , _mapComposite{}
         , _pipelineMutex{}
-        , _pipelineRenderPassMap{}
+        , _mapPipelineRenderPass{}
     {
     }
 
@@ -94,44 +94,44 @@ namespace sw
         if ( device == nullptr || bNoAttachment )
             return VK_NULL_HANDLE;
 
-        VkAttachmentDescription attachments[kMaxColorAttachments + 1]{};
-        VkAttachmentReference   colorRefs[kMaxColorAttachments]{};
+        VkAttachmentDescription arrAttachment[kMaxColorAttachments + 1]{};
+        VkAttachmentReference   arrColorRef[kMaxColorAttachments]{};
         for ( uint32 colorIndex = 0; colorIndex < passKey._colorCount; ++colorIndex )
         {
-            attachments[colorIndex].format         = static_cast<VkFormat>( passKey._colorFormats[colorIndex] );
-            attachments[colorIndex].samples        = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
-            attachments[colorIndex].loadOp         = static_cast<VkAttachmentLoadOp>( passKey._colorLoadOps[colorIndex] );
-            attachments[colorIndex].storeOp        = static_cast<VkAttachmentStoreOp>( passKey._colorStoreOps[colorIndex] );
-            attachments[colorIndex].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-            attachments[colorIndex].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-            attachments[colorIndex].initialLayout  = static_cast<VkImageLayout>( passKey._colorInitialLayouts[colorIndex] );
-            attachments[colorIndex].finalLayout    = static_cast<VkImageLayout>( passKey._colorFinalLayouts[colorIndex] );
-            colorRefs[colorIndex].attachment       = colorIndex;
-            colorRefs[colorIndex].layout           = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            arrAttachment[colorIndex].format         = static_cast<VkFormat>( passKey._arrColorFormat[colorIndex] );
+            arrAttachment[colorIndex].samples        = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
+            arrAttachment[colorIndex].loadOp         = static_cast<VkAttachmentLoadOp>( passKey._arrColorLoadOp[colorIndex] );
+            arrAttachment[colorIndex].storeOp        = static_cast<VkAttachmentStoreOp>( passKey._arrColorStoreOp[colorIndex] );
+            arrAttachment[colorIndex].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+            arrAttachment[colorIndex].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+            arrAttachment[colorIndex].initialLayout  = static_cast<VkImageLayout>( passKey._arrColorInitialLayout[colorIndex] );
+            arrAttachment[colorIndex].finalLayout    = static_cast<VkImageLayout>( passKey._arrColorFinalLayout[colorIndex] );
+            arrColorRef[colorIndex].attachment       = colorIndex;
+            arrColorRef[colorIndex].layout           = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         }
 
         VkAttachmentReference depthRef{};
         uint32                attachCount = passKey._colorCount;
         if ( bHasDepth )
         {
-            attachments[attachCount].format  = static_cast<VkFormat>( passKey._depthFormat );
-            attachments[attachCount].samples = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
-            attachments[attachCount].loadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
-            attachments[attachCount].storeOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
+            arrAttachment[attachCount].format  = static_cast<VkFormat>( passKey._depthFormat );
+            arrAttachment[attachCount].samples = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
+            arrAttachment[attachCount].loadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
+            arrAttachment[attachCount].storeOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
             // 스텐실은 깊이와 함께 다룬다 — 앞 패스가 쓴 스텐실 마스크를 뒤 패스가 읽는다. 스텐실이 없는 형식에서는 무시된다.
-            attachments[attachCount].stencilLoadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
-            attachments[attachCount].stencilStoreOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
-            attachments[attachCount].initialLayout  = static_cast<VkImageLayout>( passKey._depthInitialLayout );
-            attachments[attachCount].finalLayout    = static_cast<VkImageLayout>( passKey._depthFinalLayout );
-            depthRef.attachment                     = attachCount;
-            depthRef.layout                         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+            arrAttachment[attachCount].stencilLoadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
+            arrAttachment[attachCount].stencilStoreOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
+            arrAttachment[attachCount].initialLayout  = static_cast<VkImageLayout>( passKey._depthInitialLayout );
+            arrAttachment[attachCount].finalLayout    = static_cast<VkImageLayout>( passKey._depthFinalLayout );
+            depthRef.attachment                       = attachCount;
+            depthRef.layout                           = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
             ++attachCount;
         }
 
         VkSubpassDescription subpass{};
         subpass.pipelineBindPoint       = VK_PIPELINE_BIND_POINT_GRAPHICS;
         subpass.colorAttachmentCount    = passKey._colorCount;
-        subpass.pColorAttachments       = passKey._colorCount > 0 ? colorRefs : nullptr;
+        subpass.pColorAttachments       = passKey._colorCount > 0 ? arrColorRef : nullptr;
         subpass.pDepthStencilAttachment = bHasDepth ? &depthRef : nullptr;
 
         // 바깥(앞 패스 · 앞선 제출)의 첨부 쓰기 → 이 패스의 첨부 읽기(LOAD · 블렌드 · 깊이 테스트) · 쓰기. 같은 첨부에 이어 그리는 패스는 레이아웃이 같아 배리어가 없고(`transitionTextureLayouts`)
@@ -162,7 +162,7 @@ namespace sw
         VkRenderPassCreateInfo rpInfo{};
         rpInfo.sType           = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
         rpInfo.attachmentCount = attachCount;
-        rpInfo.pAttachments    = attachments;
+        rpInfo.pAttachments    = arrAttachment;
         rpInfo.subpassCount    = 1;
         rpInfo.pSubpasses      = &subpass;
         rpInfo.dependencyCount = 1;
@@ -178,22 +178,22 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         ScopedLock<mutex>     lock{ _pipelineMutex };
-        const auto            existing = _pipelineRenderPassMap.find( key );
-        if ( existing != _pipelineRenderPassMap.end() )
+        const auto            existing = _mapPipelineRenderPass.find( key );
+        if ( existing != _mapPipelineRenderPass.end() )
             return existing->second.get();
 
         VkRenderPass renderPass = createFromKey( device, passKey );
         if ( renderPass == VK_NULL_HANDLE )
             return VK_NULL_HANDLE;
-        _pipelineRenderPassMap[key].attach( device, renderPass );
+        _mapPipelineRenderPass[key].attach( device, renderPass );
         return renderPass;
     }
 
     bool VulkanRHIRenderPassCache::tryGetComposite( const CompositeKey& key, CompositeRecord& outRecord ) const
     {
         ScopedLock<mutex> lock{ _compositeMutex };
-        const auto        existing = _compositeMap.find( key );
-        if ( existing == _compositeMap.end() )
+        const auto        existing = _mapComposite.find( key );
+        if ( existing == _mapComposite.end() )
             return false;
         outRecord = existing->second.makeRecord();
         return true;
@@ -205,8 +205,8 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         ScopedLock<mutex>     lock{ _compositeMutex };
-        const auto            existing = _compositeMap.find( key );
-        if ( existing != _compositeMap.end() )
+        const auto            existing = _mapComposite.find( key );
+        if ( existing != _mapComposite.end() )
         {
             // `tryGetComposite` 가 놓친 뒤 다른 스레드가 먼저 만든 경우다. 항목은 렌더패스와 프레임버퍼가 모두 있을 때만 들어간다.
             outRecord = existing->second.makeRecord();
@@ -239,26 +239,26 @@ namespace sw
         entry._width  = width;
         entry._height = height;
         outRecord     = entry.makeRecord();
-        _compositeMap.emplace( key, std::move( entry ) );
+        _mapComposite.emplace( key, std::move( entry ) );
         return true;
     }
 
-    void VulkanRHIRenderPassCache::detachCompositesUsing( RHITextureHandle texture, vector<CompositeEntry>& outDetachedList )
+    void VulkanRHIRenderPassCache::detachCompositesUsing( RHITextureHandle texture, vector<CompositeEntry>& outListDetached )
     {
         if ( texture == nullptr )
             return;
         ScopedLock<mutex> lock{ _compositeMutex };
-        for ( auto it = _compositeMap.begin(); it != _compositeMap.end(); )
+        for ( auto it = _mapComposite.begin(); it != _mapComposite.end(); )
         {
             bool bUses = ( it->first._depth == texture );
             for ( uint32 colorIndex = 0; colorIndex < it->first._colorCount && bUses == false; ++colorIndex )
             {
-                bUses = ( it->first._colors[colorIndex] == texture );
+                bUses = ( it->first._arrColor[colorIndex] == texture );
             }
             if ( bUses )
             {
-                outDetachedList.push_back( std::move( it->second ) );
-                it = _compositeMap.erase( it );
+                outListDetached.push_back( std::move( it->second ) );
+                it = _mapComposite.erase( it );
             }
             else
             {
@@ -272,11 +272,11 @@ namespace sw
         // 맵을 비우면 원소가 든 핸들이 함께 놓인다.
         {
             ScopedLock<mutex> lock{ _compositeMutex };
-            _compositeMap.clear();
+            _mapComposite.clear();
         }
         {
             ScopedLock<mutex> lock{ _pipelineMutex };
-            _pipelineRenderPassMap.clear();
+            _mapPipelineRenderPass.clear();
         }
     }
 } // namespace sw

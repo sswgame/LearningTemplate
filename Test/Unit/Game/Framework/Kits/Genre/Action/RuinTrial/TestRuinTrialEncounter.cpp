@@ -112,7 +112,7 @@ namespace
 
 SW_TEST_CASE( RuinTrialEncounterTest, HeavierGearRollsShorter )
 {
-    float32 distances[2]{};
+    float32 arrDistance[2]{};
     for ( int32 gear = 0; gear < 2; ++gear )
     {
         Trial trial;
@@ -122,11 +122,11 @@ SW_TEST_CASE( RuinTrialEncounterTest, HeavierGearRollsShorter )
         roll._move  = float2{ 1.0f, 0.0f };
         trial.step( roll );
         trial.wait( 1.0f );
-        distances[gear] = trial._encounter.getPosition()._x;
+        arrDistance[gear] = trial._encounter.getPosition()._x;
         SW_EXPECT_EQUAL( 1, trial._encounter.getStats()._rolls );
     }
-    SW_EXPECT_TRUE( distances[0] > 4.5f );
-    SW_EXPECT_TRUE( distances[1] < 2.5f );
+    SW_EXPECT_TRUE( arrDistance[0] > 4.5f );
+    SW_EXPECT_TRUE( arrDistance[1] < 2.5f );
 }
 
 SW_TEST_CASE( RuinTrialEncounterTest, ReviveThenDeathLeavesAStainThatCanBeRecovered )
@@ -329,7 +329,7 @@ SW_TEST_CASE( RuinTrialEncounterTest, FallingCutsTheRollAndTheSwing )
 
 SW_TEST_CASE( RuinTrialEncounterTest, OnlyAMovingMountedSwingCharges )
 {
-    float32 damages[2]{};
+    float32 arrDamage[2]{};
     for ( int32 index = 0; index < 2; ++index )
     {
         Trial trial;
@@ -346,10 +346,10 @@ SW_TEST_CASE( RuinTrialEncounterTest, OnlyAMovingMountedSwingCharges )
         const float32 before = encounter.getBossHealth().getHealth();
         trial.step( attack );
         trial.wait( 1.0f );
-        damages[index] = before - encounter.getBossHealth().getHealth();
+        arrDamage[index] = before - encounter.getBossHealth().getHealth();
     }
-    SW_EXPECT_TRUE( damages[0] > 0.0f );
-    SW_EXPECT_TRUE( damages[1] > damages[0] );
+    SW_EXPECT_TRUE( arrDamage[0] > 0.0f );
+    SW_EXPECT_TRUE( arrDamage[1] > arrDamage[0] );
 }
 
 SW_TEST_CASE( RuinTrialEncounterTest, RebindKeepsTheSpentStamina )

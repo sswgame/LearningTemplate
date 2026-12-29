@@ -30,10 +30,10 @@ SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNamesUniquelyAndRejectsUnknownT
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
-    SW_EXPECT_EQUAL( string( "Multiply1" ), model.getGraph()._nodes[0]._name );
-    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._nodes[1]._name );
+    SW_EXPECT_EQUAL( string( "Multiply1" ), model.getGraph()._listNode[0]._name );
+    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
     SW_EXPECT_FALSE( model.addNode( "NoSuchType", float2{ 0.0f, 0.0f } ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, model.getGraph()._nodes.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, model.getGraph()._listNode.size() );
 }
 
 /** @brief [MaterialGraphViewModelTest] 입력 핀 하나는 링크 하나만 받고, 고리를 만드는 연결은 거절한다 */
@@ -49,12 +49,12 @@ SW_TEST_CASE( MaterialGraphViewModelTest, ConnectReplacesLinkAndRejectsCycle )
 
     SW_EXPECT_TRUE( model.connectPins( outFirst, inSecondA ) );
     SW_EXPECT_FALSE( model.connectPins( outSecond, inFirstA ) ); // 1 → 2 → 1
-    SW_EXPECT_TRUE( model.getGraph()._nodes[0]._links.empty() );
+    SW_EXPECT_TRUE( model.getGraph()._listNode[0]._listLink.empty() );
 
     SW_EXPECT_TRUE( model.connectPins( outFirst, inOutput ) );
     SW_EXPECT_TRUE( model.connectPins( outSecond, inOutput ) );
-    SW_REQUIRE_TRUE( model.getGraph()._nodes[2]._links.size() == 1 );
-    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._nodes[2]._links[0]._fromNode );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode[2]._listLink.size() == 1 );
+    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[2]._listLink[0]._fromNode );
 }
 
 /** @brief [MaterialGraphViewModelTest] 노드를 지우면 그 노드를 읽던 링크도 사라진다 */
@@ -64,8 +64,8 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RemoveNodeDropsLinksReadingIt )
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
     SW_EXPECT_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 2, 0 ) ) );
     model.removeNodes( { model.makeNodeID( 0 ) } );
-    SW_REQUIRE_TRUE( model.getGraph()._nodes.size() == 2 );
-    SW_EXPECT_TRUE( model.getGraph()._nodes[1]._links.empty() );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 2 );
+    SW_EXPECT_TRUE( model.getGraph()._listNode[1]._listLink.empty() );
 }
 
 /** @brief [MaterialGraphViewModelTest] 캔버스 링크 표는 잇기 · 끊기 · 노드 지우기를 따라간다 */
@@ -103,7 +103,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
     const uint32 secondID = model.makeNodeID( 1 );
     const uint32 outputID = model.makeNodeID( 2 );
     model.removeNodes( { firstID } );
-    SW_REQUIRE_TRUE( model.getGraph()._nodes.size() == 2 );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 2 );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
     SW_EXPECT_EQUAL( outputID, model.makeNodeID( 1 ) );
     SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
@@ -117,14 +117,14 @@ SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
 /** @brief [MaterialGraphViewModelTest] 에셋 설정은 경로로 넣어도 정체성 참조로 적히고 경로로 보인다. 글 설정은 넣은 글 그대로다 */
 SW_TEST_CASE( MaterialGraphViewModelTest, AssetSettingIsWrittenByIdentityAndShownAsPath )
 {
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e7" ), "game/x/shaders/bands.hlsli" } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e7" ), "game/x/shaders/bands.hlsli" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
     MaterialGraphViewModel       model;
     SW_REQUIRE_TRUE( model.addNode( "CustomFunction", float2{ 0.0f, 0.0f } ) );
     model.setValue( 0, "File", "game/x/shaders/bands.hlsli" );
     model.setValue( 0, "Function", "computeBands" );
-    const MaterialGraphNodeDef& node = model.getGraph()._nodes[0];
+    const MaterialGraphNodeDef& node = model.getGraph()._listNode[0];
     SW_REQUIRE_TRUE( node.findValue( "File" ) != nullptr );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f1e7" ), node.findValue( "File" )->_value );
     SW_EXPECT_EQUAL( string( "game/x/shaders/bands.hlsli" ), model.readValue( 0, "File", "" ) );
@@ -141,7 +141,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
     const string snapshot = model.captureText();
     model.removeNodes( { model.makeNodeID( 2 ) } );
     SW_REQUIRE_TRUE( model.restore( snapshot ) );
-    SW_REQUIRE_TRUE( model.getGraph()._nodes.size() == 3 );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
 }
 
@@ -153,8 +153,8 @@ SW_TEST_CASE( MaterialGraphViewModelTest, FailedLoadKeepsOpenGraph )
     model.selectNodeByID( model.makeNodeID( 1 ) );
     const size_t outputPinCount = model.getInputPins( 2 ).size();
     SW_EXPECT_TRUE( model.loadDocument( "engine/tests/missing.matgraph.xml" ) == ReadResult::Invalid );
-    SW_REQUIRE_TRUE( model.getGraph()._nodes.size() == 3 );
-    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._nodes[1]._name );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
+    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
     SW_EXPECT_EQUAL( 1, model.getSelectedNode() );
 }

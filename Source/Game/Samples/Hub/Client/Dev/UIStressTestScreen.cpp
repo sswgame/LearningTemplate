@@ -97,10 +97,10 @@ namespace sw
         /** @brief 칸 @p cellCount 개의 벤치 화면을 만듭니다. */
         static unique_ptr<UIStressTestScreen> create( uint32 cellCount );
 
-        UIStressTestScreen( const UIScreenDef& desc, unique_ptr<Widget> root, vector<WidgetID> cellTexts );
+        UIStressTestScreen( const UIScreenDef& desc, unique_ptr<Widget> root, vector<WidgetID> listCellText );
 
         void   onTick( float32 deltaSeconds ) override;
-        uint32 getCellCount() const { return static_cast<uint32>( _cellTexts.size() ); }
+        uint32 getCellCount() const { return static_cast<uint32>( _listCellText.size() ); }
 
         /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). 파일 범위의 등록(`SW_UI_SCREEN_SWITCH`)이 주소를 잡아 공개다. */
         static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
@@ -116,9 +116,9 @@ namespace sw
         }
 
     private:
-        vector<WidgetID> _cellTexts;   ///< 칸마다 텍스트 위젯 번호입니다(칸 순서).
-        uint32           _churnCursor; ///< 다음에 바꿀 칸입니다.
-        uint32           _frameIndex;  ///< 바꾼 텍스트에 넣는 프레임 번호입니다.
+        vector<WidgetID> _listCellText; ///< 칸마다 텍스트 위젯 번호입니다(칸 순서).
+        uint32           _churnCursor;  ///< 다음에 바꿀 칸입니다.
+        uint32           _frameIndex;   ///< 바꾼 텍스트에 넣는 프레임 번호입니다.
     };
 
     SW_UI_SCREEN_SWITCH( UIBench, "UIBench", 1, &UIStressTestScreen::syncSwitch );
@@ -137,13 +137,13 @@ namespace sw
         unique_ptr<WrapPanel> grid = make_unique<WrapPanel>();
         grid->setItemSpacing( kGridSpacing );
         grid->setLineSpacing( kGridSpacing );
-        vector<WidgetID> cellTexts;
-        cellTexts.reserve( cellCount );
+        vector<WidgetID> listCellText;
+        listCellText.reserve( cellCount );
         for ( uint32 index = 0; index < cellCount; ++index )
         {
             WidgetID textID = kInvalidWidgetID;
             (void)grid->addChild( makeCell( index, textID ) );
-            cellTexts.push_back( textID );
+            listCellText.push_back( textID );
         }
         (void)scroll->addChild( std::move( grid ) );
         (void)root->addChild( std::move( scroll ) );
@@ -151,12 +151,12 @@ namespace sw
         desc._layer       = UILayer::HUD;
         desc._bTakesFocus = false;
         desc._bShowCursor = false;
-        return sw::make_unique<UIStressTestScreen>( desc, std::move( root ), std::move( cellTexts ) );
+        return sw::make_unique<UIStressTestScreen>( desc, std::move( root ), std::move( listCellText ) );
     }
 
-    UIStressTestScreen::UIStressTestScreen( const UIScreenDef& desc, unique_ptr<Widget> root, vector<WidgetID> cellTexts )
+    UIStressTestScreen::UIStressTestScreen( const UIScreenDef& desc, unique_ptr<Widget> root, vector<WidgetID> listCellText )
         : UIScreen{ desc, std::move( root ) }
-        , _cellTexts{ std::move( cellTexts ) }
+        , _listCellText{ std::move( listCellText ) }
         , _churnCursor{ 0 }
         , _frameIndex{ 0 }
     {
@@ -171,7 +171,7 @@ namespace sw
             if ( pRoot != nullptr )
                 pRoot->setOpacity( ( _frameIndex & 1u ) == 0 ? 1.0f : kPulseOpacity );
         }
-        const uint32 window = _cellTexts.size() < kChurnWindow ? static_cast<uint32>( _cellTexts.size() ) : kChurnWindow;
+        const uint32 window = _listCellText.size() < kChurnWindow ? static_cast<uint32>( _listCellText.size() ) : kChurnWindow;
         const uint32 churn  = static_cast<uint32>( gv_stressTestUiChurn );
         if ( window == 0 || churn == 0 )
             return;
@@ -180,7 +180,7 @@ namespace sw
         {
             const uint32 cell = _churnCursor;
             _churnCursor      = ( _churnCursor + 1 ) % window;
-            TextWidget* pText = TypeCastUtil::castTo<TextWidget>( tree.findWidgetByID( _cellTexts[cell] ) );
+            TextWidget* pText = TypeCastUtil::castTo<TextWidget>( tree.findWidgetByID( _listCellText[cell] ) );
             if ( pText != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

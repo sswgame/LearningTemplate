@@ -42,7 +42,7 @@ namespace
                 : _policy{ policy }
             {
             }
-            void    collectWokenNetObjects( vector<uint32>& outNetObjectIDs ) override { _policy.collectWokenNetObjects( outNetObjectIDs ); } // 휴면 깨움은 같은 판단을 따른다
+            void    collectWokenNetObjects( vector<uint32>& outListNetObjectID ) override { _policy.collectWokenNetObjects( outListNetObjectID ); } // 휴면 깨움은 같은 판단을 따른다
             bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const override
             {
                 return _policy.evaluateNetObject( connectionID, netObject, outPriority );
@@ -92,16 +92,16 @@ namespace
             IReplicationPolicy* pPolicy         = bReference ? static_cast<IReplicationPolicy*>( &reference ) : static_cast<IReplicationPolicy*>( &interest );
             SW_EXPECT_TRUE( server.initialize( &cluster.getServer(), serverSettings, pPolicy ) );
             NetClock                                          worldClock;
-            PagedArray<ReplicationClient, PagedArraySequence> replications; // 메시지 처리기(NetTableHandler)라 주소가 걸린다 — 옮기지 않는다
+            PagedArray<ReplicationClient, PagedArraySequence> listReplication; // 메시지 처리기(NetTableHandler)라 주소가 걸린다 — 옮기지 않는다
             for ( int32 index = 0; index < cluster.getClientCount(); ++index )
             {
-                replications.emplace_back( test::kReplicationTestTypes );
-                SW_EXPECT_TRUE( replications.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientDesc{} ) );
+                listReplication.emplace_back( test::kReplicationTestTypes );
+                SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientDesc{} ) );
             }
-            vector<int32> connections;
-            cluster.getServer().collectConnected( connections );
+            vector<int32> listConnection;
+            cluster.getServer().collectConnected( listConnection );
 
-            vector<uint64> hashes( kClientCount, Hash::kSeed64 );
+            vector<uint64> listHash( kClientCount, Hash::kSeed64 );
             SecretBuffer   buffer;
             for ( uint32 tick = 0; tick < kTickCount; ++tick )
             {
@@ -110,7 +110,7 @@ namespace
                 {
                     BitWriter writer;
                     writer.writeVarUint( ( netObjectID * 31u + tick * ( netObjectID % 5u ) ) % 1000u );
-                    server.setNetObject( netObjectID, test::kIndexedTestTypes[netObjectID % 4u], writer.getBytes() );
+                    server.setNetObject( netObjectID, test::kArrIndexedTestType[netObjectID % 4u], writer.getBytes() );
                     // 자리를 알린 복제 객체 몇은 중간에 자리를 지운다 — 보이는 목록에 남은 채 자리 없는 복제 객체가 되는 길까지 같아야 한다.
                     const bool bDropped = netObjectID % 11u == 0u && tick >= 20u;
                     if ( netObjectID < kPositioned && bDropped == false )
@@ -119,9 +119,9 @@ namespace
                         interest.removeNetObject( netObjectID );
                 }
                 // 관찰자는 연결마다 다른 자리 — 하나(마지막 연결)는 관찰자를 두지 않는다(자리 없는 복제 객체만 간다).
-                for ( size_t index = 0; index + 1 < connections.size(); ++index )
+                for ( size_t index = 0; index + 1 < listConnection.size(); ++index )
                 {
-                    interest.setObserver( connections[index], AbsolutePosition{
+                    interest.setObserver( listConnection[index], AbsolutePosition{
                                                                      float3{ static_cast<float32>( index ) * 30.0f - 75.0f + static_cast<float32>( tick ), 0.0f, 8.0f }
                     } );
                 }
@@ -139,31 +139,31 @@ namespace
                 {
                     while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
-                        hashes[static_cast<size_t>( index )] = mixBytes( hashes[static_cast<size_t>( index )], buffer );
-                        (void)replications[static_cast<size_t>( index )].handleMessage( 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
+                        listHash[static_cast<size_t>( index )] = mixBytes( listHash[static_cast<size_t>( index )], buffer );
+                        (void)listReplication[static_cast<size_t>( index )].handleMessage( 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
                     }
-                    replications[static_cast<size_t>( index )].onPollFinished();
+                    listReplication[static_cast<size_t>( index )].onPollFinished();
                 }
             }
             for ( int32 index = 0; index < kClientCount; ++index )
             {
-                if ( test::ReplicationTestAccess::hasSnapshot( replications[static_cast<size_t>( index )] ) == false )
-                    hashes[static_cast<size_t>( index )] = 0; // 받은 것이 없으면 판이 틀렸다
+                if ( test::ReplicationTestAccess::hasSnapshot( listReplication[static_cast<size_t>( index )] ) == false )
+                    listHash[static_cast<size_t>( index )] = 0; // 받은 것이 없으면 판이 틀렸다
             }
-            return hashes;
+            return listHash;
         }
     };
 } // namespace
 
 SW_TEST_CASE( InterestReplicationPolicyTest, VisibleListWalkSendsTheSameSnapshotBytes )
 {
-    const vector<uint64> references = InterestReplicationPolicyTestInternal::runReplication( true );
-    const vector<uint64> visibleList   = InterestReplicationPolicyTestInternal::runReplication( false );
-    SW_REQUIRE_EQUAL( references.size(), visibleList.size() );
-    for ( size_t index = 0; index < references.size(); ++index )
+    const vector<uint64> listReference = InterestReplicationPolicyTestInternal::runReplication( true );
+    const vector<uint64> listVisible   = InterestReplicationPolicyTestInternal::runReplication( false );
+    SW_REQUIRE_EQUAL( listReference.size(), listVisible.size() );
+    for ( size_t index = 0; index < listReference.size(); ++index )
     {
-        SW_EXPECT_TRUE( references[index] != 0 );
-        SW_EXPECT_TRUE( references[index] == visibleList[index] );
+        SW_EXPECT_TRUE( listReference[index] != 0 );
+        SW_EXPECT_TRUE( listReference[index] == listVisible[index] );
     }
 }
 
@@ -172,10 +172,10 @@ SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryNetOb
     // 같은 입력에서 재정의한 모으기와 기본 구현(모든 복제 객체에 evaluateNetObject)이 차례 · 우선도까지 같다.
     InterestReplicationPolicy policy;
     SW_REQUIRE_TRUE( policy.initialize( 16.0f, 40.0f, 48.0f ) );
-    vector<NetObjectState> worlds;
+    vector<NetObjectState> listWorld;
     for ( uint32 netObjectID = 0; netObjectID < 60; ++netObjectID )
     {
-        const NetObjectState& netObject = worlds.emplace_back( NetObjectState{ {}, netObjectID * 2u + 1u, test::kIndexedTestTypes[0] } ); // 이빠진 id
+        const NetObjectState& netObject = listWorld.emplace_back( NetObjectState{ {}, netObjectID * 2u + 1u, test::kArrIndexedTestType[0] } ); // 이빠진 id
         if ( netObjectID < 45 )
             policy.setNetObjectPosition( netObject._netObjectID, AbsolutePosition{ InterestReplicationPolicyTestInternal::makePosition( netObjectID, 3u ) } );
     }
@@ -186,29 +186,29 @@ SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryNetOb
                                float3{ 60.0f, 0.0f, 10.0f }
     } );
     policy.updateRelevancy();
-    policy.removeNetObject( worlds[4]._netObjectID ); // 보이는 목록에 남은 채 자리를 지운 복제 객체
-    policy.prepareSnapshots( worlds );
-    vector<uint32> allIndices;
-    vector<uint32> oddIndices; // 휴면으로 후보가 줄어든 틱 — 후보 밖은 묻지도 넣지도 않는다
-    for ( uint32 worldIndex = 0; worldIndex < static_cast<uint32>( worlds.size() ); ++worldIndex )
+    policy.removeNetObject( listWorld[4]._netObjectID ); // 보이는 목록에 남은 채 자리를 지운 복제 객체
+    policy.prepareSnapshots( listWorld );
+    vector<uint32> listAllIndex;
+    vector<uint32> listOddIndex; // 휴면으로 후보가 줄어든 틱 — 후보 밖은 묻지도 넣지도 않는다
+    for ( uint32 worldIndex = 0; worldIndex < static_cast<uint32>( listWorld.size() ); ++worldIndex )
     {
-        allIndices.push_back( worldIndex );
+        listAllIndex.push_back( worldIndex );
         if ( worldIndex % 2u == 1u )
-            oddIndices.push_back( worldIndex );
+            listOddIndex.push_back( worldIndex );
     }
-    vector<NetRelevantObject> visibleList;
-    vector<NetRelevantObject> allList;
-    for ( const vector<uint32>* pCandidate : { &allIndices, &oddIndices } )
+    vector<NetRelevantObject> listVisible;
+    vector<NetRelevantObject> listAll;
+    for ( const vector<uint32>* pCandidate : { &listAllIndex, &listOddIndex } )
     {
         for ( int32 connectionID = 0; connectionID < 4; ++connectionID ) // 1 · 3 은 관찰자가 없다
         {
-            policy.collectRelevantNetObjects( connectionID, worlds, *pCandidate, visibleList );
-            policy.IReplicationPolicy::collectRelevantNetObjects( connectionID, worlds, *pCandidate, allList );
-            SW_REQUIRE_EQUAL( allList.size(), visibleList.size() );
-            for ( size_t index = 0; index < allList.size(); ++index )
+            policy.collectRelevantNetObjects( connectionID, listWorld, *pCandidate, listVisible );
+            policy.IReplicationPolicy::collectRelevantNetObjects( connectionID, listWorld, *pCandidate, listAll );
+            SW_REQUIRE_EQUAL( listAll.size(), listVisible.size() );
+            for ( size_t index = 0; index < listAll.size(); ++index )
             {
-                SW_EXPECT_EQUAL( allList[index]._worldIndex, visibleList[index]._worldIndex );
-                SW_EXPECT_TRUE( allList[index]._priority == visibleList[index]._priority );
+                SW_EXPECT_EQUAL( listAll[index]._worldIndex, listVisible[index]._worldIndex );
+                SW_EXPECT_TRUE( listAll[index]._priority == listVisible[index]._priority );
             }
         }
     }

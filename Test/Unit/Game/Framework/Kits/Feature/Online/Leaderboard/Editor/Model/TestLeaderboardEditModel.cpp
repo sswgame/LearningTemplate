@@ -36,9 +36,9 @@ namespace
     constexpr uint32 kSeasonBoard = 1;
 
     /** @brief 이름이 @p name 인 칸입니다. 없으면 빈 줄이다(이름이 비어 있어 뒤의 검사가 진다). */
-    CatalogFieldRow findField( const vector<CatalogFieldRow>& rows, string_view name )
+    CatalogFieldRow findField( const vector<CatalogFieldRow>& listRow, string_view name )
     {
-        for ( const CatalogFieldRow& row : rows )
+        for ( const CatalogFieldRow& row : listRow )
         {
             if ( row._name == name )
                 return row;
@@ -63,19 +63,19 @@ SW_TEST_CASE( LeaderboardEditModelTest, AddedSeasonAndRewardContinueTheLastOne )
     LeaderboardCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "LeaderboardEditModelTest" ) );
     const LeaderboardDef& board = reloaded.getBoards()[kSeasonBoard];
-    SW_REQUIRE_EQUAL( size_t( 2 ), board._seasons.size() );
-    SW_EXPECT_EQUAL( 4u, board._seasons[1]._seasonID );
-    SW_EXPECT_EQUAL( int64( 5000 ), static_cast<int64>( board._seasons[1]._start.count() ) );
-    SW_EXPECT_EQUAL( int64( 9000 ), static_cast<int64>( board._seasons[1]._end.count() ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), board._seasons[0]._rewardTiers.size() );
-    SW_EXPECT_EQUAL( 4, board._seasons[0]._rewardTiers[1]._rankFrom );
-    SW_EXPECT_EQUAL( 4, board._seasons[0]._rewardTiers[1]._rankTo );
-    SW_EXPECT_EQUAL( int64( 50 ), board._seasons[0]._rewardTiers[1]._amount );
+    SW_REQUIRE_EQUAL( size_t( 2 ), board._listSeason.size() );
+    SW_EXPECT_EQUAL( 4u, board._listSeason[1]._seasonID );
+    SW_EXPECT_EQUAL( int64( 5000 ), static_cast<int64>( board._listSeason[1]._start.count() ) );
+    SW_EXPECT_EQUAL( int64( 9000 ), static_cast<int64>( board._listSeason[1]._end.count() ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), board._listSeason[0]._listRewardTier.size() );
+    SW_EXPECT_EQUAL( 4, board._listSeason[0]._listRewardTier[1]._rankFrom );
+    SW_EXPECT_EQUAL( 4, board._listSeason[0]._listRewardTier[1]._rankTo );
+    SW_EXPECT_EQUAL( int64( 50 ), board._listSeason[0]._listRewardTier[1]._amount );
 
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kBoardXML ), model.getDocument().getText() );
-    SW_EXPECT_EQUAL( size_t( 1 ), model.getBoardRows()[kSeasonBoard]._seasons.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.getBoardRows()[kSeasonBoard]._listSeason.size() );
 }
 
 // 새 보드 · 업적의 id 는 있는 것과 겹치지 않고, 빼면 그 항목만 사라진다. 없는 번호는 아무 일도 하지 않는다.
@@ -108,16 +108,16 @@ SW_TEST_CASE( LeaderboardEditModelTest, FieldRowsShowTheDefinitionAndWriteItsAtt
     LeaderboardEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kBoardXML ) );
 
-    vector<CatalogFieldRow> rows;
+    vector<CatalogFieldRow> listRow;
     const int32             element = model.getBoardRows()[kPlainBoard]._element;
-    model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kPlainBoard], rows );
-    SW_EXPECT_EQUAL( string( "board" ), findField( rows, "id" )._text );
-    SW_EXPECT_TRUE( findField( rows, "clientSubmit" )._type == CatalogFieldType::Flag );
-    SW_EXPECT_EQUAL( int64( 1 ), findField( rows, "clientSubmit" )._value );
-    SW_EXPECT_TRUE( findField( rows, "reset" )._type == CatalogFieldType::Enum );
-    SW_EXPECT_EQUAL( string( "0" ), findField( rows, "resetMinute" )._text ); // 적지 않은 칸은 기본값이다
+    model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kPlainBoard], listRow );
+    SW_EXPECT_EQUAL( string( "board" ), findField( listRow, "id" )._text );
+    SW_EXPECT_TRUE( findField( listRow, "clientSubmit" )._type == CatalogFieldType::Flag );
+    SW_EXPECT_EQUAL( int64( 1 ), findField( listRow, "clientSubmit" )._value );
+    SW_EXPECT_TRUE( findField( listRow, "reset" )._type == CatalogFieldType::Enum );
+    SW_EXPECT_EQUAL( string( "0" ), findField( listRow, "resetMinute" )._text ); // 적지 않은 칸은 기본값이다
 
-    const CatalogFieldRow minute = findField( rows, "resetMinute" );
+    const CatalogFieldRow minute = findField( listRow, "resetMinute" );
     SW_REQUIRE_TRUE( model.commitField( element, minute, "90" ) );
     SW_EXPECT_EQUAL( 90, model.getCatalog().getBoards()[kPlainBoard]._resetMinuteOfDay );
     SW_EXPECT_FALSE( model.commitField( element, minute, "90" ) );
@@ -132,11 +132,11 @@ SW_TEST_CASE( LeaderboardEditModelTest, LeavingSeasonResetTakesTheSeasonsInOneSt
     LeaderboardEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kBoardXML ) );
 
-    vector<CatalogFieldRow> rows;
+    vector<CatalogFieldRow> listRow;
     const int32             element = model.getBoardRows()[kSeasonBoard]._element;
-    model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kSeasonBoard], rows );
-    SW_REQUIRE_TRUE( model.commitField( element, findField( rows, "reset" ), "Weekly" ) );
-    SW_EXPECT_TRUE( model.getBoardRows()[kSeasonBoard]._seasons.empty() );
+    model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kSeasonBoard], listRow );
+    SW_REQUIRE_TRUE( model.commitField( element, findField( listRow, "reset" ), "Weekly" ) );
+    SW_EXPECT_TRUE( model.getBoardRows()[kSeasonBoard]._listSeason.empty() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Season" ) == string::npos );
 
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -152,10 +152,10 @@ SW_TEST_CASE( LeaderboardEditModelTest, ServerRulesRefuseTheEdit )
     SW_REQUIRE_TRUE( model.load( kBoardXML ) );
 
     SW_EXPECT_LOG( "LeaderboardCatalog.BoardBreaksRule" ); // 틀린 후보를 로더가 읽어 보며 내는 오류가 이 테스트가 보려는 판정이다
-    vector<CatalogFieldRow> rows;
+    vector<CatalogFieldRow> listRow;
     const int32             element = model.getBoardRows()[kSeasonBoard]._element;
-    model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kSeasonBoard], rows );
-    SW_EXPECT_FALSE( model.commitField( element, findField( rows, "clientSubmit" ), "true" ) );
+    model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kSeasonBoard], listRow );
+    SW_EXPECT_FALSE( model.commitField( element, findField( listRow, "clientSubmit" ), "true" ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
     SW_EXPECT_FALSE( model.addSeason( kPlainBoard, UnixMilliseconds{} ) );
     SW_EXPECT_EQUAL( string( kBoardXML ), model.getDocument().getText() );
@@ -166,7 +166,7 @@ SW_TEST_CASE( LeaderboardEditModelTest, ServerRulesRefuseTheEdit )
 // 보드 · 시즌 · 보상 · 업적의 어느 층에서 빠져도 같다.
 SW_TEST_CASE( LeaderboardEditModelTest, ConditionRemovedEntryEmptiesTheRows )
 {
-    constexpr string_view kElements[] = { "<Board id=\"season\"", "<Season ", "<Reward ", "<Achievement " };
+    constexpr string_view kArrElement[] = { "<Board id=\"season\"", "<Season ", "<Reward ", "<Achievement " };
     constexpr string_view kCondition    = "<_when _if=\"!platform.android\" _op=\"Remove\"/>";
     constexpr string_view kFullXML      = "<LeaderboardCatalog>"
                                           "<Board id=\"season\" reset=\"Season\"><Season id=\"3\" startMs=\"1000\" endMs=\"5000\">"
@@ -175,7 +175,7 @@ SW_TEST_CASE( LeaderboardEditModelTest, ConditionRemovedEntryEmptiesTheRows )
                                           "<Board id=\"kept\"></Board>"
                                           "<Achievement id=\"first_kill\" stat=\"kills\"></Achievement>"
                                           "</LeaderboardCatalog>";
-    for ( const string_view element : kElements )
+    for ( const string_view element : kArrElement )
     {
         string text( kFullXML );
         text.insert( text.find( '>', text.find( element ) ) + 1, kCondition );

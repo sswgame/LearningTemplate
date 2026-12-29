@@ -65,7 +65,7 @@ namespace sw
          * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.
          * @details 레지스트리에 올리지 않는다. 테스트가 짓는 규칙만 본다. 설명(`Tooltip`)이 없거나 수가 아닌 감시 값은 생성 코드가 이미 컴파일에서 막는다.
          */
-        static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outEntries );
+        static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outListEntry );
 
     private:
         /** @brief 모듈 @p moduleName 의 형식을 훑어 줄을 짓고 올립니다. 이미 있으면 먼저 뺀다(이 모듈 자신 · 핫 리로드). */
@@ -74,7 +74,7 @@ namespace sw
         void removeModule( string_view moduleName );
 
     private:
-        unordered_map<string, vector<unique_ptr<Entry>>> _moduleEntryMap; ///< 모듈 이름 → 그 모듈 형식에서 지은 줄
+        unordered_map<string, vector<unique_ptr<Entry>>> _mapModuleEntry; ///< 모듈 이름 → 그 모듈 형식에서 지은 줄
         Subscription                                     _typesRegistered;
         Subscription                                     _moduleUnloading;
     };

@@ -20,16 +20,16 @@ namespace
     /** @brief 가짜 감시자를 쓰는 파일 감시 창구와 그 위의 빌드 감시입니다. 조용함 시간은 0 이라 사건이 다음 묶음으로 바로 간다. */
     struct BuildWatchFixture
     {
-        vector<FakeFileWatcher*> _openList;
+        vector<FakeFileWatcher*> _listOpen;
         FileChangeWatcher        _fileWatch;
         ModuleBuildWatch         _buildWatch;
         AbsolutePath             _moduleFolder;
         MonotonicNanoseconds     _now{};
 
         explicit BuildWatchFixture( string_view folderName )
-            : _openList{}
+            : _listOpen{}
             , _fileWatch{ SW_DELEGATE_LAMBDA( FileChangeWatcher::CreateWatcherDelegate, [this]()
-        { return unique_ptr<FileWatcher>{ make_unique<FakeFileWatcher>( _openList ) }; } ),
+        { return unique_ptr<FileWatcher>{ make_unique<FakeFileWatcher>( _listOpen ) }; } ),
                           makePolicy() }
             , _buildWatch{ _fileWatch }
             , _moduleFolder{ test::TestRunner::makeScratchPath( folderName ) }
@@ -53,7 +53,7 @@ namespace
         /** @brief 모듈 폴더가 바뀌었다는 사건을 넣고 받는 쪽에 갈 때까지 창구를 돌립니다(첫 스냅숏 짓기, 묶음 훑기, 나눠 주기가 저마다 한 `update` 씩). */
         void notifyFolderChanged()
         {
-            _openList[0]->push( FileWatcherAction::Modified, config::kFileModuleBuildMarker );
+            _listOpen[0]->push( FileWatcherAction::Modified, config::kFileModuleBuildMarker );
             for ( uint32 round = 0; round < 3; ++round )
             {
                 _fileWatch.update( _now );
@@ -73,7 +73,7 @@ SW_TEST_CASE( ModuleBuildWatchTest, StampContentChangeIsOneOutsideBuild )
     SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-1" ) );
     fixture._buildWatch.watchModuleFolder( fixture._moduleFolder );
     SW_REQUIRE_TRUE( fixture._buildWatch.isWatching() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._openList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     SW_EXPECT_FALSE( fixture._buildWatch.poll()._bRebuiltModulesReady );
     SW_EXPECT_TRUE( fixture._buildWatch.takeBuildFinishedTime() == MonotonicNanoseconds::min() );
 
@@ -99,7 +99,7 @@ SW_TEST_CASE( ModuleBuildWatchTest, OutsideBuildWaitsForTheBuildInProgress )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( fixture._moduleFolder ).has_value() );
     SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-1" ) );
     fixture._buildWatch.watchModuleFolder( fixture._moduleFolder );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._openList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
 
     fixture._buildWatch.notifyBuildStarted();
     SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-2" ) );
@@ -144,7 +144,7 @@ SW_TEST_CASE( ModuleBuildWatchTest, FirstStampAfterAMissingOneIsABuild )
     BuildWatchFixture fixture{ "ModulesUnconfigured" };
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( fixture._moduleFolder ).has_value() );
     fixture._buildWatch.watchModuleFolder( fixture._moduleFolder );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._openList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     SW_EXPECT_FALSE( fixture._buildWatch.poll()._bRebuiltModulesReady );
 
     SW_REQUIRE_TRUE( fixture.writeBuildMarker( "build-1" ) );

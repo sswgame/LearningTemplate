@@ -30,12 +30,12 @@ namespace
         }
 
         /** @brief 칸 순 사본(`GPUSceneSlotBuffer`)이 바뀐 칸을 넘기는 것까지 한 프레임입니다. */
-        static bool update( GPUInstanceMotionHistory& history, GPUSceneSlotBuffer& slots, const vector<GPUInstance>& instances )
+        static bool update( GPUInstanceMotionHistory& history, GPUSceneSlotBuffer& slots, const vector<GPUInstance>& listInstance )
         {
-            vector<uint32> changedList;
-            slots.apply( instances, {}, true );
-            slots.takeChangedSlots( changedList );
-            history.update( slots.getSlots(), changedList );
+            vector<uint32> listChanged;
+            slots.apply( listInstance, {}, true );
+            slots.takeChangedSlots( listChanged );
+            history.update( slots.getSlots(), listChanged );
             return history.hasObjectMotion(); // 기다린다
         }
     };
@@ -47,21 +47,21 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, FirstFrameHasNoHistoryThenFollows )
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    const vector<float4x4>&  previousList = history.getPreviousWorlds();
-    vector<GPUInstance>      instances{ Util::makeInstance( 7u << 16, 1.0f ) };
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
+    vector<GPUInstance>      listInstance{ Util::makeInstance( 7u << 16, 1.0f ) };
 
-    SW_EXPECT_FALSE( Util::update( history, slots, instances ) ); // 처음 — 비교할 것이 없다
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( previousList.size() ) );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[0] ) );
+    SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) ); // 처음 — 비교할 것이 없다
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listPrevious.size() ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
 
-    instances[0]._world._41 = 3.0f; // 움직였다
-    SW_EXPECT_TRUE( Util::update( history, slots, instances ) );
-    SW_EXPECT_FALSE( GPUInstanceMotionHistory::isNoHistory( previousList[0] ) );
-    SW_EXPECT_NEAR( 1.0f, previousList[0]._41, 1.0e-6f );
+    listInstance[0]._world._41 = 3.0f; // 움직였다
+    SW_EXPECT_TRUE( Util::update( history, slots, listInstance ) );
+    SW_EXPECT_FALSE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_NEAR( 1.0f, listPrevious[0]._41, 1.0e-6f );
 
     // 멈췄다 — 지난 것(3)이 이번 것과 같아 움직임이 없다. 게임 스레드가 다시 싣지 않은 같은 배열이어도 기록은 나아간다.
-    SW_EXPECT_FALSE( Util::update( history, slots, instances ) );
-    SW_EXPECT_NEAR( 3.0f, previousList[0]._41, 1.0e-6f );
+    SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) );
+    SW_EXPECT_NEAR( 3.0f, listPrevious[0]._41, 1.0e-6f );
 }
 
 /**
@@ -76,7 +76,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, SceneKnowsMotionWhenSnapshotIsApplie
     const auto applyAt = [&]( float32 x )
     {
         GPUSceneSnapshot snapshot{};
-        snapshot._pInstances = make_shared<const vector<GPUInstance>>( vector<GPUInstance>{ Util::makeInstance( 7u << 16, x ) } );
+        snapshot._pListInstance = make_shared<const vector<GPUInstance>>( vector<GPUInstance>{ Util::makeInstance( 7u << 16, x ) } );
         snapshot._exportSerial  = ++exportSerial;
         scene.applyCPUSnapshot( snapshot );
         return scene.hasObjectMotion();
@@ -92,15 +92,15 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, TeleportResetsHistory )
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    const vector<float4x4>&  previousList = history.getPreviousWorlds();
-    vector<GPUInstance>      instances{ Util::makeInstance( ( 9u << 16 ) | 0u, 0.0f ) };
-    (void)Util::update( history, slots, instances );
-    instances[0] = Util::makeInstance( ( 9u << 16 ) | 1u, 500.0f ); // 같은 컴포넌트, 다음 차례
-    SW_EXPECT_FALSE( Util::update( history, slots, instances ) );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[0] ) );
-    instances[0] = Util::makeInstance( ( 9u << 16 ) | 0u, 1.0f ); // 옛 차례로 돌아와도 그리지 않은 프레임이 있었다 — 기록이 없다
-    (void)Util::update( history, slots, instances );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[0] ) );
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
+    vector<GPUInstance>      listInstance{ Util::makeInstance( ( 9u << 16 ) | 0u, 0.0f ) };
+    (void)Util::update( history, slots, listInstance );
+    listInstance[0] = Util::makeInstance( ( 9u << 16 ) | 1u, 500.0f ); // 같은 컴포넌트, 다음 차례
+    SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    listInstance[0] = Util::makeInstance( ( 9u << 16 ) | 0u, 1.0f ); // 옛 차례로 돌아와도 그리지 않은 프레임이 있었다 — 기록이 없다
+    (void)Util::update( history, slots, listInstance );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
 }
 
 /** @brief [GPUInstanceMotionHistoryTest] 열쇠 0(인스턴스 배치 항목) · GPU 회전 인스턴스는 늘 기록이 없고, 그리지 않은 프레임 뒤에 다시 보인 물체도 기록이 없다 */
@@ -109,24 +109,24 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, UntrackedAndReappearingInstancesHave
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    const vector<float4x4>&  previousList = history.getPreviousWorlds();
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
     GPUInstance              spinning     = Util::makeInstance( 5u << 16, 0.0f );
     spinning._spinSeed                    = 42u;
-    vector<GPUInstance> instances{ Util::makeInstance( 0u, 0.0f ), spinning, Util::makeInstance( 6u << 16, 0.0f ) };
-    (void)Util::update( history, slots, instances );
-    instances[0]._world._41 = 1.0f;
-    instances[1]._world._41 = 1.0f;
-    SW_EXPECT_FALSE( Util::update( history, slots, instances ) ); // 기록 있는 셋째는 멈춰 있다
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[0] ) );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[1] ) );
-    SW_EXPECT_FALSE( GPUInstanceMotionHistory::isNoHistory( previousList[2] ) );
+    vector<GPUInstance> listInstance{ Util::makeInstance( 0u, 0.0f ), spinning, Util::makeInstance( 6u << 16, 0.0f ) };
+    (void)Util::update( history, slots, listInstance );
+    listInstance[0]._world._41 = 1.0f;
+    listInstance[1]._world._41 = 1.0f;
+    SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) ); // 기록 있는 셋째는 멈춰 있다
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[1] ) );
+    SW_EXPECT_FALSE( GPUInstanceMotionHistory::isNoHistory( listPrevious[2] ) );
 
     // 셋째를 한 프레임 그리지 않았다가 다른 자리에 다시 그린다 — 오래된 행렬로 긴 속도를 내지 않는다.
-    vector<GPUInstance> withoutList{ instances[0], instances[1] };
-    (void)Util::update( history, slots, withoutList );
-    instances[2]._world._41 = 100.0f;
-    (void)Util::update( history, slots, instances );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[2] ) );
+    vector<GPUInstance> listWithout{ listInstance[0], listInstance[1] };
+    (void)Util::update( history, slots, listWithout );
+    listInstance[2]._world._41 = 100.0f;
+    (void)Util::update( history, slots, listInstance );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[2] ) );
 
     history.reset();
     SW_EXPECT_TRUE( history.getPreviousWorlds().empty() );
@@ -138,13 +138,13 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, HistoryFollowsKeysNotSlots )
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    const vector<float4x4>&  previousList = history.getPreviousWorlds();
-    vector<GPUInstance>      instances{ Util::makeInstance( 1u << 16, 10.0f ), Util::makeInstance( 2u << 16, 20.0f ) };
-    (void)Util::update( history, slots, instances );
-    vector<GPUInstance> swappedList{ Util::makeInstance( 2u << 16, 21.0f ), Util::makeInstance( 1u << 16, 11.0f ) };
-    SW_EXPECT_TRUE( Util::update( history, slots, swappedList ) );
-    SW_EXPECT_NEAR( 20.0f, previousList[0]._41, 1.0e-6f );
-    SW_EXPECT_NEAR( 10.0f, previousList[1]._41, 1.0e-6f );
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
+    vector<GPUInstance>      listInstance{ Util::makeInstance( 1u << 16, 10.0f ), Util::makeInstance( 2u << 16, 20.0f ) };
+    (void)Util::update( history, slots, listInstance );
+    vector<GPUInstance> listSwapped{ Util::makeInstance( 2u << 16, 21.0f ), Util::makeInstance( 1u << 16, 11.0f ) };
+    SW_EXPECT_TRUE( Util::update( history, slots, listSwapped ) );
+    SW_EXPECT_NEAR( 20.0f, listPrevious[0]._41, 1.0e-6f );
+    SW_EXPECT_NEAR( 10.0f, listPrevious[1]._41, 1.0e-6f );
 }
 
 /**
@@ -156,16 +156,16 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, KeptAndMovedKeysInOneFrame )
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    const vector<float4x4>&  previousList = history.getPreviousWorlds();
-    vector<GPUInstance>      instances{ Util::makeInstance( 1u << 16, 1.0f ), Util::makeInstance( 2u << 16, 2.0f ), Util::makeInstance( 3u << 16, 3.0f ) };
-    (void)Util::update( history, slots, instances );
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
+    vector<GPUInstance>      listInstance{ Util::makeInstance( 1u << 16, 1.0f ), Util::makeInstance( 2u << 16, 2.0f ), Util::makeInstance( 3u << 16, 3.0f ) };
+    (void)Util::update( history, slots, listInstance );
 
-    instances = { Util::makeInstance( 2u << 16, 20.0f ), Util::makeInstance( 1u << 16, 10.0f ), Util::makeInstance( 3u << 16, 30.0f ) };
-    SW_EXPECT_TRUE( Util::update( history, slots, instances ) );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( previousList.size() ) );
-    SW_EXPECT_NEAR( 2.0f, previousList[0]._41, 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, previousList[1]._41, 1.0e-6f );
-    SW_EXPECT_NEAR( 3.0f, previousList[2]._41, 1.0e-6f );
+    listInstance = { Util::makeInstance( 2u << 16, 20.0f ), Util::makeInstance( 1u << 16, 10.0f ), Util::makeInstance( 3u << 16, 30.0f ) };
+    SW_EXPECT_TRUE( Util::update( history, slots, listInstance ) );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listPrevious.size() ) );
+    SW_EXPECT_NEAR( 2.0f, listPrevious[0]._41, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, listPrevious[1]._41, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f, listPrevious[2]._41, 1.0e-6f );
 }
 
 /**
@@ -178,14 +178,14 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ReusedSlotDoesNotInheritHistory )
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    const vector<float4x4>&  previousList = history.getPreviousWorlds();
-    vector<GPUInstance>      slotList{ Util::makeInstance( 3u << 16, 0.0f ), Util::makeInstance( 4u << 16, 50.0f ) };
-    (void)Util::update( history, slots, slotList );
-    slotList[0]._world._41 = 1.0f;                                  // 칸 0 은 같은 물체가 움직였다
-    slotList[1]            = Util::makeInstance( 8u << 16, 51.0f ); // 칸 1 은 지우고 다른 물체가 받았다
-    SW_EXPECT_TRUE( Util::update( history, slots, slotList ) );
-    SW_EXPECT_NEAR( 0.0f, previousList[0]._41, 1.0e-6f );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( previousList[1] ) );
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
+    vector<GPUInstance>      listSlot{ Util::makeInstance( 3u << 16, 0.0f ), Util::makeInstance( 4u << 16, 50.0f ) };
+    (void)Util::update( history, slots, listSlot );
+    listSlot[0]._world._41 = 1.0f;                                  // 칸 0 은 같은 물체가 움직였다
+    listSlot[1]            = Util::makeInstance( 8u << 16, 51.0f ); // 칸 1 은 지우고 다른 물체가 받았다
+    SW_EXPECT_TRUE( Util::update( history, slots, listSlot ) );
+    SW_EXPECT_NEAR( 0.0f, listPrevious[0]._41, 1.0e-6f );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[1] ) );
 }
 
 /**
@@ -197,26 +197,26 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, UploadsOnlyMovedAndSettledSlots )
     using Util = MotionHistoryTestUtil;
     GPUInstanceMotionHistory history;
     GPUSceneSlotBuffer       slots;
-    vector<GPUInstance>      instances;
+    vector<GPUInstance>      listInstance;
     for ( uint32 index = 0; index < 100; ++index )
     {
-        instances.push_back( Util::makeInstance( static_cast<uint64>( index + 1 ) << 16, static_cast<float32>( index ) ) );
+        listInstance.push_back( Util::makeInstance( static_cast<uint64>( index + 1 ) << 16, static_cast<float32>( index ) ) );
     }
-    (void)Util::update( history, slots, instances );
-    (void)Util::update( history, slots, instances ); // 기록 없음 → 이번 행렬
+    (void)Util::update( history, slots, listInstance );
+    (void)Util::update( history, slots, listInstance ); // 기록 없음 → 이번 행렬
     history.getDirtySlots().clear();
 
-    instances[40]._world._41 += 1.0f;
-    SW_EXPECT_TRUE( Util::update( history, slots, instances ) );
+    listInstance[40]._world._41 += 1.0f;
+    SW_EXPECT_TRUE( Util::update( history, slots, listInstance ) );
     SW_EXPECT_EQUAL( 0u, history.getDirtySlots().getCount() ); // 지난 행렬은 어제 것 그대로다 — 이번 행렬만 바뀌었다
-    instances[40]._world._41 += 1.0f;
-    SW_EXPECT_TRUE( Util::update( history, slots, instances ) );
+    listInstance[40]._world._41 += 1.0f;
+    SW_EXPECT_TRUE( Util::update( history, slots, listInstance ) );
     SW_EXPECT_EQUAL( 1u, history.getDirtySlots().getCount() );
     history.getDirtySlots().clear();
-    SW_EXPECT_FALSE( Util::update( history, slots, instances ) ); // 멈췄다 — 그 칸만 맞춘다
+    SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) ); // 멈췄다 — 그 칸만 맞춘다
     SW_EXPECT_EQUAL( 1u, history.getDirtySlots().getCount() );
     history.getDirtySlots().clear();
-    SW_EXPECT_FALSE( Util::update( history, slots, instances ) );
+    SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) );
     SW_EXPECT_EQUAL( 0u, history.getDirtySlots().getCount() );
 }
 
@@ -231,12 +231,12 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
     constexpr uint32                kSlotCount = 20000u; // 움직이는 프레임의 바뀐 칸(약 6700)도 곧바로 나누는 문턱(4096) 이상
     GPUInstanceMotionHistory        history;
     GPUSceneSlotBuffer              slots;
-    unordered_map<uint64, float4x4> drawnMap; // 직렬 기준: 지난 프레임에 그린 열쇠 → 행렬
-    vector<float4x4>                uploadedList;
-    vector<GPUInstance>             instances;
+    unordered_map<uint64, float4x4> mapDrawn; // 직렬 기준: 지난 프레임에 그린 열쇠 → 행렬
+    vector<float4x4>                listUploaded;
+    vector<GPUInstance>             listInstance;
     for ( uint32 index = 0; index < kSlotCount; ++index )
     {
-        instances.push_back( Util::makeInstance( index % 11u == 0u ? 0u : static_cast<uint64>( index + 1u ) << 16, static_cast<float32>( index ) ) );
+        listInstance.push_back( Util::makeInstance( index % 11u == 0u ? 0u : static_cast<uint64>( index + 1u ) << 16, static_cast<float32>( index ) ) );
     }
 
     for ( uint32 frame = 0; frame < 6u; ++frame )
@@ -245,73 +245,73 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
         {
             for ( uint32 index = 0; index < kSlotCount; index += 3u )
             {
-                instances[index]._world._41 += 1.0f;
+                listInstance[index]._world._41 += 1.0f;
             }
         }
         if ( frame == 2u )
         {
             for ( uint32 index = 1u; index + 1u < kSlotCount; index += 97u )
             {
-                std::swap( instances[index], instances[index + 1u] ); // 칸을 옮긴 물체
+                std::swap( listInstance[index], listInstance[index + 1u] ); // 칸을 옮긴 물체
             }
             for ( uint32 index = 5u; index < kSlotCount; index += 101u )
             {
-                instances[index].setMotionKey( instances[index].getMotionKey() == 0u ? 0u : instances[index].getMotionKey() + 1u ); // 순간이동
+                listInstance[index].setMotionKey( listInstance[index].getMotionKey() == 0u ? 0u : listInstance[index].getMotionKey() + 1u ); // 순간이동
             }
         }
         if ( frame == 4u )
-            instances.resize( kSlotCount - 500u );
+            listInstance.resize( kSlotCount - 500u );
         if ( frame == 5u )
         {
-            for ( uint32 index = static_cast<uint32>( instances.size() ); index < kSlotCount; ++index )
+            for ( uint32 index = static_cast<uint32>( listInstance.size() ); index < kSlotCount; ++index )
             {
-                instances.push_back( Util::makeInstance( static_cast<uint64>( index + 1u ) << 16, 1.0f ) );
+                listInstance.push_back( Util::makeInstance( static_cast<uint64>( index + 1u ) << 16, 1.0f ) );
             }
         }
 
-        const bool bMoved = Util::update( history, slots, instances );
+        const bool bMoved = Util::update( history, slots, listInstance );
 
-        const vector<float4x4>& previousList = history.getPreviousWorlds();
-        SW_REQUIRE_EQUAL( instances.size(), previousList.size() );
+        const vector<float4x4>& listPrevious = history.getPreviousWorlds();
+        SW_REQUIRE_EQUAL( listInstance.size(), listPrevious.size() );
         bool   bExpectedMoved = false;
         uint32 wrongCount     = 0;
-        for ( uint32 index = 0; index < instances.size(); ++index )
+        for ( uint32 index = 0; index < listInstance.size(); ++index )
         {
-            const uint64 key   = instances[index].getMotionKey();
-            const auto   found = key != 0u ? drawnMap.find( key ) : drawnMap.end();
-            if ( found == drawnMap.end() )
+            const uint64 key   = listInstance[index].getMotionKey();
+            const auto   found = key != 0u ? mapDrawn.find( key ) : mapDrawn.end();
+            if ( found == mapDrawn.end() )
             {
-                wrongCount += GPUInstanceMotionHistory::isNoHistory( previousList[index] ) ? 0u : 1u;
+                wrongCount += GPUInstanceMotionHistory::isNoHistory( listPrevious[index] ) ? 0u : 1u;
                 continue;
             }
-            wrongCount += Memory::compare( &found->second, &previousList[index], sizeof( float4x4 ) ) == 0 ? 0u : 1u;
-            bExpectedMoved = bExpectedMoved || Memory::compare( &found->second, &instances[index]._world, sizeof( float4x4 ) ) != 0;
+            wrongCount += Memory::compare( &found->second, &listPrevious[index], sizeof( float4x4 ) ) == 0 ? 0u : 1u;
+            bExpectedMoved = bExpectedMoved || Memory::compare( &found->second, &listInstance[index]._world, sizeof( float4x4 ) ) != 0;
         }
         SW_EXPECT_EQUAL( 0u, wrongCount );
         SW_EXPECT_EQUAL( bExpectedMoved, bMoved );
 
         // 올릴 칸만 사본에 옮기면 전체와 같아야 한다.
-        vector<GPUInstanceDirtyRange> runs;
-        uploadedList.resize( previousList.size() );
-        if ( history.getDirtySlots().collectRuns( runs ) )
+        vector<GPUInstanceDirtyRange> listRun;
+        listUploaded.resize( listPrevious.size() );
+        if ( history.getDirtySlots().collectRuns( listRun ) )
         {
-            for ( const GPUInstanceDirtyRange& run : runs )
+            for ( const GPUInstanceDirtyRange& run : listRun )
             {
-                Memory::copy( uploadedList.data() + run._start, previousList.data() + run._start, run._count * sizeof( float4x4 ) );
+                Memory::copy( listUploaded.data() + run._start, listPrevious.data() + run._start, run._count * sizeof( float4x4 ) );
             }
         }
         else
         {
-            uploadedList = previousList;
+            listUploaded = listPrevious;
         }
         history.getDirtySlots().clear();
-        SW_EXPECT_EQUAL( 0, Memory::compare( uploadedList.data(), previousList.data(), previousList.size() * sizeof( float4x4 ) ) );
+        SW_EXPECT_EQUAL( 0, Memory::compare( listUploaded.data(), listPrevious.data(), listPrevious.size() * sizeof( float4x4 ) ) );
 
-        drawnMap.clear();
-        for ( const GPUInstance& instance : instances )
+        mapDrawn.clear();
+        for ( const GPUInstance& instance : listInstance )
         {
             if ( instance.getMotionKey() != 0u )
-                drawnMap.insert_or_assign( instance.getMotionKey(), instance._world );
+                mapDrawn.insert_or_assign( instance.getMotionKey(), instance._world );
         }
     }
 }
@@ -326,19 +326,19 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, AccessorsJoinTheLaunchedUpdate )
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
     using Util                  = MotionHistoryTestUtil;
     constexpr uint32 kSlotCount = 20000u;
-    vector<GPUInstance> instances;
+    vector<GPUInstance> listInstance;
     for ( uint32 index = 0; index < kSlotCount; ++index )
     {
-        instances.push_back( Util::makeInstance( static_cast<uint64>( index + 1u ) << 16, static_cast<float32>( index ) ) );
+        listInstance.push_back( Util::makeInstance( static_cast<uint64>( index + 1u ) << 16, static_cast<float32>( index ) ) );
     }
 
     GPUInstanceMotionHistory history;
-    const vector<uint32>     noChanges;
-    history.update( instances, noChanges );
+    const vector<uint32>     listNoChange;
+    history.update( listInstance, listNoChange );
     SW_EXPECT_EQUAL( kSlotCount, history.getDirtySlots().getCount() ); // 띄우자마자 읽는다 — 새 칸 전부
-    history.update( instances, noChanges );
+    history.update( listInstance, listNoChange );
     SW_EXPECT_EQUAL( static_cast<size_t>( kSlotCount ), history.getPreviousWorlds().size() );
-    history.update( instances, noChanges );
+    history.update( listInstance, listNoChange );
     history.reset();
     SW_EXPECT_TRUE( history.getPreviousWorlds().empty() );
     SW_EXPECT_FALSE( history.hasObjectMotion() );
@@ -348,18 +348,18 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, AccessorsJoinTheLaunchedUpdate )
     uint64   exportSerial{ 0 };
     for ( uint32 frame = 0; frame < 4u; ++frame )
     {
-        for ( GPUInstance& instance : instances )
+        for ( GPUInstance& instance : listInstance )
         {
             instance._world._41 += 1.0f;
         }
         GPUSceneSnapshot snapshot{};
-        snapshot._pInstances = make_shared<const vector<GPUInstance>>( instances );
+        snapshot._pListInstance = make_shared<const vector<GPUInstance>>( listInstance );
         snapshot._exportSerial  = ++exportSerial;
         scene.applyCPUSnapshot( snapshot );
     }
     SW_EXPECT_TRUE( scene.hasObjectMotion() );
 
-    history.update( instances, noChanges ); // 띄운 채 소멸한다 — 소멸이 기다린다
+    history.update( listInstance, listNoChange ); // 띄운 채 소멸한다 — 소멸이 기다린다
 }
 
 /**

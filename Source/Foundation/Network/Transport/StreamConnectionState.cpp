@@ -15,8 +15,8 @@ namespace sw
     } // namespace
 
     StreamSendQueue::StreamSendQueue()
-        : _chunks{}
-        , _freeBuffers{}
+        : _listChunk{}
+        , _listFreeBuffer{}
         , _lastProgress{}
         , _stallTimeout{ Duration::zero() }
         , _queuedBytes{ 0 }
@@ -48,21 +48,21 @@ namespace sw
         int32 remaining  = size;
         while ( remaining > 0 )
         {
-            if ( _chunks.empty() || static_cast<int32>( _chunks.back()._bytes.size() ) >= kChunkBytes )
+            if ( _listChunk.empty() || static_cast<int32>( _listChunk.back()._bytes.size() ) >= kChunkBytes )
             {
                 Chunk chunk;
-                if ( _freeBuffers.empty() == false )
+                if ( _listFreeBuffer.empty() == false )
                 {
-                    chunk._bytes = std::move( _freeBuffers.back() ); // 돌려놓을 때 지웠다
-                    _freeBuffers.pop_back();
+                    chunk._bytes = std::move( _listFreeBuffer.back() ); // 돌려놓을 때 지웠다
+                    _listFreeBuffer.pop_back();
                 }
                 else
                 {
                     chunk._bytes.reserve( static_cast<size_t>( kChunkBytes ) );
                 }
-                _chunks.push_back( std::move( chunk ) );
+                _listChunk.push_back( std::move( chunk ) );
             }
-            SecretBuffer& bytes = _chunks.back()._bytes;
+            SecretBuffer& bytes = _listChunk.back()._bytes;
             const int32   room  = kChunkBytes - static_cast<int32>( bytes.size() );
             const int32   take  = MathUtil::min( remaining, room );
             bytes.append( pData + ( size - remaining ), static_cast<size_t>( take ) );
@@ -78,7 +78,7 @@ namespace sw
     {
         int32 spanCount = 0;
         int32 byteCount = 0;
-        for ( const Chunk& chunk : _chunks )
+        for ( const Chunk& chunk : _listChunk )
         {
             if ( spanCount >= maxSpanCount || byteCount >= maxBytes )
                 break;
@@ -98,21 +98,21 @@ namespace sw
         if ( remaining > 0 )
             _lastProgress = MonotonicClock::now(); // 바이트가 나갔다 — 멈춤을 다시 잰다
         _queuedBytes -= remaining;
-        while ( remaining > 0 && _chunks.empty() == false )
+        while ( remaining > 0 && _listChunk.empty() == false )
         {
-            Chunk&      front     = _chunks.front();
+            Chunk&      front     = _listChunk.front();
             const int32 available = static_cast<int32>( front._bytes.size() ) - front._readOffset;
             const int32 take      = MathUtil::min( remaining, available );
             front._readOffset += take;
             remaining -= take;
             if ( front._readOffset >= static_cast<int32>( front._bytes.size() ) )
             {
-                if ( _freeBuffers.size() < StreamConnectionStateInternal::kMaxFreeBuffers )
+                if ( _listFreeBuffer.size() < StreamConnectionStateInternal::kMaxFreeBuffers )
                 {
                     front._bytes.secureZero(); // 쓴 바이트만 지우고 용량은 다음 덩이가 쓴다
-                    _freeBuffers.push_back( std::move( front._bytes ) );
+                    _listFreeBuffer.push_back( std::move( front._bytes ) );
                 }
-                _chunks.pop_front(); // 돌려놓지 못한 덩이는 사라지며 지운다
+                _listChunk.pop_front(); // 돌려놓지 못한 덩이는 사라지며 지운다
             }
         }
         if ( _bAboveHighWatermark == SW_TRUE && _queuedBytes <= _lowWatermarkBytes )
@@ -125,7 +125,7 @@ namespace sw
 
     void StreamSendQueue::clear()
     {
-        _chunks.clear();
+        _listChunk.clear();
         _queuedBytes         = 0;
         _bAboveHighWatermark = SW_FALSE;
     }
@@ -141,7 +141,7 @@ namespace sw
         if ( _queuedBytes > 0 )
             return; // 줄이 돈다 — 쌓는 길(`append`)이 깃발을 내렸다
         if ( _bIdleSinceSweep == SW_TRUE )
-            _freeBuffers.clear(); // 돌려놓을 때 지웠다. 블록만 놓는다
+            _listFreeBuffer.clear(); // 돌려놓을 때 지웠다. 블록만 놓는다
         _bIdleSinceSweep = SW_TRUE;
     }
 } // namespace sw

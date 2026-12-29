@@ -29,23 +29,23 @@ namespace
         /** @brief Windows 검증 체인의 백엔드 꼬리(쿠킹 표 `scenario_backends`) — 저장소의 골든은 어느 호스트에서 보든 같으므로 호스트 플랫폼이 아니라 이 표와 대조한다. */
         static vector<string> getWindowsChainTags()
         {
-            vector<string> tags;
-#define SW_GOLDEN_CHAIN_ROW( Backend ) tags.emplace_back( *AutomationGoldenUtil::findBackendTag( static_cast<uint32>( RHIBackend::Backend ) ) );
+            vector<string> listTag;
+#define SW_GOLDEN_CHAIN_ROW( Backend ) listTag.emplace_back( *AutomationGoldenUtil::findBackendTag( static_cast<uint32>( RHIBackend::Backend ) ) );
             SW_RHI_SCENARIO_BACKENDS_Windows( SW_GOLDEN_CHAIN_ROW )
 #undef SW_GOLDEN_CHAIN_ROW
-                return tags;
+                return listTag;
         }
 
         /**
          * @brief 한 폴더의 시나리오마다 `<ExpectImage>` 골든이 검증 체인 백엔드마다 있는지 봅니다. 시나리오가 없는 폴더면 false 입니다.
          * @details 백엔드를 고르는 시나리오(`<SkipUnless>` 는 능력이 없는 백엔드를 건너뛰고, `<SwapBackend>` 는 단언하는 때의 백엔드를 바꾼다)는 하나 이상이면 된다.
          */
-        static bool validateFolder( string_view folder, const vector<string>& tags )
+        static bool validateFolder( string_view folder, const vector<string>& listTag )
         {
-            vector<AssetID> scenarios;
-            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", scenarios ) != ReadResult::Read )
+            vector<AssetID> listScenario;
+            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", listScenario ) != ReadResult::Read )
                 return false;
-            for ( const AssetID& scenarioID : scenarios )
+            for ( const AssetID& scenarioID : listScenario )
             {
                 string text;
                 SW_EXPECT_TRUE( AssetIO::readTextAsset( scenarioID, text ) );
@@ -70,7 +70,7 @@ namespace
                     message.appendFormat( "%# golden '%#' has no golden for:", scenarioID.view(), image->_golden );
                     uint32 foundCount   = 0;
                     uint32 missingCount = 0;
-                    for ( const string& tag : tags )
+                    for ( const string& tag : listTag )
                     {
                         const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder, scenario.getName(), image->_golden, tag, "" );
                         if ( AssetIO::hasAsset( AssetID{ goldenID } ) )
@@ -87,7 +87,7 @@ namespace
                     SW_EXPECT_TRUE_MSG( bCovered, message.c_str() );
                 }
             }
-            return scenarios.empty() == false;
+            return listScenario.empty() == false;
         }
     };
     using Util = ScenarioGoldensTestUtil;
@@ -96,8 +96,8 @@ namespace
 // 검증 체인이 도는 백엔드마다 골든이 있어야 한다 — 체인에 백엔드를 더하면(WebGPU) 그 골든을 갖추기 전까지 여기서 진다. 쿠킹 표가 집합의 한 곳이다.
 SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
 {
-    const vector<string> tags = Util::getWindowsChainTags();
-    SW_REQUIRE_FALSE( tags.empty() );
+    const vector<string> listTag = Util::getWindowsChainTags();
+    SW_REQUIRE_FALSE( listTag.empty() );
     // 골든은 소스 트리의 픽스처 도메인에 있다 — 시나리오 세션처럼 붙이고, 이 케이스가 붙였으면 끝에 뗀다.
     AssetPaths&       paths         = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const string_view fixtureDomain = AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture );
@@ -108,10 +108,10 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
         bool bAnyScenario = false; // 묶음마다 시나리오가 있지는 않지만 도메인 전체로는 하나 이상 있어야 한다
         for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
-            bAnyScenario = Util::validateFolder( groupFolder, tags ) || bAnyScenario;
+            bAnyScenario = Util::validateFolder( groupFolder, listTag ) || bAnyScenario;
             for ( const string_view subFolder : { "editor", "render", "rhi_swap", "desktop", "sequence", "showcase" } )
             {
-                bAnyScenario = Util::validateFolder( PathUtil::joinPath( groupFolder, subFolder ), tags ) || bAnyScenario;
+                bAnyScenario = Util::validateFolder( PathUtil::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
             }
         }
         SW_EXPECT_TRUE( bAnyScenario );

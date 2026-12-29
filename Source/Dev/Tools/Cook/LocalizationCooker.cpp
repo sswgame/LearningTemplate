@@ -22,7 +22,7 @@ namespace sw
         struct LocalizationSourceCache
         {
             LocalizationSubsystem _manager{}; // 프로젝트 하나만 — 엔진 관리자의 언어 · 낱개 표가 섞이지 않는다
-            vector<CookInput>     _inputs{};
+            vector<CookInput>     _listInput{};
             bool                  _bTried{ false };
             bool                  _bMounted{ false };
 
@@ -33,15 +33,15 @@ namespace sw
                 {
                     _bTried = true;
                     CookJob mountJob{ desc }; // 안쪽 작업이라 읽기가 지금 작업에도 기록된다
-                    _bMounted = _manager.mountProject( projectID, LocalizationScope::Game );
-                    _inputs   = mountJob.getInputs();
+                    _bMounted  = _manager.mountProject( projectID, LocalizationScope::Game );
+                    _listInput = mountJob.getInputs();
                 }
                 if ( _bMounted == false )
                 {
                     SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotMounted", "Localization cook: project '%#' is not (fully) loaded - culture '%#' is not cooked", projectID.view(), culture );
                     return false;
                 }
-                CookJob::replayInputs( _inputs );
+                CookJob::replayInputs( _listInput );
                 if ( _manager.cookBinaryTable( culture, outBytes ) == false )
                 {
                     // 해시 충돌은 cookBinaryTable 이 이미 알렸다. 그 밖은 화면에 나올 글이 하나도 없는 문화권이다 — 출시 문화권인데 빈 표를 싣지 않는다.

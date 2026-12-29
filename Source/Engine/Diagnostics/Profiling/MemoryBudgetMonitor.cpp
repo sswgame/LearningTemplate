@@ -33,24 +33,24 @@ namespace sw
     } // namespace
 
     MemoryBudgetMonitor::MemoryBudgetMonitor()
-        : _tagCounterSlots{}
+        : _arrTagCounterSlot{}
         , _liveCounterSlot{ FrameProfilerSubsystem::kInvalidSlot }
     {
-        _tagCounterSlots.fill( FrameProfilerSubsystem::kInvalidSlot );
+        _arrTagCounterSlot.fill( FrameProfilerSubsystem::kInvalidSlot );
     }
 
     void MemoryBudgetMonitor::applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler )
     {
-        array<uint64, kMemoryTagCount> budgetBytes{};
-        for ( const auto& entry : budget._budgetMap )
+        array<uint64, kMemoryTagCount> arrBudgetBytes{};
+        for ( const auto& entry : budget._mapBudget )
         {
             MemoryTag tag{ MemoryTag::Unknown };
             if ( Memory::tryGetMemoryTagByName( entry.first, tag ) )
-                budgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
+                arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
-            profiler.setBudget( static_cast<MemoryTag>( tagIndex ), budgetBytes[tagIndex] );
+            profiler.setBudget( static_cast<MemoryTag>( tagIndex ), arrBudgetBytes[tagIndex] );
         }
     }
 
@@ -93,13 +93,13 @@ namespace sw
             const MemoryTag tag = static_cast<MemoryTag>( tagIndex );
             if ( profiler.getBudget( tag ) == 0 )
                 continue;
-            if ( _tagCounterSlots[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
+            if ( _arrTagCounterSlot[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
                 StringBuilder<constant::buffer::kMax64> scopeName;
                 scopeName.appendFormat( "Mem.%#KB", Memory::getMemoryTagName( tag ) );
-                _tagCounterSlots[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
+                _arrTagCounterSlot[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
-            frameProfiler.addCount( _tagCounterSlots[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / constant::memory::kBytesPerKilobyte );
+            frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / constant::memory::kBytesPerKilobyte );
         }
     }
 

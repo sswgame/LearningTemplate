@@ -44,7 +44,7 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override;
         /** @brief 3D 격자 표본 버퍼를 싣는다: float4(격자 수 x · y · z, 1) · 쓰는 상자 최소 · 최대(저장된 상자, 무효면 입력 정점 상자), 뒤에 제어점(정규 좌표, x 가 가장 빨리 도는 순서)마다 float4 하나. */
-        bool               packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const override;
+        bool               packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override;
         expected<void>     writeExtraJSON( const JSONValue& object ) const override;
         [[nodiscard]] bool readExtraJSON( const JSONValue& object ) override;
         void               onParamsChanged() override;
@@ -64,14 +64,14 @@ namespace sw::editor
          * @brief 고른 제어점들을 옮깁니다. @p bMirror 면 @p mirrorAxisIndex 축으로 마주 보는 점을 그 성분만 뒤집은 delta 로 함께 옮깁니다.
          * @details 마주 보는 점이 고른 목록에 이미 있거나 자기 자신(가운데 줄)이면 두 번 옮기지 않는다.
          */
-        void moveControlPoints( const vector<int32>& indices, const float3& delta, bool bMirror, uint32 mirrorAxisIndex );
+        void moveControlPoints( const vector<int32>& listIndex, const float3& delta, bool bMirror, uint32 mirrorAxisIndex );
 
         int32         getControlPointIndex( int32 indexX, int32 indexY, int32 indexZ ) const;
         int32         getResolutionX() const { return _countX; }
         int32         getResolutionY() const { return _countY; }
         int32         getResolutionZ() const { return _countZ; }
-        int32         getControlPointCount() const { return static_cast<int32>( _controlPoints.size() ); }
-        const float3& getControlPoint( int32 index ) const { return _controlPoints[static_cast<size_t>( index )]; }
+        int32         getControlPointCount() const { return static_cast<int32>( _listControlPoint.size() ); }
+        const float3& getControlPoint( int32 index ) const { return _listControlPoint[static_cast<size_t>( index )]; }
         void          setControlPoint( int32 index, const float3& normalizedPosition );
         /** @brief 항등 격자에서 이 제어점이 있을 정규 좌표입니다. */
         float3 getIdentityControlPoint( int32 index ) const;
@@ -88,8 +88,8 @@ namespace sw::editor
         void syncResolutionParams();
 
     private:
-        AABB           _box;           ///< 모디파이어 공간의 격자 상자. 무효면 입력 정점의 상자
-        vector<float3> _controlPoints; ///< X 가 가장 빨리 도는 순서(index = x + Nx · (y + Ny · z))
+        AABB           _box;              ///< 모디파이어 공간의 격자 상자. 무효면 입력 정점의 상자
+        vector<float3> _listControlPoint; ///< X 가 가장 빨리 도는 순서(index = x + Nx · (y + Ny · z))
         uint32         _resolutionXParam;
         uint32         _resolutionYParam;
         uint32         _resolutionZParam;

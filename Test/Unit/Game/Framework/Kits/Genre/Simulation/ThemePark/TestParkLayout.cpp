@@ -51,9 +51,9 @@ namespace
  */
 SW_TEST_CASE( ParkLayoutTest, OwnerIsTheMinigameWhoseMapIsTheScene )
 {
-    const optional<AssetGUID> guidMap = AssetGUID::tryParse( "d23c8112e4cd8e4e73bdbb3575df4281" ); // hub.minigames.xml 의 themepark 의 map
-    SW_REQUIRE_TRUE( guidMap.has_value() );
-    const optional<string> mapID = AssetIndex::resolve( *guidMap );
+    const optional<AssetGUID> mapGUID = AssetGUID::tryParse( "d23c8112e4cd8e4e73bdbb3575df4281" ); // hub.minigames.xml 의 themepark 의 map
+    SW_REQUIRE_TRUE( mapGUID.has_value() );
+    const optional<string> mapID = AssetIndex::resolve( *mapGUID );
     SW_REQUIRE_TRUE( mapID.has_value() );
     SW_EXPECT_EQUAL( string{ "themepark" }, MinigameSubsystem::findMinigameOfMap( "game", *mapID ) );
     SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game", "common/maps/none.scene.xml" ).empty() );

@@ -69,7 +69,7 @@ namespace sw
     struct RespawnContext
     {
         const CheckpointState*           _pCheckpoints{ nullptr };
-        const vector<RespawnSpawnPoint>* _pSpawnPoints{ nullptr };
+        const vector<RespawnSpawnPoint>* _pListSpawnPoint{ nullptr };
         const IRespawnWorld*             _pWorld{ nullptr };  ///< 없으면 `InPlace` 를 건너뛰고 자리 준비는 늘 됐다고 본다
         HealthStateMachine*              _pHealth{ nullptr }; ///< 있으면 스폰 때 `respawn` · 무적을 건다
         Wallet*                          _pWallet{ nullptr }; ///< 있으면 비용 · 통화 벌칙을 뺀다. 없으면 비용 있는 정책을 건너뛴다
@@ -155,8 +155,8 @@ namespace sw
          *          받으면 고른 자리를 두고 다음 `update` 가 (자리가 준비되면) 스폰한다.
          */
         RespawnRequestResult request( RespawnPolicyType type, uint32 pointHash, const RespawnContext& context );
-        /** @brief 고르기 단계에서 고를 수 있는 지점 id 들(켠 체크포인트, 내 팀 · 모든 팀 스폰 지점)을 @p outPointIDs 뒤에 붙입니다. */
-        void collectChoices( const RespawnContext& context, vector<hashed_string>& outPointIDs ) const;
+        /** @brief 고르기 단계에서 고를 수 있는 지점 id 들(켠 체크포인트, 내 팀 · 모든 팀 스폰 지점)을 @p outListPointID 뒤에 붙입니다. */
+        void collectChoices( const RespawnContext& context, vector<hashed_string>& outListPointID ) const;
 
         RespawnPhase getPhase() const { return _phase; }
         bool         isDead() const { return _phase != RespawnPhase::Alive; }
@@ -193,7 +193,7 @@ namespace sw
         PROPERTY( Transient )
         RespawnRules _rules;
         PROPERTY( RuntimeState )
-        vector<int32> _uses{}; ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
+        vector<int32> _listUses{}; ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
         PROPERTY( RuntimeState )
         float3 _deathPosition{};
         PROPERTY( RuntimeState )

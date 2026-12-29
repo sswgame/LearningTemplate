@@ -166,9 +166,9 @@ namespace sw
         const ExtractionRaidSettlement&       getSettlement() const { return _settlement; }
         const ExtractionRaidStash&            getStash() const { return _stash; }
         const ExtractionRaidBody&             getPlayer() const { return _player; }
-        const vector<ExtractionRaidBotState>& getBots() const { return _bots; }
+        const vector<ExtractionRaidBotState>& getBots() const { return _listBot; }
         /** @brief 상자 @p index 에 남은 개수입니다. */
-        int32         getCrateLeft( size_t index ) const { return _crateLeftList[index]; }
+        int32         getCrateLeft( size_t index ) const { return _listCrateLeft[index]; }
         const float2& getPosition() const { return _position; }
         const float2& getFacing() const { return _facing; }
         int32         getCursor() const { return _cursor; }
@@ -255,13 +255,13 @@ namespace sw
         PROPERTY( Transient )
         ExtractionRaidCounter _counter{};
         PROPERTY( Transient )
-        vector<ExtractionRaidOffer> _offers{}; ///< 데이터에서 편 거래(진열 · 제작법 · 의뢰 차례). 상태가 아니다
+        vector<ExtractionRaidOffer> _listOffer{}; ///< 데이터에서 편 거래(진열 · 제작법 · 의뢰 차례). 상태가 아니다
         PROPERTY( RuntimeState )
         ExtractionRaidBody _player{};
         PROPERTY( RuntimeState )
-        vector<ExtractionRaidBotState> _bots{};
+        vector<ExtractionRaidBotState> _listBot{};
         PROPERTY( RuntimeState )
-        vector<int32> _crateLeftList{}; ///< 상자마다 남은 개수(카탈로그 순서)
+        vector<int32> _listCrateLeft{}; ///< 상자마다 남은 개수(카탈로그 순서)
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
@@ -277,7 +277,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _extractHold{};
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _cursor{ 0 }; ///< 기지에서 고른 것 — 보관함 칸 번호이고, 칸 수부터는 `_offers` 의 번호다
+        int32 _cursor{ 0 }; ///< 기지에서 고른 것 — 보관함 칸 번호이고, 칸 수부터는 `_listOffer` 의 번호다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _shotCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

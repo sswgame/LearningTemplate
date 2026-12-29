@@ -24,7 +24,7 @@ namespace sw
     class [[nodiscard]] SW_API StrictReadResult
     {
     public:
-        StrictReadResult( const TypeInfo& typeInfo, SerializeReadResult result, vector<SchemaOrphanValue> orphans, vector<string> missingList );
+        StrictReadResult( const TypeInfo& typeInfo, SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing );
 
         /** @brief 본문을 읽었고, 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸이 없으면 true 입니다. */
         [[nodiscard]] bool isRead() const noexcept;
@@ -46,8 +46,8 @@ namespace sw
 
     private:
         const TypeInfo*           _pTypeInfo;
-        vector<SchemaOrphanValue> _orphans;
-        vector<string>            _missingList; ///< 빠졌거나 빈 필수 칸의 경로(`_bones[2]._parentIndex`)
+        vector<SchemaOrphanValue> _listOrphan;
+        vector<string>            _listMissing; ///< 빠졌거나 빈 필수 칸의 경로(`_listBone[2]._parentIndex`)
         SerializeReadResult       _result;
     };
 } // namespace sw

@@ -1,12 +1,12 @@
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
 // EXPECT-GEN: struct DescProvider<sw::fixture::DevOnlyType>
-// EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
+// EXPECT-GEN: static constexpr PropertyDesc kArrDevProperty[] =
 // EXPECT-GEN: offsetof( Self, _hidden )
-// EXPECT-GEN: .withDevProperties( kDevProperties )
-// EXPECT-GEN: static constexpr DevMethodDesc kDevMethods[] =
+// EXPECT-GEN: .withDevProperties( kArrDevProperty )
+// EXPECT-GEN: static constexpr DevMethodDesc kArrDevMethod[] =
 // EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::addHidden )>::kKey
 // EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::readFixed )>::invoke( ppArgument, pResult, []
-// EXPECT-GEN: .withDevMethods( kDevMethods )
+// EXPECT-GEN: .withDevMethods( kArrDevMethod )
 // EXPECT-NOT-TYPE: sw::fixture::DevOnlyType
 #pragma once
 #include "Core/Base/TypeAliases.h"

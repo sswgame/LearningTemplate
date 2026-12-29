@@ -48,8 +48,8 @@ namespace
             ghost._axisPosition = 1.5f;
             ghost._size         = 0.05f;
             ghost._color        = float3{ 0.5f, 0.25f, 1.0f };
-            pAsset->_elements.push_back( glow );
-            pAsset->_elements.push_back( ghost );
+            pAsset->_listElement.push_back( glow );
+            pAsset->_listElement.push_back( ghost );
             pAsset->_edgeFade        = edgeFade;
             pAsset->_occlusionRadius = 0.02f;
             return pAsset;
@@ -123,33 +123,33 @@ SW_TEST_CASE( LensFlareTest, ElementCenterFollowsLightAxis )
 /** @brief [LensFlareTest] 가림 몫은 빛 깊이 - 여유 이상인 표본의 비율이다 — 모두 앞에 있으면 0, 하늘(1)이면 방향광이 다 보인다 */
 SW_TEST_CASE( LensFlareTest, VisibilityCountsUnoccludedSamples )
 {
-    const float32 halves[4]{ 0.2f, 0.9f, 0.9f, 0.2f };
-    SW_EXPECT_NEAR( 0.5f, LensFlareTestUtil::computeVisibility( halves, 4, 0.5f ), 1e-6f );
-    const float32 skies[3]{ 1.0f, 1.0f, 1.0f };
-    SW_EXPECT_NEAR( 1.0f, LensFlareTestUtil::computeVisibility( skies, 3, 1.0f ), 0.0f );
-    const float32 blockedArray[2]{ 0.3f, 0.3f };
-    SW_EXPECT_NEAR( 0.0f, LensFlareTestUtil::computeVisibility( blockedArray, 2, 0.6f ), 0.0f );
+    const float32 arrHalf[4]{ 0.2f, 0.9f, 0.9f, 0.2f };
+    SW_EXPECT_NEAR( 0.5f, LensFlareTestUtil::computeVisibility( arrHalf, 4, 0.5f ), 1e-6f );
+    const float32 arrSky[3]{ 1.0f, 1.0f, 1.0f };
+    SW_EXPECT_NEAR( 1.0f, LensFlareTestUtil::computeVisibility( arrSky, 3, 1.0f ), 0.0f );
+    const float32 arrBlocked[2]{ 0.3f, 0.3f };
+    SW_EXPECT_NEAR( 0.0f, LensFlareTestUtil::computeVisibility( arrBlocked, 2, 0.6f ), 0.0f );
     // 빛 자리의 표면(같은 깊이)은 가리지 않는다 — 여유 안이다.
-    const float32 sameArray[1]{ 0.5f - LensFlareTestUtil::kDepthBias * 0.5f };
-    SW_EXPECT_NEAR( 1.0f, LensFlareTestUtil::computeVisibility( sameArray, 1, 0.5f ), 0.0f );
+    const float32 arrSame[1]{ 0.5f - LensFlareTestUtil::kDepthBias * 0.5f };
+    SW_EXPECT_NEAR( 1.0f, LensFlareTestUtil::computeVisibility( arrSame, 1, 0.5f ), 0.0f );
 }
 
 /** @brief [LensFlareTest] 화면 안 빛 하나는 원소 수만큼의 스프라이트가 되고(색 = 빛 × 원소, 크기는 화면비로 가로를 줄인다), 화면 밖 빛은 스프라이트가 없다 */
 SW_TEST_CASE( LensFlareTest, BuildsOneSpritePerElement )
 {
-    vector<LensFlareRequest> requests;
-    requests.push_back( LensFlareTestUtil::makePointRequest( float3{ 0.4f, 0.2f, 0.5f } ) );
-    requests.push_back( LensFlareTestUtil::makePointRequest( float3{ 3.0f, 0.0f, 0.5f } ) ); // 화면 밖
-    vector<LensFlareSprite>    sprites;
-    vector<LensFlareDrawRange> ranges;
-    vector<LensFlareImageSprite> images;
-    LensFlareSpriteBuffer::computeSprites( requests, float4x4::Identity, 2.0f, sprites, ranges, images );
-    SW_REQUIRE_EQUAL( size_t( 2 ), sprites.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), ranges.size() ); // 절차적 모양뿐이라 텍스처 없는 구간 하나
-    SW_EXPECT_TRUE( ranges[0]._pTexturePath == nullptr );
-    SW_EXPECT_EQUAL( 2u, ranges[0]._spriteCount );
-    const LensFlareSprite& glow  = sprites[0];
-    const LensFlareSprite& ghost = sprites[1];
+    vector<LensFlareRequest> listRequest;
+    listRequest.push_back( LensFlareTestUtil::makePointRequest( float3{ 0.4f, 0.2f, 0.5f } ) );
+    listRequest.push_back( LensFlareTestUtil::makePointRequest( float3{ 3.0f, 0.0f, 0.5f } ) ); // 화면 밖
+    vector<LensFlareSprite>    listSprite;
+    vector<LensFlareDrawRange> listRange;
+    vector<LensFlareImageSprite> listImage;
+    LensFlareSpriteBuffer::computeSprites( listRequest, float4x4::Identity, 2.0f, listSprite, listRange, listImage );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRange.size() ); // 절차적 모양뿐이라 텍스처 없는 구간 하나
+    SW_EXPECT_TRUE( listRange[0]._pTexturePath == nullptr );
+    SW_EXPECT_EQUAL( 2u, listRange[0]._spriteCount );
+    const LensFlareSprite& glow  = listSprite[0];
+    const LensFlareSprite& ghost = listSprite[1];
     SW_EXPECT_NEAR( 0.4f, glow._centerHalfSize._x, 1e-6f );
     SW_EXPECT_NEAR( 0.2f, glow._centerHalfSize._w, 1e-6f );   // 반지름 0.1 × NDC 높이 2
     SW_EXPECT_NEAR( 0.1f, glow._centerHalfSize._z, 1e-6f );   // 화면비 2 로 가로를 줄인다
@@ -195,36 +195,36 @@ SW_TEST_CASE( LensFlareTest, GroupsImageSpritesByTexture )
         return element;
     };
     shared_ptr<LensFlareAsset> pAsset = make_shared<LensFlareAsset>();
-    pAsset->_elements.push_back( makeImage( "engine/textures/test/flare_b.dds" ) );
-    pAsset->_elements.push_back( LensFlareTestUtil::makeAsset( 0.2f )->_elements[0] ); // 빛무리(절차적)
-    pAsset->_elements.push_back( makeImage( "engine/textures/test/flare_a.dds" ) );
-    pAsset->_elements.push_back( makeImage( "engine/textures/test/flare_b.dds" ) );
+    pAsset->_listElement.push_back( makeImage( "engine/textures/test/flare_b.dds" ) );
+    pAsset->_listElement.push_back( LensFlareTestUtil::makeAsset( 0.2f )->_listElement[0] ); // 빛무리(절차적)
+    pAsset->_listElement.push_back( makeImage( "engine/textures/test/flare_a.dds" ) );
+    pAsset->_listElement.push_back( makeImage( "engine/textures/test/flare_b.dds" ) );
     pAsset->_edgeFade        = 0.2f;
     pAsset->_occlusionRadius = 0.02f;
 
-    vector<LensFlareRequest> requests;
+    vector<LensFlareRequest> listRequest;
     LensFlareRequest         request = LensFlareTestUtil::makePointRequest( float3{ 0.1f, 0.1f, 0.5f } );
     request._pAsset                  = pAsset;
-    requests.push_back( request );
-    requests.push_back( request ); // 둘째 빛도 같은 텍스처를 쓴다
+    listRequest.push_back( request );
+    listRequest.push_back( request ); // 둘째 빛도 같은 텍스처를 쓴다
 
-    vector<LensFlareSprite>    sprites;
-    vector<LensFlareDrawRange> ranges;
-    vector<LensFlareImageSprite> images;
-    LensFlareSpriteBuffer::computeSprites( requests, float4x4::Identity, 1.0f, sprites, ranges, images );
-    SW_REQUIRE_EQUAL( size_t( 8 ), sprites.size() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), ranges.size() );
-    SW_EXPECT_TRUE( ranges[0]._pTexturePath == nullptr );
-    SW_EXPECT_EQUAL( 0u, ranges[0]._firstSprite );
-    SW_EXPECT_EQUAL( 2u, ranges[0]._spriteCount );
-    SW_REQUIRE_TRUE( ranges[1]._pTexturePath != nullptr );
-    SW_EXPECT_TRUE( *ranges[1]._pTexturePath == string_view( "engine/textures/test/flare_a.dds" ) );
-    SW_EXPECT_EQUAL( 2u, ranges[1]._firstSprite );
-    SW_EXPECT_EQUAL( 2u, ranges[1]._spriteCount );
-    SW_REQUIRE_TRUE( ranges[2]._pTexturePath != nullptr );
-    SW_EXPECT_TRUE( *ranges[2]._pTexturePath == string_view( "engine/textures/test/flare_b.dds" ) );
-    SW_EXPECT_EQUAL( 4u, ranges[2]._firstSprite );
-    SW_EXPECT_EQUAL( 4u, ranges[2]._spriteCount );
+    vector<LensFlareSprite>    listSprite;
+    vector<LensFlareDrawRange> listRange;
+    vector<LensFlareImageSprite> listImage;
+    LensFlareSpriteBuffer::computeSprites( listRequest, float4x4::Identity, 1.0f, listSprite, listRange, listImage );
+    SW_REQUIRE_EQUAL( size_t( 8 ), listSprite.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listRange.size() );
+    SW_EXPECT_TRUE( listRange[0]._pTexturePath == nullptr );
+    SW_EXPECT_EQUAL( 0u, listRange[0]._firstSprite );
+    SW_EXPECT_EQUAL( 2u, listRange[0]._spriteCount );
+    SW_REQUIRE_TRUE( listRange[1]._pTexturePath != nullptr );
+    SW_EXPECT_TRUE( *listRange[1]._pTexturePath == string_view( "engine/textures/test/flare_a.dds" ) );
+    SW_EXPECT_EQUAL( 2u, listRange[1]._firstSprite );
+    SW_EXPECT_EQUAL( 2u, listRange[1]._spriteCount );
+    SW_REQUIRE_TRUE( listRange[2]._pTexturePath != nullptr );
+    SW_EXPECT_TRUE( *listRange[2]._pTexturePath == string_view( "engine/textures/test/flare_b.dds" ) );
+    SW_EXPECT_EQUAL( 4u, listRange[2]._firstSprite );
+    SW_EXPECT_EQUAL( 4u, listRange[2]._spriteCount );
 }
 
 SW_TEST_FILE_END()

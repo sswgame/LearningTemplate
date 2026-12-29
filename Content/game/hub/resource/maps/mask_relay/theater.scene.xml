@@ -1,93 +1,93 @@
 <Scene formatVersion="0" name="Playhouse">
 	<!-- 가면 릴레이 판(maps/mask_relay) — 칸 한 변 1 m, (0,0) 칸의 왼쪽 아래가 원점. 방 하나(31 x 10 칸)가 화면 하나라 카메라는 움직이지 않는다. 지형 · 몸 · 적은 디렉터의 규칙을 ActionPlatformerViewComponent 가 그린다.
-	     _terrainRows 는 준비 단계와 갈림길을 고르는 동안의 빈 무대다. 뒤의 벽 · 무대 틀 · 발코니는 배경일 뿐 부딪히지 않는다. _comboID 는 시작 가면(motley)의 콤보이고 판이 열리면 쓴 가면의 콤보가 대신한다. -->
+	     _listTerrainRow 는 준비 단계와 갈림길을 고르는 동안의 빈 무대다. 뒤의 벽 · 무대 틀 · 발코니는 배경일 뿐 부딪히지 않는다. _comboID 는 시작 가면(motley)의 콤보이고 판이 열리면 쓴 가면의 콤보가 대신한다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="15.5,5,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40" _nearZ="0.1" _farZ="100" _orthoHeight="18" _priority="10" _role="Game" _bOrthographic="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="HouseLight">
 			<GameObject _schemaVersion="0" _name="HouseLight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.6,-0.4,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="0.95,0.8,0.7,1" _intensity="0.8" _ambient="0.3" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="BackWall">
 			<GameObject _schemaVersion="0" _name="BackWall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="15.5,5,4" _localRotation="0,0,0" _localScale="44,26,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:ecbe199862e9802e927e8d9d5f03540c" _boundsRadius="0.866" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="ProsceniumTop">
 			<GameObject _schemaVersion="0" _name="ProsceniumTop" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="15.5,12.8,2.4" _localRotation="0,0,0" _localScale="38,1.6,0.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:dfaba5e4e90c56c03c3fc20561f2ce9b" _boundsRadius="0.866" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="ProsceniumLeft">
 			<GameObject _schemaVersion="0" _name="ProsceniumLeft" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="2.2,5,2.4" _localRotation="0,0,0" _localScale="1.6,24,0.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:dfaba5e4e90c56c03c3fc20561f2ce9b" _boundsRadius="0.866" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="ProsceniumRight">
 			<GameObject _schemaVersion="0" _name="ProsceniumRight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="28.8,5,2.4" _localRotation="0,0,0" _localScale="1.6,24,0.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:dfaba5e4e90c56c03c3fc20561f2ce9b" _boundsRadius="0.866" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="BalconyLeft">
 			<GameObject _schemaVersion="0" _name="BalconyLeft" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,9.6,3.2" _localRotation="0,0,0" _localScale="7,0.8,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="BalconyRight">
 			<GameObject _schemaVersion="0" _name="BalconyRight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="25,9.6,3.2" _localRotation="0,0,0" _localScale="7,0.8,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="FootlightLeft">
 			<GameObject _schemaVersion="0" _name="FootlightLeft" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="5,1.5,-3" _attachOwner="None" _attachComponent="None" _color="1,0.85,0.55,1" _intensity="6" _radius="11" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="FootlightMiddle">
 			<GameObject _schemaVersion="0" _name="FootlightMiddle" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="15.5,1.5,-3" _attachOwner="None" _attachComponent="None" _color="1,0.85,0.55,1" _intensity="6" _radius="11" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="11" name="FootlightRight">
 			<GameObject _schemaVersion="0" _name="FootlightRight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="26,1.5,-3" _attachOwner="None" _attachComponent="None" _color="1,0.85,0.55,1" _intensity="6" _radius="11" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="12" name="MaskRelayGameMode">
 			<GameObject _schemaVersion="0" _name="MaskRelayGameMode" _bActive="true">
-				<_components>
+				<_listComponent>
 					<ActionPlatformerGameModeComponent _localID="4169608954724604248" _componentName="ActionPlatformerGameModeComponent" _bActive="true" _stageID="playhouse" _startPosition="1.5,1.6" _goalX="40" _fallY="-3" _comboID="motley" _moveDataPath="guid:c0d1f5b26bf937da5ea2be9c915c1b71"
 					                                   _meleeReach="1.7" _enemyReach="1.3" _enemySpeed="3" _rogueID="playhouse" _progressFile="rogue.playhouse.progress" _upgradeDataPath="guid:1ce17dc7fec3a44cc00e892df1b78882" _rogueSeed="29" _winReward="90" _resultHold="3" _wonSound="MetroidvaniaWon" _lostSound="CardBattleLost">
-						<_terrainRows>
+						<_listTerrainRow>
 							<item>#.............................#</item>
 							<item>#.............................#</item>
 							<item>#.............................#</item>
@@ -98,7 +98,7 @@
 							<item>#.............................#</item>
 							<item>#.............................#</item>
 							<item>###############################</item>
-						</_terrainRows>
+						</_listTerrainRow>
 					</ActionPlatformerGameModeComponent>
 					<HUDControllerComponent _localID="7401958266113029751" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:59cb6adb0306ae44f4bd1cfa8e27b0e6" />
 					<ActionPlatformerViewComponent _localID="6094217358812046127" _componentName="ActionPlatformerViewComponent" _bActive="true"
@@ -107,7 +107,7 @@
 					                               _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                               _tileColor="0.34,0.24,0.22,1" _secretColor="1,0.85,0.2,1" _playerColor="0.85,0.8,0.7,1" _goalColor="0.3,1,0.4,1" _enemyColor="0.7,0.3,0.3,1" _projectileColor="0.95,0.9,0.75,1" _strikeColor="1,0.95,0.8,1"
 					                               _cutsceneCenter="15.5,7" _cutscenePixel="0.4">
-						<_bodyVisualList>
+						<_listBodyVisual>
 							<ActionPlatformerBodyVisual _prefab="guid:56ef54f8e64fa9dfc3af2e669052ff87" _scale="0.95,0.95,0.95" _offsetY="-0.45" _color="0.85,0.8,0.7,1" />
 							<ActionPlatformerBodyVisual _patternID="sandbag" _prefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" _scale="0.6,0.9,0.6" _offsetY="0" _color="0.7,0.6,0.4,1" />
 							<ActionPlatformerBodyVisual _patternID="stagehand" _prefab="guid:56ef54f8e64fa9dfc3af2e669052ff87" _scale="0.95,0.9,0.95" _offsetY="-0.45" _color="0.4,0.45,0.55,1" />
@@ -115,9 +115,9 @@
 							<ActionPlatformerBodyVisual _patternID="dust_moth" _prefab="guid:b92426b2b59ef865478a176cc6ad30e7" _scale="1,0.3,0.5" _offsetY="0" _color="0.75,0.72,0.6,1" />
 							<ActionPlatformerBodyVisual _patternID="marionette" _prefab="guid:56ef54f8e64fa9dfc3af2e669052ff87" _scale="1.2,1.25,1.2" _offsetY="-0.45" _color="0.6,0.45,0.3,1" />
 							<ActionPlatformerBodyVisual _patternID="prompter" _prefab="guid:56ef54f8e64fa9dfc3af2e669052ff87" _scale="1.7,1.8,1.7" _offsetY="-0.45" _color="0.2,0.18,0.25,1" />
-						</_bodyVisualList>
+						</_listBodyVisual>
 					</ActionPlatformerViewComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

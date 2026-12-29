@@ -18,7 +18,7 @@ namespace sw
     {
         struct SortingLayerNameSourcesInternal
         {
-            static void collectNames( vector<hashed_string>& outNames ) { outNames = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getSortingLayers(); }
+            static void collectNames( vector<hashed_string>& outListName ) { outListName = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getSortingLayers(); }
         };
     } // namespace
 } // namespace sw

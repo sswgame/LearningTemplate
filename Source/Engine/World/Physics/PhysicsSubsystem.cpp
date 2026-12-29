@@ -22,7 +22,7 @@ namespace sw
     PhysicsSubsystem::PhysicsSubsystem()
         : _settings{}
         , _groundQueryLayerMask{ PhysicsLayerMask::makeEmpty() } // 설정이 없으면 물리 씬도 없다
-        , _traceLayerMasks{}
+        , _listTraceLayerMask{}
         , _bInitialized{ SW_FALSE }
     {
     }
@@ -39,14 +39,14 @@ namespace sw
 
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { TaskSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kDependentArray[] = { SceneSubsystem::kSubsystemName };
-        return kDependentArray;
+        static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName };
+        return kArrDependent;
     }
 
     bool PhysicsSubsystem::initialize( const AssetID& assetID )
@@ -68,7 +68,7 @@ namespace sw
             return false;
         PhysicsBackend::initialize2D();
         _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._channels.size(), _settings._materials.size(), _settings._subStepCount );
+        SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._listChannel.size(), _settings._listMaterial.size(), _settings._subStepCount );
         return true;
     }
 
@@ -127,7 +127,7 @@ namespace sw
 
     optional<PhysicsLayerMask> PhysicsSubsystem::findTraceLayerMask( const hashed_string& traceChannel ) const
     {
-        if ( const TraceLayerMask* pMask = VectorUtil::findBy<&TraceLayerMask::_channel>( _traceLayerMasks, traceChannel ) )
+        if ( const TraceLayerMask* pMask = VectorUtil::findBy<&TraceLayerMask::_channel>( _listTraceLayerMask, traceChannel ) )
             return pMask->_layers;
         return _settings.makeTraceLayerMask( traceChannel ); // 트레이스 채널이 아니다 — 오류는 이 함수가 남긴다
     }
@@ -136,13 +136,13 @@ namespace sw
     {
         _settings             = settings;
         _groundQueryLayerMask = _settings.makeGroundQueryLayerMask();
-        _traceLayerMasks.clear();
-        for ( const CollisionChannelDef& channel : _settings._channels )
+        _listTraceLayerMask.clear();
+        for ( const CollisionChannelDef& channel : _settings._listChannel )
         {
             if ( channel._type != CollisionChannelType::Trace )
                 continue;
             if ( const optional<PhysicsLayerMask> layers = _settings.makeTraceLayerMask( channel._name ) )
-                _traceLayerMasks.push_back( TraceLayerMask{ channel._name, *layers } );
+                _listTraceLayerMask.push_back( TraceLayerMask{ channel._name, *layers } );
         }
     }
 

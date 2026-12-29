@@ -70,15 +70,15 @@ namespace
         static LocalizationRecord& addRecord( DataTableViewModel& model, string_view key, string_view translation, TranslationState state )
         {
             LocalizationSheet& sheet = model.editSheet();
-            if ( sheet._cultures.empty() )
+            if ( sheet._listCulture.empty() )
             {
-                sheet._cultures.push_back( "ko" );
-                sheet._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.xml" ) );
+                sheet._listCulture.push_back( "ko" );
+                sheet._listTablePath.push_back( test::TestRunner::makeScratchPath( "strings.xml" ) );
             }
             SW_EXPECT_TRUE( model.addKey( key ) );
-            LocalizationRecord& record = sheet._records.back();
-            record._translations[0]    = translation;
-            record._states[0]          = state;
+            LocalizationRecord& record = sheet._listRecord.back();
+            record._listTranslation[0]    = translation;
+            record._listState[0]          = state;
             return record;
         }
 
@@ -222,17 +222,17 @@ SW_TEST_CASE( DataTableViewModelTest, KeysAreUniqueAndNeedATable )
     SW_EXPECT_FALSE( model.addKey( "hello" ) ); // 표가 없다
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
 
-    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
-    model.editSheet()._cultures.push_back( "ko" );
+    model.editSheet()._listTablePath.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
+    model.editSheet()._listCulture.push_back( "ko" );
     SW_EXPECT_FALSE( model.addKey( "" ) );
     SW_REQUIRE_TRUE( model.addKey( "hello" ) );
     SW_EXPECT_TRUE( model.isLocalizationDirty() );
     SW_EXPECT_FALSE( model.addKey( "hello" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._records.size() );
-    const LocalizationRecord& record = model.getSheet()._records[0];
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._listRecord.size() );
+    const LocalizationRecord& record = model.getSheet()._listRecord[0];
     SW_EXPECT_TRUE( record._bModified );
-    SW_EXPECT_EQUAL( size_t{ 1 }, record._translations.size() ); // 문화권마다 한 칸
-    SW_EXPECT_TRUE( record._states[0] == TranslationState::Missing );
+    SW_EXPECT_EQUAL( size_t{ 1 }, record._listTranslation.size() ); // 문화권마다 한 칸
+    SW_EXPECT_TRUE( record._listState[0] == TranslationState::Missing );
 }
 
 // 지우기 · 더하기 · 번역 편집은 Ctrl+Z 로 되돌아온다 — 끌기(글 치기) 하나가 한 단계이고, 지운 키는 제자리로 돌아오며 저장이 지우지 않는다.
@@ -246,11 +246,11 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
     LocalizationSheet& sheet     = model.editSheet();
     const size_t       stepCount = stack.getCommandCount();
 
-    model.beginRecordEdit( sheet._records[0] );
-    sheet._records[0]._translations[0] = "에";
-    model.markTranslationEdited( sheet._records[0], 0 );
-    sheet._records[0]._translations[0] = "새 글";
-    model.markTranslationEdited( sheet._records[0], 0 );
+    model.beginRecordEdit( sheet._listRecord[0] );
+    sheet._listRecord[0]._listTranslation[0] = "에";
+    model.markTranslationEdited( sheet._listRecord[0], 0 );
+    sheet._listRecord[0]._listTranslation[0] = "새 글";
+    model.markTranslationEdited( sheet._listRecord[0], 0 );
     interaction = EditInteraction::Continuous; // 아직 치는 중이다
     model.flushRecordEdit();
     SW_EXPECT_EQUAL( stepCount, stack.getCommandCount() );
@@ -259,19 +259,19 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
     SW_EXPECT_EQUAL( stepCount + 1, stack.getCommandCount() );
 
     model.deleteRecord( 0 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._records.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
     SW_EXPECT_TRUE( stack.undo() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, sheet._records.size() );
-    SW_EXPECT_TRUE( sheet._records[0]._key == "a" );
-    SW_EXPECT_TRUE( sheet._records[0]._translations[0] == "새 글" );
-    SW_EXPECT_TRUE( sheet._removedKeys.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, sheet._listRecord.size() );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._key == "a" );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "새 글" );
+    SW_EXPECT_TRUE( sheet._listRemovedKey.empty() );
     SW_EXPECT_TRUE( stack.undo() );
-    SW_EXPECT_TRUE( sheet._records[0]._translations[0] == "에이" );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "에이" );
     SW_EXPECT_TRUE( stack.redo() );
-    SW_EXPECT_TRUE( sheet._records[0]._translations[0] == "새 글" );
-    vector<LocalizationCultureProgress> progressList;
-    model.collectCultureProgress( progressList );
-    SW_EXPECT_EQUAL( 2u, progressList[0]._stateCounts[TranslationState::Current] );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "새 글" );
+    vector<LocalizationCultureProgress> listProgress;
+    model.collectCultureProgress( listProgress );
+    SW_EXPECT_EQUAL( 2u, listProgress[0]._arrStateCount[TranslationState::Current] );
 
     model.reloadLocalization(); // 다시 읽으면 단계가 가리키던 표가 없다
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
@@ -289,39 +289,39 @@ SW_TEST_CASE( DataTableViewModelTest, MovingFocusKeepsThePreviousCellsStep )
     const size_t       stepCount = stack.getCommandCount();
 
     interaction = EditInteraction::Continuous;
-    model.beginRecordEdit( sheet._records[0] );
-    sheet._records[0]._translations[0] = "새 에이";
-    model.markTranslationEdited( sheet._records[0], 0 );
-    model.beginRecordEdit( sheet._records[1] ); // 칸 B 가 활성이 됐다 — 위젯은 여전히 Continuous 다
+    model.beginRecordEdit( sheet._listRecord[0] );
+    sheet._listRecord[0]._listTranslation[0] = "새 에이";
+    model.markTranslationEdited( sheet._listRecord[0], 0 );
+    model.beginRecordEdit( sheet._listRecord[1] ); // 칸 B 가 활성이 됐다 — 위젯은 여전히 Continuous 다
     model.flushRecordEdit();
     SW_EXPECT_EQUAL( stepCount + 1, stack.getCommandCount() );
 
-    sheet._records[1]._translations[0] = "새 비";
-    model.markTranslationEdited( sheet._records[1], 0 );
+    sheet._listRecord[1]._listTranslation[0] = "새 비";
+    model.markTranslationEdited( sheet._listRecord[1], 0 );
     interaction = EditInteraction::Commit;
     model.flushRecordEdit();
     SW_EXPECT_EQUAL( stepCount + 2, stack.getCommandCount() );
 
     SW_EXPECT_TRUE( stack.undo() );
-    SW_EXPECT_TRUE( sheet._records[1]._translations[0] == "비" );
-    SW_EXPECT_TRUE( sheet._records[0]._translations[0] == "새 에이" );
+    SW_EXPECT_TRUE( sheet._listRecord[1]._listTranslation[0] == "비" );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "새 에이" );
     SW_EXPECT_TRUE( stack.undo() );
-    SW_EXPECT_TRUE( sheet._records[0]._translations[0] == "에이" );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "에이" );
 }
 
 SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
+    model.editSheet()._listTablePath.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
     SW_REQUIRE_TRUE( model.addKey( "b" ) );
     model.deleteRecord( 0 );
     model.deleteRecord( 9 ); // 범위 밖은 그대로 둔다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._records.size() );
-    SW_EXPECT_TRUE( model.getSheet()._records[0]._key == "b" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._removedKeys.size() );
-    SW_EXPECT_TRUE( model.getSheet()._removedKeys[0] == "a" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._listRecord.size() );
+    SW_EXPECT_TRUE( model.getSheet()._listRecord[0]._key == "b" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._listRemovedKey.size() );
+    SW_EXPECT_TRUE( model.getSheet()._listRemovedKey[0] == "a" );
     SW_EXPECT_TRUE( model.addKey( "a" ) ); // 지운 키를 다시 쓸 수 있다
 }
 
@@ -329,25 +329,25 @@ SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
-    model.editSheet()._cultures.push_back( "ko" );
+    model.editSheet()._listTablePath.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
+    model.editSheet()._listCulture.push_back( "ko" );
     SW_REQUIRE_TRUE( model.addKey( "menu.start" ) );
     SW_REQUIRE_TRUE( model.addKey( "menu.quit" ) );
     SW_REQUIRE_TRUE( model.addKey( "other" ) );
-    model.editSheet()._records[1]._source          = "Leave game";
-    model.editSheet()._records[2]._translations[0] = "시작";
+    model.editSheet()._listRecord[1]._source          = "Leave game";
+    model.editSheet()._listRecord[2]._listTranslation[0] = "시작";
 
-    vector<size_t> indices;
-    model.collectVisibleRecords( EditorListFilter{ string_view( "menu" ) }, indices );
-    SW_EXPECT_EQUAL( size_t{ 2 }, indices.size() );
-    model.collectVisibleRecords( EditorListFilter{ string_view( "leave" ) }, indices );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, indices.size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, indices[0] );
-    model.collectVisibleRecords( EditorListFilter{ string_view( "시작" ) }, indices );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, indices.size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, indices[0] );
-    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, indices );
-    SW_EXPECT_EQUAL( size_t{ 3 }, indices.size() );
+    vector<size_t> listIndex;
+    model.collectVisibleRecords( EditorListFilter{ string_view( "menu" ) }, listIndex );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listIndex.size() );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "leave" ) }, listIndex );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIndex.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIndex[0] );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "시작" ) }, listIndex );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIndex.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listIndex[0] );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listIndex.size() );
 }
 
 // 패널은 표 판 번호가 같으면 진행도 · 보이는 줄을 다시 세지 않는다 — 표를 바꾸는 길마다 번호가 올라야 하고 읽기만 하는 길은 올리지 않는다.
@@ -361,10 +361,10 @@ SW_TEST_CASE( DataTableViewModelTest, SheetRevisionRisesOnEveryEdit )
     SW_EXPECT_TRUE( model.getSheetRevision() > revision );
 
     revision = model.getSheetRevision();
-    model.markTranslationEdited( model.editSheet()._records[0], 0 );
+    model.markTranslationEdited( model.editSheet()._listRecord[0], 0 );
     SW_EXPECT_TRUE( model.getSheetRevision() > revision );
     revision = model.getSheetRevision();
-    model.markSourceEdited( model.editSheet()._records[0] );
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
     SW_EXPECT_TRUE( model.getSheetRevision() > revision );
     revision = model.getSheetRevision();
     model.deleteRecord( 0 );
@@ -374,10 +374,10 @@ SW_TEST_CASE( DataTableViewModelTest, SheetRevisionRisesOnEveryEdit )
     SW_EXPECT_TRUE( model.getSheetRevision() > revision );
     revision = model.getSheetRevision();
 
-    vector<LocalizationCultureProgress> progressList;
-    vector<size_t>                      indices;
-    model.collectCultureProgress( progressList );
-    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, indices );
+    vector<LocalizationCultureProgress> listProgress;
+    vector<size_t>                      listIndex;
+    model.collectCultureProgress( listProgress );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex );
     SW_EXPECT_EQUAL( revision, model.getSheetRevision() );
 
     model.reloadLocalization();
@@ -427,23 +427,23 @@ SW_TEST_CASE( DataTableViewModelTest, EditingUpdatesTheTranslationState )
     DataTableViewModel  model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     LocalizationRecord& record = SheetUtil::addRecord( model, "a", "옛 글", TranslationState::Stale );
 
-    record._translations[0] = "새 글";
+    record._listTranslation[0] = "새 글";
     model.markTranslationEdited( record, 0 );
-    SW_EXPECT_TRUE( record._states[0] == TranslationState::Current );
+    SW_EXPECT_TRUE( record._listState[0] == TranslationState::Current );
     SW_EXPECT_TRUE( record._bModified );
 
     model.markSourceEdited( record ); // 번역이 있던 원문을 고치면 낡은 것이 된다
-    SW_EXPECT_TRUE( record._states[0] == TranslationState::Stale );
+    SW_EXPECT_TRUE( record._listState[0] == TranslationState::Stale );
 
-    record._translations[0].clear();
+    record._listTranslation[0].clear();
     model.markTranslationEdited( record, 0 );
-    SW_EXPECT_TRUE( record._states[0] == TranslationState::Missing );
+    SW_EXPECT_TRUE( record._listState[0] == TranslationState::Missing );
     model.markSourceEdited( record ); // 없는 번역은 낡을 수 없다
-    SW_EXPECT_TRUE( record._states[0] == TranslationState::Missing );
+    SW_EXPECT_TRUE( record._listState[0] == TranslationState::Missing );
 
     LocalizationRecord& review = SheetUtil::addRecord( model, "b", "글", TranslationState::Review );
     model.markSourceEdited( review ); // 검토 표시는 남는다
-    SW_EXPECT_TRUE( review._states[0] == TranslationState::Review );
+    SW_EXPECT_TRUE( review._listState[0] == TranslationState::Review );
 }
 
 SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
@@ -453,17 +453,17 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
     (void)SheetUtil::addRecord( model, "stale", "글", TranslationState::Stale );
     (void)SheetUtil::addRecord( model, "missing", "", TranslationState::Missing );
     LocalizationSheet& sheet     = model.editSheet();
-    sheet._records[1]._bModified = false;
+    sheet._listRecord[1]._bModified = false;
 
-    model.confirmTranslation( sheet._records[1], 0 );
-    SW_EXPECT_TRUE( sheet._records[1]._states[0] == TranslationState::Missing );
-    SW_EXPECT_FALSE( sheet._records[1]._bModified );
+    model.confirmTranslation( sheet._listRecord[1], 0 );
+    SW_EXPECT_TRUE( sheet._listRecord[1]._listState[0] == TranslationState::Missing );
+    SW_EXPECT_FALSE( sheet._listRecord[1]._bModified );
 
-    model.confirmTranslation( sheet._records[0], 0 );
-    SW_EXPECT_TRUE( sheet._records[0]._states[0] == TranslationState::Current );
-    vector<LocalizationCultureProgress> progressList;
-    model.collectCultureProgress( progressList );
-    SW_EXPECT_EQUAL( uint32{ 1 }, progressList[0]._stateCounts[TranslationState::Current] );
+    model.confirmTranslation( sheet._listRecord[0], 0 );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listState[0] == TranslationState::Current );
+    vector<LocalizationCultureProgress> listProgress;
+    model.collectCultureProgress( listProgress );
+    SW_EXPECT_EQUAL( uint32{ 1 }, listProgress[0]._arrStateCount[TranslationState::Current] );
 }
 
 // 결함: 원문이 바뀐 뒤 번역이 그대로 맞아도 낡음 표시를 걷을 길이 없었다(글이 같으면 저장이 해시를 건드리지 않았다).
@@ -483,19 +483,19 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._records.size() );
-    SW_REQUIRE_TRUE( model.getSheet()._records[0]._states[0] == TranslationState::Stale );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._listRecord.size() );
+    SW_REQUIRE_TRUE( model.getSheet()._listRecord[0]._listState[0] == TranslationState::Stale );
 
-    model.confirmTranslation( model.editSheet()._records[0], 0 );
+    model.confirmTranslation( model.editSheet()._listRecord[0], 0 );
     SW_EXPECT_TRUE( model.isLocalizationDirty() );
     model.saveLocalization( writer );
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
 
     LocalizationSheet saved;
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), saved ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._records.size() );
-    SW_EXPECT_TRUE( saved._records[0]._states[0] == TranslationState::Current );
-    SW_EXPECT_TRUE( saved._records[0]._translations[0] == "글" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._listRecord.size() );
+    SW_EXPECT_TRUE( saved._listRecord[0]._listState[0] == TranslationState::Current );
+    SW_EXPECT_TRUE( saved._listRecord[0]._listTranslation[0] == "글" );
     (void)FileUtil::removeFolder( folder );
 }
 
@@ -519,9 +519,9 @@ SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocaliza
 
     LocalizationSheet sheet;
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), sheet ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._records.size() );
-    sheet._records[0]._source    = "New";
-    sheet._records[0]._bModified = true;
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
+    sheet._listRecord[0]._source    = "New";
+    sheet._listRecord[0]._bModified = true;
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
     const utf8* pAfter = localization._localization.findString( key );
@@ -545,13 +545,13 @@ SW_TEST_CASE( DataTableViewModelTest, SaveRefusesATranslationChangedOutside )
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
-    model.markSourceEdited( model.editSheet()._records[0] );
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
     model.revertLocalization( writer ); // 디스크에서 읽으며 기준을 뜬다
 
     const string outsideText = "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"바깥\" /></entries></TranslationTable>";
     SW_REQUIRE_TRUE( FileUtil::writeFile( translationPath, outsideText ).has_value() );
-    model.editSheet()._records[0]._source = "New";
-    model.markSourceEdited( model.editSheet()._records[0] );
+    model.editSheet()._listRecord[0]._source = "New";
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
     model.saveLocalization( writer );
     SW_EXPECT_TRUE( model.isLocalizationDirty() );
     string onDisk;
@@ -577,10 +577,10 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
 
     LocalizationSheet sheet;
     SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), sheet ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._records.size() );
-    sheet._records[0]._source          = "New";
-    sheet._records[0]._translations[0] = "글"; // 없던 번역 표를 새로 쓰게 한다
-    sheet._records[0]._bModified       = true;
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
+    sheet._listRecord[0]._source          = "New";
+    sheet._listRecord[0]._listTranslation[0] = "글"; // 없던 번역 표를 새로 쓰게 한다
+    sheet._listRecord[0]._bModified       = true;
 
     const test::ScopedRefusedWrite refused{ folder.join( "ko.translation.xml" ).str() };
     SW_EXPECT_LOG( "File.WriteRefused" );
@@ -588,7 +588,7 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );
     SW_EXPECT_LOG( "EditorLocalizationCommands.SaveRolledBack" );
     SW_EXPECT_FALSE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
-    SW_EXPECT_TRUE( sheet._records[0]._bModified ); // 다시 저장할 수 있게 고친 표시가 남는다
+    SW_EXPECT_TRUE( sheet._listRecord[0]._bModified ); // 다시 저장할 수 있게 고친 표시가 남는다
 
     string afterText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( tablePath, afterText ).has_value() );
@@ -602,18 +602,18 @@ SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
 {
     AssetWriter       writer{ AssetWriteBaseline::Captured };
     LocalizationSheet sheet;
-    sheet._cultures.push_back( "ko" );
-    sheet._tablePaths.push_back( test::TestRunner::makeScratchPath( "SwDataTableUnknownTable.strings.xml" ) );
-    LocalizationRecord& record = sheet._records.emplace_back();
+    sheet._listCulture.push_back( "ko" );
+    sheet._listTablePath.push_back( test::TestRunner::makeScratchPath( "SwDataTableUnknownTable.strings.xml" ) );
+    LocalizationRecord& record = sheet._listRecord.emplace_back();
     record._key                = "a";
     record._tableIndex         = 1;
-    record._translations.push_back( string{} );
-    record._states.push_back( TranslationState::Missing );
+    record._listTranslation.push_back( string{} );
+    record._listState.push_back( TranslationState::Missing );
     record._bModified = true;
 
     SW_EXPECT_LOG( "EditorLocalizationCommands.RecordOutOfShape" );
     SW_EXPECT_FALSE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
-    SW_EXPECT_FALSE( FileUtil::exists( sheet._tablePaths[0] ) );
+    SW_EXPECT_FALSE( FileUtil::exists( sheet._listTablePath[0] ) );
 }
 
 // 할 일만 보기: 없음 · 낡음 · 검토가 남은 행만 지난다. 검색과 함께 걸린다.
@@ -625,12 +625,12 @@ SW_TEST_CASE( DataTableViewModelTest, NeedsWorkFilterSkipsFinishedRows )
     (void)SheetUtil::addRecord( model, "menu.stale", "낡음", TranslationState::Stale );
     (void)SheetUtil::addRecord( model, "other.missing", "", TranslationState::Missing );
 
-    vector<size_t> indices;
-    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, indices, LocalizationRowFilter::NeedsWork );
-    SW_EXPECT_EQUAL( size_t{ 2 }, indices.size() );
-    model.collectVisibleRecords( EditorListFilter{ string_view( "menu" ) }, indices, LocalizationRowFilter::NeedsWork );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, indices.size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, indices[0] );
+    vector<size_t> listIndex;
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex, LocalizationRowFilter::NeedsWork );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listIndex.size() );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "menu" ) }, listIndex, LocalizationRowFilter::NeedsWork );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIndex.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIndex[0] );
 }
 
 // 결함: "할 일만 보기" 에서 빈 번역 칸에 첫 글자를 치면 줄이 목록에서 빠져 입력칸이 사라졌다.
@@ -641,21 +641,21 @@ SW_TEST_CASE( DataTableViewModelTest, RowBeingEditedStaysVisible )
     LocalizationRecord& record = SheetUtil::addRecord( model, "a", "", TranslationState::Missing );
 
     model.beginRecordEdit( record );
-    record._translations[0] = "글";
+    record._listTranslation[0] = "글";
     model.markTranslationEdited( record, 0 );
-    vector<size_t> indices;
-    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, indices, LocalizationRowFilter::NeedsWork );
-    SW_EXPECT_EQUAL( size_t{ 1 }, indices.size() );
+    vector<size_t> listIndex;
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex, LocalizationRowFilter::NeedsWork );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIndex.size() );
 
     model.flushRecordEdit(); // 칸을 놓으면 다음 거르기에서 빠진다
-    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, indices, LocalizationRowFilter::NeedsWork );
-    SW_EXPECT_TRUE( indices.empty() );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex, LocalizationRowFilter::NeedsWork );
+    SW_EXPECT_TRUE( listIndex.empty() );
 }
 
 SW_TEST_CASE( DataTableViewModelTest, TranslationLengthCountsCharactersNotBytes )
 {
     LocalizationRecord record;
-    record._translations.push_back( "가나다" ); // 9 바이트
+    record._listTranslation.push_back( "가나다" ); // 9 바이트
     SW_EXPECT_EQUAL( uint32{ 3 }, record.measureTranslation( 0 ) );
     SW_EXPECT_FALSE( record.isTranslationTooLong( 0 ) ); // 최대 길이 0 은 제한 없음
     record._maxLength = 3;
@@ -706,11 +706,11 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadEmptiesTheSheetUntilItIsRead )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.xml" ) );
+    model.editSheet()._listTablePath.push_back( test::TestRunner::makeScratchPath( "strings.xml" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
     model.reloadLocalization();
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
-    SW_EXPECT_TRUE( model.getSheet()._records.empty() );
+    SW_EXPECT_TRUE( model.getSheet()._listRecord.empty() );
     SW_EXPECT_FALSE( model.addKey( "b" ) );
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
 }
@@ -743,18 +743,18 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
 SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
 {
     const AbsolutePath root = test::TestRunner::makeScratchPath( "SwDataTablePacks" );
-    vector<string>     labels;
+    vector<string>     listLabel;
     for ( const string_view pack : { "packa", "packb" } )
     {
         const AbsolutePath dataFolder = root.join( pack ).join( "resource" ).join( "definitions" );
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder.join( "hub" ) ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "hub/flags.xml" ), "<Flags/>" ).has_value() );
-        vector<GameDataFileEntry> entries;
-        SW_REQUIRE_TRUE( EditorLocalizationCommands::collectGameDataFiles( GameDataFolder{ string{ pack }, dataFolder }, entries ) );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-        labels.push_back( entries.front()._label );
+        vector<GameDataFileEntry> listEntry;
+        SW_REQUIRE_TRUE( EditorLocalizationCommands::collectGameDataFiles( GameDataFolder{ string{ pack }, dataFolder }, listEntry ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+        listLabel.push_back( listEntry.front()._label );
     }
-    SW_EXPECT_TRUE( ( labels == vector<string>{ "packa/hub/flags.xml", "packb/hub/flags.xml" } ) );
+    SW_EXPECT_TRUE( ( listLabel == vector<string>{ "packa/hub/flags.xml", "packb/hub/flags.xml" } ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

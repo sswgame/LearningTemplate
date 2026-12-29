@@ -85,7 +85,7 @@ namespace sw::editor
         PairedAnimationEditModel         _model;
         EditorPreviewGizmo               _gizmo;
         PairedAnimationPreviewController _previewController; ///< 역할마다 미리보기 오브젝트(씬 동기화는 Model/ 이 한다)
-        vector<uint32>                   _firedNotifies;     ///< 지난 스크럽이 앞으로 지나며 울린 알림(표시용)
+        vector<uint32>                   _listFiredNotify;   ///< 지난 스크럽이 앞으로 지나며 울린 알림(표시용)
         string                           _status;
         string                           _editError;
         string                           _newNotifyName;

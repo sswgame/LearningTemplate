@@ -29,7 +29,7 @@ namespace sw
         }
     } // namespace
 
-    uint32 WindowFileDropEvent::parseURIList( string_view text, vector<string>& outPaths )
+    uint32 WindowFileDropEvent::parseURIList( string_view text, vector<string>& outListPath )
     {
         uint32 rejected{ 0 };
         for ( string_view line : StringUtil::split( text, "\n" ) )
@@ -40,7 +40,7 @@ namespace sw
                 continue;
             string path;
             if ( decodeFileURI( line, path ) )
-                outPaths.push_back( std::move( path ) );
+                outListPath.push_back( std::move( path ) );
             else
                 ++rejected;
         }

@@ -101,7 +101,7 @@ namespace sw
                     scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pThemes]()
                     { (void)pThemes->setGameTheme( hashed_string{} ); } ) ); // 빈 이름(풀기)은 지지 않는다
                 }
-                for ( const DataPath& document : definition._uis )
+                for ( const DataPath& document : definition._listUI )
                 {
                     const shared_ptr<UIOwnedScreen> pScreen = sw::make_shared<UIOwnedScreen>( *pUI, pUI->openScreen( document.get() ) );
                     if ( pScreen->isHeld() == false )

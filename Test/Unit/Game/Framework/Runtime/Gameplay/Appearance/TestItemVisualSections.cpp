@@ -31,10 +31,10 @@ SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
     SW_REQUIRE_FALSE( context.hasError() );
     const sw::ItemVisualDef* pVisual = catalog.findVisual( sw::hashed_string( "body_ubc" ) );
     SW_REQUIRE_TRUE( pVisual != nullptr );
-    const sw::AppearancePartDef& part = pVisual->_parts.front();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, part._sections.size() );
-    SW_EXPECT_TRUE( part._sections[0]._name == sw::hashed_string( "mi_body" ) );
-    SW_EXPECT_TRUE( part._sections[1]._material == "hair.material" );
+    const sw::AppearancePartDef& part = pVisual->_listPart.front();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, part._listSection.size() );
+    SW_EXPECT_TRUE( part._listSection[0]._name == sw::hashed_string( "mi_body" ) );
+    SW_EXPECT_TRUE( part._listSection[1]._material == "hair.material" );
 }
 
 /**

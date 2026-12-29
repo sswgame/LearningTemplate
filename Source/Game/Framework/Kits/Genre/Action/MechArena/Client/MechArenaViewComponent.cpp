@@ -89,13 +89,13 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Transform Action", Tooltip = "InputMap action that changes the mode of a mech with several modes; empty = none" )
         hashed_string _transformAction{};
         PROPERTY( Category = "Input", DisplayName = "Skill Actions", Tooltip = "InputMap actions that start the manual skills, in skill slot order (Player Skills of the game mode); empty = none" )
-        vector<hashed_string> _skillActions{};
+        vector<hashed_string> _listSkillAction{};
         PROPERTY( Category = "Input", DisplayName = "Develop Action", Tooltip = "InputMap action that develops the next mech of the development tree; empty = none" )
         hashed_string _developAction{};
         PROPERTY( Category = "Input", DisplayName = "Paint Action", Tooltip = "InputMap action that paints the next livery on the player's mech; empty = none" )
         hashed_string _paintAction{};
         PROPERTY( Category = "Scene", DisplayName = "Pilots", Tooltip = "Objects shown as the mechs, in pilot order (player, allies, enemies)" )
-        vector<GameObjectHandle> _pilotBodies{};
+        vector<GameObjectHandle> _listPilotBody{};
         PROPERTY( Category = "Look", DisplayName = "Mech Height", Min = 0.1, Units = m )
         float32 _mechHeight{ 2.4f };
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Prefab", Tooltip = "View of one projectile" )
@@ -106,7 +106,7 @@ namespace sw
         PROPERTY( Transient )
         PrefabPool _projectilePool;
         PROPERTY( Transient )
-        vector<GameObjectHandle> _projectileViews; ///< 꺼낸 탄 모습(판의 탄 목록 순서)
+        vector<GameObjectHandle> _listProjectileView; ///< 꺼낸 탄 모습(판의 탄 목록 순서)
         PROPERTY( Transient )
         GameObjectHandle _decalView{}; ///< 플레이어 기체의 도색 데칼
         PROPERTY( Transient )
@@ -118,7 +118,7 @@ namespace sw
     MechArenaViewComponent::MechArenaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MechArenaViewComponent::updateView, &MechArenaViewComponent::submitInput>() )
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
-        , _projectileViews{}
+        , _listProjectileView{}
         , _decalPath{}
         , _tintCache{}
     {
@@ -135,7 +135,7 @@ namespace sw
     void MechArenaViewComponent::destroyViews( GameObjectManager& manager )
     {
         _projectilePool.destroyAll( manager );
-        _projectileViews.clear();
+        _listProjectileView.clear();
         manager.destroyGameObject( _decalView );
         _decalPath.clear();
         _tintCache.clear();
@@ -164,9 +164,9 @@ namespace sw
         input.setDown( MechButton::LockOn, view.wasActionTriggered( _lockAction ) );
         if ( _transformAction.empty() == false && view.wasActionTriggered( _transformAction ) )
             input.setDown( MechButton::Transform, true );
-        for ( size_t slot = 0; slot < _skillActions.size(); ++slot )
+        for ( size_t slot = 0; slot < _listSkillAction.size(); ++slot )
         {
-            if ( view.wasActionTriggered( _skillActions[slot] ) )
+            if ( view.wasActionTriggered( _listSkillAction[slot] ) )
                 input._skillSlot = static_cast<int32>( slot );
         }
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
@@ -184,21 +184,21 @@ namespace sw
 
     void MechArenaViewComponent::updatePilotBody( GameObjectManager& manager, const MechArenaGameModeComponent& director )
     {
-        for ( size_t index = 0; index < _pilotBodies.size(); ++index )
+        for ( size_t index = 0; index < _listPilotBody.size(); ++index )
         {
             const int32            pilot  = static_cast<int32>( index );
             const MechPilot* const pPilot = director.getSimulation().findPilot( pilot );
             const bool             bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
             if ( bShown == false )
             {
-                hideBody( manager, _pilotBodies[index] );
+                hideBody( manager, _listPilotBody[index] );
                 if ( pilot == MechArenaGameModeComponent::kPlayer )
                     updateLivery( manager, director, nullptr, 0.0f );
                 continue;
             }
             const float32        height = pPilot->_state == MechPilotState::Down ? _mechHeight * kDownedHeightRatio : _mechHeight;
             const float32        width  = pPilot->getMech()->_radius * 2.0f;
-            MeshComponent* const pMesh  = placeBody( manager, _pilotBodies[index], director.getPilotPosition( pilot ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
+            MeshComponent* const pMesh  = placeBody( manager, _listPilotBody[index], director.getPilotPosition( pilot ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
             if ( pMesh != nullptr )
                 pMesh->setLocalRotation( float3( 0.0f, OrientationUtil::computeYaw( pPilot->_forward ), 0.0f ) );
             if ( pilot == MechArenaGameModeComponent::kPlayer )
@@ -240,31 +240,31 @@ namespace sw
 
     void MechArenaViewComponent::syncProjectiles( GameObjectManager& manager, const MechArenaGameModeComponent& director )
     {
-        const vector<ProjectileState>& projectiles = director.getSimulation().getProjectiles();
-        while ( _projectileViews.size() > projectiles.size() )
+        const vector<ProjectileState>& listProjectile = director.getSimulation().getProjectiles();
+        while ( _listProjectileView.size() > listProjectile.size() )
         {
-            _projectilePool.release( manager, _projectileViews.back() );
-            _projectileViews.pop_back();
+            _projectilePool.release( manager, _listProjectileView.back() );
+            _listProjectileView.pop_back();
         }
-        while ( _projectileViews.size() < projectiles.size() )
+        while ( _listProjectileView.size() < listProjectile.size() )
         {
             GameObject* const pObject = _projectilePool.acquire( manager, "MechArenaProjectile" );
             if ( pObject == nullptr )
                 return; // 프리팹을 읽지 못했다(오류는 풀이 남긴다) — 탄은 보이지 않아도 난다
-            _projectileViews.push_back( pObject->getHandle() );
+            _listProjectileView.push_back( pObject->getHandle() );
         }
         const LiveryDef* const pLivery = director.findPlayerLivery();
-        for ( size_t index = 0; index < projectiles.size(); ++index )
+        for ( size_t index = 0; index < listProjectile.size(); ++index )
         {
-            GameObject* const     pObject = manager.resolveGameObject( _projectileViews[index] );
+            GameObject* const     pObject = manager.resolveGameObject( _listProjectileView[index] );
             SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot != nullptr )
-                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( AbsolutePosition{ projectiles[index]._position } ) );
+                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( AbsolutePosition{ listProjectile[index]._position } ) );
             // 무기 모델이 없어 무기 색은 플레이어가 쏜 탄에 입힌다. 모습은 돌려 쓰므로 남의 탄에서는 뗀다.
             MeshComponent* const pMesh = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             if ( pMesh != nullptr )
             {
-                const bool bPlayerShot = projectiles[index]._owner.toIndex() == MechArenaGameModeComponent::kPlayer;
+                const bool bPlayerShot = listProjectile[index]._owner.toIndex() == MechArenaGameModeComponent::kPlayer;
                 tint( *pMesh, bPlayerShot && pLivery != nullptr ? &pLivery->_weaponColor : nullptr );
             }
         }

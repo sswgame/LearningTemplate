@@ -57,22 +57,22 @@ namespace
 /** @brief [InputUsersTest] 패드는 사용자 1 부터 받고 남으면 사용자 0 이 받는다. 지은 짝은 패드가 끊기거나 다른 패드가 먼저 나타나도 바뀌지 않는다 */
 SW_TEST_CASE( InputUsersTest, PadsPairWithUsersOnce )
 {
-    vector<InputUserDevices> users( 2 );
-    users[0]._bKeyboardMouse = SW_TRUE;
-    InputUserDevices::pairDevices( users, {} );
-    SW_EXPECT_FALSE( users[0]._padIndex.has_value() || users[1]._padIndex.has_value() );
+    vector<InputUserDevices> listUser( 2 );
+    listUser[0]._bKeyboardMouse = SW_TRUE;
+    InputUserDevices::pairDevices( listUser, {} );
+    SW_EXPECT_FALSE( listUser[0]._padIndex.has_value() || listUser[1]._padIndex.has_value() );
 
-    InputUserDevices::pairDevices( users, { 1u } );
-    SW_EXPECT_TRUE( users[1]._padIndex.has_value() && *users[1]._padIndex == 1u );
-    SW_EXPECT_FALSE( users[0]._padIndex.has_value() );
+    InputUserDevices::pairDevices( listUser, { 1u } );
+    SW_EXPECT_TRUE( listUser[1]._padIndex.has_value() && *listUser[1]._padIndex == 1u );
+    SW_EXPECT_FALSE( listUser[0]._padIndex.has_value() );
 
-    InputUserDevices::pairDevices( users, { 0u } ); // 1 번이 끊기고 0 번이 나타났다 — 사용자 1 의 짝은 남고 사용자 0 이 받는다
-    SW_EXPECT_EQUAL( 1u, *users[1]._padIndex );
-    SW_EXPECT_TRUE( users[0]._padIndex.has_value() && *users[0]._padIndex == 0u );
+    InputUserDevices::pairDevices( listUser, { 0u } ); // 1 번이 끊기고 0 번이 나타났다 — 사용자 1 의 짝은 남고 사용자 0 이 받는다
+    SW_EXPECT_EQUAL( 1u, *listUser[1]._padIndex );
+    SW_EXPECT_TRUE( listUser[0]._padIndex.has_value() && *listUser[0]._padIndex == 0u );
 
-    InputUserDevices::pairDevices( users, { 0u, 1u, 2u } ); // 모두 짝이 있다 — 남는 패드는 아무도 쓰지 않는다
-    SW_EXPECT_EQUAL( 0u, *users[0]._padIndex );
-    SW_EXPECT_EQUAL( 1u, *users[1]._padIndex );
+    InputUserDevices::pairDevices( listUser, { 0u, 1u, 2u } ); // 모두 짝이 있다 — 남는 패드는 아무도 쓰지 않는다
+    SW_EXPECT_EQUAL( 0u, *listUser[0]._padIndex );
+    SW_EXPECT_EQUAL( 1u, *listUser[1]._padIndex );
 }
 
 /** @brief [InputUsersTest] 로컬 멀티를 열면 키보드는 사용자 0 의 맵만, 패드는 짝지은 사용자의 맵만 읽는다. 닫으면 통합 맵이 다시 모두 읽고, 열린 채로 · 범위 밖은 거절한다 */

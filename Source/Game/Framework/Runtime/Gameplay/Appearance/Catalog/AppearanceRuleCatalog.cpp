@@ -28,8 +28,8 @@ namespace sw
                     return false; // 깨진 값 · 선언하지 않은 태그는 위 읽기가 보고서에 남겼다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
                 outCondition._target       = params._target; // 태그 조건에서만 쓰는 선택 이름
-                const bool  bBodyShape     = params._bodyShapes.empty() == false;
-                const bool  bBodyType      = params._bodyTypes.empty() == false;
+                const bool  bBodyShape     = params._listBodyShape.empty() == false;
+                const bool  bBodyType      = params._listBodyType.empty() == false;
                 const int32 predicateCount = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( bBodyShape ? 1 : 0 ) + ( bBodyType ? 1 : 0 );
                 const bool  bTargetUsed    = params._tag.has_value();
                 const bool  bTargetIgnored = outCondition._target.empty() == false && bTargetUsed == false;
@@ -68,7 +68,7 @@ namespace sw
                 else
                 {
                     question.append( bBodyShape ? "bodyShape(" : "bodyType(" );
-                    StringUtil::appendJoined( question, bBodyShape ? params._bodyShapes : params._bodyTypes, ", ", []( const hashed_string& name )
+                    StringUtil::appendJoined( question, bBodyShape ? params._listBodyShape : params._listBodyType, ", ", []( const hashed_string& name )
                     { return name.c_str(); } );
                     question.append( ')' );
                 }
@@ -167,7 +167,7 @@ namespace sw
                 outAction._part              = params._part;
                 outAction._section           = params._section;
                 outAction._name              = params._name;
-                const optional<float4> value = AppearanceMaterialValueDef::makeValue( params._values );
+                const optional<float4> value = AppearanceMaterialValueDef::makeValue( params._listValue );
                 if ( value.has_value() )
                     outAction._materialValue = *value;
                 else if ( bRead )
@@ -193,7 +193,7 @@ namespace sw
                 {
                     AppearanceRuleCondition condition;
                     if ( readCondition( node, condition, context, _source, _rule._id ) )
-                        _rule._conditions.push_back( condition );
+                        _rule._listCondition.push_back( condition );
                     return true;
                 }
                 template <ReadActionFunction pRead>
@@ -202,7 +202,7 @@ namespace sw
                     AppearanceRuleAction action;
                     const size_t         errorCountBefore = context.getIssues().size();
                     if ( pRead( node, action, context, _source, _rule._id ) )
-                        _rule._actions.push_back( action );
+                        _rule._listAction.push_back( action );
                     else if ( context.getIssues().size() == errorCountBefore )
                         context.addError( "Appearance.RuleActionAttributeMissing", "%#: rule '%#' <%#> is missing a required attribute", _source._path, _rule._id.c_str(), node.getName() );
                     return true;
@@ -215,8 +215,8 @@ namespace sw
                 AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, reader._source, context )._value;
                 if ( rule._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                using Element                        = XMLCatalogElement<RuleReader>;
-                static constexpr Element kElements[] = {
+                using Element                          = XMLCatalogElement<RuleReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&RuleReader::readWhen>( "When" ),
                     Element::of<&RuleReader::readAction<&readHide>>( "Hide" ),
                     Element::of<&RuleReader::readAction<&readVariant>>( "Variant" ),
@@ -227,8 +227,8 @@ namespace sw
                     Element::of<&RuleReader::readAction<&readOverrideSocket>>( "OverrideSocket" ),
                 };
                 RuleReader ruleReader{ rule, reader._source };
-                XMLElementReadResult::readChildren( ruleReader, node, context, kElements, reader._source ).relayTo( context );
-                if ( rule._actions.empty() )
+                XMLElementReadResult::readChildren( ruleReader, node, context, kArrElement, reader._source ).relayTo( context );
+                if ( rule._listAction.empty() )
                     context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", reader._source._path, rule._id.c_str() );
                 (void)GameDataXML::addUnique( rule, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
@@ -283,9 +283,9 @@ namespace sw
 
     bool AppearanceRuleCatalog::isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
     {
-        for ( const AppearanceRuleCondition& left : lhs._conditions )
+        for ( const AppearanceRuleCondition& left : lhs._listCondition )
         {
-            for ( const AppearanceRuleCondition& right : rhs._conditions )
+            for ( const AppearanceRuleCondition& right : rhs._listCondition )
             {
                 if ( left.isSameQuestion( right ) && left._bNegate != right._bNegate )
                     return true;
@@ -296,18 +296,18 @@ namespace sw
 
     void AppearanceRuleCatalog::reportConflicts( ValidationContext& context, const XMLSourceText& source ) const
     {
-        const vector<AppearanceRuleDef>& rules = _ruleCatalog.getAll();
-        for ( size_t lhsIndex = 0; lhsIndex < rules.size(); ++lhsIndex )
+        const vector<AppearanceRuleDef>& listRule = _ruleCatalog.getAll();
+        for ( size_t lhsIndex = 0; lhsIndex < listRule.size(); ++lhsIndex )
         {
-            for ( size_t rhsIndex = lhsIndex + 1; rhsIndex < rules.size(); ++rhsIndex )
+            for ( size_t rhsIndex = lhsIndex + 1; rhsIndex < listRule.size(); ++rhsIndex )
             {
-                const AppearanceRuleDef& lhs = rules[lhsIndex];
-                const AppearanceRuleDef& rhs = rules[rhsIndex];
+                const AppearanceRuleDef& lhs = listRule[lhsIndex];
+                const AppearanceRuleDef& rhs = listRule[rhsIndex];
                 if ( lhs._priority != rhs._priority || isExclusive( lhs, rhs ) )
                     continue;
-                for ( const AppearanceRuleAction& left : lhs._actions )
+                for ( const AppearanceRuleAction& left : lhs._listAction )
                 {
-                    for ( const AppearanceRuleAction& right : rhs._actions )
+                    for ( const AppearanceRuleAction& right : rhs._listAction )
                     {
                         const bool bConflict = left.isHide() == false && left.hasSameTarget( right ) && left.hasSameValue( right ) == false;
                         if ( bConflict )

@@ -22,7 +22,7 @@ namespace sw
             static constexpr int32 kMaskedByteCount = 6; ///< 가린 IPv6 가 남기는 앞 바이트(48 비트, `toMaskedString`)
 
             /** @brief 점 넷 IPv4 를 읽습니다. */
-            [[nodiscard]] static bool parseIpv4( string_view host, uint8 ( &outOctets )[NetAddress::kIpv4ByteCount] )
+            [[nodiscard]] static bool parseIpv4( string_view host, uint8 ( &outArrOctet )[NetAddress::kIpv4ByteCount] )
             {
                 size_t start = 0;
                 for ( int32 index = 0; index < NetAddress::kIpv4ByteCount; ++index )
@@ -37,8 +37,8 @@ namespace sw
                     const bool        bOctet  = bParsed && 0 <= value && value <= kMaxOctet;
                     if ( bOctet == false )
                         return false;
-                    outOctets[index] = static_cast<uint8>( value );
-                    start            = dot + 1;
+                    outArrOctet[index] = static_cast<uint8>( value );
+                    start              = dot + 1;
                 }
                 return true;
             }
@@ -57,10 +57,10 @@ namespace sw
                 return true;
             }
 
-            /** @brief `:` 로 나눈 묶음들을 앞에서부터 @p outGroups 에 담습니다(비었으면 0 개). 깨졌거나 @p maxCount 를 넘으면 false 입니다. */
-            [[nodiscard]] static bool parseGroupList( string_view text, int32 maxCount, vector<uint16>& outGroups )
+            /** @brief `:` 로 나눈 묶음들을 앞에서부터 @p outListGroup 에 담습니다(비었으면 0 개). 깨졌거나 @p maxCount 를 넘으면 false 입니다. */
+            [[nodiscard]] static bool parseGroupList( string_view text, int32 maxCount, vector<uint16>& outListGroup )
             {
-                outGroups.clear();
+                outListGroup.clear();
                 if ( text.empty() )
                     return true;
                 size_t start = 0;
@@ -68,10 +68,10 @@ namespace sw
                 {
                     const size_t colon = text.find( ':', start );
                     uint16       group = 0;
-                    if ( static_cast<int32>( outGroups.size() ) >= maxCount ||
+                    if ( static_cast<int32>( outListGroup.size() ) >= maxCount ||
                          parseGroup( text.substr( start, colon == string_view::npos ? string_view::npos : colon - start ), group ) == false )
                         return false;
-                    outGroups.push_back( group );
+                    outListGroup.push_back( group );
                     if ( colon == string_view::npos )
                         return true;
                     start = colon + 1;
@@ -79,35 +79,35 @@ namespace sw
             }
 
             /** @brief RFC 4291 의 IPv6 글(16 진 묶음과 `::` 하나)을 읽습니다. `::` 는 묶음 하나 이상을 줄인다. */
-            [[nodiscard]] static bool parseIpv6( string_view host, uint8 ( &outBytes )[NetAddress::kByteCount] )
+            [[nodiscard]] static bool parseIpv6( string_view host, uint8 ( &outArrByte )[NetAddress::kByteCount] )
             {
-                vector<uint16> heads;
-                vector<uint16> tails;
+                vector<uint16> listHead;
+                vector<uint16> listTail;
                 const size_t   gap = host.find( "::" );
                 if ( gap == string_view::npos )
                 {
-                    if ( parseGroupList( host, kGroupCount, heads ) == false || static_cast<int32>( heads.size() ) != kGroupCount )
+                    if ( parseGroupList( host, kGroupCount, listHead ) == false || static_cast<int32>( listHead.size() ) != kGroupCount )
                         return false;
                 }
                 else
                 {
-                    const bool bParsed = host.find( "::", gap + 1 ) == string_view::npos && parseGroupList( host.substr( 0, gap ), kGroupCount, heads ) &&
-                                         parseGroupList( host.substr( gap + 2 ), kGroupCount, tails );
-                    if ( bParsed == false || static_cast<int32>( heads.size() + tails.size() ) >= kGroupCount )
+                    const bool bParsed = host.find( "::", gap + 1 ) == string_view::npos && parseGroupList( host.substr( 0, gap ), kGroupCount, listHead ) &&
+                                         parseGroupList( host.substr( gap + 2 ), kGroupCount, listTail );
+                    if ( bParsed == false || static_cast<int32>( listHead.size() + listTail.size() ) >= kGroupCount )
                         return false;
                 }
-                uint16 groups[kGroupCount]{};
-                for ( size_t index = 0; index < heads.size(); ++index )
+                uint16 arrGroup[kGroupCount]{};
+                for ( size_t index = 0; index < listHead.size(); ++index )
                 {
-                    groups[index] = heads[index];
+                    arrGroup[index] = listHead[index];
                 }
-                for ( size_t index = 0; index < tails.size(); ++index )
+                for ( size_t index = 0; index < listTail.size(); ++index )
                 {
-                    groups[static_cast<size_t>( kGroupCount ) - tails.size() + index] = tails[index];
+                    arrGroup[static_cast<size_t>( kGroupCount ) - listTail.size() + index] = listTail[index];
                 }
                 for ( int32 index = 0; index < kGroupCount; ++index )
                 {
-                    ByteOrderCodec::writeUint16<ByteOrder::Big>( outBytes + static_cast<size_t>( index ) * sizeof( uint16 ), groups[index] );
+                    ByteOrderCodec::writeUint16<ByteOrder::Big>( outArrByte + static_cast<size_t>( index ) * sizeof( uint16 ), arrGroup[index] );
                 }
                 return true;
             }
@@ -119,11 +119,11 @@ namespace sw
             }
 
             /** @brief IPv6 주소 16 바이트를 RFC 5952 로 씁니다(소문자, 앞 0 없음, 0 이 둘 이상 이어진 가장 긴 첫 구간을 `::` 로). */
-            static void appendIpv6( const uint8 ( &byteArray )[NetAddress::kByteCount], string& outText )
+            static void appendIpv6( const uint8 ( &arrByte )[NetAddress::kByteCount], string& outText )
             {
-                uint16     groups[kGroupCount]{};
-                ByteReader reader( byteArray, sizeof( byteArray ) );
-                for ( uint16& group : groups )
+                uint16     arrGroup[kGroupCount]{};
+                ByteReader reader( arrByte, sizeof( arrByte ) );
+                for ( uint16& group : arrGroup )
                 {
                     group = reader.readUint16<ByteOrder::Big>();
                 }
@@ -131,13 +131,13 @@ namespace sw
                 int32 gapCount = 1;           // 0 하나는 줄이지 않는다
                 for ( int32 index = 0; index < kGroupCount; )
                 {
-                    if ( groups[index] != 0 )
+                    if ( arrGroup[index] != 0 )
                     {
                         ++index;
                         continue;
                     }
                     int32 end = index;
-                    while ( end < kGroupCount && groups[end] == 0 )
+                    while ( end < kGroupCount && arrGroup[end] == 0 )
                     {
                         ++end;
                     }
@@ -158,7 +158,7 @@ namespace sw
                     }
                     if ( index > 0 && index != gapStart + gapCount )
                         outText += ':';
-                    HexUtil::appendUint64Minimal( outText, groups[index] );
+                    HexUtil::appendUint64Minimal( outText, arrGroup[index] );
                 }
             }
         };
@@ -205,16 +205,16 @@ namespace sw
         const bool bIpv6 = parts._bIpv6Literal || parts._host.find( ':' ) != string_view::npos;
         if ( bIpv6 )
         {
-            uint8 byteArray[kByteCount]{};
-            if ( NetAddressInternal::parseIpv6( parts._host, byteArray ) == false )
+            uint8 arrByte[kByteCount]{};
+            if ( NetAddressInternal::parseIpv6( parts._host, arrByte ) == false )
                 return false;
-            outAddress = makeIpv6( byteArray, static_cast<uint16>( port ) ).toUnmapped();
+            outAddress = makeIpv6( arrByte, static_cast<uint16>( port ) ).toUnmapped();
             return true;
         }
-        uint8 octets[kIpv4ByteCount]{};
-        if ( NetAddressInternal::parseIpv4( parts._host, octets ) == false )
+        uint8 arrOctet[kIpv4ByteCount]{};
+        if ( NetAddressInternal::parseIpv4( parts._host, arrOctet ) == false )
             return false;
-        outAddress = make( octets[0], octets[1], octets[2], octets[3], static_cast<uint16>( port ) );
+        outAddress = make( arrOctet[0], arrOctet[1], arrOctet[2], arrOctet[3], static_cast<uint16>( port ) );
         return true;
     }
 
@@ -224,7 +224,7 @@ namespace sw
         if ( isIpv6() )
         {
             text += '[';
-            NetAddressInternal::appendIpv6( _byteArray, text );
+            NetAddressInternal::appendIpv6( _arrByte, text );
             text += "]:";
             StringUtil::appendNumber( text, _port );
             return text;
@@ -233,7 +233,7 @@ namespace sw
         {
             if ( index > 0 )
                 text += '.';
-            StringUtil::appendNumber( text, _byteArray[index] );
+            StringUtil::appendNumber( text, _arrByte[index] );
         }
         text += ':';
         StringUtil::appendNumber( text, _port );
@@ -246,12 +246,12 @@ namespace sw
         if ( isIpv6() )
         {
             // 앞 48 비트만 남기고 지운 주소를 쓴다 — 뒤 다섯 묶음이 0 이라 늘 `::` 로 끝난다.
-            uint8 maskedArray[kByteCount]{};
+            uint8 arrMasked[kByteCount]{};
             for ( int32 index = 0; index < NetAddressInternal::kMaskedByteCount; ++index )
             {
-                maskedArray[index] = _byteArray[index];
+                arrMasked[index] = _arrByte[index];
             }
-            NetAddressInternal::appendIpv6( maskedArray, text );
+            NetAddressInternal::appendIpv6( arrMasked, text );
             text += 'x';
             return text;
         }
@@ -268,7 +268,7 @@ namespace sw
         uint64 prefix = 0;
         for ( int32 index = 0; index < 8; ++index )
         {
-            prefix = ( prefix << 8 ) | _byteArray[index];
+            prefix = ( prefix << 8 ) | _arrByte[index];
         }
         return RandomMix::mix64( prefix ) | ( uint64{ 1 } << 63 );
     }

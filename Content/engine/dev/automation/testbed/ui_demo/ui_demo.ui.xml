@@ -88,12 +88,12 @@
 					</TextWidget>
 					<ComboBoxWidget _name="QualityCombo" _selectedIndex="2">
 						<_slot _sizeRule="Fill" _verticalAlignment="Center" />
-						<_choices>
+						<_listChoice>
 							<item>Low</item>
 							<item>Medium</item>
 							<item>High</item>
 							<item>Epic</item>
-						</_choices>
+						</_listChoice>
 					</ComboBoxWidget>
 				</BoxPanel>
 				<BoxPanel _spacing="12">

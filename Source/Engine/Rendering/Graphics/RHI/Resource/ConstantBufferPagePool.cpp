@@ -74,16 +74,16 @@ namespace sw
             return false;
         }
         // 끝난 구간 회수와 칸 할당을 한 잠금에 한다(쓰기마다 잠금 둘이던 것). RHI 호출(`releaseRHI`)만 잠금 밖이다.
-        vector<RetiredSlice>    readyList;
-        vector<RHIBufferHandle> closedPages;
+        vector<RetiredSlice>    listReady;
+        vector<RHIBufferHandle> listClosedPage;
         bool                    bNewPage = false;
         ConstantBufferSlot      slot;
         {
             ScopedLock<mutex> lock{ _mutex };
-            takeReadySlicesLocked( readyList, closedPages );
+            takeReadySlicesLocked( listReady, listClosedPage );
             slot = _allocator.allocate( size, bNewPage );
         }
-        releaseRHI( device, readyList, closedPages );
+        releaseRHI( device, listReady, listClosedPage );
         ConstantBufferPoolSlice written;
         const bool              bOpened = slot.isValid() ? openSlice( device, slot, bNewPage, written ) : openDedicated( device, size, written );
         if ( bOpened == false )
@@ -99,33 +99,33 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         ScopedLock<mutex>     lock{ _mutex };
-        _retiredList.push( slice._record, _frameFenceRing.getReuseKey() );
+        _listRetired.push( slice._record, _frameFenceRing.getReuseKey() );
     }
 
-    void ConstantBufferPagePool::takeReadySlicesLocked( vector<RetiredSlice>& outReadyList, vector<RHIBufferHandle>& outClosedPages )
+    void ConstantBufferPagePool::takeReadySlicesLocked( vector<RetiredSlice>& outListReady, vector<RHIBufferHandle>& outListClosedPage )
     {
         const uint64 watermark = _frameFenceRing.getReuseWatermark();
-        if ( _retiredList.countReady( watermark ) == 0 )
+        if ( _listRetired.countReady( watermark ) == 0 )
             return;
-        _retiredList.takeReady( watermark, outReadyList );
-        for ( const RetiredSlice& retired : outReadyList )
+        _listRetired.takeReady( watermark, outListReady );
+        for ( const RetiredSlice& retired : outListReady )
         {
             const RHIBufferHandle closedPage = retired._slot.isValid() ? releaseSlotLocked( retired._slot ) : RHIBufferHandle{ 0 };
             if ( closedPage != nullptr )
-                outClosedPages.push_back( closedPage );
+                outListClosedPage.push_back( closedPage );
         }
     }
 
-    void ConstantBufferPagePool::releaseRHI( IRHIDevice& device, const vector<RetiredSlice>& retiredList, const vector<RHIBufferHandle>& pages )
+    void ConstantBufferPagePool::releaseRHI( IRHIDevice& device, const vector<RetiredSlice>& listRetired, const vector<RHIBufferHandle>& listPage )
     {
-        for ( const RetiredSlice& retired : retiredList )
+        for ( const RetiredSlice& retired : listRetired )
         {
             if ( retired._descriptorIndex != kInvalidDescriptorIndex )
                 device.releaseBindlessIndex( retired._descriptorIndex );
             if ( retired._slot.isValid() == false )
                 device.releaseHandle( retired._range._buffer );
         }
-        for ( const RHIBufferHandle page : pages )
+        for ( const RHIBufferHandle page : listPage )
         {
             if ( page != nullptr )
                 device.releaseHandle( page );
@@ -134,15 +134,15 @@ namespace sw
 
     void ConstantBufferPagePool::releaseAllPages( IRHIDevice& device )
     {
-        vector<RetiredSlice>    retiredList;
-        vector<RHIBufferHandle> pages;
+        vector<RetiredSlice>    listRetired;
+        vector<RHIBufferHandle> listPage;
         {
             ScopedLock<mutex> lock{ _mutex };
-            _retiredList.takeAll( retiredList );
-            pages.swap( _pageBuffers );
+            _listRetired.takeAll( listRetired );
+            listPage.swap( _listPageBuffer );
             _allocator = ConstantBufferSlotAllocator{};
         }
-        releaseRHI( device, retiredList, pages );
+        releaseRHI( device, listRetired, listPage );
     }
 
     uint32 ConstantBufferPagePool::getOpenPageCount() const
@@ -168,14 +168,14 @@ namespace sw
                 return false;
             }
             ScopedLock<mutex> lock{ _mutex };
-            if ( _pageBuffers.size() <= slot._pageIndex )
-                _pageBuffers.resize( slot._pageIndex + 1u );
-            _pageBuffers[slot._pageIndex] = page;
+            if ( _listPageBuffer.size() <= slot._pageIndex )
+                _listPageBuffer.resize( slot._pageIndex + 1u );
+            _listPageBuffer[slot._pageIndex] = page;
         }
         else
         {
             ScopedLock<mutex> lock{ _mutex };
-            page = _pageBuffers[slot._pageIndex];
+            page = _listPageBuffer[slot._pageIndex];
         }
         const RHIBufferSlice    range{ page, slot._offset, slot._sizeBytes };
         const RHIBufferSRVIndex index = device.registerBindlessBufferSRV( range );
@@ -227,8 +227,8 @@ namespace sw
     {
         if ( _allocator.release( slot ) == false )
             return nullptr;
-        const RHIBufferHandle page    = _pageBuffers[slot._pageIndex];
-        _pageBuffers[slot._pageIndex] = nullptr;
+        const RHIBufferHandle page       = _listPageBuffer[slot._pageIndex];
+        _listPageBuffer[slot._pageIndex] = nullptr;
         return page;
     }
 } // namespace sw

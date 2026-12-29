@@ -84,15 +84,15 @@ namespace sw
         // 선언 순서의 거꾸로 놓인다 — 뷰 · 그룹이 먼저, 텍스처가 마지막이다(`destroyObjects` 도 같은 차례).
         WebGPUOwned<WGPUTexture>             _texture{};
         WebGPUOwned<WGPUTextureView>         _sampleView{};
-        vector<WebGPUOwned<WGPUTextureView>> _sliceViews{};
+        vector<WebGPUOwned<WGPUTextureView>> _listSliceView{};
 
         RHITextureDesc                        _desc{};
         WGPUTextureFormat                     _wgpuFormat{ WGPUTextureFormat_Undefined };
         unique_ptr<RHITextureTransferSerials> _pUploadSerials{};               ///< 첫 업로드 · 마지막 업로드 시리얼(등록 가능 판정 — 원자값이라 레코드가 움직여도 자리가 그대로이게 따로 둔다)
         WebGPUOwned<WGPUTexture>              _depthSampleTexture{};           ///< 셰이더가 읽는 깊이 텍스처의 R32 실수 사본(깊이가 아니거나 셰이더가 읽지 않으면 빈 칸). `_sampleView` 가 이 사본의 뷰다
-        vector<WebGPUOwned<WGPUTextureView>>  _depthCopyTargets{};             ///< 면마다 사본의 첨부 뷰(밉 0)
-        vector<WebGPUOwned<WGPUTextureView>>  _depthReadViews{};               ///< 면마다 원본의 깊이 측면 2D 뷰(밉 0) — 사본 패스가 읽는다
-        vector<WebGPUOwned<WGPUBindGroup>>    _depthCopyGroups{};              ///< 면마다 사본 패스의 그룹 0(`_depthReadViews` 하나)
+        vector<WebGPUOwned<WGPUTextureView>>  _listDepthCopyTarget{};          ///< 면마다 사본의 첨부 뷰(밉 0)
+        vector<WebGPUOwned<WGPUTextureView>>  _listDepthReadView{};            ///< 면마다 원본의 깊이 측면 2D 뷰(밉 0) — 사본 패스가 읽는다
+        vector<WebGPUOwned<WGPUBindGroup>>    _listDepthCopyGroup{};           ///< 면마다 사본 패스의 그룹 0(`_listDepthReadView` 하나)
         uint64                                _depthWriteCount{ 1 };           ///< 깊이 첨부로 연 패스 · 복사 대상이 된 횟수(처음은 1 — 첫 사본을 옮긴다)
         uint64                                _depthCopySourceWriteCount{ 0 }; ///< 사본이 담은 깊이의 쓰기 횟수 — `_depthWriteCount` 와 같으면 사본이 최신이라 다시 옮기지 않는다
 
@@ -101,7 +101,7 @@ namespace sw
         {
             const uint32 layers    = _desc._arraySize > 0 ? _desc._arraySize : 1u;
             const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, layers );
-            return ( slice < layers && viewIndex < _sliceViews.size() ) ? _sliceViews[viewIndex].get() : nullptr;
+            return ( slice < layers && viewIndex < _listSliceView.size() ) ? _listSliceView[viewIndex].get() : nullptr;
         }
 
         /**
@@ -109,10 +109,10 @@ namespace sw
          */
         void destroyObjects()
         {
-            _depthCopyGroups.clear();
-            _depthReadViews.clear();
-            _depthCopyTargets.clear();
-            _sliceViews.clear();
+            _listDepthCopyGroup.clear();
+            _listDepthReadView.clear();
+            _listDepthCopyTarget.clear();
+            _listSliceView.clear();
             _sampleView.reset();
             if ( _depthSampleTexture != nullptr )
                 wgpuTextureDestroy( _depthSampleTexture.get() );
@@ -142,7 +142,7 @@ namespace sw
         WebGPUOwned<WGPURenderPipeline>  _renderPipeline{};
         WebGPUOwned<WGPUComputePipeline> _computePipeline{};
         WebGPUOwned<WGPUBindGroupLayout> _groupLayout{}; ///< 셰이더가 자원을 하나도 쓰지 않으면 빈 칸이다(그룹을 걸지 않는다)
-        vector<WebGPUPipelineBinding>    _bindings{};
+        vector<WebGPUPipelineBinding>    _listBinding{};
         RHIVertexLayout                  _vertexLayout{};
         uint8                            _stencilRef{ 0 };
     };
@@ -152,7 +152,7 @@ namespace sw
     {
         WGPUBindGroup _group{ nullptr };
         uint32        _dynamicOffsetCount{ 0 };
-        uint32        _dynamicOffsets[WebGPUPipelineRecord::kMaxDynamicUniformBuffers]{};
+        uint32        _arrDynamicOffset[WebGPUPipelineRecord::kMaxDynamicUniformBuffers]{};
 
         /** @brief 같은 그룹을 같은 동적 오프셋으로 거는지입니다(열린 패스에 이미 건 것을 다시 걸지 않으려고 본다). */
         [[nodiscard]] bool isSame( const WebGPUBoundGroup& other ) const
@@ -161,7 +161,7 @@ namespace sw
                 return false;
             for ( uint32 index = 0; index < _dynamicOffsetCount; ++index )
             {
-                if ( _dynamicOffsets[index] != other._dynamicOffsets[index] )
+                if ( _arrDynamicOffset[index] != other._arrDynamicOffset[index] )
                     return false;
             }
             return true;
@@ -180,8 +180,8 @@ namespace sw
     public:
         WebGPUBindGroupCache();
 
-        /** @brief @p layout · @p entryList 의 그룹입니다. 없으면 지어 넣습니다(지은 그룹은 캐시가 가진다 — 부르는 쪽은 놓지 않는다). 짓지 못하면 nullptr 입니다. */
-        [[nodiscard]] WGPUBindGroup getOrCreate( WGPUDevice device, WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& entryList );
+        /** @brief @p layout · @p listEntry 의 그룹입니다. 없으면 지어 넣습니다(지은 그룹은 캐시가 가진다 — 부르는 쪽은 놓지 않는다). 짓지 못하면 nullptr 입니다. */
+        [[nodiscard]] WGPUBindGroup getOrCreate( WGPUDevice device, WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry );
         /** @brief 프레임을 넘깁니다 — `kRetireFrameCount` 프레임 동안 걸지 않은 그룹을 놓습니다. 기록한 커맨드는 그룹을 구현이 끝날 때까지 살린다(명세). */
         void beginFrame();
         /** @brief 지은 그룹을 모두 놓습니다(종료). */
@@ -192,7 +192,7 @@ namespace sw
         void recordReuse() { ++_hitCount; }
 
         /** @brief 항목 목록의 해시입니다(레이아웃 포함). 장치 없이 돌아 단위 테스트가 본다. */
-        [[nodiscard]] static uint64 makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& entryList );
+        [[nodiscard]] static uint64 makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry );
         /** @brief 두 항목 목록이 같은 자원을 같은 번호 · 범위로 거는지입니다(구조체 패딩을 비교하지 않으려고 칸마다 본다). */
         [[nodiscard]] static bool isSameEntryList( const vector<WGPUBindGroupEntry>& listA, const vector<WGPUBindGroupEntry>& listB );
 
@@ -208,14 +208,14 @@ namespace sw
         struct CachedGroup
         {
             WebGPUOwned<WGPUBindGroupLayout> _layout{};
-            vector<WGPUBindGroupEntry>       _entries{}; ///< 키(항목 값). 핸들은 `_refs` 가 참조를 하나씩 쥐고 있어 다른 객체로 다시 나가지 않는다
-            vector<EntryRef>                 _refs{};
+            vector<WGPUBindGroupEntry>       _listEntry{}; ///< 키(항목 값). 핸들은 `_listRef` 가 참조를 하나씩 쥐고 있어 다른 객체로 다시 나가지 않는다
+            vector<EntryRef>                 _listRef{};
             WebGPUOwned<WGPUBindGroup>       _group{};
             uint32                           _unusedFrameCount{ 0 }; ///< 걸지 않고 지난 프레임 수
         };
         static constexpr uint32 kRetireFrameCount = constant::render::kMaxFrameCountInFlight + 1;
 
-        unordered_map<uint64, vector<CachedGroup>> _groupMap;
+        unordered_map<uint64, vector<CachedGroup>> _mapGroup;
         uint32                                     _createdCount; ///< 이번 프레임에 지은 그룹 수(진단)
         uint32                                     _hitCount;     ///< 이번 프레임에 다시 건 수(진단)
         uint32                                     _generation;   ///< `getGeneration`
@@ -252,9 +252,9 @@ namespace sw
         atomic<uint8>           _bJobDone{ SW_TRUE }; ///< 빈 칸은 끝난 것이다(`RHIFrameFenceRing` 은 낸 적 없는 칸을 기다리지 않는다)
         atomic<uint32>          _pendingMapCount{ 0 };
         WebGPURHIDevice*        _pDevice{ nullptr };
-        vector<RHIBufferHandle> _mappedBuffers{}; ///< 이 프레임에 매핑하는 읽기 버퍼(콜백이 다 끝나면 "읽을 수 있음" 으로 적는다)
-        WGPUFuture              _jobDoneFuture{}; ///< 큐 완료 콜백의 퓨처 — 링이 차면 `wgpuInstanceWaitAny` 로 기다린다
-        vector<WGPUFuture>      _mapFutures{};    ///< 매핑 콜백의 퓨처(같은 대기)
+        vector<RHIBufferHandle> _listMappedBuffer{}; ///< 이 프레임에 매핑하는 읽기 버퍼(콜백이 다 끝나면 "읽을 수 있음" 으로 적는다)
+        WGPUFuture              _jobDoneFuture{};    ///< 큐 완료 콜백의 퓨처 — 링이 차면 `wgpuInstanceWaitAny` 로 기다린다
+        vector<WGPUFuture>      _listMapFuture{};    ///< 매핑 콜백의 퓨처(같은 대기)
 
         /** @brief 이 칸에 새 프레임을 겁니다. 칸의 앞 프레임은 끝났어야 합니다(링이 기다린다). 비운 뒤 "끝나지 않음" 으로 건다. */
         void arm( uint64 serial, WebGPURHIDevice* pDevice )
@@ -269,9 +269,9 @@ namespace sw
         {
             _bJobDone.store( SW_TRUE, std::memory_order_release );
             _pendingMapCount.store( 0, std::memory_order_release );
-            _mappedBuffers.clear();
+            _listMappedBuffer.clear();
             _jobDoneFuture = WGPUFuture{};
-            _mapFutures.clear();
+            _listMapFuture.clear();
         }
         /** @brief 큐 완료와 매핑이 모두 끝났는지 봅니다. */
         bool isDone() const { return _bJobDone.load( std::memory_order_acquire ) != SW_FALSE && _pendingMapCount.load( std::memory_order_acquire ) == 0; }
@@ -553,16 +553,16 @@ namespace sw
         /** @brief 종류 @p type · 용도 @p usage 의 버퍼를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
         RHIBufferHandle createBufferOfType( uint64 sizeBytes, uint32 elementSize, RHIBufferType type, WGPUBufferUsage usage, const void* pData, const utf8* pLabel );
         /**
-         * @brief 셰이더 꾸러미로 셰이더 모듈을 만들고, 그 WGSL 의 그룹 0 바인딩을 단계 @p stage 가 보는 레이아웃 항목으로 @p inoutLayoutEntries 에 더합니다(번호 오름차순).
+         * @brief 셰이더 꾸러미로 셰이더 모듈을 만들고, 그 WGSL 의 그룹 0 바인딩을 단계 @p stage 가 보는 레이아웃 항목으로 @p inoutListLayoutEntry 에 더합니다(번호 오름차순).
          * @details 다른 단계가 같은 번호를 이미 더했으면 보이는 단계만 합친다. 꾸러미가 아니거나, 선언을 읽지 못하거나, 두 단계의 선언이 다르면 오류를 남기고 nullptr 입니다.
          */
-        WebGPUOwned<WGPUShaderModule> createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& inoutLayoutEntries );
+        WebGPUOwned<WGPUShaderModule> createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& inoutListLayoutEntry );
         /**
-         * @brief @p layoutEntries 로 그룹 0 의 명시 레이아웃과 파이프라인 레이아웃을 짓고 @p inoutRecord 의 그룹 레이아웃 · 바인딩을 채웁니다. 항목이 없으면 nullptr 입니다(자동 레이아웃).
+         * @brief @p listLayoutEntry 로 그룹 0 의 명시 레이아웃과 파이프라인 레이아웃을 짓고 @p inoutRecord 의 그룹 레이아웃 · 바인딩을 채웁니다. 항목이 없으면 nullptr 입니다(자동 레이아웃).
          * @details 자동 레이아웃은 동적 오프셋을 켜지 못한다(https://www.w3.org/TR/webgpu/#default-pipeline-layout). 루트 상수 칸을 먼저, 나머지 상수 버퍼를 번호 차례로
          *          `kMaxDynamicUniformBuffers` 개까지 동적 오프셋으로 둔다. 돌려준 파이프라인 레이아웃은 소유 핸들이라 파이프라인을 만든 뒤 범위를 나가면 놓인다(파이프라인이 붙든다 — 명세).
          */
-        WebGPUOwned<WGPUPipelineLayout> createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& layoutEntries, const utf8* pLabel, WebGPUPipelineRecord& inoutRecord );
+        WebGPUOwned<WGPUPipelineLayout> createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& inoutRecord );
         /** @brief 전송 하나의 완료 표지를 큐에 넣고 시리얼을 받습니다. 표지는 지금까지 큐에 낸 일이 끝나면 켜진다(`wgpuQueueOnSubmittedWorkDone`). */
         [[nodiscard]] uint64 enqueueQueueFence();
         /** @brief 읽기 버퍼 매핑이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지(장치 · 시리얼을 든다)입니다. 패딩을 벗긴 바이트를 결과에 담는다. */
@@ -581,8 +581,8 @@ namespace sw
 
         WebGPUOwned<WGPUCommandEncoder>        _frameEncoder;
         uint8                                  _bFrameEncoderUsed{ SW_FALSE }; ///< 지금 프레임 인코더에 기록한 것이 있다
-        vector<WebGPUOwned<WGPUCommandBuffer>> _pendingCommandBuffers;
-        vector<WGPUCommandBuffer>              _submitScratchList; ///< `wgpuQueueSubmit` 이 받는 연속 배열(제출마다 다시 채운다 — 용량이 남는다)
+        vector<WebGPUOwned<WGPUCommandBuffer>> _listPendingCommandBuffer;
+        vector<WGPUCommandBuffer>              _listSubmitScratch; ///< `wgpuQueueSubmit` 이 받는 연속 배열(제출마다 다시 채운다 — 용량이 남는다)
 
         unique_ptr<WebGPURHICommandContext> _frameStreamContext;
 
@@ -593,7 +593,7 @@ namespace sw
         /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드 · 진단(`isBindlessIndexLive`)이라 읽기는 공유 잠금이다.
         RHIBindlessState<RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
 
-        WebGPUOwned<WGPUSampler>     _staticSamplers[shaderslot::kStaticSamplerArrayCount];
+        WebGPUOwned<WGPUSampler>     _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
         WebGPUOwned<WGPUTexture>     _defaultTexture;
         WebGPUOwned<WGPUTextureView> _defaultTextureView;
         WebGPUOwned<WGPUBuffer>      _defaultBuffer;
@@ -602,21 +602,21 @@ namespace sw
         WebGPUOwned<WGPUBindGroupLayout> _depthCopyGroupLayout; ///< 그 파이프라인의 그룹 0(깊이 텍스처 하나)
         WebGPUBindGroupCache             _bindGroupCache;
 
-        WebGPUOwned<WGPUQuerySet> _timestampQuerySet;                                 ///< `kMaxGPUTimestampSlot` 칸(켠 뒤 첫 프레임에 만든다)
-        WebGPUOwned<WGPUBuffer>   _timestampResolveBuffer;                            ///< QueryResolve | CopySrc — 풀이 결과를 되읽기 버퍼로 옮긴다
-        WebGPUTimestampReadback   _timestampReadbacks[RHIFrameFenceRing::kSlotCount]; ///< 칸마다 되읽기 버퍼(콜백 userdata 라 자리가 움직이지 않는 고정 배열)
+        WebGPUOwned<WGPUQuerySet> _timestampQuerySet;                                   ///< `kMaxGPUTimestampSlot` 칸(켠 뒤 첫 프레임에 만든다)
+        WebGPUOwned<WGPUBuffer>   _timestampResolveBuffer;                              ///< QueryResolve | CopySrc — 풀이 결과를 되읽기 버퍼로 옮긴다
+        WebGPUTimestampReadback   _arrTimestampReadback[RHIFrameFenceRing::kSlotCount]; ///< 칸마다 되읽기 버퍼(콜백 userdata 라 자리가 움직이지 않는 고정 배열)
 
-        vector<ConstantRing> _constantRings;
+        vector<ConstantRing> _listConstantRing;
         uint32               _activeRingIndex;
 
         RHITransferFenceQueue<unique_ptr<WebGPUTransferFence>> _transferQueue;
         RHIPendingReadbackTable<WebGPUTextureReadback>         _readbackTable;
-        vector<RHIBufferHandle>                                _queuedReadbackBuffers;
+        vector<RHIBufferHandle>                                _listQueuedReadbackBuffer;
 
         RHILiveCommandListTracker<WebGPURHICommandContext> _liveCommandLists;
 
         /// @brief 칸마다의 프레임 완료(`RHIFrameFenceRing::getSlot`). 콜백 userdata 라 자리가 움직이지 않는 고정 배열이다.
-        WebGPUFrameFence _frameFences[RHIFrameFenceRing::kSlotCount];
+        WebGPUFrameFence _arrFrameFence[RHIFrameFenceRing::kSlotCount];
 
         uint8 _bInitialized         : 1;
         uint8 _bTextureFormatsTier1 : 1; ///< rg16snorm 첨부 · 블렌드(`texture-formats-tier1`)

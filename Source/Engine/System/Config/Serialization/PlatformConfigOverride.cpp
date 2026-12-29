@@ -90,19 +90,19 @@ namespace sw
 
     bool PlatformConfigOverride::applyBaseFile( string_view layerJSON, const DiskPath& layerPath, string& outJSON )
     {
-        vector<JSONDocument> layers; // 자식부터
-        vector<DiskPath>     paths;
+        vector<JSONDocument> listLayer; // 자식부터
+        vector<DiskPath>     listPath;
         string               text{ layerJSON };
         DiskPath             path = layerPath;
         while ( true )
         {
-            JSONDocument& document = layers.emplace_back();
+            JSONDocument& document = listLayer.emplace_back();
             if ( document.parse( text, path.c_str() ) == false || document.getRoot().isObject() == false )
             {
                 SW_LOG_ERROR_ID( "Config.BaseLayerNotObject", "Config %#: not a JSON object", path.c_str() );
                 return false;
             }
-            paths.push_back( path );
+            listPath.push_back( path );
             const JSONValue baseValue = document.getRoot().get( kBaseKey );
             if ( baseValue.isValid() == false )
                 break;
@@ -116,7 +116,7 @@ namespace sw
             }
             // 깊이 상한은 따로 두지 않는다. 같은 파일을 두 번 지나면 순환 오류라 사슬은 파일 수를 넘지 못한다.
             // 상한을 설정 값(`_dataInheritanceMaxDepth`)으로 잡으면 그 값을 든 EngineConfig 도 이 길로 읽으므로 읽기가 자기 결과에 기댄다.
-            for ( const DiskPath& visited : paths )
+            for ( const DiskPath& visited : listPath )
             {
                 if ( visited.isSamePath( *basePath ) )
                 {
@@ -131,18 +131,18 @@ namespace sw
             }
             path = *basePath;
         }
-        if ( layers.size() == 1 )
+        if ( listLayer.size() == 1 )
         {
             outJSON = string( layerJSON );
             return true;
         }
         // 맨 위 조상에서 자식 쪽으로 덮는다. 객체 칸은 키마다 안으로 들어가고 그 밖은 자식이 이긴다(`apply` 와 같은 합치기).
-        const JSONValue mergedRoot = layers.back().getRoot();
-        for ( size_t index = layers.size() - 1; index-- > 0; )
+        const JSONValue mergedRoot = listLayer.back().getRoot();
+        for ( size_t index = listLayer.size() - 1; index-- > 0; )
         {
-            mergeMembers( mergedRoot, layers[index].getRoot(), kBaseKey );
+            mergeMembers( mergedRoot, listLayer[index].getRoot(), kBaseKey );
         }
-        expected<string> merged = layers.back().dump();
+        expected<string> merged = listLayer.back().dump();
         if ( merged.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Config.BaseNotWritable", "Config %#: the merged config could not be written: %#", layerPath.c_str(), merged.error() );

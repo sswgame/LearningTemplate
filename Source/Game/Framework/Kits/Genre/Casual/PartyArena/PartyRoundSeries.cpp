@@ -21,9 +21,9 @@ namespace sw
         RoundSeriesRules makeDefaultSettings()
         {
             RoundSeriesRules settings;
-            settings._placementPoints = { 3, 2, 1, 0 };
-            settings._winScore        = 5;
-            settings._tieRule         = RoundSeriesTieRule::SuddenDeath;
+            settings._listPlacementPoint = { 3, 2, 1, 0 };
+            settings._winScore           = 5;
+            settings._tieRule            = RoundSeriesTieRule::SuddenDeath;
             return settings;
         }
     } // namespace
@@ -41,7 +41,7 @@ namespace sw
         params._winScore = _seriesSettings._winScore;
         if ( root.overlayProperties( params, context ) == false )
             return XMLElementReadResult::makeFailed();
-        for ( const int32 point : params._placementPoints )
+        for ( const int32 point : params._listPlacementPoint )
         {
             if ( point < 0 )
             {
@@ -54,8 +54,8 @@ namespace sw
         if ( result.isLoaded() == false )
             return result;
         _seriesSettings._winScore = params._winScore;
-        if ( params._placementPoints.empty() == false )
-            _seriesSettings._placementPoints = std::move( params._placementPoints );
+        if ( params._listPlacementPoint.empty() == false )
+            _seriesSettings._listPlacementPoint = std::move( params._listPlacementPoint );
         return result;
     }
 

@@ -210,14 +210,14 @@ namespace sw
         const EstateRootDef&           getRoot() const { return _rootDef; }
         const EstateNodeDef*           findNode( const hashed_string& id ) const { return _nodeCatalog.find( id ); }
         const vector<EstateNodeDef>&   getNodes() const { return _nodeCatalog.getAll(); }
-        const vector<EstateLinkDef>&   getLinks() const { return _links; }
+        const vector<EstateLinkDef>&   getLinks() const { return _listLink; }
         const EstateWorkerDef*         findWorker( const hashed_string& id ) const { return _workerCatalog.find( id ); }
         const vector<EstateWorkerDef>& getWorkers() const { return _workerCatalog.getAll(); }
-        const vector<EstateFoodDef>&   getFoods() const { return _foods; }
-        const vector<EstateGoodDef>&   getGoods() const { return _goodList; }
+        const vector<EstateFoodDef>&   getFoods() const { return _listFood; }
+        const vector<EstateGoodDef>&   getGoods() const { return _listGood; }
         const EstateGoodDef*           findGood( const hashed_string& itemID ) const;
         const EstateJobDef*            findJob( const hashed_string& id ) const;
-        const vector<EstateJobDef>&    getJobs() const { return _jobs; }
+        const vector<EstateJobDef>&    getJobs() const { return _listJob; }
         const EstateTopicDef*          findTopic( const hashed_string& id ) const { return _topicCatalog.find( id ); }
         const EstatePersonDef*         findPerson( const hashed_string& id ) const { return _personCatalog.find( id ); }
         const vector<EstatePersonDef>& getPeople() const { return _personCatalog.getAll(); }
@@ -235,10 +235,10 @@ namespace sw
         GameCatalog<EstateWorkerDef>       _workerCatalog{ _elementRows.add<&EstateCatalog::_workerCatalog>( "Worker" ) };
         GameCatalog<EstateTopicDef>        _topicCatalog{ _elementRows.add<&EstateCatalog::_topicCatalog>( "Topic" ) };
         GameCatalog<EstatePersonDef>       _personCatalog{ _elementRows.add<&EstateCatalog::_personCatalog>( "Person" ) };
-        vector<EstateLinkDef>              _links{ _elementRows.add<&EstateCatalog::_links>( "Link" ) };
-        vector<EstateFoodDef>              _foods{ _elementRows.add<&EstateCatalog::_foods>( "Food" ) };
-        vector<EstateGoodDef>              _goodList{ _elementRows.add<&EstateCatalog::_goodList>( "Good" ) };
-        vector<EstateJobDef>               _jobs;
+        vector<EstateLinkDef>              _listLink{ _elementRows.add<&EstateCatalog::_listLink>( "Link" ) };
+        vector<EstateFoodDef>              _listFood{ _elementRows.add<&EstateCatalog::_listFood>( "Food" ) };
+        vector<EstateGoodDef>              _listGood{ _elementRows.add<&EstateCatalog::_listGood>( "Good" ) };
+        vector<EstateJobDef>               _listJob;
         EstateRootDef                      _rootDef;
     };
 

@@ -49,12 +49,12 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "recording input to %#", path );
             }
 
-            static DevCommandResult runRecord( const vector<string>& arguments )
+            static DevCommandResult runRecord( const vector<string>& listArgument )
             {
                 EditorScenarioRecordSubsystem& recorder = editor::EditorSubsystem::getSubsystem<EditorScenarioRecordSubsystem>();
-                if ( arguments.size() == 2 && arguments[0] == "start" )
-                    return start( recorder, arguments[1] );
-                if ( arguments.size() == 1 && arguments[0] == "stop" )
+                if ( listArgument.size() == 2 && listArgument[0] == "start" )
+                    return start( recorder, listArgument[1] );
+                if ( listArgument.size() == 1 && listArgument[0] == "stop" )
                     return recorder.stop();
                 return DevCommandFailure::invalidArguments();
             }

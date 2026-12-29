@@ -41,9 +41,9 @@ namespace
             craft._offset = float3{ 0.0f, 0.0f, 1.0f };
             craft._tags.addTag( "Activity.Craft"_tag );
             def._id = hashed_string( pID );
-            def._slots.push_back( left );
-            def._slots.push_back( right );
-            def._slots.push_back( craft );
+            def._listSlot.push_back( left );
+            def._listSlot.push_back( right );
+            def._listSlot.push_back( craft );
             return def;
         }
 
@@ -215,12 +215,12 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SW_EXPECT_FALSE( locator.releaseClaim( reservationID, *pFirst ) );
     SW_EXPECT_FALSE( locator.claimReserved( reservationID + 1, *pFirst ) ); // 모르는 예약
 
-    vector<ScheduleReservationSaveState> savedList;
-    locator.fillState( savedList );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, savedList.size() );
-    SW_EXPECT_EQUAL( scene.findFileID( pSmart->getOwner().getObjectID() ), savedList[0]._object._fileID ); // 런타임 id 가 아니라 파일 id 다
+    vector<ScheduleReservationSaveState> listSaved;
+    locator.fillState( listSaved );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
+    SW_EXPECT_EQUAL( scene.findFileID( pSmart->getOwner().getObjectID() ), listSaved[0]._object._fileID ); // 런타임 id 가 아니라 파일 id 다
     SmartObjectScheduleSlotProvider restored{ scene };
-    restored.restoreState( savedList );
+    restored.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored.getReservationCount() );
     ScheduleLocation restoredSpot;
     uint32           restoredID = 0;
@@ -229,7 +229,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
 
     manager.destroyGameObject( &pSmart->getOwner() );
     SmartObjectScheduleSlotProvider orphaned{ scene };
-    orphaned.restoreState( savedList );
+    orphaned.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 0 }, orphaned.getReservationCount() );
 }
 
@@ -243,9 +243,9 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     ScheduleLocation           spot;
     uint32           reservationID = 0;
     SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), spot, reservationID ) );
-    vector<ScheduleReservationSaveState> savedList;
-    locator.fillState( savedList );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, savedList.size() );
+    vector<ScheduleReservationSaveState> listSaved;
+    locator.fillState( listSaved );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
 
     // 다른 실행 — 저장할 때의 런타임 id 는 다른 벤치가 받고, 예약한 벤치는 새 id 를 받는다.
     Scene second( "SmartObjectSecondRun" );
@@ -256,11 +256,11 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     pOther->addComponent<SmartObjectComponent>()->setDefinition( Util::makeDefinition( "Bench" ) );
     SmartObjectComponent* pSecondBench = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
     second.rebindRestoredFileIDs( {
-        Scene::SavedFileID{ pSecondBench->getOwner().getObjectID(), savedList[0]._object._fileID }
+        Scene::SavedFileID{ pSecondBench->getOwner().getObjectID(), listSaved[0]._object._fileID }
     } );
 
     SmartObjectScheduleSlotProvider restored{ second };
-    restored.restoreState( savedList );
+    restored.restoreState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, restored.getReservationCount() );
     ScheduleLocation restoredSpot;
     uint32           restoredID = 0;
@@ -270,8 +270,8 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
 
     second.setSourcePath( "" );
     SW_EXPECT_LOG( "SmartObject.ReservationHasNoIdentity" );
-    restored.fillState( savedList );
-    SW_EXPECT_TRUE( savedList.empty() );
+    restored.fillState( listSaved );
+    SW_EXPECT_TRUE( listSaved.empty() );
 }
 
 /**
@@ -304,19 +304,19 @@ SW_TEST_CASE( SmartObjectTest, ReservationOutlivesAnUnloadedObject )
     SW_EXPECT_NEAR( spot._position._x, heldSpot._position._x, 1.0e-4f ); // 예약할 때의 자리로 답한다
     SW_EXPECT_FALSE( locator.claimReserved( reservationID, *pFirst ) );  // 오브젝트가 없는 동안은 점유하지 못한다
 
-    vector<ScheduleReservationSaveState> savedList;
-    locator.fillState( savedList );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, savedList.size() );
-    SW_EXPECT_EQUAL( fileID, savedList[0]._object._fileID );
+    vector<ScheduleReservationSaveState> listSaved;
+    locator.fillState( listSaved );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
+    SW_EXPECT_EQUAL( fileID, listSaved[0]._object._fileID );
     SmartObjectScheduleSlotProvider restored{ scene };
-    restored.restoreState( savedList );
+    restored.restoreState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, restored.getReservationCount() ); // 내려간 오브젝트의 예약을 버리지 않는다
 
     // 자리를 적지 않은 저장은 버린다 — 기본값(원점)으로 답하면 NPC 가 원점으로 간다.
-    vector<ScheduleReservationSaveState> noPositionList = savedList;
-    noPositionList[0]._position.reset();
+    vector<ScheduleReservationSaveState> listNoPosition = listSaved;
+    listNoPosition[0]._position.reset();
     SmartObjectScheduleSlotProvider withoutPosition{ scene };
-    withoutPosition.restoreState( noPositionList );
+    withoutPosition.restoreState( listNoPosition );
     SW_EXPECT_EQUAL( size_t{ 0 }, withoutPosition.getReservationCount() );
 
     // 셀이 다시 오른다 — 같은 파일 id 의 새 오브젝트(새 런타임 id)다.

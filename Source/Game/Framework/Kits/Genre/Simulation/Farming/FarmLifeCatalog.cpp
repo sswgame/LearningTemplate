@@ -15,13 +15,13 @@ namespace sw
     XMLElementReadResult FarmLifeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 기반(`XMLCatalog`)이 새 값에 읽고 통과해야 옮기므로 여기서 비우지 않는다.
-        using Element                        = XMLCatalogElement<FarmLifeCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<FarmLifeCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&FarmLifeCatalog::loadMine>( "Mine" ),
             Element::of<&FarmLifeCatalog::loadFamily>( "Family" ),
             Element::of<&FarmLifeCatalog::loadProject>( "Project" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
     bool FarmLifeCatalog::loadMine( const XMLNode& node, ValidationContext& context )

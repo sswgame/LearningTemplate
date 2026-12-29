@@ -51,8 +51,8 @@ namespace sw
 
         /** @brief 서버 — 사라진 것의 칸을 비우고, 새로 놓인 것에 칸을 주고, 놓인 것을 모두 이번 틱에 올립니다. 칸이 모자라면 오류를 한 번 남기고, 넘은 것은 칸이 빌 때까지 보이지 않습니다. */
         void publish( GameObjectManager& manager, HubPawnNetSession& session );
-        /** @brief 클라이언트 — 보이는 복제 객체 @p visibleNetObjectIDs(오름차순) 에 맞춰 모습을 세우고 거둡니다. */
-        void applyVisible( GameObjectManager& manager, const ReplicationClient& client, const vector<uint32>& visibleNetObjectIDs );
+        /** @brief 클라이언트 — 보이는 복제 객체 @p listVisibleNetObjectID(오름차순) 에 맞춰 모습을 세우고 거둡니다. */
+        void applyVisible( GameObjectManager& manager, const ReplicationClient& client, const vector<uint32>& listVisibleNetObjectID );
         /** @brief 클라이언트 — 씬 자리 @p localPosition 에서 가장 가까운 것의 서버 이름입니다. 보이는 것이 없으면 nullptr 입니다. */
         const string* findNearestName( const GameObjectManager& manager, const float3& localPosition ) const;
         /** @brief 클라이언트가 세운 모습을 없애고 칸을 모두 비웁니다. */
@@ -81,7 +81,7 @@ namespace sw
         void spawnRemote( GameObjectManager& manager, const HubPickupState& state, RemotePickup& outRemote ) const;
 
     private:
-        vector<ServerSlot>            _slots;
+        vector<ServerSlot>            _listSlot;
         RemotePawnTable<RemotePickup> _remoteTable;
         vector<uint8>                 _bytesScratch;
         uint8                         _bOverflowReported;

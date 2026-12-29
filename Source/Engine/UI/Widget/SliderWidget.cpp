@@ -30,7 +30,7 @@ namespace sw
 
     struct SliderWidget::BoundProperty
     {
-        static constexpr WidgetPropertyDirty kRows[] = {
+        static constexpr WidgetPropertyDirty kArrRow[] = {
             {SW_PROPERTY_NAME_TEXT( SliderWidget,    _value ), SliderWidgetInternal::kPaintDirty},
             {SW_PROPERTY_NAME_TEXT( SliderWidget, _minValue ), SliderWidgetInternal::kPaintDirty},
             {SW_PROPERTY_NAME_TEXT( SliderWidget, _maxValue ), SliderWidgetInternal::kPaintDirty},
@@ -40,7 +40,7 @@ namespace sw
 
     struct ProgressBarWidget::BoundProperty
     {
-        static constexpr WidgetPropertyDirty kRows[] = {
+        static constexpr WidgetPropertyDirty kArrRow[] = {
             {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,         _percent ), SliderWidgetInternal::kPaintDirty},
             {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,       _fillColor ), SliderWidgetInternal::kPaintDirty},
             {SW_PROPERTY_NAME_TEXT( ProgressBarWidget, _backgroundColor ), SliderWidgetInternal::kPaintDirty}
@@ -120,7 +120,7 @@ namespace sw
 
     void SliderWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kRows, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );
@@ -263,7 +263,7 @@ namespace sw
 
     void ProgressBarWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kRows, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );

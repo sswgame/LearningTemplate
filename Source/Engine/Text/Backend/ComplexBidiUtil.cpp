@@ -37,19 +37,19 @@ namespace sw
         };
     } // namespace
 
-    void ComplexBidiUtil::resolveLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels )
+    void ComplexBidiUtil::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
     {
         const uint8 paragraphLevel = TextBidi::getParagraphLevel( paragraphDirection );
-        outLevels.assign( codepoints.size(), paragraphLevel );
-        if ( codepoints.empty() )
+        outListLevel.assign( listCodepoint.size(), paragraphLevel );
+        if ( listCodepoint.empty() )
             return;
 
         ComplexBidiUtilInternal::installAllocator();
         // 코드 포인트 열을 UTF-32 로 넘기면 SheenBidi 의 위치가 곧 코드 포인트 번호다(바이트 위치로 바꿀 일이 없다).
         SBCodepointSequence sequence{};
         sequence.stringEncoding  = SBStringEncodingUTF32;
-        sequence.stringBuffer    = const_cast<uint32*>( codepoints.data() );
-        sequence.stringLength    = static_cast<SBUInteger>( codepoints.size() );
+        sequence.stringBuffer    = const_cast<uint32*>( listCodepoint.data() );
+        sequence.stringLength    = static_cast<SBUInteger>( listCodepoint.size() );
         SBAlgorithmRef algorithm = SBAlgorithmCreate( &sequence );
         const SBLevel  baseLevel = static_cast<SBLevel>( paragraphLevel );
 
@@ -62,7 +62,7 @@ namespace sw
             const SBLevel*   pLevel    = SBParagraphGetLevelsPtr( paragraph );
             for ( SBUInteger index = 0; index < length; ++index )
             {
-                outLevels[static_cast<size_t>( offset + index )] = static_cast<uint8>( pLevel[index] );
+                outListLevel[static_cast<size_t>( offset + index )] = static_cast<uint8>( pLevel[index] );
             }
             SBParagraphRelease( paragraph );
             SW_ASSERT( length > 0 ); // 문단은 적어도 한 코드 포인트다 — 아니면 이 반복이 끝나지 않는다

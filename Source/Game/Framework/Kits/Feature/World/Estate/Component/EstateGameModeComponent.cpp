@@ -69,7 +69,7 @@ namespace sw
     int32 EstateGameModeComponent::findTownStock( const hashed_string& town ) const
     {
         int32 count = 0;
-        for ( const EstateStock& stock : _state._stocks )
+        for ( const EstateStock& stock : _state._listStock )
         {
             if ( stock._town == town )
                 count += stock._count;
@@ -80,7 +80,7 @@ namespace sw
     int32 EstateGameModeComponent::findStock( const hashed_string& item ) const
     {
         int32 count = 0;
-        for ( const EstateStock& stock : _state._stocks )
+        for ( const EstateStock& stock : _state._listStock )
         {
             if ( stock._item == item )
                 count += stock._count;
@@ -90,7 +90,7 @@ namespace sw
 
     optional<int32> EstateGameModeComponent::findWorkerStamina( const hashed_string& worker ) const
     {
-        const EstateHiredWorker* const pHired = VectorUtil::findBy<&EstateHiredWorker::_worker>( _state._hires, worker );
+        const EstateHiredWorker* const pHired = VectorUtil::findBy<&EstateHiredWorker::_worker>( _state._listHire, worker );
         if ( pHired == nullptr )
             return nullopt;
         return pHired->_stamina;

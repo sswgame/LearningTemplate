@@ -41,7 +41,7 @@ namespace sw
         };
     } // namespace
 
-    void NavAgentCrowdSync::syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& runtimes )
+    void NavAgentCrowdSync::syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& listRuntime )
     {
         using Internal                                = NavAgentCrowdSyncInternal;
         GameObject&                   owner           = agent.getOwner();
@@ -74,9 +74,9 @@ namespace sw
                 agent._moveStatus = NavMoveStatus::Failed;
                 return;
             }
-            for ( size_t runtimeIndex = 0; runtimeIndex < runtimes.size(); ++runtimeIndex )
+            for ( size_t runtimeIndex = 0; runtimeIndex < listRuntime.size(); ++runtimeIndex )
             {
-                if ( runtimes[runtimeIndex].get() == &runtime )
+                if ( listRuntime[runtimeIndex].get() == &runtime )
                     agent._crowdIndex = static_cast<uint32>( runtimeIndex );
             }
             agent._writtenPosition = currentPosition;
@@ -335,7 +335,7 @@ namespace sw
         io.value( _pendingWarp );
         io.enumValue( _outsideMove );
         io.value( _routeTarget );
-        io.list( _routePoints, sizeof( float3 ), [&io]( float3& point )
+        io.list( _listRoutePoint, sizeof( float3 ), [&io]( float3& point )
         { io.value( point ); } );
     }
 
@@ -360,9 +360,9 @@ namespace sw
         outState._bVirtualMove       = agent._bVirtualMove == SW_TRUE;
         outState._bVirtualOverLoaded = agent._bVirtualOverLoaded == SW_TRUE;
         outState._routeTarget        = origin.toAbsolute( agent._routeTarget );
-        for ( const float3& point : agent._routePoints )
+        for ( const float3& point : agent._listRoutePoint )
         {
-            outState._routePoints.push_back( origin.toAbsolute( point ) );
+            outState._listRoutePoint.push_back( origin.toAbsolute( point ) );
         }
         // 뜬 때 아직 다음 갱신을 기다리는 요청 — 싣지 않으면 기록 쪽만 한다.
         outState._bDestinationDirty = agent._bDestinationDirty == SW_TRUE;
@@ -403,10 +403,10 @@ namespace sw
         agent._bVirtualMove               = state._bVirtualMove ? SW_TRUE : SW_FALSE;
         agent._bVirtualOverLoaded         = state._bVirtualOverLoaded ? SW_TRUE : SW_FALSE;
         agent._routeTarget                = origin.toLocal( state._routeTarget );
-        agent._routePoints.clear();
-        for ( const float3& point : state._routePoints )
+        agent._listRoutePoint.clear();
+        for ( const float3& point : state._listRoutePoint )
         {
-            agent._routePoints.push_back( origin.toLocal( point ) );
+            agent._listRoutePoint.push_back( origin.toLocal( point ) );
         }
         // 다시 세운 주인(감독의 적)이 건 순간이동 · 목적지 요청은 키의 상태가 덮는다. 군중 바이트가 없으면 군중에 넣을 때 목적지에서 경로를 찾는다.
         agent._bWarpPending       = state._bWarpPending ? SW_TRUE : SW_FALSE;

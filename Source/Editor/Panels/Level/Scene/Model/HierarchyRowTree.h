@@ -36,7 +36,7 @@ namespace sw::editor
          * @brief 씬에 있는 컴포넌트 종류 이름을 이름순 · 겹침 없이 모읍니다. 형식 필터 목록(`t:<종류>`)이 씁니다.
          * @details 고를 종류를 표로 두지 않고 씬에서 모은다 — 유니티 계층 창의 형식 검색처럼 지금 씬에 있는 것만 보이고, 게임이 더한 컴포넌트도 바로 든다.
          */
-        static void collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outNames );
+        static void collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName );
         /** @brief 검색어가 형식 필터(`t:<종류>`)이면 종류 이름(빈 글일 수 있다)을, 아니면 없음을 돌려줍니다. */
         [[nodiscard]] static optional<string_view> findTypeFilter( string_view filter );
     };
@@ -101,7 +101,7 @@ namespace sw::editor
         /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
         bool isRowVisible( const GameObject* pObject ) const;
         /** @brief 편 행입니다(위에서 아래 순서). */
-        const vector<HierarchyTreeRow>& getRows() const { return _rows; }
+        const vector<HierarchyTreeRow>& getRows() const { return _listRow; }
         /** @brief 필터를 지난 루트 수입니다(숨길 루트 제외). */
         uint32 getVisibleRootCount() const { return _visibleRootCount; }
         /** @brief 필터가 켜져 있으면 true 입니다(지을 때의 글). */
@@ -125,9 +125,9 @@ namespace sw::editor
         /** @brief @p objectID 의 오브젝트 행 번호(편 목록 안)입니다. 없으면 없음입니다. */
         [[nodiscard]] optional<uint32> findRowOfObject( uint64 objectID ) const;
         /** @brief 오브젝트 행의 id 를 위에서 아래 순서로 모읍니다(범위 선택 · 모두 선택 · 위아래 이동). 접힌 자식은 빠진다(유니티와 같다). */
-        void collectObjectRowIDs( vector<uint64>& outIDs ) const;
+        void collectObjectRowIDs( vector<uint64>& outListID ) const;
         /** @brief @p row 행 위의 오브젝트 행 수입니다(@p row 가 행 수면 전체 오브젝트 행 수). 나머지 행은 컴포넌트 행이다. */
-        uint32 countObjectRowsBefore( uint32 row ) const { return row < _rows.size() ? _rows[row]._objectRowsBefore : _objectRowCount; }
+        uint32 countObjectRowsBefore( uint32 row ) const { return row < _listRow.size() ? _listRow[row]._objectRowsBefore : _objectRowCount; }
         /** @brief @p row 행의 위쪽 높이 위치입니다(트리 맨 위부터, @p row 가 행 수면 마지막 행의 아래 끝). */
         float32 computeRowOffset( uint32 row, const HierarchyRowMetrics& stride ) const;
         /** @brief 높이 위치 @p offset 에 놓인 행 번호입니다(위치가 첫 행 위면 0, 끝 아래면 마지막 행). 행이 없으면 0 입니다. 이분 탐색이다. */
@@ -145,21 +145,21 @@ namespace sw::editor
 
     private:
         // 루트 · 필터
-        vector<GameObject*>                     _roots;            ///< 형제 순서의 루트(삭제 대기 제외). 지을 때의 구조 세대에서만 유효해 `rebuildRows` 만 읽는다
-        unordered_set<uint64>                   _filterMatchIDSet; ///< 자기나 후손이 필터에 걸린 오브젝트 id. 필터가 꺼져 있으면 비어 있다
-        fixed_string<constant::buffer::kMax128> _filterText;       ///< 지을 때의 필터 글
-        const GameObjectManager*                _pManager;         ///< 지을 때의 매니저
+        vector<GameObject*>                     _listRoot;            ///< 형제 순서의 루트(삭제 대기 제외). 지을 때의 구조 세대에서만 유효해 `rebuildRows` 만 읽는다
+        unordered_set<uint64>                   _uniqueFilterMatchID; ///< 자기나 후손이 필터에 걸린 오브젝트 id. 필터가 꺼져 있으면 비어 있다
+        fixed_string<constant::buffer::kMax128> _filterText;          ///< 지을 때의 필터 글
+        const GameObjectManager*                _pManager;            ///< 지을 때의 매니저
         uint64                                  _structureGeneration;
         uint64                                  _tagGeneration;
         uint64                                  _hiddenRootID; ///< 지을 때 뺀 루트(에디터 카메라)
         uint32                                  _rebuildCount; ///< 다시 지은 횟수(감시 값 `Editor.HierarchyRowRebuildCount`)
 
         // 펼침 · 편 행
-        unordered_set<uint64>    _expandedObjectIDSet;    ///< 펼친 오브젝트 id
-        unordered_set<uint64>    _expandedComponentIDSet; ///< 펼친 씬 컴포넌트 id
-        vector<HierarchyTreeRow> _rows;                   ///< 편 행(위에서 아래)
-        uint32                   _objectRowCount;         ///< 편 행 중 오브젝트 행 수
-        uint32                   _visibleRootCount;       ///< 필터를 지난 루트 수
+        unordered_set<uint64>    _uniqueExpandedObjectID;    ///< 펼친 오브젝트 id
+        unordered_set<uint64>    _uniqueExpandedComponentID; ///< 펼친 씬 컴포넌트 id
+        vector<HierarchyTreeRow> _listRow;                   ///< 편 행(위에서 아래)
+        uint32                   _objectRowCount;            ///< 편 행 중 오브젝트 행 수
+        uint32                   _visibleRootCount;          ///< 필터를 지난 루트 수
         uint8                    _bFilterActive : 1;
         uint8                    _bRowsDirty    : 1; ///< 펼침이 바뀌어 행을 다시 펴야 한다
     };

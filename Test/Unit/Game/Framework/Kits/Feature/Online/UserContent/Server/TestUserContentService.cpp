@@ -50,7 +50,7 @@ namespace
     UserContentKitConfig makeConfig()
     {
         UserContentKitConfig config;
-        config._types.push_back( kType );
+        config._listType.push_back( kType );
         config._maxContentBytes      = kMaxBytes;
         config._maxContentPerAccount = 4;
         config._uploadLimit          = 8;
@@ -60,7 +60,7 @@ namespace
         config._reportedTTL._expireAfterDays   = 90;
         config._reportedTTL._maxScanPerSweep   = 100;
         config._reportedTTL._maxDeletePerSweep = 100;
-        config._hiddenAuthorSanctions.push_back( ServiceSanctionType::Ban );
+        config._listHiddenAuthorSanction.push_back( ServiceSanctionType::Ban );
         return config;
     }
 
@@ -180,10 +180,10 @@ SW_TEST_CASE( UserContentServiceTest, ContentIsSharedAcrossAccounts )
     const string contentKey = uploaded._reply._contentKey;
 
     const OnlineResult<UserContentListReply> listed = fixture.list( fixture._strangerClient );
-    SW_REQUIRE_TRUE( listed.isOk() && listed._reply._contents.size() == 1 );
-    SW_EXPECT_EQUAL( contentKey, listed._reply._contents[0]._contentKey );
-    SW_EXPECT_EQUAL( string( kAuthorName ), listed._reply._contents[0]._authorName );
-    SW_EXPECT_TRUE( listed._reply._contents[0]._bMine == SW_FALSE );
+    SW_REQUIRE_TRUE( listed.isOk() && listed._reply._listContent.size() == 1 );
+    SW_EXPECT_EQUAL( contentKey, listed._reply._listContent[0]._contentKey );
+    SW_EXPECT_EQUAL( string( kAuthorName ), listed._reply._listContent[0]._authorName );
+    SW_EXPECT_TRUE( listed._reply._listContent[0]._bMine == SW_FALSE );
     SW_EXPECT_TRUE( fixture._strangerClient.getViews().size() == 1 );
 
     const OnlineResult<UserContentDownloadReply> fetched = fixture.call<UserContentDownloadMethod>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) );
@@ -259,16 +259,16 @@ SW_TEST_CASE( UserContentServiceTest, BannedAuthorsContentIsHidden )
 {
     UserContentFixture fixture( makeConfig() );
     const string       contentKey = fixture.upload( fixture._authorClient )._reply._contentKey;
-    SW_REQUIRE_TRUE( fixture.list( fixture._strangerClient )._reply._contents.size() == 1 );
+    SW_REQUIRE_TRUE( fixture.list( fixture._strangerClient )._reply._listContent.size() == 1 );
 
     ServiceSanctionState banned;
-    banned._untilByType[ServiceSanctionType::Ban] = ServiceSanctionState::kPermanent;
+    banned._arrUntilByType[ServiceSanctionType::Ban] = ServiceSanctionState::kPermanent;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kAuthor, banned );
     SW_REQUIRE_TRUE( fixture._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
     const OnlineResult<UserContentListReply> listed = fixture.list( fixture._strangerClient );
-    SW_EXPECT_TRUE( listed.isOk() && listed._reply._contents.empty() );
+    SW_EXPECT_TRUE( listed.isOk() && listed._reply._listContent.empty() );
     SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentDownloadMethod>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
     SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
 }
@@ -306,17 +306,17 @@ SW_TEST_CASE( UserContentServiceTest, BrokenSettingsAreRefused )
     UserContentService    service;
 
     UserContentKitConfig noType = makeConfig();
-    noType._types.clear();
+    noType._listType.clear();
     SW_EXPECT_LOG( "UserContentService.SettingsMissing" );
     SW_EXPECT_FALSE( service.initialize( store, noType, nullptr, metricRegistry ) );
 
     UserContentKitConfig badType = makeConfig();
-    badType._types.push_back( "Voxel Island" );
+    badType._listType.push_back( "Voxel Island" );
     SW_EXPECT_LOG( "UserContentService.TypeInvalid" );
     SW_EXPECT_FALSE( service.initialize( store, badType, nullptr, metricRegistry ) );
 
     UserContentKitConfig badSanction = makeConfig();
-    badSanction._hiddenAuthorSanctions.push_back( ServiceSanctionType::Count );
+    badSanction._listHiddenAuthorSanction.push_back( ServiceSanctionType::Count );
     SW_EXPECT_LOG( "UserContentService.SanctionInvalid" );
     SW_EXPECT_FALSE( service.initialize( store, badSanction, nullptr, metricRegistry ) );
 

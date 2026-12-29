@@ -26,7 +26,7 @@ namespace sw
         uint32        _firstLevel{ 0 }; ///< 처음 쓰는(쓰기 또는 읽기) 패스의 레벨
         uint32        _lastLevel{ 0 };  ///< 마지막으로 쓰는 패스의 레벨
         uint8         _bPlaceable{ 0 }; ///< 서술이 다른 첨부와 힙 바이트를 나눌 수 있다 — 프레임의 첫 쓰기가 지우기(`_loadOp` Clear)이고 RW 가 아니다
-        /// 파이프라인 선언 첨부 목록에서 이 첨부의 번호입니다. 계획이 후보를 그대로 싣는다(`_placeables` 의 소비자가 이름으로 선언 목록을 찾지 않는다).
+        /// 파이프라인 선언 첨부 목록에서 이 첨부의 번호입니다. 계획이 후보를 그대로 싣는다(`_listPlaceable` 의 소비자가 이름으로 선언 목록을 찾지 않는다).
         uint32 _attachmentIndex{ 0 };
     };
 
@@ -51,26 +51,26 @@ namespace sw
          * @details 같은 서술 키 안에서 첫 레벨 순으로(같으면 목록 순으로) 보며, 마지막 레벨이 이 후보의 첫 레벨보다 작은 칸을 다시 쓴다.
          *          결과는 입력 순서에 따라 결정적이다(같은 파이프라인이면 같은 계획 — 뷰마다 · 프레임마다 같다).
          */
-        static RenderGraphAliasPlan make( const vector<RenderGraphAliasCandidate>& candidates );
+        static RenderGraphAliasPlan make( const vector<RenderGraphAliasCandidate>& listCandidate );
         /**
-         * @brief @p joins 으로 이어진 후보들을 한 묶음으로 보고, 묶음의 모든 후보에 묶음 전체의 레벨 구간(가장 이른 첫 레벨 · 가장 늦은 끝 레벨)을 줍니다.
+         * @brief @p listJoin 으로 이어진 후보들을 한 묶음으로 보고, 묶음의 모든 후보에 묶음 전체의 레벨 구간(가장 이른 첫 레벨 · 가장 늦은 끝 레벨)을 줍니다.
          * @details 짝마다 둘만 맞추면 사슬(A ← B ← C)에서 A 가 C 의 끝을 받지 못한다 — 묶음을 union-find 로 모은 뒤 한 번에 맞춘다.
          */
-        static void joinLifetimes( vector<RenderGraphAliasCandidate>& candidates, const vector<RenderGraphAliasJoin>& joins );
+        static void joinLifetimes( vector<RenderGraphAliasCandidate>& listCandidate, const vector<RenderGraphAliasJoin>& listJoin );
 
-        unordered_map<hashed_string, hashed_string> _aliasToOwner;
+        unordered_map<hashed_string, hashed_string> _mapAliasToOwner;
         uint32                                      _ownerCount{ 0 }; ///< 실제로 만들 텍스처 수(후보 수 - 별칭 수)
         /**
          * @brief 힙에 겹쳐 놓을 수 있는 텍스처(주인)와 그 텍스처를 쓰는 모든 이름을 합친 레벨 구간입니다 — 칸의 모든 이름이 `_bPlaceable` 일 때만 든다.
          * @details 능력 `_bPlacedTextures` 가 있는 백엔드에서 뷰 풀이 크기 · 정렬로 힙 오프셋을 정한다(`RenderGraphMemoryPlan`, `FrameViewResources::updateViewTransients`).
          */
-        vector<RenderGraphAliasCandidate> _placeables;
+        vector<RenderGraphAliasCandidate> _listPlaceable;
 
         /** @brief @p name 이 텍스처를 빌리는 별칭이면 주인 이름, 아니면 빈 이름입니다. */
         hashed_string findOwner( const hashed_string& name ) const
         {
-            const auto it = _aliasToOwner.find( name );
-            return it != _aliasToOwner.end() ? it->second : hashed_string{};
+            const auto it = _mapAliasToOwner.find( name );
+            return it != _mapAliasToOwner.end() ? it->second : hashed_string{};
         }
     };
 

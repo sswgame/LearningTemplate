@@ -37,7 +37,7 @@ namespace
             if ( desc._stage != ShaderStage::Pixel )
                 return nullptr;
             shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
-            test::ShaderTestReflection::addResource( *pReflection, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], ShaderBindingType::StructuredBuffer, 0,
+            test::ShaderTestReflection::addResource( *pReflection, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials], ShaderBindingType::StructuredBuffer, 0,
                                                      shaderslot::kMaterialBuffer, 1 );
             return pReflection;
         }

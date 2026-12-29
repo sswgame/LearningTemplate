@@ -47,10 +47,10 @@ namespace sw
         , _pendingArea{}
         , _pendingBoss{}
         , _pendingCheckpoint{}
-        , _elementEvents{}
-        , _dungeonEvents{}
-        , _walletEvents{}
-        , _healthEvents{}
+        , _listElementEvent{}
+        , _listDungeonEvent{}
+        , _listWalletEvent{}
+        , _listHealthEvent{}
         , _bUseQueued{ SW_FALSE }
         , _bCookQueued{ SW_FALSE }
         , _bTorchQueued{ SW_FALSE }
@@ -379,24 +379,24 @@ namespace sw
         Inventory&              bag     = pBag->requireInventory();
         const AdventureCooking& cooking = *_pCooking;
         // 고르는 화면이 없는 입력이라 냄비에는 가방 앞 칸부터 재료를 상한까지 넣는다.
-        vector<hashed_string> ingredients;
+        vector<hashed_string> listIngredient;
         for ( int32 slotIndex = 0; slotIndex < bag.getSlotCount(); ++slotIndex )
         {
             const InventorySlot& slot           = bag.getSlot( slotIndex );
             const bool           bIngredient    = slot._count > 0 && bag.getCatalog().findFragment<AdventureIngredientFragment>( slot._itemID ) != nullptr;
             int32                remainingCount = bIngredient ? slot._count : 0;
-            while ( remainingCount > 0 && static_cast<int32>( ingredients.size() ) < cooking.getMaxIngredientCount() )
+            while ( remainingCount > 0 && static_cast<int32>( listIngredient.size() ) < cooking.getMaxIngredientCount() )
             {
-                ingredients.push_back( slot._itemID );
+                listIngredient.push_back( slot._itemID );
                 --remainingCount;
             }
         }
         AdventureDish             dish;
-        const AdventureCookResult result = cooking.cook( ingredients, bag, *_crafter, *_pRecipes, 0, dish );
+        const AdventureCookResult result = cooking.cook( listIngredient, bag, *_crafter, *_pRecipes, 0, dish );
         if ( result != AdventureCookResult::Ok )
         {
             SW_LOG_INFO_ID( "Adventure.CookRefused", "[Adventure] cooking at '%#' did not work (result %#, %# ingredients)", region._camp._id.c_str(), static_cast<int32>( result ),
-                            ingredients.size() );
+                            listIngredient.size() );
             return;
         }
         if ( bag.consumeItem( dish._itemID, 1 ) == false )
@@ -492,7 +492,7 @@ namespace sw
             return;
         }
         // 쓰기 한 번에 상자 하나다(고르는 화면이 없는 입력이라 정의 순서로 연다).
-        for ( const AdventureTreasureDef& treasure : pDungeon->_treasures )
+        for ( const AdventureTreasureDef& treasure : pDungeon->_listTreasure )
         {
             ItemStackList reward;
             if ( _dungeonState->openTreasure( pDungeon->_id, treasure._id, state.getFlags(), reward ) == false )
@@ -514,9 +514,9 @@ namespace sw
         if ( _dungeonState.has_value() == false )
             return;
         _dungeonState->update( frameTime, state.getFlags() );
-        _dungeonEvents.clear();
-        _dungeonState->pollEvents( _dungeonEvents );
-        for ( const AdventureDungeonEvent& event : _dungeonEvents )
+        _listDungeonEvent.clear();
+        _dungeonState->pollEvents( _listDungeonEvent );
+        for ( const AdventureDungeonEvent& event : _listDungeonEvent )
         {
             if ( event._type == AdventureDungeonEventType::DeviceActivated )
                 SW_LOG_INFO_ID( "Adventure.DeviceActivated", "[Adventure] 던전 '%#' 의 장치 회로 '%#' 가 풀렸다", event._dungeon.c_str(), event._id.c_str() );
@@ -543,7 +543,7 @@ namespace sw
             return grid;
         for ( const AdventureRegionDef& region : pRegions->getAll() )
         {
-            for ( const AdventureCellDef& def : region._cells )
+            for ( const AdventureCellDef& def : region._listCell )
             {
                 const float2 local    = ( def._position - _grassMin ) * ( 1.0f / _elementCellSize );
                 const bool   bInsideX = 0.0f <= local._x && local._x < static_cast<float32>( width );
@@ -590,8 +590,8 @@ namespace sw
         if ( _elements.has_value() == false )
             return;
         const int32 stepCount = _elements->update( frameTime );
-        _elementEvents.clear();
-        _elements->pollEvents( _elementEvents );
+        _listElementEvent.clear();
+        _elements->pollEvents( _listElementEvent );
         const optional<int2> standingCell = findElementCell( _playerPosition );
         const bool           bStanding    = standingCell.has_value() && _relicState.getAltitude() <= 0.0f; // 기류를 타고 떠 있으면 데지 않는다
         const bool           bHurt        = stepCount > 0 && bStanding && ( _elements->isBurning( *standingCell ) || _elements->isCharged( *standingCell ) );
@@ -738,7 +738,7 @@ namespace sw
         if ( const AdventureShadowFragmentDef* const pFragment = _shadowWorld.collectFragment( _shadowRules, _playerPosition ) )
         {
             SW_LOG_INFO_ID( "Adventure.FragmentCollected", "[Adventure] 조각 '%#' 를 모았다 (%# / %#)", pFragment->_id.c_str(), _shadowWorld.getFragmentCount(),
-                            static_cast<int32>( _shadowRules._fragments.size() ) );
+                            static_cast<int32>( _shadowRules._listFragment.size() ) );
             if ( _shadowWorld.hasAllFragments( _shadowRules ) )
                 state.getFlags().setFlag( _shadowRules._charmFlag ); // `validate` 가 깃발이 있음을 보았다
         }
@@ -781,7 +781,7 @@ namespace sw
             SW_LOG_INFO_ID( "Adventure.TimeLooped", "[Adventure] the days ran out - the world returns to the first day (%# loops)", _relicState.getLoopCount() );
         for ( const AdventureRegionDef& region : regions.getAll() )
         {
-            for ( const AdventurePuzzleDef& plate : region._plates )
+            for ( const AdventurePuzzleDef& plate : region._listPlate )
             {
                 if ( state.getFlags().hasFlag( plate._flag ) )
                     continue;
@@ -951,18 +951,18 @@ namespace sw
 
         // 알림 그릇은 프레임마다 비운다 — 퀘스트 보상은 여기서 주고, 지갑 · 체력 알림은 소리로 알린다.
         applyQuestEvents( pQuestLog->requireQuestLog(), *pWallet );
-        _walletEvents.clear();
-        pWallet->getWallet().pollEvents( _walletEvents );
-        for ( const WalletEvent& event : _walletEvents )
+        _listWalletEvent.clear();
+        pWallet->getWallet().pollEvents( _listWalletEvent );
+        for ( const WalletEvent& event : _listWalletEvent )
         {
             if ( event._delta > 0 )
                 getSoundQueue().queueEvent( _coinSound );
         }
-        _healthEvents.clear();
-        _campaign.getVitals().pollHealthEvents( _healthEvents );
-        for ( const HealthEvent& event : _healthEvents )
+        _listHealthEvent.clear();
+        _campaign.getVitals().pollHealthEvents( _listHealthEvent );
+        for ( const HealthEvent& event : _listHealthEvent )
         {
-            getSoundQueue().queueEvent( _eventSounds[event._type] );
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
         }
     }
 

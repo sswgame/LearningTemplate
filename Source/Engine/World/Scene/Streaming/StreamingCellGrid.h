@@ -152,25 +152,25 @@ namespace sw
         /** @brief 사각형 @p bounds 가 덮는 셀 수입니다(빈 경계면 0). 셀 하나의 사각형(`computeCellBounds`)은 1 입니다. */
         int64 countCoveredCells( const StreamingCellBounds& bounds ) const;
         /** @brief 사각형 @p bounds 가 덮는 셀을 모두 채웁니다(비우고 채운다, z · x 오름차순). 먼저 `countCoveredCells` 로 상한을 본다. */
-        void collectCoveredCells( const StreamingCellBounds& bounds, vector<StreamingCellCoord>& outCells ) const;
+        void collectCoveredCells( const StreamingCellBounds& bounds, vector<StreamingCellCoord>& outListCell ) const;
 
         /** @brief 위치가 든 셀을 반환합니다. 셀 경계는 아래쪽(작은 좌표)에 속합니다. 셀 번호는 ±2^30 에서 포화합니다(망에서 온 거대 · NaN 좌표도 정의된 셀이 된다). */
         StreamingCellCoord computeCell( const float3& position ) const;
         /** @brief 셀의 XZ 사각형과 점 사이의 최단 거리 제곱을 반환합니다(셀 안이면 0). */
         float32 computeCellDistanceSquared( const StreamingCellCoord& cell, const float3& position ) const;
         /**
-         * @brief 원점 둘레에서 반경 @p radius 안에 닿는 셀을 모두 채웁니다(소스마다 반경이 다르다). 순서는 z, x 오름차순입니다(결정적). @p outCells 은 비우고 채웁니다.
+         * @brief 원점 둘레에서 반경 @p radius 안에 닿는 셀을 모두 채웁니다(소스마다 반경이 다르다). 순서는 z, x 오름차순입니다(결정적). @p outListCell 은 비우고 채웁니다.
          * @warning 셀 수는 (2 × 반경 / 셀 크기)² 이다 — 믿을 수 없는 반경으로 부르지 않는다. 스트리밍은 셀 수가 받은 셀보다 많으면 받은 셀을 훑는다(`SceneStreamingSubsystem::update`).
          */
-        void computeCellsInRadius( const float3& origin, float32 radius, vector<StreamingCellCoord>& outCells ) const;
+        void computeCellsInRadius( const float3& origin, float32 radius, vector<StreamingCellCoord>& outListCell ) const;
 
         /**
          * @brief 셀을 넘는 참조를 찾습니다. 같은 셀이거나 가리키는 쪽이 항상 올라 있으면 허용합니다.
          * @details 오브젝트 목록에 없는 대상도 위반으로 셉니다(어느 셀에 있을지 모른다). 쿠킹이 이 결과가 비어 있지 않으면 멈춥니다.
-         * @param outViolations 비우고 위반 참조를 넣은 순서대로 채웁니다.
+         * @param outListViolation 비우고 위반 참조를 넣은 순서대로 채웁니다.
          */
-        static void findCrossCellReferences( const vector<StreamingCellObjectRecord>& objects, const vector<StreamingCellReference>& references,
-                                             vector<StreamingCellReference>& outViolations );
+        static void findCrossCellReferences( const vector<StreamingCellObjectRecord>& listObject, const vector<StreamingCellReference>& listReference,
+                                             vector<StreamingCellReference>& outListViolation );
 
         /**
          * @brief 거리 제곱 @p distanceSquared 가 (반경 @p radius + 여유 @p margin) 안이면 true 입니다(경계 포함).

@@ -77,12 +77,12 @@ namespace sw::editor
             static void setActiveTheme( const EditorThemeConfig& config ) { EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().getConfig() = config; }
 
             /** @brief 폴더에 있는 토큰 벌을 모두 읽어 둡니다. 읽지 못한 벌은 이유와 함께 로그로 남기고 뺀다. */
-            static void loadAvailableThemes( vector<EditorThemeConfig>& outThemes )
+            static void loadAvailableThemes( vector<EditorThemeConfig>& outListTheme )
             {
-                outThemes.clear();
-                vector<string> names;
-                EditorThemeTokens::listThemeNames( names );
-                for ( const string& name : names )
+                outListTheme.clear();
+                vector<string> listName;
+                EditorThemeTokens::listThemeNames( listName );
+                for ( const string& name : listName )
                 {
                     expected<EditorThemeConfig> loaded = EditorThemeTokens::loadTheme( name );
                     string                      mismatchKey;
@@ -90,17 +90,17 @@ namespace sw::editor
                     {
                         SW_LOG_ERROR_ID( "EditorThemeUtil.ThemeTokensNotLoaded", "Theme tokens '%#' were not loaded: %#", name.c_str(), loaded.error() );
                     }
-                    else if ( outThemes.empty() == false && EditorThemeTokens::tryGetKeyMismatch( outThemes.front(), *loaded, mismatchKey ) )
+                    else if ( outListTheme.empty() == false && EditorThemeTokens::tryGetKeyMismatch( outListTheme.front(), *loaded, mismatchKey ) )
                     {
                         SW_LOG_ERROR_ID( "EditorThemeUtil.ThemeTokensNotLoaded2", "Theme tokens '%#' were not loaded: key '%#' is in only one of '%#' and '%#' - every theme needs the same keys", name.c_str(),
-                                         mismatchKey.c_str(), outThemes.front()._name.c_str(), name.c_str() );
+                                         mismatchKey.c_str(), outListTheme.front()._name.c_str(), name.c_str() );
                     }
                     else
                     {
-                        outThemes.push_back( std::move( *loaded ) );
+                        outListTheme.push_back( std::move( *loaded ) );
                     }
                 }
-                if ( outThemes.empty() )
+                if ( outListTheme.empty() )
                     SW_LOG_ERROR_ID( "EditorThemeUtil.NoEditorThemeToken", "No editor theme token file under %# - no theme can be applied", EditorThemeTokens::getFolderPath().c_str() );
             }
 
@@ -288,12 +288,12 @@ namespace sw::editor
         return true;
     }
 
-    void EditorThemeUtil::listThemes( vector<string>& outNames )
+    void EditorThemeUtil::listThemes( vector<string>& outListName )
     {
-        outNames.clear();
+        outListName.clear();
         for ( const EditorThemeConfig& theme : EditorThemeUtilInternal::getAvailableThemes() )
         {
-            outNames.push_back( theme._name );
+            outListName.push_back( theme._name );
         }
     }
 
@@ -477,29 +477,29 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "ColorPaletteCustomization" ) );
 
             // 2) 액센트 컬러 피커
-            const Color& accent            = SW_THEME_COLOR( "Base", "Accent" );
-            float32      accentRawArray[4] = { accent._r, accent._g, accent._b, accent._a };
+            const Color& accent          = SW_THEME_COLOR( "Base", "Accent" );
+            float32      arrAccentRaw[4] = { accent._r, accent._g, accent._b, accent._a };
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "AccentColor" ) );
             // 끄는 동안은 적용만 하고 환경설정 파일은 놓을 때 한 번 쓴다 — 프레임마다 쓰면 끄는 내내 디스크에 썼다.
             bool bSaveEdit = false;
-            if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##AccentColor" ), accentRawArray, ImGuiColorEditFlags_NoAlpha ) )
-                setAccentColor( Color{ accentRawArray[0], accentRawArray[1], accentRawArray[2], accentRawArray[3] } );
+            if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##AccentColor" ), arrAccentRaw, ImGuiColorEditFlags_NoAlpha ) )
+                setAccentColor( Color{ arrAccentRaw[0], arrAccentRaw[1], arrAccentRaw[2], arrAccentRaw[3] } );
             bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeAccentColor" ) );
 
             // 3) 빠른 액센트 팔레트 스와치 — 색은 테마 토큰(`AccentSwatch.*`, 기본 테마가 정하고 다른 테마가 물려받는다), 여기는 놓는 순서만 든다
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AccentSwatches" ) );
             ImGui::SameLine();
-            static constexpr EditorThemeColorKey kSwatchKeys[] = { SW_THEME_COLOR_KEY( "AccentSwatch", "ElectricBlue" ), SW_THEME_COLOR_KEY( "AccentSwatch", "EmeraldCyan" ),
-                                                                   SW_THEME_COLOR_KEY( "AccentSwatch", "NeonViolet" ), SW_THEME_COLOR_KEY( "AccentSwatch", "AmberGold" ),
-                                                                   SW_THEME_COLOR_KEY( "AccentSwatch", "Crimson" ) };
-            const float32                        swatchSize    = ImGui::GetFrameHeight();
-            for ( int32 index = 0; index < static_cast<int32>( SW_COUNT_OF( kSwatchKeys ) ); ++index )
+            static constexpr EditorThemeColorKey kArrSwatchKey[] = { SW_THEME_COLOR_KEY( "AccentSwatch", "ElectricBlue" ), SW_THEME_COLOR_KEY( "AccentSwatch", "EmeraldCyan" ),
+                                                                     SW_THEME_COLOR_KEY( "AccentSwatch", "NeonViolet" ), SW_THEME_COLOR_KEY( "AccentSwatch", "AmberGold" ),
+                                                                     SW_THEME_COLOR_KEY( "AccentSwatch", "Crimson" ) };
+            const float32                        swatchSize      = ImGui::GetFrameHeight();
+            for ( int32 index = 0; index < static_cast<int32>( SW_COUNT_OF( kArrSwatchKey ) ); ++index )
             {
                 if ( index > 0 )
                     ImGui::SameLine();
                 const ScopedEditorID idScope( index );
-                const Color          swatch = findColor( kSwatchKeys[index] );
+                const Color          swatch = findColor( kArrSwatchKey[index] );
                 if ( ImGui::ColorButton( "##swatch", EditorThemeUtilInternal::toImVec4( swatch ), ImGuiColorEditFlags_NoAlpha, ImVec2( swatchSize, swatchSize ) ) )
                 {
                     setAccentColor( swatch );
@@ -614,23 +614,23 @@ namespace sw::editor
     }
 
     EditorIconLabel::EditorIconLabel( const utf8* pIcon, const utf8* pLabel )
-        : _texts{}
+        : _arrText{}
     {
-        formatstring( _texts, constant::buffer::kMax256, "%#  %#", pIcon, pLabel );
+        formatstring( _arrText, constant::buffer::kMax256, "%#  %#", pIcon, pLabel );
     }
 
     EditorIconLabel::EditorIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID )
-        : _texts{}
+        : _arrText{}
     {
         // `###` 뒤는 ImGui ID 다. 잘리면 다른 위젯과 ID 가 겹친다.
-        if ( formatstring( _texts, constant::buffer::kMax256, "%#  %####%#", pIcon, pLabel, pStableID ).isTruncated() )
+        if ( formatstring( _arrText, constant::buffer::kMax256, "%#  %####%#", pIcon, pLabel, pStableID ).isTruncated() )
             SW_LOW_LEVEL_FATAL( "icon label with stable ID '%s' does not fit %u bytes", pStableID, constant::buffer::kMax256 );
     }
 
     EditorIconLabel::EditorIconLabel( Plain, const utf8* pLabel, const utf8* pStableID )
-        : _texts{}
+        : _arrText{}
     {
-        if ( formatstring( _texts, constant::buffer::kMax256, "%####%#", pLabel, pStableID ).isTruncated() )
+        if ( formatstring( _arrText, constant::buffer::kMax256, "%####%#", pLabel, pStableID ).isTruncated() )
             SW_LOW_LEVEL_FATAL( "label with stable ID '%s' does not fit %u bytes", pStableID, constant::buffer::kMax256 );
     }
 

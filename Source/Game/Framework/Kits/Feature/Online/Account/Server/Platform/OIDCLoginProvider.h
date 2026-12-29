@@ -57,7 +57,7 @@ namespace sw
         uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         /** @brief 나눈 ID 토큰 · nonce 로 확인을 겁니다. 인가 코드를 떼어 든 애플 제공자가 부른다. */
         uint64 submitVerificationByParts( string_view idToken, string_view nonce );
-        int32  pollVerifications( vector<PlatformLoginVerification>& outVerifications ) override;
+        int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void   update( UnixMilliseconds now ) override;
 
     private:
@@ -84,7 +84,7 @@ namespace sw
         PlatformLoginProviderConfig _settings;
         PROPERTY( Transient )
         JWKSKeyCache                           _keyCache;
-        vector<PendingTicket>                  _pendingList;
+        vector<PendingTicket>                  _listPending;
         EventBuffer<PlatformLoginVerification> _verificationBuffer;
         INetSecurityProvider*                  _pProvider;
         HTTPClient*                            _pHTTPClient;

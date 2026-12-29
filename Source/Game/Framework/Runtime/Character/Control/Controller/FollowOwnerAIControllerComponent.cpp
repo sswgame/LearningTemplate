@@ -71,12 +71,12 @@ namespace sw
 
     int32 FollowOwnerAIControllerComponent::recallFollowers( GameObjectManager& manager, const GameObjectHandle& owner )
     {
-        const OccupantIndex*            pIndex   = OccupantIndex::find( manager );
-        const vector<GameObjectHandle>* pSources = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Follow, owner ) : nullptr;
-        if ( pSources == nullptr )
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Follow, owner ) : nullptr;
+        if ( pListSource == nullptr )
             return 0;
         int32 calledCount = 0;
-        for ( const GameObjectHandle& source : *pSources )
+        for ( const GameObjectHandle& source : *pListSource )
         {
             GameObject*                       pObject = manager.resolveGameObject( source );
             FollowOwnerAIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<FollowOwnerAIControllerComponent>() : nullptr;

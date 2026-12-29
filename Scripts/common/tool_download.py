@@ -237,33 +237,33 @@ def _member_parts(name: str) -> tuple[str, ...]:
     return tuple(part for part in name.replace("\\", "/").split("/") if part not in ("", "."))
 
 
-def _require_no_link_on_the_way(parts: tuple[str, ...], link_set: set[tuple[str, ...]], name: str) -> None:
+def _require_no_link_on_the_way(parts: tuple[str, ...], set_link: set[tuple[str, ...]], name: str) -> None:
     """@p parts 의 앞 마디(끝 마디 빼고)에 압축본의 심볼릭 링크가 있으면 멈춘다. 링크를 폴더처럼 지나가면 이름만으로는 실제 자리를 알 수 없다."""
     for length in range(1, len(parts)):
-        if parts[:length] in link_set:
+        if parts[:length] in set_link:
             raise RuntimeError(f"[Archive] {name!r} passes through the symlink {'/'.join(parts[:length])!r}")
 
 
-def _require_safe_tar_members(members: list[tarfile.TarInfo], dest_root: Path) -> None:
+def _require_safe_tar_members(list_member: list[tarfile.TarInfo], dest_root: Path) -> None:
     """
     풀 tar 항목 전부를 풀기 전에 검사한다. 이름은 `archive_member_target` 를 거치고, 심볼릭 링크는 가리키는 곳이 @p dest_root 안,
     하드 링크는 원본 이름이 안전해야 하며, 장치 · FIFO 는 받지 않는다. 이름도 링크 대상도 다른 링크를 폴더처럼 지나면 안 된다
     (`a` → `.` 가 있으면 `b` → `a/..` 는 글자로는 안쪽이어도 실제로는 밖이다). 파일 시스템을 보지 않고 이름만으로 판정한다.
     """
-    link_set = {_member_parts(member.name) for member in members if member.issym()}
-    for member in members:
+    set_link = {_member_parts(member.name) for member in list_member if member.issym()}
+    for member in list_member:
         target = archive_member_target(member.name, dest_root)
         parts = _member_parts(member.name)
-        _require_no_link_on_the_way(parts, link_set, member.name)
+        _require_no_link_on_the_way(parts, set_link, member.name)
         if member.issym():
             link_name = member.linkname.replace("\\", "/")
             if link_name.startswith("/") or PureWindowsPath(link_name).drive:
                 raise RuntimeError(f"[Archive] symlink {member.name!r} points to an absolute path: {member.linkname!r}")
-            _require_no_link_on_the_way(parts[:-1] + _member_parts(link_name), link_set, member.name)
+            _require_no_link_on_the_way(parts[:-1] + _member_parts(link_name), set_link, member.name)
             _require_inside(Path(os.path.normpath(target.parent / link_name)), dest_root, member.name)
         elif member.islnk():
             archive_member_target(member.linkname, dest_root)
-            _require_no_link_on_the_way(_member_parts(member.linkname), link_set, member.name)
+            _require_no_link_on_the_way(_member_parts(member.linkname), set_link, member.name)
         elif not (member.isfile() or member.isdir()):
             raise RuntimeError(f"[Archive] unsupported member type (device · FIFO): {member.name!r}")
 
@@ -281,19 +281,19 @@ def extract_archive_safe(archive_path: Path, dest_path: Path, select: Callable[[
     dest_root = dest_path.resolve()
     if zipfile.is_zipfile(archive_path):
         with zipfile.ZipFile(archive_path, "r") as zip_handle:
-            infos = [info for info in zip_handle.infolist() if select is None or select(info.filename)]
-            for info in infos:
+            list_info = [info for info in zip_handle.infolist() if select is None or select(info.filename)]
+            for info in list_info:
                 archive_member_target(info.filename, dest_root)
-            for info in infos:
+            for info in list_info:
                 zip_handle.extract(info, dest_root)
-        return len(infos)
+        return len(list_info)
     with tarfile.open(archive_path, "r:*") as tar_handle:
         tar_handle.extraction_filter = getattr(tarfile, "data_filter", None)
-        members = [member for member in tar_handle if select is None or select(member.name)]
-        _require_safe_tar_members(members, dest_root)
-        for member in members:   # 압축본 순서대로라 압축 스트림은 처음으로 한 번만 되감는다
+        list_member = [member for member in tar_handle if select is None or select(member.name)]
+        _require_safe_tar_members(list_member, dest_root)
+        for member in list_member:   # 압축본 순서대로라 압축 스트림은 처음으로 한 번만 되감는다
             tar_handle.extract(member, dest_root)
-    return len(members)
+    return len(list_member)
 
 
 @contextlib.contextmanager
@@ -359,10 +359,10 @@ def _host_wheel_tags() -> list[str]:
 
 def find_pinned_wheel(hash_by_name: dict[str, str], list_part: list[str]) -> str:
     """고정 표에서 @p list_part 가 모두 든 휠 이름 하나. 없거나 둘 이상이면 RuntimeError(다른 판 · 플랫폼으로 대신하지 않는다)."""
-    name_list = [name for name in hash_by_name if all(part in name for part in list_part)]
-    if len(name_list) != 1:
-        raise RuntimeError(f"[PyPI] {list_part} 에 맞는 고정 휠이 {len(name_list)} 개다 — Config/Environment/SearchPaths.defaults.json 의 *_wheel_sha256 표: {name_list}")
-    return name_list[0]
+    list_name = [name for name in hash_by_name if all(part in name for part in list_part)]
+    if len(list_name) != 1:
+        raise RuntimeError(f"[PyPI] {list_part} 에 맞는 고정 휠이 {len(list_name)} 개다 — Config/Environment/SearchPaths.defaults.json 의 *_wheel_sha256 표: {list_name}")
+    return list_name[0]
 
 
 def _download_pinned_wheel(file_name: str, sha256: str, *, label: str) -> Path:
@@ -462,12 +462,12 @@ def _find_clang_format_path(llvm_path: str = "") -> str:
     name = _clang_format_file_name()
     want = _pinned_clang_format_version()
 
-    candidates: list[Path] = []
+    list_candidate: list[Path] = []
     if llvm_path:
-        candidates.append(Path(llvm_path) / "bin" / name)
-    candidates.append(resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin" / name)
+        list_candidate.append(Path(llvm_path) / "bin" / name)
+    list_candidate.append(resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin" / name)
 
-    for candidate in candidates:
+    for candidate in list_candidate:
         if candidate.is_file() and _clang_format_version_of(candidate) == want:
             return normalize_path(candidate)
     return ""

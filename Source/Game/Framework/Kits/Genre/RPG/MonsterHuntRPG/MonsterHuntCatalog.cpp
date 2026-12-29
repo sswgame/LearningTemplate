@@ -49,19 +49,19 @@ namespace sw
     XMLElementReadResult MonsterHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                        = XMLCatalogElement<MonsterHuntCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<MonsterHuntCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&MonsterHuntCatalog::loadMonster>( "Monster" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
             Element::of<&MonsterHuntCatalog::loadJob>( "Job" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
         // 약점은 종류(`type`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
         // 오일 · 폭탄은 아이템 카탈로그(다른 파일)라 판을 열 때 `validateItems` 가 본다.
         bool bReferenced = true;
         for ( const MonsterHuntMonsterDef& monster : _monsterCatalog.getAll() )
         {
-            for ( const MonsterHuntWeakness& weakness : monster._weaknesses )
+            for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
             {
                 if ( weakness._type != MonsterHuntWeaknessType::Sign || _signCatalog.find( weakness._id ) != nullptr )
                     continue;
@@ -70,9 +70,9 @@ namespace sw
                 bReferenced = false;
             }
         }
-        for ( const JobDef& job : _jobTree._jobs )
+        for ( const JobDef& job : _jobTree._listJob )
         {
-            for ( const JobRequirement& require : job._requires )
+            for ( const JobRequirement& require : job._listRequire )
             {
                 if ( _jobCatalog.find( require._job ) != nullptr )
                     continue;
@@ -83,7 +83,7 @@ namespace sw
         return bReferenced ? result : XMLElementReadResult::makeFailed();
     }
 
-    bool MonsterHuntCatalog::validateStatNames( vector_reference<const utf8* const> names ) const
+    bool MonsterHuntCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
     {
         ValidationContext context( kXMLRootName );
         const auto        validateStat = [&]( const hashed_string& ownerID, const hashed_string& statID )
@@ -91,7 +91,7 @@ namespace sw
             StatBlock stat;
             if ( statID.empty() == false )
                 stat.setValue( statID, 0.0f );
-            (void)stat.validateNames( names, ownerID.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+            (void)stat.validateNames( listName, ownerID.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
         };
         for ( const MonsterHuntMutagenDef& mutagen : _mutagenCatalog.getAll() )
         {
@@ -109,7 +109,7 @@ namespace sw
         bool bValid = true;
         for ( const MonsterHuntMonsterDef& monster : _monsterCatalog.getAll() )
         {
-            for ( const MonsterHuntWeakness& weakness : monster._weaknesses )
+            for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
             {
                 if ( weakness._type == MonsterHuntWeaknessType::Sign || items.findFragment<MonsterHuntAlchemyFragment>( weakness._id ) != nullptr )
                     continue;
@@ -126,9 +126,9 @@ namespace sw
         PropertyReadResult<MonsterHuntMonsterDef> monsterRead = XMLFields::readProperties<MonsterHuntMonsterDef>( node, context );
         MonsterHuntMonsterDef&                    monster     = monsterRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                                      bValid      = monsterRead._bValid;
-        if ( monster._elements.empty() && monster._category.empty() == false )
-            monster._elements.push_back( monster._category ); // 방어 속성을 적지 않으면 분류 하나다(`_elements` 의 정의)
-        bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._weaknesses, [&]( const XMLNode& child )
+        if ( monster._listElement.empty() && monster._category.empty() == false )
+            monster._listElement.push_back( monster._category ); // 방어 속성을 적지 않으면 분류 하나다(`_listElement` 의 정의)
+        bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child )
         {
             PropertyReadResult<MonsterHuntWeakness> read     = XMLFields::readProperties<MonsterHuntWeakness>( child, context );
             const MonsterHuntWeakness&              weakness = read._value;
@@ -154,7 +154,7 @@ namespace sw
         auto [job, bValid] = XMLFields::readProperties<MonsterHuntJobDef>( node, context );
         if ( bValid == false || GameDataXML::addUnique( job, context, _jobCatalog ) == false )
             return false;
-        _jobTree._jobs.push_back( JobDef{ job._id, job._requires } );
+        _jobTree._listJob.push_back( JobDef{ job._id, job._listRequire } );
         return true;
     }
 

@@ -33,7 +33,7 @@ namespace sw
         static constexpr utf8 kTier[]   = "tier";  ///< 얻을 수 있는 블록 등급
         static constexpr utf8 kSpeed[]  = "speed"; ///< 캐는 속도 배수. 강화 단계의 값은 그 위에 더한다
 
-        static constexpr const utf8* kNames[] = { kAttack, kTier, kSpeed };
+        static constexpr const utf8* kArrName[] = { kAttack, kTier, kSpeed };
     };
 
     /** @brief 블록 하나를 지금 든 것으로 캘 때의 값입니다. */

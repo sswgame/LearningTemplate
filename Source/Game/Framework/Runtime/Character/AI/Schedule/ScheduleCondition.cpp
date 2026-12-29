@@ -37,21 +37,21 @@ namespace sw
             static constexpr int32 kDaysPerWeek = 7;
 
             /** @brief 계절 순서에서 @p season 의 번호입니다. 모르면 비어 있습니다. */
-            static optional<int32> findSeasonIndex( const vector<hashed_string>* pSeasons, const hashed_string& season )
+            static optional<int32> findSeasonIndex( const vector<hashed_string>* pListSeason, const hashed_string& season )
             {
-                return pSeasons != nullptr ? VectorUtil::findIndex<int32>( *pSeasons, season ) : nullopt;
+                return pListSeason != nullptr ? VectorUtil::findIndex<int32>( *pListSeason, season ) : nullopt;
             }
 
             /**
              * @brief 구간 목록(`5:9, 12`)을 날 목록으로 풉니다.
              * @return 뒤집혔거나 @p maxDay 를 넘는 구간이 있으면 오류를 남기고 false 입니다. 그 구간을 버리고 남은 값만 쓰면 절이 넓어지거나 사라져 조건이 늘 맞을 수 있다.
              */
-            [[nodiscard]] static bool expandDayRanges( const vector<ScheduleDayRange>& ranges, int32 maxDay, ValidationContext& context, string_view ownerName, const utf8* pWhat,
-                                                       vector<int32>& outDays )
+            [[nodiscard]] static bool expandDayRanges( const vector<ScheduleDayRange>& listRange, int32 maxDay, ValidationContext& context, string_view ownerName, const utf8* pWhat,
+                                                       vector<int32>& outListDay )
             {
-                outDays.clear();
+                outListDay.clear();
                 bool bValidList = true;
-                for ( const ScheduleDayRange& range : ranges )
+                for ( const ScheduleDayRange& range : listRange )
                 {
                     const int32 last             = range._last != 0 ? range._last : range._first;
                     const bool  bInvalidDayRange = range._first < 1 || last < range._first || maxDay < last;
@@ -63,14 +63,14 @@ namespace sw
                     }
                     for ( int32 day = range._first; day <= last; ++day )
                     {
-                        outDays.push_back( day );
+                        outListDay.push_back( day );
                     }
                 }
                 return bValidList;
             }
 
             /** @brief 날짜 한계의 계절과 날이 함께 적혔는지 봅니다. 하나만 적었으면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool validateDate( const hashed_string& season, int32 day, const vector<hashed_string>& knownSeasons, ValidationContext& context, string_view ownerName,
+            [[nodiscard]] static bool validateDate( const hashed_string& season, int32 day, const vector<hashed_string>& listKnownSeason, ValidationContext& context, string_view ownerName,
                                                     const utf8* pWhat )
             {
                 if ( season.empty() != ( day == 0 ) )
@@ -79,50 +79,50 @@ namespace sw
                     return false;
                 }
                 if ( season.empty() == false )
-                    warnUnknownNames( { season }, knownSeasons, "season", "Schedule.SeasonUnknown", context, ownerName );
+                    warnUnknownNames( { season }, listKnownSeason, "season", "Schedule.SeasonUnknown", context, ownerName );
                 return true;
             }
 
             /** @brief 이름 표가 있으면 목록의 이름이 표에 있는지 봅니다. */
-            static void warnUnknownNames( const vector<hashed_string>& names, const vector<hashed_string>& knownList, const utf8* pType, const utf8* pID, ValidationContext& context,
+            static void warnUnknownNames( const vector<hashed_string>& listName, const vector<hashed_string>& listKnown, const utf8* pType, const utf8* pID, ValidationContext& context,
                                           string_view ownerName )
             {
-                if ( knownList.empty() )
+                if ( listKnown.empty() )
                     return;
-                for ( const hashed_string& name : names )
+                for ( const hashed_string& name : listName )
                 {
-                    if ( VectorUtil::contains( knownList, name ) == false )
+                    if ( VectorUtil::contains( listKnown, name ) == false )
                         SW_LOG_WRITE( sw::LogLevel::Warning, pID, "%#: '%#' has an unknown %# '%#'", context.getSourceLabel(), ownerName, pType, name.c_str() );
                 }
             }
 
-            /** @brief @p texts 의 조각들입니다(글 · 이름). @p texts 를 더 바꾸지 않을 때만 씁니다. */
+            /** @brief @p listText 의 조각들입니다(글 · 이름). @p listText 를 더 바꾸지 않을 때만 씁니다. */
             template <typename TText>
-            static vector<string_view> getViews( const vector<TText>& texts )
+            static vector<string_view> getViews( const vector<TText>& listText )
             {
-                vector<string_view> views;
-                views.reserve( texts.size() );
-                for ( const TText& text : texts )
+                vector<string_view> listView;
+                listView.reserve( listText.size() );
+                for ( const TText& text : listText )
                 {
                     if constexpr ( std::is_same_v<TText, hashed_string> )
-                        views.push_back( text.view() );
+                        listView.push_back( text.view() );
                     else
-                        views.push_back( text );
+                        listView.push_back( text );
                 }
-                return views;
+                return listView;
             }
 
-            static vector<string> numbersToText( const vector<int32>& values )
+            static vector<string> numbersToText( const vector<int32>& listValue )
             {
-                vector<string> texts;
-                texts.reserve( values.size() );
-                for ( const int32 value : values )
+                vector<string> listText;
+                listText.reserve( listValue.size() );
+                for ( const int32 value : listValue )
                 {
                     StringBuilder<constant::buffer::kMax16> number;
                     number.appendFormat( "%#", value );
-                    texts.emplace_back( number.view() );
+                    listText.emplace_back( number.view() );
                 }
-                return texts;
+                return listText;
             }
 
             /** @brief 문맥의 달력 이름 칸 @p Field 가 목록에 있으면 참입니다(`weekday` · `season` · `weather`). */
@@ -130,25 +130,25 @@ namespace sw
             static bool readCalendarName( const GameplayContext& context, const ConditionNameListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._names, pSchedule->*Field );
+                return pSchedule != nullptr && VectorUtil::contains( args._listName, pSchedule->*Field );
             }
 
             static bool readPhase( const GameplayContext& context, const ScheduleDayPhaseParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._phases, pSchedule->_phase );
+                return pSchedule != nullptr && VectorUtil::contains( args._listPhase, pSchedule->_phase );
             }
 
             static bool readDayOfSeason( const GameplayContext& context, const ScheduleNumberListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._values, pSchedule->_dayOfSeason );
+                return pSchedule != nullptr && VectorUtil::contains( args._listValue, pSchedule->_dayOfSeason );
             }
 
             static bool readWeek( const GameplayContext& context, const ScheduleNumberListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._values, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
+                return pSchedule != nullptr && VectorUtil::contains( args._listValue, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
             }
 
             static float64 readAffinity( const GameplayContext& context, const EmptyParams& /*args*/ )
@@ -190,23 +190,23 @@ namespace sw
     bool ScheduleCondition::load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
-        _clauses.clear();
+        _listClause.clear();
         // 이 함수의 판정은 문맥에 적고 끝에서 낸다.
         const auto [params, bParamsRead] = XMLFields::readProperties<ScheduleConditionParams>( node, context, &Internal::acceptAnyName );
         bool bValid                      = bParamsRead;
-        Internal::warnUnknownNames( params._days, conditionSchema._weekdays, "day", "Schedule.DayUnknown", context, ownerName );
-        Internal::warnUnknownNames( params._seasons, conditionSchema._seasons, "season", "Schedule.SeasonUnknown", context, ownerName );
-        Internal::warnUnknownNames( params._weatherList, conditionSchema._weatherList, "weather", "Schedule.WeatherUnknown", context, ownerName );
+        Internal::warnUnknownNames( params._listDay, conditionSchema._listWeekday, "day", "Schedule.DayUnknown", context, ownerName );
+        Internal::warnUnknownNames( params._listSeason, conditionSchema._listSeason, "season", "Schedule.SeasonUnknown", context, ownerName );
+        Internal::warnUnknownNames( params._listWeather, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", context, ownerName );
 
         // 계절의 날은 1 부터 366 까지, 주는 1 부터 53 까지다.
-        vector<int32> daysOfSeason;
-        vector<int32> weeks;
-        bValid = Internal::expandDayRanges( params._daysOfSeason, ScheduleConditionInternal::kMaxDayOfSeason, context, ownerName, "daysOfSeason", daysOfSeason ) && bValid;
-        bValid = Internal::expandDayRanges( params._weeks, ScheduleConditionInternal::kMaxWeek, context, ownerName, "weeks", weeks ) && bValid;
+        vector<int32> listDayOfSeason;
+        vector<int32> listWeek;
+        bValid = Internal::expandDayRanges( params._listDayOfSeason, ScheduleConditionInternal::kMaxDayOfSeason, context, ownerName, "daysOfSeason", listDayOfSeason ) && bValid;
+        bValid = Internal::expandDayRanges( params._listWeek, ScheduleConditionInternal::kMaxWeek, context, ownerName, "weeks", listWeek ) && bValid;
 
         // 계절을 넘나드는 날짜 범위. 둘 다 적으면 시작이 끝보다 늦을 때 해를 넘는 범위다(Winter 20 ~ Spring 5).
-        bValid = Internal::validateDate( params._fromSeason, params._fromDay, conditionSchema._seasons, context, ownerName, "from" ) && bValid;
-        bValid = Internal::validateDate( params._toSeason, params._toDay, conditionSchema._seasons, context, ownerName, "to" ) && bValid;
+        bValid = Internal::validateDate( params._fromSeason, params._fromDay, conditionSchema._listSeason, context, ownerName, "from" ) && bValid;
+        bValid = Internal::validateDate( params._toSeason, params._toDay, conditionSchema._listSeason, context, ownerName, "to" ) && bValid;
 
         // 호감도(관계 단계) 범위 — 한쪽만 적어도 된다. 적지 않은 쪽은 제한이 없다.
         const optional<int32>& minAffinity = params._minAffinity;
@@ -219,30 +219,30 @@ namespace sw
         }
 
         // 속성은 공통 조건 · 동작의 줄임말이다. 값을 칸에 토큰 그대로 읽고 식 글로 잇지 않는다(이으면 잘리고 값의 `)` · `&&` 가 식을 바꾼다).
-        const auto appendCall = [&]( ScheduleConditionClauseExpr& inoutEntry, const utf8* pName, const vector<string_view>& arguments, bool bNegate )
+        const auto appendCall = [&]( ScheduleConditionClauseExpr& inoutEntry, const utf8* pName, const vector<string_view>& listArgument, bool bNegate )
         {
-            const expected<void> appended = inoutEntry._expr.appendCall( pName, arguments, bNegate );
+            const expected<void> appended = inoutEntry._expr.appendCall( pName, listArgument, bNegate );
             if ( appended.has_value() )
                 return;
             context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %#", ownerName, EnumNameCache::getEnumText( inoutEntry._clause ), appended.error() );
             bValid = false;
         };
-        const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, const vector<string_view>& arguments )
+        const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, const vector<string_view>& listArgument )
         {
-            if ( arguments.empty() )
+            if ( listArgument.empty() )
                 return;
             ScheduleConditionClauseExpr entry;
             entry._clause = clause;
-            appendCall( entry, pName, arguments, false );
+            appendCall( entry, pName, listArgument, false );
             if ( entry._expr.isEmpty() == false )
-                _clauses.push_back( std::move( entry ) );
+                _listClause.push_back( std::move( entry ) );
         };
-        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::getViews( params._days ) );
-        const vector<string> daysOfSeasonText = Internal::numbersToText( daysOfSeason );
-        addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( daysOfSeasonText ) );
-        const vector<string> weekTexts = Internal::numbersToText( weeks );
-        addCall( ScheduleConditionClause::Week, "week", Internal::getViews( weekTexts ) );
-        vector<string> dateArguments;
+        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::getViews( params._listDay ) );
+        const vector<string> listDayOfSeasonText = Internal::numbersToText( listDayOfSeason );
+        addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( listDayOfSeasonText ) );
+        const vector<string> listWeekText = Internal::numbersToText( listWeek );
+        addCall( ScheduleConditionClause::Week, "week", Internal::getViews( listWeekText ) );
+        vector<string> listDateArgument;
         const auto     addDateBound = [&]( const utf8* pSeasonField, const hashed_string& season, const utf8* pDayField, int32 day )
         {
             if ( day <= 0 )
@@ -250,14 +250,14 @@ namespace sw
             string seasonText( pSeasonField );
             seasonText += '=';
             seasonText += season.c_str();
-            dateArguments.push_back( std::move( seasonText ) );
+            listDateArgument.push_back( std::move( seasonText ) );
             StringBuilder<constant::buffer::kMax32> dayText;
             dayText.appendFormat( "%#=%#", pDayField, day );
-            dateArguments.emplace_back( dayText.view() );
+            listDateArgument.emplace_back( dayText.view() );
         };
         addDateBound( "fromSeason", params._fromSeason, "fromDay", params._fromDay );
         addDateBound( "toSeason", params._toSeason, "toDay", params._toDay );
-        addCall( ScheduleConditionClause::DateRange, "date", Internal::getViews( dateArguments ) );
+        addCall( ScheduleConditionClause::DateRange, "date", Internal::getViews( listDateArgument ) );
         // 두 한계는 절 하나의 두 식이다. 같은 절의 식은 모두 참이어야 그 절이 통과한다(`mark` 가 실패 비트를 모은다).
         const auto addAffinityBound = [&]( const optional<int32>& bound, CompareOp op )
         {
@@ -269,19 +269,19 @@ namespace sw
             if ( entry._expr.isEmpty() )
                 return;
             entry._expr.appendCompare( op, static_cast<float64>( *bound ) );
-            _clauses.push_back( std::move( entry ) );
+            _listClause.push_back( std::move( entry ) );
         };
         addAffinityBound( minAffinity, CompareOp::GreaterEqual );
         addAffinityBound( maxAffinity, CompareOp::LessEqual );
-        addCall( ScheduleConditionClause::Season, "season", Internal::getViews( params._seasons ) );
-        addCall( ScheduleConditionClause::Weather, "weather", Internal::getViews( params._weatherList ) );
-        vector<string_view> phaseNames;
-        phaseNames.reserve( params._phases.size() );
-        for ( const DayPhase phase : params._phases )
+        addCall( ScheduleConditionClause::Season, "season", Internal::getViews( params._listSeason ) );
+        addCall( ScheduleConditionClause::Weather, "weather", Internal::getViews( params._listWeather ) );
+        vector<string_view> listPhaseName;
+        listPhaseName.reserve( params._listPhase.size() );
+        for ( const DayPhase phase : params._listPhase )
         {
-            phaseNames.push_back( EnumNameCache::getEnumName( phase ) );
+            listPhaseName.push_back( EnumNameCache::getEnumName( phase ) );
         }
-        addCall( ScheduleConditionClause::Phase, "phase", phaseNames );
+        addCall( ScheduleConditionClause::Phase, "phase", listPhaseName );
 
         // `flags` 만 데이터가 적은 식 그대로다. 팩의 플래그 표에 선언한 플래그만 읽는다.
         const string_view flags = params._flags;
@@ -291,7 +291,7 @@ namespace sw
             entry._clause = ScheduleConditionClause::Flags;
             if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr, GameFlags::makeNameResolver() ) )
             {
-                _clauses.push_back( std::move( entry ) );
+                _listClause.push_back( std::move( entry ) );
             }
             else
             {
@@ -302,16 +302,16 @@ namespace sw
 
         ScheduleConditionClauseExpr tags;
         tags._clause = ScheduleConditionClause::Tags;
-        for ( const string& token : params._tags )
+        for ( const string& token : params._listTag )
         {
             appendCall( tags, "tag", { token }, false );
         }
-        for ( const string& token : params._notTags )
+        for ( const string& token : params._listNotTag )
         {
             appendCall( tags, "tag", { token }, true );
         }
         if ( tags._expr.isEmpty() == false )
-            _clauses.push_back( std::move( tags ) );
+            _listClause.push_back( std::move( tags ) );
 
         if ( params._chance < 1.0f )
         {
@@ -330,11 +330,11 @@ namespace sw
 
     void ScheduleConditionContext::fillFromDay( const WorldClockRules& rules, int32 day )
     {
-        const int32 seasonCount = static_cast<int32>( rules._seasons.size() );
+        const int32 seasonCount = static_cast<int32>( rules._listSeason.size() );
         _day                    = day;
         _dayOfSeason            = day % rules._daysPerSeason + 1;
-        _season                 = seasonCount != 0 ? rules._seasons[static_cast<size_t>( ( day / rules._daysPerSeason ) % seasonCount )] : hashed_string{};
-        _pSeasonOrder           = &rules._seasons;
+        _season                 = seasonCount != 0 ? rules._listSeason[static_cast<size_t>( ( day / rules._daysPerSeason ) % seasonCount )] : hashed_string{};
+        _pSeasonOrder           = &rules._listSeason;
     }
 
     void ScheduleConditionContext::fillGameplayContext( GameplayContext& outContext ) const
@@ -350,11 +350,11 @@ namespace sw
     {
         using Internal = ScheduleConditionInternal;
         ScheduleConditionResult result;
-        if ( _clauses.empty() )
+        if ( _listClause.empty() )
             return result;
         GameplayContext world;
         context.fillGameplayContext( world );
-        for ( const ScheduleConditionClauseExpr& entry : _clauses )
+        for ( const ScheduleConditionClauseExpr& entry : _listClause )
         {
             // 플래그를 받지 못한 문맥에서 플래그 절은 "모름" 이라 거짓이다(`!x` 도 참으로 보지 않는다).
             const bool bKnown = entry._clause != ScheduleConditionClause::Flags || context._pFlags != nullptr;

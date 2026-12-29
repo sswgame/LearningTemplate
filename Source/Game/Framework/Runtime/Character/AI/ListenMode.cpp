@@ -12,19 +12,19 @@ namespace sw
     {
     }
 
-    void ListenMode::update( const ListenModeRules& rules, GameSeconds deltaTime, bool bHeld, const float3& listener, const vector<ListenModeSource>& sources,
-                             vector<uint32>& outIDs )
+    void ListenMode::update( const ListenModeRules& rules, GameSeconds deltaTime, bool bHeld, const float3& listener, const vector<ListenModeSource>& listSource,
+                             vector<uint32>& outListID )
     {
-        outIDs.clear();
+        outListID.clear();
         _heldTime = bHeld ? _heldTime + deltaTime.count() : 0.0f;
         _bFocused = bHeld && _heldTime >= static_cast<float32>( rules._focusTime.toSeconds() ) ? SW_TRUE : SW_FALSE;
         if ( _bFocused == SW_FALSE )
             return;
-        for ( const ListenModeSource& source : sources )
+        for ( const ListenModeSource& source : listSource )
         {
             const float32 reach = MathUtil::min( source._noiseRadius * rules._hearingScale, rules._maxRange );
             if ( reach > 0.0f && float3::getDistance( listener, source._position ) <= reach )
-                outIDs.push_back( source._id );
+                outListID.push_back( source._id );
         }
     }
 } // namespace sw

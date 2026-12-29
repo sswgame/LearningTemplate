@@ -53,7 +53,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "thresholds" )
-        vector<float32> _thresholds{};
+        vector<float32> _listThreshold{};
     };
 
     REFLECT()
@@ -124,12 +124,12 @@ namespace sw
         static constexpr const utf8* kDebrisElement  = "Debris";
         static constexpr const utf8* kNetworkElement = "Network";
 
-        vector<float32>          _strainThresholds{ 60.0f, 90.0f, 40.0f }; ///< 깊이별 변형 임계값이다. 이만큼 쌓이면 묶음은 자식으로 갈라지고 잎은 떨어져 나간다. 더 깊으면 마지막 값을 쓴다.
-        DestructionRootParams    _root;                                    ///< 루트 원소의 속성이다.
-        DestructionLinkParams    _link;                                    ///< `<Links>` 다.
-        DestructionImpactParams  _impact;                                  ///< `<Impact>` 다.
-        DestructionDebrisParams  _debris;                                  ///< `<Debris>` 다.
-        DestructionNetworkParams _network;                                 ///< `<Network>` 다.
+        vector<float32>          _listStrainThreshold{ 60.0f, 90.0f, 40.0f }; ///< 깊이별 변형 임계값이다. 이만큼 쌓이면 묶음은 자식으로 갈라지고 잎은 떨어져 나간다. 더 깊으면 마지막 값을 쓴다.
+        DestructionRootParams    _root;                                       ///< 루트 원소의 속성이다.
+        DestructionLinkParams    _link;                                       ///< `<Links>` 다.
+        DestructionImpactParams  _impact;                                     ///< `<Impact>` 다.
+        DestructionDebrisParams  _debris;                                     ///< `<Debris>` 다.
+        DestructionNetworkParams _network;                                    ///< `<Network>` 다.
 
         /** @brief 깊이의 임계값을 반환합니다. 표는 비지 않는다(읽기가 빈 표를 오류로 거절한다). */
         float32 getStrainThreshold( uint32 depth ) const;

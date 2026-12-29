@@ -73,12 +73,12 @@ namespace sw::editor
         /** @brief 숨긴 태그를 모두 다시 보이게 합니다. */
         void showAll();
         /** @brief 숨긴 태그 수입니다. */
-        uint32 getHiddenCount() const { return static_cast<uint32>( _hiddenTagSet.size() ); }
+        uint32 getHiddenCount() const { return static_cast<uint32>( _uniqueHiddenTag.size() ); }
         /** @brief 바뀔 때마다 올라가는 번호입니다. 필터링해 둔 목록을 다시 만들지 판단할 때 씁니다. */
         uint32 getRevision() const { return _revision; }
 
     private:
-        unordered_set<string> _hiddenTagSet; ///< 소문자로 저장한 숨긴 태그
+        unordered_set<string> _uniqueHiddenTag; ///< 소문자로 저장한 숨긴 태그
         uint32                _revision;
     };
 } // namespace sw::editor

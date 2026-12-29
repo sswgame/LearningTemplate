@@ -22,15 +22,15 @@ namespace sw
 {
     void CardPile::pushBottom( const Card& card )
     {
-        _cards.insert( _cards.begin(), card );
+        _listCard.insert( _listCard.begin(), card );
     }
 
     bool CardPile::draw( Card& outCard )
     {
-        if ( _cards.empty() )
+        if ( _listCard.empty() )
             return false;
-        outCard = _cards.back();
-        _cards.pop_back();
+        outCard = _listCard.back();
+        _listCard.pop_back();
         return true;
     }
 
@@ -57,43 +57,43 @@ namespace sw
 
     Card CardPile::removeAt( int32 index )
     {
-        const Card card = _cards[static_cast<size_t>( index )];
-        VectorUtil::removeAt( _cards, static_cast<size_t>( index ) );
+        const Card card = _listCard[static_cast<size_t>( index )];
+        VectorUtil::removeAt( _listCard, static_cast<size_t>( index ) );
         return card;
     }
 
     optional<int32> CardPile::findIndexByID( uint16 cardID ) const
     {
-        return VectorUtil::findIndexBy<&Card::_id, int32>( _cards, cardID );
+        return VectorUtil::findIndexBy<&Card::_id, int32>( _listCard, cardID );
     }
 
     void CardPile::shuffle( DeterministicRandom32& random )
     {
-        random.shuffle( _cards );
+        random.shuffle( _listCard );
     }
 
     void CardPile::shuffleSecret( const SipHashKey& key, uint64 dealID, uint32 shuffleIndex )
     {
         // PRF 입력: 판 번호 · 섞은 차례 · 카드 칸
-        uint8  rawBytes[sizeof( uint64 ) + sizeof( uint32 ) * 2];
-        uint8* pShuffle = rawBytes + sizeof( uint64 );
+        uint8  arrBytes[sizeof( uint64 ) + sizeof( uint32 ) * 2];
+        uint8* pShuffle = arrBytes + sizeof( uint64 );
         uint8* pIndex   = pShuffle + sizeof( uint32 );
-        ByteOrderCodec::writeUint64( rawBytes, dealID );
+        ByteOrderCodec::writeUint64( arrBytes, dealID );
         ByteOrderCodec::writeUint32( pShuffle, shuffleIndex );
-        DeterministicRandom32::shuffleWithIndex( _cards, [&]( size_t count )
+        DeterministicRandom32::shuffleWithIndex( _listCard, [&]( size_t count )
         {
             ByteOrderCodec::writeUint32( pIndex, static_cast<uint32>( count ) );
-            const uint64 value = SecureUtil::sipHash24( key, rawBytes, sizeof( rawBytes ) ); // 64 비트라 한 덱 크기로 나눈 치우침은 무시할 만하다
+            const uint64 value = SecureUtil::sipHash24( key, arrBytes, sizeof( arrBytes ) ); // 64 비트라 한 덱 크기로 나눈 치우침은 무시할 만하다
             return static_cast<size_t>( value % count );
         } );
     }
 
-    bool CardPile::deal( vector<CardPile>& inoutHands, int32 cardsEach )
+    bool CardPile::deal( vector<CardPile>& inoutListHand, int32 cardsEach )
     {
         Card card;
         for ( int32 round = 0; round < cardsEach; ++round )
         {
-            for ( CardPile& hand : inoutHands )
+            for ( CardPile& hand : inoutListHand )
             {
                 if ( draw( card ) == false )
                     return false;
@@ -122,7 +122,7 @@ namespace sw
 
     string CardPile::makeStandardCardText( const Card& card )
     {
-        constexpr utf8 kSuitMarks[] = { 'c', 'd', 'h', 's' };
+        constexpr utf8 kArrSuitMark[] = { 'c', 'd', 'h', 's' };
         if ( card._suit >= StandardSuit::kCount )
             return string( "JK" );
         StringBuilder text;
@@ -144,22 +144,22 @@ namespace sw
                 text.append( static_cast<int32>( card._rank ) );
                 break;
         }
-        text.append( kSuitMarks[card._suit] );
+        text.append( kArrSuitMark[card._suit] );
         return text.toString();
     }
 
-    bool CardPile::hasDuplicateID( const vector<const CardPile*>& piles )
+    bool CardPile::hasDuplicateID( const vector<const CardPile*>& listPile )
     {
-        vector<uint16> ids;
-        for ( const CardPile* pPile : piles )
+        vector<uint16> listID;
+        for ( const CardPile* pPile : listPile )
         {
-            for ( const Card& card : pPile->_cards )
+            for ( const Card& card : pPile->_listCard )
             {
-                ids.push_back( card._id );
+                listID.push_back( card._id );
             }
         }
-        VectorUtil::sort( ids ); // 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다
-        return std::adjacent_find( ids.begin(), ids.end() ) != ids.end();
+        VectorUtil::sort( listID ); // 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다
+        return std::adjacent_find( listID.begin(), listID.end() ) != listID.end();
     }
 
     void CardPile::makeStandardDeck( CardPile& outPile, int32 jokerCount )
@@ -179,12 +179,12 @@ namespace sw
         }
     }
 
-    void CardPile::makePileInDrawOrder( const vector<Card>& cardsInDrawOrder, CardPile& outPile )
+    void CardPile::makePileInDrawOrder( const vector<Card>& listCardInDrawOrder, CardPile& outPile )
     {
         outPile.clear();
-        for ( size_t index = cardsInDrawOrder.size(); index > 0; --index )
+        for ( size_t index = listCardInDrawOrder.size(); index > 0; --index )
         {
-            outPile.push( cardsInDrawOrder[index - 1] );
+            outPile.push( listCardInDrawOrder[index - 1] );
         }
     }
 

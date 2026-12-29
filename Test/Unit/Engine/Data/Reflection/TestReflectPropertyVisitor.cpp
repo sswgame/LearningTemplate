@@ -20,8 +20,8 @@ SW_TEST_FILE_BEGIN( TestReflectPropertyVisitor )
 SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
 {
     sw::ValidatedChildSubject subject;
-    subject._parts.resize( 2 );
-    subject._parts[1]._weight = 3.0f;
+    subject._listPart.resize( 2 );
+    subject._listPart[1]._weight = 3.0f;
 
     const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
@@ -29,25 +29,25 @@ SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
 
     sw::ReflectVisitParams params;
     params._bIntoValues = SW_TRUE;
-    sw::vector<sw::string>           visitedList;
-    sw::vector<uint32>               depths;
+    sw::vector<sw::string>           listVisited;
+    sw::vector<uint32>               listDepth;
     float32                          lastWeight = 0.0f;
     const sw::ReflectPropertyVisitor visitor{ registry, params };
     const bool                       bFinished = visitor.visitProperties( *pType, static_cast<const void*>( &subject ), [&]( const sw::ReflectVisitConstField& field )
                           {
-        visitedList.push_back( field._property._name.c_str() );
-        depths.push_back( field._depth );
+        listVisited.push_back( field._property._name.c_str() );
+        listDepth.push_back( field._depth );
         if ( field._depth == 1 && field._property._name == sw::hashed_string( "_weight" ) )
             lastWeight = *static_cast<const float32*>( field._pValue );
         return sw::ReflectVisitFlow::Continue;
     } );
 
     SW_EXPECT_TRUE( bFinished );
-    // _name, _min, _max, _part, (_weight), _parts, (_weight), (_weight), _extra
-    const sw::vector<sw::string> expectedList{ "_name", "_min", "_max", "_part", "_weight", "_parts", "_weight", "_weight", "_extra" };
-    const sw::vector<uint32>     expectedDepths{ 0, 0, 0, 0, 1, 0, 1, 1, 0 };
-    SW_EXPECT_TRUE( visitedList == expectedList );
-    SW_EXPECT_TRUE( depths == expectedDepths );
+    // _name, _min, _max, _part, (_weight), _listPart, (_weight), (_weight), _extra
+    const sw::vector<sw::string> listExpected{ "_name", "_min", "_max", "_part", "_weight", "_listPart", "_weight", "_weight", "_extra" };
+    const sw::vector<uint32>     listExpectedDepth{ 0, 0, 0, 0, 1, 0, 1, 1, 0 };
+    SW_EXPECT_TRUE( listVisited == listExpected );
+    SW_EXPECT_TRUE( listDepth == listExpectedDepth );
     SW_EXPECT_EQUAL( lastWeight, 3.0f );
 }
 
@@ -57,7 +57,7 @@ SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
 SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
 {
     sw::ValidatedChildSubject subject;
-    subject._parts.resize( 3 );
+    subject._listPart.resize( 3 );
     const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
@@ -91,14 +91,14 @@ SW_TEST_CASE( ReflectVisitTest, ObjectEndHookFollowsEachObject )
 {
     struct ObjectEndRecorder
     {
-        sw::vector<uint32> _endDepths;
+        sw::vector<uint32> _listEndDepth;
 
         sw::ReflectVisitFlow operator()( const sw::ReflectVisitConstField& ) { return sw::ReflectVisitFlow::Continue; }
-        void                 onObjectEnd( const sw::TypeInfo&, const void*, const uint32 depth ) { _endDepths.push_back( depth ); }
+        void                 onObjectEnd( const sw::TypeInfo&, const void*, const uint32 depth ) { _listEndDepth.push_back( depth ); }
     };
 
     sw::ValidatedChildSubject subject;
-    subject._parts.resize( 2 );
+    subject._listPart.resize( 2 );
     const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
@@ -108,9 +108,9 @@ SW_TEST_CASE( ReflectVisitTest, ObjectEndHookFollowsEachObject )
     ObjectEndRecorder                recorder;
     const sw::ReflectPropertyVisitor visitor{ registry, params };
     SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<const void*>( &subject ), recorder ) );
-    // _part, _parts[0], _parts[1], 그리고 최상위
-    const sw::vector<uint32> expectedList{ 1, 1, 1, 0 };
-    SW_EXPECT_TRUE( recorder._endDepths == expectedList );
+    // _part, _listPart[0], _listPart[1], 그리고 최상위
+    const sw::vector<uint32> listExpected{ 1, 1, 1, 0 };
+    SW_EXPECT_TRUE( recorder._listEndDepth == listExpected );
 }
 
 /**
@@ -125,16 +125,16 @@ SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
     sw::ReflectVisitParams params;
     params._bIntoValues = SW_TRUE;
     params._bWithBase   = SW_FALSE;
-    sw::vector<sw::string>           visitedList;
+    sw::vector<sw::string>           listVisited;
     bool                             bAnyValue = false;
     const sw::ReflectPropertyVisitor visitor{ registry, params };
     SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<const void*>( nullptr ), [&]( const sw::ReflectVisitConstField& field )
     {
-        visitedList.push_back( field._property._name.c_str() );
+        listVisited.push_back( field._property._name.c_str() );
         bAnyValue = bAnyValue || field._pValue != nullptr;
         return sw::ReflectVisitFlow::Continue;
     } ) );
-    SW_EXPECT_TRUE( visitedList == sw::vector<sw::string>{ "_extra" } );
+    SW_EXPECT_TRUE( listVisited == sw::vector<sw::string>{ "_extra" } );
     SW_EXPECT_FALSE( bAnyValue );
 }
 
@@ -149,15 +149,15 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
         { 1, 2 },
         { 3 }
     };
-    nested._nestedMap["a"]["b"] = 4;
-    nested._innerList.resize( 2 );
-    nested._innerList[1]._x  = 5;
-    nested._innerMap["k"]._x = 6;
+    nested._mapNested["a"]["b"] = 4;
+    nested._listInner.resize( 2 );
+    nested._listInner[1]._x  = 5;
+    nested._mapInner["k"]._x = 6;
     nested._inner._x         = 7;
     sw::ContainerShapeSubject shapes;
-    shapes._idSet.insert( 8 );
-    shapes._idToName[9] = "nine";
-    shapes._groupToID["g"].insert( 10 );
+    shapes._uniqueID.insert( 8 );
+    shapes._mapIDToName[9] = "nine";
+    shapes._mapGroupToID["g"].insert( 10 );
     shapes._after = 11;
 
     const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
@@ -175,14 +175,14 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
                                         { 101, 102 },
                                         { 103 }
     } ) );
-    SW_EXPECT_EQUAL( nested._nestedMap["a"]["b"], 104 );
-    SW_EXPECT_EQUAL( nested._innerList[0]._x, 100 );
-    SW_EXPECT_EQUAL( nested._innerList[1]._x, 105 );
-    SW_EXPECT_EQUAL( nested._innerMap["k"]._x, 106 );
+    SW_EXPECT_EQUAL( nested._mapNested["a"]["b"], 104 );
+    SW_EXPECT_EQUAL( nested._listInner[0]._x, 100 );
+    SW_EXPECT_EQUAL( nested._listInner[1]._x, 105 );
+    SW_EXPECT_EQUAL( nested._mapInner["k"]._x, 106 );
     SW_EXPECT_EQUAL( nested._inner._x, 7 ); // 거른 칸
-    SW_EXPECT_TRUE( shapes._idSet.size() == 1 && sw::ContainerUtil::contains( shapes._idSet, 108 ) );
-    SW_EXPECT_TRUE( shapes._idToName.size() == 1 && sw::ContainerUtil::contains( shapes._idToName, 109 ) );
-    SW_EXPECT_TRUE( shapes._groupToID["g"].size() == 1 && sw::ContainerUtil::contains( shapes._groupToID["g"], 110 ) );
+    SW_EXPECT_TRUE( shapes._uniqueID.size() == 1 && sw::ContainerUtil::contains( shapes._uniqueID, 108 ) );
+    SW_EXPECT_TRUE( shapes._mapIDToName.size() == 1 && sw::ContainerUtil::contains( shapes._mapIDToName, 109 ) );
+    SW_EXPECT_TRUE( shapes._mapGroupToID["g"].size() == 1 && sw::ContainerUtil::contains( shapes._mapGroupToID["g"], 110 ) );
     SW_EXPECT_EQUAL( shapes._after, 111 );
 }
 
@@ -194,7 +194,7 @@ SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
 {
     const sw::test::ScopedTestModule scopedModule( "TestLeafCycle" );
     sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
-    const sw::PropertyInfo*          pList    = sw::NestedContainerSubject::StaticType()->findProperty( sw::hashed_string( "_innerList" ) );
+    const sw::PropertyInfo*          pList    = sw::NestedContainerSubject::StaticType()->findProperty( sw::hashed_string( "_listInner" ) );
     SW_REQUIRE_NOT_NULL( pList );
     SW_REQUIRE_NOT_NULL( pList->_container._pWrapper );
 
@@ -202,15 +202,15 @@ SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
     constexpr size_t                listSize = sizeof( sw::vector<sw::NestedInner> );
     const sw::PropertyContainerDesc listOfB{ sw::ContainerCategory::Sequence, "swtest::LeafCycleB", nullptr, pList->_container._pWrapper, nullptr };
     const sw::PropertyContainerDesc listOfA{ sw::ContainerCategory::Sequence, "swtest::LeafCycleA", nullptr, pList->_container._pWrapper, nullptr };
-    const sw::PropertyDesc          propertiesAs[] = {
+    const sw::PropertyDesc          arrPropertiesA[] = {
         { "_listB", "vector<swtest::LeafCycleB>", 0u, nullptr, &listOfB },
         { "_leaf", "int32", listSize },
     };
-    const sw::PropertyDesc propertiesBs[] = {
+    const sw::PropertyDesc arrPropertiesB[] = {
         { "_listA", "vector<swtest::LeafCycleA>", 0u, nullptr, &listOfA },
     };
-    registry.registerType( sw::TypeDesc{ "LeafCycleA", "swtest::LeafCycleA", "", "TestLeafCycle", listSize + sizeof( int32 ) }.withProperties( propertiesAs ) );
-    registry.registerType( sw::TypeDesc{ "LeafCycleB", "swtest::LeafCycleB", "", "TestLeafCycle", listSize }.withProperties( propertiesBs ) );
+    registry.registerType( sw::TypeDesc{ "LeafCycleA", "swtest::LeafCycleA", "", "TestLeafCycle", listSize + sizeof( int32 ) }.withProperties( arrPropertiesA ) );
+    registry.registerType( sw::TypeDesc{ "LeafCycleB", "swtest::LeafCycleB", "", "TestLeafCycle", listSize }.withProperties( arrPropertiesB ) );
     const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::LeafCycleA" ) );
     const sw::TypeInfo* pB = registry.findType( sw::hashed_string( "swtest::LeafCycleB" ) );
     SW_REQUIRE_NOT_NULL( pA );

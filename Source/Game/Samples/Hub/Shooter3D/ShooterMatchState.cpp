@@ -12,8 +12,8 @@ namespace sw
         outBytes.clear();
         ByteWriter writer( outBytes );
         writer.writeUint8( kVersion );
-        writer.writeUint32( static_cast<uint32>( _seats.size() ) );
-        for ( const ShooterMatchPlayerSlot& seat : _seats )
+        writer.writeUint32( static_cast<uint32>( _listSeat.size() ) );
+        for ( const ShooterMatchPlayerSlot& seat : _listSeat )
         {
             writer.writeUint64( seat._accountID );
             writer.writeUint64( seat._matchID );
@@ -28,7 +28,7 @@ namespace sw
 
     bool ShooterMatchState::decode( const vector<uint8>& bytes, uint32 maxSeatCount )
     {
-        _seats.clear();
+        _listSeat.clear();
         ByteReader   reader( bytes.data(), bytes.size() );
         const uint8  version   = reader.readUint8();
         const uint32 seatCount = reader.readUint32();
@@ -37,7 +37,7 @@ namespace sw
             return false;
         for ( uint32 index = 0; index < seatCount; ++index )
         {
-            ShooterMatchPlayerSlot& seat = _seats.emplace_back();
+            ShooterMatchPlayerSlot& seat = _listSeat.emplace_back();
             seat._accountID              = reader.readUint64();
             seat._matchID                = reader.readUint64();
             seat._killCount              = reader.readUint32();
@@ -51,9 +51,9 @@ namespace sw
             if ( bValid == false )
                 break;
         }
-        const bool bComplete = _seats.size() == seatCount && reader.isFullyRead();
+        const bool bComplete = _listSeat.size() == seatCount && reader.isFullyRead();
         if ( bComplete == false )
-            _seats.clear();
+            _listSeat.clear();
         return bComplete;
     }
 } // namespace sw

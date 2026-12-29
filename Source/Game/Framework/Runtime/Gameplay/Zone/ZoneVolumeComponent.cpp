@@ -84,7 +84,7 @@ namespace sw
             }
         };
 
-        constexpr EnumArray<ZoneVolumeShape, ZoneVolumeShapeRow> kZoneVolumeShapeRows = EnumArray<ZoneVolumeShape, ZoneVolumeShapeRow>::makeKeyed( {
+        constexpr EnumArray<ZoneVolumeShape, ZoneVolumeShapeRow> kArrZoneVolumeShapeRow = EnumArray<ZoneVolumeShape, ZoneVolumeShapeRow>::makeKeyed( {
             {     ZoneVolumeShape::Box,                { &ZoneVolumeShapeOps::computeBoxHalfExtents, &ZoneVolumeShapeOps::trySampleBox, SW_VFX_FIELD_SHAPE_BOX }},
             {  ZoneVolumeShape::Sphere,       { &ZoneVolumeShapeOps::computeSphereHalfExtents, &ZoneVolumeShapeOps::trySampleSphere, SW_VFX_FIELD_SHAPE_SPHERE }},
             {ZoneVolumeShape::Cylinder, { &ZoneVolumeShapeOps::computeCylinderHalfExtents, &ZoneVolumeShapeOps::trySampleCylinder, SW_VFX_FIELD_SHAPE_CYLINDER }},
@@ -95,8 +95,8 @@ namespace sw
         : SceneComponent{ owner }
         , _compiled{}
         , _tracker{}
-        , _candidateScratchList{}
-        , _keyScratchList{}
+        , _listCandidateScratch{}
+        , _listKeyScratch{}
         , _sourceName{}
         , _bReady{ SW_FALSE }
         , _bOpened{ SW_FALSE }
@@ -176,7 +176,7 @@ namespace sw
 
     float3 ZoneVolumeComponent::computeLocalHalfExtents() const
     {
-        return kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, _growth );
+        return kArrZoneVolumeShapeRow[_shape]._pComputeHalfExtents( _halfExtents, _growth );
     }
 
     bool ZoneVolumeComponent::composeProfile( ZoneProfile& outProfile ) const
@@ -191,7 +191,7 @@ namespace sw
             return false;
         }
         outProfile = *pProfile;
-        return outProfile.applyOverrides( _moduleOverrides, sourceName );
+        return outProfile.applyOverrides( _listModuleOverride, sourceName );
     }
 
     void ZoneVolumeComponent::setIgnoreSpawnInside( bool bIgnore )
@@ -218,7 +218,7 @@ namespace sw
         // 깊이는 반 크기 · 반지름으로 나눈다(`trySampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
         const float32 minHalf = ZoneVolumeComponentInternal::kMinCellHalfSize;
         // z 반 크기는 모양의 것이다(구 · 원기둥은 반지름 x)
-        const float32 shapeHalfZ  = kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
+        const float32 shapeHalfZ  = kArrZoneVolumeShapeRow[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
         const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || shapeHalfZ < minHalf;
         if ( bShapeEmpty )
         {
@@ -259,7 +259,7 @@ namespace sw
         const float3 half     = _halfExtents + float3{ _growth, 0.0f, _growth }; // 퍼짐은 수평으로 — 독가스가 땅을 따라 번진다
         float32      depth01  = 0.0f;
         float32      topLocal = half._y;
-        if ( kZoneVolumeShapeRows[_shape]._pTrySample( offset, half, depth01, topLocal ) == false )
+        if ( kArrZoneVolumeShapeRow[_shape]._pTrySample( offset, half, depth01, topLocal ) == false )
             return false;
         const float3 pullCenter     = float3::transform( _pullCenterOffset, world );
         const float3 top            = float3::transform( float3{ 0.0f, topLocal, 0.0f }, world );
@@ -278,10 +278,10 @@ namespace sw
     {
         float3  best{};
         float32 bestDistanceSquared = 0.0f;
-        for ( size_t index = 1; index < _flowPoints.size(); ++index )
+        for ( size_t index = 1; index < _listFlowPoint.size(); ++index )
         {
-            const float3  from   = float3::transform( _flowPoints[index - 1], world );
-            const float3  to     = float3::transform( _flowPoints[index], world );
+            const float3  from   = float3::transform( _listFlowPoint[index - 1], world );
+            const float3  to     = float3::transform( _listFlowPoint[index], world );
             const float32 length = ( to - from ).getLength();
             if ( length <= 0.0f )
                 continue;
@@ -310,11 +310,11 @@ namespace sw
         const float4x4 world        = getWorldMatrix();
         const float4x4 worldInverse = world.inverse(); // 후보마다 풀지 않고 프레임에 한 번
         const AABB     worldBox     = tryComputeWorldBounds( world );
-        const float32  halfZ        = kZoneVolumeShapeRows[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
+        const float32  halfZ        = kArrZoneVolumeShapeRow[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
         // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
         const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
-        ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _keyScratchList, _candidateScratchList );
-        for ( const ZoneOccupantCandidate& candidate : _candidateScratchList )
+        ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _listKeyScratch, _listCandidateScratch );
+        for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
         {
             if ( candidate._pObject == &owner )
                 continue;
@@ -342,13 +342,13 @@ namespace sw
         const AABB                worldBox = tryComputeWorldBounds( world );
         volume._center                     = ( worldBox._min + worldBox._max ) * 0.5f;
         volume._halfExtents                = ( worldBox._max - worldBox._min ) * 0.5f;
-        volume._shape                      = kZoneVolumeShapeRows[_shape]._fieldShape;
+        volume._shape                      = kArrZoneVolumeShapeRow[_shape]._fieldShape;
 
-        vector<shadermath::VFXForceField> forces;
+        vector<shadermath::VFXForceField> listForce;
         for ( const ZoneCompiledBehavior& module : _compiled.getModules() )
         {
-            module._pProcessor->appendForceField( module, volume, forces );
+            module._pProcessor->appendForceField( module, volume, listForce );
         }
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( forces ) );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( listForce ) );
     }
 } // namespace sw

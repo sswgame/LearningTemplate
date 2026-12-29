@@ -40,24 +40,24 @@ namespace sw::editor
          * @brief 칸 필터가 보는 값(`칸:값`) — 씬 오브젝트는 컴포넌트 유형(`type:MeshComponent`) · 태그(`tag:Enemy`) · 상태(`is:active` · `is:inactive`)를 갖는다.
          * @details 검색어의 `칸:값` 낱말은 이 목록을 본다(`EditorSearchQuery`). 칸이 없는 항목(명령 · 패널 · 에셋)은 칸 필터가 있으면 빠진다.
          */
-        vector<string> _facets;
+        vector<string> _listFacet;
         uint64         _objectID{ 0 }; ///< 씬 오브젝트 id
 
         // 제공자마다 항목을 모으는 함수와 공통 거르기 · 실행입니다.
-        /** @brief 팔레트에 보이는 명령을 @p inoutItems 끝에 붙입니다. */
-        static void appendCommands( vector<EditorSearchItem>& inoutItems );
+        /** @brief 팔레트에 보이는 명령을 @p inoutListItem 끝에 붙입니다. */
+        static void appendCommands( vector<EditorSearchItem>& inoutListItem );
         /** @brief 등록된 패널 열기를 붙입니다. */
-        static void appendPanels( vector<EditorSearchItem>& inoutItems );
+        static void appendPanels( vector<EditorSearchItem>& inoutListItem );
         /** @brief 활성 씬의 게임 오브젝트를 붙입니다. 씬이 없으면 아무것도 붙이지 않는다. */
-        static void appendGameObjects( vector<EditorSearchItem>& inoutItems );
+        static void appendGameObjects( vector<EditorSearchItem>& inoutListItem );
         /** @brief 워커가 만든 에셋 색인을 붙입니다. */
-        static void appendAssets( const vector<EditorAssetIndexEntry>& entries, vector<EditorSearchItem>& inoutItems );
+        static void appendAssets( const vector<EditorAssetIndexEntry>& listEntry, vector<EditorSearchItem>& inoutListItem );
         /**
-         * @brief @p pattern 으로 거릅니다 — 제목 · 분류 · 설명에 이어진 그대로 든 것을 먼저, 흩어진 글자 순서로 맞는 것을 뒤에 둔다(각 묶음 안은 @p sources 순서 · 들어온 순서). 제공자 목록을 여럿 받아 팝업마다 제공자 순서를 정한다.
+         * @brief @p pattern 으로 거릅니다 — 제목 · 분류 · 설명에 이어진 그대로 든 것을 먼저, 흩어진 글자 순서로 맞는 것을 뒤에 둔다(각 묶음 안은 @p listSource 순서 · 들어온 순서). 제공자 목록을 여럿 받아 팝업마다 제공자 순서를 정한다.
          * @details 흩어진 일치만으로 줄을 세우면 Enter 가 뜻밖의 항목을 고른다("Open the GM" 이 "Open the paired animation editor (... alignment ...)" 에 먼저 걸렸다).
          *          검색어가 비면 모두다.
          */
-        static void filter( std::initializer_list<const vector<EditorSearchItem>*> sources, string_view pattern, vector<const EditorSearchItem*>& outFilteredList );
+        static void filter( std::initializer_list<const vector<EditorSearchItem>*> listSource, string_view pattern, vector<const EditorSearchItem*>& outListFiltered );
         /** @brief 항목을 실행합니다(명령 실행 · 패널 열기 · 오브젝트 고르기 · 에셋 열기). */
         static void execute( const EditorSearchItem& item );
         /** @brief 대소문자 없이 @p pattern 의 글자가 @p text 에 순서대로 나오면 true 입니다(흩어진 일치). */
@@ -73,8 +73,8 @@ namespace sw::editor
      */
     struct EditorSearchQuery
     {
-        string                       _text;   ///< 칸이 아닌 낱말을 공백 하나로 이은 글(제목 · 분류 · 설명과 견준다)
-        vector<pair<string, string>> _facets; ///< (칸, 값) — 칸은 소문자
+        string                       _text;      ///< 칸이 아닌 낱말을 공백 하나로 이은 글(제목 · 분류 · 설명과 견준다)
+        vector<pair<string, string>> _listFacet; ///< (칸, 값) — 칸은 소문자
 
         /** @brief @p pattern 을 나눕니다. `:` 앞뒤가 비지 않은 낱말이 칸 필터다. */
         static EditorSearchQuery parse( string_view pattern );

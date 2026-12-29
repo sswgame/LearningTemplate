@@ -89,19 +89,19 @@ def spawn_process(command: Sequence[str | Path], *, cwd: Path | None = None, env
     - `detached` : 이 실행이 끝나도 사는 자식. 입출력은 버리고(자식이 제 로그에 쓴다), Windows 는 새 프로세스 그룹 · 숨은 콘솔로(되면 부모의 작업 개체 밖으로),
       POSIX 는 새 세션으로 띄운다. 부모를 담은 작업 개체가 닫히며 자식을 끝내지 않게 하려는 것이다.
     """
-    argument_list = [str(part) for part in command]
+    list_argument = [str(part) for part in command]
     options: dict = {"cwd": str(cwd) if cwd else None, "env": dict(environment) if environment is not None else None}
     if detached is False:
-        return subprocess.Popen(argument_list, stdin=stdin, stdout=stdout, stderr=stderr, creationflags=creationflags, start_new_session=start_new_session, **options)
+        return subprocess.Popen(list_argument, stdin=stdin, stdout=stdout, stderr=stderr, creationflags=creationflags, start_new_session=start_new_session, **options)
     options.update(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if not is_windows_host():
-        return subprocess.Popen(argument_list, start_new_session=True, **options)
+        return subprocess.Popen(list_argument, start_new_session=True, **options)
     # DETACHED_PROCESS 는 콘솔이 없어 그 자식(py 런처 → python.exe)마다 보이는 새 콘솔 창이 뜬다. CREATE_NO_WINDOW 는 숨은 콘솔을 손자까지 물려준다(둘을 함께 주면 이쪽이 무시된다).
     flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
     try:   # 작업 개체가 벗어나기를 막으면 그 안에서 띄운다
-        return subprocess.Popen(argument_list, creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **options)
+        return subprocess.Popen(list_argument, creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **options)
     except OSError:
-        return subprocess.Popen(argument_list, creationflags=flags, **options)
+        return subprocess.Popen(list_argument, creationflags=flags, **options)
 
 
 class CancellationToken:
@@ -113,7 +113,7 @@ class CancellationToken:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._event = threading.Event()
-        self._process_set: set[subprocess.Popen[bytes]] = set()
+        self._set_process: set[subprocess.Popen[bytes]] = set()
 
     @property
     def is_cancelled(self) -> bool:
@@ -126,14 +126,14 @@ class CancellationToken:
     def cancel(self) -> None:
         with self._lock:
             self._event.set()
-            processes = list(self._process_set)
-        for process in processes:
+            list_process = list(self._set_process)
+        for process in list_process:
             kill_process_tree(process)
 
     @contextlib.contextmanager
     def track(self, process: subprocess.Popen[bytes]) -> Iterator[None]:
         with self._lock:
-            self._process_set.add(process)
+            self._set_process.add(process)
             cancelled = self._event.is_set()
         if cancelled:
             kill_process_tree(process)
@@ -141,7 +141,7 @@ class CancellationToken:
             yield
         finally:
             with self._lock:
-                self._process_set.discard(process)
+                self._set_process.discard(process)
 
 
 @dataclass(frozen=True)
@@ -189,7 +189,7 @@ def run_process(command: Sequence[str | Path],
     - `environment` : 자식의 환경(없으면 이 프로세스의 것) — git 은 `git.run_git` 이 저장소 환경 변수를 뺀 것을 넘긴다.
     - `input_text` : 표준 입력에 UTF-8 로 넘길 글(`log` 없이만).
     """
-    argument_list = [str(part) for part in command]
+    list_argument = [str(part) for part in command]
     if (on_line is not None or cancellation is not None) and (log is None or timeout_seconds is not None):
         raise ValueError("on_line · cancellation 은 log 와 함께, 제한 시간 없이만 쓴다")
     if input_text is not None and log is not None:
@@ -200,14 +200,14 @@ def run_process(command: Sequence[str | Path],
             try:
                 if timeout_seconds is not None:
                     # 시한을 넘기면 자식 트리를 끝낸다 — 직계 자식만 끝내면 손자(시나리오 자식 App)가 남는다
-                    with spawn_process(argument_list, cwd=cwd, environment=environment, stdout=stream, stderr=subprocess.STDOUT,
+                    with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=stream, stderr=subprocess.STDOUT,
                                        start_new_session=not is_windows_host()) as process:
                         if _wait_or_kill_tree(process, timeout_seconds):
                             return ProcessResult(return_code=-1, timed_out=True)
                     return ProcessResult(return_code=process.returncode)
                 if on_line is not None or cancellation is not None:
                     # POSIX 는 새 세션의 그룹 머리로 띄워 끊을 때 손자(clang-tidy 등)까지 그룹으로 끝낸다
-                    with spawn_process(argument_list, cwd=cwd, environment=environment, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
+                    with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
                                        start_new_session=cancellation is not None and not is_windows_host()) as process, \
                             (cancellation.track(process) if cancellation is not None else contextlib.nullcontext()):
                         try:
@@ -220,20 +220,20 @@ def run_process(command: Sequence[str | Path],
                             kill_process_tree(process)   # on_line 의 예외 · Ctrl+C 로 나가면 Popen.__exit__ 가 살아 있는 자식을 끝없이 기다린다
                             raise
                     return ProcessResult(return_code=process.returncode, cancelled=cancellation is not None and cancellation.is_cancelled)
-                completed = subprocess.run(argument_list, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, check=False,
+                completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, check=False,
                                            env=dict(environment) if environment is not None else None)
                 return ProcessResult(return_code=completed.returncode)
             except (FileNotFoundError, PermissionError) as error:
-                stream.write(f"실행 파일을 띄우지 못했다: {argument_list[0]} ({error})\n".encode("utf-8"))
+                stream.write(f"실행 파일을 띄우지 못했다: {list_argument[0]} ({error})\n".encode("utf-8"))
                 return ProcessResult(return_code=-1, launched=False)
     try:
         if timeout_seconds is not None:
-            return _run_captured_with_deadline(argument_list, cwd, environment, timeout_seconds, capture, input_text)
-        completed = subprocess.run(argument_list, cwd=str(cwd) if cwd else None, capture_output=capture, input=input_text,
+            return _run_captured_with_deadline(list_argument, cwd, environment, timeout_seconds, capture, input_text)
+        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=capture, input=input_text,
                                    encoding="utf-8", errors="replace", check=False, env=dict(environment) if environment is not None else None)
         return ProcessResult(return_code=completed.returncode, stdout=completed.stdout or "", stderr=completed.stderr or "")
     except (FileNotFoundError, PermissionError) as error:
-        return ProcessResult(return_code=-1, stderr=f"실행 파일을 띄우지 못했다: {argument_list[0]} ({error})", launched=False)
+        return ProcessResult(return_code=-1, stderr=f"실행 파일을 띄우지 못했다: {list_argument[0]} ({error})", launched=False)
 
 
 KILL_GRACE_SECONDS = 10.0
@@ -256,14 +256,14 @@ def _decode_text(data: bytes | None) -> str:
     return data.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n") if data else ""
 
 
-def _run_captured_with_deadline(argument_list: list[str], cwd: Path | None, environment: Mapping[str, str] | None, timeout_seconds: float, capture: bool,
+def _run_captured_with_deadline(list_argument: list[str], cwd: Path | None, environment: Mapping[str, str] | None, timeout_seconds: float, capture: bool,
                                 input_text: str | None) -> ProcessResult:
     """
     시한이 있는 `run_process`(로그 파일 없이). 시한을 넘기면 자식 트리를 끝낸다.
     `subprocess.run( timeout= )` 은 직계 자식만 끝내고 파이프를 끝까지 읽어, 출력을 물려받은 손자가 살아 있으면 시한이 지나도 돌아오지 않았다(Windows).
     """
     pipe = subprocess.PIPE if capture else None
-    process = spawn_process(argument_list, cwd=cwd, environment=environment, stdin=subprocess.PIPE if input_text is not None else None, stdout=pipe, stderr=pipe,
+    process = spawn_process(list_argument, cwd=cwd, environment=environment, stdin=subprocess.PIPE if input_text is not None else None, stdout=pipe, stderr=pipe,
                             start_new_session=not is_windows_host())
     data = input_text.encode("utf-8") if input_text is not None else None
     try:
@@ -304,13 +304,13 @@ def _get_process_worker_count(item_count: int | None = None) -> int:
     return workers
 
 
-def map_in_threads(function: Callable[[TItem], TResult], item_list: Iterable[TItem], workers: int) -> Iterator[TResult]:
-    """@p item_list 마다 @p function 을 스레드 @p workers 개로 돌려 결과를 입력 차례대로 내준다. 예외는 그 항목 차례에 그대로 올라온다.
+def map_in_threads(function: Callable[[TItem], TResult], list_item: Iterable[TItem], workers: int) -> Iterator[TResult]:
+    """@p list_item 마다 @p function 을 스레드 @p workers 개로 돌려 결과를 입력 차례대로 내준다. 예외는 그 항목 차례에 그대로 올라온다.
 
     중간에 그만 받아도(생성기를 닫아도) 이미 넣은 항목은 끝까지 돈다. 자식 프로세스를 반만 죽이는 것보다 낫다."""
     import concurrent.futures
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        yield from pool.map(function, item_list)
+        yield from pool.map(function, list_item)
 
 
 #: 프로세스 하나가 맡을 최소 항목 수. 이보다 적으면 그만큼 적게 띄우고, 한 개면 띄우지 않는다. 윈도우에서 프로세스를 띄우고
@@ -319,9 +319,9 @@ MIN_ITEMS_PER_PROCESS = 64
 
 
 def _run_chunk(worker: Callable[[TItem], Iterable[TResult]],
-               indexed_items: list[tuple[int, TItem]]) -> list[tuple[int, list[TResult]]]:
+               list_indexed_item: list[tuple[int, TItem]]) -> list[tuple[int, list[TResult]]]:
     """자식 프로세스에서 덩어리 하나를 돈다. 순서를 되돌리려고 항목의 자리를 같이 돌려준다."""
-    return [(index, list(worker(item) or ())) for index, item in indexed_items]
+    return [(index, list(worker(item) or ())) for index, item in list_indexed_item]
 
 
 def _exit_with_parent() -> None:
@@ -348,18 +348,18 @@ def flat_map_in_processes(
       같은 파일을 다시 import 한다).
     - 항목이 `MIN_ITEMS_PER_PROCESS` 의 두 배보다 적으면 프로세스를 띄우지 않고 이 프로세스에서 돈다.
     """
-    item_list = list(items)
+    list_item = list(items)
     if worker_count is None:
-        worker_count = _get_process_worker_count(max(1, len(item_list) // MIN_ITEMS_PER_PROCESS))
-    if worker_count <= 1 or len(item_list) < 2 * MIN_ITEMS_PER_PROCESS:
-        return [result for item in item_list for result in (worker(item) or ())]
+        worker_count = _get_process_worker_count(max(1, len(list_item) // MIN_ITEMS_PER_PROCESS))
+    if worker_count <= 1 or len(list_item) < 2 * MIN_ITEMS_PER_PROCESS:
+        return [result for item in list_item for result in (worker(item) or ())]
 
     import concurrent.futures
-    chunks = [[(index, item_list[index]) for index in range(start, len(item_list), worker_count)] for start in range(worker_count)]
+    list_chunk = [[(index, list_item[index]) for index in range(start, len(list_item), worker_count)] for start in range(worker_count)]
     with concurrent.futures.ProcessPoolExecutor(max_workers=worker_count, initializer=_exit_with_parent) as pool:
-        indexed_list = [pair for chunk_result in pool.map(_run_chunk, [worker] * worker_count, chunks) for pair in chunk_result]
-    indexed_list.sort(key=lambda pair: pair[0])
-    return [result for _, results in indexed_list for result in results]
+        list_indexed = [pair for chunk_result in pool.map(_run_chunk, [worker] * worker_count, list_chunk) for pair in chunk_result]
+    list_indexed.sort(key=lambda pair: pair[0])
+    return [result for _, list_result in list_indexed for result in list_result]
 
 
 def run_until_non_zero(worker: Callable[[TItem], int], items: Sequence[TItem], *, worker_count: int | None = None) -> int:

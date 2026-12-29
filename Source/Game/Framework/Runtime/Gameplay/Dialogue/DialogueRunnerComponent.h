@@ -75,7 +75,7 @@ namespace sw
     };
 
     SW_DECLARE_DELEGATE( void, OnDialogueLineDelegate, const string& speaker, const string& text );
-    SW_DECLARE_DELEGATE( void, OnDialogueChoicesDelegate, const vector<string>& choices );
+    SW_DECLARE_DELEGATE( void, OnDialogueChoicesDelegate, const vector<string>& listChoice );
     SW_DECLARE_DELEGATE( void, OnDialogueEventDelegate, const string& command );
     using DialogueFinishedDelegate = Delegate<void()>;
 
@@ -94,7 +94,7 @@ namespace sw
         uint8 _bPostSubtitles : 1;
         /** @brief 그래프의 화자 id 마다 이 씬의 오브젝트입니다. 같은 그래프를 다른 씬 · 다른 캐릭터에 다시 쓴다. */
         PROPERTY( Category = "Dialogue", DisplayName = "Speakers", Tooltip = "Scene object for each speaker id of the graph" )
-        vector<DialogueSpeakerContextKey> _speakerSlots{};
+        vector<DialogueSpeakerContextKey> _listSpeakerSlot{};
 
         /** @brief 혼자 하는 판의 주사위 판정 씨앗입니다. 서버 월드는 운영체제 난수를 씁니다(`WorldSeed`). */
         PROPERTY( Category = "Dialogue", DisplayName = "Check Seed", Tooltip = "Seed of the dice checks in a standalone game" )
@@ -351,7 +351,7 @@ namespace sw
         PROPERTY( Transient )
         DialogueGraphAsset _graph;
         PROPERTY( Transient )
-        vector<DialogueCompiledNode> _compiledList;
+        vector<DialogueCompiledNode> _listCompiled;
         GameFlags*                   _pFlags;
         PROPERTY( Transient )
         GameplayContext _world;
@@ -363,7 +363,7 @@ namespace sw
         PROPERTY( Transient )
         string _currentText;
         PROPERTY( Transient )
-        vector<string>                          _currentChoices;
+        vector<string>                          _listCurrentChoice;
         DelegateSlot<OnDialogueLineDelegate>    _onLine;
         DelegateSlot<OnDialogueChoicesDelegate> _onChoices;
         DelegateSlot<OnDialogueEventDelegate>   _onEvent;

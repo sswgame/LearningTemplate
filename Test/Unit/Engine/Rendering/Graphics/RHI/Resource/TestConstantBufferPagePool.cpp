@@ -38,14 +38,14 @@ namespace
     class FakePageFactory final : public test::FakeRHIDevice
     {
     public:
-        vector<FactoryEvent>   _events;
+        vector<FactoryEvent>   _listEvent;
         uint64                 _nextBuffer{ 100 }; ///< 다음에 낼 버퍼 핸들의 packed 값
         uint32                 _nextIndex{ 1 };
         uint32                 _pageBytes{ 0 }; ///< 만든 페이지 가운데 가장 큰 바이트
         bool                   _bFailPage{ false };
         bool                   _bFailRegister{ false };
         RHIBufferSlice         _lastRegistered;
-        vector<RHIBufferSlice> _writtenList; ///< 쓰기로 받은 구간(받은 순서)
+        vector<RHIBufferSlice> _listWritten; ///< 쓰기로 받은 구간(받은 순서)
 
         // 기반에서 공개인 전송 훅
         AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
@@ -58,7 +58,7 @@ namespace
             const uint32 size = desc._sizeBytes;
             if ( desc._type != RHIBufferType::ConstantPage || _bFailPage )
                 return nullptr;
-            _events.push_back( FactoryEvent{ 'P', size } );
+            _listEvent.push_back( FactoryEvent{ 'P', size } );
             _pageBytes = _pageBytes > size ? _pageBytes : size;
             return RHIBufferHandle{ _nextBuffer++ };
         }
@@ -67,18 +67,18 @@ namespace
             if ( _bFailRegister )
                 return kInvalidDescriptorIndex;
             _lastRegistered = slice;
-            _events.push_back( FactoryEvent{ 'R', _nextIndex } );
+            _listEvent.push_back( FactoryEvent{ 'R', _nextIndex } );
             return RHIBufferSRVIndex{ _nextIndex++ };
         }
         bool unregisterBindlessResourceNative( RHIBufferSRVIndex index ) override
         {
-            _events.push_back( FactoryEvent{ 'U', index.getValue() } );
+            _listEvent.push_back( FactoryEvent{ 'U', index.getValue() } );
             return true;
         }
         uint64 findBufferAccessBytesNative( RHIBufferHandle ) const override { return _pageBytes; }
         void   writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
         {
-            _writtenList.push_back( RHIBufferSlice{ write.getBuffer(), write.getOffset(), static_cast<uint32>( write.getCapacity() ) } );
+            _listWritten.push_back( RHIBufferSlice{ write.getBuffer(), write.getOffset(), static_cast<uint32>( write.getCapacity() ) } );
         }
 
         RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
@@ -111,21 +111,21 @@ namespace
 
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
-            _events.push_back( FactoryEvent{ 'D', buffer.getPacked() } );
+            _listEvent.push_back( FactoryEvent{ 'D', buffer.getPacked() } );
             return true;
         }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& ) override { return true; }
         [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle, RHIReleasedResource& ) override { return true; }
     };
 
-    /** @brief 적힌 사건이 @p expectedList 와 같은지 봅니다. */
-    bool hasEvents( const FakePageFactory& factory, const vector<FactoryEvent>& expectedList )
+    /** @brief 적힌 사건이 @p listExpected 와 같은지 봅니다. */
+    bool hasEvents( const FakePageFactory& factory, const vector<FactoryEvent>& listExpected )
     {
-        if ( factory._events.size() != expectedList.size() )
+        if ( factory._listEvent.size() != listExpected.size() )
             return false;
-        for ( size_t index = 0; index < expectedList.size(); ++index )
+        for ( size_t index = 0; index < listExpected.size(); ++index )
         {
-            if ( ( factory._events[index] == expectedList[index] ) == false )
+            if ( ( factory._listEvent[index] == listExpected[index] ) == false )
                 return false;
         }
         return true;
@@ -183,7 +183,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() );
     device.endFrame();
 
-    device._events.clear();
+    device._listEvent.clear();
     passReuseDelay( device );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) ); // 놓은 칸 둘이 돌아왔다
     SW_EXPECT_TRUE( hasEvents( device, {
@@ -192,7 +192,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
                                            {'R', 4}
     } ) );
     SW_EXPECT_TRUE( slice.getRange()._offset < 512u );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), device._writtenList.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), device._listWritten.size() );
     slice.reset();
     other.reset();
     pool.releaseAllPages( device );
@@ -253,7 +253,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
     SW_EXPECT_FALSE( writeZeros( pool, device, 200, slice ) );
     SW_EXPECT_FALSE( slice.isValid() );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
-    SW_EXPECT_TRUE( device._events.empty() );
+    SW_EXPECT_TRUE( device._listEvent.empty() );
 
     device._bFailPage     = false;
     device._bFailRegister = true;
@@ -264,7 +264,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
                                            {'P', kPageBytes},
                                            {'D',        100}
     } ) );
-    SW_EXPECT_TRUE( device._writtenList.empty() );
+    SW_EXPECT_TRUE( device._listWritten.empty() );
 
     device._bFailRegister = false;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) ); // 실패 뒤에도 같은 칸 번호를 다시 쓴다
@@ -273,7 +273,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
 
     SW_EXPECT_FALSE( pool.write( device, nullptr, 16, slice ) );
     SW_EXPECT_TRUE( slice.isValid() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), device._writtenList.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), device._listWritten.size() );
     slice.reset();
     pool.releaseAllPages( device );
 }
@@ -297,7 +297,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
     SW_EXPECT_EQUAL( 5120u, device._lastRegistered._size );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
 
-    device._events.clear();
+    device._listEvent.clear();
     SW_REQUIRE_TRUE( writeZeros( pool, device, 100, slice ) ); // 등급 칸으로 — 옛 전용 버퍼는 남는다
     SW_EXPECT_TRUE( hasEvents( device, {
                                            {'P', kPageBytes},
@@ -305,7 +305,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
     } ) );
     SW_EXPECT_TRUE( slice.getSlot().isValid() );
 
-    device._events.clear();
+    device._listEvent.clear();
     passReuseDelay( device );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 9000, slice ) ); // 다시 전용 — 첫 전용 버퍼가 이제 놓인다
     SW_EXPECT_TRUE( hasEvents( device, {
@@ -316,7 +316,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
     } ) );
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() ); // 놓은 등급 칸의 페이지는 아직 읽힌다
 
-    device._events.clear();
+    device._listEvent.clear();
     passReuseDelay( device );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 9000, slice ) );
     SW_EXPECT_TRUE( hasEvents( device, {
@@ -345,11 +345,11 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, ReleaseAllPagesReturnsOpenPages )
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() );
     SW_EXPECT_EQUAL( 256u, second.getRange()._offset );
 
-    device._events.clear();
+    device._listEvent.clear();
     first.reset();
     SW_EXPECT_FALSE( first.isValid() );
     second.detach(); // 디바이스가 사라졌을 때처럼 핸들만 잊는다
-    SW_EXPECT_TRUE( device._events.empty() );
+    SW_EXPECT_TRUE( device._listEvent.empty() );
     pool.releaseAllPages( device );
     SW_EXPECT_TRUE( hasEvents( device, {
                                            {'U',   1},
@@ -367,17 +367,17 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, BaseFakeDeviceKeepsWrittenBytesAtTheSl
     test::FakeRHIDevice     device;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
-    const uint32            values[4]{ 1, 2, 3, 4 };
+    const uint32            arrValue[4]{ 1, 2, 3, 4 };
     ConstantBufferPoolSlice first;
     ConstantBufferPoolSlice second;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, first ) );
-    SW_REQUIRE_TRUE( pool.write( device, values, sizeof( values ), second ) );
+    SW_REQUIRE_TRUE( pool.write( device, arrValue, sizeof( arrValue ), second ) );
     const RHIBufferSlice                           range = second.getRange();
     const test::FakeRHIDevice::FakeConstantBuffer* pPage = device.findConstantBuffer( range._buffer );
     SW_REQUIRE_TRUE( pPage != nullptr );
     SW_EXPECT_EQUAL( 256u, range._offset );
-    SW_EXPECT_EQUAL( kPageBytes, static_cast<uint64>( pPage->_bytes.size() ) );
-    SW_EXPECT_TRUE( Memory::compare( pPage->_bytes.data() + range._offset, values, sizeof( values ) ) == 0 );
+    SW_EXPECT_EQUAL( kPageBytes, static_cast<uint64>( pPage->_listByte.size() ) );
+    SW_EXPECT_TRUE( Memory::compare( pPage->_listByte.data() + range._offset, arrValue, sizeof( arrValue ) ) == 0 );
 
     first.reset();
     second.reset();

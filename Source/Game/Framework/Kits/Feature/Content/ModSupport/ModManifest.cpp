@@ -121,18 +121,18 @@ namespace sw
             }
 
             // 원소 순회 · 모르는 원소(스크립트 · 네이티브 코드를 가리키는 원소는 형식에 없다) 오류는 카탈로그 표 한 곳이 한다. 셋 다 없어도 맞는 매니페스트라 세지 않는다.
-            using Element                        = XMLCatalogElement<ModManifest>;
-            static constexpr Element kElements[] = {
+            using Element                          = XMLCatalogElement<ModManifest>;
+            static constexpr Element kArrElement[] = {
                 Element::of<&ModManifest::readDependency>( "Dependency" ).uncounted(),
                 Element::of<&ModManifest::readConflict>( "Conflict" ).uncounted(),
                 Element::of<&ModManifest::readOverride>( "Override" ).uncounted(),
                 Element::of<&ModManifest::readLayer>( "Layer" ).uncounted(),
             };
-            if ( XMLCatalogLoader::readInDocumentOrder( manifest, XMLCatalogRoot{ doc, root }, context, kElements ).isClean() == false )
+            if ( XMLCatalogLoader::readInDocumentOrder( manifest, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
                 return false;
-            for ( const ModDependency& dependency : manifest._dependencies )
+            for ( const ModDependency& dependency : manifest._listDependency )
             {
-                if ( VectorUtil::contains( manifest._conflicts, dependency._id ) )
+                if ( VectorUtil::contains( manifest._listConflict, dependency._id ) )
                 {
                     context.addError( "ModManifest.DependsOnConflict", "'%#' is both a dependency and a conflict", dependency._id );
                     return false;
@@ -161,7 +161,7 @@ namespace sw
             context.addError( "ModManifest.BadDependency", "dependency '%#' is the mod itself or listed twice", dependency._id );
             return false;
         }
-        _dependencies.push_back( std::move( dependency ) );
+        _listDependency.push_back( std::move( dependency ) );
         return true;
     }
 
@@ -171,12 +171,12 @@ namespace sw
         if ( bDefRead == false || ModManifestInternal::validateID( def._id, "Conflict", context ) == false )
             return false;
         string conflictID = def._id;
-        if ( conflictID == _id || VectorUtil::contains( _conflicts, conflictID ) )
+        if ( conflictID == _id || VectorUtil::contains( _listConflict, conflictID ) )
         {
             context.addError( "ModManifest.BadConflict", "conflict '%#' is the mod itself or listed twice", conflictID );
             return false;
         }
-        _conflicts.push_back( std::move( conflictID ) );
+        _listConflict.push_back( std::move( conflictID ) );
         return true;
     }
 
@@ -187,7 +187,7 @@ namespace sw
         if ( bDefRead == false || ModManifestInternal::validateOverridePath( def._path, context ) == false )
             return false;
         const string_view path = def._path;
-        if ( VectorUtil::contains( _overrides, string{ path } ) || VectorUtil::contains( _layers, string{ path } ) )
+        if ( VectorUtil::contains( _listOverride, string{ path } ) || VectorUtil::contains( _listLayer, string{ path } ) )
         {
             context.addError( "ModManifest.DuplicateOverride", "'%#' is listed twice (as an override or a layer)", path );
             return false;
@@ -198,6 +198,6 @@ namespace sw
 
     const ModDependency* ModManifest::findDependency( string_view id ) const
     {
-        return VectorUtil::findBy<&ModDependency::_id>( _dependencies, id );
+        return VectorUtil::findBy<&ModDependency::_id>( _listDependency, id );
     }
 } // namespace sw

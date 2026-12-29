@@ -13,10 +13,10 @@
 
 namespace sw
 {
-    PreloadJob::PreloadJob( vector<string> assetPaths, Priority priority, uint32 maxInFlight )
-        : _assetPaths{ std::move( assetPaths ) }
-        , _requests{}
-        , _pendingPins{}
+    PreloadJob::PreloadJob( vector<string> listAssetPath, Priority priority, uint32 maxInFlight )
+        : _listAssetPath{ std::move( listAssetPath ) }
+        , _listRequest{}
+        , _listPendingPin{}
         , _state{ make_shared<State>() }
         , _nextIndex{ 0 }
         , _maxInFlight{ maxInFlight }
@@ -44,7 +44,7 @@ namespace sw
         state._inFlightCount = state._inFlightCount > 0 ? state._inFlightCount - 1 : 0;
         ++state._completedCount;
         if ( bSuccess == false )
-            state._failedList.emplace_back( path );
+            state._listFailed.emplace_back( path );
     }
 
     bool PreloadJob::tryRequestPin( const string& path )
@@ -61,7 +61,7 @@ namespace sw
             return true;
         }
         ++state._inFlightCount;
-        _pendingPins.push_back( PendingPin{ path, std::move( pin ) } );
+        _listPendingPin.push_back( PendingPin{ path, std::move( pin ) } );
         return true;
     }
 
@@ -72,7 +72,7 @@ namespace sw
         const optional<uint64> byteCount = bLoaded ? AssetIO::findAssetSize( AssetID{ path } ) : nullopt;
         if ( byteCount.has_value() == false )
         {
-            state._failedList.push_back( path );
+            state._listFailed.push_back( path );
             return;
         }
         (void)state._pPins->add( path, std::move( token ), *byteCount ); // 예산보다 큰 것은 읽기만 한 것으로 남는다
@@ -81,9 +81,9 @@ namespace sw
     void PreloadJob::pollPendingPins()
     {
         State& state = *_state;
-        for ( size_t index = 0; index < _pendingPins.size(); )
+        for ( size_t index = 0; index < _listPendingPin.size(); )
         {
-            PendingPin&          pending   = _pendingPins[index];
+            PendingPin&          pending   = _listPendingPin[index];
             const AsyncLoadState loadState = pending._pin._pLoad->getState();
             if ( loadState == AsyncLoadState::Pending )
             {
@@ -93,7 +93,7 @@ namespace sw
             --state._inFlightCount;
             ++state._completedCount;
             finishPin( pending._path, std::move( pending._pin._token ), loadState == AsyncLoadState::Ready );
-            VectorUtil::removeAtSwap( _pendingPins, index );
+            VectorUtil::removeAtSwap( _listPendingPin, index );
         }
     }
 
@@ -104,9 +104,9 @@ namespace sw
             return;
         pollPendingPins();
         // 한 번에 낼 수도 상한이다 — 곧바로 끝나는 고정(머티리얼)이 자리를 차지하지 않아도 한 프레임에 파일 열기를 몰지 않는다.
-        for ( uint32 startedCount = 0; startedCount < _maxInFlight && _nextIndex < _assetPaths.size() && state._inFlightCount < _maxInFlight; ++startedCount )
+        for ( uint32 startedCount = 0; startedCount < _maxInFlight && _nextIndex < _listAssetPath.size() && state._inFlightCount < _maxInFlight; ++startedCount )
         {
-            const string& path = _assetPaths[_nextIndex++];
+            const string& path = _listAssetPath[_nextIndex++];
             if ( state._pPins != nullptr && tryRequestPin( path ) )
                 continue;
             shared_ptr<State> shared = _state;
@@ -118,13 +118,13 @@ namespace sw
             ++state._inFlightCount;
             StreamingRequest request   = queue.requestAssetData( path, _priority, SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, onDone ) );
             const bool       bAccepted = request.isValid();
-            _requests.push_back( std::move( request ) );
+            _listRequest.push_back( std::move( request ) );
             if ( bAccepted == false )
             {
                 // 큐가 받지 않았다(빈 경로) — 실패로 센다. 콜백은 오지 않는다.
                 --state._inFlightCount;
                 ++state._completedCount;
-                state._failedList.push_back( path );
+                state._listFailed.push_back( path );
                 SW_LOG_WARNING_ID( "PreloadJob.PreloadNotAcceptedStreaming", "Preload of '%#' was not accepted by the streaming queue", path );
             }
         }
@@ -137,15 +137,15 @@ namespace sw
         if ( state._pPins != nullptr )
             state._pPins->clear();
         // 로드를 기다리던 고정은 큐의 취소처럼 실패로 센다. 로드 자체는 캐시가 끝까지 한다(다른 쪽이 같은 로드를 받을 수 있다).
-        for ( const PendingPin& pending : _pendingPins )
+        for ( const PendingPin& pending : _listPendingPin )
         {
             --state._inFlightCount;
             ++state._completedCount;
-            state._failedList.push_back( pending._path );
+            state._listFailed.push_back( pending._path );
         }
-        _pendingPins.clear();
+        _listPendingPin.clear();
         // 이 세트가 낸 요청만 거둔다 — 같은 경로를 기다리는 다른 쪽(다른 세트 · 로더)의 요청은 그대로 받는다. 끝난 요청의 취소는 아무것도 하지 않는다.
-        for ( const StreamingRequest& request : _requests )
+        for ( const StreamingRequest& request : _listRequest )
         {
             queue.cancelRequest( request );
         }
@@ -159,23 +159,23 @@ namespace sw
 
     float32 PreloadJob::getProgress() const
     {
-        if ( _assetPaths.empty() )
+        if ( _listAssetPath.empty() )
             return 1.0f;
-        return static_cast<float32>( _state->_completedCount ) / static_cast<float32>( _assetPaths.size() );
+        return static_cast<float32>( _state->_completedCount ) / static_cast<float32>( _listAssetPath.size() );
     }
 
     bool PreloadJob::isComplete() const
     {
-        return _state->_completedCount >= _assetPaths.size();
+        return _state->_completedCount >= _listAssetPath.size();
     }
 
     const vector<string>& PreloadJob::getFailedAssets() const
     {
-        return _state->_failedList;
+        return _state->_listFailed;
     }
 
     AssetPinSet::AssetPinSet( uint64 budgetBytes )
-        : _entryMap{}
+        : _mapEntry{}
         , _budgetBytes{ budgetBytes }
         , _pinnedBytes{ 0 }
     {
@@ -188,7 +188,7 @@ namespace sw
         if ( pin == nullptr )
             return false;
         const string key = PathUtil::normalizePath( path ).str();
-        if ( _entryMap.touch( key ) != nullptr )
+        if ( _mapEntry.touch( key ) != nullptr )
             return true;
         if ( costBytes > _budgetBytes )
         {
@@ -198,7 +198,7 @@ namespace sw
         Entry entry{};
         entry._pin       = std::move( pin );
         entry._costBytes = costBytes;
-        _entryMap.insertOrAssign( key, std::move( entry ) );
+        _mapEntry.insertOrAssign( key, std::move( entry ) );
         _pinnedBytes += costBytes;
         evictOverBudget();
         return true;
@@ -206,28 +206,28 @@ namespace sw
 
     void AssetPinSet::touch( string_view path )
     {
-        (void)_entryMap.touch( PathUtil::normalizePath( path ).str() ); // 붙들지 않은 경로면 할 일이 없다
+        (void)_mapEntry.touch( PathUtil::normalizePath( path ).str() ); // 붙들지 않은 경로면 할 일이 없다
     }
 
     bool AssetPinSet::remove( string_view path )
     {
         const string key    = PathUtil::normalizePath( path ).str();
-        const Entry* pEntry = _entryMap.find( key );
+        const Entry* pEntry = _mapEntry.find( key );
         if ( pEntry == nullptr )
             return false;
         _pinnedBytes -= pEntry->_costBytes;
-        return _entryMap.erase( key );
+        return _mapEntry.erase( key );
     }
 
     void AssetPinSet::clear()
     {
-        _entryMap.clear();
+        _mapEntry.clear();
         _pinnedBytes = 0;
     }
 
     bool AssetPinSet::contains( string_view path ) const
     {
-        return _entryMap.find( PathUtil::normalizePath( path ).str() ) != nullptr;
+        return _mapEntry.find( PathUtil::normalizePath( path ).str() ) != nullptr;
     }
 
     void AssetPinSet::evictOverBudget()
@@ -235,10 +235,10 @@ namespace sw
         while ( _pinnedBytes > _budgetBytes )
         {
             // 방금 넣은 것(가장 최근) 혼자서는 예산 안이다(`add` 가 거른다) — 넘쳤으면 그 앞에 놓을 것이 반드시 있다.
-            SW_ASSERT( _entryMap.size() > 1 );
-            const auto oldest = _entryMap.begin();
+            SW_ASSERT( _mapEntry.size() > 1 );
+            const auto oldest = _mapEntry.begin();
             _pinnedBytes -= oldest->_value._costBytes;
-            (void)_entryMap.erase( oldest );
+            (void)_mapEntry.erase( oldest );
         }
     }
 } // namespace sw

@@ -21,18 +21,18 @@ SW_TEST_CASE( AndroidAssetFileReaderTest, PacksInTheAPKAreListedAndReadByRange )
 {
     const IContentFileSource& source      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource();
     const AbsolutePath&       packsFolder = ProcessRoots::get()._packs;
-    vector<DiskPath>          packs;
-    SW_REQUIRE_TRUE( source.collectFiles( packsFolder, packs ) );
-    SW_REQUIRE_FALSE( packs.empty() );
+    vector<DiskPath>          listPack;
+    SW_REQUIRE_TRUE( source.collectFiles( packsFolder, listPack ) );
+    SW_REQUIRE_FALSE( listPack.empty() );
 
-    const AsyncFileHandle file = source.open( packs[0] );
+    const AsyncFileHandle file = source.open( listPack[0] );
     SW_REQUIRE_TRUE( file.isValid() );
     constexpr uint64 kProbeSize = 16;
     SW_REQUIRE_TRUE( file.getSize() > kProbeSize );
     vector<uint8> direct( static_cast<size_t>( kProbeSize ), 0 );
     vector<uint8> ranged;
     SW_REQUIRE_TRUE( file.readAt( 0, direct.data(), direct.size() ) );
-    SW_REQUIRE_TRUE( source.readFile( packs[0], ByteRange{ 0, kProbeSize }, ranged ) );
+    SW_REQUIRE_TRUE( source.readFile( listPack[0], ByteRange{ 0, kProbeSize }, ranged ) );
     SW_EXPECT_TRUE( direct == ranged );
     SW_REQUIRE_TRUE( file.readAt( file.getSize() - kProbeSize, direct.data(), direct.size() ) ); // 마지막 바이트까지 닿는다
     SW_EXPECT_FALSE( file.readAt( file.getSize() - 1, direct.data(), direct.size() ) );          // APK 에 바이트가 더 있어도 이 파일의 끝에서 진다

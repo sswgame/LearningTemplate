@@ -151,11 +151,11 @@ namespace sw
         bool hasMovedThisFrame() const { return _body.isValid() && _frameFromCenter != _bodyCenter; }
         /**
          * @brief 연속 판정 — 이번 프레임의 출발점에서 바디 중심까지 상자를 쓸어 지나친 것을 씬 물리에 알립니다(`ScenePhysicsSubsystem::queueSweptOverlap2D`).
-         * @details 가만히 있던 바디는 Box2D 쓸기로, @p movedList (이번 프레임에 움직인 콜라이더, 자기 포함)는 두 이동의 차이로 측정한다. 움직인 바디를 Box2D
+         * @details 가만히 있던 바디는 Box2D 쓸기로, @p listMoved (이번 프레임에 움직인 콜라이더, 자기 포함)는 두 이동의 차이로 측정한다. 움직인 바디를 Box2D
          *          쓸기로 측정하면 상대가 이번 자리에 선 채로 측정돼 길을 가로질러 건너간 상대를 놓친다. 출발점에서 이미 겹친 것(닿은 시점 0)과 도착점에서도
          *          겹친 것은 뺀다 — 앞은 지난 프레임의 센서가, 뒤는 이번 프레임의 센서가 시작을 낸다. 모든 콜라이더의 `onPhysicsFrameBegin` 뒤에 부른다.
          */
-        void sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& movedList );
+        void sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& listMoved );
         /** @brief 바디의 상자(반 크기 `_bodyHalfExtent`, 축 `_bodyAxisX`)를 중심 @p center 에 둔 것입니다(쓸기의 출발 · 도착 상자). */
         BoxCollider2DShape makeBodyShape( const float2& center ) const;
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */

@@ -49,9 +49,9 @@ namespace
         /** @brief 와 있는 글 하나입니다. 없으면 빈 글이다. */
         string receive()
         {
-            utf8          texts[64]{};
-            const ssize_t size = ::recv( _descriptor, texts, sizeof( texts ), MSG_DONTWAIT );
-            return size > 0 ? string( texts, static_cast<size_t>( size ) ) : string{};
+            utf8          arrText[64]{};
+            const ssize_t size = ::recv( _descriptor, arrText, sizeof( arrText ), MSG_DONTWAIT );
+            return size > 0 ? string( arrText, static_cast<size_t>( size ) ) : string{};
         }
 
     private:

@@ -89,7 +89,7 @@ namespace sw
         uint32 getSpawnedRevision() const { return _spawnedRevision; }
 
         /** @brief 번호가 있는 살아 있는 오브젝트를 번호 순서로 모읍니다(씬 오브젝트 다음 생성 오브젝트). */
-        void collectObjects( vector<GameObject*>& outObjects ) const;
+        void collectObjects( vector<GameObject*>& outListObject ) const;
 
     private:
         struct Entry
@@ -99,7 +99,7 @@ namespace sw
             uint8            _bAmbiguous{ SW_FALSE }; ///< 씬 번호 — 이름(해시)이 같은 오브젝트가 둘 이상이다. 아무도 이 번호를 갖지 않는다
         };
 
-        /** @brief `_scenes` 에서 번호가 @p netID 인 칸의 자리입니다(번호 순서 이분 탐색). 없으면 `_scenes.size()` 입니다. 잡기와 찾기가 같은 비교를 쓴다. */
+        /** @brief `_listScene` 에서 번호가 @p netID 인 칸의 자리입니다(번호 순서 이분 탐색). 없으면 `_listScene.size()` 입니다. 잡기와 찾기가 같은 비교를 쓴다. */
         size_t       findSceneIndex( NetObjectID netID ) const;
         const Entry* findSceneEntry( NetObjectID netID ) const;
         /** @brief 오브젝트의 생성 번호입니다. 없으면 0 입니다(생성 번호는 `kSpawnedBit` 가 켜져 0 이 아니다). */
@@ -108,10 +108,10 @@ namespace sw
     private:
         GameObjectManager* _pManager;
         /// 번호 순서(이분 탐색). `sw::map` 이 아닌 까닭: 잡기가 지워진 오브젝트를 제자리에서 한 번에 거르는데(`VectorUtil::removeIf`) `sw::map` 에는 조건 지우기가 없어 원소마다 지우면 O(N²)다.
-        vector<Entry>                      _scenes;
-        map<NetObjectID, GameObjectHandle> _spawnedObjectMap; ///< 생성 번호 → 오브젝트(번호 순서)
-        /// 오브젝트 → 생성 번호. `_spawnedObjectMap` 와 항상 함께 고친다(오브젝트로 찾을 때 표를 훑지 않는다).
-        unordered_map<GameObjectHandle, NetObjectID> _spawnedNetIDMap;
+        vector<Entry>                      _listScene;
+        map<NetObjectID, GameObjectHandle> _mapSpawnedObject; ///< 생성 번호 → 오브젝트(번호 순서)
+        /// 오브젝트 → 생성 번호. `_mapSpawnedObject` 와 항상 함께 고친다(오브젝트로 찾을 때 표를 훑지 않는다).
+        unordered_map<GameObjectHandle, NetObjectID> _mapSpawnedNetID;
         IDAllocator<uint64>                          _spawnedSerialAllocator; ///< 생성 일련번호(번호는 일련번호 × 2 + `kSpawnedBit`)
         uint32                                       _spawnedRevision;
     };

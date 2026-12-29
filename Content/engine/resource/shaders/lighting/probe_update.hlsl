@@ -16,7 +16,7 @@
  * 광선은 점유 복셀(scene_voxelize.hlsl 이 칠한다 — traceVoxelRay 가 CPU 기준 구현 SceneVoxelReference::traceRay 와 같은 식)을 걷는다. 닿으면 그 면이 받는 직접광(방향광 · 점광 · 스폿 — 라이트 버퍼의 앞 몇 개,
  * 감쇠는 LightProbeBaker::tryComputeLightIncidence 와 같다, 가림은 같은 복셀로 본다) × 볼륨의 반사율이 그 방향의 복사휘도다. 닿지 않으면 하늘 SH 를 읽는다 — 베이커와 같은 규칙(한 번 튐 + 하늘).
  * 방향은 프로브 · 프레임마다 회전한 피보나치 구라서 갱신마다 달라 기록과 섞이며 잡음이 평균된다.
- * 닿은 칸이 발광 칸(발광 순위 — SceneVoxelizeInput::_emissionPalettes)이면 그 순위의 빛(입력 행 끝의 RGB9E5 목록) × 볼륨의 발광 배율을 더한다(배율 0 이면 읽지 않는다 — 이전 그림).
+ * 닿은 칸이 발광 칸(발광 순위 — SceneVoxelizeInput::_listEmissionPalette)이면 그 순위의 빛(입력 행 끝의 RGB9E5 목록) × 볼륨의 발광 배율을 더한다(배율 0 이면 읽지 않는다 — 이전 그림).
  * 하늘로 나간 광선의 몫(하늘 보임)을 기록의 남는 칸(원시 계수 뒤 28 번째)에 함께 섞고 프로브 원소 6 의 w 에 싣는다 — 소비 셰이더가 볼륨의 하늘 가림 세기로 반사 앰비언트를 가린다.
  * 빛샘 막기(DDGI 의 거리 모먼트): 광선마다 닿은 거리(칸 하나 너머까지, 닿지 않거나 멀면 셀 대각선. 칸 안에서 떠난 광선은 적지 않는다)의 (d, d²) 를 그 방향의 옥타헤드럴 텍셀(binding_slots.hlsli 8 절 SW_PROBE_VISIBILITY_*)에
  * 기록과 같은 비율로 섞는다. 기록은 프로브마다 SH9 일곱 뒤에 모먼트 묶음이 붙고, 프레임마다 모먼트 묶음을 프로브 버퍼의 볼륨 모먼트 자리(kVolVisibility)로 옮긴다.
@@ -222,8 +222,8 @@ void computeBasis( float3 direction, out float outBasis[9] )
 /** @brief 하늘 SH(원시 계수 27 개)가 이 방향에서 주는 복사휘도입니다. */
 float3 evaluateSkyRadiance( float3 direction )
 {
-    float basisWeights[9];
-    computeBasis( direction, basisWeights );
+    float arrBasisWeight[9];
+    computeBasis( direction, arrBasisWeight );
     float3 radiance = float3( 0.0f, 0.0f, 0.0f );
     SW_UNROLL for ( uint coefficient = 0u; coefficient < 9u; ++coefficient )
     {
@@ -232,7 +232,7 @@ float3 evaluateSkyRadiance( float3 direction )
         const float4 rowB  = g_ProbeParams[kRowSky + ( ( first + 1u ) >> 2u )];
         const float4 rowC  = g_ProbeParams[kRowSky + ( ( first + 2u ) >> 2u )];
         const float3 value = float3( rowA[first & 3u], rowB[( first + 1u ) & 3u], rowC[( first + 2u ) & 3u] );
-        radiance += value * basisWeights[coefficient];
+        radiance += value * arrBasisWeight[coefficient];
     }
     return radiance;
 }
@@ -363,14 +363,14 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
     const bool bRefresh    = ( probe % period ) == ( frameIndex % period );
 
     // 기록(원시 계수 27 개 + 0).
-    float coefficients[28];
+    float arrCoefficient[28];
     SW_UNROLL for ( uint slot = 0u; slot < kProbeFloat4Count; ++slot )
     {
-        const float4 stored          = g_ProbeHistoryRW[historyAt + slot];
-        coefficients[slot * 4u]      = stored.x;
-        coefficients[slot * 4u + 1u] = stored.y;
-        coefficients[slot * 4u + 2u] = stored.z;
-        coefficients[slot * 4u + 3u] = stored.w;
+        const float4 stored            = g_ProbeHistoryRW[historyAt + slot];
+        arrCoefficient[slot * 4u]      = stored.x;
+        arrCoefficient[slot * 4u + 1u] = stored.y;
+        arrCoefficient[slot * 4u + 2u] = stored.z;
+        arrCoefficient[slot * 4u + 3u] = stored.w;
     }
 
     if ( bRefresh )
@@ -401,10 +401,10 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
         const float heightOff  = HashMix::toUnit( seed );
         const float azimuthOff = HashMix::toUnit( HashMix::mix32( seed + 1u ) ) * 2.0f * kPi;
 
-        float freshArray[28];
+        float arrFresh[28];
         SW_UNROLL for ( uint clearIndex = 0u; clearIndex < 28u; ++clearIndex )
         {
-            freshArray[clearIndex] = 0.0f;
+            arrFresh[clearIndex] = 0.0f;
         }
         SW_LOOP for ( uint ray = 0u; ray < rayCount; ++ray )
         {
@@ -433,33 +433,33 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
                 escapedRays += 1.0f;
             }
 
-            float basisWeights[9];
-            computeBasis( direction, basisWeights );
+            float arrBasisWeight[9];
+            computeBasis( direction, arrBasisWeight );
             SW_UNROLL for ( uint basisIndex = 0u; basisIndex < 9u; ++basisIndex )
             {
-                const float factor = basisWeights[basisIndex] * weight;
-                freshArray[basisIndex * 3u] += radiance.x * factor;
-                freshArray[basisIndex * 3u + 1u] += radiance.y * factor;
-                freshArray[basisIndex * 3u + 2u] += radiance.z * factor;
+                const float factor = arrBasisWeight[basisIndex] * weight;
+                arrFresh[basisIndex * 3u] += radiance.x * factor;
+                arrFresh[basisIndex * 3u + 1u] += radiance.y * factor;
+                arrFresh[basisIndex * 3u + 2u] += radiance.z * factor;
             }
         }
 
-        freshArray[27] = escapedRays / (float)rayCount; // 하늘 보임
+        arrFresh[27] = escapedRays / (float)rayCount; // 하늘 보임
         SW_UNROLL for ( uint mixIndex = 0u; mixIndex < 28u; ++mixIndex )
         {
-            coefficients[mixIndex] = lerp( coefficients[mixIndex], freshArray[mixIndex], blend );
+            arrCoefficient[mixIndex] = lerp( arrCoefficient[mixIndex], arrFresh[mixIndex], blend );
         }
         SW_UNROLL for ( uint writeSlot = 0u; writeSlot < kProbeFloat4Count; ++writeSlot )
         {
-            g_ProbeHistoryRW[historyAt + writeSlot] = float4( coefficients[writeSlot * 4u], coefficients[writeSlot * 4u + 1u], coefficients[writeSlot * 4u + 2u], coefficients[writeSlot * 4u + 3u] );
+            g_ProbeHistoryRW[historyAt + writeSlot] = float4( arrCoefficient[writeSlot * 4u], arrCoefficient[writeSlot * 4u + 1u], arrCoefficient[writeSlot * 4u + 2u], arrCoefficient[writeSlot * 4u + 3u] );
         }
     }
 
-    float4 elements[7];
-    packProbeElement( coefficients, elements );
+    float4 arrElement[7];
+    packProbeElement( arrCoefficient, arrElement );
     SW_UNROLL for ( uint outSlot = 0u; outSlot < kProbeFloat4Count; ++outSlot )
     {
-        g_ProbeOutRW[outAt + outSlot] = elements[outSlot];
+        g_ProbeOutRW[outAt + outSlot] = arrElement[outSlot];
     }
     // 모먼트도 프로브 버퍼는 프레임마다 다시 올라오므로(CPU 가 0 자리를 올린다) 갱신하지 않는 프레임에도 옮긴다.
     SW_LOOP for ( uint momentSlot = 0u; momentSlot < kMomentFloat4Count; ++momentSlot )

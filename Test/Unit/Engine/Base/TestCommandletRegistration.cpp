@@ -52,13 +52,13 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
     using Util = CommandletTestUtil;
     const CommandletRegistration        first{ "First", 10, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isFirstRequested, &Util::runFirst };
     const CommandletRegistration        second{ "Second", 20, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isSecondRequested, &Util::runSecondAndFail };
-    const CommandletRegistration* const tasks[] = { &first, &second };
+    const CommandletRegistration* const arrTask[] = { &first, &second };
     CommandLine                         commandLine;
 
     Util::reset( true, true );
     CommandletState   bothState;
     CommandletContext bothContext{ commandLine, bothState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( tasks, bothContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
+    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, bothContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
     SW_EXPECT_EQUAL( 0u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( bothState.isHeadless() );
@@ -67,14 +67,14 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
     Util::reset( false, true );
     CommandletState   secondState;
     CommandletContext secondContext{ commandLine, secondState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( tasks, secondContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
+    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, secondContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( secondState._bFailed );
 
     Util::reset( false, false );
     CommandletState   noneState;
     CommandletContext noneContext{ commandLine, noneState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( tasks, noneContext, CommandletLeakBaseline::Keep ) == CommandletSelection::NotRequested );
+    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, noneContext, CommandletLeakBaseline::Keep ) == CommandletSelection::NotRequested );
     SW_EXPECT_FALSE( noneState.isHeadless() );
 }
 
@@ -87,14 +87,14 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
     using Util = CommandletTestUtil;
     const CommandletRegistration        first{ "First", 10, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isFirstRequested, &Util::runFirst };
     const CommandletRegistration        clientOnly{ "ClientOnly", 20, EngineSubsystemHost::kClient, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isSecondRequested, &Util::runSecondAndFail };
-    const CommandletRegistration* const tasks[] = { &first, &clientOnly };
+    const CommandletRegistration* const arrTask[] = { &first, &clientOnly };
     CommandLine                         commandLine;
 
     Util::reset( true, true );
     CommandletState   serverState;
     CommandletContext serverContext{ commandLine, serverState, EngineSubsystemHost::kServer };
     SW_EXPECT_LOG( "Headless.CommandletWrongHost" );
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( tasks, serverContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Rejected );
+    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, serverContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Rejected );
     SW_EXPECT_EQUAL( 0u, Util::s_firstRunCount );
     SW_EXPECT_EQUAL( 0u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( serverState._bFailed );
@@ -103,7 +103,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
     Util::reset( true, true );
     CommandletState   clientState;
     CommandletContext clientContext{ commandLine, clientState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( tasks, clientContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
+    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
 }
 
@@ -116,15 +116,15 @@ SW_TEST_CASE( CommandletTest, AnyRequestedSourceTaskRequiresSourceContent )
     using Util = CommandletTestUtil;
     const CommandletRegistration        first{ "First", 10, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isFirstRequested, &Util::runFirst };
     const CommandletRegistration        sourceTask{ "SourceTask", 20, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Source, &Util::isSecondRequested, &Util::runSecondAndFail };
-    const CommandletRegistration* const tasks[] = { &first, &sourceTask };
+    const CommandletRegistration* const arrTask[] = { &first, &sourceTask };
     CommandLine                         commandLine;
 
     Util::reset( true, true );
-    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( tasks, commandLine ) == CommandletContent::Source );
+    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Source );
     Util::reset( true, false );
-    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( tasks, commandLine ) == CommandletContent::Any );
+    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
     Util::reset( false, false );
-    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( tasks, commandLine ) == CommandletContent::Any );
+    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
 }
 
 SW_TEST_FILE_END()

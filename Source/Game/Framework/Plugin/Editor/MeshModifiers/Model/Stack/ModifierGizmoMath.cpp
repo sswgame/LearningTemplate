@@ -71,14 +71,14 @@ namespace sw::editor
         return true;
     }
 
-    optional<int32> ModifierGizmoMath::findPointOnRay( const float3& rayOrigin, const float3& rayDirection, const vector<float3>& points, float32 radius )
+    optional<int32> ModifierGizmoMath::findPointOnRay( const float3& rayOrigin, const float3& rayDirection, const vector<float3>& listPoint, float32 radius )
     {
         optional<int32> found;
         float32         bestAlong = 0.0f;
-        for ( size_t index = 0; index < points.size(); ++index )
+        for ( size_t index = 0; index < listPoint.size(); ++index )
         {
-            const float32 along = ( points[index] - rayOrigin ).dot( rayDirection );
-            if ( along < 0.0f || computeRayPointDistance( rayOrigin, rayDirection, points[index] ) > radius )
+            const float32 along = ( listPoint[index] - rayOrigin ).dot( rayDirection );
+            if ( along < 0.0f || computeRayPointDistance( rayOrigin, rayDirection, listPoint[index] ) > radius )
                 continue;
             if ( found.has_value() == false || along < bestAlong )
             {
@@ -104,26 +104,26 @@ namespace sw::editor
         return MathUtil::toDegree( MathUtil::atan2( sine, cosine ) );
     }
 
-    bool ModifierGizmoMath::tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outCorners )
+    bool ModifierGizmoMath::tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner )
     {
-        outCorners.clear();
+        outListCorner.clear();
         if ( bounds.isValid() == false )
             return false;
         const uint32  axis       = MathUtil::min( axisIndex, 2u );
         const uint32  axisU      = ( axis + 1 ) % 3;
         const uint32  axisV      = ( axis + 2 ) % 3;
         const float32 coordinate = MeshModifier::getComponent( bounds._min, axis ) + fraction * MeshModifier::getComponent( bounds.getSize(), axis );
-        const float32 uValues[]  = { MeshModifier::getComponent( bounds._min, axisU ), MeshModifier::getComponent( bounds._max, axisU ),
+        const float32 arrU[]     = { MeshModifier::getComponent( bounds._min, axisU ), MeshModifier::getComponent( bounds._max, axisU ),
                                      MeshModifier::getComponent( bounds._max, axisU ), MeshModifier::getComponent( bounds._min, axisU ) };
-        const float32 vValues[]  = { MeshModifier::getComponent( bounds._min, axisV ), MeshModifier::getComponent( bounds._min, axisV ),
+        const float32 arrV[]     = { MeshModifier::getComponent( bounds._min, axisV ), MeshModifier::getComponent( bounds._min, axisV ),
                                      MeshModifier::getComponent( bounds._max, axisV ), MeshModifier::getComponent( bounds._max, axisV ) };
         for ( uint32 corner = 0; corner < 4; ++corner )
         {
             float3 point{ 0.0f, 0.0f, 0.0f };
             MeshModifier::setComponent( point, axis, coordinate );
-            MeshModifier::setComponent( point, axisU, uValues[corner] );
-            MeshModifier::setComponent( point, axisV, vValues[corner] );
-            outCorners.push_back( point );
+            MeshModifier::setComponent( point, axisU, arrU[corner] );
+            MeshModifier::setComponent( point, axisV, arrV[corner] );
+            outListCorner.push_back( point );
         }
         return true;
     }
@@ -157,7 +157,7 @@ namespace sw::editor
         // 지금 회전 행렬의 열(모디파이어 단위 축의 기준 공간 방향)을 기즈모 정의 그대로 구한다
         MeshModifierGizmo gizmo{};
         gizmo._rotationDegree = eulerDegree;
-        float3 columns[3]     = { gizmo.toBaseDirection( float3{ 1.0f, 0.0f, 0.0f } ), gizmo.toBaseDirection( float3{ 0.0f, 1.0f, 0.0f } ),
+        float3 arrColumn[3]   = { gizmo.toBaseDirection( float3{ 1.0f, 0.0f, 0.0f } ), gizmo.toBaseDirection( float3{ 0.0f, 1.0f, 0.0f } ),
                                   gizmo.toBaseDirection( float3{ 0.0f, 0.0f, 1.0f } ) };
         // 기준 축 둘레 회전(로드리게스)을 각 열에 건다: 새 회전 = 축 회전 · 지금 회전
         float3 axis{ 0.0f, 0.0f, 0.0f };
@@ -165,18 +165,18 @@ namespace sw::editor
         const float32 radian   = MathUtil::toRadian( deltaDegree );
         const float32 cosValue = MathUtil::cos( radian );
         const float32 sinValue = MathUtil::sin( radian );
-        for ( float3& column : columns )
+        for ( float3& column : arrColumn )
         {
             column = column * cosValue + axis.cross( column ) * sinValue + axis * ( axis.dot( column ) * ( 1.0f - cosValue ) );
         }
-        // R = Rz · Ry · Rx 풀기: 원소 r(행, 열) = columns[열] 의 행 성분
-        const float32 r00    = columns[0]._x;
-        const float32 r10    = columns[0]._y;
-        const float32 r20    = columns[0]._z;
-        const float32 r01    = columns[1]._x;
-        const float32 r11    = columns[1]._y;
-        const float32 r21    = columns[1]._z;
-        const float32 r22    = columns[2]._z;
+        // R = Rz · Ry · Rx 풀기: 원소 r(행, 열) = arrColumn[열] 의 행 성분
+        const float32 r00    = arrColumn[0]._x;
+        const float32 r10    = arrColumn[0]._y;
+        const float32 r20    = arrColumn[0]._z;
+        const float32 r01    = arrColumn[1]._x;
+        const float32 r11    = arrColumn[1]._y;
+        const float32 r21    = arrColumn[1]._z;
+        const float32 r22    = arrColumn[2]._z;
         const float32 cosY   = MathUtil::sqrt( r00 * r00 + r10 * r10 );
         const float32 angleY = MathUtil::atan2( -r20, cosY );
         float32       angleX = 0.0f;

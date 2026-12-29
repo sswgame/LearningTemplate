@@ -26,7 +26,7 @@ namespace sw
     {
     }
 
-    bool SurvivalHorrorEncounter::initialize( const SurvivalHorrorMonsterDef& monster, const vector<SurvivalHorrorInvestigator>& investigators, uint32 seed, int32 successFace )
+    bool SurvivalHorrorEncounter::initialize( const SurvivalHorrorMonsterDef& monster, const vector<SurvivalHorrorInvestigator>& listInvestigator, uint32 seed, int32 successFace )
     {
         // 주사위는 여섯 면이다. 범위 밖 성공 눈은 맞추지 않고 거절한다.
         if ( successFace < 1 || successFace > 6 )
@@ -39,12 +39,12 @@ namespace sw
             SW_LOG_ERROR_ID( "SurvivalHorrorEncounter.RefusedSeedZero", "SurvivalHorrorEncounter: refused seed 0 - give a non-zero seed" );
             return false;
         }
-        if ( hasValidCombatantIDs( investigators ) == false )
+        if ( hasValidCombatantIDs( listInvestigator ) == false )
         {
             SW_LOG_ERROR_ID( "SurvivalHorrorEncounter.RefusedActorID", "SurvivalHorrorEncounter: refused investigators - an actor id is negative, repeated or the monster's" );
             return false;
         }
-        for ( const SurvivalHorrorInvestigator& investigator : investigators )
+        for ( const SurvivalHorrorInvestigator& investigator : listInvestigator )
         {
             if ( hasValidProperties( investigator ) )
                 continue;
@@ -52,14 +52,14 @@ namespace sw
             return false;
         }
         _monster          = monster;
-        _investigators    = investigators;
+        _listInvestigator = listInvestigator;
         _monsterToughness = monster._toughness;
         _successFace      = successFace;
         _turnCount        = 0;
         _state            = MatchResult::Ongoing;
         _random.setSeed( seed );
         _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, kTurnOrderSeedSalt ) );
-        for ( SurvivalHorrorInvestigator& investigator : _investigators )
+        for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
             investigator._bDefeated = SW_FALSE;
             _turnOrder.addCombatant( investigator._combatantID, investigator._speed );
@@ -83,7 +83,7 @@ namespace sw
         if ( result._combatantID == kMonsterCombatantID )
         {
             SurvivalHorrorInvestigator* pTarget = nullptr;
-            for ( SurvivalHorrorInvestigator& investigator : _investigators )
+            for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
             {
                 if ( investigator._bDefeated == SW_TRUE )
                     continue;
@@ -101,7 +101,7 @@ namespace sw
             return result;
         }
 
-        SurvivalHorrorInvestigator* pInvestigator = VectorUtil::findBy<&SurvivalHorrorInvestigator::_combatantID>( _investigators, result._combatantID );
+        SurvivalHorrorInvestigator* pInvestigator = VectorUtil::findBy<&SurvivalHorrorInvestigator::_combatantID>( _listInvestigator, result._combatantID );
         if ( pInvestigator == nullptr || pInvestigator->_bDefeated == SW_TRUE )
             return result;
         result._horrorSuccesses = rollSuccesses( pInvestigator->_will );
@@ -146,7 +146,7 @@ namespace sw
             _state = MatchResult::Win;
             return;
         }
-        for ( const SurvivalHorrorInvestigator& investigator : _investigators )
+        for ( const SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
             if ( investigator._bDefeated == SW_FALSE )
                 return;
@@ -154,14 +154,14 @@ namespace sw
         _state = MatchResult::Lose;
     }
 
-    bool SurvivalHorrorEncounter::hasValidCombatantIDs( const vector<SurvivalHorrorInvestigator>& investigators )
+    bool SurvivalHorrorEncounter::hasValidCombatantIDs( const vector<SurvivalHorrorInvestigator>& listInvestigator )
     {
-        for ( const SurvivalHorrorInvestigator& investigator : investigators )
+        for ( const SurvivalHorrorInvestigator& investigator : listInvestigator )
         {
             if ( investigator._combatantID < 0 || investigator._combatantID == kMonsterCombatantID )
                 return false;
         }
-        return VectorUtil::findDuplicateBy<&SurvivalHorrorInvestigator::_combatantID>( investigators ) == nullptr;
+        return VectorUtil::findDuplicateBy<&SurvivalHorrorInvestigator::_combatantID>( listInvestigator ) == nullptr;
     }
 
     bool SurvivalHorrorEncounter::hasValidProperties( const SurvivalHorrorInvestigator& investigator )
@@ -172,7 +172,7 @@ namespace sw
     bool SurvivalHorrorEncounter::isStateConsistent() const
     {
         int32 standingCount = 0;
-        for ( const SurvivalHorrorInvestigator& investigator : _investigators )
+        for ( const SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
             const bool bBroken             = investigator._health <= 0 || investigator._sanity <= 0;
             const bool bStanding           = investigator._bDefeated == SW_FALSE;
@@ -199,7 +199,7 @@ namespace sw
         io.reflected( *this ); // 조사자 · 괴물 맷집 · 차례 수 · 전투 상태 · 난수 · 차례
         io.expect( _monster._id );
         if ( io.isReading() && io.isOk() )
-            io.validate( hasValidCombatantIDs( _investigators ) && isStateConsistent() );
+            io.validate( hasValidCombatantIDs( _listInvestigator ) && isStateConsistent() );
     }
 
 } // namespace sw

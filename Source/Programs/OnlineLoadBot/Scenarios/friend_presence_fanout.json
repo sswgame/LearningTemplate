@@ -4,13 +4,13 @@
     "_region": "kr",
     "_pacing": "open",
     "_executor": "per_vu_iterations",
-    "_steps": [
+    "_listStep": [
         { "_action": "login", "_mode": "guest" },
-        { "_action": "repeat", "_count": 20, "_steps": [
+        { "_action": "repeat", "_count": 20, "_listStep": [
             { "_action": "social_friend_random" },
             { "_action": "wait", "_minWait": 200, "_maxWait": 600 }
         ] },
-        { "_action": "repeat", "_count": 4, "_steps": [
+        { "_action": "repeat", "_count": 4, "_listStep": [
             { "_action": "social_presence", "_status": "online", "_activity": "lobby" },
             { "_action": "wait", "_minWait": 2000, "_maxWait": 4000 },
             { "_action": "social_presence", "_status": "online", "_activity": "match" },

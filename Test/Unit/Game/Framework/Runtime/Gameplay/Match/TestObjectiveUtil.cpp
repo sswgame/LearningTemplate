@@ -47,12 +47,12 @@ SW_TEST_CASE( ObjectiveRulesTest, PayloadStopsForBlockerAndRollsBackWhenLeft )
 
 SW_TEST_CASE( ObjectiveRulesTest, PayloadPathFollowsSegments )
 {
-    const sw::vector<sw::float3> points{ sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 2.0f } };
-    SW_EXPECT_EQUAL( 4.0f, sw::PayloadComponent::computePathLength( points ) );
-    const sw::float3 middle = sw::PayloadComponent::samplePath( points, 3.0f );
+    const sw::vector<sw::float3> listPoint{ sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 2.0f } };
+    SW_EXPECT_EQUAL( 4.0f, sw::PayloadComponent::computePathLength( listPoint ) );
+    const sw::float3 middle = sw::PayloadComponent::samplePath( listPoint, 3.0f );
     SW_EXPECT_EQUAL( 2.0f, middle._x );
     SW_EXPECT_EQUAL( 1.0f, middle._z );
-    SW_EXPECT_EQUAL( 2.0f, sw::PayloadComponent::samplePath( points, 100.0f )._z );
+    SW_EXPECT_EQUAL( 2.0f, sw::PayloadComponent::samplePath( listPoint, 100.0f )._z );
 }
 
 SW_TEST_FILE_END()

@@ -1,5 +1,5 @@
 <AssetMeta _guid="9165e652f03fb6d5cfb30c31a189bab5" _source="craft_cargo_a.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="dc84bb83a197996158cce168eb5b0e93" />
 		<AssetImportOutput _name="/craft_cargo_a.impostor_albedo.astc.dds" _guid="c490971acccb65c2b1521eace1a2fd6d" />
 		<AssetImportOutput _name="/craft_cargo_a.impostor_albedo.dds" _guid="03aae20da5ccffcb5716d1073a32ac9a" />
@@ -7,5 +7,5 @@
 		<AssetImportOutput _name="/craft_cargo_a.impostor_normal.astc.dds" _guid="80a69e5ccb2e9dd74b12300ec00b6a3c" />
 		<AssetImportOutput _name="/craft_cargo_a.impostor_normal.dds" _guid="f04e746592e2bb375d035bc7d32ba59d" />
 		<AssetImportOutput _name="/craft_cargo_a.impostor_normal.etc2.dds" _guid="8b5243f242bb63b4c853273bc353385b" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

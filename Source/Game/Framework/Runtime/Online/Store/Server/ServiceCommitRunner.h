@@ -58,7 +58,7 @@ namespace sw
 
     protected:
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
     private:
         friend struct ServiceCommitRunner;
@@ -156,12 +156,12 @@ namespace sw
             static_assert( kRemovalPageSize * 2 <= ServiceTransaction::kMaxWriteCount, "줄마다 짝 쓰기 하나를 더한 쪽이 쓰기 상한을 넘는다" );
             while ( true )
             {
-                vector<ServiceRecord>    records;
-                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, table, prefix, "", kRemovalPageSize, SortOrder::Ascending, records )._result;
-                if ( listed != ServiceStoreResult::Ok || records.empty() )
+                vector<ServiceRecord>    listRecord;
+                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, table, prefix, "", kRemovalPageSize, SortOrder::Ascending, listRecord )._result;
+                if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
                     return listed;
                 ServiceTransaction transaction;
-                for ( const ServiceRecord& record : records )
+                for ( const ServiceRecord& record : listRecord )
                 {
                     transaction.erase( table, record._key, record._version );
                     stageRow( record, transaction );

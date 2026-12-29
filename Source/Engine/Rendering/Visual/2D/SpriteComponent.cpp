@@ -236,7 +236,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SpriteComponent.SpriteLibraryMissing", "Sprite clip '%#' names library labels but the sprite has no readable library ('%#') - those frames show the UV rect", _clipPath.c_str(), _spriteLibraryPath.c_str() );
             return;
         }
-        for ( const SpriteClipFrame& frame : _clip->_frames )
+        for ( const SpriteClipFrame& frame : _clip->_listFrame )
         {
             if ( frame.usesLibrary() && _library->findLabel( frame._category, frame._label ) == nullptr )
                 SW_LOG_ERROR_ID( "SpriteComponent.SpriteLibraryLabelMissing", "Sprite library '%#' has no label '%#/%#' that clip '%#' names - that frame shows the UV rect", _spriteLibraryPath.c_str(), frame._category.c_str(), frame._label.c_str(), _clipPath.c_str() );

@@ -176,12 +176,12 @@ SW_TEST_CASE( BondTest, TasteMatchesTagAndQuality )
 SW_TEST_CASE( BondTest, BrokenTasteIsRejected )
 {
     (void)"Test.Produce.Egg"_tag;
-    const utf8* const badTastes[] = {
+    const utf8* const arrBadTaste[] = {
         R"(<ReputationCatalog><Faction id="a"><Taste item="egg" tag="Test.Produce" points="1"/></Faction></ReputationCatalog>)",
         R"(<ReputationCatalog><Faction id="a"><Taste points="1"/></Faction></ReputationCatalog>)",
         R"(<ReputationCatalog><Faction id="a"><Taste item="egg" minQuality="1" points="1"/></Faction></ReputationCatalog>)",
     };
-    for ( const utf8* pXML : badTastes )
+    for ( const utf8* pXML : arrBadTaste )
     {
         SW_EXPECT_LOG( "Reputation.TasteConditionInvalid" );
         SW_EXPECT_LOG( "Reputation.FactionInvalidFieldsSkipped" );

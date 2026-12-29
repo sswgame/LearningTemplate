@@ -69,7 +69,7 @@ namespace sw
         // 적어야 "그 셰이더는 쿠킹했는데?" 로 끝나지 않는다. define 목록까지 붙여 어느 조합인지 바로 보이게 한다.
         const string missingKey = ShaderCooker::computeBinaryFileName( desc );
         string       defineList;
-        for ( const ShaderMacroDefine& define : desc._defines )
+        for ( const ShaderMacroDefine& define : desc._listDefine )
         {
             if ( defineList.empty() == false )
                 defineList += ' ';
@@ -87,7 +87,7 @@ namespace sw
         , _sessionAge{}
         , _sessionWriteSerial{ 0 }
         , _reflectionMutex{}
-        , _reflectionByBytecode{}
+        , _mapReflectionByBytecode{}
         , _bDebugCodegen{ static_cast<uint8>( bDebugCodegen ? SW_TRUE : SW_FALSE ) }
     {
     }
@@ -154,8 +154,8 @@ namespace sw
         if ( bytecodeHash != 0 )
         {
             ScopedLock<mutex> lock{ _reflectionMutex };
-            const auto        iter = _reflectionByBytecode.find( bytecodeHash );
-            if ( iter != _reflectionByBytecode.end() )
+            const auto        iter = _mapReflectionByBytecode.find( bytecodeHash );
+            if ( iter != _mapReflectionByBytecode.end() )
                 return iter->second;
         }
         expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
@@ -169,7 +169,7 @@ namespace sw
         {
             // 두 스레드가 같은 바이트코드를 함께 리플렉션했으면 먼저 넣은 한 벌을 모두가 쓴다.
             ScopedLock<mutex> lock{ _reflectionMutex };
-            return _reflectionByBytecode.emplace( bytecodeHash, std::move( pReflection ) ).first->second;
+            return _mapReflectionByBytecode.emplace( bytecodeHash, std::move( pReflection ) ).first->second;
         }
         return pReflection;
     }

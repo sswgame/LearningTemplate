@@ -11,8 +11,8 @@
 #
 # 키 앞에 `LENGTH` · `TYPE` · `MEMBER` 를 두면 `string(JSON)` 의 그 하위 명령이 된다(없으면 GET). MEMBER 는 마지막 키가 순번이다.
 #   sw_require_json_value( name "${manifest}" _name )
-#   sw_require_json_value( count "${manifest}" LENGTH _targets )
-#   sw_read_optional_json_value( min_version "${manifest}" _dependencies 0 _minVersion )
+#   sw_require_json_value( count "${manifest}" LENGTH _listTarget )
+#   sw_read_optional_json_value( min_version "${manifest}" _listDependency 0 _minVersion )
 #
 # 파일 내용은 configure 한 번에 한 번만 읽어 전역 속성에 둔다 — 매니페스트 하나에 키를 열 번 넘게 묻는다.
 # 그래서 configure 도중에 다시 쓰는 파일은 쓴 **뒤에** 처음 읽어야 한다(`ToolchainConfig.json` 은 DetectToolchain 이 먼저 쓴다).

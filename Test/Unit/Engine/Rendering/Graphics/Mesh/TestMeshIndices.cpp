@@ -29,8 +29,8 @@ SW_TEST_CASE( MeshIndicesTest, SetGeometryKeepsSharedVerticesAndRejectsBadIndice
     SW_EXPECT_EQUAL( 4u, mesh->getVertexCount() );
     SW_EXPECT_EQUAL( 6u, mesh->getIndexCount() );
     // 두 삼각형이 나눠 쓰는 정점(0 · 2)도 탄젠트가 +X 다(UV u 가 x 를 따른다).
-    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[0]._tangents[0], 1e-5f );
-    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[2]._tangents[0], 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[0]._arrTangent[0], 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[2]._arrTangent[0], 1e-5f );
 
     SW_EXPECT_LOG( "Mesh.MeshIndicesOutOfRange" );
     SW_EXPECT_FALSE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), sw::vector<uint32>{ 0, 1, 4 } ) );
@@ -51,14 +51,14 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
     sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), makeQuadIndices() ) );
     sw::MeshLODLevel level{};
-    level._vertices = sw::test::MeshTestShapes::makeQuadVertices();
-    level._vertices.resize( 3 );
-    sw::Mesh::computeTangents( level._vertices );
-    level._indices = sw::vector<uint32>{ 0, 1, 2 };
+    level._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
+    level._listVertex.resize( 3 );
+    sw::Mesh::computeTangents( level._listVertex );
+    level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
     level._error     = 0.5f;
-    sw::vector<sw::MeshLODLevel> levels;
-    levels.push_back( level );
-    SW_REQUIRE_TRUE( mesh->setLODs( std::move( levels ) ) );
+    sw::vector<sw::MeshLODLevel> listLevel;
+    listLevel.push_back( level );
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( listLevel ) ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mesh->getLODs().size() ) );
     const sw::MeshLOD& lod = mesh->getLODs()[0];
     SW_EXPECT_EQUAL( 6u, lod._firstIndex );
@@ -71,7 +71,7 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
 
 /**
  * @brief [MeshIndicesTest] 단계의 구간 범위는 `MeshLOD::findSectionRange` 로 읽는다. 있는 구간은 인덱스 흐름 기준 범위이고, 단계에 없는 구간 번호는 nullptr 이다
- * @details 변이: 범위 검사 없이 `_sectionRanges[구간]` 을 읽으면(렌더 수집 워커의 `MeshComponent::tryGetDrawSection`) 구간 수와 어긋난 단계에서 범위 밖을 읽는다.
+ * @details 변이: 범위 검사 없이 `_listSectionRange[구간]` 을 읽으면(렌더 수집 워커의 `MeshComponent::tryGetDrawSection`) 구간 수와 어긋난 단계에서 범위 밖을 읽는다.
  */
 SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
 {
@@ -80,20 +80,20 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
     sw::MeshSection section{};
     section._name       = sw::hashed_string( "Body" );
     section._indexCount = 6;
-    sw::vector<sw::MeshSection> sections;
-    sections.push_back( section );
-    SW_REQUIRE_TRUE( mesh->setSections( std::move( sections ) ) );
+    sw::vector<sw::MeshSection> listSection;
+    listSection.push_back( section );
+    SW_REQUIRE_TRUE( mesh->setSections( std::move( listSection ) ) );
 
     sw::MeshLODLevel level{};
-    level._vertices = sw::test::MeshTestShapes::makeQuadVertices();
-    level._vertices.resize( 3 );
-    sw::Mesh::computeTangents( level._vertices );
-    level._indices = sw::vector<uint32>{ 0, 1, 2 };
+    level._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
+    level._listVertex.resize( 3 );
+    sw::Mesh::computeTangents( level._listVertex );
+    level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
     level._error     = 0.5f;
-    level._sectionRanges.push_back( sw::MeshLODSectionRange{ 0, 3 } );
-    sw::vector<sw::MeshLODLevel> levels;
-    levels.push_back( level );
-    SW_REQUIRE_TRUE( mesh->setLODs( std::move( levels ) ) );
+    level._listSectionRange.push_back( sw::MeshLODSectionRange{ 0, 3 } );
+    sw::vector<sw::MeshLODLevel> listLevel;
+    listLevel.push_back( level );
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( listLevel ) ) );
 
     const sw::MeshLOD&               lod    = mesh->getLODs()[0];
     const sw::MeshLODSectionRange* const pRange = lod.findSectionRange( 0 );
@@ -106,10 +106,10 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
     SW_REQUIRE_TRUE( mesh->setSections( sw::vector<sw::MeshSection>{} ) );
     SW_EXPECT_TRUE( mesh->getSections().empty() );
     SW_EXPECT_TRUE( mesh->getLODs()[0].findSectionRange( 0 ) == nullptr );
-    sw::vector<sw::MeshSection> againList;
-    againList.push_back( section );
+    sw::vector<sw::MeshSection> listAgain;
+    listAgain.push_back( section );
     SW_EXPECT_LOG( "Mesh.MeshLODsSectionsNot" );
-    SW_EXPECT_FALSE( mesh->setSections( std::move( againList ) ) );
+    SW_EXPECT_FALSE( mesh->setSections( std::move( listAgain ) ) );
     SW_EXPECT_TRUE( mesh->getSections().empty() );
     SW_EXPECT_TRUE( mesh->getLODs()[0].findSectionRange( 0 ) == nullptr );
 }
@@ -120,20 +120,20 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
 SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )
 {
     sw::MeshAssetData data{};
-    data._vertices = sw::test::MeshTestShapes::makeQuadVertices();
-    data._indices  = makeQuadIndices();
-    data._sections.push_back( sw::MeshSection{ sw::hashed_string( "Left" ), 0, 3, sw::MeshViewVisibility::Both } );
-    data._sections.push_back( sw::MeshSection{ sw::hashed_string( "Right" ), 3, 3, sw::MeshViewVisibility::ThirdPersonOnly } );
+    data._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
+    data._listIndex  = makeQuadIndices();
+    data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Left" ), 0, 3, sw::MeshViewVisibility::Both } );
+    data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Right" ), 3, 3, sw::MeshViewVisibility::ThirdPersonOnly } );
     sw::vector<uint8> bytes;
     sw::MeshAssetFormat::makeBytes( data, bytes );
 
     sw::MeshAssetData read{};
     SW_REQUIRE_TRUE( sw::MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( read._vertices.size() ) );
-    SW_EXPECT_TRUE( read._indices == makeQuadIndices() );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( read._sections.size() ) );
-    SW_EXPECT_EQUAL( 3u, read._sections[1]._firstIndex );
-    SW_EXPECT_EQUAL( 3u, read._sections[1]._indexCount );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( read._listVertex.size() ) );
+    SW_EXPECT_TRUE( read._listIndex == makeQuadIndices() );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( read._listSection.size() ) );
+    SW_EXPECT_EQUAL( 3u, read._listSection[1]._firstIndex );
+    SW_EXPECT_EQUAL( 3u, read._listSection[1]._indexCount );
 
     // 마지막 인덱스(파일의 인덱스 끝 = 덩어리 앞)를 정점 밖 번호로 바꾸면 읽기가 진다.
     const size_t lastIndexOffset = sw::MeshAssetFormat::kHeaderSize + 4u * sw::MeshAssetFormat::kVertexSize + 5u * sw::MeshAssetFormat::getIndexBytes( 4u );
@@ -153,8 +153,8 @@ SW_TEST_CASE( MeshIndicesTest, IndexWidthFollowsVertexCount )
     SW_EXPECT_EQUAL( 4u, sw::MeshAssetFormat::getIndexBytes( 65537u ) );
 
     sw::MeshAssetData data{};
-    data._vertices = sw::test::MeshTestShapes::makeQuadVertices();
-    data._indices  = makeQuadIndices();
+    data._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
+    data._listIndex  = makeQuadIndices();
     sw::vector<uint8> bytes;
     sw::MeshAssetFormat::makeBytes( data, bytes );
     SW_EXPECT_EQUAL( static_cast<size_t>( sw::MeshAssetFormat::kHeaderSize + 4u * sw::MeshAssetFormat::kVertexSize + 6u * sizeof( uint16 ) ), bytes.size() );
@@ -166,24 +166,24 @@ SW_TEST_CASE( MeshIndicesTest, IndexWidthFollowsVertexCount )
 SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
 {
     // 사각형 두 삼각형 (0, 1, 2) · (0, 2, 3) 을 풀어 쓴 것 — 마지막 모서리만 UV 를 조금 바꿔 다른 정점으로 둔다.
-    const sw::vector<sw::MeshVertex> quads = sw::test::MeshTestShapes::makeQuadVertices();
-    sw::vector<sw::MeshVertex>       triangles{ quads[0], quads[1], quads[2], quads[0], quads[2], quads[3] };
-    triangles[4]._uvs[0] += 0.25f;
-    sw::vector<sw::MeshVertex> vertices;
-    sw::vector<uint32>         indices;
-    sw::Mesh::weldTriangleList( triangles, vertices, indices );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( vertices.size() ) );
-    SW_EXPECT_TRUE( indices == ( sw::vector<uint32>{ 0, 1, 2, 0, 3, 4 } ) );
+    const sw::vector<sw::MeshVertex> listQuad = sw::test::MeshTestShapes::makeQuadVertices();
+    sw::vector<sw::MeshVertex>       listTriangle{ listQuad[0], listQuad[1], listQuad[2], listQuad[0], listQuad[2], listQuad[3] };
+    listTriangle[4]._arrUV[0] += 0.25f;
+    sw::vector<sw::MeshVertex> listVertex;
+    sw::vector<uint32>         listIndex;
+    sw::Mesh::weldTriangleList( listTriangle, listVertex, listIndex );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( listVertex.size() ) );
+    SW_EXPECT_TRUE( listIndex == ( sw::vector<uint32>{ 0, 1, 2, 0, 3, 4 } ) );
 
     // 탄젠트를 구한 뒤 합치는 메시는 그림이 같다 — 모서리마다 다시 풀면 원래 정점(탄젠트 포함)과 비트까지 같다.
     sw::shared_ptr<sw::Mesh> welded = sw::Mesh::create( sw::MeshCPUAccess::Keep );
-    welded->setTriangleListWelded( sw::vector<sw::MeshVertex>( triangles ) );
-    sw::vector<sw::MeshVertex> expectedList = triangles;
-    sw::Mesh::computeTangents( expectedList );
+    welded->setTriangleListWelded( sw::vector<sw::MeshVertex>( listTriangle ) );
+    sw::vector<sw::MeshVertex> listExpected = listTriangle;
+    sw::Mesh::computeTangents( listExpected );
     SW_REQUIRE_EQUAL( 6u, welded->getIndexCount() );
     for ( uint32 corner = 0; corner < 6; ++corner )
     {
-        SW_EXPECT_TRUE( sw::Memory::compare( &welded->getCPUView().getVertices()[welded->getIndices()[corner]], &expectedList[corner], sizeof( sw::MeshVertex ) ) == 0 );
+        SW_EXPECT_TRUE( sw::Memory::compare( &welded->getCPUView().getVertices()[welded->getIndices()[corner]], &listExpected[corner], sizeof( sw::MeshVertex ) ) == 0 );
     }
 }
 
@@ -194,10 +194,10 @@ SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
 SW_TEST_CASE( MeshIndicesTest, CPUViewReadsKeptVertices )
 {
     const sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
-    sw::vector<sw::MeshVertex>     vertices( 3 );
-    vertices[1]._positions[0] = 1.0f;
-    vertices[2]._positions[1] = 1.0f;
-    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( vertices ), sw::vector<uint32>{ 0, 1, 2 } ) );
+    sw::vector<sw::MeshVertex>     listVertex( 3 );
+    listVertex[1]._arrPosition[0] = 1.0f;
+    listVertex[2]._arrPosition[1] = 1.0f;
+    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), sw::vector<uint32>{ 0, 1, 2 } ) );
     SW_EXPECT_TRUE( mesh->getCPUAccess() == sw::MeshCPUAccess::Keep );
     const sw::MeshCPUView view = mesh->getCPUView();
     SW_EXPECT_TRUE( view.isAvailable() );

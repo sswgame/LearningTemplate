@@ -140,28 +140,28 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return _viewTarget;
-        vector<CameraComponent*> cameras;
-        findCamerasByRole( *pManager, role, cameras );
-        vector<GameObjectHandle> candidates;
-        for ( const CameraComponent* pCamera : cameras )
+        vector<CameraComponent*> listCamera;
+        findCamerasByRole( *pManager, role, listCamera );
+        vector<GameObjectHandle> listCandidate;
+        for ( const CameraComponent* pCamera : listCamera )
         {
             if ( &pCamera->getOwner() != &owner )
-                candidates.push_back( pCamera->getOwner().getHandle() );
+                listCandidate.push_back( pCamera->getOwner().getHandle() );
         }
-        if ( candidates.empty() )
+        if ( listCandidate.empty() )
             return _viewTarget;
-        const optional<size_t> currentIndex = VectorUtil::findIndex( candidates, _viewTarget );
-        const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % candidates.size() : 0;
-        setViewTarget( candidates[nextIndex] );
+        const optional<size_t> currentIndex = VectorUtil::findIndex( listCandidate, _viewTarget );
+        const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % listCandidate.size() : 0;
+        setViewTarget( listCandidate[nextIndex] );
         return _viewTarget;
     }
 
-    void CameraManagerComponent::findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outCameras )
+    void CameraManagerComponent::findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outListCamera )
     {
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
             if ( CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() == role )
-                outCameras.push_back( pCamera );
+                outListCamera.push_back( pCamera );
         }
     }
 

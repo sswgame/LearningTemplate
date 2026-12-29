@@ -122,31 +122,31 @@ SW_TEST_CASE( RenderStateTest, DepthAttachmentStateFollowsThePass )
 SW_TEST_CASE( RenderStateTest, BlendTargetsSpreadOverAttachments )
 {
     RenderStateOverride translucent = Util::makeOverride( []( FixedRenderState& ) {} );
-    translucent._blendTargets[0]  = BlendTargetState::makeStraightAlpha();
+    translucent._arrBlendTarget[0]  = BlendTargetState::makeStraightAlpha();
     translucent._blendTargetCount   = 1;
     const RenderState forward       = translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
-    for ( const BlendTargetState& target : forward._blendTargets )
+    for ( const BlendTargetState& target : forward._arrBlendTarget )
     {
         SW_EXPECT_TRUE( target == BlendTargetState::makeStraightAlpha() );
     }
     SW_EXPECT_TRUE( forward.isAnyBlendEnabled() );
     SW_EXPECT_FALSE( translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedState ).isAnyBlendEnabled() );
 
-    translucent._blendTargets[1] = BlendTargetState::makePremultipliedAlpha();
+    translucent._arrBlendTarget[1] = BlendTargetState::makePremultipliedAlpha();
     translucent._blendTargetCount  = 2;
     const RenderState mrt          = translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( mrt._blendTargets[0] == BlendTargetState::makeStraightAlpha() );
-    SW_EXPECT_TRUE( mrt._blendTargets[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
+    SW_EXPECT_TRUE( mrt._arrBlendTarget[0] == BlendTargetState::makeStraightAlpha() );
+    SW_EXPECT_TRUE( mrt._arrBlendTarget[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
 }
 
 /** @brief [RenderStateTest] 칸 수가 타깃 상한을 넘어도 배열 안의 마지막 타깃까지만 읽는다. 변이: 넘친 칸 수에서 `count - 1` 을 고르면 배열 밖을 읽고 ASan 이 잡는다. */
 SW_TEST_CASE( RenderStateTest, BlendTargetCountPastCapacityStaysInArray )
 {
     RenderStateOverride translucent                       = Util::makeOverride( []( FixedRenderState& ) {} );
-    translucent._blendTargets[kMaxColorAttachments - 1] = BlendTargetState::makePremultipliedAlpha();
+    translucent._arrBlendTarget[kMaxColorAttachments - 1] = BlendTargetState::makePremultipliedAlpha();
     translucent._blendTargetCount                         = 200;
     const RenderState applied                             = translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( applied._blendTargets[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
+    SW_EXPECT_TRUE( applied._arrBlendTarget[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
 }
 
 /** @brief [RenderStateTest] 불투명 띠: 보통 상태는 Ordinary, 깊이 Always · 블렌드 · 스텐실 비교는 ReadsTarget, 비교 없는 스텐실 쓰기는 StencilWrite 다 */
@@ -175,7 +175,7 @@ SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
     SW_EXPECT_TRUE( masked.classifyOpaqueDrawOrder() == OpaqueDrawOrder::ReadsTarget );
 
     RenderStateOverride blended = Util::makeOverride( []( FixedRenderState& ) {} );
-    blended._blendTargets[0]  = BlendTargetState::makeStraightAlpha();
+    blended._arrBlendTarget[0]  = BlendTargetState::makeStraightAlpha();
     blended._blendTargetCount   = 1;
     SW_EXPECT_TRUE( blended.classifyOpaqueDrawOrder() == OpaqueDrawOrder::ReadsTarget );
     SW_EXPECT_TRUE( blended.computeHash() != Util::makeOverride( []( FixedRenderState& ) {} ).computeHash() );

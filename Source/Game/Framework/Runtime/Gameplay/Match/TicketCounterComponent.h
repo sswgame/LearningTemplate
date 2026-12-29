@@ -64,6 +64,6 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
         PROPERTY( Transient )
-        vector<ComponentHandle> _pointScratchList{};
+        vector<ComponentHandle> _listPointScratch{};
     };
 } // namespace sw

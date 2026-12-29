@@ -20,9 +20,9 @@ namespace sw
     {
         struct NavAreaNameSourcesInternal
         {
-            static void collectNames( vector<hashed_string>& outNames )
+            static void collectNames( vector<hashed_string>& outListName )
             {
-                PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._areas, outNames, NavigationConstant::kMaxAreaCount );
+                PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._listArea, outListName, NavigationConstant::kMaxAreaCount );
             }
         };
     } // namespace

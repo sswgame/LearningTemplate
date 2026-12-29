@@ -65,12 +65,12 @@ namespace sw
         string                 _default; ///< 잇지 않았을 때의 선언 기본값(입력 핀만). 비면 없다
     };
 
-    /** @brief 컴파일 결과입니다. `_issues` 가 비어야 `_hlsl` 을 쓸 수 있습니다. */
+    /** @brief 컴파일 결과입니다. `_listIssue` 가 비어야 `_hlsl` 을 쓸 수 있습니다. */
     struct SW_DEV_TOOLS_API MaterialGraphCompileResult
     {
         string                     _hlsl;
-        vector<MaterialGraphField> _properties;
-        vector<MaterialGraphIssue> _issues;
+        vector<MaterialGraphField> _listProperty;
+        vector<MaterialGraphIssue> _listIssue;
         uint32                     _contentHash{ 0 }; ///< `_hlsl` 의 해시 — 셰이더 파일 이름에 든다. 새 내용은 새 경로라 옛 PSO · 리플렉션이 섞이지 않는다
         bool                       _bEmissive{ false };
         ShadingModelID             _shadingModel{ ShadingModelID::DefaultLit }; ///< 출력 노드의 설정 `ShadingModel`(G버퍼 번호 표 한 벌). 코트판(_COAT)은 픽셀마다 ClearCoat 핀이 고른다
@@ -92,7 +92,7 @@ namespace sw
          * @brief 노드 @p node 의 핀을 모읍니다. 등록표의 선언이고, 하위 그래프 노드는 그 그래프의 `GraphInput` · `GraphOutput` 입니다(그 파일을 읽는다).
          * @return 종류를 모르거나 하위 그래프를 읽지 못하면 false 입니다(읽기가 오류를 남긴다).
          */
-        [[nodiscard]] static bool collectNodePins( const MaterialGraphNodeDef& node, vector<MaterialGraphPinInfo>& outInputs, vector<MaterialGraphPinInfo>& outOutputs );
+        [[nodiscard]] static bool collectNodePins( const MaterialGraphNodeDef& node, vector<MaterialGraphPinInfo>& outListInput, vector<MaterialGraphPinInfo>& outListOutput );
     };
 
 } // namespace sw

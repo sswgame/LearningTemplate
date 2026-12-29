@@ -34,15 +34,15 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _mapSize = rootDef._mapSize;
 
-        using Element                        = XMLCatalogElement<BattleRoyaleCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<BattleRoyaleCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&BattleRoyaleCatalog::loadZone>( "Zone" ),
             Element::of<&BattleRoyaleCatalog::loadSupplyDrop>( "SupplyDrop" ),
             Element::of<&BattleRoyaleCatalog::loadBombing>( "Bombing" ),
             Element::of<&BattleRoyaleCatalog::loadSeason>( "Season" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
-        if ( _zone._phases.empty() )
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
+        if ( _zone._listPhase.empty() )
             context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
         return result;
     }
@@ -61,7 +61,7 @@ namespace sw
         auto [supplyDrop, bSupplyDropRead] = XMLFields::readProperties<BattleRoyaleSupplyDropDef>( node, context );
         if ( bSupplyDropRead == false )
             return false;
-        VectorUtil::sort( supplyDrop._times );
+        VectorUtil::sort( supplyDrop._listTime );
         _supplyDrop = supplyDrop;
         return true;
     }
@@ -71,7 +71,7 @@ namespace sw
         auto [bombing, bBombingRead] = XMLFields::readProperties<BattleRoyaleBombingDef>( node, context );
         if ( bBombingRead == false )
             return false;
-        VectorUtil::sort( bombing._times );
+        VectorUtil::sort( bombing._listTime );
         _bombing = bombing;
         return true;
     }
@@ -81,7 +81,7 @@ namespace sw
         auto [season, bValid] = XMLFields::readProperties<BattleRoyaleSeasonDef>( node, context );
         if ( bValid == false )
             return false;
-        for ( const BattleRoyaleSeasonRewardDef& reward : season._rewards )
+        for ( const BattleRoyaleSeasonRewardDef& reward : season._listReward )
         {
             if ( reward._lastTier > season._maxTier )
                 context.addWarning( "BattleRoyaleCatalog.SeasonRewardPastMaxTier", "보상 줄의 lastTier 가 maxTier 를 넘습니다. 넘은 단계의 보상은 나오지 않습니다" );

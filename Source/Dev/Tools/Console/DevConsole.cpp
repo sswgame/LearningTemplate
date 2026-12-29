@@ -20,7 +20,7 @@ namespace sw
     {
         struct DevConsoleInternal
         {
-            static constexpr const utf8* kBuiltinArray[] = { "clear", "get", "help", "set" };
+            static constexpr const utf8* kArrBuiltin[] = { "clear", "get", "help", "set" };
 
             /**
              * @brief 범위가 끝날 때 낱말 목록의 바이트를 지웁니다. 친 줄을 나눈 사본에는 비밀 인자(`net.ticketconnect` 의 비밀번호)가 들 수 있다.
@@ -28,8 +28,8 @@ namespace sw
              */
             struct ScopedTokenSecureZero
             {
-                vector<string>& _tokens;
-                ~ScopedTokenSecureZero() { StringUtil::wipeSecret( _tokens ); }
+                vector<string>& _listToken;
+                ~ScopedTokenSecureZero() { StringUtil::wipeSecret( _listToken ); }
             };
 
             /** @brief 낱말 하나를 이어 붙입니다(공백이 있으면 큰따옴표로 감쌉니다). */
@@ -46,37 +46,37 @@ namespace sw
             }
 
             /** @brief @p first 부터 끝까지의 낱말을 공백으로 잇습니다(전역 변수에 쓸 값). 비밀 값 변수의 값이 지나가므로 늘며 옮긴 사본이 남지 않게 크기를 먼저 잡는다. */
-            static string joinFrom( const vector<string>& tokens, size_t first )
+            static string joinFrom( const vector<string>& listToken, size_t first )
             {
                 size_t joinedSize = 0;
-                for ( size_t index = first; index < tokens.size(); ++index )
+                for ( size_t index = first; index < listToken.size(); ++index )
                 {
-                    joinedSize += tokens[index].size() + 1;
+                    joinedSize += listToken[index].size() + 1;
                 }
                 string joined;
                 joined.reserve( joinedSize );
-                for ( size_t index = first; index < tokens.size(); ++index )
+                for ( size_t index = first; index < listToken.size(); ++index )
                 {
                     if ( joined.empty() == false )
                         joined += ' ';
-                    joined += tokens[index];
+                    joined += listToken[index];
                 }
                 return joined;
             }
 
             /** @brief 후보들의 공통 접두어(대소문자 무시)의 길이입니다. */
-            static size_t computeCommonPrefixLength( const vector<string>& candidates )
+            static size_t computeCommonPrefixLength( const vector<string>& listCandidate )
             {
-                if ( candidates.empty() )
+                if ( listCandidate.empty() )
                     return 0;
-                size_t length = candidates[0].size();
-                for ( const string& candidate : candidates )
+                size_t length = listCandidate[0].size();
+                for ( const string& candidate : listCandidate )
                 {
                     size_t index = 0;
                     while ( true )
                     {
                         const bool bCommonPrefixContinues = index < length && index < candidate.size() &&
-                                                            CharUtil::toLower( candidate[index] ) == CharUtil::toLower( candidates[0][index] );
+                                                            CharUtil::toLower( candidate[index] ) == CharUtil::toLower( listCandidate[0][index] );
                         if ( bCommonPrefixContinues == false )
                             break;
                         ++index;
@@ -86,10 +86,10 @@ namespace sw
                 return length;
             }
 
-            /** @brief 완성이 새 낱말을 더하는가입니다(줄이 비었거나 공백으로 끝난다). 아니면 마지막 낱말 @p tokens.back() 을 바꾼다. */
-            static bool isStartingToken( string_view line, const vector<string>& tokens )
+            /** @brief 완성이 새 낱말을 더하는가입니다(줄이 비었거나 공백으로 끝난다). 아니면 마지막 낱말 @p listToken.back() 을 바꾼다. */
+            static bool isStartingToken( string_view line, const vector<string>& listToken )
             {
-                return tokens.empty() || ( line.empty() == false && CharUtil::isAnyOf( line.back(), " \t" ) );
+                return listToken.empty() || ( line.empty() == false && CharUtil::isAnyOf( line.back(), " \t" ) );
             }
 
             /** @brief 전역 변수 표(없을 수 있다)에서 @p name 을 찾습니다. 표가 없거나 모르는 이름이면 nullptr 입니다. */
@@ -143,9 +143,9 @@ namespace sw
             }
 
             /** @brief @p first 부터의 낱말을 이은 값을 변수에 쓰고, 이은 사본을 지웁니다(비밀 값 변수에 쓰는 줄). */
-            static DevConsoleReply writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& tokens, size_t first )
+            static DevConsoleReply writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
             {
-                string          value = joinFrom( tokens, first );
+                string          value = joinFrom( listToken, first );
                 DevConsoleReply reply = writeVariable( pVariables, name, value );
                 StringUtil::wipeSecret( value );
                 return reply;
@@ -154,9 +154,9 @@ namespace sw
             static string makeHelp( string_view prefix )
             {
                 string         help = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
-                vector<string> names;
-                engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, names );
-                for ( const string& name : names )
+                vector<string> listName;
+                engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, listName );
+                for ( const string& name : listName )
                 {
                     const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
                     help += "\n  ";
@@ -171,8 +171,8 @@ namespace sw
 
     DevConsole::DevConsole( GlobalVariableManager* pVariables )
         : _pVariables{ pVariables }
-        , _histories{}
-        , _outputs{}
+        , _listHistory{}
+        , _listOutput{}
         , _historyCursor{ 0 }
         , _outputRevision{ 0 }
     {
@@ -187,34 +187,34 @@ namespace sw
 
     DevConsoleReply DevConsole::execute( string_view line ) const
     {
-        vector<string> tokens;
-        tokens = StringUtil::splitQuotedTokens( line );
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ tokens };
-        if ( tokens.empty() )
+        vector<string> listToken;
+        listToken = StringUtil::splitQuotedTokens( line );
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        if ( listToken.empty() )
             return DevConsoleInternal::fail( DevConsoleResult::Empty, string{} );
 
-        const string& head = tokens[0];
+        const string& head = listToken[0];
         // 출력 줄은 `submit` 이 비운다 — 줄을 들지 않는 길(시나리오 `<DevCommand>` · 원격 채널)에서는 비울 것이 없어 답 없이 성공이다.
         if ( StringUtil::equals( head, "clear", TextCase::IgnoreCase ) )
             return string{};
         if ( StringUtil::equals( head, "help", TextCase::IgnoreCase ) )
-            return DevConsoleInternal::makeHelp( tokens.size() > 1 ? string_view( tokens[1] ) : string_view{} );
+            return DevConsoleInternal::makeHelp( listToken.size() > 1 ? string_view( listToken[1] ) : string_view{} );
         if ( StringUtil::equals( head, "get", TextCase::IgnoreCase ) )
         {
-            if ( tokens.size() != 2 )
+            if ( listToken.size() != 2 )
                 return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: get <variable>" );
-            return DevConsoleInternal::readVariable( findVariables(), tokens[1] );
+            return DevConsoleInternal::readVariable( findVariables(), listToken[1] );
         }
         if ( StringUtil::equals( head, "set", TextCase::IgnoreCase ) )
         {
-            if ( tokens.size() < 3 )
+            if ( listToken.size() < 3 )
                 return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: set <variable> <value>" );
-            return DevConsoleInternal::writeJoinedVariable( findVariables(), tokens[1], tokens, 2 );
+            return DevConsoleInternal::writeJoinedVariable( findVariables(), listToken[1], listToken, 2 );
         }
 
         if ( const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
         {
-            DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, tokens );
+            DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken );
             if ( result.has_value() )
                 return string{ result->toString() };
             string reason = std::move( result.error()._reason );
@@ -228,9 +228,9 @@ namespace sw
         GlobalVariableManager* pVariables = findVariables();
         if ( DevConsoleInternal::findVariable( pVariables, head ) != nullptr )
         {
-            if ( tokens.size() == 1 )
+            if ( listToken.size() == 1 )
                 return DevConsoleInternal::readVariable( pVariables, head );
-            return DevConsoleInternal::writeJoinedVariable( pVariables, head, tokens, 1 );
+            return DevConsoleInternal::writeJoinedVariable( pVariables, head, listToken, 1 );
         }
 
         StringBuilder<constant::buffer::kMax256> reply;
@@ -246,10 +246,10 @@ namespace sw
 
         // 친 줄은 기록 · 출력 · 로그 세 곳에 남는다 — 모두 비밀 인자를 가린 이 줄만 쓴다(실행은 원래 줄).
         const string maskedLine = makeMaskedLine( trimmed );
-        if ( _histories.empty() || _histories.back() != maskedLine )
-            _histories.push_back( maskedLine );
-        if ( _histories.size() > kMaxHistoryCount )
-            _histories.erase( _histories.begin() );
+        if ( _listHistory.empty() || _listHistory.back() != maskedLine )
+            _listHistory.push_back( maskedLine );
+        if ( _listHistory.size() > kMaxHistoryCount )
+            _listHistory.erase( _listHistory.begin() );
         resetHistoryCursor();
 
         // 내장 명령 clear(Quake · Source 콘솔과 같은 이름) — 친 줄과 답을 남기면 비운 화면에 다시 줄이 생기므로 여기서 끝낸다.
@@ -296,80 +296,80 @@ namespace sw
             DevConsoleLine line{};
             line._text   = string( lineText );
             line._bError = bError ? SW_TRUE : SW_FALSE;
-            _outputs.push_back( std::move( line ) );
+            _listOutput.push_back( std::move( line ) );
         } );
-        while ( _outputs.size() > kMaxOutputCount )
+        while ( _listOutput.size() > kMaxOutputCount )
         {
-            _outputs.erase( _outputs.begin() );
+            _listOutput.erase( _listOutput.begin() );
         }
         ++_outputRevision;
     }
 
-    void DevConsole::collectCompletions( string_view line, vector<string>& outCandidates ) const
+    void DevConsole::collectCompletions( string_view line, vector<string>& outListCandidate ) const
     {
-        outCandidates.clear();
+        outListCandidate.clear();
         // 친 줄에는 비밀 인자가 들 수 있다 — 낱말 사본을 지우고, 빈 낱말을 덧붙여 목록을 늘리지 않는다(늘며 옮긴 짧은 글 사본은 지울 수 없다).
-        vector<string>                                  tokens = StringUtil::splitQuotedTokens( line );
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ tokens };
-        const bool                                      bAppend    = DevConsoleInternal::isStartingToken( line, tokens );
-        const size_t                                    tokenCount = tokens.size() + ( bAppend ? 1 : 0 );
+        vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        const bool                                      bAppend    = DevConsoleInternal::isStartingToken( line, listToken );
+        const size_t                                    tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
 
-        const string_view      partial      = bAppend ? string_view{} : string_view{ tokens.back() };
+        const string_view      partial      = bAppend ? string_view{} : string_view{ listToken.back() };
         GlobalVariableManager* pVariables   = findVariables();
-        const auto             addVariables = [pVariables, &partial, &outCandidates]
+        const auto             addVariables = [pVariables, &partial, &outListCandidate]
         {
             if ( pVariables == nullptr )
                 return;
-            vector<GlobalVariableInfo*> variables;
-            pVariables->collectVariables( variables ); // 이름을 복사해 다시 찾지 않고 등록 항목을 한 번에 받는다
-            for ( const GlobalVariableInfo* pInfo : variables )
+            vector<GlobalVariableInfo*> listVariable;
+            pVariables->collectVariables( listVariable ); // 이름을 복사해 다시 찾지 않고 등록 항목을 한 번에 받는다
+            for ( const GlobalVariableInfo* pInfo : listVariable )
             {
                 if ( StringUtil::startsWith( pInfo->_name, partial, TextCase::IgnoreCase ) )
-                    outCandidates.push_back( pInfo->_name );
+                    outListCandidate.push_back( pInfo->_name );
             }
         };
 
-        const bool bVariableVerb = tokenCount == 2 && ( StringUtil::equals( tokens[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( tokens[0], "get", TextCase::IgnoreCase ) );
+        const bool bVariableVerb = tokenCount == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) );
         if ( tokenCount == 1 )
         {
-            for ( const utf8* pBuiltin : DevConsoleInternal::kBuiltinArray )
+            for ( const utf8* pBuiltin : DevConsoleInternal::kArrBuiltin )
             {
                 if ( StringUtil::startsWith( pBuiltin, partial, TextCase::IgnoreCase ) )
-                    outCandidates.push_back( pBuiltin );
+                    outListCandidate.push_back( pBuiltin );
             }
-            vector<string> commands;
-            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, commands );
-            outCandidates.insert( outCandidates.end(), commands.begin(), commands.end() );
+            vector<string> listCommand;
+            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, listCommand );
+            outListCandidate.insert( outListCandidate.end(), listCommand.begin(), listCommand.end() );
             addVariables();
         }
         else if ( bVariableVerb )
         {
             addVariables();
         }
-        else if ( tokenCount == 2 && StringUtil::equals( tokens[0], "help", TextCase::IgnoreCase ) )
+        else if ( tokenCount == 2 && StringUtil::equals( listToken[0], "help", TextCase::IgnoreCase ) )
         {
-            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outCandidates );
+            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outListCandidate );
         }
-        VectorUtil::sort( outCandidates );
+        VectorUtil::sort( outListCandidate );
     }
 
-    bool DevConsole::complete( string& inoutLine, vector<string>& outCandidates ) const
+    bool DevConsole::complete( string& inoutLine, vector<string>& outListCandidate ) const
     {
-        collectCompletions( inoutLine, outCandidates );
-        if ( outCandidates.empty() )
+        collectCompletions( inoutLine, outListCandidate );
+        if ( outListCandidate.empty() )
             return false;
 
-        vector<string>                                  tokens = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCompletions` 와 같다)
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ tokens };
-        const bool                                      bAppend   = DevConsoleInternal::isStartingToken( inoutLine, tokens );
-        const size_t                                    keptCount = bAppend ? tokens.size() : tokens.size() - 1;
+        vector<string>                                  listToken = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCompletions` 와 같다)
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        const bool                                      bAppend   = DevConsoleInternal::isStartingToken( inoutLine, listToken );
+        const size_t                                    keptCount = bAppend ? listToken.size() : listToken.size() - 1;
 
         string replacement;
-        if ( outCandidates.size() == 1 )
-            replacement = outCandidates[0];
+        if ( outListCandidate.size() == 1 )
+            replacement = outListCandidate[0];
         else
-            replacement = outCandidates[0].substr( 0, DevConsoleInternal::computeCommonPrefixLength( outCandidates ) );
-        if ( bAppend == false && replacement.size() < tokens.back().size() )
+            replacement = outListCandidate[0].substr( 0, DevConsoleInternal::computeCommonPrefixLength( outListCandidate ) );
+        if ( bAppend == false && replacement.size() < listToken.back().size() )
             return false;
 
         // 다시 짓는 줄에도 앞 낱말(비밀 인자일 수 있다)이 든다 — 크기를 먼저 잡아 늘며 옮긴 사본을 남기지 않고, 맞바꾼 옛 줄은 지운다.
@@ -379,10 +379,10 @@ namespace sw
         rebuilt.reserve( rebuiltSize > inoutLine.capacity() ? rebuiltSize : inoutLine.capacity() );
         for ( size_t tokenIndex = 0; tokenIndex < keptCount; ++tokenIndex )
         {
-            DevConsoleInternal::appendToken( rebuilt, tokens[tokenIndex] );
+            DevConsoleInternal::appendToken( rebuilt, listToken[tokenIndex] );
         }
         DevConsoleInternal::appendToken( rebuilt, replacement );
-        if ( outCandidates.size() == 1 )
+        if ( outListCandidate.size() == 1 )
             rebuilt += ' ';
         const bool bChanged = rebuilt != inoutLine;
         inoutLine.swap( rebuilt );
@@ -392,41 +392,41 @@ namespace sw
 
     string DevConsole::makeMaskedLine( string_view line ) const
     {
-        vector<string>                                  tokens = StringUtil::splitQuotedTokens( line );
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ tokens };
-        if ( tokens.empty() )
+        vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        if ( listToken.empty() )
             return string( line );
         // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
-        const bool                    bSet     = StringUtil::equals( tokens[0], "set", TextCase::IgnoreCase );
-        const DevCommandRegistration* pCommand = bSet ? nullptr : engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] );
+        const bool                    bSet     = StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase );
+        const DevCommandRegistration* pCommand = bSet ? nullptr : engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
         if ( pCommand != nullptr )
             return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
         const size_t nameIndex = bSet ? 1 : 0;
-        if ( tokens.size() <= nameIndex + 1 || DevConsoleInternal::isSecretVariable( findVariables(), tokens[nameIndex] ) == false )
+        if ( listToken.size() <= nameIndex + 1 || DevConsoleInternal::isSecretVariable( findVariables(), listToken[nameIndex] ) == false )
             return string( line );
         StringBuilder<constant::buffer::kMax256> maskedLine;
-        maskedLine.appendFormat( "%#%# %#", bSet ? "set " : "", tokens[nameIndex], GlobalSecret::kMask );
+        maskedLine.appendFormat( "%#%# %#", bSet ? "set " : "", listToken[nameIndex], GlobalSecret::kMask );
         return maskedLine.toString();
     }
 
     bool DevConsole::moveHistoryBack( string& outLine )
     {
-        if ( _historyCursor == 0 || _histories.empty() )
+        if ( _historyCursor == 0 || _listHistory.empty() )
             return false;
         --_historyCursor;
         StringUtil::wipeSecret( outLine ); // 덮이는 줄은 치던 입력 줄이다 — 짧은 기록 줄로 덮으면 꼬리가 버퍼에 남는다
-        outLine = _histories[_historyCursor];
+        outLine = _listHistory[_historyCursor];
         return true;
     }
 
     bool DevConsole::moveHistoryForward( string& outLine )
     {
-        if ( _historyCursor >= _histories.size() )
+        if ( _historyCursor >= _listHistory.size() )
             return false;
         ++_historyCursor;
         StringUtil::wipeSecret( outLine );
-        if ( _historyCursor != _histories.size() )
-            outLine = _histories[_historyCursor];
+        if ( _historyCursor != _listHistory.size() )
+            outLine = _listHistory[_historyCursor];
         return true;
     }
 } // namespace sw

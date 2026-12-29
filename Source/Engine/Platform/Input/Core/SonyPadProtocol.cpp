@@ -122,7 +122,7 @@ namespace sw
                 GamepadButton _button;
             };
 
-            static constexpr ButtonBit kButtonBits[] = {
+            static constexpr ButtonBit kArrButtonBit[] = {
                 {0, 0x10,             GamepadButton::X}, // 네모
                 {0, 0x20,             GamepadButton::A}, // 엑스
                 {0, 0x40,             GamepadButton::B}, // 동그라미
@@ -150,8 +150,8 @@ namespace sw
                 const uint32 down  = EnumUtil::bit<uint32>( GamepadButton::DPadDown );
                 const uint32 left  = EnumUtil::bit<uint32>( GamepadButton::DPadLeft );
 
-                const uint32 masks[] = { up, up | right, right, down | right, down, down | left, left, up | left };
-                return hat < SW_COUNT_OF( masks ) ? masks[hat] : 0u;
+                const uint32 arrMask[] = { up, up | right, right, down | right, down, down | left, left, up | left };
+                return hat < SW_COUNT_OF( arrMask ) ? arrMask[hat] : 0u;
             }
 
             /** @brief [0, 1] 값을 0 ~ @p stepMax 의 눈금으로 옮깁니다. */
@@ -186,13 +186,13 @@ namespace sw
 
             static uint32 computeChecksum( uint8 seed, const uint8* pReport )
             {
-                uint8 rawBytes[1 + SonyPadProtocol::kBluetoothReportSize - kChecksumSize];
-                rawBytes[0] = seed;
+                uint8 arrBytes[1 + SonyPadProtocol::kBluetoothReportSize - kChecksumSize];
+                arrBytes[0] = seed;
                 for ( uint32 index = 0; index < SonyPadProtocol::kBluetoothReportSize - kChecksumSize; ++index )
                 {
-                    rawBytes[index + 1] = pReport[index];
+                    arrBytes[index + 1] = pReport[index];
                 }
-                return Hash::compute<HashAlgorithm::CRC32>( rawBytes, sizeof( rawBytes ) );
+                return Hash::compute<HashAlgorithm::CRC32>( arrBytes, sizeof( arrBytes ) );
             }
 
             /** @brief @p pad 가 든 진동과 방아쇠 효과 둘을 싣는 출력 보고를 씁니다. 버퍼가 작으면 0 입니다. */
@@ -222,8 +222,8 @@ namespace sw
                     pCommon[kDualSenseFlag2At]      = pad._bVibrationV2 ? kFlag2VibrationV2 : uint8{ 0 };
                     pCommon[kDualSenseMotorRightAt] = toMotorByte( pad._highMotor );
                     pCommon[kDualSenseMotorLeftAt]  = toMotorByte( pad._lowMotor );
-                    SonyPadProtocol::encodeTriggerEffect( pad._triggerEffects[static_cast<uint32>( GamepadTrigger::Right )], pCommon + kDualSenseRightTriggerAt );
-                    SonyPadProtocol::encodeTriggerEffect( pad._triggerEffects[static_cast<uint32>( GamepadTrigger::Left )], pCommon + kDualSenseLeftTriggerAt );
+                    SonyPadProtocol::encodeTriggerEffect( pad._arrTriggerEffect[static_cast<uint32>( GamepadTrigger::Right )], pCommon + kDualSenseRightTriggerAt );
+                    SonyPadProtocol::encodeTriggerEffect( pad._arrTriggerEffect[static_cast<uint32>( GamepadTrigger::Left )], pCommon + kDualSenseLeftTriggerAt );
                 }
                 else
                 {
@@ -287,7 +287,7 @@ namespace sw
         const int32  speedSum = Internal::readInt16( pData + Internal::kSpeedPlusOffset ) + Internal::readInt16( pData + Internal::kSpeedMinusOffset );
         // DualShock 4 블루투스 · 동글은 + 셋, - 셋 순서이고 나머지는 축마다 +, - 쌍이다
         const bool bGrouped = _model == SonyPadModel::DualShock4 && ( _bBluetooth || _bDongle );
-        float32    scales[Internal::kAxisCount];
+        float32    arrScale[Internal::kAxisCount];
         for ( uint32 axisIndex = 0; axisIndex < Internal::kAxisCount; ++axisIndex )
         {
             const uint32 plusOffset  = Internal::kRangeOffset + axisIndex * Internal::kValueBytes * ( bGrouped ? 1 : 2 );
@@ -296,9 +296,9 @@ namespace sw
             const int32  range       = MathUtil::abs( Internal::readInt16( pData + plusOffset ) - bias ) + MathUtil::abs( Internal::readInt16( pData + minusOffset ) - bias );
             if ( range == 0 || speedSum <= 0 )
                 return false;
-            scales[axisIndex] = static_cast<float32>( speedSum ) / static_cast<float32>( range );
+            arrScale[axisIndex] = static_cast<float32>( speedSum ) / static_cast<float32>( range );
         }
-        _gyroScale = float3{ scales[0], scales[1], scales[2] };
+        _gyroScale = float3{ arrScale[0], arrScale[1], arrScale[2] };
         return true;
     }
 
@@ -330,7 +330,7 @@ namespace sw
 
         const uint8* pButtons = pData + layout._buttonOffset;
         uint32       mask     = Internal::makeHatMask( pButtons[0] & Internal::kHatBits );
-        for ( const Internal::ButtonBit& entry : Internal::kButtonBits )
+        for ( const Internal::ButtonBit& entry : Internal::kArrButtonBit )
         {
             if ( ( pButtons[entry._byte] & entry._bit ) != 0 )
                 mask |= EnumUtil::bit<uint32>( entry._button );
@@ -444,7 +444,7 @@ namespace sw
     {
         if ( supportsTriggerEffect() == false )
             return false;
-        GamepadTriggerEffect& current = _triggerEffects[static_cast<uint32>( trigger )];
+        GamepadTriggerEffect& current = _arrTriggerEffect[static_cast<uint32>( trigger )];
         _bOutputDirty                 = _bOutputDirty || current != effect;
         current                       = effect;
         return true;
@@ -468,7 +468,7 @@ namespace sw
             return 0;
         _lowMotor  = 0.0f;
         _highMotor = 0.0f;
-        for ( GamepadTriggerEffect& effect : _triggerEffects )
+        for ( GamepadTriggerEffect& effect : _arrTriggerEffect )
         {
             effect = GamepadTriggerEffect{};
         }

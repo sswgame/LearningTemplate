@@ -53,7 +53,7 @@ namespace sw
         /** @brief 기록이 바뀔 때마다 오르는 번호입니다. 같으면 다시 복사할 까닭이 없다. */
         [[nodiscard]] uint64 getSerial() const { return _serial.load( std::memory_order_acquire ); }
         /** @brief 기록을 최근 것부터 복사합니다. */
-        void copyRecords( vector<MaterialChangeRecord>& outRecords ) const;
+        void copyRecords( vector<MaterialChangeRecord>& outListRecord ) const;
         /**
          * @brief 바꾼 코드 한 줄(`함수 (파일:줄)`)입니다. 세터 안의 프레임은 건너뛴다. 심볼을 풀 수 없으면 빈 글입니다.
          * @details 심볼 변환은 전역 잠금을 잡고 느려 스택마다 한 번만 풀고 담아 둔다. 보는 쪽(HUD · 명령 · 에디터)만 부른다.
@@ -85,8 +85,8 @@ namespace sw
 
     private:
         mutable mutex                                    _mutex;
-        vector<MaterialChangeRecord> _records            SW_GUARDED_BY( _mutex );
-        mutable unordered_map<uint64, string> _callerMap SW_GUARDED_BY( _mutex ); ///< 스택 해시마다 푼 호출 줄
+        vector<MaterialChangeRecord> _listRecord         SW_GUARDED_BY( _mutex );
+        mutable unordered_map<uint64, string> _mapCaller SW_GUARDED_BY( _mutex ); ///< 스택 해시마다 푼 호출 줄
         atomic<uint64>                                   _serial;
         atomic<uint8>                                    _bRecording;
         MaterialChangeListener                           _materialChangeListener;

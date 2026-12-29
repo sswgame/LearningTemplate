@@ -105,7 +105,7 @@ namespace sw
      * @code
      *     NetBodyBudget budget{ maxBytes };
      *     budget.reserve( body );                                   // 종류 바이트 · 월드 세대 · 목록을 비운 본문
-     *     for ( each item ) if ( budget.tryReserve( item ) ) body._items.push_back( item );
+     *     for ( each item ) if ( budget.tryReserve( item ) ) body._listItem.push_back( item );
      * @endcode
      */
     REFLECT( DevOnly )

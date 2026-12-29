@@ -49,7 +49,7 @@ namespace sw
         AbsolutePath          _keyFilePath;
         mutable mutex         _mutex;
         INetSecurityProvider* _pSecurityProvider;
-        uint8                 _keys[kKeySize] SW_GUARDED_BY( _mutex );
+        uint8                 _arrKey[kKeySize] SW_GUARDED_BY( _mutex );
         uint8 _bLoaded        SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

@@ -36,8 +36,8 @@ namespace sw::editor
         string _name{};        ///< 토큰 벌 이름(`dark`)
         string _displayName{}; ///< 대화상자에 보이는 이름
 
-        ColorMap  _colorMap{};
-        MetricMap _metricMap{};
+        ColorMap  _mapColor{};
+        MetricMap _mapMetric{};
 
         uint8 _bAccentOverridden{ SW_FALSE }; ///< 사용자가 강조색을 바꿨다(설정에 저장한다)
         uint8 _bRadiusOverridden{ SW_FALSE }; ///< 사용자가 둥글기를 바꿨다(설정에 저장한다)
@@ -45,24 +45,24 @@ namespace sw::editor
         /** @brief @p key 의 색입니다. 표에 없으면 nullptr 입니다. */
         [[nodiscard]] const Color* findColor( const hashed_string& key ) const
         {
-            const auto it = _colorMap.find( key );
-            return it != _colorMap.end() ? &it->second : nullptr;
+            const auto it = _mapColor.find( key );
+            return it != _mapColor.end() ? &it->second : nullptr;
         }
         /** @brief @p key 의 수치입니다. 표에 없으면 nullptr 입니다. */
         [[nodiscard]] const float32* findMetric( const hashed_string& key ) const
         {
-            const auto it = _metricMap.find( key );
-            return it != _metricMap.end() ? &it->second : nullptr;
+            const auto it = _mapMetric.find( key );
+            return it != _mapMetric.end() ? &it->second : nullptr;
         }
 
         /** @brief 이름(대소문자 무시)이 같은 벌입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static const EditorThemeConfig* findByName( const vector<EditorThemeConfig>& themes, string_view name );
+        [[nodiscard]] static const EditorThemeConfig* findByName( const vector<EditorThemeConfig>& listTheme, string_view name );
 
         /**
          * @brief 환경설정(@p saved)이 고른 벌에 저장된 덮어쓰기를 얹어 @p outTheme 에 씁니다. 그 이름의 벌이 없으면 false 이고 @p outTheme 는 그대로입니다 — 다른 벌로 대신하지 않습니다.
          * @details 강조색은 세 채널이 모두 있어야 덮어쓴다. 둥글기는 슬라이더마다 따로 본다 — 음수인 칸은 토큰 값을 쓴다.
          */
-        [[nodiscard]] static bool tryMakeFromSaved( const vector<EditorThemeConfig>& themes, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme );
+        [[nodiscard]] static bool tryMakeFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme );
 
         /** @brief 강조색을 덮어씁니다. */
         static void overrideAccent( const Color& accent, EditorThemeConfig& inoutTheme );
@@ -87,14 +87,14 @@ namespace sw::editor
         SW_SUBSYSTEM_NAME( "EditorThemeSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
-            _missingKeys.clear();
+            _listMissingKey.clear();
             _bTokensChanged = SW_TRUE; // 다음 프레임이 설정에 적힌 테마로 다시 적용한다(`editor.theme` 이 바꾼 벌을 되돌린다)
         }
 
         EditorThemeConfig&       getConfig() { return _config; }
         const EditorThemeConfig& getConfig() const { return _config; }
         /** @brief 폴더에서 읽어 둔 토큰 벌입니다(`EditorThemeUtil` 이 처음 쓸 때 채운다). */
-        vector<EditorThemeConfig>& getAvailable() { return _availableList; }
+        vector<EditorThemeConfig>& getAvailable() { return _listAvailable; }
 
         /** @brief DPI 배율입니다(`EditorThemeUtil::setDPIScale`). 테마는 96 DPI 기준 크기로 기록하고, 적용할 때 이 값을 곱한다. 1 이 기본입니다. */
         float32 getDPIScale() const { return _dpiScale; }
@@ -125,12 +125,12 @@ namespace sw::editor
 
     private:
         /** @brief 표에 없는 키를 처음 물었으면 true 입니다(오류는 키마다 한 번 남긴다 — 매 프레임 같은 줄로 로그를 덮지 않게). */
-        [[nodiscard]] bool markMissingKey( const hashed_string& key ) const { return VectorUtil::addUnique( _missingKeys, key ); }
+        [[nodiscard]] bool markMissingKey( const hashed_string& key ) const { return VectorUtil::addUnique( _listMissingKey, key ); }
 
     private:
-        mutable vector<hashed_string> _missingKeys{};
+        mutable vector<hashed_string> _listMissingKey{};
         EditorThemeConfig             _config{};
-        vector<EditorThemeConfig>     _availableList{};
+        vector<EditorThemeConfig>     _listAvailable{};
         float32                       _dpiScale{ 1.0f };
         uint8                         _bTokensChanged{ SW_FALSE };
     };

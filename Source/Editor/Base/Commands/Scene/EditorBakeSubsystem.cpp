@@ -48,7 +48,7 @@ namespace sw::editor
 
     EditorBakeSubsystem::EditorBakeSubsystem( const BakeText& text )
         : _text{ text }
-        , _objectIDs{}
+        , _listObjectID{}
         , _lastError{}
         , _sceneGeneration{ 0 }
         , _finishedRunSceneGeneration{ 0 }
@@ -91,7 +91,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorBake.BakeRefusedBusy", "%# refused: %#", _text._pTitle, pBlocker );
             return;
         }
-        collectTargets( *pManager, _objectIDs );
+        collectTargets( *pManager, _listObjectID );
         _nextTargetIndex = 0;
         _bakedCount      = 0;
         _lastError.clear();
@@ -100,7 +100,7 @@ namespace sw::editor
         _heldEditCount    = EditorPlaySessionSubsystem::getHeldSceneEditCount();
         _bRunning         = SW_TRUE;
         _hold             = EditorPlaySessionSubsystem::lockSceneEdits( key );
-        if ( _objectIDs.empty() )
+        if ( _listObjectID.empty() )
             finish( false );
     }
 
@@ -216,40 +216,40 @@ namespace sw::editor
             editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
         EditorNotificationSubsystem& notification = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
         const uint32                 targetCount  = getTargetCount();
-        utf8                         messages[constant::buffer::kMax512];
+        utf8                         arrMessage[constant::buffer::kMax512];
         if ( targetCount == 0 )
         {
             notification.push( { _text._pTitle, _text._pNothingToBake, NotificationType::Warning } );
         }
         else if ( bCanceled || _bakedCount < targetCount )
         {
-            formatstring( messages, constant::buffer::kMax512, "Baked %# of %# %# - %#", _bakedCount, targetCount, _text._pTargetLabel, _lastError.c_str() );
-            notification.push( { _text._pTitle, messages, bCanceled ? NotificationType::Warning : NotificationType::Error } );
+            formatstring( arrMessage, constant::buffer::kMax512, "Baked %# of %# %# - %#", _bakedCount, targetCount, _text._pTargetLabel, _lastError.c_str() );
+            notification.push( { _text._pTitle, arrMessage, bCanceled ? NotificationType::Warning : NotificationType::Error } );
         }
         else
         {
-            formatstring( messages, constant::buffer::kMax512, "Baked %# %# - save the scene to keep the paths", _bakedCount, _text._pTargetLabel );
-            notification.push( { _text._pTitle, messages, NotificationType::Success } );
+            formatstring( arrMessage, constant::buffer::kMax512, "Baked %# %# - save the scene to keep the paths", _bakedCount, _text._pTargetLabel );
+            notification.push( { _text._pTitle, arrMessage, NotificationType::Success } );
         }
     }
 
     template <class TComponent>
-    void EditorBakeSubsystem::collectTargetsOf( GameObjectManager& manager, vector<uint64>& outObjectIDs )
+    void EditorBakeSubsystem::collectTargetsOf( GameObjectManager& manager, vector<uint64>& outListObjectID )
     {
-        outObjectIDs.clear();
-        vector<GameObject*> selectedList;
-        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( selectedList );
-        for ( GameObject* pObject : selectedList )
+        outListObjectID.clear();
+        vector<GameObject*> listSelected;
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
+        for ( GameObject* pObject : listSelected )
         {
             if ( pObject != nullptr && pObject->getComponent<TComponent>() != nullptr )
-                outObjectIDs.push_back( pObject->getObjectID() );
+                outListObjectID.push_back( pObject->getObjectID() );
         }
-        if ( outObjectIDs.empty() == false )
+        if ( outListObjectID.empty() == false )
             return;
         for ( const TComponent* pComponent : manager.getComponentRegistry().getAll<TComponent>() )
         {
             if ( pComponent != nullptr )
-                outObjectIDs.push_back( pComponent->getOwner().getObjectID() );
+                outListObjectID.push_back( pComponent->getOwner().getObjectID() );
         }
     }
 

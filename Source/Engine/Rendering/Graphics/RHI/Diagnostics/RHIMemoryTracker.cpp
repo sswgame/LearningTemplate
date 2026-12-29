@@ -16,7 +16,7 @@ namespace sw
 {
     vector<string> RHIMemoryTracker::collectAllocatorStatsNames( const utf8* pStatsJSON )
     {
-        vector<string>        names;
+        vector<string>        listName;
         constexpr string_view kNameKey = "\"Name\"";
         const string_view     stats    = pStatsJSON != nullptr ? string_view{ pStatsJSON } : string_view{};
         size_t                position = stats.find( kNameKey );
@@ -26,10 +26,10 @@ namespace sw
             const size_t valueEnd   = valueBegin != string_view::npos ? stats.find( '"', valueBegin + 1 ) : string_view::npos;
             if ( valueEnd == string_view::npos )
                 break;
-            names.push_back( string{ stats.substr( valueBegin + 1, valueEnd - valueBegin - 1 ) } );
+            listName.push_back( string{ stats.substr( valueBegin + 1, valueEnd - valueBegin - 1 ) } );
             position = stats.find( kNameKey, valueEnd + 1 );
         }
-        return names;
+        return listName;
     }
 
     void RHIMemoryTracker::reportAllocatorLeaks( const utf8* pBackendName, uint32 liveCount, const utf8* pStatsJSON )
@@ -134,8 +134,8 @@ namespace sw
 
     RHIMemoryTracker::RHIMemoryTracker()
         : _mutex{}
-        , _idToEntryMaps{}
-        , _stats{}
+        , _arrMapIDToEntry{}
+        , _arrStat{}
         , _driverBudget{}
         , _sizeBasis{ RHIMemorySizeBasis::Allocation }
     {
@@ -156,23 +156,23 @@ namespace sw
 
         const ScopedDeferredLog           deferredLog;
         ScopedLock<mutex>                 lock{ _mutex };
-        unordered_map<uint64, LiveEntry>& idToEntry = _idToEntryMaps[spaceIndex];
-        const auto                        entryIt   = idToEntry.find( key._id );
-        if ( entryIt != idToEntry.end() )
+        unordered_map<uint64, LiveEntry>& mapIDToEntry = _arrMapIDToEntry[spaceIndex];
+        const auto                        entryIt      = mapIDToEntry.find( key._id );
+        if ( entryIt != mapIDToEntry.end() )
         {
             SW_LOG_WARNING_ID( "RHI.MemoryKeyRecordedTwice", "GPU memory key %# (space %#) recorded twice without a free - replacing the old %# bytes", key._id, spaceIndex,
                                entryIt->second._bytes );
             subtractLocked( entryIt->second );
-            idToEntry.erase( entryIt );
+            mapIDToEntry.erase( entryIt );
         }
 
         LiveEntry entry{};
         entry._bytes = bytes;
         entry._type  = type;
         entry._shape = shape;
-        idToEntry.emplace( key._id, entry );
+        mapIDToEntry.emplace( key._id, entry );
 
-        RHIMemoryTypeStats& stat = _stats[typeIndex];
+        RHIMemoryTypeStats& stat = _arrStat[typeIndex];
         if ( bytes == kRHIMemoryUnknownBytes )
         {
             ++stat._unknownSizeCount;
@@ -191,12 +191,12 @@ namespace sw
             return;
 
         ScopedLock<mutex>                 lock{ _mutex };
-        unordered_map<uint64, LiveEntry>& idToEntry = _idToEntryMaps[spaceIndex];
-        const auto                        entryIt   = idToEntry.find( key._id );
-        if ( entryIt == idToEntry.end() )
+        unordered_map<uint64, LiveEntry>& mapIDToEntry = _arrMapIDToEntry[spaceIndex];
+        const auto                        entryIt      = mapIDToEntry.find( key._id );
+        if ( entryIt == mapIDToEntry.end() )
             return;
         subtractLocked( entryIt->second );
-        idToEntry.erase( entryIt );
+        mapIDToEntry.erase( entryIt );
     }
 
     void RHIMemoryTracker::recordTexture( RHITextureHandle textureHandle, const RHITextureDesc& desc, uint64 bytes )
@@ -210,26 +210,26 @@ namespace sw
         if ( spaceIndex >= kEnumCount<RHIMemoryKeySpace> )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        const auto        entryIt = _idToEntryMaps[spaceIndex].find( key._id );
-        if ( entryIt != _idToEntryMaps[spaceIndex].end() )
+        const auto        entryIt = _arrMapIDToEntry[spaceIndex].find( key._id );
+        if ( entryIt != _arrMapIDToEntry[spaceIndex].end() )
             entryIt->second._label = string{ label };
     }
 
-    void RHIMemoryTracker::collectResources( vector<RHIMemoryResourceEntry>& outEntries ) const
+    void RHIMemoryTracker::collectResources( vector<RHIMemoryResourceEntry>& outListEntry ) const
     {
-        outEntries.clear();
+        outListEntry.clear();
         ScopedLock<mutex> lock{ _mutex };
         size_t            entryCount{ 0 };
-        for ( const unordered_map<uint64, LiveEntry>& idToEntry : _idToEntryMaps )
+        for ( const unordered_map<uint64, LiveEntry>& mapIDToEntry : _arrMapIDToEntry )
         {
-            entryCount += idToEntry.size();
+            entryCount += mapIDToEntry.size();
         }
-        outEntries.reserve( entryCount );
+        outListEntry.reserve( entryCount );
         for ( uint32 spaceIndex = 0; spaceIndex < kEnumCount<RHIMemoryKeySpace>; ++spaceIndex )
         {
-            for ( const auto& [id, entry] : _idToEntryMaps[spaceIndex] )
+            for ( const auto& [id, entry] : _arrMapIDToEntry[spaceIndex] )
             {
-                RHIMemoryResourceEntry& outValue = outEntries.emplace_back();
+                RHIMemoryResourceEntry& outValue = outListEntry.emplace_back();
                 outValue._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
                 outValue._type                   = entry._type;
                 outValue._bytes                  = entry._bytes;
@@ -245,7 +245,7 @@ namespace sw
         if ( typeIndex >= kEnumCount<RHIMemoryType> )
             return RHIMemoryTypeStats{};
         ScopedLock<mutex> lock{ _mutex };
-        return _stats[typeIndex];
+        return _arrStat[typeIndex];
     }
 
     uint64 RHIMemoryTracker::getTrackedBytes() const
@@ -256,19 +256,19 @@ namespace sw
     array<RHIMemoryType, kEnumCount<RHIMemoryType>> RHIMemoryTracker::makeTypeOrderByLiveBytes() const
     {
         // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
-        array<uint64, kEnumCount<RHIMemoryType>>        liveBytesArray{};
-        array<RHIMemoryType, kEnumCount<RHIMemoryType>> types{};
+        array<uint64, kEnumCount<RHIMemoryType>>        arrLiveBytes{};
+        array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrType{};
         {
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
             {
-                liveBytesArray[typeIndex] = _stats[typeIndex]._liveBytes;
-                types[typeIndex]          = static_cast<RHIMemoryType>( typeIndex );
+                arrLiveBytes[typeIndex] = _arrStat[typeIndex]._liveBytes;
+                arrType[typeIndex]      = static_cast<RHIMemoryType>( typeIndex );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( types, [&liveBytesArray]( RHIMemoryType lhs, RHIMemoryType rhs )
-        { return liveBytesArray[static_cast<uint32>( lhs )] > liveBytesArray[static_cast<uint32>( rhs )]; } );
-        return types;
+        VectorUtil::sort<SortStability::Stable>( arrType, [&arrLiveBytes]( RHIMemoryType lhs, RHIMemoryType rhs )
+        { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
+        return arrType;
     }
 
     RHIMemoryBudget RHIMemoryTracker::getDriverBudget() const
@@ -290,7 +290,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             summary._budget    = _driverBudget;
             summary._sizeBasis = _sizeBasis;
-            for ( const RHIMemoryTypeStats& stat : _stats )
+            for ( const RHIMemoryTypeStats& stat : _arrStat )
             {
                 summary._trackedBytes += stat._liveBytes;
                 summary._liveCount += stat._liveCount;
@@ -325,16 +325,16 @@ namespace sw
         }
 
         const RHIMemoryBudget& budget = summary._budget;
-        utf8                   usages[constant::buffer::kMax32]{};
-        utf8                   budgets[constant::buffer::kMax32]{};
-        utf8                   availableArray[constant::buffer::kMax32]{};
-        RHIMemoryTrackerInternal::formatMegabytes( budget._usageBytes, budget._bUsageKnown != SW_FALSE, usages, constant::buffer::kMax32 );
-        RHIMemoryTrackerInternal::formatMegabytes( budget._budgetBytes, budget._bBudgetKnown != SW_FALSE, budgets, constant::buffer::kMax32 );
-        RHIMemoryTrackerInternal::formatMegabytes( budget._availableBytes, budget._bAvailableKnown != SW_FALSE, availableArray, constant::buffer::kMax32 );
+        utf8                   arrUsage[constant::buffer::kMax32]{};
+        utf8                   arrBudget[constant::buffer::kMax32]{};
+        utf8                   arrAvailable[constant::buffer::kMax32]{};
+        RHIMemoryTrackerInternal::formatMegabytes( budget._usageBytes, budget._bUsageKnown != SW_FALSE, arrUsage, constant::buffer::kMax32 );
+        RHIMemoryTrackerInternal::formatMegabytes( budget._budgetBytes, budget._bBudgetKnown != SW_FALSE, arrBudget, constant::buffer::kMax32 );
+        RHIMemoryTrackerInternal::formatMegabytes( budget._availableBytes, budget._bAvailableKnown != SW_FALSE, arrAvailable, constant::buffer::kMax32 );
         const utf8* pScope = "";
         if ( budget._bUsageKnown != SW_FALSE )
             pScope = budget._scope == RHIMemoryScope::Process ? " (this process)" : " (whole device, including other processes)";
-        SW_LOG_INFO_ID( "RHIMemoryTracker.DriverUsageBudgetAvailable", "[Profile]   driver: usage %#%#  budget %#  available %#", usages, pScope, budgets, availableArray );
+        SW_LOG_INFO_ID( "RHIMemoryTracker.DriverUsageBudgetAvailable", "[Profile]   driver: usage %#%#  budget %#  available %#", arrUsage, pScope, arrBudget, arrAvailable );
         if ( summary._bOutsideKnown == SW_FALSE )
         {
             SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  unknown - no driver usage for this process" );
@@ -348,7 +348,7 @@ namespace sw
 
     void RHIMemoryTracker::subtractLocked( const LiveEntry& entry )
     {
-        RHIMemoryTypeStats& stat = _stats[static_cast<uint32>( entry._type )];
+        RHIMemoryTypeStats& stat = _arrStat[static_cast<uint32>( entry._type )];
         if ( entry._bytes == kRHIMemoryUnknownBytes )
         {
             if ( stat._unknownSizeCount > 0 )

@@ -113,16 +113,16 @@ namespace sw
         /** @brief 남은 항목을 모두 꺼내 해제를 부르고 통지를 @p result 로 보냅니다. */
         void flushAll( RHIFrameCompletion result );
         /** @brief 항목을 넣은 순서대로 놓고 추적기에서 줄입니다(잠금 밖). */
-        void runReleases( const vector<ReleaseEntry>& entries );
+        void runReleases( const vector<ReleaseEntry>& listEntry );
 
     private:
-        RetireList<ReleaseEntry> _gpuEntries SW_GUARDED_BY( _spinLock );                      ///< 키 = 지나야 할 GPU 펜스 값
-        PROPERTY( Transient )                                                                 ///< 테스트가 통지를 하나씩 꺼낸다(개발 구성 칸)
-        RetireList<RHIFrameCompletionDelegate> _completionEntries SW_GUARDED_BY( _spinLock ); ///< 키 = 지나야 할 GPU 펜스 값
+        RetireList<ReleaseEntry> _listGPUEntry SW_GUARDED_BY( _spinLock );                      ///< 키 = 지나야 할 GPU 펜스 값
+        PROPERTY( Transient )                                                                   ///< 테스트가 통지를 하나씩 꺼낸다(개발 구성 칸)
+        RetireList<RHIFrameCompletionDelegate> _listCompletionEntry SW_GUARDED_BY( _spinLock ); ///< 키 = 지나야 할 GPU 펜스 값
         /// @brief tick 이 완료된 콜백을 옮겨 담는 임시 버퍼입니다. 잠금 밖에서 부르려고 옮깁니다. 프레임마다 다시 채워 용량이 남습니다.
         ///        `_spinLock` 안에서만 꺼내고 돌려놓습니다. tick 은 여러 스레드에서 올 수 있습니다(DX12 업로드 펜스 대기).
-        vector<ReleaseEntry> _readyScratchList                    SW_GUARDED_BY( _spinLock );
-        vector<RHIFrameCompletionDelegate> _completionScratchList SW_GUARDED_BY( _spinLock ); ///< 통지 쪽 같은 용도의 임시 버퍼
+        vector<ReleaseEntry> _listReadyScratch                    SW_GUARDED_BY( _spinLock );
+        vector<RHIFrameCompletionDelegate> _listCompletionScratch SW_GUARDED_BY( _spinLock ); ///< 통지 쪽 같은 용도의 임시 버퍼
         PROPERTY( Transient )
         mutable SpinLock  _spinLock;
         RHIMemoryTracker* _pTracker; ///< `enqueueResource` 가 줄일 추적기(없으면 null)

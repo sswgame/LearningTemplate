@@ -17,11 +17,11 @@ namespace sw
     {
         struct ReflectedAnyInternal
         {
-            static void writeReflectedAnyBinary( const void* pPointer, vector<uint8>& buffers )
+            static void writeReflectedAnyBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
                 const ReflectedAny& any                = *static_cast<const ReflectedAny*>( pPointer );
                 const string_view   fullyQualifiedName = any._typeFullyQualifiedName.view();
-                ByteWriter          writer{ buffers };
+                ByteWriter          writer{ listBuffer };
                 writer.reserve( sizeof( uint32 ) * 2 + fullyQualifiedName.size() + any._bytes.size() );
                 // 읽는 쪽(readStringView · readByteVector)과 같은 길이 머리 꼴이다.
                 writer.writeString( fullyQualifiedName );

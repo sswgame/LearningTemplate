@@ -62,13 +62,13 @@ namespace sw
         /** @brief 그 종류가 테이블에 있으면 true 를 반환합니다. */
         bool hasType( const hashed_string& name ) const;
         /** @brief 테이블의 종류들을 반환합니다. */
-        const vector<hashed_string>& getTypes() const { return _types; }
+        const vector<hashed_string>& getTypes() const { return _listType; }
 
     private:
         void readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<hashed_string> _types;
+        vector<hashed_string> _listType;
     };
 
     /** @brief 소켓이 무엇을 따라 움직이는가입니다. */
@@ -104,7 +104,7 @@ namespace sw
         PROPERTY()
         optional<string> _preview{};
         PROPERTY( Name = "fallback" )
-        vector<hashed_string> _fallbacks{};
+        vector<hashed_string> _listFallback{};
         PROPERTY()
         optional<SocketAnchor> _anchor{};
     };
@@ -126,7 +126,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Type" )
-        vector<SocketTypeParams> _types{};
+        vector<SocketTypeParams> _listType{};
     };
 
     /** @brief 덮어쓰기 층에서 "이 필드를 적었다"를 나타내는 비트입니다. */
@@ -147,7 +147,7 @@ namespace sw
 
     /**
      * @brief 소켓 항목 하나입니다. 부모가 비면 메시(유닛) 루트입니다.
-     * @details 후보 목록(`_fallbacks`)이 있으면 해석할 때 그 이름들 중 처음 있는 소켓으로 간다(벨트의 걸이가 없으면 자기 위치로 간다). 후보가 없으면 자기 위치를 쓴다.
+     * @details 후보 목록(`_listFallback`)이 있으면 해석할 때 그 이름들 중 처음 있는 소켓으로 간다(벨트의 걸이가 없으면 자기 위치로 간다). 후보가 없으면 자기 위치를 쓴다.
      */
     struct SW_API SocketDef
     {
@@ -155,7 +155,7 @@ namespace sw
         hashed_string         _parent{};
         hashed_string         _type{};
         string                _previewMesh{};
-        vector<hashed_string> _fallbacks{};
+        vector<hashed_string> _listFallback{};
         quaternion            _rotation{};
         float3                _translation{};
         float3                _scale{ 1.0f };
@@ -195,9 +195,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "VirtualBone" )
-        vector<VirtualBoneDef> _virtualBones{};
+        vector<VirtualBoneDef> _listVirtualBone{};
         PROPERTY( RepeatedElement, Name = "Socket" )
-        vector<SocketParams> _sockets{};
+        vector<SocketParams> _listSocket{};
     };
 
     /** @brief 소켓 에셋 하나입니다. 소켓 항목과 가상 본을 담습니다. */
@@ -207,11 +207,11 @@ namespace sw
         /** @brief 소켓 에셋 파일의 확장자입니다(편집 창이 문서를 고르는 판정). */
         static constexpr const utf8* kExtension = ".sockets.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataRegistration.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<SocketSet>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDesc kAssetType{ "SocketSet", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SocketSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /**
          * @brief XML 텍스트에서 읽습니다(성공하면 내용을 통째로 바꾸고, 틀리면 부르기 전 그대로 — `StagedRead::into`). 모르는 속성이나 원소, 종류(@p types 에 없음), 겹친 이름은 오류입니다.
@@ -240,9 +240,9 @@ namespace sw
         /** @brief 이름의 가상 본입니다. 없으면 nullptr 입니다. */
         const VirtualBoneDef* findVirtualBone( const hashed_string& name ) const;
         /** @brief 항목들입니다. */
-        const vector<SocketDef>& getSockets() const { return _sockets; }
+        const vector<SocketDef>& getSockets() const { return _listSocket; }
         /** @brief 가상 본들입니다. */
-        const vector<VirtualBoneDef>& getVirtualBones() const { return _virtualBones; }
+        const vector<VirtualBoneDef>& getVirtualBones() const { return _listVirtualBone; }
         /** @brief 모두 비웁니다. */
         void clear();
 
@@ -252,12 +252,12 @@ namespace sw
          */
         void applyOverride( const SocketSet& upper );
         /**
-         * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p boneNames(`CharacterBoneArray::_names`)에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
+         * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p listBoneName(`CharacterBoneArray::_listName`)에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          * @details 이름만 받는다 — 본 이름 표만 든 에디터가 변환까지 든 `CharacterBoneArray` 를 검사 때마다 지어 복사하지 않게 한다.
          */
-        bool validateBones( const vector<hashed_string>& boneNames, ValidationContext* pOutIssues ) const;
+        bool validateBones( const vector<hashed_string>& listBoneName, ValidationContext* pOutIssues ) const;
         /**
-         * @brief 소켓의 종류가 @p types 에 있고 대체 소켓(`_fallbacks`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
+         * @brief 소켓의 종류가 @p types 에 있고 대체 소켓(`_listFallback`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          * @details 소켓 검사는 이 함수와 `validateBones` 두 개가 전부다 — 에디터(캐릭터 에디터 Sockets 탭)도 이것을 부른다.
          */
         bool validateReferences( const SocketTypeTable& types, ValidationContext* pOutIssues ) const;
@@ -303,8 +303,8 @@ namespace sw
         void addSocket( const SocketParams& params, const SocketTypeTable& types, CharacterDataReader& reader );
 
     private:
-        vector<SocketDef>      _sockets;
-        vector<VirtualBoneDef> _virtualBones;
+        vector<SocketDef>      _listSocket;
+        vector<VirtualBoneDef> _listVirtualBone;
         string                 _baseID; ///< 읽은 파일의 `_base`. `saveToFile` 이 차이로 쓴다
     };
 

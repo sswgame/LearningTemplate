@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="Camera2D">
 			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-10"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0,3,2"
 					                 _localRotation="0,0,0"
 					                 _localScale="24,14,1"
@@ -34,12 +34,12 @@
 					                 _materialPath="guid:39c05fe22138bb5dc3f0ba06404fe9e4"
 					                 _sortingLayer="Background"
 					                 _orderInLayer="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Ambient">
 			<GameObject _schemaVersion="0" _name="Ambient" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GlobalLight2DComponent _localID="4005188986196261016" _localPosition="0,0,0"
 					                        _localRotation="0,0,0"
 					                        _localScale="1,1,1"
@@ -47,12 +47,12 @@
 					                        _attachComponent="None"
 					                        _color="0.6,0.65,0.8,1"
 					                        _intensity="0.2" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="WindowLight">
 			<GameObject _schemaVersion="0" _name="WindowLight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<FreeformLight2DComponent _localID="3620369059176371515" _localPosition="6,5,0"
 					                          _localRotation="0,0,0"
 					                          _localScale="1,1,1"
@@ -64,19 +64,19 @@
 					                          _falloffExponent="1"
 					                          _normalMapHeight="1"
 					                          _bCastShadows="false">
-						<_points>
+						<_listPoint>
 							<item>-2,-1.5</item>
 							<item>2,-1.5</item>
 							<item>1,1.5</item>
 							<item>-1,1.5</item>
-						</_points>
+						</_listPoint>
 					</FreeformLight2DComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="0,-0.5,0"
 					                      _localRotation="0,0,0"
 					                      _localScale="1,1,1"
@@ -86,18 +86,18 @@
 					                      _layer="Static"
 					                      _material="None"
 					                      _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="30,0.5" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_points />
+								<_listPoint />
 							</PhysicsShapeDesc2D>
-						</_shapes>
+						</_listShape>
 					</RigidBody2DComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="Hero">
 			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CharacterController2DComponent _localID="17067313868497496670" _localPosition="-8,2,0"
 					                                _localRotation="0,0,0"
 					                                _localScale="1,1,1"
@@ -109,18 +109,18 @@
 					                                _gravityScale="1"
 					                                _layer="Character" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>Jump</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<CharacterMovement2DComponent _localID="4029798149376496327" _jumpButton="Jump" _walkSpeed="5" _acceleration="40" _deceleration="50" _jumpSpeed="7" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="Plank">
 			<GameObject _schemaVersion="0" _name="Plank" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="0,4,0"
 					                      _localRotation="0,0,0"
 					                      _localScale="1,1,1"
@@ -137,11 +137,11 @@
 					                      _bContinuous="false"
 					                      _bLockRotation="false"
 					                      _bInterpolate="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="1.5,0.2" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_points />
+								<_listPoint />
 							</PhysicsShapeDesc2D>
-						</_shapes>
+						</_listShape>
 					</RigidBody2DComponent>
 					<Joint2DComponent _localID="5299188361001153383" _localPosition="-1.5,0,0"
 					                  _localRotation="0,0,0"
@@ -152,12 +152,12 @@
 					                  _bLimitsEnabled="false"
 					                  _bCollideConnectedBodies="false"
 					                  _bConnectToWorld="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="Crate">
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="7,0,0"
 					                      _localRotation="0,0,0"
 					                      _localScale="1,1,1"
@@ -167,11 +167,11 @@
 					                      _layer="Static"
 					                      _material="None"
 					                      _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="1,1" _localPosition="0,1" _localAngle="0" _material="None" _bLoop="false">
-								<_points />
+								<_listPoint />
 							</PhysicsShapeDesc2D>
-						</_shapes>
+						</_listShape>
 					</RigidBody2DComponent>
 					<Fracture2DComponent _localID="6417571625465336947" _localPosition="0,0,0"
 					                     _localRotation="0,0,0"
@@ -183,12 +183,12 @@
 					                     _pieceCount="8"
 					                     _fractureSeed="7"
 					                     _pattern="Uniform" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="Bomb">
 			<GameObject _schemaVersion="0" _name="Bomb" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="5.5,0.5,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -196,12 +196,12 @@
 					                _attachComponent="None" />
 					<GimmickTriggerComponent _localID="5906677949702648734" _defaultWeight="1" _bCountTriggers="false">
 						<_requiredTags>
-							<_tags />
+							<_listTag />
 						</_requiredTags>
-						<_occupants />
+						<_listOccupant />
 					</GimmickTriggerComponent>
 					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="5" _damage="80" _fuseTime="1.5" _fractureStrain="200" _blastImpulse="400" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 무너지는 발판(2D 프리팹 인스턴스)과 올릴 추 — 화면 왼쪽 밖(x -16 · -19)이라 사진에 들지 않는다. 윗면은 y 2.3 이고 추는 시나리오가 올린다. -->
@@ -214,7 +214,7 @@
 		</node>
 		<node id="11" name="CrumbleWeight">
 			<GameObject _schemaVersion="0" _name="CrumbleWeight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-19,0.25,0"
 					                      _localRotation="0,0,0"
 					                      _localScale="1,1,1"
@@ -231,13 +231,13 @@
 					                      _bContinuous="false"
 					                      _bLockRotation="true"
 					                      _bInterpolate="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.25" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
-								<_points />
+								<_listPoint />
 							</PhysicsShapeDesc2D>
-						</_shapes>
+						</_listShape>
 					</RigidBody2DComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

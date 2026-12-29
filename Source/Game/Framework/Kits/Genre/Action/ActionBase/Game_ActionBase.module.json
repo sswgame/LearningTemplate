@@ -2,16 +2,16 @@
     "_name": "Game_ActionBase",
     "_type": "Kit",
     "_description": "액션 장르 바탕 — 액션 키트 둘 이상이 쓰는 규칙(몬스터 표 · 패턴 행동 · 타일 지형과 2D 플랫폼 몸). 한 키트만 쓰는 것은 그 키트에 둔다",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

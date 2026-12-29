@@ -30,7 +30,7 @@ namespace sw
     struct AutomationStepArgsUtil
     {
         /**
-         * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kWatchRuleAttributes` 의 같은 순번이다.
+         * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
          * @details 수 비교(목록의 실패 글 머리가 있는 줄)는 `NumberComparison` 이 그대로 쓴다. 비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST`(`AutomationRunnerParams.h`) 한 줄이다 — 값을 든 칸, 수
          *          판정, 검사 · 실행 함수를 그 줄이 낸다.
          */
@@ -42,7 +42,7 @@ namespace sw
 #undef SW_AUTOMATION_WATCH_RULE_ENUMERATOR
         };
         /** @brief 비교 속성 이름입니다(`WatchRule` 차례). 오류 글이 쓴다 — 값은 `AutomationExpectParams` 의 칸에서 읽는다. */
-        static constexpr const utf8* kWatchRuleAttributes[] = {
+        static constexpr const utf8* kArrWatchRuleAttribute[] = {
 #define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) #name,
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ATTRIBUTE )
 #undef SW_AUTOMATION_WATCH_RULE_ATTRIBUTE
@@ -101,7 +101,7 @@ namespace sw
             }
         };
 
-        /** @brief 적은 비교 칸(`kWatchRuleAttributes`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
+        /** @brief 적은 비교 칸(`kArrWatchRuleAttribute`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
         [[nodiscard]] static expected<WatchComparison> findWatchComparison( const AutomationExpectParams& params );
         /** @brief 값을 글 그대로 견주는 비교(`is` · `isAsset` · `isOneOf` · `sameAs` · `differsFrom`)인지입니다. 나머지는 수 감시 값에만 맞다. */
         static bool isTextComparison( WatchRule rule );
@@ -121,10 +121,10 @@ namespace sw
         [[nodiscard]] static expected<ExpectImageParams> parseExpectImage( const AutomationStep& step );
 
         /**
-         * @brief 변수의 지금 값이 @p expected 와 같은지 @p bOutMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
+         * @brief 변수의 지금 값이 @p expected 와 같은지 @p outbMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
          * @return @p expected 를 변수의 타입으로 읽지 못하면 false 입니다(enum 은 명령줄과 같이 열거자 이름으로 읽는다 — `GlobalVariableInfo::tryParseEnumValue`).
          */
-        [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& bOutMatched );
+        [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched );
 
         /** @brief 감시 값 값의 글입니다(수는 `to_string` 의 가장 짧은 표기 — 1.000000 은 1). */
         static string makeValueText( const AutomationWatchValue& value );

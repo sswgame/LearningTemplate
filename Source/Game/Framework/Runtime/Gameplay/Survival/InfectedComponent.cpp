@@ -349,9 +349,9 @@ namespace sw
         return bClear ? pObject : nullptr;
     }
 
-    void InfectedComponent::collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outKeys )
+    void InfectedComponent::collectNear( const GameObjectManager& manager, const float3& center, float32 radius, vector<Component*>& outListKey )
     {
-        SpatialLayerUtil::collectNear( manager, kInfectedLayer, center, radius, outKeys );
+        SpatialLayerUtil::collectNear( manager, kInfectedLayer, center, radius, outListKey );
     }
 
     float3 InfectedComponent::applySpacing( const GameObjectManager& manager, const float3& next )
@@ -360,8 +360,8 @@ namespace sw
         if ( _spacing <= 0.0f )
             return pushed;
         // 밀린 자리에서 다음 상대를 재므로 처음 자리에서 `_spacing` 밖이던 몸도 밀린 뒤에는 닿을 수 있다 — 두 배로 고른다.
-        collectNear( manager, next, _spacing * 2.0f, _nearScratchList );
-        for ( const Component* pKey : _nearScratchList )
+        collectNear( manager, next, _spacing * 2.0f, _listNearScratch );
+        for ( const Component* pKey : _listNearScratch )
         {
             const InfectedComponent* pOther = static_cast<const InfectedComponent*>( pKey );
             const bool               bSkip  = pOther == this || pOther->isDead() || pOther->isPendingDestroy();
@@ -398,7 +398,7 @@ namespace sw
         if ( _lightRange <= 0.0f )
             return nullopt;
         using Candidate = InfectedComponentInternal::LampCandidate;
-        small_vector<Candidate, InfectedComponentInternal::kInlineLampCount> lamps;
+        small_vector<Candidate, InfectedComponentInternal::kInlineLampCount> listLamp;
         const auto                                                           consider = [&]( const LightComponent& light, float32 radius )
         {
             const bool bLit = light.isPendingDestroy() == false && light.isActiveInHierarchy() && light.getIntensity() > 0.0f && radius > 0.0f;
@@ -407,7 +407,7 @@ namespace sw
             const float3  position = light.getLightPosition();
             const float32 distance = float3::getHorizontalDistance( eye, position );
             if ( distance <= _lightRange )
-                lamps.push_back( Candidate{ position, light.getOwner().getObjectID(), distance, static_cast<int32>( lamps.size() ) } );
+                listLamp.push_back( Candidate{ position, light.getOwner().getObjectID(), distance, static_cast<int32>( listLamp.size() ) } );
         };
         const ComponentRegistry& registry = manager.getComponentRegistry();
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Point ) ) )
@@ -419,8 +419,8 @@ namespace sw
             consider( *pLight, static_cast<const SpotLightComponent*>( pLight )->getRadius() );
         }
         // 가까운 것부터 쏘아 처음 보이는 것이 답이다 — 광선은 가린 등의 수에 하나를 더한 만큼만 든다.
-        VectorUtil::sort( lamps, InfectedComponentInternal::LampOrder{} );
-        for ( const Candidate& lamp : lamps )
+        VectorUtil::sort( listLamp, InfectedComponentInternal::LampOrder{} );
+        for ( const Candidate& lamp : listLamp )
         {
             if ( ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, lamp._position, getOwner().getObjectID(), lamp._objectID ) )
                 return lamp._position;

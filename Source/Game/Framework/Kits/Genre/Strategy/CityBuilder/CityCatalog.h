@@ -223,7 +223,7 @@ namespace sw
         PROPERTY( Required )
         SRGBColor _blockColor{}; ///< 모델이 없는 건물을 그리는 색 상자의 색
         PROPERTY( Name = "goods" )
-        vector<hashed_string> _goodList{}; ///< 생산자는 만드는 물자(첫 항목), 창고는 받는 물자, 시장은 파는 물자
+        vector<hashed_string> _listGood{}; ///< 생산자는 만드는 물자(첫 항목), 창고는 받는 물자, 시장은 파는 물자
         PROPERTY( Min = 0.5, Units = s )
         Duration _production{ Duration::fromSeconds( 20 ) }; ///< 생산자가 쓴다. 일꾼이 다 찼을 때 물자 하나를 만드는 데 걸리는 시간(초)
         PROPERTY( Min = 0.01, Units = m )
@@ -274,7 +274,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "goods" )
-        vector<hashed_string> _requiredGoodList{};
+        vector<hashed_string> _listRequiredGood{};
         PROPERTY( Min = 0.01, Units = m )
         float32 _blockHeight{ 0.5f }; ///< 모델이 없는 사는 집을 그리는 색 상자의 높이
         PROPERTY( Min = 1 )
@@ -284,11 +284,11 @@ namespace sw
         PROPERTY( Name = "desirability" )
         int32 _minDesirability{ -100 };
         PROPERTY( Name = "services" )
-        vector<hashed_string> _requiredServices{};
-        vector<int32>         _serviceIndices{}; ///< `_requiredServices` 의 행 번호 — 읽을 때 푼다
+        vector<hashed_string> _listRequiredService{};
+        vector<int32>         _listServiceIndex{}; ///< `_listRequiredService` 의 행 번호 — 읽을 때 푼다
         PROPERTY( Name = "utilities" )
-        vector<hashed_string> _requiredUtilities{};
-        vector<int32>         _utilityIndices{}; ///< `_requiredUtilities` 의 행 번호 — 읽을 때 푼다
+        vector<hashed_string> _listRequiredUtility{};
+        vector<int32>         _listUtilityIndex{}; ///< `_listRequiredUtility` 의 행 번호 — 읽을 때 푼다
     };
 
     /**
@@ -372,7 +372,7 @@ namespace sw
         const vector<CityBuildingDef>&   getBuildings() const { return _buildingCatalog.getAll(); }
         const vector<CityTerrainDef>&    getTerrainRows() const { return _terrainCatalog.getAll(); }
         const vector<CityServiceDef>&    getServiceRows() const { return _serviceCatalog.getAll(); }
-        const vector<CityHouseLevelDef>& getHouseLevels() const { return _houseLevels; }
+        const vector<CityHouseLevelDef>& getHouseLevels() const { return _listHouseLevel; }
         const vector<CityTradeDef>&      getTrades() const { return _tradeCatalog.getAll(); }
         const vector<CityZoneDef>&       getZones() const { return _zoneCatalog.getAll(); }
         const vector<CityUtilityDef>&    getUtilities() const { return _utilityCatalog.getAll(); }
@@ -403,7 +403,7 @@ namespace sw
         GameCatalog<CityZoneDef>         _zoneCatalog;
         GameCatalog<CityUtilityDef>      _utilityCatalog{ _elementRows.addUncounted<&CityCatalog::_utilityCatalog>( "Utility" ) };
         GameCatalog<CityDisasterDef>     _disasterCatalog;
-        vector<CityHouseLevelDef>        _houseLevels;
+        vector<CityHouseLevelDef>        _listHouseLevel;
         int32                            _roadCost;
         CityRules                        _rules{ _elementRows.addRequired<&CityCatalog::_rules>( "Rules" ) }; ///< 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
     };

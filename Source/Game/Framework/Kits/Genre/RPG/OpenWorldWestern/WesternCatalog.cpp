@@ -23,7 +23,7 @@ namespace sw
     {
         struct WesternCatalogInternal
         {
-            static constexpr float32 kDefaultGradeScales[] = { 0.0f, 0.3f, 0.6f, 1.0f }; ///< 등급별 배율의 기본값(카탈로그 데이터가 덮는다)
+            static constexpr float32 kArrDefaultGradeScale[] = { 0.0f, 0.3f, 0.6f, 1.0f }; ///< 등급별 배율의 기본값(카탈로그 데이터가 덮는다)
 
             /** @brief `_level` 이 낮은 쪽이 앞인지 반환합니다(유대 · 데드아이 단계표 정렬용). */
             template <typename TDef>
@@ -34,10 +34,10 @@ namespace sw
 
             /** @brief `_level` 순으로 정렬된 표에서 @p level 이하인 가장 높은 단계입니다. 없으면 nullptr 입니다. */
             template <typename TDef>
-            [[nodiscard]] static const TDef* findHighestAtOrBelow( const vector<TDef>& defs, int32 level )
+            [[nodiscard]] static const TDef* findHighestAtOrBelow( const vector<TDef>& listDef, int32 level )
             {
                 const TDef* pFound = nullptr;
-                for ( const TDef& def : defs )
+                for ( const TDef& def : listDef )
                 {
                     if ( def._level <= level )
                         pFound = &def;
@@ -46,17 +46,17 @@ namespace sw
             }
 
             /** @brief `<PeltGrade scales="0,0.3,0.6,1">` — 0..3 성 네 값이 모두 있고 음수가 아니어야 합니다(음수면 가죽 값이 음수다). 아니면 오류이고 표를 바꾸지 않습니다. */
-            [[nodiscard]] static bool readGradeScales( const XMLNode& node, ValidationContext& context, vector<float32>& outScales )
+            [[nodiscard]] static bool readGradeScales( const XMLNode& node, ValidationContext& context, vector<float32>& outListScale )
             {
                 auto [params, bRead] = XMLFields::readProperties<WesternPeltGradeParams>( node, context );
                 if ( bRead == false )
                     return false;
-                if ( params._scales.size() != 4 )
+                if ( params._listScale.size() != 4 )
                 {
                     context.addError( "WesternCatalog.PeltGradeScalesNeedsExactly", "<PeltGrade scales> needs exactly four numbers (0..3 stars)" );
                     return false;
                 }
-                for ( const float32 scale : params._scales )
+                for ( const float32 scale : params._listScale )
                 {
                     if ( scale < 0.0f )
                     {
@@ -64,7 +64,7 @@ namespace sw
                         return false;
                     }
                 }
-                outScales = std::move( params._scales );
+                outListScale = std::move( params._listScale );
                 return true;
             }
         };
@@ -72,30 +72,30 @@ namespace sw
 
     WesternCatalog::WesternCatalog()
         : _honorActionCatalog{}
-        , _honorTiers{}
-        , _gradeScales{}
+        , _listHonorTier{}
+        , _listGradeScale{}
         , _honorReputation{}
         , _bondCurve{}
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
-        _gradeScales.assign( std::begin( WesternCatalogInternal::kDefaultGradeScales ), std::end( WesternCatalogInternal::kDefaultGradeScales ) );
+        _listGradeScale.assign( std::begin( WesternCatalogInternal::kArrDefaultGradeScale ), std::end( WesternCatalogInternal::kArrDefaultGradeScale ) );
     }
 
     const WesternHonorTierDef* WesternCatalog::findHonorTier( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&WesternHonorTierDef::_name>( _honorTiers, name );
+        return VectorUtil::findBy<&WesternHonorTierDef::_name>( _listHonorTier, name );
     }
 
     const WesternSlowAimLevelDef* WesternCatalog::findSlowAimLevel( int32 level ) const
     {
-        return WesternCatalogInternal::findHighestAtOrBelow( _slowAimLevels, level );
+        return WesternCatalogInternal::findHighestAtOrBelow( _listSlowAimLevel, level );
     }
 
     int32 WesternCatalog::findSlowAimLevelForHuntCount( int32 huntCount ) const
     {
         int32 level = 0;
-        for ( const WesternSlowAimLevelDef& def : _slowAimLevels )
+        for ( const WesternSlowAimLevelDef& def : _listSlowAimLevel )
         {
             if ( def._huntCount <= huntCount )
                 level = def._level; // 단계 순서로 정렬돼 있고 사냥 수는 단계가 오를수록 같거나 크다(`loadRoot` 가 검사한다)
@@ -105,7 +105,7 @@ namespace sw
 
     const WesternBondLevelDef* WesternCatalog::findBondLevel( int32 level ) const
     {
-        return WesternCatalogInternal::findHighestAtOrBelow( _bondLevels, level );
+        return WesternCatalogInternal::findHighestAtOrBelow( _listBondLevel, level );
     }
 
     float32 WesternSurvivalDef::computeRegenScale( float32 core ) const
@@ -115,22 +115,22 @@ namespace sw
 
     float32 WesternCatalog::getGradeScale( int32 stars ) const
     {
-        if ( stars <= 0 || _gradeScales.empty() )
+        if ( stars <= 0 || _listGradeScale.empty() )
             return 0.0f;
-        const size_t index = MathUtil::min( static_cast<size_t>( stars ), _gradeScales.size() - 1 );
-        return _gradeScales[index];
+        const size_t index = MathUtil::min( static_cast<size_t>( stars ), _listGradeScale.size() - 1 );
+        return _listGradeScale[index];
     }
 
     bool WesternCatalog::loadPeltGrade( const XMLNode& node, ValidationContext& context )
     {
-        return WesternCatalogInternal::readGradeScales( node, context, _gradeScales );
+        return WesternCatalogInternal::readGradeScales( node, context, _listGradeScale );
     }
 
     bool WesternHuntWeaponFragment::load( const XMLNode& node, ValidationContext& context )
     {
         auto [fragment, bFragmentRead] = XMLFields::readProperties<WesternHuntWeaponFragment>( node, context );
         *this                          = std::move( fragment );
-        if ( bFragmentRead && _sizes.empty() ) // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
+        if ( bFragmentRead && _listSize.empty() ) // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
         {
             context.addError( "WesternCatalog.HuntWeaponSizesEmpty", "<HuntWeapon sizes> is empty (Small, Medium, Large)" );
             return false;
@@ -147,34 +147,34 @@ namespace sw
             _law.setCurrency( rootDef._currency );
             _extraHitPenalty = rootDef._extraHitPenalty;
         }
-        using Element                        = XMLCatalogElement<WesternCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<WesternCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&WesternCatalog::loadPursuit>( "Pursuit" ),
             Element::of<&WesternCatalog::loadHonor>( "Honor" ),
             Element::of<&WesternCatalog::loadPeltGrade>( "PeltGrade" ),
             Element::of<&WesternCatalog::loadCrime>( "Crime" ),
             Element::of<&WesternCatalog::loadRegion>( "Region" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
 
         _law.finishLoad( context );
-        VectorUtil::sort<SortStability::Stable>( _bondLevels, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
-        VectorUtil::sort<SortStability::Stable>( _slowAimLevels, WesternCatalogInternal::isLowerLevel<WesternSlowAimLevelDef> );
-        for ( size_t deadEyeIndex = 1; deadEyeIndex < _slowAimLevels.size(); ++deadEyeIndex )
+        VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
+        VectorUtil::sort<SortStability::Stable>( _listSlowAimLevel, WesternCatalogInternal::isLowerLevel<WesternSlowAimLevelDef> );
+        for ( size_t deadEyeIndex = 1; deadEyeIndex < _listSlowAimLevel.size(); ++deadEyeIndex )
         {
-            if ( _slowAimLevels[deadEyeIndex]._huntCount < _slowAimLevels[deadEyeIndex - 1]._huntCount )
-                context.addError( "WesternCatalog.SlowAimHuntsFalling", "<SlowAim level=\"%#\"> hunts must not be below the previous level's", _slowAimLevels[deadEyeIndex]._level );
+            if ( _listSlowAimLevel[deadEyeIndex]._huntCount < _listSlowAimLevel[deadEyeIndex - 1]._huntCount )
+                context.addError( "WesternCatalog.SlowAimHuntsFalling", "<SlowAim level=\"%#\"> hunts must not be below the previous level's", _listSlowAimLevel[deadEyeIndex]._level );
         }
         // 유대 단계는 기반 레벨 진행으로 센다. 단계 사이의 임계값 차이가 경험치 테이블이 된다(첫 단계가 시작점이다).
-        vector<int64> xpToNextList;
-        for ( size_t bondIndex = 1; bondIndex < _bondLevels.size(); ++bondIndex )
+        vector<int64> listXPToNext;
+        for ( size_t bondIndex = 1; bondIndex < _listBondLevel.size(); ++bondIndex )
         {
-            const float32 gap = _bondLevels[bondIndex]._experience - _bondLevels[bondIndex - 1]._experience;
+            const float32 gap = _listBondLevel[bondIndex]._experience - _listBondLevel[bondIndex - 1]._experience;
             if ( gap <= 0.0f )
-                context.addError( "WesternCatalog.BondExperienceNotRising", "<Bond level=\"%#\"> xp must be above the previous level", _bondLevels[bondIndex]._level );
-            xpToNextList.push_back( MathUtil::max( int64{ 1 }, MathUtil::roundToInt<int64>( gap ) ) ); // 0.5 아래 차이가 반올림으로 0 이 되지 않게
+                context.addError( "WesternCatalog.BondExperienceNotRising", "<Bond level=\"%#\"> xp must be above the previous level", _listBondLevel[bondIndex]._level );
+            listXPToNext.push_back( MathUtil::max( int64{ 1 }, MathUtil::roundToInt<int64>( gap ) ) ); // 0.5 아래 차이가 반올림으로 0 이 되지 않게
         }
-        _bondCurve.setTable( xpToNextList );
+        _bondCurve.setTable( listXPToNext );
         return result;
     }
 
@@ -190,7 +190,7 @@ namespace sw
         faction._minValue   = range._min;
         faction._maxValue   = range._max;
         faction._startValue = range._start;
-        _honorTiers.clear();
+        _listHonorTier.clear();
         for ( const XMLNode child : node.children( "Tier" ) )
         {
             // 한 원소가 두 스키마(경계와 효과)로 읽힌다 — 서로의 칸은 손으로 읽는 칸으로 넘긴다.
@@ -204,10 +204,10 @@ namespace sw
             ReputationTier tier;
             tier._name     = effect._name;
             tier._minValue = bound._min;
-            faction._tiers.push_back( tier );
-            _honorTiers.push_back( effect );
+            faction._listTier.push_back( tier );
+            _listHonorTier.push_back( effect );
         }
-        VectorUtil::sort<SortStability::Stable>( faction._tiers, []( const ReputationTier& lhs, const ReputationTier& rhs )
+        VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
         { return lhs._minValue < rhs._minValue; } );
         for ( const XMLNode child : node.children( "Action" ) )
         {

@@ -51,12 +51,12 @@ namespace sw
         struct SharedConditionsRunResultInternal
         {
 
-            static DevCommandResult run( const vector<string>& arguments )
+            static DevCommandResult run( const vector<string>& listArgument )
             {
                 SharedConditionsRunResult* const pResult = GameInstanceSubsystem::findSubsystem<SharedConditionsRunResult>();
                 if ( pResult == nullptr )
                     return DevCommandFailure::make( "no game services in this process" );
-                const string& folder = arguments[0];
+                const string& folder = listArgument[0];
                 GameFlags&    flags  = pResult->_flags;
                 flags.clear();
                 GameplayContext world;

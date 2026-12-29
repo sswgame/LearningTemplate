@@ -82,7 +82,7 @@ namespace
         ItemCatalog             _items{};
         PartyItemSpawner        _spawnTable{}; ///< 나오는 아이템. 읽지 않으면 빈 표라 아무것도 나오지 않는다. 무대가 빌리므로 무대보다 먼저 선언한다
         TrampolineArena         _arena{};
-        vector<TrampolineEvent> _events{};
+        vector<TrampolineEvent> _listEvent{};
 
         PartyArenaRulesTest()
         {
@@ -99,7 +99,7 @@ namespace
             if ( _arena.initialize( _settings, 2, roundTime, scoreLimit, 5u, &_items, &_spawnTable ) == false )
                 return false;
             _arena.start();
-            _events.clear();
+            _listEvent.clear();
             return true;
         }
 
@@ -115,11 +115,11 @@ namespace
 
         void collect()
         {
-            vector<TrampolineEvent> newList;
-            _arena.pollEvents( newList );
-            for ( const TrampolineEvent& event : newList )
+            vector<TrampolineEvent> listNew;
+            _arena.pollEvents( listNew );
+            for ( const TrampolineEvent& event : listNew )
             {
-                _events.push_back( event );
+                _listEvent.push_back( event );
             }
         }
 
@@ -127,7 +127,7 @@ namespace
         {
             collect();
             int32 count = 0;
-            for ( const TrampolineEvent& event : _events )
+            for ( const TrampolineEvent& event : _listEvent )
             {
                 count += event._type == type && event._player == player ? 1 : 0;
             }
@@ -139,7 +139,7 @@ namespace
         {
             collect();
             TrampolineEvent found;
-            for ( const TrampolineEvent& event : _events )
+            for ( const TrampolineEvent& event : _listEvent )
             {
                 if ( event._type == type && event._player == player )
                     found = event;
@@ -196,12 +196,12 @@ namespace
             return stepUntilEvent( TrampolineEvent::Type::Hit, 1, 30 );
         }
 
-        bool readInFreshArena( const vector<uint8>& byteList ) const
+        bool readInFreshArena( const vector<uint8>& listByte ) const
         {
             TrampolineArena target;
             if ( target.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) == false )
                 return false;
-            Archive reading( byteList.data(), byteList.size() );
+            Archive reading( listByte.data(), listByte.size() );
             return target.readState( reading );
         }
 
@@ -211,9 +211,9 @@ namespace
         template <typename T>
         bool readPatched( size_t offset, T value )
         {
-            vector<uint8> byteList = StateBytesTestUtil::computeStateBytes( _arena );
-            Memory::copy( byteList.data() + offset, &value, sizeof( T ) );
-            return readInFreshArena( byteList );
+            vector<uint8> listByte = StateBytesTestUtil::computeStateBytes( _arena );
+            Memory::copy( listByte.data() + offset, &value, sizeof( T ) );
+            return readInFreshArena( listByte );
         }
     };
 
@@ -238,9 +238,9 @@ namespace
                 written << age;
                 written << firstSpawnID + index;
             }
-            vector<uint8> byteList;
-            written.writeData( byteList );
-            return byteList;
+            vector<uint8> listByte;
+            written.writeData( listByte );
+            return listByte;
         }
 
         /** @brief @p spawner 상태 바이트에서 놓인 목록 뒤(위치 난수 · 감독 상태)를 떼어 냅니다. 놓인 것은 모두 "a" 여야 합니다. */
@@ -248,44 +248,44 @@ namespace
         {
             Archive written;
             spawner.writeState( written );
-            vector<uint8> wholeBytes;
-            written.writeData( wholeBytes );
+            vector<uint8> listWhole;
+            written.writeData( listWhole );
             const uint32  count = static_cast<uint32>( spawner.getInstances().size() );
             const size_t  head  = writeInstances( "a", 0.0f, 1, count ).size();
-            vector<uint8> tails;
-            for ( size_t index = head; index < wholeBytes.size(); ++index )
+            vector<uint8> listTail;
+            for ( size_t index = head; index < listWhole.size(); ++index )
             {
-                tails.push_back( wholeBytes[index] );
+                listTail.push_back( listWhole[index] );
             }
-            return tails;
+            return listTail;
         }
 
-        /** @brief 손으로 쓴 놓인 목록에 @p tails(진짜 감독 상태)을 붙여 읽어 봅니다. */
-        static bool readFixture( PartyItemSpawnState& spawner, const vector<uint8>& tails, const utf8* pItemID, float32 age, uint32 firstSpawnID, uint32 count )
+        /** @brief 손으로 쓴 놓인 목록에 @p listTail(진짜 감독 상태)을 붙여 읽어 봅니다. */
+        static bool readFixture( PartyItemSpawnState& spawner, const vector<uint8>& listTail, const utf8* pItemID, float32 age, uint32 firstSpawnID, uint32 count )
         {
-            vector<uint8> byteList = writeInstances( pItemID, age, firstSpawnID, count );
-            for ( const uint8 value : tails )
+            vector<uint8> listByte = writeInstances( pItemID, age, firstSpawnID, count );
+            for ( const uint8 value : listTail )
             {
-                byteList.push_back( value );
+                listByte.push_back( value );
             }
-            Archive reading( byteList.data(), byteList.size() );
+            Archive reading( listByte.data(), listByte.size() );
             return spawner.readState( reading );
         }
 
-        static int32 countEvents( const vector<PartyItemEvent>& events, PartyItemEvent::Type type )
+        static int32 countEvents( const vector<PartyItemEvent>& listEvent, PartyItemEvent::Type type )
         {
             int32 count = 0;
-            for ( const PartyItemEvent& event : events )
+            for ( const PartyItemEvent& event : listEvent )
             {
                 count += event._type == type ? 1 : 0;
             }
             return count;
         }
 
-        static int32 countEvents( const vector<PartySeriesEvent>& events, PartySeriesEvent::Type type )
+        static int32 countEvents( const vector<PartySeriesEvent>& listEvent, PartySeriesEvent::Type type )
         {
             int32 count = 0;
-            for ( const PartySeriesEvent& event : events )
+            for ( const PartySeriesEvent& event : listEvent )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -464,7 +464,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ShieldBlocksDashAndPoundOnce )
     // 돌진: 1 번이 방패를 든 0 번을 민다.
     SW_REQUIRE_TRUE( _arena.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
     _arena.start();
-    _events.clear();
+    _listEvent.clear();
     step();
     SW_REQUIRE_TRUE( body( 0 )._bShield == SW_TRUE );
     TrampolineInput dash;
@@ -487,11 +487,11 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutCreditsThePusherThenRespawns )
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::RingOut, 1 ) );
     SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::RingOut, 1 )._other == 0 );
     SW_EXPECT_TRUE( body( 1 )._state == TrampolinePlayerState::Respawning );
-    vector<int32> scores;
-    _arena.computeRoundScores( scores );
-    SW_REQUIRE_EQUAL( size_t( 2 ), scores.size() );
-    SW_EXPECT_EQUAL( 1, scores[0] );
-    SW_EXPECT_EQUAL( 0, scores[1] );
+    vector<int32> listScore;
+    _arena.computeRoundScores( listScore );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listScore.size() );
+    SW_EXPECT_EQUAL( 1, listScore[0] );
+    SW_EXPECT_EQUAL( 0, listScore[1] );
     SW_EXPECT_EQUAL( 1, _arena.getMatch().findParticipant( 1 )->_deaths );
     SW_EXPECT_TRUE( readInFreshArena( StateBytesTestUtil::computeStateBytes( _arena ) ) ); // 탈락한 상태도 읽힌다
 
@@ -694,13 +694,13 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BrokenItemsAreReported )
     SW_EXPECT_LOG( "TrampolineArena.ItemHeavyNeedsDuration" );
     SW_EXPECT_LOG( "TrampolineArena.ItemUnknownEffect" );
     _settings._pickupRadius    = 100.0f;
-    const utf8* const xmls[] = {
+    const utf8* const arrXML[] = {
         R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Spawn item="heavy_short"/></PartyItems>)",
         R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Spawn item="heavy_negative_time"/></PartyItems>)",
         R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Spawn item="heavy_negative_taken"/></PartyItems>)",
         R"(<PartyItems minInterval="0" maxInterval="1000" lifetime="0" height="0" maxActive="1"><Spawn item="mystery"/></PartyItems>)",
     };
-    for ( const utf8* const pXML : xmls )
+    for ( const utf8* const pXML : arrXML )
     {
         PartyItemSpawner spawnTable;
         SW_REQUIRE_TRUE( spawnTable.loadFromDetachedText( pXML, "PartyArenaTest" ) );
@@ -725,12 +725,12 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
     SW_REQUIRE_NOT_NULL( _arena.findItemSpawner() );
     SW_EXPECT_FALSE( _arena.findItemSpawner()->getInstances().empty() );
 
-    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( _arena );
+    const vector<uint8> listSaved = StateBytesTestUtil::computeStateBytes( _arena );
     TrampolineArena     restored;
     SW_REQUIRE_TRUE( restored.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( restored ) == savedList );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( restored ) == listSaved );
 
     for ( int32 index = 0; index < 60; ++index )
     {
@@ -741,11 +741,11 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 
     TrampolineArena three;
     SW_REQUIRE_TRUE( three.initialize( _settings, 3, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
-    Archive threeReading( savedList.data(), savedList.size() );
+    Archive threeReading( listSaved.data(), listSaved.size() );
     SW_EXPECT_FALSE( three.readState( threeReading ) );
     SW_EXPECT_EQUAL( 3, three.getPlayerCount() );
 
-    Archive cut( savedList.data(), savedList.size() / 2 );
+    Archive cut( listSaved.data(), listSaved.size() / 2 );
     SW_EXPECT_FALSE( restored.readState( cut ) );
     SW_EXPECT_TRUE( getStepCount( _arena ) == getStepCount( restored ) );
 }
@@ -820,10 +820,10 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
         most = spawner.getInstances().size() > most ? spawner.getInstances().size() : most;
     }
     SW_EXPECT_EQUAL( size_t( 2 ), most );
-    vector<PartyItemEvent> events;
-    spawner.pollEvents( events );
-    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( events, PartyItemEvent::Type::Expired ) > 0 );
-    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( events, PartyItemEvent::Type::Spawned ) > 2 );
+    vector<PartyItemEvent> listEvent;
+    spawner.pollEvents( listEvent );
+    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Type::Expired ) > 0 );
+    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Type::Spawned ) > 2 );
 }
 
 /**
@@ -872,11 +872,11 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
     SW_EXPECT_EQUAL( 1u, spawner.getInstances()[0]._spawnID );
 
-    vector<PartyItemEvent> events;
-    spawner.pollEvents( events ); // 줍기는 알리지 않는다 — 놓인 알림 둘뿐이고 저마다 놓인 자리를 든다
-    SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
-    SW_REQUIRE_EQUAL( 2, PartyArenaTestUtil::countEvents( events, PartyItemEvent::Type::Spawned ) );
-    SW_EXPECT_NEAR( 0.0f, float3::getDistance( second, events[1]._position ), kPartyTolerance );
+    vector<PartyItemEvent> listEvent;
+    spawner.pollEvents( listEvent ); // 줍기는 알리지 않는다 — 놓인 알림 둘뿐이고 저마다 놓인 자리를 든다
+    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
+    SW_REQUIRE_EQUAL( 2, PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Type::Spawned ) );
+    SW_EXPECT_NEAR( 0.0f, float3::getDistance( second, listEvent[1]._position ), kPartyTolerance );
 }
 
 /**
@@ -918,15 +918,15 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRefusesCraftedState )
     spawner.update( GameSeconds{ 1.0f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() ); // 감독은 1, 2 번이 살아 있다고 안다
     using Util                   = PartyArenaTestUtil;
-    const vector<uint8> tails = Util::takeTailAfterInstances( spawner );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, tails, "ghost", 0.0f, 1, 2 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, tails, "a", -1.0f, 1, 2 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, tails, "a", 0.0f, 0, 2 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, tails, "a", 0.0f, 2, 2 ) ); // 3 번은 감독이 모른다
-    SW_EXPECT_FALSE( Util::readFixture( spawner, tails, "a", 0.0f, 1, 1 ) ); // 감독은 둘이다
-    SW_EXPECT_FALSE( Util::readFixture( spawner, tails, "a", 0.0f, 1, 3 ) ); // 상한은 둘이다
+    const vector<uint8> listTail = Util::takeTailAfterInstances( spawner );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "ghost", 0.0f, 1, 2 ) );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", -1.0f, 1, 2 ) );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 0, 2 ) );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 2, 2 ) ); // 3 번은 감독이 모른다
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 1, 1 ) ); // 감독은 둘이다
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 1, 3 ) ); // 상한은 둘이다
     SW_EXPECT_NEAR( 1.0f, spawner.getInstances()[0]._age, kPartyTolerance );
-    SW_EXPECT_TRUE( Util::readFixture( spawner, tails, "a", 0.5f, 1, 2 ) );
+    SW_EXPECT_TRUE( Util::readFixture( spawner, listTail, "a", 0.5f, 1, 2 ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() );
     SW_EXPECT_NEAR( 0.5f, spawner.getInstances()[0]._age, kPartyTolerance );
 
@@ -1026,11 +1026,11 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
     SW_EXPECT_EQUAL( 1, series.getRoundNumber() );
     SW_EXPECT_TRUE( series.getCurrentRound()._id == hashed_string( "b" ) );
 
-    vector<PartySeriesEvent> events;
-    series.pollEvents( events );
-    SW_EXPECT_EQUAL( 2, PartyArenaTestUtil::countEvents( events, PartySeriesEvent::Type::RoundStarted ) );
-    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( events, PartySeriesEvent::Type::RoundRanked ) );
-    for ( const PartySeriesEvent& event : events )
+    vector<PartySeriesEvent> listEvent;
+    series.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 2, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Type::RoundStarted ) );
+    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Type::RoundRanked ) );
+    for ( const PartySeriesEvent& event : listEvent )
     {
         if ( event._type != PartySeriesEvent::Type::RoundRanked )
             continue;
@@ -1042,10 +1042,10 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
     SW_REQUIRE_TRUE( series.reportRound( { 10, 5, 1 } ) );
     SW_EXPECT_TRUE( series.isFinished() );
     SW_EXPECT_EQUAL( 0, series.getWinner() );
-    events.clear();
-    series.pollEvents( events );
-    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( events, PartySeriesEvent::Type::RoundRanked ) ); // 마지막 라운드의 순위뿐이다 — 우승은 상태가 말한다
-    SW_EXPECT_EQUAL( size_t( 3 ), events.size() );
+    listEvent.clear();
+    series.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Type::RoundRanked ) ); // 마지막 라운드의 순위뿐이다 — 우승은 상태가 말한다
+    SW_EXPECT_EQUAL( size_t( 3 ), listEvent.size() );
     SW_EXPECT_FALSE( series.reportRound( { 10, 5, 1 } ) );
 }
 
@@ -1096,8 +1096,8 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     PartyRoundSeries series;
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" timeLimit="60" scoreLimit="5"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), series.getSettings()._placementPoints.size() );
-    SW_EXPECT_EQUAL( 4, series.getSettings()._placementPoints[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), series.getSettings()._listPlacementPoint.size() );
+    SW_EXPECT_EQUAL( 4, series.getSettings()._listPlacementPoint[0] );
     SW_REQUIRE_EQUAL( size_t( 2 ), series.getRounds().size() );
     SW_EXPECT_TRUE( series.getRounds()[0]._timeLimit == Duration::fromSeconds( 60 ) );
     SW_EXPECT_EQUAL( 5, series.getRounds()[0]._scoreLimit );
@@ -1109,7 +1109,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="1,x"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="7"/>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
-    SW_EXPECT_EQUAL( 4, series.getSettings()._placementPoints[0] );
+    SW_EXPECT_EQUAL( 4, series.getSettings()._listPlacementPoint[0] );
     SW_EXPECT_EQUAL( size_t( 2 ), series.getRounds().size() );
 
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );

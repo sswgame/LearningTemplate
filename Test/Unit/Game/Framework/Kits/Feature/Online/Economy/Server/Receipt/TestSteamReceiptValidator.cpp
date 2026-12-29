@@ -41,9 +41,9 @@ namespace
         unique_ptr<SteamReceiptValidator> _pValidator{};
         string                            _queryBody{};
         string                            _reportBody{ kEmptyReport };
-        vector<string>                    _queryOrders{};
-        vector<string>                    _queryPaths{};
-        vector<string>                    _reportTimes{};
+        vector<string>                    _listQueryOrder{};
+        vector<string>                    _listQueryPath{};
+        vector<string>                    _listReportTime{};
         int32                             _queryStatus{ HTTPConstant::kStatusOk };
         int32                             _reportStatus{ HTTPConstant::kStatusOk };
         UnixMilliseconds                  _now{ kNow };
@@ -85,12 +85,12 @@ namespace
             if ( bReport )
             {
                 const HTTPHeader* pTime = request.findQuery( "time" );
-                _reportTimes.push_back( pTime != nullptr ? pTime->_value : string() );
+                _listReportTime.push_back( pTime != nullptr ? pTime->_value : string() );
                 return;
             }
             const HTTPHeader* pOrder = request.findQuery( "orderid" );
-            _queryOrders.push_back( pOrder != nullptr ? pOrder->_value : string() );
-            _queryPaths.push_back( request._path );
+            _listQueryOrder.push_back( pOrder != nullptr ? pOrder->_value : string() );
+            _listQueryPath.push_back( request._path );
         }
 
         /** @brief 요청 → 응답 한 왕복에 넉넉한 수만큼 돌립니다. 처음 부를 때는 보고서 조회도 나간다. */
@@ -118,17 +118,17 @@ namespace
         {
             submit( payload );
             poll();
-            vector<ReceiptValidationResult> results;
-            _pValidator->pollCompletions( results );
-            SW_EXPECT_EQUAL( size_t( 1 ), results.size() );
-            return results.empty() ? ReceiptValidationResult{} : results.front();
+            vector<ReceiptValidationResult> listResult;
+            _pValidator->pollCompletions( listResult );
+            SW_EXPECT_EQUAL( size_t( 1 ), listResult.size() );
+            return listResult.empty() ? ReceiptValidationResult{} : listResult.front();
         }
 
         vector<ReceiptRefundNotification> takeRefunds() const
         {
-            vector<ReceiptRefundNotification> notifications;
-            _pValidator->pollRefunds( notifications );
-            return notifications;
+            vector<ReceiptRefundNotification> listNotification;
+            _pValidator->pollRefunds( listNotification );
+            return listNotification;
         }
     };
 
@@ -294,7 +294,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, MalformedReceiptNeverReachesSteam )
         SW_EXPECT_EQUAL( kBuyer, result._accountID );
         SW_EXPECT_TRUE( result._transactionID.empty() );
     }
-    SW_EXPECT_TRUE( fixture._queryOrders.empty() );
+    SW_EXPECT_TRUE( fixture._listQueryOrder.empty() );
 }
 
 /** @brief [SteamReceiptValidatorTest] 정상 주문: 거래 id 는 주문 번호, 줄은 항목 전부와 산 수, 구매 시각은 응답의 것이고 표가 요청과 같다 */
@@ -306,19 +306,19 @@ SW_TEST_CASE( SteamReceiptValidatorTest, SucceededOrderIsValid )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "steam" ), result._storeName );
     SW_EXPECT_EQUAL( string( kOrder ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 2 ), result._items.size() ); // 결함: 첫 항목만 읽어 나머지를 지급하지 않았다
-    SW_EXPECT_EQUAL( string( "100" ), result._items[0]._productID );
-    SW_EXPECT_EQUAL( int64( 1 ), result._items[0]._quantity );
-    SW_EXPECT_EQUAL( string( "200" ), result._items[1]._productID );
-    SW_EXPECT_EQUAL( int64( 3 ), result._items[1]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 2 ), result._listItem.size() ); // 결함: 첫 항목만 읽어 나머지를 지급하지 않았다
+    SW_EXPECT_EQUAL( string( "100" ), result._listItem[0]._productID );
+    SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity );
+    SW_EXPECT_EQUAL( string( "200" ), result._listItem[1]._productID );
+    SW_EXPECT_EQUAL( int64( 3 ), result._listItem[1]._quantity );
     SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );
     SW_EXPECT_TRUE( result._failureText.empty() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._queryOrders.size() );
-    SW_EXPECT_EQUAL( string( kOrder ), fixture._queryOrders[0] );
-    SW_EXPECT_EQUAL( string( "/ISteamMicroTxn/QueryTxn/v3/" ), fixture._queryPaths[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listQueryOrder.size() );
+    SW_EXPECT_EQUAL( string( kOrder ), fixture._listQueryOrder[0] );
+    SW_EXPECT_EQUAL( string( "/ISteamMicroTxn/QueryTxn/v3/" ), fixture._listQueryPath[0] );
 }
 
 /** @brief [SteamReceiptValidatorTest] 샌드박스 설정의 결과는 샌드박스 결제로 표시된다(서비스가 운영 서버에서 거절하는 근거) */
@@ -329,8 +329,8 @@ SW_TEST_CASE( SteamReceiptValidatorTest, SandboxConfigMarksTheResult )
     const ReceiptValidationResult result = fixture.validate();
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_TRUE( result._bSandbox == SW_TRUE );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._queryPaths.size() );
-    SW_EXPECT_EQUAL( string( "/ISteamMicroTxnSandbox/QueryTxn/v3/" ), fixture._queryPaths[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listQueryPath.size() );
+    SW_EXPECT_EQUAL( string( "/ISteamMicroTxnSandbox/QueryTxn/v3/" ), fixture._listQueryPath[0] );
 }
 
 /** @brief [SteamReceiptValidatorTest] 응답의 상태가 결과가 된다: 환불은 Refunded, 마무리 전은 Retry, 실패 · 모르는 값 · 상태 없음은 Invalid 다 */
@@ -418,9 +418,9 @@ SW_TEST_CASE( SteamReceiptValidatorTest, LoosePropertiesStayReadable )
     fixture._queryBody                 = R"({"response":{"result":"OK","params":{"orderid":1234,"status":"Succeeded","items":[{"itemid":100,"qty":"2"}]}}})";
     ReceiptValidationResult second = fixture.validate();
     SW_EXPECT_TRUE( second._status == ReceiptStatus::Valid );
-    SW_REQUIRE_EQUAL( size_t( 1 ), second._items.size() );
-    SW_EXPECT_EQUAL( string( "100" ), second._items[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), second._items[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), second._listItem.size() );
+    SW_EXPECT_EQUAL( string( "100" ), second._listItem[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), second._listItem[0]._quantity );
 }
 
 /** @brief [SteamReceiptValidatorTest] 상태 코드: 5xx · 429 는 Retry, 4xx 는 주문이 없다는 답이라 Invalid 다(몸이 성공처럼 보여도) */
@@ -487,18 +487,18 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
         []
     ]}}})";
     fixture.poll();
-    const vector<ReceiptRefundNotification> notifications = fixture.takeRefunds();
-    SW_REQUIRE_EQUAL( size_t( 2 ), notifications.size() );
-    SW_EXPECT_EQUAL( string( "steam" ), notifications[0]._storeName );
-    SW_EXPECT_EQUAL( string( "1" ), notifications[0]._transactionID );
-    SW_EXPECT_EQUAL( kNow.count(), notifications[0]._refunded.count() );
-    SW_EXPECT_TRUE( notifications[0]._extent == ReceiptRefundExtent::WholeOrder );
-    SW_EXPECT_EQUAL( string( "3" ), notifications[1]._transactionID );
-    SW_EXPECT_EQUAL( kNow.count(), notifications[1]._refunded.count() );
+    const vector<ReceiptRefundNotification> listNotification = fixture.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
+    SW_EXPECT_EQUAL( string( "steam" ), listNotification[0]._storeName );
+    SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[0]._refunded.count() );
+    SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::WholeOrder );
+    SW_EXPECT_EQUAL( string( "3" ), listNotification[1]._transactionID );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[1]._refunded.count() );
 
     fixture._now += kPoll;
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._reportTimes.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._listReportTime.size() );
     SW_EXPECT_TRUE( fixture.takeRefunds().empty() );
 }
 
@@ -514,7 +514,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportShapeIsChecked )
     fixture._now += kPoll;
     fixture.poll();
     SW_EXPECT_TRUE( fixture.takeRefunds().empty() );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._reportTimes.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._listReportTime.size() );
 }
 
 /** @brief [SteamReceiptValidatorTest] 조회 구간: 성공한 조회만 시작점을 옮긴다. 5xx · 깨진 몸 · 결과가 OK 아닌 200 뒤에는 지난 성공부터 다시 읽어 환불을 놓치지 않는다 */
@@ -524,8 +524,8 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FailedReportKeepsTheWindow )
     SW_EXPECT_LOG( "SteamReceiptValidator.SteamRefundReportNotOk" );
     SteamFixture fixture;
     fixture.poll(); // 첫 조회는 지금에서 겹침만큼 앞이다
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportTimes.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._reportTimes[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listReportTime.size() );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[0] );
 
     // 실패 셋 — 다음 조회의 시작점이 그대로다.
     fixture._reportBody = kFailureReport;
@@ -541,18 +541,18 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FailedReportKeepsTheWindow )
     fixture._reportStatus = HTTPConstant::kStatusOk;
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 5 ), fixture._reportTimes.size() );
-    for ( size_t index = 1; index < fixture._reportTimes.size(); ++index )
+    SW_REQUIRE_EQUAL( size_t( 5 ), fixture._listReportTime.size() );
+    for ( size_t index = 1; index < fixture._listReportTime.size(); ++index )
     {
-        SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._reportTimes[index] );
+        SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[index] );
     }
 
     // 다섯째의 성공이 시작점을 옮긴다.
     const UnixMilliseconds succeeded = fixture._now;
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 6 ), fixture._reportTimes.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( succeeded - kLookback ), fixture._reportTimes[5] );
+    SW_REQUIRE_EQUAL( size_t( 6 ), fixture._listReportTime.size() );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( succeeded - kLookback ), fixture._listReportTime[5] );
 }
 
 /** @brief [SteamReceiptValidatorTest] 조회 주기: 주기 전에는 묻지 않고, 앞 요청이 끝나기 전에는 주기가 지나도 겹쳐 보내지 않는다 */
@@ -562,7 +562,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ReportPollIntervalAndNoOverlap )
     fixture.poll();
     fixture._now += kPoll - Duration::fromMilliseconds( 1 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._reportTimes.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._listReportTime.size() );
 
     // 답을 돌리지 않고(서버 멈춤) 주기를 두 번 넘긴다 — 날아가는 요청은 하나다.
     fixture._now += Duration::fromMilliseconds( 1 );
@@ -583,8 +583,8 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FullReportWithoutTimesKeepsTheWindow )
 
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._reportTimes.size() );
-    SW_EXPECT_EQUAL( fixture._reportTimes[0], fixture._reportTimes[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listReportTime.size() );
+    SW_EXPECT_EQUAL( fixture._listReportTime[0], fixture._listReportTime[1] );
 }
 
 /** @brief [SteamReceiptValidatorTest] 보고서가 상한까지 차면 읽은 가장 늦은 시각에서 바로 잇고, 잇는 조회가 끝나야 구간이 옮겨진다 */
@@ -597,19 +597,19 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FullReportContinuesFromTheLastTime )
     for ( int32 round = 0; round < 16; ++round )
     {
         // 첫 답이 나간 뒤에 답을 바꿔 둔다 — 잇는 조회는 빈 보고를 받아 끝난다.
-        if ( fixture._reportTimes.size() == 1 )
+        if ( fixture._listReportTime.size() == 1 )
             fixture._reportBody = kEmptyReport;
         fixture._pValidator->update( fixture._now );
         fixture._server.update();
     }
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._reportTimes.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._reportTimes[0] );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow ), fixture._reportTimes[1] ); // 겹침 없이 그 시각부터
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listReportTime.size() );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[0] );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow ), fixture._listReportTime[1] ); // 겹침 없이 그 시각부터
 
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._reportTimes.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._reportTimes[2] ); // 구간의 기준은 첫 조회의 시작 시각이다
+    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._listReportTime.size() );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[2] ); // 구간의 기준은 첫 조회의 시작 시각이다
 }
 
 /** @brief [SteamReceiptValidatorTest] 회수하지 못한 환불을 잊으면 겹친 조회가 다시 알린다 — 겹침 거름이 회수할 기회를 없애지 않게 한다 */
@@ -637,23 +637,23 @@ SW_TEST_CASE( SteamReceiptValidatorTest, PartialRefundReportsTheRefundedItems )
         {"orderid":"5","status":"PartialRefund","items":[{"itemid":"100","qty":2,"itemstatus":"Refunded"},{"itemid":"200","qty":1,"itemstatus":"Succeeded"}]}
     ]}}})";
     fixture.poll();
-    vector<ReceiptRefundNotification> notifications = fixture.takeRefunds();
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._extent == ReceiptRefundExtent::Units );
-    SW_EXPECT_EQUAL( string( "5" ), notifications[0]._transactionID );
-    SW_EXPECT_EQUAL( string( "100" ), notifications[0]._refundID );
-    SW_EXPECT_EQUAL( string( "100" ), notifications[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), notifications[0]._quantity );
+    vector<ReceiptRefundNotification> listNotification = fixture.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::Units );
+    SW_EXPECT_EQUAL( string( "5" ), listNotification[0]._transactionID );
+    SW_EXPECT_EQUAL( string( "100" ), listNotification[0]._refundID );
+    SW_EXPECT_EQUAL( string( "100" ), listNotification[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), listNotification[0]._quantity );
 
     fixture._reportBody = R"({"response":{"result":"OK","params":{"orders":[
         {"orderid":"5","status":"PartialRefund","items":[{"itemid":"100","qty":2,"itemstatus":"Refunded"},{"itemid":"200","qty":1,"itemstatus":"Chargedback"}]}
     ]}}})";
     fixture._now += kPoll;
     fixture.poll();
-    notifications = fixture.takeRefunds();
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
-    SW_EXPECT_EQUAL( string( "200" ), notifications[0]._refundID );
-    SW_EXPECT_EQUAL( int64( 1 ), notifications[0]._quantity );
+    listNotification = fixture.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_EQUAL( string( "200" ), listNotification[0]._refundID );
+    SW_EXPECT_EQUAL( int64( 1 ), listNotification[0]._quantity );
 }
 
 /** @brief [SteamReceiptValidatorTest] 답의 `steamid` 가 결과의 구매자가 되고 설정의 규칙이 결과에 실린다(대조는 지급 논리가 한다). 답에 없으면 비어 있다 */
@@ -682,16 +682,16 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     fixture.submit( kOrder );
     fixture._pValidator->shutdown();
     fixture.poll();
-    vector<ReceiptValidationResult> results;
-    fixture._pValidator->pollCompletions( results );
-    SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
-    SW_EXPECT_TRUE( results[0]._status == ReceiptStatus::Retry );
-    SW_EXPECT_EQUAL( string( kOrder ), results[0]._transactionID );
+    vector<ReceiptValidationResult> listResult;
+    fixture._pValidator->pollCompletions( listResult );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
+    SW_EXPECT_TRUE( listResult[0]._status == ReceiptStatus::Retry );
+    SW_EXPECT_EQUAL( string( kOrder ), listResult[0]._transactionID );
 
-    const size_t reportCount = fixture._reportTimes.size();
+    const size_t reportCount = fixture._listReportTime.size();
     fixture._now += kPoll * 2;
     fixture.poll();
-    SW_EXPECT_EQUAL( reportCount, fixture._reportTimes.size() );
+    SW_EXPECT_EQUAL( reportCount, fixture._listReportTime.size() );
 }
 
 SW_TEST_FILE_END()

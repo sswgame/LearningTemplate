@@ -41,18 +41,18 @@ namespace sw
         const optional<int32>    panel     = director.findCutscenePanel();
         string_view              cutsceneText;
         if ( pCutscene != nullptr && panel.has_value() )
-            cutsceneText = pCutscene->_panels[static_cast<size_t>( *panel )]._text;
+            cutsceneText = pCutscene->_listPanel[static_cast<size_t>( *panel )]._text;
         (void)set( _cutsceneText, cutsceneText );
 
-        vector<string> choices;
-        director.describeRogueChoices( choices );
-        string* const choiceTexts[] = { &_choice1, &_choice2, &_choice3 };
-        for ( size_t index = 0; index < SW_COUNT_OF( choiceTexts ); ++index )
+        vector<string> listChoice;
+        director.describeRogueChoices( listChoice );
+        string* const arrChoiceText[] = { &_choice1, &_choice2, &_choice3 };
+        for ( size_t index = 0; index < SW_COUNT_OF( arrChoiceText ); ++index )
         {
             string line;
-            if ( index < choices.size() )
-                line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", choices[index] ).str();
-            (void)set( *choiceTexts[index], string_view{ line } );
+            if ( index < listChoice.size() )
+                line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", listChoice[index] ).str();
+            (void)set( *arrChoiceText[index], string_view{ line } );
         }
     }
 

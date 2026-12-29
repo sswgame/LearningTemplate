@@ -63,10 +63,10 @@ namespace sw::editor
             {
                 const EditorThemeConfig savedTheme = EditorThemeUtil::getActiveTheme();
                 bool                    bAnyPresetDiffers{ false };
-                vector<string>          themeNames;
-                EditorThemeUtil::listThemes( themeNames );
-                (void)context.expect( themeNames.size() >= 3, "fewer than three theme token sets were loaded (dark, light, high_contrast)" );
-                for ( const string& themeName : themeNames )
+                vector<string>          listThemeName;
+                EditorThemeUtil::listThemes( listThemeName );
+                (void)context.expect( listThemeName.size() >= 3, "fewer than three theme token sets were loaded (dark, light, high_contrast)" );
+                for ( const string& themeName : listThemeName )
                 {
                     (void)context.expect( EditorThemeUtil::applyThemeByName( themeName ), "a listed theme could not be applied" );
                     const EditorThemeConfig& active = EditorThemeUtil::getActiveTheme();
@@ -184,22 +184,22 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runQuickOpenColumnIgnoresTheIndex( test::TestStepContext& context )
             {
-                vector<EditorSearchItem> tails;
-                EditorSearchItem::appendCommands( tails );
-                EditorSearchItem::appendPanels( tails );
-                vector<EditorAssetIndexEntry> entries;
+                vector<EditorSearchItem> listTail;
+                EditorSearchItem::appendCommands( listTail );
+                EditorSearchItem::appendPanels( listTail );
+                vector<EditorAssetIndexEntry> listEntry;
                 for ( uint32 typeIndex = 0; typeIndex < EditorAssetTypeRegistry::getTypeCount(); ++typeIndex )
                 {
                     const EditorAssetTypeRegistration& type  = EditorAssetTypeRegistry::getTypeAt( typeIndex );
-                    EditorAssetIndexEntry&             entry = entries.emplace_back();
+                    EditorAssetIndexEntry&             entry = listEntry.emplace_back();
                     entry._type                              = type.getType();
                     entry._category                          = type._pDisplayName;
                     entry._title                             = "probe";
                 }
-                vector<EditorSearchItem> indexedList;
-                EditorSearchItem::appendAssets( entries, indexedList );
-                const float32 beforeIndex = QuickSearchPopup::measureBadgeColumn( vector<EditorSearchItem>{}, tails );
-                const float32 afterIndex  = QuickSearchPopup::measureBadgeColumn( indexedList, tails );
+                vector<EditorSearchItem> listIndexed;
+                EditorSearchItem::appendAssets( listEntry, listIndexed );
+                const float32 beforeIndex = QuickSearchPopup::measureBadgeColumn( vector<EditorSearchItem>{}, listTail );
+                const float32 afterIndex  = QuickSearchPopup::measureBadgeColumn( listIndexed, listTail );
                 (void)context.expect( beforeIndex > 0.0f, "the Quick Open badge column has no width" );
                 (void)context.expect( beforeIndex == afterIndex, "the Quick Open name column moves when the asset index arrives" );
                 return test::TestStep::Done;
@@ -299,22 +299,22 @@ namespace sw::editor
                     EditorPanelCollectionSubsystem& panels    = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();
                     EveryPanelTestState&          testState     = context.getTestState<EveryPanelTestState>();
                     const uint32                  stepIndex = context.getStepIndex();
-                    if ( stepIndex > testState._items.size() )
+                    if ( stepIndex > testState._listItem.size() )
                         return test::TestStep::Done;
                     if ( stepIndex == 0 )
                     {
                         for ( const EditorPanelEntry& entry : panels.getPanels() )
                         {
                             if ( entry._pInstance != nullptr )
-                                testState._items.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
+                                testState._listItem.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
                         }
-                        if ( context.expect( testState._items.empty() == false, "no editor panel is registered" ) == false )
+                        if ( context.expect( testState._listItem.empty() == false, "no editor panel is registered" ) == false )
                             return test::TestStep::Done;
                     }
                     else
                     {
                         // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
-                        const EveryPanelTestState::Item& shown   = testState._items[stepIndex - 1];
+                        const EveryPanelTestState::Item& shown   = testState._listItem[stepIndex - 1];
                         const ImGuiWindow*               pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( shown._title.c_str() ).c_str() );
                         const bool                       bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
                         if ( bDrew == false )
@@ -327,9 +327,9 @@ namespace sw::editor
                         if ( shown._bWasOpen == false )
                             (void)panels.setPanelOpen( shown._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
                     }
-                    if ( stepIndex == testState._items.size() )
+                    if ( stepIndex == testState._listItem.size() )
                         return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._items[stepIndex]._id );
+                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._listItem[stepIndex]._id );
                     return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 
@@ -340,7 +340,7 @@ namespace sw::editor
                     string _title;
                     bool   _bWasOpen{ false };
                 };
-                vector<Item> _items;
+                vector<Item> _listItem;
             };
 
             // ------------------------------------------------------------------------------

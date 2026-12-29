@@ -18,23 +18,23 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( UndoStepArgumentTest, ListsRoundTrip )
 {
-    const vector<uint32> numbers = { 3u, 1u, 4u };
-    const vector<string> texts   = { "a", "", "bc" };
+    const vector<uint32> listNumber = { 3u, 1u, 4u };
+    const vector<string> listText   = { "a", "", "bc" };
     Archive              writer;
-    editor::UndoStep::writeUndoArgument( writer, numbers );
-    editor::UndoStep::writeUndoArgument( writer, texts );
+    editor::UndoStep::writeUndoArgument( writer, listNumber );
+    editor::UndoStep::writeUndoArgument( writer, listText );
     editor::UndoStep::writeUndoArgument( writer, vector<uint32>{} );
 
     Archive        reader( writer.getData(), writer.getSize() );
-    vector<uint32> readNumbers;
-    vector<string> readTexts;
-    vector<uint32> readEmptyList{ 7u };
-    SW_REQUIRE_TRUE( editor::UndoStep::readUndoArgument( reader, readNumbers ) );
-    SW_REQUIRE_TRUE( editor::UndoStep::readUndoArgument( reader, readTexts ) );
-    SW_REQUIRE_TRUE( editor::UndoStep::readUndoArgument( reader, readEmptyList ) );
-    SW_EXPECT_TRUE( readNumbers == numbers );
-    SW_EXPECT_TRUE( readTexts == texts );
-    SW_EXPECT_TRUE( readEmptyList.empty() );
+    vector<uint32> listReadNumber;
+    vector<string> listReadText;
+    vector<uint32> listReadEmpty{ 7u };
+    SW_REQUIRE_TRUE( editor::UndoStep::readUndoArgument( reader, listReadNumber ) );
+    SW_REQUIRE_TRUE( editor::UndoStep::readUndoArgument( reader, listReadText ) );
+    SW_REQUIRE_TRUE( editor::UndoStep::readUndoArgument( reader, listReadEmpty ) );
+    SW_EXPECT_TRUE( listReadNumber == listNumber );
+    SW_EXPECT_TRUE( listReadText == listText );
+    SW_EXPECT_TRUE( listReadEmpty.empty() );
 }
 
 /**
@@ -46,10 +46,10 @@ SW_TEST_CASE( UndoStepArgumentTest, CountBeyondTheBytesIsRejectedBeforeResize )
     Archive writer;
     editor::UndoStep::writeUndoArgument( writer, uint64{ 1ull << 20 } ); // 원소 1M 개라 적고 원소는 없다
     Archive        reader( writer.getData(), writer.getSize() );
-    vector<uint64> values;
-    SW_EXPECT_FALSE( editor::UndoStep::readUndoArgument( reader, values ) );
-    SW_EXPECT_TRUE( values.empty() );
-    SW_EXPECT_TRUE( values.capacity() == 0 );
+    vector<uint64> listValue;
+    SW_EXPECT_FALSE( editor::UndoStep::readUndoArgument( reader, listValue ) );
+    SW_EXPECT_TRUE( listValue.empty() );
+    SW_EXPECT_TRUE( listValue.capacity() == 0 );
 }
 
 SW_TEST_FILE_END()

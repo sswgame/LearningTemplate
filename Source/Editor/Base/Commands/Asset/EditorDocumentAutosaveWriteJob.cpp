@@ -59,18 +59,18 @@ namespace sw::editor
         }
     }
 
-    void EditorDocumentAutosaveEntry::scan( const vector<AbsolutePath>& sessionFolders, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
-                                            vector<EditorDocumentAutosaveEntry>& outEntries )
+    void EditorDocumentAutosaveEntry::scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
+                                            vector<EditorDocumentAutosaveEntry>& outListEntry )
     {
         using Internal = EditorDocumentAutosaveWriteJobInternal;
-        outEntries.clear();
+        outListEntry.clear();
         const ComparableDiskPath projectKey = PathUtil::makeComparableDiskPath( projectRoot ); // 사본마다 견주는 고정 쪽은 한 번 접는다
-        for ( const AbsolutePath& sessionFolder : sessionFolders )
+        for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
-            vector<AbsolutePath> files;
-            if ( FileUtil::collectFiles( Internal::makeFolder( sessionFolder ), "", files, ScanDepth::TopOnly ) == false )
+            vector<AbsolutePath> listFile;
+            if ( FileUtil::collectFiles( Internal::makeFolder( sessionFolder ), "", listFile, ScanDepth::TopOnly ) == false )
                 continue; // 문서 사본이 없는 세션이다
-            for ( const AbsolutePath& file : files )
+            for ( const AbsolutePath& file : listFile )
             {
                 if ( StringUtil::endsWith( file.str(), EditorAutosaveMeta::kFileSuffix ) == false )
                     continue;
@@ -90,7 +90,7 @@ namespace sw::editor
                 if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
                     continue; // 짝이 없는 메타 — 복구할 글이 없다
                 entry._refusal = meta.findRefusal( projectKey, "document", document.has_value(), computeSourceHash( entry ) );
-                outEntries.push_back( std::move( entry ) );
+                outListEntry.push_back( std::move( entry ) );
             }
         }
     }
@@ -122,8 +122,8 @@ namespace sw::editor
 
     optional<vector<EditorDocumentAutosaveEntry>> EditorDocumentAutosaveBatch::writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& /*stopToken*/ )
     {
-        vector<EditorDocumentAutosaveEntry> writtenList;
-        for ( const EditorDocumentAutosaveEntry& entry : batch._entries )
+        vector<EditorDocumentAutosaveEntry> listWritten;
+        for ( const EditorDocumentAutosaveEntry& entry : batch._listEntry )
         {
             if ( entry.write( batch._sessionFolder ) == false )
             {
@@ -132,8 +132,8 @@ namespace sw::editor
             }
             EditorDocumentAutosaveEntry written = entry;
             written._text                       = string{}; // 게임 스레드는 id · 해시 · 낸 패널만 읽는다
-            writtenList.push_back( std::move( written ) );
+            listWritten.push_back( std::move( written ) );
         }
-        return writtenList;
+        return listWritten;
     }
 } // namespace sw::editor

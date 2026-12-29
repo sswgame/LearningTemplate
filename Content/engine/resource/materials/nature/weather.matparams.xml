@@ -5,8 +5,8 @@
      Weather.x 는 발걸음도 읽는다(표면 종류 표 _wetnessCollection — 젖은 땅의 발걸음 반응) — 보이는 젖음과 들리는 젖음이 같은 값이다.
      런타임에 값을 바꾸면(MaterialParameterCollection::setValue) 다음 프레임에 모든 셰이더가 함께 따른다 — 머티리얼을 다시 패킹하지 않는다. -->
 <MaterialParameterCollectionDef>
-	<_parameters>
+	<_listParameter>
 		<MaterialParameterCollectionEntryDef _name="Weather" _value="0, 0, 0, 0" _global="Weather" />
 		<MaterialParameterCollectionEntryDef _name="Rain" _value="0, 0, 0, 0" _global="Rain" />
-	</_parameters>
+	</_listParameter>
 </MaterialParameterCollectionDef>

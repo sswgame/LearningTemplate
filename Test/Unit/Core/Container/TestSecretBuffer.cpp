@@ -123,17 +123,17 @@ SW_TEST_CASE( SecretBufferTest, WritableDataSurvivesConsumeAndTruncate )
 SW_TEST_CASE( SecretBufferTest, ReceiveBufferCompactsAfterHalfIsRead )
 {
     SecretReceiveBuffer buffer;
-    const uint8         firstArray[] = { 'a', 'b', 'c', 'd', 'e', 'f' };
-    buffer.append( firstArray, sizeof( firstArray ) );
+    const uint8         arrFirst[] = { 'a', 'b', 'c', 'd', 'e', 'f' };
+    buffer.append( arrFirst, sizeof( arrFirst ) );
     buffer.consume( 2 );
     buffer.getUnreadData()[0] = 'C'; // 제자리 쓰기(가리개 벗기기)
-    const uint8 seconds[]   = { 'g' };
-    buffer.append( seconds, 1 ); // 읽은 2 < 6 의 절반 — 덜지 않는다
+    const uint8 arrSecond[]   = { 'g' };
+    buffer.append( arrSecond, 1 ); // 읽은 2 < 6 의 절반 — 덜지 않는다
     SW_REQUIRE_EQUAL( size_t( 5 ), buffer.getUnreadSize() );
     SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), "Cdefg", 5 ) == 0 );
 
     buffer.consume( 3 );
-    buffer.append( seconds, 1 ); // 읽은 5 ≥ 7 의 절반 — 덜고 남은 "fg" 를 앞으로 민다
+    buffer.append( arrSecond, 1 ); // 읽은 5 ≥ 7 의 절반 — 덜고 남은 "fg" 를 앞으로 민다
     SW_REQUIRE_EQUAL( size_t( 3 ), buffer.getUnreadSize() );
     SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), "fgg", 3 ) == 0 );
 
@@ -150,21 +150,21 @@ SW_TEST_CASE( SecretBufferTest, ReceiveBufferReleasesAnOversizedBlockOnceDrained
     constexpr size_t    kLargeSize = size_t{ 200 } * 1024;
     constexpr size_t    kIdleLimit = size_t{ 64 } * 1024;
     const vector<uint8> large( kLargeSize, uint8{ 0x5A } );
-    const uint8         smallArray[] = { 1, 2, 3 };
+    const uint8         arrSmall[] = { 1, 2, 3 };
     SecretReceiveBuffer buffer;
     buffer.append( large.data(), large.size() );
     SW_EXPECT_TRUE( SecretReceiveBufferTestAccess::getCapacity( buffer ) >= kLargeSize );
 
     buffer.consume( kLargeSize - 1 ); // 잘린 프레임의 앞 한 바이트가 남았다 — 덜어 내기만 하고 블록은 든다
-    buffer.append( smallArray, sizeof( smallArray ) );
+    buffer.append( arrSmall, sizeof( arrSmall ) );
     SW_REQUIRE_EQUAL( size_t( 4 ), buffer.getUnreadSize() );
     SW_EXPECT_TRUE( buffer.getUnreadData()[0] == 0x5A && buffer.getUnreadData()[3] == 3 );
     SW_EXPECT_TRUE( SecretReceiveBufferTestAccess::getCapacity( buffer ) >= kLargeSize );
 
     buffer.consume( 4 ); // 다 읽었다 — 다음 받기가 블록을 놓고 작은 블록에 받는다
-    buffer.append( smallArray, sizeof( smallArray ) );
+    buffer.append( arrSmall, sizeof( arrSmall ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), buffer.getUnreadSize() );
-    SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), smallArray, sizeof( smallArray ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), arrSmall, sizeof( arrSmall ) ) == 0 );
     SW_EXPECT_TRUE( SecretReceiveBufferTestAccess::getCapacity( buffer ) <= kIdleLimit );
 }
 

@@ -45,24 +45,24 @@ namespace sw
         void onEndPlay() override;
 
         FUNCTION( Watch = "Population.Crowd", Tooltip = "Pedestrians the Population component on target keeps now" )
-        int32 getCrowdCount() const { return static_cast<int32>( _crowds.size() ); }
+        int32 getCrowdCount() const { return static_cast<int32>( _listCrowd.size() ); }
         FUNCTION( Watch = "Population.Traffic", Tooltip = "Traffic cars the Population component on target keeps now" )
-        int32 getTrafficCount() const { return static_cast<int32>( _trafficList.size() ); }
+        int32 getTrafficCount() const { return static_cast<int32>( _listTraffic.size() ); }
 
     private:
         /** @brief 한 주기의 일입니다(틱 뒤). 사라진 것을 빼고, 거두고, 모자라면 세우고, 멈춘 보행자를 다시 걷게 합니다. */
         void update( GameObjectManager& manager );
         /** @brief 종류 @p type 의 수를 맞춥니다. */
-        void updateType( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& viewers, PopulationType type, float32 hour );
-        /** @brief 멀어졌거나, 둘레의 모든 플레이어에게 남는 것을 거둡니다. @p inoutExtraCounts 는 플레이어마다 목표를 넘은 수이고, 거둔 만큼 줄입니다. */
-        void removeExtra( GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& viewers, vector<int32>& inoutExtraCounts,
-                          vector<GameObjectHandle>& inoutMembers );
+        void updateType( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& listViewer, PopulationType type, float32 hour );
+        /** @brief 멀어졌거나, 둘레의 모든 플레이어에게 남는 것을 거둡니다. @p inoutListExtraCount 는 플레이어마다 목표를 넘은 수이고, 거둔 만큼 줄입니다. */
+        void removeExtra( GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& listViewer, vector<int32>& inoutListExtraCount,
+                          vector<GameObjectHandle>& inoutListMember );
         /** @brief @p viewer 의 구역에서 후보를 골라 스폰합니다. 자리는 부른 쪽이 정합니다. */
         GameObject* spawnMember( GameObjectManager& manager, const PopulationCatalog& catalog, const PopulationViewer& viewer, PopulationType type );
         /** @brief @p viewer 둘레의 보이지 않는 곳에 보행자 하나를 세웁니다. 자리를 찾지 못하면 다음 주기에 다시 봅니다. */
-        void spawnCrowd( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& viewers, const PopulationViewer& viewer );
+        void spawnCrowd( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& listViewer, const PopulationViewer& viewer );
         /** @brief @p viewer 둘레의 보이지 않는 차로에 통행 차 하나를 올립니다. 자리를 찾지 못하면 다음 주기에 다시 봅니다. */
-        void spawnTraffic( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& viewers, const PopulationViewer& viewer );
+        void spawnTraffic( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& listViewer, const PopulationViewer& viewer );
         /** @brief 걷고 있지 않은 보행자에게 둘레의 다음 목적지를 줍니다. */
         void updateWander( GameObjectManager& manager, const PopulationCatalogRootParams& params );
 
@@ -73,9 +73,9 @@ namespace sw
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
         PROPERTY( Transient )
-        vector<GameObjectHandle> _crowds{};
+        vector<GameObjectHandle> _listCrowd{};
         PROPERTY( Transient )
-        vector<GameObjectHandle> _trafficList{};
+        vector<GameObjectHandle> _listTraffic{};
         PROPERTY( Transient )
         DeterministicRandom32 _random{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Transient )

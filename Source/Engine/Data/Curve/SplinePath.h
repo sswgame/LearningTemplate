@@ -96,7 +96,7 @@ namespace sw
          * @details 필요한 점 수는 Catmull-Rom 과 꺾은선이 둘, 베지어가 열린 곡선 4 개와 닫힌 곡선 3 개이다. 베지어는 개수 규칙이 어긋나도 실패한다.
          * @param samplesPerSegment 구간마다 호 길이 표에 넣는 샘플 수(1 이상)이다. 많을수록 길이가 정확하다.
          */
-        [[nodiscard]] bool initialize( const vector<float3>& controlPoints, SplineType type, bool bClosed, int32 samplesPerSegment = kDefaultSamplesPerSegment );
+        [[nodiscard]] bool initialize( const vector<float3>& listControlPoint, SplineType type, bool bClosed, int32 samplesPerSegment = kDefaultSamplesPerSegment );
         /** @brief 비웁니다. */
         void clear();
 
@@ -122,8 +122,8 @@ namespace sw
         SplineProjection projectFlatOnTable( const float3& point, float32 hintDistance, float32 searchRange ) const;
         /** @brief 거리 @p distance 의 꺾은선 위 자리와 그 구간의 수평 접선입니다(`projectFlatOnTable` 과 같은 선이다). */
         SplineProjection sampleOnTable( float32 distance ) const;
-        /** @brief 처음부터 끝까지 @p spacing(m) 간격의 위치를 @p outSamples 에 채웁니다. 끝점을 포함하며, 길이나 간격이 0 이하이거나 표본 수가 `kMaxSampleCount` 를 넘으면 비웁니다. */
-        void sampleUniform( float32 spacing, vector<SplineSample>& outSamples ) const;
+        /** @brief 처음부터 끝까지 @p spacing(m) 간격의 위치를 @p outListSample 에 채웁니다. 끝점을 포함하며, 길이나 간격이 0 이하이거나 표본 수가 `kMaxSampleCount` 를 넘으면 비웁니다. */
+        void sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const;
         /** @brief 곡선 매개변수(구간과 t)의 위치입니다. */
         float3 evaluate( float32 parameter ) const;
         /** @brief 곡선 매개변수의 접선입니다. 정규화하기 전의 미분입니다. */
@@ -131,17 +131,17 @@ namespace sw
         /** @brief 거리를 곡선 위로 감거나 자릅니다. */
         float32 wrapDistance( float32 distance ) const;
 
-        bool                      isValid() const { return _tablePoints.size() >= 2; }
+        bool                      isValid() const { return _listTablePoint.size() >= 2; }
         bool                      isClosed() const { return _bClosed == SW_TRUE; }
         float32                   getLength() const { return _length; }
         SplineType                getType() const { return _type; }
         int32                     getSegmentCount() const { return _segmentCount; }
-        const vector<float3>&     getControlPoints() const { return _controlPoints; }
-        const vector<TablePoint>& getTablePoints() const { return _tablePoints; }
+        const vector<float3>&     getControlPoints() const { return _listControlPoint; }
+        const vector<TablePoint>& getTablePoints() const { return _listTablePoint; }
 
     private:
         /** @brief 매개변수를 그 구간의 식에 넣을 조절점 넷과 그 안의 t 로 나눕니다. 구간의 첫 점은 종류가 정합니다. */
-        void    splitParameter( float32 parameter, float3 ( &outPoints )[4], float32& outT ) const;
+        void    splitParameter( float32 parameter, float3 ( &outArrPoint )[4], float32& outT ) const;
         float3  getControlPointWrapped( int32 index ) const;
         float32 findParameterAtDistance( float32 wrappedDistance ) const;
         /**
@@ -151,8 +151,8 @@ namespace sw
         SplineProjection projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter = nullptr ) const;
 
     private:
-        vector<float3>     _controlPoints;
-        vector<TablePoint> _tablePoints;
+        vector<float3>     _listControlPoint;
+        vector<TablePoint> _listTablePoint;
         float32            _length;
         int32              _segmentCount;
         SplineType         _type;

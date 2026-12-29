@@ -43,11 +43,11 @@ namespace
             params._radius = 0.2f;
             params._damage = 12.0f;
             params._step   = kStep;
-            const vector<float3> previousList;
-            vector<float3>       currentList;
-            currentList.push_back( float3{ 0.0f, 0.0f, 0.0f } );
-            currentList.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-            _history.record( kAttackerID, params, previousList, currentList );
+            const vector<float3> listPrevious;
+            vector<float3>       listCurrent;
+            listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
+            listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
+            _history.record( kAttackerID, params, listPrevious, listCurrent );
         }
     };
 } // namespace
@@ -106,23 +106,23 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitAddsTheTargetOncePerWindow )
     params._radius = 0.2f;
     params._damage = 5.0f;
     params._step   = MeleeSweepHistoryTestFixture::kStep;
-    const vector<float3> previousList;
-    vector<float3>       currentList;
-    currentList.push_back( float3{ 0.0f, 0.0f, 0.0f } );
-    currentList.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-    fixture._history.record( pAttacker->getObjectID(), params, previousList, currentList );
+    const vector<float3> listPrevious;
+    vector<float3>       listCurrent;
+    listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
+    listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
+    fixture._history.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
 
-    vector<GameObjectHandle> hitTargets;
+    vector<GameObjectHandle> listHitTarget;
     const MeleeHitClaim      claim{ MeleeSweepHistoryTestFixture::kStep, 3 };
     const float3             center{ 0.5f, 0.1f, 0.0f };
-    SW_EXPECT_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, hitTargets ) == MeleeClaimResult::Confirmed );
-    SW_EXPECT_EQUAL( size_t{ 1 }, hitTargets.size() );
-    SW_EXPECT_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, hitTargets ) == MeleeClaimResult::Confirmed );
-    SW_EXPECT_EQUAL( size_t{ 1 }, hitTargets.size() );
+    SW_EXPECT_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listHitTarget.size() );
+    SW_EXPECT_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listHitTarget.size() );
 
-    vector<GameObjectHandle> otherList;
-    SW_EXPECT_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 9.0f, 0.0f }, 0.4f, otherList ) == MeleeClaimResult::OutOfBlade );
-    SW_EXPECT_TRUE( otherList.empty() );
+    vector<GameObjectHandle> listOther;
+    SW_EXPECT_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 9.0f, 0.0f }, 0.4f, listOther ) == MeleeClaimResult::OutOfBlade );
+    SW_EXPECT_TRUE( listOther.empty() );
 }
 
 /**
@@ -139,11 +139,11 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
     params._radius = 0.2f;
     params._damage = 7.0f;
     params._step   = MeleeSweepHistoryTestFixture::kStep;
-    const vector<float3> previousList;
-    vector<float3>       currentList;
-    currentList.push_back( float3{ 0.0f, 0.0f, 0.0f } );
-    currentList.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-    fixture._history.record( pAttacker->getObjectID(), params, previousList, currentList );
+    const vector<float3> listPrevious;
+    vector<float3>       listCurrent;
+    listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
+    listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
+    fixture._history.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
 
     HitInfo            received;
     uint32             hitCount = 0;
@@ -152,9 +152,9 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
         received = hit;
         ++hitCount;
     } );
-    vector<GameObjectHandle> hitTargets;
+    vector<GameObjectHandle> listHitTarget;
     const MeleeHitClaim      claim{ MeleeSweepHistoryTestFixture::kStep, 3 };
-    SW_REQUIRE_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 0.1f, 0.0f }, 0.4f, hitTargets ) == MeleeClaimResult::Confirmed );
+    SW_REQUIRE_TRUE( fixture._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 0.1f, 0.0f }, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
     SW_REQUIRE_EQUAL( 1u, hitCount );
     SW_EXPECT_TRUE( received._pInstigator == pAttacker );
     SW_EXPECT_TRUE( received._type == hashed_string( "Slash" ) );

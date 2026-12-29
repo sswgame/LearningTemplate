@@ -29,8 +29,8 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _round{}
         , _move{}
-        , _remoteMoves{}
-        , _pendingCommands{}
+        , _listRemoteMove{}
+        , _listPendingCommand{}
         , _remoteMask{ 0 }
         , _predictedMove{}
         , _predictedFromTick{ 0 }
@@ -44,10 +44,10 @@ namespace sw
     {
         _round = HiddenRoleRound{};
         _move  = float2{};
-        _pendingCommands.clear();
-        _remoteMoves.clear();
+        _listPendingCommand.clear();
+        _listRemoteMove.clear();
         _hostTrack.clear();
-        _inputAcks.clear();
+        _listInputAck.clear();
         _selfPose.reset();
         _sentInputTicks.reset();
         _predictedMove     = float2{};
@@ -87,7 +87,7 @@ namespace sw
             return executeCommand( HiddenRoleRound::kLocalPlayer, command, argument );
         if ( isAwaitingPlayerCommand() == false )
             return false;
-        _pendingCommands.push_back( HiddenRoleCommandEntry{ argument, command } );
+        _listPendingCommand.push_back( HiddenRoleCommandEntry{ argument, command } );
         return true;
     }
 
@@ -161,10 +161,10 @@ namespace sw
     {
         if ( seat < 0 || seat >= _rules._playerCount )
             return;
-        _remoteMoves.resize( static_cast<size_t>( _rules._playerCount ) );
-        _inputAcks.resize( static_cast<size_t>( _rules._playerCount ) );
-        _remoteMoves[static_cast<size_t>( seat )] = direction;
-        NetInputAck& ack                          = _inputAcks[static_cast<size_t>( seat )];
+        _listRemoteMove.resize( static_cast<size_t>( _rules._playerCount ) );
+        _listInputAck.resize( static_cast<size_t>( _rules._playerCount ) );
+        _listRemoteMove[static_cast<size_t>( seat )] = direction;
+        NetInputAck& ack                             = _listInputAck[static_cast<size_t>( seat )];
         if ( sequence == 0 )
             ack.reset();
         else if ( sequence != ack.getInputKey() )
@@ -173,8 +173,8 @@ namespace sw
 
     NetInputAck HiddenRoleGameModeComponent::findInputAck( int32 seat ) const
     {
-        const bool bKnown = 0 <= seat && seat < static_cast<int32>( _inputAcks.size() );
-        return bKnown ? _inputAcks[static_cast<size_t>( seat )] : NetInputAck{};
+        const bool bKnown = 0 <= seat && seat < static_cast<int32>( _listInputAck.size() );
+        return bKnown ? _listInputAck[static_cast<size_t>( seat )] : NetInputAck{};
     }
 
     void HiddenRoleGameModeComponent::recordSentInput( uint32 sequence )
@@ -203,22 +203,22 @@ namespace sw
         _round                       = round;
         if ( _hostTrack.beginSample( serverTick, sendInterval ) )
         {
-            const vector<HiddenRolePlayer>& players = _round.getPlayers();
-            for ( size_t index = 0; index < players.size(); ++index )
+            const vector<HiddenRolePlayer>& listPlayer = _round.getPlayers();
+            for ( size_t index = 0; index < listPlayer.size(); ++index )
             {
                 // 안 보이는 사람은 넣지 않는다 — 다시 보이면 그 자리에서 새로 시작한다
-                const float2& position = players[index]._position;
+                const float2& position = listPlayer[index]._position;
                 if ( position._x < HiddenRoleRound::kUnseenCoordinate )
                     _hostTrack.observe( index, float3::fromHorizontal( position ), 0.0f, _rules._moveSpeed );
             }
             const int32            seat     = getLocalSeat();
             const optional<uint32> fromTick = _sentInputTicks.findTick( inputSequence );
-            const bool             bWalking = players.empty() == false && _round.getPhase() == HiddenRolePhase::Playing;
+            const bool             bWalking = listPlayer.empty() == false && _round.getPhase() == HiddenRolePhase::Playing;
             _bInputServed                   = fromTick.has_value() ? SW_TRUE : SW_FALSE;
             const auto walk                 = [this, seat]( const float2& position, const float2& move, float32 seconds )
             { return _round.computeMove( _rules, seat, position, move, seconds ); };
             if ( bWalking && fromTick.has_value() )
-                (void)_selfPose.reconcile( *fromTick + servedTicks, players[static_cast<size_t>( seat )]._position, walk );
+                (void)_selfPose.reconcile( *fromTick + servedTicks, listPlayer[static_cast<size_t>( seat )]._position, walk );
         }
         if ( _round.getPhase() == HiddenRolePhase::Finished )
             _selfPose.clearPrediction(); // 끝난 판은 예측을 더 돌리지 않는다 — 켜 둔 채 굳으면 결과 화면 동안 서버의 자리와 어긋난다
@@ -242,9 +242,9 @@ namespace sw
 
     vector<HiddenRoleCommandEntry> HiddenRoleGameModeComponent::takeCommands()
     {
-        vector<HiddenRoleCommandEntry> commands = std::move( _pendingCommands );
-        _pendingCommands.clear();
-        return commands;
+        vector<HiddenRoleCommandEntry> listCommand = std::move( _listPendingCommand );
+        _listPendingCommand.clear();
+        return listCommand;
     }
 
     int32 HiddenRoleGameModeComponent::getLocalSeat() const
@@ -286,7 +286,7 @@ namespace sw
         const optional<int32> task = _round.findNextTask( HiddenRoleRound::kLocalPlayer );
         if ( task.has_value() == false )
             return false;
-        _round.placePlayer( HiddenRoleRound::kLocalPlayer, _rules._taskPositions[static_cast<size_t>( *task )] );
+        _round.placePlayer( HiddenRoleRound::kLocalPlayer, _rules._listTaskPosition[static_cast<size_t>( *task )] );
         return true;
     }
 
@@ -472,7 +472,7 @@ namespace sw
             return;
         }
         _hostTrack.clear(); // 판을 이쪽이 돌린다 — 앞서 받은 자리로 그리지 않는다
-        for ( NetInputAck& ack : _inputAcks )
+        for ( NetInputAck& ack : _listInputAck )
         {
             ack.advance( frameTime ); // 대기 · 회의 중에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         }
@@ -487,10 +487,10 @@ namespace sw
         }
         if ( bAutoLocal == false )
             _round.move( _rules, HiddenRoleRound::kLocalPlayer, _move, frameTime );
-        for ( int32 seat = 0; seat < static_cast<int32>( _remoteMoves.size() ); ++seat )
+        for ( int32 seat = 0; seat < static_cast<int32>( _listRemoteMove.size() ); ++seat )
         {
             if ( SeatMaskUtil::has( _remoteMask, seat ) )
-                _round.move( _rules, seat, _remoteMoves[static_cast<size_t>( seat )], frameTime );
+                _round.move( _rules, seat, _listRemoteMove[static_cast<size_t>( seat )], frameTime );
         }
         _round.setBotsFrozen( isBotHeld() ); // 개발 명령 `gamemode.holdbots` — 봇을 세워 둔다
         _round.update( _rules, frameTime, bAutoLocal );

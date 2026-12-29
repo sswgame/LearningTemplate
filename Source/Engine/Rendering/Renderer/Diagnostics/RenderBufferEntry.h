@@ -27,7 +27,7 @@ namespace sw
         uint32         _slot{ 0 };         ///< 뷰 칸(주 시점 0)
         uint32         _elementSize{ 0 };  ///< 원소 바이트(표는 크기 있는 등록만 받는다)
         uint32         _elementCount{ 0 }; ///< 원소 수
-        vector<Member> _members;           ///< 원소 배치 — 컴퓨트가 이 버퍼를 건 것을 본 뒤에 찬다(원소 크기가 셰이더 선언과 다르면 비운다)
+        vector<Member> _listMember;        ///< 원소 배치 — 컴퓨트가 이 버퍼를 건 것을 본 뒤에 찬다(원소 크기가 셰이더 선언과 다르면 비운다)
     };
 
     /** @brief 버퍼 하나를 CPU 로 읽은 결과입니다. */

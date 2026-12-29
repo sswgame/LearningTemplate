@@ -104,7 +104,7 @@ namespace sw
     /** @brief 판의 시작 배치입니다(테스트와 리플레이용). */
     struct SheddingCardLayout
     {
-        vector<CardPile>  _hands{};
+        vector<CardPile>  _listHand{};
         CardPile          _drawPile{};    ///< 맨 위(끝)부터 뽑는다
         CardPile          _discardPile{}; ///< 맨 위가 지금 낼 기준이 된다
         int32             _firstPlayer{ 0 };
@@ -162,11 +162,11 @@ namespace sw
         int32             getCurrentPlayer() const { return _currentPlayer; }
         SheddingCardColor getCurrentColor() const { return _color; }
         Card              getTopCard() const { return _discardPile.getTop(); }
-        int32             getPlayerCount() const { return static_cast<int32>( _hands.size() ); }
-        const CardPile&   getHand( int32 player ) const { return _hands[static_cast<size_t>( player )]; }
+        int32             getPlayerCount() const { return static_cast<int32>( _listHand.size() ); }
+        const CardPile&   getHand( int32 player ) const { return _listHand[static_cast<size_t>( player )]; }
         /** @brief 이긴 사람을 반환합니다. 아직 없으면 -1 입니다. */
         int32 getWinner() const { return _winner; }
-        void  pollEvents( vector<SheddingCardEvent>& outEvents );
+        void  pollEvents( vector<SheddingCardEvent>& outListEvent );
 
     private:
         /** @brief 섞인 더미 @p deck 에서 손패를 나누고 첫 장을 뒤집은 배치를 만듭니다. */
@@ -199,7 +199,7 @@ namespace sw
         PROPERTY( RuntimeState )
         SheddingCardColor _color{ SheddingCardColor::Red };
         PROPERTY( RuntimeState )
-        vector<CardPile> _hands{}; ///< 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
+        vector<CardPile> _listHand{}; ///< 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
         PROPERTY( RuntimeState )
         CardPile _drawPile{};
         PROPERTY( RuntimeState )

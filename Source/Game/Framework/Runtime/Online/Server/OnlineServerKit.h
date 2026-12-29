@@ -10,7 +10,7 @@
  *          - 순서는 숫자가 아니라 이름 의존입니다. 필수(설정에 없으면 기동 오류) · 선택(설정에 있을 때만 먼저 선다)의 제공 키트가 이 키트보다 먼저 서도록 런타임이 키트를
  *            지역 `SubsystemCollection` 노드로 두어 위상 정렬합니다(준비된 것이 여럿이면 이름 순). 순서 없는 목록(`OnlineKitUnordered`)은 의존에 넣지 않습니다 —
  *            서로 찾는 두 키트(친구 ↔ 채팅)가 순환을 만들지 않게, 모든 키트의 `initialize` 뒤인 `start` 에서만 받습니다.
- *          - 여러 키트가 저마다 하나씩 내는 인터페이스(접속 받아들이기 정책)는 제공 키트 목록(`kProviderKits`)을 적고, 받는 쪽은 구현 목록(`OnlineKitImplementationList`)으로
+ *          - 여러 키트가 저마다 하나씩 내는 인터페이스(접속 받아들이기 정책)는 제공 키트 목록(`kArrProviderKit`)을 적고, 받는 쪽은 구현 목록(`OnlineKitImplementationList`)으로
  *            설정에 있는 제공 키트가 건 것을 모두 받습니다. 제공 키트는 선택 의존처럼 먼저 섭니다(언리얼 `IModularFeatures::GetModularFeatureImplementations` 와 같은 자리).
  *          - 단계는 네 개입니다. `initialize`(호스트를 띄우기 전 — 객체를 만들고 바인딩을 등록하고 인터페이스를 내놓는다), `start`(모든 키트의 `initialize` 와
  *            호스트 기동 뒤, 라우터와 다른 키트의 인터페이스로 로직을 시작한다), `stop`(호스트를 내리기 전, 캐시 요청 취소, 구독 해제, 저장 일 회수),
@@ -81,7 +81,7 @@ namespace sw
     {
     };
     /**
-     * @brief 여러 키트가 저마다 하나씩 내는 인터페이스(`T::kProviderKits`) 형식 목록입니다. 설정에 있는 제공 키트가 건 구현을 모두 받습니다(없으면 빈 목록).
+     * @brief 여러 키트가 저마다 하나씩 내는 인터페이스(`T::kArrProviderKit`) 형식 목록입니다. 설정에 있는 제공 키트가 건 구현을 모두 받습니다(없으면 빈 목록).
      * @details 제공 키트는 선택 의존처럼 이 키트보다 먼저 서므로 `initialize` 부터 쓸 수 있다.
      */
     template <class... TInterface>
@@ -91,11 +91,11 @@ namespace sw
 
     namespace internal
     {
-        /** @brief 인터페이스 @p T 를 여러 키트가 저마다 내는지(`T::kProviderKits`)입니다. 하나만 내는 인터페이스는 `T::kProviderKit` 을 적습니다. */
+        /** @brief 인터페이스 @p T 를 여러 키트가 저마다 내는지(`T::kArrProviderKit`)입니다. 하나만 내는 인터페이스는 `T::kProviderKit` 을 적습니다. */
         template <class T, class = void>
         inline constexpr bool kIsImplementationInterface = false;
         template <class T>
-        inline constexpr bool kIsImplementationInterface<T, std::void_t<decltype( T::kProviderKits )>> = true;
+        inline constexpr bool kIsImplementationInterface<T, std::void_t<decltype( T::kArrProviderKit )>> = true;
 
         /** @brief 인터페이스 @p T 가 서버 여러 대에서 필수인지입니다(`T::kRequiredInMultiServer`). 적지 않은 인터페이스는 false 입니다. */
         template <class T, class = void>
@@ -107,15 +107,15 @@ namespace sw
         template <size_t TCapacity>
         struct KitNameList
         {
-            const utf8* _names[TCapacity]{};
+            const utf8* _arrName[TCapacity]{};
             size_t      _count{ 0 };
 
             template <size_t TCount>
-            constexpr void append( const utf8* const ( &nameArray )[TCount] )
+            constexpr void append( const utf8* const ( &arrName )[TCount] )
             {
                 for ( size_t index = 0; index < TCount; ++index )
                 {
-                    _names[_count++] = nameArray[index];
+                    _arrName[_count++] = arrName[index];
                 }
             }
         };
@@ -127,7 +127,7 @@ namespace sw
             static constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
             {
                 KitNameList<sizeof...( TInterface ) + 1> names{};
-                ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._names[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
+                ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._arrName[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
                 return names;
             }
 
@@ -135,10 +135,10 @@ namespace sw
             template <class... TOptional, class... TImplementation>
             static constexpr auto makeOptionalKitNames( OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...> )
             {
-                constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kProviderKits ) ) + 1;
+                constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kArrProviderKit ) ) + 1;
                 KitNameList<kCapacity> names{};
-                ( (void)( names._names[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
-                ( names.append( std::remove_const_t<TImplementation>::kProviderKits ), ... );
+                ( (void)( names._arrName[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
+                ( names.append( std::remove_const_t<TImplementation>::kArrProviderKit ), ... );
                 return names;
             }
         };
@@ -177,15 +177,15 @@ namespace sw
         UnixMilliseconds          _now{ 0 };           ///< 시작 시각. 테스트는 가짜 시각을 넣는다
 
         // 키트가 `initialize` 에서 채운다(`IOnlineServerKit::addTTLRule`). 런타임이 키트를 모두 띄운 뒤 기반 규칙과 함께 보존 쓸기에 넘긴다.
-        vector<ServiceTTLRule> _ttlRules{};
+        vector<ServiceTTLRule> _listTTLRule{};
         // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAccountDeletionHook` 를 키트 이름과 함께 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 훅은 키트가 소유한다.
-        vector<AccountDeletionHookEntry> _accountDeletionHooks{};
+        vector<AccountDeletionHookEntry> _listAccountDeletionHook{};
 
         OnlineServerKitContext( SubsystemCollection& kits, const IClock& clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
             , _metricRegistry{ metricRegistry }
             , _kits{ kits }
-            , _implementations{}
+            , _listImplementation{}
         {
         }
 
@@ -193,16 +193,16 @@ namespace sw
         OnlineServerKitContext& operator=( const OnlineServerKitContext& ) = delete;
 
     private:
-        /** @brief 여러 키트가 내는 인터페이스(`kProviderKits`)의 구현 하나입니다. 지역 범위는 형식마다 칸이 하나라 따로 둔다. */
+        /** @brief 여러 키트가 내는 인터페이스(`kArrProviderKit`)의 구현 하나입니다. 지역 범위는 형식마다 칸이 하나라 따로 둔다. */
         struct Implementation
         {
             uint64      _typeHash{ 0 };           ///< const 를 뗀 인터페이스 형식의 해시(`Hash::computeTypeKey`)
             void*       _pObject{ nullptr };      ///< 그 형식으로 바꾼 주소
-            const utf8* _pProviderKit{ nullptr }; ///< 건 키트(`kProviderKits` 의 한 칸)
+            const utf8* _pProviderKit{ nullptr }; ///< 건 키트(`kArrProviderKit` 의 한 칸)
         };
 
-        SubsystemCollection&   _kits;            ///< 키트가 `initialize` 에서 인터페이스를 거는 지역 범위다(게임 모듈 창구와 테스트는 `OnlineServerRuntime::getKitScope` 로 본다)
-        vector<Implementation> _implementations; ///< 키트가 `initialize` 에서 건 구현이다. 문맥과 함께 사라진다(지역 범위의 칸과 같은 수명)
+        SubsystemCollection&   _kits;               ///< 키트가 `initialize` 에서 인터페이스를 거는 지역 범위다(게임 모듈 창구와 테스트는 `OnlineServerRuntime::getKitScope` 로 본다)
+        vector<Implementation> _listImplementation; ///< 키트가 `initialize` 에서 건 구현이다. 문맥과 함께 사라진다(지역 범위의 칸과 같은 수명)
     };
 
     /**
@@ -269,7 +269,7 @@ namespace sw
         /**
          * @brief @p object 를 인터페이스 @p TInterface 로 문맥의 지역 범위에 겁니다. 다른 키트가 이미 같은 인터페이스를 걸었으면 대상이 키트 이름인 오류입니다.
          * @details 건 칸은 범위와 함께 사라집니다 — 범위는 키트를 소유한 런타임 부품이라 키트보다 먼저 사라지지 않는다. 받는 쪽은 형식 목록 묶음으로만 받는다.
-         *          여러 키트가 내는 인터페이스(`kProviderKits`)는 구현 목록에 더한다. 이 키트가 그 목록에 없거나 이미 걸었으면 대상이 키트 이름인 오류입니다.
+         *          여러 키트가 내는 인터페이스(`kArrProviderKit`)는 구현 목록에 더한다. 이 키트가 그 목록에 없거나 이미 걸었으면 대상이 키트 이름인 오류입니다.
          */
         template <class TInterface>
         [[nodiscard]] static expected<void> exposeInterface( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, TInterface& object )
@@ -277,7 +277,7 @@ namespace sw
             using TPlain = std::remove_const_t<TInterface>;
             if constexpr ( internal::kIsImplementationInterface<TPlain> )
             {
-                return exposeImplementation( context, entry, Hash::computeTypeKey<TPlain>(), TPlain::kProviderKits, const_cast<TPlain*>( &object ) );
+                return exposeImplementation( context, entry, Hash::computeTypeKey<TPlain>(), TPlain::kArrProviderKit, const_cast<TPlain*>( &object ) );
             }
             else
             {
@@ -311,9 +311,9 @@ namespace sw
         [[nodiscard]] virtual expected<void> resolveAndInitialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry ) = 0;
         [[nodiscard]] virtual expected<void> resolveAndStart( OnlineServerKitContext& context )                                         = 0;
 
-        /** @brief 여러 키트가 내는 인터페이스의 구현 @p pObject 를 문맥에 더합니다. @p providerKits 은 그 인터페이스의 `kProviderKits` 입니다. */
+        /** @brief 여러 키트가 내는 인터페이스의 구현 @p pObject 를 문맥에 더합니다. @p listProviderKit 은 그 인터페이스의 `kArrProviderKit` 입니다. */
         [[nodiscard]] static expected<void> exposeImplementation( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, uint64 typeHash,
-                                                                  span<const utf8* const> providerKits, void* pObject );
+                                                                  span<const utf8* const> listProviderKit, void* pObject );
 
     private:
         uint8 _bStarted : 1;
@@ -343,12 +343,12 @@ namespace sw
         span<T* const> getImplementationList() const
         {
             static_assert( ServerKitInterfaceList::kIsListed<T, TImplementation...>, "OnlineKitDependencies::getImplementationList needs T in the kit's OnlineKitImplementationList list" );
-            const vector<T*>& implementations = std::get<vector<T*>>( _implementationList );
-            return span<T* const>( implementations.data(), implementations.size() );
+            const vector<T*>& listImplementation = std::get<vector<T*>>( _listImplementation );
+            return span<T* const>( listImplementation.data(), listImplementation.size() );
         }
 
     private:
-        std::tuple<vector<TImplementation*>...> _implementationList{};
+        std::tuple<vector<TImplementation*>...> _listImplementation{};
 
         template <class, class, class, class>
         friend class OnlineServerKit;
@@ -391,11 +391,11 @@ namespace sw
         span<const utf8* const> getOptionalKits() const final
         {
             const auto& names = internal::kOptionalKitNames<OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>;
-            return { names._names, names._count };
+            return { names._arrName, names._count };
         }
         span<const utf8* const> getMultiServerKits() const final
         {
-            return { internal::kMultiServerKitNames<TOptional...>._names, internal::kMultiServerKitNames<TOptional...>._count };
+            return { internal::kMultiServerKitNames<TOptional...>._arrName, internal::kMultiServerKitNames<TOptional...>._count };
         }
 
     protected:
@@ -415,7 +415,7 @@ namespace sw
         {
             // 필수 · 선택의 제공 키트는 이름 의존으로 먼저 섰다(그 `initialize` 에서 걸었다) — 지금 찾아도 `start` 에서 찾는 것과 같다.
             const utf8* pMissingKit = _dependencies.fill( context._kits );
-            ( collectImplementationList( context, std::get<vector<TImplementation*>>( _dependencies._implementationList ) ), ... );
+            ( collectImplementationList( context, std::get<vector<TImplementation*>>( _dependencies._listImplementation ) ), ... );
             if ( pMissingKit != nullptr )
             {
                 Error error{ ErrorType::NotFound, "the online kit needs an interface its provider kit did not expose", entry._name };
@@ -449,9 +449,9 @@ namespace sw
         template <class T>
         static void collectImplementationList( const OnlineServerKitContext& context, vector<T*>& outList )
         {
-            static_assert( internal::kIsImplementationInterface<std::remove_const_t<T>>, "OnlineKitImplementationList needs an interface with kProviderKits" );
+            static_assert( internal::kIsImplementationInterface<std::remove_const_t<T>>, "OnlineKitImplementationList needs an interface with kArrProviderKit" );
             outList.clear();
-            for ( const OnlineServerKitContext::Implementation& implementation : context._implementations )
+            for ( const OnlineServerKitContext::Implementation& implementation : context._listImplementation )
             {
                 if ( implementation._typeHash == Hash::computeTypeKey<std::remove_const_t<T>>() )
                     outList.push_back( static_cast<T*>( implementation._pObject ) );
@@ -509,7 +509,7 @@ namespace sw
 /**
  * @brief 키트 조립 타입을 레지스트리에 등록합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
  * @param Type `IOnlineServerKit` 파생 타입
- * @param Name 설정 파일(`_kitMap` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
+ * @param Name 설정 파일(`_mapKit` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
  */
 #define SW_GAME_REGISTER_ONLINE_SERVER_KIT( Type, Name )                              \
     const ::sw::OnlineServerKitAutoRegister<Type> s_onlineServerKitAutoRegister##Type \

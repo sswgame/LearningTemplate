@@ -26,10 +26,10 @@ namespace sw
         {
             _currentTimer = 0.0f;
             _currentAlpha = 1.0f;
-            _baseAlphaList.clear();
+            _listBaseAlpha.clear();
             // 기준은 시작할 때의 알파다 — 반투명으로 만든 이펙트가 흐려지기 시작할 때 불투명으로 튀지 않게.
             owner.forEachComponentOfType<SpriteComponent>( [this]( SpriteComponent* pSprite )
-            { _baseAlphaList.push_back( pSprite->getTint()._a ); } );
+            { _listBaseAlpha.push_back( pSprite->getTint()._a ); } );
         }
         applyAlphaToSprites();
     }
@@ -65,7 +65,7 @@ namespace sw
         size_t            spriteIndex = 0;
         owner.forEachComponentOfType<SpriteComponent>( [this, fade, &spriteIndex]( SpriteComponent* pSprite )
         {
-            const float32 baseAlpha = ( spriteIndex < _baseAlphaList.size() ) ? _baseAlphaList[spriteIndex] : 1.0f;
+            const float32 baseAlpha = ( spriteIndex < _listBaseAlpha.size() ) ? _listBaseAlpha[spriteIndex] : 1.0f;
             ++spriteIndex;
             SRGBColor tint = pSprite->getTint();
             tint._a        = baseAlpha * fade;

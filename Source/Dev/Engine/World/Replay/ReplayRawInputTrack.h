@@ -25,7 +25,7 @@ namespace sw
     struct SW_DEV_ENGINE_API ReplayRawInputFrame
     {
         float32               _deltaTime{ 0.016667f }; ///< 녹화 때의 프레임 시간입니다. 표시와 길이 계산에만 쓰고, 재생은 프레임 번호로 합니다.
-        vector<RawInputEvent> _rawEvents{};
+        vector<RawInputEvent> _listRawEvent{};
     };
 
     /**
@@ -55,11 +55,11 @@ namespace sw
          */
         void startRecording( uint32 maxFrameCount );
         /** @brief 이번 프레임에 장치에 적용된 원시 이벤트를 녹화합니다(`InputSubsystem::beginFrame` 뒤에 `getLastFrameEvents` 를 넘깁니다). @p deltaTime 은 실제 경과다(정지 · 배율 동안에도 입력 간격이 맞게). 상한에 닿으면 녹화를 마칩니다. */
-        void recordFrame( RealSeconds deltaTime, const vector<RawInputEvent>& events );
+        void recordFrame( RealSeconds deltaTime, const vector<RawInputEvent>& listEvent );
         /** @brief 입력 녹화를 마칩니다. */
         void stopRecording();
 
-        void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outEvents ) override;
+        void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent ) override;
         bool isFinished( uint32 frameIndex ) const override { return frameIndex + _startFrameIndex >= getFrameCount(); }
 
         /**
@@ -88,15 +88,15 @@ namespace sw
         void clear();
 
         bool   isRecording() const { return _bRecording == SW_TRUE; }
-        uint32 getFrameCount() const { return static_cast<uint32>( _frames.size() ); }
+        uint32 getFrameCount() const { return static_cast<uint32>( _listFrame.size() ); }
         /** @brief 붙였을 때 원천 프레임 0 이 내는 녹화 프레임 번호입니다(`seekTo` 가 정합니다). */
         uint32  getStartFrameIndex() const { return _startFrameIndex; }
         float32 getTotalDuration() const;
 
-        const vector<ReplayRawInputFrame>& getFrames() const { return _frames; }
+        const vector<ReplayRawInputFrame>& getFrames() const { return _listFrame; }
 
     private:
-        vector<ReplayRawInputFrame> _frames;
+        vector<ReplayRawInputFrame> _listFrame;
         uint32                      _startFrameIndex;
         uint32                      _maxFrameCount; ///< 녹화 중이면 1 ~ `kMaxFrameCount`(`startRecording`)
         uint8                       _bRecording : 1;

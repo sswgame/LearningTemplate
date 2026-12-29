@@ -35,10 +35,10 @@ namespace sw
          *          (끝 거리는 @p length), 열린 곡선이면 그 점 자신입니다.
          */
         template <typename TPoint>
-        static ArcLengthSpan findSpan( const vector<TPoint>& points, float32 TPoint::* pDistance, float32 wrapped, float32 length, bool bClosed )
+        static ArcLengthSpan findSpan( const vector<TPoint>& listPoint, float32 TPoint::* pDistance, float32 wrapped, float32 length, bool bClosed )
         {
             ArcLengthSpan span;
-            const size_t  pointCount = points.size();
+            const size_t  pointCount = listPoint.size();
             if ( pointCount < 2 )
                 return span;
             size_t lowIndex  = 0;
@@ -46,14 +46,14 @@ namespace sw
             while ( lowIndex < highIndex )
             {
                 const size_t middleIndex = ( lowIndex + highIndex + 1 ) / 2;
-                if ( points[middleIndex].*pDistance <= wrapped )
+                if ( listPoint[middleIndex].*pDistance <= wrapped )
                     lowIndex = middleIndex;
                 else
                     highIndex = middleIndex - 1;
             }
             const bool    bWrapSegment = lowIndex + 1 == pointCount;
-            const float32 fromDistance = points[lowIndex].*pDistance;
-            const float32 endDistance  = bWrapSegment ? length : points[lowIndex + 1].*pDistance;
+            const float32 fromDistance = listPoint[lowIndex].*pDistance;
+            const float32 endDistance  = bWrapSegment ? length : listPoint[lowIndex + 1].*pDistance;
             const float32 spanLength   = endDistance - fromDistance;
             span._index                = lowIndex;
             span._nextIndex            = bWrapSegment ? ( bClosed ? 0 : lowIndex ) : lowIndex + 1;

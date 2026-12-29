@@ -138,14 +138,14 @@ namespace sw
     /** @brief 개발 명령 본문의 결과입니다. 성공은 `DevCommandReply::ok`, 실패는 `DevCommandFailure` 입니다. */
     using DevCommandResult = expected<DevCommandReply, DevCommandFailure>;
 
-    /** @brief 개발 명령 하나의 본문입니다. @p arguments 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
-    using DevCommandFunction = DevCommandResult ( * )( const vector<string>& arguments );
+    /** @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
+    using DevCommandFunction = DevCommandResult ( * )( const vector<string>& listArgument );
     /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
-    using DevSceneCommandFunction = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& arguments );
+    using DevSceneCommandFunction = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
 
     struct DevCommandRegistration;
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
-    using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& arguments );
+    using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
 
     /**
      * @class DevCommandArgumentCounts
@@ -426,17 +426,17 @@ namespace sw
         /** @brief 0 보다 큰 실수 인자(초 · 간격)를 읽습니다. 아래 끝 0 을 빼는 범위라 `readFloatArgument` 로는 적을 수 없다. 0 · 음수 · NaN 은 거절한다. */
         [[nodiscard]] static bool readPositiveFloatArgument( string_view argument, float32& outValue );
         /** @brief @p first 부터 낱말 셋을 x · y · z 실수로 읽습니다(위치 · 속도). 셋이 모자라거나 하나라도 유한한 실수가 아니면 false 이고 @p outValue 는 그대로입니다. */
-        [[nodiscard]] static bool readFloat3Argument( const vector<string>& arguments, size_t first, float3& outValue );
+        [[nodiscard]] static bool readFloat3Argument( const vector<string>& listArgument, size_t first, float3& outValue );
         /**
          * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
          * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
          * @param index    읽을 인자의 자리입니다.
-         * @param bOutValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
+         * @param outbValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
          * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
          */
-        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& arguments, size_t index, bool& bOutValue )
+        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outbValue )
         {
-            return index >= arguments.size() || StringUtil::tryParseBool( arguments[index], bOutValue );
+            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outbValue );
         }
 
         /**
@@ -449,14 +449,14 @@ namespace sw
         /**
          * @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 결과 그대로입니다.
          * @details 인자 개수가 사용법 글과 다르면(`DevCommandRegistration::_argumentCounts`) 본문을 부르지 않고 `DevCommandFailure::invalidArguments` 로 거절한다.
-         *          본문은 사용법 글이 받는 개수 안에서 `arguments[n]` 을 바로 읽는다 — 개수를 다시 보지 않는다.
+         *          본문은 사용법 글이 받는 개수 안에서 `listArgument[n]` 을 바로 읽는다 — 개수를 다시 보지 않는다.
          */
-        [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& arguments );
+        [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
         /**
-         * @brief 나눈 줄 @p tokens(0 번은 명령 이름, `StringUtil::splitQuotedTokens`)의 인자로 @p command 를 부르고, 인자 사본을 지웁니다.
-         * @details 인자에는 비밀(`net.ticketconnect` 의 비밀번호)이 들 수 있다. 콘솔과 시나리오 `<DevCommand>` 가 이 길로 불러 사본을 빠뜨리지 않는다. @p tokens 은 부른 쪽이 지운다.
+         * @brief 나눈 줄 @p listToken(0 번은 명령 이름, `StringUtil::splitQuotedTokens`)의 인자로 @p command 를 부르고, 인자 사본을 지웁니다.
+         * @details 인자에는 비밀(`net.ticketconnect` 의 비밀번호)이 들 수 있다. 콘솔과 시나리오 `<DevCommand>` 가 이 길로 불러 사본을 빠뜨리지 않는다. @p listToken 은 부른 쪽이 지운다.
          */
-        [[nodiscard]] static DevCommandResult runTokens( const DevCommandRegistration& command, const vector<string>& tokens );
+        [[nodiscard]] static DevCommandResult runTokens( const DevCommandRegistration& command, const vector<string>& listToken );
         /**
          * @brief 로그 · 출력 줄 · 입력 기록에 남길 명령 줄입니다. @p command 가 비밀로 밝힌 인자 자리(`_secretArgumentMask`)를 `***` 로 바꿉니다.
          * @details 비밀을 받는 명령(`net.ticketconnect`)의 줄을 그대로 남기면 로그 파일 · 크래시 묶음 · 버그 보고에 비밀번호가 실린다.
@@ -464,7 +464,7 @@ namespace sw
          */
         [[nodiscard]] static string makeMaskedLine( const DevCommandRegistration& command, string_view line );
         /** @brief @p prefix 로 시작하는(대소문자 무시) 명령 이름을 사전순으로 채웁니다. */
-        void collectNames( string_view prefix, vector<string>& outNames ) const;
+        void collectNames( string_view prefix, vector<string>& outListName ) const;
         /** @brief 등록된 명령 수입니다. */
         uint32 getCount() const;
 

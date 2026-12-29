@@ -98,7 +98,7 @@ SW_TEST_CASE( ServiceRecordUtilTest, ReadValidateRefusesDurableBytes )
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::encode( odd, oddEncoded ) );
     SW_EXPECT_TRUE( oddEncoded.empty() );
     sw::vector<uint8> oddBytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._values ) ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._listValue ) ) );
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/odd", oddBytes, restored ) );
     SW_EXPECT_EQUAL( 4, restored._count );

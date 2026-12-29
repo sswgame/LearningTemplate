@@ -53,7 +53,7 @@ namespace sw
         int32 _order{ 0 };
     };
 
-    /** @brief 몸 영역 하나입니다. 본 가중치(`_bones` 의 가중치 합 ≥ `_minWeight`)나 칠한 정점 그룹(`_group`)으로 정합니다. */
+    /** @brief 몸 영역 하나입니다. 본 가중치(`_listBone` 의 가중치 합 ≥ `_minWeight`)나 칠한 정점 그룹(`_group`)으로 정합니다. */
     REFLECT()
     struct SW_API BodyRegionDef
     {
@@ -64,7 +64,7 @@ namespace sw
         PROPERTY()
         hashed_string _group{};
         PROPERTY( Name = "bones" )
-        vector<hashed_string> _bones{};
+        vector<hashed_string> _listBone{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _minWeight{ 0.5f };
     };
@@ -118,7 +118,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _operator{};
         PROPERTY( Name = "args" )
-        vector<FitArgument> _arguments{};
+        vector<FitArgument> _listArgument{};
 
         /** @brief 인자 값입니다. 이 상호작용이 적지 않은 인자면 비어 있습니다(연산자가 프로필 값으로 대신한다). */
         [[nodiscard]] optional<float32> findArgument( const hashed_string& name ) const;
@@ -131,13 +131,13 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Layer" )
-        vector<FitLayerDef> _layers{};
+        vector<FitLayerDef> _listLayer{};
         PROPERTY( RepeatedElement, Name = "Region" )
-        vector<BodyRegionDef> _regions{};
+        vector<BodyRegionDef> _listRegion{};
         PROPERTY( RepeatedElement, Name = "Profile" )
-        vector<FitProfileDef> _profiles{};
+        vector<FitProfileDef> _listProfile{};
         PROPERTY( RepeatedElement, Name = "Interaction" )
-        vector<FitInteractionDef> _interactions{};
+        vector<FitInteractionDef> _listInteraction{};
     };
 
     /** @brief 피팅 테이블 모음 하나입니다. */
@@ -145,11 +145,11 @@ namespace sw
     {
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<FitTables>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".fit.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataRegistration.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "FitTables", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FitTables", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 연산 이름과 인자는 @p operators 에 대조합니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators );
@@ -168,31 +168,31 @@ namespace sw
         /** @brief 이름의 프로필입니다. 없으면 nullptr 입니다. */
         const FitProfileDef* findProfile( const hashed_string& name ) const;
         /** @brief (안쪽, 바깥) 조합의 항목들을 테이블 순서로 채웁니다(비우고 채웁니다). */
-        void collectInteractions( const hashed_string& innerProfile, const hashed_string& outerProfile, vector<const FitInteractionDef*>& outInteractions ) const;
+        void collectInteractions( const hashed_string& innerProfile, const hashed_string& outerProfile, vector<const FitInteractionDef*>& outListInteraction ) const;
 
         /** @brief 겹들입니다. */
-        const vector<FitLayerDef>& getLayers() const { return _layers; }
+        const vector<FitLayerDef>& getLayers() const { return _listLayer; }
         /** @brief 영역들입니다. */
-        const vector<BodyRegionDef>& getRegions() const { return _regions; }
+        const vector<BodyRegionDef>& getRegions() const { return _listRegion; }
         /** @brief 프로필들입니다. */
-        const vector<FitProfileDef>& getProfiles() const { return _profiles; }
+        const vector<FitProfileDef>& getProfiles() const { return _listProfile; }
         /** @brief 상호작용 줄들입니다. */
-        const vector<FitInteractionDef>& getInteractions() const { return _interactions; }
+        const vector<FitInteractionDef>& getInteractions() const { return _listInteraction; }
 
         /**
          * @brief 형상의 정점마다 영역 번호(테이블 순서, 없으면 `kNoGroup`)를 매깁니다. 테이블의 앞 항목이 먼저입니다.
          * @details 본 가중치 영역은 스킨이 있어야 하고 본 이름을 @p bones 에서 찾는다. 정점 그룹 영역은 형상의 칠한 그룹 이름으로 찾는다.
          */
-        void assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outVertexRegions ) const;
+        void assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outListVertexRegion ) const;
 
     private:
         void readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader );
 
     private:
-        vector<FitLayerDef>       _layers;
-        vector<BodyRegionDef>     _regions;
-        vector<FitProfileDef>     _profiles;
-        vector<FitInteractionDef> _interactions;
+        vector<FitLayerDef>       _listLayer;
+        vector<BodyRegionDef>     _listRegion;
+        vector<FitProfileDef>     _listProfile;
+        vector<FitInteractionDef> _listInteraction;
     };
 
     /**

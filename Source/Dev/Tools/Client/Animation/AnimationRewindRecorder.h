@@ -64,14 +64,14 @@ namespace sw
         ComponentHandle              _target;
         string                       _label; ///< 오브젝트 이름(기록을 시작할 때)
         AnimationRewindType          _type{ AnimationRewindType::Skeletal };
-        vector<int32>                _parentIndices; ///< 스켈레톤 부모 번호(그리기용 — 기록을 시작할 때의 스켈레톤)
-        vector<float3>               _segmentScales; ///< 지금 체형의 마디 비율(`Pose::getSegmentScales`) — 프레임마다 싣지 않고 마지막 값을 되감은 포즈에 건다
-        vector<AnimationRewindFrame> _frames;        ///< 고리 — `_head` 가 가장 오래된 것
+        vector<int32>                _listParentIndex;  ///< 스켈레톤 부모 번호(그리기용 — 기록을 시작할 때의 스켈레톤)
+        vector<float3>               _listSegmentScale; ///< 지금 체형의 마디 비율(`Pose::getSegmentScales`) — 프레임마다 싣지 않고 마지막 값을 되감은 포즈에 건다
+        vector<AnimationRewindFrame> _listFrame;        ///< 고리 — `_head` 가 가장 오래된 것
         uint32                       _head{ 0 };
         uint32                       _count{ 0 };
 
         /** @brief 오래된 것부터 @p order 번째 프레임입니다. */
-        const AnimationRewindFrame& getFrame( uint32 order ) const { return _frames[( _head + order ) % _frames.size()]; }
+        const AnimationRewindFrame& getFrame( uint32 order ) const { return _listFrame[( _head + order ) % _listFrame.size()]; }
         /** @brief @p time 이하의 마지막 프레임입니다(그 앞이면 첫 프레임). 비었으면 nullptr 입니다. */
         const AnimationRewindFrame* findFrame( float64 time ) const;
     };
@@ -123,7 +123,7 @@ namespace sw
         float64 getEarliestTime() const;
         float64 getLatestTime() const;
 
-        const vector<AnimationRewindTrack>& getTracks() const { return _tracks; }
+        const vector<AnimationRewindTrack>& getTracks() const { return _listTrack; }
         /** @brief 대상의 기록입니다. 없으면 nullptr 입니다. */
         const AnimationRewindTrack* findTrack( const ComponentHandle& target ) const;
         /** @brief 기록이 든 바이트(포즈 · 프레임 머리 · 상태 근사)입니다. */
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 포즈를 압축합니다(테스트가 오차를 측정한다). */
         static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame );
         /** @brief 풀어 낸 포즈의 본 자리(절대)를 구합니다 — 그리기용. */
-        static void computeAbsoluteBonePositions( const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& outPositions );
+        static void computeAbsoluteBonePositions( const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& outListPosition );
 
     private:
         /** @brief 대상의 트랙을 찾거나 만듭니다. */
@@ -150,9 +150,9 @@ namespace sw
         void rebuildTrackIndex();
 
     private:
-        vector<AnimationRewindTrack> _tracks;
-        /** @brief 대상 핸들 → `_tracks` 자리입니다. 유닛마다 프레임마다 트랙을 찾으므로 목록을 훑지 않는다(유닛 N 이면 프레임에 N²). */
-        unordered_map<ComponentHandle, uint32> _trackIndexMap;
+        vector<AnimationRewindTrack> _listTrack;
+        /** @brief 대상 핸들 → `_listTrack` 자리입니다. 유닛마다 프레임마다 트랙을 찾으므로 목록을 훑지 않는다(유닛 N 이면 프레임에 N²). */
+        unordered_map<ComponentHandle, uint32> _mapTrackIndex;
         uint64                                 _byteCount; ///< 살아 있는 프레임의 바이트 합(패널이 프레임마다 읽으므로 모든 프레임을 다시 더하지 않는다)
         float64                                _clock;
         float64                                _scrubTime;

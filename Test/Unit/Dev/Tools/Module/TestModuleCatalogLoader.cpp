@@ -22,14 +22,14 @@ SW_TEST_CASE( ModuleCatalogLoaderTest, LoadsTheTableBesideTheExecutable )
     ModuleResolution resolution;
     SW_REQUIRE_TRUE( ModuleCatalogLoader::loadAndResolve( static_cast<uint8>( ModuleTarget::Client ), catalog, resolution ) );
     SW_EXPECT_TRUE( catalog.getManifestCount() > 0 );
-    SW_EXPECT_FALSE( resolution._loadOrders.empty() );
-    for ( const string& name : resolution._loadOrders )
+    SW_EXPECT_FALSE( resolution._listLoadOrder.empty() );
+    for ( const string& name : resolution._listLoadOrder )
     {
         SW_EXPECT_NOT_NULL( catalog.findManifest( name ) );
     }
-    for ( size_t index = 1; index < resolution._inactiveList.size(); ++index )
+    for ( size_t index = 1; index < resolution._listInactive.size(); ++index )
     {
-        SW_EXPECT_FALSE( resolution._inactiveList[index]._name < resolution._inactiveList[index - 1]._name );
+        SW_EXPECT_FALSE( resolution._listInactive[index]._name < resolution._listInactive[index - 1]._name );
     }
 }
 

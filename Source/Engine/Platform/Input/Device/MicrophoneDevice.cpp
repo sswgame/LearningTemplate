@@ -120,8 +120,8 @@ namespace sw
     #error "Unsupported platform"
 #endif
 
-            /** @brief 읽은 표본을 세기 합(@p sum · @p count)에 더하고, @p pOutSamples 를 주면 끝에 붙입니다. */
-            static void accumulate( const int16* pSample, uint32 sampleCount, float32& sum, uint32& count, vector<int16>* pOutSamples )
+            /** @brief 읽은 표본을 세기 합(@p sum · @p count)에 더하고, @p pOutListSample 를 주면 끝에 붙입니다. */
+            static void accumulate( const int16* pSample, uint32 sampleCount, float32& sum, uint32& count, vector<int16>* pOutListSample )
             {
                 for ( uint32 index = 0; index < sampleCount; ++index )
                 {
@@ -129,8 +129,8 @@ namespace sw
                     sum += sample * sample;
                 }
                 count += sampleCount;
-                if ( pOutSamples != nullptr )
-                    pOutSamples->insert( pOutSamples->end(), pSample, pSample + sampleCount );
+                if ( pOutListSample != nullptr )
+                    pOutListSample->insert( pOutListSample->end(), pSample, pSample + sampleCount );
             }
 
             /** @brief `accumulate` 가 모은 합으로 세기(RMS)를 갱신합니다. 읽은 표본이 없으면 앞 값을 둡니다. */
@@ -157,8 +157,8 @@ namespace sw
         MicrophoneDeviceInternal::PFN_Close     _pfnClose{ nullptr };
         HWAVEIN                                 _handle{ nullptr };
         uint32                                  _nextBlock{ 0 }; ///< 다음에 채워져 나올 버퍼(넣은 순서)
-        WAVEHDR                                 _headers[MicrophoneDeviceInternal::kBlockCount]{};
-        int16                                   _samples[MicrophoneDeviceInternal::kBlockCount][MicrophoneDeviceInternal::kBlockSamples]{};
+        WAVEHDR                                 _arrHeader[MicrophoneDeviceInternal::kBlockCount]{};
+        int16                                   _arrSample[MicrophoneDeviceInternal::kBlockCount][MicrophoneDeviceInternal::kBlockSamples]{};
 #elif defined( SW_PLATFORM_LINUX )
         DynamicLibrary                          _library;
         MicrophoneDeviceInternal::PFN_Open      _pfnOpen{ nullptr };
@@ -168,14 +168,14 @@ namespace sw
         MicrophoneDeviceInternal::PFN_Recover   _pfnRecover{ nullptr };
         MicrophoneDeviceInternal::PFN_Close     _pfnClose{ nullptr };
         void*                                   _pPCM{ nullptr };
-        int16                                   _samples[MicrophoneDeviceInternal::kBlockSamples]{};
+        int16                                   _arrSample[MicrophoneDeviceInternal::kBlockSamples]{};
 #elif defined( SW_PLATFORM_ANDROID )
         AAudioStream* _pStream{ nullptr };
-        int16         _samples[MicrophoneDeviceInternal::kBlockSamples]{};
+        int16         _arrSample[MicrophoneDeviceInternal::kBlockSamples]{};
         bool          _bPermissionRequested{ false }; ///< NOLINT(sw-bool-flag): 선언 기본값이 필요한 한 칸이다
 #elif defined( SW_PLATFORM_WEB )
         int   _streamID{ 0 }; ///< JS 쪽 입력 번호(0 은 없음)
-        int16 _samples[MicrophoneDeviceInternal::kBlockSamples]{};
+        int16 _arrSample[MicrophoneDeviceInternal::kBlockSamples]{};
 #else
     #error "Unsupported platform"
 #endif
@@ -184,7 +184,7 @@ namespace sw
         bool open();
         void close();
         bool isOpen() const;
-        void poll( vector<int16>* pOutSamples );
+        void poll( vector<int16>* pOutListSample );
     };
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -220,10 +220,10 @@ namespace sw
         }
         for ( uint32 index = 0; index < Internal::kBlockCount; ++index )
         {
-            WAVEHDR& header       = _headers[index];
+            WAVEHDR& header       = _arrHeader[index];
             header                = WAVEHDR{};
-            header.lpData         = reinterpret_cast<LPSTR>( _samples[index] );
-            header.dwBufferLength = sizeof( _samples[index] );
+            header.lpData         = reinterpret_cast<LPSTR>( _arrSample[index] );
+            header.dwBufferLength = sizeof( _arrSample[index] );
             const bool bQueued    = _pfnPrepare( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR &&
                                     _pfnAddBuffer( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR;
             if ( bQueued == false )
@@ -247,18 +247,18 @@ namespace sw
         if ( _handle == nullptr )
             return;
         (void)_pfnReset( _handle ); // 닫는 길이라 결과는 보지 않는다 — 버퍼를 모두 돌려받는다
-        for ( WAVEHDR& header : _headers )
+        for ( WAVEHDR& header : _arrHeader )
         {
             (void)_pfnRelease( _handle, &header, sizeof( header ) );
         }
         (void)_pfnClose( _handle );
         _handle = nullptr;
         // 녹음한 표본을 메모리에 남기지 않는다. `waveInReset` 이 세운 WHDR_DONE 도 함께 지운다.
-        for ( WAVEHDR& header : _headers )
+        for ( WAVEHDR& header : _arrHeader )
         {
             header = WAVEHDR{};
         }
-        Memory::set( _samples, 0, sizeof( _samples ) );
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) );
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
@@ -266,7 +266,7 @@ namespace sw
         return _handle != nullptr;
     }
 
-    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutListSample )
     {
         if ( _handle == nullptr )
             return;
@@ -276,11 +276,11 @@ namespace sw
         // 미확인: waveInAddBuffer 문서(https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveinaddbuffer)는 채우는 순서를 적지 않는다.
         for ( uint32 step = 0; step < MicrophoneDeviceInternal::kBlockCount; ++step )
         {
-            WAVEHDR& header = _headers[_nextBlock];
+            WAVEHDR& header = _arrHeader[_nextBlock];
             if ( ( header.dwFlags & WHDR_DONE ) == 0 )
                 break;
             const uint32 sampleCount = header.dwBytesRecorded / sizeof( int16 );
-            MicrophoneDeviceInternal::accumulate( reinterpret_cast<const int16*>( header.lpData ), sampleCount, sum, count, pOutSamples );
+            MicrophoneDeviceInternal::accumulate( reinterpret_cast<const int16*>( header.lpData ), sampleCount, sum, count, pOutListSample );
             (void)_pfnAddBuffer( _handle, &header, sizeof( header ) ); // 실패하면 그 블록이 빠질 뿐이다
             _nextBlock = ( _nextBlock + 1 ) % MicrophoneDeviceInternal::kBlockCount;
         }
@@ -326,7 +326,7 @@ namespace sw
             return;
         (void)_pfnClose( _pPCM ); // 닫는 길이라 결과는 보지 않는다
         _pPCM = nullptr;
-        Memory::set( _samples, 0, sizeof( _samples ) ); // 녹음한 표본을 메모리에 남기지 않는다
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) ); // 녹음한 표본을 메모리에 남기지 않는다
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
@@ -334,7 +334,7 @@ namespace sw
         return _pPCM != nullptr;
     }
 
-    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutListSample )
     {
         if ( _pPCM == nullptr )
             return;
@@ -343,7 +343,7 @@ namespace sw
         // 한 프레임에 쌓인 만큼만 읽는다(버퍼 수만큼이면 지연 100 ms 를 넘긴다)
         for ( uint32 block = 0; block < MicrophoneDeviceInternal::kBlockCount; ++block )
         {
-            const int64 read = _pfnRead( _pPCM, _samples, MicrophoneDeviceInternal::kBlockSamples );
+            const int64 read = _pfnRead( _pPCM, _arrSample, MicrophoneDeviceInternal::kBlockSamples );
             if ( read == MicrophoneDeviceInternal::kWouldBlock || read == 0 )
                 break;
             if ( read < 0 )
@@ -352,7 +352,7 @@ namespace sw
                     (void)_pfnStart( _pPCM ); // 넘침 뒤 다시 잡는다. 실패하면 다음 읽기가 같은 길로 온다
                 break;
             }
-            MicrophoneDeviceInternal::accumulate( _samples, static_cast<uint32>( read ), sum, count, pOutSamples );
+            MicrophoneDeviceInternal::accumulate( _arrSample, static_cast<uint32>( read ), sum, count, pOutListSample );
         }
         MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
@@ -397,7 +397,7 @@ namespace sw
         (void)AAudioStream_requestStop( _pStream ); // 닫는 길이라 결과는 보지 않는다
         (void)AAudioStream_close( _pStream );
         _pStream = nullptr;
-        Memory::set( _samples, 0, sizeof( _samples ) ); // 녹음한 표본을 메모리에 남기지 않는다
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) ); // 녹음한 표본을 메모리에 남기지 않는다
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
@@ -405,7 +405,7 @@ namespace sw
         return _pStream != nullptr;
     }
 
-    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutListSample )
     {
         if ( _pStream == nullptr )
             return;
@@ -413,7 +413,7 @@ namespace sw
         uint32  count = 0;
         for ( uint32 block = 0; block < MicrophoneDeviceInternal::kBlockCount; ++block )
         {
-            const aaudio_result_t read = AAudioStream_read( _pStream, _samples, static_cast<int32_t>( MicrophoneDeviceInternal::kBlockSamples ), 0 );
+            const aaudio_result_t read = AAudioStream_read( _pStream, _arrSample, static_cast<int32_t>( MicrophoneDeviceInternal::kBlockSamples ), 0 );
             if ( read < 0 )
             {
                 close(); // 장치가 바뀌었거나 빠졌다
@@ -421,7 +421,7 @@ namespace sw
             }
             if ( read == 0 )
                 break;
-            MicrophoneDeviceInternal::accumulate( _samples, static_cast<uint32>( read ), sum, count, pOutSamples );
+            MicrophoneDeviceInternal::accumulate( _arrSample, static_cast<uint32>( read ), sum, count, pOutListSample );
         }
         MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
@@ -440,7 +440,7 @@ namespace sw
             return;
         swMicrophoneStop( _streamID );
         _streamID = 0;
-        Memory::set( _samples, 0, sizeof( _samples ) ); // 녹음한 표본을 메모리에 남기지 않는다
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) ); // 녹음한 표본을 메모리에 남기지 않는다
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
@@ -448,7 +448,7 @@ namespace sw
         return _streamID != 0;
     }
 
-    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutListSample )
     {
         if ( _streamID == 0 )
             return;
@@ -456,10 +456,10 @@ namespace sw
         uint32  count = 0;
         for ( uint32 block = 0; block < MicrophoneDeviceInternal::kBlockCount; ++block )
         {
-            const int read = swMicrophoneRead( _streamID, _samples, static_cast<int>( MicrophoneDeviceInternal::kBlockSamples ) );
+            const int read = swMicrophoneRead( _streamID, _arrSample, static_cast<int>( MicrophoneDeviceInternal::kBlockSamples ) );
             if ( read <= 0 )
                 break;
-            MicrophoneDeviceInternal::accumulate( _samples, static_cast<uint32>( read ), sum, count, pOutSamples );
+            MicrophoneDeviceInternal::accumulate( _arrSample, static_cast<uint32>( read ), sum, count, pOutListSample );
         }
         MicrophoneDeviceInternal::applyLevel( sum, count, _level );
     }
@@ -502,12 +502,12 @@ namespace sw
         return _impl->isOpen();
     }
 
-    float32 MicrophoneDevice::pollLevel( vector<int16>* pOutSamples )
+    float32 MicrophoneDevice::pollLevel( vector<int16>* pOutListSample )
     {
         // 열린 뒤에 설정에서 동의를 거두면 그 자리에서 닫는다.
         if ( hasConsent() == false )
             _impl->close();
-        _impl->poll( pOutSamples );
+        _impl->poll( pOutListSample );
         return _impl->_level;
     }
 } // namespace sw

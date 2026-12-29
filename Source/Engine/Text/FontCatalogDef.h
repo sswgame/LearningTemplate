@@ -4,7 +4,7 @@
  * @details 기본 테이블은 `engine/fonts/font_catalog.xml`(`EngineDefaultAssets::_fontCatalog`)이다. 문화권 테이블(`engine.cultures.xml`)의 `fonts` 패밀리 이름은
  *          이 테이블의 패밀리나 시스템 패밀리에 있어야 쓰인다(없으면 `FontSubsystem` 이 처음 한 번 경고하고 건너뛴다).
  *          엔진 테이블의 저장소 폰트는 라틴 · 한글 기본 패밀리와 화면 아이콘이고(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"), 한자 · 가나 · 아랍 문자는 시스템 패밀리가 맡는다.
- *          게임이 더하는 패밀리는 덮어쓰기 층(`_assetLayers`)이 이 테이블에 이름을 열쇠로 얹는다 — 엔진 팩은 다른 팩을 가리킬 수 없다.
+ *          게임이 더하는 패밀리는 덮어쓰기 층(`_listAssetLayer`)이 이 테이블에 이름을 열쇠로 얹는다 — 엔진 팩은 다른 팩을 가리킬 수 없다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -26,12 +26,12 @@ namespace sw
     /** @brief 글꼴 파일을 가리키는 참조(`AssetRef<FontFileAsset>`)의 대상 종류입니다. 글꼴은 공유 캐시에 올리지 않아(`FontSubsystem` 가 연다) 표에 올리지 않고 참조의 검사에만 쓴다. */
     struct FontFileAsset
     {
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             {".ttf", AssetSuffixRole::Plain},
             {".otf", AssetSuffixRole::Plain},
             {".ttc", AssetSuffixRole::Plain},
         };
-        static constexpr AssetTypeDesc kAssetType{ "FontFile", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
     };
 
     /**
@@ -62,10 +62,10 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Family name text styles and the culture table pick it by" )
         string _name{};
         PROPERTY( Tooltip = "Faces of this family (weights and slants)" )
-        vector<FontFaceDef> _faces;
+        vector<FontFaceDef> _listFace;
     };
 
-    /** @brief 시스템 폰트 패밀리의 한 플랫폼 면입니다(`SystemFontFamilyDef::_platformFaces`). 플랫폼 이름은 `build::kPlatformName` 과 같다. */
+    /** @brief 시스템 폰트 패밀리의 한 플랫폼 면입니다(`SystemFontFamilyDef::_listPlatformFace`). 플랫폼 이름은 `build::kPlatformName` 과 같다. */
     REFLECT()
     struct SW_API SystemFontFaceDef
     {
@@ -92,7 +92,7 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Family name the culture table lists" )
         string _name{};
         PROPERTY( Tooltip = "Face files per platform; a platform without a row does not have this family" )
-        vector<SystemFontFaceDef> _platformFaces{};
+        vector<SystemFontFaceDef> _listPlatformFace{};
 
         /** @brief 플랫폼 @p platformName 의 면입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SystemFontFaceDef* findPlatformFace( string_view platformName ) const;
@@ -106,15 +106,15 @@ namespace sw
         PROPERTY( Tooltip = "Family used when a style names none and at the end of every fallback chain" )
         string _defaultFamily{};
         PROPERTY( Tooltip = "Font families shipped in the packs" )
-        vector<FontFamilyDef> _families;
+        vector<FontFamilyDef> _listFamily;
         PROPERTY( Tooltip = "Families looked up in the operating system font folders" )
-        vector<SystemFontFamilyDef> _systemFamilies;
+        vector<SystemFontFamilyDef> _listSystemFamily;
         /**
          * 모든 문화권의 대체 연쇄 끝(문화권 표의 `fonts` 뒤, 기본 패밀리 앞)에 붙는 마지막 대체 패밀리입니다 — UI 가 영어여도 한글 IME · 다른 문자 이름을 상자 없이 그린다
          * (언리얼 컴포지트 폰트의 문자별 하위 폰트 · Godot 시스템 대체 · OS 의 last resort 자리). 없는 패밀리는 건너뛴다.
          */
         PROPERTY( Tooltip = "Families appended to every culture's fallback chain (after the culture's own fonts) so text in another script still draws" )
-        vector<string> _globalFallbackFamilies;
+        vector<string> _listGlobalFallbackFamily;
         PROPERTY( Tooltip = "Distance field the glyph atlas holds: Sdf (single channel, cheap) or MSDF (multi channel RGBA, sharp corners on large text; costs more per new glyph and 4x atlas memory)" )
         GlyphFieldType _glyphField{ GlyphFieldType::Sdf };
         PROPERTY( Required, Min = GlyphAtlasLayout::kMinPageSize, Max = GlyphAtlasLayout::kMaxPageSize,

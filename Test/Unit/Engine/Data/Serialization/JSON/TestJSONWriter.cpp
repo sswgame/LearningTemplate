@@ -198,25 +198,25 @@ SW_TEST_CASE( JSONWriterTest, NumberRules )
  */
 SW_TEST_CASE( JSONWriterTest, FixedBufferTruncatesAndTerminates )
 {
-    utf8           largeArray[64]{};
-    sw::JSONWriter large{ largeArray, 64 };
+    utf8           arrLarge[64]{};
+    sw::JSONWriter large{ arrLarge, 64 };
     large.beginObject();
     large.key( "k" );
     large.valueString( "v\n" );
     large.endObject();
     SW_EXPECT_TRUE( large.isComplete() );
-    SW_EXPECT_EQUAL( sw::string( R"({"k":"v\n"})" ), sw::string( largeArray ) );
+    SW_EXPECT_EQUAL( sw::string( R"({"k":"v\n"})" ), sw::string( arrLarge ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 11 ), large.getWrittenSize() );
 
-    utf8           smallArray[8]{};
-    sw::JSONWriter small{ smallArray, 8 };
+    utf8           arrSmall[8]{};
+    sw::JSONWriter small{ arrSmall, 8 };
     small.beginObject();
     small.key( "key" );
     small.valueString( "long value" );
     small.endObject();
     SW_EXPECT_FALSE( small.isComplete() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 7 ), small.getWrittenSize() );
-    SW_EXPECT_EQUAL( '\0', smallArray[7] );
+    SW_EXPECT_EQUAL( '\0', arrSmall[7] );
 }
 
 /**

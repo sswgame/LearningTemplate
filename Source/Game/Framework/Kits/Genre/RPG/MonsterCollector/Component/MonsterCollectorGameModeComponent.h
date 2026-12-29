@@ -137,14 +137,14 @@ namespace sw
         /** @brief 확인 · 취소를 기다리는 진화입니다. 그동안은 걷기 · 던지기 · 쉼터 · 교환 · 도전을 받지 않습니다. */
         const PendingEvolution& getPendingEvolution() const { return _pendingEvolution; }
         FUNCTION( Watch = "MonsterCollector.Evolving", Tooltip = "Branches of the evolution waiting for confirm or cancel (0 when none)" )
-        int32 getPendingBranchCount() const { return static_cast<int32>( _pendingEvolution._targets.size() ); }
+        int32 getPendingBranchCount() const { return static_cast<int32>( _pendingEvolution._listTarget.size() ); }
         /** @brief 지금 교환할 수 있으면 true 입니다(거리 · 앞선 개체의 종 · 아직 안 함). */
         bool isTradeReady() const;
         /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool submitReplaceMove( int32 moveSlot );
         /** @brief 못 배워 `submitReplaceMove` 를 기다리는 기술이 있으면 true 입니다. */
         FUNCTION( Watch = "MonsterCollector.PendingMove", Tooltip = "1 while a move blocked by full slots waits for ReplaceMove or skip" )
-        bool hasPendingMove() const { return _pendingMoves.empty() == false; }
+        bool hasPendingMove() const { return _listPendingMove.empty() == false; }
         /** @brief 기다리는 맨 앞 기술을 배우지 않고 버립니다(포켓몬의 "배우지 않는다"). 다음 기술이 있으면 그것이 앞으로 옵니다. 걷는 단계가 아니거나 기다리는 기술이 없으면 false 입니다. */
         [[nodiscard]] bool submitSkipMove();
 
@@ -232,7 +232,7 @@ namespace sw
             { return mode.getStorage().getParty().front()._friendship._value; } );
         }
         /** @brief 잡은 수 × `_captureReward` 를 돈으로 냅니다. 패배한 판은 내지 않습니다. */
-        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -254,10 +254,10 @@ namespace sw
         void acceptCapture( const MonsterInstance& captured );
         /** @brief 조우 표에서 야생 개체를 뽑아 전투를 엽니다. 맞는 조우가 없으면 걷기를 잇습니다. */
         void startWildBattle();
-        /** @brief 파티와 @p foes 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓰고, @p slotCount 2 는 2:2). */
-        void startBattle( const vector<MonsterInstance>& foes, bool bWild, int32 slotCount );
-        /** @brief @p speciesList 를 `Trainer Level` 로 세워 트레이너전을 엽니다. */
-        void startTrainerBattle( const vector<CatalogKey<MonsterSpeciesDef>>& speciesList, int32 slotCount );
+        /** @brief 파티와 @p listFoe 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓰고, @p slotCount 2 는 2:2). */
+        void startBattle( const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount );
+        /** @brief @p listSpecies 를 `Trainer Level` 로 세워 트레이너전을 엽니다. */
+        void startTrainerBattle( const vector<CatalogKey<MonsterSpeciesDef>>& listSpecies, int32 slotCount );
         /** @brief 걷는 단계에서 쉼터를 쓸 수 있으면 true 입니다(회복 · 맡기기 · 데려오기 · 순서 바꾸기). */
         [[nodiscard]] bool isCampUsable() const;
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */
@@ -291,7 +291,7 @@ namespace sw
         PROPERTY( Category = "Rules", DisplayName = "Element Chart", Tooltip = "Type chart of the battles (required)" )
         AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Party", DisplayName = "Starters", Tooltip = "Species ids (catalog) of the starting party" )
-        vector<CatalogKey<MonsterSpeciesDef>> _starters{};
+        vector<CatalogKey<MonsterSpeciesDef>> _listStarter{};
         PROPERTY( Category = "Party", DisplayName = "Starter Level", Min = 1, Max = 100 )
         int32 _starterLevel{ 10 };
         PROPERTY( Category = "Party", DisplayName = "Box Capacity", Min = 0 )
@@ -327,15 +327,15 @@ namespace sw
         PROPERTY( Category = "Field Monster", DisplayName = "Back Hit Multiplier", Tooltip = "Extra ball multiplier for a throw from behind", Min = 1.0 )
         float32 _backHitMultiplier{ 1.5f };
         PROPERTY( Category = "Capture", DisplayName = "Held Items", Tooltip = "Traits with item=true (catalog) handed to the lead at the camp, one per command in this order" )
-        vector<CatalogKey<MonsterTraitDef>> _heldItems{};
+        vector<CatalogKey<MonsterTraitDef>> _listHeldItem{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Position", Tooltip = "Absolute ground-plane position (X, Z) of the trainer; challenged within Use Radius" )
         float2 _trainerPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Team", Tooltip = "Species ids (catalog) of the trainer team; empty: no trainer in this outing" )
-        vector<CatalogKey<MonsterSpeciesDef>> _trainerFoes{};
+        vector<CatalogKey<MonsterSpeciesDef>> _listTrainerFoe{};
         PROPERTY( Category = "Trainer", DisplayName = "Twin Position", Tooltip = "Absolute ground-plane position (X, Z) of the twin trainers (two against two); challenged within Use Radius" )
         float2 _twinPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trainer", DisplayName = "Twin Team", Tooltip = "Species ids (catalog) of the twin trainers; empty: no double battle in this outing" )
-        vector<CatalogKey<MonsterSpeciesDef>> _twinFoes{};
+        vector<CatalogKey<MonsterSpeciesDef>> _listTwinFoe{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Level", Min = 1, Max = 100 )
         int32 _trainerLevel{ 10 };
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Reward", Tooltip = "Money reported to the hub for beating the trainer", Min = 0 )
@@ -347,7 +347,7 @@ namespace sw
         PROPERTY( Category = "Trade", DisplayName = "Trade Give", Tooltip = "Species id the partner hands over at the same level" )
         CatalogKey<MonsterSpeciesDef> _tradeGive{};
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventType Sounds", Tooltip = "Sound event per MonsterBattleEventType; an empty value is silent (every key must be written)" )
-        EnumArray<MonsterBattleEventType, hashed_string> _eventSounds;
+        EnumArray<MonsterBattleEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
         hashed_string _evolvedSound;
 
@@ -358,7 +358,7 @@ namespace sw
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
         PROPERTY( Transient )
-        vector<MonsterBattleEvent> _battleEvents;
+        vector<MonsterBattleEvent> _listBattleEvent;
         PROPERTY( RuntimeState )
         MonsterInstance _fieldMonster{}; ///< 들판에 보이는 야생(종 id 가 비면 없음)
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BallCount", Tooltip = "Balls left" )
@@ -378,7 +378,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };
         PROPERTY( RuntimeState )
-        vector<MonsterPendingMove> _pendingMoves{}; ///< 슬롯이 차 못 배운 기술(막힌 순서). 파티 순서가 바뀌면 개체를 따라가고, 떠난 개체의 것은 지운다
+        vector<MonsterPendingMove> _listPendingMove{}; ///< 슬롯이 차 못 배운 기술(막힌 순서). 파티 순서가 바뀌면 개체를 따라가고, 떠난 개체의 것은 지운다
         PROPERTY( RuntimeState )
         PendingEvolution _pendingEvolution{};
         PROPERTY( RuntimeState, Min = 0 )

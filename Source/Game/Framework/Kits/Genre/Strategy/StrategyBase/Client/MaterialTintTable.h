@@ -27,20 +27,20 @@ namespace sw
         template <typename TComputeColor>
         void build( MaterialTintCache& cache, Material* pMaterial, int32 count, const TComputeColor& computeColor )
         {
-            _instances.clear();
-            _instances.reserve( static_cast<size_t>( count ) );
+            _listInstance.clear();
+            _listInstance.reserve( static_cast<size_t>( count ) );
             for ( int32 index = 0; index < count; ++index )
             {
-                _instances.push_back( cache.getOrCreateInstance( pMaterial, computeColor( index ) ) );
+                _listInstance.push_back( cache.getOrCreateInstance( pMaterial, computeColor( index ) ) );
             }
         }
         /** @brief 번호의 인스턴스입니다. 아직 만들지 않았거나 범위 밖이면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& find( int32 index ) const;
         /** @brief 아직 만들지 않았으면 true 입니다. */
-        [[nodiscard]] bool empty() const { return _instances.empty(); }
-        void               clear() { _instances.clear(); }
+        [[nodiscard]] bool empty() const { return _listInstance.empty(); }
+        void               clear() { _listInstance.clear(); }
 
     private:
-        vector<shared_ptr<MaterialInstance>> _instances;
+        vector<shared_ptr<MaterialInstance>> _listInstance;
     };
 } // namespace sw

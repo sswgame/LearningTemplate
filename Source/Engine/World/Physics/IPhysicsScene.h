@@ -49,7 +49,7 @@ namespace sw
     template <typename TDimension>
     struct PhysicsBodyRecord
     {
-        shared_ptr<const vector<typename TDimension::ShapeDesc>> _pShapes;
+        shared_ptr<const vector<typename TDimension::ShapeDesc>> _pListShape;
         uint64                                                   _userData{ 0 };
         PhysicsBodyType                                          _type{ PhysicsBodyType::Dynamic };
         uint8                                                    _layer{ 0 };
@@ -153,18 +153,18 @@ namespace sw
          * @details 같은 형태의 바디를 대량으로 만들 때(파편, 탄피) 볼록 껍질과 메시를 바디마다 다시 만들지 않게 한다. 셰이프를 지운 뒤에도 그것을 쓰는
          *          바디는 그대로 살아 있다(백엔드가 참조를 센다). @p material 은 셰이프가 재질을 지정하지 않았을 때의 재질 이름이다. 목록이 비면 오류를 남기고 무효 핸들이다.
          */
-        PhysicsShapeHandle createShape( span<const ShapeDesc> shapes, const hashed_string& material )
+        PhysicsShapeHandle createShape( span<const ShapeDesc> listShape, const hashed_string& material )
         {
-            return BodyDesc::validateShapes( shapes ) ? createShapeImpl( shapes, material ) : PhysicsShapeHandle{};
+            return BodyDesc::validateShapes( listShape ) ? createShapeImpl( listShape, material ) : PhysicsShapeHandle{};
         }
         /**
          * @brief 이미 만든 셰이프 여럿을 바디 원점에 그대로 묶은 컴파운드를 만듭니다(자식의 로컬 위치와 재질은 자식의 것을 씁니다).
          * @details 자식의 볼록 껍질을 다시 만들지 않는다. 파괴 조각처럼 잎 셰이프를 미리 만들어 두고, 갈라지는 덩어리마다 묶을 때 쓴다.
          *          자식이 없거나, 무효이거나 지운 자식이 있으면 오류를 남기고 무효 핸들을 반환한다. 자식을 지워도 컴파운드는 그대로 살아 있다.
          */
-        PhysicsShapeHandle createCompoundShape( span<const PhysicsShapeHandle> children )
+        PhysicsShapeHandle createCompoundShape( span<const PhysicsShapeHandle> listChild )
         {
-            return BodyDesc::validateCompoundChildren( children ) ? createCompoundShapeImpl( children ) : PhysicsShapeHandle{};
+            return BodyDesc::validateCompoundChildren( listChild ) ? createCompoundShapeImpl( listChild ) : PhysicsShapeHandle{};
         }
         virtual void destroyShape( PhysicsShapeHandle shape ) = 0;
 
@@ -173,29 +173,29 @@ namespace sw
         /** @brief 바디 하나를 만들어 시뮬레이션에 넣습니다. 셰이프가 없거나 만들 수 없으면 오류를 남기고 무효 핸들입니다. */
         PhysicsBodyHandle createBody( const BodyDesc& desc ) { return desc.validate() ? createBodyImpl( desc ) : PhysicsBodyHandle{}; }
         /**
-         * @brief 바디 여럿을 한 번에 만듭니다. @p outBodies 에 서술자 순서대로 핸들을 붙입니다(실패한 항목은 무효 핸들).
+         * @brief 바디 여럿을 한 번에 만듭니다. @p outListBody 에 서술자 순서대로 핸들을 붙입니다(실패한 항목은 무효 핸들).
          * @details 백엔드가 묶어서 넣는다(Jolt `AddBodiesPrepare/Finalize`, 넓은 단계 트리를 한 번만 고친다). 파괴나 래그돌처럼 수십에서 수천 개를 한
          *          프레임에 만들 때 쓴다.
          */
-        void         createBodies( span<const BodyDesc> descs, vector<PhysicsBodyHandle>& outBodies );
+        void         createBodies( span<const BodyDesc> listDesc, vector<PhysicsBodyHandle>& outListBody );
         virtual void destroyBody( PhysicsBodyHandle body ) = 0;
         /** @brief 바디 여럿을 한 번에 지웁니다. 그 바디들의 접촉은 다음 이벤트 배치에서 끝납니다. 붙은 관절도 함께 지웁니다. */
-        virtual void   destroyBodies( span<const PhysicsBodyHandle> bodies ) = 0;
+        virtual void   destroyBodies( span<const PhysicsBodyHandle> listBody ) = 0;
         bool           isBodyValid( PhysicsBodyHandle body ) const { return findBody( body ) != nullptr; }
         virtual uint32 getBodyCount() const = 0;
         /** @brief 바디의 공통 기록입니다. 없는 바디면 nullptr 이고, 다음에 바디를 만들거나 지울 때까지만 씁니다. */
         virtual const PhysicsBodyRecord<TDimension>* findBody( PhysicsBodyHandle body ) const = 0;
         /**
-         * @brief 바디를 지우지 않고 셰이프를 @p shapes 로 바꿉니다. 핸들 · 자세 · 속도 · 관절이 그대로이고, 새 셰이프로도 닿아 있는 쌍은 접촉이 이어집니다.
+         * @brief 바디를 지우지 않고 셰이프를 @p listShape 로 바꿉니다. 핸들 · 자세 · 속도 · 관절이 그대로이고, 새 셰이프로도 닿아 있는 쌍은 접촉이 이어집니다.
          * @details 배율이 바뀐 콜라이더가 쓴다(바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작 한 쌍이 난다, 감사 S-4). 떨어진 쌍만 다음 step 에
          *          끝난다. 질량은 새 셰이프로 다시 센다(@p mass 가 0 보다 크면 그 질량). @p material 은 셰이프가 재질을 지정하지 않았을 때의 재질이다.
          *          Jolt `BodyInterface::SetShape`, Godot `PhysicsServer3D::body_set_shape`, 언리얼 `FBodyInstance::UpdateBodyScale` 자리다.
          *          지을 수 없는 셰이프(빈 목록, 동적 바디의 삼각 메시, 없는 재질, 껍질이 없는 다각형)면 오류를 남기고 false 다. 그 바디는 옛 셰이프이거나
          *          일부만 붙었을 수 있으니 부르는 쪽이 바디를 놓는다.
          */
-        [[nodiscard]] bool setBodyShape( PhysicsBodyHandle body, span<const ShapeDesc> shapes, const hashed_string& material, float32 mass )
+        [[nodiscard]] bool setBodyShape( PhysicsBodyHandle body, span<const ShapeDesc> listShape, const hashed_string& material, float32 mass )
         {
-            return BodyDesc::validateShapes( shapes ) && setBodyShapeImpl( body, shapes, material, mass );
+            return BodyDesc::validateShapes( listShape ) && setBodyShapeImpl( body, listShape, material, mass );
         }
         /** @brief 바디를 시뮬레이션에서 빼거나 다시 넣습니다. 지우지는 않으며, 풀에 넣어 둔 파편을 다시 쓸 때 씁니다. 뺀 바디는 질의와 접촉에서 제외됩니다. */
         virtual void setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) = 0;
@@ -214,12 +214,12 @@ namespace sw
         virtual const vector<PhysicsBodyHandle>& getMovedBodies() const                                                                          = 0;
         virtual bool                             tryGetBodyTransform( PhysicsBodyHandle body, Vector& outPosition, Rotation& outRotation ) const = 0;
         /**
-         * @brief 바디 @p bodies 의 자세 · 속도를 같은 자리의 @p outStates 에 씁니다(두 길이가 같아야 한다).
+         * @brief 바디 @p listBody 의 자세 · 속도를 같은 자리의 @p outListState 에 씁니다(두 길이가 같아야 한다).
          * @details 스텝이 끝난 뒤 씬을 고치는 호출이 없는 동안 여러 스레드가 겹치지 않는 구간을 동시에 불러도 된다. 바디마다 잠그거나 백엔드를 세 번
          *          부르지 않는다(Jolt `GetBodyLockInterfaceNoLock`, 언리얼 Chaos 결과 버퍼 · 유니티 물리 결과의 일괄 읽기 자리). 없는 바디는 호출자의
          *          오류다. 움직인 바디 목록(`getMovedBodies`)에서 주인이 확인한 핸들만 넘긴다.
          */
-        virtual void readBodyStates( span<const PhysicsBodyHandle> bodies, span<BodyState> outStates ) const = 0;
+        virtual void readBodyStates( span<const PhysicsBodyHandle> listBody, span<BodyState> outListState ) const = 0;
         /** @brief 바디를 그 위치로 옮깁니다(순간이동). 그 사이를 쓸지 않고 바디를 깨웁니다. */
         virtual void setBodyTransform( PhysicsBodyHandle body, const Vector& position, const Rotation& rotation ) = 0;
         /**
@@ -316,7 +316,7 @@ namespace sw
          * @details 씬이 스텝마다 캐릭터 이동을 모아 한 번 부른다(`ScenePhysicsSubsystem::queueCharacterMove`, 감사 S-8). 유니티 DOTS 캐릭터 컨트롤러 잡 · 언리얼 Mover 의
          *          일괄 갱신 자리다. Jolt 는 청크로 나눠 병렬로 옮기므로 캐릭터끼리는 부르기 전 자리를 본다(`moveCharacter` 를 차례로 부른 것과 다르다). Box2D 는 차례로 돈다.
          */
-        virtual void moveCharacters( span<const CharacterMove> moves, float32 deltaTime ) = 0;
+        virtual void moveCharacters( span<const CharacterMove> listMove, float32 deltaTime ) = 0;
         /**
          * @brief `moveCharacter` 와 같은 이동이되 닿은 동적 바디를 밀거나 디딘 바디를 누르지 않습니다. 되감은 입력을 다시 돌리는 이동(네트워크 예측)이 세계를 여러 번 밀지 않게 한다.
          * @details 언리얼 `UCharacterMovementComponent` 가 저장한 이동을 다시 돌리는 동안(`bClientUpdating`) 물리 충격을 주지 않는 자리다.
@@ -355,69 +355,69 @@ namespace sw
         virtual bool shapeCast( const ShapeDesc& shape, const Vector& position, const Rotation& rotation, const Vector& direction, float32 maxDistance,
                                 const PhysicsQueryFilter& filter, CastHit& outHit ) const = 0;
         /**
-         * @brief `raycast` 와 같은 광선이 닿는 바디를 모두 @p outHits 끝에 붙이고 그 수를 돌려줍니다.
+         * @brief `raycast` 와 같은 광선이 닿는 바디를 모두 @p outListHit 끝에 붙이고 그 수를 돌려줍니다.
          * @details 바디마다 가장 가까운 닿음 하나이고(컴파운드의 서브 셰이프가 여럿 닿아도 하나), 가까운 순서다(`PhysicsCastHit::keepNearestPerBody`).
          *          관통 사격, 시야를 가린 것 모두 찾기에 쓴다. 언리얼 `LineTraceMultiByChannel`(막는 닿음에서 멈추지 않는 형태), 유니티 `RaycastAll` 에 해당한다.
          *          재질 이름은 `raycast` 처럼 채운다.
-         *          @p outHits 는 지우지 않고 끝에 붙이기만 한다(구현은 들어온 크기를 `firstIndex` 로 잡고 그 뒤만 정리한다). 틱마다 부르는 쪽은 지역 벡터를 만들지 말고
+         *          @p outListHit 는 지우지 않고 끝에 붙이기만 한다(구현은 들어온 크기를 `firstIndex` 로 잡고 그 뒤만 정리한다). 틱마다 부르는 쪽은 지역 벡터를 만들지 말고
          *          멤버 같은 스크래치 벡터를 쥐고 부르기 전에 `clear` 한다 — 용량이 이어져 닿음이 있는 호출마다 할당하지 않는다. `shapeCastAll` 도 같다.
          */
         virtual uint32 raycastAll( const Vector& origin, const Vector& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
-                                   vector<CastHit>& outHits ) const = 0;
+                                   vector<CastHit>& outListHit ) const = 0;
         /**
-         * @brief `shapeCast` 와 같은 스윕이 닿는 바디를 모두 @p outHits 끝에 붙이고 그 수를 돌려줍니다(바디마다 가장 가까운 하나, 가까운 순서).
+         * @brief `shapeCast` 와 같은 스윕이 닿는 바디를 모두 @p outListHit 끝에 붙이고 그 수를 돌려줍니다(바디마다 가장 가까운 하나, 가까운 순서).
          * @details 출발점에서 이미 겹친 바디는 `_fraction = 0` 으로 들어온다(언리얼 `SweepMulti` 의 초기 겹침과 같다). 재질 이름은 비어 있다.
          */
         virtual uint32 shapeCastAll( const ShapeDesc& shape, const Vector& position, const Rotation& rotation, const Vector& direction, float32 maxDistance,
-                                     const PhysicsQueryFilter& filter, vector<CastHit>& outHits ) const = 0;
-        /** @brief 셰이프와 겹치는 바디들을 @p outBodies 에 붙이고 그 수를 돌려줍니다(같은 바디는 한 번). */
+                                     const PhysicsQueryFilter& filter, vector<CastHit>& outListHit ) const = 0;
+        /** @brief 셰이프와 겹치는 바디들을 @p outListBody 에 붙이고 그 수를 돌려줍니다(같은 바디는 한 번). */
         virtual uint32 overlapShape( const ShapeDesc& shape, const Vector& position, const Rotation& rotation, const PhysicsQueryFilter& filter,
-                                     vector<PhysicsBodyHandle>& outBodies ) const = 0;
+                                     vector<PhysicsBodyHandle>& outListBody ) const = 0;
 
     private:
         /** @brief 캐릭터의 지금 상태입니다. 없는 캐릭터면 nullptr 입니다. */
         virtual const CharacterState* findCharacterState( PhysicsCharacterHandle character ) const = 0;
 
         // 아래는 공통 입구가 서술자 검증을 마친 뒤에만 부른다. 핸들 · 재질 · 백엔드 고유 실패만 오류를 남기고 무효(false)다.
-        virtual PhysicsShapeHandle     createShapeImpl( span<const ShapeDesc> shapes, const hashed_string& material )                                        = 0;
-        virtual PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> children )                                                    = 0;
-        virtual PhysicsBodyHandle      createBodyImpl( const BodyDesc& desc )                                                                                = 0;
-        virtual void                   createBodiesImpl( span<const BodyDesc> descs, vector<PhysicsBodyHandle>& outBodies )                                  = 0;
-        virtual bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const ShapeDesc> shapes, const hashed_string& material, float32 mass ) = 0;
-        virtual PhysicsJointHandle     createJointImpl( const JointDesc& desc )                                                                              = 0;
-        virtual PhysicsCharacterHandle createCharacterImpl( const CharacterDesc& desc )                                                                      = 0;
-        virtual bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )                          = 0;
+        virtual PhysicsShapeHandle     createShapeImpl( span<const ShapeDesc> listShape, const hashed_string& material )                                        = 0;
+        virtual PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild )                                                      = 0;
+        virtual PhysicsBodyHandle      createBodyImpl( const BodyDesc& desc )                                                                                   = 0;
+        virtual void                   createBodiesImpl( span<const BodyDesc> listDesc, vector<PhysicsBodyHandle>& outListBody )                                = 0;
+        virtual bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const ShapeDesc> listShape, const hashed_string& material, float32 mass ) = 0;
+        virtual PhysicsJointHandle     createJointImpl( const JointDesc& desc )                                                                                 = 0;
+        virtual PhysicsCharacterHandle createCharacterImpl( const CharacterDesc& desc )                                                                         = 0;
+        virtual bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )                             = 0;
     };
 
     template <typename TDimension>
-    void IPhysicsScene<TDimension>::createBodies( span<const BodyDesc> descs, vector<PhysicsBodyHandle>& outBodies )
+    void IPhysicsScene<TDimension>::createBodies( span<const BodyDesc> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         size_t firstInvalid = 0;
-        while ( firstInvalid < descs.size() && descs[firstInvalid].validate() )
+        while ( firstInvalid < listDesc.size() && listDesc[firstInvalid].validate() )
         {
             ++firstInvalid;
         }
-        if ( firstInvalid == descs.size() )
+        if ( firstInvalid == listDesc.size() )
         {
-            createBodiesImpl( descs, outBodies );
+            createBodiesImpl( listDesc, outListBody );
             return;
         }
         // 드문 길: 맞는 서술만 모아 한 번에 만들고, 틀린 자리에는 무효 핸들을 끼운다. 검증은 서술마다 한 번(오류도 한 번)이다.
-        vector<uint8> validList( descs.size(), SW_TRUE );
-        validList[firstInvalid] = SW_FALSE;
-        vector<BodyDesc> validDescs( descs.begin(), descs.begin() + firstInvalid );
-        for ( size_t index = firstInvalid + 1; index < descs.size(); ++index )
+        vector<uint8> listValid( listDesc.size(), SW_TRUE );
+        listValid[firstInvalid] = SW_FALSE;
+        vector<BodyDesc> listValidDesc( listDesc.begin(), listDesc.begin() + firstInvalid );
+        for ( size_t index = firstInvalid + 1; index < listDesc.size(); ++index )
         {
-            validList[index] = descs[index].validate() ? SW_TRUE : SW_FALSE;
-            if ( validList[index] != SW_FALSE )
-                validDescs.push_back( descs[index] );
+            listValid[index] = listDesc[index].validate() ? SW_TRUE : SW_FALSE;
+            if ( listValid[index] != SW_FALSE )
+                listValidDesc.push_back( listDesc[index] );
         }
-        vector<PhysicsBodyHandle> createdList;
-        createBodiesImpl( span<const BodyDesc>{ validDescs.data(), validDescs.size() }, createdList );
+        vector<PhysicsBodyHandle> listCreated;
+        createBodiesImpl( span<const BodyDesc>{ listValidDesc.data(), listValidDesc.size() }, listCreated );
         size_t createdIndex = 0;
-        for ( const uint8 bValid : validList )
+        for ( const uint8 bValid : listValid )
         {
-            outBodies.push_back( bValid != SW_FALSE ? createdList[createdIndex++] : PhysicsBodyHandle{} );
+            outListBody.push_back( bValid != SW_FALSE ? listCreated[createdIndex++] : PhysicsBodyHandle{} );
         }
     }
 
@@ -439,14 +439,14 @@ namespace sw
         [[nodiscard]] virtual bool saveSimulationState( vector<uint8>& outBytes ) const = 0;
         /**
          * @brief `saveSimulationState` 가 뜬 상태로 되돌립니다. 같은 바디(사용자 값 · 차례)가 이미 다시 서 있어야 합니다. 스텝 밖에서 부릅니다.
-         * @param userDataMap 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
+         * @param mapUserData 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
          *        (`GameStateSnapshot::readEnvelope`). 같은 값이면 제 값으로 가는 칸을 넣는다. 표에 없는 사용자 값이 있으면 오류다.
          * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`). 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
          *          엔진 핸들은 그대로다. 뜬 뒤에 선 바디 · 캐릭터(키를 찍은 프레임에 아직 짓지 않은 래그돌 등)는 짝 없이 그대로 두고, 그 바디가 다시 지을 번호를 쥐고 있으면
          *          관절과 함께 새 번호로 옮긴다. 뜬 바디 · 관절 · 캐릭터가 빠졌거나, 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
          *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
          */
-        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& userDataMap ) = 0;
+        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
 
         /**
          * @brief 캐릭터의 위 방향(단위 벡터)을 바꿉니다. 캡슐 · 바닥 판정 · 계단 · 경사 한계가 이 축을 따릅니다. 없는 캐릭터는 아무 일도 하지 않습니다.
@@ -486,18 +486,18 @@ namespace sw
         virtual void          destroySoftBody( PhysicsSoftBodyHandle softBody )       = 0;
         virtual bool          isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const = 0;
         /** @brief 정점의 지금 월드 위치를 만든 순서대로 채웁니다(비우고 채웁니다). 무효 핸들이면 false 입니다. */
-        virtual bool tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const = 0;
+        virtual bool tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const = 0;
         /**
          * @brief 고정 정점을 새 자세에 둡니다. 고정 정점 하나하나가 서술자의 로컬 위치를 이 자세로 옮긴 곳에 놓입니다. 나머지 정점은 구속을 따라 끌려옵니다.
          * @details 천을 단 오브젝트가 움직일 때 프레임마다 부른다(유니티 Cloth 가 트랜스폼을 따르는 것과 같다). 자는 바디는 깨운다.
          */
         virtual void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) = 0;
         /**
-         * @brief 스킨 구속 정점(`PhysicsSoftBodyDesc::_skinnedVertices`)이 따를 뼈 자세를 줍니다. @p jointWorlds 는 뼈마다 월드 행렬이고 `_inverseBinds` 와 같은 순서 · 수입니다.
+         * @brief 스킨 구속 정점(`PhysicsSoftBodyDesc::_listSkinnedVertex`)이 따를 뼈 자세를 줍니다. @p listJointWorld 는 뼈마다 월드 행렬이고 `_listInverseBind` 와 같은 순서 · 수입니다.
          * @details 다음 스텝이 정점을 스킨 위치(뼈 가중 합)에서 정점마다의 최대 거리 안으로 끌어당긴다.
          *          @p bHardSkinAll 이면 모든 스킨 정점을 스킨 위치에 바로 둔다(순간이동 · 처음 프레임). 수가 다르면 오류를 남기고 아무것도 하지 않는다. 자는 바디는 깨운다.
          */
-        virtual void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& jointWorlds, bool bHardSkinAll ) = 0;
+        virtual void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) = 0;
         /**
          * @brief 스텝마다 구속을 푸는 반복 수를 바꿉니다(천 LOD). 1 이상이어야 합니다. 0 이거나 무효 핸들이면 오류를 남기고 아무것도 하지 않습니다.
          * @details 정점 · 구속은 그대로 두고 다음 스텝부터 반복 수만 바뀐다. 다시 만들지 않으므로 튀지 않는다.

@@ -24,13 +24,13 @@ namespace sw
 
     vector<GPUTransparentSortKey>& GPUTransparentSorter::resizeKeys( size_t count )
     {
-        _keys.resize( count );
-        return _keys;
+        _listKey.resize( count );
+        return _listKey;
     }
 
-    void GPUTransparentSorter::sortKeys( vector<uint32>& outCandidateIndices )
+    void GPUTransparentSorter::sortKeys( vector<uint32>& outListCandidateIndex )
     {
-        const size_t transparentCount = _keys.size();
+        const size_t transparentCount = _listKey.size();
         // 레이어 키, 먼 것, 후보 인덱스 순서다. 정렬이 결정적이어야 "순서가 그대로" 판정이 흔들리지 않는다.
         const auto isFartherFirst = &GPUTransparentSorter::isDrawnBefore;
 
@@ -43,128 +43,128 @@ namespace sw
         size_t       moveCount  = 0;
         for ( size_t sortIndex = 1; sortIndex < transparentCount && moveCount <= moveBudget; ++sortIndex )
         {
-            if ( isFartherFirst( _keys[sortIndex], _keys[sortIndex - 1] ) == false )
+            if ( isFartherFirst( _listKey[sortIndex], _listKey[sortIndex - 1] ) == false )
                 continue;
-            const GPUTransparentSortKey key         = _keys[sortIndex];
+            const GPUTransparentSortKey key         = _listKey[sortIndex];
             size_t                      insertIndex = sortIndex;
             do
             {
-                _keys[insertIndex] = _keys[insertIndex - 1];
+                _listKey[insertIndex] = _listKey[insertIndex - 1];
                 --insertIndex;
-            } while ( insertIndex > 0 && isFartherFirst( key, _keys[insertIndex - 1] ) );
-            _keys[insertIndex] = key;
+            } while ( insertIndex > 0 && isFartherFirst( key, _listKey[insertIndex - 1] ) );
+            _listKey[insertIndex] = key;
             moveCount += sortIndex - insertIndex;
         }
         if ( moveCount > moveBudget )
-            VectorUtil::sort( _keys, isFartherFirst );
+            VectorUtil::sort( _listKey, isFartherFirst );
         for ( size_t sortIndex = 0; sortIndex < transparentCount; ++sortIndex )
         {
-            outCandidateIndices[sortIndex] = _keys[sortIndex]._candidateIndex;
+            outListCandidateIndex[sortIndex] = _listKey[sortIndex]._candidateIndex;
         }
     }
 
     vector<GPUTransparentSortKey>& GPUTransparentSorter::resizeViewKeys( size_t count )
     {
-        _viewKeys.resize( count );
-        return _viewKeys;
+        _listViewKey.resize( count );
+        return _listViewKey;
     }
 
-    void GPUTransparentSorter::placeParticles( vector_reference<const GPUTransparentSortKey> batchHeadKeys,
-                                               vector_reference<const GPUTransparentSortKey> particleKeys, vector<GPUTransparentParticleSlot>& outSlots )
+    void GPUTransparentSorter::placeParticles( vector_reference<const GPUTransparentSortKey> listBatchHeadKey,
+                                               vector_reference<const GPUTransparentSortKey> listParticleKey, vector<GPUTransparentParticleSlot>& outListSlot )
     {
         // 두 목록이 같은 순서로 정렬돼 있으므로 한 번 같이 걷는다(병합). 배치는 첫 인스턴스의 키로만 본다 — 배치 안을 가르지 않는다.
-        outSlots.clear();
-        outSlots.reserve( particleKeys.size() );
+        outListSlot.clear();
+        outListSlot.reserve( listParticleKey.size() );
         uint32       position   = 0;
-        const uint32 batchCount = static_cast<uint32>( batchHeadKeys.size() );
-        for ( const GPUTransparentSortKey& particleKey : particleKeys )
+        const uint32 batchCount = static_cast<uint32>( listBatchHeadKey.size() );
+        for ( const GPUTransparentSortKey& particleKey : listParticleKey )
         {
-            while ( position < batchCount && isBatchDrawnBeforeParticle( batchHeadKeys[position], particleKey ) )
+            while ( position < batchCount && isBatchDrawnBeforeParticle( listBatchHeadKey[position], particleKey ) )
             {
                 ++position;
             }
-            GPUTransparentParticleSlot& slot = outSlots.emplace_back();
+            GPUTransparentParticleSlot& slot = outListSlot.emplace_back();
             slot._particleBatchIndex         = particleKey._candidateIndex;
             slot._drawPosition               = position;
         }
     }
 
-    GPUViewTransparentOrder GPUTransparentSorter::updateViewOrder( uint64 viewID, uint32 tailBase, vector_reference<const GPUMeshBatch> batches,
-                                                                   vector_reference<const GPUTransparentSortKey> particleKeys )
+    GPUViewTransparentOrder GPUTransparentSorter::updateViewOrder( uint64 viewID, uint32 tailBase, vector_reference<const GPUMeshBatch> listBatch,
+                                                                   vector_reference<const GPUTransparentSortKey> listParticleKey )
     {
-        const uint32 tailCount = static_cast<uint32>( _viewKeys.size() );
+        const uint32 tailCount = static_cast<uint32>( _listViewKey.size() );
         // 1) 이 뷰의 시점으로 꼬리 전체를 정렬한다. 같은 깊이는 주 순서(꼬리 번호)로 가른다. 전순서라 결정적이다.
-        VectorUtil::sort( _viewKeys, &GPUTransparentSorter::isDrawnBefore );
+        VectorUtil::sort( _listViewKey, &GPUTransparentSorter::isDrawnBefore );
 
         GPUViewTransparentOrder order;
-        order._viewID                    = viewID;
-        order._tailBase                  = tailBase;
-        shared_ptr<vector<uint32>> ranks = _rankPool.allocate(); // 렌더 스레드가 놓은 배열을 다시 쓴다(뷰마다 · 프레임마다 새로 잡지 않는다)
-        ranks->resize( tailCount );
+        order._viewID                       = viewID;
+        order._tailBase                     = tailBase;
+        shared_ptr<vector<uint32>> listRank = _rankPool.allocate(); // 렌더 스레드가 놓은 배열을 다시 쓴다(뷰마다 · 프레임마다 새로 잡지 않는다)
+        listRank->resize( tailCount );
         for ( uint32 rank = 0; rank < tailCount; ++rank )
         {
-            ( *ranks )[_viewKeys[rank]._candidateIndex] = rank;
+            ( *listRank )[_listViewKey[rank]._candidateIndex] = rank;
         }
 
         // 2) 배치마다 가장 먼저 그릴 인스턴스의 rank. 배치 안의 순서는 GPU 정렬(컬링) 또는 RT 의 computeViewTailSlots(컬링 없음)가 정한다.
-        vector<uint32>& batchFirstRanks = _viewBatchFirstRanks;
-        batchFirstRanks.assign( batches.size(), MathUtil::kMaxUInt32 );
-        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( batches.size() ); ++batchIndex )
+        vector<uint32>& listBatchFirstRank = _listViewBatchFirstRank;
+        listBatchFirstRank.assign( listBatch.size(), MathUtil::kMaxUInt32 );
+        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
             uint32 begin = 0;
             uint32 end   = 0;
-            if ( GPUTransparentSorterInternal::tryGetTailRange( batches[batchIndex], tailBase, tailCount, begin, end ) == false )
+            if ( GPUTransparentSorterInternal::tryGetTailRange( listBatch[batchIndex], tailBase, tailCount, begin, end ) == false )
                 continue;
             for ( uint32 tailIndex = begin; tailIndex < end; ++tailIndex )
             {
-                batchFirstRanks[batchIndex] = MathUtil::min( batchFirstRanks[batchIndex], ( *ranks )[tailIndex] );
+                listBatchFirstRank[batchIndex] = MathUtil::min( listBatchFirstRank[batchIndex], ( *listRank )[tailIndex] );
             }
         }
-        order._batchOrders.resize( batches.size() );
-        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( batches.size() ); ++batchIndex )
+        order._listBatchOrder.resize( listBatch.size() );
+        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
-            order._batchOrders[batchIndex] = batchIndex;
+            order._listBatchOrder[batchIndex] = batchIndex;
         }
-        VectorUtil::sort<SortStability::Stable>( order._batchOrders, [&batchFirstRanks]( uint32 batchA, uint32 batchB )
-        { return batchFirstRanks[batchA] < batchFirstRanks[batchB]; } );
+        VectorUtil::sort<SortStability::Stable>( order._listBatchOrder, [&listBatchFirstRank]( uint32 batchA, uint32 batchB )
+        { return listBatchFirstRank[batchA] < listBatchFirstRank[batchB]; } );
 
         // 3) 입자 자리 — 배치 순서마다 가장 먼저 그리는 인스턴스의 키(정렬된 꼬리 키의 그 순번)와 비교한다. 꼬리 밖 배치는 키가 없어 모든 입자 뒤다.
-        if ( particleKeys.empty() == false )
+        if ( listParticleKey.empty() == false )
         {
-            _viewBatchHeadKeys.resize( order._batchOrders.size() );
-            for ( size_t position = 0; position < order._batchOrders.size(); ++position )
+            _listViewBatchHeadKey.resize( order._listBatchOrder.size() );
+            for ( size_t position = 0; position < order._listBatchOrder.size(); ++position )
             {
-                const uint32 firstRank = batchFirstRanks[order._batchOrders[position]];
+                const uint32 firstRank = listBatchFirstRank[order._listBatchOrder[position]];
                 if ( firstRank < tailCount )
                 {
-                    _viewBatchHeadKeys[position] = _viewKeys[firstRank];
+                    _listViewBatchHeadKey[position] = _listViewKey[firstRank];
                     continue;
                 }
-                _viewBatchHeadKeys[position] = makeNoBatchHeadKey();
+                _listViewBatchHeadKey[position] = makeNoBatchHeadKey();
             }
-            placeParticles( vector_reference<const GPUTransparentSortKey>( _viewBatchHeadKeys ), particleKeys, order._particleSlots );
+            placeParticles( vector_reference<const GPUTransparentSortKey>( _listViewBatchHeadKey ), listParticleKey, order._listParticleSlot );
         }
-        order._pRanks = std::move( ranks );
+        order._pListRank = std::move( listRank );
         return order;
     }
 
-    void GPUTransparentSorter::computeViewTailSlots( vector_reference<const uint32> ranks, uint32 tailBase, vector_reference<const GPUMeshBatch> batches, vector<uint32>& outTailSlots )
+    void GPUTransparentSorter::computeViewTailSlots( vector_reference<const uint32> listRank, uint32 tailBase, vector_reference<const GPUMeshBatch> listBatch, vector<uint32>& outListTailSlot )
     {
-        const uint32 tailCount = static_cast<uint32>( ranks.size() );
-        outTailSlots.resize( tailCount );
+        const uint32 tailCount = static_cast<uint32>( listRank.size() );
+        outListTailSlot.resize( tailCount );
         for ( uint32 tailIndex = 0; tailIndex < tailCount; ++tailIndex )
         {
-            outTailSlots[tailIndex] = tailBase + tailIndex;
+            outListTailSlot[tailIndex] = tailBase + tailIndex;
         }
-        for ( const GPUMeshBatch& batch : batches )
+        for ( const GPUMeshBatch& batch : listBatch )
         {
             uint32 begin = 0;
             uint32 end   = 0;
             if ( GPUTransparentSorterInternal::tryGetTailRange( batch, tailBase, tailCount, begin, end ) == false )
                 continue;
-            VectorUtil::sortRange( outTailSlots.begin() + begin, outTailSlots.begin() + end,
-                                   [&ranks, tailBase]( uint32 slotA, uint32 slotB )
-            { return ranks[slotA - tailBase] < ranks[slotB - tailBase]; } );
+            VectorUtil::sortRange( outListTailSlot.begin() + begin, outListTailSlot.begin() + end,
+                                   [&listRank, tailBase]( uint32 slotA, uint32 slotB )
+            { return listRank[slotA - tailBase] < listRank[slotB - tailBase]; } );
         }
     }
 } // namespace sw

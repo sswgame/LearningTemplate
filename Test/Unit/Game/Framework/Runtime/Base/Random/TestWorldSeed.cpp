@@ -44,9 +44,9 @@ SW_TEST_CASE( WorldSeedTest, OnlyTheServerWorldHidesItsSeed )
 SW_TEST_CASE( WorldSeedTest, SinkReceivesOnlyDrawnServerSeeds )
 {
     constexpr uint32            kFixedSeed = 7u;
-    vector<uint32>              receivedList;
-    const WorldSeedSink         sink{ SW_DELEGATE_LAMBDA( WorldSeedSink::DrawnDelegate, [&receivedList]( uint32 seed )
-            { receivedList.push_back( seed ); } ) };
+    vector<uint32>              listReceived;
+    const WorldSeedSink         sink{ SW_DELEGATE_LAMBDA( WorldSeedSink::DrawnDelegate, [&listReceived]( uint32 seed )
+            { listReceived.push_back( seed ); } ) };
     SubsystemCollection         scope;
     const game::ScopedGameScope scoped{ scope };
     SW_REQUIRE_TRUE( scope.registerBorrowed( &sink ) );
@@ -54,11 +54,11 @@ SW_TEST_CASE( WorldSeedTest, SinkReceivesOnlyDrawnServerSeeds )
     GameObjectManager     manager;
     const SceneComponent& component = *manager.createGameObject( hashed_string( "Seed" ) )->addComponent<SceneComponent>();
     SW_EXPECT_EQUAL( kFixedSeed, WorldSeed::makeForWorld( component, kFixedSeed ).getValue() );
-    SW_EXPECT_TRUE( receivedList.empty() );
+    SW_EXPECT_TRUE( listReceived.empty() );
     SceneNetLinkTestBinding server{ manager, NetPeerRole::Server };
     const uint32            seed = WorldSeed::makeForWorld( component, kFixedSeed ).getValue();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, receivedList.size() );
-    SW_EXPECT_EQUAL( seed, receivedList[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
+    SW_EXPECT_EQUAL( seed, listReceived[0] );
 }
 
 SW_TEST_FILE_END()

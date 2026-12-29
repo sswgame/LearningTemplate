@@ -52,12 +52,12 @@ namespace
             add( "hand", kArm, float3{ 0.0f, 0.3f, 0.0f } );
         }
 
-        /** @brief 레퍼런스 포즈에서 @p bones 에 마디 비율 @p scale 을 건 포즈입니다(본 비율이 마디를 늘인 몸). */
-        Pose makeScaled( const vector<uint32>& bones, float32 scale ) const
+        /** @brief 레퍼런스 포즈에서 @p listBone 에 마디 비율 @p scale 을 건 포즈입니다(본 비율이 마디를 늘인 몸). */
+        Pose makeScaled( const vector<uint32>& listBone, float32 scale ) const
         {
             Pose pose;
             pose.setToReference( _skeleton );
-            for ( const uint32 bone : bones )
+            for ( const uint32 bone : listBone )
             {
                 pose.setSegmentScale( bone, float3{ scale, scale, scale } );
             }
@@ -66,9 +66,9 @@ namespace
 
         float32 ratio( const Pose& pose, const utf8* pLeftFoot = "foot.l", const utf8* pRightFoot = "foot.r" ) const
         {
-            vector<float4x4> models;
-            pose.computeModelSpace( _skeleton.getParentIndices(), models );
-            return LocomotionSpeedUtil::computeLegLengthRatio( _skeleton, pose, models, hashed_string( pLeftFoot ), hashed_string( pRightFoot ) );
+            vector<float4x4> listModel;
+            pose.computeModelSpace( _skeleton.getParentIndices(), listModel );
+            return LocomotionSpeedUtil::computeLegLengthRatio( _skeleton, pose, listModel, hashed_string( pLeftFoot ), hashed_string( pRightFoot ) );
         }
     };
 } // namespace

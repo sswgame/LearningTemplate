@@ -43,13 +43,13 @@ namespace sw
         IItemCollector* const pBag = IItemCollector::findForTarget( getOwner() );
         if ( pBag == nullptr || pBag->receiveItem( pDef->_rewardItem, pDef->_rewardCount ) != ItemGrantResult::Granted )
             return false;
-        _claimedList.push_back( achievementID );
+        _listClaimed.push_back( achievementID );
         return true;
     }
 
     bool AchievementRewardComponent::hasClaimedReward( const hashed_string& achievementID ) const
     {
-        return VectorUtil::contains( _claimedList, achievementID );
+        return VectorUtil::contains( _listClaimed, achievementID );
     }
 
     void AchievementRewardComponent::serializeState( StateIO& io )

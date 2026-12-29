@@ -15,7 +15,7 @@ namespace sw
     {
         if ( bExtended )
         {
-            static const map<uint32, Key> s_extendedScanCodeKeyMap{
+            static const map<uint32, Key> s_mapExtendedScanCodeKey{
                 {0x1C,  Key::NumpadEnter},
                 {0x1D, Key::RightControl},
                 {0x38,     Key::RightAlt},
@@ -32,12 +32,12 @@ namespace sw
                 {0x5B,    Key::LeftSuper},
                 {0x5C,   Key::RightSuper},
             };
-            const auto iterExtended = s_extendedScanCodeKeyMap.find( scanCode );
-            if ( iterExtended != s_extendedScanCodeKeyMap.end() )
+            const auto iterExtended = s_mapExtendedScanCodeKey.find( scanCode );
+            if ( iterExtended != s_mapExtendedScanCodeKey.end() )
                 return iterExtended->second;
         }
 
-        static const map<uint32, Key> s_scanCodeKeyMap{
+        static const map<uint32, Key> s_mapScanCodeKey{
             {0x01,      Key::Escape},
             {0x02,      Key::Digit1},
             {0x03,      Key::Digit2},
@@ -97,8 +97,8 @@ namespace sw
             {0x57,         Key::F11},
             {0x58,         Key::F12},
         };
-        const auto iter = s_scanCodeKeyMap.find( scanCode );
-        return iter != s_scanCodeKeyMap.end() ? iter->second : Key::Unknown;
+        const auto iter = s_mapScanCodeKey.find( scanCode );
+        return iter != s_mapScanCodeKey.end() ? iter->second : Key::Unknown;
     }
 
     Key InputKeyTable::mapAndroidKeyCode( int32 keyCode )
@@ -121,7 +121,7 @@ namespace sw
             Key   _key;
         };
         // 뒤로 가기(Back)는 Escape 다 — 일시 정지 메뉴 · 화면 닫기가 같은 액션을 받는다(언리얼 Android 의 Back → Escape 와 같다, 기억).
-        static constexpr CodeKey kCodes[] = {
+        static constexpr CodeKey kArrCode[] = {
             {      AndroidKeyCode::kBack,       Key::Escape},
             {    AndroidKeyCode::kEscape,       Key::Escape},
             {       AndroidKeyCode::kTab,          Key::Tab},
@@ -145,7 +145,7 @@ namespace sw
             {    AndroidKeyCode::kPeriod,       Key::Period},
             {     AndroidKeyCode::kSlash,        Key::Slash},
         };
-        for ( const CodeKey& entry : kCodes )
+        for ( const CodeKey& entry : kArrCode )
         {
             if ( entry._code == keyCode )
                 return entry._key;
@@ -160,7 +160,7 @@ namespace sw
             int32         _code;
             GamepadButton _button;
         };
-        static constexpr CodeButton kCodes[] = {
+        static constexpr CodeButton kArrCode[] = {
             {     AndroidKeyCode::kButtonA,             GamepadButton::A},
             {     AndroidKeyCode::kButtonB,             GamepadButton::B},
             {     AndroidKeyCode::kButtonX,             GamepadButton::X},
@@ -176,7 +176,7 @@ namespace sw
             {    AndroidKeyCode::kDPadLeft,      GamepadButton::DPadLeft},
             {   AndroidKeyCode::kDPadRight,     GamepadButton::DPadRight},
         };
-        for ( const CodeButton& entry : kCodes )
+        for ( const CodeButton& entry : kArrCode )
         {
             if ( entry._code == keyCode )
                 return entry._button;
@@ -191,7 +191,7 @@ namespace sw
             const utf8* _pDomCode;
             const utf8* _pKeyName;
         };
-        static constexpr CodeName kCodeNames[] = {
+        static constexpr CodeName kArrCodeName[] = {
             {   "ArrowLeft",         "Left"},
             {  "ArrowRight",        "Right"},
             {     "ArrowUp",           "Up"},
@@ -212,7 +212,7 @@ namespace sw
         };
         if ( domCode.empty() )
             return Key::Unknown;
-        for ( const CodeName& entry : kCodeNames )
+        for ( const CodeName& entry : kArrCodeName )
         {
             if ( domCode == entry._pDomCode )
                 return findKeyByName( entry._pKeyName );

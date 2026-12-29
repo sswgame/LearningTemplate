@@ -52,10 +52,10 @@ namespace sw
     using ServiceTTLTimeFunction = bool ( * )( const ServiceRecord& record, UnixMilliseconds& outTime );
 
     /**
-     * @brief 지울 레코드 @p erasedList 와 같은 트랜잭션에 넣을 쓰기를 @p inoutTransaction 에 붙입니다. Ok 가 아니면 쓸기가 그 결과로 멈추고 아무것도 지우지 않습니다.
+     * @brief 지울 레코드 @p listErased 와 같은 트랜잭션에 넣을 쓰기를 @p inoutTransaction 에 붙입니다. Ok 가 아니면 쓸기가 그 결과로 멈추고 아무것도 지우지 않습니다.
      * @details 붙인 쓰기가 많아 트랜잭션 상한을 넘으면 쓸기가 지울 묶음을 반으로 나눠 다시 부른다. 레코드 하나와 그 쓰기는 상한 안이어야 한다.
      */
-    using ServiceTTLStageFunction = ServiceStoreResult ( * )( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& erasedList, ServiceTransaction& inoutTransaction );
+    using ServiceTTLStageFunction = ServiceStoreResult ( * )( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction );
 
     /**
      * @class IServiceTTLBackfillSource
@@ -134,9 +134,9 @@ namespace sw
         template <typename TVisitor>
         static void visitDue( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass, TVisitor&& visitor )
         {
-            vector<ServiceRecord> dueList;
-            readDuePage( connection, indexTable, now, maxCount, inoutPass, dueList );
-            for ( const ServiceRecord& index : dueList )
+            vector<ServiceRecord> listDue;
+            readDuePage( connection, indexTable, now, maxCount, inoutPass, listDue );
+            for ( const ServiceRecord& index : listDue )
             {
                 UnixMilliseconds time{};
                 string_view      target;
@@ -155,17 +155,17 @@ namespace sw
         }
 
     private:
-        /** @brief `visitDue` 의 묶음 하나를 읽습니다. 기한이 된 줄만 @p outDueList 에 붙이고 @p inoutPass 의 커서를 옮깁니다. 읽지 못하면 바퀴를 끝내고 남긴 것으로 셉니다. */
+        /** @brief `visitDue` 의 묶음 하나를 읽습니다. 기한이 된 줄만 @p outListDue 에 붙이고 @p inoutPass 의 커서를 옮깁니다. 읽지 못하면 바퀴를 끝내고 남긴 것으로 셉니다. */
         static void readDuePage( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass,
-                                 vector<ServiceRecord>& outDueList );
+                                 vector<ServiceRecord>& outListDue );
         /** @brief 색인 없는 기존 레코드에 색인 줄을 넣습니다(`ServiceBackfillRecord`). 이번 회차에 @p maxScanCount 개까지 훑고, 한 회차에 바퀴 하나를 넘지 않는다. */
         [[nodiscard]] static ServiceStoreResult backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                                   ServiceTTLSweepReport& inoutReport );
         [[nodiscard]] static ServiceStoreResult sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
                                                                int32 maxDeleteCount, ServiceTTLSweepReport& outReport );
-        /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p bOutEntryDone 이 false 입니다. */
+        /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p outbEntryDone 이 false 입니다. */
         [[nodiscard]] static ServiceStoreResult expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                                     string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& bOutEntryDone );
+                                                                     string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone );
     };
 
     /** @brief 쓸기 한 번의 결과입니다. */

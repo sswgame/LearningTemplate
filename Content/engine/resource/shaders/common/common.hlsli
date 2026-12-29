@@ -418,7 +418,7 @@ struct VertexInput
     SW_VK_LOCATION( SW_VERTEX_LOCATION_COLOR )
     float4 _color : COLOR;
     // xyz 탄젠트 · w 의 부호가 바이탄젠트 부호 — 바이탄젠트 = cross( normal, tangent.xyz ) * CommonMath::computeBitangentSign( tangent.w ) (glTF · MikkTSpace 규약,
-    // C++ MeshVertex::_tangents). w 의 크기는 이음매 표시다(kSeamTangentThreshold) — 곱하지 않고 부호로만 쓴다.
+    // C++ MeshVertex::_arrTangent). w 의 크기는 이음매 표시다(kSeamTangentThreshold) — 곱하지 않고 부호로만 쓴다.
     SW_VK_LOCATION( SW_VERTEX_LOCATION_TANGENT )
     float4 _tangent : TANGENT;
 };

@@ -45,9 +45,9 @@ namespace sw
     public:
         ListenMode();
 
-        /** @brief 한 걸음 듣습니다. 누르고 있지 않으면 집중이 풀립니다. 집중이 찼으면 들리는 대상 id 를 @p outIDs 에 담습니다. */
-        void update( const ListenModeRules& rules, GameSeconds deltaTime, bool bHeld, const float3& listener, const vector<ListenModeSource>& sources,
-                     vector<uint32>& outIDs );
+        /** @brief 한 걸음 듣습니다. 누르고 있지 않으면 집중이 풀립니다. 집중이 찼으면 들리는 대상 id 를 @p outListID 에 담습니다. */
+        void update( const ListenModeRules& rules, GameSeconds deltaTime, bool bHeld, const float3& listener, const vector<ListenModeSource>& listSource,
+                     vector<uint32>& outListID );
         /** @brief 집중이 차서 보이는 중이면 true 입니다. */
         bool isFocused() const { return _bFocused != SW_FALSE; }
 

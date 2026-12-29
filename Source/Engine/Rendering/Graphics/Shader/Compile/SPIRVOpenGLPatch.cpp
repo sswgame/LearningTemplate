@@ -17,10 +17,10 @@ namespace sw
             /** @brief 디버그 이름 절까지(능력 · 확장 · 메모리 모델 · 진입점 · 실행 모드 · 소스 · 이름)의 명령이면 true 입니다 — 그 뒤가 장식 · 타입 절이다. */
             static bool isPreambleOpcode( SPIRVOp opcode )
             {
-                constexpr SPIRVOp preambles[] = { SPIRVOp::SourceContinued, SPIRVOp::Source, SPIRVOp::SourceExtension, SPIRVOp::Name, SPIRVOp::MemberName,
-                                                  SPIRVOp::String, SPIRVOp::Extension, SPIRVOp::ExtInstImport, SPIRVOp::MemoryModel, SPIRVOp::EntryPoint,
-                                                  SPIRVOp::ExecutionMode, SPIRVOp::Capability, SPIRVOp::ModuleProcessed, SPIRVOp::ExecutionModeID };
-                return VectorUtil::contains( preambles, opcode );
+                constexpr SPIRVOp arrPreamble[] = { SPIRVOp::SourceContinued, SPIRVOp::Source, SPIRVOp::SourceExtension, SPIRVOp::Name, SPIRVOp::MemberName,
+                                                    SPIRVOp::String, SPIRVOp::Extension, SPIRVOp::ExtInstImport, SPIRVOp::MemoryModel, SPIRVOp::EntryPoint,
+                                                    SPIRVOp::ExecutionMode, SPIRVOp::Capability, SPIRVOp::ModuleProcessed, SPIRVOp::ExecutionModeID };
+                return VectorUtil::contains( arrPreamble, opcode );
             }
         };
     } // namespace
@@ -69,43 +69,43 @@ namespace sw
     void SPIRVOpenGLPatch::nameStructMembers( vector<uint8>& inoutBytecode )
     {
         const uint32* const          pWord = reinterpret_cast<const uint32*>( inoutBytecode.data() );
-        vector<pair<uint32, uint32>> structs;  // (구조체 번호, 멤버 수)
-        unordered_set<uint64>        namedSet; // (구조체 번호 << 32) | 멤버
+        vector<pair<uint32, uint32>> listStruct;  // (구조체 번호, 멤버 수)
+        unordered_set<uint64>        uniqueNamed; // (구조체 번호 << 32) | 멤버
         size_t                       insertAt = 0;
         const bool                   bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( inoutBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
         {
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
                 insertAt = static_cast<size_t>( pInst - pWord );
             if ( opcode == SPIRVOp::TypeStruct && length >= 2 )
-                structs.emplace_back( pInst[1], length - 2u );
+                listStruct.emplace_back( pInst[1], length - 2u );
             if ( opcode == SPIRVOp::MemberName && length >= 4 )
-                namedSet.insert( ( static_cast<uint64>( pInst[1] ) << 32 ) | pInst[2] );
+                uniqueNamed.insert( ( static_cast<uint64>( pInst[1] ) << 32 ) | pInst[2] );
         } );
         if ( bWhole == false )
             return; // 깨진 모듈은 건드리지 않는다
-        vector<uint32> inserts;
-        for ( const auto& [structID, memberCount] : structs )
+        vector<uint32> listInsert;
+        for ( const auto& [structID, memberCount] : listStruct )
         {
             for ( uint32 member = 0; member < memberCount; ++member )
             {
-                if ( namedSet.count( ( static_cast<uint64>( structID ) << 32 ) | member ) != 0 )
+                if ( uniqueNamed.count( ( static_cast<uint64>( structID ) << 32 ) | member ) != 0 )
                     continue;
                 // 문자열은 널로 끝나고 단어 경계까지 0 으로 채운다(SPIR-V 리터럴 문자열).
                 fixed_string<constant::buffer::kMax16> name;
                 formatstring( name, "_m%#", member );
                 const uint32   stringWords = static_cast<uint32>( name.size() / 4u + 1u );
                 const uint32   length      = 3u + stringWords;
-                vector<uint32> strings( stringWords, 0u );
-                Memory::copy( strings.data(), name.data(), name.size() );
-                inserts.push_back( ( length << 16 ) | static_cast<uint32>( SPIRVOp::MemberName ) );
-                inserts.push_back( structID );
-                inserts.push_back( member );
-                inserts.insert( inserts.end(), strings.begin(), strings.end() );
+                vector<uint32> listString( stringWords, 0u );
+                Memory::copy( listString.data(), name.data(), name.size() );
+                listInsert.push_back( ( length << 16 ) | static_cast<uint32>( SPIRVOp::MemberName ) );
+                listInsert.push_back( structID );
+                listInsert.push_back( member );
+                listInsert.insert( listInsert.end(), listString.begin(), listString.end() );
             }
         }
-        if ( inserts.empty() || insertAt == 0 )
+        if ( listInsert.empty() || insertAt == 0 )
             return;
-        const uint8* pInsert = reinterpret_cast<const uint8*>( inserts.data() );
-        inoutBytecode.insert( inoutBytecode.begin() + static_cast<std::ptrdiff_t>( insertAt * 4u ), pInsert, pInsert + inserts.size() * 4u );
+        const uint8* pInsert = reinterpret_cast<const uint8*>( listInsert.data() );
+        inoutBytecode.insert( inoutBytecode.begin() + static_cast<std::ptrdiff_t>( insertAt * 4u ), pInsert, pInsert + listInsert.size() * 4u );
     }
 } // namespace sw

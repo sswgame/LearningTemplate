@@ -32,12 +32,12 @@ namespace sw
         }
         SW_LOG_INFO_ID( "PackEngineSettings.LoadedTitle", "Loaded <%#> of %# (title '%#')", PackEngineSettings::kElementName, packRoot.c_str(), _settings->_windowTitle.c_str() );
         // 덮어쓰기 층 · 경로 교체는 게임 데이터를 읽기 전에 선다(이 단계 뒤에 서는 창 · 사용자 설정 · UI · 게임이 읽는다). 틀리면 대신 쓸 것이 없으므로 기동을 멈춘다.
-        vector<string> layerRoots;
-        for ( const DataPath& root : _settings->_assetLayers )
+        vector<string> listLayerRoot;
+        for ( const DataPath& root : _settings->_listAssetLayer )
         {
-            layerRoots.push_back( root.get() );
+            listLayerRoot.push_back( root.get() );
         }
-        if ( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( layerRoots ) == false )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( listLayerRoot ) == false )
             return SubsystemInitResult::Failed;
         AssetRemap::clear();
         if ( _settings->_assetRemap.isSet() && AssetRemap::loadFromAsset( AssetID{ _settings->_assetRemap.get() } ) == false )
@@ -48,8 +48,8 @@ namespace sw
     span<const utf8* const> PackEngineSettingsSubsystem::getSubsystemDependencies() const
     {
         // 팩 루트는 Config 서브시스템(GameConfig)이, 팩 마운트는 AssetManager 가 한다.
-        static constexpr const utf8* kDependencies[] = { ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName };
+        return kArrDependency;
     }
 
     // 활성 팩의 `<Engine>` 요소(창 제목 · 스키마 · UI 규칙) — 팩을 마운트한 뒤에 읽는다. 창 · 사용자 설정 · 글꼴 · UI 가 이 뒤에 선다.

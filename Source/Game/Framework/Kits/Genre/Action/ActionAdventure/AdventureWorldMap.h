@@ -90,11 +90,11 @@ namespace sw
         REFLECT_BODY( DevOnly );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureWorldMap>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".worldmap.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AdventureWorldMap.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "AdventureWorldMap", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AdventureWorldMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AdventureWorldMap();
 
@@ -132,8 +132,8 @@ namespace sw
 
     private:
         GameCatalog<AdventureLandmarkDef> _catalog;
-        vector<uint8>                     _activatedList; ///< 탑이면 깨웠는지, 사당이면 찾았는지(카탈로그 순서)
-        vector<uint8>                     _completedList; ///< 사당을 마쳤는지
+        vector<uint8>                     _listActivated; ///< 탑이면 깨웠는지, 사당이면 찾았는지(카탈로그 순서)
+        vector<uint8>                     _listCompleted; ///< 사당을 마쳤는지
         int32                             _orbCount;
         PROPERTY( Transient )
         AdventureWorldRootDef _rootDef;

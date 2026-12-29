@@ -87,9 +87,9 @@ namespace sw::editor
             /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
             static const vector<EnumeratorInfo>& getNodeTypes()
             {
-                static const vector<EnumeratorInfo> s_emptyList;
+                static const vector<EnumeratorInfo> s_listEmpty;
                 const EnumInfo* const               pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
-                return pInfo != nullptr ? pInfo->_enumerators : s_emptyList;
+                return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
             }
         };
     } // namespace
@@ -100,10 +100,10 @@ namespace sw::editor
         : EditorGraphDocumentPanelBase{ EditorAssetType{ EditorAssetTypeIDs::kData }, "Move Behavior Tree Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus,
                                         BehaviorTreePanelInternal::kInitialSize }
         , _model{}
-        , _issues{}
-        , _placements{}
-        , _preorders{}
-        , _taskNames{}
+        , _listIssue{}
+        , _listPlacement{}
+        , _listPreorder{}
+        , _listTaskName{}
         , _grid{}
         , _statusText{}
         , _listGeneration{ 0 } // 모델의 세대는 1 부터라 첫 그리기에 모은다
@@ -143,9 +143,9 @@ namespace sw::editor
         const optional<DiskPath> diskPath = getDocumentDiskPath(); // 읽은 그 자리
         if ( diskPath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
-        _model.collectNodeIssues( _issues );
-        if ( _issues.empty() == false )
-            SW_LOG_WARNING_ID( "BehaviorTreePanel.SavingBehaviorTreeProblems", "Saving behavior tree '%#' with %# problems - the game will not load it until they are fixed", path.c_str(), _issues.size() );
+        _model.collectNodeIssues( _listIssue );
+        if ( _listIssue.empty() == false )
+            SW_LOG_WARNING_ID( "BehaviorTreePanel.SavingBehaviorTreeProblems", "Saving behavior tree '%#' with %# problems - the game will not load it until they are fixed", path.c_str(), _listIssue.size() );
         const expected<string> saveText = _model.makeSaveText(); // 변형(`_base`)은 부모와의 차이로 쓴다
         if ( saveText.has_value() == false )
         {
@@ -167,7 +167,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould3", "Behavior tree file '%#' could not be written", diskPath->c_str() );
             return false;
         }
-        _statusText = _issues.empty() ? SW_LOCKEY( "EdPlugin", "BTreeSaved" ) : SW_LOCKEY( "EdPlugin", "BTreeSavedWithProblems" );
+        _statusText = _listIssue.empty() ? SW_LOCKEY( "EdPlugin", "BTreeSaved" ) : SW_LOCKEY( "EdPlugin", "BTreeSavedWithProblems" );
         return true;
     }
 
@@ -213,15 +213,15 @@ namespace sw::editor
         // 모델 세대가 같으면 세 목록이 그대로다 — 깊이 우선 번호는 노드마다 선형 탐색을 하고 문제 목록은 글을 복사하므로 프레임마다 모으지 않는다.
         if ( _model.getGeneration() != _listGeneration )
         {
-            _model.collectNodeIssues( _issues );
-            _model.collectPreorder( _preorders );
-            vector<EditorGraphNodeIssue> nodeIssues;
-            for ( const EditorGraphNodeIssue& issue : _issues )
+            _model.collectNodeIssues( _listIssue );
+            _model.collectPreorder( _listPreorder );
+            vector<EditorGraphNodeIssue> listNodeIssue;
+            for ( const EditorGraphNodeIssue& issue : _listIssue )
             {
                 if ( issue._nodeID != 0 ) // 0 은 트리 전체의 문제라 노드 위에 그리지 않는다
-                    nodeIssues.push_back( issue );
+                    listNodeIssue.push_back( issue );
             }
-            _nodeGraph.setNodeIssues( std::move( nodeIssues ) );
+            _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
             _listGeneration = _model.getGeneration();
         }
         drawCanvasArea();
@@ -268,7 +268,7 @@ namespace sw::editor
                     }
                 }
                 ImGui::SameLine();
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesProblems", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _model.getNodeCount() ) ).addInteger( "issueCount", static_cast<int64>( _issues.size() ) ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesProblems", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _model.getNodeCount() ) ).addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
             }
             if ( _statusText.empty() == false )
             {
@@ -299,15 +299,15 @@ namespace sw::editor
             return;
         }
 
-        for ( size_t index = 0; index < _preorders.size(); ++index )
+        for ( size_t index = 0; index < _listPreorder.size(); ++index )
         {
-            const BehaviorTreeEditNode* pNode = _model.find( _preorders[index] );
+            const BehaviorTreeEditNode* pNode = _model.find( _listPreorder[index] );
             if ( pNode == nullptr )
                 continue;
             const bool bActive = pRunner != nullptr && pRunner->isNodeActive( static_cast<int32>( index ) );
             drawNode( *pNode, bActive );
         }
-        for ( const uint32 id : _preorders )
+        for ( const uint32 id : _listPreorder )
         {
             const BehaviorTreeEditNode* pNode = _model.find( id );
             if ( pNode == nullptr || pNode->_parent == BehaviorTreeEditModel::kNoNode )
@@ -318,7 +318,7 @@ namespace sw::editor
         if ( _bLayoutPending )
         {
             layoutTree();
-            for ( const Placement& placement : _placements )
+            for ( const Placement& placement : _listPlacement )
             {
                 ed::SetNodePosition( EditorNodeGraphID::toNodeID( placement._id ), ImVec2{ placement._position._x, placement._position._y } );
             }
@@ -364,7 +364,7 @@ namespace sw::editor
             _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinType::Output );
             ImGui::TextUnformatted( "children" );
             ImGui::SameLine();
-            _nodeGraph.drawPinIcon( 0, node._children.empty() == false );
+            _nodeGraph.drawPinIcon( 0, node._listChild.empty() == false );
             _nodeGraph.endPin();
         }
         _nodeGraph.endNode();
@@ -383,13 +383,13 @@ namespace sw::editor
         return true;
     }
 
-    void BehaviorTreePanel::collectAddTypes( vector<EditorGraphNodeType>& outTypes )
+    void BehaviorTreePanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
-        outTypes.clear();
+        outListType.clear();
         for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
         {
             const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
-            outTypes.push_back( EditorGraphNodeType{ EnumNameCache::getEnumName( type ), EnumNameCache::getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
+            outListType.push_back( EditorGraphNodeType{ EnumNameCache::getEnumName( type ), EnumNameCache::getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
         }
     }
 
@@ -422,7 +422,7 @@ namespace sw::editor
         _nodeGraph.collectRemovals( removal, EditorGraphLinkRemoval::Reject );
         if ( removal._rejectedLinkCount > 0 )
             _statusText = SW_LOCKEY( "EdPlugin", "BTreeLinkNotDeletable" );
-        if ( _model.removeNodes( removal._nodeIDs ) )
+        if ( _model.removeNodes( removal._listNodeID ) )
         {
             _selectedID = BehaviorTreeEditModel::kNoNode;
             markStructureChanged();
@@ -455,13 +455,13 @@ namespace sw::editor
 
             BehaviorTreePanel& _panel;
 
-            bool copyFragment( vector<uint32>& inoutNodeIDs, Fragment& outFragment ) const
+            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
             {
-                const uint32 targetID = inoutNodeIDs.empty() ? BehaviorTreeEditModel::kNoNode : inoutNodeIDs.front();
-                inoutNodeIDs.clear();
+                const uint32 targetID = inoutListNodeID.empty() ? BehaviorTreeEditModel::kNoNode : inoutListNodeID.front();
+                inoutListNodeID.clear();
                 if ( _panel._model.find( targetID ) == nullptr )
                     return false;
-                inoutNodeIDs.push_back( targetID );
+                inoutListNodeID.push_back( targetID );
                 outFragment._sourceID = targetID;
                 outFragment._text     = _panel._model.writeSubtree( targetID );
                 return true;
@@ -472,7 +472,7 @@ namespace sw::editor
                 outFragment._text = string{ text }; // 읽기는 pasteSubtree 가 한다(못 읽으면 상태 줄이 이유를 알린다)
                 return true;
             }
-            void collectFragmentPositions( const Fragment& /*fragment*/, vector<float2>& /*outPositions*/ ) const {}
+            void collectFragmentPositions( const Fragment& /*fragment*/, vector<float2>& /*outListPosition*/ ) const {}
             void insertFragment( const Fragment& fragment, EditorGraphEditCommand command, const float2& /*offset*/ )
             {
                 if ( command == EditorGraphEditCommand::Duplicate )
@@ -551,19 +551,19 @@ namespace sw::editor
         if ( pNode == nullptr )
             return 0.0f;
         float32 row = 0.0f;
-        if ( pNode->_children.empty() )
+        if ( pNode->_listChild.empty() )
         {
             row = inoutNextRow;
             inoutNextRow += 1.0f;
         }
         else
         {
-            const vector<uint32> children = pNode->_children; // 재귀 안에서 모델은 바뀌지 않지만 참조를 오래 쥐지 않는다
-            float32              firstRow = 0.0f;
-            float32              lastRow  = 0.0f;
-            for ( size_t index = 0; index < children.size(); ++index )
+            const vector<uint32> listChild = pNode->_listChild; // 재귀 안에서 모델은 바뀌지 않지만 참조를 오래 쥐지 않는다
+            float32              firstRow  = 0.0f;
+            float32              lastRow   = 0.0f;
+            for ( size_t index = 0; index < listChild.size(); ++index )
             {
-                const float32 childRow = layoutNode( children[index], depth + 1, inoutNextRow );
+                const float32 childRow = layoutNode( listChild[index], depth + 1, inoutNextRow );
                 if ( index == 0 )
                     firstRow = childRow;
                 lastRow = childRow;
@@ -573,13 +573,13 @@ namespace sw::editor
         Placement placement;
         placement._id       = id;
         placement._position = float2{ static_cast<float32>( depth ) * BehaviorTreePanelInternal::kColumnSpacing, row * BehaviorTreePanelInternal::kRowSpacing };
-        _placements.push_back( placement );
+        _listPlacement.push_back( placement );
         return row;
     }
 
     void BehaviorTreePanel::layoutTree()
     {
-        _placements.clear();
+        _listPlacement.clear();
         if ( _model.getRootID() == BehaviorTreeEditModel::kNoNode )
             return;
         float32 nextRow = 0.0f;
@@ -624,9 +624,9 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "Task" ) );
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
             {
-                _taskNames.clear();
-                ActionRegistry::collectNames( _taskNames );
-                for ( const string& name : _taskNames )
+                _listTaskName.clear();
+                ActionRegistry::collectNames( _listTaskName );
+                for ( const string& name : _listTaskName )
                 {
                     if ( EditorWidgets::drawSelectable( { name.c_str(), name == pTask->_task } ) )
                         bEdited = _model.selectNodeTask( node._id, name ) || bEdited;
@@ -661,13 +661,13 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawIssueList()
     {
-        if ( _issues.empty() )
+        if ( _listIssue.empty() )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "No problems" );
             return;
         }
-        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Problems", TextArgumentList().addInteger( "issueCount", static_cast<int64>( _issues.size() ) ) ).c_str() );
-        for ( const EditorGraphNodeIssue& issue : _issues )
+        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Problems", TextArgumentList().addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
             const BehaviorTreeEditNode* pNode = _model.find( issue._nodeID ); // 0 은 트리 전체의 문제라 찾지 못한다
             const string_view           where = pNode != nullptr ? BehaviorTreeEditModel::getDisplayName( *pNode ) : string_view{ "Tree" };

@@ -46,28 +46,28 @@ namespace sw
 
         // 파일 머리말 참고.
         /**
-         * @brief 표에서 대상 @p targetName 의 묶음을 우선순위대로 @p outFamilies 에 풉니다.
+         * @brief 표에서 대상 @p targetName 의 묶음을 우선순위대로 @p outListFamily 에 풉니다.
          * @return 모르는 대상 · 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다(반쯤 푼 목록을 남기지 않는다).
          */
-        [[nodiscard]] static bool tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outFamilies );
+        [[nodiscard]] static bool tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily );
         /**
          * @brief 빌드 플랫폼 @p platformName(`build::kPlatformName`)이 쓰는 대상의 이름입니다. 실행은 이 대상의 묶음에서 고른다.
          * @return 그 플랫폼을 적은 대상이 없거나 둘 이상이면 오류를 남기고 빈 글입니다(데스크톱 대상으로 대신 고르지 않는다).
          */
         [[nodiscard]] static string findPlatformTarget( const TextureFormatSettings& settings, string_view platformName );
         /**
-         * @brief 쿠킹이 굽는 묶음 — 모든 대상이 적은 묶음 가운데 접미사가 있는 것(임포트한 DDS 가 아닌 것)을 처음 나온 순서로 겹치지 않게 @p outFamilies 에 풉니다.
+         * @brief 쿠킹이 굽는 묶음 — 모든 대상이 적은 묶음 가운데 접미사가 있는 것(임포트한 DDS 가 아닌 것)을 처음 나온 순서로 겹치지 않게 @p outListFamily 에 풉니다.
          * @details 쿠킹은 대상마다 따로 하지 않는다 — 한 번 구운 팩이 모든 배포 대상(데스크톱 · Android · 웹)에 같고, 실행이 장치에 맞는 곁 변형을 고른다(Godot 의 형식별 파일과 같은 모양).
          * @return 모르는 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outFamilies );
+        [[nodiscard]] static bool tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily );
         /**
          * @brief 엔진 설정의 표로 `tryResolveCookFamilies` 를 합니다. 엔진 설정은 프로세스 전역 칸이라 임포트 워커에서도 부른다.
          * @return 엔진 서비스가 없거나(도구 · 테스트) 표가 틀리면 오류를 남기고 false 입니다 — 쿠킹이 변형을 빠뜨린 채 지나가지 않는다.
          */
-        [[nodiscard]] static bool tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outFamilies );
-        /** @brief @p families 가운데 @p device 가 네 용도를 모두 지원하는 첫 묶음입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& families, const IRHIDevice& device );
+        [[nodiscard]] static bool tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outListFamily );
+        /** @brief @p listFamily 가운데 @p device 가 네 용도를 모두 지원하는 첫 묶음입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device );
         /**
          * @brief 엔진 설정에서 이 빌드 플랫폼의 대상(`findPlatformTarget`)으로 @p device 가 쓸 묶음의 접미사입니다. 엔진 서비스가 없는 도구 · 테스트는 빈 글입니다.
          * @details 표가 틀렸거나 지원하는 묶음이 없으면 오류를 남기고 빈 글입니다 — 읽기는 임포트한 DDS 로 가고, 장치가 못 쓰는 형식이면 텍스처 생성이 오류로 멈춘다.

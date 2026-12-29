@@ -65,7 +65,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Keys in time order" )
-        vector<FloatCurveKey> _keys{};
+        vector<FloatCurveKey> _listKey{};
 
         /** @brief @p time 의 값입니다. 키가 없으면 비어 있습니다 — 호출부가 대체값을 넘기지 않고 "키 없음" 을 직접 다룬다. */
         [[nodiscard]] optional<float32> evaluate( float32 time ) const;

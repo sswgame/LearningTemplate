@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="FloorSwitch">
 	<GameObject _schemaVersion="0" _name="FloorSwitch" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -32,10 +32,10 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

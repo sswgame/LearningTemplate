@@ -28,14 +28,14 @@ SW_TEST_CASE( EditorPanelTitlesTest, EveryRowNamesAnIconOfTheIconTable )
     SW_REQUIRE_TRUE( iconTable.loadFromAsset( AssetID{ assets._iconGlyphTable.get() } ) );
     EditorPanelTitleTable table;
     SW_REQUIRE_TRUE( ReflectedXMLFile::loadDesc( AssetID{ assets._panelNames.get() }, table ) );
-    SW_EXPECT_TRUE( table._panels.empty() == false );
+    SW_EXPECT_TRUE( table._listPanel.empty() == false );
 
-    unordered_set<string> titleSet;
-    for ( const EditorPanelTitles& row : table._panels )
+    unordered_set<string> uniqueTitle;
+    for ( const EditorPanelTitles& row : table._listPanel )
     {
         fixed_string<constant::buffer::kMax256> message;
         formatstring( message, "panel '%#' (label '%#') names icon '%#'", row._title, row._label, row._icon );
-        SW_EXPECT_TRUE_MSG( titleSet.insert( row._title ).second, message.c_str() );
+        SW_EXPECT_TRUE_MSG( uniqueTitle.insert( row._title ).second, message.c_str() );
         SW_EXPECT_FALSE_MSG( row._label.empty(), message.c_str() );
         SW_EXPECT_TRUE_MSG( iconTable.findGlyph( hashed_string{ string_view{ row._icon } } ) != nullptr, message.c_str() );
     }

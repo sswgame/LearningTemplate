@@ -34,10 +34,10 @@ namespace sw
 
     AreaGraph::AreaGraph()
         : _catalog{}
-        , _links{}
-        , _adjacencies{}
-        , _visitedList{}
-        , _discoveredList{}
+        , _listLink{}
+        , _listAdjacency{}
+        , _listVisited{}
+        , _listDiscovered{}
         , _visitedCount{ 0 }
     {
     }
@@ -45,15 +45,15 @@ namespace sw
     XMLElementReadResult AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
-        using Element                        = XMLCatalogElement<AreaGraph>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<AreaGraph>;
+        static constexpr Element kArrElement[] = {
             Element::of<&AreaGraph::loadArea>( "Area" ),
             Element::of<&AreaGraph::loadLink>( "Link" ).uncounted(),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         resetState();
         // 컴파일하지 못한 연결 조건(선언하지 않은 이름 포함)은 그래프 읽기 실패다. 잠긴 연결로 남기면 오타가 영영 열리지 않는 문이 된다.
-        const bool bConditionInvalid = ContainerUtil::containsIf( _links, []( const AreaLink& link )
+        const bool bConditionInvalid = ContainerUtil::containsIf( _listLink, []( const AreaLink& link )
         { return link._bInvalidCondition == SW_TRUE; } );
         return bConditionInvalid ? XMLElementReadResult::makeFailed() : result;
     }
@@ -101,8 +101,8 @@ namespace sw
     void AreaGraph::clear()
     {
         _catalog.clear();
-        _links.clear();
-        _adjacencies.clear();
+        _listLink.clear();
+        _listAdjacency.clear();
         resetState();
     }
 
@@ -115,9 +115,9 @@ namespace sw
             added._name = added._id;
         if ( _catalog.tryAdd( added ).has_value() == false )
             return false;
-        _adjacencies.resize( _catalog.getCount() );
-        _visitedList.resize( _catalog.getCount(), SW_FALSE );
-        _discoveredList.resize( _catalog.getCount(), SW_FALSE );
+        _listAdjacency.resize( _catalog.getCount() );
+        _listVisited.resize( _catalog.getCount(), SW_FALSE );
+        _listDiscovered.resize( _catalog.getCount(), SW_FALSE );
         return true;
     }
 
@@ -138,17 +138,17 @@ namespace sw
         // 틀린 조건은 부르는 쪽이 어느 연결인지 함께 알린다
         const expected<void> compiled = ConditionExpr::tryCompile( condition, link._requires, GameFlags::makeNameResolver() );
         link._bInvalidCondition       = compiled.has_value() ? SW_FALSE : SW_TRUE;
-        const int32 linkIndex         = static_cast<int32>( _links.size() );
-        _adjacencies[static_cast<size_t>( link._fromIndex )].push_back( linkIndex );
-        _adjacencies[static_cast<size_t>( link._toIndex )].push_back( linkIndex );
-        _links.push_back( link );
+        const int32 linkIndex         = static_cast<int32>( _listLink.size() );
+        _listAdjacency[static_cast<size_t>( link._fromIndex )].push_back( linkIndex );
+        _listAdjacency[static_cast<size_t>( link._toIndex )].push_back( linkIndex );
+        _listLink.push_back( link );
         return compiled;
     }
 
     void AreaGraph::resetState()
     {
-        _visitedList.assign( _catalog.getCount(), SW_FALSE );
-        _discoveredList.assign( _catalog.getCount(), SW_FALSE );
+        _listVisited.assign( _catalog.getCount(), SW_FALSE );
+        _listDiscovered.assign( _catalog.getCount(), SW_FALSE );
         _visitedCount = 0;
     }
 
@@ -171,12 +171,12 @@ namespace sw
     void AreaGraph::markVisited( int32 areaIndex )
     {
         const size_t index = static_cast<size_t>( areaIndex );
-        if ( _visitedList[index] == SW_FALSE )
+        if ( _listVisited[index] == SW_FALSE )
         {
-            _visitedList[index] = SW_TRUE;
+            _listVisited[index] = SW_TRUE;
             ++_visitedCount;
         }
-        _discoveredList[index] = SW_TRUE;
+        _listDiscovered[index] = SW_TRUE;
     }
 
     bool AreaGraph::enterArea( const hashed_string& areaID )
@@ -185,13 +185,13 @@ namespace sw
         if ( foundIndex.has_value() == false )
             return false;
         const int32 areaIndex   = *foundIndex;
-        const bool  bFirstVisit = _visitedList[static_cast<size_t>( areaIndex )] == SW_FALSE;
+        const bool  bFirstVisit = _listVisited[static_cast<size_t>( areaIndex )] == SW_FALSE;
         markVisited( areaIndex );
-        for ( const int32 linkIndex : _adjacencies[static_cast<size_t>( areaIndex )] )
+        for ( const int32 linkIndex : _listAdjacency[static_cast<size_t>( areaIndex )] )
         {
-            const optional<int32> otherIndex = findOtherSide( _links[static_cast<size_t>( linkIndex )], areaIndex );
+            const optional<int32> otherIndex = findOtherSide( _listLink[static_cast<size_t>( linkIndex )], areaIndex );
             if ( otherIndex.has_value() )
-                _discoveredList[static_cast<size_t>( *otherIndex )] = SW_TRUE;
+                _listDiscovered[static_cast<size_t>( *otherIndex )] = SW_TRUE;
         }
         return bFirstVisit;
     }
@@ -199,9 +199,9 @@ namespace sw
     bool AreaGraph::discoverArea( const hashed_string& areaID )
     {
         const optional<int32> areaIndex = _catalog.findIndex( areaID );
-        if ( areaIndex.has_value() == false || _discoveredList[static_cast<size_t>( *areaIndex )] == SW_TRUE )
+        if ( areaIndex.has_value() == false || _listDiscovered[static_cast<size_t>( *areaIndex )] == SW_TRUE )
             return false;
-        _discoveredList[static_cast<size_t>( *areaIndex )] = SW_TRUE;
+        _listDiscovered[static_cast<size_t>( *areaIndex )] = SW_TRUE;
         return true;
     }
 
@@ -210,9 +210,9 @@ namespace sw
         int32 discoveredCount = 0;
         for ( size_t index = 0; index < _catalog.getCount(); ++index )
         {
-            if ( _catalog.getAt( index )._region == region && _discoveredList[index] == SW_FALSE )
+            if ( _catalog.getAt( index )._region == region && _listDiscovered[index] == SW_FALSE )
             {
-                _discoveredList[index] = SW_TRUE;
+                _listDiscovered[index] = SW_TRUE;
                 ++discoveredCount;
             }
         }
@@ -227,7 +227,7 @@ namespace sw
 
     const AreaLink* AreaGraph::findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const
     {
-        return VectorUtil::findIf( _links, [&firstID, &secondID]( const AreaLink& link )
+        return VectorUtil::findIf( _listLink, [&firstID, &secondID]( const AreaLink& link )
         {
             const bool bForward  = link._from == firstID && link._to == secondID;
             const bool bBackward = link._from == secondID && link._to == firstID;
@@ -268,57 +268,57 @@ namespace sw
             return false;
         const int32 fromIndex = *foundFrom;
         const int32 toIndex   = *foundTo;
-        for ( const int32 linkIndex : _adjacencies[static_cast<size_t>( fromIndex )] )
+        for ( const int32 linkIndex : _listAdjacency[static_cast<size_t>( fromIndex )] )
         {
-            const AreaLink& link = _links[static_cast<size_t>( linkIndex )];
+            const AreaLink& link = _listLink[static_cast<size_t>( linkIndex )];
             if ( findOtherSide( link, fromIndex ) == toIndex && isUnlocked( link, flags ) )
                 return true;
         }
         return false;
     }
 
-    bool AreaGraph::tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outAreas ) const
+    bool AreaGraph::tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const
     {
-        outAreas.clear();
+        outListArea.clear();
         const AreaRoutes      routes  = computeRoutes( fromID, flags );
         const optional<int32> toIndex = routes.findReachedIndex( toID );
         if ( toIndex.has_value() == false )
             return false;
-        for ( int32 areaIndex = *toIndex; areaIndex >= 0; areaIndex = routes._parents[static_cast<size_t>( areaIndex )] )
+        for ( int32 areaIndex = *toIndex; areaIndex >= 0; areaIndex = routes._listParent[static_cast<size_t>( areaIndex )] )
         {
-            outAreas.push_back( _catalog.getAt( static_cast<size_t>( areaIndex ) )._id );
+            outListArea.push_back( _catalog.getAt( static_cast<size_t>( areaIndex ) )._id );
         }
-        VectorUtil::reverse( outAreas );
+        VectorUtil::reverse( outListArea );
         return true;
     }
 
     AreaRoutes AreaGraph::computeRoutes( const hashed_string& fromID, const GameFlags& flags ) const
     {
         AreaRoutes routes{ *this };
-        routes._steps.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
-        routes._parents.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
+        routes._listStep.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
+        routes._listParent.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
         const optional<int32> fromIndex = _catalog.findIndex( fromID );
         if ( fromIndex.has_value() == false )
             return routes;
-        vector<int32> queues;
-        queues.reserve( _catalog.getCount() );
-        routes._steps[static_cast<size_t>( *fromIndex )] = 0;
-        queues.push_back( *fromIndex );
-        for ( size_t head = 0; head < queues.size(); ++head )
+        vector<int32> listQueue;
+        listQueue.reserve( _catalog.getCount() );
+        routes._listStep[static_cast<size_t>( *fromIndex )] = 0;
+        listQueue.push_back( *fromIndex );
+        for ( size_t head = 0; head < listQueue.size(); ++head )
         {
-            const int32 areaIndex = queues[head];
-            for ( const int32 linkIndex : _adjacencies[static_cast<size_t>( areaIndex )] )
+            const int32 areaIndex = listQueue[head];
+            for ( const int32 linkIndex : _listAdjacency[static_cast<size_t>( areaIndex )] )
             {
-                const AreaLink&       link       = _links[static_cast<size_t>( linkIndex )];
+                const AreaLink&       link       = _listLink[static_cast<size_t>( linkIndex )];
                 const optional<int32> otherIndex = findOtherSide( link, areaIndex );
-                if ( otherIndex.has_value() == false || routes._steps[static_cast<size_t>( *otherIndex )] >= 0 )
+                if ( otherIndex.has_value() == false || routes._listStep[static_cast<size_t>( *otherIndex )] >= 0 )
                     continue;
                 // 조건식은 새 방으로 가는 연결만 평가한다. 반대편이 이미 닿은 연결은 위에서 걸러져 두 번 평가하지 않는다.
                 if ( isUnlocked( link, flags ) == false )
                     continue;
-                routes._steps[static_cast<size_t>( *otherIndex )]   = routes._steps[static_cast<size_t>( areaIndex )] + 1;
-                routes._parents[static_cast<size_t>( *otherIndex )] = areaIndex;
-                queues.push_back( *otherIndex );
+                routes._listStep[static_cast<size_t>( *otherIndex )]   = routes._listStep[static_cast<size_t>( areaIndex )] + 1;
+                routes._listParent[static_cast<size_t>( *otherIndex )] = areaIndex;
+                listQueue.push_back( *otherIndex );
             }
         }
         return routes;
@@ -327,7 +327,7 @@ namespace sw
     optional<int32> AreaRoutes::findReachedIndex( const hashed_string& toID ) const
     {
         optional<int32> toIndex = _pGraph->_catalog.findIndex( toID );
-        if ( toIndex.has_value() == false || _steps[static_cast<size_t>( *toIndex )] < 0 )
+        if ( toIndex.has_value() == false || _listStep[static_cast<size_t>( *toIndex )] < 0 )
             return nullopt;
         return toIndex;
     }
@@ -337,18 +337,18 @@ namespace sw
         const optional<int32> toIndex = findReachedIndex( toID );
         if ( toIndex.has_value() == false )
             return nullopt;
-        return _steps[static_cast<size_t>( *toIndex )];
+        return _listStep[static_cast<size_t>( *toIndex )];
     }
 
     hashed_string AreaRoutes::findNextArea( const hashed_string& toID ) const
     {
         const optional<int32> toIndex = findReachedIndex( toID );
-        if ( toIndex.has_value() == false || _steps[static_cast<size_t>( *toIndex )] == 0 )
+        if ( toIndex.has_value() == false || _listStep[static_cast<size_t>( *toIndex )] == 0 )
             return hashed_string{};
         int32 areaIndex = *toIndex;
-        while ( _steps[static_cast<size_t>( areaIndex )] > 1 )
+        while ( _listStep[static_cast<size_t>( areaIndex )] > 1 )
         {
-            areaIndex = _parents[static_cast<size_t>( areaIndex )];
+            areaIndex = _listParent[static_cast<size_t>( areaIndex )];
         }
         return _pGraph->_catalog.getAt( static_cast<size_t>( areaIndex ) )._id;
     }
@@ -358,33 +358,33 @@ namespace sw
         return _catalog.isEmpty() ? 0.0f : static_cast<float32>( _visitedCount ) / static_cast<float32>( _catalog.getCount() );
     }
 
-    void AreaGraph::fillMarkedAreas( const vector<uint8>& marks, vector<hashed_string>& outAreas ) const
+    void AreaGraph::fillMarkedAreas( const vector<uint8>& listMark, vector<hashed_string>& outListArea ) const
     {
-        outAreas.clear();
-        for ( size_t index = 0; index < marks.size(); ++index )
+        outListArea.clear();
+        for ( size_t index = 0; index < listMark.size(); ++index )
         {
-            if ( marks[index] == SW_TRUE )
-                outAreas.push_back( _catalog.getAt( index )._id );
+            if ( listMark[index] == SW_TRUE )
+                outListArea.push_back( _catalog.getAt( index )._id );
         }
-        VectorUtil::sort( outAreas, HashedStringLexicalLess{} );
+        VectorUtil::sort( outListArea, HashedStringLexicalLess{} );
     }
 
     AreaGraphProgress AreaGraph::captureProgress() const
     {
         AreaGraphProgress progress;
-        fillMarkedAreas( _visitedList, progress._visitedList );
-        fillMarkedAreas( _discoveredList, progress._discoveredList );
+        fillMarkedAreas( _listVisited, progress._listVisited );
+        fillMarkedAreas( _listDiscovered, progress._listDiscovered );
         return progress;
     }
 
     void AreaGraph::restoreProgress( const AreaGraphProgress& progress )
     {
         resetState();
-        for ( const hashed_string& areaID : progress._discoveredList )
+        for ( const hashed_string& areaID : progress._listDiscovered )
         {
             (void)discoverArea( areaID );
         }
-        for ( const hashed_string& areaID : progress._visitedList )
+        for ( const hashed_string& areaID : progress._listVisited )
         {
             const optional<int32> areaIndex = _catalog.findIndex( areaID );
             if ( areaIndex.has_value() )
@@ -395,13 +395,13 @@ namespace sw
     bool AreaGraph::isVisited( const hashed_string& areaID ) const
     {
         const optional<int32> areaIndex = _catalog.findIndex( areaID );
-        return areaIndex.has_value() && _visitedList[static_cast<size_t>( *areaIndex )] == SW_TRUE;
+        return areaIndex.has_value() && _listVisited[static_cast<size_t>( *areaIndex )] == SW_TRUE;
     }
 
     bool AreaGraph::isDiscovered( const hashed_string& areaID ) const
     {
         const optional<int32> areaIndex = _catalog.findIndex( areaID );
-        return areaIndex.has_value() && _discoveredList[static_cast<size_t>( *areaIndex )] == SW_TRUE;
+        return areaIndex.has_value() && _listDiscovered[static_cast<size_t>( *areaIndex )] == SW_TRUE;
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AreaGraph>::load`). */

@@ -23,20 +23,20 @@ namespace
     MeshAssetData makeData()
     {
         MeshAssetData data{};
-        data._vertices.resize( 3 );
+        data._listVertex.resize( 3 );
         for ( uint32 index = 0; index < 3; ++index )
         {
-            data._vertices[index]._positions[0] = static_cast<float32>( index );
-            data._vertices[index]._positions[1] = index == 2 ? 1.0f : 0.0f;
-            data._vertices[index]._normals[2]   = 1.0f;
-            data._vertices[index]._colors[3]    = 1.0f;
+            data._listVertex[index]._arrPosition[0] = static_cast<float32>( index );
+            data._listVertex[index]._arrPosition[1] = index == 2 ? 1.0f : 0.0f;
+            data._listVertex[index]._arrNormal[2]   = 1.0f;
+            data._listVertex[index]._arrColor[3]    = 1.0f;
         }
-        data._indices = vector<uint32>{ 0, 1, 2 };
+        data._listIndex = vector<uint32>{ 0, 1, 2 };
         MeshLODLevel level{};
-        level._vertices = data._vertices;
-        level._indices  = data._indices;
+        level._listVertex = data._listVertex;
+        level._listIndex  = data._listIndex;
         level._error      = 0.25f;
-        data._lods.push_back( std::move( level ) );
+        data._listLOD.push_back( std::move( level ) );
         return data;
     }
 
@@ -76,7 +76,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReleasesAfterUploadAndKeepRequestRestores )
     SW_REQUIRE_TRUE( kept == mesh ); // 같은 메시에 되돌린다 — 배치 · 정점 풀이 갈리지 않는다
     SW_EXPECT_TRUE( mesh->getCPUAccess() == MeshCPUAccess::Keep );
     SW_REQUIRE_EQUAL( size_t{ 3 }, mesh->getCPUView().getVertices().size() );
-    SW_EXPECT_NEAR( 2.0f, mesh->getCPUView().getVertices()[2]._positions[0], 1.0e-6f );
+    SW_EXPECT_NEAR( 2.0f, mesh->getCPUView().getVertices()[2]._arrPosition[0], 1.0e-6f );
     SW_EXPECT_EQUAL( size_t{ 3 }, mesh->getCPUView().getLODVertices().size() );
     // 한 번 쥔 메시는 다시 올려도 놓지 않고, 그리기용 요청도 되돌리지 않는다.
     mesh->getRenderData().releaseRHI( &device );
@@ -112,7 +112,7 @@ SW_TEST_CASE( MeshCPUAccessTest, DeviceSwapReadsTheFileAgain )
     // 디스크의 파일이 올린 것과 다르면(정점 수가 바뀌었고 아직 다시 읽지 않았다) 다른 내용을 올리지 않는다.
     renderData.releaseRHI( &device );
     MeshAssetData changed = makeData();
-    changed._lods.clear();
+    changed._listLOD.clear();
     (void)writeMesh( domain, "cpuaccessswap.mesh", changed );
     SW_EXPECT_LOG( "Mesh.CPUVerticesChanged" );
     SW_EXPECT_FALSE( renderData.initRHI( &device ) );
@@ -148,8 +148,8 @@ SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )
     target._name = hashed_string( "Smile" );
     MeshMorphDelta delta{};
     delta._position = float3{ 0.5f, 0.0f, 0.0f };
-    target._deltas.push_back( delta );
-    data._morphTargets.push_back( std::move( target ) );
+    target._listDelta.push_back( delta );
+    data._listMorphTarget.push_back( std::move( target ) );
     const string           path = writeMesh( domain, "cpuaccessmorph.mesh", data );
     test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = MeshCache::load( path, MeshCPUAccess::ReleaseAfterUpload );

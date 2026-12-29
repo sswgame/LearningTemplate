@@ -127,13 +127,13 @@ namespace sw::editor
                 {
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatstring( pOutBuffer, capacity, "%#", floats._values[0] );
+                        formatstring( pOutBuffer, capacity, "%#", floats._arrValue[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatstring( pOutBuffer, capacity, "(%#, %#)", floats._values[0], floats._values[1] );
+                        formatstring( pOutBuffer, capacity, "(%#, %#)", floats._arrValue[0], floats._arrValue[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatstring( pOutBuffer, capacity, "(%#, %#, %#)", floats._values[0], floats._values[1], floats._values[2] );
+                        formatstring( pOutBuffer, capacity, "(%#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
                     else
-                        formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._values[0], floats._values[1], floats._values[2], floats._values[3] );
+                        formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
                 }
                 else
                 {
@@ -159,66 +159,66 @@ namespace sw::editor
             /** @brief `ReflectBuiltins.xxx` 의 내장 타입마다 한 줄입니다. */
             static vector<PropertyGridBuiltinValue> makeTable()
             {
-                vector<PropertyGridBuiltinValue> rows{
+                vector<PropertyGridBuiltinValue> listRow{
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) makeRow<CppType>( #Canon ),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
-                for ( size_t index = 0; index < rows.size(); ++index )
+                for ( size_t index = 0; index < listRow.size(); ++index )
                 {
-                    rows[index]._index = static_cast<uint8>( index );
+                    listRow[index]._index = static_cast<uint8>( index );
                 }
-                return rows;
+                return listRow;
             }
 
             static const vector<PropertyGridBuiltinValue>& getTable()
             {
-                static const vector<PropertyGridBuiltinValue> s_rows = makeTable();
-                return s_rows;
+                static const vector<PropertyGridBuiltinValue> s_listRow = makeTable();
+                return s_listRow;
             }
 
             /** @brief 형식 이름 → 표 자리입니다. 값 행 · 편집 요청마다 찾으므로 줄을 하나씩 견주지 않는다. 글은 표의 리터럴을 가리킨다. */
             static const unordered_map<string_view, uint32>& getNameToIndexMap()
             {
-                static const unordered_map<string_view, uint32> s_indexMap = []
+                static const unordered_map<string_view, uint32> s_mapIndex = []
                 {
-                    const vector<PropertyGridBuiltinValue>& rows = getTable();
-                    unordered_map<string_view, uint32>      indexMap;
-                    indexMap.reserve( rows.size() );
-                    for ( uint32 index = 0; index < static_cast<uint32>( rows.size() ); ++index )
+                    const vector<PropertyGridBuiltinValue>& listRow = getTable();
+                    unordered_map<string_view, uint32>      mapIndex;
+                    mapIndex.reserve( listRow.size() );
+                    for ( uint32 index = 0; index < static_cast<uint32>( listRow.size() ); ++index )
                     {
-                        indexMap.emplace( string_view{ rows[index]._pTypeName }, index );
+                        mapIndex.emplace( string_view{ listRow[index]._pTypeName }, index );
                     }
-                    return indexMap;
+                    return mapIndex;
                 }();
-                return s_indexMap;
+                return s_mapIndex;
             }
         };
     } // namespace
 
     const PropertyGridBuiltinValue& PropertyGridBuiltinValue::getBuiltin( uint32 index )
     {
-        const vector<PropertyGridBuiltinValue>& rows = PropertyGridBuiltinValueInternal::getTable();
-        SW_ASSERT( index < rows.size() );
-        return rows[index];
+        const vector<PropertyGridBuiltinValue>& listRow = PropertyGridBuiltinValueInternal::getTable();
+        SW_ASSERT( index < listRow.size() );
+        return listRow[index];
     }
 
     const PropertyGridBuiltinValue* PropertyGridBuiltinValue::findBuiltin( string_view typeName )
     {
-        const unordered_map<string_view, uint32>& indexMap = PropertyGridBuiltinValueInternal::getNameToIndexMap();
-        const auto                                itFound  = indexMap.find( typeName );
-        return itFound != indexMap.end() ? &PropertyGridBuiltinValueInternal::getTable()[itFound->second] : nullptr;
+        const unordered_map<string_view, uint32>& mapIndex = PropertyGridBuiltinValueInternal::getNameToIndexMap();
+        const auto                                itFound  = mapIndex.find( typeName );
+        return itFound != mapIndex.end() ? &PropertyGridBuiltinValueInternal::getTable()[itFound->second] : nullptr;
     }
 
-    bool PropertyGridBuiltinValue::prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutSlots )
+    bool PropertyGridBuiltinValue::prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot )
     {
-        const size_t paramCount = method._parameters.size();
+        const size_t paramCount = method._listParameter.size();
         bool         bAllFilled = paramCount <= kMaxMethodArgumentCount;
-        inoutSlots.resize( paramCount < kMaxMethodArgumentCount ? paramCount : kMaxMethodArgumentCount );
-        for ( size_t paramIndex = 0; paramIndex < inoutSlots.size(); ++paramIndex )
+        inoutListSlot.resize( paramCount < kMaxMethodArgumentCount ? paramCount : kMaxMethodArgumentCount );
+        for ( size_t paramIndex = 0; paramIndex < inoutListSlot.size(); ++paramIndex )
         {
-            PropertyGridMethodArgumentSlot& slot = inoutSlots[paramIndex];
-            const PropertyGridBuiltinValue* pRow = findBuiltin( method._parameters[paramIndex]._typeName );
+            PropertyGridMethodArgumentSlot& slot = inoutListSlot[paramIndex];
+            const PropertyGridBuiltinValue* pRow = findBuiltin( method._listParameter[paramIndex]._typeName );
             if ( pRow == nullptr )
             {
                 slot._value.reset();
@@ -235,14 +235,14 @@ namespace sw::editor
         return bAllFilled;
     }
 
-    vector<ReflectedValue> PropertyGridBuiltinValue::makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& slots )
+    vector<ReflectedValue> PropertyGridBuiltinValue::makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& listSlot )
     {
-        vector<ReflectedValue> arguments;
-        arguments.reserve( slots.size() );
-        for ( const PropertyGridMethodArgumentSlot& slot : slots )
+        vector<ReflectedValue> listArgument;
+        listArgument.reserve( listSlot.size() );
+        for ( const PropertyGridMethodArgumentSlot& slot : listSlot )
         {
-            arguments.emplace_back( hashed_string( getBuiltin( slot._builtinIndex )._pTypeName ), slot._value );
+            listArgument.emplace_back( hashed_string( getBuiltin( slot._builtinIndex )._pTypeName ), slot._value );
         }
-        return arguments;
+        return listArgument;
     }
 } // namespace sw::editor

@@ -21,22 +21,22 @@ SW_TEST_CASE( RHIRetireListTest, ExtractReadyKeepsInsertionOrder )
     list.push( 4, 3 );
     SW_EXPECT_EQUAL( size_t( 2 ), list.countReady( 3 ) );
 
-    vector<int32> readyList;
-    list.takeReady( 3, readyList );
-    SW_REQUIRE_EQUAL( size_t( 2 ), readyList.size() );
-    SW_EXPECT_EQUAL( 2, readyList[0] );
-    SW_EXPECT_EQUAL( 4, readyList[1] );
+    vector<int32> listReady;
+    list.takeReady( 3, listReady );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listReady.size() );
+    SW_EXPECT_EQUAL( 2, listReady[0] );
+    SW_EXPECT_EQUAL( 4, listReady[1] );
     SW_EXPECT_EQUAL( size_t( 2 ), list.size() );
 
     // 기준값이 닿지 않으면 아무것도 꺼내지 않는다.
-    list.takeReady( 4, readyList );
-    SW_EXPECT_EQUAL( size_t( 2 ), readyList.size() );
+    list.takeReady( 4, listReady );
+    SW_EXPECT_EQUAL( size_t( 2 ), listReady.size() );
 
     // 경계(키 == 기준값)는 꺼낸다. 꺼낸 것은 기존 그릇 뒤에 붙는다.
-    list.takeReady( 7, readyList );
-    SW_REQUIRE_EQUAL( size_t( 4 ), readyList.size() );
-    SW_EXPECT_EQUAL( 1, readyList[2] );
-    SW_EXPECT_EQUAL( 3, readyList[3] );
+    list.takeReady( 7, listReady );
+    SW_REQUIRE_EQUAL( size_t( 4 ), listReady.size() );
+    SW_EXPECT_EQUAL( 1, listReady[2] );
+    SW_EXPECT_EQUAL( 3, listReady[3] );
     SW_EXPECT_TRUE( list.isEmpty() );
 }
 
@@ -74,15 +74,15 @@ SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
 
     RecordingRetireLock             recordingLock{ &first, &second, 2 };
     UniqueLock<RecordingRetireLock> lock{ recordingLock };
-    vector<int32>                   firstList;
-    vector<int32>                   seconds;
-    first.extractReadyTogetherReserving( lock, 2, firstList, second, seconds );
+    vector<int32>                   listFirst;
+    vector<int32>                   listSecond;
+    first.extractReadyTogetherReserving( lock, 2, listFirst, second, listSecond );
 
     SW_EXPECT_TRUE( recordingLock._unlockCount != 0 ); // 빈 그릇이라 한 번은 놓고 늘렸다
     SW_EXPECT_FALSE( recordingLock._bSplitSeen );
-    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), seconds.size() );
-    SW_EXPECT_EQUAL( 10, seconds[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listSecond.size() );
+    SW_EXPECT_EQUAL( 10, listSecond[0] );
     SW_EXPECT_TRUE( first.isEmpty() && second.isEmpty() );
 }
 
@@ -100,11 +100,11 @@ SW_TEST_CASE( RHIRetireListTest, SwapThenExtractAllTakesEverything )
     SW_EXPECT_TRUE( list.isEmpty() );
     SW_EXPECT_EQUAL( size_t( 2 ), taken.size() );
 
-    vector<int32> allList;
-    taken.takeAll( allList );
-    SW_REQUIRE_EQUAL( size_t( 2 ), allList.size() );
-    SW_EXPECT_EQUAL( 10, allList[0] );
-    SW_EXPECT_EQUAL( 20, allList[1] );
+    vector<int32> listAll;
+    taken.takeAll( listAll );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listAll.size() );
+    SW_EXPECT_EQUAL( 10, listAll[0] );
+    SW_EXPECT_EQUAL( 20, listAll[1] );
     SW_EXPECT_TRUE( taken.isEmpty() );
 }
 

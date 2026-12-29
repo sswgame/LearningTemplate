@@ -28,21 +28,21 @@ namespace sw
         static bool isRightToLeftLevel( uint8 level ) { return ( level & 1u ) != 0; }
 
         /**
-         * @brief 논리 순서의 코드 포인트 열 @p codepoints 의 수준을 @p outLevels 에 채웁니다(앞을 비우고 같은 길이로 채웁니다).
+         * @brief 논리 순서의 코드 포인트 열 @p listCodepoint 의 수준을 @p outListLevel 에 채웁니다(앞을 비우고 같은 길이로 채웁니다).
          * @details 문단 수준(@p paragraphDirection)에 따라 LTR 문단이면 L 0, R 1, 숫자 2 이고, RTL 문단이면 R 1, L 2, 숫자 2 이다(I1, I2).
          *          폭 없는 문자(방향 제어 포함)는 앞 글자의 수준, 단락 구분은 문단 수준이다. 줄 끝 공백(L1)은 줄을 아는 쪽이 문단 수준으로 되돌린다.
          */
-        static void resolveLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels );
+        static void resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel );
         /**
          * @brief 단순 버전의 수준입니다(위 머리말의 지원 범위). 복합 문자 빌드(`SW_ENABLE_COMPLEX_TEXT`)가 아니면 `resolveLevels` 가 이것입니다.
          * @details 복합 문자 빌드는 `Text/Backend/ComplexBidiUtil` 의 전체 UAX #9 가 수준을 정한다. 재배열(`reorderVisually`) · 거울 문자는 두 빌드가 같은 코드다.
          */
-        static void resolveSimpleLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels );
+        static void resolveSimpleLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel );
         /**
-         * @brief 한 줄의 수준 열 @p levels 을 눈에 보이는 순서(왼쪽 → 오른쪽)로 바꾼 논리 번호 열을 @p outIndices 에 채웁니다(L2).
+         * @brief 한 줄의 수준 열 @p listLevel 을 눈에 보이는 순서(왼쪽 → 오른쪽)로 바꾼 논리 번호 열을 @p outListIndex 에 채웁니다(L2).
          * @details 가장 높은 수준부터 가장 낮은 홀수 수준까지, 그 수준 이상이 이어진 구간을 차례로 뒤집습니다.
          */
-        static void reorderVisually( const vector<uint8>& levels, vector<uint32>& outIndices );
+        static void reorderVisually( const vector<uint8>& listLevel, vector<uint32>& outListIndex );
         /** @brief RTL 수준에서 그릴 거울 문자입니다(괄호, 부등호, 홑 화살괄호와 겹 화살괄호 쌍). 짝이 없으면 @p codepoint 그대로입니다. */
         static uint32 getMirroredCodepoint( uint32 codepoint );
     };

@@ -36,7 +36,7 @@ namespace sw
         PROPERTY( Required, Name = "jwksUrl" )
         string _jwksURL{};
         PROPERTY( Required, Name = "clientIds" )
-        vector<string> _clientIDs{};
+        vector<string> _listClientID{};
         PROPERTY()
         bool _bRequireNonce{ false };
         PROPERTY( DefaultName ) // OIDC 표준 주체 클레임
@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( Required )
         string _audiencePath{};
         PROPERTY( Required, Name = "clientIds" )
-        vector<string> _clientIDs{};
+        vector<string> _listClientID{};
         PROPERTY( DefaultName ) // 프로필 응답의 흔한 사용자 id 칸
         string _subjectPath{ "id" };
         PROPERTY()
@@ -119,12 +119,12 @@ namespace sw
              * @details 네이버(`openapi.naver.com/v1/nid/me`)는 응답의 앱 id 칸을 확인하지 못했다(2026-11-27, developers.naver.com 에 닿지 못함). 앱을 모르면 다른 앱이 받은
              *          피해자의 토큰으로 로그인할 수 있다(토큰 치환). 문서로 칸을 확인하면 여기서 빼고 `audiencePath` 를 적는다. 카카오는 `access_token_info` 의 `app_id` 로 확인했다.
              */
-            static constexpr const utf8* kUnverifiedAudienceHosts[] = { "openapi.naver.com" };
+            static constexpr const utf8* kArrUnverifiedAudienceHost[] = { "openapi.naver.com" };
 
             [[nodiscard]] static bool hasUnverifiedAudience( const PlatformLoginProviderConfig& settings )
             {
                 return settings._type == PlatformLoginProviderType::AccessTokenProfile && settings._profileURL.empty() == false &&
-                       VectorUtil::contains( kUnverifiedAudienceHosts, StringUtil::toLower( settings._profileURL.getAddress()._host ) );
+                       VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( settings._profileURL.getAddress()._host ) );
             }
 
             /** @brief 읽은 주소 글 @p url(칸 @p pKey)을 나눕니다. 빈 글은 빈 주소이고, 규칙 밖 글이면 제공자 이름을 붙인 오류입니다. */
@@ -147,7 +147,7 @@ namespace sw
             [[nodiscard]] static expected<void> apply( const OIDCLoginEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
                 outSettings._issuer        = entry._issuer;
-                outSettings._clientIDs     = entry._clientIDs;
+                outSettings._listClientID  = entry._listClientID;
                 outSettings._bRequireNonce = entry._bRequireNonce ? SW_TRUE : SW_FALSE;
                 return parseURL( entry._jwksURL, "jwksUrl", entry._name, outSettings._jwksURL );
             }
@@ -167,7 +167,7 @@ namespace sw
             [[nodiscard]] static expected<void> apply( const AccessTokenProfileLoginEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
                 outSettings._audiencePath = entry._audiencePath;
-                outSettings._clientIDs    = entry._clientIDs;
+                outSettings._listClientID = entry._listClientID;
                 return parseURL( entry._profileURL, "profileUrl", entry._name, outSettings._profileURL );
             }
 
@@ -280,7 +280,7 @@ namespace sw
         if ( StringUtil::isTokenText( settings._name, LoginConstant::kMaxProviderNameSize, "_" ) == false || settings._subjectPath.empty() )
             return false;
         // 빈 글 검사는 `PROPERTY( Required )`(키가 있는지)와 다른 사실이고, 코드가 채운 설정(`create`)도 지난다.
-        const bool bOIDCOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._clientIDs.empty() == false;
+        const bool bOIDCOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
         if ( settings._type == PlatformLoginProviderType::OIDC )
             return bOIDCOk;
         if ( settings._type == PlatformLoginProviderType::AppleSignIn )
@@ -298,7 +298,7 @@ namespace sw
             return bHasQuery && bHasKey && bHasResult && bHasIdentity;
         }
         // AccessTokenProfile — 토큰을 받은 앱을 확인할 경로와 받아들일 앱 id 가 없거나, 앱 id 칸을 문서로 확인하지 못한 호스트면 제공자를 세우지 않는다(폴백 없음).
-        return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._clientIDs.empty() == false &&
+        return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._listClientID.empty() == false &&
                PlatformLoginProviderConfigInternal::hasUnverifiedAudience( settings ) == false;
     }
 } // namespace sw

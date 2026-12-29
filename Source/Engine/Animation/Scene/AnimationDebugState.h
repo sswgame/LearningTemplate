@@ -21,9 +21,9 @@ namespace sw
     {
         hashed_string         _stateName;         ///< 그래프 상태(없으면 재생 중인 클립)
         float32               _stateTime{ 0.0f }; ///< 상태 안 재생 시각(초)
-        vector<hashed_string> _notifies;          ///< 이번 프레임에 지나간 알림
-        vector<hashed_string> _curveNames;        ///< 이번 프레임 커브 이름
-        vector<float32>       _curveValues;       ///< `_curveNames` 과 나란한 값
+        vector<hashed_string> _listNotify;        ///< 이번 프레임에 지나간 알림
+        vector<hashed_string> _listCurveName;     ///< 이번 프레임 커브 이름
+        vector<float32>       _listCurveValue;    ///< `_listCurveName` 과 나란한 값
         float3                _rootMotionTranslation{};
         quaternion            _rootMotionRotation{};
         optional<int32>       _spriteFrame; ///< 스프라이트 프레임 번호(스켈레탈 · 아직 고르지 않은 프레임은 비어 있다)
@@ -33,9 +33,9 @@ namespace sw
         {
             _stateName = hashed_string{};
             _stateTime = 0.0f;
-            _notifies.clear();
-            _curveNames.clear();
-            _curveValues.clear();
+            _listNotify.clear();
+            _listCurveName.clear();
+            _listCurveValue.clear();
             _rootMotionTranslation = float3{};
             _rootMotionRotation    = quaternion::Identity;
             _spriteFrame           = nullopt;

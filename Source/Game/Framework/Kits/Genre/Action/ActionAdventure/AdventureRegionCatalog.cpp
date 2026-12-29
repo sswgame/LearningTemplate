@@ -36,9 +36,9 @@ namespace sw
 
                 bool readBarrier( const XMLNode& node, ValidationContext& context )
                 {
-                    if ( GameDataXML::readInto( node, context, _region._barriers ) == false )
+                    if ( GameDataXML::readInto( node, context, _region._listBarrier ) == false )
                         return false;
-                    const AdventureBarrierDef& barrier = _region._barriers.back();
+                    const AdventureBarrierDef& barrier = _region._listBarrier.back();
                     return validateInside( _region, barrier._min, "barrier min", context ) && validateInside( _region, barrier._max, "barrier max", context );
                 }
                 bool readCamp( const XMLNode& node, ValidationContext& context )
@@ -51,21 +51,21 @@ namespace sw
                 }
                 bool readHall( const XMLNode& node, ValidationContext& context )
                 {
-                    return GameDataXML::readInto( node, context, _region._hallSpawns ) && validateInside( _region, _region._hallSpawns.back()._position, "hall spawn", context );
+                    return GameDataXML::readInto( node, context, _region._listHallSpawn ) && validateInside( _region, _region._listHallSpawn.back()._position, "hall spawn", context );
                 }
                 bool readBoss( const XMLNode& node, ValidationContext& context )
                 {
-                    return GameDataXML::readInto( node, context, _region._bossSpawns ) && validateInside( _region, _region._bossSpawns.back()._position, "boss spawn", context );
+                    return GameDataXML::readInto( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
                 }
                 bool readProp( const XMLNode& node, ValidationContext& context )
                 {
-                    return GameDataXML::readInto( node, context, _region._props ) && validateInside( _region, _region._props.back()._position, "prop", context );
+                    return GameDataXML::readInto( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
                 }
                 bool readPlate( const XMLNode& node, ValidationContext& context )
                 {
-                    if ( GameDataXML::readInto( node, context, _region._plates ) == false || validateInside( _region, _region._plates.back()._position, "plate", context ) == false )
+                    if ( GameDataXML::readInto( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
                         return false;
-                    const AdventurePuzzleDef& plate = _region._plates.back();
+                    const AdventurePuzzleDef& plate = _region._listPlate.back();
                     if ( plate._type != AdventurePuzzleType::Race )
                         return true;
                     if ( plate._timeLimit <= Duration::zero() )
@@ -77,7 +77,7 @@ namespace sw
                 }
                 bool readCell( const XMLNode& node, ValidationContext& context )
                 {
-                    return GameDataXML::readInto( node, context, _region._cells ) && validateInside( _region, _region._cells.back()._position, "cell", context );
+                    return GameDataXML::readInto( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
                 }
             };
         };
@@ -108,7 +108,7 @@ namespace sw
     {
         for ( const AdventureRegionDef& region : getAll() )
         {
-            for ( const AdventureBarrierDef& barrier : region._barriers )
+            for ( const AdventureBarrierDef& barrier : region._listBarrier )
             {
                 // 들어서는 걸음만 막는다 — 안에 서 있으면 빠져나갈 수 있다.
                 const bool bEntering = barrier.contains( to ) && barrier.contains( from ) == false;
@@ -121,11 +121,11 @@ namespace sw
 
     XMLElementReadResult AdventureRegionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<AdventureRegionCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<AdventureRegionCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&AdventureRegionCatalog::loadRegion>( "Region" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool AdventureRegionCatalog::loadRegion( const XMLNode& node, ValidationContext& context )
@@ -147,8 +147,8 @@ namespace sw
         }
         bValid = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
 
-        using Element                        = XMLCatalogElement<Internal::RegionReader>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<Internal::RegionReader>;
+        static constexpr Element kArrElement[] = {
             Element::of<&Internal::RegionReader::readCamp>( "Camp" ).once(),
             Element::of<&Internal::RegionReader::readBeacon>( "Beacon" ).once(),
             Element::of<&Internal::RegionReader::readHall>( "Hall" ),
@@ -160,7 +160,7 @@ namespace sw
         };
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.
-        bValid = bValid && XMLElementReadResult::readChildren( reader, node, context, kElements, XMLSourceText{} ).isClean();
+        bValid = bValid && XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean();
         // 봉화 · 전투의 진행은 판 상태의 깃발로만 남는다 — 깃발이 없으면 켠 봉화 · 깬 전투를 다음에 알아보지 못한다.
         const bool bBeaconWithoutFlag = region._beacon.isSet() && region._beaconFlag.isValid() == false;
         if ( bValid && bBeaconWithoutFlag )

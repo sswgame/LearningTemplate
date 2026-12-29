@@ -65,12 +65,12 @@ namespace sw
             {
                 const bool bPending    = record._state == ReceiptState::PartialRefundFirst;
                 const bool bNeedsLines = record._state == ReceiptState::Redeemed || bPending;
-                if ( bNeedsLines && record._lines.empty() )
+                if ( bNeedsLines && record._listLine.empty() )
                     return false;
-                for ( const EconomyReceiptLine& line : record._lines )
+                for ( const EconomyReceiptLine& line : record._listLine )
                 {
                     const bool bLineOk = bPending ? line._quantity == 0 && line._refundedQuantity >= 1 : line._quantity >= 1 && line._refundedQuantity <= line._quantity;
-                    if ( bLineOk == false || ContainerUtil::containsIf( line._grants, []( const LedgerAssetAmount& grant )
+                    if ( bLineOk == false || ContainerUtil::containsIf( line._listGrant, []( const LedgerAssetAmount& grant )
                     { return grant._amount < 1; } ) )
                         return false;
                 }
@@ -102,28 +102,28 @@ namespace sw
 
             [[nodiscard]] static bool hasRefundMark( const EconomyReceiptRecord& record, string_view refundID )
             {
-                return VectorUtil::containsBy<&EconomyReceiptRefundMark::_refundID>( record._refunds, refundID );
+                return VectorUtil::containsBy<&EconomyReceiptRefundMark::_refundID>( record._listRefund, refundID );
             }
 
             /** @brief @p productID 의 줄을 찾습니다. 비어 있으면 줄이 하나일 때만 그 줄입니다(구글 취소 목록은 상품을 말하지 않는다). */
             static EconomyReceiptLine* findLine( EconomyReceiptRecord& record, string_view productID )
             {
                 if ( productID.empty() )
-                    return record._lines.size() == 1 ? &record._lines.front() : nullptr;
-                return VectorUtil::findBy<&EconomyReceiptLine::_productID>( record._lines, productID );
+                    return record._listLine.size() == 1 ? &record._listLine.front() : nullptr;
+                return VectorUtil::findBy<&EconomyReceiptLine::_productID>( record._listLine, productID );
             }
 
             /**
-             * @brief 줄마다 @p deltas 개를 거두는 다리를 자산마다 하나로 모아 @p outPostings 에 붙입니다(보유자 @p account 에서 소각으로).
+             * @brief 줄마다 @p listDelta 개를 거두는 다리를 자산마다 하나로 모아 @p outListPosting 에 붙입니다(보유자 @p account 에서 소각으로).
              * @return 영수증 줄의 자산 id 가 비었으면(저장된 레코드가 깨졌다) 오류 로그를 남기고 false 입니다. 규칙 밖 글은 레코드 읽기가 이미 거절했다.
              */
-            [[nodiscard]] static bool appendRevokeLegs( const EconomyReceiptRecord& record, const vector<int64>& deltas, const LedgerHolder& account, vector<LedgerPosting>& outPostings )
+            [[nodiscard]] static bool appendRevokeLegs( const EconomyReceiptRecord& record, const vector<int64>& listDelta, const LedgerHolder& account, vector<LedgerPosting>& outListPosting )
             {
-                for ( size_t index = 0; index < record._lines.size(); ++index )
+                for ( size_t index = 0; index < record._listLine.size(); ++index )
                 {
-                    for ( const LedgerAssetAmount& grant : record._lines[index]._grants )
+                    for ( const LedgerAssetAmount& grant : record._listLine[index]._listGrant )
                     {
-                        const int64 amount = grant._amount * deltas[index]; // 지급할 때 한 개마다 양 × 산 수가 상한 안인지 봤고, 거두는 수는 산 수 이하다
+                        const int64 amount = grant._amount * listDelta[index]; // 지급할 때 한 개마다 양 × 산 수가 상한 안인지 봤고, 거두는 수는 산 수 이하다
                         if ( amount <= 0 )
                             continue;
                         if ( grant._assetID.isEmpty() )
@@ -131,9 +131,9 @@ namespace sw
                             SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantAssetInvalid", "A stored receipt line grants an empty asset id - nothing is revoked" );
                             return false;
                         }
-                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( outPostings, grant._assetID );
+                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( outListPosting, grant._assetID );
                         if ( pPosting == nullptr )
-                            outPostings.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), grant._assetID, amount } );
+                            outListPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), grant._assetID, amount } );
                         else
                             pPosting->_amount += amount;
                     }
@@ -142,32 +142,32 @@ namespace sw
             }
 
             /** @brief 지급 분개의 개체 @p assetID 가 손대지 않은 채 @p account 에 있는지 읽습니다. 환불 · 청약철회가 봅니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool readIsUnused( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerAssetID& assetID, bool& bOutUnused )
+            [[nodiscard]] static bool readIsUnused( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerAssetID& assetID, bool& outbUnused )
             {
                 LedgerItemTrace trace;
                 LedgerBalance   balance;
                 if ( LedgerStore::readItemTrace( connection, assetID, trace ) != ServiceStoreResult::Ok || LedgerStore::readBalance( connection, account, assetID, balance ) != ServiceStoreResult::Ok )
                     return false;
-                bOutUnused = balance._amount == 1 && trace._bModified == SW_FALSE;
+                outbUnused = balance._amount == 1 && trace._bModified == SW_FALSE;
                 return true;
             }
 
             /**
-             * @brief 거둘 다리 @p inoutPostings 에서 개체로 지급한 장비를 빼내 돌려줍니다(정의 id 와 거둘 수).
+             * @brief 거둘 다리 @p inoutListPosting 에서 개체로 지급한 장비를 빼내 돌려줍니다(정의 id 와 거둘 수).
              * @details 영수증 줄은 정의로 적지만 계정에는 개체가 있다. 정의로 거두면 없는 수량 잔액이 빚(음수)이 된다. 장비였는지는 카탈로그가 아니라 지급 분개로 안다(카탈로그는 그 뒤 바뀐다).
              */
-            static vector<LedgerPosting> takeEquipmentLegs( const LedgerJournalEntry& redeem, vector<LedgerPosting>& inoutPostings )
+            static vector<LedgerPosting> takeEquipmentLegs( const LedgerJournalEntry& redeem, vector<LedgerPosting>& inoutListPosting )
             {
-                vector<LedgerPosting> equipmentList;
-                vector<LedgerPosting> stacks;
-                for ( LedgerPosting& posting : inoutPostings )
+                vector<LedgerPosting> listEquipment;
+                vector<LedgerPosting> listStack;
+                for ( LedgerPosting& posting : inoutListPosting )
                 {
-                    const bool bIssued = ContainerUtil::containsIf( redeem._postings, [&posting]( const LedgerPosting& granted )
+                    const bool bIssued = ContainerUtil::containsIf( redeem._listPosting, [&posting]( const LedgerPosting& granted )
                     { return isInstanceOf( granted._assetID, posting._assetID ); } );
-                    ( bIssued ? equipmentList : stacks ).push_back( std::move( posting ) );
+                    ( bIssued ? listEquipment : listStack ).push_back( std::move( posting ) );
                 }
-                inoutPostings = std::move( stacks );
-                return equipmentList;
+                inoutListPosting = std::move( listStack );
+                return listEquipment;
             }
 
             [[nodiscard]] static bool isInstanceOf( const LedgerAssetID& assetID, const LedgerAssetID& definitionID )
@@ -176,18 +176,18 @@ namespace sw
             }
 
             /**
-             * @brief 지급 분개의 개체를 @p equipmentList 의 수만큼 찾아 소각하는 다리를 붙입니다. 진화한 개체는 지금 형태를, 창고에 넣은 것은 창고에서 거둡니다. 읽지 못하면 false 입니다.
+             * @brief 지급 분개의 개체를 @p listEquipment 의 수만큼 찾아 소각하는 다리를 붙입니다. 진화한 개체는 지금 형태를, 창고에 넣은 것은 창고에서 거둡니다. 읽지 못하면 false 입니다.
              * @param outMissingCount 부서져 없거나 남에게 넘어가 거두지 못한 수입니다. 개체는 빚으로 둘 수 없다
              */
-            [[nodiscard]] static bool appendItemRevokeLegs( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerJournalEntry& redeem, const vector<LedgerPosting>& equipmentList,
+            [[nodiscard]] static bool appendItemRevokeLegs( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerJournalEntry& redeem, const vector<LedgerPosting>& listEquipment,
                                                             LedgerTransferRequest& inoutRequest, int64& outMissingCount )
             {
-                outMissingCount              = 0;
-                const LedgerHolder holders[] = { account, EconomyStoreLogic::makeStashHolder( account._accountID ) };
-                for ( const LedgerPosting& equipment : equipmentList )
+                outMissingCount                = 0;
+                const LedgerHolder arrHolder[] = { account, EconomyStoreLogic::makeStashHolder( account._accountID ) };
+                for ( const LedgerPosting& equipment : listEquipment )
                 {
                     int64 remaining = equipment._amount;
-                    for ( const LedgerPosting& granted : redeem._postings )
+                    for ( const LedgerPosting& granted : redeem._listPosting )
                     {
                         if ( remaining <= 0 )
                             break;
@@ -196,7 +196,7 @@ namespace sw
                         LedgerItemTrace trace;
                         if ( LedgerStore::readItemTrace( connection, granted._assetID, trace ) != ServiceStoreResult::Ok )
                             return false;
-                        for ( const LedgerHolder& holder : holders )
+                        for ( const LedgerHolder& holder : arrHolder )
                         {
                             LedgerBalance balance;
                             if ( LedgerStore::readBalance( connection, holder, trace._currentID, balance ) != ServiceStoreResult::Ok )
@@ -220,7 +220,7 @@ namespace sw
             [[nodiscard]] static EconomyServiceResult issueReceiptItems( const ILedgerPolicy& issuer, const EconomyRedeemInput& input, const EconomyReceiptRecord& stored, LedgerTransferRequest& inoutRequest,
                                                                          EconomyReceiptRecord& inoutRedeemed )
             {
-                const bool bEquipment = ContainerUtil::containsIf( inoutRequest._postings, [&issuer]( const LedgerPosting& posting )
+                const bool bEquipment = ContainerUtil::containsIf( inoutRequest._listPosting, [&issuer]( const LedgerPosting& posting )
                 { return issuer.needsInstance( posting._assetID.getText() ); } );
                 if ( bEquipment == false )
                     return EconomyResult::Ok;
@@ -231,7 +231,7 @@ namespace sw
                     return EconomyServiceResult::fail( OnlineError::kUnavailable ); // 이미 지급한 영수증(수량 아이템이 장비로 바뀐 카탈로그)이면 부르는 쪽이 AlreadyRedeemed 로 답한다
                 if ( inoutRequest.issueInstances( issuer, seed ) == false )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 한 분개의 한도를 넘었다 — 부르는 쪽이 알린다
-                for ( LedgerItem& item : inoutRequest._mintItems )
+                for ( LedgerItem& item : inoutRequest._listMintItem )
                 {
                     item._state._bBound = SW_TRUE;
                 }
@@ -317,31 +317,31 @@ namespace sw
             [[nodiscard]] static EconomyServiceResult prepareRedeemRequest( const OfferCatalog& offers, const ReceiptValidationResult& receipt, const LedgerHolder& account,
                                                                             const EconomyReceiptRecord& pending, LedgerTransferRequest& inoutRequest, EconomyReceiptRecord& outRecord )
             {
-                vector<ReceiptLineItem> items = receipt._items;
-                if ( items.empty() )
+                vector<ReceiptLineItem> listItem = receipt._listItem;
+                if ( listItem.empty() )
                     return EconomyResult::ReceiptInvalid;
-                VectorUtil::sort<SortStability::Stable>( items, []( const ReceiptLineItem& left, const ReceiptLineItem& right )
+                VectorUtil::sort<SortStability::Stable>( listItem, []( const ReceiptLineItem& left, const ReceiptLineItem& right )
                 { return left._productID < right._productID; } );
                 const bool bPending = pending._state == ReceiptState::PartialRefundFirst;
                 outRecord           = makeReceipt( ReceiptState::Redeemed );
                 if ( bPending )
-                    outRecord._refunds = pending._refunds;
+                    outRecord._listRefund = pending._listRefund;
                 size_t matchedPendingCount = 0;
-                bool   bFits               = items.size() <= static_cast<size_t>( EconomyReceiptRecord::kMaxLineCount );
+                bool   bFits               = listItem.size() <= static_cast<size_t>( EconomyReceiptRecord::kMaxLineCount );
                 int64  grantedUnitCount    = 0;
-                for ( const ReceiptLineItem& item : items )
+                for ( const ReceiptLineItem& item : listItem )
                 {
                     if ( item.isValid() == false )
                         return EconomyResult::ReceiptInvalid; // 제공자가 수를 옮기지 않았거나 틀린 수이다 — 하나로 치지 않는다
                     const OfferDef* pOffer = offers.findOfferByProduct( receipt._storeName, item._productID );
                     if ( pOffer == nullptr )
                         return EconomyResult::UnknownProduct;
-                    EconomyReceiptLine& line = outRecord._lines.emplace_back();
+                    EconomyReceiptLine& line = outRecord._listLine.emplace_back();
                     line._productID          = item._productID;
                     line._quantity           = item._quantity;
-                    for ( const EconomyReceiptLine& refunded : pending._lines )
+                    for ( const EconomyReceiptLine& refunded : pending._listLine )
                     {
-                        const bool bWholeOrderLine = refunded._productID.empty() && items.size() == 1;
+                        const bool bWholeOrderLine = refunded._productID.empty() && listItem.size() == 1;
                         const bool bOtherProduct   = refunded._productID != item._productID && bWholeOrderLine == false;
                         if ( bPending == false || bOtherProduct )
                             continue;
@@ -351,18 +351,18 @@ namespace sw
                     line._refundedQuantity      = MathUtil::min( line._refundedQuantity, line._quantity ); // 스토어가 산 수보다 많이 돌려줬다고 했다 — 줄 수 이상은 거두지 않는다
                     const int64 grantedQuantity = line._quantity - line._refundedQuantity;
                     grantedUnitCount += grantedQuantity;
-                    for ( const LedgerAssetAmount& grant : pOffer->_grants )
+                    for ( const LedgerAssetAmount& grant : pOffer->_listGrant )
                     {
                         if ( grant._amount > LedgerConstant::kMaxAmount / item._quantity )
                         {
                             bFits = false;
                             continue;
                         }
-                        line._grants.push_back( grant );
+                        line._listGrant.push_back( grant );
                         const int64 amount = grant._amount * grantedQuantity;
                         if ( amount <= 0 )
                             continue;
-                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._postings, grant._assetID ); // 카탈로그 읽기가 검증한 id 다
+                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._listPosting, grant._assetID ); // 카탈로그 읽기가 검증한 id 다
                         if ( pPosting == nullptr )
                             inoutRequest.addPosting( LedgerHolder::makeMint(), account, grant._assetID, amount );
                         else if ( pPosting->_amount <= LedgerConstant::kMaxAmount - amount )
@@ -370,15 +370,15 @@ namespace sw
                         else
                             bFits = false;
                     }
-                    if ( line._grants.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
+                    if ( line._listGrant.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
                         bFits = false;
                     if ( inoutRequest._memo.empty() == false )
                         inoutRequest._memo.push_back( ',' );
                     inoutRequest._memo.append( item._productID );
                 }
-                if ( bFits == false || inoutRequest._postings.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
+                if ( bFits == false || inoutRequest._listPosting.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 한 분개의 한도를 넘었다 — 부르는 쪽이 알린다
-                if ( bPending && matchedPendingCount != pending._lines.size() )
+                if ( bPending && matchedPendingCount != pending._listLine.size() )
                 {
                     // 지급 전에 돌려준 줄이 주문에 없다 — 빼지 못한 채 주면 돌려준 몫까지 지급한다
                     SW_LOG_ERROR_ID( "EconomyStoreLogic.PendingRefundUnmatched", "A partial refund of the %# order '%#' came before its grant and names a line the order does not have - nothing is granted", receipt._storeName, receipt._transactionID );
@@ -438,7 +438,7 @@ namespace sw
                         return built;
                     }
                     // 같은 영수증의 동시 재전송은 난수가 달라 내용도 다르다 — 다시 읽으면 먼저 커밋한 쪽이 남긴 난수로 짜 재생이 된다
-                    const bool         bFreshSeed = request._mintItems.empty() == false && bGranted == false;
+                    const bool         bFreshSeed = request._listMintItem.empty() == false && bGranted == false;
                     ServiceTransaction transaction;
                     const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, transaction, outServiceResult );
                     if ( staged == LedgerResult::JournalKeyReused && bFreshSeed )
@@ -503,7 +503,7 @@ namespace sw
                     return EconomyResult::Ok;
                 }
                 int64 remaining = totalAmount;
-                for ( const LedgerAssetID& fundingAsset : pCurrency->_fundingAssets )
+                for ( const LedgerAssetID& fundingAsset : pCurrency->_listFundingAsset )
                 {
                     LedgerBalance            balance;
                     const ServiceStoreResult read = LedgerStore::readBalance( connection, account, fundingAsset, balance );
@@ -525,7 +525,7 @@ namespace sw
             static int64 computePaidAmount( const OfferCatalog& offers, const ReceiptValidationResult& receipt )
             {
                 int64 total = 0;
-                for ( const auto& item : receipt._items )
+                for ( const auto& item : receipt._listItem )
                 {
                     const OfferDef* pOffer = offers.findOfferByProduct( receipt._storeName, item._productID );
                     if ( pOffer == nullptr || item._quantity <= 0 )
@@ -573,7 +573,7 @@ namespace sw
                 const int64        count   = input._count;
                 outRequest                 = makePurchaseRequest( currencies, input, offer._id ); // 키 · 사유 · 메모는 재생 확인(`findReplay`)과 한 곳에서 정한다
                 outRequest.setPlayerInstigator( input._accountID, input._now );
-                for ( const LedgerAssetAmount& price : offer._prices )
+                for ( const LedgerAssetAmount& price : offer._listPrice )
                 {
                     if ( price._amount > LedgerConstant::kMaxAmount / count )
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
@@ -584,7 +584,7 @@ namespace sw
                         return replayed;
                     return priced;
                 }
-                for ( const LedgerAssetAmount& grant : offer._grants )
+                for ( const LedgerAssetAmount& grant : offer._listGrant )
                 {
                     if ( grant._amount > LedgerConstant::kMaxAmount / count )
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
@@ -593,7 +593,7 @@ namespace sw
                 if ( offer.isRandom() == false )
                     return nullopt;
                 // 뽑힌 항목이 잔액 상한에 걸리면 값이 나가지 않으므로, 상한까지 채운 계정은 원하는 항목이 나올 때까지 공짜로 다시 뽑는다 — 모든 항목의 자리를 먼저 본다
-                for ( const OfferDrop& drop : offer._drops )
+                for ( const OfferDrop& drop : offer._listDrop )
                 {
                     LedgerBalance balance;
                     if ( LedgerStore::readBalance( connection, account, drop._assetID, balance ) != ServiceStoreResult::Ok )
@@ -609,7 +609,7 @@ namespace sw
                 const OfferDrop* pDrop = input._bRandomReady == SW_TRUE ? offer.pickDrop( input._randomRoll ) : nullptr;
                 if ( pDrop == nullptr )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                LedgerPosting* pSame = VectorUtil::findBy<&LedgerPosting::_assetID>( outRequest._postings, pDrop->_assetID );
+                LedgerPosting* pSame = VectorUtil::findBy<&LedgerPosting::_assetID>( outRequest._listPosting, pDrop->_assetID );
                 if ( pSame != nullptr && pSame->_from == LedgerHolder::makeMint() )
                     pSame->_amount += pDrop->_amount;
                 else
@@ -664,8 +664,8 @@ namespace sw
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
                 outReply._expansionCount = record._expansionCount;
                 outReply._slotCount      = policy.computeSlotCount( record._expansionCount );
-                outReply._stashes.clear();
-                if ( LedgerStore::listBalances( connection, EconomyStoreLogic::makeStashHolder( accountID ), outReply._stashes ) != ServiceStoreResult::Ok )
+                outReply._listStash.clear();
+                if ( LedgerStore::listBalances( connection, EconomyStoreLogic::makeStashHolder( accountID ), outReply._listStash ) != ServiceStoreResult::Ok )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
                 return EconomyServiceResult{ EconomyResult::Ok };
             }
@@ -687,7 +687,7 @@ namespace sw
                 optional<EconomyServiceResult> committed = EconomyStoreLogic::stageAndCommit( attempt, inoutTransaction, request, serviceResult );
                 if ( committed.has_value() == false || *committed != EconomyResult::Ok )
                     return committed;
-                EconomyStoreLogic::collectAccountBalances( serviceResult, accountID, outReply._balances );
+                EconomyStoreLogic::collectAccountBalances( serviceResult, accountID, outReply._listBalance );
                 outReply._bReplayed = serviceResult._bReplayed;
                 return fillStash( attempt, policy, accountID, outReply );
             }
@@ -714,15 +714,15 @@ namespace sw
         if ( instanceID.has_value() == false )
             return nullopt;
         DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( seed ), static_cast<uint32>( seed >> 32 ) ) };
-        vector<RolledOption>  rolls;
-        ItemOptionDef::reroll( def._choices, def._optionCount, 0, random, rolls );
+        vector<RolledOption>  listRoll;
+        ItemOptionDef::reroll( def._listChoice, def._optionCount, 0, random, listRoll );
         LedgerItem item{ *instanceID, {} };
         item._state._bBound       = def._bBound ? SW_TRUE : SW_FALSE;
         item._state._durability   = def._maxDurability;
         item._state._transferLeft = def._transferLimit;
-        for ( const RolledOption& option : rolls )
+        for ( const RolledOption& option : listRoll )
         {
-            item._state._rolls.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
+            item._state._listRoll.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
         }
         return item;
     }
@@ -733,13 +733,13 @@ namespace sw
         return s_table;
     }
 
-    void EconomyStoreLogic::collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outBalances )
+    void EconomyStoreLogic::collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outListBalance )
     {
         const LedgerHolder account = LedgerHolder::makeAccount( accountID );
-        for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._holderBalances )
+        for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
         {
             if ( holderBalance._holder == account )
-                outBalances.push_back( holderBalance._balance );
+                outListBalance.push_back( holderBalance._balance );
         }
     }
 
@@ -787,7 +787,7 @@ namespace sw
             // 난수는 커밋 재시도 바깥에서 뽑은 값이라 충돌 재시도가 같은 개체를 짠다. 같은 멱등 키의 다음 요청은 저장된 분개로 재생한다(`findReplay`).
             const EconomyLedgerPolicy issuer{ currencies.getLedgerPolicy(), input._pItemCatalog };
             const bool                bIssued = request.issueInstances( issuer, input._randomRoll );
-            const bool                bSeeded = request._mintItems.empty() || input._bRandomReady == SW_TRUE;
+            const bool                bSeeded = request._listMintItem.empty() || input._bRandomReady == SW_TRUE;
             if ( bIssued == false || bSeeded == false )
                 return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
 
@@ -806,7 +806,7 @@ namespace sw
             }
             if ( serviceResult._bReplayed == SW_TRUE )
             {
-                collectAccountBalances( serviceResult, input._accountID, outReply._balances );
+                collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
                 outReply._bReplayed = SW_TRUE;
                 return EconomyStoreLogicInternal::finish( outReply, EconomyResult::Ok );
             }
@@ -822,7 +822,7 @@ namespace sw
             }
             if ( committed != LedgerResult::Ok )
                 return LedgerStore::toRequestResult<EconomyResult>( committed );
-            collectAccountBalances( serviceResult, input._accountID, outReply._balances );
+            collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
             outReply._bReplayed = serviceResult._bReplayed;
             return EconomyServiceResult{ EconomyResult::Ok };
         } ) );
@@ -846,9 +846,9 @@ namespace sw
         return true;
     }
 
-    bool EconomyStoreLogic::readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outUses )
+    bool EconomyStoreLogic::readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outListUse )
     {
-        outUses.clear();
+        outListUse.clear();
         for ( const OfferDef& offer : offers.getOffers() )
         {
             if ( offer._limitPerAccount <= 0 )
@@ -858,8 +858,8 @@ namespace sw
             if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                 return false;
             const bool bCurrent = read == ServiceStoreResult::Ok && record._periodIndex == offer.computeLimitPeriodIndex( now ) && record._count > 0;
-            if ( bCurrent && outUses.size() < static_cast<size_t>( OnlineLimit::kMaxBalanceCount ) )
-                outUses.push_back( EconomyPurchaseUse{ offer._id, record._count } );
+            if ( bCurrent && outListUse.size() < static_cast<size_t>( OnlineLimit::kMaxBalanceCount ) )
+                outListUse.push_back( EconomyPurchaseUse{ offer._id, record._count } );
         }
         return true;
     }
@@ -892,19 +892,19 @@ namespace sw
         const OfferDef* pOffer = offers.findOffer( purchased._memo );
         if ( pOffer == nullptr || pOffer->_refundDays <= 0 )
             return Internal::finish( outReply, EconomyResult::NotRefundable );
-        if ( pOffer->isRandom() || pOffer->_grants.empty() )
+        if ( pOffer->isRandom() || pOffer->_listGrant.empty() )
             return Internal::finish( outReply, EconomyResult::NotRefundable );
         if ( input._now - purchased._time > Duration::fromDays( pOffer->_refundDays ) )
             return Internal::finish( outReply, EconomyResult::RefundExpired );
 
         const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
         int64              granted = 0; ///< 첫 지급 자산을 받은 양 — 산 수를 되돌린다
-        for ( const LedgerPosting& posting : purchased._postings )
+        for ( const LedgerPosting& posting : purchased._listPosting )
         {
-            if ( posting._to == account && posting._assetID.getDefinitionID() == pOffer->_grants[0]._assetID )
+            if ( posting._to == account && posting._assetID.getDefinitionID() == pOffer->_listGrant[0]._assetID )
                 granted += posting._amount;
         }
-        const int64 boughtCount = granted / pOffer->_grants[0]._amount;
+        const int64 boughtCount = granted / pOffer->_listGrant[0]._amount;
         return Internal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Refund", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
             // 동시에 온 같은 환불이 먼저 끝났으면 개체가 이미 없다 — 쓴 장비로 보기 전에 재생을 확인한다
@@ -912,7 +912,7 @@ namespace sw
                 return replayed;
             LedgerTransferRequest request = probe;
             request.setPlayerInstigator( input._accountID, input._now );
-            for ( const LedgerPosting& posting : purchased._postings )
+            for ( const LedgerPosting& posting : purchased._listPosting )
             {
                 bool bUnused = true;
                 if ( posting._assetID.getType() == LedgerAssetType::ItemInstance && Internal::readIsUnused( attempt, account, posting._assetID, bUnused ) == false )
@@ -950,7 +950,7 @@ namespace sw
                 if ( committed != LedgerResult::Ok )
                     return LedgerStore::toRequestResult<EconomyResult>( committed );
             }
-            collectAccountBalances( serviceResult, input._accountID, outReply._balances );
+            collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
             outReply._bReplayed = serviceResult._bReplayed;
             return EconomyServiceResult{ EconomyResult::Ok };
         } ) );
@@ -995,7 +995,7 @@ namespace sw
             mail._titleKey          = "Shop.GiftMailTitle";
             mail._instigatorID      = input._accountID;
             mail._instigatorType    = LedgerInstigatorType::Player;
-            for ( const LedgerAssetAmount& price : pOffer->_prices )
+            for ( const LedgerAssetAmount& price : pOffer->_listPrice )
             {
                 if ( price._amount > LedgerConstant::kMaxAmount / count )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
@@ -1003,11 +1003,11 @@ namespace sw
                 if ( priced != EconomyResult::Ok )
                     return priced;
             }
-            for ( const LedgerAssetAmount& grant : pOffer->_grants )
+            for ( const LedgerAssetAmount& grant : pOffer->_listGrant )
             {
                 if ( grant._amount > LedgerConstant::kMaxAmount / count )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                mail._attachments.push_back( LedgerAssetAmount{ grant._assetID, grant._amount * count } );
+                mail._listAttachment.push_back( LedgerAssetAmount{ grant._assetID, grant._amount * count } );
             }
             ServiceTransaction   transaction;
             LedgerTransferResult serviceResult;
@@ -1034,7 +1034,7 @@ namespace sw
                 if ( committed != LedgerResult::Ok )
                     return LedgerStore::toRequestResult<EconomyResult>( committed );
             }
-            collectAccountBalances( serviceResult, input._accountID, outReply._balances );
+            collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
             outReply._bReplayed = serviceResult._bReplayed;
             return EconomyServiceResult{ EconomyResult::Ok };
         } ) );
@@ -1092,10 +1092,10 @@ namespace sw
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
             if ( bDeposit )
             {
-                vector<LedgerBalance> storedList;
-                if ( LedgerStore::listBalances( attempt, stash, storedList ) != ServiceStoreResult::Ok )
+                vector<LedgerBalance> listStored;
+                if ( LedgerStore::listBalances( attempt, stash, listStored ) != ServiceStoreResult::Ok )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                if ( LedgerStore::hasRoomForAsset( storedList, input._assetID, policy.computeSlotCount( record._expansionCount ) ) == false )
+                if ( LedgerStore::hasRoomForAsset( listStored, input._assetID, policy.computeSlotCount( record._expansionCount ) ) == false )
                     return EconomyServiceResult{ EconomyResult::StashFull };
             }
             LedgerTransferRequest request = probe;
@@ -1150,7 +1150,7 @@ namespace sw
     {
         outReply                               = EconomyRedeemReply{};
         const ReceiptValidationResult& receipt = input._receipt;
-        outReply._productID                    = receipt._items.empty() ? string{} : receipt._items.front()._productID;
+        outReply._productID                    = receipt._listItem.empty() ? string{} : receipt._listItem.front()._productID;
         switch ( receipt._status )
         {
             case ReceiptStatus::Valid:
@@ -1182,7 +1182,7 @@ namespace sw
         const EconomyServiceResult result = EconomyStoreLogicInternal::grantReceipt( connection, offers, request, issuer, input, serviceResult );
         if ( result != EconomyResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, result );
-        collectAccountBalances( serviceResult, input._accountID, outReply._balances );
+        collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
         outReply._bReplayed = serviceResult._bReplayed;
         return EconomyStoreLogicInternal::finish( outReply, EconomyResult::Ok );
     }
@@ -1212,13 +1212,13 @@ namespace sw
     ServiceStoreResult EconomyStoreLogic::listDeliveries( IServiceStoreConnection& connection, string_view afterKey, int32 maxCount, ServiceScanPage<ReceiptDeliveryTask>& outPage )
     {
         outPage = ServiceScanPage<ReceiptDeliveryTask>{};
-        vector<ServiceRecord>   records;
-        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getDeliveryTable(), "", afterKey, maxCount, SortOrder::Ascending, records );
+        vector<ServiceRecord>   listRecord;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getDeliveryTable(), "", afterKey, maxCount, SortOrder::Ascending, listRecord );
         if ( page.isOk() == false )
             return page._result;
-        outPage._nextCursor                   = page._nextCursor;
-        vector<ReceiptDeliveryTask>& outTasks = outPage._items;
-        for ( const ServiceRecord& record : records )
+        outPage._nextCursor                      = page._nextCursor;
+        vector<ReceiptDeliveryTask>& outListTask = outPage._listItem;
+        for ( const ServiceRecord& record : listRecord )
         {
             // 읽을 수 없는 레코드는 표가 오류 로그를 남긴다 — 건너뛰면 스토어가 기한 뒤 그 구매를 환불한다
             EconomyDeliveryRecord delivery;
@@ -1229,7 +1229,7 @@ namespace sw
             task._deliveryKey = std::move( delivery._deliveryKey );
             task._deadline    = delivery._deadline;
             task._recordKey   = record._key;
-            outTasks.push_back( std::move( task ) );
+            outListTask.push_back( std::move( task ) );
         }
         return ServiceStoreResult::Ok;
     }
@@ -1274,10 +1274,10 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
-                                                          EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outChanges )
+                                                          EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange )
     {
         using Internal = EconomyStoreLogicInternal;
-        outChanges.clear();
+        outListChange.clear();
         if ( recovery >= EconomyRefundRecoveryMode::Count )
             return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 서비스가 기동 때 거절한다 — 바로 부른 쪽의 실수이므로 회수하지 않는다
         string redeemKey;
@@ -1293,13 +1293,13 @@ namespace sw
             const bool           bMarked = bUnits && Internal::hasRefundMark( next, notification._refundID );
             if ( Internal::isRefunded( next._state ) || bMarked )
                 return EconomyResult::AlreadyRefunded; // 이미 회수했거나, 청약철회로 돌려받았거나, 이 부분 환불을 처리했다
-            if ( bUnits && next._refunds.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxRefundCount ) )
+            if ( bUnits && next._listRefund.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxRefundCount ) )
             {
-                SW_LOG_ERROR_ID( "EconomyStoreLogic.TooManyPartialRefunds", "The receipt '%#' has %# partial refunds already - this one is not revoked, handle it by hand", redeemKey, next._refunds.size() );
+                SW_LOG_ERROR_ID( "EconomyStoreLogic.TooManyPartialRefunds", "The receipt '%#' has %# partial refunds already - this one is not revoked, handle it by hand", redeemKey, next._listRefund.size() );
                 return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
             }
             if ( bUnits )
-                next._refunds.push_back( EconomyReceiptRefundMark{ notification._refundID } );
+                next._listRefund.push_back( EconomyReceiptRefundMark{ notification._refundID } );
             ServiceTransaction transaction;
             if ( next._state == Internal::ReceiptState::None || next._state == Internal::ReceiptState::PartialRefundFirst )
             {
@@ -1313,12 +1313,12 @@ namespace sw
                     next._state                   = Internal::ReceiptState::PartialRefundFirst;
                     EconomyReceiptLine* pLine     = Internal::findLine( next, notification._productID );
                     const bool          bSameLine = pLine != nullptr && pLine->_productID == notification._productID;
-                    if ( bSameLine == false && next._lines.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxLineCount ) )
+                    if ( bSameLine == false && next._listLine.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxLineCount ) )
                     {
-                        SW_LOG_ERROR_ID( "EconomyStoreLogic.TooManyPartialRefunds", "The receipt '%#' has refunds of %# products before its grant - this one is not recorded, handle it by hand", redeemKey, next._lines.size() );
+                        SW_LOG_ERROR_ID( "EconomyStoreLogic.TooManyPartialRefunds", "The receipt '%#' has refunds of %# products before its grant - this one is not recorded, handle it by hand", redeemKey, next._listLine.size() );
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
                     }
-                    EconomyReceiptLine& line = bSameLine ? *pLine : next._lines.emplace_back();
+                    EconomyReceiptLine& line = bSameLine ? *pLine : next._listLine.emplace_back();
                     line._productID          = notification._productID;
                     line._refundedQuantity += notification._quantity;
                 }
@@ -1327,7 +1327,7 @@ namespace sw
             }
 
             // 지급한 거래: 줄마다 거둘 수를 정한다. 남은 수보다 많이 돌려줬다는 알림도 남은 수까지만 거둔다(같은 몫을 두 번 거두지 않는다).
-            vector<int64> deltas( next._lines.size(), 0 );
+            vector<int64> listDelta( next._listLine.size(), 0 );
             if ( bUnits )
             {
                 EconomyReceiptLine* pLine = Internal::findLine( next, notification._productID );
@@ -1339,26 +1339,26 @@ namespace sw
                 const int64 remaining = pLine->_quantity - pLine->_refundedQuantity;
                 if ( notification._quantity > remaining )
                     SW_LOG_WARNING_ID( "EconomyStoreLogic.RefundExceedsRemaining", "A partial refund of '%#' returns %# units but only %# remain - only the remaining units are revoked", redeemKey, notification._quantity, remaining );
-                deltas[static_cast<size_t>( pLine - next._lines.data() )] = MathUtil::min( notification._quantity, remaining );
+                listDelta[static_cast<size_t>( pLine - next._listLine.data() )] = MathUtil::min( notification._quantity, remaining );
             }
             else
             {
-                for ( size_t index = 0; index < next._lines.size(); ++index )
+                for ( size_t index = 0; index < next._listLine.size(); ++index )
                 {
-                    deltas[index] = next._lines[index]._quantity - next._lines[index]._refundedQuantity;
+                    listDelta[index] = next._listLine[index]._quantity - next._listLine[index]._refundedQuantity;
                 }
             }
             bool bAllRefunded = true;
-            for ( size_t index = 0; index < next._lines.size(); ++index )
+            for ( size_t index = 0; index < next._listLine.size(); ++index )
             {
-                next._lines[index]._refundedQuantity += deltas[index];
-                bAllRefunded = bAllRefunded && next._lines[index]._refundedQuantity == next._lines[index]._quantity;
+                next._listLine[index]._refundedQuantity += listDelta[index];
+                bAllRefunded = bAllRefunded && next._listLine[index]._refundedQuantity == next._listLine[index]._quantity;
             }
             next._state = bAllRefunded ? Internal::ReceiptState::Revoked : Internal::ReceiptState::Redeemed;
             transaction.put( getReceiptTable(), redeemKey, next, mark._version );
             LedgerJournalEntry       redeem;
             const ServiceStoreResult found         = LedgerStore::findJournal( attempt, redeemKey, redeem );
-            const bool               bEmptyJournal = found == ServiceStoreResult::Ok && redeem._postings.empty();
+            const bool               bEmptyJournal = found == ServiceStoreResult::Ok && redeem._listPosting.empty();
             if ( found == ServiceStoreResult::NotFound || bEmptyJournal )
             {
                 if ( found == ServiceStoreResult::NotFound )
@@ -1370,7 +1370,7 @@ namespace sw
             // 분개 키: 주문 전체는 거래 id, 부분 환불은 거래 id 뒤에 처리한 순번을 붙인다(레코드 버전 조건 아래에서 순번이 하나씩만 는다).
             StringBuilder<constant::buffer::kMax128> token;
             if ( bUnits )
-                token.appendFormat( "%#.%#", notification._transactionID, next._refunds.size() );
+                token.appendFormat( "%#.%#", notification._transactionID, next._listRefund.size() );
             else
                 token.appendFormat( "%#", notification._transactionID );
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };
@@ -1381,13 +1381,13 @@ namespace sw
             request._time                 = now;
             request._instigatorType       = LedgerInstigatorType::System;
             request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
-            const LedgerHolder    account = redeem._postings.front()._to;                                     // 지급 분개의 다리는 모두 받은 계정으로 간다
-            vector<LedgerPosting> revokes;
-            if ( Internal::appendRevokeLegs( next, deltas, account, revokes ) == false )
+            const LedgerHolder    account = redeem._listPosting.front()._to;                                  // 지급 분개의 다리는 모두 받은 계정으로 간다
+            vector<LedgerPosting> listRevoke;
+            if ( Internal::appendRevokeLegs( next, listDelta, account, listRevoke ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
-            const vector<LedgerPosting> equipmentList = Internal::takeEquipmentLegs( redeem, revokes );
+            const vector<LedgerPosting> listEquipment = Internal::takeEquipmentLegs( redeem, listRevoke );
             int64                       missingCount  = 0;
-            if ( Internal::appendItemRevokeLegs( attempt, account, redeem, equipmentList, request, missingCount ) == false )
+            if ( Internal::appendItemRevokeLegs( attempt, account, redeem, listEquipment, request, missingCount ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
             if ( missingCount > 0 )
             {
@@ -1397,7 +1397,7 @@ namespace sw
                 if ( bDeleted )
                     missingCount = 0; // 탈퇴가 소각한 장비다 — 운영이 따로 거둘 것이 없다
             }
-            for ( LedgerPosting& posting : revokes )
+            for ( LedgerPosting& posting : listRevoke )
             {
                 if ( recovery == EconomyRefundRecoveryMode::Unspent )
                 {
@@ -1410,7 +1410,7 @@ namespace sw
                     request.addPosting( posting._from, posting._to, posting._assetID, posting._amount );
             }
             LedgerTransferResult serviceResult;
-            if ( request._postings.empty() == false )
+            if ( request._listPosting.empty() == false )
             {
                 const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, transaction, serviceResult );
                 if ( staged == LedgerResult::InsufficientFunds && recovery == EconomyRefundRecoveryMode::Unspent )
@@ -1428,7 +1428,7 @@ namespace sw
             const optional<EconomyServiceResult> answer = attempt.commitAnswer( transaction, EconomyServiceResult{ EconomyResult::Ok } );
             if ( answer.has_value() && *answer == EconomyResult::Ok )
             {
-                serviceResult.appendAccountChanges( outChanges );
+                serviceResult.appendAccountChanges( outListChange );
                 if ( missingCount > 0 )
                     SW_LOG_WARNING_ID( "EconomyStoreLogic.EquipmentNotRecovered", "환불된 영수증 '%#' 의 장비 %# 개는 이미 없어 거두지 못했습니다 - 운영이 따로 처리하십시오", redeemKey, missingCount );
             }
@@ -1468,27 +1468,27 @@ namespace sw
             request._reason = "iap.withdraw";
             request._memo   = redeem._memo;
             request.setPlayerInstigator( input._accountID, input._now );
-            outReply._withdrawnList.clear();
-            const bool bOtherPurchaser = ContainerUtil::containsIf( redeem._postings, [&account]( const LedgerPosting& posting )
+            outReply._listWithdrawn.clear();
+            const bool bOtherPurchaser = ContainerUtil::containsIf( redeem._listPosting, [&account]( const LedgerPosting& posting )
             { return posting._to != account; } );
             if ( bOtherPurchaser )
                 return Internal::finish( outReply, EconomyResult::NotPurchaser );
             // 부분 환불로 이미 거둔 줄은 빼고 남은 수의 몫만 돌려받는다.
             EconomyReceiptRecord next = mark._value;
-            vector<int64>        remainingList( next._lines.size(), 0 );
-            for ( size_t index = 0; index < next._lines.size(); ++index )
+            vector<int64>        listRemaining( next._listLine.size(), 0 );
+            for ( size_t index = 0; index < next._listLine.size(); ++index )
             {
-                remainingList[index]                 = next._lines[index]._quantity - next._lines[index]._refundedQuantity;
-                next._lines[index]._refundedQuantity = next._lines[index]._quantity;
+                listRemaining[index]                    = next._listLine[index]._quantity - next._listLine[index]._refundedQuantity;
+                next._listLine[index]._refundedQuantity = next._listLine[index]._quantity;
             }
             next._state = Internal::ReceiptState::Withdrawn;
-            vector<LedgerPosting> remainingLegs;
-            if ( Internal::appendRevokeLegs( mark._value, remainingList, account, remainingLegs ) == false )
+            vector<LedgerPosting> listRemainingLeg;
+            if ( Internal::appendRevokeLegs( mark._value, listRemaining, account, listRemainingLeg ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-            for ( const LedgerPosting& equipment : Internal::takeEquipmentLegs( redeem, remainingLegs ) )
+            for ( const LedgerPosting& equipment : Internal::takeEquipmentLegs( redeem, listRemainingLeg ) )
             {
                 int64 remaining = equipment._amount;
-                for ( const LedgerPosting& granted : redeem._postings )
+                for ( const LedgerPosting& granted : redeem._listPosting )
                 {
                     if ( remaining <= 0 )
                         break;
@@ -1500,11 +1500,11 @@ namespace sw
                     if ( bUnused == false )
                         continue;
                     request.addPosting( account, LedgerHolder::makeSink(), granted._assetID, 1 );
-                    outReply._withdrawnList.push_back( LedgerBalance{ granted._assetID, 1 } );
+                    outReply._listWithdrawn.push_back( LedgerBalance{ granted._assetID, 1 } );
                     --remaining;
                 }
             }
-            for ( const LedgerPosting& remainingLeg : remainingLegs )
+            for ( const LedgerPosting& remainingLeg : listRemainingLeg )
             {
                 LedgerBalance balance;
                 if ( LedgerStore::readBalance( attempt, account, remainingLeg._assetID, balance ) != ServiceStoreResult::Ok )
@@ -1513,9 +1513,9 @@ namespace sw
                 if ( unused <= 0 )
                     continue;
                 request.addPosting( account, LedgerHolder::makeSink(), remainingLeg._assetID, unused );
-                outReply._withdrawnList.push_back( LedgerBalance{ remainingLeg._assetID, unused } );
+                outReply._listWithdrawn.push_back( LedgerBalance{ remainingLeg._assetID, unused } );
             }
-            if ( request._postings.empty() )
+            if ( request._listPosting.empty() )
                 return Internal::finish( outReply, EconomyResult::NothingToWithdraw );
             ServiceTransaction transaction;
             transaction.put( getReceiptTable(), redeemKey, next, mark._version ); // 그사이 온 환불과 같은 레코드를 다툰다
@@ -1527,7 +1527,7 @@ namespace sw
             if ( answer.has_value() == false )
                 return nullopt;
             if ( *answer == EconomyResult::Ok )
-                collectAccountBalances( serviceResult, input._accountID, outReply._balances );
+                collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
             return Internal::finish( outReply, *answer );
         } ) );
     }
@@ -1557,11 +1557,11 @@ namespace sw
     EconomyServiceResult EconomyStoreLogic::readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply )
     {
         outReply                      = EconomyWalletReply{};
-        const ServiceStoreResult read = LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._balances );
+        const ServiceStoreResult read = LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance );
         if ( read != ServiceStoreResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
         // 가진 장비 개체의 상태를 함께 싣는다 — 거래로 받은 쪽이 무엇을 받았는지 본다
-        for ( const LedgerBalance& balance : outReply._balances )
+        for ( const LedgerBalance& balance : outReply._listBalance )
         {
             if ( balance._assetID.getType() != LedgerAssetType::ItemInstance || balance._amount <= 0 )
                 continue;
@@ -1569,7 +1569,7 @@ namespace sw
             const ServiceStoreResult itemRead = LedgerStore::readItem( connection, balance._assetID, item._state );
             if ( itemRead != ServiceStoreResult::Ok )
                 return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) ); // 잔액이 있는 개체는 레코드가 있다
-            outReply._items.push_back( std::move( item ) );
+            outReply._listItem.push_back( std::move( item ) );
         }
         return EconomyStoreLogicInternal::finish( outReply, EconomyResult::Ok );
     }
@@ -1578,19 +1578,19 @@ namespace sw
     {
         outReply                           = EconomyHistoryReply{};
         const LedgerHolder         account = LedgerHolder::makeAccount( accountID );
-        vector<LedgerJournalEntry> entries;
-        const ServiceStoreResult   read = LedgerStore::listHistory( connection, account, request._cursor, request._maxCount, entries, outReply._nextCursor );
+        vector<LedgerJournalEntry> listEntry;
+        const ServiceStoreResult   read = LedgerStore::listHistory( connection, account, request._cursor, request._maxCount, listEntry, outReply._nextCursor );
         if ( read != ServiceStoreResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, read == ServiceStoreResult::Invalid ? EconomyServiceResult::fail( OnlineError::kInvalidRequest ) : EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-        for ( LedgerJournalEntry& entry : entries )
+        for ( LedgerJournalEntry& entry : listEntry )
         {
-            EconomyHistoryEntry& historyEntry = outReply._histories.emplace_back();
+            EconomyHistoryEntry& historyEntry = outReply._listHistory.emplace_back();
             if ( entry._reason == "shop.buy" )
                 historyEntry._purchaseKey = entry._journalKey;
             historyEntry._reason = std::move( entry._reason );
             historyEntry._memo   = std::move( entry._memo );
             historyEntry._time   = entry._time;
-            entry.collectChanges( account, historyEntry._changes );
+            entry.collectChanges( account, historyEntry._listChange );
         }
         return EconomyStoreLogicInternal::finish( outReply, EconomyResult::Ok );
     }

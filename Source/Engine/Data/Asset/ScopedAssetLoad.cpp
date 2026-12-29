@@ -13,7 +13,7 @@ namespace sw
     uint64 AssetLoadRecord::computeTotalNanoseconds() const
     {
         uint64 total = 0;
-        for ( const uint64 nanos : _phaseNanosArray )
+        for ( const uint64 nanos : _arrPhaseNanos )
         {
             total += nanos;
         }
@@ -52,7 +52,7 @@ namespace sw
             return;
         const MonotonicNanoseconds now = MonotonicClock::now();
         if ( _phase != AssetLoadPhase::Count && now > _phaseStart )
-            _record._phaseNanosArray[_phase] += static_cast<uint64>( ( now - _phaseStart ).toNanoseconds() );
+            _record._arrPhaseNanos[_phase] += static_cast<uint64>( ( now - _phaseStart ).toNanoseconds() );
         _phase      = phase;
         _phaseStart = now;
     }

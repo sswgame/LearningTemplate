@@ -71,14 +71,14 @@ namespace sw
         release( nullptr );
     }
 
-    uint64 SkinLayerBakeBinding::computeStackKey( vector_reference<const ResolvedSkinLayer> layers, vector_reference<const uint32> smearRevisions, string_view basePath, uint32 resolution, uint64 ownerKey )
+    uint64 SkinLayerBakeBinding::computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey )
     {
         using Internal = SkinLayerBakeBindingInternal;
         uint64 key     = Hash::compute<HashAlgorithm::Local>( Hash::compute( basePath, TextCase::IgnoreCase ), static_cast<uint64>( resolution ) ); // 경로 · 마스크는 64 비트 해시 — 32 비트 이름 해시면 다른 굽기가 같은 키를 쓴다
         bool   bSmear  = false;
-        for ( size_t index = 0; index < layers.size(); ++index )
+        for ( size_t index = 0; index < listLayer.size(); ++index )
         {
-            const ResolvedSkinLayer& layer = layers[index];
+            const ResolvedSkinLayer& layer = listLayer[index];
             SkinLayerValue           value = layer._value;
             value.quantize(); // 전송 정밀도 안의 차이는 같은 굽기다
             key                        = Hash::compute<HashAlgorithm::Local>( key, Hash::compute( layer._mask.view(), TextCase::IgnoreCase ) );
@@ -88,7 +88,7 @@ namespace sw
             key                        = Internal::combineFloat4( key, float4{ layer._regionMin._x, layer._regionMin._y, layer._regionMax._x, layer._regionMax._y } );
             key                        = Internal::combineFloat4( key, float4{ layer._roughness, layer._roughnessWeight, layer._metallic, layer._metallicWeight } );
             key                        = Hash::compute<HashAlgorithm::Local>( key, static_cast<uint64>( layer._blend ) );
-            const uint32 smearRevision = index < smearRevisions.size() ? smearRevisions[index] : 0u;
+            const uint32 smearRevision = index < listSmearRevision.size() ? listSmearRevision[index] : 0u;
             key                        = Hash::compute<HashAlgorithm::Local>( key, static_cast<uint64>( smearRevision ) );
             bSmear                     = bSmear || smearRevision != 0u;
         }
@@ -107,18 +107,18 @@ namespace sw
     {
         if ( smear.isClean() || smear.getResolution() == 0 )
             return 0;
-        if ( _smearTextures.size() <= layerIndex )
-            _smearTextures.resize( layerIndex + 1u );
-        SmearTexture& texture    = _smearTextures[layerIndex];
+        if ( _listSmearTexture.size() <= layerIndex )
+            _listSmearTexture.resize( layerIndex + 1u );
+        SmearTexture& texture    = _listSmearTexture[layerIndex];
         const uint32  resolution = smear.getResolution();
         if ( texture._path.empty() )
         {
             StringBuilder<constant::buffer::kMax256> stemBuilder;
             stemBuilder.appendFormat( "skinsmear/%#/%#_", ownerKey, layerIndex );
-            vector<uint8> pixels;
-            smear.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, pixels );
+            vector<uint8> listPixel;
+            smear.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, listPixel );
             const string path = cache.makeUniqueCPUTexturePath( stemBuilder.view() );
-            if ( cache.createCPUTexture( path, resolution, resolution, std::move( pixels ) ) == false )
+            if ( cache.createCPUTexture( path, resolution, resolution, std::move( listPixel ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "SkinLayerBake.SmearTexture", "Skin smear texture '%#' could not be created (the path is taken or the size is wrong) - that layer bakes without smear", path.c_str() );
                 return 0;
@@ -129,9 +129,9 @@ namespace sw
         }
         else if ( texture._revision != smear.getRevision() )
         {
-            vector<uint8> pixels;
-            smear.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, pixels );
-            cache.requestRegionUpdate( texture._path, 0, 0, resolution, resolution, std::move( pixels ) );
+            vector<uint8> listPixel;
+            smear.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, listPixel );
+            cache.requestRegionUpdate( texture._path, 0, 0, resolution, resolution, std::move( listPixel ) );
             texture._revision = smear.getRevision();
         }
         return texture._revision;
@@ -139,15 +139,15 @@ namespace sw
 
     uint64 SkinLayerBakeBinding::findResultHandle( const BakeSet& set )
     {
-        if ( set._handles.empty() || set._handles.front().isReady() == false )
+        if ( set._listHandle.empty() || set._listHandle.front().isReady() == false )
             return 0;
-        return set._handles.front().getOperation()->getResidentIdentity(); // 올라간 텍스처의 번호 — 게임은 RHI · Texture2D 를 모르고 같은지만 본다
+        return set._listHandle.front().getOperation()->getResidentIdentity(); // 올라간 텍스처의 번호 — 게임은 RHI · Texture2D 를 모르고 같은지만 본다
     }
 
     bool SkinLayerBakeBinding::isEveryInputReady( const BakeSet& set )
     {
         bool bReady = true;
-        for ( const TextureHandle& handle : set._handles )
+        for ( const TextureHandle& handle : set._listHandle )
         {
             if ( handle.hasFailed() )
             {
@@ -159,13 +159,13 @@ namespace sw
         return bReady;
     }
 
-    void SkinLayerBakeBinding::apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> layers, vector_reference<const SkinLayerSmearState> smears, uint32 resolution, MaterialInstance& instance )
+    void SkinLayerBakeBinding::apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const SkinLayerSmearState> listSmear, uint32 resolution, MaterialInstance& instance )
     {
         using Internal       = SkinLayerBakeBindingInternal;
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
-        if ( layers.empty() )
+        if ( listLayer.empty() )
         {
             release( &instance );
             return;
@@ -181,23 +181,23 @@ namespace sw
         }
         // 매 틱 부른다(`CharacterAppearanceComponent::applySkinLayers`) — 경로는 머티리얼의 것을 빌리고 번짐 번호 목록은 칸을 다시 써 틱마다 할당하지 않는다.
         const string& basePath = pBaseProp->_assetPath;
-        _smearRevisions.assign( layers.size(), 0u );
-        vector<uint32>& smearRevisions = _smearRevisions;
-        for ( uint32 index = 0; index < layers.size() && index < smears.size(); ++index )
+        _listSmearRevision.assign( listLayer.size(), 0u );
+        vector<uint32>& listSmearRevision = _listSmearRevision;
+        for ( uint32 index = 0; index < listLayer.size() && index < listSmear.size(); ++index )
         {
-            smearRevisions[index] = syncSmearTexture( *pCache, ownerKey, index, smears[index] );
+            listSmearRevision[index] = syncSmearTexture( *pCache, ownerKey, index, listSmear[index] );
         }
         KeyCache&  cache    = _keyCache;
-        const bool bKeyHeld = cache._bValid == SW_TRUE && cache._resolvedSerial == resolvedSerial && cache._ownerKey == ownerKey && cache._resolution == resolution && cache._basePath == basePath && cache._smearRevisions == smearRevisions;
+        const bool bKeyHeld = cache._bValid == SW_TRUE && cache._resolvedSerial == resolvedSerial && cache._ownerKey == ownerKey && cache._resolution == resolution && cache._basePath == basePath && cache._listSmearRevision == listSmearRevision;
         if ( bKeyHeld == false )
         {
-            cache._key            = computeStackKey( layers, smearRevisions, basePath, resolution, ownerKey );
-            cache._ownerKey       = ownerKey;
-            cache._resolvedSerial = resolvedSerial;
-            cache._resolution     = resolution;
-            cache._basePath       = basePath;
-            cache._smearRevisions = smearRevisions;
-            cache._bValid         = SW_TRUE;
+            cache._key               = computeStackKey( listLayer, listSmearRevision, basePath, resolution, ownerKey );
+            cache._ownerKey          = ownerKey;
+            cache._resolvedSerial    = resolvedSerial;
+            cache._resolution        = resolution;
+            cache._basePath          = basePath;
+            cache._listSmearRevision = listSmearRevision;
+            cache._bValid            = SW_TRUE;
         }
         const uint64 key = cache._key;
 
@@ -226,7 +226,7 @@ namespace sw
         else if ( key != _pending._key )
         {
             // 번짐이 있으면 주인마다 한 벌을 계속 다시 굽는다(우는 동안 프레임마다 새 타깃을 만들지 않게), 없으면 열쇠마다 한 벌을 캐릭터끼리 나눈다.
-            const bool   bSmear  = ContainerUtil::containsIf( smearRevisions, []( uint32 revision )
+            const bool   bSmear  = ContainerUtil::containsIf( listSmearRevision, []( uint32 revision )
             { return revision != 0u; } );
             const uint64 pathKey = bSmear ? Hash::compute<HashAlgorithm::Local>( ownerKey, Internal::kOwnerPathSalt ) : key;
             BakeSet      set{};
@@ -238,20 +238,20 @@ namespace sw
             set._request._surfaceTarget  = set._surfacePath;
             set._request._albedoScratch  = makeTargetPath( resolution, "scratch_albedo" ); // 작업 타깃은 같은 크기끼리 나눈다(렌더 스레드가 차례로 굽는다)
             set._request._surfaceScratch = makeTargetPath( resolution, "scratch_surface" );
-            const string targets[]       = { set._albedoPath, set._surfacePath, set._request._albedoScratch, set._request._surfaceScratch };
-            for ( const string& target : targets )
+            const string arrTarget[]     = { set._albedoPath, set._surfacePath, set._request._albedoScratch, set._request._surfaceScratch };
+            for ( const string& target : arrTarget )
             {
                 pCache->getRenderTargetDeclarationSink().declareRenderTarget( target, resolution, resolution, RenderTargetColorSpace::Linear ); // 머티리얼이 선형으로 샘플하는 굽기 결과
-                set._handles.push_back( pCache->request( target, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );           // 결과가 맨 앞이다(`findResultHandle`)
+                set._listHandle.push_back( pCache->request( target, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );        // 결과가 맨 앞이다(`findResultHandle`)
             }
-            set._handles.push_back( pCache->request( basePath, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );
-            for ( uint32 index = 0; index < layers.size(); ++index )
+            set._listHandle.push_back( pCache->request( basePath, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );
+            for ( uint32 index = 0; index < listLayer.size(); ++index )
             {
-                TextureLayerBakeLayer layer = Internal::makeBakeLayer( layers[index] );
-                if ( smearRevisions[index] != 0u )
-                    layer._smear = _smearTextures[index]._path; // 핸들은 번짐 텍스처가 쥔다
-                set._handles.push_back( pCache->request( layer._mask, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );
-                set._request._layers.push_back( std::move( layer ) );
+                TextureLayerBakeLayer layer = Internal::makeBakeLayer( listLayer[index] );
+                if ( listSmearRevision[index] != 0u )
+                    layer._smear = _listSmearTexture[index]._path; // 핸들은 번짐 텍스처가 쥔다
+                set._listHandle.push_back( pCache->request( layer._mask, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );
+                set._request._listLayer.push_back( std::move( layer ) );
             }
             _pending = std::move( set );
         }
@@ -276,12 +276,12 @@ namespace sw
         _applied             = BakeSet{};
         _pending             = BakeSet{};
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
-        for ( SmearTexture& texture : _smearTextures )
+        for ( SmearTexture& texture : _listSmearTexture )
         {
             texture._load = TextureHandle{};
             if ( pCache != nullptr && texture._path.empty() == false )
                 pCache->releaseCPUTexture( texture._path );
         }
-        _smearTextures.clear();
+        _listSmearTexture.clear();
     }
 } // namespace sw

@@ -24,12 +24,12 @@ namespace
         /** @brief 놓인 핸들 번호를 놓인 순서로 적습니다. 부모 핸들 자리에 이 기록기를 넘깁니다. */
         struct Log
         {
-            vector<uint32> _releasedList;
+            vector<uint32> _listReleased;
         };
         using Handle = const uint32*; ///< Vulkan 핸들처럼 포인터 꼴이다. 가리키는 값이 번호
         struct Release
         {
-            static void destroy( Log* pLog, Handle handle ) { pLog->_releasedList.push_back( *handle ); }
+            static void destroy( Log* pLog, Handle handle ) { pLog->_listReleased.push_back( *handle ); }
         };
         using Owned = VulkanOwned<Handle, Log*, Release>;
         /** @brief 먼저 만든 것(부모 쪽)을 위에 적은 묶음입니다. */
@@ -59,16 +59,16 @@ SW_TEST_CASE( VulkanOwnedTest, ReleasesHeldHandleOnce )
         VulkanOwnedTestInternal::Owned owned;
         SW_EXPECT_FALSE( owned.isValid() );
         owned.reset(); // 빈 객체는 놓을 것이 없다
-        SW_EXPECT_EQUAL( size_t{ 0 }, log._releasedList.size() );
+        SW_EXPECT_EQUAL( size_t{ 0 }, log._listReleased.size() );
 
         owned.attach( &log, &VulkanOwnedTestInternal::kParentID );
         SW_EXPECT_TRUE( owned.isValid() );
         SW_EXPECT_TRUE( owned.get() == &VulkanOwnedTestInternal::kParentID );
         owned.reset();
         SW_EXPECT_FALSE( owned.isValid() );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, log._releasedList.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, log._listReleased.size() );
     }
-    SW_EXPECT_EQUAL( size_t{ 1 }, log._releasedList.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, log._listReleased.size() );
 }
 
 /**
@@ -84,21 +84,21 @@ SW_TEST_CASE( VulkanOwnedTest, MoveTransfersOwnership )
         VulkanOwnedTestInternal::Owned moved{ std::move( source ) };
         SW_EXPECT_FALSE( source.isValid() ); // NOLINT(bugprone-use-after-move): 이동 뒤 빈 상태가 계약이다
         SW_EXPECT_TRUE( moved.isValid() );
-        SW_EXPECT_EQUAL( size_t{ 0 }, log._releasedList.size() );
+        SW_EXPECT_EQUAL( size_t{ 0 }, log._listReleased.size() );
 
         VulkanOwnedTestInternal::Owned target;
         target.attach( &log, &VulkanOwnedTestInternal::kChildID );
         target = std::move( moved );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, log._releasedList.size() );
-        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._releasedList[0] );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, log._listReleased.size() );
+        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._listReleased[0] );
         SW_EXPECT_TRUE( target.get() == &VulkanOwnedTestInternal::kParentID );
 
         target.attach( &log, &VulkanOwnedTestInternal::kChildID );
-        SW_REQUIRE_EQUAL( size_t{ 2 }, log._releasedList.size() );
-        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._releasedList[1] );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, log._listReleased.size() );
+        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._listReleased[1] );
     }
-    SW_REQUIRE_EQUAL( size_t{ 3 }, log._releasedList.size() );
-    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._releasedList[2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, log._listReleased.size() );
+    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._listReleased[2] );
 }
 
 /**
@@ -113,14 +113,14 @@ SW_TEST_CASE( VulkanOwnedTest, MembersReleaseChildBeforeParent )
     owner._child.attach( &log, &VulkanOwnedTestInternal::kChildID );
 
     VulkanHandleRelease::destroyMembers( owner );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, log._releasedList.size() );
-    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._releasedList[0] );
-    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._releasedList[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, log._listReleased.size() );
+    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._listReleased[0] );
+    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._listReleased[1] );
     SW_EXPECT_FALSE( owner._parent.isValid() );
     SW_EXPECT_FALSE( owner._child.isValid() );
 
     VulkanHandleRelease::destroyMembers( owner ); // 빈 묶음은 놓을 것이 없다
-    SW_EXPECT_EQUAL( size_t{ 2 }, log._releasedList.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, log._listReleased.size() );
 }
 
 SW_TEST_FILE_END()

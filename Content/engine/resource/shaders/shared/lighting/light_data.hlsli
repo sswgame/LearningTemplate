@@ -1,7 +1,7 @@
 /**
  * light_data.hlsli — 라이트 목록 원소 하나(LightData)의 정의. 그래픽스(lighting.hlsli 의 g_SwLights)와 컴퓨트(light_grid.hlsl 의 g_LightGridLights)가 이 파일 하나를 쓴다.
  *
- * C++ 도 이 선언을 컴파일한다(`sw::shadermath::LightData`, C++ `GPULight` 가 물려받는다 — GPULight.h). 굽기 크기 표(shaderslot::kGPUStructSizes)는 이 sizeof 로 채운다.
+ * C++ 도 이 선언을 컴파일한다(`sw::shadermath::LightData`, C++ `GPULight` 가 물려받는다 — GPULight.h). 굽기 크기 표(shaderslot::kArrGPUStructSize)는 이 sizeof 로 채운다.
  * 칸은 float4 다섯(80 바이트)이다. float3 을 섞으면 std430 과 DX 의 오프셋이 갈린다(GPULight.h). 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  */
 

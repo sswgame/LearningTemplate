@@ -38,62 +38,62 @@ namespace sw
 
     SurfaceBVH::SurfaceBVH()
         : _tree{}
-        , _surfaces{}
-        , _triangleSurfaces{}
-        , _triangleLocalList{}
+        , _listSurface{}
+        , _listTriangleSurface{}
+        , _listTriangleLocal{}
     {
     }
 
     void SurfaceBVH::clear()
     {
         _tree.clear();
-        _surfaces.clear();
-        _triangleSurfaces.clear();
-        _triangleLocalList.clear();
+        _listSurface.clear();
+        _listTriangleSurface.clear();
+        _listTriangleLocal.clear();
     }
 
-    uint32 SurfaceBVH::addSurface( uint16 part, vector_reference<const float3> positions, vector_reference<const uint32> indices )
+    uint32 SurfaceBVH::addSurface( uint16 part, vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex )
     {
         Surface surface;
-        surface._positions.assign( positions.begin(), positions.end() );
-        surface._indices.assign( indices.begin(), indices.end() );
+        surface._listPosition.assign( listPosition.begin(), listPosition.end() );
+        surface._listIndex.assign( listIndex.begin(), listIndex.end() );
         surface._part = part;
-        _surfaces.push_back( std::move( surface ) );
-        return static_cast<uint32>( _surfaces.size() - 1 );
+        _listSurface.push_back( std::move( surface ) );
+        return static_cast<uint32>( _listSurface.size() - 1 );
     }
 
-    void SurfaceBVH::setSurfacePositions( uint32 surfaceIndex, vector_reference<const float3> positions )
+    void SurfaceBVH::setSurfacePositions( uint32 surfaceIndex, vector_reference<const float3> listPosition )
     {
-        if ( surfaceIndex >= _surfaces.size() )
+        if ( surfaceIndex >= _listSurface.size() )
             return;
-        Surface& surface = _surfaces[surfaceIndex];
-        if ( surface._positions.size() != positions.size() )
+        Surface& surface = _listSurface[surfaceIndex];
+        if ( surface._listPosition.size() != listPosition.size() )
             return;
-        surface._positions.assign( positions.begin(), positions.end() );
+        surface._listPosition.assign( listPosition.begin(), listPosition.end() );
     }
 
     void SurfaceBVH::build()
     {
-        _triangleSurfaces.clear();
-        _triangleLocalList.clear();
+        _listTriangleSurface.clear();
+        _listTriangleLocal.clear();
         size_t totalTriangleCount = 0;
-        for ( const Surface& surface : _surfaces )
+        for ( const Surface& surface : _listSurface )
         {
-            totalTriangleCount += surface._indices.size() / 3;
+            totalTriangleCount += surface._listIndex.size() / 3;
         }
-        _triangleSurfaces.reserve( totalTriangleCount );
-        _triangleLocalList.reserve( totalTriangleCount );
-        vector<BVHBuildItem> items;
-        items.reserve( totalTriangleCount );
+        _listTriangleSurface.reserve( totalTriangleCount );
+        _listTriangleLocal.reserve( totalTriangleCount );
+        vector<BVHBuildItem> listItem;
+        listItem.reserve( totalTriangleCount );
         const float3 padding( SurfaceBVHInternal::kBoundsPadding );
-        for ( uint32 surfaceIndex = 0; surfaceIndex < _surfaces.size(); ++surfaceIndex )
+        for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
         {
-            const uint32 triangleCount = static_cast<uint32>( _surfaces[surfaceIndex]._indices.size() / 3 );
+            const uint32 triangleCount = static_cast<uint32>( _listSurface[surfaceIndex]._listIndex.size() / 3 );
             for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
             {
-                const uint32 globalTriangle = static_cast<uint32>( _triangleSurfaces.size() );
-                _triangleSurfaces.push_back( surfaceIndex );
-                _triangleLocalList.push_back( triangle );
+                const uint32 globalTriangle = static_cast<uint32>( _listTriangleSurface.size() );
+                _listTriangleSurface.push_back( surfaceIndex );
+                _listTriangleLocal.push_back( triangle );
                 float3 a;
                 float3 b;
                 float3 c;
@@ -101,53 +101,53 @@ namespace sw
                 AABB bounds;
                 bounds._min = float3::min( float3::min( a, b ), c ) - padding;
                 bounds._max = float3::max( float3::max( a, b ), c ) + padding;
-                items.push_back( BVHBuildItem{ SlotHandle::make( globalTriangle, 1 ), bounds } );
+                listItem.push_back( BVHBuildItem{ SlotHandle::make( globalTriangle, 1 ), bounds } );
             }
         }
-        _tree.build( std::move( items ) );
+        _tree.build( std::move( listItem ) );
     }
 
     void SurfaceBVH::getTriangle( uint32 globalTriangle, float3& outA, float3& outB, float3& outC ) const
     {
-        const Surface& surface = _surfaces[_triangleSurfaces[globalTriangle]];
-        const size_t   first   = static_cast<size_t>( _triangleLocalList[globalTriangle] ) * 3;
-        outA                   = surface._positions[surface._indices[first]];
-        outB                   = surface._positions[surface._indices[first + 1]];
-        outC                   = surface._positions[surface._indices[first + 2]];
+        const Surface& surface = _listSurface[_listTriangleSurface[globalTriangle]];
+        const size_t   first   = static_cast<size_t>( _listTriangleLocal[globalTriangle] ) * 3;
+        outA                   = surface._listPosition[surface._listIndex[first]];
+        outB                   = surface._listPosition[surface._listIndex[first + 1]];
+        outC                   = surface._listPosition[surface._listIndex[first + 2]];
     }
 
-    bool SurfaceBVH::rebuildFromTriangles( vector_reference<const float3> triangles )
+    bool SurfaceBVH::rebuildFromTriangles( vector_reference<const float3> listTriangle )
     {
-        const size_t vertexCount = triangles.size() - triangles.size() % 3;
-        const bool   bSame       = _surfaces.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _surfaces[0]._positions.size() == vertexCount &&
-                                   ( vertexCount == 0 || Memory::compare( _surfaces[0]._positions.data(), triangles.data(), vertexCount * sizeof( float3 ) ) == 0 );
+        const size_t vertexCount = listTriangle.size() - listTriangle.size() % 3;
+        const bool   bSame       = _listSurface.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _listSurface[0]._listPosition.size() == vertexCount &&
+                                   ( vertexCount == 0 || Memory::compare( _listSurface[0]._listPosition.data(), listTriangle.data(), vertexCount * sizeof( float3 ) ) == 0 );
         if ( bSame )
             return false;
         clear();
-        vector<uint32> indices( vertexCount );
+        vector<uint32> listIndex( vertexCount );
         for ( size_t index = 0; index < vertexCount; ++index )
         {
-            indices[index] = static_cast<uint32>( index );
+            listIndex[index] = static_cast<uint32>( index );
         }
-        (void)addSurface( 0, vector_reference<const float3>( triangles.data(), vertexCount ), indices );
+        (void)addSurface( 0, vector_reference<const float3>( listTriangle.data(), vertexCount ), listIndex );
         build();
         return true;
     }
 
-    optional<GeometryRayHit> SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutScratchList,
+    optional<GeometryRayHit> SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
                                                          uint16 partFilter ) const
     {
         const float3 unitDirection = CharacterGeometryUtil::makeUnitOr( direction, float3::Zero );
         if ( unitDirection == float3::Zero )
             return nullopt;
-        _tree.queryRay( origin, unitDirection, maxDistance, inoutScratchList );
+        _tree.queryRay( origin, unitDirection, maxDistance, inoutListScratch );
         bool           bFound       = false;
         float32        bestDistance = maxDistance;
         GeometryRayHit best{};
-        for ( const SlotHandle handle : inoutScratchList )
+        for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
-            const Surface& surface        = _surfaces[_triangleSurfaces[globalTriangle]];
+            const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
             if ( partFilter != CharacterGeometryConstant::kNoPart && surface._part != partFilter )
                 continue;
             float3 a;
@@ -159,25 +159,25 @@ namespace sw
                 continue;
             bestDistance = triangleHit._distance;
             bFound       = true;
-            best         = SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _triangleLocalList[globalTriangle], surface._part );
+            best         = SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part );
         }
         if ( bFound == false )
             return nullopt;
         return best;
     }
 
-    void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutScratchList, vector<GeometryRayHit>& outHits,
+    void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
                                   uint16 partFilter ) const
     {
-        outHits.clear();
+        outListHit.clear();
         const float3 unitDirection = CharacterGeometryUtil::makeUnitOr( direction, float3::Zero );
         if ( unitDirection == float3::Zero )
             return;
-        _tree.queryRay( origin, unitDirection, maxDistance, inoutScratchList );
-        for ( const SlotHandle handle : inoutScratchList )
+        _tree.queryRay( origin, unitDirection, maxDistance, inoutListScratch );
+        for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
-            const Surface& surface        = _surfaces[_triangleSurfaces[globalTriangle]];
+            const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
             if ( partFilter != CharacterGeometryConstant::kNoPart && surface._part != partFilter )
                 continue;
             float3 a;
@@ -187,21 +187,21 @@ namespace sw
             RayTriangleHit triangleHit{};
             if ( Ray::intersectTriangle( Ray{ origin, unitDirection }, a, b, c, maxDistance, triangleHit ) == false )
                 continue;
-            outHits.push_back( SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _triangleLocalList[globalTriangle], surface._part ) );
+            outListHit.push_back( SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part ) );
         }
-        VectorUtil::sort( outHits, SurfaceBVHInternal::HitDistanceLess{} );
+        VectorUtil::sort( outListHit, SurfaceBVHInternal::HitDistanceLess{} );
     }
 
-    optional<GeometryClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutScratchList, uint16 partFilter ) const
+    optional<GeometryClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch, uint16 partFilter ) const
     {
-        _tree.querySphere( point, maxDistance, inoutScratchList );
+        _tree.querySphere( point, maxDistance, inoutListScratch );
         bool                 bFound              = false;
         float32              bestDistanceSquared = maxDistance * maxDistance;
         GeometryClosestPoint best{};
-        for ( const SlotHandle handle : inoutScratchList )
+        for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
-            const Surface& surface        = _surfaces[_triangleSurfaces[globalTriangle]];
+            const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
             if ( partFilter != CharacterGeometryConstant::kNoPart && surface._part != partFilter )
                 continue;
             float3 a;
@@ -218,7 +218,7 @@ namespace sw
             bFound              = true;
             best._point         = closest;
             best._normal        = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
-            best._triangle      = _triangleLocalList[globalTriangle];
+            best._triangle      = _listTriangleLocal[globalTriangle];
             best._part          = surface._part;
             best._baryU         = u;
             best._baryV         = v;

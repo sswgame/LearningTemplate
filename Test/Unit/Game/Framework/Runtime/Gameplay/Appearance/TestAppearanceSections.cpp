@@ -68,7 +68,7 @@ namespace
 
         static hashed_string findSectionMaterial( const ResolvedPart& part, const utf8* pSection )
         {
-            for ( const AppearanceSectionDef& section : part._sections )
+            for ( const AppearanceSectionDef& section : part._listSection )
             {
                 if ( section._name == hashed_string( pSection ) )
                     return section._material.getKey();
@@ -95,12 +95,12 @@ SW_TEST_CASE( AppearanceSectionsTest, VariantsChangeNamedSections )
     SW_REQUIRE_NOT_NULL( pSuit );
     SW_EXPECT_TRUE( Util::findSectionMaterial( *pSuit, "cloth" ) == hashed_string( "cloth.material" ) ); // 변형이 적지 않은 구간은 그대로다
     SW_EXPECT_TRUE( Util::findSectionMaterial( *pSuit, "trim" ) == hashed_string( "trim_worn.material" ) );
-    SW_REQUIRE_EQUAL( resolved._materialValues.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( resolved._materialValues[0]._name == hashed_string( "_dirt" ) ); // 변형의 값이 먼저, 피해 단계의 값이 뒤다
-    SW_EXPECT_TRUE( resolved._materialValues[0]._section == hashed_string( "cloth" ) );
-    SW_EXPECT_TRUE( resolved._materialValues[0]._part == hashed_string( "Suit" ) );
-    SW_EXPECT_TRUE( resolved._materialValues[0]._owner == hashed_string( "Torso" ) );
-    SW_EXPECT_TRUE( resolved._materialValues[1]._section == hashed_string( "trim" ) );
+    SW_REQUIRE_EQUAL( resolved._listMaterialValue.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( resolved._listMaterialValue[0]._name == hashed_string( "_dirt" ) ); // 변형의 값이 먼저, 피해 단계의 값이 뒤다
+    SW_EXPECT_TRUE( resolved._listMaterialValue[0]._section == hashed_string( "cloth" ) );
+    SW_EXPECT_TRUE( resolved._listMaterialValue[0]._part == hashed_string( "Suit" ) );
+    SW_EXPECT_TRUE( resolved._listMaterialValue[0]._owner == hashed_string( "Torso" ) );
+    SW_EXPECT_TRUE( resolved._listMaterialValue[1]._section == hashed_string( "trim" ) );
     const uint64 wornHash = resolved._meshHash;
 
     // 머티리얼 변형은 메시 변형 위에 걸린다: 부품 머티리얼이 모든 구간을 바꾸고, 그 위에 구간 하나를 덮는다.
@@ -136,9 +136,9 @@ SW_TEST_CASE( AppearanceSectionsTest, RulesSwapSectionsNarrowestLast )
     SW_REQUIRE_NOT_NULL( pSuit );
     SW_EXPECT_TRUE( Util::findSectionMaterial( *pSuit, "cloth" ) == hashed_string( "all.material" ) );
     SW_EXPECT_TRUE( Util::findSectionMaterial( *pSuit, "trim" ) == hashed_string( "trim_rule.material" ) );
-    SW_REQUIRE_EQUAL( resolved._materialValues.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( resolved._materialValues[0]._section == hashed_string( "cloth" ) );
-    SW_EXPECT_NEAR( resolved._materialValues[0]._value._y, 0.5f, 1.0e-6f );
+    SW_REQUIRE_EQUAL( resolved._listMaterialValue.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( resolved._listMaterialValue[0]._section == hashed_string( "cloth" ) );
+    SW_EXPECT_NEAR( resolved._listMaterialValue[0]._value._y, 0.5f, 1.0e-6f );
 }
 
 /** @brief [AppearanceSectionsTest] 휘지 않는 스킨드 조각과 스프라이트는 소켓에 붙는 부품이고 병합 메시 해시에 들지 않으며, 스프라이트는 그리기 순서를 가진다 */
@@ -164,7 +164,7 @@ SW_TEST_CASE( AppearanceSectionsTest, RigidAndSpritePartsAreSocketBound )
     SW_EXPECT_TRUE( pPlate->isSocketBound() );
     SW_EXPECT_TRUE( pCap->isSocketBound() );
     SW_EXPECT_EQUAL( pCap->_layer, 3 );
-    SW_EXPECT_TRUE( resolved._parts[0].isSkinnedFollower() ); // 몸
+    SW_EXPECT_TRUE( resolved._listPart[0].isSkinnedFollower() ); // 몸
     SW_EXPECT_EQUAL( resolved._meshHash, bare._meshHash );
     SW_EXPECT_NOT_EQUAL( resolved._hash, bare._hash );
 }

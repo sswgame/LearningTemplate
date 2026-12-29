@@ -30,7 +30,7 @@ namespace sw
         PROPERTY( RuntimeState )
         RTSUnitID _unit;
         PROPERTY( RuntimeState )
-        vector<RTSUnitID> _units;
+        vector<RTSUnitID> _listUnit;
     };
 } // namespace sw
 
@@ -47,7 +47,7 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
     const sw::TypeInfo* pType = sw::TypeLookupCache{}.find( sw::ReflectTypeName::typeFullyQualifiedName<sw::RTSUnitIDStateTestState>() );
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pUnit = pType->findProperty( sw::hashed_string( "_unit" ) );
-    const sw::PropertyInfo* pList = pType->findProperty( sw::hashed_string( "_units" ) );
+    const sw::PropertyInfo* pList = pType->findProperty( sw::hashed_string( "_listUnit" ) );
     SW_REQUIRE_NOT_NULL( pUnit );
     SW_REQUIRE_NOT_NULL( pList );
     SW_EXPECT_TRUE( pUnit->_pStateValue != nullptr );
@@ -55,13 +55,13 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
 
     sw::RTSUnitIDStateTestState state;
     state._unit     = sw::RTSUnitID::make( 12, 5 );
-    state._units = { sw::RTSUnitID::make( 3, 1 ), sw::RTSUnitID::make( 7, 9 ) };
+    state._listUnit = { sw::RTSUnitID::make( 3, 1 ), sw::RTSUnitID::make( 7, 9 ) };
     sw::Archive written;
     state.writeState( written );
 
     // 머리 뒤 본문은 손 본문(`RTSSimulation` 의 유닛 칸)이 쓰던 바이트와 같다
     sw::Archive expected;
-    expected << state._unit.getPacked() << uint32{ 2 } << state._units[0].getPacked() << state._units[1].getPacked();
+    expected << state._unit.getPacked() << uint32{ 2 } << state._listUnit[0].getPacked() << state._listUnit[1].getPacked();
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
     SW_EXPECT_TRUE( sw::Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
@@ -71,9 +71,9 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored._unit == state._unit );
     SW_EXPECT_EQUAL( 5u, restored._unit.generation() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._units.size() );
-    SW_EXPECT_TRUE( restored._units[0] == state._units[0] );
-    SW_EXPECT_TRUE( restored._units[1] == state._units[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listUnit.size() );
+    SW_EXPECT_TRUE( restored._listUnit[0] == state._listUnit[0] );
+    SW_EXPECT_TRUE( restored._listUnit[1] == state._listUnit[1] );
 }
 
 SW_TEST_FILE_END()

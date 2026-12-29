@@ -28,17 +28,17 @@ namespace sw
         return engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID, declaration ) && declaration._type == constant::path::kGameSettingsType;
     }
 
-    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outAssets )
+    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
     {
-        outAssets.clear();
+        outListAsset.clear();
         // 루트가 틀린 설정은 오류다 — 빈 묶음으로 읽히면 입력 맵 없이 뜬다.
-        return XMLReadUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outAssets]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return collectAssets( root, context.getSourceLabel(), outAssets ); } );
+        return XMLReadUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outListAsset]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return collectAssets( root, context.getSourceLabel(), outListAsset ); } );
     }
 
-    bool InputMapSourceList::collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outAssets )
+    bool InputMapSourceList::collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outListAsset )
     {
-        outAssets.clear();
+        outListAsset.clear();
         // 적은 줄 차례다. 게임 차이가 맨 뒤라 공통 액션을 덮을 수 있다. 첫 줄에 따로 뜻을 두지 않는다(맵 전체 값은 맵 파일의 칸이 아니다).
         for ( const XMLNode line : root.children( kSettingsElement ) )
         {
@@ -46,20 +46,20 @@ namespace sw
             if ( bParamsRead == false || params._path.isSet() == false )
             {
                 SW_LOG_ERROR_ID( "InputMapSourceList.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
-                outAssets.clear();
+                outListAsset.clear();
                 return false;
             }
-            outAssets.push_back( AssetID{ params._path.get() } );
+            outListAsset.push_back( AssetID{ params._path.get() } );
         }
         return true;
     }
 
     bool InputMapSourceList::loadFromSettings( InputMap& map, const AssetID& settingsAssetID )
     {
-        vector<AssetID> assets;
-        if ( collectAssets( settingsAssetID, assets ) == false )
+        vector<AssetID> listAsset;
+        if ( collectAssets( settingsAssetID, listAsset ) == false )
             return false;
-        return assets.empty() || map.loadSources( assets );
+        return listAsset.empty() || map.loadSources( listAsset );
     }
 
     bool InputMapSourceList::validateSettings( const AssetID& settingsAssetID )

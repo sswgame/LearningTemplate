@@ -1,8 +1,8 @@
 <AssetMeta _guid="3b9d48f14dd84513a5b5d0052bd439a8" _source="sparkle.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="64a06b06f59645bfb84ccf042d9c5c2c" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -99,8 +99,8 @@ namespace sw
         void computeWorldRect( const AbsolutePosition& center, const float3& size, int2& outMin, int2& outMax ) const;
 
     private:
-        vector<Cell>          _cells;
-        vector<hashed_string> _ownerNames; ///< 인덱스 (번호 - 1) 에 둔 이름
+        vector<Cell>          _listCell;
+        vector<hashed_string> _listOwnerName; ///< 인덱스 (번호 - 1) 에 둔 이름
         GridTopology          _topology;
         float3                _origin; ///< 절대 자리 — 월드 원점을 옮겨도 땅은 제자리다(시뮬레이션 · 세이브와 같은 공간)
         float32               _cellSize;

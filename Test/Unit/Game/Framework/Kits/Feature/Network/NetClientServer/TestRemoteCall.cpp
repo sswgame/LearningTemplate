@@ -270,7 +270,7 @@ namespace
         RemoteCallTestAvatar  _serverAvatar;
         RemoteCallTestAvatar  _clientAvatar;
         int32                 _connectionID{ -1 };
-        vector<Subscription>  _registrations;
+        vector<Subscription>  _listRegistration;
 
         explicit RemoteCallTestFixture( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
         {
@@ -287,7 +287,7 @@ namespace
         [[nodiscard]] bool hold( Subscription registration )
         {
             const bool bActive = registration.isActive();
-            _registrations.push_back( std::move( registration ) );
+            _listRegistration.push_back( std::move( registration ) );
             return bActive;
         }
 
@@ -299,10 +299,10 @@ namespace
         }
 
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */
-        NetHandleResult craftCall( uint32 targetID, string_view functionName, const vector<int64>& integers, NetChannelType channel )
+        NetHandleResult craftCall( uint32 targetID, string_view functionName, const vector<int64>& listInteger, NetChannelType channel )
         {
             RemoteCallBody body;
-            body._integers = integers;
+            body._listInteger = listInteger;
             return craftCallWith( targetID, functionName, std::move( body ), channel );
         }
 
@@ -310,7 +310,7 @@ namespace
         NetHandleResult craftFloatCall( uint32 targetID, string_view functionName, float32 number, NetChannelType channel )
         {
             RemoteCallBody body;
-            body._numbers = { static_cast<float64>( number ) };
+            body._listNumber = { static_cast<float64>( number ) };
             return craftCallWith( targetID, functionName, std::move( body ), channel );
         }
 
@@ -374,17 +374,17 @@ SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
 
     // 등록되지 않은 열거자는 거절이고, 종류가 어긋난 목록 · bool 자리의 2 는 깨진 호출이다. 어느 것도 몸에 닿지 않는다.
     RemoteCallBody unknownMode;
-    unknownMode._unsignedList = { bigID };
-    unknownMode._numbers   = { 1.0 };
-    unknownMode._texts.emplace_back();
-    unknownMode._integers = { 0, 99 }; // bool, 열거형
+    unknownMode._listUnsigned = { bigID };
+    unknownMode._listNumber   = { 1.0 };
+    unknownMode._listText.emplace_back();
+    unknownMode._listInteger = { 0, 99 }; // bool, 열거형
     SW_EXPECT_TRUE( fixture.craftCallWith( kAvatarID, "recordArguments", unknownMode, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     RemoteCallBody wrongType = unknownMode;
-    wrongType._numbers.clear();
-    wrongType._integers = { 0, 0, 0 };
+    wrongType._listNumber.clear();
+    wrongType._listInteger = { 0, 0, 0 };
     SW_EXPECT_TRUE( fixture.craftCallWith( kAvatarID, "recordArguments", wrongType, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     RemoteCallBody wrongFlag = unknownMode;
-    wrongFlag._integers   = { 2, 0 };
+    wrongFlag._listInteger   = { 2, 0 };
     SW_EXPECT_TRUE( fixture.craftCallWith( kAvatarID, "recordArguments", wrongFlag, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._invokedCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._rejectedCount );
@@ -450,13 +450,13 @@ SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
     SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "noSuchFunction", {}, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     fixture.pollUntilDelivered();
 
-    vector<RemoteCallRejectedBody> notifications;
-    fixture._client.pollRejections( notifications );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, notifications.size() );
-    SW_EXPECT_EQUAL( sequence, notifications[0]._sequence );
-    SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::UnknownTarget );
-    SW_EXPECT_TRUE( notifications[1]._error == RemoteCallError::ArgumentMismatch );
-    SW_EXPECT_TRUE( notifications[2]._error == RemoteCallError::UnknownFunction );
+    vector<RemoteCallRejectedBody> listNotification;
+    fixture._client.pollRejections( listNotification );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listNotification.size() );
+    SW_EXPECT_EQUAL( sequence, listNotification[0]._sequence );
+    SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::UnknownTarget );
+    SW_EXPECT_TRUE( listNotification[1]._error == RemoteCallError::ArgumentMismatch );
+    SW_EXPECT_TRUE( listNotification[2]._error == RemoteCallError::UnknownFunction );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._violationCount );
     SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( fixture._server )._rejectedCount );
 }
@@ -491,9 +491,9 @@ SW_TEST_CASE( RemoteCallTest, MulticastReachesEveryClient )
     const Subscription      registration = server.registerTarget( kAvatarID, *RemoteCallTestBroadcast::StaticType(), &target, 1 );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_TRUE( server.callClient( kAvatarID, "receiveAnnouncement", { ReflectedValue::make( int32{ 7 } ) } ) );
-    const vector<test::FakeNetPeers::Sent> sentList = peers.takeSent();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, sentList.size() );
-    SW_EXPECT_TRUE( sentList[0]._connectionID != sentList[1]._connectionID );
+    const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listSent.size() );
+    SW_EXPECT_TRUE( listSent[0]._connectionID != listSent[1]._connectionID );
 }
 
 /**
@@ -560,7 +560,7 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
     RemoteCallTargets targets;
     const TypeInfo&   type = *RemoteCallTestAvatar::StaticType();
     SW_REQUIRE_TRUE( targets.validateRemoteCallContract( type, FunctionNetRole::Server ) );
-    SW_REQUIRE_EQUAL( targets._functionTable.size(), size_t{ 1 } );
+    SW_REQUIRE_EQUAL( targets._mapFunctionTable.size(), size_t{ 1 } );
 
     const uint32                            functionID = hashed_string::computeHash( "attackTarget" );
     const RemoteCallTargets::RemoteFunction attack     = targets.findFunctionByID( type, functionID );
@@ -572,7 +572,7 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
     // 같은 세대면 지은 색인을 그대로 쓰고(비운 칸이 다시 차지 않는다), 세대가 다르면 다시 짓는다.
     RemoteCallTargets::FunctionTable& table = targets.getOrCreateFunctionTable( type );
     SW_EXPECT_EQUAL( table._contractGeneration, table._typeTableGeneration );
-    table._functionMap.clear();
+    table._mapFunction.clear();
     SW_EXPECT_TRUE( targets.findFunctionByID( type, functionID )._pFunction == nullptr );
     --table._typeTableGeneration;
     SW_EXPECT_EQUAL( targets.findFunctionByID( type, functionID )._pFunction, attack._pFunction );
@@ -635,11 +635,11 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( fixture._connectionID ) == NetConnectionState::Connected );
 
     fixture.pollUntilDelivered();
-    vector<RemoteCallRejectedBody> notifications;
-    fixture._client.pollRejections( notifications );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::RateLimited );
-    SW_EXPECT_TRUE( notifications[1]._error == RemoteCallError::RateLimited );
+    vector<RemoteCallRejectedBody> listNotification;
+    fixture._client.pollRejections( listNotification );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::RateLimited );
+    SW_EXPECT_TRUE( listNotification[1]._error == RemoteCallError::RateLimited );
 }
 
 /** @brief [RemoteCallTest] 결함: 넘친 호출마다 신뢰 거절 알림을 돌려줘 작은 요청이 신뢰 창을 채웠다 — 거절 알림도 호출률만큼만 나가고 나머지는 센다. */
@@ -655,9 +655,9 @@ SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
     SW_EXPECT_EQUAL( uint64{ 14 }, readServerStats( fixture._server )._rejectSuppressedCount );
 
     fixture.pollUntilDelivered();
-    vector<RemoteCallRejectedBody> notifications;
-    fixture._client.pollRejections( notifications );
-    SW_EXPECT_EQUAL( size_t{ 3 }, notifications.size() );
+    vector<RemoteCallRejectedBody> listNotification;
+    fixture._client.pollRejections( listNotification );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listNotification.size() );
 }
 
 /** @brief [RemoteCallTest] 호출률 상한이 없으면 서버가 서지 않는다 — 기본값으로 대신하지 않는다. */
@@ -696,7 +696,7 @@ SW_TEST_CASE( RemoteCallTest, PerFunctionRateLimitRejectsOnlyThatFunction )
 SW_TEST_CASE( RemoteCallTest, DataFunctionRateRejectsOnlyThatFunction )
 {
     RemoteCallServerDesc callLimit = kRoomyCallLimit;
-    callLimit._functionRates.push_back( RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 2 } );
+    callLimit._listFunctionRate.push_back( RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 2 } );
     RemoteCallTestFixture fixture( callLimit );
     SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     for ( int32 index = 0; index < 4; ++index )
@@ -713,7 +713,7 @@ SW_TEST_CASE( RemoteCallTest, DataFunctionRateRejectsOnlyThatFunction )
 /** @brief [RemoteCallTest] 데이터의 함수별 상한이 아무것도 막지 못하는 줄(없는 형식 · 없는 함수 · 로컬 함수 · 0)이거나 원천이 둘(같은 함수 두 줄 · `MaxCallsPerSecond` 가 있는 함수)이면 서버가 서지 않는다. */
 SW_TEST_CASE( RemoteCallTest, BadDataFunctionRateRefusesTheServer )
 {
-    const vector<vector<RemoteCallFunctionRate>> badLists{
+    const vector<vector<RemoteCallFunctionRate>> listBadList{
         { RemoteCallFunctionRate{ "RemoteCallTestNoSuchType", "moveStep", 2 } },
         { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "noSuchRemoteFunction", 2 } },
         { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "applyLocal", 2 } },
@@ -722,11 +722,11 @@ SW_TEST_CASE( RemoteCallTest, BadDataFunctionRateRefusesTheServer )
         { RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 2 }, RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 3 } },
     };
     NetMessageRouter router;
-    for ( const vector<RemoteCallFunctionRate>& badList : badLists )
+    for ( const vector<RemoteCallFunctionRate>& listBad : listBadList )
     {
         RemoteCallServer     server;
         RemoteCallServerDesc callLimit = kRoomyCallLimit;
-        callLimit._functionRates       = badList;
+        callLimit._listFunctionRate       = listBad;
         SW_EXPECT_LOG( "RemoteCall.FunctionRateRefused" );
         SW_EXPECT_FALSE( server.initialize( nullptr, router, callLimit ) );
     }
@@ -756,7 +756,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
         body._targetID        = kAvatarID;
         body._worldGeneration = worldGeneration;
         body._functionID      = hashed_string::computeHash( "receiveHealth" );
-        body._integers     = { 42 };
+        body._listInteger     = { 42 };
         return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, NetChannelType::ReliableOrdered );
     };
     SW_REQUIRE_TRUE( writeCall( 0 ) );
@@ -783,20 +783,20 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     oldLayout.writeVarUint( 3u );
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    const uint8 truncatedArray[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, truncatedArray, 1 ) );
-    vector<RemoteCallRejectedBody> notifications;
-    client.pollRejections( notifications );
-    SW_EXPECT_TRUE( notifications.empty() );
+    const uint8 arrTruncated[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, arrTruncated, 1 ) );
+    vector<RemoteCallRejectedBody> listNotification;
+    client.pollRejections( listNotification );
+    SW_EXPECT_TRUE( listNotification.empty() );
 
     RemoteCallRejectedBody rejected;
     rejected._sequence = 3;
     rejected._error    = RemoteCallError::RateLimited;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallRejectedMessage>( rejected ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    client.pollRejections( notifications );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::RateLimited );
+    client.pollRejections( listNotification );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::RateLimited );
 }
 
 /**
@@ -811,10 +811,10 @@ SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
     fixture._serverRouter.openWorld( fixture._cluster.getServer(), 0 );
     fixture.pollUntilDelivered();
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._invokedCount );
-    vector<RemoteCallRejectedBody> notifications;
-    fixture._client.pollRejections( notifications );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::UnknownTarget );
+    vector<RemoteCallRejectedBody> listNotification;
+    fixture._client.pollRejections( listNotification );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::UnknownTarget );
 
     // 지금 세대를 실은 호출은 닿는다.
     SW_EXPECT_TRUE( NetHandleResult::Handled == fixture.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
@@ -839,25 +839,25 @@ SW_TEST_CASE( RemoteCallTest, CallBodyIsStrict )
     full._targetID        = kAvatarID;
     full._functionID      = 0xFFFFFFFFu;
     full._worldGeneration = 255;
-    full._integers     = { std::numeric_limits<int64>::min(), std::numeric_limits<int64>::max() };
-    full._unsignedList    = { std::numeric_limits<uint64>::max() };
-    full._numbers      = { -0.5 };
+    full._listInteger     = { std::numeric_limits<int64>::min(), std::numeric_limits<int64>::max() };
+    full._listUnsigned    = { std::numeric_limits<uint64>::max() };
+    full._listNumber      = { -0.5 };
     RemoteCallText text;
     text._text = "가 나";
-    full._texts.push_back( text );
+    full._listText.push_back( text );
     test::NetBodyTestUtil::expectStrict<Call>( full );
 
     RemoteCallBody longest;
     text._text.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes ), 'a' );
-    longest._texts.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ), text );
+    longest._listText.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ), text );
     SW_EXPECT_TRUE( test::NetBodyTestUtil::write<Call>( longest ).size() <= static_cast<size_t>( NetConnection::kMaxReliableMessageSize ) );
 
     RemoteCallBody tooMany;
-    tooMany._integers.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) + 1, 0 );
+    tooMany._listInteger.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) + 1, 0 );
     RemoteCallBody tooLong = longest;
-    tooLong._texts[0]._text.push_back( 'a' );
+    tooLong._listText[0]._text.push_back( 'a' );
     RemoteCallBody notFinite;
-    notFinite._numbers = { std::numeric_limits<float64>::infinity() };
+    notFinite._listNumber = { std::numeric_limits<float64>::infinity() };
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     test::NetBodyTestUtil::expectWriteRefused<Call>( tooMany );
     test::NetBodyTestUtil::expectWriteRefused<Call>( tooLong );

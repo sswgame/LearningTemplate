@@ -30,10 +30,10 @@ namespace sw::editor
             static constexpr int32 kSampleSide = 24;
 
             /** @brief 표준 칸 @p property 의 프로퍼티입니다. 엔진 셰이더가 선언한 이름만 보고 비슷한 이름으로 짐작하지 않는다. 없으면 nullptr 입니다. */
-            static const MaterialProperty* findStandard( const vector<MaterialProperty>& properties, MaterialStandardProperty property )
+            static const MaterialProperty* findStandard( const vector<MaterialProperty>& listProperty, MaterialStandardProperty property )
             {
                 const string_view name = property._name;
-                for ( const MaterialProperty& prop : properties )
+                for ( const MaterialProperty& prop : listProperty )
                 {
                     if ( string_view{ prop._name } == name )
                         return &prop;
@@ -47,58 +47,58 @@ namespace sw::editor
              */
             static void parseLinearColor( const MaterialProperty& prop, float3& outColor )
             {
-                float32 values[4]{};
-                if ( MaterialPreviewInputs::parseColor( prop.getValueText(), values ) == false )
+                float32 arrValue[4]{};
+                if ( MaterialPreviewInputs::parseColor( prop.getValueText(), arrValue ) == false )
                     return;
                 if ( prop._bSRGB == SW_FALSE )
-                    outColor = float3{ values[0], values[1], values[2] };
+                    outColor = float3{ arrValue[0], arrValue[1], arrValue[2] };
                 else
-                    outColor = Color::decodeSRGB( float3{ values[0], values[1], values[2] } );
+                    outColor = Color::decodeSRGB( float3{ arrValue[0], arrValue[1], arrValue[2] } );
             }
 
             /** @brief 실수 하나를 읽어 0..1 로 잘라 @p outValue 에 씁니다. 못 읽으면 건드리지 않는다(`parseLinearColor` 와 같다). */
             static void parseUnitScalar( const MaterialProperty& prop, float32& outValue )
             {
-                float32 values[1]{};
-                if ( MaterialPreviewInputs::parseFloats( prop.getValueText(), values ) == false )
+                float32 arrValue[1]{};
+                if ( MaterialPreviewInputs::parseFloats( prop.getValueText(), arrValue ) == false )
                     return;
-                outValue = MathUtil::clamp( values[0], 0.0f, 1.0f );
+                outValue = MathUtil::clamp( arrValue[0], 0.0f, 1.0f );
             }
         };
     } // namespace
 
-    bool MaterialPreviewInputs::parseColor( string_view text, float32 ( &outValues )[4] )
+    bool MaterialPreviewInputs::parseColor( string_view text, float32 ( &outArrValue )[4] )
     {
-        if ( parseFloats( text, outValues ) )
+        if ( parseFloats( text, outArrValue ) )
             return true;
-        float32 rgbs[3]{};
-        if ( parseFloats( text, rgbs ) == false )
+        float32 arrRGB[3]{};
+        if ( parseFloats( text, arrRGB ) == false )
             return false;
-        outValues[0] = rgbs[0];
-        outValues[1] = rgbs[1];
-        outValues[2] = rgbs[2];
-        outValues[3] = 1.0f; // 알파를 적지 않은 색 — 엔진 묶기(MaterialPacking::writeNumericValue)와 같은 규칙
+        outArrValue[0] = arrRGB[0];
+        outArrValue[1] = arrRGB[1];
+        outArrValue[2] = arrRGB[2];
+        outArrValue[3] = 1.0f; // 알파를 적지 않은 색 — 엔진 묶기(MaterialPacking::writeNumericValue)와 같은 규칙
         return true;
     }
 
-    bool MaterialPreviewInputs::parseValue( string_view text, uint32 count, bool bColor, float32 ( &outValues )[4] )
+    bool MaterialPreviewInputs::parseValue( string_view text, uint32 count, bool bColor, float32 ( &outArrValue )[4] )
     {
         if ( bColor )
-            return parseColor( text, outValues );
-        return count <= 4 && StringUtil::parseExactFloats( text, MaterialPacking::kValueSeparators, outValues, count );
+            return parseColor( text, outArrValue );
+        return count <= 4 && StringUtil::parseExactFloats( text, MaterialPacking::kValueSeparators, outArrValue, count );
     }
 
-    MaterialPreviewInputs MaterialPreviewInputs::makeFromProperties( const vector<MaterialProperty>& properties )
+    MaterialPreviewInputs MaterialPreviewInputs::makeFromProperties( const vector<MaterialProperty>& listProperty )
     {
         using Internal = MaterialPreviewInputsInternal;
         MaterialPreviewInputs inputs{};
         // 기본색은 셰이더 계열마다 표준 칸 둘 가운데 하나다(`pbr_lit` 계열 Color, 툰 · 표면 계열 BaseColor). 둘 다 없으면 선언한 형식이 색인 첫 칸이다.
-        const MaterialProperty* pBase = Internal::findStandard( properties, kMaterialStandardProperties._color );
+        const MaterialProperty* pBase = Internal::findStandard( listProperty, kMaterialStandardProperties._color );
         if ( pBase == nullptr )
-            pBase = Internal::findStandard( properties, kMaterialStandardProperties._baseColor );
+            pBase = Internal::findStandard( listProperty, kMaterialStandardProperties._baseColor );
         if ( pBase == nullptr )
         {
-            for ( const MaterialProperty& prop : properties )
+            for ( const MaterialProperty& prop : listProperty )
             {
                 if ( prop._type == MaterialPropertyType::Color )
                 {
@@ -109,9 +109,9 @@ namespace sw::editor
         }
         if ( pBase != nullptr )
             Internal::parseLinearColor( *pBase, inputs._baseColor );
-        const MaterialProperty* pEmissive  = Internal::findStandard( properties, kMaterialStandardProperties._emissiveColor );
-        const MaterialProperty* pRoughness = Internal::findStandard( properties, kMaterialStandardProperties._roughness );
-        const MaterialProperty* pMetallic  = Internal::findStandard( properties, kMaterialStandardProperties._metallic );
+        const MaterialProperty* pEmissive  = Internal::findStandard( listProperty, kMaterialStandardProperties._emissiveColor );
+        const MaterialProperty* pRoughness = Internal::findStandard( listProperty, kMaterialStandardProperties._roughness );
+        const MaterialProperty* pMetallic  = Internal::findStandard( listProperty, kMaterialStandardProperties._metallic );
         if ( pEmissive != nullptr )
             Internal::parseLinearColor( *pEmissive, inputs._emissive );
         if ( pRoughness != nullptr )
@@ -153,16 +153,16 @@ namespace sw::editor
                                    ( diffuse > 0.0f ? 1.0f : 0.0f );
 
         const float32 diffuseWeight = 1.0f - inputs._metallic;
-        float32       channels[3]{ inputs._baseColor._x, inputs._baseColor._y, inputs._baseColor._z };
-        const float32 emissiveArray[3]{ inputs._emissive._x, inputs._emissive._y, inputs._emissive._z };
+        float32       arrChannel[3]{ inputs._baseColor._x, inputs._baseColor._y, inputs._baseColor._z };
+        const float32 arrEmissive[3]{ inputs._emissive._x, inputs._emissive._y, inputs._emissive._z };
         for ( uint32 channel = 0; channel < 3; ++channel )
         {
-            const float32 base         = channels[channel];
+            const float32 base         = arrChannel[channel];
             const float32 specularTint = MaterialPreviewInputsInternal::kNonMetalReflectance + ( base - MaterialPreviewInputsInternal::kNonMetalReflectance ) * inputs._metallic;
-            const float32 linear       = base * diffuseWeight * ( MaterialPreviewInputsInternal::kAmbient + diffuse ) + specular * specularTint * MaterialPreviewInputsInternal::kSpecularBoost + emissiveArray[channel];
-            channels[channel]          = Color::encodeSRGB( MathUtil::saturate( linear ) );
+            const float32 linear       = base * diffuseWeight * ( MaterialPreviewInputsInternal::kAmbient + diffuse ) + specular * specularTint * MaterialPreviewInputsInternal::kSpecularBoost + arrEmissive[channel];
+            arrChannel[channel]        = Color::encodeSRGB( MathUtil::saturate( linear ) );
         }
-        return float3{ channels[0], channels[1], channels[2] };
+        return float3{ arrChannel[0], arrChannel[1], arrChannel[2] };
     }
 
     float32 MaterialPreviewInputs::computeMeanRedMinusBlue( const MaterialPreviewInputs& inputs )

@@ -19,21 +19,21 @@ namespace sw
     /**
      * @struct PackRuleScope
      * @brief 합친 쿠킹 규칙 하나가 닿는 팩입니다(`PackCookRules::mergeGameRules` 만 채운다 — 설정 파일의 칸이 아니다).
-     * @details 모든 게임을 한 번에 굽는 쿠킹도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정하게 하는 형식이다. 게임 규칙은 그 게임 몫의 팩에만(`_packRoots` —
-     *          게임 팩과 의존을 따라 닿는 팩 `ContentPackList::collectGameOwnedPackRoots`), 게임이 같은 이름으로 덮은 엔진 규칙은 그 팩들을 뺀 곳에만(`_excludedPackRoots`)
+     * @details 모든 게임을 한 번에 굽는 쿠킹도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정하게 하는 형식이다. 게임 규칙은 그 게임 몫의 팩에만(`_listPackRoot` —
+     *          게임 팩과 의존을 따라 닿는 팩 `ContentPackList::collectGameOwnedPackRoots`), 게임이 같은 이름으로 덮은 엔진 규칙은 그 팩들을 뺀 곳에만(`_listExcludedPackRoot`)
      *          닿는다 — 덮기가 다른 게임 팩에 새지 않는다.
      */
     struct PackRuleScope
     {
-        vector<string> _packRoots{};         ///< 비면 모든 팩, 아니면 이 팩들(`game` · `dev`) 아래 파일에만
-        vector<string> _excludedPackRoots{}; ///< 이 팩들 아래 파일에는 닿지 않는다(그 게임이 같은 이름으로 덮었다)
+        vector<string> _listPackRoot{};         ///< 비면 모든 팩, 아니면 이 팩들(`game` · `dev`) 아래 파일에만
+        vector<string> _listExcludedPackRoot{}; ///< 이 팩들 아래 파일에는 닿지 않는다(그 게임이 같은 이름으로 덮었다)
 
         /** @brief 에셋 id @p assetID 의 파일에 이 규칙이 닿으면 true 입니다. */
         bool isApplicableTo( string_view assetID ) const
         {
-            if ( _packRoots.empty() == false && isUnderAny( assetID, _packRoots ) == false )
+            if ( _listPackRoot.empty() == false && isUnderAny( assetID, _listPackRoot ) == false )
                 return false;
-            for ( const string& excluded : _excludedPackRoots )
+            for ( const string& excluded : _listExcludedPackRoot )
             {
                 if ( isUnder( assetID, excluded ) )
                     return false;
@@ -47,10 +47,10 @@ namespace sw
             return assetID.size() > packRoot.size() && assetID[packRoot.size()] == '/' && StringUtil::equals( assetID.substr( 0, packRoot.size() ), packRoot, TextCase::IgnoreCase );
         }
 
-        /** @brief @p assetID 가 @p packRoots 가운데 한 팩 아래이면 true 입니다. */
-        static bool isUnderAny( string_view assetID, const vector<string>& packRoots )
+        /** @brief @p assetID 가 @p listPackRoot 가운데 한 팩 아래이면 true 입니다. */
+        static bool isUnderAny( string_view assetID, const vector<string>& listPackRoot )
         {
-            return ContainerUtil::containsIf( packRoots, [assetID]( const string& packRoot )
+            return ContainerUtil::containsIf( listPackRoot, [assetID]( const string& packRoot )
             { return isUnder( assetID, packRoot ); } );
         }
     };
@@ -70,13 +70,13 @@ namespace sw
         string _name; ///< 묶음 이름 — 왜 참조로 닿지 않는지를 이름으로 적는다(로그 · 문서용)
 
         PROPERTY( Required )
-        vector<string> _patterns; ///< 에셋 id 패턴(`game/maps/*/**`)
+        vector<string> _listPattern; ///< 에셋 id 패턴(`game/maps/*/**`)
 
         PROPERTY( Required )
         bool _bAutomationOnly{ SW_FALSE }; ///< 참이면 자동화 실행기가 있는 구성(개발 구성 클라이언트)만 담는다 — 시나리오는 실행기가 없으면 읽히지 않는다
 
         PROPERTY()
-        vector<string> _excludePatterns; ///< `_patterns` 에 맞아도 뺄 에셋 id 패턴 — 쿠킹본을 읽는 구성에 없는 실행기의 것(에디터 시나리오는 에디터가 없는 쿠킹 구성에서 돌지 않고 에디터 원본을 가리킨다)
+        vector<string> _listExcludePattern; ///< `_listPattern` 에 맞아도 뺄 에셋 id 패턴 — 쿠킹본을 읽는 구성에 없는 실행기의 것(에디터 시나리오는 에디터가 없는 쿠킹 구성에서 돌지 않고 에디터 원본을 가리킨다)
 
         PackRuleScope _scope{}; ///< 합친 뒤 이 규칙이 닿는 팩(설정 파일의 칸이 아니다 — `mergeGameRules` 가 채운다)
     };
@@ -114,9 +114,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<PackAlwaysCookRule> _alwaysCooks; ///< 그 게임 몫의 팩 안에서 참조 없이 담는 묶음(패턴은 에셋 id)
+        vector<PackAlwaysCookRule> _listAlwaysCook; ///< 그 게임 몫의 팩 안에서 참조 없이 담는 묶음(패턴은 에셋 id)
 
         PROPERTY()
-        vector<PackEntryIDField> _entryIDProperties; ///< 그 게임만 쓰는 카탈로그 id 칸
+        vector<PackEntryIDField> _listEntryIDProperty; ///< 그 게임만 쓰는 카탈로그 id 칸
     };
 } // namespace sw

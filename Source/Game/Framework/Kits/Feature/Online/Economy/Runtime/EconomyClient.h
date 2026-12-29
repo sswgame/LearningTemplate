@@ -44,7 +44,7 @@ namespace sw
         EconomyClient();
 
         /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
-        void applyBalances( const vector<LedgerBalance>& balances, EconomyBalanceUpdate update );
+        void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
         /**
@@ -63,21 +63,21 @@ namespace sw
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
         /** @brief 계정 공유 창고의 마지막 응답입니다(`call<EconomyGetStashMethod>` 뒤). */
-        const vector<LedgerBalance>& getStash() const { return _stashes; }
+        const vector<LedgerBalance>& getStash() const { return _listStash; }
         int64                        getStashAmount( string_view assetID ) const;
         int32                        getStashSlotCount() const { return _stashSlotCount; }
         /** @brief 이번 달(UTC) 결제 금액입니다. 지갑을 아직 받지 못했으면 비어 있습니다(월 한도는 모르면 막는다). */
         const optional<int64>& getMonthPaid() const { return _monthPaid; }
         /** @brief 마지막 지갑 응답의, 한도 있는 상품마다 이번 주기에 산 수입니다. 목록에 없는 상품은 0 입니다. */
-        const vector<EconomyPurchaseUse>& getPurchaseUses() const { return _purchaseUses; }
+        const vector<EconomyPurchaseUse>& getPurchaseUses() const { return _listPurchaseUse; }
         /** @brief 마지막 거래소 목록 응답입니다(`call<EconomyBrowseMarketMethod>` 뒤). */
-        const vector<EconomyListingView>& getListings() const { return _listings; }
+        const vector<EconomyListingView>& getListings() const { return _listListing; }
         /** @brief 캐시의 잔액 전체(원장 사본)입니다. 판매 화면이 가진 아이템(`item.`)을 고른다. */
-        const vector<LedgerBalance>& getBalances() const { return _balances; }
+        const vector<LedgerBalance>& getBalances() const { return _listBalance; }
         /** @brief 마지막 지갑 · 작업장 응답의 장비 개체 상태입니다. 지금 가졌는지는 잔액이 정본이다(알림은 상태를 싣지 않는다). */
-        const vector<LedgerItem>& getItems() const { return _items; }
+        const vector<LedgerItem>& getItems() const { return _listItem; }
         /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyGetHistoryMethod>` 뒤). */
-        const vector<EconomyHistoryEntry>& getHistory() const { return _histories; }
+        const vector<EconomyHistoryEntry>& getHistory() const { return _listHistory; }
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
@@ -115,24 +115,24 @@ namespace sw
         /** @brief 원장에 아직 적히지 않은 개체 @p assetID 의 마모(쌓인 것 + 보낸 것)입니다. */
         float32 computePendingWear( const LedgerAssetID& assetID ) const;
         /** @brief 응답 · 알림이 바뀐 잔액을 실었으면 캐시에 넣습니다. 상태를 모르는 장비 개체가 들어왔으면 지갑을 다시 받습니다. */
-        void applyChangedBalances( const vector<LedgerBalance>& balances );
+        void applyChangedBalances( const vector<LedgerBalance>& listBalance );
         /** @brief 구매류 응답이 바꾼 잔액을 캐시에 넣습니다. */
         void applyTradeReply( const EconomyPurchaseReply& reply );
         /** @brief 창고 응답의 창고와 바뀐 잔액을 캐시에 넣습니다. */
         void applyStash( const EconomyStashReply& reply );
         /** @brief @p balances 에서 자산 id 글이 @p assetID 인 줄의 수량입니다. 없으면 0 입니다. */
-        static int64 getAmount( const vector<LedgerBalance>& balances, string_view assetID );
+        static int64 getAmount( const vector<LedgerBalance>& listBalance, string_view assetID );
 
     private:
-        vector<LedgerBalance>       _balances;
-        vector<LedgerBalance>       _stashes;
-        vector<EconomyListingView>  _listings;
+        vector<LedgerBalance>       _listBalance;
+        vector<LedgerBalance>       _listStash;
+        vector<EconomyListingView>  _listListing;
         optional<int64>             _monthPaid;
-        vector<EconomyHistoryEntry> _histories;
-        vector<EconomyPurchaseUse>  _purchaseUses;
-        vector<LedgerItem>          _items;
-        vector<PendingWear>         _pendingWears;
-        EconomyWorkshopRequest      _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_pendingWears` 에 쌓는다
+        vector<EconomyHistoryEntry> _listHistory;
+        vector<EconomyPurchaseUse>  _listPurchaseUse;
+        vector<LedgerItem>          _listItem;
+        vector<PendingWear>         _listPendingWear;
+        EconomyWorkshopRequest      _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_listPendingWear` 에 쌓는다
         NetIdempotencyKey           _wearKey;     ///< `_wearRequest` 의 키. 무효면 결과를 기다리는 보고가 없다
         float32                     _maxWearPerReport;
         int32                       _stashSlotCount;

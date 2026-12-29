@@ -45,7 +45,7 @@ namespace sw::test
             Traffic& traffic = getTraffic( to );
             traffic._sentBytes += size;
             ++traffic._sentCount;
-            _sentList.push_back( SentDatagram{ to, vector<uint8>( pData, pData + size ) } );
+            _listSent.push_back( SentDatagram{ to, vector<uint8>( pData, pData + size ) } );
             return ( _pRelay != nullptr ? _pRelay : _pInner )->send( to, pData, size );
         }
         [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override
@@ -60,24 +60,24 @@ namespace sw::test
 
         Traffic& getTraffic( const NetAddress& peer )
         {
-            for ( Traffic& traffic : _trafficList )
+            for ( Traffic& traffic : _listTraffic )
             {
                 if ( traffic._peer == peer )
                     return traffic;
             }
-            _trafficList.push_back( Traffic{ peer } );
-            return _trafficList.back();
+            _listTraffic.push_back( Traffic{ peer } );
+            return _listTraffic.back();
         }
         void clear()
         {
-            _sentList.clear();
-            _trafficList.clear();
+            _listSent.clear();
+            _listTraffic.clear();
         }
         /** @brief 가장 최근에 보낸 @p type 패킷입니다. 없으면 빈 바이트입니다. */
         vector<uint8> findLastSent( NetEndpoint::PacketType type ) const
         {
             vector<uint8> found;
-            for ( const SentDatagram& sent : _sentList )
+            for ( const SentDatagram& sent : _listSent )
             {
                 if ( NetEndpoint::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) == type )
                     found = sent._bytes;
@@ -88,7 +88,7 @@ namespace sw::test
         Traffic sumSent( NetEndpoint::PacketType type ) const
         {
             Traffic sum;
-            for ( const SentDatagram& sent : _sentList )
+            for ( const SentDatagram& sent : _listSent )
             {
                 if ( NetEndpoint::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) != type )
                     continue;
@@ -99,8 +99,8 @@ namespace sw::test
         }
 
     private:
-        vector<SentDatagram> _sentList{};
-        vector<Traffic>      _trafficList{};
+        vector<SentDatagram> _listSent{};
+        vector<Traffic>      _listTraffic{};
         INetTransport*       _pInner;
     };
 
@@ -189,14 +189,14 @@ namespace sw::test
         }
 
         /** @brief 서버(엔드포인트 0)가 받은 메시지를 모두 꺼내 뒤에 붙입니다. */
-        static void pollServerMessages( LoopbackCluster& cluster, vector<vector<uint8>>& outMessages )
+        static void pollServerMessages( LoopbackCluster& cluster, vector<vector<uint8>>& outListMessage )
         {
             int32          connectionID = -1;
             NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
             while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
             {
-                outMessages.push_back( copyBytes( buffer ) );
+                outListMessage.push_back( copyBytes( buffer ) );
             }
         }
     };

@@ -90,11 +90,11 @@ namespace sw
         [[nodiscard]] static constexpr bool isEverySRGBRowDistinct( const EnumArray<RHIFormat, TRow>& table, TNative TRow::* pNativeField, TNative noneValue );
 
         /**
-         * @brief 표면이 줄 수 있는 형식 @p availableList 에서 스왑체인 형식을 고릅니다. 요청 → BGRA8 → RGBA8 → 표면의 첫 형식 순이고, 고를 것이 없으면 `nullopt`(생성 실패)입니다.
+         * @brief 표면이 줄 수 있는 형식 @p listAvailable 에서 스왑체인 형식을 고릅니다. 요청 → BGRA8 → RGBA8 → 표면의 첫 형식 순이고, 고를 것이 없으면 `nullopt`(생성 실패)입니다.
          * @details 고른 값이 곧 `getBackBufferFormat` 이 보고하는 값이다. 선호 형식이 없을 때 표면의 첫 형식을 쓰면서 RGBA8 이라고 보고하면 안 된다(R-8).
-         *          @p availableList 은 백엔드가 RHIFormat 으로 역매핑한 것만 담는다(대응이 없는 표면 형식은 고를 수 없다). 언리얼 `FVulkanSwapChain` 과 같은 순서다.
+         *          @p listAvailable 은 백엔드가 RHIFormat 으로 역매핑한 것만 담는다(대응이 없는 표면 형식은 고를 수 없다). 언리얼 `FVulkanSwapChain` 과 같은 순서다.
          */
-        [[nodiscard]] static optional<RHIFormat> pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> availableList );
+        [[nodiscard]] static optional<RHIFormat> pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable );
     };
 
     /** @brief 형식 공통 표입니다. 값 번호가 곧 행 번호입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다). */
@@ -105,7 +105,7 @@ namespace sw
 #define SW_RHI_FORMAT_INFO_CELLS( blockWidth, blockHeight, blockBytes, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, colorSpacePair ) { { blockWidth, blockHeight, blockBytes }, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, RHIFormat::colorSpacePair }
 #define SW_RHI_FORMAT_INFO_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, SW_RHI_FORMAT_INFO_CELLS info },
         // clang-format on
-        static constexpr auto kRows = EnumArray<RHIFormat, RHIFormatInfo>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_INFO_ROW ) } );
+        static constexpr auto kArrRow = EnumArray<RHIFormat, RHIFormatInfo>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_INFO_ROW ) } );
 #undef SW_RHI_FORMAT_INFO_ROW
 #undef SW_RHI_FORMAT_INFO_CELLS
 
@@ -114,14 +114,14 @@ namespace sw
         {
             for ( const RHIFormat format : EnumRange<RHIFormat>{} )
             {
-                const RHIFormatInfo& row = kRows[format];
+                const RHIFormatInfo& row = kArrRow[format];
                 if ( row._colorSpacePair == RHIFormat::Unknown )
                 {
                     if ( row._bSRGB != 0 )
                         return false; // sRGB 형식에는 선형 짝이 늘 있다
                     continue;
                 }
-                const RHIFormatInfo& pair            = kRows[row._colorSpacePair];
+                const RHIFormatInfo& pair            = kArrRow[row._colorSpacePair];
                 const bool           bSameBlock      = row._block._blockWidth == pair._block._blockWidth && row._block._blockHeight == pair._block._blockHeight && row._block._blockBytes == pair._block._blockBytes;
                 const bool           bPairMismatch   = pair._colorSpacePair != format || row._bSRGB == pair._bSRGB || bSameBlock == false;
                 const bool           bRenderableSRGB = row._bSRGB != 0 && row._bRenderable != 0;
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 포맷의 행입니다. 범위 밖 값이면 `Unknown` 행입니다. */
         static constexpr const RHIFormatInfo& find( RHIFormat format )
         {
-            return format < RHIFormat::Count ? kRows[format] : kRows[RHIFormat::Unknown];
+            return format < RHIFormat::Count ? kArrRow[format] : kArrRow[RHIFormat::Unknown];
         }
     };
     static_assert( RHIFormatInfoTable::isEveryColorSpacePairMirrored(), "RHIFormatInfoTable: a color space pair must point back, differ only in sRGB, share the block and leave the sRGB side non-renderable" );
@@ -221,15 +221,15 @@ namespace sw
         return true;
     }
 
-    inline optional<RHIFormat> RHIFormatInfo::pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> availableList )
+    inline optional<RHIFormat> RHIFormatInfo::pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable )
     {
-        const RHIFormat preferredArray[] = { requested, RHIFormat::B8G8R8A8_UNORM, RHIFormat::R8G8B8A8_UNORM };
-        for ( const RHIFormat preferred : preferredArray )
+        const RHIFormat arrPreferred[] = { requested, RHIFormat::B8G8R8A8_UNORM, RHIFormat::R8G8B8A8_UNORM };
+        for ( const RHIFormat preferred : arrPreferred )
         {
-            if ( VectorUtil::contains( availableList, preferred ) )
+            if ( VectorUtil::contains( listAvailable, preferred ) )
                 return preferred;
         }
-        const RHIFormat* pColor = VectorUtil::findIf( availableList, []( const RHIFormat available )
+        const RHIFormat* pColor = VectorUtil::findIf( listAvailable, []( const RHIFormat available )
         { return isRenderable( available ) && isDepth( available ) == false; } );
         return pColor != nullptr ? optional<RHIFormat>{ *pColor } : nullopt;
     }

@@ -59,17 +59,17 @@ namespace
 
         static sw::vector<sw::LockOnCandidate> makeTwoTargets()
         {
-            sw::vector<sw::LockOnCandidate> candidates = makeFrontTarget();
+            sw::vector<sw::LockOnCandidate> listCandidate = makeFrontTarget();
             sw::LockOnCandidate             right;
             right._id       = kTargetRight;
             right._position = sw::float3{ 5.0f, 0.0f, 10.0f };
-            candidates.push_back( right );
-            return candidates;
+            listCandidate.push_back( right );
+            return listCandidate;
         }
 
-        static sw::AdventureTargetingState update( sw::AdventureTargeting& targeting, const sw::vector<sw::LockOnCandidate>& candidates, const sw::float2& move = sw::float2{}, bool bJump = false )
+        static sw::AdventureTargetingState update( sw::AdventureTargeting& targeting, const sw::vector<sw::LockOnCandidate>& listCandidate, const sw::float2& move = sw::float2{}, bool bJump = false )
         {
-            return targeting.update( kEye, candidates, move, bJump, sw::GameSeconds{ kAimStep } );
+            return targeting.update( kEye, listCandidate, move, bJump, sw::GameSeconds{ kAimStep } );
         }
     };
 } // namespace
@@ -81,22 +81,22 @@ SW_TEST_CASE( AdventureTargetingTest, ParallelModeHasStrafeButNoDodge )
 {
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    const sw::vector<sw::LockOnCandidate> noneList;
-    SW_EXPECT_FALSE( targeting.press( kEye, kForward, noneList ) );
+    const sw::vector<sw::LockOnCandidate> listNone;
+    SW_EXPECT_FALSE( targeting.press( kEye, kForward, listNone ) );
     SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Parallel );
     SW_EXPECT_TRUE( targeting.isHeld() );
     SW_EXPECT_FALSE( targeting.hasTarget() );
 
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, noneList, sw::float2{ 1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeRight );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, noneList, sw::float2{ -1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeLeft );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, noneList, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::StrafeRight );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, noneList, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Parallel );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeRight );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ -1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeLeft );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::StrafeRight );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Parallel );
     SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
 
     targeting.release();
     SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Free );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, noneList, sw::float2{ 1.0f, 0.0f } ) == sw::AdventureTargetingState::Free );
-    SW_EXPECT_EQUAL( uint64( 0 ), targeting.cycleTarget( kEye, kForward, noneList, 1 ) );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 1.0f, 0.0f } ) == sw::AdventureTargetingState::Free );
+    SW_EXPECT_EQUAL( uint64( 0 ), targeting.cycleTarget( kEye, kForward, listNone, 1 ) );
 }
 
 /**
@@ -104,13 +104,13 @@ SW_TEST_CASE( AdventureTargetingTest, ParallelModeHasStrafeButNoDodge )
  */
 SW_TEST_CASE( AdventureTargetingTest, InputBoundariesPickTheDodge )
 {
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
     struct Case
     {
         sw::float2                  _move;
         sw::AdventureTargetingState _state;
     };
-    const Case cases[] = {
+    const Case arrCase[] = {
         { sw::float2{ 0.0f, -0.3f },       sw::AdventureTargetingState::Locked},
         {  sw::float2{ 0.3f, 0.0f },       sw::AdventureTargetingState::Locked},
         {sw::float2{ 0.0f, -0.31f },     sw::AdventureTargetingState::Backflip},
@@ -121,20 +121,20 @@ SW_TEST_CASE( AdventureTargetingTest, InputBoundariesPickTheDodge )
         {  sw::float2{ 0.0f, 1.0f },       sw::AdventureTargetingState::Locked},
         {  sw::float2{ 0.5f, 0.5f },       sw::AdventureTargetingState::Locked},
     };
-    for ( const Case& testCase : cases )
+    for ( const Case& testCase : arrCase )
     {
         sw::AdventureTargeting targeting;
         AdventureTargetingTestUtil::setUp( targeting );
-        SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
-        SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, testCase._move, true ) == testCase._state );
+        SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
+        SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, testCase._move, true ) == testCase._state );
     }
 
     // 뛰지 않으면 옆은 옆걸음이고 뒤는 그대로 선다.
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ 0.0f, -1.0f } ) == sw::AdventureTargetingState::Locked );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ -1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeLeft );
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f } ) == sw::AdventureTargetingState::Locked );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ -1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeLeft );
 }
 
 /**
@@ -144,22 +144,22 @@ SW_TEST_CASE( AdventureTargetingTest, EvadeLocksInputAndInvulnerabilityEndsFirst
 {
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
-    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
 
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 
     const sw::float2 sideInput{ 1.0f, 0.0f };
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.125
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.125
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.25 — 무적 끝
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.25 — 무적 끝
     SW_EXPECT_FALSE( targeting.isInvulnerable() );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.375
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.375
 
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sideInput, true ) == sw::AdventureTargetingState::SideHopRight ); // 0.5 — 끝난 틱에 다음 회피
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::SideHopRight ); // 0.5 — 끝난 틱에 다음 회피
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 }
@@ -171,9 +171,9 @@ SW_TEST_CASE( AdventureTargetingTest, ReleaseDoesNotCancelARunningEvade )
 {
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
-    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
 
     targeting.release();
     SW_EXPECT_FALSE( targeting.isHeld() );
@@ -182,12 +182,12 @@ SW_TEST_CASE( AdventureTargetingTest, ReleaseDoesNotCancelARunningEvade )
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Backflip );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Backflip );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Backflip );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Backflip );
     SW_EXPECT_FALSE( targeting.isInvulnerable() );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Backflip );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Free );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Backflip );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Free );
     SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
 }
 
@@ -198,11 +198,11 @@ SW_TEST_CASE( AdventureTargetingTest, SideHopMovesTangentToTheTarget )
 {
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
-    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
     SW_EXPECT_NEAR( 0.0f, targeting.computeEvadeVelocity( kEye, kForward ).getLength(), 0.001f );
 
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopRight );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopRight );
     const sw::float3 velocity = targeting.computeEvadeVelocity( kEye, kForward );
     SW_EXPECT_NEAR( 4.0f, velocity._x, 0.001f );
     SW_EXPECT_NEAR( 0.0f, velocity._z, 0.001f );
@@ -215,18 +215,18 @@ SW_TEST_CASE( AdventureTargetingTest, PressDuringEvadeKeepsTheEvadeState )
 {
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
-    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ -1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopLeft );
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ -1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopLeft );
     targeting.release();
 
-    SW_EXPECT_TRUE( targeting.press( kEye, kForward, targets ) );
+    SW_EXPECT_TRUE( targeting.press( kEye, kForward, listTarget ) );
     SW_EXPECT_TRUE( targeting.hasTarget() );
     SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::SideHopLeft );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::SideHopLeft );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Locked );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::SideHopLeft );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Locked );
 
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
     AdventureTargetingTestUtil::setUp( targeting );
     SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Free );
     SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
@@ -238,37 +238,37 @@ SW_TEST_CASE( AdventureTargetingTest, PressDuringEvadeKeepsTheEvadeState )
  */
 SW_TEST_CASE( AdventureTargetingTest, LosingTheTargetFallsBackToParallel )
 {
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
-    const sw::vector<sw::LockOnCandidate> noneList;
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
+    const sw::vector<sw::LockOnCandidate> listNone;
 
     sw::AdventureTargeting gone;
     AdventureTargetingTestUtil::setUp( gone );
-    SW_REQUIRE_TRUE( gone.press( kEye, kForward, targets ) );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( gone, noneList ) == sw::AdventureTargetingState::Parallel );
+    SW_REQUIRE_TRUE( gone.press( kEye, kForward, listTarget ) );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( gone, listNone ) == sw::AdventureTargetingState::Parallel );
     SW_EXPECT_FALSE( gone.hasTarget() );
 
-    sw::vector<sw::LockOnCandidate> farList = targets;
-    farList[0]._position                    = sw::float3{ 0.0f, 0.0f, 32.5f }; // 유지 거리 32 밖
+    sw::vector<sw::LockOnCandidate> listFar = listTarget;
+    listFar[0]._position                    = sw::float3{ 0.0f, 0.0f, 32.5f }; // 유지 거리 32 밖
     sw::AdventureTargeting distant;
     AdventureTargetingTestUtil::setUp( distant );
-    SW_REQUIRE_TRUE( distant.press( kEye, kForward, targets ) );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( distant, farList ) == sw::AdventureTargetingState::Parallel );
+    SW_REQUIRE_TRUE( distant.press( kEye, kForward, listTarget ) );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( distant, listFar ) == sw::AdventureTargetingState::Parallel );
 
-    sw::vector<sw::LockOnCandidate> hiddenList = targets;
-    hiddenList[0]._bVisible                    = SW_FALSE;
+    sw::vector<sw::LockOnCandidate> listHidden = listTarget;
+    listHidden[0]._bVisible                    = SW_FALSE;
     sw::AdventureTargeting hidden;
     AdventureTargetingTestUtil::setUp( hidden );
-    SW_REQUIRE_TRUE( hidden.press( kEye, kForward, targets ) );
-    SW_EXPECT_TRUE( hidden.update( kEye, hiddenList, sw::float2{}, false, sw::GameSeconds{ 1.0f } ) == sw::AdventureTargetingState::Locked ); // 유예 1 초는 넘지 않았다
-    SW_EXPECT_TRUE( hidden.update( kEye, hiddenList, sw::float2{}, false, sw::GameSeconds{ 0.125f } ) == sw::AdventureTargetingState::Parallel );
+    SW_REQUIRE_TRUE( hidden.press( kEye, kForward, listTarget ) );
+    SW_EXPECT_TRUE( hidden.update( kEye, listHidden, sw::float2{}, false, sw::GameSeconds{ 1.0f } ) == sw::AdventureTargetingState::Locked ); // 유예 1 초는 넘지 않았다
+    SW_EXPECT_TRUE( hidden.update( kEye, listHidden, sw::float2{}, false, sw::GameSeconds{ 0.125f } ) == sw::AdventureTargetingState::Parallel );
 
     sw::AdventureTargeting midEvade;
     AdventureTargetingTestUtil::setUp( midEvade );
-    SW_REQUIRE_TRUE( midEvade.press( kEye, kForward, targets ) );
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( midEvade, targets, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopRight );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( midEvade, noneList ) == sw::AdventureTargetingState::SideHopRight );
+    SW_REQUIRE_TRUE( midEvade.press( kEye, kForward, listTarget ) );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( midEvade, listTarget, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopRight );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( midEvade, listNone ) == sw::AdventureTargetingState::SideHopRight );
     SW_EXPECT_FALSE( midEvade.hasTarget() );
-    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( midEvade, noneList ) == sw::AdventureTargetingState::Parallel );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( midEvade, listNone ) == sw::AdventureTargetingState::Parallel );
 }
 
 /**
@@ -278,18 +278,18 @@ SW_TEST_CASE( AdventureTargetingTest, CycleAndTrackTheTarget )
 {
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
-    sw::vector<sw::LockOnCandidate> candidates = AdventureTargetingTestUtil::makeTwoTargets();
-    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, candidates ) );
+    sw::vector<sw::LockOnCandidate> listCandidate = AdventureTargetingTestUtil::makeTwoTargets();
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listCandidate ) );
     SW_EXPECT_EQUAL( kTargetFront, getTarget( targeting ) );
     SW_EXPECT_NEAR( 10.0f, targeting.getTargetPosition()._z, kHoverTolerance );
 
-    SW_EXPECT_EQUAL( kTargetRight, targeting.cycleTarget( kEye, kForward, candidates, 1 ) );
+    SW_EXPECT_EQUAL( kTargetRight, targeting.cycleTarget( kEye, kForward, listCandidate, 1 ) );
     SW_EXPECT_NEAR( 5.0f, targeting.getTargetPosition()._x, kHoverTolerance );
-    SW_EXPECT_EQUAL( kTargetRight, targeting.cycleTarget( kEye, kForward, candidates, 1 ) );
-    SW_EXPECT_EQUAL( kTargetFront, targeting.cycleTarget( kEye, kForward, candidates, -1 ) );
+    SW_EXPECT_EQUAL( kTargetRight, targeting.cycleTarget( kEye, kForward, listCandidate, 1 ) );
+    SW_EXPECT_EQUAL( kTargetFront, targeting.cycleTarget( kEye, kForward, listCandidate, -1 ) );
 
-    candidates[0]._position = sw::float3{ 2.0f, 0.0f, 12.0f };
-    (void)AdventureTargetingTestUtil::update( targeting, candidates );
+    listCandidate[0]._position = sw::float3{ 2.0f, 0.0f, 12.0f };
+    (void)AdventureTargetingTestUtil::update( targeting, listCandidate );
     SW_EXPECT_NEAR( 12.0f, targeting.getTargetPosition()._z, kHoverTolerance );
 }
 
@@ -314,8 +314,8 @@ SW_TEST_CASE( AdventureTargetingTest, MoveDirectionFollowsCameraOrTarget )
     sw::LockOnCandidate east;
     east._id       = kTargetFront;
     east._position = sw::float3{ 10.0f, 3.0f, 0.0f };
-    const sw::vector<sw::LockOnCandidate> easts{ east };
-    SW_REQUIRE_TRUE( targeting.press( kEye, sw::float3{ 1.0f, 0.0f, 0.0f }, easts ) );
+    const sw::vector<sw::LockOnCandidate> listEast{ east };
+    SW_REQUIRE_TRUE( targeting.press( kEye, sw::float3{ 1.0f, 0.0f, 0.0f }, listEast ) );
     direction = targeting.computeMoveDirection( sw::float3{}, kForward, sw::float2{ 1.0f, 0.0f } ); // 앞이 +X 면 오른쪽은 -Z
     SW_EXPECT_NEAR( 0.0f, direction._x, kHoverTolerance );
     SW_EXPECT_NEAR( -1.0f, direction._z, kHoverTolerance );
@@ -332,9 +332,9 @@ SW_TEST_CASE( AdventureTargetingTest, StateRoundTripResumesTheEvade )
 {
     sw::AdventureTargeting original;
     AdventureTargetingTestUtil::setUp( original );
-    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
-    SW_REQUIRE_TRUE( original.press( kEye, kForward, targets ) );
-    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( original, targets, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
+    const sw::vector<sw::LockOnCandidate> listTarget = AdventureTargetingTestUtil::makeFrontTarget();
+    SW_REQUIRE_TRUE( original.press( kEye, kForward, listTarget ) );
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( original, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
 
     sw::Archive written;
     original.writeState( written );
@@ -349,8 +349,8 @@ SW_TEST_CASE( AdventureTargetingTest, StateRoundTripResumesTheEvade )
 
     for ( int32 tick = 0; tick < 6; ++tick )
     {
-        const sw::AdventureTargetingState expected = AdventureTargetingTestUtil::update( original, targets );
-        const sw::AdventureTargetingState actual   = AdventureTargetingTestUtil::update( restored, targets );
+        const sw::AdventureTargetingState expected = AdventureTargetingTestUtil::update( original, listTarget );
+        const sw::AdventureTargetingState actual   = AdventureTargetingTestUtil::update( restored, listTarget );
         SW_EXPECT_TRUE( expected == actual );
         SW_EXPECT_TRUE( original.isInvulnerable() == restored.isInvulnerable() );
     }
@@ -378,9 +378,9 @@ SW_TEST_CASE( AdventureTargetingTest, ReadRejectsBrokenBytes )
     AdventureTargetingTestUtil::setUp( target );
     const auto expectRejected = [&]( size_t offset, auto value )
     {
-        sw::vector<uint8> byteList( written.getData(), written.getData() + size );
-        sw::Memory::copy( byteList.data() + offset, &value, sizeof( value ) );
-        sw::Archive reading( byteList.data(), byteList.size() );
+        sw::vector<uint8> listByte( written.getData(), written.getData() + size );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( getState( target ) == sw::AdventureTargetingState::Free );
         SW_EXPECT_FALSE( target.isHeld() );

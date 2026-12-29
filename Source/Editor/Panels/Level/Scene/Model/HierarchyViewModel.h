@@ -101,11 +101,11 @@ namespace sw::editor
     /** @brief 계층 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct HierarchyViewState
     {
-        vector<HierarchyRowEntry> _entries{};           ///< 위에서 아래 순서의 행 · 묶음
-        vector<uint64>            _selectedObjectIDs{}; ///< 메인 선택의 오브젝트 id(맥락 메뉴의 대상 스냅숏)
-        string                    _renameStartText{};   ///< 이번 프레임에 시작한 이름 바꾸기의 처음 글(`_bRenameStarted`)
+        vector<HierarchyRowEntry> _listEntry{};            ///< 위에서 아래 순서의 행 · 묶음
+        vector<uint64>            _listSelectedObjectID{}; ///< 메인 선택의 오브젝트 id(맥락 메뉴의 대상 스냅숏)
+        string                    _renameStartText{};      ///< 이번 프레임에 시작한 이름 바꾸기의 처음 글(`_bRenameStarted`)
         uint64                    _selectedComponentID{ 0 };
-        uint64                    _selectionRevision{ 0 };            ///< `_selectedObjectIDs` 를 모은 선택 차례
+        uint64                    _selectionRevision{ 0 };            ///< `_listSelectedObjectID` 를 모은 선택 차례
         uint64                    _selectionStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대(파괴가 올린다). 0 이면 모으지 않았다
         uint32                    _visibleRootCount{ 0 };             ///< 필터를 지난 루트 수
         uint8                     _bHasScene{ SW_FALSE };             ///< 편집 중인 씬이 있다
@@ -125,7 +125,7 @@ namespace sw::editor
     /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */
     struct HierarchySelectSameMenu
     {
-        vector<HierarchySelectSameItem> _items{};
+        vector<HierarchySelectSameItem> _listItem{};
         uint32                          _typeCount{ 0 };
     };
 
@@ -138,7 +138,7 @@ namespace sw::editor
     {
     public:
         uint64         _pendingRenameID{ 0 }; ///< 이름 바꾸기 명령이 고른 오브젝트. 다음 gather 가 입력 칸을 연다
-        vector<uint64> _isolatedIDs{};        ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
+        vector<uint64> _listIsolatedID{};     ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
 
         SW_SUBSYSTEM_NAME( "HierarchyRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
@@ -232,7 +232,7 @@ namespace sw::editor
         // 메뉴가 열렸을 때만 묻는 값 — 씬 전체를 훑으므로 프레임마다 모으지 않는다
         // ------------------------------------------------------------------------------
         /** @brief 형식 필터 목록(씬에 있는 컴포넌트 종류)입니다. */
-        void collectTypeFilterNames( vector<string>& outNames ) const;
+        void collectTypeFilterNames( vector<string>& outListName ) const;
         /** @brief "모두 선택" 하위 메뉴의 항목입니다(오브젝트의 컴포넌트 종류, 그다음 태그). 오브젝트가 없으면 비어 있다. */
         static void collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu );
 
@@ -248,7 +248,7 @@ namespace sw::editor
         /** @brief 주 선택이 밖에서 바뀌었으면 그 조상을 펼치고 따라갈 행으로 둡니다. */
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
-        void collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outRows ) const;
+        void collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const;
         /**
          * @brief @p row 행의 세부를 @p outEntry 에 채웁니다. 매니저 · 서비스 · 선택 · 씬은 행마다 찾지 않고 `gather` 가 한 번 찾은 것을 받습니다.
          * @return 행의 오브젝트 · 컴포넌트가 사라졌으면 false 입니다(다시 짓기를 미룬 사이에 지워졌다 — @p outEntry 는 그대로다).
@@ -256,13 +256,13 @@ namespace sw::editor
         [[nodiscard]] bool fillRowDetail( uint32 row, GameObjectManager& manager, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene,
                                           HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */
-        void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutEntries, size_t& inoutEntryCount ) const;
+        void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const;
 
     private:
         HierarchyRowTree                       _rowModel;
         EditorRefreshBudget                    _rebuildBudget;         ///< 구조가 바뀐 행 트리를 다시 짓는 창 예산(`HierarchyRowTree::refresh`)
-        vector<uint32>                         _detailRows;            ///< 세부를 채울 행 번호(gather 마다 다시 쓴다 — 저장소를 재사용한다)
-        vector<uint64>                         _rowIDScratchList;      ///< 범위 선택 · 위아래 이동에 쓰는 오브젝트 행 id(저장소를 재사용한다)
+        vector<uint32>                         _listDetailRow;         ///< 세부를 채울 행 번호(gather 마다 다시 쓴다 — 저장소를 재사용한다)
+        vector<uint64>                         _listRowIDScratch;      ///< 범위 선택 · 위아래 이동에 쓰는 오브젝트 행 id(저장소를 재사용한다)
         uint64                                 _anchorObjectID;        ///< 범위 선택의 시작 행. 마지막으로 그냥 클릭하거나 Ctrl 을 누르고 클릭한 행이다
         uint64                                 _revealObjectID;        ///< 따라갈 오브젝트. 뷰포트에서 선택했다
         uint64                                 _lastPrimaryID;         ///< 지난 gather 의 주 선택. 외부에서 바뀌었는지 구분하는 데 쓴다

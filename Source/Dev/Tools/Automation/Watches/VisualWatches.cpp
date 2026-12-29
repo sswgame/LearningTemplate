@@ -100,8 +100,8 @@ namespace sw
                     outValue.setText( "no such channel, no material holds the collection, or no such parameter" );
                     return false;
                 }
-                const float32 components[] = { pValue->_x, pValue->_y, pValue->_z, pValue->_w };
-                outValue.setNumber( components[channel] );
+                const float32 arrComponent[] = { pValue->_x, pValue->_y, pValue->_z, pValue->_w };
+                outValue.setNumber( arrComponent[channel] );
                 return true;
             }
 
@@ -127,14 +127,14 @@ namespace sw
             }
 
             /** @brief `lod.explain <오브젝트>` — 활성 씬에서 그 이름의 오브젝트를 찾아 메시마다 판정을 답한다. */
-            static DevCommandResult runExplain( const vector<string>& arguments )
+            static DevCommandResult runExplain( const vector<string>& listArgument )
             {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::makeFormat( "lod.explain: %#", found.error() );
-                DevCommandReply reply = DevCommandReply::okFormat( "%#: ", arguments[0] );
+                DevCommandReply reply = DevCommandReply::okFormat( "%#: ", listArgument[0] );
                 if ( describeObject( **found, reply ) == false )
-                    return DevCommandFailure::makeFormat( "lod.explain: '%#' has no mesh component", arguments[0] );
+                    return DevCommandFailure::makeFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", reply );
                 return reply;
             }
@@ -167,8 +167,8 @@ namespace sw
                 const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( outValue );
                 if ( pEffect == nullptr )
                     return false;
-                float32 bounds[6]{};
-                if ( StringUtil::parseExactFloats( query._key, " ", bounds, SW_COUNT_OF( bounds ) ) == false )
+                float32 arrBound[6]{};
+                if ( StringUtil::parseExactFloats( query._key, " ", arrBound, SW_COUNT_OF( arrBound ) ) == false )
                 {
                     outValue.setText( "key must be 'minX minY minZ maxX maxY maxZ'" );
                     return false;
@@ -176,15 +176,15 @@ namespace sw
                 uint32 count = 0;
                 for ( uint32 emitterIndex = 0; emitterIndex < pEffect->getEmitterCount(); ++emitterIndex )
                 {
-                    const float4x4                               world      = pEffect->getEmitterWorldMatrix( emitterIndex );
-                    const shared_ptr<const vector<GPUParticle>>& pParticles = pEffect->getEmitterParticles( emitterIndex );
-                    if ( pParticles == nullptr )
+                    const float4x4                               world         = pEffect->getEmitterWorldMatrix( emitterIndex );
+                    const shared_ptr<const vector<GPUParticle>>& pListParticle = pEffect->getEmitterParticles( emitterIndex );
+                    if ( pListParticle == nullptr )
                         continue;
-                    for ( const GPUParticle& particle : *pParticles )
+                    for ( const GPUParticle& particle : *pListParticle )
                     {
                         const float3 position = float3::transform( float3{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z }, world );
-                        const bool   bAbove   = position._x >= bounds[0] && position._y >= bounds[1] && position._z >= bounds[2];
-                        const bool   bBelow   = position._x <= bounds[3] && position._y <= bounds[4] && position._z <= bounds[5];
+                        const bool   bAbove   = position._x >= arrBound[0] && position._y >= arrBound[1] && position._z >= arrBound[2];
+                        const bool   bBelow   = position._x <= arrBound[3] && position._y <= arrBound[4] && position._z <= arrBound[5];
                         count += bAbove && bBelow ? 1u : 0u;
                     }
                 }
@@ -199,7 +199,7 @@ namespace sw
                 if ( pAssets == nullptr )
                     return false;
                 const TextureStreamingQueueSnapshot snapshot = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-                outValue                                     = static_cast<float64>( snapshot._waitingList.size() + snapshot._readingCount + snapshot._uploadingCount );
+                outValue                                     = static_cast<float64>( snapshot._listWaiting.size() + snapshot._readingCount + snapshot._uploadingCount );
                 return true;
             }
 
@@ -218,9 +218,9 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                vector<GPULight> segments;
-                pManager->collectSubsystemLights( SceneLightPhase::ShadowOccluders, segments );
-                outValue = static_cast<float64>( segments.size() );
+                vector<GPULight> listSegment;
+                pManager->collectSubsystemLights( SceneLightPhase::ShadowOccluders, listSegment );
+                outValue = static_cast<float64>( listSegment.size() );
                 return true;
             }
         };

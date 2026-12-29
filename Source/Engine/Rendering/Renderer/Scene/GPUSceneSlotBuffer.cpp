@@ -17,29 +17,29 @@ namespace sw
         return hole;
     }
 
-    void GPUSceneSlotBuffer::apply( const vector<GPUInstance>& slotInstances, const vector<GPUInstanceDirtyRange>& dirtyRanges, bool bAllDirty )
+    void GPUSceneSlotBuffer::apply( const vector<GPUInstance>& listSlotInstance, const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty )
     {
-        const uint32 slotCount = static_cast<uint32>( slotInstances.size() );
-        const uint32 oldCount  = static_cast<uint32>( _slots.size() );
+        const uint32 slotCount = static_cast<uint32>( listSlotInstance.size() );
+        const uint32 oldCount  = static_cast<uint32>( _listSlot.size() );
         if ( slotCount != oldCount )
         {
-            _slots.resize( slotCount, makeHole() );
+            _listSlot.resize( slotCount, makeHole() );
             _dirty.resize( slotCount ); // 줄면 버린 꼬리의 기록을 걷어 낸다
             // 새 칸의 GPU 내용은 모른다 — 바뀐 칸으로 세고 내용을 받는다(구간에 없어도).
             for ( uint32 slot = oldCount; slot < slotCount; ++slot )
             {
-                _slots[slot] = slotInstances[slot];
+                _listSlot[slot] = listSlotInstance[slot];
                 _dirty.mark( slot );
-                _changedSlots.push_back( slot );
+                _listChangedSlot.push_back( slot );
             }
         }
 
         // 구간이 비고 "전체" 가 아니면 바뀐 칸이 없다(빌더는 바뀐 칸을 모두 구간으로 싣고, 넘치면 "전체" 로 보낸다 — 카메라만 움직인 빌드).
-        collectCompareBlocks( dirtyRanges, bAllDirty, slotCount );
+        collectCompareBlocks( listDirtyRange, bAllDirty, slotCount );
         // 작업자는 제 블록의 칸(블록끼리 겹치지 않는다)과 제 블록의 표시에만 쓴다. 바뀐 칸 장부는 뒤에서 칸 차례로 적는다.
-        const GPUInstance* const pSource = slotInstances.data();
-        GPUInstance* const       pStored = _slots.data();
-        EngineThreadAccess::parallelFor( span<CompareBlock>( _compareBlocks ), ParallelSchedule::byCost(), [pSource, pStored]( uint32, CompareBlock& block )
+        const GPUInstance* const pSource = listSlotInstance.data();
+        GPUInstance* const       pStored = _listSlot.data();
+        EngineThreadAccess::parallelFor( span<CompareBlock>( _listCompareBlock ), ParallelSchedule::byCost(), [pSource, pStored]( uint32, CompareBlock& block )
         {
             uint64 changedMask = 0; // 블록끼리 캐시 라인을 나눠 써서 끝에 한 번만 적는다
             for ( uint32 offset = 0; offset < block._count; ++offset )
@@ -53,7 +53,7 @@ namespace sw
             }
             block._changedMask = changedMask;
         } );
-        for ( const CompareBlock& block : _compareBlocks )
+        for ( const CompareBlock& block : _listCompareBlock )
         {
             if ( block._changedMask == 0 )
                 continue;
@@ -62,14 +62,14 @@ namespace sw
                 if ( ( block._changedMask & ( uint64{ 1 } << offset ) ) == 0 )
                     continue;
                 _dirty.mark( block._start + offset );
-                _changedSlots.push_back( block._start + offset );
+                _listChangedSlot.push_back( block._start + offset );
             }
         }
     }
 
-    void GPUSceneSlotBuffer::collectCompareBlocks( const vector<GPUInstanceDirtyRange>& dirtyRanges, bool bAllDirty, uint32 slotCount )
+    void GPUSceneSlotBuffer::collectCompareBlocks( const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty, uint32 slotCount )
     {
-        _compareBlocks.clear();
+        _listCompareBlock.clear();
         if ( bAllDirty )
         {
             // 비교만 한다 — 내용이 같은 칸은 올리지 않는다(배치를 다시 나눠 배치 번호가 그대로인 칸).
@@ -77,12 +77,12 @@ namespace sw
             return;
         }
         // 구간이 겹치면 두 작업자가 같은 칸을 쓴다 — 시작 차례로 합쳐 겹침을 없앤 뒤 자른다.
-        _compareRanges.assign( dirtyRanges.begin(), dirtyRanges.end() );
-        VectorUtil::sort( _compareRanges, []( const GPUInstanceDirtyRange& lhs, const GPUInstanceDirtyRange& rhs )
+        _listCompareRange.assign( listDirtyRange.begin(), listDirtyRange.end() );
+        VectorUtil::sort( _listCompareRange, []( const GPUInstanceDirtyRange& lhs, const GPUInstanceDirtyRange& rhs )
         { return lhs._start < rhs._start; } );
         uint32 runStart = 0;
         uint32 runEnd   = 0;
-        for ( const GPUInstanceDirtyRange& range : _compareRanges )
+        for ( const GPUInstanceDirtyRange& range : _listCompareRange )
         {
             if ( range._start > runEnd )
             {
@@ -98,20 +98,20 @@ namespace sw
     {
         for ( uint32 blockStart = start; blockStart < end; blockStart += kCompareBlockSlotCount )
         {
-            _compareBlocks.push_back( CompareBlock{ blockStart, MathUtil::min( kCompareBlockSlotCount, end - blockStart ), 0 } );
+            _listCompareBlock.push_back( CompareBlock{ blockStart, MathUtil::min( kCompareBlockSlotCount, end - blockStart ), 0 } );
         }
     }
 
-    void GPUSceneSlotBuffer::takeChangedSlots( vector<uint32>& outSlots )
+    void GPUSceneSlotBuffer::takeChangedSlots( vector<uint32>& outListSlot )
     {
-        outSlots.clear();
-        outSlots.swap( _changedSlots );
+        outListSlot.clear();
+        outListSlot.swap( _listChangedSlot );
     }
 
     void GPUSceneSlotBuffer::reset()
     {
-        _slots.clear();
-        _changedSlots.clear();
+        _listSlot.clear();
+        _listChangedSlot.clear();
         _dirty.reset();
     }
 } // namespace sw

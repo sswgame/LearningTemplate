@@ -40,7 +40,7 @@ namespace sw
                 bool isComplete() const { return _pBack != nullptr && _pSpeaker != nullptr && _pText != nullptr; }
             };
 
-            /** @brief 슬롯 하나의 이름 수입니다(`Line<n>` · `Speaker<n>` · `Text<n>`). `_slotNames` 은 슬롯마다 이 순서로 잇는다. */
+            /** @brief 슬롯 하나의 이름 수입니다(`Line<n>` · `Speaker<n>` · `Text<n>`). `_listSlotName` 은 슬롯마다 이 순서로 잇는다. */
             static constexpr uint32 kSlotNameCount = 3;
 
             /** @brief `<prefix><slot>` 이름을 `outList` 뒤에 붙입니다(해시는 이때 한 번만 센다). */
@@ -51,7 +51,7 @@ namespace sw
                 outList.push_back( hashed_string( name.c_str() ) );
             }
 
-            /** @brief @p tree 에서 줄 슬롯의 위젯을 찾습니다. @p pSlotName 은 그 슬롯의 이름 셋(`_slotNames` 의 `slot * kSlotNameCount` 부터)입니다. 없는 칸은 nullptr 입니다. */
+            /** @brief @p tree 에서 줄 슬롯의 위젯을 찾습니다. @p pSlotName 은 그 슬롯의 이름 셋(`_listSlotName` 의 `slot * kSlotNameCount` 부터)입니다. 없는 칸은 nullptr 입니다. */
             static SlotWidgets findSlot( const WidgetTree& tree, const hashed_string* pSlotName )
             {
                 return SlotWidgets{ tree.findWidget<BorderPanel>( pSlotName[0] ), tree.findWidget<TextWidget>( pSlotName[1] ), tree.findWidget<TextWidget>( pSlotName[2] ) };
@@ -62,11 +62,11 @@ namespace sw
     UISubtitleSubsystem::UISubtitleSubsystem()
         : _subtitleSink{ *this }
         , _config{}
-        , _slotNames{}
+        , _listSlotName{}
         , _pUI{ nullptr }
         , _updateSubscription{}
-        , _activeList{}
-        , _queuedList{}
+        , _listActive{}
+        , _listQueued{}
         , _authoredBackground{}
         , _authoredTextFontSize{ 0.0f }
         , _authoredSpeakerFontSize{ 0.0f }
@@ -97,32 +97,32 @@ namespace sw
 
     span<const utf8* const> UISubtitleSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { UISubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     bool UISubtitleSubsystem::configure( const SubtitleSettings& config )
     {
         bool bValid = config._maxVisibleLineCount > 0 && config._minDisplay > Duration::zero() && config._readingPerCharacter > Duration::zero();
-        for ( const float32 scale : config._sizeScales )
+        for ( const float32 scale : config._arrSizeScale )
         {
             bValid = bValid && scale > 0.0f;
         }
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "UISubtitle.InvalidConfig",
-                             "EngineConfig _subtitles: _maxVisibleLineCount, _minDisplay, _readingPerCharacter and every _sizeScales must be > 0 "
+                             "EngineConfig _subtitles: _maxVisibleLineCount, _minDisplay, _readingPerCharacter and every _arrSizeScale must be > 0 "
                              "(lines %#, min %# s, per character %# s, scales %# %# %#)",
-                             config._maxVisibleLineCount, config._minDisplay.toSeconds(), config._readingPerCharacter.toSeconds(), config._sizeScales[0], config._sizeScales[1], config._sizeScales[2] );
+                             config._maxVisibleLineCount, config._minDisplay.toSeconds(), config._readingPerCharacter.toSeconds(), config._arrSizeScale[0], config._arrSizeScale[1], config._arrSizeScale[2] );
             return false;
         }
         _config = config;
-        _slotNames.clear();
+        _listSlotName.clear();
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            UISubtitleSubsystemInternal::appendSlotName( _slotNames, "Line", slot );
-            UISubtitleSubsystemInternal::appendSlotName( _slotNames, "Speaker", slot );
-            UISubtitleSubsystemInternal::appendSlotName( _slotNames, "Text", slot );
+            UISubtitleSubsystemInternal::appendSlotName( _listSlotName, "Line", slot );
+            UISubtitleSubsystemInternal::appendSlotName( _listSlotName, "Speaker", slot );
+            UISubtitleSubsystemInternal::appendSlotName( _listSlotName, "Text", slot );
         }
         return true;
     }
@@ -142,34 +142,34 @@ namespace sw
                 line._text = std::move( shown ); // 가린 글은 푼 글이라 언어를 바꿔도 그대로다
         }
         line._id = _lineIDAllocator.allocate();
-        _queuedList.push_back( std::move( line ) );
-        return _queuedList.back()._id;
+        _listQueued.push_back( std::move( line ) );
+        return _listQueued.back()._id;
     }
 
     void UISubtitleSubsystem::remove( uint32 lineID )
     {
         const auto matches = [lineID]( const UISubtitleLine& line )
         { return line._id == lineID; };
-        VectorUtil::removeIf( _activeList, matches );
-        VectorUtil::removeIf( _queuedList, matches );
+        VectorUtil::removeIf( _listActive, matches );
+        VectorUtil::removeIf( _listQueued, matches );
     }
 
-    void UISubtitleSubsystem::postAudioCues( const vector<AudioSubtitleCue>& cues )
+    void UISubtitleSubsystem::postAudioCues( const vector<AudioSubtitleCue>& listCue )
     {
-        for ( const AudioSubtitleCue& cue : cues )
+        for ( const AudioSubtitleCue& cue : listCue )
         {
             // 키는 `Namespace.Key` 이다 — 메시지로 들어 그릴 때 풀리고, 표에 없으면 빠진 키로 알리며 키가 보인다.
             (void)post( cue._speakerKey.empty() ? string{} : LocalizedMessage( cue._speakerKey.c_str() ).str(), LocalizedMessage( cue._textKey.c_str() ).str() );
             // 신호는 보이스를 얻은 클립만 낸다 — 다음 `refreshVoiceState` 까지는 나는 중으로 둔다.
-            _queuedList.back()._voicePlayingID   = cue._playingID;
-            _queuedList.back()._bVoicePlaying    = cue._playingID.isValid();
-            _queuedList.back()._bRunsInGamePause = cue._bPlaysInGamePause;
+            _listQueued.back()._voicePlayingID   = cue._playingID;
+            _listQueued.back()._bVoicePlaying    = cue._playingID.isValid();
+            _listQueued.back()._bRunsInGamePause = cue._bPlaysInGamePause;
         }
     }
 
     void UISubtitleSubsystem::refreshVoiceState( const AudioEngine* pAudio )
     {
-        for ( vector<UISubtitleLine>* pList : { &_activeList, &_queuedList } )
+        for ( vector<UISubtitleLine>* pList : { &_listActive, &_listQueued } )
         {
             for ( UISubtitleLine& line : *pList )
             {
@@ -187,35 +187,35 @@ namespace sw
 
     const utf8* UISubtitleSubsystem::findGameInstanceStateName() const
     {
-        return _activeList.empty() && _queuedList.empty() ? nullptr : "subtitles";
+        return _listActive.empty() && _listQueued.empty() ? nullptr : "subtitles";
     }
 
     void UISubtitleSubsystem::clear()
     {
-        _activeList.clear();
-        _queuedList.clear();
+        _listActive.clear();
+        _listQueued.clear();
         _screen.reset();
     }
 
     void UISubtitleSubsystem::update( RealSeconds unscaledDeltaTime )
     {
         // 1) 시간: 게임이 멈추면 게임 소리 · 시퀀스와 같이 선다(실제 시간으로 흐르면 다시 시작한 뒤 줄이 소리보다 먼저 사라진다). 설정이 꺼져 있어도 흐른다(켜면 지금 줄부터 보인다). 음성이 나는 줄은 시간이 다 돼도 남는다.
-        for ( UISubtitleLine& line : _activeList )
+        for ( UISubtitleLine& line : _listActive )
         {
             if ( _bGamePaused == SW_FALSE || line._bRunsInGamePause )
                 (void)line._remaining.update( unscaledDeltaTime ); // 내릴지는 음성과 함께 아래에서 본다
         }
-        VectorUtil::removeIf( _activeList, []( const UISubtitleLine& line )
+        VectorUtil::removeIf( _listActive, []( const UISubtitleLine& line )
         { return line._remaining.isActive() == false && line._bVoicePlaying == false; } );
         // 2) 대기열: 자리가 나면 먼저 온 줄부터 올린다. 시간은 보이기 시작한 이 프레임부터 센다.
-        while ( _activeList.size() < _config._maxVisibleLineCount && _queuedList.empty() == false )
+        while ( _listActive.size() < _config._maxVisibleLineCount && _listQueued.empty() == false )
         {
-            _activeList.push_back( std::move( _queuedList.front() ) );
-            _queuedList.erase( _queuedList.begin() );
+            _listActive.push_back( std::move( _listQueued.front() ) );
+            _listQueued.erase( _listQueued.begin() );
         }
 
         // 3) 화면: 켜져 있고 줄이 있을 때만 연다.
-        const bool bShow = gv_subtitles && _activeList.empty() == false;
+        const bool bShow = gv_subtitles && _listActive.empty() == false;
         if ( bShow == false )
         {
             _screen.reset();
@@ -228,7 +228,7 @@ namespace sw
         const float32 backgroundOpacity = gv_subtitleBackgroundOpacity; // 0..1 은 정의가 지킨다
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            applySlot( *pScreen, slot, slot < _activeList.size() ? &_activeList[slot] : nullptr, sizeScale, backgroundOpacity );
+            applySlot( *pScreen, slot, slot < _listActive.size() ? &_listActive[slot] : nullptr, sizeScale, backgroundOpacity );
         }
     }
 
@@ -240,7 +240,7 @@ namespace sw
     float32 UISubtitleSubsystem::computeSizeScale( int32 sizeSetting ) const
     {
         constexpr int32 kLast = static_cast<int32>( SubtitleSettings::kSizeSettingCount ) - 1;
-        return _config._sizeScales[static_cast<size_t>( MathUtil::clamp( sizeSetting, 0, kLast ) )];
+        return _config._arrSizeScale[static_cast<size_t>( MathUtil::clamp( sizeSetting, 0, kLast ) )];
     }
 
     UISubtitleLayoutReport UISubtitleSubsystem::makeLayoutReport() const
@@ -252,10 +252,10 @@ namespace sw
             return report;
         const WidgetTree& tree          = pScreen->getTree();
         const float32     viewportWidth = _pUI->getViewport()._size._x;
-        const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _activeList.size() ), _config._maxVisibleLineCount );
+        const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _listActive.size() ), _config._maxVisibleLineCount );
         for ( uint32 slot = 0; slot < visibleCount; ++slot )
         {
-            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_slotNames[size_t{ slot } * Internal::kSlotNameCount] );
+            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] );
             const BorderPanel*          pBack       = slotWidgets._pBack;
             const TextWidget*           pText       = slotWidgets._pText;
             if ( pBack == nullptr || pText == nullptr )
@@ -268,7 +268,7 @@ namespace sw
             const bool    bTextWider    = layout._size._x > textBox._size._x + textSlack;
             const bool    bOffScreen    = lineBox._position._x < -Internal::kOverflowSlack || lineBox._position._x + lineBox._size._x > viewportWidth + Internal::kOverflowSlack;
             report._bOverflow           = report._bOverflow || layout._bTruncated == SW_TRUE || bTextWider || bOffScreen;
-            report._maxWrappedLineCount = MathUtil::max( report._maxWrappedLineCount, static_cast<uint32>( layout._lines.size() ) );
+            report._maxWrappedLineCount = MathUtil::max( report._maxWrappedLineCount, static_cast<uint32>( layout._listLine.size() ) );
             report._newestTextFontSize  = pText->getTextStyle()._fontSize;
             // 위젯 자기 값에는 시트가 정한 글꼴이 없다 — 칠하기와 같은 규칙으로 고른다.
             report._newestTextFontFamily = UIComputedStyle::pick<UIStyleField::Font>( pText->getComputedStyle(), pText->getTextStyle()._font )._family;
@@ -287,7 +287,7 @@ namespace sw
         const WidgetTree& tree = pScreen->getTree();
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            if ( Internal::findSlot( tree, &_slotNames[size_t{ slot } * Internal::kSlotNameCount] ).isComplete() == false )
+            if ( Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] ).isComplete() == false )
             {
                 SW_LOG_ERROR_ID( "UISubtitle.SubtitleScreenLacksLineSlot", "[UI] Subtitle screen '%#' lacks Line%# / Speaker%# / Text%# for %# visible lines (EngineConfig _subtitles) - subtitles are not shown",
                                  _pUI->getEngineDefaultAssets()._uiSubtitles.get().c_str(), slot, slot, slot, _config._maxVisibleLineCount );
@@ -296,7 +296,7 @@ namespace sw
             }
         }
         // 문서에 적힌 크기와 바탕이 기준이다(설정이 곱하고 알파를 바꾼다). 슬롯 0 의 값을 모든 슬롯에 쓴다.
-        const Internal::SlotWidgets first = Internal::findSlot( tree, _slotNames.data() );
+        const Internal::SlotWidgets first = Internal::findSlot( tree, _listSlotName.data() );
         _authoredBackground               = first._pBack->getBackground();
         _authoredSpeakerFontSize          = first._pSpeaker->getTextStyle()._fontSize;
         _authoredTextFontSize             = first._pText->getTextStyle()._fontSize;
@@ -305,7 +305,7 @@ namespace sw
 
     void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity )
     {
-        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_slotNames[size_t{ slot } * UISubtitleSubsystemInternal::kSlotNameCount] );
+        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[size_t{ slot } * UISubtitleSubsystemInternal::kSlotNameCount] );
         if ( slotWidgets.isComplete() == false )
             return;
         BorderPanel* pBack = slotWidgets._pBack;

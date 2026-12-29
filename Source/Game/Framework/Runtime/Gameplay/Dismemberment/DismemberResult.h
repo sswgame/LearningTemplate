@@ -22,16 +22,16 @@ namespace sw
         AppearanceGeometry _remainingCap{};        ///< 남은 몸의 구멍을 막는 캡이다.
         AppearanceGeometry _severed{};             ///< 떨어진 조각이다.
         AppearanceGeometry _severedCap{};          ///< 떨어진 조각의 구멍을 막는 캡이다.
-        vector<uint8>      _triangleSeveredList{}; ///< 원본 삼각형마다 잘렸는지 나타낸다. 보임 마스크에 그대로 쓴다.
+        vector<uint8>      _listTriangleSevered{}; ///< 원본 삼각형마다 잘렸는지 나타낸다. 보임 마스크에 그대로 쓴다.
 
         // 신체 절단입니다(전부 static).
         /**
          * @brief 영역들을 잘라 냅니다. 삼각형은 정점 둘 이상이 잘라 낼 영역에 있으면 떨어진 조각 쪽입니다.
-         * @param vertexRegions 정점마다 영역 번호(`FitTables::assignRegions` 의 것)입니다.
-         * @param severedRegions 잘라 낼 영역 번호들입니다.
+         * @param listVertexRegion 정점마다 영역 번호(`FitTables::assignRegions` 의 것)입니다.
+         * @param listSeveredRegion 잘라 낼 영역 번호들입니다.
          * @return 잘린 삼각형이 없으면 false 입니다(결과는 남은 몸 = 원본).
          */
-        static bool severRegions( const AppearanceGeometry& body, vector_reference<const uint16> vertexRegions, vector_reference<const uint16> severedRegions,
+        static bool severRegions( const AppearanceGeometry& body, vector_reference<const uint16> listVertexRegion, vector_reference<const uint16> listSeveredRegion,
                                   DismemberResult& outResult );
     };
 } // namespace sw

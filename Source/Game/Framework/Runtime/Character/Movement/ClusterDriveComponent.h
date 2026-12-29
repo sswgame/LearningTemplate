@@ -48,8 +48,8 @@ namespace sw
         PROPERTY( Category = "Move", DisplayName = "Max Speed", Min = 0.0, Units = "m/s", Tooltip = "Bodies this fast along the move are not pushed further" )
         float32 _maxSpeed{ 3.0f };
         PROPERTY( Transient )
-        vector<GameObject*> _pendingList{}; ///< 자식 순회 버퍼(용량 재사용)
+        vector<GameObject*> _listPending{}; ///< 자식 순회 버퍼(용량 재사용)
         PROPERTY( Transient )
-        vector<GameObject*> _children{};
+        vector<GameObject*> _listChild{};
     };
 } // namespace sw

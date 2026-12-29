@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 스프라이트 라이브러리 창 시나리오(editor/sprite_library_edit)의 원본 — 부모의 라벨 둘 가운데 Idle 만 덮어쓴다 -->
 <SpriteLibrary _base="guid:9841ea4c5e7348f2e9c62ab4fde45272">
-	<_categories>
+	<_listCategory>
 		<SpriteLibraryCategory _name="Body">
-			<_labels>
+			<_listLabel>
 				<SpriteLibraryLabel _name="Idle" _uvRect="0.5,0.5,0.5,0.5"/>
-			</_labels>
+			</_listLabel>
 		</SpriteLibraryCategory>
-	</_categories>
+	</_listCategory>
 </SpriteLibrary>

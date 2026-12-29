@@ -187,9 +187,9 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
     SW_EXPECT_TRUE( state.openDoor( kForest, sw::hashed_string( "ghost" ), flags ) == sw::AdventureDoorResult::UnknownDoor );
     SW_EXPECT_TRUE( state.openDoor( kNowhere, kDoor1, flags ) == sw::AdventureDoorResult::UnknownDoor );
 
-    sw::vector<sw::AdventureDungeonEvent> events;
-    state.pollEvents( events );
-    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( events, sw::AdventureDungeonEventType::DoorOpened ) );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DoorOpened ) );
 }
 
 /**
@@ -238,12 +238,12 @@ SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
     SW_EXPECT_FALSE( state.openTreasure( kForest, sw::hashed_string( "ghost" ), flags, reward ) );
     SW_EXPECT_FALSE( state.openTreasure( kNowhere, kKeysChest, flags, reward ) );
 
-    sw::vector<sw::AdventureDungeonEvent> events;
-    state.pollEvents( events );
-    SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
-    SW_EXPECT_TRUE( events[1]._type == sw::AdventureDungeonEventType::TreasureOpened );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Rupee" ), events[1]._item );
-    SW_EXPECT_EQUAL( 50, events[1]._count );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[1]._type == sw::AdventureDungeonEventType::TreasureOpened );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Rupee" ), listEvent[1]._item );
+    SW_EXPECT_EQUAL( 50, listEvent[1]._count );
 }
 
 /**
@@ -276,16 +276,16 @@ SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
     SW_EXPECT_FALSE( graph.isDiscovered( sw::hashed_string( "outside" ) ) );
     SW_EXPECT_EQUAL( 0, state.revealMap( kForest, graph ) );
 
-    sw::vector<const sw::AdventureTreasureDef*> markers;
-    markers.push_back( nullptr );
-    state.collectCompassMarker( kForest, flags, markers );
-    SW_EXPECT_TRUE( markers.empty() );
+    sw::vector<const sw::AdventureTreasureDef*> listMarker;
+    listMarker.push_back( nullptr );
+    state.collectCompassMarker( kForest, flags, listMarker );
+    SW_EXPECT_TRUE( listMarker.empty() );
     SW_REQUIRE_TRUE( state.openTreasure( kForest, kCompassChest, flags, reward ) );
-    state.collectCompassMarker( kForest, flags, markers );
-    SW_REQUIRE_EQUAL( size_t( 3 ), markers.size() ); // keys · bossKey · gold
-    SW_EXPECT_EQUAL( kKeysChest, markers[0]->_id );
-    SW_EXPECT_EQUAL( sw::hashed_string( "hall" ), markers[0]->_area );
-    SW_EXPECT_EQUAL( kGoldChest, markers[2]->_id );
+    state.collectCompassMarker( kForest, flags, listMarker );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listMarker.size() ); // keys · bossKey · gold
+    SW_EXPECT_EQUAL( kKeysChest, listMarker[0]->_id );
+    SW_EXPECT_EQUAL( sw::hashed_string( "hall" ), listMarker[0]->_area );
+    SW_EXPECT_EQUAL( kGoldChest, listMarker[2]->_id );
     SW_EXPECT_TRUE( reward.isEmpty() );
 }
 
@@ -315,11 +315,11 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
     SW_EXPECT_TRUE( state.findCircuit( kNowhere ) == nullptr );
     SW_EXPECT_FALSE( state.findCircuit( kCave )->isBuilt() ); // 장치 없는 던전
 
-    sw::vector<sw::AdventureDungeonEvent> events;
-    state.pollEvents( events );
-    SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
-    SW_EXPECT_TRUE( events[0]._type == sw::AdventureDungeonEventType::DeviceActivated );
-    SW_EXPECT_EQUAL( sw::hashed_string( "eyeFlag" ), events[0]._id );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::AdventureDungeonEventType::DeviceActivated );
+    SW_EXPECT_EQUAL( sw::hashed_string( "eyeFlag" ), listEvent[0]._id );
 }
 
 /**
@@ -344,10 +344,10 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
     SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "clockFlag" ), "On" ) );
     SW_EXPECT_FALSE( flags.hasFlag( sw::test::TestRunner::declareTestFlag( kFlagClock ) ) );
 
-    sw::vector<sw::AdventureDungeonEvent> events;
-    state.pollEvents( events );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( events, sw::AdventureDungeonEventType::DeviceActivated ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( events, sw::AdventureDungeonEventType::DeviceDeactivated ) );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceActivated ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceDeactivated ) );
 }
 
 /**
@@ -373,10 +373,10 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
     AdventureDungeonTestUtil::runSteps( state, 4, flags );
     SW_EXPECT_TRUE( flags.hasFlag( sw::test::TestRunner::declareTestFlag( kFlagLatch ) ) );
 
-    sw::vector<sw::AdventureDungeonEvent> events;
-    state.pollEvents( events );
-    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( events, sw::AdventureDungeonEventType::DeviceActivated ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( events, sw::AdventureDungeonEventType::DeviceDeactivated ) );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceActivated ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceDeactivated ) );
 }
 
 /**
@@ -427,9 +427,9 @@ SW_TEST_CASE( AdventureDungeonTest, FreshStateIsEmpty )
     sw::AdventureDungeonState state{ catalog };
     SW_EXPECT_EQUAL( 0, state.findProgress( kForest )->_smallKeyCount );
     SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeOn" ), "Out" ) );
-    sw::vector<sw::AdventureDungeonEvent> events;
-    state.pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 }
 
 /**
@@ -458,9 +458,9 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
     SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( restored, sw::hashed_string( "torchesLit" ) ) );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( restored, sw::hashed_string( "clockFlag" ), "On" ) );
     SW_EXPECT_EQUAL( original.findCircuit( kForest )->computeStateHash(), restored.findCircuit( kForest )->computeStateHash() );
-    sw::vector<sw::AdventureDungeonEvent> events;
-    restored.pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    restored.pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 
     sw::GameFlags restoredFlags = flags;
     AdventureDungeonTestUtil::runSteps( restored, 4, restoredFlags ); // 원본에서 4 스텝 지났으니 8 스텝 시간제의 마지막 스텝이다

@@ -27,7 +27,7 @@ namespace sw
             struct RowReader
             {
                 XMLSourceText                 _source;
-                vector<AssetIdentityRedirect> _rows;
+                vector<AssetIdentityRedirect> _listRow;
 
                 bool readIdentityRow( const XMLNode& node, ValidationContext& context )
                 {
@@ -36,7 +36,7 @@ namespace sw
                         return false;
                     const optional<AssetIdentityRedirect> redirect = def._value.parse();
                     const bool                            bBad     = redirect.has_value() == false || redirect->_from == redirect->_to;
-                    const bool                            bTwice   = bBad == false && ContainerUtil::containsIf( _rows, [&redirect]( const AssetIdentityRedirect& row )
+                    const bool                            bTwice   = bBad == false && ContainerUtil::containsIf( _listRow, [&redirect]( const AssetIdentityRedirect& row )
                     { return row._from == redirect->_from; } );
                     if ( bBad || bTwice )
                     {
@@ -45,7 +45,7 @@ namespace sw
                         _source.addError( context, "AssetRedirect.IdentityRowInvalid", node, message.view() );
                         return false;
                     }
-                    _rows.push_back( *redirect );
+                    _listRow.push_back( *redirect );
                     return true;
                 }
             };
@@ -85,8 +85,8 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetRedirect.WrongRoot", "Asset redirect table '%#' has no <%#> root", sourceName, kRootElement );
             return unexpected( malformed );
         }
-        using Element                        = XMLElementRow<Internal::RowReader>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLElementRow<Internal::RowReader>;
+        static constexpr Element kArrElement[] = {
             Element::of<&Internal::RowReader::readIdentityRow>( kIdentityRedirectElement ),
         };
         Internal::RowReader reader{
@@ -94,11 +94,11 @@ namespace sw
             {}
         };
         ValidationContext          issues;
-        const XMLElementReadResult rows = XMLElementReadResult::readChildren( reader, root, issues, kElements, reader._source );
+        const XMLElementReadResult rows = XMLElementReadResult::readChildren( reader, root, issues, kArrElement, reader._source );
         // 줄이 오류를 적지 않고 져도 표를 받지 않는다.
         if ( issues.report() == false || rows.isClean() == false )
             return unexpected( malformed );
-        return std::move( reader._rows );
+        return std::move( reader._listRow );
     }
 
     string AssetRedirect::makeTableID( string_view assetID )

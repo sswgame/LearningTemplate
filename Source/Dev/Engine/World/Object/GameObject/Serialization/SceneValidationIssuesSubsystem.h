@@ -45,12 +45,12 @@ namespace sw
         /** @brief 씬을 비울 때 결과도 버립니다. */
         void onSceneCleared() override;
 
-        /** @brief @p sourceID 의 결과를 @p issues 로 바꿉니다(비었으면 그 출처를 지운다). */
-        void replaceIssues( uint64 sourceID, const vector<ValidationIssue>& issues );
+        /** @brief @p sourceID 의 결과를 @p listIssue 로 바꿉니다(비었으면 그 출처를 지운다). */
+        void replaceIssues( uint64 sourceID, const vector<ValidationIssue>& listIssue );
         /** @brief 출처 하나의 결과를 지웁니다(오브젝트가 사라졌다). 표가 비었으면 잠금 하나로 끝납니다. */
         void removeSource( uint64 sourceID );
         /** @brief 모든 결과를 출처 순서 없이 모읍니다. */
-        void collectIssues( vector<ValidationIssue>& outIssues ) const;
+        void collectIssues( vector<ValidationIssue>& outListIssue ) const;
         /** @brief 모든 결과의 수입니다. */
         uint32 getIssueCount() const;
         /**
@@ -64,9 +64,9 @@ namespace sw
     private:
         mutable mutex _mutex;
         /** @brief 출처마다의 결과입니다. 씬 언로드는 오브젝트마다 `removeSource` 를 부르므로 표 전체를 훑지 않게 출처로 찾는다. */
-        unordered_map<uint64, vector<ValidationIssue>> _issueBySource SW_GUARDED_BY( _mutex );
-        uint32 _issueCount                                            SW_GUARDED_BY( _mutex ){ 0 };
-        atomic<uint32>                                                _revision{ 0 };
-        DevCounter                                                    _scannedIssueCount;
+        unordered_map<uint64, vector<ValidationIssue>> _mapIssueBySource SW_GUARDED_BY( _mutex );
+        uint32 _issueCount                                               SW_GUARDED_BY( _mutex ){ 0 };
+        atomic<uint32>                                                   _revision{ 0 };
+        DevCounter                                                       _scannedIssueCount;
     };
 } // namespace sw

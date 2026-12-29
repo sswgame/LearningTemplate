@@ -87,21 +87,21 @@ SW_TEST_CASE( MoveEditModelTest, HitboxAndCancelEditsFollowTheRuntime )
     SW_REQUIRE_TRUE( model.load( kMoveXML ) );
 
     SW_REQUIRE_TRUE( model.setHitboxRectangle( 0, 0, float2{ 0.75f, 1.575f }, float2{ 1.7f, 0.85f } ) );
-    SW_EXPECT_NEAR( 1.7f, model.getCatalog().getAt( 0 )._hitboxes[0]._width, kTolerance );
-    SW_EXPECT_NEAR( 0.75f, model.getCatalog().getAt( 0 )._hitboxes[0]._x, kTolerance );
+    SW_EXPECT_NEAR( 1.7f, model.getCatalog().getAt( 0 )._listHitbox[0]._width, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, model.getCatalog().getAt( 0 )._listHitbox[0]._x, kTolerance );
     SW_REQUIRE_TRUE( modelStack.undo() );
-    SW_EXPECT_NEAR( 1.4f, model.getCatalog().getAt( 0 )._hitboxes[0]._width, kTolerance );
+    SW_EXPECT_NEAR( 1.4f, model.getCatalog().getAt( 0 )._listHitbox[0]._width, kTolerance );
     SW_REQUIRE_TRUE( modelStack.redo() );
     SW_EXPECT_FALSE( model.setHitboxRectangle( 0, 0, float2{ 0.75f, 1.575f }, float2{ 1.7f, 0.85f } ) ); // 같은 사각형
 
     // 구간을 적지 않은 히트박스는 지속 구간이다. 적으면 그 구간이고, 끝은 시작 앞으로 가지 않는다.
-    SW_EXPECT_EQUAL( 10, model.getCatalog().getAt( 0 )._hitboxes[0]._fromFrame );
+    SW_EXPECT_EQUAL( 10, model.getCatalog().getAt( 0 )._listHitbox[0]._fromFrame );
     SW_REQUIRE_TRUE( model.setHitboxFrames( 0, 0, 11, 5 ) );
-    SW_EXPECT_EQUAL( 11, model.getCatalog().getAt( 0 )._hitboxes[0]._fromFrame );
-    SW_EXPECT_EQUAL( 11, model.getCatalog().getAt( 0 )._hitboxes[0]._toFrame );
+    SW_EXPECT_EQUAL( 11, model.getCatalog().getAt( 0 )._listHitbox[0]._fromFrame );
+    SW_EXPECT_EQUAL( 11, model.getCatalog().getAt( 0 )._listHitbox[0]._toFrame );
     SW_REQUIRE_TRUE( model.setCancelFrames( 0, 0, 13, 20 ) );
-    SW_EXPECT_EQUAL( 13, model.getCatalog().getAt( 0 )._cancels[0]._fromFrame );
-    SW_EXPECT_EQUAL( 20, model.getCatalog().getAt( 0 )._cancels[0]._toFrame );
+    SW_EXPECT_EQUAL( 13, model.getCatalog().getAt( 0 )._listCancel[0]._fromFrame );
+    SW_EXPECT_EQUAL( 20, model.getCatalog().getAt( 0 )._listCancel[0]._toFrame );
     SW_EXPECT_FALSE( model.setHitboxFrames( 1, 0, 1, 2 ) ); // 훅에는 히트박스가 없다
 }
 
@@ -113,10 +113,10 @@ SW_TEST_CASE( MoveEditModelTest, AddsAndRemovesHitboxesAndMoves )
     SW_REQUIRE_TRUE( model.load( kMoveXML ) );
 
     SW_REQUIRE_TRUE( model.addHitbox( 1 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), model.getCatalog().getAt( 1 )._hitboxes.size() );
-    SW_EXPECT_EQUAL( 15, model.getCatalog().getAt( 1 )._hitboxes[0]._fromFrame );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getCatalog().getAt( 1 )._listHitbox.size() );
+    SW_EXPECT_EQUAL( 15, model.getCatalog().getAt( 1 )._listHitbox[0]._fromFrame );
     SW_REQUIRE_TRUE( model.removeHitbox( 1, 0 ) );
-    SW_EXPECT_TRUE( model.getCatalog().getAt( 1 )._hitboxes.empty() );
+    SW_EXPECT_TRUE( model.getCatalog().getAt( 1 )._listHitbox.empty() );
 
     const optional<uint32> added = model.addMove();
     SW_REQUIRE_TRUE( added.has_value() );

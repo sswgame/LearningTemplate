@@ -37,9 +37,9 @@ namespace sw
             /** @brief 건너는 중이지만 어느 링크인지 모르는 표시입니다(한 갱신 안에서 모퉁이를 찾고 바로 올랐다). 모든 비트가 1 인 참조는 타일 번호가 상한(2^28 - 1)이라 Detour 가 내지 않는다(`RecastNavMesh::initialize` 가 타일 수를 그 아래로 묶는다). */
             static constexpr NavPolyRef kUnknownLinkPoly = static_cast<NavPolyRef>( ~uint64{ 0 } );
             /** @brief 회피 품질 넷의 적응 샘플(분할 수, 고리 수, 깊이)입니다. Detour 예제의 Low, Medium, Good, High 값입니다. */
-            static constexpr uint8 kAdaptiveDivisions[4] = { 5, 5, 7, 7 };
-            static constexpr uint8 kAdaptiveRings[4]     = { 2, 2, 2, 3 };
-            static constexpr uint8 kAdaptiveDepths[4]    = { 1, 2, 3, 3 };
+            static constexpr uint8 kArrAdaptiveDivision[4] = { 5, 5, 7, 7 };
+            static constexpr uint8 kArrAdaptiveRing[4]     = { 2, 2, 2, 3 };
+            static constexpr uint8 kArrAdaptiveDepth[4]    = { 1, 2, 3, 3 };
 
             static void toDetourParams( const NavCrowdAgentParams& params, dtCrowdAgentParams& outParams )
             {
@@ -113,14 +113,14 @@ namespace sw
             uint64 _poly{ 0 };
             uint8  _flags{ 0 };
         };
-        float3         _motions[4]{}; ///< npos · dvel · nvel · vel
-        vector<Corner> _corners;      ///< 갱신 앞에서 링크 폴리곤을 읽는 데 쓴다(`update` 첫머리)
+        float3         _arrMotion[4]{}; ///< npos · dvel · nvel · vel
+        vector<Corner> _listCorner;     ///< 갱신 앞에서 링크 폴리곤을 읽는 데 쓴다(`update` 첫머리)
         float3         _targetPosition{};
         float3         _pathPosition{};
         float3         _pathTarget{};
-        vector<uint64> _paths;
+        vector<uint64> _listPath;
         float3         _boundaryCenter{}; ///< 지역 경계는 (첫 폴리곤, 중심)으로 다시 지으면 같은 벽 조각이 나온다(`dtLocalBoundary::update` 는 둘만 읽는다)
-        float3         _anims[3]{};       ///< 링크 애니메이션의 initPos · startPos · endPos
+        float3         _arrAnim[3]{};     ///< 링크 애니메이션의 initPos · startPos · endPos
         float3         _target{};
         LinkTraversal  _link{};
         uint64         _targetRef{ 0 };
@@ -145,8 +145,8 @@ namespace sw
     class DetourNavCrowd::StepRunner final : public dtCrowdStepRunner
     {
     public:
-        StepRunner( const vector<StepScratch>& scratchList, dtPathQueue& pathQueue, int32 pathSearchIterations )
-            : _scratchList{ scratchList }
+        StepRunner( const vector<StepScratch>& listScratch, dtPathQueue& pathQueue, int32 pathSearchIterations )
+            : _listScratch{ listScratch }
             , _pathQueue{ pathQueue }
             , _pCrowd{ nullptr }
             , _step{ DT_CROWD_STEP_PATH }
@@ -203,7 +203,7 @@ namespace sw
     private:
         int32 runChunks( uint32 minAgentsPerChunk )
         {
-            _chunkCount          = MathUtil::min( static_cast<uint32>( _scratchList.size() ), MathUtil::divideAndRoundUp( _agentCount, minAgentsPerChunk ) );
+            _chunkCount          = MathUtil::min( static_cast<uint32>( _listScratch.size() ), MathUtil::divideAndRoundUp( _agentCount, minAgentsPerChunk ) );
             _pathQueueBlockCount = 0;
             return runBlocks();
         }
@@ -214,7 +214,7 @@ namespace sw
          */
         int32 runChunksWithPathQueue( uint32 minAgentsPerChunk )
         {
-            _chunkCount          = MathUtil::min( static_cast<uint32>( _scratchList.size() ), MathUtil::divideAndRoundUp( _agentCount, minAgentsPerChunk ) );
+            _chunkCount          = MathUtil::min( static_cast<uint32>( _listScratch.size() ), MathUtil::divideAndRoundUp( _agentCount, minAgentsPerChunk ) );
             const bool bAdvance  = _pathSearchIterations > 0; // `dtPathQueue::update( 0 )` 도 끝난 칸의 수명을 줄이므로 부르지 않는다
             _pathQueueBlockCount = bAdvance && _chunkCount >= 2 ? 1u : 0u;
             if ( bAdvance && _pathQueueBlockCount == 0 )
@@ -250,13 +250,13 @@ namespace sw
                 const uint32       chunk   = block - _pathQueueBlockCount;
                 const int32        begin   = static_cast<int32>( static_cast<uint64>( _agentCount ) * chunk / _chunkCount );
                 const int32        end     = static_cast<int32>( static_cast<uint64>( _agentCount ) * ( chunk + 1 ) / _chunkCount );
-                const StepScratch& scratch = _scratchList[chunk];
+                const StepScratch& scratch = _listScratch[chunk];
                 _sampleCount.fetch_add( _pCrowd->runStep( _step, begin, end, scratch._pNavQuery, scratch._pObstacleQuery ), std::memory_order_relaxed );
             }
         }
 
     private:
-        const vector<StepScratch>& _scratchList;
+        const vector<StepScratch>& _listScratch;
         dtPathQueue&               _pathQueue;
         dtCrowd*                   _pCrowd;
         dtCrowdStep                _step;
@@ -274,12 +274,12 @@ namespace sw
     class DetourNavCrowd::PrepareStep final
     {
     public:
-        PrepareStep( dtCrowd& crowd, const vector<StepScratch>& scratchList, span<LinkTraversal> links, span<uint8> pushedList, span<const float3> pushedPositions, uint32 chunkCount )
+        PrepareStep( dtCrowd& crowd, const vector<StepScratch>& listScratch, span<LinkTraversal> listLink, span<uint8> listPushed, span<const float3> listPushedPosition, uint32 chunkCount )
             : _crowd{ crowd }
-            , _scratchList{ scratchList }
-            , _links{ links }
-            , _pushedList{ pushedList }
-            , _pushedPositions{ pushedPositions }
+            , _listScratch{ listScratch }
+            , _listLink{ listLink }
+            , _listPushed{ listPushed }
+            , _listPushedPosition{ listPushedPosition }
             , _chunkCount{ chunkCount }
         {
         }
@@ -287,26 +287,26 @@ namespace sw
         /** @brief 병렬 본문 — 청크는 자기 스크래치 질의와 자기 구간의 칸(에이전트 · 링크 기록 · 바깥 자리 표시)만 쓰고 내비메시는 읽기만 합니다. 결과는 청크 수와 상관없다. */
         void runChunkRange( uint32 chunkStart, uint32 chunkEnd ) const
         {
-            const uint64 slotCount = _links.size();
+            const uint64 slotCount = _listLink.size();
             for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
             {
                 const size_t          slotBegin = static_cast<size_t>( slotCount * chunk / _chunkCount );
                 const size_t          slotEnd   = static_cast<size_t>( slotCount * ( chunk + 1 ) / _chunkCount );
-                dtNavMeshQuery* const pQuery    = _scratchList[chunk]._pNavQuery;
+                dtNavMeshQuery* const pQuery    = _listScratch[chunk]._pNavQuery;
                 for ( size_t slot = slotBegin; slot < slotEnd; ++slot )
                 {
                     dtCrowdAgent* pAgent = _crowd.getEditableAgent( static_cast<int32>( slot ) );
                     if ( pAgent->active == false )
                         continue;
-                    if ( _pushedList[slot] == SW_TRUE )
+                    if ( _listPushed[slot] == SW_TRUE )
                     {
-                        _pushedList[slot] = SW_FALSE;
+                        _listPushed[slot] = SW_FALSE;
                         // 통로를 따라 새 위치로 끌어 옮긴다(벽을 넘지 않는다). 경로는 유지한다.
-                        if ( pAgent->corridor.movePosition( _pushedPositions[slot].data(), pQuery, _crowd.getFilter( 0 ) ) )
+                        if ( pAgent->corridor.movePosition( _listPushedPosition[slot].data(), pQuery, _crowd.getFilter( 0 ) ) )
                             dtVcopy( pAgent->npos, pAgent->corridor.getPos() );
                     }
                     // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
-                    LinkTraversal& traversal    = _links[slot];
+                    LinkTraversal& traversal    = _listLink[slot];
                     const bool     bLastIsLink  = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
                     traversal._previousPosition = float3( pAgent->npos );
                     traversal._pendingPoly      = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
@@ -316,10 +316,10 @@ namespace sw
 
     private:
         dtCrowd&                   _crowd;
-        const vector<StepScratch>& _scratchList;
-        span<LinkTraversal>        _links;
-        span<uint8>                _pushedList;
-        span<const float3>         _pushedPositions;
+        const vector<StepScratch>& _listScratch;
+        span<LinkTraversal>        _listLink;
+        span<uint8>                _listPushed;
+        span<const float3>         _listPushedPosition;
         uint32                     _chunkCount;
     };
 
@@ -345,17 +345,17 @@ namespace sw
         io.flag( _bPartial );
         io.value( _topologyOptTime );
         io.value( _desiredSpeed );
-        for ( float3& motion : _motions )
+        for ( float3& motion : _arrMotion )
         {
             io.value( motion );
         }
-        io.list( _corners, []( StateIO& entryIO, Corner& corner )
+        io.list( _listCorner, []( StateIO& entryIO, Corner& corner )
         {
             entryIO.value( corner._vertex );
             entryIO.value( corner._flags );
             entryIO.value( corner._poly );
         } );
-        if ( io.validate( _corners.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
+        if ( io.validate( _listCorner.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
             return;
         // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없어, 뜨는 쪽과 읽는 쪽 모두 다음 갱신이 빈 줄에서 다시 세운다(`restartPathSearches`).
         io.value( _targetState );
@@ -365,13 +365,13 @@ namespace sw
         io.value( _targetReplanTime );
         io.value( _pathPosition );
         io.value( _pathTarget );
-        io.list( _paths );
-        if ( io.validate( _paths.empty() == false && _paths.size() < DetourNavCrowdInternal::kPathCapacity ) == false )
+        io.list( _listPath );
+        if ( io.validate( _listPath.empty() == false && _listPath.size() < DetourNavCrowdInternal::kPathCapacity ) == false )
             return;
         io.value( _boundaryCenter );
         io.value( _boundaryPoly );
         io.flag( _bAnimActive );
-        for ( float3& anim : _anims )
+        for ( float3& anim : _arrAnim )
         {
             io.value( anim );
         }
@@ -389,12 +389,12 @@ namespace sw
         : _pCrowd{ nullptr }
         , _pQuery{ nullptr }
         , _pNavMesh{ nullptr }
-        , _stepScratchList{}
-        , _failedList{}
-        , _targets{}
-        , _links{}
-        , _pushedPositions{}
-        , _pushedList{}
+        , _listStepScratch{}
+        , _listFailed{}
+        , _listTarget{}
+        , _listLink{}
+        , _listPushedPosition{}
+        , _listPushed{}
         , _pushedCount{ 0 }
         , _maxAgentCount{ 0 }
         , _activeAgentCount{ 0 }
@@ -431,20 +431,20 @@ namespace sw
         {
             dtObstacleAvoidanceParams avoidance = *_pCrowd->getObstacleAvoidanceParams( 0 );
             avoidance.velBias                   = 0.5f;
-            avoidance.adaptiveDivs              = Internal::kAdaptiveDivisions[quality];
-            avoidance.adaptiveRings             = Internal::kAdaptiveRings[quality];
-            avoidance.adaptiveDepth             = Internal::kAdaptiveDepths[quality];
+            avoidance.adaptiveDivs              = Internal::kArrAdaptiveDivision[quality];
+            avoidance.adaptiveRings             = Internal::kArrAdaptiveRing[quality];
+            avoidance.adaptiveDepth             = Internal::kArrAdaptiveDepth[quality];
             _pCrowd->setObstacleAvoidanceParams( static_cast<int32>( quality ), &avoidance );
         }
         _maxAgentCount                 = maxAgentCount;
         _pathSearchIterationsPerUpdate = static_cast<int32>( navMesh.getAgentType()._pathSearchIterationsPerUpdate ); // PROPERTY 상한(2^20)이 int32 안이다
         _searchedRevision              = navMesh.getRevision();
         _bRestartPathSearches          = SW_FALSE;
-        _failedList.assign( capacity, SW_FALSE );
-        _targets.assign( capacity, float3{} );
-        _links.assign( capacity, LinkTraversal{} );
-        _pushedPositions.assign( capacity, float3{} );
-        _pushedList.assign( capacity, SW_FALSE );
+        _listFailed.assign( capacity, SW_FALSE );
+        _listTarget.assign( capacity, float3{} );
+        _listLink.assign( capacity, LinkTraversal{} );
+        _listPushedPosition.assign( capacity, float3{} );
+        _listPushed.assign( capacity, SW_FALSE );
         return true;
     }
 
@@ -455,17 +455,17 @@ namespace sw
         _pCrowd   = nullptr;
         _pQuery   = nullptr;
         _pNavMesh = nullptr;
-        for ( const StepScratch& scratch : _stepScratchList )
+        for ( const StepScratch& scratch : _listStepScratch )
         {
             dtFreeNavMeshQuery( scratch._pNavQuery );
             dtFreeObstacleAvoidanceQuery( scratch._pObstacleQuery );
         }
-        _stepScratchList.clear();
-        _failedList.clear();
-        _targets.clear();
-        _links.clear();
-        _pushedPositions.clear();
-        _pushedList.clear();
+        _listStepScratch.clear();
+        _listFailed.clear();
+        _listTarget.clear();
+        _listLink.clear();
+        _listPushedPosition.clear();
+        _listPushed.clear();
         _pushedCount                   = 0;
         _maxAgentCount                 = 0;
         _activeAgentCount              = 0;
@@ -478,10 +478,10 @@ namespace sw
     {
         using Internal          = DetourNavCrowdInternal;
         const uint32 chunkCount = MathUtil::min( Internal::kMaxStepChunkCount, MathUtil::divideAndRoundUp( agentCount, Internal::kMinAgentsPerChunk ) );
-        while ( _stepScratchList.size() < chunkCount )
+        while ( _listStepScratch.size() < chunkCount )
         {
-            _stepScratchList.push_back( StepScratch{ dtAllocNavMeshQuery(), dtAllocObstacleAvoidanceQuery() } );
-            const StepScratch& scratch = _stepScratchList.back();
+            _listStepScratch.push_back( StepScratch{ dtAllocNavMeshQuery(), dtAllocObstacleAvoidanceQuery() } );
+            const StepScratch& scratch = _listStepScratch.back();
             const bool         bOpened = scratch._pNavQuery != nullptr && scratch._pObstacleQuery != nullptr &&
                                          dtStatusSucceed( scratch._pNavQuery->init( _pNavMesh->getDetourNavMesh(), DT_CROWD_MAX_COMMON_NODES ) ) &&
                                          scratch._pObstacleQuery->init( DT_CROWDAGENT_MAX_NEIGHBOURS, DT_CROWD_MAX_AVOIDANCE_SEGMENTS );
@@ -489,7 +489,7 @@ namespace sw
                 continue;
             dtFreeNavMeshQuery( scratch._pNavQuery );
             dtFreeObstacleAvoidanceQuery( scratch._pObstacleQuery );
-            _stepScratchList.pop_back();
+            _listStepScratch.pop_back();
             return false;
         }
         return true;
@@ -497,7 +497,7 @@ namespace sw
 
     bool DetourNavCrowd::reserveAgentSlots( uint32 slotCount )
     {
-        const uint32 slotCapacity = static_cast<uint32>( _links.size() );
+        const uint32 slotCapacity = static_cast<uint32>( _listLink.size() );
         if ( slotCount <= slotCapacity )
             return true;
         if ( slotCount > _maxAgentCount )
@@ -508,11 +508,11 @@ namespace sw
             SW_LOG_ERROR_ID( "DetourNavCrowd.AgentSlotsNotGrown", "군중 칸을 %# 개에서 %# 개로 늘리지 못했다(메모리 부족). 새 에이전트는 들어가지 못하고 있던 에이전트는 그대로 움직인다", slotCapacity, grownCapacity );
             return false;
         }
-        _failedList.resize( grownCapacity, SW_FALSE );
-        _targets.resize( grownCapacity, float3{} );
-        _links.resize( grownCapacity, LinkTraversal{} );
-        _pushedPositions.resize( grownCapacity, float3{} );
-        _pushedList.resize( grownCapacity, SW_FALSE );
+        _listFailed.resize( grownCapacity, SW_FALSE );
+        _listTarget.resize( grownCapacity, float3{} );
+        _listLink.resize( grownCapacity, LinkTraversal{} );
+        _listPushedPosition.resize( grownCapacity, float3{} );
+        _listPushed.resize( grownCapacity, SW_FALSE );
         return true;
     }
 
@@ -527,7 +527,7 @@ namespace sw
     template <typename TFunction>
     void DetourNavCrowd::forEachActiveAgent( TFunction&& function ) const
     {
-        for ( uint32 agentIndex = 0; agentIndex < static_cast<uint32>( _links.size() ); ++agentIndex )
+        for ( uint32 agentIndex = 0; agentIndex < static_cast<uint32>( _listLink.size() ); ++agentIndex )
         {
             if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) )
                 function( agentIndex );
@@ -545,7 +545,7 @@ namespace sw
         DetourNavCrowdInternal::toDetourParams( params, detourParams );
         int32      agentIndex     = _pCrowd->addAgent( position.data(), &detourParams, slot.getValue() );
         const bool bEverySlotUsed = agentIndex < 0 && bSlotRequested == false;
-        if ( bEverySlotUsed && reserveAgentSlots( static_cast<uint32>( _links.size() ) + 1 ) )
+        if ( bEverySlotUsed && reserveAgentSlots( static_cast<uint32>( _listLink.size() ) + 1 ) )
             agentIndex = _pCrowd->addAgent( position.data(), &detourParams, slot.getValue() );
         if ( agentIndex < 0 )
             return NavCrowdAgentID{};
@@ -554,9 +554,9 @@ namespace sw
         dtVset( pAgent->targetPos, 0.0f, 0.0f, 0.0f );
         pAgent->ncorners = 0;
         Memory::set( _pCrowd->getEditableAgentAnim( agentIndex ), 0, sizeof( dtCrowdAgentAnimation ) );
-        _failedList[static_cast<size_t>( agentIndex )] = SW_FALSE;
-        _targets[static_cast<size_t>( agentIndex )]    = position;
-        _links[static_cast<size_t>( agentIndex )]      = LinkTraversal{};
+        _listFailed[static_cast<size_t>( agentIndex )] = SW_FALSE;
+        _listTarget[static_cast<size_t>( agentIndex )] = position;
+        _listLink[static_cast<size_t>( agentIndex )]   = LinkTraversal{};
         discardPushedPosition( static_cast<size_t>( agentIndex ) ); // 이 칸을 쓰던 에이전트의 것이다
         ++_activeAgentCount;
         return NavCrowdAgentID{ agentIndex };
@@ -584,17 +584,17 @@ namespace sw
     {
         if ( isActiveAgent( agentID ) == false )
             return false;
-        _targets[static_cast<size_t>( agentID.getValue() )] = target;
-        float32         nearestArray[3]{};
-        const dtPolyRef targetRef = RecastUtil::findPolyInBox( _pQuery, target.data(), _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), nearestArray ); // 상자 밖이면 0 이다
+        _listTarget[static_cast<size_t>( agentID.getValue() )] = target;
+        float32         arrNearest[3]{};
+        const dtPolyRef targetRef = RecastUtil::findPolyInBox( _pQuery, target.data(), _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), arrNearest ); // 상자 밖이면 0 이다
         if ( targetRef == 0 )
         {
             _pCrowd->resetMoveTarget( agentID.getValue() );
-            _failedList[static_cast<size_t>( agentID.getValue() )] = SW_TRUE;
+            _listFailed[static_cast<size_t>( agentID.getValue() )] = SW_TRUE;
             return false;
         }
-        _failedList[static_cast<size_t>( agentID.getValue() )] = SW_FALSE;
-        return _pCrowd->requestMoveTarget( agentID.getValue(), targetRef, nearestArray );
+        _listFailed[static_cast<size_t>( agentID.getValue() )] = SW_FALSE;
+        return _pCrowd->requestMoveTarget( agentID.getValue(), targetRef, arrNearest );
     }
 
     void DetourNavCrowd::resetMoveTarget( NavCrowdAgentID agentID )
@@ -602,7 +602,7 @@ namespace sw
         if ( isActiveAgent( agentID ) == false )
             return;
         _pCrowd->resetMoveTarget( agentID.getValue() );
-        _failedList[static_cast<size_t>( agentID.getValue() )] = SW_FALSE;
+        _listFailed[static_cast<size_t>( agentID.getValue() )] = SW_FALSE;
     }
 
     void DetourNavCrowd::teleportAgent( NavCrowdAgentID agentID, const float3& position )
@@ -612,17 +612,17 @@ namespace sw
         // Detour 의 addAgent 가 하는 것과 같은 초기화다. 통로를 새 위치에서 다시 시작한다 — 그 앞에 알린 바깥 자리는 옛 통로의 것이라 버린다.
         discardPushedPosition( static_cast<size_t>( agentID.getValue() ) );
         dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( agentID.getValue() );
-        float32       nearestArray[3]{ position._x, position._y, position._z };
+        float32       arrNearest[3]{ position._x, position._y, position._z };
         // 못 찾거나 상자 밖이면 ref 0 이고 붙은 점 대신 요청한 위치를 쓴다.
-        float32         foundArray[3]{};
-        const dtPolyRef polyRef = RecastUtil::findPolyInBox( _pQuery, position.data(), _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), foundArray );
+        float32         arrFound[3]{};
+        const dtPolyRef polyRef = RecastUtil::findPolyInBox( _pQuery, position.data(), _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), arrFound );
         if ( polyRef != 0 )
         {
-            nearestArray[0] = foundArray[0];
-            nearestArray[1] = foundArray[1];
-            nearestArray[2] = foundArray[2];
+            arrNearest[0] = arrFound[0];
+            arrNearest[1] = arrFound[1];
+            arrNearest[2] = arrFound[2];
         }
-        pAgent->corridor.reset( polyRef, nearestArray );
+        pAgent->corridor.reset( polyRef, arrNearest );
         pAgent->boundary.reset();
         pAgent->partial          = false;
         pAgent->topologyOptTime  = 0.0f;
@@ -633,11 +633,11 @@ namespace sw
         dtVset( pAgent->dvel, 0.0f, 0.0f, 0.0f );
         dtVset( pAgent->nvel, 0.0f, 0.0f, 0.0f );
         dtVset( pAgent->vel, 0.0f, 0.0f, 0.0f );
-        dtVcopy( pAgent->npos, nearestArray );
+        dtVcopy( pAgent->npos, arrNearest );
         pAgent->state = polyRef != 0 ? DT_CROWDAGENT_STATE_WALKING : DT_CROWDAGENT_STATE_INVALID;
         _pCrowd->resetMoveTarget( agentID.getValue() );
-        _failedList[static_cast<size_t>( agentID.getValue() )] = SW_FALSE;
-        _links[static_cast<size_t>( agentID.getValue() )]      = LinkTraversal{};
+        _listFailed[static_cast<size_t>( agentID.getValue() )] = SW_FALSE;
+        _listLink[static_cast<size_t>( agentID.getValue() )]   = LinkTraversal{};
     }
 
     void DetourNavCrowd::syncAgentPosition( NavCrowdAgentID agentID, const float3& position )
@@ -655,17 +655,17 @@ namespace sw
         }
         // 통로를 따라 끌어 옮기는 내비메시 질의는 다음 `update` 의 준비 단계가 청크로 나눠 한다 — 여기(게임 스레드, 에이전트마다 직렬)는 자리만 적는다.
         const size_t slot = static_cast<size_t>( agentID.getValue() );
-        if ( _pushedList[slot] == SW_FALSE )
+        if ( _listPushed[slot] == SW_FALSE )
             ++_pushedCount;
-        _pushedList[slot]      = SW_TRUE;
-        _pushedPositions[slot] = position;
+        _listPushed[slot]         = SW_TRUE;
+        _listPushedPosition[slot] = position;
     }
 
     void DetourNavCrowd::discardPushedPosition( size_t slot )
     {
-        if ( _pushedList[slot] == SW_FALSE )
+        if ( _listPushed[slot] == SW_FALSE )
             return;
-        _pushedList[slot] = SW_FALSE;
+        _listPushed[slot] = SW_FALSE;
         --_pushedCount;
     }
 
@@ -677,10 +677,10 @@ namespace sw
         if ( _pCrowd == nullptr || bNothingToDo )
             return;
         // 준비 단계 — 바깥이 옮긴 자리는 시간이 서 있는 갱신에서도 받는다(받지 않으면 그 자리가 다음 키에 실리지 않는다). 질의는 알린 에이전트만 하므로 청크 수는 칸 수가 아니라 알린 수로 정한다.
-        const uint32      lightChunkCount  = MathUtil::divideAndRoundUp( static_cast<uint32>( _links.size() ), Internal::kMinAgentsPerLightChunk );
+        const uint32      lightChunkCount  = MathUtil::divideAndRoundUp( static_cast<uint32>( _listLink.size() ), Internal::kMinAgentsPerLightChunk );
         const uint32      pushedChunkCount = MathUtil::divideAndRoundUp( _pushedCount, Internal::kMinAgentsPerChunk );
-        const uint32      chunkCount       = MathUtil::min( static_cast<uint32>( _stepScratchList.size() ), MathUtil::max( lightChunkCount, pushedChunkCount ) );
-        const PrepareStep prepare{ *_pCrowd, _stepScratchList, span<LinkTraversal>( _links ), span<uint8>( _pushedList ), span<const float3>( _pushedPositions ), chunkCount };
+        const uint32      chunkCount       = MathUtil::min( static_cast<uint32>( _listStepScratch.size() ), MathUtil::max( lightChunkCount, pushedChunkCount ) );
+        const PrepareStep prepare{ *_pCrowd, _listStepScratch, span<LinkTraversal>( _listLink ), span<uint8>( _listPushed ), span<const float3>( _listPushedPosition ), chunkCount };
         EngineThreadAccess::parallelFor( chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareStep::runChunkRange, &prepare ) );
         _pushedCount = 0;
         if ( bTimeStopped )
@@ -707,16 +707,16 @@ namespace sw
         }
         if ( _pCrowd == nullptr )
             return; // 줄을 다시 열지 못해 군중을 내렸다
-        StepRunner runner{ _stepScratchList, pathQueue, avoidanceIterations };
+        StepRunner runner{ _listStepScratch, pathQueue, avoidanceIterations };
         _pCrowd->update( deltaTime, nullptr, &runner );
         // 본문은 군중(진행이 끝나 읽기만 한다)과 줄(읽기)을 읽고, 자기 칸의 링크 기록에만 쓴다. 남은 탐색 수는 구간 합을 한 번 더한다.
         atomic<uint32> carriedCount{ 0 };
-        EngineThreadAccess::parallelFor( static_cast<uint32>( _links.size() ), ParallelSchedule::byCost(), [this, deltaTime, &pathQueue, &carriedCount]( uint32 slotStart, uint32 slotEnd, span<LinkTraversal> links )
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _listLink.size() ), ParallelSchedule::byCost(), [this, deltaTime, &pathQueue, &carriedCount]( uint32 slotStart, uint32 slotEnd, span<LinkTraversal> listLink )
         {
             uint32 rangeCarriedCount = 0;
             for ( uint32 agentIndex = slotStart; agentIndex < slotEnd; ++agentIndex )
             {
-                LinkTraversal&      traversal = links[agentIndex - slotStart];
+                LinkTraversal&      traversal = listLink[agentIndex - slotStart];
                 const dtCrowdAgent* pAgent    = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
                 if ( pAgent->active == false )
                     continue;
@@ -733,14 +733,14 @@ namespace sw
                 traversal._velocity = ( float3( pAgent->npos ) - traversal._previousPosition ) * ( 1.0f / deltaTime );
             }
             carriedCount.fetch_add( rangeCarriedCount, std::memory_order_relaxed );
-        }, span<LinkTraversal>( _links ) );
+        }, span<LinkTraversal>( _listLink ) );
         // 0 이 아닌 갱신이 이어지면 예산이 모자란다(시나리오 `nav_path_budget` 가 본다). 이 갱신의 예산까지 돈 뒤에 남은 탐색이다.
         SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", carriedCount.load( std::memory_order_relaxed ) );
     }
 
     bool DetourNavCrowd::hasQueuedSearch() const
     {
-        for ( uint32 agentIndex = 0; agentIndex < static_cast<uint32>( _links.size() ); ++agentIndex )
+        for ( uint32 agentIndex = 0; agentIndex < static_cast<uint32>( _listLink.size() ); ++agentIndex )
         {
             const dtCrowdAgent* pAgent = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
             if ( pAgent->active && pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
@@ -824,10 +824,10 @@ namespace sw
         outState._position         = float3( pAgent->npos );
         outState._velocity         = float3( pAgent->vel );
         outState._desiredVelocity  = float3( pAgent->dvel );
-        outState._target           = _targets[static_cast<size_t>( agentID.getValue() )];
+        outState._target           = _listTarget[static_cast<size_t>( agentID.getValue() )];
         outState._bOnNavMesh       = pAgent->state == DT_CROWDAGENT_STATE_WALKING;
         outState._nextCorner       = pAgent->ncorners > 0 ? float3( pAgent->cornerVerts ) : outState._position;
-        if ( _failedList[static_cast<size_t>( agentID.getValue() )] == SW_TRUE )
+        if ( _listFailed[static_cast<size_t>( agentID.getValue() )] == SW_TRUE )
         {
             outState._moveState = NavMoveStatus::Failed;
             return true;
@@ -835,7 +835,7 @@ namespace sw
         // 링크를 건너는 동안 Detour 는 모퉁이를 비운다 — 모퉁이 수로 도착을 판정하면 링크 위에서 도착으로 읽힌다.
         if ( pAgent->state == DT_CROWDAGENT_STATE_OFFMESH )
         {
-            const LinkTraversal& traversal = _links[static_cast<size_t>( agentID.getValue() )];
+            const LinkTraversal& traversal = _listLink[static_cast<size_t>( agentID.getValue() )];
             const float3         span      = traversal._end - traversal._start;
             const float32        spanSq    = span._x * span._x + span._z * span._z;
             const float3         along     = outState._position - traversal._start;
@@ -900,13 +900,13 @@ namespace sw
         state._bPartial        = pAgent->partial;
         state._topologyOptTime = pAgent->topologyOptTime;
         state._desiredSpeed    = pAgent->desiredSpeed;
-        state._motions[0]      = float3( pAgent->npos );
-        state._motions[1]      = float3( pAgent->dvel );
-        state._motions[2]      = float3( pAgent->nvel );
-        state._motions[3]      = float3( pAgent->vel );
+        state._arrMotion[0]    = float3( pAgent->npos );
+        state._arrMotion[1]    = float3( pAgent->dvel );
+        state._arrMotion[2]    = float3( pAgent->nvel );
+        state._arrMotion[3]    = float3( pAgent->vel );
         for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
         {
-            state._corners.push_back( AgentState::Corner{ float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ), static_cast<uint64>( pAgent->cornerPolys[cornerIndex] ), pAgent->cornerFlags[cornerIndex] } );
+            state._listCorner.push_back( AgentState::Corner{ float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ), static_cast<uint64>( pAgent->cornerPolys[cornerIndex] ), pAgent->cornerFlags[cornerIndex] } );
         }
         state._targetState = pAgent->targetState;
         // 목표가 없거나 실패 · 속도 요청이면 Detour 는 targetRef 를 읽지 않고, 타일을 다시 지은 뒤의 낡은 값이 남아 있다 — 0 으로 써야 읽는 쪽이 거절하지 않는다.
@@ -920,21 +920,21 @@ namespace sw
         state._pathTarget               = float3( agentPath.getTarget() );
         for ( int32 pathIndex = 0; pathIndex < agentPath.getPathCount(); ++pathIndex )
         {
-            state._paths.push_back( static_cast<uint64>( agentPath.getPath()[pathIndex] ) );
+            state._listPath.push_back( static_cast<uint64>( agentPath.getPath()[pathIndex] ) );
         }
         state._boundaryCenter = float3( pAgent->boundary.getCenter() );
         state._boundaryPoly   = pAgent->boundary.getPolyCount() > 0 ? static_cast<uint64>( pAgent->boundary.getPoly( 0 ) ) : 0u;
         state._bAnimActive    = pAnim->active;
-        state._anims[0]       = float3( pAnim->initPos );
-        state._anims[1]       = float3( pAnim->startPos );
-        state._anims[2]       = float3( pAnim->endPos );
+        state._arrAnim[0]     = float3( pAnim->initPos );
+        state._arrAnim[1]     = float3( pAnim->startPos );
+        state._arrAnim[2]     = float3( pAnim->endPos );
         state._animPoly       = pAnim->active ? static_cast<uint64>( pAnim->polyRef ) : 0u; // 꺼진 링크 애니메이션의 참조는 읽히지 않고 낡아 있을 수 있다
         state._animTime       = pAnim->t;
         state._animTimeMax    = pAnim->tmax;
         const size_t slot     = static_cast<size_t>( agentIndex );
-        state._bFailed        = _failedList[slot];
-        state._target         = _targets[slot];
-        state._link           = _links[slot];
+        state._bFailed        = _listFailed[slot];
+        state._target         = _listTarget[slot];
+        state._link           = _listLink[slot];
         Archive arch;
         arch.writeFormatHeader( Internal::kAgentStateFormat );
         state.writeState( arch );
@@ -962,11 +962,11 @@ namespace sw
         const dtNavMesh& navMesh       = *_pNavMesh->getDetourNavMesh();
         bool             bPolygonKnown = Internal::isKnownPoly( navMesh, state._targetRef ) && Internal::isKnownPoly( navMesh, state._boundaryPoly ) && Internal::isKnownPoly( navMesh, state._animPoly ) &&
                                          Internal::isKnownPoly( navMesh, static_cast<uint64>( state._link._pendingPoly ) ) && Internal::isKnownLinkPoly( navMesh, state._link._linkPoly );
-        for ( const AgentState::Corner& corner : state._corners )
+        for ( const AgentState::Corner& corner : state._listCorner )
         {
             bPolygonKnown = bPolygonKnown && Internal::isKnownPoly( navMesh, corner._poly );
         }
-        for ( const uint64 polyRef : state._paths )
+        for ( const uint64 polyRef : state._listPath )
         {
             bPolygonKnown = bPolygonKnown && Internal::isKnownPoly( navMesh, polyRef );
         }
@@ -980,39 +980,39 @@ namespace sw
         pAgent->partial         = state._bPartial;
         pAgent->topologyOptTime = state._topologyOptTime;
         pAgent->desiredSpeed    = state._desiredSpeed;
-        dtVcopy( pAgent->npos, state._motions[0].data() );
-        dtVcopy( pAgent->dvel, state._motions[1].data() );
-        dtVcopy( pAgent->nvel, state._motions[2].data() );
-        dtVcopy( pAgent->vel, state._motions[3].data() );
+        dtVcopy( pAgent->npos, state._arrMotion[0].data() );
+        dtVcopy( pAgent->dvel, state._arrMotion[1].data() );
+        dtVcopy( pAgent->nvel, state._arrMotion[2].data() );
+        dtVcopy( pAgent->vel, state._arrMotion[3].data() );
         // 쓰지 않는 모퉁이 칸은 0 이다(뜬 쪽과 같은 메모리여야 다음 갱신이 비트까지 같다).
-        float32   cornerVertArray[DT_CROWDAGENT_MAX_CORNERS * 3]{};
-        uint8     cornerFlagArray[DT_CROWDAGENT_MAX_CORNERS]{};
-        dtPolyRef cornerPolies[DT_CROWDAGENT_MAX_CORNERS]{};
-        for ( size_t cornerIndex = 0; cornerIndex < state._corners.size(); ++cornerIndex )
+        float32   arrCornerVert[DT_CROWDAGENT_MAX_CORNERS * 3]{};
+        uint8     arrCornerFlag[DT_CROWDAGENT_MAX_CORNERS]{};
+        dtPolyRef arrCornerPoly[DT_CROWDAGENT_MAX_CORNERS]{};
+        for ( size_t cornerIndex = 0; cornerIndex < state._listCorner.size(); ++cornerIndex )
         {
-            const AgentState::Corner& corner = state._corners[cornerIndex];
-            dtVcopy( &cornerVertArray[cornerIndex * 3], corner._vertex.data() );
-            cornerFlagArray[cornerIndex] = corner._flags;
-            cornerPolies[cornerIndex]    = static_cast<dtPolyRef>( corner._poly );
+            const AgentState::Corner& corner = state._listCorner[cornerIndex];
+            dtVcopy( &arrCornerVert[cornerIndex * 3], corner._vertex.data() );
+            arrCornerFlag[cornerIndex] = corner._flags;
+            arrCornerPoly[cornerIndex] = static_cast<dtPolyRef>( corner._poly );
         }
-        pAgent->ncorners = static_cast<int32>( state._corners.size() );
-        Memory::copy( pAgent->cornerVerts, cornerVertArray, sizeof( cornerVertArray ) );
-        Memory::copy( pAgent->cornerFlags, cornerFlagArray, sizeof( cornerFlagArray ) );
-        Memory::copy( pAgent->cornerPolys, cornerPolies, sizeof( cornerPolies ) );
+        pAgent->ncorners = static_cast<int32>( state._listCorner.size() );
+        Memory::copy( pAgent->cornerVerts, arrCornerVert, sizeof( arrCornerVert ) );
+        Memory::copy( pAgent->cornerFlags, arrCornerFlag, sizeof( arrCornerFlag ) );
+        Memory::copy( pAgent->cornerPolys, arrCornerPoly, sizeof( arrCornerPoly ) );
         pAgent->targetState      = state._targetState;
         pAgent->targetRef        = static_cast<dtPolyRef>( state._targetRef );
         pAgent->targetPathqRef   = DT_PATHQ_INVALID;
         pAgent->targetReplan     = state._bTargetReplan;
         pAgent->targetReplanTime = state._targetReplanTime;
         dtVcopy( pAgent->targetPos, state._targetPosition.data() );
-        vector<dtPolyRef> paths;
-        paths.reserve( state._paths.size() );
-        for ( const uint64 polyRef : state._paths )
+        vector<dtPolyRef> listPath;
+        listPath.reserve( state._listPath.size() );
+        for ( const uint64 polyRef : state._listPath )
         {
-            paths.push_back( static_cast<dtPolyRef>( polyRef ) );
+            listPath.push_back( static_cast<dtPolyRef>( polyRef ) );
         }
-        pAgent->corridor.reset( paths[0], state._pathPosition.data() );
-        pAgent->corridor.setCorridor( state._pathTarget.data(), paths.data(), static_cast<int32>( paths.size() ) );
+        pAgent->corridor.reset( listPath[0], state._pathPosition.data() );
+        pAgent->corridor.setCorridor( state._pathTarget.data(), listPath.data(), static_cast<int32>( listPath.size() ) );
         // 이 에이전트의 탐색은 다음 갱신이 빈 줄에서 다시 세운다. 키를 입히는 쪽(`SceneNavigationSubsystem`)도 걸지만, 군중에 늦게 든 에이전트도 줄 칸 없이 남지 않게 여기서도 건다.
         if ( state._targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
             restartPathSearches();
@@ -1022,16 +1022,16 @@ namespace sw
             pAgent->boundary.reset();
         dtCrowdAgentAnimation* pAnim = _pCrowd->getEditableAgentAnim( agentIndex );
         pAnim->active                = state._bAnimActive;
-        dtVcopy( pAnim->initPos, state._anims[0].data() );
-        dtVcopy( pAnim->startPos, state._anims[1].data() );
-        dtVcopy( pAnim->endPos, state._anims[2].data() );
+        dtVcopy( pAnim->initPos, state._arrAnim[0].data() );
+        dtVcopy( pAnim->startPos, state._arrAnim[1].data() );
+        dtVcopy( pAnim->endPos, state._arrAnim[2].data() );
         pAnim->polyRef    = static_cast<dtPolyRef>( state._animPoly );
         pAnim->t          = state._animTime;
         pAnim->tmax       = state._animTimeMax;
         const size_t slot = static_cast<size_t>( agentIndex );
-        _failedList[slot] = state._bFailed;
-        _targets[slot]    = state._target;
-        _links[slot]      = state._link;
+        _listFailed[slot] = state._bFailed;
+        _listTarget[slot] = state._target;
+        _listLink[slot]   = state._link;
         return true;
     }
 

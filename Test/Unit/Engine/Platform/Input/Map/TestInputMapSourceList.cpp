@@ -28,16 +28,16 @@ namespace
     struct InputMapSourceListTestUtil
     {
         /** @brief 시험 묶음 폴더의 파일 이름들로 읽는 차례를 만듭니다. */
-        static vector<AssetID> makeList( std::initializer_list<const utf8*> names )
+        static vector<AssetID> makeList( std::initializer_list<const utf8*> listName )
         {
-            vector<AssetID> assets;
-            for ( const utf8* pName : names )
+            vector<AssetID> listAsset;
+            for ( const utf8* pName : listName )
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 formatstring( fileName, "%#.input.xml", pName );
-                assets.push_back( AssetID{ AssetPaths::makeAssetID( "dev/engine/input/bundle_test", fileName ) } );
+                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "dev/engine/input/bundle_test", fileName ) } );
             }
-            return assets;
+            return listAsset;
         }
 
         /** @brief 액션 첫 바인딩의 슬롯입니다. */
@@ -45,7 +45,7 @@ namespace
         {
             const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), 0 );
             SW_EXPECT_TRUE( pBinding != nullptr );
-            return pBinding != nullptr ? pBinding->_slots[0] : InputKey{};
+            return pBinding != nullptr ? pBinding->_arrSlot[0] : InputKey{};
         }
     };
     using Util = InputMapSourceListTestUtil;
@@ -136,7 +136,7 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
 
     const test::ScopedScratchDomain domain;
     const AbsolutePath              filePath = domain.makeDiskPath( "reload.input.xml" );
-    const vector<AssetID>           assets{ test::ScopedScratchDomain::makeID( "reload.input.xml" ) };
+    const vector<AssetID>           listAsset{ test::ScopedScratchDomain::makeID( "reload.input.xml" ) };
     const hashed_string             use( "Use" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, kMapWithE ).has_value() );
     const CacheStatsCounters* const pStats = CacheStats::getOrCreate( InputMap::kSourceListCacheName ).getCounters();
@@ -145,7 +145,7 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
     const uint64 missCount = pStats->getMissCount();
 
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( assets ) );
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
     SW_EXPECT_EQUAL( hitCount, pStats->getHitCount() );
 
@@ -155,7 +155,7 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
     map.clear();
     SW_EXPECT_FALSE( map.hasAction( use ) );
 
-    SW_REQUIRE_TRUE( map.loadSources( assets ) );
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
     SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() ); // 읽어 둔 것을 썼다
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
     SW_EXPECT_EQUAL( uint32{ 1 }, map.getSourceCount() );
@@ -165,7 +165,7 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
 
     // 파일이 바뀌면 다시 읽는다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, kMapWithF ).has_value() );
-    SW_REQUIRE_TRUE( map.loadSources( assets ) );
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
     SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
     SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
@@ -370,10 +370,10 @@ SW_TEST_CASE( InputMapSourceListTest, CommonMapLoadsAloneAndHasItsGeneratedNames
 SW_TEST_CASE( InputMapSourceListTest, EveryGamePackSourceListLoads )
 {
     const AbsolutePath   presetFolder = ProcessRoots::get()._project.join( "Config/Game" );
-    vector<AbsolutePath> presets;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( presetFolder, ".json", presets, ScanDepth::TopOnly ) );
-    SW_REQUIRE_TRUE( presets.empty() == false );
-    for ( const AbsolutePath& presetPath : presets )
+    vector<AbsolutePath> listPreset;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( presetFolder, ".json", listPreset, ScanDepth::TopOnly ) );
+    SW_REQUIRE_TRUE( listPreset.empty() == false );
+    for ( const AbsolutePath& presetPath : listPreset )
     {
         GameConfig preset;
         SW_REQUIRE_TRUE_MSG( ConfigSubsystem::readConfigFile( preset, presetPath ) == ReadResult::Read, presetPath.c_str() );

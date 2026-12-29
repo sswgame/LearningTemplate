@@ -69,12 +69,12 @@ namespace sw
         /**
          * @brief 배치를 일로 더합니다. 상한을 넘거나 그릴 것이 없으면 false 이고, 그 배치는 배치 단위 간접 인자로 그립니다.
          * @param capacity 배치의 가시 칸(`GPUMeshBatch::_visibleCapacity`)
-         * @param meshlets 배치 인덱스 범위의 meshlet. 같은 범위를 쓰는 배치는 한 벌을 나눠 쓴다.
+         * @param listMeshlet 배치 인덱스 범위의 meshlet. 같은 범위를 쓰는 배치는 한 벌을 나눠 쓴다.
          */
-        bool tryAddJob( uint32 batchIndex, uint32 capacity, uint32 sectionFirstIndex, span<const shadermath::GPUMeshlet> meshlets );
+        bool tryAddJob( uint32 batchIndex, uint32 capacity, uint32 sectionFirstIndex, span<const shadermath::GPUMeshlet> listMeshlet );
 
-        const vector<GPUMeshletDrawJob>&      getJobs() const { return _jobs; }
-        const vector<shadermath::GPUMeshlet>& getMeshlets() const { return _meshlets; }
+        const vector<GPUMeshletDrawJob>&      getJobs() const { return _listJob; }
+        const vector<shadermath::GPUMeshlet>& getMeshlets() const { return _listMeshlet; }
         /** @brief 한 뷰의 meshlet 인자 구간 원소 수(일마다 `getArgsElementCount`)입니다. */
         uint32 getArgsCount() const { return _argsCount; }
 
@@ -86,10 +86,10 @@ namespace sw
             uint32 _count{ 0 };
         };
 
-        vector<GPUMeshletDrawJob>      _jobs;
-        vector<shadermath::GPUMeshlet> _meshlets;
+        vector<GPUMeshletDrawJob>      _listJob;
+        vector<shadermath::GPUMeshlet> _listMeshlet;
         /** @brief 원본 meshlet 범위의 시작 주소에서 모은 버퍼 자리입니다. `clear` 마다 비운다. */
-        unordered_map<const shadermath::GPUMeshlet*, MeshletRange> _meshletRangeMap;
+        unordered_map<const shadermath::GPUMeshlet*, MeshletRange> _mapMeshletRange;
         uint32                                                     _argsCount{ 0 };
     };
 } // namespace sw

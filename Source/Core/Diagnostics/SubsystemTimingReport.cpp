@@ -19,12 +19,12 @@ namespace sw
         }
     }
 
-    string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> timings )
+    string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> listTiming )
     {
-        VectorUtil::sort( timings, []( const SubsystemCollection::SubsystemTiming& lhs, const SubsystemCollection::SubsystemTiming& rhs )
+        VectorUtil::sort( listTiming, []( const SubsystemCollection::SubsystemTiming& lhs, const SubsystemCollection::SubsystemTiming& rhs )
         { return lhs._micros > rhs._micros; } );
         StringBuilder text;
-        for ( const SubsystemCollection::SubsystemTiming& timing : timings )
+        for ( const SubsystemCollection::SubsystemTiming& timing : listTiming )
         {
             const int64 millis = timing._micros / constant::time::kMicrosecondsPerMillisecond;
             if ( millis < 1 )

@@ -15,28 +15,28 @@ namespace sw
             /// @brief 3x3 행렬(행 셋)입니다. 화이트 밸런스 계산에만 쓴다.
             struct Basis
             {
-                float3 _rows[3];
+                float3 _arrRow[3];
             };
 
             /// @brief 선형 Rec.709(sRGB 원색, D65) → CIE XYZ.
-            static constexpr float32 kRGBToXYZ[3][3] = {
+            static constexpr float32 kArrRGBToXYZ[3][3] = {
                 {0.4124564f, 0.3575761f, 0.1804375f},
                 {0.2126729f, 0.7151522f, 0.0721750f},
                 {0.0193339f, 0.1191920f, 0.9503041f},
             };
             /// @brief CIE XYZ → 선형 Rec.709.
-            static constexpr float32 kXYZToRGB[3][3] = {
+            static constexpr float32 kArrXYZToRGB[3][3] = {
                 { 3.2404542f, -1.5371385f, -0.4985314f},
                 {-0.9692660f,  1.8760108f,  0.0415560f},
                 { 0.0556434f, -0.2040259f,  1.0572252f},
             };
             /// @brief Bradford 원뿔 반응(XYZ → LMS)과 그 역행렬.
-            static constexpr float32 kBradfords[3][3] = {
+            static constexpr float32 kArrBradford[3][3] = {
                 { 0.8951f,  0.2664f, -0.1614f},
                 {-0.7502f,  1.7135f,  0.0367f},
                 { 0.0389f, -0.0685f,  1.0296f},
             };
-            static constexpr float32 kBradfordInverseArray[3][3] = {
+            static constexpr float32 kArrBradfordInverse[3][3] = {
                 { 0.9869929f, -0.1470543f, 0.1599627f},
                 { 0.4323053f,  0.5183603f, 0.0492912f},
                 {-0.0085287f,  0.0400428f, 0.9684867f},
@@ -62,27 +62,27 @@ namespace sw
             /// @brief 틴트 1 이 옮기는 1960 UCS v 거리입니다(언리얼 WhiteBalance 의 Duv 배율과 같은 크기).
             static constexpr float32 kTintScale = 0.05f;
 
-            static Basis makeBasis( const float32 ( &valueArray )[3][3] )
+            static Basis makeBasis( const float32 ( &arrValue )[3][3] )
             {
                 Basis basis{};
                 for ( uint32 row = 0; row < 3; ++row )
                 {
-                    basis._rows[row] = float3{ valueArray[row][0], valueArray[row][1], valueArray[row][2] };
+                    basis._arrRow[row] = float3{ arrValue[row][0], arrValue[row][1], arrValue[row][2] };
                 }
                 return basis;
             }
 
-            static float3 transform( const Basis& m, const float3& v ) { return float3{ m._rows[0].dot( v ), m._rows[1].dot( v ), m._rows[2].dot( v ) }; }
+            static float3 transform( const Basis& m, const float3& v ) { return float3{ m._arrRow[0].dot( v ), m._arrRow[1].dot( v ), m._arrRow[2].dot( v ) }; }
 
             static Basis multiply( const Basis& a, const Basis& b )
             {
                 Basis        out{};
-                const float3 column0{ b._rows[0]._x, b._rows[1]._x, b._rows[2]._x };
-                const float3 column1{ b._rows[0]._y, b._rows[1]._y, b._rows[2]._y };
-                const float3 column2{ b._rows[0]._z, b._rows[1]._z, b._rows[2]._z };
+                const float3 column0{ b._arrRow[0]._x, b._arrRow[1]._x, b._arrRow[2]._x };
+                const float3 column1{ b._arrRow[0]._y, b._arrRow[1]._y, b._arrRow[2]._y };
+                const float3 column2{ b._arrRow[0]._z, b._arrRow[1]._z, b._arrRow[2]._z };
                 for ( uint32 row = 0; row < 3; ++row )
                 {
-                    out._rows[row] = float3{ a._rows[row].dot( column0 ), a._rows[row].dot( column1 ), a._rows[row].dot( column2 ) };
+                    out._arrRow[row] = float3{ a._arrRow[row].dot( column0 ), a._arrRow[row].dot( column1 ), a._arrRow[row].dot( column2 ) };
                 }
                 return out;
             }
@@ -130,22 +130,22 @@ namespace sw
         };
     } // namespace
 
-    void PostGradeConstants::computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outRows )[3] )
+    void PostGradeConstants::computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] )
     {
         using Internal                   = PostGradeConstantsInternal;
-        const Internal::Basis bradford   = Internal::makeBasis( Internal::kBradfords );
+        const Internal::Basis bradford   = Internal::makeBasis( Internal::kArrBradford );
         const float3          sourceLms  = Internal::transform( bradford, Internal::computeWhitePoint( temperature, tint ) );
         const float3          neutralLms = Internal::transform( bradford, Internal::computeWhitePoint( Internal::kNeutralTemperature, 0.0f ) );
         // 장면 빛의 흰 점을 기준 흰 점으로 옮긴다: RGB → XYZ → LMS → 원뿔마다 비율 → XYZ → RGB.
         Internal::Basis scale{};
-        scale._rows[0]              = float3{ neutralLms._x / sourceLms._x, 0.0f, 0.0f };
-        scale._rows[1]              = float3{ 0.0f, neutralLms._y / sourceLms._y, 0.0f };
-        scale._rows[2]              = float3{ 0.0f, 0.0f, neutralLms._z / sourceLms._z };
-        const Internal::Basis cone  = Internal::multiply( Internal::makeBasis( Internal::kBradfordInverseArray ), Internal::multiply( scale, bradford ) );
-        const Internal::Basis total = Internal::multiply( Internal::makeBasis( Internal::kXYZToRGB ), Internal::multiply( cone, Internal::makeBasis( Internal::kRGBToXYZ ) ) );
+        scale._arrRow[0]            = float3{ neutralLms._x / sourceLms._x, 0.0f, 0.0f };
+        scale._arrRow[1]            = float3{ 0.0f, neutralLms._y / sourceLms._y, 0.0f };
+        scale._arrRow[2]            = float3{ 0.0f, 0.0f, neutralLms._z / sourceLms._z };
+        const Internal::Basis cone  = Internal::multiply( Internal::makeBasis( Internal::kArrBradfordInverse ), Internal::multiply( scale, bradford ) );
+        const Internal::Basis total = Internal::multiply( Internal::makeBasis( Internal::kArrXYZToRGB ), Internal::multiply( cone, Internal::makeBasis( Internal::kArrRGBToXYZ ) ) );
         for ( uint32 row = 0; row < 3; ++row )
         {
-            outRows[row] = float4{ total._rows[row], 0.0f };
+            outArrRow[row] = float4{ total._arrRow[row], 0.0f };
         }
     }
 
@@ -156,34 +156,34 @@ namespace sw
         const bool         bWhiteBalance = values._whiteTemperature != Internal::kNeutralTemperature || values._whiteTint != 0.0f;
         if ( bWhiteBalance )
         {
-            computeWhiteBalance( values._whiteTemperature, values._whiteTint, constants._whiteBalances );
+            computeWhiteBalance( values._whiteTemperature, values._whiteTint, constants._arrWhiteBalance );
         }
         else
         {
             // 중립은 계산하지 않고 단위 행렬이다(근사식의 반올림이 그림을 바꾸지 않게).
-            constants._whiteBalances[0] = float4{ 1.0f, 0.0f, 0.0f, 0.0f };
-            constants._whiteBalances[1] = float4{ 0.0f, 1.0f, 0.0f, 0.0f };
-            constants._whiteBalances[2] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
+            constants._arrWhiteBalance[0] = float4{ 1.0f, 0.0f, 0.0f, 0.0f };
+            constants._arrWhiteBalance[1] = float4{ 0.0f, 1.0f, 0.0f, 0.0f };
+            constants._arrWhiteBalance[2] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
         }
 
-        const float4* rangeValues[kRangeCount][kRangeFieldCount] = {
+        const float4* arrRangeValue[kRangeCount][kRangeFieldCount] = {
             {   &values._shadowsSaturation,    &values._shadowsContrast,    &values._shadowsGamma,    &values._shadowsGain,    &values._shadowsOffset},
             {  &values._midtonesSaturation,   &values._midtonesContrast,   &values._midtonesGamma,   &values._midtonesGain,   &values._midtonesOffset},
             {&values._highlightsSaturation, &values._highlightsContrast, &values._highlightsGamma, &values._highlightsGain, &values._highlightsOffset},
         };
-        const float4*    globalValues[kRangeFieldCount] = { &values._colorSaturation, &values._colorContrast, &values._colorGamma, &values._colorGain, &values._colorOffset };
-        constexpr uint32 kOffsetField                   = kRangeFieldCount - 1;
-        bool             bGrading                       = bWhiteBalance;
+        const float4*    arrGlobalValue[kRangeFieldCount] = { &values._colorSaturation, &values._colorContrast, &values._colorGamma, &values._colorGain, &values._colorOffset };
+        constexpr uint32 kOffsetField                     = kRangeFieldCount - 1;
+        bool             bGrading                         = bWhiteBalance;
         for ( uint32 range = 0; range < kRangeCount; ++range )
         {
             for ( uint32 field = 0; field < kRangeFieldCount; ++field )
             {
-                const bool    bOffset                               = field == kOffsetField;
-                const float4& global                                = *globalValues[field];
-                const float4& local                                 = *rangeValues[range][field];
-                const float4  value                                 = bOffset ? Internal::combineOffset( global, local ) : Internal::combineScale( global, local );
-                constants._ranges[range * kRangeFieldCount + field] = value;
-                bGrading                                            = bGrading || ( bOffset ? Internal::isZero( value ) == false : Internal::isUnit( value ) == false );
+                const bool    bOffset                                 = field == kOffsetField;
+                const float4& global                                  = *arrGlobalValue[field];
+                const float4& local                                   = *arrRangeValue[range][field];
+                const float4  value                                   = bOffset ? Internal::combineOffset( global, local ) : Internal::combineScale( global, local );
+                constants._arrRange[range * kRangeFieldCount + field] = value;
+                bGrading                                              = bGrading || ( bOffset ? Internal::isZero( value ) == false : Internal::isUnit( value ) == false );
             }
         }
         constants._params = float4{ MathUtil::saturate( values._shadowsMax ), MathUtil::saturate( values._highlightsMin ), bGrading ? 1.0f : 0.0f, 0.0f };

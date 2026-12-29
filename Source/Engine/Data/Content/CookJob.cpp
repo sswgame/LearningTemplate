@@ -107,7 +107,7 @@ namespace sw
 
     CookJob::CookJob( CookJobDesc desc )
         : _desc{ std::move( desc ) }
-        , _inputs{}
+        , _listInput{}
         , _pOuter{ CookJobInternal::t_pCurrent }
     {
         CookJobInternal::t_pCurrent = this;
@@ -236,14 +236,14 @@ namespace sw
             (void)pJob->recordDiskInput( diskPath, nullopt ); // 실패는 오류 로그로 남는다 — 읽기는 이미 실패라 돌려줄 것이 없다
     }
 
-    bool CookJob::collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outFiles )
+    bool CookJob::collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outListFile )
     {
-        outFiles.clear();
+        outListFile.clear();
         // 폴더가 없으면 빈 목록이 맞다(목록 해시 없음으로 기록된다). 도중에 멈춘 부분 목록은 구울 것을 빠뜨리므로 실패다(`FileUtil::collectFiles` 가 경로를 알린다).
         const bool bFolder = FileUtil::isFolder( folderPath );
-        if ( bFolder && FileUtil::collectFiles( folderPath, extension, outFiles, ScanDepth::Recursive ) == false )
+        if ( bFolder && FileUtil::collectFiles( folderPath, extension, outListFile, ScanDepth::Recursive ) == false )
             return false;
-        VectorUtil::sort( outFiles );
+        VectorUtil::sort( outListFile );
         CookJob* pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return true;
@@ -255,7 +255,7 @@ namespace sw
         input._source    = folderPath.str();
         input._extension = string( extension );
         if ( bFolder )
-            input._contentHash = computeListingHash( folderPath, outFiles );
+            input._contentHash = computeListingHash( folderPath, outListFile );
         pJob->recordInput( input );
         return true;
     }
@@ -264,26 +264,26 @@ namespace sw
     {
         if ( FileUtil::isFolder( folderPath ) == false )
             return optional<uint64>{};
-        vector<AbsolutePath> files;
+        vector<AbsolutePath> listFile;
         // 도중에 멈춘 목록의 해시는 믿을 수 없다(경로는 `FileUtil::collectFiles` 가 알린다). 부르는 쪽은 오류를 "바뀌었다" 로 다뤄 다시 굽는다.
-        if ( FileUtil::collectFiles( folderPath, extension, files, ScanDepth::Recursive ) == false )
+        if ( FileUtil::collectFiles( folderPath, extension, listFile, ScanDepth::Recursive ) == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
-        return optional<uint64>{ computeListingHash( folderPath, files ) };
+        return optional<uint64>{ computeListingHash( folderPath, listFile ) };
     }
 
-    uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& files )
+    uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
     {
         const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
-        vector<string> relativeList;
-        relativeList.reserve( files.size() );
-        for ( const AbsolutePath& filePath : files )
+        vector<string> listRelative;
+        listRelative.reserve( listFile.size() );
+        for ( const AbsolutePath& filePath : listFile )
         {
             const string normalized = PathUtil::normalizeSeparators( filePath.str() );
-            relativeList.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
+            listRelative.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
         }
-        VectorUtil::sort( relativeList );
+        VectorUtil::sort( listRelative );
         string canonical;
-        for ( const string& relative : relativeList )
+        for ( const string& relative : listRelative )
         {
             canonical.append( relative ).append( "\n" );
         }
@@ -318,37 +318,37 @@ namespace sw
         const string sourceKey = input.makeSourceKey(); // 바깥 작업마다 다시 만들지 않는다
         for ( CookJob* pJob = this; pJob != nullptr; pJob = pJob->_pOuter )
         {
-            if ( pJob->_knownSourceSet.insert( sourceKey ).second )
-                pJob->_inputs.push_back( input );
+            if ( pJob->_uniqueSetKnownSource.insert( sourceKey ).second )
+                pJob->_listInput.push_back( input );
         }
     }
 
-    void CookJob::replayInputs( span<const CookInput> inputs )
+    void CookJob::replayInputs( span<const CookInput> listInput )
     {
         CookJob* const pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return;
-        for ( const CookInput& input : inputs )
+        for ( const CookInput& input : listInput )
         {
             pJob->recordInput( input );
         }
     }
 
-    uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& inputs )
+    uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput )
     {
-        const string canonical = makeKeyDescription( desc, inputs );
+        const string canonical = makeKeyDescription( desc, listInput );
         return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
-    string CookJob::makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& inputs )
+    string CookJob::makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& listInput )
     {
-        vector<const CookInput*> sortedList;
-        sortedList.reserve( inputs.size() );
-        for ( const CookInput& input : inputs )
+        vector<const CookInput*> listSorted;
+        listSorted.reserve( listInput.size() );
+        for ( const CookInput& input : listInput )
         {
-            sortedList.push_back( &input );
+            listSorted.push_back( &input );
         }
-        VectorUtil::sort( sortedList, []( const CookInput* pLeft, const CookInput* pRight )
+        VectorUtil::sort( listSorted, []( const CookInput* pLeft, const CookInput* pRight )
         {
             if ( pLeft->_type != pRight->_type )
                 return pLeft->_type < pRight->_type;
@@ -364,7 +364,7 @@ namespace sw
         canonical.append( "\ntarget=" ).append( desc._target ).append( "\nsettings=" ).append( sw::to_string( desc._settingsHash ) ).append( "\n" );
         if ( desc._output.empty() == false )
             canonical.append( "output=" ).append( desc._output ).append( "\n" );
-        for ( const CookInput* pInput : sortedList )
+        for ( const CookInput* pInput : listSorted )
         {
             canonical.append( EnumNameCache::getEnumName( pInput->_type ) ).append( "\t" ).append( pInput->_source ).append( "\t" );
             canonical.append( pInput->_extension ).append( "\t" );

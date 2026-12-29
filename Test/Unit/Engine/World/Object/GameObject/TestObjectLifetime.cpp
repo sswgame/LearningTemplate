@@ -262,9 +262,9 @@ SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgai
         ++visitCount;
         foundCount += manager.findGameObjectByID( pSecond->getObjectID() ) == pSecond ? 1u : 0u;
         foundCount += manager.findGameObjectByName( hashed_string( "IterOwner" ) ) == pFirst ? 1u : 0u;
-        vector<GameObject*> objects;
-        manager.getAllGameObjects( SceneIterationTestAccess::getKey(), objects );
-        foundCount += objects.size() == 2u ? 1u : 0u;
+        vector<GameObject*> listObject;
+        manager.getAllGameObjects( SceneIterationTestAccess::getKey(), listObject );
+        foundCount += listObject.size() == 2u ? 1u : 0u;
         uint32 innerCount = 0;
         manager.forEachGameObject( SceneIterationTestAccess::getKey(), [&innerCount]( GameObject* ) { ++innerCount; } );
         foundCount += innerCount == 2u ? 1u : 0u;
@@ -293,11 +293,11 @@ SW_TEST_CASE( ObjectLifetimeTest, DestroyByHandleRemovesOnlyThatLife )
     SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == pKept );
     SW_EXPECT_TRUE( manager.resolveGameObject( targetHandle ) == nullptr );
 
-    vector<GameObjectHandle> handles;
-    handles.push_back( keptHandle );
-    handles.push_back( targetHandle ); // 이미 지운 대상
-    manager.destroyGameObjects( handles );
-    SW_EXPECT_TRUE( handles.empty() );
+    vector<GameObjectHandle> listHandle;
+    listHandle.push_back( keptHandle );
+    listHandle.push_back( targetHandle ); // 이미 지운 대상
+    manager.destroyGameObjects( listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
     manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == nullptr );
 }
@@ -376,27 +376,27 @@ SW_TEST_CASE( ObjectLifetimeTest, DestroyingHalfOfUnmergedSameNameObjectsKeepsTh
 {
     constexpr uint32    kCount = 64;
     GameObjectManager   manager;
-    vector<GameObject*> bullets;
+    vector<GameObject*> listBullet;
     for ( uint32 index = 0; index < kCount; ++index )
     {
         GameObject* const pBullet = manager.createGameObject( hashed_string( "MassBullet" ) );
         SW_REQUIRE_NOT_NULL( pBullet );
-        bullets.push_back( pBullet );
+        listBullet.push_back( pBullet );
     }
-    vector<uint64> keptIDs;
+    vector<uint64> listKeptID;
     for ( uint32 index = 0; index < kCount; ++index )
     {
         if ( index % 2 == 0 )
-            manager.destroyGameObject( bullets[index] );
+            manager.destroyGameObject( listBullet[index] );
         else
-            keptIDs.push_back( bullets[index]->getObjectID() );
+            listKeptID.push_back( listBullet[index]->getObjectID() );
     }
     manager.update( GameSeconds{ kFrameSeconds } );
 
-    vector<GameObject*> foundList;
-    manager.collectGameObjectsByBaseName( "MassBullet", foundList );
-    SW_EXPECT_EQUAL( size_t{ kCount / 2 }, foundList.size() );
-    for ( const uint64 objectID : keptIDs )
+    vector<GameObject*> listFound;
+    manager.collectGameObjectsByBaseName( "MassBullet", listFound );
+    SW_EXPECT_EQUAL( size_t{ kCount / 2 }, listFound.size() );
+    for ( const uint64 objectID : listKeptID )
     {
         SW_EXPECT_NOT_NULL( manager.findGameObjectByID( objectID ) );
     }

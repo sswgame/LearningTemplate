@@ -14,7 +14,7 @@ namespace sw
     } // namespace
 
     ScopedDeferredLog::ScopedDeferredLog()
-        : _lines{}
+        : _listLine{}
     {
         if ( t_pDeferredLog == nullptr )
             t_pDeferredLog = this;
@@ -32,7 +32,7 @@ namespace sw
     {
         if ( t_pDeferredLog == nullptr )
             return false;
-        t_pDeferredLog->_lines.push_back( Line{ event, string( event._pMessage != nullptr ? event._pMessage : "" ) } );
+        t_pDeferredLog->_listLine.push_back( Line{ event, string( event._pMessage != nullptr ? event._pMessage : "" ) } );
         return true;
     }
 
@@ -48,10 +48,10 @@ namespace sw
 
     void ScopedDeferredLog::writeLines() const
     {
-        for ( const Line& deferred : _lines )
+        for ( const Line& deferred : _listLine )
         {
             Logger::writeEventGlobal( deferred._event.withMessage( deferred._message.c_str() ) );
         }
-        _lines.clear();
+        _listLine.clear();
     }
 } // namespace sw

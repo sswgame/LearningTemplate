@@ -231,18 +231,18 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 {
     constexpr int64                kMax = std::numeric_limits<int64>::max();
     constexpr int64                kMin = std::numeric_limits<int64>::min();
-    const sw::Duration             durations[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
-    const sw::MonotonicNanoseconds monotonicTimes[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
+    const sw::Duration             arrListDuration[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
+    const sw::MonotonicNanoseconds arrListMonotonic[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
     const sw::UnixMilliseconds     unixTime{ 1700000000123 };
 
     sw::Archive written;
     {
         sw::StateIO io( written );
-        for ( sw::Duration duration : durations )
+        for ( sw::Duration duration : arrListDuration )
         {
             io.value( duration );
         }
-        for ( sw::MonotonicNanoseconds time : monotonicTimes )
+        for ( sw::MonotonicNanoseconds time : arrListMonotonic )
         {
             io.value( time );
         }
@@ -250,11 +250,11 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
         io.value( copy );
     }
     sw::Archive byHand;
-    for ( const sw::Duration& duration : durations )
+    for ( const sw::Duration& duration : arrListDuration )
     {
         byHand << duration.toNanoseconds();
     }
-    for ( const sw::MonotonicNanoseconds& time : monotonicTimes )
+    for ( const sw::MonotonicNanoseconds& time : arrListMonotonic )
     {
         byHand << time.count();
     }
@@ -264,13 +264,13 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 
     sw::Archive reading( written.getData(), written.getSize() );
     sw::StateIO io( reading );
-    for ( const sw::Duration& expected : durations )
+    for ( const sw::Duration& expected : arrListDuration )
     {
         sw::Duration restored = sw::Duration::fromSeconds( 1 );
         io.value( restored );
         SW_EXPECT_TRUE( restored == expected );
     }
-    for ( const sw::MonotonicNanoseconds& expected : monotonicTimes )
+    for ( const sw::MonotonicNanoseconds& expected : arrListMonotonic )
     {
         sw::MonotonicNanoseconds restored{ 1 };
         io.value( restored );
@@ -290,8 +290,8 @@ namespace
     {
         return false;
     }
-    constexpr sw::FormatDescUpgradeFunction kOneSteps[] = { &refuseUpgrade };
-    constexpr sw::FormatDescUpgradeFunction kTwoSteps[] = { &refuseUpgrade, &refuseUpgrade };
+    constexpr sw::FormatDescUpgradeFunction kArrOneStep[] = { &refuseUpgrade };
+    constexpr sw::FormatDescUpgradeFunction kArrTwoStep[] = { &refuseUpgrade, &refuseUpgrade };
 
     /** @brief 임의의 판 @p version 을 적은 구간입니다. 상태 형식에는 숫자 판을 줄 수 없어 머리와 본문을 나눠 쓴다. */
     sw::Archive makeSection( uint32 version, int32 value )
@@ -310,7 +310,7 @@ namespace
         SW_DECLARE_STATE_IO();
 
         sw::hashed_string  _name{};
-        sw::vector<uint32> _ids{};
+        sw::vector<uint32> _listID{};
         int32              _level{ 1 };
         uint8              _bActive{ SW_FALSE };
         uint8              _type{ 0 };
@@ -326,7 +326,7 @@ namespace
     void StateIOTestState::serializeState( sw::StateIO& io )
     {
         io.value( _name );
-        io.list( _ids );
+        io.list( _listID );
         io.value( _level );
         io.flag( _bActive );
         StateIOTestType type = static_cast<StateIOTestType>( _type );
@@ -390,8 +390,8 @@ namespace
      */
     struct StateUpgradeTestState
     {
-        static constexpr FormatDescUpgradeFunction kSteps[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
-        static constexpr StateFormatDesc kStateFormat{ "TUPG", kSteps };
+        static constexpr FormatDescUpgradeFunction kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
+        static constexpr StateFormatDesc kStateFormat{ "TUPG", kArrStep };
 
         SW_DECLARE_STATE_IO();
 
@@ -431,7 +431,7 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     sw::Archive same( written.getData(), written.getSize() );
     sw::Archive body;
-    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::StateFormatDesc{ "TEST", kTwoSteps }, body ) );
+    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::StateFormatDesc{ "TEST", kArrTwoStep }, body ) );
     int32 value = 0;
     body >> value;
     SW_EXPECT_EQUAL( 42, value );
@@ -439,9 +439,9 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     sw::Archive readAsOld( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::StateFormatDesc{ "TEST", kOneSteps }, body ) ); // 새 판을 옛 판으로 읽지 않는다
+    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::StateFormatDesc{ "TEST", kArrOneStep }, body ) ); // 새 판을 옛 판으로 읽지 않는다
     sw::Archive otherTag( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::StateFormatDesc{ "OTHR", kTwoSteps }, body ) );
+    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::StateFormatDesc{ "OTHR", kArrTwoStep }, body ) );
 
     sw::Archive                              any( written.getData(), written.getSize() );
     const sw::optional<sw::StateIO::Section> section = sw::StateIO::readSection( any );
@@ -497,7 +497,7 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
 {
     StateIOTestState state;
     state._name    = sw::hashed_string( "hero" );
-    state._ids  = { 7u, 9u };
+    state._listID  = { 7u, 9u };
     state._level   = 3;
     state._bActive = SW_TRUE;
     state._type    = 1;
@@ -519,7 +519,7 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
     StateIOTestState restored;
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored._name == state._name );
-    SW_EXPECT_EQUAL( size_t{ 2 }, restored._ids.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, restored._listID.size() );
     SW_EXPECT_EQUAL( 3, restored._level );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( restored._type ) );
 }
@@ -577,7 +577,7 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
         SW_EXPECT_LOG( "FormatUpgrade.StepFailed" );
         sw::Archive reading( outer.getData(), outer.getSize() );
         sw::StateIO io( reading );
-        io.section( sw::StateFormatDesc{ "TEST", kOneSteps }, []( sw::StateIO& ) {} );
+        io.section( sw::StateFormatDesc{ "TEST", kArrOneStep }, []( sw::StateIO& ) {} );
         SW_EXPECT_FALSE( io.isOk() ); // 다른 판 — 올리는 단계가 실패했다
     }
     {
@@ -693,11 +693,11 @@ SW_TEST_CASE( StateIOTest, ListGrowsOnlyAsItReads )
     }
     sw::Archive        reading( archive.getData(), archive.getSize() );
     sw::StateIO        io( reading );
-    sw::vector<uint64> values;
-    io.list( values, 1, [&io]( uint64& value )
+    sw::vector<uint64> listValue;
+    io.list( listValue, 1, [&io]( uint64& value )
     { io.value( value ); } );
     SW_EXPECT_FALSE( io.isOk() );
-    SW_EXPECT_EQUAL( size_t{ 9 }, values.size() ); // 8 개를 읽고 아홉째에서 모자라 멈췄다
+    SW_EXPECT_EQUAL( size_t{ 9 }, listValue.size() ); // 8 개를 읽고 아홉째에서 모자라 멈췄다
 }
 
 /** @brief [StateIOTest] 크기를 적지 않은 목록은 기본값 원소를 써 본 크기로 개수를 거르고, 같은 칸으로 되읽는다 */
@@ -715,20 +715,20 @@ SW_TEST_CASE( StateIOTest, MeasuredListCountsBytesFromLayout )
     };
     SW_EXPECT_EQUAL( uint32{ 12 }, sw::StateIO::measureElementBytes<Entry>( element ) ); // id 8 + 빈 바이트의 길이 칸 4
 
-    sw::vector<Entry> writtenList{ Entry{ 7, { 1, 2, 3 } }, Entry{ 9, {} } };
+    sw::vector<Entry> listWritten{ Entry{ 7, { 1, 2, 3 } }, Entry{ 9, {} } };
     sw::Archive       archive;
     {
         sw::StateIO io( archive );
-        io.list( writtenList, element );
+        io.list( listWritten, element );
     }
     sw::Archive       reading( archive.getData(), archive.getSize() );
     sw::StateIO       io( reading );
-    sw::vector<Entry> reads;
-    io.list( reads, element );
+    sw::vector<Entry> listRead;
+    io.list( listRead, element );
     SW_REQUIRE_TRUE( io.isOk() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, reads.size() );
-    SW_EXPECT_EQUAL( uint64{ 7 }, reads[0]._id );
-    SW_EXPECT_EQUAL( size_t{ 3 }, reads[0]._bytes.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRead.size() );
+    SW_EXPECT_EQUAL( uint64{ 7 }, listRead[0]._id );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listRead[0]._bytes.size() );
 
     // 원소 12 바이트로 셈하면 남은 11 바이트에 하나도 담기지 않는다 — 할당 전에 거절한다
     sw::Archive crafted;
@@ -739,10 +739,10 @@ SW_TEST_CASE( StateIOTest, MeasuredListCountsBytesFromLayout )
     }
     sw::Archive       craftedReading( crafted.getData(), crafted.getSize() );
     sw::StateIO       craftedIO( craftedReading );
-    sw::vector<Entry> craftedList;
-    craftedIO.list( craftedList, element );
+    sw::vector<Entry> listCrafted;
+    craftedIO.list( listCrafted, element );
     SW_EXPECT_FALSE( craftedIO.isOk() );
-    SW_EXPECT_TRUE( craftedList.empty() );
+    SW_EXPECT_TRUE( listCrafted.empty() );
 }
 
 SW_TEST_FILE_END()

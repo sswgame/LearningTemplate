@@ -51,7 +51,7 @@ namespace sw
             /** @brief 장치 없이 한 번의 update 가 렌더할 최대 시간(초)입니다. 멈춘 프레임 뒤에 몇 분을 몰아서 렌더하지 않게 합니다. */
             static constexpr float64 kMaxOfflineSecondsPerUpdate = 0.25;
             /** @brief 스피커 모드의 설정 값입니다(이름 → 값 — 열거자 순서와 묶이지 않는다). */
-            static constexpr NamedValue<AudioSpeakerMode> kSpeakerModes[] = {
+            static constexpr NamedValue<AudioSpeakerMode> kArrSpeakerMode[] = {
                 {      "auto",       AudioSpeakerMode::Auto},
                 {    "stereo",     AudioSpeakerMode::Stereo},
                 {"surround51", AudioSpeakerMode::Surround51},
@@ -111,12 +111,12 @@ namespace sw
                 return AudioSubsystem::tryParseSpeakerMode( value, mode );
             }
 
-            static void registerUserSettingsHandlers( UserSettingsHandlerRegistry& registry, vector<Subscription>& outRegistrations )
+            static void registerUserSettingsHandlers( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration )
             {
-                outRegistrations.push_back( registry.registerHandler( "audio.busVolume", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applyBusVolume ) ) );
-                outRegistrations.push_back( registry.registerHandler( "audio.mute", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applyMute ) ) );
-                outRegistrations.push_back( registry.registerHandler( "audio.speakerMode", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applySpeakerMode ),
-                                                                      SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &AudioSubsystemInternal::isSpeakerModeName ) ) );
+                outListRegistration.push_back( registry.registerHandler( "audio.busVolume", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applyBusVolume ) ) );
+                outListRegistration.push_back( registry.registerHandler( "audio.mute", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applyMute ) ) );
+                outListRegistration.push_back( registry.registerHandler( "audio.speakerMode", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applySpeakerMode ),
+                                                                         SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &AudioSubsystemInternal::isSpeakerModeName ) ) );
             }
         };
     } // namespace
@@ -151,8 +151,8 @@ namespace sw
         , _pOutputDevice{ pCreateDevice != nullptr ? pCreateDevice( *this ) : nullptr }
         , _soundPlayer{ *this }
         , _engineAudio{ *this }
-        , _busVolumes{ AudioBusVolume{ hashed_string( AudioMixerDef::kBusMaster ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusMusic ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusSFX ), 1.0f } },
-        _offlineBlocks{},
+        , _listBusVolume{ AudioBusVolume{ hashed_string( AudioMixerDef::kBusMaster ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusMusic ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusSFX ), 1.0f } },
+        _listOfflineBlock{},
         _musicPath{},
         _mixerPath{},
         _musicPlayingID{ 0 },
@@ -243,7 +243,7 @@ namespace sw
         // 설정 메뉴가 엔진보다 먼저 볼륨을 넣었을 수 있다. 가지고 있던 값을 다시 적용한다.
         applySettingsMix( false );
 
-        _offlineBlocks.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
             discardDevice();
@@ -254,7 +254,7 @@ namespace sw
 
     bool AudioSubsystem::tryParseSpeakerMode( string_view text, AudioSpeakerMode& outMode )
     {
-        return NamedValue<AudioSpeakerMode>::tryGet( AudioSubsystemInternal::kSpeakerModes, text, outMode );
+        return NamedValue<AudioSpeakerMode>::tryGet( AudioSubsystemInternal::kArrSpeakerMode, text, outMode );
     }
 
     bool AudioSubsystem::tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout )
@@ -371,7 +371,7 @@ namespace sw
         // 리스너(덤프 파일)는 채널 수가 하나다. 옛 레이아웃의 스트림을 먼저 끝낸다.
         AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
         const bool bChanged = _pEngine->setChannelLayout( layout );
-        _offlineBlocks.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
         return bChanged;
     }
 
@@ -480,10 +480,10 @@ namespace sw
         const AudioChannelLayout layout    = _pEngine->getChannelLayout();
         while ( _offlineFrameDebt >= static_cast<float64>( AudioBlockView::kBlockFrameCount ) )
         {
-            _pEngine->render( _offlineBlocks.data(), AudioBlockView::kBlockFrameCount );
+            _pEngine->render( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount );
             _offlineFrameDebt -= static_cast<float64>( AudioBlockView::kBlockFrameCount );
             if ( bListened )
-                AudioRenderListenerRegistry::notifyRenderedBlock( _offlineBlocks.data(), AudioBlockView::kBlockFrameCount, layout );
+                AudioRenderListenerRegistry::notifyRenderedBlock( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount, layout );
         }
         _pEngine->flushCommands(); // 방금 이 스레드가 렌더하며 적용한 명령의 반납 객체도 이 프레임에 놓는다
         retryOpenOutput( deltaSeconds );
@@ -580,7 +580,7 @@ namespace sw
         if ( bClearToolState )
             _pEngine->resetBusUserState();
         _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), _bMuted );
-        for ( const AudioBusVolume& busVolume : _busVolumes )
+        for ( const AudioBusVolume& busVolume : _listBusVolume )
         {
             _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
         }
@@ -650,16 +650,16 @@ namespace sw
     {
         const float32 clamped = MathUtil::clamp( volume, 0.0f, 1.0f );
         _pEngine->setBusUserVolume( bus, clamped );
-        AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _busVolumes, bus );
+        AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _listBusVolume, bus );
         if ( pBusVolume != nullptr )
             pBusVolume->_volume = clamped;
         else
-            _busVolumes.push_back( AudioBusVolume{ bus, clamped } );
+            _listBusVolume.push_back( AudioBusVolume{ bus, clamped } );
     }
 
     float32 AudioSubsystem::getBusVolume( const hashed_string& bus ) const
     {
-        const AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _busVolumes, bus );
+        const AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _listBusVolume, bus );
         return pBusVolume != nullptr ? pBusVolume->_volume : 1.0f;
     }
 
@@ -672,14 +672,14 @@ namespace sw
     span<const utf8* const> AudioSubsystem::getSubsystemDependencies() const
     {
         // 다시 열기 간격을 엔진 설정에서 읽고, 믹서 그래프를 엔진 기본 에셋 표의 경로로 읽는다(표는 에셋 매니저가 마운트한 뒤에 선다).
-        static constexpr const utf8* kDependencies[] = { TaskSubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     span<const utf8* const> AudioSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kDependentArray[] = { SceneSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
-        return kDependentArray;
+        static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        return kArrDependent;
     }
 
     bool AudioSubsystem::isDataFile( string_view assetPath ) const

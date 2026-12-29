@@ -2,12 +2,12 @@
 	<PrefabOverrides>
 		<Override key="#63e709ac676dd304">
 			<RigidBodyComponent>
-				<_shapes>
+				<_listShape>
 					<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,3,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-						<_points />
-						<_indices />
+						<_listPoint />
+						<_listIndex />
 					</PhysicsShapeDesc3D>
-				</_shapes>
+				</_listShape>
 			</RigidBodyComponent>
 		</Override>
 		<Override key="#88f2dfc66597fcc0">

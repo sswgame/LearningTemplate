@@ -32,9 +32,9 @@ namespace
 {
     struct PrefabSpawnTemplateTestUtil
     {
-        static constexpr const utf8* kPrefab = "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_components>"
+        static constexpr const utf8* kPrefab = "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_listComponent>"
                                                "<SceneComponent _componentName=\"Root\" _bActive=\"true\" _localScale=\"2,2,2\" _localPosition=\"1,2,3\" />"
-                                               "</_components></GameObject></Prefab>";
+                                               "</_listComponent></GameObject></Prefab>";
 
         /** @brief 비교용 글입니다 — 같은 저작 문맥으로 씁니다. 저장하지 못하면 케이스를 실패로 적고 빈 글입니다(빈 글끼리 같다고 통과하지 않게 실패가 먼저 남는다). */
         static string saveState( const GameObject* pObject )
@@ -49,8 +49,8 @@ namespace
         static string makePrefab( const utf8* pName, const utf8* pPosition, string_view nested = {} )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components>"
-                                  "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" _localPosition=\"%#\" /></_components></GameObject>%#</Prefab>",
+            builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>"
+                                  "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" _localPosition=\"%#\" /></_listComponent></GameObject>%#</Prefab>",
                                   pName, pName, pPosition, nested );
             return builder.toString();
         }
@@ -337,8 +337,8 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToGameObject )
     const test::ScopedScratchDomain domain;
     const string                    wheelID = test::ScopedScratchDomain::makeID( "wheel.prefab.xml" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "wheel.prefab.xml" ),
-                                          "<Prefab formatVersion=\"0\" name=\"Wheel\"><GameObject _schemaVersion=\"0\" _name=\"Wheel\" _bActive=\"true\"><_components>"
-                                          "<SceneComponent _localID=\"1\" /><HandleHolderTestComponent _localID=\"2\" /></_components></GameObject></Prefab>" )
+                                          "<Prefab formatVersion=\"0\" name=\"Wheel\"><GameObject _schemaVersion=\"0\" _name=\"Wheel\" _bActive=\"true\"><_listComponent>"
+                                          "<SceneComponent _localID=\"1\" /><HandleHolderTestComponent _localID=\"2\" /></_listComponent></GameObject></Prefab>" )
                          .has_value() );
     StringBuilder<constant::buffer::kMax256> wheelNode;
     wheelNode.appendFormat( "<PrefabInstance name=\"Wheel\" prefab=\"%#\" localID=\"#0000000000000001\" />", wheelID );
@@ -357,13 +357,13 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToGameObject )
     SW_REQUIRE_TRUE( pWheel != nullptr && pWheel->getComponent<HandleHolderTestComponent>() != nullptr );
     pWheel->getComponent<HandleHolderTestComponent>()->_target = TComponentHandle<HandleTargetTestComponent>{ pTarget };
 
-    vector<PrefabPartOverride> parts;
-    SW_REQUIRE_TRUE( cache.collectPartOverrides( *pRoot, *pCart, nullptr, parts ) );
-    SW_EXPECT_TRUE( parts.empty() ); // 프리팹에는 바깥이 없다
-    ObjectSavedIDMap savedIDMap;
-    savedIDMap.emplace( pTargetObject->getObjectID(), kTargetFileID ^ kIDScope );
-    SW_REQUIRE_TRUE( cache.collectPartOverrides( *pRoot, *pCart, &savedIDMap, parts ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, parts.size() );
+    vector<PrefabPartOverride> listPart;
+    SW_REQUIRE_TRUE( cache.collectPartOverrides( *pRoot, *pCart, nullptr, listPart ) );
+    SW_EXPECT_TRUE( listPart.empty() ); // 프리팹에는 바깥이 없다
+    ObjectSavedIDMap mapSavedID;
+    mapSavedID.emplace( pTargetObject->getObjectID(), kTargetFileID ^ kIDScope );
+    SW_REQUIRE_TRUE( cache.collectPartOverrides( *pRoot, *pCart, &mapSavedID, listPart ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPart.size() );
 
     // 다시 열기: 대상은 같은 상태(같은 컴포넌트 지역 id)로 다른 매니저에 서고 배치가 파일 id 로 안다.
     GameObjectManager opened;
@@ -374,7 +374,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToGameObject )
     SW_REQUIRE_TRUE( batch.finish() );
     GameObject* pOpenedRoot = opened.createGameObject( hashed_string( "Cart" ) );
     SW_REQUIRE_NOT_NULL( pOpenedRoot->addComponent<SceneComponent>() );
-    const NestedSpawnResult spawned = cache.spawnNestedInstances( pOpenedRoot, *pCart, parts, &batch, kIDScope );
+    const NestedSpawnResult spawned = cache.spawnNestedInstances( pOpenedRoot, *pCart, listPart, &batch, kIDScope );
     SW_EXPECT_EQUAL( 1u, spawned._createdCount );
     SW_EXPECT_TRUE( spawned.isComplete() );
     const GameObject* pOpenedWheel = opened.findGameObjectByName( hashed_string( "Wheel" ) );

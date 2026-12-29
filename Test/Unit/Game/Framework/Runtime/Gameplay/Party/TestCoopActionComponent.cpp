@@ -22,7 +22,7 @@ namespace
     /** @brief 자리 둘(원점 · x 3)인 성소와 그 위에 선 폰 둘입니다. */
     struct CoopFixture
     {
-        static constexpr const utf8* kRoleField   = "_roles";
+        static constexpr const utf8* kRoleField   = "_listRole";
         static constexpr const utf8* kButtonField = "_button";
 
         GameObjectManager        _manager;

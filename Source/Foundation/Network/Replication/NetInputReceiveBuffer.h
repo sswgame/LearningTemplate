@@ -16,7 +16,7 @@
  *     (void)window.tryAppend( tick, input.data(), static_cast<int32>( input.size() ) );
  *     window.acknowledge( ackFromPeer );                   // 상대 메시지에서 꺼낸 "빈틈없이 받은 다음 틱"
  *     for ( int32 index = 0; index < window.getPendingCount(); ++index ) // 예산이 모자라면 앞에서부터 들어가는 만큼만
- *         body._inputs.push_back( window.getEntry( window.getFirstPendingTick() + index )._bytes );
+ *         body._listInput.push_back( window.getEntry( window.getFirstPendingTick() + index )._bytes );
  *     // 받는 쪽
  *     for ( each input ) (void)buffer.store( body._firstTick + index, input.data(), size ); // 창 밖 · 이미 받은 틱은 버린다
  *     reply._firstMissingInputTick = buffer.getFirstMissingTick();                          // 확인
@@ -100,7 +100,7 @@ namespace sw
         const NetInputEntry& getEntry( uint32 tick ) const;
 
     private:
-        KeyedRingBuffer<NetInputEntry> _entries; ///< 틱으로 찾는 링 버퍼. 보관 중인 틱 [_oldestTick, _latestTick] 은 항상 들어 있다.
+        KeyedRingBuffer<NetInputEntry> _listEntry; ///< 틱으로 찾는 링 버퍼. 보관 중인 틱 [_oldestTick, _latestTick] 은 항상 들어 있다.
         NetInputFormat                 _format;
         uint32                         _oldestTick; ///< 보관 중인 가장 오래된 틱(그 앞은 덮였거나 틱이 건너뛰었다).
         uint32                         _latestTick;
@@ -154,7 +154,7 @@ namespace sw
         void advanceFirstMissingTick();
 
     private:
-        KeyedRingBuffer<NetInputEntry> _entries; ///< 틱으로 찾는 링 버퍼. 받는 창이 링 크기를 넘지 않으므로 창 안의 틱끼리 덮어쓰지 않는다.
+        KeyedRingBuffer<NetInputEntry> _listEntry; ///< 틱으로 찾는 링 버퍼. 받는 창이 링 크기를 넘지 않으므로 창 안의 틱끼리 덮어쓰지 않는다.
         NetInputFormat                 _format;
         uint32                         _windowFirst;
 

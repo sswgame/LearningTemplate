@@ -32,16 +32,16 @@ namespace sw
         FatalFormat::reportFatalError( "Online protocol entry could not be registered (missing name)" );
     }
 
-    uint64 OnlineProtocolEntry::computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames )
+    uint64 OnlineProtocolEntry::computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName )
     {
         // 이름 사이와 두 목록 사이에 구분자를 두어 ("ab", "c") 와 ("a", "bc"), 메서드 끝과 알림 처음이 섞이지 않게 한다
         StringBuilder<constant::buffer::kMax2048> canonical;
-        for ( const string& name : methodNames )
+        for ( const string& name : listMethodName )
         {
             canonical.appendFormat( "%#,", name );
         }
         canonical.append( ';' );
-        for ( const string& name : pushNames )
+        for ( const string& name : listPushName )
         {
             canonical.appendFormat( "%#,", name );
         }

@@ -96,7 +96,7 @@ namespace sw
         using Shapes = SurfaceStampDefInternal;
 
         /** @brief 모양의 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
-        constexpr EnumArray<SurfaceStampShape, SurfaceStampShapeInfo> kShapeInfos = EnumArray<SurfaceStampShape, SurfaceStampShapeInfo>::makeKeyed( {
+        constexpr EnumArray<SurfaceStampShape, SurfaceStampShapeInfo> kArrShapeInfo = EnumArray<SurfaceStampShape, SurfaceStampShapeInfo>::makeKeyed( {
             { SurfaceStampShape::Print,    { &Shapes::computePrintHeight, &Shapes::computePrintRadius, true }},
             { SurfaceStampShape::Trail,    { &Shapes::computeTrailHeight, &Shapes::computeTrailRadius, true }},
             {SurfaceStampShape::Funnel, { &Shapes::computeFunnelHeight, &Shapes::computeFunnelRadius, false }},
@@ -108,7 +108,7 @@ namespace sw
         if ( isSet() == false )
             return true;
         bool       bOk            = true;
-        const bool bLengthMissing = kShapeInfos[_shape]._bUsesSizeLength && _size._y <= 0.0f;
+        const bool bLengthMissing = kArrShapeInfo[_shape]._bUsesSizeLength && _size._y <= 0.0f;
         if ( _size._x <= 0.0f || bLengthMissing )
         {
             SW_LOG_ERROR_ID( "Surface.StampSizeMissing", "%#: stamp of '%#' sinks or raises the ground but has no _size", path, owner );
@@ -138,9 +138,9 @@ namespace sw
 
     float32 SurfaceStampDef::computeHeight( float32 right, float32 forward, float32 length, float32 phase ) const
     {
-        return kShapeInfos[_shape]._pComputeHeight( *this, right, forward, length, phase );
+        return kArrShapeInfo[_shape]._pComputeHeight( *this, right, forward, length, phase );
     }
 
     float32 SurfaceStampDef::computeInfluenceRadius( float32 length ) const
-    { return kShapeInfos[_shape]._pComputeInfluenceRadius( *this, length ); }
+    { return kArrShapeInfo[_shape]._pComputeInfluenceRadius( *this, length ); }
 } // namespace sw

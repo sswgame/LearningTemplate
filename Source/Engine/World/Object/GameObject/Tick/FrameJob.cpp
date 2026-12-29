@@ -61,15 +61,15 @@ namespace sw
     struct FrameJob::State
     {
         TaskGroupHandle                  _taskGroup{};
-        vector<unique_ptr<LaunchedBody>> _bodies{};       ///< 본문 칸. 프레임마다 다시 쓴다(칸은 놓지 않는다)
+        vector<unique_ptr<LaunchedBody>> _listBody{};     ///< 본문 칸. 프레임마다 다시 쓴다(칸은 놓지 않는다)
         uint32                           _bodyCount{ 0 }; ///< 앞에서부터 쓰는 중인 칸 수
 
         /** @brief 다음 칸에 본문을 담습니다. 기다리면 모두 비운다(`clearBodies`). */
         const LaunchedBody& addBody( const LaunchedBody& body )
         {
-            if ( _bodyCount == _bodies.size() )
-                _bodies.push_back( make_unique<LaunchedBody>() );
-            LaunchedBody& slot = *_bodies[_bodyCount++];
+            if ( _bodyCount == _listBody.size() )
+                _listBody.push_back( make_unique<LaunchedBody>() );
+            LaunchedBody& slot = *_listBody[_bodyCount++];
             slot               = body;
             return slot;
         }
@@ -78,7 +78,7 @@ namespace sw
         {
             for ( uint32 index = 0; index < _bodyCount; ++index )
             {
-                *_bodies[index] = LaunchedBody{};
+                *_listBody[index] = LaunchedBody{};
             }
             _bodyCount = 0;
         }

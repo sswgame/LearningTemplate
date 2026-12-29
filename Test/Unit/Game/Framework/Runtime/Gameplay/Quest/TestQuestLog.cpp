@@ -140,10 +140,10 @@ SW_TEST_CASE_F( QuestLogTest, StartRules )
     (void)_log.notify( "Work", "field" );
     SW_EXPECT_EQUAL( 2, _log.findProgress( "daily" )->_completedCount );
 
-    vector<hashed_string> activeList;
-    _log.collectActive( activeList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), activeList.size() );
-    SW_EXPECT_TRUE( activeList[0] == hashed_string( "wolves" ) );
+    vector<hashed_string> listActive;
+    _log.collectActive( listActive );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listActive.size() );
+    SW_EXPECT_TRUE( listActive[0] == hashed_string( "wolves" ) );
 }
 
 /** @brief [QuestLogTest] 목표: 맞는 종류 · 대상만 세고 목표 수를 넘지 않는다. 필수를 다 하면 선택 목표가 남아도 넘어간다. 0 이하를 알리면 아무 일도 없다 */
@@ -172,10 +172,10 @@ SW_TEST_CASE_F( QuestLogTest, NotifyCountSetsAbsolute )
 {
     SW_REQUIRE_TRUE( _log.start( "gather", 1 ) == QuestStartResult::Ok );
     SW_EXPECT_EQUAL( 1, _log.notifyCount( "Have", "herb", 2 ) );
-    SW_EXPECT_EQUAL( 2, _log.findProgress( "gather" )->_counts[0] );
+    SW_EXPECT_EQUAL( 2, _log.findProgress( "gather" )->_listCount[0] );
     SW_EXPECT_EQUAL( 0, _log.notifyCount( "Have", "herb", 2 ) );
     SW_EXPECT_EQUAL( 1, _log.notifyCount( "Have", "herb", -3 ) );
-    SW_EXPECT_EQUAL( 0, _log.findProgress( "gather" )->_counts[0] );
+    SW_EXPECT_EQUAL( 0, _log.findProgress( "gather" )->_listCount[0] );
     SW_EXPECT_EQUAL( 1, _log.notifyCount( "Have", "herb", 50 ) );
     SW_EXPECT_TRUE( _log.getStatus( "gather" ) == QuestStatus::Completed );
 }
@@ -365,7 +365,7 @@ SW_TEST_CASE_F( QuestLogTest, StateRoundTrips )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getStatus( "intro" ) == QuestStatus::Completed );
     SW_EXPECT_EQUAL( 1, restored.findProgress( "intro" )->_completedCount );
-    SW_EXPECT_EQUAL( 1, restored.findProgress( "wolves" )->_counts[0] );
+    SW_EXPECT_EQUAL( 1, restored.findProgress( "wolves" )->_listCount[0] );
     SW_EXPECT_NEAR( 2.0f, restored.findProgress( "timed" )->_stageTime, 1.0e-5f );
     SW_EXPECT_TRUE( restored.takeEvents().empty() );
 }
@@ -405,8 +405,8 @@ SW_TEST_CASE_F( QuestLogTest, SaveSurvivesChangedData )
     SW_EXPECT_TRUE( restored.getStatus( "intro" ) == QuestStatus::NotStarted ); // 지워졌다
     const QuestProgress* pWolves = restored.findProgress( "wolves" );
     SW_REQUIRE_TRUE( pWolves != nullptr );
-    SW_REQUIRE_EQUAL( size_t( 4 ), pWolves->_counts.size() );
-    SW_EXPECT_EQUAL( 1, pWolves->_counts[0] );
+    SW_REQUIRE_EQUAL( size_t( 4 ), pWolves->_listCount.size() );
+    SW_EXPECT_EQUAL( 1, pWolves->_listCount[0] );
     SW_EXPECT_EQUAL( 1, restored.notify( "Kill", "fox" ) ); // 저장본에 없던 네 번째 칸이다
     SW_EXPECT_TRUE( restored.getStatus( "gather" ) == QuestStatus::Failed );
     SW_EXPECT_TRUE( restored.evaluateStart( "gather", 1 ) == QuestStartResult::Ok );

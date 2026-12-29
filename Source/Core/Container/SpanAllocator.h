@@ -71,7 +71,7 @@ namespace sw
         /** @brief 내준 단위 수의 합을 반환합니다. 대기 중인 반납도 아직 내준 것으로 셉니다. */
         uint32 getAllocatedCount() const { return _allocatedCount; }
         /** @brief 대기 중인 반납 구간 수를 반환합니다. */
-        uint32 getDeferredSpanCount() const { return static_cast<uint32>( _deferredSpans.size() ); }
+        uint32 getDeferredSpanCount() const { return static_cast<uint32>( _listDeferredSpan.size() ); }
 
     private:
         /** @brief 빈 목록에 구간을 끼워 넣고 이웃과 합칩니다. 겹치면 단언하고 거절합니다. */
@@ -79,11 +79,11 @@ namespace sw
 
     private:
         /// @brief 빈 구간들입니다. 시작 오름차순이고 서로 겹치거나 맞닿지 않습니다.
-        vector<Span> _freeSpans;
+        vector<Span> _listFreeSpan;
         /// @brief 대기 중인 반납입니다. 키는 펜스 값이고, 넣은 순서대로 돌려받습니다(번호가 늘어나는 순서라고 가정하지 않습니다).
-        RetireList<Span> _deferredSpans;
+        RetireList<Span> _listDeferredSpan;
         /// @brief `retireDeferred` 가 꺼낸 구간을 담는 임시 목록입니다. 프레임마다 부르므로 용량을 남겨 할당을 되풀이하지 않습니다.
-        vector<Span> _readySpans;
+        vector<Span> _listReadySpan;
         uint32       _capacity;
         uint32       _allocatedCount;
     };

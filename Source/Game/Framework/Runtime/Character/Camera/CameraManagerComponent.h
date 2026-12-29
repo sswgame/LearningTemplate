@@ -100,7 +100,7 @@ namespace sw
         uint32            getLocalPlayerIndex() const { return _localPlayerIndex; }
 
         /** @brief 매니저의 켜진 카메라 중 역할이 @p role 인 것들입니다(등록 순서). 용도별 목록을 얻는 함수입니다. */
-        static void findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outCameras );
+        static void findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outListCamera );
         /** @brief 로컬 플레이어 @p playerIndex 의 매니저입니다. 없으면 nullptr 입니다. */
         static CameraManagerComponent* findForPlayer( const GameObjectManager& manager, uint32 playerIndex );
         /** @brief 어느 플레이어의 매니저든 @p object 를 뷰 타깃으로 보고 있으면 true 입니다. 화면 시점을 모는 디렉터가 Custom 카메라에 있을 때(뷰 타깃) 그것을 찾는 쪽(사진 모드)이 씁니다. */

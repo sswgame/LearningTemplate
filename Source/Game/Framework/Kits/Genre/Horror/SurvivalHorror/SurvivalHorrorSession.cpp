@@ -54,7 +54,7 @@ namespace sw
                 sanity._max                = rules._maxSanity;
                 sanity._rate               = rules._sanityRegen;
                 sanity._recoveryDelayUnits = rules._sanityRegenDelay.toSecondsFloat32();
-                sanity._stresses.push_back( darkness );
+                sanity._listStress.push_back( darkness );
                 return outCatalog.addNeed( sanity );
             }
 
@@ -68,52 +68,52 @@ namespace sw
                 return settings;
             }
 
-            static void serializeSet( StateIO& io, unordered_set<hashed_string>& nameSet )
+            static void serializeSet( StateIO& io, unordered_set<hashed_string>& uniqueName )
             {
-                vector<hashed_string> names( nameSet.begin(), nameSet.end() );
-                VectorUtil::sort( names, HashedStringLexicalLess{} );
-                uint32 nameCount = static_cast<uint32>( names.size() );
+                vector<hashed_string> listName( uniqueName.begin(), uniqueName.end() );
+                VectorUtil::sort( listName, HashedStringLexicalLess{} );
+                uint32 nameCount = static_cast<uint32>( listName.size() );
                 io.serializeCount( 4, nameCount );
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
-                    nameSet.clear();
+                    uniqueName.clear();
                 for ( uint32 index = 0; index < nameCount; ++index )
                 {
-                    hashed_string name = io.isWriting() ? names[index] : hashed_string{};
+                    hashed_string name = io.isWriting() ? listName[index] : hashed_string{};
                     io.value( name );
                     if ( io.isReading() == false )
                         continue;
-                    if ( io.isOk() == false || io.validate( nameSet.insert( name ).second ) == false )
+                    if ( io.isOk() == false || io.validate( uniqueName.insert( name ).second ) == false )
                         return;
                 }
             }
 
-            static void serializeMap( StateIO& io, unordered_map<hashed_string, int32>& nameToCount )
+            static void serializeMap( StateIO& io, unordered_map<hashed_string, int32>& mapNameToCount )
             {
-                vector<hashed_string> names;
-                names.reserve( nameToCount.size() );
-                for ( const auto& [name, count] : nameToCount )
+                vector<hashed_string> listName;
+                listName.reserve( mapNameToCount.size() );
+                for ( const auto& [name, count] : mapNameToCount )
                 {
-                    names.push_back( name );
+                    listName.push_back( name );
                 }
-                VectorUtil::sort( names, HashedStringLexicalLess{} );
-                uint32 nameCount = static_cast<uint32>( names.size() );
+                VectorUtil::sort( listName, HashedStringLexicalLess{} );
+                uint32 nameCount = static_cast<uint32>( listName.size() );
                 // 이름(4) + 수(4)
                 io.serializeCount( 8, nameCount );
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
-                    nameToCount.clear();
+                    mapNameToCount.clear();
                 for ( uint32 index = 0; index < nameCount; ++index )
                 {
-                    hashed_string name  = io.isWriting() ? names[index] : hashed_string{};
-                    int32         value = io.isWriting() ? nameToCount.find( name )->second : 0;
+                    hashed_string name  = io.isWriting() ? listName[index] : hashed_string{};
+                    int32         value = io.isWriting() ? mapNameToCount.find( name )->second : 0;
                     io.value( name );
                     io.value( value );
                     if ( io.isReading() == false )
                         continue;
-                    if ( io.isOk() == false || io.validate( nameToCount.emplace( name, value ).second ) == false )
+                    if ( io.isOk() == false || io.validate( mapNameToCount.emplace( name, value ).second ) == false )
                         return;
                 }
             }
@@ -121,11 +121,11 @@ namespace sw
     } // namespace
 
     SurvivalHorrorSession::SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox )
-        : _seenMonsterSet{}
-        , _readDocumentSet{}
-        , _solvedPuzzleSet{}
-        , _dialAttemptMap{}
-        , _sequences{}
+        : _uniqueSeenMonster{}
+        , _uniqueReadDocument{}
+        , _uniqueSolvedPuzzle{}
+        , _mapDialAttempt{}
+        , _listSequence{}
         , _eventBuffer{}
         , _pCatalog{ &catalog }
         , _pInventory{ &inventory }
@@ -159,11 +159,11 @@ namespace sw
         // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
         const GimmickNodeRegistry& registry = GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
         const hashed_string        orderType( "Sequence" );
-        vector<SequenceState>      sequences( catalog.getSequenceDefs().size() );
-        for ( size_t index = 0; index < sequences.size(); ++index )
+        vector<SequenceState>      listSequence( catalog.getSequenceDefs().size() );
+        for ( size_t index = 0; index < listSequence.size(); ++index )
         {
             const GimmickDef& def     = catalog.getSequenceDefs()[index]._circuit;
-            SequenceState&    runtime = sequences[index];
+            SequenceState&    runtime = listSequence[index];
             ValidationContext context( def.describeSource() );
             if ( runtime._circuit.populate( def, registry, context ) == false )
             {
@@ -185,21 +185,21 @@ namespace sw
             }
             runtime._donePort                             = *donePort;
             runtime._stepPort                             = *stepPort;
-            optional<vector<GimmickFlagBinding>> flagList = GimmickFlagBinding::collect( runtime._circuit, context );
-            if ( flagList.has_value() == false )
+            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit, context );
+            if ( listFlag.has_value() == false )
             {
                 (void)context.report(); // 까닭은 collect 가 노드마다 적었다
                 return nullopt;
             }
-            runtime._flags = std::move( *flagList );
+            runtime._listFlag = std::move( *listFlag );
         }
         SurvivalHorrorSession session{ catalog, areaGraph, flags, inventory, itemBox };
         session._needCatalog = std::move( needCatalog );
         session._needs.reset( session._needCatalog );
-        session._battery     = battery;
-        session._sequences   = std::move( sequences );
-        session._health      = rules._maxHealth;
-        session._currentArea = startArea;
+        session._battery      = battery;
+        session._listSequence = std::move( listSequence );
+        session._health       = rules._maxHealth;
+        session._currentArea  = startArea;
         if ( startArea.empty() == false )
             (void)areaGraph.enterArea( startArea );
         return optional<SurvivalHorrorSession>{ std::move( session ) };
@@ -287,10 +287,10 @@ namespace sw
         ScopedRollback<GridInventory> rollback{ *_pInventory };
         (void)_pInventory->takeFromInstance( firstInstanceID, 1 );
         (void)_pInventory->takeFromInstance( secondInstanceID, 1 );
-        vector<hashed_string> outputs;
-        pRecipe->_outputs.getItemIDs( outputs );
+        vector<hashed_string> listOutput;
+        pRecipe->_outputs.getItemIDs( listOutput );
         bool bAllFit = true;
-        for ( const hashed_string& outputID : outputs )
+        for ( const hashed_string& outputID : listOutput )
         {
             const int32 wanted = pRecipe->_outputs.getItemCount( outputID );
             if ( _pInventory->addItem( outputID, wanted ) < wanted )
@@ -299,7 +299,7 @@ namespace sw
         if ( bAllFit == false )
             return false;
         rollback.commit();
-        for ( const hashed_string& outputID : outputs )
+        for ( const hashed_string& outputID : listOutput )
         {
             pushEvent( SurvivalHorrorEvent::Type::Combined, outputID, static_cast<float32>( pRecipe->_outputs.getItemCount( outputID ) ) );
         }
@@ -377,7 +377,7 @@ namespace sw
         const SurvivalHorrorMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         if ( pMonster == nullptr )
             return 0.0f;
-        const bool    bFirstSight = _seenMonsterSet.insert( monsterID ).second;
+        const bool    bFirstSight = _uniqueSeenMonster.insert( monsterID ).second;
         const float32 loss        = bFirstSight ? pMonster->_sanityLoss : pMonster->_sanityLoss * _pCatalog->getRules()._repeatSightingScale;
         const float32 before      = getSanity();
         loseSanity( loss, monsterID );
@@ -416,7 +416,7 @@ namespace sw
         const LockDef* pLock = _pCatalog->findLock( lockID );
         if ( pLock == nullptr || pLock->needsKey() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
-        if ( _solvedPuzzleSet.count( lockID ) > 0 )
+        if ( _uniqueSolvedPuzzle.count( lockID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
         if ( pLock->isConditionMet( *_pFlags ) == false )
             return SurvivalHorrorPuzzleResult::ConditionNotMet;
@@ -429,23 +429,23 @@ namespace sw
         return SurvivalHorrorPuzzleResult::Solved;
     }
 
-    SurvivalHorrorPuzzleResult SurvivalHorrorSession::enterDialCode( const hashed_string& lockID, const vector<int32>& digits )
+    SurvivalHorrorPuzzleResult SurvivalHorrorSession::enterDialCode( const hashed_string& lockID, const vector<int32>& listDigit )
     {
         const LockDef* pLock = _pCatalog->findLock( lockID );
         if ( pLock == nullptr || pLock->isDial() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
-        if ( _solvedPuzzleSet.count( lockID ) > 0 )
+        if ( _uniqueSolvedPuzzle.count( lockID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
         if ( pLock->isConditionMet( *_pFlags ) == false )
             return SurvivalHorrorPuzzleResult::ConditionNotMet;
         // 틀렸을 때만 칸을 만든다 — 시도하지 않은 자물쇠와 맞힌 자물쇠의 바이트가 같아야 한다.
-        const auto  attemptIter = _dialAttemptMap.find( lockID );
-        const int32 wrongCount  = attemptIter != _dialAttemptMap.end() ? attemptIter->second : 0;
+        const auto  attemptIter = _mapDialAttempt.find( lockID );
+        const int32 wrongCount  = attemptIter != _mapDialAttempt.end() ? attemptIter->second : 0;
         if ( pLock->_maxAttempts > 0 && wrongCount >= pLock->_maxAttempts )
             return SurvivalHorrorPuzzleResult::LockedOut;
-        if ( digits != pLock->_digits )
+        if ( listDigit != pLock->_listDigit )
         {
-            _dialAttemptMap[lockID] = wrongCount + 1;
+            _mapDialAttempt[lockID] = wrongCount + 1;
             return pLock->_maxAttempts > 0 && wrongCount + 1 >= pLock->_maxAttempts ? SurvivalHorrorPuzzleResult::LockedOut : SurvivalHorrorPuzzleResult::Wrong;
         }
         (void)markSolved( lockID, pLock->_flag );
@@ -458,12 +458,12 @@ namespace sw
         const optional<int32> index = _pCatalog->findSequenceIndex( puzzleID );
         if ( index.has_value() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
-        SequenceState&        runtime = _sequences[static_cast<size_t>( *index )];
+        SequenceState&        runtime = _listSequence[static_cast<size_t>( *index )];
         Gimmick&              circuit = runtime._circuit;
         const optional<int32> button  = circuit.findNode( step );
         if ( button.has_value() == false || circuit.getType( *button )._category != GimmickNodeCategory::Trigger )
             return SurvivalHorrorPuzzleResult::Unknown;
-        if ( _solvedPuzzleSet.count( puzzleID ) > 0 )
+        if ( _uniqueSolvedPuzzle.count( puzzleID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
         // 이벤트 구동 평가다. 누름 하나가 스텝 하나라 결과를 입력 직후 읽는다(언리얼 Blueprint 이벤트 · 소스 엔진 logic_case 의 InValue 자리).
         // 이어서 충격이 빠진 스텝을 한 번 더 돌려 OnUsed 를 내린다. 그래야 같은 버튼을 다시 눌러도 오름으로 잡힌다(PLC 의 한 주사 펄스).
@@ -476,7 +476,7 @@ namespace sw
         const bool bWrong = bDone == false && bStep == false;
         if ( bWrong )
             circuit.resetToInitial();
-        for ( const GimmickFlagBinding& binding : runtime._flags )
+        for ( const GimmickFlagBinding& binding : runtime._listFlag )
         {
             (void)binding.apply( circuit, *_pFlags );
         }
@@ -495,39 +495,39 @@ namespace sw
     const Gimmick* SurvivalHorrorSession::findSequenceCircuit( const hashed_string& puzzleID ) const
     {
         const optional<int32> index = _pCatalog->findSequenceIndex( puzzleID );
-        return index.has_value() && static_cast<size_t>( *index ) < _sequences.size() ? &_sequences[static_cast<size_t>( *index )]._circuit : nullptr;
+        return index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ? &_listSequence[static_cast<size_t>( *index )]._circuit : nullptr;
     }
 
     void SurvivalHorrorSession::serializeSequenceStates( StateIO& io )
     {
-        uint32 sequenceCount = static_cast<uint32>( _sequences.size() );
+        uint32 sequenceCount = static_cast<uint32>( _listSequence.size() );
         io.serializeCount( SurvivalHorrorSessionInternal::kSequenceStateMinBytes, sequenceCount );
         if ( io.isOk() == false )
             return;
-        vector<uint8> reads;
+        vector<uint8> listRead;
         if ( io.isReading() )
         {
-            for ( SequenceState& runtime : _sequences )
+            for ( SequenceState& runtime : _listSequence )
             {
                 runtime._circuit.resetToInitial();
             }
-            reads.assign( _sequences.size(), SW_FALSE );
+            listRead.assign( _listSequence.size(), SW_FALSE );
         }
         for ( uint32 entry = 0; entry < sequenceCount; ++entry )
         {
             hashed_string puzzleID = io.isWriting() ? _pCatalog->getSequenceDefs()[entry]._id : hashed_string{};
             io.value( puzzleID );
             const optional<int32> index = io.isReading() ? _pCatalog->findSequenceIndex( puzzleID ) : optional<int32>{ static_cast<int32>( entry ) };
-            if ( io.validate( index.has_value() && static_cast<size_t>( *index ) < _sequences.size() ) == false )
+            if ( io.validate( index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ) == false )
                 return;
             const size_t slot = static_cast<size_t>( *index );
             if ( io.isReading() )
             {
-                if ( io.validate( reads[slot] == SW_FALSE ) == false )
+                if ( io.validate( listRead[slot] == SW_FALSE ) == false )
                     return;
-                reads[slot] = SW_TRUE;
+                listRead[slot] = SW_TRUE;
             }
-            io.value( _sequences[slot]._circuit ); // 노드 id 로 짝짓는다 — 종류가 바뀐 노드는 거절한다
+            io.value( _listSequence[slot]._circuit ); // 노드 id 로 짝짓는다 — 종류가 바뀐 노드는 거절한다
         }
     }
 
@@ -544,10 +544,10 @@ namespace sw
     bool SurvivalHorrorSession::readDocument( const hashed_string& documentID )
     {
         const SurvivalHorrorDocumentDef* pDocument = _pCatalog->findDocument( documentID );
-        if ( pDocument == nullptr || _readDocumentSet.insert( documentID ).second == false )
+        if ( pDocument == nullptr || _uniqueReadDocument.insert( documentID ).second == false )
             return false;
         pushEvent( SurvivalHorrorEvent::Type::DocumentRead, documentID );
-        for ( const hashed_string& clueID : pDocument->_clues )
+        for ( const hashed_string& clueID : pDocument->_listClue )
         {
             addClue( clueID );
         }
@@ -585,9 +585,9 @@ namespace sw
         const SurvivalHorrorDeductionDef* pDeduction = _pCatalog->findDeduction( deductionID );
         if ( pDeduction == nullptr )
             return SurvivalHorrorPuzzleResult::Unknown;
-        if ( _solvedPuzzleSet.count( deductionID ) > 0 )
+        if ( _uniqueSolvedPuzzle.count( deductionID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
-        const ClueAnswerResult answerResult = _clueBoard.evaluate( pDeduction->_requiredLinks, pDeduction->_answer, answer );
+        const ClueAnswerResult answerResult = _clueBoard.evaluate( pDeduction->_listRequiredLink, pDeduction->_answer, answer );
         if ( answerResult == ClueAnswerResult::MissingClue )
             return SurvivalHorrorPuzzleResult::MissingItem;
         if ( answerResult == ClueAnswerResult::Wrong )
@@ -604,19 +604,19 @@ namespace sw
         return SurvivalHorrorPuzzleResult::Solved;
     }
 
-    void SurvivalHorrorSession::pollEvents( vector<SurvivalHorrorEvent>& outEvents )
+    void SurvivalHorrorSession::pollEvents( vector<SurvivalHorrorEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void SurvivalHorrorSession::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 단서 보드 ·지금 구역 · 체력 · 저장 수 · 틀린 추리 수 · 손전등 · 환각 · 정신력 · 배터리
         // 리플렉션 밖 값: 해시 집합 · 맵(리플렉션 시퀀스가 아니다)과 순서 퍼즐 회로
-        SurvivalHorrorSessionInternal::serializeSet( io, _seenMonsterSet );
-        SurvivalHorrorSessionInternal::serializeSet( io, _readDocumentSet );
-        SurvivalHorrorSessionInternal::serializeSet( io, _solvedPuzzleSet );
-        SurvivalHorrorSessionInternal::serializeMap( io, _dialAttemptMap );
+        SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSeenMonster );
+        SurvivalHorrorSessionInternal::serializeSet( io, _uniqueReadDocument );
+        SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSolvedPuzzle );
+        SurvivalHorrorSessionInternal::serializeMap( io, _mapDialAttempt );
         serializeSequenceStates( io );
         if ( io.isReading() && io.isOk() )
         {
@@ -632,23 +632,23 @@ namespace sw
         const bool                 bCountsInvalid = _health < 0.0f || _health > rules._maxHealth || _saveCount < 0 || _wrongDeductionCount < 0 || bLimitedOver;
         if ( bCountsInvalid || _needs.isMatching( _needCatalog ) == false )
             return false;
-        for ( const hashed_string& monsterID : _seenMonsterSet )
+        for ( const hashed_string& monsterID : _uniqueSeenMonster )
         {
             if ( _pCatalog->findMonster( monsterID ) == nullptr )
                 return false;
         }
-        for ( const hashed_string& documentID : _readDocumentSet )
+        for ( const hashed_string& documentID : _uniqueReadDocument )
         {
             if ( _pCatalog->findDocument( documentID ) == nullptr )
                 return false;
         }
-        for ( const hashed_string& puzzleID : _solvedPuzzleSet )
+        for ( const hashed_string& puzzleID : _uniqueSolvedPuzzle )
         {
             const bool bKnownPuzzle = _pCatalog->findLock( puzzleID ) != nullptr || _pCatalog->findSequence( puzzleID ) != nullptr || _pCatalog->findDeduction( puzzleID ) != nullptr;
             if ( bKnownPuzzle == false )
                 return false;
         }
-        for ( const auto& [lockID, wrongCount] : _dialAttemptMap )
+        for ( const auto& [lockID, wrongCount] : _mapDialAttempt )
         {
             const LockDef* pLock           = _pCatalog->findLock( lockID );
             const bool     bInvalidAttempt = pLock == nullptr || pLock->isDial() == false || wrongCount < 0 || ( pLock->_maxAttempts > 0 && wrongCount > pLock->_maxAttempts );
@@ -683,6 +683,6 @@ namespace sw
     {
         if ( flag.isValid() )
             _pFlags->setFlag( flag, 1 );
-        return _solvedPuzzleSet.insert( puzzleID ).second;
+        return _uniqueSolvedPuzzle.insert( puzzleID ).second;
     }
 } // namespace sw

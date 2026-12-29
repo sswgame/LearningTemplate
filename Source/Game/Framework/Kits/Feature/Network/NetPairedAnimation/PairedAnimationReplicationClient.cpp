@@ -60,17 +60,17 @@ namespace sw
             ++_stats._rejectedCount;
             return PairedAnimationStartResult::AssetNotLoaded;
         }
-        if ( state._roleNetIDs.size() != def->getRoles().size() )
+        if ( state._listRoleNetID.size() != def->getRoles().size() )
         {
             SW_LOG_ERROR_ID( "PairedAnimationReplication.ReplicatedPairedAnimationSession4", "Replicated paired animation session %# rejected: %# roles received but '%#' has %#", state._snapshot._sessionID,
-                             static_cast<uint32>( state._roleNetIDs.size() ), state._assetPath.c_str(), static_cast<uint32>( def->getRoles().size() ) );
+                             static_cast<uint32>( state._listRoleNetID.size() ), state._assetPath.c_str(), static_cast<uint32>( def->getRoles().size() ) );
             ++_stats._rejectedCount;
             return PairedAnimationStartResult::InvalidSnapshot;
         }
-        vector<PairedAnimationBinding> bindings;
-        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( state._roleNetIDs.size() ); ++roleIndex )
+        vector<PairedAnimationBinding> listBinding;
+        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( state._listRoleNetID.size() ); ++roleIndex )
         {
-            const NetObjectID netID = state._roleNetIDs[roleIndex];
+            const NetObjectID netID = state._listRoleNetID[roleIndex];
             if ( netID == 0 )
                 continue; // 서버에서도 바인딩 없는 선택 역할
             const TComponentHandle<SkeletalAnimatorComponent> animator = findNetAnimator( *_pManager, netID );
@@ -81,14 +81,14 @@ namespace sw
                 ++_stats._rejectedCount;
                 return PairedAnimationStartResult::ParticipantMissing;
             }
-            bindings.push_back( PairedAnimationBinding{ def->getRoles()[roleIndex]._name, animator } );
+            listBinding.push_back( PairedAnimationBinding{ def->getRoles()[roleIndex]._name, animator } );
         }
 
         PairedAnimationSystem&        system   = PairedAnimationSystem::getOrCreate( *_pManager );
         const PairedAnimationSession* pPlaying = system.findSession( state._snapshot._sessionID );
         if ( pPlaying != nullptr && pPlaying->isPlaying() )
             system.abortSession( *_pManager, state._snapshot._sessionID ); // 서버 상태가 기준이다 — 보정 · 롤백은 옛 세션을 놓고 다시 받는다
-        const PairedAnimationStartResult result = system.restoreSession( *_pManager, def, bindings, state._snapshot );
+        const PairedAnimationStartResult result = system.restoreSession( *_pManager, def, listBinding, state._snapshot );
         if ( result == PairedAnimationStartResult::Started )
         {
             ++_stats._appliedCount;

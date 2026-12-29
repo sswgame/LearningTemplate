@@ -103,7 +103,7 @@ namespace sw
         string _name;
         /** @brief 구간 시작 기준 시각(초)의 알림이다. 스켈레탈 클립의 알림과 같은 의미이며, 길이가 0 보다 크면 구간 알림이다. 이름이 빈 알림은 읽을 때 버린다. */
         PROPERTY( Tooltip = "Notifies at times from the start of the range" )
-        vector<AnimationNotifyEvent> _notifies;
+        vector<AnimationNotifyEvent> _listNotify;
         PROPERTY( Tooltip = "First frame of the range" )
         int32 _firstFrame{ 0 };
         PROPERTY( Tooltip = "Frame count of the range" )
@@ -116,8 +116,8 @@ namespace sw
      * @class SpriteClipAsset
      * @brief `.sprite.xml` 하나입니다. 에디터(SpriteClipPanel)가 쓰고 런타임(SpriteComponent, SpriteAnimatorComponent)이 읽는 하나의 파서입니다.
      * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값은 오류). 키는 PROPERTY 이름이 기준이다
-     *          (`_atlasPath`, `_atlasPixelSize`, `_frames`, `_keys`, `_animations`). 적지 않은 칸은 구조체 초기값이다.
-     *          `_animations` 이 빈 클립은 프레임 전체가 이름 없는 애니메이션 하나다(`tryGetFrameRange`).
+     *          (`_atlasPath`, `_atlasPixelSize`, `_listFrame`, `_listKey`, `_listAnimation`). 적지 않은 칸은 구조체 초기값이다.
+     *          `_listAnimation` 이 빈 클립은 프레임 전체가 이름 없는 애니메이션 하나다(`tryGetFrameRange`).
      *          읽은 뒤 의미만 따로 본다: 프레임 밖 구간은 자르고 알리며, 이름이 비거나 길이가 0 인 구간과 이름이 빈 알림은 버린다.
      */
     REFLECT()
@@ -129,11 +129,11 @@ namespace sw
         /** @brief 스프라이트 클립 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".sprite.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SpriteClipAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "SpriteClipAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SpriteClipAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Atlas texture path" )
         AssetRef<Texture2D> _atlasPath;
@@ -141,12 +141,12 @@ namespace sw
         PROPERTY( Tooltip = "Atlas size in pixels (width, height); needed only by pixel borders, 0 is unknown" )
         float2 _atlasPixelSize{ 0.0f, 0.0f };
         PROPERTY( Tooltip = "Frames in play order" )
-        vector<SpriteClipFrame> _frames;
+        vector<SpriteClipFrame> _listFrame;
         PROPERTY( Tooltip = "Optional transform track keys" )
-        vector<SpriteClipKey> _keys;
+        vector<SpriteClipKey> _listKey;
         /** @brief 이름 붙은 구간입니다. 비어 있으면 프레임 전체가 이름 없는 애니메이션 하나입니다. */
         PROPERTY( Tooltip = "Named frame ranges (empty: the whole clip is one animation)" )
-        vector<SpriteClipAnimation> _animations;
+        vector<SpriteClipAnimation> _listAnimation;
 
         /** @brief 빈 클립을 만듭니다. */
         SpriteClipAsset();
@@ -167,7 +167,7 @@ namespace sw
         /** @brief 라이브러리에서 그림을 가져오는 프레임이 있으면 true 입니다. */
         [[nodiscard]] bool usesLibrary() const;
         /** @brief 프레임 수입니다. */
-        int32 getFrameCount() const { return static_cast<int32>( _frames.size() ); }
+        int32 getFrameCount() const { return static_cast<int32>( _listFrame.size() ); }
         /** @brief 프레임 하나입니다. 범위 밖이면 nullptr 입니다. */
         const SpriteClipFrame* findFrame( int32 frameIndex ) const;
         /** @brief 프레임을 보여 줄 시간(초)입니다. 프레임에 시간이 없거나(0 이하) 범위 밖이면 @p animatorFrameSeconds 입니다. */
@@ -183,7 +183,7 @@ namespace sw
         /** @brief 클립 타임라인에서 프레임 @p frameIndex 가 시작하는 시각(초)을 반환합니다. 앞 프레임들의 시간 합이며, 시간이 없는 프레임은 @p animatorFrameSeconds 로 셉니다. */
         float32 computeFrameStartSeconds( int32 frameIndex, float32 animatorFrameSeconds ) const;
         /** @brief 트랜스폼 키가 하나라도 있으면 true 입니다. */
-        bool hasTransformKeys() const { return _keys.empty() == false; }
+        bool hasTransformKeys() const { return _listKey.empty() == false; }
         /**
          * @brief 트랜스폼 트랙을 클립 시각 @p clipTime 에서 샘플해 @p outKey 에 채웁니다. 키가 없으면 false 를 반환합니다.
          * @details 두 키 사이는 선형 보간이고, 첫 키 앞과 마지막 키 뒤는 그 키의 값을 유지한다(유니티 커브의 Clamp). 키는 시간 순서가

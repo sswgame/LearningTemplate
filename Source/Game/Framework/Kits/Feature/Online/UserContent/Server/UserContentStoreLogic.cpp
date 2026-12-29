@@ -90,18 +90,18 @@ namespace sw
             }
 
             /** @brief 올린 계정 @p authorID 의 콘텐츠를 요청한 계정에게 숨기는지입니다. 자기 것은 숨기지 않는다. 제재를 읽지 못하면 그 결과이고, 부른 쪽이 거절한다. */
-            [[nodiscard]] static ServiceStoreResult readHidden( IServiceStoreConnection& connection, AccountID authorID, const UserContentCallInput& input, bool& bOutHidden )
+            [[nodiscard]] static ServiceStoreResult readHidden( IServiceStoreConnection& connection, AccountID authorID, const UserContentCallInput& input, bool& outbHidden )
             {
-                bOutHidden = false;
-                if ( authorID == input._accountID || input._hiddenAuthors.empty() )
+                outbHidden = false;
+                if ( authorID == input._accountID || input._listHiddenAuthor.empty() )
                     return ServiceStoreResult::Ok;
                 ServiceSanctionState     state;
                 const ServiceStoreResult result = ServiceSanctionStore::readState( connection, authorID, state );
                 if ( result != ServiceStoreResult::Ok )
                     return result;
-                for ( const ServiceSanctionType type : input._hiddenAuthors )
+                for ( const ServiceSanctionType type : input._listHiddenAuthor )
                 {
-                    bOutHidden = bOutHidden || ServiceSanctionStore::isActive( state, type, input._now );
+                    outbHidden = outbHidden || ServiceSanctionStore::isActive( state, type, input._now );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -121,13 +121,13 @@ namespace sw
                 const string                                       ownedPrefix = UserContentUploadKey::makePrefix( accountID );
                 while ( true )
                 {
-                    vector<ServiceRecord>    records;
+                    vector<ServiceRecord>    listRecord;
                     const ServiceStoreResult listed =
-                        ServiceRecordReader::readPage( connection, uploadTable, ownedPrefix, "", kDeletePageSize, SortOrder::Ascending, records )._result;
-                    if ( listed != ServiceStoreResult::Ok || records.empty() )
+                        ServiceRecordReader::readPage( connection, uploadTable, ownedPrefix, "", kDeletePageSize, SortOrder::Ascending, listRecord )._result;
+                    if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
                         return listed;
                     ServiceTransaction transaction;
-                    for ( const ServiceRecord& stored : records )
+                    for ( const ServiceRecord& stored : listRecord )
                     {
                         UserContentUploadRecord uploaded;
                         if ( uploadTable.decode( stored, uploaded ) == false )
@@ -208,11 +208,11 @@ namespace sw
                 return UserContentServiceResult::fail( OnlineError::kUnavailable );
 
             // 이 읽기가 시도의 커밋 조건이라 그사이 같은 계정의 다른 올리기가 끼면 충돌로 다시 센다
-            vector<ServiceRecord>   ownedList;
-            const ServiceRecordRead owned = ServiceRecordReader::readAll( attempt, getUploadTable(), ownedPrefix, maxOwned, maxOwned, SortOrder::Ascending, ownedList );
+            vector<ServiceRecord>   listOwned;
+            const ServiceRecordRead owned = ServiceRecordReader::readAll( attempt, getUploadTable(), ownedPrefix, maxOwned, maxOwned, SortOrder::Ascending, listOwned );
             if ( owned.isOk() == false )
                 return UserContentServiceResult::fail( OnlineError::kUnavailable );
-            if ( static_cast<int32>( ownedList.size() ) >= maxOwned )
+            if ( static_cast<int32>( listOwned.size() ) >= maxOwned )
                 return UserContentResult::QuotaReached;
 
             UserContentRecord record;
@@ -267,34 +267,34 @@ namespace sw
         // 쪽이 통째로 숨긴 콘텐츠면 다음 쪽으로 넘어간다. 상한까지 모두 숨긴 것이면 빈 목록과 커서를 주고 클라이언트가 이어 읽는다.
         // shortcut: 올린 계정마다 제재 레코드를 하나씩 읽는다(쪽마다 많아야 `kMaxListCount`), 목록 호출이 저장소 부하로 보이면 제재 버스를 듣는 캐시(`ServiceSanctionBus`)로 올린다
         const string                   typePrefix = UserContentKey::makePrefix( *type );
-        unordered_map<AccountID, bool> hiddenMap;
+        unordered_map<AccountID, bool> mapHidden;
         outReply._nextCursor = request._cursor;
         for ( int32 pageIndex = 0; pageIndex < Internal::kMaxListPageRead; ++pageIndex )
         {
             const string            cursor = outReply._nextCursor;
-            vector<ServiceRecord>   records;
-            const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getContentTable(), typePrefix, cursor, request._maxCount, SortOrder::Descending, records );
+            vector<ServiceRecord>   listRecord;
+            const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getContentTable(), typePrefix, cursor, request._maxCount, SortOrder::Descending, listRecord );
             if ( page.isOk() == false )
                 return UserContentServiceResult::fail( OnlineError::kUnavailable );
-            for ( const ServiceRecord& stored : records )
+            for ( const ServiceRecord& stored : listRecord )
             {
                 const optional<Internal::ParsedKey> parsed = Internal::parseKey( stored._key );
                 UserContentRecord                   record;
                 if ( parsed.has_value() == false || getContentTable().decode( stored, record ) == false )
                     return UserContentServiceResult::fail( OnlineError::kUnavailable ); // 깨진 머리를 건너뛰어 목록을 줄이지 않는다
-                auto hiddenIt = hiddenMap.find( record._authorID );
-                if ( hiddenIt == hiddenMap.end() )
+                auto hiddenIt = mapHidden.find( record._authorID );
+                if ( hiddenIt == mapHidden.end() )
                 {
                     bool bHidden = false;
                     if ( Internal::readHidden( connection, record._authorID, input, bHidden ) != ServiceStoreResult::Ok )
                         return UserContentServiceResult::fail( OnlineError::kUnavailable );
-                    hiddenIt = hiddenMap.emplace( record._authorID, bHidden ).first;
+                    hiddenIt = mapHidden.emplace( record._authorID, bHidden ).first;
                 }
                 if ( hiddenIt->second == false )
-                    Internal::fillView( stored._key, *parsed, record, input._accountID, outReply._contents.emplace_back() );
+                    Internal::fillView( stored._key, *parsed, record, input._accountID, outReply._listContent.emplace_back() );
             }
             outReply._nextCursor = page._nextCursor;
-            if ( outReply._contents.empty() == false || outReply._nextCursor.empty() )
+            if ( outReply._listContent.empty() == false || outReply._nextCursor.empty() )
                 break;
         }
         return UserContentResult::Ok;
@@ -376,7 +376,7 @@ namespace sw
             report._reporterID      = input._accountID;
             report._targetID        = record._authorID;
             report._created         = input._now;
-            ServiceReportLine& line = report._lines.emplace_back();
+            ServiceReportLine& line = report._listLine.emplace_back();
             line._senderName        = record._authorName;
             line._text              = request._contentKey;
             line._senderID          = record._authorID;

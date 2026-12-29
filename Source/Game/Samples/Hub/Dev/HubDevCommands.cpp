@@ -64,10 +64,10 @@ namespace sw
             }
 
             /** @brief 하나의 번호를 받는 행동 명령입니다. */
-            static DevCommandResult runIDCommand( const vector<string>& arguments, const utf8* pFunctionName )
+            static DevCommandResult runIDCommand( const vector<string>& listArgument, const utf8* pFunctionName )
             {
                 uint32 targetID = 0;
-                if ( parseID( arguments[0], targetID ) == false )
+                if ( parseID( listArgument[0], targetID ) == false )
                     return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
@@ -76,12 +76,12 @@ namespace sw
                 return DevCommandReply::okFormat( "hub: %# %# sent (call %#)", pFunctionName, targetID, sequence );
             }
 
-            static DevCommandResult runAttack( const vector<string>& arguments ) { return runIDCommand( arguments, "attackCreature" ); }
-            static DevCommandResult runGather( const vector<string>& arguments ) { return runIDCommand( arguments, "gatherHerb" ); }
-            static DevCommandResult runInvite( const vector<string>& arguments ) { return runIDCommand( arguments, "inviteToParty" ); }
-            static DevCommandResult runAccept( const vector<string>& arguments ) { return runIDCommand( arguments, "acceptPartyInvite" ); }
+            static DevCommandResult runAttack( const vector<string>& listArgument ) { return runIDCommand( listArgument, "attackCreature" ); }
+            static DevCommandResult runGather( const vector<string>& listArgument ) { return runIDCommand( listArgument, "gatherHerb" ); }
+            static DevCommandResult runInvite( const vector<string>& listArgument ) { return runIDCommand( listArgument, "inviteToParty" ); }
+            static DevCommandResult runAccept( const vector<string>& listArgument ) { return runIDCommand( listArgument, "acceptPartyInvite" ); }
 
-            static DevCommandResult runLeave( const vector<string>& /*arguments*/ )
+            static DevCommandResult runLeave( const vector<string>& /*listArgument*/ )
             {
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
@@ -90,10 +90,10 @@ namespace sw
             }
 
             /** @brief 파티 떠나기를 한 프레임에 여러 번 부릅니다 — 서버의 호출률 상한을 넘겨 본다(파티가 없으면 진행은 바뀌지 않는다). */
-            static DevCommandResult runFlood( const vector<string>& arguments )
+            static DevCommandResult runFlood( const vector<string>& listArgument )
             {
                 uint32 count = 0;
-                if ( parseID( arguments[0], count ) == false || count > kMaxFloodCount )
+                if ( parseID( listArgument[0], count ) == false || count > kMaxFloodCount )
                     return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
@@ -105,7 +105,7 @@ namespace sw
                 return DevCommandReply::okFormat( "hub: %# calls sent", count );
             }
 
-            static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
                 const HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
@@ -124,7 +124,7 @@ namespace sw
                 const MMONetObject* pNetObject = hub.getClient().isActive() ? hub.getClient().getView().findNetObject( HubSimulation::kPlacementIDBase ) : nullptr;
                 if ( pNetObject == nullptr || pNetObject->_typeID != HubNetTypeTable::get<HubCreatureNetType>() )
                     return false;
-                BitReader         reader( pNetObject->_states.data(), static_cast<int32>( pNetObject->_states.size() ) );
+                BitReader         reader( pNetObject->_listState.data(), static_cast<int32>( pNetObject->_listState.size() ) );
                 HubNetObjectState state;
                 if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
                     return false;
@@ -156,18 +156,18 @@ namespace sw
                 return pManager != nullptr ? HubCardTableComponent::findClientTable( *pManager ) : nullptr;
             }
 
-            static DevCommandResult runCards( const vector<string>& arguments )
+            static DevCommandResult runCards( const vector<string>& listArgument )
             {
-                const string& verb        = arguments[0];
+                const string& verb        = listArgument[0];
                 const bool    bJoin       = verb == "join";
                 const bool    bChoose     = verb == "choose";
                 const bool    bPlainVerb  = VectorUtil::contains( vector<string_view>{ "leave", "play", "draw", "auto" }, string_view( verb ) );
                 const bool    bKnownVerb  = bJoin || bChoose || bPlainVerb;
-                const bool    bWrongCount = bChoose ? arguments.size() != 2 : ( bPlainVerb && arguments.size() != 1 );
+                const bool    bWrongCount = bChoose ? listArgument.size() != 2 : ( bPlainVerb && listArgument.size() != 1 );
                 if ( bKnownVerb == false || bWrongCount )
                     return DevCommandFailure::invalidArguments();
                 // join 의 게임 종류는 열거자 이름 그대로다(없으면 셰딩 카드 게임).
-                const optional<HubCardGameType> type = bJoin && arguments.size() > 1 ? EnumNameCache::tryParseEnum<HubCardGameType>( arguments[1] ) : optional<HubCardGameType>( HubCardGameType::Shedding );
+                const optional<HubCardGameType> type = bJoin && listArgument.size() > 1 ? EnumNameCache::tryParseEnum<HubCardGameType>( listArgument[1] ) : optional<HubCardGameType>( HubCardGameType::Shedding );
                 if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();
@@ -177,7 +177,7 @@ namespace sw
                 if ( bJoin )
                     bSent = pTable->requestSeat( *type );
                 else if ( bChoose )
-                    bSent = pTable->requestChoice( hashed_string( arguments[1] ) );
+                    bSent = pTable->requestChoice( hashed_string( listArgument[1] ) );
                 else if ( verb == "leave" )
                     bSent = pTable->requestLeave();
                 else if ( verb == "auto" )

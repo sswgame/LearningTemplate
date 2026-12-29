@@ -62,6 +62,6 @@ namespace sw
     private:
         static constexpr size_t kMaxBuffers = 3;
 
-        vector<unique_ptr<WaylandShmBuffer>> _buffers;
+        vector<unique_ptr<WaylandShmBuffer>> _listBuffer;
     };
 } // namespace sw

@@ -73,21 +73,21 @@ namespace sw
         /** @brief 칸을 @p count 개 이상으로 늘립니다. 기록 밖에서만 부릅니다(기록 중에 늘리면 워커가 읽는 목록을 바꾼다). */
         void ensureCount( size_t count )
         {
-            while ( _slots.size() < count )
+            while ( _listSlot.size() < count )
             {
-                _slots.push_back( make_unique<FramePassContext>() );
+                _listSlot.push_back( make_unique<FramePassContext>() );
             }
         }
-        size_t size() const { return _slots.size(); }
+        size_t size() const { return _listSlot.size(); }
         /** @brief 칸 @p index 입니다. 목록은 읽기만 하므로 여러 워커가 서로 다른 칸을 함께 받아도 된다. */
         FramePassContext& getSlot( size_t index ) const
         {
-            SW_ASSERT( index < _slots.size() );
-            return *_slots[index];
+            SW_ASSERT( index < _listSlot.size() );
+            return *_listSlot[index];
         }
 
     private:
-        vector<unique_ptr<FramePassContext>> _slots;
+        vector<unique_ptr<FramePassContext>> _listSlot;
     };
 
     /**
@@ -133,7 +133,7 @@ namespace sw
          * @details 뷰 그래프 콜백은 이 객체의 `onGraphPassExecute` · `onGraphLevelPrologue`, 프레임 그래프 콜백은 `onFrameGraphPassExecute` 다.
          */
         [[nodiscard]] bool registerPassCallbacks();
-        /** @brief 프레임 패스의 실행(`_framePasses` 의 종류마다)입니다. 렌더러가 업로드 전에 묻는 값(`usesGPUGeneratedCommands` · 모프 풀 · VFX 입력)도 여기에 있다. */
+        /** @brief 프레임 패스의 실행(`_listFramePass` 의 종류마다)입니다. 렌더러가 업로드 전에 묻는 값(`usesGPUGeneratedCommands` · 모프 풀 · VFX 입력)도 여기에 있다. */
         FramePassRecorder&       getFramePassRecorder() { return _framePassRecorder; }
         const FramePassRecorder& getFramePassRecorder() const { return _framePassRecorder; }
         /** @brief 이번 프레임 한 뷰의 그림자 패스가 그리는 타일 수입니다(상수 버퍼 링 용량 산정). */
@@ -150,8 +150,8 @@ namespace sw
          */
         bool shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const;
         /**
-         * @brief 파이프라인 패스 번호 @p passIndex(`RenderPipelineDesc::_passes` 의 차례)가 이번 뷰에서 비활성이면 true 입니다(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스)
-         *        — 뷰 패스 고르기의 결과(`FrameViewTarget::_passDisabledList`)를 그대로 읽는다.
+         * @brief 파이프라인 패스 번호 @p passIndex(`RenderPipelineDesc::_listPass` 의 차례)가 이번 뷰에서 비활성이면 true 입니다(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스)
+         *        — 뷰 패스 고르기의 결과(`FrameViewTarget::_listPassDisabled`)를 그대로 읽는다.
          * @details 덧그리는 패스(SSR · 왜곡 누적 · 왜곡 적용)의 실행이 따로 판정하지 않는다 — 판정이 둘이면 고르기가 뺀 사본을 실행이 읽거나, 실행이 쉬는데 사본을 만든다.
          *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
          */
@@ -177,7 +177,7 @@ namespace sw
         [[nodiscard]] static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
         /**
          * @brief 역할 칸 @p role 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
-         * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_inputRoles` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
+         * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_listInputRole` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
          *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
          */
         [[nodiscard]] static optional<float4> computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height );
@@ -282,12 +282,12 @@ namespace sw
         /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
         struct BatchDrawState
         {
-            vector_reference<const ShadowTileRef>              _shadowTiles{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
-            vector_reference<const GPUMeshBatch>               _batches{};
+            vector_reference<const ShadowTileRef>              _listShadowTile{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
+            vector_reference<const GPUMeshBatch>               _listBatch{};
             const GPUMeshBatchPSO*                             _pBatchPSO{ nullptr }; ///< 지금 바퀴(보기 모드)의 변형 조건별 PSO(`FramePSOManager::tryGetBatchPSORow`)
-            span<const uint32>                                 _variants{};           ///< 배치 번호 → 변형 조건 번호
-            vector_reference<const GPUMeshBatchBinding>        _bindings{};           ///< `_batches` 와 같은 구간의 렌더 쪽 값(`GPUScene::getOpaqueBatchBindings`)
-            vector_reference<const GPUTransparentParticleSlot> _particleSlots{};
+            span<const uint32>                                 _listVariant{};        ///< 배치 번호 → 변형 조건 번호
+            vector_reference<const GPUMeshBatchBinding>        _listBinding{};        ///< `_listBatch` 와 같은 구간의 렌더 쪽 값(`GPUScene::getOpaqueBatchBindings`)
+            vector_reference<const GPUTransparentParticleSlot> _listParticleSlot{};
             const vector<uint32>*                              _pOrder{ nullptr }; ///< 추가 뷰의 투명 패스가 도는 배치 순서(없으면 배치 번호 순서)
             RHIPipelineStateHandle                             _boundPSO{ 0 };     ///< 묶음이 슬롯 1 과 함께 건 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다). 패스 PSO 로 채우지 않는다 — 첫 묶음이 슬롯 1 을 걸어야 한다
             RHIBufferHandle                                    _boundVertexBuffer{ 0 };
@@ -325,7 +325,7 @@ namespace sw
          */
         void registerViewResources( FrameViewTarget& view );
         /**
-         * @brief 지금 뷰에서 빠진 패스(`FrameViewTarget::_passDisabledList`)를 뺀 실행 계획을 뷰 그래프에서 고릅니다(없으면 만든다 — `RenderGraph::selectPlan` · `addPlan`).
+         * @brief 지금 뷰에서 빠진 패스(`FrameViewTarget::_listPassDisabled`)를 뺀 실행 계획을 뷰 그래프에서 고릅니다(없으면 만든다 — `RenderGraph::selectPlan` · `addPlan`).
          * @details 빠진 패스는 전이도 기록도 없다. 꺼진 효과의 출력을 읽는 패스는 가리키는 원본 이름을 읽는다(`TransientAttachmentPool::resolveName`).
          */
         void selectGraphPlan();
@@ -336,10 +336,10 @@ namespace sw
         void rebuildTransientAliasPlan();
         /**
          * @brief 파이프라인 패스 @p pass 의 종류가 스스로 쓰는 엔진 자원 접근(`ViewGraphResource` — 자동 노출 · FSR 중간 RT · 그림자 캐시 층 · 후처리 사본 · 깊이 사본 · HZB · 컬링 버퍼)을
-         *        @p inoutAccesses 에 더합니다. XML 은 첨부만 적고 이 자원은 종류가 선언한다(언리얼 RDG 패스 파라미터가 패스 형식에 박힌 자원 자리).
+         *        @p inoutListAccess 에 더합니다. XML 은 첨부만 적고 이 자원은 종류가 선언한다(언리얼 RDG 패스 파라미터가 패스 형식에 박힌 자원 자리).
          * @param bTonemapPass @p pass 가 톤맵하는 패스(`RenderPipelineAsset::findTonemapPass`)인지입니다 — 자동 노출 기록을 읽고 쓴다.
          */
-        static void appendEngineResourceAccesses( const RenderGraphPassDesc& pass, bool bTonemapPass, vector<RenderGraphResourceAccess>& inoutAccesses );
+        static void appendEngineResourceAccesses( const RenderGraphPassDesc& pass, bool bTonemapPass, vector<RenderGraphResourceAccess>& inoutListAccess );
         /** @brief 프레임 패스를 프레임 그래프 노드로 묶고 컴파일합니다(`registerPassCallbacks` 의 뒷부분). 프레임 패스가 없으면 빈 그래프이고 true 입니다. */
         [[nodiscard]] bool registerFramePassCallbacks();
         /** @brief 프레임 그래프를 프리패스 리스트(`_pCmd`)에 기록합니다. 뷰 그래프보다 먼저 큐에 내는 리스트다. */
@@ -362,7 +362,7 @@ namespace sw
         /**
          * @brief 패스 타입에 맞는 실행 원형을 부릅니다. 공통 입력(`ViewPassExecuteContext`)을 한 번 정하고 종류의 줄이 고른 원형(등록부 `ViewPassExecutorRegistration`)에 넘깁니다.
          * @details 패스 서술을 참조로 받는다 — 서술 없이 원본 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하던 길을 형식으로 막았다.
-         *          컬러 타깃은 서술의 `_resolvedColorOutputs` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::DrawsDeclaredColor`).
+         *          컬러 타깃은 서술의 `_listResolvedColorOutput` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::DrawsDeclaredColor`).
          */
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
 
@@ -427,7 +427,7 @@ namespace sw
         void copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
         /**
          * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 역할로 거는 뷰 패스가 모두 이 함수를 쓴다.
-         * @details 역할은 로드 시점에 해석해 둔다(`_resolvedInputs`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
+         * @details 역할은 로드 시점에 해석해 둔다(`_listResolvedInput`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
          *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다(패스마다 역할 목록을 따로 적으면 계약에 더한 역할이 빠진다 — 포워드 불투명의 AO 가 그랬다).
          *          쇼 플래그로 끈 역할과 이 패스가 여는 첨부(차례 선언)는 건너뛴다. 빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다.
          */
@@ -478,9 +478,9 @@ namespace sw
          *        묶을 수 없으면 타일마다 그 타일의 행렬을 루트 상수에 실어 씬을 한 번씩 그린다(`beginShadowTile`). 두 길의 그림은 같다(정점 셰이더가 같은 행렬로 투영한다).
          * @details 언리얼 VSM · 인스턴스드 스테레오처럼 뷰 번호를 인스턴스에서 고르게 해 타일 수만큼의 바인딩 · 상수 버퍼 갱신을 없앤다. 거르기는 부르는 쪽의 `_shadowCasterFilter` 하나다.
          */
-        void drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> tiles );
-        /** @brief 타일 @p tiles 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(단계 저장 버퍼 한도 8 인 형식은 선언하지 않는다 — 리플렉션으로 본다). */
-        bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> tiles ) const;
+        void drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
+        /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(단계 저장 버퍼 한도 8 인 형식은 선언하지 않는다 — 리플렉션으로 본다). */
+        bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
         /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 타일(점광은 면)이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
         uint32 findLocalShadowCullSlot( uint32 localTileIndex ) const;
         /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. */
@@ -596,12 +596,12 @@ namespace sw
         void drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass );
         /**
          * @brief GPUScene 배치를 간접 드로우로 그립니다.
-         * @param pParticleSlots 투명 패스의 입자 자리(`findActiveParticleSlots`). 주면 배치 순서의 그 자리마다 입자를 끼우고 멀티 드로우 묶음을 그 자리에서 끊으며,
+         * @param pListParticleSlot 투명 패스의 입자 자리(`findActiveParticleSlots`). 주면 배치 순서의 그 자리마다 입자를 끼우고 멀티 드로우 묶음을 그 자리에서 끊으며,
          *                      남은 입자는 모든 배치 뒤에 그린다. 투명 큐가 아닌 패스(외곽선 · 그림자 등)는 nullptr 이다.
-         * @param shadowTiles 묶어 그리는 그림자 타일(`drawShadowTiles`). 비었으면 이 패스의 컬링 슬롯(`FramePassContext::_cullViewIndex`) 하나로 그린다.
+         * @param listShadowTile 묶어 그리는 그림자 타일(`drawShadowTiles`). 비었으면 이 패스의 컬링 슬롯(`FramePassContext::_cullViewIndex`) 하나로 그린다.
          */
-        void drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlots,
-                             vector_reference<const ShadowTileRef> shadowTiles );
+        void drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pListParticleSlot,
+                             vector_reference<const ShadowTileRef> listShadowTile );
         /** @brief 보기 모드 한 바퀴를 그립니다. 첫 바퀴(@p bDrawsParticles)만 배치 순서의 자기 자리에 입자를 끼웁니다. */
         void drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles );
         /** @brief @p orderIndex 의 배치와 한 멀티 드로우 묶음이 되는 연속 배치 수를 셉니다(묶지 않으면 1, 다음 입자 자리가 묶음 안에 들면 그 자리에서 끊는다). */
@@ -632,19 +632,19 @@ namespace sw
         void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns = 0, const RHITextureSRVIndex* pMaterialTextureSRV = nullptr,
                              RHIBufferSRVIndex passBuffer = kInvalidDescriptorIndex );
         /**
-         * @brief 입자 그리기 구간 @p slots 을 지금 열린 투명 패스에 그 순서로 그립니다.
+         * @brief 입자 그리기 구간 @p listSlot 을 지금 열린 투명 패스에 그 순서로 그립니다.
          * @details 입자 PSO(`VFXParticleRenderer::ensurePSO`)를 걸고 PassCB 를 바인딩한 뒤 `VFXParticleRenderer::drawBatches` 로 넘긴다. PSO · 정점 버퍼 슬롯을 바꾸므로
          *          메시 드로우로 돌아가는 쪽(`drawGPUBatches`)이 그 상태를 다시 건다.
          * @return 입자 상태를 걸었으면 true 입니다(그릴 것이 없거나 PSO 가 없으면 false — 상태도 그대로다)
          */
-        bool drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> slots );
+        bool drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot );
         /** @brief 지금 패스의 가닥 깊이 PSO 로 그립니다. @p shadowTexelNdc 는 그림자 타일 텍셀의 NDC 폭이고 0 이면 카메라입니다. 그렸으면 true 입니다. */
         [[nodiscard]] bool drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc );
         /**
-         * @brief @p slots 의 @p inoutCursor 부터 자리가 @p position 이하인 입자를 그리고 커서를 그 뒤로 옮깁니다. 메시 드로우로 돌아갈 에뮬 텍스처 슬롯을 다시 겁니다.
+         * @brief @p listSlot 의 @p inoutCursor 부터 자리가 @p position 이하인 입자를 그리고 커서를 그 뒤로 옮깁니다. 메시 드로우로 돌아갈 에뮬 텍스처 슬롯을 다시 겁니다.
          * @return 입자 상태를 걸었으면 true 입니다 — 부르는 쪽은 자기가 기억한 PSO · 정점 버퍼를 잊어야 한다(다음 묶음이 PSO 와 정점 스트림을 다시 건다)
          */
-        bool drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> slots, uint32& inoutCursor, uint32 position );
+        bool drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inoutCursor, uint32 position );
         /** @brief 새로 칸을 받은 쿠키를 아틀라스 칸에 그립니다(프레임 프리패스 리스트, `submitGraph`). 그릴 칸이 없으면 아무것도 하지 않습니다. */
         void drawLightCookieAtlas();
         /** @brief 비 가림 맵(위에서 내려다본 깊이)을 그림자 PSO 와 맵의 컬링 슬롯으로 그립니다(`FrameRainOcclusion` 이 켠 프레임만). 끝에 셰이더 읽기로 둡니다. */
@@ -670,11 +670,11 @@ namespace sw
         /** @brief 모듈 확장 패스 하나를 실행합니다(그래프 노드 콜백이 부른다). 모듈의 실행 콜백에 `ExtensionPassContext` 를 넘깁니다. */
         void executeExtensionPass( FramePassContext& context, const ExtensionFramePass& pass );
         /** @brief `ExtensionPassContext::drawFullscreen` 의 몸체입니다. */
-        bool drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> constantList );
+        bool drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
         /** @brief `ExtensionPassContext::drawProxyElements` 의 몸체입니다. */
-        bool drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> constantList );
+        bool drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
         /** @brief 모듈 패스 그리기 둘의 앞머리입니다 — 프로그램 · 커맨드 리스트가 없거나 상수가 상한을 넘으면 키마다 한 번 알리고 false 입니다. */
-        static bool canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> constantList );
+        static bool canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
 
         /**
          * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderDebugHook::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.
@@ -719,7 +719,7 @@ namespace sw
          */
         const TransientAttachmentPool::Attachment& findTransientAttachment( const hashed_string& name ) const;
         /**
-         * @brief 이번 프레임에 그래프 밖의 누가 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_discardedAttachments`).
+         * @brief 이번 프레임에 그래프 밖의 누가 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_listDiscardedAttachment`).
          * @details 장면 캡처가 패킷으로 알린 첨부, `gpu.show` 가 보는 첨부, NaN 감시(모든 패스 출력을 읽는다)다.
          */
         bool isAttachmentExtracted( const hashed_string& name ) const;
@@ -772,7 +772,7 @@ namespace sw
          */
         RenderGraphImportedResourceTable _viewResourceTable;
         /// @brief 지금 뷰의 패스 상태입니다(`selectGraphPlan` 의 실행 계획 열쇠). 용량을 뷰 · 프레임 사이에 다시 쓴다.
-        vector<uint8> _scratchPassStates;
+        vector<uint8> _listScratchPassState;
         /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderDebugHook`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
         unique_ptr<IRenderDebugHook> _pDebugChecks;
         /// @brief 레벨 콜백이 모은 버퍼 전이입니다(`transitionBuffers` 한 번). 레벨 콜백은 한 스레드에서만 돈다 — 용량을 프레임 사이에 다시 쓴다.

@@ -12,7 +12,7 @@
 namespace sw
 {
     PathTextureSet::PathTextureSet()
-        : _entries{}
+        : _listEntry{}
         , _hashIndex{}
         , _bHashCollision{ SW_FALSE }
     {
@@ -36,7 +36,7 @@ namespace sw
         Entry*                 pEntry = nullptr;
         if ( index.has_value() )
         {
-            pEntry         = &_entries[*index];
+            pEntry         = &_listEntry[*index];
             pEntry->_bUsed = SW_TRUE;
         }
         else
@@ -55,7 +55,7 @@ namespace sw
     const Texture2D* PathTextureSet::findReady( const DataPath& path ) const
     {
         const optional<size_t> index = findIndexByText( path.get() );
-        return index.has_value() && _entries[*index]._load.isReady() ? _entries[*index]._load.getOperation()->getTexture() : nullptr;
+        return index.has_value() && _listEntry[*index]._load.isReady() ? _listEntry[*index]._load.getOperation()->getTexture() : nullptr;
     }
 
     const Texture2D* PathTextureSet::findReady( const hashed_string& path ) const
@@ -72,9 +72,9 @@ namespace sw
 
     void PathTextureSet::pruneUnused()
     {
-        VectorUtil::removeIf( _entries, []( const Entry& entry )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return entry._bUsed == SW_FALSE; } );
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             entry._bUsed = SW_FALSE;
         }
@@ -83,13 +83,13 @@ namespace sw
 
     void PathTextureSet::release()
     {
-        _entries.clear();
+        _listEntry.clear();
         rebuildHashIndex();
     }
 
     void PathTextureSet::addToHashIndex( size_t index )
     {
-        const hashed_string& path = _entries[index]._path;
+        const hashed_string& path = _listEntry[index]._path;
         if ( _hashIndex.assign( path.view(), hashed_string::computeHash( path.view() ), static_cast<uint32>( index ) ).has_value() == false )
             _bHashCollision = SW_TRUE;
     }
@@ -98,7 +98,7 @@ namespace sw
     {
         _hashIndex.clear();
         _bHashCollision = SW_FALSE;
-        for ( size_t index = 0; index < _entries.size(); ++index )
+        for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
             addToHashIndex( index );
         }
@@ -107,24 +107,24 @@ namespace sw
     optional<size_t> PathTextureSet::findIndexByText( string_view text ) const
     {
         const uint32* const pIndex = _hashIndex.find( hashed_string::computeHash( text ) );
-        if ( pIndex != nullptr && hashed_string::isSameNameText( _entries[*pIndex]._path.view(), text ) )
+        if ( pIndex != nullptr && hashed_string::isSameNameText( _listEntry[*pIndex]._path.view(), text ) )
             return static_cast<size_t>( *pIndex );
         if ( _bHashCollision == SW_FALSE )
             return nullopt;
-        const Entry* pFound = VectorUtil::findIf( _entries, [text]( const Entry& entry )
+        const Entry* pFound = VectorUtil::findIf( _listEntry, [text]( const Entry& entry )
         { return hashed_string::isSameNameText( entry._path.view(), text ); } );
-        return pFound != nullptr ? optional<size_t>( static_cast<size_t>( pFound - _entries.data() ) ) : nullopt;
+        return pFound != nullptr ? optional<size_t>( static_cast<size_t>( pFound - _listEntry.data() ) ) : nullopt;
     }
 
     optional<size_t> PathTextureSet::findIndex( const hashed_string& path ) const
     {
         const uint32* const pIndex = _hashIndex.find( hashed_string::computeHash( path.view() ) );
-        if ( pIndex != nullptr && _entries[*pIndex]._path == path )
+        if ( pIndex != nullptr && _listEntry[*pIndex]._path == path )
             return static_cast<size_t>( *pIndex );
         if ( _bHashCollision == SW_FALSE )
             return nullopt;
-        const Entry* pFound = VectorUtil::findBy<&Entry::_path>( _entries, path );
-        return pFound != nullptr ? optional<size_t>( static_cast<size_t>( pFound - _entries.data() ) ) : nullopt;
+        const Entry* pFound = VectorUtil::findBy<&Entry::_path>( _listEntry, path );
+        return pFound != nullptr ? optional<size_t>( static_cast<size_t>( pFound - _listEntry.data() ) ) : nullopt;
     }
 
     PathTextureSet::Entry& PathTextureSet::getOrCreateEntry( const hashed_string& path )
@@ -132,22 +132,22 @@ namespace sw
         const optional<size_t> found = findIndex( path );
         if ( found.has_value() )
         {
-            Entry& entry = _entries[*found];
+            Entry& entry = _listEntry[*found];
             entry._bUsed = SW_TRUE;
             return entry;
         }
         // 렌더 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 다 읽기 전 프레임은 그 텍스처를 쓰는 그리기를 뺀다.
-        Entry& added = _entries.emplace_back();
+        Entry& added = _listEntry.emplace_back();
         added._path  = path;
         added._load  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
         added._bUsed = SW_TRUE;
-        addToHashIndex( _entries.size() - 1 );
+        addToHashIndex( _listEntry.size() - 1 );
         return added;
     }
 
     const PathTextureSet::Entry* PathTextureSet::findEntry( const hashed_string& path ) const
     {
         const optional<size_t> index = findIndex( path );
-        return index.has_value() ? &_entries[*index] : nullptr;
+        return index.has_value() ? &_listEntry[*index] : nullptr;
     }
 } // namespace sw

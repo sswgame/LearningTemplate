@@ -1,8 +1,8 @@
 <AssetMeta _guid="1f2af228f6694cd4916e5a25046d09f7" _source="one_bit_platformer.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="63808c62881843d787675befbc0c9177" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

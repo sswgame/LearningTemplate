@@ -66,7 +66,7 @@ namespace sw
      *          프레임에 시간이 없으면(0) `_frameRate` 로 넘긴다. 그래프(`_animationGraphPath`)는 애니메이션 이름과 "끝나면 다음"을 정한다.
      *          넘긴 프레임은 스프라이트의 프레임 번호(`SpriteComponent::setClipFrame`)로 간다.
      *
-     *          트랜스폼 키(`SpriteClipAsset::_keys`). 클립에 키가 있으면 재생 중 스프라이트의 로컬 위치 x, y 와 Z 축 회전을 키 값으로 정한다
+     *          트랜스폼 키(`SpriteClipAsset::_listKey`). 클립에 키가 있으면 재생 중 스프라이트의 로컬 위치 x, y 와 Z 축 회전을 키 값으로 정한다
      *          (z 위치, 다른 축 회전, 스케일은 그대로). 키 시간은 클립 타임라인의 초이고, 현재 구간의 프레임 시작 시간에 그 프레임 안에서 흐른
      *          시간을 더한 값에서 읽는다(`SpriteClipAsset::trySampleTransformKey`). 키가 없는 클립은 트랜스폼에 손대지 않는다.
      *          오브젝트의 루트(primary 씬 컴포넌트)는 움직이지 않는다. 스프라이트가 루트면 키를 적용하지 않고 재생마다 한 번 알린다.
@@ -153,7 +153,7 @@ namespace sw
 
     private:
         void tryLoadAnimationGraph();
-        /** @brief 시작 애니메이션입니다. 그래프가 있으면 그 진입 노드(`_startAnimation` 을 함께 적으면 오류), 없으면 `_startAnimation`(비었거나 `_animations` 에 없으면 오류)입니다. 오류면 빈 문자열입니다. */
+        /** @brief 시작 애니메이션입니다. 그래프가 있으면 그 진입 노드(`_startAnimation` 을 함께 적으면 오류), 없으면 `_startAnimation`(비었거나 `_listAnimation` 에 없으면 오류)입니다. 오류면 빈 문자열입니다. */
         string findStartAnimation() const;
         /** @brief 상태 기계가 다른 상태로 넘어갔으면(끝나면 다음) 이름, 반복, 구간을 따라 맞춥니다. */
         void syncStateFromPlayer();
@@ -183,7 +183,7 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Current Animation", Tooltip = "Currently playing animation name" )
         string _currentAnimation{};
         PROPERTY( Category = "Animation", DisplayName = "Animation List", Tooltip = "Available animation names" )
-        vector<string> _animations{};
+        vector<string> _listAnimation{};
         /**
          * @brief 그래프 없이 플레이 시작에 트는 애니메이션입니다. 그래프가 없으면 필수이고, 그래프가 있으면 비워 둔다(시작은 그래프의 `entry` — 유니티 Animator Default State 자리).
          * @details 둘 다 적거나 둘 다 없으면 오류로 아무것도 틀지 않는다. 시작이 어디서 오는지 XML 만 보고 알 수 있게 한다. 목록의 첫 이름도 시작으로 삼지 않는다.

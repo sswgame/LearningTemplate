@@ -38,19 +38,19 @@ SHADER_SUFFIXES = tuple(sorted(SHADER_SOURCE_EXTENSIONS))
 
 def _select_format_files(scope: LintScope) -> list[str]:
     """clang-format 이 볼 파일 — C++ 은 `LINT_TARGET_REL_DIRS`, 셰이더는 남의 코드 · 산출물 폴더 밖. 받아 온 남의 헤더는 고치지 않는다."""
-    cpp_list = scope.select(LINT_TARGET_REL_DIRS, CPP_SUFFIXES)
-    shaders = [path for path in scope.select(suffixes=SHADER_SUFFIXES) if not any(part in NOT_OUR_DIR_NAMES for part in path.split("/")[:-1])]
-    return cpp_list + shaders
+    list_cpp = scope.select(LINT_TARGET_REL_DIRS, CPP_SUFFIXES)
+    list_shader = [path for path in scope.select(suffixes=SHADER_SUFFIXES) if not any(part in NOT_OUR_DIR_NAMES for part in path.split("/")[:-1])]
+    return list_cpp + list_shader
 
 
-def filter_cpp_format_targets(path_list: Sequence[Path], root: Path) -> list[Path]:
+def filter_cpp_format_targets(list_path: Sequence[Path], root: Path) -> list[Path]:
     """도구가 고친 C++ 가운데 포맷 검사가 보는 것 — 검사 밖(`Test/`)을 포맷하면 고친 곳과 무관한 줄이 수백 파일에서 바뀐다."""
-    head_set = tuple(f"{folder}/" for folder in LINT_TARGET_REL_DIRS)
-    return [path for path in path_list if path.relative_to(root).as_posix().startswith(head_set)]
+    set_head = tuple(f"{folder}/" for folder in LINT_TARGET_REL_DIRS)
+    return [path for path in list_path if path.relative_to(root).as_posix().startswith(set_head)]
 
 
 def _select_vcpkg_manifests(scope: LintScope) -> list[str]:
-    return [path for path in scope.file_list if path.rsplit("/", 1)[-1] == VCPKG_MANIFEST_NAME]
+    return [path for path in scope.list_file if path.rsplit("/", 1)[-1] == VCPKG_MANIFEST_NAME]
 
 
 def run_clang_format_batch(files: Sequence[Path | str],
@@ -124,18 +124,18 @@ def run_vcpkg_manifest_format(files: Sequence[Path], *, check_only: bool, vcpkg_
 
     has_difference = False
     with tempfile.TemporaryDirectory() as folder:
-        copy_map: dict[Path, Path] = {}
+        map_copy: dict[Path, Path] = {}
         for index, path in enumerate(files):
             copy = Path(folder) / str(index) / VCPKG_MANIFEST_NAME
             copy.parent.mkdir()
             copy.write_bytes(path.read_bytes())
-            copy_map[path] = copy
-        result = run_process([*vcpkg_command, "format-manifest", *copy_map.values()])
+            map_copy[path] = copy
+        result = run_process([*vcpkg_command, "format-manifest", *map_copy.values()])
         if not result.succeeded:
             names = ", ".join(str(path) for path in files)
             print(f"[FormatVcpkgManifest] vcpkg format-manifest 실패({names}): {result.stderr.strip() or result.stdout.strip()}", file=sys.stderr)
             return ExitCode.FAILURE
-        for path, copy in copy_map.items():
+        for path, copy in map_copy.items():
             formatted = copy.read_bytes()
             if formatted == path.read_bytes():
                 continue
@@ -167,9 +167,9 @@ class FormatCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         scope = self.select_scope(context.root, args)
         manifest_result = run_vcpkg_manifest_format([context.root / path for path in _select_vcpkg_manifests(scope)], check_only=args.check)
-        file_list = [context.root / path for path in _select_format_files(scope)]
-        print(f"[format] {len(file_list)}개 파일에 clang-format {'검사' if args.check else '적용'}{' (저장소 전체)' if scope.whole_repo else ''}", flush=True)
-        return run_clang_format_batch(file_list, check_only=args.check, cwd=context.root) or manifest_result
+        list_file = [context.root / path for path in _select_format_files(scope)]
+        print(f"[format] {len(list_file)}개 파일에 clang-format {'검사' if args.check else '적용'}{' (저장소 전체)' if scope.whole_repo else ''}", flush=True)
+        return run_clang_format_batch(list_file, check_only=args.check, cwd=context.root) or manifest_result
 
     @staticmethod
     def select_scope(root: Path, args: argparse.Namespace) -> LintScope:
@@ -195,10 +195,10 @@ def _select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
     if scope.whole_repo or not rule.touches_own_inputs(scope):
         return scope
-    reaches = rule.list_table_reach(scope)
-    if reaches is None:
+    list_reach = rule.list_table_reach(scope)
+    if list_reach is None:
         return make_whole_scope(rule.root)
-    return LintScope(tuple(sorted({*scope.file_list, *reaches})), scope.removed_list, False)
+    return LintScope(tuple(sorted({*scope.list_file, *list_reach})), scope.list_removed, False)
 
 
 #: 읽기 한도를 볼 스테이지 파일의 갈래(뿌리, 접미사) — 갈래마다 저장소의 첫 파일 하나를 스테이지된 것처럼 넘긴다.
@@ -207,22 +207,22 @@ PROBE_TYPES = (("Source/Engine/", ".cpp"), ("Source/Engine/", ".h"), ("Source/Ed
 
 
 def list_probe_files(project_root: Path) -> list[str]:
-    repos = make_whole_scope(project_root).file_list
-    return [next(path for path in repos if path.startswith(root) and path.endswith(suffix)) for root, suffix in PROBE_TYPES]
+    list_repo = make_whole_scope(project_root).list_file
+    return [next(path for path in list_repo if path.startswith(root) and path.endswith(suffix)) for root, suffix in PROBE_TYPES]
 
 
-def list_blob_reads(argument_list: Sequence[str], input_data: bytes | str | None) -> list[tuple[str, str]]:
+def list_blob_reads(list_argument: Sequence[str], input_data: bytes | str | None) -> list[tuple[str, str]]:
     """git 호출 하나가 내용을 읽는 블롭의 (판, 경로) — `cat-file --batch`(표준 입력의 `<판>:<경로>` 줄) · `show <판>:<경로>`. 판이 빈 글이면 인덱스(`:경로`)다.
     `--batch-check` 는 내용이 아니라 크기 · 종류만 읽어 세지 않는다."""
-    if not argument_list or not Path(argument_list[0]).name.lower().startswith("git"):
+    if not list_argument or not Path(list_argument[0]).name.lower().startswith("git"):
         return []
-    specs: list[str] = []
-    if "cat-file" in argument_list and "--batch" in argument_list:
+    list_spec: list[str] = []
+    if "cat-file" in list_argument and "--batch" in list_argument:
         text = input_data.decode("utf-8", "replace") if isinstance(input_data, bytes) else (input_data or "")
-        specs = [line.strip() for line in text.splitlines()]
-    elif "show" in argument_list:
-        specs = [argument for argument in argument_list[argument_list.index("show") + 1:] if not argument.startswith("-")]
-    return [(spec.partition(":")[0], spec.partition(":")[2]) for spec in specs if ":" in spec and spec.partition(":")[2]]
+        list_spec = [line.strip() for line in text.splitlines()]
+    elif "show" in list_argument:
+        list_spec = [argument for argument in list_argument[list_argument.index("show") + 1:] if not argument.startswith("-")]
+    return [(spec.partition(":")[0], spec.partition(":")[2]) for spec in list_spec if ":" in spec and spec.partition(":")[2]]
 
 
 def find_read_bound_problems(project_root: Path) -> list[str]:
@@ -236,20 +236,20 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
     세지 않는 것: 규칙의 표(`Config/Build/` · 표 폴더 · `Scripts/` 의 다른 표, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/Cache/` · `build/State/`, `.git/`.
     """
-    rule_map = find_rules(project_root)
-    code_set = {path for rule in rule_map.values() for path in list_imported_module_files(type(rule).__module__)}
-    code_set |= {table for rule in rule_map.values() for table in rule.list_tables() if table.startswith("Scripts/")}   # Scripts 의 표(층 격자)도 코드처럼 세지 않는다
+    map_rule = find_rules(project_root)
+    set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
+    set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith("Scripts/")}   # Scripts 의 표(층 격자)도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
-    probes = list_probe_files(project_root)
-    for rule in rule_map.values():
-        rule.list_problems(LintScope(tuple(probes), (), False, remembers=False))   # 사실 캐시 데우기
-    problem_list: list[str] = []
+    list_probe = list_probe_files(project_root)
+    for rule in map_rule.values():
+        rule.list_problems(LintScope(tuple(list_probe), (), False, remembers=False))   # 사실 캐시 데우기
+    list_problem: list[str] = []
     original_open = io.open
     original_run = subprocess.run
     original_read = FactsStore.read_wanted
-    for probe in probes:
+    for probe in list_probe:
         clear_read_cache()
-        opened_list: list[tuple[str, str]] = []
+        list_opened: list[tuple[str, str]] = []
         row_count: collections.Counter[tuple[str, str]] = collections.Counter()   # (규칙, 사실 저장) → 읽은 줄
         current = [""]
 
@@ -259,20 +259,20 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
                 path = Path(file).resolve()
                 if resolved_root in path.parents:
                     relative = path.relative_to(resolved_root).as_posix()
-            if relative and relative not in code_set and not relative.startswith(NOT_COUNTED_PREFIXES):
-                opened_list.append((current[0], relative))
+            if relative and relative not in set_code and not relative.startswith(NOT_COUNTED_PREFIXES):
+                list_opened.append((current[0], relative))
             return original_open(file, *args, **kwargs)
 
-        def counting_run(argument_list: Any, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:   # subprocess.run 과 같은 인자
-            if isinstance(argument_list, (list, tuple)):
-                for revision, relative in list_blob_reads([str(part) for part in argument_list], kwargs.get("input")):
-                    if relative not in code_set and not relative.startswith(NOT_COUNTED_PREFIXES):
-                        opened_list.append((current[0], f"{revision}:{relative}" if revision else relative))
-            return original_run(argument_list, *args, **kwargs)
+        def counting_run(list_argument: Any, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:   # subprocess.run 과 같은 인자
+            if isinstance(list_argument, (list, tuple)):
+                for revision, relative in list_blob_reads([str(part) for part in list_argument], kwargs.get("input")):
+                    if relative not in set_code and not relative.startswith(NOT_COUNTED_PREFIXES):
+                        list_opened.append((current[0], f"{revision}:{relative}" if revision else relative))
+            return original_run(list_argument, *args, **kwargs)
 
-        def counting_read(store: FactsStore, row_list: Sequence[tuple[str, str]]) -> dict[str, Any]:
-            row_count[current[0], store.path.parent.parent.name] += len(row_list)   # `<이름>/<판>/facts.sqlite`
-            return original_read(store, row_list)
+        def counting_read(store: FactsStore, list_row: Sequence[tuple[str, str]]) -> dict[str, Any]:
+            row_count[current[0], store.path.parent.parent.name] += len(list_row)   # `<이름>/<판>/facts.sqlite`
+            return original_read(store, list_row)
 
         io.open = builtins.open = counting_open   # Path.read_text · read_bytes 는 io.open, 맨 open 은 builtins.open 을 부른다
         subprocess.run = counting_run              # git 은 `run_process` · `run_git_bytes` 둘 다 subprocess.run 을 부른다
@@ -280,30 +280,30 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
         try:
             scope = LintScope((probe,), (), False, remembers=False)   # 기억이 맞으면 판정이 돌지 않아 그 안의 읽기를 세지 못한다
             current[0] = "inspect"
-            found_map, _ = inspect_file(project_root, probe, [rule for rule in rule_map.values() if rule.selects(probe)])
-            for rule in rule_map.values():
+            map_found, _ = inspect_file(project_root, probe, [rule for rule in map_rule.values() if rule.selects(probe)])
+            for rule in map_rule.values():
                 current[0] = rule.id
-                if rule.evaluate(scope, {probe: found_map[rule.id]} if rule.id in found_map else {}):
+                if rule.evaluate(scope, {probe: map_found[rule.id]} if rule.id in map_found else {}):
                     row_count = collections.Counter({key: count for key, count in row_count.items() if key[0] != rule.id})   # 걸린 규칙은 줄 번호를 내려고 사실을 읽는다
         finally:
             io.open = builtins.open = original_open
             subprocess.run = original_run
             FactsStore.read_wanted = original_read
-        for index, (rule_id, relative) in enumerate(opened_list):
-            if any(relative == table or relative.startswith(table.rstrip("/") + "/") for table in (rule_map[rule_id].list_tables() if rule_id in rule_map else ())):
+        for index, (rule_id, relative) in enumerate(list_opened):
+            if any(relative == table or relative.startswith(table.rstrip("/") + "/") for table in (map_rule[rule_id].list_tables() if rule_id in map_rule else ())):
                 continue
             revision, _, history_path = relative.partition(":")
             if history_path:   # 다른 판의 블롭 — 스테이지 파일 자신의 옛 판만 된다(같은 파일의 다른 내용이라 다시 읽기가 아니다)
                 if history_path != probe:
-                    problem_list.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{history_path}' 의 {revision} 판 블롭을 읽는다 — 여러 파일을 보는 판정은 `repo_index` 색인으로")
+                    list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{history_path}' 의 {revision} 판 블롭을 읽는다 — 여러 파일을 보는 판정은 `repo_index` 색인으로")
                 continue
             if relative != probe:
-                problem_list.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{relative}' 를 읽는다 — 여러 파일을 보는 판정은 `repo_index` 색인으로")
-            elif any(other == relative for _, other in opened_list[:index]):
-                problem_list.append(f"{rule_id}: 스테이지 '{probe}' 를 다른 규칙과 따로 다시 읽는다 — `repo_index.read_text` · `readTexts` 로")
-        problem_list += [f"{rule_id}: 스테이지 '{probe}' 하나에 사실 저장 '{store}' 의 {count} 줄을 읽는다 — 판정은 요약(`contribute`)으로"
+                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{relative}' 를 읽는다 — 여러 파일을 보는 판정은 `repo_index` 색인으로")
+            elif any(other == relative for _, other in list_opened[:index]):
+                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 를 다른 규칙과 따로 다시 읽는다 — `repo_index.read_text` · `readTexts` 로")
+        list_problem += [f"{rule_id}: 스테이지 '{probe}' 하나에 사실 저장 '{store}' 의 {count} 줄을 읽는다 — 판정은 요약(`contribute`)으로"
                          for (rule_id, store), count in sorted(row_count.items()) if count > 1]
-    return problem_list
+    return list_problem
 
 
 def _run_self_check(rule: LintRule) -> str | None:
@@ -320,57 +320,57 @@ def read_hook_budget_seconds(project_root: Path) -> float:
     return read_verify_number("_hookBudgetMilliseconds", project_root) / 1000.0
 
 
-def format_rule_times(times: Sequence[tuple[float, str]], whole_repo: bool, budget_seconds: float) -> str | None:
+def format_rule_times(list_time: Sequence[tuple[float, str]], whole_repo: bool, budget_seconds: float) -> str | None:
     """
     규칙별 시간 줄(ESLint `TIMING=1` 꼴) — `--all` 은 느린 다섯과 합을 늘 찍고(재지 않고 줄일 수 없다), 커밋 훅은 예산을 넘은 규칙만 경고한다(없으면 None).
     시간은 프로세스마다 잰 합이고(풀로 나눈 것은 벽시계보다 크다) 그 규칙의 자체 검사가 든다.
     """
-    ordered = sorted(times, reverse=True)
+    ordered = sorted(list_time, reverse=True)
     if whole_repo:
         return f"[lint-time] 느린 규칙: {' · '.join(f'{rule_id} {seconds:.2f}s' for seconds, rule_id in ordered[:5])} (합 {sum(seconds for seconds, _ in ordered):.1f}s)"
-    slow_list = [(seconds, rule_id) for seconds, rule_id in ordered if seconds > budget_seconds]
-    if not slow_list:
+    list_slow = [(seconds, rule_id) for seconds, rule_id in ordered if seconds > budget_seconds]
+    if not list_slow:
         return None
-    return f"[lint-time] 경고: 규칙 하나가 {budget_seconds * 1000:.0f} ms 를 넘었다 — {' · '.join(f'{rule_id} {seconds * 1000:.0f} ms' for seconds, rule_id in slow_list)}"
+    return f"[lint-time] 경고: 규칙 하나가 {budget_seconds * 1000:.0f} ms 를 넘었다 — {' · '.join(f'{rule_id} {seconds * 1000:.0f} ms' for seconds, rule_id in list_slow)}"
 
 
 def _run_lint(project_root: Path, scope: LintScope) -> int:
-    if not scope.file_list and not scope.removed_list:
+    if not scope.list_file and not scope.list_removed:
         return ExitCode.PASSED
     has_errors = False
-    rule_map = find_rules(project_root)
-    scope_map = {rule: _select_rule_scope(rule, scope) for rule in rule_map.values()}
-    whole_list = [rule.id for rule, rule_scope in scope_map.items() if rule_scope.whole_repo and not scope.whole_repo]
-    found_map, seconds = inspect_files(project_root, scope_map)
+    map_rule = find_rules(project_root)
+    map_scope = {rule: _select_rule_scope(rule, scope) for rule in map_rule.values()}
+    list_whole = [rule.id for rule, rule_scope in map_scope.items() if rule_scope.whole_repo and not scope.whole_repo]
+    map_found, seconds = inspect_files(project_root, map_scope)
     with validate_stored_summaries(scope.whole_repo):   # 아래 모양 검사(`find_read_bound_problems`)는 밖이다 — 읽은 사실 줄을 센다
-        for rule, rule_scope in scope_map.items():
+        for rule, rule_scope in map_scope.items():
             started = time.perf_counter()
-            problem_list = rule.evaluate(rule_scope, found_map[rule.id])
+            list_problem = rule.evaluate(rule_scope, map_found[rule.id])
             if scope.whole_repo or rule.touches_inputs(scope):
                 failure = _run_self_check(rule)
-                problem_list = problem_list + ([f"자체 검사 실패 — {failure}"] if failure else [])
+                list_problem = list_problem + ([f"자체 검사 실패 — {failure}"] if failure else [])
             seconds[rule.id] += time.perf_counter() - started
-            if problem_list:
+            if list_problem:
                 has_errors = True
                 where = f" — 예외 · 기준선: {rule.describe_tables()}" if rule.describe_tables() else ""
-                print(f"[{rule.id}] FAIL — {rule.blocks} {len(problem_list)}건{where}")
-                for line in problem_list:
+                print(f"[{rule.id}] FAIL — {rule.blocks} {len(list_problem)}건{where}")
+                for line in list_problem:
                     print(f"  - {line}")
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
     if scope.whole_repo or scope.touches(roots=("Scripts/lint/",)) or (
-            scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=sorted({path for rule in rule_map.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
-        shapes = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
-        if shapes:
+            scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
+        list_shape = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
+        if list_shape:
             has_errors = True
-            print(f"[lint-shape] FAIL — 커밋 훅의 모양 {len(shapes)}건")
-            for line in shapes:
+            print(f"[lint-shape] FAIL — 커밋 훅의 모양 {len(list_shape)}건")
+            for line in list_shape:
                 print(f"  - {line}")
 
     # 포맷 설정(include 순서 포함)이 바뀌면 바뀌지 않은 파일의 판정도 바뀐다 — 전체를 본다.
-    format_scope = make_whole_scope(project_root) if ".clang-format" in scope.file_list else scope
-    format_list = [project_root / path for path in _select_format_files(format_scope)]
-    if format_list and run_clang_format_batch(format_list, check_only=True, cwd=project_root) != 0:
+    format_scope = make_whole_scope(project_root) if ".clang-format" in scope.list_file else scope
+    list_format = [project_root / path for path in _select_format_files(format_scope)]
+    if list_format and run_clang_format_batch(list_format, check_only=True, cwd=project_root) != 0:
         has_errors = True
         print("[format] FAIL — 'py -3 -m Scripts format' 으로 고친 뒤 다시 git add 한다.")
     # vcpkg 실행 파일을 한 번 띄운다 — 매니페스트가 스테이지에 있을 때만(`--all` 은 모두).
@@ -392,9 +392,9 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
     if has_errors:
         print("\n[lint] FAIL — 고친 뒤 다시 git add 하고 커밋한다.")
         return ExitCode.FAILURE
-    what = "저장소 전체" if scope.whole_repo else f"스테이지 {len(scope.file_list) + len(scope.removed_list)}개"
-    whole = f"(표가 바뀌어 전체: {', '.join(whole_list)})" if whole_list else ""
-    print(f"[lint] OK — {what}, 규칙 {len(rule_map)}개{whole} · 포맷")
+    what = "저장소 전체" if scope.whole_repo else f"스테이지 {len(scope.list_file) + len(scope.list_removed)}개"
+    whole = f"(표가 바뀌어 전체: {', '.join(list_whole)})" if list_whole else ""
+    print(f"[lint] OK — {what}, 규칙 {len(map_rule)}개{whole} · 포맷")
     return ExitCode.PASSED
 
 
@@ -442,9 +442,9 @@ class LintCommand(Command):
         if args.all:
             return _run_lint(context.root, make_whole_scope(context.root))
         scope = make_staged_scope(context.root)
-        partial_list = list_staged_with_unstaged_changes(context.root, scope)
-        if partial_list:
-            print(f"[lint] FAIL — 스테이지한 파일에 스테이지 안 된 변경이 더 있다(린트는 작업 폴더 글을 본다): {', '.join(partial_list)}\n"
+        list_partial = list_staged_with_unstaged_changes(context.root, scope)
+        if list_partial:
+            print(f"[lint] FAIL — 스테이지한 파일에 스테이지 안 된 변경이 더 있다(린트는 작업 폴더 글을 본다): {', '.join(list_partial)}\n"
                   "  남은 변경도 git add 하거나 되돌린 뒤 커밋한다(git stash 는 쓰지 않는다).")
             return ExitCode.FAILURE
         return _run_lint(context.root, scope)
@@ -458,10 +458,10 @@ class LintCommand(Command):
             return ExitCode.PASSED
         if args.self_check:
             failure = _run_self_check(rule)
-            problem_list = [f"자체 검사 실패 — {failure}"] if failure else []
+            list_problem = [f"자체 검사 실패 — {failure}"] if failure else []
         else:
-            problem_list = rule.list_problems(make_file_scope(context.root, args.files) if args.files else make_whole_scope(context.root))
-        for problem in problem_list:
+            list_problem = rule.list_problems(make_file_scope(context.root, args.files) if args.files else make_whole_scope(context.root))
+        for problem in list_problem:
             print(f"  - {problem}")
-        print(f"[{rule.id}] {'FAIL' if problem_list else 'OK'} ({len(problem_list)}건)")
-        return ExitCode.FAILURE if problem_list else ExitCode.PASSED
+        print(f"[{rule.id}] {'FAIL' if list_problem else 'OK'} ({len(list_problem)}건)")
+        return ExitCode.FAILURE if list_problem else ExitCode.PASSED

@@ -187,9 +187,9 @@ namespace sw::test
             : _transport{ network.createTransport() }
             , _endpoint{}
             , _requestClient{}
-            , _clients{}
-            , _handles{}
-            , _loginClientServices{}
+            , _listClient{}
+            , _listHandle{}
+            , _listLoginClientService{}
         {
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
@@ -200,7 +200,7 @@ namespace sw::test
 
         ~OnlineTestClients() override
         {
-            for ( unique_ptr<OnlineServiceClient>& client : _clients )
+            for ( unique_ptr<OnlineServiceClient>& client : _listClient )
             {
                 client->shutdown();
             }
@@ -212,17 +212,17 @@ namespace sw::test
         OnlineTestClients( const OnlineTestClients& )            = delete;
         OnlineTestClients& operator=( const OnlineTestClients& ) = delete;
 
-        /** @brief 연결을 열고 @p services 를 등록합니다(테스트 로그인 서비스는 언제나 함께). 연결 번호입니다 — 열리면 Hello 를 한다. */
-        int32 connect( uint16 port, std::initializer_list<OnlineClientService*> services )
+        /** @brief 연결을 열고 @p listService 를 등록합니다(테스트 로그인 서비스는 언제나 함께). 연결 번호입니다 — 열리면 Hello 를 한다. */
+        int32 connect( uint16 port, std::initializer_list<OnlineClientService*> listService )
         {
-            unique_ptr<OnlineServiceClient>& client = _clients.emplace_back( make_unique<OnlineServiceClient>() );
-            SW_EXPECT_TRUE( client->registerClientService( _loginClientServices.emplace_back( make_unique<TestLoginClientService>() ).get() ) ); // 키트 하나는 클라이언트 하나에만 오른다
-            for ( OnlineClientService* pService : services )
+            unique_ptr<OnlineServiceClient>& client = _listClient.emplace_back( make_unique<OnlineServiceClient>() );
+            SW_EXPECT_TRUE( client->registerClientService( _listLoginClientService.emplace_back( make_unique<TestLoginClientService>() ).get() ) ); // 키트 하나는 클라이언트 하나에만 오른다
+            for ( OnlineClientService* pService : listService )
             {
                 SW_EXPECT_TRUE( client->registerClientService( pService ) );
             }
-            _handles.push_back( _endpoint.connect( NetAddress::makeLoopback( port ) ) );
-            return static_cast<int32>( _clients.size() ) - 1;
+            _listHandle.push_back( _endpoint.connect( NetAddress::makeLoopback( port ) ) );
+            return static_cast<int32>( _listClient.size() ) - 1;
         }
 
         /** @brief 테스트 로그인을 보냅니다(응답은 기다리지 않는다 — 다음 `OnlineTestUtil::updateAll` 뒤면 붙어 있다). */
@@ -234,16 +234,16 @@ namespace sw::test
         }
 
         /** @brief 연결을 끊습니다(서버는 계정이 떠났다고 본다). */
-        void drop( int32 clientIndex ) { _endpoint.close( _handles[static_cast<size_t>( clientIndex )], StreamCloseMode::Abort ); }
+        void drop( int32 clientIndex ) { _endpoint.close( _listHandle[static_cast<size_t>( clientIndex )], StreamCloseMode::Abort ); }
 
-        OnlineServiceClient& getClient( int32 clientIndex ) { return *_clients[static_cast<size_t>( clientIndex )]; }
+        OnlineServiceClient& getClient( int32 clientIndex ) { return *_listClient[static_cast<size_t>( clientIndex )]; }
 
         void update( MonotonicMilliseconds now )
         {
             (void)_transport->pollIO( 0 );
             (void)_endpoint.poll( *this );
             _requestClient.update();
-            for ( unique_ptr<OnlineServiceClient>& client : _clients )
+            for ( unique_ptr<OnlineServiceClient>& client : _listClient )
             {
                 client->update( now );
             }
@@ -279,16 +279,16 @@ namespace sw::test
     private:
         optional<int32> findClient( StreamConnectionHandle handle ) const
         {
-            return VectorUtil::findIndex<int32>( _handles, handle );
+            return VectorUtil::findIndex<int32>( _listHandle, handle );
         }
 
     private:
         unique_ptr<IStreamTransport>               _transport;
         StreamMessageEndpoint                      _endpoint;
         NetRequestClient                           _requestClient;
-        vector<unique_ptr<OnlineServiceClient>>    _clients;
-        vector<StreamConnectionHandle>             _handles;
-        vector<unique_ptr<TestLoginClientService>> _loginClientServices; ///< 클라이언트마다 하나. `_clients` 뒤에 선언해 먼저 파괴된다(키트 소멸자가 제 클라이언트에서 내린다)
+        vector<unique_ptr<OnlineServiceClient>>    _listClient;
+        vector<StreamConnectionHandle>             _listHandle;
+        vector<unique_ptr<TestLoginClientService>> _listLoginClientService; ///< 클라이언트마다 하나. `_listClient` 뒤에 선언해 먼저 파괴된다(키트 소멸자가 제 클라이언트에서 내린다)
     };
 
     /**
@@ -316,12 +316,12 @@ namespace sw::test
     struct OnlineTestUtil
     {
         /** @brief 클라이언트 묶음과 서버들을 번갈아 @p roundCount 번 돌립니다(요청 → 응답 · 알림 한 왕복에 넉넉한 수). 서버는 @p clock 의 유닉스 시각, 클라이언트는 단조 시각을 받는다. */
-        static void updateAll( std::initializer_list<OnlineTestServer*> servers, OnlineTestClients& clients, const OnlineTestClock& clock, int32 roundCount = 6 )
+        static void updateAll( std::initializer_list<OnlineTestServer*> listServer, OnlineTestClients& clients, const OnlineTestClock& clock, int32 roundCount = 6 )
         {
             for ( int32 round = 0; round < roundCount; ++round )
             {
                 clients.update( clock._clientTime );
-                for ( OnlineTestServer* pServer : servers )
+                for ( OnlineTestServer* pServer : listServer )
                 {
                     pServer->update( clock._serverTime );
                 }
@@ -331,9 +331,9 @@ namespace sw::test
         /** @brief 0xFF 바이트 @p byteCount 개로 된 요청 몸입니다. 키트 서비스가 읽지 못하는 몸을 거절하는지 볼 때 맨 요청으로 보낸다. */
         static BitWriter makeJunkBody( int32 byteCount )
         {
-            const vector<uint8> byteList( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
+            const vector<uint8> listByte( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
             BitWriter           writer;
-            writer.writeBytes( byteList.data(), byteCount );
+            writer.writeBytes( listByte.data(), byteCount );
             return writer;
         }
     };

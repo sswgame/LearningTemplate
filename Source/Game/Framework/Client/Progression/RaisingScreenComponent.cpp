@@ -53,31 +53,31 @@ namespace sw
         return RowPanelScreen::pressRow<&RaisingScreenComponent::populateRows>( *this, row );
     }
 
-    void RaisingScreenComponent::populateRows( vector<PanelRow>& outRows )
+    void RaisingScreenComponent::populateRows( vector<PanelRow>& outListRow )
     {
-        outRows.clear();
+        outListRow.clear();
         const RaisingComponent* const pSubject = findSubject();
         if ( pSubject == nullptr )
             return;
         // 활동 · 능력치 · 형태 이름은 데이터의 id 그대로 보인다.
-        outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Status" )
-                                         .addInteger( "fatigue", pSubject->getFatigue() )
-                                         .addInteger( "mood", pSubject->getMood() )
-                                         .addInteger( "slots", pSubject->getSlotsLeft() )
-                                         .str() } );
+        outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Status" )
+                                            .addInteger( "fatigue", pSubject->getFatigue() )
+                                            .addInteger( "mood", pSubject->getMood() )
+                                            .addInteger( "slots", pSubject->getSlotsLeft() )
+                                            .str() } );
         if ( pSubject->getRestDays() > 0 )
-            outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Resting" ).addInteger( "days", pSubject->getRestDays() ).str() } );
+            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Resting" ).addInteger( "days", pSubject->getRestDays() ).str() } );
         if ( pSubject->getForm().empty() == false )
-            outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Form" ).addText( "form", pSubject->getForm().c_str() ).str() } );
+            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Form" ).addText( "form", pSubject->getForm().c_str() ).str() } );
         for ( const RaisingStatValue& stat : pSubject->getStats() )
         {
-            outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Stat" ).addText( "stat", stat._statID.c_str() ).addInteger( "value", stat._value ).str() } );
+            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "RaisingScreen", "Stat" ).addText( "stat", stat._statID.c_str() ).addInteger( "value", stat._value ).str() } );
         }
         for ( const RaisingActivityDef& activity : pSubject->getActivities() )
         {
             const string label = SW_LOCALIZED_MESSAGE( "RaisingScreen", "Activity" ).addText( "activity", activity._id.c_str() ).addInteger( "fatigue", activity._fatigue ).str();
             const bool   bOpen = pSubject->findScheduleResult( activity ) == RaisingResult::Done;
-            outRows.push_back( PanelRow{ label, activity._id, hashed_string( SW_FUNCTION_NAME_TEXT( RaisingScreenComponent, performActivity ) ), 0, bOpen } );
+            outListRow.push_back( PanelRow{ label, activity._id, hashed_string( SW_FUNCTION_NAME_TEXT( RaisingScreenComponent, performActivity ) ), 0, bOpen } );
         }
     }
 

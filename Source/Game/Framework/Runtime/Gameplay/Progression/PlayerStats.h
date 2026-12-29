@@ -96,7 +96,7 @@ namespace sw
         int32 _rewardCount{ 1 };
 
         PROPERTY( RepeatedElement, Name = "Condition" )
-        vector<AchievementCondition> _conditions{}; ///< 자식 `<Condition>`
+        vector<AchievementCondition> _listCondition{}; ///< 자식 `<Condition>`
     };
 
     /** @brief 값이 바뀐 변화 하나입니다. `PlayerStats` 가 알립니다. */
@@ -119,11 +119,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<StatCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".stats.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PlayerStats.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "StatCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "StatCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         StatCatalog();
 
@@ -203,7 +203,7 @@ namespace sw
 
     private:
         const StatCatalog&                           _catalog;
-        unordered_map<hashed_string, float64>        _valueMap;
+        unordered_map<hashed_string, float64>        _mapValue;
         MulticastDelegate<void( const StatChange& )> _changedMulticast; ///< 값이 바뀐 것을 듣는 쪽(구독이 소유)
     };
 } // namespace sw

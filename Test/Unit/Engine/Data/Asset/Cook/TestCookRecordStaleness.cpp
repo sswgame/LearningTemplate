@@ -39,8 +39,8 @@ namespace
         static void expectFreshSingleInput( const CookRecord& record, const CookInputType type )
         {
             SW_EXPECT_TRUE( record.isFresh( makeDesc() ) );
-            SW_REQUIRE_EQUAL( size_t( 1 ), record._inputs.size() );
-            SW_EXPECT_TRUE( record._inputs[0]._type == type );
+            SW_REQUIRE_EQUAL( size_t( 1 ), record._listInput.size() );
+            SW_EXPECT_TRUE( record._listInput[0]._type == type );
         }
 
         /** @brief 원본을 바꾼 뒤 기록 @p record 가 낡았고, 바뀐 입력이 그 종류인지 봅니다. */
@@ -106,8 +106,8 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputTypeGoesStaleWhenItsSourceChange
         CookRecord record;
         {
             CookJob              job( Internal::makeDesc() );
-            vector<AbsolutePath> files;
-            SW_REQUIRE_TRUE( CookJob::collectFiles( folder, ".entry", files ) );
+            vector<AbsolutePath> listFile;
+            SW_REQUIRE_TRUE( CookJob::collectFiles( folder, ".entry", listFile ) );
             record = Internal::roundTrip( job, recordPath );
         }
         Internal::expectFreshSingleInput( record, CookInputType::Listing );
@@ -126,7 +126,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputTypeGoesStaleWhenItsSourceChange
             record = Internal::roundTrip( job, recordPath );
         }
         Internal::expectFreshSingleInput( record, CookInputType::Asset );
-        SW_EXPECT_FALSE( record._inputs[0]._contentHash.has_value() );
+        SW_EXPECT_FALSE( record._listInput[0]._contentHash.has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "late.txt" ), "late" ).has_value() );
         Internal::expectStale( record, CookInputType::Asset );
     }
@@ -147,8 +147,8 @@ SW_TEST_CASE( CookRecordStalenessTest, ZeroHashRecordIsNeverFresh )
 
     CookRecord record;
     SW_REQUIRE_TRUE( CookRecord::read( recordPath, record ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), record._inputs.size() );
-    SW_EXPECT_TRUE( record._inputs[0]._contentHash == uint64( 0 ) ); // 0 은 값이다
+    SW_REQUIRE_EQUAL( size_t( 1 ), record._listInput.size() );
+    SW_EXPECT_TRUE( record._listInput[0]._contentHash == uint64( 0 ) ); // 0 은 값이다
     SW_EXPECT_NOT_NULL( record.findChangedInput() );                    // 파일이 없다 — 지금 해시는 없음이다
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "zero.txt" ), "now" ).has_value() );
     SW_EXPECT_NOT_NULL( record.findChangedInput() );

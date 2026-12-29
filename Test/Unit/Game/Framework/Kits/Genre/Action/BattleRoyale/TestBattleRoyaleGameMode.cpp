@@ -82,7 +82,7 @@ namespace
 </WeaponCatalog>)xml";
 
     constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>
     <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
@@ -92,12 +92,12 @@ namespace
     <entry key="TeamEliminated"></entry>
     <entry key="SupplyDropLanded"></entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
-  <_weaponIDs><item>first</item><item>better</item></_weaponIDs>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
     /** @brief 씨앗만 다른 디렉터입니다(씨앗을 싣는지 본다). */
     constexpr const utf8* kBattleRoyaleOtherSeedXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="99" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>
     <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
@@ -107,13 +107,13 @@ namespace
     <entry key="TeamEliminated"></entry>
     <entry key="SupplyDropLanded"></entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
-  <_weaponIDs><item>first</item><item>better</item></_weaponIDs>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
     // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
     constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/definitions/battle_royale/island.loot.xml" _lootSpotType="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>
     <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
@@ -123,13 +123,13 @@ namespace
     <entry key="TeamEliminated"></entry>
     <entry key="SupplyDropLanded"></entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
-  <_weaponIDs><item>first</item><item>better</item></_weaponIDs>
-  <_lootPositions><item>25,25</item></_lootPositions>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
+  <_listLootPosition><item>25,25</item></_listLootPosition>
 </BattleRoyaleGameModeComponent>)";
 
     constexpr const utf8* kBattleRoyaleUnknownWeaponXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>
     <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
@@ -139,8 +139,8 @@ namespace
     <entry key="TeamEliminated"></entry>
     <entry key="SupplyDropLanded"></entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
-  <_weaponIDs><item>first</item><item>missing</item></_weaponIDs>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
     /** @brief 테스트가 직접 부르는 비공개 함수의 이름입니다(`FUNCTION( DevOnly )`). */
@@ -447,7 +447,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
     BattleRoyaleDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
     test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_squadCount" ) = 3;
-    test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( *test._pGameMode, "_vehiclePositions" ).push_back( sw::float2{ 25.0f, 25.0f } );
+    test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
@@ -480,15 +480,15 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, PingMarksTheNearestPile )
     SW_REQUIRE_TRUE( test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, 5.0f, 5.0f ) );
     SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 45.0f, 45.0f ) );
 
-    vector<BattleRoyaleGroundItem>& items = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_groundItems" );
-    items.clear();
+    vector<BattleRoyaleGroundItem>& listItem = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_listGroundItem" );
+    listItem.clear();
     BattleRoyaleGroundItem pile;
     pile._itemID   = hashed_string( "ammo_light" );
     pile._count    = 1;
     pile._position = float2{ 9.0f, 5.0f }; // 4 m — 목록의 앞
-    items.push_back( pile );
+    listItem.push_back( pile );
     pile._position = float2{ 6.0f, 5.0f }; // 1 m — 목록의 뒤
-    items.push_back( pile );
+    listItem.push_back( pile );
 
     PingType type = PingType::Move;
     float3   position{};
@@ -503,7 +503,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWear
 {
     BattleRoyaleDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
-    test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( *test._pGameMode, "_vehiclePositions" ).push_back( sw::float2{ 25.0f, 25.0f } );
+    test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
     test::ReflectedFieldRead::edit<sw::BattleRoyaleViewPolicy>( *test._pGameMode, "_viewPolicy" ) = sw::BattleRoyaleViewPolicy::ThirdOnly;
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
@@ -805,18 +805,18 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, BotSkipsAmmoItHasNoRoomFor )
     const int32 restSlots = botBag.getSlotCount() - 1;
     SW_REQUIRE_EQUAL( restSlots, botBag.addItem( hashed_string( "br_frag" ), restSlots ) );
 
-    vector<BattleRoyaleGroundItem>& items = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_groundItems" );
-    items.clear();
+    vector<BattleRoyaleGroundItem>& listItem = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_listGroundItem" );
+    listItem.clear();
     BattleRoyaleGroundItem pile;
     pile._itemID   = ammo;
     pile._count    = 10;
     pile._quality  = 2;
     pile._position = float2{ 30.0f, 25.0f }; // 1 번(28, 25)에서 2 m
-    items.push_back( pile );
+    listItem.push_back( pile );
 
     constexpr float32 kLootRange = 40.0f;
     SW_EXPECT_FALSE( test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange ).has_value() );
-    items.front()._quality = 0; // 보통 탄은 든 칸에 쌓인다
+    listItem.front()._quality = 0; // 보통 탄은 든 칸에 쌓인다
     const optional<float2> wanted = test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange );
     SW_REQUIRE_TRUE( wanted.has_value() );
     SW_EXPECT_NEAR( 30.0f, wanted->_x, 1.0e-3f );

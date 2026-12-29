@@ -108,9 +108,9 @@ namespace sw
             static uint32 getTextRevision( const LocalizationSubsystem* pLocalization ) { return pLocalization != nullptr ? pLocalization->getTextRevision() : 0; }
 
             /** @brief 모든 화면의 바인딩을 다음 갱신에 다시 묶게 합니다(변환기 표 · 사용자 설정이 바뀐 뒤). */
-            static void markRebindAll( const vector<unique_ptr<UIScreen>>& screens )
+            static void markRebindAll( const vector<unique_ptr<UIScreen>>& listScreen )
             {
-                for ( const unique_ptr<UIScreen>& screen : screens )
+                for ( const unique_ptr<UIScreen>& screen : listScreen )
                 {
                     screen->getBindingManager().markRebind();
                 }
@@ -127,9 +127,9 @@ namespace sw
             {
                 if ( isTypeOfModule( screen.getTypeInfo(), moduleName ) )
                     return true;
-                vector<Widget*> widgets;
-                screen.getTree().collectWidgetsInDocumentOrder( widgets );
-                return ContainerUtil::containsIf( widgets, [moduleName]( const Widget* pWidget )
+                vector<Widget*> listWidget;
+                screen.getTree().collectWidgetsInDocumentOrder( listWidget );
+                return ContainerUtil::containsIf( listWidget, [moduleName]( const Widget* pWidget )
                 { return isTypeOfModule( pWidget->getTypeInfo(), moduleName ); } );
             }
         };
@@ -141,7 +141,7 @@ namespace sw
         , _engineUI{ *this }
         , _screens{ make_unique<UIScreenStack>() }
         , _documents{ make_unique<UIScreenDocuments>( *this, *_screens ) }
-        , _reopenDocuments{}
+        , _listReopenDocument{}
         , _onUpdateBeforeScreens{}
         , _onUpdateAfterScreens{}
         , _onUpdateBeforeLayout{}
@@ -159,8 +159,8 @@ namespace sw
         , _screenTagInput{}
         , _paintState{}
         , _activeScreen{ kInvalidUIScreenHandle }
-        , _tickScratchList{}
-        , _switchScreens{}
+        , _listTickScratch{}
+        , _listSwitchScreen{}
         , _pEngineDefaultAssets{ nullptr }
         , _optionsMenuDocument{}
         , _pauseMenuDocument{}
@@ -213,14 +213,14 @@ namespace sw
     void UISubsystem::shutdown()
     {
         completePaint(); // 그리기가 트리를 읽는 동안 화면을 지우지 않는다
-        _switchScreens.clear();
+        _listSwitchScreen.clear();
         _input->getFocusManager().clearFocus();
         while ( _screens->getScreens().empty() == false )
         {
             destroyScreenAt( static_cast<uint32>( _screens->getScreens().size() ) - 1 );
         }
         _bPendingClose = SW_FALSE;
-        _reopenDocuments.clear();
+        _listReopenDocument.clear();
         _documents->unbind();
         refreshActiveScreen();
         _input->shutdown();
@@ -231,10 +231,10 @@ namespace sw
 
     span<const utf8* const> UISubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { FontSubsystem::kSubsystemName, InputSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName,
-                                                         UserSettingsSubsystem::kSubsystemName, UIBindingConverterRegistrySubsystem::kSubsystemName,
-                                                         UIDocumentCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { FontSubsystem::kSubsystemName, InputSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName,
+                                                          UserSettingsSubsystem::kSubsystemName, UIBindingConverterRegistrySubsystem::kSubsystemName,
+                                                          UIDocumentCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SubsystemInitResult UISubsystem::initializeSubsystem()
@@ -431,23 +431,23 @@ namespace sw
         closeScreen( UIScreenHandle{ static_cast<uint32>( handle ) } );
     }
 
-    unique_ptr<Widget> UISubsystem::instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outBindings, vector<string>& outStyleSheets )
+    unique_ptr<Widget> UISubsystem::instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet )
     {
-        return _documents->instantiate( documentPath, AssetTagSet{}, outDesc, outBindings, outStyleSheets );
+        return _documents->instantiate( documentPath, AssetTagSet{}, outDesc, outListBinding, outListStyleSheet );
     }
 
-    void UISubsystem::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> bindings, vector<string> styleSheets )
+    void UISubsystem::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
     {
-        _documents->assignDocument( screen, documentPath, std::move( bindings ), std::move( styleSheets ) );
+        _documents->assignDocument( screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) );
     }
 
     void UISubsystem::reopenClosedScreens()
     {
-        if ( _reopenDocuments.empty() )
+        if ( _listReopenDocument.empty() )
             return;
-        vector<string> documents;
-        documents.swap( _reopenDocuments );
-        for ( const string& documentPath : documents )
+        vector<string> listDocument;
+        listDocument.swap( _listReopenDocument );
+        for ( const string& documentPath : listDocument )
         {
             if ( openScreen( documentPath ) == kInvalidUIScreenHandle )
                 SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCouldNot", "[UI] Screen document could not be reopened after module reload: %#", documentPath );
@@ -474,8 +474,8 @@ namespace sw
 
     const UIScreen* UISubsystem::findTopOpenScreen( const TypeInfo& type ) const
     {
-        const vector<unique_ptr<UIScreen>>& screens = _screens->getScreens();
-        for ( auto iter = screens.rbegin(); iter != screens.rend(); ++iter )
+        const vector<unique_ptr<UIScreen>>& listScreen = _screens->getScreens();
+        for ( auto iter = listScreen.rbegin(); iter != listScreen.rend(); ++iter )
         {
             const UIScreen* const pScreen = iter->get();
             if ( pScreen->isClosing() == false && TypeCastUtil::isTypeDerivedFrom( pScreen->getTypeInfo(), &type ) )
@@ -550,7 +550,7 @@ namespace sw
             // 문서로 연 기본 화면은 문서 경로로 다시 연다(새 이미지의 위젯 타입으로). 화면 클래스가 모듈의 것이면 다시 열 수 없다.
             const bool bScreenClassInModule = UISubsystemInternal::isTypeOfModule( screen.getTypeInfo(), moduleName );
             if ( screen._documentPath.empty() == false && bScreenClassInModule == false )
-                _reopenDocuments.push_back( screen._documentPath );
+                _listReopenDocument.push_back( screen._documentPath );
             destroyScreenAt( index - 1 );
             ++closedCount;
         }
@@ -659,7 +659,7 @@ namespace sw
             screen->_animationPlayer.stopAll();
             _bPendingClose = SW_TRUE;
         }
-        _reopenDocuments.clear();
+        _listReopenDocument.clear();
         syncPauseRequest();
     }
 
@@ -676,13 +676,13 @@ namespace sw
     void UISubsystem::updateScreens( float32 deltaSeconds )
     {
         // 틱이 화면을 올리고 닫을 수 있으므로(확인 창, 키 바인딩 창) 번호로 돌며 매번 다시 찾는다.
-        _tickScratchList.clear();
+        _listTickScratch.clear();
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
             if ( screen->_bClosing == SW_FALSE )
-                _tickScratchList.push_back( screen->_handle );
+                _listTickScratch.push_back( screen->_handle );
         }
-        for ( const UIScreenHandle handle : _tickScratchList )
+        for ( const UIScreenHandle handle : _listTickScratch )
         {
             UIScreen* const pScreen = findOpenScreen( handle );
             if ( pScreen != nullptr )
@@ -778,15 +778,15 @@ namespace sw
             const UIScreenSwitchRegistration* pRegistration = UIScreenSwitches::getAt( index );
             const string_view                 name{ pRegistration->_pName };
             size_t                            stateIndex = 0;
-            while ( stateIndex < _switchScreens.size() && string_view{ _switchScreens[stateIndex]._name } != name )
+            while ( stateIndex < _listSwitchScreen.size() && string_view{ _listSwitchScreen[stateIndex]._name } != name )
             {
                 ++stateIndex;
             }
-            if ( stateIndex == _switchScreens.size() )
-                _switchScreens.push_back( SwitchScreen{ string( name ), kInvalidUIScreenHandle } );
+            if ( stateIndex == _listSwitchScreen.size() )
+                _listSwitchScreen.push_back( SwitchScreen{ string( name ), kInvalidUIScreenHandle } );
             // 스위치 함수가 화면을 올리고 닫아도 이 목록은 건드리지 않지만, 번호로 다시 집어 쓴다(참조를 함수 호출 너머로 들지 않는다).
-            const UIScreenHandle screen        = pRegistration->_pFunction( *this, _switchScreens[stateIndex]._screen );
-            _switchScreens[stateIndex]._screen = screen;
+            const UIScreenHandle screen           = pRegistration->_pFunction( *this, _listSwitchScreen[stateIndex]._screen );
+            _listSwitchScreen[stateIndex]._screen = screen;
         }
     }
 
@@ -814,9 +814,9 @@ namespace sw
         UISubtitleSubsystem&  subtitles   = engine::EngineScopeUtil::getSubsystem<UISubtitleSubsystem>();
         if ( bAudioReady )
         {
-            vector<AudioSubtitleCue> cues;
-            pAudio->getEngine().takeSubtitleCues( cues );
-            subtitles.postAudioCues( cues );
+            vector<AudioSubtitleCue> listCue;
+            pAudio->getEngine().takeSubtitleCues( listCue );
+            subtitles.postAudioCues( listCue );
         }
         // 음성이 낸 줄은 그 음성이 끝날 때까지 남는다 — 오디오가 내려갔으면 모두 끝난 것으로 본다(줄이 영원히 남지 않는다).
         subtitles.refreshVoiceState( bAudioReady ? &pAudio->getEngine() : nullptr );

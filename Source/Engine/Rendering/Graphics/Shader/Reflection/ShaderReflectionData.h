@@ -83,7 +83,7 @@ namespace sw
     struct ShaderBufferInfo
     {
         string                     _name;
-        vector<ShaderVariableInfo> _variables;
+        vector<ShaderVariableInfo> _listVariable;
         uint32                     _registerSpace{ 0 }; ///< DX12 register space / Vulkan descriptor set
         uint32                     _bindPoint{ 0 };     ///< 바인딩 슬롯(register bN / binding=N)
         uint32                     _totalSize{ 0 };
@@ -115,17 +115,17 @@ namespace sw
     /// @brief 한 셰이더의 리플렉션 결과입니다(버퍼와 바인딩).
     struct SW_API ShaderReflectionData
     {
-        vector<ShaderBufferInfo>       _constantBuffers;
-        vector<ShaderReflectedBinding> _resources;
+        vector<ShaderBufferInfo>       _listConstantBuffer;
+        vector<ShaderReflectedBinding> _listResource;
         /// @brief 정점 스테이지의 사용자 입력(시맨틱과 location)입니다. 다른 스테이지는 비어 있습니다.
-        vector<ShaderVertexInputInfo> _vertexInputs;
+        vector<ShaderVertexInputInfo> _listVertexInput;
         /**
          * @brief StructuredBuffer<T> 의 원소 레이아웃입니다. 이름은 버퍼 변수 이름, 멤버는 T 의 필드, _totalSize 는 원소 stride 입니다.
          * @details GPUScene 머티리얼 데이터(g_SwMaterials)는 cbuffer 가 아니라 구조 버퍼 원소라, 머티리얼 패커가 여기서
          *          오프셋과 stride 를 읽습니다. stride 는 원래 백엔드마다 다를 수 있습니다(DX 자연 패킹 / SPIR-V std430).
          *          지금은 SPIR-V 도 `-fvk-use-dx-layout` 으로 DX 규칙을 따르지만, 값은 여전히 그 백엔드의 리플렉션에서 읽습니다.
          */
-        vector<ShaderBufferInfo> _structuredElements;
+        vector<ShaderBufferInfo> _listStructuredElement;
         /// @brief 컴퓨트 스테이지의 스레드 그룹 크기입니다. 다른 스테이지는 0 입니다.
         RHIThreadGroupSize _groupSize{};
         /**

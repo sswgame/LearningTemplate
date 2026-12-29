@@ -100,56 +100,56 @@ namespace sw
         auto [params, bRead] = XMLFields::readProperties<SkeletonBoneLODRootParams>( root, context );
         if ( bRead == false )
             return false;
-        for ( const SkeletonBoneLODCoreBone& bone : params._coreBones )
+        for ( const SkeletonBoneLODCoreBone& bone : params._listCoreBone )
         {
-            _coreBones.push_back( bone._name );
+            _listCoreBone.push_back( bone._name );
         }
-        for ( size_t levelIndex = 0; levelIndex < params._levels.size(); ++levelIndex )
+        for ( size_t levelIndex = 0; levelIndex < params._listLevel.size(); ++levelIndex )
         {
-            const SkeletonBoneLODLevel& level = params._levels[levelIndex];
-            if ( levelIndex > 0 && level._maxScreenSize >= params._levels[levelIndex - 1]._maxScreenSize )
+            const SkeletonBoneLODLevel& level = params._listLevel[levelIndex];
+            if ( levelIndex > 0 && level._maxScreenSize >= params._listLevel[levelIndex - 1]._maxScreenSize )
             {
                 context.addError( "SkeletonBoneLOD.BoneLODLevelMax", "level %# max_screen_size %# must be smaller than the previous level's", levelIndex, level._maxScreenSize );
                 return false;
             }
-            for ( const hashed_string& boneName : level._removedBones )
+            for ( const hashed_string& boneName : level._listRemovedBone )
             {
                 // 같은 파일이 선언한 핵심 본을 빼면 읽기에서 멈춘다(부모 사슬 · 사용처의 본은 스켈레톤을 알아야 해서 `tryComputeMasks` 가 본다).
-                if ( VectorUtil::contains( _coreBones, boneName ) == false )
+                if ( VectorUtil::contains( _listCoreBone, boneName ) == false )
                     continue;
                 context.addError( "SkeletonBoneLOD.CoreBoneRemoved", "level %# removes core bone '%#'", levelIndex, boneName.c_str() );
                 return false;
             }
         }
-        _levels = std::move( params._levels );
+        _listLevel = std::move( params._listLevel );
         return context.hasError() == false; // 이름의 빈 철자(Xml.EmptyNameSpelled)도 읽기를 멈춘다
     }
 
     uint32 SkeletonBoneLOD::selectLevel( float32 screenSize ) const
     {
         uint32 level = 0;
-        for ( uint32 levelIndex = 0; levelIndex < static_cast<uint32>( _levels.size() ); ++levelIndex )
+        for ( uint32 levelIndex = 0; levelIndex < static_cast<uint32>( _listLevel.size() ); ++levelIndex )
         {
-            if ( screenSize <= _levels[levelIndex]._maxScreenSize )
+            if ( screenSize <= _listLevel[levelIndex]._maxScreenSize )
                 level = levelIndex + 1;
         }
         return level;
     }
 
-    bool SkeletonBoneLOD::tryComputeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks, string_view sourceLabel ) const
+    bool SkeletonBoneLOD::tryComputeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outListMask, string_view sourceLabel ) const
     {
-        outMasks.clear();
+        outListMask.clear();
         const uint32  boneCount = skeleton.getBoneCount();
         vector<uint8> mask( boneCount, SW_TRUE );
-        for ( const SkeletonBoneLODLevel& level : _levels )
+        for ( const SkeletonBoneLODLevel& level : _listLevel )
         {
-            for ( const hashed_string& boneName : level._removedBones )
+            for ( const hashed_string& boneName : level._listRemovedBone )
             {
                 const optional<uint32> boneIndex = skeleton.findBoneIndex( boneName );
                 if ( boneIndex.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "SkeletonBoneLOD.BoneLODBoneNot", "Bone LOD '%#': bone '%#' is not in the skeleton", sourceLabel, boneName.c_str() );
-                    outMasks.clear();
+                    outListMask.clear();
                     return false;
                 }
                 mask[*boneIndex] = SW_FALSE;
@@ -168,23 +168,23 @@ namespace sw
                 {
                     SW_LOG_ERROR_ID( "SkeletonBoneLOD.CoreBoneRemoved", "Bone LOD '%#': a level removes '%#', a core bone or the parent of one (sockets, rig, physics, notifies, <coreBones>) - the skeletalMesh keeps every bone",
                                      sourceLabel, skeleton.getBone( boneIndex )._name.c_str() );
-                    outMasks.clear();
+                    outListMask.clear();
                     return false;
                 }
             }
-            outMasks.push_back( mask );
+            outListMask.push_back( mask );
         }
         return true;
     }
 
-    bool SkeletonBoneLOD::tryComputeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& userBones, vector<uint8>& outRequiredMask, string_view sourceLabel )
+    bool SkeletonBoneLOD::tryComputeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& listUserBone, vector<uint8>& outRequiredMask, string_view sourceLabel )
     {
         using Internal = SkeletonBoneLODInternal;
         outRequiredMask.assign( skeleton.getBoneCount(), SW_FALSE );
         bool bValid = true;
         if ( pBoneLOD != nullptr )
         {
-            for ( const hashed_string& name : pBoneLOD->_coreBones )
+            for ( const hashed_string& name : pBoneLOD->_listCoreBone )
             {
                 if ( skeleton.findBoneIndex( name ).has_value() == false )
                 {
@@ -204,7 +204,7 @@ namespace sw
         {
             Internal::markBone( skeleton, socket._parentBone, outRequiredMask );
         }
-        for ( const hashed_string& name : userBones )
+        for ( const hashed_string& name : listUserBone )
         {
             Internal::markBone( skeleton, name, outRequiredMask );
         }
@@ -214,53 +214,53 @@ namespace sw
         return bValid;
     }
 
-    void SkeletonBoneLOD::computeMeshMasks( const Skeleton& skeleton, const Mesh& mesh, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks )
+    void SkeletonBoneLOD::computeMeshMasks( const Skeleton& skeleton, const Mesh& mesh, const vector<uint8>& requiredMask, vector<vector<uint8>>& outListMask )
     {
-        outMasks.clear();
+        outListMask.clear();
         const uint32 boneCount = skeleton.getBoneCount();
         for ( const MeshLOD& lod : mesh.getLODs() )
         {
             vector<uint8> mask = requiredMask;
             mask.resize( boneCount, SW_FALSE );
-            for ( const uint16 joint : lod._joints ) // 메시가 단계를 받을 때 모아 둔 것이다 — 같은 메시를 입은 유닛마다 정점을 다시 훑지 않는다
+            for ( const uint16 joint : lod._listJoint ) // 메시가 단계를 받을 때 모아 둔 것이다 — 같은 메시를 입은 유닛마다 정점을 다시 훑지 않는다
             {
                 if ( joint < boneCount )
                     mask[joint] = SW_TRUE;
             }
             SkeletonBoneLODInternal::keepAncestors( skeleton, mask );
-            outMasks.push_back( std::move( mask ) );
+            outListMask.push_back( std::move( mask ) );
         }
     }
 
     shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::createMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                                   const vector<hashed_string>& userBones, string_view sourceLabel )
+                                                                                   const vector<hashed_string>& listUserBone, string_view sourceLabel )
     {
         shared_ptr<SkeletonBoneLODMaskSet> maskSet = make_shared<SkeletonBoneLODMaskSet>();
         // 핵심 본 선언이 스켈레톤에 없거나 손 파일이 핵심 본을 빼면 데이터 오류다 — 알리고 본 LOD 없이 간다(모든 본을 푼다).
         vector<uint8> requiredMask;
-        if ( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, pBoneLOD, userBones, requiredMask, sourceLabel ) == false )
+        if ( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, pBoneLOD, listUserBone, requiredMask, sourceLabel ) == false )
             return maskSet;
         if ( pBoneLOD != nullptr && pBoneLOD->getLevelCount() > 0 )
         {
-            if ( pBoneLOD->tryComputeMasks( skeleton, requiredMask, maskSet->_masks, sourceLabel ) == false )
-                maskSet->_masks.clear();
+            if ( pBoneLOD->tryComputeMasks( skeleton, requiredMask, maskSet->_listMask, sourceLabel ) == false )
+                maskSet->_listMask.clear();
         }
         else if ( pMesh != nullptr && pMesh->hasSkin() )
         {
             // 손 표가 없으면 그리는 메시의 LOD 에서 만든다 — 조립 캐릭터는 합친 메시라 부품 합집합이 기준이다.
-            SkeletonBoneLOD::computeMeshMasks( skeleton, *pMesh, requiredMask, maskSet->_masks );
+            SkeletonBoneLOD::computeMeshMasks( skeleton, *pMesh, requiredMask, maskSet->_listMask );
             maskSet->_bAuto = SW_TRUE;
         }
-        for ( const vector<uint8>& mask : maskSet->_masks )
+        for ( const vector<uint8>& mask : maskSet->_listMask )
         {
-            maskSet->_boneCounts.push_back( static_cast<uint32>( ContainerUtil::countIf( mask, []( const uint8 bUsed )
+            maskSet->_listBoneCount.push_back( static_cast<uint32>( ContainerUtil::countIf( mask, []( const uint8 bUsed )
             { return bUsed == SW_TRUE; } ) ) );
         }
         return maskSet;
     }
 
     shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::getOrCreate( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                                    const vector<hashed_string>& userBones, string_view sourceLabel )
+                                                                                    const vector<hashed_string>& listUserBone, string_view sourceLabel )
     {
         const bool bReadsMesh = ( pBoneLOD == nullptr || pBoneLOD->getLevelCount() == 0 ) && pMesh != nullptr && pMesh->hasSkin();
         Entry      key{};
@@ -269,30 +269,30 @@ namespace sw
         key._meshContentID   = bReadsMesh ? pMesh->getContentID() : IdentityToken{};
         {
             ScopedLock<mutex>                        lock{ _mutex };
-            shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, userBones );
+            shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, listUserBone );
             if ( found != nullptr )
                 return found;
         }
         // 잠금 밖에서 짓는다(오류 로그를 낸다). 같은 입력을 동시에 지은 워커가 있으면 먼저 넣은 벌을 쓴다.
-        shared_ptr<const SkeletonBoneLODMaskSet> built = createMask( skeleton, pBoneLOD, pMesh, userBones, sourceLabel );
+        shared_ptr<const SkeletonBoneLODMaskSet> built = createMask( skeleton, pBoneLOD, pMesh, listUserBone, sourceLabel );
         ScopedLock<mutex>                        lock{ _mutex };
-        shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, userBones );
+        shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, listUserBone );
         if ( found != nullptr )
             return found;
-        VectorUtil::removeIf( _entries, []( const Entry& entry )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return entry._maskSet.expired(); } );
-        key._userBones = userBones; // 넣을 때만 베낀다 — 적중(같은 차림의 유닛 대부분)은 할당이 없다
-        key._maskSet   = built;
-        _entries.push_back( std::move( key ) );
+        key._listUserBone = listUserBone; // 넣을 때만 베낀다 — 적중(같은 차림의 유닛 대부분)은 할당이 없다
+        key._maskSet      = built;
+        _listEntry.push_back( std::move( key ) );
         return built;
     }
 
-    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::findLocked( const Entry& key, const vector<hashed_string>& userBones ) const
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::findLocked( const Entry& key, const vector<hashed_string>& listUserBone ) const
     {
-        for ( const Entry& entry : _entries )
+        for ( const Entry& entry : _listEntry )
         {
             const bool bSame = entry._skeletonID == key._skeletonID && entry._boneLODRevision == key._boneLODRevision && entry._meshContentID == key._meshContentID &&
-                               entry._userBones == userBones;
+                               entry._listUserBone == listUserBone;
             if ( bSame )
                 return entry._maskSet.lock();
         }
@@ -302,7 +302,7 @@ namespace sw
     DataInheritanceSchema SkeletonBoneLOD::makeInheritanceSchema()
     {
         DataInheritanceSchema schema{ "SkeletonBoneLOD" };
-        schema._children.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
+        schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
         return schema; // `levels` 는 규칙에 없어 자식이 적으면 통째로 바뀐다(단계 표는 한 벌로 맞춘다)
     }
 

@@ -1,8 +1,8 @@
-// EXPECT-GEN: .withProperties( kProperties )
-// EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
+// EXPECT-GEN: .withProperties( kArrProperty )
+// EXPECT-GEN: static constexpr PropertyDesc kArrDevProperty[] =
 // EXPECT-GEN: { "_outOfRangeCount", "uint32", offsetof( Self, _outOfRangeCount )
 // EXPECT-GEN: offsetof( Self, _pScratch )
-// EXPECT-GEN: .withDevProperties( kDevProperties )
+// EXPECT-GEN: .withDevProperties( kArrDevProperty )
 // EXPECT-TYPE: sw::fixture::DevPropertyOnPlainType
 #pragma once
 #include "Core/Base/TypeAliases.h"

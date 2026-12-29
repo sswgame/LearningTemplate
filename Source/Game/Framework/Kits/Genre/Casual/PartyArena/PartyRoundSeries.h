@@ -46,7 +46,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _winScore{ 1 };
         PROPERTY( Name = "placementPoints" )
-        vector<int32> _placementPoints{}; ///< 비면 기본 설정의 순위 점수
+        vector<int32> _listPlacementPoint{}; ///< 비면 기본 설정의 순위 점수
     };
 
     /**
@@ -64,7 +64,7 @@ namespace sw
 
         PartyRoundSeries();
 
-        const vector<PartyRoundDef>& getRounds() const { return _rounds; }
+        const vector<PartyRoundDef>& getRounds() const { return _listRound; }
         /** @brief 진행이 기반 `RoundSeries` 에 넘길 순위 점수([0] 이 1위, 목록보다 낮은 순위는 0점) · 우승 점수 · 동점 규칙입니다. */
         const RoundSeriesRules& getSettings() const { return _seriesSettings; }
         int32                   getWinScore() const { return _seriesSettings._winScore; }
@@ -75,7 +75,7 @@ namespace sw
 
     private:
         XMLCatalogFieldList<PartyRoundSeries> _elementRows{};
-        vector<PartyRoundDef>                 _rounds{ _elementRows.add<&PartyRoundSeries::_rounds>( "Round" ) };
+        vector<PartyRoundDef>                 _listRound{ _elementRows.add<&PartyRoundSeries::_listRound>( "Round" ) };
         RoundSeriesRules                      _seriesSettings;
     };
 

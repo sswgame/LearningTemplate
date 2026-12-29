@@ -121,7 +121,7 @@ namespace sw
         PROPERTY( Tooltip = "Mission text written when the trigger fires", Meta = "Localizable" )
         string _message{};
         PROPERTY( Tooltip = "Units that appear when the trigger fires" )
-        vector<SkirmishUnitPlacement> _spawns;
+        vector<SkirmishUnitPlacement> _listSpawn;
         PROPERTY( Min = -1, Tooltip = "Team that wins when the trigger fires; -1 = the match goes on" )
         int32 _winningTeam{ kNoTeam };
     };
@@ -143,11 +143,11 @@ namespace sw
         PROPERTY( DisplayName = "Tile Map", Tooltip = "Tile map (.tilemap.xml): its size is the map size, its data layer 'cliff' blocks the ground and the optional 'water' layer is where ships sail (non-zero)" )
         AssetRef<TileMapData> _tileMapPath;
         PROPERTY( DisplayName = "Player Starts", Tooltip = "One entry per player, in player order" )
-        vector<SkirmishPlayerStart> _playerStarts;
+        vector<SkirmishPlayerStart> _listPlayerStart;
         PROPERTY( DisplayName = "Placements", Tooltip = "Units, buildings and resources the match opens with, in spawn order" )
-        vector<SkirmishUnitPlacement> _placements;
+        vector<SkirmishUnitPlacement> _listPlacement;
         PROPERTY( DisplayName = "Mission Triggers", Tooltip = "Fire once each, only when a human plays player 0" )
-        vector<SkirmishTrigger> _triggers;
+        vector<SkirmishTrigger> _listTrigger;
     };
 
     /** @brief 진영 하나의 컴퓨터 상대가 쓰는 유닛입니다(비대칭 진영 — 진영마다 일꾼 · 병영 · 병력이 다르다). */
@@ -177,7 +177,7 @@ namespace sw
         PROPERTY( Required, DisplayName = "AI Units" )
         RTSCommanderUnits _units{};
         PROPERTY( DisplayName = "Faction AI Units", Tooltip = "AI units of factions that build other things than AI Units" )
-        vector<SkirmishFactionUnits> _factionUnits;
+        vector<SkirmishFactionUnits> _listFactionUnits;
         // 컴퓨터 상대의 성향 — 모두 AI 면 시작 지점이 적은 성향(러시 · 운영), 사람과 붙으면 상대 성향이다.
         PROPERTY( Required, DisplayName = "Rush AI", Tooltip = "Player 0 when both players are AI: few workers, early small attacks" )
         RTSCommanderAIRules _rushAI{};
@@ -188,7 +188,7 @@ namespace sw
         /** @brief 진영 @p faction 의 컴퓨터 상대가 쓰는 유닛입니다. 진영 줄이 없으면 `_units` 입니다. */
         const RTSCommanderUnits& findUnitsOf( const hashed_string& faction ) const
         {
-            const SkirmishFactionUnits* const pEntry = VectorUtil::findBy<&SkirmishFactionUnits::_faction>( _factionUnits, faction );
+            const SkirmishFactionUnits* const pEntry = VectorUtil::findBy<&SkirmishFactionUnits::_faction>( _listFactionUnits, faction );
             return pEntry != nullptr ? pEntry->_units : _units;
         }
     };
@@ -243,16 +243,16 @@ namespace sw
         /** @brief 판을 처음부터 적었으면 true 입니다(세이브를 읽은 판은 앞부분이 없다). */
         bool canReplay() const { return isOpen() && _bLogComplete != SW_FALSE; }
         /** @brief 적어 둔 명령 목록을 내줍니다(리플레이를 시작할 때). */
-        vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _replays ); }
+        vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
         /** @brief 새 판을 열지 못했을 때 `takeReplayLog` 로 꺼낸 기록을 되돌려, 다음에 다시 리플레이할 수 있게 합니다. */
-        void restoreReplayLog( vector<SkirmishReplayEntry>&& entries );
-        /** @brief 방금 연 판에서 @p entries 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
-        void playReplay( vector<SkirmishReplayEntry>&& entries );
+        void restoreReplayLog( vector<SkirmishReplayEntry>&& listEntry );
+        /** @brief 방금 연 판에서 @p listEntry 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
+        void playReplay( vector<SkirmishReplayEntry>&& listEntry );
         bool isReplaying() const { return _bReplaying != SW_FALSE; }
         /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
-        int32 countPendingReplay() const { return isReplaying() ? static_cast<int32>( _replays.size() - _replayCursor ) : 0; }
+        int32 countPendingReplay() const { return isReplaying() ? static_cast<int32>( _listReplay.size() - _replayCursor ) : 0; }
         /** @brief 이번까지 쌓인 월드 알림(화면용 사본)을 꺼냅니다. */
-        void pollEvents( vector<RTSEvent>& outEvents );
+        void pollEvents( vector<RTSEvent>& outListEvent );
 
         /** @brief 열린 판의 월드입니다. 판을 열기 전에는 계약 위반으로 멈춥니다(`isOpen` 으로 먼저 거른다). */
         RTSSimulation&       getWorld() { return _world.value( SW_FUNCTION_SIGNATURE ); }
@@ -272,7 +272,7 @@ namespace sw
         /** @brief 이번 판에 터진 임무 트리거 수입니다. */
         int32 countFiredTriggers() const;
         /** @brief 플레이어 수(지도의 시작 지점 수)입니다. 판을 열기 전에는 0 입니다. */
-        int32 getPlayerCount() const { return static_cast<int32>( _players.size() ); }
+        int32 getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 락스텝 두 프로세스가 같은 틱에 같은 값을 내야 합니다. */
         uint32 computeChecksum() const;
         /** @brief 판을 연 뒤 돈 월드 걸음 수입니다. 리플레이의 같은 걸음을 견줄 때 읽습니다. */
@@ -283,7 +283,7 @@ namespace sw
         const RTSCommanderAI* findAI( int32 player ) const
         {
             const bool bKnown = 0 <= player && player < getPlayerCount();
-            return bKnown ? _players[static_cast<size_t>( player )]._pAI.get() : nullptr;
+            return bKnown ? _listPlayer[static_cast<size_t>( player )]._pAI.get() : nullptr;
         }
         /** @brief 플레이어마다 `[Skirmish] t=.. p0 workers .. army ..` 한 줄을 남깁니다. */
         void logStatus() const;
@@ -328,16 +328,16 @@ namespace sw
         optional<RTSSimulation> _world;      ///< 열린 판에만 있다(경로 풀이가 같은 객체의 격자를 참조해 옮길 수 없어 제자리에 짓는다)
         ConsumerToken           _eventToken; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
         PROPERTY( CustomState )
-        vector<Player> _players; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
+        vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
         PROPERTY( Transient )
-        vector<RTSEvent> _events; ///< 화면이 꺼내 갈 사본
+        vector<RTSEvent> _listEvent; ///< 화면이 꺼내 갈 사본
         PROPERTY( Transient )
-        vector<RTSEvent> _frameEvents;
+        vector<RTSEvent> _listFrameEvent;
         PROPERTY( Transient )
         SkirmishMatchRules _settings;
         // 리플레이 기록은 싣지 않는다 — 읽은 판은 앞부분의 명령이 없어 `serializeState` 가 비운다.
         PROPERTY( Transient )
-        vector<SkirmishReplayEntry> _replays{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
+        vector<SkirmishReplayEntry> _listReplay{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
         PROPERTY( Transient )
         size_t _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
         PROPERTY( Transient )
@@ -347,7 +347,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bLogComplete{ SW_TRUE };
         PROPERTY( Transient )
-        vector<SkirmishTrigger> _triggers; ///< 판을 열 때 지도에서 받는다
+        vector<SkirmishTrigger> _listTrigger; ///< 판을 열 때 지도에서 받는다
         PROPERTY( RuntimeState )
         uint64 _firedTriggers{ 0 }; ///< 터진 트리거 비트(목록 순서)
         PROPERTY( RuntimeState )

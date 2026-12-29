@@ -151,9 +151,9 @@ SW_TEST_CASE( AdventureElementGridTest, FireSpreadsToFourNeighborsWithoutWind )
     SW_EXPECT_TRUE( grid.isBurning( sw::int2{ 2, 1 } ) );
     SW_EXPECT_FALSE( grid.isBurning( sw::int2{ 3, 3 } ) );
 
-    sw::vector<sw::AdventureElementEvent> events;
-    grid.pollEvents( events );
-    SW_EXPECT_EQUAL( 5, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( events, sw::AdventureElementEventType::Ignited ) );
+    sw::vector<sw::AdventureElementEvent> listEvent;
+    grid.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 5, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Ignited ) );
 }
 
 /**
@@ -230,9 +230,9 @@ SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
     SW_EXPECT_FALSE( grass.hasUpdraft( sw::int2{ 0, 0 } ) );
     SW_EXPECT_TRUE( grass.getMaterial( sw::int2{ 0, 0 } ) == sw::AdventureMaterial::Empty );
     SW_EXPECT_FALSE( grass.applyFire( sw::int2{ 0, 0 } ) );
-    sw::vector<sw::AdventureElementEvent> events;
-    grass.pollEvents( events );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( events, sw::AdventureElementEventType::BurnedOut ) );
+    sw::vector<sw::AdventureElementEvent> listEvent;
+    grass.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::BurnedOut ) );
 
     sw::AdventureElementGrid wood = requireGrid( 1, 1 );
     wood.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Wood );
@@ -253,12 +253,12 @@ SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
     SW_REQUIRE_TRUE( mixed.applyFire( sw::int2{ 2, 1 } ) );
     SW_REQUIRE_TRUE( mixed.applyFire( sw::int2{ 0, 1 } ) );
     SW_REQUIRE_TRUE( mixed.applyFire( sw::int2{ 1, 0 } ) );
-    sw::vector<sw::int2> updrafts;
-    updrafts.push_back( sw::int2{ 9, 9 } );
-    mixed.collectUpdraft( updrafts );
-    SW_REQUIRE_EQUAL( size_t( 2 ), updrafts.size() );
-    SW_EXPECT_EQUAL( 0, updrafts[0]._x );
-    SW_EXPECT_EQUAL( 2, updrafts[1]._x );
+    sw::vector<sw::int2> listUpdraft;
+    listUpdraft.push_back( sw::int2{ 9, 9 } );
+    mixed.collectUpdraft( listUpdraft );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listUpdraft.size() );
+    SW_EXPECT_EQUAL( 0, listUpdraft[0]._x );
+    SW_EXPECT_EQUAL( 2, listUpdraft[1]._x );
 }
 
 /**
@@ -288,9 +288,9 @@ SW_TEST_CASE( AdventureElementGridTest, FireOnNonFlammablesAndMelting )
     neighbor.step();
     SW_EXPECT_TRUE( neighbor.getMaterial( sw::int2{ 1, 0 } ) == sw::AdventureMaterial::Water );
     SW_EXPECT_TRUE( neighbor.getMaterial( sw::int2{ 1, 1 } ) == sw::AdventureMaterial::Ice );
-    sw::vector<sw::AdventureElementEvent> events;
-    neighbor.pollEvents( events );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( events, sw::AdventureElementEventType::Melted ) );
+    sw::vector<sw::AdventureElementEvent> listEvent;
+    neighbor.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Melted ) );
 }
 
 /**
@@ -320,10 +320,10 @@ SW_TEST_CASE( AdventureElementGridTest, IceExtinguishesAndFreezes )
     SW_EXPECT_FALSE( grid.isCharged( sw::int2{ 2, 0 } ) );
     SW_EXPECT_FALSE( grid.applyIce( sw::int2{ 2, 0 } ) );
 
-    sw::vector<sw::AdventureElementEvent> events;
-    grid.pollEvents( events );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( events, sw::AdventureElementEventType::Extinguished ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( events, sw::AdventureElementEventType::Frozen ) );
+    sw::vector<sw::AdventureElementEvent> listEvent;
+    grid.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Extinguished ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Frozen ) );
 }
 
 /**
@@ -342,9 +342,9 @@ SW_TEST_CASE( AdventureElementGridTest, ElectricityFloodsConductorsAndIceBlocks 
     SW_EXPECT_TRUE( grid.isCharged( sw::int2{ 2, 0 } ) );
     SW_EXPECT_FALSE( grid.isCharged( sw::int2{ 3, 0 } ) );
     SW_EXPECT_FALSE( grid.isCharged( sw::int2{ 4, 0 } ) );
-    sw::vector<sw::AdventureElementEvent> events;
-    grid.pollEvents( events );
-    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( events, sw::AdventureElementEventType::Electrified ) );
+    sw::vector<sw::AdventureElementEvent> listEvent;
+    grid.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Electrified ) );
 
     grid.step();
     SW_EXPECT_TRUE( grid.isCharged( sw::int2{ 0, 0 } ) );
@@ -426,9 +426,9 @@ SW_TEST_CASE( AdventureElementGridTest, StateRoundTripIsDeterministic )
     SW_EXPECT_EQUAL( original.computeStateHash(), restored.computeStateHash() );
     SW_EXPECT_EQUAL( getStepCount( original ), getStepCount( restored ) );
     SW_EXPECT_EQUAL( 1, getWind( restored )._x );
-    sw::vector<sw::AdventureElementEvent> events;
-    restored.pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    sw::vector<sw::AdventureElementEvent> listEvent;
+    restored.pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 
     for ( int32 step = 0; step < 5; ++step )
     {
@@ -459,13 +459,13 @@ SW_TEST_CASE( AdventureElementGridTest, ElementGridDeterminism )
         sw::optional<sw::AdventureElementGrid> grid = sw::AdventureElementGrid::make( 8, 8, loadShippedTable() );
         if ( grid.has_value() == false )
             return sw::nullopt;
-        constexpr sw::AdventureMaterial kMaterials[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,
+        constexpr sw::AdventureMaterial kArrMaterial[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,
                                                            sw::AdventureMaterial::Water, sw::AdventureMaterial::Ice, sw::AdventureMaterial::Empty };
         for ( int32 y = 0; y < grid->getHeight(); ++y )
         {
             for ( int32 x = 0; x < grid->getWidth(); ++x )
             {
-                grid->setMaterial( sw::int2{ x, y }, kMaterials[( x * 3 + y ) % static_cast<int32>( SW_COUNT_OF( kMaterials ) )] );
+                grid->setMaterial( sw::int2{ x, y }, kArrMaterial[( x * 3 + y ) % static_cast<int32>( SW_COUNT_OF( kArrMaterial ) )] );
             }
         }
         return grid;

@@ -1,7 +1,7 @@
 /**
  * @file ReflectedMethod.h
  * @brief 테스트가 런타임 형식의 비공개 메서드를 friend · 공개 접근자 없이 부르는 도우미입니다(`TypeInfo::requireDevMethod`, Testing.md 의 friend 규칙).
- * @details 메서드에 `FUNCTION( DevOnly )` 를 달면 개발 구성에만 호출 함수가 생긴다(`TypeInfo::_devMethods`). 부르는 쪽은 선언 서명을 `ReflectedMethod<R( P... )>` 로 적는다 —
+ * @details 메서드에 `FUNCTION( DevOnly )` 를 달면 개발 구성에만 호출 함수가 생긴다(`TypeInfo::_listDevMethod`). 부르는 쪽은 선언 서명을 `ReflectedMethod<R( P... )>` 로 적는다 —
  *          서명이 선언과 다르면 `requireDevMethod` 의 치명 오류다(인자 주소를 엉뚱한 형식으로 읽지 않는다). 이름은 테스트 도우미 한 곳에 상수로 둔다.
  *          칸은 `ReflectedFieldRead` 로 읽고 쓴다. 테스트는 배포 구성에서 돌지 않는다.
  */
@@ -49,22 +49,22 @@ namespace sw::test
         static R invoke( const DevMethodInfo& method, void* pObject, P&... argument )
         {
             // 인자 주소 배열은 길이 0 이어도 선언할 수 있게 한 칸을 더 둔다.
-            void* const arguments[sizeof...( P ) + 1] = { const_cast<void*>( static_cast<const void*>( std::addressof( argument ) ) )..., nullptr };
+            void* const arrArgument[sizeof...( P ) + 1] = { const_cast<void*>( static_cast<const void*>( std::addressof( argument ) ) )..., nullptr };
             if constexpr ( std::is_void_v<R> )
             {
-                method._pInvoke( pObject, arguments, nullptr );
+                method._pInvoke( pObject, arrArgument, nullptr );
             }
             else if constexpr ( std::is_reference_v<R> )
             {
                 std::remove_reference_t<R>* pResult = nullptr;
-                method._pInvoke( pObject, arguments, &pResult );
+                method._pInvoke( pObject, arrArgument, &pResult );
                 return static_cast<R>( *pResult );
             }
             else
             {
-                alignas( R ) std::byte results[sizeof( R )];
-                method._pInvoke( pObject, arguments, results );
-                R* pValue = std::launder( reinterpret_cast<R*>( results ) );
+                alignas( R ) std::byte arrResult[sizeof( R )];
+                method._pInvoke( pObject, arrArgument, arrResult );
+                R* pValue = std::launder( reinterpret_cast<R*>( arrResult ) );
                 R  result( std::move( *pValue ) );
                 pValue->~R();
                 return result;

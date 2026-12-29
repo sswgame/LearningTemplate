@@ -72,8 +72,8 @@ namespace sw
         template <class TShader>
         [[nodiscard]] static ComputeShaderParameterTable of( const TShader& shader ) noexcept
         {
-            const span<const ComputeShaderParameter> parameters = StructRows<TShader, ComputeShaderParameter>::view( shader );
-            return ComputeShaderParameterTable{ parameters.data(), static_cast<uint32>( parameters.size() ) };
+            const span<const ComputeShaderParameter> listParameter = StructRows<TShader, ComputeShaderParameter>::view( shader );
+            return ComputeShaderParameterTable{ listParameter.data(), static_cast<uint32>( listParameter.size() ) };
         }
 
         /** @brief 셰이더 형식 @p TShader 의 선언(값을 채우지 않은 칸들)입니다. PSO 를 풀 때와 등록에 쓴다. 헤더의 상수라 DLL 마다 사본이 있다. */
@@ -151,7 +151,7 @@ namespace sw
 
         const ComputeShaderParameter* _pParameter{ nullptr };
         uint32                        _count{ 0 };
-        uint8                         _slots[kMaxParameters]; ///< 선언 순서 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
+        uint8                         _arrSlot[kMaxParameters]; ///< 선언 순서 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
     };
 
     /**

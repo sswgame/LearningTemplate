@@ -54,11 +54,11 @@ namespace sw
             }
 
             /** @brief @p first 자리부터 `<x> <y> <z>` 를 읽습니다. */
-            [[nodiscard]] static bool readCoord( const vector<string>& arguments, size_t first, VoxelCoord& outCoord )
+            [[nodiscard]] static bool readCoord( const vector<string>& listArgument, size_t first, VoxelCoord& outCoord )
             {
-                const bool bPlaneRead = DevCommandRegistrySubsystem::readIntArgument( arguments[first], 0, kMaxCoord, outCoord._x ) &&
-                                        DevCommandRegistrySubsystem::readIntArgument( arguments[first + 2], 0, kMaxCoord, outCoord._z );
-                return bPlaneRead && DevCommandRegistrySubsystem::readIntArgument( arguments[first + 1], 0, kVoxelChunkHeight - 1, outCoord._y );
+                const bool bPlaneRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[first], 0, kMaxCoord, outCoord._x ) &&
+                                        DevCommandRegistrySubsystem::readIntArgument( listArgument[first + 2], 0, kMaxCoord, outCoord._z );
+                return bPlaneRead && DevCommandRegistrySubsystem::readIntArgument( listArgument[first + 1], 0, kVoxelChunkHeight - 1, outCoord._y );
             }
 
             /** @brief 블록 이름의 번호입니다(`air` 는 빈 칸). 카탈로그에 없으면 비어 있습니다. */
@@ -98,21 +98,21 @@ namespace sw
                 return DevCommandReply::okFormat( "voxel: wrote %# cells", static_cast<uint32>( cellCount ) );
             }
 
-            static DevCommandResult runSet( const vector<string>& arguments )
+            static DevCommandResult runSet( const vector<string>& listArgument )
             {
                 VoxelCoord cell{};
-                if ( readCoord( arguments, 0, cell ) == false )
+                if ( readCoord( listArgument, 0, cell ) == false )
                     return DevCommandFailure::invalidArguments();
-                return fillBox( cell, cell, arguments[kCoordParts] );
+                return fillBox( cell, cell, listArgument[kCoordParts] );
             }
 
-            static DevCommandResult runFill( const vector<string>& arguments )
+            static DevCommandResult runFill( const vector<string>& listArgument )
             {
                 VoxelCoord first{};
                 VoxelCoord last{};
-                if ( readCoord( arguments, 0, first ) == false || readCoord( arguments, kCoordParts, last ) == false )
+                if ( readCoord( listArgument, 0, first ) == false || readCoord( listArgument, kCoordParts, last ) == false )
                     return DevCommandFailure::invalidArguments();
-                return fillBox( first, last, arguments[kCoordParts * 2] );
+                return fillBox( first, last, listArgument[kCoordParts * 2] );
             }
 
             /** @brief 칸 @p cell 의 바닥 가운데에 선 발 자리입니다. */
@@ -121,10 +121,10 @@ namespace sw
                 return float3{ static_cast<float32>( cell._x ) + kCellCenter, static_cast<float32>( cell._y ) + kFeetOffset, static_cast<float32>( cell._z ) + kCellCenter };
             }
 
-            static DevCommandResult runMob( const vector<string>& arguments )
+            static DevCommandResult runMob( const vector<string>& listArgument )
             {
                 VoxelCoord cell{};
-                if ( readCoord( arguments, 0, cell ) == false )
+                if ( readCoord( listArgument, 0, cell ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<VoxelGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
@@ -139,10 +139,10 @@ namespace sw
                 return DevCommandReply::okFormat( "voxel: placed mob %#", spawnID );
             }
 
-            static DevCommandResult runMove( const vector<string>& arguments )
+            static DevCommandResult runMove( const vector<string>& listArgument )
             {
                 VoxelCoord cell{};
-                if ( readCoord( arguments, 0, cell ) == false )
+                if ( readCoord( listArgument, 0, cell ) == false )
                     return DevCommandFailure::invalidArguments();
                 VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::ActiveSceneUtil::findActiveObjectManager() );
                 if ( pPlayer == nullptr || pPlayer->isBodyPlaced() == false )
@@ -152,10 +152,10 @@ namespace sw
             }
 
             /** @brief 몸의 눈에서 칸의 가운데를 보게 합니다. */
-            static DevCommandResult runLook( const vector<string>& arguments )
+            static DevCommandResult runLook( const vector<string>& listArgument )
             {
                 VoxelCoord cell{};
-                if ( readCoord( arguments, 0, cell ) == false )
+                if ( readCoord( listArgument, 0, cell ) == false )
                     return DevCommandFailure::invalidArguments();
                 VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::ActiveSceneUtil::findActiveObjectManager() );
                 PawnComponent* const        pPawn   = pPlayer != nullptr ? pPlayer->getOwner().getComponent<PawnComponent>() : nullptr;
@@ -170,15 +170,15 @@ namespace sw
             /** @brief 감시 값의 열쇠 `x,y,z` 를 읽고 지형이 선 월드를 찾습니다. */
             [[nodiscard]] static const VoxelWorld* findKeyCell( const AutomationWatchQuery& query, VoxelCoord& outCell )
             {
-                vector<string>                                             parts;
+                vector<string>                                             listPart;
                 const expected<VoxelGameModeComponent*, DevCommandFailure> director = findDirector();
                 for ( const string_view part : StringUtil::split( query._key, "," ) )
                 {
-                    parts.push_back( string( part ) );
+                    listPart.push_back( string( part ) );
                 }
-                if ( director.has_value() == false || parts.size() != kCoordParts )
+                if ( director.has_value() == false || listPart.size() != kCoordParts )
                     return nullptr;
-                return readCoord( parts, 0, outCell ) ? &( *director )->getWorld() : nullptr;
+                return readCoord( listPart, 0, outCell ) ? &( *director )->getWorld() : nullptr;
             }
 
             [[nodiscard]] static bool readBlockAt( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -221,7 +221,7 @@ namespace sw
                         const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                         if ( pChunk != nullptr )
                         {
-                            count += ContainerUtil::countIf( pChunk->_blocks, [&block]( const VoxelBlockIndex blockIndex )
+                            count += ContainerUtil::countIf( pChunk->_listBlock, [&block]( const VoxelBlockIndex blockIndex )
                             { return blockIndex == *block; } );
                         }
                     }

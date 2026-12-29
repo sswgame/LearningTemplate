@@ -24,7 +24,7 @@ namespace sw
     public:
         SpinLock                                            _spinLock;
         IDAllocator<uint32, IDPolicy::Reuse> _slotAllocator SW_GUARDED_BY( _spinLock ){};
-        vector<uint32> _generations                         SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다). 크기가 다음 새 번호다
+        vector<uint32> _listGeneration                      SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다). 크기가 다음 새 번호다
 
         SW_SUBSYSTEM_NAME( "AnimationSkinAllocationRegistrySubsystem", MemoryTag::Animation );
 
@@ -35,17 +35,17 @@ namespace sw
     {
         AnimationSkinAllocationRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationSkinAllocationRegistrySubsystem>();
         ScopedLock<SpinLock>                      lock{ registry._spinLock };
-        _slot = registry._slotAllocator.reserve( registry._generations );
-        if ( _slot == registry._generations.size() )
-            registry._generations.push_back( 0 );
-        _generation = registry._generations[_slot];
+        _slot = registry._slotAllocator.reserve( registry._listGeneration );
+        if ( _slot == registry._listGeneration.size() )
+            registry._listGeneration.push_back( 0 );
+        _generation = registry._listGeneration[_slot];
     }
 
     AnimationSkinAllocation::~AnimationSkinAllocation()
     {
         AnimationSkinAllocationRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationSkinAllocationRegistrySubsystem>();
         ScopedLock<SpinLock>                      lock{ registry._spinLock };
-        ++registry._generations[_slot];        // 다음 주인은 새 세대다
+        ++registry._listGeneration[_slot];     // 다음 주인은 새 세대다
         registry._slotAllocator.push( _slot ); // 이중 반납은 소멸자가 한 번뿐이라 없다
     }
 

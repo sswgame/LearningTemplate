@@ -37,9 +37,9 @@ namespace sw
         static constexpr const utf8* kFragmentName = "HandCraft";
 
         PROPERTY( Name = "actions", Required )
-        vector<hashed_string> _actions{};
+        vector<hashed_string> _listAction{};
         PROPERTY( Name = "times", Min = 0, Required )
-        vector<float32> _times{};
+        vector<float32> _listTime{};
         PROPERTY( Min = 0.0, Units = s )
         Duration _perfectWindow{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( Min = 0.0, Units = s )

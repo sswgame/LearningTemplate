@@ -50,9 +50,9 @@ namespace
             addResource( reflection, "g_SwBindlessRWTex2D", ShaderBindingType::RwTexture, 0, 1 ); // 번호로 고르는 표 — 이름으로 걸지 않는다
             if ( bUndeclaredBuffer )
                 addResource( reflection, "g_Forgotten", ShaderBindingType::StructuredBuffer, 0 );
-            vector<pair<ShaderStage, const ShaderReflectionData*>> stages;
-            stages.push_back( { ShaderStage::Compute, &reflection } );
-            return ShaderBindingLayout::make( stages );
+            vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+            listStage.push_back( { ShaderStage::Compute, &reflection } );
+            return ShaderBindingLayout::make( listStage );
         }
     };
 } // namespace
@@ -136,9 +136,9 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
     Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingType::RwTexture, 5 );
     Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingType::RwTexture, 6 );
-    vector<pair<ShaderStage, const ShaderReflectionData*>> stages;
-    stages.push_back( { ShaderStage::Compute, &reflection } );
-    const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
+    vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+    listStage.push_back( { ShaderStage::Compute, &reflection } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
     SW_EXPECT_TRUE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
@@ -150,9 +150,9 @@ SW_TEST_CASE( ComputeShaderParametersTest, MessageRingOutsideTheTableResolves )
     ShaderReflectionData reflection{};
     Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
     Util::addResource( reflection, shaderslot::resname::kGPUMessageRing, ShaderBindingType::RwStructuredBuffer, shaderslot::kGPUMessageUAV );
-    vector<pair<ShaderStage, const ShaderReflectionData*>> stages;
-    stages.push_back( { ShaderStage::Compute, &reflection } );
-    const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
+    vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+    listStage.push_back( { ShaderStage::Compute, &reflection } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
     SW_EXPECT_TRUE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
@@ -166,9 +166,9 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
     Util::addResource( reflection, "g_Extra", ShaderBindingType::StructuredBuffer, 1 );
     Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
     Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwTexture, 5 );
-    vector<pair<ShaderStage, const ShaderReflectionData*>> stages;
-    stages.push_back( { ShaderStage::Compute, &reflection } );
-    const ShaderBindingLayout layout = ShaderBindingLayout::make( stages );
+    vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+    listStage.push_back( { ShaderStage::Compute, &reflection } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.DuplicateParameter" );
     SW_EXPECT_FALSE( ComputeShaderBindings::tryResolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );

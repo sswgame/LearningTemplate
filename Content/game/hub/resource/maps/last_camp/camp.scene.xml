@@ -9,9 +9,9 @@
 			<PrefabOverrides>
 				<Add after="#a359bedb2b11b548">
 					<MinigameRewardComponent _localID="3816549270185516127" _playerState="115">
-						<_currencies>
+						<_listCurrency>
 							<MinigameRewardCurrency _value="money" _currency="Dollar" />
-						</_currencies>
+						</_listCurrency>
 					</MinigameRewardComponent>
 				</Add>
 			</PrefabOverrides>
@@ -19,7 +19,7 @@
 		<!-- 디렉터 — 평원의 것을 통째로 바꾼다: 이 판의 카탈로그 · 지역 · 하루 길이(8 분) · 판을 열 때의 수배 · 매복. 맨 뒤의 목표 디렉터가 판을 끝낸다. -->
 		<node id="9" name="Ranch">
 			<GameObject _schemaVersion="0" _name="Ranch" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<WesternGameModeComponent _localID="17445800879317630793" _componentName="WesternGameModeComponent"
 					                          _bActive="true"
@@ -47,18 +47,18 @@
 					                          _encounterRange="8"
 					                          _encounterSeed="7"
 					                          _shopDataPath="guid:e2bf9553dbcbdb2a226457a98581b645" _shopID="frontier_general" _unpaidCrime="theft" _storeLeaveRange="8" _shopkeeper="208" _honorTierSound="WesternHonorTier">
-						<_raiderBodies>
+						<_listRaiderBody>
 							<item>611</item>
 							<item>612</item>
 							<item>613</item>
-						</_raiderBodies>
-						<_socialButtons>
+						</_listRaiderBody>
+						<_arrSocialButton>
 							<entry key="Greet">West.Greet</entry>
 							<entry key="Taunt">West.Taunt</entry>
 							<entry key="Calm">West.Calm</entry>
 							<entry key="Provoke">West.Provoke</entry>
-						</_socialButtons>
-						<_eventSounds>
+						</_arrSocialButton>
+						<_arrEventSound>
 							<entry key="Witnessed">WesternWitnessed</entry>
 							<entry key="Unwitnessed"></entry>
 							<entry key="Reported">WesternReported</entry>
@@ -67,7 +67,7 @@
 							<entry key="WantedLowered">WesternWantedLowered</entry>
 							<entry key="BountyPaid">WesternBountyPaid</entry>
 							<entry key="PursuitChanged"></entry>
-						</_eventSounds>
+						</_arrEventSound>
 					</WesternGameModeComponent>
 					<WesternRiderViewComponent _localID="14839205716633094417" _componentName="WesternRiderViewComponent" _bActive="true" _cameraRig="114" _lowCoreWarning="30" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
@@ -80,7 +80,7 @@
 					                            _winReward="40"
 					                            _winWhen="money &gt;= 50 &amp;&amp; wanted == 0"
 					                            _loseWhen="date(fromSeason=Default, fromDay=4)" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 사냥 자리마다 사체가 눕는 몸을 건다(이 판의 카탈로그는 사체를 들어 옮긴다 — 몸이 없는 사냥 자리가 있으면 판이 열리지 않는다). -->
@@ -122,208 +122,208 @@
 		<!-- 사체 몸 — 꺼진 채 사냥감 자리에 누워 있다가 잡히면 켜진다. 기수가 R(West.Carry)로 들고(층 Debris 라 든 동안 기수를 밀지 않는다) 말 곁에서 G 로 싣는다. -->
 		<node id="601" name="DeerCarcass">
 			<GameObject _schemaVersion="0" _name="DeerCarcass" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="60,0.3,10" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="40">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.25,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.35,0.35,0.35"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tags>
+							<_listTag>
 								<item>West.Carryable</item>
-							</_tags>
+							</_listTag>
 						</_tags>
 					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="602" name="BuckCarcass">
 			<GameObject _schemaVersion="0" _name="BuckCarcass" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="80,0.3,10" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="40">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.25,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.35,0.35,0.35"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tags>
+							<_listTag>
 								<item>West.Carryable</item>
-							</_tags>
+							</_listTag>
 						</_tags>
 					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="603" name="PronghornCarcass">
 			<GameObject _schemaVersion="0" _name="PronghornCarcass" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="20,0.3,-50" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="35">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,0.25,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.3,0.3,0.3"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tags>
+							<_listTag>
 								<item>West.Carryable</item>
-							</_tags>
+							</_listTag>
 						</_tags>
 					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="604" name="PronghornDoeCarcass">
 			<GameObject _schemaVersion="0" _name="PronghornDoeCarcass" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="23,0.3,-50" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="30">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.25,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.27,0.27,0.27"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tags>
+							<_listTag>
 								<item>West.Carryable</item>
-							</_tags>
+							</_listTag>
 						</_tags>
 					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="605" name="WolfCarcass">
 			<GameObject _schemaVersion="0" _name="WolfCarcass" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="40,0.3,-50" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="25">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.2,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.15,0.15,0.15"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:ff33c92ec9314d20a0d45921e68cc713" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
-							<_tags>
+							<_listTag>
 								<item>West.Carryable</item>
-							</_tags>
+							</_listTag>
 						</_tags>
 					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 길목의 매복 — 야영지에서 마을로 가는 길의 남쪽. 기수가 8 m 안으로 오면 터지고 구성 표대로 셋이 선다(몸은 선 수만큼 디렉터가 켠다). 평원의 다른 자리 · 길찾기 띠(Z -28 아래)와 떨어져 있다. -->
 		<node id="610" name="EncounterSite">
 			<GameObject _schemaVersion="0" _name="EncounterSite" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="26,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0.4,0" _localScale="0.43,0.43,0.43" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="guid:04ab0fc1b793c96e779fc0c0119b3cdb" _materialPath="guid:4c4535f793a6855b981380ec9e0481b0" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="611" name="Raider_1">
 			<GameObject _schemaVersion="0" _name="Raider_1" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="24,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="612" name="Raider_2">
 			<GameObject _schemaVersion="0" _name="Raider_2" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="28,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="613" name="Raider_3">
 			<GameObject _schemaVersion="0" _name="Raider_3" _bActive="false" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="26,0,-24" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 야영지 — 모닥불 · 짐수레 · 카드 탁자. 탁자에 다가가면 솔리테어(hub.minigames.xml 의 klondike)로 들어가고, 돌아와 탁자 안에 나타난 기수는 세지 않는다(나갔다 다시 와야 들어간다). -->
 		<node id="620" name="CampFire">
 			<GameObject _schemaVersion="0" _name="CampFire" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="2.5,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="0.4,0.9,0.4" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="guid:06322ff40c220356f72204206965bcb4" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="621" name="CampWagon">
 			<GameObject _schemaVersion="0" _name="CampWagon" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-1,0,-7.5" _localRotation="0,0.6,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0.002,0.007,0.07" _localRotation="0,0,0" _localScale="1.223,1.223,1.223" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="guid:e40ab2f62fdcaa897bee6c2236a4f4e1" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.509" _gpuSpinSeed="0" _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="622" name="CampCardTable">
 			<GameObject _schemaVersion="0" _name="CampCardTable" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="6,0,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="1.5,0.667,1.5" _attachOwner="None" _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" _gpuSpinSeed="0" _bVisible="true" />
 					<MinigameTriggerComponent _localID="8526823632005175649" _componentName="MinigameTriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _bIgnoreSpawnInside="true" _minigame="klondike" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 판의 목표를 알리는 글 — 기수가 야영지(원점)에 나타나면 한 번 뜬다. -->
 		<node id="623" name="CampBrief">
 			<GameObject _schemaVersion="0" _name="CampBrief" _bActive="true" _bAlwaysLoaded="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="3" _bOnce="true"
 					                  _onEnter="tutorial.hint(text=&quot;Three days: pay off the warrant and keep 50 dollars for the road.&quot;)" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

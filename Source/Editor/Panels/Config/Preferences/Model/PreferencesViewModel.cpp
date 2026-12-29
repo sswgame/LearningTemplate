@@ -31,9 +31,9 @@ namespace sw::editor
                 return true;
             if ( registration._pfnGetType() == nullptr )
                 return false; // 그리기 함수 쪽은 이름으로만 찾는다
-            vector<PropertyGridGroup> groups;
-            PropertyGridLayout::collectPropertyGroups( *registration._pfnGetType(), {}, filter, groups );
-            return groups.empty() == false;
+            vector<PropertyGridGroup> listGroup;
+            PropertyGridLayout::collectPropertyGroups( *registration._pfnGetType(), {}, filter, listGroup );
+            return listGroup.empty() == false;
         }
     } // namespace
 
@@ -46,7 +46,7 @@ namespace sw::editor
         : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
         , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack, std::move( readInteraction ) ) }
         , _save{ std::move( save ) }
-        , _visibleSections{}
+        , _listVisibleSection{}
         , _sectionFilterText{}
         , _sectionListGeneration{ 0 }
         , _sectionTypeGeneration{ 0 }
@@ -67,42 +67,42 @@ namespace sw::editor
         const bool   bSameAsLastBuild  = _bSectionListBuilt && _sectionListGeneration == listGeneration && _sectionTypeGeneration == typeGeneration;
         const bool   bListStillCurrent = bSameAsLastBuild && _sectionFilterText == pFilterText;
         if ( bListStillCurrent )
-            return _visibleSections;
+            return _listVisibleSection;
 
         // 검색 글이 있으면 섹션마다 프로퍼티 묶음을 지어 본다 — 매 프레임 하면 섹션 수만큼 묶음을 짓는다.
-        _visibleSections.clear();
+        _listVisibleSection.clear();
         bool bSelectedVisible = false;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
             const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( matchesFilter( registration, pFilterText ) == false )
                 continue;
-            _visibleSections.push_back( &registration );
+            _listVisibleSection.push_back( &registration );
             bSelectedVisible = bSelectedVisible || _pSelected == &registration;
         }
         // 등록 세대가 바뀌면 고른 섹션이 모듈과 함께 내려갔을 수 있다 — 목록에 남은 항목만 고른 채로 둔다(풀린 주소를 들지 않는다).
         if ( bSelectedVisible == false )
         {
-            _pSelected = _visibleSections.empty() ? nullptr : _visibleSections.front();
+            _pSelected = _listVisibleSection.empty() ? nullptr : _listVisibleSection.front();
             syncHistorySource();
         }
         _sectionFilterText     = pFilterText;
         _sectionListGeneration = listGeneration;
         _sectionTypeGeneration = typeGeneration;
         _bSectionListBuilt     = SW_TRUE;
-        return _visibleSections;
+        return _listVisibleSection;
     }
 
-    void PreferencesViewModel::collectHiddenProperties( vector<hashed_string>& outHiddenList ) const
+    void PreferencesViewModel::collectHiddenProperties( vector<hashed_string>& outListHidden ) const
     {
-        outHiddenList.clear();
+        outListHidden.clear();
         const bool bShowsModifiedOnly = _bModifiedOnly == SW_TRUE && _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr;
         if ( bShowsModifiedOnly == false )
             return;
         for ( const PropertyInfo& prop : _pSelected->_pfnGetType()->getProperties() )
         {
             if ( EditorPreferencesStore::isPropertyModified( prop, ObjectAddress{ _pSelected->_pInstance }, ObjectAddress{ _pSelected->_pDefault } ) == false )
-                outHiddenList.push_back( prop._name );
+                outListHidden.push_back( prop._name );
         }
     }
 
@@ -153,8 +153,8 @@ namespace sw::editor
     {
         const EditorPreferencesRegistration* pSection = NamedEntryRegistry<EditorPreferencesRegistration>::find( sectionID );
         // 글은 이 화면이 되돌리기 기록에 써 둔 값이다(`syncHistorySource`). orphan 은 버린다.
-        vector<SchemaOrphanValue> orphans;
-        if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::NotParsed )
+        vector<SchemaOrphanValue> listOrphan;
+        if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
             return false;
         if ( pSection->_pfnOnChanged != nullptr )
             pSection->_pfnOnChanged( *pSection );

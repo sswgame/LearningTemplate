@@ -31,8 +31,8 @@ namespace sw
     }
 
     MeleeSweepHistory::MeleeSweepHistory()
-        : _records{}
-        , _spareList{}
+        : _listRecord{}
+        , _listSpare{}
         , _frame{ 0 }
     {
     }
@@ -56,10 +56,10 @@ namespace sw
     {
         ++_frame;
         // 보관 프레임 밖의 기록을 앞에서부터 버린다(기록은 프레임 순으로 쌓인다).
-        while ( _records.empty() == false && _frame - _records.front()._frame > kKeepFrameCount )
+        while ( _listRecord.empty() == false && _frame - _listRecord.front()._frame > kKeepFrameCount )
         {
-            _spareList.push_back( std::move( _records.front() ) );
-            _records.pop_front();
+            _listSpare.push_back( std::move( _listRecord.front() ) );
+            _listRecord.pop_front();
         }
     }
 
@@ -70,23 +70,23 @@ namespace sw
         return access;
     }
 
-    void MeleeSweepHistory::record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> previousList, vector_reference<const float3> currentList )
+    void MeleeSweepHistory::record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent )
     {
         SweepRecord entry{ params };
-        if ( _spareList.empty() == false )
+        if ( _listSpare.empty() == false )
         {
-            entry = std::move( _spareList.back() );
-            _spareList.pop_back();
-            entry._previousList.clear(); // 아래는 길이가 같을 때만 채운다
+            entry = std::move( _listSpare.back() );
+            _listSpare.pop_back();
+            entry._listPrevious.clear(); // 아래는 길이가 같을 때만 채운다
         }
         entry._attackerID = attackerID;
         entry._frame      = _frame;
         entry._params     = params;
-        entry._currentList.assign( currentList.begin(), currentList.end() );
+        entry._listCurrent.assign( listCurrent.begin(), listCurrent.end() );
         // 지난 칼날은 길이가 같을 때만 쓴다(`MeleeHit::sweep` 와 같은 규칙).
-        if ( previousList.size() == currentList.size() )
-            entry._previousList.assign( previousList.begin(), previousList.end() );
-        _records.push_back( std::move( entry ) );
+        if ( listPrevious.size() == listCurrent.size() )
+            entry._listPrevious.assign( listPrevious.begin(), listPrevious.end() );
+        _listRecord.push_back( std::move( entry ) );
     }
 
     bool MeleeSweepHistory::tryGetCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo )
@@ -94,7 +94,7 @@ namespace sw
         const float32 reach        = record._params._radius + radius + kClaimToleranceMeters;
         const float32 reachSquared = reach * reach;
         bool          bFound       = false;
-        MeleeHit::forEachBladeSegment( record._previousList, record._currentList, [&]( const float3& from, const float3& to )
+        MeleeHit::forEachBladeSegment( record._listPrevious, record._listCurrent, [&]( const float3& from, const float3& to )
         {
             if ( bFound || float3::getDistanceSquaredToSegment( center, from, to ) > reachSquared )
                 return;
@@ -109,7 +109,7 @@ namespace sw
                                                                                  float32 targetRadius, MeleeClaimResult& outResult ) const
     {
         bool bAnySweep = false;
-        for ( const SweepRecord& record : _records )
+        for ( const SweepRecord& record : _listRecord )
         {
             const uint32 distance = record._params._step > claim._step ? record._params._step - claim._step : claim._step - record._params._step;
             if ( record._attackerID != attackerID || distance > kClaimSlackSteps )
@@ -136,14 +136,14 @@ namespace sw
     }
 
     MeleeClaimResult MeleeSweepHistory::claimHit( GameObject& attacker, GameObject& target, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius,
-                                                  vector<GameObjectHandle>& inoutHitTargets ) const
+                                                  vector<GameObjectHandle>& inoutListHitTarget ) const
     {
         MeleeClaimResult         result  = MeleeClaimResult::NoSweep;
         const SweepRecord* const pRecord = findMatchingRecord( attacker.getObjectID(), claim, targetCenter, targetRadius, result );
         if ( pRecord == nullptr )
             return result;
         const GameObjectHandle handle = target.getHandle();
-        if ( VectorUtil::addUnique( inoutHitTargets, handle ) == false )
+        if ( VectorUtil::addUnique( inoutListHitTarget, handle ) == false )
             return result; // 창에서 이미 맞았다 — 서버 스윕이 먼저 닿았다
 
         const MeleeHitParams& params = pRecord->_params;
@@ -160,9 +160,9 @@ namespace sw
         {
             // shortcut: 서버가 클라이언트의 맞음 주장 하나를 받을 때만 오는 길이고 const 멤버라 그릇을 못 쥔다(병렬 프레임 시스템 안에서 멤버를 쓰면 경합), 주장이 틱마다 쏟아지면 호출자가 그릇을 넘기게 올린다.
             CharacterSweepScratch      scratch;
-            vector<CharacterHitResult> rayHits;
-            (void)CharacterHitResult::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, scratch, rayHits );
-            for ( const CharacterHitResult& swept : rayHits )
+            vector<CharacterHitResult> listRayHit;
+            (void)CharacterHitResult::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, scratch, listRayHit );
+            for ( const CharacterHitResult& swept : listRayHit )
             {
                 if ( swept._pObject == &target )
                 {

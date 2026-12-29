@@ -135,10 +135,10 @@ namespace sw::test
         /** @brief 지금 등록된 케이스 이름입니다(이름 순, 자식 역할은 빼고). */
         SW_API static vector<string> collectCaseNames();
         /**
-         * @brief 파일 경로에 @p folders 중 하나가 든 케이스를 뺀 이름입니다(이름 순, 자식 역할은 빼고).
+         * @brief 파일 경로에 @p listFolder 중 하나가 든 케이스를 뺀 이름입니다(이름 순, 자식 역할은 빼고).
          * @details 에디터 · 편집기 플러그인 케이스는 `App -test` 에 등록되지 않는다 — 그쪽으로 자식을 띄우는 곳이 돌리지 못할 이름을 고르지 않게 거른다. 구분자는 `/` 로 적는다.
          */
-        SW_API static vector<string> collectCaseNamesOutside( std::initializer_list<string_view> folders );
+        SW_API static vector<string> collectCaseNamesOutside( std::initializer_list<string_view> listFolder );
         /** @brief 거르개 @p filter(태그 포함)와 소스 폴더 @p sourceFolder(`TestRunParams::_sourceFolder` 와 같은 뜻)에 맞는 케이스 이름입니다(이름 순, 자식 역할은 빼고). 실행 전에 목록을 보이는 쪽(에디터 Test Runner)이 쓴다. */
         SW_API static vector<string> collectMatchingCaseNames( string_view filter, string_view sourceFolder );
         /**
@@ -147,9 +147,9 @@ namespace sw::test
          *          표준 출력의 마지막 줄은 늘 `TEST_RESULT=<PASSED|FAILED|NO_TESTS|TIMEOUT|ARGUMENT_ERROR|LOAD_ERROR> run=… failed=… skipped=…` 다(목록만 찍는 실행은 빼고).
          *          거르개에 맞는 케이스가 없으면 실패다(빈 실행을 통과로 보지 않는다). 케이스 하나는 실패 단언 · 단언 0 개 · 적지 않은 Warning · Error 로그 ·
          *          적었는데 나오지 않은 로그 가운데 하나라도 있으면 실패다. 비활성 케이스는 돌지 않고 까닭과 함께 센다. 시한을 넘긴 케이스는 실행을 끝낸다(`ProcessExitCode::TimedOut`).
-         * @param pOutFailures 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
+         * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
          */
-        [[nodiscard]] SW_API static bool run( const TestRunParams& params, vector<string>* pOutFailures = nullptr );
+        [[nodiscard]] SW_API static bool run( const TestRunParams& params, vector<string>* pOutListFailure = nullptr );
 
     /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일(줄): error: …` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
     SW_API static void reportFailure( string_view message, source_location location = source_location::current() );
@@ -308,7 +308,7 @@ namespace sw::test
         /** @brief 테스트용 깃발을 선언합니다. 수명을 적지 않으면 `FlagLifetime::Permanent` 입니다(`TestFlags.h`). */
         static FlagName declareTestFlag( const utf8* pName, FlagLifetime lifetime );
         /** @brief 테스트용 깃발 여럿을 선언합니다(`TestFlags.h`). */
-        static void declareTestFlags( std::initializer_list<const utf8*> names, FlagLifetime lifetime );
+        static void declareTestFlags( std::initializer_list<const utf8*> listName, FlagLifetime lifetime );
         /** @brief 테스트용 태그를 선언합니다(`TestTags.h`). */
         static TagID declareTestTag( string_view fullName );
     };

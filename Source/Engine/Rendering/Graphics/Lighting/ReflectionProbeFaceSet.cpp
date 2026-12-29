@@ -16,7 +16,7 @@ namespace sw
             static constexpr uint32 kLevelCount = 6;
 
             /** @brief 면 여섯의 보는 방향 — +X −X +Y −Y +Z −Z 순. 접기는 이 순서가 아니라 면마다 든 `_forward` · `_viewProj` 를 읽는다. */
-            static constexpr float3 kFaceForwards[ReflectionProbeAsset::kFaceCount] = {
+            static constexpr float3 kArrFaceForward[ReflectionProbeAsset::kFaceCount] = {
                 float3{ 1.0f,  0.0f,  0.0f},
                 float3{-1.0f,  0.0f,  0.0f},
                 float3{ 0.0f,  1.0f,  0.0f},
@@ -40,8 +40,8 @@ namespace sw
         const float4x4 projection = float4x4::makePerspectiveFieldOfView( MathUtil::kHalfPi, 1.0f, kCaptureNearPlane, kCaptureFarPlane );
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            ReflectionProbeFaceCapture& face = faceSet._faces[faceIndex];
-            face._forward                    = ReflectionProbeFaceSetInternal::kFaceForwards[faceIndex];
+            ReflectionProbeFaceCapture& face = faceSet._arrFace[faceIndex];
+            face._forward                    = ReflectionProbeFaceSetInternal::kArrFaceForward[faceIndex];
             // 위 · 아래를 보는 면은 위 벡터와 나란하다 - `makeLookAt` 이 다른 위 방향으로 다시 잡는다. 접기는 이 행렬을 그대로 읽으므로 어느 쪽이 위든 맞는다.
             face._viewProj = float4x4::makeLookAt( capturePosition, capturePosition + face._forward, float3::Up ) * projection;
             face._size     = faceSize;
@@ -53,30 +53,30 @@ namespace sw
     {
         using Internal = ReflectionProbeFaceSetInternal;
         outData.clear();
-        ReflectionProbeFace faces[ReflectionProbeAsset::kFaceCount];
+        ReflectionProbeFace arrFace[ReflectionProbeAsset::kFaceCount];
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            const ReflectionProbeFaceCapture& source = _faces[faceIndex];
-            ReflectionProbeFace&              face   = faces[faceIndex];
+            const ReflectionProbeFaceCapture& source = _arrFace[faceIndex];
+            ReflectionProbeFace&              face   = arrFace[faceIndex];
             const size_t                      size   = source._size;
             face._size                               = source._size;
             face._viewProj                           = source._viewProj;
             face._forward                            = source._forward;
-            uint16       halves[4]{};
-            const size_t pixelBytes = sizeof( halves );
+            uint16       arrHalf[4]{};
+            const size_t pixelBytes = sizeof( arrHalf );
             const bool   bFaceFits  = size * pixelBytes <= source._rowBytes && size * source._rowBytes <= source._bytes.size();
             if ( bFaceFits == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a captured face is shorter than its layout" } );
-            face._pixels.resize( size * size );
+            face._listPixel.resize( size * size );
             for ( size_t row = 0; row < size; ++row )
             {
                 for ( size_t column = 0; column < size; ++column )
                 {
-                    Memory::copy( halves, source._bytes.data() + row * source._rowBytes + column * pixelBytes, pixelBytes );
-                    face._pixels[row * size + column] = float3{ Internal::decodeHalf( halves[0] ), Internal::decodeHalf( halves[1] ), Internal::decodeHalf( halves[2] ) };
+                    Memory::copy( arrHalf, source._bytes.data() + row * source._rowBytes + column * pixelBytes, pixelBytes );
+                    face._listPixel[row * size + column] = float3{ Internal::decodeHalf( arrHalf[0] ), Internal::decodeHalf( arrHalf[1] ), Internal::decodeHalf( arrHalf[2] ) };
                 }
             }
         }
-        return ReflectionProbeAsset::makeFromFaces( _capturePosition, faces, _resolution, Internal::kLevelCount, _sampleCount, _mipCount, outData );
+        return ReflectionProbeAsset::makeFromFaces( _capturePosition, arrFace, _resolution, Internal::kLevelCount, _sampleCount, _mipCount, outData );
     }
 } // namespace sw

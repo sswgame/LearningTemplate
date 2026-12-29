@@ -22,7 +22,7 @@ namespace sw
         uint64 hash{ 0 };
         for ( uint32 frameIndex = 0; frameIndex < _frameCount; ++frameIndex )
         {
-            hash = RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _frames[frameIndex] ) );
+            hash = RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _arrFrame[frameIndex] ) );
         }
         return ( _frameCount != 0 && hash == 0 ) ? 1 : hash;
     }
@@ -49,12 +49,12 @@ namespace sw
 
     string CallStackCapture::symbolize( const CallStack& stack )
     {
-        return symbolizeFrames( stack._frames, stack._frameCount, nullptr );
+        return symbolizeFrames( stack._arrFrame, stack._frameCount, nullptr );
     }
 
     string CallStackCapture::symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress )
     {
-        return symbolizeFrames( stack._frames, stack._frameCount, pFrameProgress );
+        return symbolizeFrames( stack._arrFrame, stack._frameCount, pFrameProgress );
     }
 
     string CallStackCapture::formatRawFrames( void* const* ppFrame, uint32 frameCount )

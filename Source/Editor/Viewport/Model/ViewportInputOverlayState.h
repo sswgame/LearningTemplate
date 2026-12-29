@@ -34,7 +34,7 @@ namespace sw::editor
         float32        _leftTrigger{ 0.0f };
         float32        _rightTrigger{ 0.0f };
         uint8          _faceButtonDownMask{ 0 }; ///< 눌린 페이스 버튼 A · B · X · Y(비트 = `GamepadButton`)
-        vector<string> _activeActions;           ///< 지금 눌린 입력 맵 액션의 표시 글("글리프 액션 이름"), 입력 맵 차례
+        vector<string> _listActiveAction;        ///< 지금 눌린 입력 맵 액션의 표시 글("글리프 액션 이름"), 입력 맵 차례
 
         /** @brief 페이스 버튼 @p button(A · B · X · Y)이 눌렸으면 true 입니다. */
         bool isFaceButtonDown( GamepadButton button ) const { return ( _faceButtonDownMask & EnumUtil::bit<uint32>( button ) ) != 0; }

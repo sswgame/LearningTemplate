@@ -4,7 +4,7 @@
     "_region": "kr",
     "_pacing": "closed",
     "_executor": "per_vu_iterations",
-    "_steps": [
+    "_listStep": [
         { "_action": "login", "_mode": "password" },
         { "_action": "directory_status" },
         { "_action": "liveops_state" },

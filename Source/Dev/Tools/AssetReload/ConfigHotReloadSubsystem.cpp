@@ -26,7 +26,7 @@ namespace sw
         , _fileWatch{ fileWatch }
         , _configWatch{}
         , _fileHandlers{}
-        , _savedFileMap{}
+        , _mapSavedFile{}
     {
     }
 
@@ -55,8 +55,8 @@ namespace sw
 
     span<const utf8* const> ConfigHotReloadSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { ConfigSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     Subscription ConfigHotReloadSubsystem::registerFileHandler( const ConfigFileReloadDelegate& handler )
@@ -75,9 +75,9 @@ namespace sw
         // 읽지 못한 파일은 앞선 기억도 지운다. 감시가 알리는 다음 변경을 다시 읽는다.
         const string pathKey = PathUtil::makeComparableDiskPath( filePath.str() ).str();
         if ( savedFile.has_value() )
-            _savedFileMap[pathKey] = *savedFile;
+            _mapSavedFile[pathKey] = *savedFile;
         else
-            _savedFileMap.erase( pathKey );
+            _mapSavedFile.erase( pathKey );
         return result;
     }
 
@@ -122,8 +122,8 @@ namespace sw
 
     bool ConfigHotReloadSubsystem::isSavedFile( const DiskPath& filePath ) const
     {
-        const auto itSaved = _savedFileMap.find( PathUtil::makeComparableDiskPath( filePath.str() ).str() );
-        if ( itSaved == _savedFileMap.end() )
+        const auto itSaved = _mapSavedFile.find( PathUtil::makeComparableDiskPath( filePath.str() ).str() );
+        if ( itSaved == _mapSavedFile.end() )
             return false;
         const optional<SavedFileState> currentFile = SavedFileState::read( filePath );
         if ( currentFile.has_value() == false )
@@ -132,10 +132,10 @@ namespace sw
         return currentFile->_fileStat == savedFile._fileStat && currentFile->_contentHash == savedFile._contentHash;
     }
 
-    void ConfigHotReloadSubsystem::onConfigFileChanged( const vector<FileChangeEvent>& events )
+    void ConfigHotReloadSubsystem::onConfigFileChanged( const vector<FileChangeEvent>& listEvent )
     {
         // 설정 파일은 몇십 개이고 다시 읽기가 메인 스레드의 설정 값을 바꾸므로, 묶음을 받은 자리에서 차례로 읽는다.
-        for ( const FileChangeEvent& changeEvent : events )
+        for ( const FileChangeEvent& changeEvent : listEvent )
         {
             if ( changeEvent._action == FileWatcherAction::Removed )
                 continue;
@@ -143,7 +143,7 @@ namespace sw
             if ( isSavedFile( filePath ) )
                 continue; // 저장한 쪽이 이미 반영한 파일이다 — 같은 저장의 늦은 사건
             // 저장 뒤 바깥에서 또 썼다. 기억은 이제 쓸 데가 없다(없으면 지울 것도 없다).
-            _savedFileMap.erase( PathUtil::makeComparableDiskPath( filePath.str() ).str() );
+            _mapSavedFile.erase( PathUtil::makeComparableDiskPath( filePath.str() ).str() );
             (void)reloadAndRecord( filePath ); // 결과는 집계와 로그가 남겼다
         }
     }

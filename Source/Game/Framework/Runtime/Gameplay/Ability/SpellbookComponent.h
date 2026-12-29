@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Name the word wall teaches" )
         hashed_string _id{};
         PROPERTY( Name = "words" )
-        vector<SpellShoutWord> _words{};
+        vector<SpellShoutWord> _listWord{};
         PROPERTY( Tooltip = "Hit the nearest other ability system in range instead of the caster" )
         bool _bOnOther{ false };
     };
@@ -115,23 +115,23 @@ namespace sw
         /** @brief 효과 하나의 마나 비용입니다. */
         static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration );
 
-        /** @brief 재료 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_ingredients` 에 적습니다. */
-        void addIngredient( const SpellIngredient& ingredient ) { _ingredients.push_back( ingredient ); }
+        /** @brief 재료 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_listIngredient` 에 적습니다. */
+        void addIngredient( const SpellIngredient& ingredient ) { _listIngredient.push_back( ingredient ); }
         /** @brief 초안에 효과를 더합니다. 모르는 재료, 이미 든 재료, `_maxParts` 초과, 0 이하 크기, 음수 시간은 false 입니다. 시간은 지속 효과만 씁니다. */
         bool compose( const hashed_string& ingredientID, float32 magnitude, Duration duration );
         /** @brief 초안을 주문으로 새깁니다. 초안이 비었으면 false 입니다. */
         bool commitDraft();
         /** @brief 초안을 버립니다. */
-        void discard() { _drafts.clear(); }
+        void discard() { _listDraft.clear(); }
         /** @brief 새긴 주문을 씁니다. 주문이 없거나 마나가 모자라거나 맞힐 상대가 없으면 false 이고 마나를 쓰지 않습니다. */
         bool cast();
 
         FUNCTION( Watch = "Spell.DraftCount", Tooltip = "Effects in the draft" )
-        float32 getDraftCount() const { return static_cast<float32>( _drafts.size() ); }
+        float32 getDraftCount() const { return static_cast<float32>( _listDraft.size() ); }
         FUNCTION( Watch = "Spell.Count", Tooltip = "Effects in the inscribed spell" )
-        float32 getSpellCount() const { return static_cast<float32>( _spells.size() ); }
-        /** @brief 외침 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_shouts` 에 적습니다. */
-        void addShout( const SpellShout& shout ) { _shouts.push_back( shout ); }
+        float32 getSpellCount() const { return static_cast<float32>( _listSpell.size() ); }
+        /** @brief 외침 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_listShout` 에 적습니다. */
+        void addShout( const SpellShout& shout ) { _listShout.push_back( shout ); }
         /** @brief 외침 @p shoutID 의 다음 단어를 배우고 그 외침을 고릅니다. 모르는 외침이거나 다 배웠으면 false 입니다. */
         bool learnWord( const hashed_string& shoutID );
         /** @brief 고른 외침을 배운 단어 수만큼 외칩니다. 배운 것이 없거나 재사용 대기 중이거나 맞힐 상대가 없으면 false 입니다. */
@@ -154,7 +154,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Spell", DisplayName = "Ingredients", Tooltip = "Effects this caster can combine" )
-        vector<SpellIngredient> _ingredients{};
+        vector<SpellIngredient> _listIngredient{};
         PROPERTY( Category = "Spell", DisplayName = "Max Parts", Min = 1, Tooltip = "Effects one spell may combine" )
         int32 _maxParts{ 3 };
         PROPERTY( Category = "Spell", DisplayName = "Range", Units = "m", Min = 0.0, Tooltip = "Reach of effects that hit another object" )
@@ -167,19 +167,19 @@ namespace sw
         hashed_string _manaCostEffect{ "GE_SpellManaCost" };
 
         PROPERTY( Category = "Shout", DisplayName = "Shouts", Tooltip = "Shouts this caster can learn word by word" )
-        vector<SpellShout> _shouts{};
+        vector<SpellShout> _listShout{};
         PROPERTY( Category = "Shout", DisplayName = "Shout Action", Tooltip = "Input action that shouts the chosen shout" )
         hashed_string _shoutAction{};
 
         PROPERTY( RuntimeState )
-        vector<hashed_string> _learnedWords{}; ///< 배운 단어마다 외침 id 하나
+        vector<hashed_string> _listLearnedWord{}; ///< 배운 단어마다 외침 id 하나
         PROPERTY( RuntimeState )
         hashed_string _chosenShout{};
         PROPERTY( RuntimeState )
         Countdown _shoutCooldown{};
         PROPERTY( RuntimeState )
-        vector<SpellPart> _drafts{};
+        vector<SpellPart> _listDraft{};
         PROPERTY( RuntimeState )
-        vector<SpellPart> _spells{};
+        vector<SpellPart> _listSpell{};
     };
 } // namespace sw

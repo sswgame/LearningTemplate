@@ -6,22 +6,22 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,4,-12" _localRotation="0.2,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Path">
 			<GameObject _schemaVersion="0" _name="Path" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SplineComponent _localID="1299529188794216424" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _samplesPerSegment="16" _type="CatmullRom" _bClosed="false">
-						<_controlPoints>
+						<_listControlPoint>
 							<item>-1,0,0</item>
 							<item>0,0.5,0</item>
 							<item>1,0,0</item>
-						</_controlPoints>
+						</_listControlPoint>
 					</SplineComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

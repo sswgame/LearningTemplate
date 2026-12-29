@@ -44,20 +44,20 @@ test('collectGlobFiles walks nested folders, skips build output and sorts', asyn
 });
 
 test('runPooled keeps at most the given number of works running and takes work added on the way', async () => {
-    const workList = [3, 2, 1];
-    const doneList = [];
+    const listWork = [3, 2, 1];
+    const listDone = [];
     let activeCount = 0;
     let maxActiveCount = 0;
-    await FileGlob.runPooled(workList, 2, async (work) => {
+    await FileGlob.runPooled(listWork, 2, async (work) => {
         activeCount += 1;
         maxActiveCount = Math.max(maxActiveCount, activeCount);
         await new Promise((resolve) => setTimeout(resolve, 1));
         if (work === 1)
-            workList.push(0);
-        doneList.push(work);
+            listWork.push(0);
+        listDone.push(work);
         activeCount -= 1;
     });
-    assert.deepEqual(doneList.slice().sort(), [0, 1, 2, 3]);
+    assert.deepEqual(listDone.slice().sort(), [0, 1, 2, 3]);
     assert.equal(maxActiveCount, 2);
     await FileGlob.runPooled([], 4, () => Promise.reject(new Error('never called')));
     await assert.rejects(FileGlob.runPooled([1], 4, () => Promise.reject(new Error('boom'))), /boom/);

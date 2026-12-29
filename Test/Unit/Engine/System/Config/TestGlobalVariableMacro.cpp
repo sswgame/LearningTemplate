@@ -114,8 +114,8 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     for ( const auto& [pName, value] : { sw::pair<const utf8*, int64>{ "First", 0 }, sw::pair<const utf8*, int64>{ "Second", 1 } } )
     {
         const sw::hashed_string name( pName );
-        modeTable._nameToValue.insert_or_assign( name, value );
-        modeTable._valueToName.try_emplace( value, name );
+        modeTable._mapNameToValue.insert_or_assign( name, value );
+        modeTable._mapValueToName.try_emplace( value, name );
     }
     sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().registerEnum( std::move( modeTable ) );
 

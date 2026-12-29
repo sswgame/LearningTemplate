@@ -2,16 +2,16 @@
     "_name": "Game_Farming",
     "_type": "Kit",
     "_description": "농장 생활 키트 — 작물 카탈로그 · 밭 · 출하(규칙)와 농장 · 마을 일정 디렉터(Component). 모습은 Game_Client_Farming",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

@@ -79,8 +79,8 @@ namespace sw::editor
 
         /** @brief 메인 뷰포트를 덮는 도크스페이스의 루트 노드입니다. 없으면 nullptr 입니다(배치 검사 — 시나리오 단계 `EditorExpectDockLayout` · 자체 테스트가 읽는다). */
         [[nodiscard]] static const ImGuiDockNode* findMainDockspace();
-        /** @brief @p pNode 아래의 보이는 잎 노드(패널이 붙는 영역)를 @p outLeaves 에 더합니다. 보이지 않는 가지는 건너뜁니다. */
-        static void collectVisibleLeaves( const ImGuiDockNode* pNode, vector<const ImGuiDockNode*>& outLeaves );
+        /** @brief @p pNode 아래의 보이는 잎 노드(패널이 붙는 영역)를 @p outListLeaf 에 더합니다. 보이지 않는 가지는 건너뜁니다. */
+        static void collectVisibleLeaves( const ImGuiDockNode* pNode, vector<const ImGuiDockNode*>& outListLeaf );
         /**
          * @brief 도크스페이스 크기 @p dockspaceSize(화면 픽셀)를 기본 배치로 나눌 비율입니다. 글자 칸 @p textCellSize(숫자 "0" 의 폭 · 줄 높이)가 도크의 최소 폭 · 아래 도크 높이를 정한다.
          * @details 최소화한 창처럼 나눌 수 없게 작은 영역은 없음이다 — 0 으로 나누면 NaN 비율이 도크 트리에 굳고 첫 적용이 끝난 것으로 남았다. 부르는 쪽은 적용을 다음 프레임으로 미룬다.

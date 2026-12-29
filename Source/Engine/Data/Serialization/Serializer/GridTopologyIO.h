@@ -35,12 +35,12 @@ namespace sw
         }
 
         /**
-         * @brief 격자 @p topology 의 셀 상태 @p inoutCells(셀 번호 순, 셀 수만큼)을 행 우선으로 쓰고 읽습니다. 셀마다 @p cell( io, 셀 ) 을 부릅니다. 읽을 때 셀은 저장된 크기 @p saved(`serializeSize`)다.
+         * @brief 격자 @p topology 의 셀 상태 @p inoutListCell(셀 번호 순, 셀 수만큼)을 행 우선으로 쓰고 읽습니다. 셀마다 @p cell( io, 셀 ) 을 부릅니다. 읽을 때 셀은 저장된 크기 @p saved(`serializeSize`)다.
          * @details 같은 좌표에 옮긴다. 커졌으면 새 셀은 지금 값 그대로이고, 줄어 밖에 남은 셀에 내용이 있으면(@p isEmpty 가 거짓) 거절한다(그 내용을 조용히 버리지 않는다).
          *          셀마다 적어도 @p minBytesPerCell 바이트라 남은 바이트로 담을 수 없는 크기를 거절한다.
          */
         template <typename TCell, typename TCellFunc, typename TEmptyFunc>
-        static void serializeCells( StateIO& io, const GridTopology& topology, const GridTopology& saved, vector<TCell>& inoutCells, uint32 minBytesPerCell,
+        static void serializeCells( StateIO& io, const GridTopology& topology, const GridTopology& saved, vector<TCell>& inoutListCell, uint32 minBytesPerCell,
                                     TCellFunc&& cell, TEmptyFunc&& isEmpty )
         {
             if ( io.isOk() == false )
@@ -49,7 +49,7 @@ namespace sw
             const int32 savedHeight = saved._height;
             if ( io.isWriting() )
             {
-                for ( TCell& entry : inoutCells )
+                for ( TCell& entry : inoutListCell )
                 {
                     cell( io, entry );
                 }
@@ -58,7 +58,7 @@ namespace sw
             const uint64 savedCount = static_cast<uint64>( savedWidth > 0 ? savedWidth : 0 ) * static_cast<uint64>( savedHeight > 0 ? savedHeight : 0 );
             if ( io.validate( savedCount * minBytesPerCell <= io.getArchive().getRemainingBytes() ) == false )
                 return;
-            vector<TCell> fittedList = inoutCells; // 저장에 없는(늘어난) 셀은 지금 값(설정이 막 만든 셀, 지형 같은 지도 값) 그대로다
+            vector<TCell> listFitted = inoutListCell; // 저장에 없는(늘어난) 셀은 지금 값(설정이 막 만든 셀, 지형 같은 지도 값) 그대로다
             for ( int32 y = 0; y < savedHeight; ++y )
             {
                 for ( int32 x = 0; x < savedWidth; ++x )
@@ -69,12 +69,12 @@ namespace sw
                         return;
                     const optional<size_t> offset = topology.findOffset( x, y );
                     if ( offset.has_value() )
-                        fittedList[*offset] = std::move( savedCell );
+                        listFitted[*offset] = std::move( savedCell );
                     else if ( io.validate( isEmpty( savedCell ) ) == false )
                         return; // 줄어든 격자 밖에 내용이 남았다
                 }
             }
-            inoutCells = std::move( fittedList );
+            inoutListCell = std::move( listFitted );
         }
     };
 } // namespace sw

@@ -29,10 +29,10 @@ namespace sw
 
     float4 GPUMeshletCulling::makeConeView( const float4x4& viewProj, const float3& eye )
     {
-        float32 depthRows[4];
+        float32 arrDepthRow[4];
         float32 scaleY = 0.0f;
-        LODView::computeProjectionTerms( viewProj, depthRows, scaleY );
-        const float32 depthSlopeSquared = depthRows[0] * depthRows[0] + depthRows[1] * depthRows[1] + depthRows[2] * depthRows[2];
+        LODView::computeProjectionTerms( viewProj, arrDepthRow, scaleY );
+        const float32 depthSlopeSquared = arrDepthRow[0] * arrDepthRow[0] + arrDepthRow[1] * arrDepthRow[1] + arrDepthRow[2] * arrDepthRow[2];
         if ( depthSlopeSquared > MathUtil::kEpsilon )
             return float4{ eye, 1.0f };
         // 직교 투영의 클립 z 열이 시선 방향이다(표준 깊이 — 멀수록 크다).
@@ -44,15 +44,15 @@ namespace sw
 
     void GPUMeshletCulling::clear()
     {
-        _jobs.clear();
-        _meshlets.clear();
-        _meshletRangeMap.clear();
+        _listJob.clear();
+        _listMeshlet.clear();
+        _mapMeshletRange.clear();
         _argsCount = 0;
     }
 
-    bool GPUMeshletCulling::tryAddJob( uint32 batchIndex, uint32 capacity, uint32 sectionFirstIndex, span<const shadermath::GPUMeshlet> meshlets )
+    bool GPUMeshletCulling::tryAddJob( uint32 batchIndex, uint32 capacity, uint32 sectionFirstIndex, span<const shadermath::GPUMeshlet> listMeshlet )
     {
-        const uint32 meshletCount = static_cast<uint32>( meshlets.size() );
+        const uint32 meshletCount = static_cast<uint32>( listMeshlet.size() );
         if ( capacity == 0 || meshletCount == 0 )
             return false;
         // 곱은 64 비트로 — 큰 배치에서 감겨 상한 아래로 보이지 않게 한다.
@@ -69,15 +69,15 @@ namespace sw
             return false;
 
         // 같은 자리에서 시작해도 길이가 다른 배치(메시 전체와 첫 구간)가 있다 — 담아 둔 것보다 길면 새로 담는다.
-        MeshletRange& range = _meshletRangeMap[meshlets.data()];
+        MeshletRange& range = _mapMeshletRange[listMeshlet.data()];
         if ( range._count < meshletCount )
         {
-            range = MeshletRange{ static_cast<uint32>( _meshlets.size() ), meshletCount };
-            _meshlets.insert( _meshlets.end(), meshlets.begin(), meshlets.end() );
+            range = MeshletRange{ static_cast<uint32>( _listMeshlet.size() ), meshletCount };
+            _listMeshlet.insert( _listMeshlet.end(), listMeshlet.begin(), listMeshlet.end() );
         }
 
         job._meshletBase = range._base;
-        _jobs.push_back( job );
+        _listJob.push_back( job );
         _argsCount += job.getArgsElementCount();
         return true;
     }

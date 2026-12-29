@@ -34,8 +34,8 @@ namespace sw::editor
         void drawTab( const MultiplayerTabContext& context ) override;
 
     private:
-        /** @brief 한 방향 슬라이더 그룹을 그립니다. 값이 바뀌었으면 true 이고, 손을 뗐을 때 바뀌었으면 @p bOutReleased 가 true 입니다. */
-        static bool drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& bOutReleased );
+        /** @brief 한 방향 슬라이더 그룹을 그립니다. 값이 바뀌었으면 true 이고, 손을 뗐을 때 바뀌었으면 @p outbReleased 가 true 입니다. */
+        static bool drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& outbReleased );
         /** @brief 대상의 마지막 보고(`net.emulation stats` 의 답)를 한 줄로 그립니다. */
         static void drawReport( const MultiplayerProcessRow& status );
 
@@ -54,24 +54,24 @@ namespace sw::editor
     {
     }
 
-    bool MultiplayerConditionsTab::drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& bOutReleased )
+    bool MultiplayerConditionsTab::drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& outbReleased )
     {
         bool bChanged = false;
-        bOutReleased  = false;
+        outbReleased  = false;
         {
             const ScopedEditorID idScope( pID );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "LatencyMs" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Latencyms" ), &inoutEmulationParams._latencyMilliseconds, 0.0f, EditorNetEmulationParams::kMaxLatencyMilliseconds, "%.0f" );
-            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "JitterMs" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationParams._jitterMilliseconds, 0.0f, EditorNetEmulationParams::kMaxJitterMilliseconds, "%.0f" );
-            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Loss" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationParams._lossPercent, 0.0f, kMaxLossPercent, "%.1f" );
-            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "BandwidthKBS" ) );
             bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationParams._bandwidthKilobytesPerSecond, 0, EditorNetEmulationParams::kMaxBandwidthKilobytesPerSecond, "%d" );
-            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsBandwidth" ) );
         }
         return bChanged;
@@ -97,7 +97,7 @@ namespace sw::editor
             return;
         }
         const int32                  targetIndex = *context._targetProcessIndex; // `_bActive` 는 대상이 있을 때만 참이다
-        const MultiplayerProcessRow& status      = context._pState->_processes[static_cast<size_t>( targetIndex )];
+        const MultiplayerProcessRow& status      = context._pState->_listProcess[static_cast<size_t>( targetIndex )];
 
         EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsApplyToAll" ) );
@@ -108,9 +108,9 @@ namespace sw::editor
         // 프리셋 — 두 방향을 같은 값으로(왕복이 그 회선이 된다). 단추는 엔진 프리셋 테이블의 항목이다.
         if ( _viewState._bPresetTableFailed != SW_FALSE )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NetworkPresetsCouldNotBeReadSeeThe" ) );
-        for ( size_t presetIndex = 0; presetIndex < _viewState._presetLabels.size(); ++presetIndex )
+        for ( size_t presetIndex = 0; presetIndex < _viewState._listPresetLabel.size(); ++presetIndex )
         {
-            const string&          label = _viewState._presetLabels[presetIndex];
+            const string&          label = _viewState._listPresetLabel[presetIndex];
             const EditorButtonDesc presetDesc{ EditorButtonType::Text, label.c_str() };
             const bool             bApply = presetIndex > 0 ? EditorWidgets::drawInlineButton( presetDesc ) : EditorWidgets::drawButton( presetDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bApply )

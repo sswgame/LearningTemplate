@@ -73,12 +73,12 @@ SW_TEST_CASE( InteractionBlockReasonTest, CatchUpDrainsTheCooldown )
     manager.beginPlay();
     pUse->completeInteraction( player );
 
-    vector<ITimeCatchUp*> targets;
-    lever.findInterfaces<ITimeCatchUp>( targets );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, targets.size() );
-    targets[0]->catchUpTime( GameSeconds{ 3.0f } );
+    vector<ITimeCatchUp*> listTarget;
+    lever.findInterfaces<ITimeCatchUp>( listTarget );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listTarget.size() );
+    listTarget[0]->catchUpTime( GameSeconds{ 3.0f } );
     SW_EXPECT_NEAR( 2.0f, pUse->getCooldownRemaining(), 1e-4f );
-    targets[0]->catchUpTime( GameSeconds{ 3.0f } );
+    listTarget[0]->catchUpTime( GameSeconds{ 3.0f } );
     SW_EXPECT_TRUE( pUse->findBlockReason( player ) == InteractionBlockReason::None );
 }
 

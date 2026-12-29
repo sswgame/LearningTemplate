@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _attributes{};
+        vector<NamedText> _listAttribute{};
         PROPERTY( ElementText )
         string _text{};
     };
@@ -51,12 +51,12 @@ namespace sw
      */
     struct UIDocumentNode
     {
-        hashed_string        _typeName{};      ///< 위젯 타입 이름(요소 이름)입니다. 만들 때 타입 레지스트리에서 찾으므로, 모듈을 다시 로드해도 이름은 남습니다.
-        string               _propertyXML{};   ///< 자식 위젯과 바인딩 속성을 뺀 요소 XML 입니다.
-        string               _fragment{};      ///< `UserWidget` 이면 끼울 조각 문서 경로입니다(정규화).
-        vector<UIBindingDef> _bindings{};      ///< 이 요소에서 분리한 바인딩 식입니다(위젯 번호는 무효).
-        vector<uint32>       _childIndices{};  ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_nodes`, 문서 순서).
-        uint32               _sourceLine{ 0 }; ///< 요소가 시작하는 줄입니다.
+        hashed_string        _typeName{};       ///< 위젯 타입 이름(요소 이름)입니다. 만들 때 타입 레지스트리에서 찾으므로, 모듈을 다시 로드해도 이름은 남습니다.
+        string               _propertyXML{};    ///< 자식 위젯과 바인딩 속성을 뺀 요소 XML 입니다.
+        string               _fragment{};       ///< `UserWidget` 이면 끼울 조각 문서 경로입니다(정규화).
+        vector<UIBindingDef> _listBinding{};    ///< 이 요소에서 분리한 바인딩 식입니다(위젯 번호는 무효).
+        vector<uint32>       _listChildIndex{}; ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_listNode`, 문서 순서).
+        uint32               _sourceLine{ 0 };  ///< 요소가 시작하는 줄입니다.
     };
 
     /**
@@ -66,8 +66,8 @@ namespace sw
      *          ```xml
      *          <UIDocument _schemaVersion="0">
      *              <UIScreenDef _layer="Menu" _defaultFocus="Resume" />   (없으면 기본값)
-     *              <_styleSheets><item>guid:…</item></_styleSheets>
-     *              <_animations><UIAnimation _name="Open"> … 트랙(_tracks), 키(_keys), 이벤트(_events) … </UIAnimation></_animations>
+     *              <_listStyleSheet><item>guid:…</item></_listStyleSheet>
+     *              <_listAnimation><UIAnimation _name="Open"> … 트랙(_listTrack), 키(_listKey), 이벤트(_listEvent) … </UIAnimation></_listAnimation>
      *              <SafeZonePanel> … 위젯 요소는 리플렉션 타입이고, 속성과 구조체 자식은 PROPERTY 이며, 위젯 자식은 자식 위젯이다 … </SafeZonePanel>
      *          </UIDocument>
      *          ```
@@ -84,19 +84,19 @@ namespace sw
         static constexpr uint32 kVersion     = 0;
         static constexpr utf8   kExtension[] = ".ui.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `UIDocumentAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "UIDocumentAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "UIDocumentAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         static constexpr utf8          kRootElementName[] = "UIDocument";
 
         string                 _path{}; ///< 정규화한 경로입니다(캐시 키).
         UIScreenDef            _screenDesc{};
-        vector<string>         _styleSheets{}; ///< 스타일 시트 경로입니다(정규화).
-        vector<UIAnimation>    _animations{};  ///< 이름 붙은 애니메이션입니다(이름은 겹치지 않으며, `Open` 과 `Close` 는 화면 스택이 재생합니다).
-        vector<UIDocumentNode> _nodes{};       ///< 0 번이 루트 위젯입니다.
-        vector<string>         _fragments{};   ///< 이 문서가 조각으로 직접 쓰는 문서입니다(정규화, 중복 없음).
+        vector<string>         _listStyleSheet{}; ///< 스타일 시트 경로입니다(정규화).
+        vector<UIAnimation>    _listAnimation{};  ///< 이름 붙은 애니메이션입니다(이름은 겹치지 않으며, `Open` 과 `Close` 는 화면 스택이 재생합니다).
+        vector<UIDocumentNode> _listNode{};       ///< 0 번이 루트 위젯입니다.
+        vector<string>         _listFragment{};   ///< 이 문서가 조각으로 직접 쓰는 문서입니다(정규화, 중복 없음).
 
         /**
          * @brief 문서 텍스트 @p text 를 합쳐(`AssetComposer::compose` — 조건 `_when` · 덮어쓰기 층) 파싱합니다.
@@ -109,11 +109,11 @@ namespace sw
         /**
          * @brief 이 문서에서 위젯 트리를 만듭니다. 조각(`UserWidget`)은 @p cache 에서 찾아 끼우고 그 안의 이름을 `조각.이름` 으로 감쌉니다.
          * @param tagOverride 조각을 찾을 변형의 태그입니다(문서를 읽은 것과 같은 것 — 빈 집합이면 엔진 판, `UIDocumentCacheSubsystem::loadDocument`).
-         * @param outBindings 문서에서 분리한 바인딩 식을 위젯 번호와 함께 뒤에 붙입니다(실패하면 비웁니다).
+         * @param outListBinding 문서에서 분리한 바인딩 식을 위젯 번호와 함께 뒤에 붙입니다(실패하면 비웁니다).
          * @param parentDepth 결과를 붙일 패널의 트리 깊이입니다(`Widget::computeTreeDepth`, 트리 루트로 쓰면 0). 그 아래로 조각까지 이은 트리가 `Widget::kTreeLimits` 깊이를 넘으면 거절한다.
          * @return 루트 위젯입니다. 실패하면(모르는 타입, 읽지 못한 값, 조각이 자기를 다시 부르는 경우, 너무 깊은 트리) 그 이유(대상은 `<경로>:<줄>: <까닭>`)입니다.
          */
-        [[nodiscard]] expected<unique_ptr<Widget>> instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outBindings,
+        [[nodiscard]] expected<unique_ptr<Widget>> instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding,
                                                                 uint32 parentDepth ) const;
         /**
          * @brief 위젯 타입 @p type 의 기본값 인스턴스를 리플렉션 기본 생성자(`$ctor`)로 sw 할당자 블록에 만듭니다. 만들 수 없으면(추상 타입이거나 생성자가 없음) nullptr 입니다.

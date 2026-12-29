@@ -16,6 +16,6 @@ namespace sw
     /** @struct SubsystemSimulationRestoreContext @brief 키 복원이 서브시스템에 넘기는 문맥입니다. `Subsystem.h` 가 해시 맵을 포함하지 않고 앞 선언으로 받게 묶었다. */
     struct SubsystemSimulationRestoreContext
     {
-        const unordered_map<uint64, uint64>& _objectIDMap; ///< 키를 찍을 때의 오브젝트 id → 지금 id(씬 스냅숏 복원이 낸 표). 다른 실행에서 되돌리면 id 가 새로 매겨진다
+        const unordered_map<uint64, uint64>& _mapObjectID; ///< 키를 찍을 때의 오브젝트 id → 지금 id(씬 스냅숏 복원이 낸 표). 다른 실행에서 되돌리면 id 가 새로 매겨진다
     };
 } // namespace sw

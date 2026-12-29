@@ -29,7 +29,7 @@ namespace sw
         return false;
     }
 
-    bool ScavengerThreat::canDamage( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& noises, uint32 movingMask, int32 player ) const
+    bool ScavengerThreat::canDamage( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask, int32 player ) const
     {
         const ScavengerCrewMember& member  = *expedition.findCrewMember( player );
         const bool                 bInArea = member.isDead() == false && member._areaID == _areaID;
@@ -37,12 +37,12 @@ namespace sw
             return false;
         if ( def._hunt == ScavengerHunt::Sight )
             return isVisibleCrew( member, movingMask, player );
-        const bool bHeard = ContainerUtil::containsIf( noises, [this]( const ScavengerNoise& noise )
+        const bool bHeard = ContainerUtil::containsIf( listNoise, [this]( const ScavengerNoise& noise )
         { return noise._areaID == _areaID && noise._remaining.isActive(); } );
         return def._hunt != ScavengerHunt::Noise || bHeard;
     }
 
-    hashed_string ScavengerThreat::computeNextArea( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& noises, uint32 movingMask ) const
+    hashed_string ScavengerThreat::computeNextArea( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask ) const
     {
         const ScavengerFacility& facility  = expedition.getFacility();
         const int32              crewCount = expedition.getCrewCount();
@@ -63,7 +63,7 @@ namespace sw
         };
         if ( def._hunt == ScavengerHunt::Noise )
         {
-            for ( const ScavengerNoise& noise : noises )
+            for ( const ScavengerNoise& noise : listNoise )
             {
                 const optional<int32> separation = routes.findStepCount( noise._areaID );
                 const bool            bHeard     = separation.has_value() && *separation <= noise._reach;
@@ -96,12 +96,12 @@ namespace sw
         return bStays ? _areaID : next;
     }
 
-    bool ScavengerThreat::strike( vector<ScavengerThreat>& threats, const ScavengerCatalog& catalog, const hashed_string& areaID, optional<ScavengerThreat>& outKilled )
+    bool ScavengerThreat::strike( vector<ScavengerThreat>& listThreat, const ScavengerCatalog& catalog, const hashed_string& areaID, optional<ScavengerThreat>& outKilled )
     {
         outKilled = nullopt;
-        for ( size_t index = 0; index < threats.size(); ++index )
+        for ( size_t index = 0; index < listThreat.size(); ++index )
         {
-            ScavengerThreat&                threat = threats[index];
+            ScavengerThreat&                threat = listThreat[index];
             const ScavengerThreatDef* const pDef   = threat._areaID == areaID ? catalog.findThreat( threat._entryID ) : nullptr;
             if ( pDef == nullptr || pDef->_health == 0 )
                 continue;
@@ -109,7 +109,7 @@ namespace sw
             if ( --threat._health <= 0 )
             {
                 outKilled = threat;
-                VectorUtil::removeAt( threats, index );
+                VectorUtil::removeAt( listThreat, index );
             }
             return true;
         }

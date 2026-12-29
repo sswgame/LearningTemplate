@@ -34,7 +34,7 @@ namespace sw::test
             uint32      _value;
         };
 
-        static constexpr EnumArray<TestResultType, const utf8*> kPrefixes = EnumArray<TestResultType, const utf8*>::makeKeyed( {
+        static constexpr EnumArray<TestResultType, const utf8*> kArrPrefix = EnumArray<TestResultType, const utf8*>::makeKeyed( {
             { TestResultType::Test, "TEST_RESULT=" },
             { TestResultType::Scenario, "SCENARIO_RESULT=" },
             { TestResultType::EditorTest, "EDITOR_TEST_RESULT=" },
@@ -42,14 +42,14 @@ namespace sw::test
 
         static constexpr const utf8* getPrefix( TestResultType type )
         {
-            return kPrefixes[type];
+            return kArrPrefix[type];
         }
 
         /** @brief @p pBuffer 에 끝 줄을 씁니다(줄바꿈 없이). 할당 · 잠금이 없다 — 멈춘 케이스를 끊는 감시 스레드도 부른다. */
-        static void format( utf8* pBuffer, uint32 capacity, TestResultType type, const utf8* pResult, std::initializer_list<Count> counts ) noexcept
+        static void format( utf8* pBuffer, uint32 capacity, TestResultType type, const utf8* pResult, std::initializer_list<Count> listCount ) noexcept
         {
             uint32 used = formatstring( pBuffer, capacity, "%#%#", getPrefix( type ), pResult ).getLength();
-            for ( const Count& count : counts )
+            for ( const Count& count : listCount )
             {
                 used += formatstring( pBuffer + used, capacity - used, " %#=%#", count._pName, count._value ).getLength();
             }

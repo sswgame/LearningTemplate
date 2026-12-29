@@ -47,13 +47,13 @@ namespace sw
 
     CompressionCodecRegistrySubsystem::CompressionCodecRegistrySubsystem()
         : _mutex{}
-        , _codecMap{}
+        , _mapCodec{}
     {
-        _codecMap[CompressionCodecType::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
-        _codecMap[CompressionCodecType::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecType::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecType::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
         for ( const shared_ptr<ICompressionCodec>& pCodec : CompressionCodecInfo::makeCodecs() )
         {
-            _codecMap[pCodec->getCodecType()] = CodecEntry{ pCodec, 0 };
+            _mapCodec[pCodec->getCodecType()] = CodecEntry{ pCodec, 0 };
         }
     }
 
@@ -76,7 +76,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             id              = _ownerIDAllocator.allocate();
-            _codecMap[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
+            _mapCodec[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
         }
         return _subscriptions.issue( id );
     }
@@ -84,11 +84,11 @@ namespace sw
     void CompressionCodecRegistrySubsystem::releaseSubscription( uint64 id )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( auto it = _codecMap.begin(); it != _codecMap.end(); ++it )
+        for ( auto it = _mapCodec.begin(); it != _mapCodec.end(); ++it )
         {
             if ( it->second._ownerID != id )
                 continue;
-            _codecMap.erase( it );
+            _mapCodec.erase( it );
             return;
         }
     }
@@ -96,8 +96,8 @@ namespace sw
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecType type ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        iter = _codecMap.find( type );
-        if ( iter != _codecMap.end() )
+        const auto        iter = _mapCodec.find( type );
+        if ( iter != _mapCodec.end() )
             return iter->second._pCodec;
 
         return nullptr;

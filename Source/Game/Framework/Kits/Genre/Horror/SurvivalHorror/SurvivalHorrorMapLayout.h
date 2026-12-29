@@ -74,7 +74,7 @@ namespace sw
         PROPERTY()
         hashed_string _darkRegion{}; ///< 방 그래프에서 어두운 지역(`Area region`)
         PROPERTY()
-        vector<SurvivalHorrorInteractionPoint> _spots{};
+        vector<SurvivalHorrorInteractionPoint> _listSpot{};
 
         /** @brief 자리가 가리키는 id 가 카탈로그에 있는지 보는 함수입니다(자리 종류별 규칙은 게임 모드의 `SpotOps` 표가 든다). */
         using SpotCheckFunction = bool ( * )( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const SurvivalHorrorInteractionPoint& spot );

@@ -36,33 +36,33 @@ namespace sw
             }
 
             /** @brief 정렬한 줄에 빈 참조 · 겹친 참조 · 읽을 수 없는 GUID 참조가 없으면 빈 결과, 있으면 그 까닭입니다. */
-            [[nodiscard]] static expected<void> validateReferences( const vector<MaterialTagEntry>& sortedList, string_view sourceName )
+            [[nodiscard]] static expected<void> validateReferences( const vector<MaterialTagEntry>& listSorted, string_view sourceName )
             {
-                for ( size_t index = 0; index < sortedList.size(); ++index )
+                for ( size_t index = 0; index < listSorted.size(); ++index )
                 {
-                    const string& reference       = sortedList[index]._reference;
+                    const string& reference       = listSorted[index]._reference;
                     const bool    bUnreadableGUID = AssetIndex::isReferenceText( reference ) && AssetIndex::parseReferenceText( reference ).has_value() == false;
                     if ( reference.empty() || bUnreadableGUID )
                         return unexpected( Error{ ErrorType::InvalidArgument, "a material index line has no asset reference (guid:<32 hex> or an import output path)", sourceName } );
-                    if ( index > 0 && reference == sortedList[index - 1]._reference )
+                    if ( index > 0 && reference == listSorted[index - 1]._reference )
                         return unexpected( Error{ ErrorType::AlreadyExists, "two material index lines carry the same asset reference", sourceName } );
                 }
                 return {};
             }
 
-            /** @brief @p entries 의 줄을 @p inoutIndex 에 더합니다. 같은 참조의 앞 줄은 뒤 줄이 이긴다(뒤 도메인 · 패치). */
-            static void mergeEntries( vector<MaterialTagEntry> entries, MaterialTagIndex& inoutIndex, unordered_map<string, size_t>& inoutIndexMap )
+            /** @brief @p listEntry 의 줄을 @p inoutIndex 에 더합니다. 같은 참조의 앞 줄은 뒤 줄이 이긴다(뒤 도메인 · 패치). */
+            static void mergeEntries( vector<MaterialTagEntry> listEntry, MaterialTagIndex& inoutIndex, unordered_map<string, size_t>& inoutMapIndex )
             {
-                for ( MaterialTagEntry& entry : entries )
+                for ( MaterialTagEntry& entry : listEntry )
                 {
-                    const auto foundIt = inoutIndexMap.find( entry._reference );
-                    if ( foundIt != inoutIndexMap.end() )
+                    const auto foundIt = inoutMapIndex.find( entry._reference );
+                    if ( foundIt != inoutMapIndex.end() )
                     {
-                        inoutIndex._entries[foundIt->second] = std::move( entry );
+                        inoutIndex._listEntry[foundIt->second] = std::move( entry );
                         continue;
                     }
-                    inoutIndexMap.emplace( entry._reference, inoutIndex._entries.size() );
-                    inoutIndex._entries.push_back( std::move( entry ) );
+                    inoutMapIndex.emplace( entry._reference, inoutIndex._listEntry.size() );
+                    inoutIndex._listEntry.push_back( std::move( entry ) );
                 }
             }
 
@@ -76,18 +76,18 @@ namespace sw
             {
                 // 임포트 산출물 머티리얼(모델 머티리얼)도 같은 도메인 폴더에 있어 팩과 같은 줄이 나온다.
                 const AssetIdentityRules& rules = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
-                vector<MaterialTagEntry>  entries;
-                vector<DiskPath>          domainFolders;
-                engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectLooseFolders( domain, domainFolders ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)
-                if ( domainFolders.empty() )
-                    return entries;
-                const DiskPath   domainFolder = domainFolders.front();
-                vector<DiskPath> materialFiles;
-                if ( FileUtil::collectFiles( domainFolder, Material::kExtension, materialFiles, ScanDepth::Recursive ) == false )
+                vector<MaterialTagEntry>  listEntry;
+                vector<DiskPath>          listDomainFolder;
+                engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectLooseFolders( domain, listDomainFolder ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)
+                if ( listDomainFolder.empty() )
+                    return listEntry;
+                const DiskPath   domainFolder = listDomainFolder.front();
+                vector<DiskPath> listMaterialFile;
+                if ( FileUtil::collectFiles( domainFolder, Material::kExtension, listMaterialFile, ScanDepth::Recursive ) == false )
                     return unexpected( Error{ ErrorType::ExternalFailure, "the materials of a domain could not be listed", domain } );
-                VectorUtil::sort( materialFiles, []( const DiskPath& left, const DiskPath& right )
+                VectorUtil::sort( listMaterialFile, []( const DiskPath& left, const DiskPath& right )
                 { return left.str() < right.str(); } );
-                for ( const DiskPath& materialFile : materialFiles )
+                for ( const DiskPath& materialFile : listMaterialFile )
                 {
                     string relative;
                     if ( FileUtil::tryMakeRelativePath( domainFolder, materialFile, relative ) == false )
@@ -99,9 +99,9 @@ namespace sw
                     const shared_ptr<Material> material = Material::create();
                     if ( material->loadFromAsset( materialID ) == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "a material could not be read for the tag index", materialID.view() } );
-                    entries.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
+                    listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
-                return entries;
+                return listEntry;
             }
         };
     } // namespace
@@ -114,15 +114,15 @@ namespace sw
     expected<string> MaterialTagIndex::makeText() const
     {
         using Internal                      = MaterialTagIndexInternal;
-        vector<MaterialTagEntry> sortedList = _entries;
-        Internal::sortByReference( sortedList );
-        const expected<void> valid = Internal::validateReferences( sortedList, kFileName );
+        vector<MaterialTagEntry> listSorted = _listEntry;
+        Internal::sortByReference( listSorted );
+        const expected<void> valid = Internal::validateReferences( listSorted, kFileName );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
-        for ( const MaterialTagEntry& entry : sortedList )
+        for ( const MaterialTagEntry& entry : listSorted )
         {
             XMLFields::writeEveryField( root.appendChild( Internal::kEntryName ), entry );
         }
@@ -146,30 +146,30 @@ namespace sw
                 entryRead = XMLFields::readPropertiesAndReport<MaterialTagEntry>( line, sourceName );
             if ( entryRead._bValid == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
-            index._entries.push_back( std::move( entryRead._value ) );
+            index._listEntry.push_back( std::move( entryRead._value ) );
         }
-        vector<MaterialTagEntry> sortedList = index._entries;
-        Internal::sortByReference( sortedList );
-        const expected<void> valid = Internal::validateReferences( sortedList, sourceName );
+        vector<MaterialTagEntry> listSorted = index._listEntry;
+        Internal::sortByReference( listSorted );
+        const expected<void> valid = Internal::validateReferences( listSorted, sourceName );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return index;
     }
 
-    expected<MaterialTagIndex> MaterialTagIndex::loadMounted( const vector<string>& domains )
+    expected<MaterialTagIndex> MaterialTagIndex::loadMounted( const vector<string>& listDomain )
     {
         using Internal = MaterialTagIndexInternal;
         MaterialTagIndex              index;
-        unordered_map<string, size_t> indexMap;
+        unordered_map<string, size_t> mapIndex;
         const bool                    bCooked = AssetIO::getContentSource() == ContentSource::Cooked;
-        for ( const string& domain : domains )
+        for ( const string& domain : listDomain )
         {
             if ( bCooked == false )
             {
-                expected<vector<MaterialTagEntry>> entries = Internal::makeDomainEntriesFromSource( domain );
-                if ( entries.has_value() == false )
-                    return unexpected( entries.error() );
-                Internal::mergeEntries( std::move( *entries ), index, indexMap );
+                expected<vector<MaterialTagEntry>> listEntry = Internal::makeDomainEntriesFromSource( domain );
+                if ( listEntry.has_value() == false )
+                    return unexpected( listEntry.error() );
+                Internal::mergeEntries( std::move( *listEntry ), index, mapIndex );
                 continue;
             }
             const string indexID = AssetPaths::makeAssetID( domain, kFileName );
@@ -179,57 +179,57 @@ namespace sw
             expected<MaterialTagIndex> domainIndex = parseText( text, indexID );
             if ( domainIndex.has_value() == false )
                 return unexpected( domainIndex.error() );
-            Internal::mergeEntries( std::move( domainIndex->_entries ), index, indexMap );
+            Internal::mergeEntries( std::move( domainIndex->_listEntry ), index, mapIndex );
         }
         // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::installAssetIndex`)과 같은 층 규칙이다.
         // 소스 실행에서도 붙인 모드 팩은 읽는다(`PackManager::hasPatchFile` 이 낱개 파일보다 먼저 보는 것과 같다). 엔진 없이 도는 도구는 팩이 없다.
         const PackManager* const pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>();
         if ( pPacks == nullptr || pPacks->hasPatchPacks() == false )
             return index;
-        vector<string> patchTexts;
-        vector<string> patchSources;
-        if ( pPacks->collectPatchPackTexts( kFileName, patchTexts, patchSources ) == false )
+        vector<string> listPatchText;
+        vector<string> listPatchSource;
+        if ( pPacks->collectPatchPackTexts( kFileName, listPatchText, listPatchSource ) == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "a patch or mod pack has an unreadable material index", kFileName } );
-        for ( size_t patchIndex = 0; patchIndex < patchTexts.size(); ++patchIndex )
+        for ( size_t patchIndex = 0; patchIndex < listPatchText.size(); ++patchIndex )
         {
-            expected<MaterialTagIndex> patchTagIndex = parseText( patchTexts[patchIndex], patchSources[patchIndex] );
+            expected<MaterialTagIndex> patchTagIndex = parseText( listPatchText[patchIndex], listPatchSource[patchIndex] );
             if ( patchTagIndex.has_value() == false )
                 return unexpected( patchTagIndex.error() );
-            Internal::mergeEntries( std::move( patchTagIndex->_entries ), index, indexMap );
+            Internal::mergeEntries( std::move( patchTagIndex->_listEntry ), index, mapIndex );
         }
         return index;
     }
 
     vector<string> MaterialTagIndex::findByKeyword( string_view keyword ) const
     {
-        vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entries )
+        vector<string> listFound;
+        for ( const MaterialTagEntry& entry : _listEntry )
         {
-            if ( MaterialPermutation::hasDefineName( entry._defines, keyword ) )
-                foundList.push_back( entry._reference );
+            if ( MaterialPermutation::hasDefineName( entry._listDefine, keyword ) )
+                listFound.push_back( entry._reference );
         }
-        return foundList;
+        return listFound;
     }
 
     vector<string> MaterialTagIndex::findByShaderPath( string_view shaderPath ) const
     {
-        vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entries )
+        vector<string> listFound;
+        for ( const MaterialTagEntry& entry : _listEntry )
         {
             if ( StringUtil::equals( entry._shaderPath, shaderPath, TextCase::IgnoreCase ) )
-                foundList.push_back( entry._reference );
+                listFound.push_back( entry._reference );
         }
-        return foundList;
+        return listFound;
     }
 
     vector<string> MaterialTagIndex::findDrawnByPass( const MaterialPassFilter& filter ) const
     {
-        vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entries )
+        vector<string> listFound;
+        for ( const MaterialTagEntry& entry : _listEntry )
         {
-            if ( filter.shouldDraw( &entry._defines ) )
-                foundList.push_back( entry._reference );
+            if ( filter.shouldDraw( &entry._listDefine ) )
+                listFound.push_back( entry._reference );
         }
-        return foundList;
+        return listFound;
     }
 } // namespace sw

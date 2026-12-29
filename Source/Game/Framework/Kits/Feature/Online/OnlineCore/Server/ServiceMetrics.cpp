@@ -22,7 +22,7 @@ namespace sw
              * @brief 서비스가 낼 수 있는 공통 범주입니다. 라벨은 `OnlineError::getName` 의 snake_case 에 `error_` 를 붙인 것이다(키트 결과 라벨과 겹치지 않게).
              *        맨 끝은 표에 없는 코드가 드는 자리입니다.
              */
-            static constexpr uint16 kErrorCodes[] = {
+            static constexpr uint16 kArrErrorCode[] = {
                 OnlineError::kUnauthenticated,
                 OnlineError::kForbidden,
                 OnlineError::kRateLimited,
@@ -41,8 +41,8 @@ namespace sw
     } // namespace
 
     ServiceMetrics::ServiceMetrics()
-        : _requestCounters{}
-        , _latencies{}
+        : _listRequestCounter{}
+        , _listLatency{}
         , _pPending{ nullptr }
         , _pPendingPeak{ nullptr }
         , _pendingPeakCount{ 0 }
@@ -54,11 +54,11 @@ namespace sw
 
     void ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received )
     {
-        const int32 labelCount = static_cast<int32>( SW_COUNT_OF( ServiceMetricsInternal::kErrorCodes ) );
+        const int32 labelCount = static_cast<int32>( SW_COUNT_OF( ServiceMetricsInternal::kArrErrorCode ) );
         int32       labelIndex = labelCount - 1; // 표에 없는 코드는 `error_internal` 이다
         for ( int32 index = 0; index < labelCount; ++index )
         {
-            if ( ServiceMetricsInternal::kErrorCodes[index] == errorCode )
+            if ( ServiceMetricsInternal::kArrErrorCode[index] == errorCode )
             {
                 labelIndex = index;
                 break;
@@ -67,40 +67,40 @@ namespace sw
         observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, received );
     }
 
-    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames, const vector<string>& resultNames )
+    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName )
     {
-        vector<string> resultLabels;
-        for ( const string& resultName : resultNames )
+        vector<string> listResultLabel;
+        for ( const string& resultName : listResultName )
         {
-            resultLabels.push_back( StringUtil::toSnakeCase( resultName, false ) );
+            listResultLabel.push_back( StringUtil::toSnakeCase( resultName, false ) );
         }
-        _errorResultBase = static_cast<int32>( resultLabels.size() );
-        for ( const uint16 errorCode : ServiceMetricsInternal::kErrorCodes )
+        _errorResultBase = static_cast<int32>( listResultLabel.size() );
+        for ( const uint16 errorCode : ServiceMetricsInternal::kArrErrorCode )
         {
             StringBuilder<constant::buffer::kMax64> labelBuilder;
             labelBuilder.appendFormat( "error_%#", StringUtil::toSnakeCase( OnlineError::getName( errorCode ), false ) );
-            resultLabels.push_back( labelBuilder.toString() );
+            listResultLabel.push_back( labelBuilder.toString() );
         }
-        _requestCounters.clear();
-        _latencies.clear();
-        _pendingPeakCount            = 0;
-        _methodCount                 = static_cast<int32>( methodNames.size() );
-        _resultCount                 = static_cast<int32>( resultLabels.size() );
-        const vector<float64> bounds = MetricRegistry::makeLatencyBounds();
-        vector<MetricLabel>   labels( 1 );
-        labels[0]     = MetricLabel{ "service", pServiceName };
-        _pPending     = registry.registerGauge( "service_store_pending", "Store works submitted and not yet completed", labels );
-        _pPendingPeak = registry.registerGauge( "service_store_pending_peak", "Most store works pending at once since start", labels );
-        for ( const string& methodName : methodNames )
+        _listRequestCounter.clear();
+        _listLatency.clear();
+        _pendingPeakCount               = 0;
+        _methodCount                    = static_cast<int32>( listMethodName.size() );
+        _resultCount                    = static_cast<int32>( listResultLabel.size() );
+        const vector<float64> listBound = MetricRegistry::makeLatencyBounds();
+        vector<MetricLabel>   listLabel( 1 );
+        listLabel[0]  = MetricLabel{ "service", pServiceName };
+        _pPending     = registry.registerGauge( "service_store_pending", "Store works submitted and not yet completed", listLabel );
+        _pPendingPeak = registry.registerGauge( "service_store_pending_peak", "Most store works pending at once since start", listLabel );
+        for ( const string& methodName : listMethodName )
         {
-            labels.resize( 2 );
-            labels[1] = MetricLabel{ "method", StringUtil::toSnakeCase( methodName, false ) };
-            _latencies.push_back( registry.registerHistogram( "service_request_seconds", "Service request latency from receive to reply", bounds, labels ) );
-            labels.resize( 3 );
-            for ( const string& resultLabel : resultLabels )
+            listLabel.resize( 2 );
+            listLabel[1] = MetricLabel{ "method", StringUtil::toSnakeCase( methodName, false ) };
+            _listLatency.push_back( registry.registerHistogram( "service_request_seconds", "Service request latency from receive to reply", listBound, listLabel ) );
+            listLabel.resize( 3 );
+            for ( const string& resultLabel : listResultLabel )
             {
-                labels[2] = MetricLabel{ "result", resultLabel };
-                _requestCounters.push_back( registry.registerCounter( "service_requests_total", "Service requests by method and result", labels ) );
+                listLabel[2] = MetricLabel{ "result", resultLabel };
+                _listRequestCounter.push_back( registry.registerCounter( "service_requests_total", "Service requests by method and result", listLabel ) );
             }
         }
     }
@@ -111,11 +111,11 @@ namespace sw
             return;
         if ( 0 <= resultIndex && resultIndex < _resultCount )
         {
-            MetricCounter* pCounter = _requestCounters[MathUtil::multiplySize( methodIndex, _resultCount ) + static_cast<size_t>( resultIndex )];
+            MetricCounter* pCounter = _listRequestCounter[MathUtil::multiplySize( methodIndex, _resultCount ) + static_cast<size_t>( resultIndex )];
             if ( pCounter != nullptr )
                 pCounter->add();
         }
-        MetricHistogram* pLatency = _latencies[static_cast<size_t>( methodIndex )];
+        MetricHistogram* pLatency = _listLatency[static_cast<size_t>( methodIndex )];
         if ( pLatency != nullptr ) // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
             pLatency->observe( ( SystemMonotonicClock{}.now() - received ).toSeconds() );
     }

@@ -25,7 +25,7 @@
 
 namespace sw
 {
-    inline constexpr auto kDXGIColorSpaces = EnumArray<RHIColorSpace, DXGI_COLOR_SPACE_TYPE>::makeKeyed( {
+    inline constexpr auto kArrDXGIColorSpace = EnumArray<RHIColorSpace, DXGI_COLOR_SPACE_TYPE>::makeKeyed( {
         {     RHIColorSpace::SRGBNonLinear,    DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709},
         {       RHIColorSpace::HDR10ST2084, DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020},
         {RHIColorSpace::ExtendedSRGBLinear,    DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709},
@@ -79,7 +79,7 @@ namespace sw
         /** @brief 색 공간의 DXGI 값입니다. */
         static constexpr DXGI_COLOR_SPACE_TYPE toDXGIColorSpace( RHIColorSpace colorSpace )
         {
-            return kDXGIColorSpaces[colorSpace];
+            return kArrDXGIColorSpace[colorSpace];
         }
 
         /**

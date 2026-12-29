@@ -23,7 +23,7 @@ namespace sw
     {
         struct GameDataXMLInternal
         {
-            static constexpr const utf8* kCurveChildren[] = { "Key" };
+            static constexpr const utf8* kArrCurveChild[] = { "Key" };
         };
     } // namespace
 
@@ -68,17 +68,17 @@ namespace sw
 
     bool GameDataXML::readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, ValidationContext& context )
     {
-        outCurve._keys.clear();
+        outCurve._listKey.clear();
         const XMLNode curveNode = parent.findChild( pElement );
         return curveNode.isValid() == false || readFloatCurveElement( curveNode, minValue, outCurve, context );
     }
 
     bool GameDataXML::readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, ValidationContext& context )
     {
-        outCurve._keys.clear();
+        outCurve._listKey.clear();
         // 키는 자식 `<Key>` 뿐이다 — 옛 꼴 `<Curve time scale/>` 를 말없이 버리면 곡선 없는 표가 된다
         bool bValid = curveNode.reportUnknownAttributes( nullptr, 0, context );
-        bValid      = curveNode.reportUnknownChildren( GameDataXMLInternal::kCurveChildren, context ) && bValid;
+        bValid      = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context ) && bValid;
         for ( const XMLNode keyNode : curveNode.children( "Key" ) )
         {
             // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다(시간 · 값은 Required). 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).
@@ -96,7 +96,7 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            outCurve._keys.push_back( key );
+            outCurve._listKey.push_back( key );
         }
         outCurve.sortAndComputeAutoTangents();
         return bValid;

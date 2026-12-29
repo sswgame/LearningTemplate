@@ -26,7 +26,7 @@ namespace
     struct ShaderBindingValidatorTestUtil
     {
         static constexpr const utf8* kViolationLogID = "ShaderBindingValidator.ContractViolated";
-        static constexpr RHIBackend  kFormats[]    = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan, RHIBackend::OpenGL };
+        static constexpr RHIBackend  kArrFormat[]    = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan, RHIBackend::OpenGL };
 
         /** @brief 라벨 @p pType 의 리소스를 더합니다. 이 파일의 배열 크기 기본값은 0 이다. */
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, const utf8* pType, uint32 space, uint32 bindPoint, uint32 bindCount = 0 )
@@ -52,7 +52,7 @@ namespace
             input._semantic      = pSemantic;
             input._semanticIndex = semanticIndex;
             input._location      = location;
-            reflection._vertexInputs.push_back( input );
+            reflection._listVertexInput.push_back( input );
         }
 
         /** @brief 멤버 꼴(성분 종류 · 행 · 열)입니다. */
@@ -78,19 +78,19 @@ namespace
             variable._rows    = shape._rows;
             variable._columns = shape._columns;
             variable._offset  = offset;
-            element._variables.push_back( variable );
+            element._listVariable.push_back( variable );
         }
 
         /**
          * @brief 원소 하나의 위반 수입니다. 배치 규칙은 백엔드와 상관없으므로 모든 포맷에서 같아야 합니다.
-         * @details C++ 크기 표(`kGPUStructSizes`)에 없는 이름(`g_Test*`)은 DX 에서 위반이 하나 더 붙는다.
+         * @details C++ 크기 표(`kArrGPUStructSize`)에 없는 이름(`g_Test*`)은 DX 에서 위반이 하나 더 붙는다.
          */
         static void expectElementViolations( const ShaderBufferInfo& element, uint32 expected )
         {
             ShaderReflectionData reflection;
-            reflection._structuredElements.push_back( element );
+            reflection._listStructuredElement.push_back( element );
             const uint32 unknownCount = shaderslot::GPUStructSize::find( element._name.c_str() ) == nullptr ? 1u : 0u;
-            for ( const RHIBackend format : kFormats )
+            for ( const RHIBackend format : kArrFormat )
             {
                 const bool bDx = format == RHIBackend::DirectX11 || format == RHIBackend::DirectX12;
                 SW_EXPECT_EQUAL( expected + ( bDx ? unknownCount : 0u ), ShaderBindingValidator::validate( reflection, format, "", "Test" ) );
@@ -100,7 +100,7 @@ namespace
         /** @brief 엔진 상수 버퍼 @p buffer 를 표대로(그 버퍼에 드는 칸 모두) 리플렉션에 더하고 그 버퍼를 돌려줍니다. */
         static ShaderBufferInfo& addEngineBuffer( ShaderReflectionData& reflection, EngineConstantBuffer buffer )
         {
-            const shaderslot::EngineConstantBufferRow& row = shaderslot::kEngineConstantBuffers[buffer];
+            const shaderslot::EngineConstantBufferRow& row = shaderslot::kArrEngineConstantBuffer[buffer];
             addResource( reflection, row._pName, "ConstantBuffer", 0, row._slot );
             ShaderBufferInfo info{};
             info._name      = row._pName;
@@ -108,10 +108,10 @@ namespace
             for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
             {
                 if ( EngineConstantInfo::getBuffer( constant ) == buffer )
-                    addElementMember( info, shaderslot::kEngineConstants[constant]._pName, kFloat4, 0 );
+                    addElementMember( info, shaderslot::kArrEngineConstant[constant]._pName, kFloat4, 0 );
             }
-            reflection._constantBuffers.push_back( info );
-            return reflection._constantBuffers.back();
+            reflection._listConstantBuffer.push_back( info );
+            return reflection._listConstantBuffer.back();
         }
 
         static const ShaderReservedLocation& getLocationOf( const ShaderReservedBinding& reserved, RHIBackend format )
@@ -139,14 +139,14 @@ namespace
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, ReservedNamesAreUnique )
 {
-    const vector<ShaderReservedBinding>& reservedList = ShaderBindingValidator::getReservedBindings();
-    SW_REQUIRE_TRUE( reservedList.empty() == false );
-    for ( size_t indexA = 0; indexA < reservedList.size(); ++indexA )
+    const vector<ShaderReservedBinding>& listReserved = ShaderBindingValidator::getReservedBindings();
+    SW_REQUIRE_TRUE( listReserved.empty() == false );
+    for ( size_t indexA = 0; indexA < listReserved.size(); ++indexA )
     {
-        SW_EXPECT_TRUE( reservedList[indexA]._name.empty() == false );
-        for ( size_t indexB = indexA + 1; indexB < reservedList.size(); ++indexB )
+        SW_EXPECT_TRUE( listReserved[indexA]._name.empty() == false );
+        for ( size_t indexB = indexA + 1; indexB < listReserved.size(); ++indexB )
         {
-            SW_EXPECT_FALSE( reservedList[indexA]._name == reservedList[indexB]._name );
+            SW_EXPECT_FALSE( listReserved[indexA]._name == listReserved[indexB]._name );
         }
     }
 }
@@ -157,7 +157,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedNamesAreUnique )
 SW_TEST_CASE( ShaderBindingValidatorTest, EveryReservedEntryPassesAtItsLocation )
 {
     using Util = ShaderBindingValidatorTestUtil;
-    for ( const RHIBackend format : Util::kFormats )
+    for ( const RHIBackend format : Util::kArrFormat )
     {
         for ( const ShaderReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
         {
@@ -184,9 +184,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTableHoldsSlotContract )
         const string_view name( reserved._name.c_str(), reserved._name.size() );
         if ( name == shaderslot::cbname::kPass )
             pPass = &reserved;
-        else if ( name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] )
+        else if ( name == shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials] )
             pMaterials = &reserved;
-        else if ( name == shaderslot::emulated::kEngineTextureSlotNames[EngineTextureRole::ShadowMap] )
+        else if ( name == shaderslot::emulated::kArrEngineTextureSlotName[EngineTextureRole::ShadowMap] )
             pEngineTexture0 = &reserved;
         else if ( name == shaderslot::cbname::kRootConstants )
             pRootConstants = &reserved;
@@ -223,11 +223,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
 
     ShaderReflectionData wrongRegister;
     Util::addResource( wrongRegister, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer + 1 );
-    vector<ShaderBindingValidator> issues;
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( wrongRegister, RHIBackend::DirectX11, "", "Test", &issues ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, issues.size() );
-    SW_EXPECT_TRUE( issues[0]._resource == shaderslot::cbname::kPass );
-    SW_EXPECT_TRUE( issues[0]._message.empty() == false );
+    vector<ShaderBindingValidator> listIssue;
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( wrongRegister, RHIBackend::DirectX11, "", "Test", &listIssue ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
+    SW_EXPECT_TRUE( listIssue[0]._resource == shaderslot::cbname::kPass );
+    SW_EXPECT_TRUE( listIssue[0]._message.empty() == false );
 
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, shaderslot::cbname::kPass, "Texture", 0, shaderslot::kPassConstantBuffer ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwEngineTexShadowMap", "Texture", 0, 0 ) );
@@ -283,15 +283,15 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBufferHoldsEveryEngineFi
 
     static_assert( EngineConstantInfo::getBuffer( EngineConstant::ShadowCascade2 ) == EngineConstantBuffer::View, "아래는 ViewCB 의 칸 하나를 뺀다" );
     ShaderReflectionData missing = full;
-    for ( ShaderBufferInfo& buffer : missing._constantBuffers )
+    for ( ShaderBufferInfo& buffer : missing._listConstantBuffer )
     {
         if ( buffer._name != shaderslot::cbname::kView )
             continue;
-        for ( size_t index = 0; index < buffer._variables.size(); ++index )
+        for ( size_t index = 0; index < buffer._listVariable.size(); ++index )
         {
-            if ( buffer._variables[index]._name == shaderslot::kEngineConstants[EngineConstant::ShadowCascade2]._pName )
+            if ( buffer._listVariable[index]._name == shaderslot::kArrEngineConstant[EngineConstant::ShadowCascade2]._pName )
             {
-                buffer._variables.erase( buffer._variables.begin() + static_cast<ptrdiff_t>( index ) );
+                buffer._listVariable.erase( buffer._listVariable.begin() + static_cast<ptrdiff_t>( index ) );
                 break;
             }
         }
@@ -312,13 +312,13 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
     ShaderReflectionData reflection;
     Util::addEngineBuffer( reflection, EngineConstantBuffer::Pass );
     ShaderBufferInfo& view = Util::addEngineBuffer( reflection, EngineConstantBuffer::View );
-    Util::addElementMember( view, shaderslot::kEngineConstants[EngineConstant::Flags]._pName, Util::kUint, 0 );
+    Util::addElementMember( view, shaderslot::kArrEngineConstant[EngineConstant::Flags]._pName, Util::kUint, 0 );
     Util::addElementMember( view, "g_SceneDepthIndex", Util::kUint, 0 ); // 레지스트리 번호 칸은 패스가 등록해 PassCB 에만 둔다
     SW_EXPECT_EQUAL( 2u, ShaderBindingValidator::validate( reflection, RHIBackend::DirectX12, "", "Test" ) );
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] binding.hlsli 의 엔진 상수 버퍼 몸통은 그 버퍼의 목록(engine_constants.hlsli)을 편 것으로 시작한다. 표(kEngineConstants)가 같은 목록에서 나오므로
+ * @brief [ShaderBindingValidatorTest] binding.hlsli 의 엔진 상수 버퍼 몸통은 그 버퍼의 목록(engine_constants.hlsli)을 편 것으로 시작한다. 표(kArrEngineConstant)가 같은 목록에서 나오므로
  *        이 줄이 있으면 필드 이름 · 드는 버퍼가 표와 어긋나지 않는다
  * @details 몸통을 손으로 적은 필드로 되돌리면 굽기의 계약 검사(validateEngineConstants)가 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글을 여기서 보아 굽기 전에 멈춘다.
  */
@@ -335,14 +335,14 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBuffersExpandTheirList )
     }
     // 전역 머티리얼 값은 FrameCB 뒤쪽에 그 목록 둘을 편 것이고 필드 이름은 `g_MaterialGlobal<열거자>` 다.
     SW_EXPECT_TRUE( bindingText.find( "    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "g_MaterialGlobalWind" ), string( shaderslot::kEngineConstants[EngineConstant::MaterialGlobalWind]._pName ) );
+    SW_EXPECT_EQUAL( string( "g_MaterialGlobalWind" ), string( shaderslot::kArrEngineConstant[EngineConstant::MaterialGlobalWind]._pName ) );
     static_assert( EngineConstantInfo::getBuffer( EngineConstant::MaterialGlobalWeather ) == EngineConstantBuffer::Frame, "전역 머티리얼 값은 프레임마다 한 번 올린다" );
     // 구조 버퍼의 번호 칸도 버퍼 목록(engine_structured_buffers.hlsli)을 편 것이고, 필드 이름은 선언 이름(`g_Sw<열거자>`)에 뒷말을 붙인 것이다.
     SW_EXPECT_TRUE( bindingText.find( "#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;\n    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )\n" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "g_SwPreviousInstanceWorlds" ), string( shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds] ) );
-    SW_EXPECT_EQUAL( shaderslot::kPassBuffer, shaderslot::kEngineStructuredBufferSlots[EngineStructuredBuffer::Decals] );
+    SW_EXPECT_EQUAL( string( "g_SwPreviousInstanceWorlds" ), string( shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::PreviousInstanceWorlds] ) );
+    SW_EXPECT_EQUAL( shaderslot::kPassBuffer, shaderslot::kArrEngineStructuredBufferSlot[EngineStructuredBuffer::Decals] );
     // 목록의 줄이 열거자 하나이고 필드 이름은 `g_<열거자>` 다(이름을 따로 적는 칸이 없다).
-    SW_EXPECT_EQUAL( string( "g_PreviousViewProj" ), string( shaderslot::kEngineConstants[EngineConstant::PreviousViewProj]._pName ) );
+    SW_EXPECT_EQUAL( string( "g_PreviousViewProj" ), string( shaderslot::kArrEngineConstant[EngineConstant::PreviousViewProj]._pName ) );
     static_assert( EngineConstantInfo::getBuffer( EngineConstant::KeyLightColor ) == EngineConstantBuffer::Frame && EngineConstantInfo::getBuffer( EngineConstant::ViewProj ) == EngineConstantBuffer::View &&
                        EngineConstantInfo::getBuffer( EngineConstant::Flags ) == EngineConstantBuffer::Pass,
                    "칸이 드는 버퍼는 그 칸이 적힌 목록이다" );
@@ -364,16 +364,16 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMe
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( full, RHIBackend::DirectX12, "", "Test" ) );
 
     ShaderReflectionData unset = full;
-    Util::addElementMember( unset._constantBuffers[0], "g_TestUnset", Util::kFloat4, 0 );
-    Util::addElementMember( unset._constantBuffers[0], "g_TestMissingIndex", Util::kUint, 0 ); // 등록된 리소스 이름이 아니다
+    Util::addElementMember( unset._listConstantBuffer[0], "g_TestUnset", Util::kFloat4, 0 );
+    Util::addElementMember( unset._listConstantBuffer[0], "g_TestMissingIndex", Util::kUint, 0 ); // 등록된 리소스 이름이 아니다
     SW_EXPECT_EQUAL( 2u, ShaderBindingValidator::validate( unset, RHIBackend::DirectX11, "", "Test" ) );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( unset, RHIBackend::Vulkan, "", "Test" ) );
 
     ShaderReflectionData userParams = full;
-    Util::addElementMember( userParams._constantBuffers[0], "g_TestBeforeMarker", Util::kFloat, 1000 );
-    Util::addElementMember( userParams._constantBuffers[0], shaderslot::kPassUserParamsBegin, Util::kUint, 1004 );
-    Util::addElementMember( userParams._constantBuffers[0], "g_TestInputIndex", Util::kUint, 1008 );
-    Util::addElementMember( userParams._constantBuffers[0], "g_TestWeight", Util::kFloat, 1012 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestBeforeMarker", Util::kFloat, 1000 );
+    Util::addElementMember( userParams._listConstantBuffer[0], shaderslot::kPassUserParamsBegin, Util::kUint, 1004 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestInputIndex", Util::kUint, 1008 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestWeight", Util::kFloat, 1012 );
     SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( userParams, RHIBackend::DirectX12, "", "Test" ) ); // 표지 앞 칸만 걸린다
 }
 
@@ -404,7 +404,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ResourceListWinsOverConstantBufferList
     ShaderBufferInfo buffer{};
     buffer._name      = shaderslot::cbname::kPass;
     buffer._bindPoint = 2; // 리플렉터가 못 채운 값
-    reflection._constantBuffers.push_back( buffer );
+    reflection._listConstantBuffer.push_back( buffer );
 
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( reflection, RHIBackend::DirectX12, "", "Test" ) );
 }
@@ -601,10 +601,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, DirectXCollisionNamespace )
     ShaderReflectionData sameRegister;
     Util::addResource( sameRegister, "g_TestA", "Texture", 0, 3 );
     Util::addResource( sameRegister, "g_TestB", "StructuredBuffer", 0, 3 ); // 둘 다 t3
-    vector<ShaderBindingValidator> issues;
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( sameRegister, RHIBackend::DirectX11, "", "Test", &issues ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, issues.size() );
-    SW_EXPECT_TRUE( issues[0]._resource == "g_TestA" );
+    vector<ShaderBindingValidator> listIssue;
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( sameRegister, RHIBackend::DirectX11, "", "Test", &listIssue ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
+    SW_EXPECT_TRUE( listIssue[0]._resource == "g_TestA" );
 
     ShaderReflectionData otherClass;
     Util::addResource( otherClass, "g_TestA", "Texture", 0, 3 );
@@ -679,16 +679,16 @@ SW_TEST_CASE( ShaderBindingValidatorTest, VertexInputLocations )
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     ShaderReflectionData matching;
-    for ( const RHIVertexAttribute& attribute : constant::render::packedMeshVertexAttributes )
+    for ( const RHIVertexAttribute& attribute : constant::render::arrPackedMeshVertexAttribute )
     {
         Util::addVertexInput( matching, attribute._pSemanticName, 0, attribute._location );
     }
-    for ( const RHIBackend format : Util::kFormats )
+    for ( const RHIBackend format : Util::kArrFormat )
     {
         SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( matching, format, "", "Test" ) );
     }
 
-    const RHIVertexAttribute& first = constant::render::packedMeshVertexAttributes[0];
+    const RHIVertexAttribute& first = constant::render::arrPackedMeshVertexAttribute[0];
     ShaderReflectionData      shifted;
     Util::addVertexInput( shifted, first._pSemanticName, 0, first._location + 1 );
     SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( shifted, RHIBackend::Vulkan, "", "Test" ) );
@@ -708,17 +708,17 @@ SW_TEST_CASE( ShaderBindingValidatorTest, VertexInputUnknownSemantic )
     ShaderReflectionData unknownSemantic;
     Util::addVertexInput( unknownSemantic, "NOT_A_SEMANTIC", 0, 0 );
     ShaderReflectionData secondIndex;
-    Util::addVertexInput( secondIndex, constant::render::packedMeshVertexAttributes[0]._pSemanticName, 1, 0 );
-    for ( const RHIBackend format : Util::kFormats )
+    Util::addVertexInput( secondIndex, constant::render::arrPackedMeshVertexAttribute[0]._pSemanticName, 1, 0 );
+    for ( const RHIBackend format : Util::kArrFormat )
     {
         SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( unknownSemantic, format, "", "Test" ) );
         SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( secondIndex, format, "", "Test" ) );
     }
 
-    vector<ShaderBindingValidator> issues;
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( unknownSemantic, RHIBackend::DirectX12, "", "Test", &issues ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, issues.size() );
-    SW_EXPECT_TRUE( issues[0]._resource == "NOT_A_SEMANTIC0" );
+    vector<ShaderBindingValidator> listIssue;
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( unknownSemantic, RHIBackend::DirectX12, "", "Test", &listIssue ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
+    SW_EXPECT_TRUE( listIssue[0]._resource == "NOT_A_SEMANTIC0" );
 }
 
 /**
@@ -797,7 +797,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementInvalidLayouts )
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] C++ 원소 형식이 있는 구조 버퍼(g_SwDecals · g_SwLocalFogVolumes)는 stride 가 크기 표(shaderslot::kGPUStructSizes, 공유 선언의 sizeof)와 다르면 위반이다
+ * @brief [ShaderBindingValidatorTest] C++ 원소 형식이 있는 구조 버퍼(g_SwDecals · g_SwLocalFogVolumes)는 stride 가 크기 표(shaderslot::kArrGPUStructSize, 공유 선언의 sizeof)와 다르면 위반이다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
 {
@@ -805,7 +805,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     ShaderBufferInfo fogVolume{};
-    fogVolume._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes];
+    fogVolume._name      = shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::LocalFogVolumes];
     fogVolume._totalSize = shaderslot::GPUStructSize::findBytes( fogVolume._name.c_str() );
     Util::addElementMember( fogVolume, "_worldToLocal", Util::kFloat4x4, 0 );
     Util::addElementMember( fogVolume, "_colorDensity", Util::kFloat4, 64 );
@@ -814,19 +814,19 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     Util::expectElementViolations( fogVolume, 0 );
 
     ShaderBufferInfo shortFogVolume = fogVolume;
-    shortFogVolume._variables.pop_back(); // 셰이더에서만 칸 하나를 뺀 모양
+    shortFogVolume._listVariable.pop_back(); // 셰이더에서만 칸 하나를 뺀 모양
     shortFogVolume._totalSize = fogVolume._totalSize - 16;
     Util::expectElementViolations( shortFogVolume, 1 );
 
     ShaderBufferInfo decal{};
-    decal._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals];
+    decal._name      = shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Decals];
     decal._totalSize = shaderslot::GPUStructSize::findBytes( decal._name.c_str() ) + 16;
     Util::addElementMember( decal, "_worldToDecal", Util::kFloat4x4, 0 );
     Util::expectElementViolations( decal, 1 );
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] C++ 크기 표(kGPUStructSizes): 컴퓨트 상수 버퍼는 줄의 크기와 같아야 하고, 표에 없는 상수 버퍼 · 원소 구조체는 DX 에서 위반이다.
+ * @brief [ShaderBindingValidatorTest] C++ 크기 표(kArrGPUStructSize): 컴퓨트 상수 버퍼는 줄의 크기와 같아야 하고, 표에 없는 상수 버퍼 · 원소 구조체는 DX 에서 위반이다.
  *        기본형 원소($Element), 리플렉션 배치 줄(PassCB · g_SwMaterials), 루트 상수 블록은 묻지 않는다. SPIR-V 는 원소 크기만 본다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
@@ -835,7 +835,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     // 표의 (셰이더, 이름) 쌍은 겹치지 않는다(find 가 첫 줄만 돌려주므로 뒤 줄이 조용히 묻힌다)
-    for ( const shaderslot::GPUStructSize& row : shaderslot::kGPUStructSizes )
+    for ( const shaderslot::GPUStructSize& row : shaderslot::kArrGPUStructSize )
     {
         SW_EXPECT_TRUE( shaderslot::GPUStructSize::find( row._pShader, row._pName ) == &row );
     }
@@ -863,7 +863,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
             buffer._bindPoint                      = location._bind;
         }
         ShaderReflectionData reflection;
-        reflection._constantBuffers.push_back( std::move( buffer ) );
+        reflection._listConstantBuffer.push_back( std::move( buffer ) );
         return ShaderBindingValidator::validate( reflection, format, "", "Test" );
     };
     const uint32 cullBytes = shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kCull );
@@ -884,15 +884,15 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     }
 
     ShaderReflectionData exempt;
-    exempt._structuredElements.push_back( makeBuffer( shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], 1024 ) );
+    exempt._listStructuredElement.push_back( makeBuffer( shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials], 1024 ) );
     ShaderBufferInfo scalar{};
     scalar._name      = "g_TestWords";
     scalar._totalSize = 4;
     Util::addElementMember( scalar, "$Element", Util::kUint, 0 );
-    exempt._structuredElements.push_back( scalar );
+    exempt._listStructuredElement.push_back( scalar );
     ShaderReflectionData wrongElement;
-    wrongElement._structuredElements.push_back( makeBuffer( "g_VFXParticles", shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) + 16 ) );
-    for ( const RHIBackend format : Util::kFormats )
+    wrongElement._listStructuredElement.push_back( makeBuffer( "g_VFXParticles", shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) + 16 ) );
+    for ( const RHIBackend format : Util::kArrFormat )
     {
         SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( exempt, format, "", "Test" ) );
         SW_EXPECT_EQUAL( 1u, ShaderBindingValidator::validate( wrongElement, format, "", "Test" ) );
@@ -938,9 +938,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
             variable._scalar = ShaderScalarType::Uint;
             variable._offset = offset;
             variable._size   = sizeof( uint32 );
-            buffer._variables.push_back( variable );
+            buffer._listVariable.push_back( variable );
         }
-        reflection._constantBuffers.push_back( buffer );
+        reflection._listConstantBuffer.push_back( buffer );
         return reflection;
     };
     for ( const RHIBackend format : { RHIBackend::DirectX11, RHIBackend::DirectX12 } )
@@ -1017,7 +1017,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
 {
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
-    for ( const RHIBackend format : Util::kFormats )
+    for ( const RHIBackend format : Util::kArrFormat )
     {
         SW_EXPECT_FALSE( ShaderBindingValidator::findStageStorageBufferLimit( format ).has_value() );
     }
@@ -1040,7 +1040,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
         formatstring( name, "g_TestWrite%#", slot );
         Util::addResource( atLimit, name.c_str(), "RWStructuredBuffer", 0, slot );
     }
-    SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( atLimit._resources.size() ) );
+    SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( atLimit._listResource.size() ) );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( atLimit, format, "", "Test" ) );
 
     ShaderReflectionData overLimit = atLimit;

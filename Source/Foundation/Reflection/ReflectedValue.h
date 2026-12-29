@@ -55,12 +55,12 @@ namespace sw
         static constexpr ReflectBuiltinRole Interp = ReflectBuiltinRole::Interp;
         static constexpr ReflectBuiltinRole State  = ReflectBuiltinRole::State;
 
-        static constexpr ReflectBuiltinTraits kTraits[] = {
+        static constexpr ReflectBuiltinTraits kArrTraits[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) { ReflectBuiltinLayoutSpelling::Layout, Roles },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         };
-        static_assert( sizeof( kTraits ) / sizeof( kTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kTraits must have one row per ReflectBuiltins.xxx type" );
+        static_assert( sizeof( kArrTraits ) / sizeof( kArrTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrTraits must have one row per ReflectBuiltins.xxx type" );
 
         /**
          * @brief Layout 이 none 인 State 줄 가운데 상태 직렬화 · 상태 해시가 손으로 싣는 줄입니다. 목록은 여기 하나다 — `StateIO::reflected` · `Component::hashCombineState` ·
@@ -90,7 +90,7 @@ namespace sw
         /** @brief @p builtinIndex 의 모양 · 역할입니다. 표 밖(`kNone`)이면 모양 None · 역할 없음입니다. */
         static constexpr ReflectBuiltinTraits get( const ReflectBuiltinIndex builtinIndex )
         {
-            return builtinIndex < ReflectBuiltinIndex::kCount ? kTraits[static_cast<size_t>( builtinIndex )] : ReflectBuiltinTraits{ ReflectBuiltinLayout::None, None };
+            return builtinIndex < ReflectBuiltinIndex::kCount ? kArrTraits[static_cast<size_t>( builtinIndex )] : ReflectBuiltinTraits{ ReflectBuiltinLayout::None, None };
         }
     };
 
@@ -116,7 +116,7 @@ namespace sw
      * @brief 내장 타입이 값 하나로 어떻게 읽히는지의 갈래입니다. 숫자 · 글 · 불리언을 가르는 곳(스키마 이주 · UI 바인딩)이 타입 이름 목록 대신 이것만 봅니다.
      * @details 갈래는 타입에서 한 곳(아래 `ReflectBuiltinInfo::getReflectBuiltinType`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
      *          UI 바인딩 값(`UIBindingValue::_type`)도 이 갈래를 쓴다. 리플렉션 열거다(바인딩 오류 글이 이름을 낸다).
-     *          갈래를 더하면 열거자와 갈래마다의 줄(`UIBindingValue.cpp` 의 `kTypeOps` — 빠지면 컴파일이 멈춘다)을 더한다.
+     *          갈래를 더하면 열거자와 갈래마다의 줄(`UIBindingValue.cpp` 의 `kArrTypeOp` — 빠지면 컴파일이 멈춘다)을 더한다.
      */
     ENUM()
     enum class ReflectBuiltinType : uint8

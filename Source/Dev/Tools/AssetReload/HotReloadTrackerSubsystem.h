@@ -116,7 +116,7 @@ namespace sw
          * @details 한 파일의 변형이 여럿이라 결과를 하나씩 적으면 뒤의 성공(바이트가 같은 정점 셰이더)이 앞의 실패(픽셀 셰이더)가 만든 낡음을 지웠다.
          *          경로마다 가장 나쁜 결과 하나를 적는다: 하나라도 실패면 `Failed`(첫 까닭), 바뀐 것이 있으면 `Changed`, 모두 같으면 낡은 경로만 `Changed` 로 낡음을 푼다.
          */
-        void recordBatch( HotReloadType source, const vector<ReloadBatchResult>& results );
+        void recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult );
 
         /** @brief 경로마다 마지막 상태의 복사본입니다(마지막 차례가 늦은 것부터). */
         [[nodiscard]] vector<HotReloadTrackerEntry> copyEntries() const;
@@ -150,12 +150,12 @@ namespace sw
         void clear();
 
     private:
-        mutable mutex                          _mutex;
-        vector<HotReloadTrackerEntry> _entries SW_GUARDED_BY( _mutex );
-        IDAllocator<uint64> _sequenceAllocator SW_GUARDED_BY( _mutex );
-        uint32                                 _attemptCounts[kTypeCount] SW_GUARDED_BY( _mutex );
-        Duration                               _lastElapsedArray[kTypeCount] SW_GUARDED_BY( _mutex );
-        ModuleReloadPhases _lastModulePhases   SW_GUARDED_BY( _mutex );
-        uint32 _failedCount                    SW_GUARDED_BY( _mutex );
+        mutable mutex                            _mutex;
+        vector<HotReloadTrackerEntry> _listEntry SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _sequenceAllocator   SW_GUARDED_BY( _mutex );
+        uint32                                   _arrAttemptCount[kTypeCount] SW_GUARDED_BY( _mutex );
+        Duration                                 _arrLastElapsed[kTypeCount] SW_GUARDED_BY( _mutex );
+        ModuleReloadPhases _lastModulePhases     SW_GUARDED_BY( _mutex );
+        uint32 _failedCount                      SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

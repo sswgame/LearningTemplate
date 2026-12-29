@@ -35,8 +35,8 @@ namespace
     struct MemoryCacheDatabaseTestAccess
     {
         static constexpr const utf8* kMutexField    = "_mutex";
-        static constexpr const utf8* kMapValueField = "_valueMap";
-        static constexpr const utf8* kMapScoreField = "_scoreSetMap";
+        static constexpr const utf8* kMapValueField = "_mapValue";
+        static constexpr const utf8* kMapScoreField = "_mapScoreSet";
 
         /** @brief 들고 있는 값 · 정렬 집합 키 수입니다(만료됐지만 아직 지우지 않은 키도 센다). */
         static size_t getStoredKeyCount( sw::MemoryCacheDatabase& database )
@@ -55,12 +55,12 @@ namespace
         sw::CacheReply run( const sw::CacheRequest& request )
         {
             const uint64               requestID = _store.submit( request );
-            sw::vector<sw::CacheReply> replies;
-            SW_EXPECT_EQUAL( 1, _store.pollReplies( replies ) );
-            if ( replies.empty() )
+            sw::vector<sw::CacheReply> listReply;
+            SW_EXPECT_EQUAL( 1, _store.pollReplies( listReply ) );
+            if ( listReply.empty() )
                 return sw::CacheReply{};
-            SW_EXPECT_EQUAL( requestID, replies.back()._requestID );
-            return std::move( replies.back() );
+            SW_EXPECT_EQUAL( requestID, listReply.back()._requestID );
+            return std::move( listReply.back() );
         }
 
         sw::ServiceStoreResult result( const sw::CacheRequest& request ) { return run( request )._result; }
@@ -81,8 +81,8 @@ SW_TEST_CASE( CacheStoreTest, MalformedRequestsAreInvalidAndNotExecuted )
 
     CacheFixture fixture;
     SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeSet( "Bad Key", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
-    sw::vector<uint8> hugeList( static_cast<size_t>( sw::OnlineLimit::kMaxRecordSize ) + 1, 'x' );
-    SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeSet( "big", sw::CacheStoreTestAccess::makeValue( hugeList ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
+    sw::vector<uint8> listHuge( static_cast<size_t>( sw::OnlineLimit::kMaxRecordSize ) + 1, 'x' );
+    SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeSet( "big", sw::CacheStoreTestAccess::makeValue( listHuge ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeSet( "neg", makeValue( "v" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeIncrement( "neg", 1, sw::Duration::fromMilliseconds( -5 ) ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeDecrementClamped( "neg", 0 ) ) == sw::ServiceStoreResult::Invalid );
@@ -119,14 +119,14 @@ SW_TEST_CASE( CacheStoreTest, RepliesKeepSubmitOrderAndIDsStartAtOne )
     SW_EXPECT_EQUAL( uint64( 3 ), fixture._store.submit( sw::CacheRequest::makeGet( "missing" ) ) );
     SW_EXPECT_EQUAL( 3, fixture._store.getPendingCount() );
 
-    sw::vector<sw::CacheReply> replies;
-    SW_REQUIRE_EQUAL( 3, fixture._store.pollReplies( replies ) );
+    sw::vector<sw::CacheReply> listReply;
+    SW_REQUIRE_EQUAL( 3, fixture._store.pollReplies( listReply ) );
     SW_EXPECT_EQUAL( 0, fixture._store.getPendingCount() );
-    SW_EXPECT_TRUE( replies[0]._operation == sw::CacheOperation::Set );
-    SW_EXPECT_TRUE( replies[1]._result == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( replies[1] ) == makeBytes( "1" ) );
-    SW_EXPECT_TRUE( replies[2]._result == sw::ServiceStoreResult::NotFound );
-    SW_EXPECT_EQUAL( uint64( 3 ), replies[2]._requestID );
+    SW_EXPECT_TRUE( listReply[0]._operation == sw::CacheOperation::Set );
+    SW_EXPECT_TRUE( listReply[1]._result == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( listReply[1] ) == makeBytes( "1" ) );
+    SW_EXPECT_TRUE( listReply[2]._result == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_EQUAL( uint64( 3 ), listReply[2]._requestID );
 }
 
 /**
@@ -191,7 +191,7 @@ SW_TEST_CASE( CacheStoreTest, ExpireResetsOrErasesValuesAndScoreSets )
     SW_REQUIRE_TRUE( fixture.result( sw::CacheRequest::makeExpire( "board", sw::Duration::fromMilliseconds( 10 ) ) ) == sw::ServiceStoreResult::Ok );
     fixture._clock.advance( sw::Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeScoreRank( "board", "a" ) ) == sw::ServiceStoreResult::NotFound );
-    SW_EXPECT_TRUE( fixture.run( sw::CacheRequest::makeScoreRange( "board", 0, 10 ) )._members.empty() );
+    SW_EXPECT_TRUE( fixture.run( sw::CacheRequest::makeScoreRange( "board", 0, 10 ) )._listMember.empty() );
 }
 
 /**
@@ -259,12 +259,12 @@ SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
     SW_REQUIRE_TRUE( fixture.result( sw::CacheRequest::makeScoreSet( "board", "dave", -5 ) ) == sw::ServiceStoreResult::Ok );
 
     const sw::CacheReply range = fixture.run( sw::CacheRequest::makeScoreRange( "board", 0, 10 ) );
-    SW_REQUIRE_EQUAL( size_t( 4 ), range._members.size() );
-    SW_EXPECT_EQUAL( sw::string( "bob" ), range._members[0]._member );
-    SW_EXPECT_EQUAL( sw::string( "carol" ), range._members[1]._member ); // 같은 10 점: "carol" > "alice"
-    SW_EXPECT_EQUAL( sw::string( "alice" ), range._members[2]._member );
-    SW_EXPECT_EQUAL( sw::string( "dave" ), range._members[3]._member );
-    SW_EXPECT_EQUAL( int64( -5 ), range._members[3]._score );
+    SW_REQUIRE_EQUAL( size_t( 4 ), range._listMember.size() );
+    SW_EXPECT_EQUAL( sw::string( "bob" ), range._listMember[0]._member );
+    SW_EXPECT_EQUAL( sw::string( "carol" ), range._listMember[1]._member ); // 같은 10 점: "carol" > "alice"
+    SW_EXPECT_EQUAL( sw::string( "alice" ), range._listMember[2]._member );
+    SW_EXPECT_EQUAL( sw::string( "dave" ), range._listMember[3]._member );
+    SW_EXPECT_EQUAL( int64( -5 ), range._listMember[3]._score );
 
     const sw::CacheReply rank = fixture.run( sw::CacheRequest::makeScoreRank( "board", "alice" ) );
     SW_EXPECT_TRUE( rank._result == sw::ServiceStoreResult::Ok );
@@ -273,15 +273,15 @@ SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
     SW_EXPECT_TRUE( fixture.result( sw::CacheRequest::makeScoreRank( "board", "zed" ) ) == sw::ServiceStoreResult::NotFound );
 
     const sw::CacheReply tiePage = fixture.run( sw::CacheRequest::makeScoreRange( "board", 1, 2 ) ); // 같은 10 점의 둘이 쪽 안에 있다: 부분 정렬이 전체 정렬과 같은 순서를 낸다
-    SW_REQUIRE_EQUAL( size_t( 2 ), tiePage._members.size() );
-    SW_EXPECT_EQUAL( sw::string( "carol" ), tiePage._members[0]._member );
-    SW_EXPECT_EQUAL( sw::string( "alice" ), tiePage._members[1]._member );
+    SW_REQUIRE_EQUAL( size_t( 2 ), tiePage._listMember.size() );
+    SW_EXPECT_EQUAL( sw::string( "carol" ), tiePage._listMember[0]._member );
+    SW_EXPECT_EQUAL( sw::string( "alice" ), tiePage._listMember[1]._member );
 
     const sw::CacheReply page = fixture.run( sw::CacheRequest::makeScoreRange( "board", 3, 10 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), page._members.size() );
-    SW_EXPECT_EQUAL( sw::string( "dave" ), page._members[0]._member );
-    SW_EXPECT_TRUE( fixture.run( sw::CacheRequest::makeScoreRange( "board", 9, 10 ) )._members.empty() );
-    SW_EXPECT_TRUE( fixture.run( sw::CacheRequest::makeScoreRange( "board", 0, 0 ) )._members.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), page._listMember.size() );
+    SW_EXPECT_EQUAL( sw::string( "dave" ), page._listMember[0]._member );
+    SW_EXPECT_TRUE( fixture.run( sw::CacheRequest::makeScoreRange( "board", 9, 10 ) )._listMember.empty() );
+    SW_EXPECT_TRUE( fixture.run( sw::CacheRequest::makeScoreRange( "board", 0, 0 ) )._listMember.empty() );
 
     const sw::CacheReply added = fixture.run( sw::CacheRequest::makeScoreAdd( "board", "alice", 25 ) );
     SW_EXPECT_EQUAL( int64( 35 ), added._integer );
@@ -437,8 +437,8 @@ SW_TEST_CASE( CacheStoreTest, PublishReachesEachSubscribedFrontOnce )
     sw::MemoryCacheDatabase      database( clock );
     sw::MemoryCacheStore         storeA( &database );
     sw::MemoryCacheStore         storeB( &database );
-    sw::vector<sw::CacheReply>   replies;
-    sw::vector<sw::CacheMessage> messages;
+    sw::vector<sw::CacheReply>   listReply;
+    sw::vector<sw::CacheMessage> listMessage;
 
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "early" ) ) ); // 아무도 구독하지 않았다
     storeA.subscribe( "chan" );
@@ -446,22 +446,22 @@ SW_TEST_CASE( CacheStoreTest, PublishReachesEachSubscribedFrontOnce )
     storeB.subscribe( "chan" );
     storeB.subscribe( "Bad Channel" ); // 키 규칙을 어긴 채널은 구독하지 않는다
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "hello" ) ) );
-    SW_REQUIRE_EQUAL( 2, storeA.pollReplies( replies ) );
-    SW_EXPECT_EQUAL( int64( 0 ), replies[0]._integer );
-    SW_EXPECT_EQUAL( int64( 2 ), replies[1]._integer );
+    SW_REQUIRE_EQUAL( 2, storeA.pollReplies( listReply ) );
+    SW_EXPECT_EQUAL( int64( 0 ), listReply[0]._integer );
+    SW_EXPECT_EQUAL( int64( 2 ), listReply[1]._integer );
 
-    SW_REQUIRE_EQUAL( 1, storeB.pollMessages( messages ) );
-    SW_EXPECT_EQUAL( sw::string( "chan" ), messages[0]._channel );
-    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( messages[0] ) == makeBytes( "hello" ) );
-    SW_EXPECT_EQUAL( 1, storeA.pollMessages( messages ) ); // 보낸 앞도 구독했으면 받는다
+    SW_REQUIRE_EQUAL( 1, storeB.pollMessages( listMessage ) );
+    SW_EXPECT_EQUAL( sw::string( "chan" ), listMessage[0]._channel );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( listMessage[0] ) == makeBytes( "hello" ) );
+    SW_EXPECT_EQUAL( 1, storeA.pollMessages( listMessage ) ); // 보낸 앞도 구독했으면 받는다
 
     storeB.unsubscribe( "chan" );
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "after" ) ) );
-    replies.clear();
-    SW_REQUIRE_EQUAL( 1, storeA.pollReplies( replies ) );
-    SW_EXPECT_EQUAL( int64( 1 ), replies[0]._integer ); // B 가 해제해도 A 의 구독은 남았다
-    messages.clear();
-    SW_EXPECT_EQUAL( 0, storeB.pollMessages( messages ) );
+    listReply.clear();
+    SW_REQUIRE_EQUAL( 1, storeA.pollReplies( listReply ) );
+    SW_EXPECT_EQUAL( int64( 1 ), listReply[0]._integer ); // B 가 해제해도 A 의 구독은 남았다
+    listMessage.clear();
+    SW_EXPECT_EQUAL( 0, storeB.pollMessages( listMessage ) );
 }
 
 /**
@@ -478,19 +478,19 @@ SW_TEST_CASE( CacheStoreTest, ShutdownAnswersUnavailableAndDropsSubscriptions )
     storeB.shutdown();
 
     (void)storeB.submit( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ) );
-    sw::vector<sw::CacheReply> replies;
-    SW_REQUIRE_EQUAL( 1, storeB.pollReplies( replies ) );
-    SW_EXPECT_TRUE( replies[0]._result == sw::ServiceStoreResult::Unavailable );
-    SW_EXPECT_TRUE( replies[0]._operation == sw::CacheOperation::Set );
+    sw::vector<sw::CacheReply> listReply;
+    SW_REQUIRE_EQUAL( 1, storeB.pollReplies( listReply ) );
+    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[0]._operation == sw::CacheOperation::Set );
 
     (void)storeA.submit( sw::CacheRequest::makeGet( "k" ) );
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "x" ) ) );
-    replies.clear();
-    SW_REQUIRE_EQUAL( 2, storeA.pollReplies( replies ) );
-    SW_EXPECT_TRUE( replies[0]._result == sw::ServiceStoreResult::NotFound ); // 내린 앞의 Set 은 실행되지 않았다
-    SW_EXPECT_EQUAL( int64( 0 ), replies[1]._integer );                       // B 의 구독자는 지워졌다
-    sw::vector<sw::CacheMessage> messages;
-    SW_EXPECT_EQUAL( 0, storeB.pollMessages( messages ) );
+    listReply.clear();
+    SW_REQUIRE_EQUAL( 2, storeA.pollReplies( listReply ) );
+    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound ); // 내린 앞의 Set 은 실행되지 않았다
+    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                       // B 의 구독자는 지워졌다
+    sw::vector<sw::CacheMessage> listMessage;
+    SW_EXPECT_EQUAL( 0, storeB.pollMessages( listMessage ) );
 }
 
 /**
@@ -503,7 +503,7 @@ SW_TEST_CASE( CacheStoreTest, RouterDispatchesRepliesToLiveOwnersOnly )
     router.initialize( fixture._store );
 
     int32             callCount = 0;
-    sw::vector<uint8> gotValues;
+    sw::vector<uint8> listGotValue;
     sw::Subscription  owner = router.createReplySubscription();
     router.submit( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ), owner, [&callCount]( const sw::CacheReply& reply )
     {
@@ -511,16 +511,16 @@ SW_TEST_CASE( CacheStoreTest, RouterDispatchesRepliesToLiveOwnersOnly )
         SW_EXPECT_TRUE( reply._result == sw::ServiceStoreResult::Ok );
     } );
     router.submit( sw::CacheRequest::makeErase( "nobody.waits" ) ); // 답을 보지 않는 쓰기
-    router.submit( sw::CacheRequest::makeGet( "k" ), owner, [&callCount, &gotValues]( const sw::CacheReply& reply )
+    router.submit( sw::CacheRequest::makeGet( "k" ), owner, [&callCount, &listGotValue]( const sw::CacheReply& reply )
     {
         ++callCount;
-        gotValues = sw::CacheStoreTestAccess::getBytes( reply );
+        listGotValue = sw::CacheStoreTestAccess::getBytes( reply );
     } );
     SW_EXPECT_EQUAL( 2, router.getPendingCount() );
     SW_EXPECT_EQUAL( 2, router.getPendingCount( owner ) );
     SW_EXPECT_EQUAL( 2, router.poll() );
     SW_EXPECT_EQUAL( 2, callCount );
-    SW_EXPECT_TRUE( gotValues == makeBytes( "v" ) );
+    SW_EXPECT_TRUE( listGotValue == makeBytes( "v" ) );
     SW_EXPECT_EQUAL( 0, router.getPendingCount() );
     SW_EXPECT_EQUAL( 0, router.poll() ); // 같은 답이 두 번 오지 않는다
 
@@ -583,9 +583,9 @@ SW_TEST_CASE( CacheStoreTest, RouterSharesChannelUntilLastSubscriberLeaves )
     auto publishCount = [&publisher]() -> int64
     {
         (void)publisher.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "m" ) ) );
-        sw::vector<sw::CacheReply> replies;
-        (void)publisher.pollReplies( replies );
-        return replies.empty() ? -1 : replies.back()._integer;
+        sw::vector<sw::CacheReply> listReply;
+        (void)publisher.pollReplies( listReply );
+        return listReply.empty() ? -1 : listReply.back()._integer;
     };
 
     SW_EXPECT_EQUAL( int64( 1 ), publishCount() ); // 앞에는 한 번만 구독했다

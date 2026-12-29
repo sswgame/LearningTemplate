@@ -69,11 +69,11 @@ namespace sw::editor
          */
         [[nodiscard]] bool request( string_view commandLine, string& outBody );
 
-        /** @brief 명령 이름 가운데 @p prefix 로 시작하는 것(대소문자 무시)을 @p outNames 에 담습니다. */
-        void collectCompletions( string_view prefix, vector<string>& outNames ) const;
+        /** @brief 명령 이름 가운데 @p prefix 로 시작하는 것(대소문자 무시)을 @p outListName 에 담습니다. */
+        void collectCompletions( string_view prefix, vector<string>& outListName ) const;
 
-        const vector<SceneTreeRow>& getObjectRows() const { return _objectRows; }
-        const vector<string>&       getConsoleLines() const { return _consoleLines; }
+        const vector<SceneTreeRow>& getObjectRows() const { return _listObjectRow; }
+        const vector<string>&       getConsoleLines() const { return _listConsoleLine; }
         const string&               getSelectedName() const { return _selectedName; }
         const string&               getDumpText() const { return _dumpText; }
         const string&               getLastError() const { return _lastError; }
@@ -81,16 +81,16 @@ namespace sw::editor
         uint64 getRevision() const { return _revision; }
 
         /** @brief 채널 `help` 답에서 명령 이름(사용법의 첫 낱말)을 뽑아 이름 순으로 담습니다. 서버 루프 명령(`pause` · `resume` · `step`)과 `get` · `set` · `help` 도 넣습니다. */
-        static void parseCommandNames( string_view helpBody, vector<string>& outNames );
+        static void parseCommandNames( string_view helpBody, vector<string>& outListName );
 
     private:
         void appendConsoleLine( string line );
 
     private:
         unique_ptr<DebugChannelClient> _client;
-        vector<SceneTreeRow>           _objectRows;
-        vector<string>                 _commandNames;
-        vector<string>                 _consoleLines;
+        vector<SceneTreeRow>           _listObjectRow;
+        vector<string>                 _listCommandName;
+        vector<string>                 _listConsoleLine;
         string                         _selectedName;
         string                         _dumpText;
         string                         _lastError;

@@ -5,7 +5,7 @@
  *          (z × Y + y) × X + x 입니다. 베이크(CPU, P2)가 쓰고 볼륨 컴포넌트(`LightProbeVolumeComponent`)가 읽습니다. 결과는 커밋합니다 — CI 에 GPU 가 없어
  *          내비메시처럼 결과를 저장소에 둡니다.
  *
- *          파일(리틀 엔디언): 매직 `SWLP`, 버전, 시작점 float3, 간격 float3, 프로브 수 uint32 셋, 프로브마다 float32 27 개(`SH9Color::_coefficients` 순서).
+ *          파일(리틀 엔디언): 매직 `SWLP`, 버전, 시작점 float3, 간격 float3, 프로브 수 uint32 셋, 프로브마다 float32 27 개(`SH9Color::_arrCoefficient` 순서).
  *          볼륨의 격자(위치 · 크기 · 간격)와 파일의 격자가 다르면 그 파일은 다른 볼륨의 베이크다 — 읽는 쪽이 오류로 멈추고 쓰지 않는다(다시 베이크한다).
  */
 #pragma once
@@ -54,14 +54,14 @@ namespace sw
     {
         static constexpr string_view kExtension = ".probes";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LightProbeGrid.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "LightProbeGrid", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LightProbeGrid", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         LightProbeGridLayout _layout{};
-        vector<SH9Color>     _probes; ///< 프로브마다 하나, 번호 순서(`LightProbeGridLayout::computeProbeIndex`)
+        vector<SH9Color>     _listProbe; ///< 프로브마다 하나, 번호 순서(`LightProbeGridLayout::computeProbeIndex`)
 
         /** @brief 모양과 프로브 수가 맞는지(간격이 양수, 프로브가 모양만큼 있는지) 봅니다. */
         void validate( ValidationContext& context ) const;

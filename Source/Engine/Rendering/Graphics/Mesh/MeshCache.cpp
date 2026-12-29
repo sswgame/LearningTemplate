@@ -83,7 +83,7 @@ namespace sw
 
     shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, ScopedAssetLoad& loadScope ) const
     {
-        loadScope.setBytes( data._vertices.size() * sizeof( MeshVertex ) + data._indices.size() * sizeof( uint32 ) + data._skinVertices.size() * sizeof( MeshSkinVertex ) );
+        loadScope.setBytes( data._listVertex.size() * sizeof( MeshVertex ) + data._listIndex.size() * sizeof( uint32 ) + data._listSkinVertex.size() * sizeof( MeshSkinVertex ) );
         shared_ptr<Mesh> loaded = Mesh::createFromAssetData( AssetID{ getPath() }, std::move( data ), _cpuAccess.load( std::memory_order_acquire ) );
         if ( loaded == nullptr )
             return nullptr;
@@ -174,14 +174,14 @@ namespace sw
         return _pState->_table.countLive();
     }
 
-    void MeshCache::collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const
+    void MeshCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
-        _pState->_table.forEachLive( [&outEntries]( const string& key, const Mesh& mesh, uint32 referenceCount )
+        _pState->_table.forEachLive( [&outListEntry]( const string& key, const Mesh& mesh, uint32 referenceCount )
         {
             // 그리는 흐름(LOD 0 + 낮은 단계)의 정점 · 인덱스가 GPU 버퍼이고, CPU 는 인덱스와 쥔 정점(`MeshCPUAccess`)이다.
             const uint64 gpuBytes = static_cast<uint64>( mesh.getDrawVertexCount() ) * sizeof( MeshVertex ) + static_cast<uint64>( mesh.getDrawIndexCount() ) * sizeof( uint32 );
             const uint64 cpuBytes = sizeof( Mesh ) + mesh.getCPUVertexBytes() + static_cast<uint64>( mesh.getDrawIndexCount() ) * sizeof( uint32 );
-            outEntries.push_back( AssetMemoryEntry{ key, cpuBytes, gpuBytes, referenceCount } );
+            outListEntry.push_back( AssetMemoryEntry{ key, cpuBytes, gpuBytes, referenceCount } );
         } );
     }
 
@@ -225,7 +225,7 @@ namespace sw
         // 사본에는 정점 애니메이션이 없어 LOD 를 받는다. 산 메시에 정점 애니메이션이 있으면 제자리 `setLODs` 만 지므로 같은 판정을 여기서 한다.
         MeshAssetData data{};
         const bool    bLoaded  = MeshAssetFormat::loadFromAsset( AssetID{ path }, data );
-        const bool    bLODsBad = bLoaded && live->findVertexAnimation() != nullptr && data._lods.empty() == false;
+        const bool    bLODsBad = bLoaded && live->findVertexAnimation() != nullptr && data._listLOD.empty() == false;
         if ( bLODsBad )
             SW_LOG_ERROR_ID( "MeshCache.HotReloadLODsVertexAnimation", "Mesh %# has vertex animation and the new file has LODs - LODs need a mesh without vertex animation", path );
         const bool bDataUnusable = bLoaded == false || bLODsBad;

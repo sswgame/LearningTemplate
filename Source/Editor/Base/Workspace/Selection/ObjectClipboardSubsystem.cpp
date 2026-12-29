@@ -36,15 +36,15 @@ namespace sw::editor
         const uint32 count = archive.readCount( kMinEntryBytes );
         if ( archive.isError() )
             return SubsystemInitResult::Succeeded;
-        vector<ObjectClipboardEntry> entries( count );
-        for ( ObjectClipboardEntry& entry : entries )
+        vector<ObjectClipboardEntry> listEntry( count );
+        for ( ObjectClipboardEntry& entry : listEntry )
         {
             string name;
             archive >> name >> entry._savedID >> entry._stateBytes >> entry._prefabPath >> entry._prefabSourceHash >> entry._prefabOverrideXML >> entry._bRoot;
             entry._name = hashed_string( name.c_str() );
         }
         if ( archive.isOk() )
-            _entries = std::move( entries );
+            _listEntry = std::move( listEntry );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -52,12 +52,12 @@ namespace sw::editor
     {
         // 선택 조회(②): 종료 경로 - 맡김 칸이 먼저 풀렸으면 넘길 곳이 없다.
         IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
-        if ( pStore == nullptr || _entries.empty() )
+        if ( pStore == nullptr || _listEntry.empty() )
             return;
         Archive archive;
         archive.writeFormatHeader( ObjectClipboardSubsystemInternal::kFormat );
-        archive << static_cast<uint32>( _entries.size() );
-        for ( const ObjectClipboardEntry& entry : _entries )
+        archive << static_cast<uint32>( _listEntry.size() );
+        for ( const ObjectClipboardEntry& entry : _listEntry )
         {
             archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._prefabSourceHash << string_view{ entry._prefabOverrideXML }
                     << entry._bRoot;

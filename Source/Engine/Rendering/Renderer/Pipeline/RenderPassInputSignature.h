@@ -31,9 +31,9 @@ namespace sw
     {
         static constexpr uint32 kMaxRole = 9; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 아홉(그림자 둘 · 모멘트 · 접촉 그림자 · DBuffer 셋 · 구름 그림자 · AO)을 읽는다
 
-        EngineTextureRole _requiredArray[kMaxRole]{};
+        EngineTextureRole _arrRequired[kMaxRole]{};
         uint32            _requiredCount{ 0 };
-        EngineTextureRole _optionalArray[kMaxRole]{};
+        EngineTextureRole _arrOptional[kMaxRole]{};
         uint32            _optionalCount{ 0 };
 
         /** @brief 이 역할을 읽는지(필수 또는 선택) 확인합니다. */
@@ -47,11 +47,11 @@ namespace sw
             uint64 mask = 0;
             for ( uint32 index = 0; index < _requiredCount; ++index )
             {
-                mask |= EnumUtil::bit<uint64>( _requiredArray[index] );
+                mask |= EnumUtil::bit<uint64>( _arrRequired[index] );
             }
             for ( uint32 index = 0; index < _optionalCount; ++index )
             {
-                mask |= EnumUtil::bit<uint64>( _optionalArray[index] );
+                mask |= EnumUtil::bit<uint64>( _arrOptional[index] );
             }
             return mask;
         }

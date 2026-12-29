@@ -55,22 +55,22 @@ SW_TEST_CASE( TextShaperTest, ClustersAreByteOffsets )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
-    sw::vector<sw::ShapedGlyph>           glyphs;
+    sw::vector<sw::ShapedGlyph>           listGlyph;
     sw::ShapingRun                        run{};
     run._text = "A\xEA\xB0\x80"
                 "B"; // "A가B"
-    run._face = chain._faces[0];
-    shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( glyphs.size() ) );
-    SW_EXPECT_EQUAL( 0u, glyphs[0]._cluster );
-    SW_EXPECT_EQUAL( 1u, glyphs[1]._cluster );
-    SW_EXPECT_EQUAL( 4u, glyphs[2]._cluster );
-    SW_EXPECT_EQUAL( 0xAC00u, glyphs[1]._codepoint );
+    run._face = chain._arrFace[0];
+    shaper->shape( fixture._fontService->getRasterizer(), run, listGlyph );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listGlyph.size() ) );
+    SW_EXPECT_EQUAL( 0u, listGlyph[0]._cluster );
+    SW_EXPECT_EQUAL( 1u, listGlyph[1]._cluster );
+    SW_EXPECT_EQUAL( 4u, listGlyph[2]._cluster );
+    SW_EXPECT_EQUAL( 0xAC00u, listGlyph[1]._codepoint );
 
     run._byteOffset = 10;
-    glyphs.clear();
-    shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
-    SW_EXPECT_EQUAL( 14u, glyphs[2]._cluster );
+    listGlyph.clear();
+    shaper->shape( fixture._fontService->getRasterizer(), run, listGlyph );
+    SW_EXPECT_EQUAL( 14u, listGlyph[2]._cluster );
 }
 
 /**
@@ -87,13 +87,13 @@ SW_TEST_CASE( TextShaperTest, DefaultShaperIsChosenByTheBuild )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
     sw::ShapingRun          run{};
     run._text = "AB";
-    run._face = chain._faces[0];
-    sw::vector<sw::ShapedGlyph> defaultList;
-    sw::vector<sw::ShapedGlyph> simpleList;
-    pShaper->shape( fixture._fontService->getRasterizer(), run, defaultList );
-    sw::ITextShaper::createSimple()->shape( fixture._fontService->getRasterizer(), run, simpleList );
-    SW_REQUIRE_EQUAL( simpleList.size(), defaultList.size() );
-    SW_EXPECT_EQUAL( simpleList[1]._glyphIndex, defaultList[1]._glyphIndex );
+    run._face = chain._arrFace[0];
+    sw::vector<sw::ShapedGlyph> listDefault;
+    sw::vector<sw::ShapedGlyph> listSimple;
+    pShaper->shape( fixture._fontService->getRasterizer(), run, listDefault );
+    sw::ITextShaper::createSimple()->shape( fixture._fontService->getRasterizer(), run, listSimple );
+    SW_REQUIRE_EQUAL( listSimple.size(), listDefault.size() );
+    SW_EXPECT_EQUAL( listSimple[1]._glyphIndex, listDefault[1]._glyphIndex );
 #endif
 }
 
@@ -106,14 +106,14 @@ SW_TEST_CASE( TextShaperTest, KerningAddsToPreviousAdvance )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
-    sw::vector<sw::ShapedGlyph>           glyphs;
+    sw::vector<sw::ShapedGlyph>           listGlyph;
     sw::ShapingRun                        run{};
     run._text = "AV\xCC\x81"; // "AV" + U+0301(결합 예음)
-    run._face = chain._faces[0];
-    shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( glyphs.size() ) );
-    SW_EXPECT_NEAR( 0.4f, glyphs[0]._advance, 1e-5f );
-    SW_EXPECT_NEAR( sw::test::FakeFontRasterizer::kGlyphAdvance, glyphs[1]._advance, 1e-5f );
+    run._face = chain._arrFace[0];
+    shaper->shape( fixture._fontService->getRasterizer(), run, listGlyph );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listGlyph.size() ) );
+    SW_EXPECT_NEAR( 0.4f, listGlyph[0]._advance, 1e-5f );
+    SW_EXPECT_NEAR( sw::test::FakeFontRasterizer::kGlyphAdvance, listGlyph[1]._advance, 1e-5f );
 }
 
 /** @brief [TextShaperTest] RTL 런의 커닝은 눈에 보이는 쌍(지금, 앞)으로 지금 글리프의 전진에 더한다 — 배치가 뒤집으면 지금 글리프가 왼쪽이다 */
@@ -125,15 +125,15 @@ SW_TEST_CASE( TextShaperTest, RightToLeftRunKernsVisualPair )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
-    sw::vector<sw::ShapedGlyph>           glyphs;
+    sw::vector<sw::ShapedGlyph>           listGlyph;
     sw::ShapingRun                        run{};
     run._text      = "\xD7\x90\xD7\x91"; // 논리 "אב" — 눈에는 "בא"
-    run._face      = chain._faces[0];
+    run._face      = chain._arrFace[0];
     run._direction = sw::TextDirection::RightToLeft;
-    shaper->shape( fixture._fontService->getRasterizer(), run, glyphs );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( glyphs.size() ) );
-    SW_EXPECT_NEAR( sw::test::FakeFontRasterizer::kGlyphAdvance, glyphs[0]._advance, 1e-5f );
-    SW_EXPECT_NEAR( 0.4f, glyphs[1]._advance, 1e-5f );
+    shaper->shape( fixture._fontService->getRasterizer(), run, listGlyph );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listGlyph.size() ) );
+    SW_EXPECT_NEAR( sw::test::FakeFontRasterizer::kGlyphAdvance, listGlyph[0]._advance, 1e-5f );
+    SW_EXPECT_NEAR( 0.4f, listGlyph[1]._advance, 1e-5f );
 }
 
 /** @brief [TextShaperTest] 면이 바뀌는 곳에서 런을 끊고, 공백(중립)은 앞 런에 붙는다 — "Hi 안녕 OK" 는 셋 */
@@ -147,16 +147,16 @@ SW_TEST_CASE( TextShaperTest, ItemizerSplitsOnFaceCoverage )
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( chain._faceCount ) );
 
     const sw::string           text = "Hi \xEC\x95\x88\xEB\x85\x95 OK"; // "Hi 안녕 OK"
-    sw::vector<sw::ShapingRun> runs;
-    sw::TextItemizer::itemize( *fixture._fontService, chain, text, runs );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( runs.size() ) );
-    SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[0] ) == "Hi " );
-    SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[1] ) == "\xEC\x95\x88\xEB\x85\x95 " );
-    SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[2] ) == "OK" );
-    SW_EXPECT_EQUAL( chain._faces[0], runs[0]._face );
-    SW_EXPECT_EQUAL( chain._faces[1], runs[1]._face );
-    SW_EXPECT_EQUAL( chain._faces[0], runs[2]._face );
-    SW_EXPECT_EQUAL( 3u, runs[1]._byteOffset );
+    sw::vector<sw::ShapingRun> listRun;
+    sw::TextItemizer::itemize( *fixture._fontService, chain, text, listRun );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listRun.size() ) );
+    SW_EXPECT_TRUE( TextShaperTestUtil::runText( listRun[0] ) == "Hi " );
+    SW_EXPECT_TRUE( TextShaperTestUtil::runText( listRun[1] ) == "\xEC\x95\x88\xEB\x85\x95 " );
+    SW_EXPECT_TRUE( TextShaperTestUtil::runText( listRun[2] ) == "OK" );
+    SW_EXPECT_EQUAL( chain._arrFace[0], listRun[0]._face );
+    SW_EXPECT_EQUAL( chain._arrFace[1], listRun[1]._face );
+    SW_EXPECT_EQUAL( chain._arrFace[0], listRun[2]._face );
+    SW_EXPECT_EQUAL( 3u, listRun[1]._byteOffset );
 }
 
 /** @brief [TextShaperTest] 강한 RTL 문자에서 방향이 바뀌고, 숫자 · 공백은 앞 런에 붙는다 — "abc שלום 12" 는 둘, 둘째가 RTL */
@@ -167,14 +167,14 @@ SW_TEST_CASE( TextShaperTest, ItemizerMarksRightToLeftRuns )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
     const sw::string           text = "abc \xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D 12"; // "abc שלום 12"
-    sw::vector<sw::ShapingRun> runs;
-    sw::TextItemizer::itemize( *fixture._fontService, chain, text, runs );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( runs.size() ) );
-    SW_EXPECT_TRUE( runs[0]._direction == sw::TextDirection::LeftToRight );
-    SW_EXPECT_TRUE( runs[1]._direction == sw::TextDirection::RightToLeft );
-    SW_EXPECT_TRUE( TextShaperTestUtil::runText( runs[0] ) == "abc " );
-    SW_EXPECT_EQUAL( 4u, runs[1]._byteOffset );
-    SW_EXPECT_EQUAL( static_cast<uint32>( text.size() ) - 4u, static_cast<uint32>( runs[1]._text.size() ) );
+    sw::vector<sw::ShapingRun> listRun;
+    sw::TextItemizer::itemize( *fixture._fontService, chain, text, listRun );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRun.size() ) );
+    SW_EXPECT_TRUE( listRun[0]._direction == sw::TextDirection::LeftToRight );
+    SW_EXPECT_TRUE( listRun[1]._direction == sw::TextDirection::RightToLeft );
+    SW_EXPECT_TRUE( TextShaperTestUtil::runText( listRun[0] ) == "abc " );
+    SW_EXPECT_EQUAL( 4u, listRun[1]._byteOffset );
+    SW_EXPECT_EQUAL( static_cast<uint32>( text.size() ) - 4u, static_cast<uint32>( listRun[1]._text.size() ) );
     SW_EXPECT_TRUE( sw::TextItemizer::isStrongRightToLeft( 0x05D0u ) );
     SW_EXPECT_FALSE( sw::TextItemizer::isStrongRightToLeft( 0x0661u ) ); // 아랍 숫자는 약하다
 }

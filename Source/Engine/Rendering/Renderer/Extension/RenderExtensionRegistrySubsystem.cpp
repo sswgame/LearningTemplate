@@ -19,7 +19,7 @@ namespace sw
         pExtension->declarePasses( entry._declaration );
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( VectorUtil::addUniqueBy<&ExtensionEntry::_pExtension>( _extensions, std::move( entry ) ) )
+            if ( VectorUtil::addUniqueBy<&ExtensionEntry::_pExtension>( _listExtension, std::move( entry ) ) )
             {
                 ++_declarationGeneration;
                 return _subscriptions.issue( pExtension );
@@ -38,7 +38,7 @@ namespace sw
         {
             ScopedLock<mutex> runLock{ _runMutex };
             ScopedLock<mutex> lock{ _mutex };
-            removed = VectorUtil::extractBy<&ExtensionEntry::_pExtension>( _extensions, pExtension );
+            removed = VectorUtil::extractBy<&ExtensionEntry::_pExtension>( _listExtension, pExtension );
             // 합친 사본도 그 확장의 실행 콜백을 쥐므로 함께 비운다. 남은 확장의 사본은 다음 프레임이 다시 합친다.
             droppedMerged      = std::move( _mergedDeclaration );
             _mergedDeclaration = ExtensionPassBuilder{};
@@ -57,29 +57,29 @@ namespace sw
         ProxyEntry                  entry;
         entry._id     = id;
         entry._pProxy = std::move( pProxy );
-        _proxies.push_back( std::move( entry ) );
+        _listProxy.push_back( std::move( entry ) );
         return id;
     }
 
     void RenderExtensionRegistrySubsystem::removeProxy( ExtensionSceneProxyID id )
     {
         optional<ProxyEntry>  removed;
-        vector<PendingUpdate> droppedUpdates;
+        vector<PendingUpdate> listDroppedUpdate;
         {
             ScopedLock<mutex> runLock{ _runMutex }; // flush
             ScopedLock<mutex> lock{ _mutex };
-            removed = VectorUtil::extractBy<&ProxyEntry::_id>( _proxies, id );
-            for ( PendingUpdate& pending : _pendingUpdates )
+            removed = VectorUtil::extractBy<&ProxyEntry::_id>( _listProxy, id );
+            for ( PendingUpdate& pending : _listPendingUpdate )
             {
                 if ( pending._id == id )
-                    droppedUpdates.push_back( std::move( pending ) ); // 번호는 옮긴 뒤에도 남아 아래 지우기가 본다
+                    listDroppedUpdate.push_back( std::move( pending ) ); // 번호는 옮긴 뒤에도 남아 아래 지우기가 본다
             }
-            VectorUtil::removeIf( _pendingUpdates, [id]( const PendingUpdate& pending )
+            VectorUtil::removeIf( _listPendingUpdate, [id]( const PendingUpdate& pending )
             { return pending._id == id; } );
         }
         // 소멸은 잠금 밖이다 — 프록시와 갱신 함수의 소멸 코드는 이 함수를 부른 모듈 안에 있다(모듈이 내려가기 전).
         removed.reset();
-        droppedUpdates.clear();
+        listDroppedUpdate.clear();
     }
 
     bool RenderExtensionRegistrySubsystem::enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFunction update )
@@ -87,29 +87,29 @@ namespace sw
         if ( update.isBound() == false )
             return false;
         ScopedLock<mutex> lock{ _mutex };
-        if ( VectorUtil::containsBy<&ProxyEntry::_id>( _proxies, id ) == false )
+        if ( VectorUtil::containsBy<&ProxyEntry::_id>( _listProxy, id ) == false )
             return false;
         PendingUpdate pending;
         pending._id     = id;
         pending._update = std::move( update );
-        _pendingUpdates.push_back( std::move( pending ) );
+        _listPendingUpdate.push_back( std::move( pending ) );
         return true;
     }
 
     void RenderExtensionRegistrySubsystem::applyPendingProxyUpdates()
     {
         // 렌더 스레드(ScopedExtensionRender 안)다. 대기열을 통째로 꺼내 잠금 밖에서 적용한다 — 갱신 함수가 모듈 코드라 잠금을 쥔 채 부르지 않는다.
-        vector<PendingUpdate> updates;
+        vector<PendingUpdate> listUpdate;
         {
             ScopedLock<mutex> lock{ _mutex };
-            updates.swap( _pendingUpdates );
+            listUpdate.swap( _listPendingUpdate );
         }
-        for ( PendingUpdate& pending : updates )
+        for ( PendingUpdate& pending : listUpdate )
         {
             IExtensionSceneProxy* pProxy{ nullptr };
             {
                 ScopedLock<mutex>       lock{ _mutex };
-                const ProxyEntry* const pEntry = VectorUtil::findBy<&ProxyEntry::_id>( _proxies, pending._id );
+                const ProxyEntry* const pEntry = VectorUtil::findBy<&ProxyEntry::_id>( _listProxy, pending._id );
                 pProxy                         = pEntry != nullptr ? pEntry->_pProxy.get() : nullptr;
             }
             if ( pProxy != nullptr )
@@ -123,7 +123,7 @@ namespace sw
         if ( _mergedGeneration == _declarationGeneration )
             return;
         _mergedDeclaration = ExtensionPassBuilder{};
-        for ( const ExtensionEntry& entry : _extensions )
+        for ( const ExtensionEntry& entry : _listExtension )
         {
             _mergedDeclaration.append( entry._declaration );
         }
@@ -134,7 +134,7 @@ namespace sw
     {
         outList.clear();
         ScopedLock<mutex> lock{ _mutex };
-        for ( const ProxyEntry& entry : _proxies )
+        for ( const ProxyEntry& entry : _listProxy )
         {
             outList.push_back( entry._pProxy.get() );
         }

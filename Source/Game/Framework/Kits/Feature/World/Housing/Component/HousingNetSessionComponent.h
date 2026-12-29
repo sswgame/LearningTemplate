@@ -58,13 +58,13 @@ namespace sw
         HousingReplicationClient _client;
         HousingCallerLocator     _callerLocator;
         PROPERTY( Transient )
-        vector<HousingNetPlotRef> _plots; ///< 틱 뒤 한 번 동안만 쓰는 부지(빌린 것)
+        vector<HousingNetPlotRef> _listPlot; ///< 틱 뒤 한 번 동안만 쓰는 부지(빌린 것)
         PROPERTY( Transient )
-        vector<HousingPlotComponent*> _plotComponents; ///< `_plots` 과 같은 자리의 부지 컴포넌트
+        vector<HousingPlotComponent*> _listPlotComponent; ///< `_listPlot` 과 같은 자리의 부지 컴포넌트
         PROPERTY( Transient )
-        vector<HousingEditRequest> _requests;
+        vector<HousingEditRequest> _listRequest;
         PROPERTY( Transient )
-        vector<HousingEditReply> _replies;
+        vector<HousingEditReply> _listReply;
         PROPERTY( Transient )
         uint8                  _bStarted : 1; ///< 처리기를 걸고 시작했다 — 그 뒤 구독이 풀리면(`isStarted` false) 세션이 닫힌 것이다
         [[maybe_unused]] uint8 _reserved : 7;

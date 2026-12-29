@@ -56,10 +56,10 @@ namespace sw
         static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return EnumUtil::bit<uint32>( ability ); }
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `makeFeatureBit` 를 상수식으로 부를 수 없다. */
-        static const EnumArray<LightType, uint32> kFeatureBitsArray;
+        static const EnumArray<LightType, uint32> kArrFeatureBits;
 
         /** @brief 종류 @p type 가 처리 @p ability 를 받으면 true 입니다. */
-        static constexpr bool hasFeature( LightType type, LightFeatureFlags ability ) { return ( kFeatureBitsArray[type] & makeFeatureBit( ability ) ) != 0u; }
+        static constexpr bool hasFeature( LightType type, LightFeatureFlags ability ) { return ( kArrFeatureBits[type] & makeFeatureBit( ability ) ) != 0u; }
         /**
          * @brief GPU 원소의 종류 값 @p lightType(`GPULight::_directionType.w`)이 처리 @p ability 를 받으면 true 입니다.
          * @details 빛 종류가 아닌 원소(2D 그림자 토막 · 프로브 · 자유 모양의 변 — `kLightTypeCount` 밖)는 어느 처리도 받지 않는다.
@@ -81,7 +81,7 @@ namespace sw
         }
     };
 
-    inline constexpr EnumArray<LightType, uint32> LightTypeTable::kFeatureBitsArray = EnumArray<LightType, uint32>::makeKeyed( {
+    inline constexpr EnumArray<LightType, uint32> LightTypeTable::kArrFeatureBits = EnumArray<LightType, uint32>::makeKeyed( {
         {LightType::Directional,                                                                                                                         /* Directional */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) |
                                                                                                                          makeFeatureBit( LightFeatureFlags::LensFlare ) | makeFeatureBit( LightFeatureFlags::Extension )                                     },
         {      LightType::Point,                                                                                                                                                                             /* Point */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |

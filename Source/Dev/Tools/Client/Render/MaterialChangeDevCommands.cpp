@@ -21,31 +21,31 @@ namespace sw
 
             static DevCommandReply describeRecords( const MaterialChangeHistorySubsystem& history )
             {
-                vector<MaterialChangeRecord> records;
-                history.copyRecords( records );
-                DevCommandReply reply = DevCommandReply::okFormat( "material change recording %#, %# changed places", history.isRecording() ? "on" : "off", static_cast<uint32>( records.size() ) );
-                for ( size_t index = 0; index < records.size() && index < kMaxReplyRecords; ++index )
+                vector<MaterialChangeRecord> listRecord;
+                history.copyRecords( listRecord );
+                DevCommandReply reply = DevCommandReply::okFormat( "material change recording %#, %# changed places", history.isRecording() ? "on" : "off", static_cast<uint32>( listRecord.size() ) );
+                for ( size_t index = 0; index < listRecord.size() && index < kMaxReplyRecords; ++index )
                 {
-                    const MaterialChangeRecord& record = records[index];
+                    const MaterialChangeRecord& record = listRecord[index];
                     reply.appendFormat( "\n%# %# %#: '%#' -> '%#' x%# by %#", EnumNameCache::getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str(), record._previous.c_str(), record._current.c_str(),
                                         record._count, history.findCaller( record._stack ).c_str() );
                 }
                 return reply;
             }
 
-            static DevCommandResult runMaterialChanges( const vector<string>& arguments )
+            static DevCommandResult runMaterialChanges( const vector<string>& listArgument )
             {
                 MaterialChangeHistorySubsystem* const pHistory = engine::EngineScopeUtil::findSubsystem<MaterialChangeHistorySubsystem>();
                 if ( pHistory == nullptr )
                     return DevCommandFailure::make( "no material change history in this process" );
                 bool bRecording = false;
-                if ( arguments.empty() )
+                if ( listArgument.empty() )
                     return describeRecords( *pHistory );
-                if ( arguments.size() != 1 )
+                if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                if ( arguments[0] == "clear" )
+                if ( listArgument[0] == "clear" )
                     pHistory->clear();
-                else if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 0, bRecording ) )
+                else if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bRecording ) )
                     pHistory->setRecording( bRecording );
                 else
                     return DevCommandFailure::invalidArguments();

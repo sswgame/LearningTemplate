@@ -58,114 +58,114 @@ EDITOR_LAYERS_HEADER = """# ====================================================
 
 def _list_actual_layers(editor_dir: Path) -> list[str]:
     """`Source/Editor` 의 폴더에서 층 이름을 뽑는다."""
-    layer_list: list[str] = []
+    list_layer: list[str] = []
     if any(child.is_file() for child in editor_dir.iterdir()):
-        layer_list.append(EDITOR_ROOT_LAYER)
+        list_layer.append(EDITOR_ROOT_LAYER)
     for child in sorted(editor_dir.iterdir()):
         if not child.is_dir():
             continue
         if child.name not in EDITOR_GROUP_FOLDERS:
-            layer_list.append(child.name)
+            list_layer.append(child.name)
             continue
         if any(entry.is_file() for entry in child.iterdir()):
-            layer_list.append(child.name)
-        layer_list.extend(f"{child.name}/{entry.name}" for entry in sorted(child.iterdir()) if entry.is_dir())
-    return layer_list
+            list_layer.append(child.name)
+        list_layer.extend(f"{child.name}/{entry.name}" for entry in sorted(child.iterdir()) if entry.is_dir())
+    return list_layer
 
 
 def read_panel_view_default_guard(data: dict, root: Path) -> tuple[list[str], list[str]]:
     """`[panelViewGuard] defaultGuard`(기본 금지 폴더 정규식)과 `[panelViewAllowedFolders]`(폴더 접두) — 허용 목록 방식. 표가 낡으면 멈춘다."""
-    default_list: list[str] = data["panelViewGuard"].get("defaultGuard", [])
-    folder_map: dict[str, str] = data.get("panelViewAllowedFolders", {})
-    for pattern in default_list:
+    list_default: list[str] = data["panelViewGuard"].get("defaultGuard", [])
+    map_folder: dict[str, str] = data.get("panelViewAllowedFolders", {})
+    for pattern in list_default:
         if not re.match(r"^\^[A-Za-z0-9_]+/$", pattern):
             raise GeneratorError(RULE_FILE, f"[panelViewGuard] defaultGuard 의 '{pattern}' 은 `^<Source 아래 최상위 폴더>/` 꼴이어야 한다")
-    for folder, reason in folder_map.items():
+    for folder, reason in map_folder.items():
         if not folder.endswith("/") or not (root / "Source" / folder).is_dir():
             raise GeneratorError(RULE_FILE, f"[panelViewAllowedFolders] 의 '{folder}' 가 Source 아래 폴더가 아니거나 '/' 로 끝나지 않는다 — 표를 고치세요")
-        if not reason or not any(re.search(pattern, folder) for pattern in default_list):
+        if not reason or not any(re.search(pattern, folder) for pattern in list_default):
             raise GeneratorError(RULE_FILE, f"[panelViewAllowedFolders] 의 {folder}: 까닭이 비었거나 기본 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
-    return default_list, list(folder_map)
+    return list_default, list(map_folder)
 
 
-def _assert_rows_disjoint(section: str, path_list: list[str]) -> None:
+def _assert_rows_disjoint(section: str, list_path: list[str]) -> None:
     """빠짐 경로 줄끼리 겹치면(한 줄이 다른 줄 아래) 멈춘다."""
-    for entry in path_list:
-        for other in path_list:
+    for entry in list_path:
+        for other in list_path:
             if entry.startswith(other + "/"):
                 raise GeneratorError(RULE_FILE, f"[{section}] 의 '{entry}' 는 '{other}' 에 이미 든다 — 표에서 지우세요")
 
 
-def _read_model_layers(data: dict, root: Path, actual_list: list[str]) -> list[str]:
+def _read_model_layers(data: dict, root: Path, list_actual: list[str]) -> list[str]:
     """`[modelLayer]`(층 전체가 Model 인 층 → 까닭). imgui 링크가 없는 부분이 층 전체를 짓는다. 표가 낡으면 멈춘다.
 
     CMake 에 따로 적던 모델 층 목록을 이 표로 옮겼다. 모델 층에는 View 헤더가 없어 Model → View 가드도 받지 않는다.
     """
     try:
-        model_map: dict[str, str] = data["modelLayer"]
+        map_model: dict[str, str] = data["modelLayer"]
     except KeyError as exception:
         raise GeneratorError(RULE_FILE, "[modelLayer] 가 있어야 한다") from exception
     editor_dir = root / DIR_SOURCE_EDITOR
-    for layer, reason in model_map.items():
-        if layer not in actual_list or layer in (EDITOR_ROOT_LAYER, *EDITOR_GROUP_FOLDERS):
+    for layer, reason in map_model.items():
+        if layer not in list_actual or layer in (EDITOR_ROOT_LAYER, *EDITOR_GROUP_FOLDERS):
             raise GeneratorError(RULE_FILE, f"[modelLayer] 의 '{layer}' 는 폴더로 된 에디터 층이 아니다(낡은 줄) — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[modelLayer] 의 '{layer}': 까닭이 비었다")
         if _has_model_folder(editor_dir, layer):
             raise GeneratorError(RULE_FILE, f"[modelLayer] 의 '{layer}' 에 Model 폴더가 생겼다. 층 전체가 Model 이면 폴더를 없애고, View 가 생겼으면 표에서 지우세요")
-    return list(model_map)
+    return list(map_model)
 
 
-def read_panel_view_exempt(data: dict, root: Path, actual_list: list[str]) -> tuple[list[str], list[str]]:
+def read_panel_view_exempt(data: dict, root: Path, list_actual: list[str]) -> tuple[list[str], list[str]]:
     """`[panelViewExempt]`(View 가드에서 빠질 층 · 폴더 · 파일 → 까닭)를 층 줄과 경로 줄로 나눈다. 표가 낡으면 멈춘다.
 
     View 를 손으로 더하는 목록이면 표에 없는 새 View 파일이 가드를 받지 않는다. 그래서 뷰 층에서 `Model` 밖 파일은 모두 기본으로 View 이고,
     빠질 것만 까닭과 함께 적는다. 모델 층(`[modelLayer]`) 줄은 여기서 멈추고, View 파일이 없는 폴더 줄은 CMake 가 구성에서 멈춘다.
     """
     try:
-        exempt_map: dict[str, str] = data["panelViewExempt"]
+        map_exempt: dict[str, str] = data["panelViewExempt"]
     except KeyError as exception:
         raise GeneratorError(RULE_FILE, "[panelViewExempt] 가 있어야 한다(빈 절도 적는다)") from exception
     if "views" in data["panelViewGuard"]:
         raise GeneratorError(RULE_FILE, "[panelViewGuard] views 는 없앴다. 뷰 층의 Model 밖 파일은 모두 기본으로 View 이고 빠질 것만 [panelViewExempt] 에 적는다")
-    model_layers = _read_model_layers(data, root, actual_list)
+    list_model_layer = _read_model_layers(data, root, list_actual)
     editor_dir = root / DIR_SOURCE_EDITOR
-    layer_list: list[str] = []
-    path_list: list[str] = []
-    for entry, reason in exempt_map.items():
+    list_layer: list[str] = []
+    list_path: list[str] = []
+    for entry, reason in map_exempt.items():
         if not (editor_dir / entry).exists() or any(character in entry for character in '\\";$'):
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 가 Source/Editor 아래에 없다(낡은 줄) — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}': 까닭이 비었다")
         if MODEL_FOLDER in entry.split("/"):
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 는 Model 폴더라 View 가 아니다(낡은 줄) — 표에서 지우세요")
-        if entry == EDITOR_ROOT_LAYER or (entry not in actual_list and get_editor_layer_name(entry) == EDITOR_ROOT_LAYER):
+        if entry == EDITOR_ROOT_LAYER or (entry not in list_actual and get_editor_layer_name(entry) == EDITOR_ROOT_LAYER):
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 는 셸(<root>) 파일이라 View 가 아니다 — 표에서 지우세요")
-        if (entry if entry in actual_list else get_editor_layer_name(entry)) in model_layers:
+        if (entry if entry in list_actual else get_editor_layer_name(entry)) in list_model_layer:
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 는 모델 층([modelLayer])이라 View 가 아니다 — 표에서 지우세요")
-        (layer_list if entry in actual_list else path_list).append(entry)
-    for entry in path_list:
-        if get_editor_layer_name(entry) in layer_list:
+        (list_layer if entry in list_actual else list_path).append(entry)
+    for entry in list_path:
+        if get_editor_layer_name(entry) in list_layer:
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 는 층 줄 '{get_editor_layer_name(entry)}' 에 이미 든다 — 표에서 지우세요")
-    _assert_rows_disjoint("panelViewExempt", path_list)
-    return layer_list, path_list
+    _assert_rows_disjoint("panelViewExempt", list_path)
+    return list_layer, list_path
 
 
-def read_extension_view_exempt(data: dict, root: Path, extensions: list[str]) -> list[str]:
+def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]) -> list[str]:
     """`[extensionViewExempt]`(확장 모듈에서 View 가드를 받지 않을 폴더 · .cpp → 까닭, Source 기준). 표가 낡으면 멈춘다.
 
     확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고 `ModuleTypes.cmake` 가 폴더에서 고른다. 손 목록(옛 PANEL_VIEW_SOURCES)은
     새 패널 파일이 목록에 오르기 전까지 가드를 받지 않았다. 파일을 하나도 빼지 않은 줄은 CMake 가 그 확장을 구성할 때 멈춘다.
     """
     try:
-        exempt_map: dict[str, str] = data["extensionViewExempt"]
+        map_exempt: dict[str, str] = data["extensionViewExempt"]
     except KeyError as exception:
         raise GeneratorError(RULE_FILE, "[extensionViewExempt] 가 있어야 한다(빈 절도 적는다)") from exception
-    for entry, reason in exempt_map.items():
+    for entry, reason in map_exempt.items():
         path = root / "Source" / entry
         if not path.exists() or any(character in entry for character in '\\";$'):
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 가 Source 아래에 없다(낡은 줄) — 표에서 지우세요")
-        if not any(entry == extension or entry.startswith(extension + "/") for extension in extensions):
+        if not any(entry == extension or entry.startswith(extension + "/") for extension in list_extension):
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 에디터 확장 모듈(종류 EditorExtension) 폴더 밖이다 — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}': 까닭이 비었다")
@@ -173,30 +173,30 @@ def read_extension_view_exempt(data: dict, root: Path, extensions: list[str]) ->
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 Model 폴더라 View 가 아니다(낡은 줄) — 표에서 지우세요")
         if path.is_file() and path.suffix != ".cpp":
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 .cpp 가 아니다. 헤더는 컴파일되지 않아 View 가드와 상관없다")
-    _assert_rows_disjoint("extensionViewExempt", list(exempt_map))
-    return list(exempt_map)
+    _assert_rows_disjoint("extensionViewExempt", list(map_exempt))
+    return list(map_exempt)
 
 
 def _read_panel_view_guard(data: dict, root: Path) -> tuple[list[str], list[str]]:
     """`[panelViewGuard]` 의 정규식과 `[panelViewAllowed]` 의 헤더. 표가 낡으면 멈춘다."""
     try:
-        patterns: list[str] = data["panelViewGuard"]["patterns"]
-        allowed_map: dict[str, str] = data["panelViewAllowed"]
+        list_pattern: list[str] = data["panelViewGuard"]["patterns"]
+        map_allowed: dict[str, str] = data["panelViewAllowed"]
     except KeyError as exception:
         raise GeneratorError(RULE_FILE, f"[panelViewGuard] patterns 와 [panelViewAllowed] 가 있어야 한다 ({exception!r})") from exception
-    for pattern in patterns:
+    for pattern in list_pattern:
         if any(character in pattern for character in '\\";$'):
             raise GeneratorError(RULE_FILE, f"[panelViewGuard] 의 정규식에 CMake 글자로 옮기지 못하는 문자가 있다: {pattern}")
         if not re.match(r"^\^[A-Za-z0-9_]+/", pattern):
             raise GeneratorError(RULE_FILE, f"[panelViewGuard] 의 '{pattern}' 은 `^<Source 아래 최상위 폴더>/` 로 시작해야 한다")
         re.compile(pattern)
-    for header, reason in allowed_map.items():
+    for header, reason in map_allowed.items():
         if not (root / "Source" / header).is_file():
             raise GeneratorError(RULE_FILE, f"[panelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
-        any_guards = patterns + data["panelViewGuard"].get("defaultGuard", [])
-        if not reason or not any(re.search(pattern, header) for pattern in any_guards):
+        list_any_guard = list_pattern + data["panelViewGuard"].get("defaultGuard", [])
+        if not reason or not any(re.search(pattern, header) for pattern in list_any_guard):
             raise GeneratorError(RULE_FILE, f"[panelViewAllowed] 의 {header}: 까닭이 비었거나 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
-    return patterns, list(allowed_map)
+    return list_pattern, list(map_allowed)
 
 
 def _has_model_folder(editor_dir: Path, layer: str) -> bool:
@@ -210,49 +210,49 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
 
 def list_editor_extension_dirs(root: Path) -> list[str]:
     """에디터 확장 모듈의 폴더(Source 기준). 매니페스트 이름의 앞머리가 종류를 정한다(`find_folder_problem`). 확장 모듈의 Model 부분도 자기 모듈의 Model 밖 헤더를 가드로 받는다."""
-    folder_list: list[str] = []
+    list_folder: list[str] = []
     for relative in list_relative_files_under(root / "Source"):
         folder, _, name = relative.rpartition("/")
         if name.startswith(EDITOR_PLUGIN_PREFIX) and name.endswith(MANIFEST_SUFFIX):
-            folder_list.append(folder or ".")   # `Source/` 바로 아래면 `Path.parent` 처럼 `.` 이다
-    return sorted(folder_list)
+            list_folder.append(folder or ".")   # `Source/` 바로 아래면 `Path.parent` 처럼 `.` 이다
+    return sorted(list_folder)
 
 
-def read_model_view_guard(data: dict, root: Path, actual_list: list[str], extensions: list[str]) -> tuple[list[str], list[str]]:
+def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_extension: list[str]) -> tuple[list[str], list[str]]:
     """가드 층(모든 층에서 `[modelLayer]` · `[modelViewExempt]` 를 뺀 것)과 `[modelViewAllowed]` 의 헤더. 표가 낡으면 멈춘다.
 
     층을 손으로 더하는 목록이면 표에 없는 새 층에서 Model 이 View 를 include 해도 막히지 않는다. 그래서 모든 층이 기본으로 가드를 받고
     빠지는 층만 까닭과 함께 적는다. 빠질 수 있는 층은 `Model` 폴더가 없는 층(모델 층, 토대 · 셸)뿐이라,
     그 층에 `Model` 폴더가 생기면 낡은 줄로 멈춘다.
     """
-    model_layers = _read_model_layers(data, root, actual_list)
+    list_model_layer = _read_model_layers(data, root, list_actual)
     try:
-        exempt_map: dict[str, str] = data["modelViewExempt"]
-        allowed_map: dict[str, str] = data["modelViewAllowed"]
+        map_exempt: dict[str, str] = data["modelViewExempt"]
+        map_allowed: dict[str, str] = data["modelViewAllowed"]
     except KeyError as exception:
         raise GeneratorError(RULE_FILE, f"[modelViewExempt] 와 [modelViewAllowed] 가 있어야 한다 ({exception!r})") from exception
     if "modelViewGuard" in data:
         raise GeneratorError(RULE_FILE, "[modelViewGuard] layers 는 없앴다. 모든 층이 기본으로 가드를 받고 빠질 층만 [modelViewExempt] 에 적는다")
     editor_dir = root / DIR_SOURCE_EDITOR
-    for layer, reason in exempt_map.items():
-        if layer not in actual_list:
+    for layer, reason in map_exempt.items():
+        if layer not in list_actual:
             raise GeneratorError(RULE_FILE, f"[modelViewExempt] 의 '{layer}' 가 에디터 층이 아니다(낡은 줄) — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[modelViewExempt] 의 '{layer}': 까닭이 비었다")
         if _has_model_folder(editor_dir, layer):
             raise GeneratorError(RULE_FILE, f"[modelViewExempt] 의 '{layer}' 에 Model 폴더가 생겼다(낡은 줄) — 표에서 지워 가드를 받게 하세요")
-        if layer in model_layers:
+        if layer in list_model_layer:
             raise GeneratorError(RULE_FILE, f"[modelViewExempt] 의 '{layer}' 는 [modelLayer] 라 이미 빠진다 — 표에서 지우세요")
-    layer_list = [layer for layer in actual_list if layer not in exempt_map and layer not in model_layers]
-    view_layer_set = set(layer_list)
+    list_layer = [layer for layer in list_actual if layer not in map_exempt and layer not in list_model_layer]
+    set_view_layer = set(list_layer)
 
     # [prelude] 잎 헤더는 어느 층에서나 쓰므로 Model 에서도 열린다. 같은 헤더를 [modelViewAllowed] 에 또 적으면 낡은 줄로 멈춘다.
-    prelude_views = [header for header in data.get("prelude", {}) if is_view_header(header, view_layer_set, extensions)]
+    list_prelude_view = [header for header in data.get("prelude", {}) if is_view_header(header, set_view_layer, list_extension)]
 
     def is_guarded(header: str) -> bool:
-        return is_view_header(header, view_layer_set, extensions) and header not in prelude_views
+        return is_view_header(header, set_view_layer, list_extension) and header not in list_prelude_view
 
-    for header, reason in allowed_map.items():
+    for header, reason in map_allowed.items():
         path = root / "Source" / header
         if not path.is_file():
             raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
@@ -260,64 +260,64 @@ def read_model_view_guard(data: dict, root: Path, actual_list: list[str], extens
             raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header}: 까닭이 비었거나 가드 밖이다(낡은 줄) — 표에서 지우세요")
         # 예외 헤더가 가드 헤더를 include 하면 Model 이 예외 헤더만 include 해도 멈춘다. 그 자리가 아니라 여기서 어느 줄이 빠졌는지 말한다.
         for include in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8")):
-            if is_guarded(include) and include not in allowed_map:
+            if is_guarded(include) and include not in map_allowed:
                 raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header} 가 가드 헤더 {include} 를 include 한다 — 그 헤더도 까닭과 함께 표에 올리거나 include 를 떼세요")
-    return layer_list, list(allowed_map) + prelude_views
+    return list_layer, list(map_allowed) + list_prelude_view
 
 
 @dataclass(frozen=True)
 class EditorLayerRules:
     """에디터 층 표를 폴더와 대조해 읽은 값."""
     data: dict
-    actual_list: list[str]
-    view_exempt_layers: list[str]
-    view_exempt_paths: list[str]
-    extension_view_exempt_list: list[str]
+    list_actual: list[str]
+    list_view_exempt_layer: list[str]
+    list_view_exempt_path: list[str]
+    list_extension_view_exempt: list[str]
 
 
 def _read_editor_layer_rules(root: Path) -> EditorLayerRules:
     """표가 폴더와 어긋나면 멈춘다(configure 가 서지 않는다)."""
     data = read_layer_table("Editor")
-    layer_map: dict[str, int] = data["layer"]
+    map_layer: dict[str, int] = data["layer"]
     editor_dir = root / DIR_SOURCE_EDITOR
-    actual_list = _list_actual_layers(editor_dir)
-    list_missing = [layer for layer in actual_list if layer not in layer_map]
-    stale_list = [layer for layer in layer_map if layer not in actual_list]
+    list_actual = _list_actual_layers(editor_dir)
+    list_missing = [layer for layer in list_actual if layer not in map_layer]
+    list_stale = [layer for layer in map_layer if layer not in list_actual]
     if list_missing:
         raise GeneratorError(RULE_FILE, f"층 표에 없는 에디터 층: {', '.join(list_missing)} — [layer] 에 층을 정해 넣으세요")
-    if stale_list:
-        raise GeneratorError(RULE_FILE, f"폴더가 없는 층 표 줄: {', '.join(stale_list)} — [layer] 에서 지우세요")
+    if list_stale:
+        raise GeneratorError(RULE_FILE, f"폴더가 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
     for include in data["prelude"]:
         if not include.startswith(EDITOR_PREFIX) or not (root / "Source" / include).is_file():
             raise GeneratorError(RULE_FILE, f"[prelude] 의 파일이 없습니다: {include}")
     # 아래 셋은 값을 CMake 로 넘기지 않고 낡은 줄만 멈춘다(판정은 린트 `layers`)
     _read_panel_view_guard(data, root)
-    view_exempt_layers, view_exempt_paths = read_panel_view_exempt(data, root, actual_list)
+    list_view_exempt_layer, list_view_exempt_path = read_panel_view_exempt(data, root, list_actual)
     read_panel_view_default_guard(data, root)
-    extensions = list_editor_extension_dirs(root)
-    read_model_view_guard(data, root, actual_list, extensions)
-    return EditorLayerRules(data, actual_list, view_exempt_layers, view_exempt_paths, read_extension_view_exempt(data, root, extensions))
+    list_extension = list_editor_extension_dirs(root)
+    read_model_view_guard(data, root, list_actual, list_extension)
+    return EditorLayerRules(data, list_actual, list_view_exempt_layer, list_view_exempt_path, read_extension_view_exempt(data, root, list_extension))
 
 
 def generate_editor_layers(output_path: Path) -> None:
     root = get_project_root()
     rules = _read_editor_layer_rules(root)
     data = rules.data
-    layer_map: dict[str, int] = data["layer"]
-    actual_list = rules.actual_list
+    map_layer: dict[str, int] = data["layer"]
+    list_actual = rules.list_actual
 
-    layer_numbers = sorted(set(layer_map.values()))
-    line_list = [EDITOR_LAYERS_HEADER.rstrip("\n"), "", f'set(SW_EDITOR_LAYER_LIST "{";".join(str(number) for number in layer_numbers)}")']
-    for number in layer_numbers:
-        folder_list = [layer for layer in actual_list if layer_map[layer] == number]
-        line_list.append(f'set(SW_EDITOR_LAYER_{number}_FOLDERS "{";".join(folder_list)}")')
-    line_list.append(f'set(SW_EDITOR_GROUP_FOLDERS "{";".join(EDITOR_GROUP_FOLDERS)}")')
-    line_list.append(f'set(SW_EDITOR_MODEL_LAYERS "{";".join(_read_model_layers(data, root, actual_list))}")')
-    line_list.append(f'set(SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "{";".join(rules.extension_view_exempt_list)}")')
-    line_list.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS "{";".join(rules.view_exempt_layers)}")')
-    line_list.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS "{";".join(rules.view_exempt_paths)}")')
-    line_list.append("")
-    write_generated_file(output_path, "\n".join(line_list), tag=EDITOR_LAYERS_TAG, summary=f"{len(actual_list)} folders · {len(layer_numbers)} layers")
+    list_layer_number = sorted(set(map_layer.values()))
+    list_line = [EDITOR_LAYERS_HEADER.rstrip("\n"), "", f'set(SW_EDITOR_LAYER_LIST "{";".join(str(number) for number in list_layer_number)}")']
+    for number in list_layer_number:
+        list_folder = [layer for layer in list_actual if map_layer[layer] == number]
+        list_line.append(f'set(SW_EDITOR_LAYER_{number}_FOLDERS "{";".join(list_folder)}")')
+    list_line.append(f'set(SW_EDITOR_GROUP_FOLDERS "{";".join(EDITOR_GROUP_FOLDERS)}")')
+    list_line.append(f'set(SW_EDITOR_MODEL_LAYERS "{";".join(_read_model_layers(data, root, list_actual))}")')
+    list_line.append(f'set(SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "{";".join(rules.list_extension_view_exempt)}")')
+    list_line.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS "{";".join(rules.list_view_exempt_layer)}")')
+    list_line.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS "{";".join(rules.list_view_exempt_path)}")')
+    list_line.append("")
+    write_generated_file(output_path, "\n".join(list_line), tag=EDITOR_LAYERS_TAG, summary=f"{len(list_actual)} folders · {len(list_layer_number)} layers")
 
 
 class EditorLayersGenerator(CodeGenerator):
@@ -369,26 +369,26 @@ def _find_layer_table(module: str) -> LayerTable:
     raise GeneratorError(get_layer_table_path(module), f"층 표가 없는 모듈이다 — {', '.join(table._module for table in LIST_LAYER_TABLE)} 중 하나다")
 
 
-def assign_layers(layer_map: dict[str, int], relative_list: Sequence[str], rule_name: str, module: str) -> dict[str, int]:
+def assign_layers(map_layer: dict[str, int], list_relative: Sequence[str], rule_name: str, module: str) -> dict[str, int]:
     """모듈 폴더 기준 경로마다 층을 정한다. 표에 없는 파일이 하나라도 있으면 멈춘다 — 포괄 키 없는 폴더(`Engine/Diagnostics/Automation` 뿌리)에 더한 파일이 configure 오류가 되는 자리다."""
-    result_map: dict[str, int] = {}
-    unknown_list: list[str] = []
-    for relative in relative_list:
-        layer = find_layer(layer_map, relative)
+    map_result: dict[str, int] = {}
+    list_unknown: list[str] = []
+    for relative in list_relative:
+        layer = find_layer(map_layer, relative)
         if layer is None:
-            unknown_list.append(relative)
+            list_unknown.append(relative)
         else:
-            result_map[relative] = layer
-    if unknown_list:
-        raise GeneratorError(rule_name, f"층 표에 없는 {module} 파일: {', '.join(unknown_list[:20])} — [layer] 에 층을 정해 넣으세요")
-    return result_map
+            map_result[relative] = layer
+    if list_unknown:
+        raise GeneratorError(rule_name, f"층 표에 없는 {module} 파일: {', '.join(list_unknown[:20])} — [layer] 에 층을 정해 넣으세요")
+    return map_result
 
 
-def require_no_stale_keys(layer_map: dict[str, int], root_dirs: Sequence[Path], rule_name: str) -> None:
+def require_no_stale_keys(map_layer: dict[str, int], list_root_dir: Sequence[Path], rule_name: str) -> None:
     """[layer] 키가 가리키는 폴더 · 파일이 어느 뿌리(모듈 폴더 · 단위 테스트 짝)에도 없으면 멈춘다. 파일을 옮기고 표 줄을 남기면 configure 가 여기서 선다."""
-    stale_list = [key for key in layer_map if not any((root_dir / key).exists() for root_dir in root_dirs)]
-    if stale_list:
-        raise GeneratorError(rule_name, f"폴더 · 파일이 없는 층 표 줄: {', '.join(stale_list)} — [layer] 에서 지우세요")
+    list_stale = [key for key in map_layer if not any((root_dir / key).exists() for root_dir in list_root_dir)]
+    if list_stale:
+        raise GeneratorError(rule_name, f"폴더 · 파일이 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
 
 
 def _read_folder_guards(module: str) -> dict[str, list[str]]:
@@ -396,46 +396,46 @@ def _read_folder_guards(module: str) -> dict[str, list[str]]:
     폴더 · 헤더가 없거나 헤더 목록이 비었으면 멈춘다 — 옮긴 뒤 남은 줄이 아무것도 막지 않는 채로 지나가지 않게."""
     table = _find_layer_table(module)
     rule_file = table.get_rule_file()
-    guard_map: dict[str, list[str]] = dict(read_layer_table(module).get(FOLDER_GUARD_SECTION, {}))
+    map_guard: dict[str, list[str]] = dict(read_layer_table(module).get(FOLDER_GUARD_SECTION, {}))
     source_dir = get_project_root() / "Source"
-    for folder, header_list in guard_map.items():
-        if not isinstance(header_list, list) or not header_list or not all(isinstance(header, str) for header in header_list):
+    for folder, list_header in map_guard.items():
+        if not isinstance(list_header, list) or not list_header or not all(isinstance(header, str) for header in list_header):
             raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 는 막을 헤더(Source 기준) 목록이어야 한다")
         if not (source_dir / table._root_folder / folder).is_dir():
             raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 폴더가 Source/{table._root_folder} 아래에 없다 — 줄을 고치거나 지우세요")
-        list_missing = [header for header in header_list if not (source_dir / header).is_file()]
+        list_missing = [header for header in list_header if not (source_dir / header).is_file()]
         if list_missing:
             raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 가 막는 헤더가 없다: {', '.join(list_missing)}")
-    return guard_map
+    return map_guard
 
 
 def _collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]]:
     """층 표 하나의 (층 번호, 층 → .cpp(저장소 기준 — 모듈 폴더와 단위 테스트 짝 `Test/Unit/<모듈 폴더>`)). 표에 없는 파일(헤더 포함) · 파일 없는 표 줄이 있으면 멈춘다."""
     table = _find_layer_table(module)
     rule_file = table.get_rule_file()
-    layer_map: dict[str, int] = read_layer_table(module)["layer"]
+    map_layer: dict[str, int] = read_layer_table(module)["layer"]
     project_root = get_project_root()
     source_dir = project_root / "Source"
     root_dir = source_dir / table._root_folder
     mirror_dir = project_root / "Test" / "Unit" / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
     # 없는 짝 폴더는 빈 목록이다. 경로는 글자로만 다룬다 — 파일마다 `Path` 를 만들어 `relative_to` · `suffix` 를 물으면 층 표 하나에 0.2 초가 든다
-    relative_list = [relative for relative in list_relative_files_under(root_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
-    mirrors = [relative for relative in list_relative_files_under(mirror_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
-    source_map: dict[int, list[str]] = {}
-    for relative, layer in assign_layers(layer_map, relative_list, rule_file.name, module).items():
+    list_relative = [relative for relative in list_relative_files_under(root_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
+    list_mirror = [relative for relative in list_relative_files_under(mirror_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
+    map_source: dict[int, list[str]] = {}
+    for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
         if _get_suffix(relative) in COMPILED_SUFFIXES:
-            source_map.setdefault(layer, []).append(f"Source/{table._root_folder}/{relative}")
-    for relative, layer in assign_layers(layer_map, mirrors, rule_file.name, module).items():
+            map_source.setdefault(layer, []).append(f"Source/{table._root_folder}/{relative}")
+    for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
         if _get_suffix(relative) in COMPILED_SUFFIXES:
-            source_map.setdefault(layer, []).append(f"Test/Unit/{table._root_folder}/{relative}")
-    require_no_stale_keys(layer_map, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
-    return sorted(set(layer_map.values())), source_map
+            map_source.setdefault(layer, []).append(f"Test/Unit/{table._root_folder}/{relative}")
+    require_no_stale_keys(map_layer, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
+    return sorted(set(map_layer.values())), map_source
 
 
 def generate_module_layers(module: str, output_path: Path) -> None:
     table = _find_layer_table(module)
     rule_file = table.get_rule_file()
-    layer_list, source_map = _collect_module_layers(module)
+    list_layer, map_source = _collect_module_layers(module)
     _read_folder_guards(module)   # 옮긴 폴더 · 헤더를 가리키는 [folderGuard] 줄은 configure 에서 멈춘다
     header = f"""# ==============================================================================
 # AUTO-GENERATED by Scripts/generators/cmake_tables.py — do not edit.
@@ -444,12 +444,12 @@ def generate_module_layers(module: str, output_path: Path) -> None:
 # 쓰는 곳: {module} 의 CMakeLists — 층마다 부분을 짓는다.
 #   {table._var_prefix}_<N>_SOURCES : 그 층의 .cpp · .c(절대 경로)
 # =============================================================================="""
-    line_list = [header, "", f'set({table._var_prefix}_LIST "{";".join(str(layer) for layer in layer_list)}")']
-    for layer in layer_list:
-        line_list.append(f'set({table._var_prefix}_{layer}_SOURCES "{";".join(f"${{CMAKE_SOURCE_DIR}}/{path}" for path in source_map.get(layer, []))}")')
-    line_list.append("")
-    file_count = sum(len(v) for v in source_map.values())
-    write_generated_file(output_path, "\n".join(line_list), tag=f"{module}Layers", summary=f"{file_count} sources · {len(layer_list)} layers")
+    list_line = [header, "", f'set({table._var_prefix}_LIST "{";".join(str(layer) for layer in list_layer)}")']
+    for layer in list_layer:
+        list_line.append(f'set({table._var_prefix}_{layer}_SOURCES "{";".join(f"${{CMAKE_SOURCE_DIR}}/{path}" for path in map_source.get(layer, []))}")')
+    list_line.append("")
+    file_count = sum(len(v) for v in map_source.values())
+    write_generated_file(output_path, "\n".join(list_line), tag=f"{module}Layers", summary=f"{file_count} sources · {len(list_layer)} layers")
 
 
 CORE_HEADER_SUFFIX = {".h", ".hpp", ".inl"}
@@ -459,27 +459,27 @@ def _collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[s
     """Core 층 표의 (표, 층 → .cpp(Source/Core 기준), 층 → 헤더(Source 기준)). 판정은 린트(`layers`)와 같은 함수(`find_core_layer`)다."""
     rule_file = get_layer_table_path("Core")
     data = read_layer_table("Core")
-    layer_map = read_core_layer_map(data)
+    map_layer = read_core_layer_map(data)
     source_dir = get_project_root() / "Source"
     root_dir = source_dir / MODULE_ROOT_FOLDER["Core"]
-    source_map: dict[int, list[str]] = {}
-    header_map: dict[int, list[str]] = {}
-    unknown_list: list[str] = []
+    map_source: dict[int, list[str]] = {}
+    map_header: dict[int, list[str]] = {}
+    list_unknown: list[str] = []
     for relative in list_relative_files_under(root_dir):
         suffix = _get_suffix(relative)
         is_source = suffix in COMPILED_SUFFIXES
         if not is_source and suffix not in CORE_HEADER_SUFFIX:
             continue
-        layer = find_core_layer(layer_map, relative, is_source)
+        layer = find_core_layer(map_layer, relative, is_source)
         if layer is None:
             if "/" in relative:
-                unknown_list.append(relative)
+                list_unknown.append(relative)
             continue   # 바로 아래 헤더(pch · CoreMinimal 진입 헤더)는 층이 없다
-        (source_map if is_source else header_map).setdefault(layer, []).append(relative if is_source else f"Core/{relative}")
-    if unknown_list:
-        raise GeneratorError(rule_file, f"층 표에 없는 Core 파일: {', '.join(sorted(unknown_list)[:20])} — [layer] 에 층을 정해 넣으세요")
-    require_no_stale_keys(layer_map, (root_dir,), rule_file.name)
-    return data, source_map, header_map
+        (map_source if is_source else map_header).setdefault(layer, []).append(relative if is_source else f"Core/{relative}")
+    if list_unknown:
+        raise GeneratorError(rule_file, f"층 표에 없는 Core 파일: {', '.join(sorted(list_unknown)[:20])} — [layer] 에 층을 정해 넣으세요")
+    require_no_stale_keys(map_layer, (root_dir,), rule_file.name)
+    return data, map_source, map_header
 
 
 def generate_core_layers(output_path: Path) -> None:
@@ -488,8 +488,8 @@ def generate_core_layers(output_path: Path) -> None:
     표에 없는 폴더의 파일이나 파일이 없는 표 줄이 있으면 멈춘다.
     """
     rule_file = get_layer_table_path("Core")
-    data, source_map, header_map = _collect_core_layers()
-    layer_list = sorted(set(source_map) | set(header_map))
+    data, map_source, map_header = _collect_core_layers()
+    list_layer = sorted(set(map_source) | set(map_header))
     header = f"""# ==============================================================================
 # AUTO-GENERATED by Scripts/generators/cmake_tables.py — do not edit.
 #
@@ -499,15 +499,15 @@ def generate_core_layers(output_path: Path) -> None:
 #   SW_CORE_LAYER_<N>_HEADERS : 그 층의 헤더(Source 기준 — include 줄과 같은 모양)
 #   SW_CORE_FOLDER_LAYER_<폴더> : [layer] 폴더의 층(링크 · 정의를 층으로 가르는 자리가 읽는다)
 # =============================================================================="""
-    line_list = [header, "", f'set(SW_CORE_LAYER_LIST "{";".join(str(layer) for layer in layer_list)}")']
-    for layer in layer_list:
-        line_list.append(f'set(SW_CORE_LAYER_{layer}_SOURCES "{";".join(sorted(source_map.get(layer, [])))}")')
-        line_list.append(f'set(SW_CORE_LAYER_{layer}_HEADERS "{";".join(sorted(header_map.get(layer, [])))}")')
+    list_line = [header, "", f'set(SW_CORE_LAYER_LIST "{";".join(str(layer) for layer in list_layer)}")']
+    for layer in list_layer:
+        list_line.append(f'set(SW_CORE_LAYER_{layer}_SOURCES "{";".join(sorted(map_source.get(layer, [])))}")')
+        list_line.append(f'set(SW_CORE_LAYER_{layer}_HEADERS "{";".join(sorted(map_header.get(layer, [])))}")')
     for key, layer in data["layer"].items():
-        line_list.append(f"set(SW_CORE_FOLDER_LAYER_{key} {layer})")
-    line_list.append("")
-    file_count = sum(len(v) for v in source_map.values()) + sum(len(v) for v in header_map.values())
-    write_generated_file(output_path, "\n".join(line_list), tag="CoreLayers", summary=f"{file_count} files · {len(layer_list)} layers")
+        list_line.append(f"set(SW_CORE_FOLDER_LAYER_{key} {layer})")
+    list_line.append("")
+    file_count = sum(len(v) for v in map_source.values()) + sum(len(v) for v in map_header.values())
+    write_generated_file(output_path, "\n".join(list_line), tag="CoreLayers", summary=f"{file_count} files · {len(list_layer)} layers")
 
 
 class ModuleLayersGenerator(CodeGenerator):
@@ -525,11 +525,11 @@ class ModuleLayersGenerator(CodeGenerator):
 class NetworkTestTableGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
         from network_sessions.process_session import read_items   # 세션 모듈을 모두 import 한다 — 이 파일의 다른 것을 쓰는 쪽(린트)이 그 값을 내지 않게
-        item_list = read_items()
-        if not item_list:
+        list_item = read_items()
+        if not list_item:
             raise GeneratorError("Scripts/network_sessions", "CTEST_ITEMS 항목이 하나도 없다 — Net 테스트가 0 개로 조용히 통과한다")
         lines = [make_generated_cmake_banner(__file__, "Scripts/network_sessions 의 CTEST_ITEMS").rstrip("\n"), "set(SW_NETWORK_TEST_ITEMS"]
-        lines += [f'\t"{"|".join((item.test_name, str(item.timeout_seconds), str(item.processes), ",".join(item.scenarios), ",".join(item.arguments)))}"' for item in item_list]
+        lines += [f'\t"{"|".join((item.test_name, str(item.timeout_seconds), str(item.processes), ",".join(item.scenarios), ",".join(item.arguments)))}"' for item in list_item]
         lines.append(")")
         write_generated_file(table_dir / "NetworkTestItems.cmake", "\n".join(lines) + "\n", tag="NetworkTestItems")
 
@@ -567,20 +567,20 @@ def _is_exportable(name: str, value: Any) -> bool:
 
 def generate_cmake_constants(output_file: Path) -> None:
     """공통 상수를 CMake `set(SW_...)` 구문으로 변환하여 지정된 파일에 저장합니다."""
-    line_list: list[str] = [CMAKE_CONSTANTS_HEADER]
+    list_line: list[str] = [CMAKE_CONSTANTS_HEADER]
 
-    exported_map: dict[str, str] = {}
+    map_exported: dict[str, str] = {}
     for name in sorted(vars(config_constants)):
         value = getattr(config_constants, name)
         if not _is_exportable(name, value):
             continue
 
         cmake_name = "SW_" + name
-        exported_map[cmake_name] = name
-        line_list.append(format_cmake_set(cmake_name, value))
+        map_exported[cmake_name] = name
+        list_line.append(format_cmake_set(cmake_name, value))
 
-    line_list.append("")
-    write_generated_file(output_file, "\n".join(line_list), tag=CMAKE_CONSTANTS_TAG, summary=f"{len(exported_map)} constants")
+    list_line.append("")
+    write_generated_file(output_file, "\n".join(list_line), tag=CMAKE_CONSTANTS_TAG, summary=f"{len(map_exported)} constants")
 
 
 class CMakeConstantsGenerator(CodeGenerator):
@@ -645,11 +645,11 @@ SUFFIXES = (".h", ".hpp", ".cpp", ".c")
 XML_CATALOG_ROOT_HEADER = "XMLCatalogRoots.gen.h"
 
 
-def make_tree_table_text(file_list: list[str]) -> str:
+def make_tree_table_text(list_file: list[str]) -> str:
     """폴더마다의 파일 · 하위 폴더와 뿌리마다의 파일 수. 수는 CMake 가 자기 글롭과 견줘 빠진 파일이 없는지 본다."""
     files: dict[str, list[str]] = {}
     folders: dict[str, set[str]] = {}
-    for relative in file_list:
+    for relative in list_file:
         folder = relative.rsplit("/", 1)[0]
         if folder in files:   # 이 폴더는 이미 부모들에 달았다 — 파일마다 뿌리까지 다시 오르지 않는다
             files[folder].append(relative)
@@ -667,28 +667,28 @@ def make_tree_table_text(file_list: list[str]) -> str:
     lines = [make_generated_cmake_banner(__file__, "Source/ · Test/ 의 파일 목록").rstrip("\n")]
     lines += [line("SW_TREE_FILES", folder, items) for folder, items in sorted(files.items())]
     lines += [line("SW_TREE_FOLDERS", folder, list(items)) for folder, items in sorted(folders.items())]
-    lines += [f'set_property(GLOBAL PROPERTY "SW_TREE_TABLE_COUNT:${{CMAKE_SOURCE_DIR}}/{root}" {sum(1 for item in file_list if item.startswith(f"{root}/"))})'
+    lines += [f'set_property(GLOBAL PROPERTY "SW_TREE_TABLE_COUNT:${{CMAKE_SOURCE_DIR}}/{root}" {sum(1 for item in list_file if item.startswith(f"{root}/"))})'
               for root in ROOTS]
     return "\n".join(lines) + "\n"
 
 
 def scan(root: Path, cache: dict[str, list],
-         entries: Callable[[Path], Iterable[os.DirEntry[str]]] = scan_file_entries_under) -> tuple[list[str], dict[str, list], dict[str, list[str]]]:
+         list_entries: Callable[[Path], Iterable[os.DirEntry[str]]] = scan_file_entries_under) -> tuple[list[str], dict[str, list], dict[str, list[str]]]:
     """
     (모든 파일, 새 캐시, 규칙 이름 → 맞는 파일). 시각 · 크기가 캐시와 같은 파일은 읽지 않는다.
 
-    @p entries 는 폴더 아래 파일 항목을 내는 함수다. 기본은 지금 디스크를 읽고, configure 생성기는 같은 프로세스의 층 표 생성기와 훑기를 나눠 쓰는
+    @p list_entries 는 폴더 아래 파일 항목을 내는 함수다. 기본은 지금 디스크를 읽고, configure 생성기는 같은 프로세스의 층 표 생성기와 훑기를 나눠 쓰는
     `list_file_entries_under` 를 준다.
     """
     compiled = {name: re.compile(pattern, re.M) for name, pattern in RULES.items()}
-    file_list: list[str] = []
+    list_file: list[str] = []
     updated: dict[str, list] = {}
     matches: dict[str, list[str]] = {name: [] for name in RULES}
     for folder in ROOTS:
         prefix_length = len(str(root / folder)) - len(folder)   # 저장소 기준 경로는 뿌리 폴더 이름부터다
-        item_list = [(entry.path[prefix_length:].replace(os.sep, "/"), entry) for entry in entries(root / folder)]
-        for relative, file_entry in sorted(item_list, key=lambda item: item[0]):
-            file_list.append(relative)
+        list_item = [(entry.path[prefix_length:].replace(os.sep, "/"), entry) for entry in list_entries(root / folder)]
+        for relative, file_entry in sorted(list_item, key=lambda item: item[0]):
+            list_file.append(relative)
             if not relative.endswith(SUFFIXES):
                 continue
             status = file_entry.stat()
@@ -700,7 +700,7 @@ def scan(root: Path, cache: dict[str, list],
             updated[relative] = entry
             for name in entry[2]:
                 matches[name].append(relative)
-    return file_list, updated, matches
+    return list_file, updated, matches
 
 
 def make_table_text(matches: Mapping[str, list[str]]) -> str:
@@ -708,37 +708,37 @@ def make_table_text(matches: Mapping[str, list[str]]) -> str:
     scanned_regex = f'^//({"|".join(ROOTS)})/.*\\.({"|".join(suffix[1:] for suffix in SUFFIXES)})$'
     lines = [make_generated_cmake_banner(__file__,"Source/ · Test/ 의 줄 판정").rstrip("\n"),
              f"set_property(GLOBAL PROPERTY SW_LINE_SCAN_PATH_REGEX [==[{scanned_regex}]==])"]
-    lines += [f'set_property(GLOBAL PROPERTY "SW_LINE_MATCHES:{name}" "{";".join(f"//{relative}" for relative in path_list)}")' for name, path_list in matches.items()]
+    lines += [f'set_property(GLOBAL PROPERTY "SW_LINE_MATCHES:{name}" "{";".join(f"//{relative}" for relative in list_path)}")' for name, list_path in matches.items()]
     return "\n".join(lines) + "\n"
 
 
-def collect_xml_catalog_roots(root: Path, path_list: Iterable[str]) -> list[str]:
+def collect_xml_catalog_roots(root: Path, list_path: Iterable[str]) -> list[str]:
     """
-    저장소 기준 파일 @p path_list(선언 줄이 있는 것) 가운데 `Source/` 의 것이 선언한 `XMLCatalog` 루트 이름(이름 순, 겹침 없음). 테스트의 카탈로그는 팩에 없다.
+    저장소 기준 파일 @p list_path(선언 줄이 있는 것) 가운데 `Source/` 의 것이 선언한 `XMLCatalog` 루트 이름(이름 순, 겹침 없음). 테스트의 카탈로그는 팩에 없다.
 
     선언 줄에서 이름을 읽지 못하면 멈춘다 — 조용히 빼면 그 카탈로그만 팩에 글로 담기고 첫 읽기(`XMLCatalog.RootNotCooked`)에서야 드러난다.
     """
     set_root: set[str] = set()
-    for relative in path_list:
+    for relative in list_path:
         if not relative.startswith("Source/"):
             continue
-        name_list = read_xml_catalog_roots((root / relative).read_text(encoding="utf-8", errors="replace"))
-        if name_list is None:
+        list_name = read_xml_catalog_roots((root / relative).read_text(encoding="utf-8", errors="replace"))
+        if list_name is None:
             raise GeneratorError(root / relative, 'kXMLRootName 선언에서 루트 이름을 읽지 못했다 — `static constexpr const utf8* kXMLRootName = "<이름>";` 한 줄로 적는다')
-        set_root.update(name_list)
+        set_root.update(list_name)
     return sorted(set_root)
 
 
-def make_xml_catalog_root_header_text(root_list: list[str]) -> str:
+def make_xml_catalog_root_header_text(list_root: list[str]) -> str:
     """루트마다 한 줄, 끝은 nullptr(빈 표도 배열이 서도록) — 읽는 쪽은 `DataCatalogReferenceRules` 의 생성자다."""
-    rows = "".join(f'        "{name}",\n' for name in root_list)
+    rows = "".join(f'        "{name}",\n' for name in list_root)
     return make_generated_header(__file__, "Source/ 의 `static constexpr const utf8* kXMLRootName = \"…\";` 선언(project_constants.py 의 XML_CATALOG_ROOT_LINE_PATTERN)", f"""
 #include "Core/Base/TypeAliases.h"
 
 namespace sw::config
 {{
     /** @brief `XMLCatalog` 프레임의 루트 원소 이름입니다(이름 순, 끝은 nullptr). 팩 쿠커가 이 루트의 글을 이진 쿠킹본으로 담는다. */
-    inline constexpr const utf8* kXMLCatalogRoots[] = {{
+    inline constexpr const utf8* kArrXMLCatalogRoot[] = {{
 {rows}        nullptr
     }};
 }} // namespace sw::config
@@ -753,12 +753,12 @@ def _generate_source_tables(header_dir: Path, table_dir: Path, root: Path) -> No
         data = json.loads(cache_path.read_text(encoding="utf-8"))
         cache = data["files"] if data["signature"] == signature else {}
     with skip_read_record():
-        file_list, updated, matches = scan(root, cache, list_file_entries_under)
-    write_generated_file(table_dir / "SourceTreeIndex.cmake", make_tree_table_text(file_list), tag="SourceTreeIndex")
+        list_file, updated, matches = scan(root, cache, list_file_entries_under)
+    write_generated_file(table_dir / "SourceTreeIndex.cmake", make_tree_table_text(list_file), tag="SourceTreeIndex")
     write_generated_file(table_dir / "SourceLineMatches.cmake", make_table_text(matches), tag="SourceLineMatches")
     with skip_read_record():   # 카탈로그 헤더는 정의(`*Def`)를 고칠 때마다 바뀐다 — configure 의존으로 올리면 그때마다 configure 가 다시 돈다
-        root_list = collect_xml_catalog_roots(root, matches[XML_CATALOG_ROOT_RULE])
-    write_generated_file(header_dir / XML_CATALOG_ROOT_HEADER, make_xml_catalog_root_header_text(root_list), tag="XMLCatalogRoots", summary=f"{len(root_list)} roots")
+        list_root = collect_xml_catalog_roots(root, matches[XML_CATALOG_ROOT_RULE])
+    write_generated_file(header_dir / XML_CATALOG_ROOT_HEADER, make_xml_catalog_root_header_text(list_root), tag="XMLCatalogRoots", summary=f"{len(list_root)} roots")
     if updated != cache:
         write_generated_file(cache_path, json.dumps({"signature": signature, "files": updated}), tag="SourceLineMatches", quiet=True)
 

@@ -134,20 +134,20 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
-            for ( DispatchIncident& incident : _incidents )
+            for ( DispatchIncident& incident : _listIncident )
             {
-                for ( const DispatchResponder& responder : incident._responders )
+                for ( const DispatchResponder& responder : incident._listResponder )
                 {
                     pManager->destroyGameObject( responder._unit );
                 }
-                for ( const DispatchBlock& block : incident._blocks )
+                for ( const DispatchBlock& block : incident._listBlock )
                 {
                     pManager->destroyGameObject( block._car );
                 }
             }
-            pManager->destroyGameObjects( _leavingList );
+            pManager->destroyGameObjects( _listLeaving );
         }
-        _incidents.clear();
+        _listIncident.clear();
         Component::onEndPlay();
     }
 
@@ -178,7 +178,7 @@ namespace sw
         if ( pManager == nullptr || canDispatch( *pManager ) == false )
             return;
         const hashed_string& lawService = _pCatalog->getParams()._lawService;
-        DispatchIncident*    pIncident  = VectorUtil::findBy<&DispatchIncident::_bHeld>( _incidents, true );
+        DispatchIncident*    pIncident  = VectorUtil::findBy<&DispatchIncident::_bHeld>( _listIncident, true );
         if ( pPursuit == nullptr || lawService.empty() )
         {
             if ( pIncident != nullptr && pIncident->withdraw() )
@@ -203,9 +203,9 @@ namespace sw
         if ( pManager == nullptr )
             return 0;
         int32 count = 0;
-        for ( const DispatchIncident& incident : _incidents )
+        for ( const DispatchIncident& incident : _listIncident )
         {
-            for ( const DispatchBlock& block : incident._blocks )
+            for ( const DispatchBlock& block : incident._listBlock )
             {
                 if ( pManager->resolveGameObject( block._car ) != nullptr )
                     ++count;
@@ -230,9 +230,9 @@ namespace sw
         incident._serviceID = serviceID;
         incident._position  = manager.getWorldOrigin().toAbsolute( position );
         incident._severity  = severity;
-        _incidents.push_back( incident );
+        _listIncident.push_back( incident );
         speak( serviceID, DispatchRadioEvent::Called );
-        return &_incidents.back();
+        return &_listIncident.back();
     }
 
     void DispatchComponent::update( GameObjectManager& manager, float32 deltaSeconds )
@@ -242,12 +242,12 @@ namespace sw
         _radio.advance( GameSeconds{ deltaSeconds } );
         _onSceneCount        = 0;
         const bool bInterval = _untilInterval.updateRepeat( GameSeconds{ deltaSeconds }, _pCatalog->getParams()._interval, true );
-        for ( DispatchIncident& incident : _incidents )
+        for ( DispatchIncident& incident : _listIncident )
         {
             updateIncident( manager, incident, deltaSeconds, bInterval );
         }
-        (void)VectorUtil::removeIf( _incidents, []( const DispatchIncident& incident )
-        { return incident._phase == DispatchPhase::Returning && incident._responders.empty(); } );
+        (void)VectorUtil::removeIf( _listIncident, []( const DispatchIncident& incident )
+        { return incident._phase == DispatchPhase::Returning && incident._listResponder.empty(); } );
         if ( bInterval )
             removeLeaving( manager );
     }
@@ -263,12 +263,12 @@ namespace sw
         const DispatchServiceDef* const pService = _pCatalog->find( inoutIncident._serviceID );
         if ( pService == nullptr )
             return; // 접수가 이미 걸렀다
-        const size_t lostCount = VectorUtil::removeIf( inoutIncident._responders, [this, &manager]( const DispatchResponder& responder )
+        const size_t lostCount = VectorUtil::removeIf( inoutIncident._listResponder, [this, &manager]( const DispatchResponder& responder )
         {
             const GameObject* pUnit = manager.resolveGameObject( responder._unit );
             if ( pUnit != nullptr && Internal::isFallen( *pUnit ) == false )
                 return false;
-            _leavingList.push_back( responder._unit ); // 쓰러진 몸은 그 자리에 남는다
+            _listLeaving.push_back( responder._unit ); // 쓰러진 몸은 그 자리에 남는다
             return true;
         } );
         if ( lostCount > 0 )
@@ -276,7 +276,7 @@ namespace sw
         const float3 target       = manager.getWorldOrigin().toLocal( inoutIncident._position );
         int32        activeCount  = 0;
         int32        arrivedCount = 0;
-        for ( const DispatchResponder& responder : inoutIncident._responders )
+        for ( const DispatchResponder& responder : inoutIncident._listResponder )
         {
             const ActionResult result = Internal::walkTo( manager, responder._unit, target, pService->_arriveDistance );
             if ( result != ActionResult::Failed )
@@ -305,29 +305,29 @@ namespace sw
     {
         using Internal                           = DispatchComponentInternal;
         const DispatchServiceDef* const pService = _pCatalog->find( inoutIncident._serviceID );
-        vector<DispatchResponder>       walkingList;
-        for ( const DispatchResponder& responder : inoutIncident._responders )
+        vector<DispatchResponder>       listWalking;
+        for ( const DispatchResponder& responder : inoutIncident._listResponder )
         {
             const float3       home   = manager.getWorldOrigin().toLocal( responder._home );
             const ActionResult result = pService != nullptr ? Internal::walkTo( manager, responder._unit, home, pService->_arriveDistance ) : ActionResult::Failed;
             if ( result == ActionResult::Running )
-                walkingList.push_back( responder );
+                listWalking.push_back( responder );
             else
-                _leavingList.push_back( responder._unit );
+                _listLeaving.push_back( responder._unit );
         }
-        inoutIncident._responders = std::move( walkingList );
+        inoutIncident._listResponder = std::move( listWalking );
     }
 
     void DispatchComponent::sendCrew( GameObjectManager& manager, DispatchIncident& inoutIncident )
     {
         if ( inoutIncident.takeRosterChange() == false )
             return;
-        const vector<const DispatchUnitDef*> units = _pCatalog->collectUnits( inoutIncident._serviceID, inoutIncident._severity, inoutIncident._crew, false );
-        for ( size_t index = 0; index < units.size(); ++index )
+        const vector<const DispatchUnitDef*> listUnit = _pCatalog->collectUnits( inoutIncident._serviceID, inoutIncident._severity, inoutIncident._crew, false );
+        for ( size_t index = 0; index < listUnit.size(); ++index )
         {
             const int32 rosterIndex = static_cast<int32>( index );
-            if ( VectorUtil::containsBy<&DispatchResponder::_rosterIndex>( inoutIncident._responders, rosterIndex ) == false )
-                spawnResponder( manager, inoutIncident, *units[index], rosterIndex );
+            if ( VectorUtil::containsBy<&DispatchResponder::_rosterIndex>( inoutIncident._listResponder, rosterIndex ) == false )
+                spawnResponder( manager, inoutIncident, *listUnit[index], rosterIndex );
         }
     }
 
@@ -355,7 +355,7 @@ namespace sw
         responder._unit        = pUnit->getHandle();
         responder._home        = manager.getWorldOrigin().toAbsolute( start );
         responder._rosterIndex = rosterIndex;
-        inoutIncident._responders.push_back( responder );
+        inoutIncident._listResponder.push_back( responder );
     }
 
     void DispatchComponent::updateBlocks( GameObjectManager& manager, DispatchIncident& inoutIncident, const DispatchServiceDef& service )
@@ -363,14 +363,14 @@ namespace sw
         using Internal                             = DispatchComponentInternal;
         const DispatchCatalogRootParams& params    = _pCatalog->getParams();
         const float3                     target    = manager.getWorldOrigin().toLocal( inoutIncident._position );
-        const size_t                     lostCount = VectorUtil::removeIf( inoutIncident._blocks, [&manager, &inoutIncident]( const DispatchBlock& block )
+        const size_t                     lostCount = VectorUtil::removeIf( inoutIncident._listBlock, [&manager, &inoutIncident]( const DispatchBlock& block )
         {
             const bool bRefill = inoutIncident._bHeld && block._bRefused == false; // 붙들지 않은 신고는 잃은 차를 다시 세우지 않는다
             return bRefill && manager.resolveGameObject( block._car ) == nullptr;
         } );
         if ( lostCount > 0 )
             inoutIncident.reportLoss( service );
-        (void)VectorUtil::removeIf( inoutIncident._blocks, [&]( const DispatchBlock& block )
+        (void)VectorUtil::removeIf( inoutIncident._listBlock, [&]( const DispatchBlock& block )
         {
             const GameObject* pCar = manager.resolveGameObject( block._car );
             if ( pCar == nullptr || Internal::isLeftBehind( params, *pCar, target ) == false )
@@ -379,19 +379,19 @@ namespace sw
             return true;
         } );
 
-        const vector<const DispatchUnitDef*> units = _pCatalog->collectUnits( inoutIncident._serviceID, inoutIncident._severity, 0, true );
+        const vector<const DispatchUnitDef*> listUnit = _pCatalog->collectUnits( inoutIncident._serviceID, inoutIncident._severity, 0, true );
         DispatchBlock                        block;
-        while ( VectorUtil::containsBy<&DispatchBlock::_rosterIndex>( inoutIncident._blocks, block._rosterIndex ) )
+        while ( VectorUtil::containsBy<&DispatchBlock::_rosterIndex>( inoutIncident._listBlock, block._rosterIndex ) )
         {
             ++block._rosterIndex;
         }
         const size_t index = static_cast<size_t>( block._rosterIndex );
-        if ( index >= units.size() || inoutIncident._refill.isActive() )
+        if ( index >= listUnit.size() || inoutIncident._refill.isActive() )
             return;
         optional<TrafficLaneSpot> found;
         for ( const GameObject* pRoad : TrafficLaneSpot::collectLanes( manager, target, params._blockRadius ) )
         {
-            if ( VectorUtil::containsBy<&DispatchBlock::_road>( inoutIncident._blocks, pRoad->getHandle() ) )
+            if ( VectorUtil::containsBy<&DispatchBlock::_road>( inoutIncident._listBlock, pRoad->getHandle() ) )
                 continue;
             found       = Internal::findBlockSpot( manager, params, *pRoad, target );
             block._road = pRoad->getHandle();
@@ -400,19 +400,19 @@ namespace sw
         }
         if ( found.has_value() == false )
             return;
-        GameObject*              pBlock = PrefabCache::spawnInScene( manager, units[index]->_prefab.path(), SpawnLifetime::Derived, nullptr );
+        GameObject*              pBlock = PrefabCache::spawnInScene( manager, listUnit[index]->_prefab.path(), SpawnLifetime::Derived, nullptr );
         TrafficVehicleComponent* pCar   = pBlock != nullptr ? pBlock->getComponent<TrafficVehicleComponent>() : nullptr;
         if ( pCar != nullptr && pCar->placeOnLane( *found, DeterministicRandom32::kDefaultSeed ) )
         {
             pCar->setStopped( true );
             block._car = pBlock->getHandle();
-            inoutIncident._blocks.push_back( block );
+            inoutIncident._listBlock.push_back( block );
             speak( inoutIncident._serviceID, DispatchRadioEvent::Blocked );
             return;
         }
         block._road     = GameObjectHandle{};
         block._bRefused = true;
-        inoutIncident._blocks.push_back( block );
+        inoutIncident._listBlock.push_back( block );
         if ( pBlock == nullptr )
             return; // 못 세운 까닭은 프리팹 캐시가 남긴다
         SW_LOG_ERROR_ONCE_ID( "Dispatch.BlockPrefabUnusable", "봉쇄 프리팹 '%#' 에 장면 루트나 TrafficVehicleComponent 가 없다 - 세우지 않는다", pBlock->getName().c_str() );
@@ -421,11 +421,11 @@ namespace sw
 
     void DispatchComponent::startReturn( GameObjectManager& manager, DispatchIncident& inoutIncident )
     {
-        for ( const DispatchBlock& block : inoutIncident._blocks )
+        for ( const DispatchBlock& block : inoutIncident._listBlock )
         {
             releaseBlock( manager, block );
         }
-        inoutIncident._blocks.clear();
+        inoutIncident._listBlock.clear();
         speak( inoutIncident._serviceID, DispatchRadioEvent::Cleared );
     }
 
@@ -436,23 +436,23 @@ namespace sw
         if ( pCar == nullptr )
             return; // 세우지 않은 자리이거나 게임이 지웠다
         pCar->setStopped( false );
-        _leavingList.push_back( block._car );
+        _listLeaving.push_back( block._car );
     }
 
     void DispatchComponent::removeLeaving( GameObjectManager& manager )
     {
-        if ( _leavingList.empty() )
+        if ( _listLeaving.empty() )
             return;
-        const vector<PopulationViewer> viewers = PopulationViewer::collect( manager );
-        if ( viewers.empty() )
+        const vector<PopulationViewer> listViewer = PopulationViewer::collect( manager );
+        if ( listViewer.empty() )
             return;
         const DispatchCatalogRootParams& params = _pCatalog->getParams();
         const PopulationSight            sight{ params._viewHalfAngle, params._removeDistance, params._eyeHeight };
-        (void)VectorUtil::removeIf( _leavingList, [&]( GameObjectHandle handle )
+        (void)VectorUtil::removeIf( _listLeaving, [&]( GameObjectHandle handle )
         {
             const GameObject*     pObject = manager.resolveGameObject( handle );
             const SceneComponent* pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-            if ( pRoot != nullptr && PopulationViewer::isSeen( manager, sight, viewers, pRoot->getWorldPosition(), handle.objectID() ) )
+            if ( pRoot != nullptr && PopulationViewer::isSeen( manager, sight, listViewer, pRoot->getWorldPosition(), handle.objectID() ) )
                 return false;
             manager.destroyGameObject( handle );
             return true;

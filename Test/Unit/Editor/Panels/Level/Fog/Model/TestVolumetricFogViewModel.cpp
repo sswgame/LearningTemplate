@@ -14,9 +14,9 @@ using namespace sw::editor;
 // 모든 상태가 문장을 갖고(빈 줄로 알리지 않는다), 켜려다 못 켠 상태만 문제로 보이며, 진단 보기는 볼륨이 돌 때만 쓴다.
 SW_TEST_CASE( VolumetricFogViewModelTest, EveryStateExplainsItself )
 {
-    const FogVolumeState states[] = { FogVolumeState::NoFog, FogVolumeState::Disabled, FogVolumeState::Underwater, FogVolumeState::NoDevice,
+    const FogVolumeState arrState[] = { FogVolumeState::NoFog, FogVolumeState::Disabled, FogVolumeState::Underwater, FogVolumeState::NoDevice,
                                         FogVolumeState::MissingPipeline, FogVolumeState::BufferFailed, FogVolumeState::Active };
-    for ( const FogVolumeState state : states )
+    for ( const FogVolumeState state : arrState )
     {
         const utf8* pText = LocalizedText::findEnum( state ); // 문장은 `FogVolumeState` 의 DisplayName 이다
         SW_EXPECT_TRUE( pText != nullptr && pText[0] != '\0' );

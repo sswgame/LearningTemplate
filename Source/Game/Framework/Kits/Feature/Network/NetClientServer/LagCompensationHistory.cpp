@@ -11,19 +11,19 @@
 namespace sw
 {
     LagCompensationHistory::LagCompensationHistory( int32 capacity )
-        : _frames{}
+        : _listFrame{}
     {
-        _frames.initialize( MathUtil::max( 2, capacity ) );
+        _listFrame.initialize( MathUtil::max( 2, capacity ) );
     }
 
-    void LagCompensationHistory::record( uint32 tick, const vector<LagRecord>& records )
+    void LagCompensationHistory::record( uint32 tick, const vector<LagRecord>& listRecord )
     {
-        _frames.claim( tick ) = records;
+        _listFrame.claim( tick ) = listRecord;
     }
 
-    const LagRecord* LagCompensationHistory::findRecord( const vector<LagRecord>& records, uint32 netObjectID )
+    const LagRecord* LagCompensationHistory::findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID )
     {
-        return VectorUtil::findBy<&LagRecord::_netObjectID>( records, netObjectID );
+        return VectorUtil::findBy<&LagRecord::_netObjectID>( listRecord, netObjectID );
     }
 
     bool LagRecord::mayIntersect( const Ray& ray, float32 maxDistance ) const
@@ -31,7 +31,7 @@ namespace sw
         constexpr float32 kBodyMargin = 0.5f; // 바디 중심에서 셰이프 끝까지(머리 · 몸통 · 팔다리가 이 안이다)
         float3            center      = _position + float3{ 0.0f, _height * 0.5f, 0.0f };
         float32           radius      = MathUtil::max( _radius, _height * 0.5f );
-        for ( const RigidTransform& body : _bodies )
+        for ( const RigidTransform& body : _listBody )
         {
             radius = MathUtil::max( radius, float3::getDistance( body._position, center ) + kBodyMargin );
         }
@@ -41,16 +41,16 @@ namespace sw
 
     optional<LagCompensationHistory::FramePair> LagCompensationHistory::findFrames( float64 tick ) const
     {
-        if ( _frames.hasNewest() == false )
+        if ( _listFrame.hasNewest() == false )
             return nullopt;
-        const uint32 newestTick = _frames.getNewest();
-        const uint32 oldestTick = _frames.computeOldest();
+        const uint32 newestTick = _listFrame.getNewest();
+        const uint32 oldestTick = _listFrame.computeOldest();
         FramePair    frames;
         frames._tick     = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
         frames._lowTick  = static_cast<uint32>( frames._tick ); // 기억 범위(uint32 틱)로 잘랐다
         frames._highTick = MathUtil::min( newestTick, frames._lowTick + 1u );
-        frames._pLow     = _frames.find( frames._lowTick );
-        frames._pHigh    = _frames.find( frames._highTick );
+        frames._pLow     = _listFrame.find( frames._lowTick );
+        frames._pHigh    = _listFrame.find( frames._highTick );
         return frames;
     }
 
@@ -79,26 +79,26 @@ namespace sw
         outRecord              = *pLowRecord;
         outRecord._frameNumber = ratio.choose( pLowRecord->_frameNumber, pHighRecord->_frameNumber );
         outRecord._position    = ratio.interpolate( pLowRecord->_position, pHighRecord->_position );
-        if ( pLowRecord->_bodies.size() != pHighRecord->_bodies.size() )
+        if ( pLowRecord->_listBody.size() != pHighRecord->_listBody.size() )
         {
-            outRecord._bodies = ratio.choose( pLowRecord->_bodies, pHighRecord->_bodies ); // 바디가 다시 만들어졌다 — 이을 짝이 없다
+            outRecord._listBody = ratio.choose( pLowRecord->_listBody, pHighRecord->_listBody ); // 바디가 다시 만들어졌다 — 이을 짝이 없다
             return true;
         }
-        for ( size_t bodyIndex = 0; bodyIndex < outRecord._bodies.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < outRecord._listBody.size(); ++bodyIndex )
         {
-            outRecord._bodies[bodyIndex]._position = ratio.interpolate( pLowRecord->_bodies[bodyIndex]._position, pHighRecord->_bodies[bodyIndex]._position );
-            outRecord._bodies[bodyIndex]._rotation = ratio.interpolate( pLowRecord->_bodies[bodyIndex]._rotation, pHighRecord->_bodies[bodyIndex]._rotation );
+            outRecord._listBody[bodyIndex]._position = ratio.interpolate( pLowRecord->_listBody[bodyIndex]._position, pHighRecord->_listBody[bodyIndex]._position );
+            outRecord._listBody[bodyIndex]._rotation = ratio.interpolate( pLowRecord->_listBody[bodyIndex]._rotation, pHighRecord->_listBody[bodyIndex]._rotation );
         }
         return true;
     }
 
-    void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outRecords ) const
+    void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const
     {
-        const vector<LagRecord>*  pNewest = _frames.hasNewest() ? _frames.find( _frames.getNewest() ) : nullptr;
+        const vector<LagRecord>*  pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
         const optional<FramePair> found   = pNewest != nullptr ? findFrames( tick ) : nullopt;
         if ( found.has_value() == false )
         {
-            outRecords.clear();
+            outListRecord.clear();
             return;
         }
         const FramePair& frames = *found;
@@ -113,12 +113,12 @@ namespace sw
                 continue;
             const LagRecord* pLowRecord  = findRecordFrom( frames._pLow, lowCursor, current._netObjectID );
             const LagRecord* pHighRecord = findRecordFrom( frames._pHigh, highCursor, current._netObjectID );
-            if ( outRecords.size() <= writtenCount )
-                outRecords.emplace_back();
-            if ( tryInterpolate( frames, pLowRecord, pHighRecord, outRecords[writtenCount] ) )
+            if ( outListRecord.size() <= writtenCount )
+                outListRecord.emplace_back();
+            if ( tryInterpolate( frames, pLowRecord, pHighRecord, outListRecord[writtenCount] ) )
                 ++writtenCount;
         }
-        outRecords.resize( writtenCount );
+        outListRecord.resize( writtenCount );
     }
 
     const LagRecord* LagCompensationHistory::findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID )
@@ -145,15 +145,15 @@ namespace sw
         return true;
     }
 
-    void LagCompensationHistory::collectTouched( const vector<LagRecord>& records, const float3& start, const float3& end, float32 radius, vector<uint32>& outNetObjectIDs )
+    void LagCompensationHistory::collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID )
     {
-        for ( const LagRecord& past : records )
+        for ( const LagRecord& past : listRecord )
         {
             const float3  bottom     = past._height > 0.0f ? past._position + float3{ 0.0f, past._radius, 0.0f } : past._position;
             const float32 axisLength = MathUtil::max( 0.0f, past._height - past._radius * 2.0f );
             const float32 reach      = past._radius + radius;
             if ( float3::getDistanceSquaredBetweenSegments( start, end, bottom, bottom + float3{ 0.0f, axisLength, 0.0f } ) <= reach * reach )
-                outNetObjectIDs.push_back( past._netObjectID );
+                outListNetObjectID.push_back( past._netObjectID );
         }
     }
 } // namespace sw

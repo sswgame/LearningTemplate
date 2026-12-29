@@ -48,7 +48,7 @@ namespace sw
     LightProbeBakeJob::LightProbeBakeJob()
         : _input{}
         , _grid{}
-        , _directions{}
+        , _listDirection{}
         , _weight{ 0.0f }
         , _nextProbeIndex{ 0 }
         , _bBegun{ SW_FALSE }
@@ -70,7 +70,7 @@ namespace sw
         // 표본 수는 베이크만 읽는 칸이라 볼륨에 getter 를 두지 않고 PROPERTY 를 읽는다.
         outInput._sampleCount  = LightProbeVolumeComponent::StaticType()->requireCodeProperty( hashed_string( "_bakeSampleCount" ) ).getValue<uint32>( &volume );
         outInput._bounceAlbedo = volume.getBounceAlbedo();
-        GPULightBuffer::collectSceneLights( &scene, outInput._lights );
+        GPULightBuffer::collectSceneLights( &scene, outInput._listLight );
         return {};
     }
 
@@ -83,15 +83,15 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "light probe bake needs a physics scene, at least one sample and at least one probe" } );
         _input = input;
         // 방향은 한 번만 만든다 — 모든 프로브가 같은 수열을 쓴다.
-        _directions.reserve( input._sampleCount );
+        _listDirection.reserve( input._sampleCount );
         DeterministicRandom32 random{ Internal::kSeed };
         for ( uint32 sampleIndex = 0; sampleIndex < input._sampleCount; ++sampleIndex )
         {
-            _directions.push_back( SH9Color::makeUniformSphereDirection( random ) );
+            _listDirection.push_back( SH9Color::makeUniformSphereDirection( random ) );
         }
         _weight       = MathUtil::kSphereSolidAngle / static_cast<float32>( input._sampleCount );
         _grid._layout = layout;
-        _grid._probes.assign( layout.getProbeCount(), SH9Color{} );
+        _grid._listProbe.assign( layout.getProbeCount(), SH9Color{} );
         _nextProbeIndex = 0;
         _bBegun         = SW_TRUE;
         return {};
@@ -108,8 +108,8 @@ namespace sw
         for ( ; _nextProbeIndex < endIndex; ++_nextProbeIndex )
         {
             const float3 probePosition = _grid._layout.computeProbePosition( _nextProbeIndex );
-            SH9Color&    probe         = _grid._probes[_nextProbeIndex];
-            for ( const float3& direction : _directions )
+            SH9Color&    probe         = _grid._listProbe[_nextProbeIndex];
+            for ( const float3& direction : _listDirection )
             {
                 PhysicsCastHit3D hit;
                 float3           radiance{ 0.0f, 0.0f, 0.0f };
@@ -143,7 +143,7 @@ namespace sw
     {
         using Internal = LightProbeBakeInputInternal;
         float3 result{ 0.0f, 0.0f, 0.0f };
-        for ( const GPULight& light : input._lights )
+        for ( const GPULight& light : input._listLight )
         {
             float3  toLight{};
             float32 attenuation = 0.0f;

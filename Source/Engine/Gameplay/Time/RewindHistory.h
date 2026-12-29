@@ -38,7 +38,7 @@ namespace sw
         /** @brief 최신에서 거슬러 갈 수 있는 시간입니다. */
         Duration getLength() const { return _length; }
         /** @brief 기록한 프레임 수입니다. */
-        size_t getFrameCount() const { return _bHasNewest == SW_TRUE ? _olderList.size() + 1 : 0; }
+        size_t getFrameCount() const { return _bHasNewest == SW_TRUE ? _listOlder.size() + 1 : 0; }
         /** @brief 기록이 드는 바이트 수입니다. */
         size_t getByteCount() const { return _newest.size() + _olderByteCount; }
         /** @brief 모두 버립니다. */
@@ -59,7 +59,7 @@ namespace sw
         void trim();
 
     private:
-        deque<DeltaFrame> _olderList;
+        deque<DeltaFrame> _listOlder;
         vector<uint8>     _newest;
         size_t            _olderByteCount{ 0 };
         size_t            _maxByteCount{ 0 };

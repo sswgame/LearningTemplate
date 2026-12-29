@@ -122,11 +122,11 @@ namespace sw
 
         const hashed_string&   getActivePresetID() const { return getActivePreset()._id; }
         const CameraPresetDef& getActivePreset() const;
-        bool                   hasActivePreset() const { return _layers.empty() == false && _layers.back()._bFrozen == SW_FALSE; }
+        bool                   hasActivePreset() const { return _listLayer.empty() == false && _listLayer.back()._bFrozen == SW_FALSE; }
         /** @brief 아래 층으로부터 섞이는 중인 층이 있으면 true 입니다. */
-        bool isBlending() const { return _layers.size() > 1; }
+        bool isBlending() const { return _listLayer.size() > 1; }
         /** @brief 블렌드 스택의 층 수입니다. 섞는 중이 아니면 1 이고, 켠 프리셋이 없으면 0 입니다. */
-        uint32 getLayerCount() const { return static_cast<uint32>( _layers.size() ); }
+        uint32 getLayerCount() const { return static_cast<uint32>( _listLayer.size() ); }
         /** @brief 맨 위 층(지금 프리셋)의 블렌드 가중치입니다. 0 이 아래 층들이고 1 이 지금 프리셋이며, 블렌드 중이 아니면 1 입니다. */
         float32           getBlendWeight() const;
         const CameraPose& getPose() const { return _outputPose; }
@@ -181,12 +181,12 @@ namespace sw
         static Layer makeFrozenLayer( const CameraPose& pose );
 
     private:
-        vector<Layer>                 _layers; ///< [0] 이 가장 아래(가장 오래된) 층, 끝이 지금 프리셋
+        vector<Layer>                 _listLayer; ///< [0] 이 가장 아래(가장 오래된) 층, 끝이 지금 프리셋
         CameraImpulseListener         _impulseListener;
         CameraFieldOfViewKickListener _fieldOfViewKickListener;
         PROPERTY( Transient )
-        vector<PostProcessOverlay>   _postProcessOverlays; ///< 섞인 포즈 위에 정한 순서로 섞는 후처리 덧칠(출처마다 하나)
-        CameraModeState              _emptyState;          ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
+        vector<PostProcessOverlay>   _listPostProcessOverlay; ///< 섞인 포즈 위에 정한 순서로 섞는 후처리 덧칠(출처마다 하나)
+        CameraModeState              _emptyState;             ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
         CameraPose                   _outputPose;
         CameraUserSettings           _userSettings;
         Duration                     _oneTakeBlend; ///< `setOneTakeBlend` — 컴포넌트가 데이터에서 넣으므로 저장하지 않는다

@@ -30,7 +30,7 @@ namespace sw
 
     SequenceReplicationServer::SequenceReplicationServer()
         : _livePlay{}
-        , _seenTriggers{}
+        , _listSeenTrigger{}
         , _stats{}
         , _writer{}
         , _pHost{ nullptr }
@@ -44,7 +44,7 @@ namespace sw
         _pHost    = pHost;
         _pManager = pManager;
         _livePlay.reset();
-        _seenTriggers.clear();
+        _listSeenTrigger.clear();
         _stats = SequenceReplicationStats{};
         _playIDAllocator.restore( 1 );
         if ( pManager == nullptr )
@@ -53,7 +53,7 @@ namespace sw
         // 시작 전에 튼 재생은 보내지 않는다 — 지금 발동 수가 기준이다.
         for ( SequenceTriggerComponent* pTrigger : pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {
-            _seenTriggers.push_back( SeenTrigger{ TComponentHandle<SequenceTriggerComponent>( pTrigger ), pTrigger->getActivationCount() } );
+            _listSeenTrigger.push_back( SeenTrigger{ TComponentHandle<SequenceTriggerComponent>( pTrigger ), pTrigger->getActivationCount() } );
         }
     }
 
@@ -196,15 +196,15 @@ namespace sw
         for ( SequenceTriggerComponent* pTrigger : _pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {
             const TComponentHandle<SequenceTriggerComponent> handle( pTrigger );
-            SeenTrigger*                                     pSeen = seenCursor < _seenTriggers.size() && _seenTriggers[seenCursor]._trigger == handle
-                                                                       ? &_seenTriggers[seenCursor]
-                                                                       : VectorUtil::findBy<&SeenTrigger::_trigger>( _seenTriggers, handle );
+            SeenTrigger*                                     pSeen = seenCursor < _listSeenTrigger.size() && _listSeenTrigger[seenCursor]._trigger == handle
+                                                                       ? &_listSeenTrigger[seenCursor]
+                                                                       : VectorUtil::findBy<&SeenTrigger::_trigger>( _listSeenTrigger, handle );
             if ( pSeen == nullptr )
             {
-                _seenTriggers.push_back( SeenTrigger{ handle, 0 } ); // 시작 뒤에 생긴 트리거(스트리밍 셀) — 0 부터 센다
-                pSeen = &_seenTriggers.back();
+                _listSeenTrigger.push_back( SeenTrigger{ handle, 0 } ); // 시작 뒤에 생긴 트리거(스트리밍 셀) — 0 부터 센다
+                pSeen = &_listSeenTrigger.back();
             }
-            seenCursor = static_cast<size_t>( pSeen - _seenTriggers.data() ) + 1;
+            seenCursor = static_cast<size_t>( pSeen - _listSeenTrigger.data() ) + 1;
             if ( pTrigger->getActivationCount() == pSeen->_activationCount )
                 continue;
             // 한 갱신 사이에 여러 플레이어가 들어올 수 있다 — 본 번호 뒤의 재생을 모두 보낸다(이미 거둔 재생은 끝난 것이라 보낼 것이 없다).
@@ -217,7 +217,7 @@ namespace sw
             }
         }
         // 사라진 트리거(셀이 내려감 · 파괴)의 기록은 지운다 — 다시 올라오면 0 부터 센다(트리거의 발동 수도 다시 0 이다).
-        VectorUtil::removeIf( _seenTriggers, [this]( const SeenTrigger& seen )
+        VectorUtil::removeIf( _listSeenTrigger, [this]( const SeenTrigger& seen )
         { return _pManager->resolveComponent( seen._trigger ) == nullptr; } );
     }
 } // namespace sw

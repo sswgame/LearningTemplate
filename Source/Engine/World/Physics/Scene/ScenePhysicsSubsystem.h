@@ -93,10 +93,10 @@ namespace sw
     /** @brief 연속 콜라이더 쓸기(`BoxCollider2DComponent::sweepPassedBodies`)의 임시 그릇 모음입니다. 씬 하나가 쥐고 콜라이더가 차례로 쓴다(쓰는 쪽이 지운다). */
     struct SweepScratch2D
     {
-        vector<PhysicsCastHit2D>  _hits;        ///< `shapeCastAll` 결과
-        vector<PhysicsBodyHandle> _atEndList;   ///< 도착 자리에서 겹친 바디
-        vector<SweptOverlap2D>    _sweptList;   ///< 이번 콜라이더가 모은 쓸린 겹침
-        vector<uint64>            _movedBodies; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
+        vector<PhysicsCastHit2D>  _listHit;       ///< `shapeCastAll` 결과
+        vector<PhysicsBodyHandle> _listAtEnd;     ///< 도착 자리에서 겹친 바디
+        vector<SweptOverlap2D>    _listSwept;     ///< 이번 콜라이더가 모은 쓸린 겹침
+        vector<uint64>            _listMovedBody; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
     };
 
     /** @brief 접촉 · 겹침의 시작과 끝 하나입니다(물리 접촉 디버거가 읽는 고정 용량 기록 — `ScenePhysicsSubsystem::collectContactLog`). 유지는 남기지 않는다(스텝마다 쏟아진다). */
@@ -193,9 +193,9 @@ namespace sw
         /** @brief 2D 콜라이더를 목록에서 뺍니다. 멱등입니다. */
         void unregisterCollider2D( BoxCollider2DComponent* pCollider );
         /** @brief 등록된 2D 콜라이더 목록입니다(순서 없음, 편집 중에도 있다). 에디터 시각화가 씬 전체를 훑지 않고 이것을 봅니다. */
-        const vector<BoxCollider2DComponent*>& getColliders2D() const { return _collider2Ds; }
+        const vector<BoxCollider2DComponent*>& getColliders2D() const { return _listCollider2D; }
         /** @brief 연속 콜라이더가 쓸고 지나간 겹침을 이번 프레임에 나눠 줄 목록에 더합니다(`sweepContinuousColliders2D` 안, 콜라이더마다 닿은 시점 순서로). */
-        void queueSweptOverlap2D( const SweptOverlap2D& overlap ) { _sweptOverlap2Ds.push_back( overlap ); }
+        void queueSweptOverlap2D( const SweptOverlap2D& overlap ) { _listSweptOverlap2D.push_back( overlap ); }
         /** @brief 연속 콜라이더의 쓸기가 쓰는 그릇입니다(콜라이더마다 하나씩 쥐지 않고 씬 하나가 쥔다 — 쓸기는 게임 스레드에서 차례로 돈다). */
         SweepScratch2D& getSweepScratch2D() { return _sweepScratch2D; }
 
@@ -243,7 +243,7 @@ namespace sw
          * @details 설정이 없거나 모르는 · 오브젝트 채널이면 오류를 남기고 nullopt 입니다(모두 맞는 필터로 대신하지 않는다). 쏘는 쪽 무시 칸은 부르는 쪽이 채운다.
          */
         [[nodiscard]] optional<PhysicsQueryFilter> makeTraceFilter( const hashed_string& traceChannel ) const;
-        /** @brief 땅 · 발밑을 찾는 질의가 볼 층(걸을 수 있는 세계, 데이터 `PhysicsSettings::_groundQueryLayers`)입니다. 물리 서비스가 없으면 맞을 바디도 없어 빈 층입니다. */
+        /** @brief 땅 · 발밑을 찾는 질의가 볼 층(걸을 수 있는 세계, 데이터 `PhysicsSettings::_listGroundQueryLayer`)입니다. 물리 서비스가 없으면 맞을 바디도 없어 빈 층입니다. */
         PhysicsLayerMask getGroundQueryLayerMask() const;
 
         /**
@@ -283,18 +283,18 @@ namespace sw
         /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
         [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead scope );
         /** @brief 마지막 프레임이 낸 3D 접촉 이벤트입니다(스텝 순서). 다음 `step` 까지 그대로입니다. */
-        const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _frameEvent3Ds; }
+        const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _listFrameEvent3D; }
         /** @brief 마지막 프레임이 낸 2D 접촉 이벤트입니다. */
-        const vector<PhysicsContactEvent2D>& getFrameEvents2D() const { return _frameEvent2Ds; }
+        const vector<PhysicsContactEvent2D>& getFrameEvents2D() const { return _listFrameEvent2D; }
         /** @brief 겹침 추적기입니다 — 오브젝트 쌍의 진입 · 이탈 계약(`PhysicsOverlapTracker`). 감시 값 · 테스트가 읽는다. */
         const PhysicsOverlapTracker& getOverlapTracker() const { return _overlapTracker; }
         /** @brief 접촉 기록의 칸 수입니다(고정 용량). */
         static constexpr uint32 kContactLogCapacity = 32;
         /**
-         * @brief 최근 접촉 · 겹침의 시작과 끝(오래된 것부터)을 @p outEntries 에 채웁니다(먼저 비운다). 고정 용량 고리 — 넘으면 오래된 것이 밀린다.
+         * @brief 최근 접촉 · 겹침의 시작과 끝(오래된 것부터)을 @p outListEntry 에 채웁니다(먼저 비운다). 고정 용량 고리 — 넘으면 오래된 것이 밀린다.
          * @details 디버그 HUD 는 4 Hz 라 이번 프레임 이벤트만으로는 스친 트리거를 놓친다. 시작 · 끝만 남겨(유지는 빼고) 비용은 그 이벤트의 복사 하나다.
          */
-        void collectContactLog( vector<PhysicsContactLogEntry>& outEntries ) const;
+        void collectContactLog( vector<PhysicsContactLogEntry>& outListEntry ) const;
 
         /**
          * @brief @p component 의 오브젝트에 오는 유지 이벤트를 @p listener 의 함수로 받게 올립니다(보통 `onRegister`). 돌려준 구독이 풀리면 내리고, 오브젝트의 마지막이면 물리 씬의 듣기도 끈다. 오브젝트가 없거나, 함수가 둘 다 없거나, 이미 올렸으면 오류를 남기고 빈 구독입니다.
@@ -312,7 +312,7 @@ namespace sw
         /** @brief 등록된 물리 컴포넌트 수입니다(진단 · 테스트). */
         uint32 getComponentCount() const;
         /** @brief 단계 @p phase 에 등록된 물리 컴포넌트 목록입니다(순서 없음, 편집 중에도 있다). 에디터 시각화가 씬 전체를 훑지 않고 이것을 봅니다. */
-        const vector<PhysicsComponent*>& getComponents( PhysicsComponentPhase phase ) const { return _componentLists[static_cast<uint32>( phase )]; }
+        const vector<PhysicsComponent*>& getComponents( PhysicsComponentPhase phase ) const { return _arrListComponent[static_cast<uint32>( phase )]; }
 
         /**
          * @brief 강체 몸통(`RigidBodyMotion`)을 자기 바디(`getBodyHandle`)의 주인으로 적습니다. 바디를 만든 직후에 부릅니다.
@@ -383,7 +383,7 @@ namespace sw
         /** @brief 일부만 흐르는 걸음에서 지금 스텝에 시간이 흐르는 바디를 고르는 거름입니다(정의는 .cpp). */
         class ClockStepFilter;
 
-        /** @brief 세계보다 빠른 시계(물리 컴포넌트를 가진 것만)를 모으고 묶음(`_stepGroups`)과 누적기를 맞춥니다. */
+        /** @brief 세계보다 빠른 시계(물리 컴포넌트를 가진 것만)를 모으고 묶음(`_listStepGroup`)과 누적기를 맞춥니다. */
         void prepareStepGroups( GameSeconds frameTime );
         /** @brief 시계 @p clock 의 오브젝트에 물리 컴포넌트가 있는가입니다. */
         bool hasPhysicsComponentOnClock( uint16 clock ) const;
@@ -429,16 +429,16 @@ namespace sw
         template <typename TDimension>
         struct PoseReadBuffer
         {
-            vector<PhysicsBodyHandle>            _bodies;
-            vector<uint32>                       _poseSlots; ///< 강체 칸 번호(`PhysicsPoseStorageSubsystem`)
-            vector<PhysicsBodyState<TDimension>> _states;
+            vector<PhysicsBodyHandle>            _listBody;
+            vector<uint32>                       _listPoseSlot; ///< 강체 칸 번호(`PhysicsPoseStorageSubsystem`)
+            vector<PhysicsBodyState<TDimension>> _listState;
         };
         /**
-         * @brief 씬 @p scene 이 마지막 스텝에 움직였다고 한 바디 가운데 강체 칸(@p poseSlots)이 확인된 것을 모아, 워커 구간마다 백엔드 일괄 읽기(`readBodyStates`)와
+         * @brief 씬 @p scene 이 마지막 스텝에 움직였다고 한 바디 가운데 강체 칸(@p listPoseSlot)이 확인된 것을 모아, 워커 구간마다 백엔드 일괄 읽기(`readBodyStates`)와
          *        강체 칸 쓰기(`PhysicsBodyPage::applySteppedPose`)를 합니다(.cpp 에서만 쓴다). 칸끼리 겹치지 않아 구간끼리 겹치지 않는다 — 컴포넌트는 건드리지 않는다.
          */
         template <typename TDimension>
-        void readMovedBodies( const vector<uint32>& poseSlots, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
+        void readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
         /** @brief `queuePoseWrite` 로 모은 쓰기를 적용합니다(그 머리말의 순서). 줄이 쓰는 컴포넌트 날 포인터를 들므로, 쓰기를 올린 고정 스텝과 같은 콜백 동결 @p freeze 안에서 부른다. */
         void applyPoseWrites( const ScopedStructuralFreeze& freeze );
         /**
@@ -449,7 +449,7 @@ namespace sw
          *          바닥 없는 자리의 것만 프레임마다 받침을 쓸어 본다(둘레의 충돌이 바뀔 수 있다).
          */
         void updateStreamingHolds();
-        /** @brief @p component 의 자리에 바닥이 있는지 다시 묻고 바닥 없는 자리 목록(`FloorTracking::_missingList`)을 맞춥니다. 바닥이 있으면 쥔 것을 풉니다. */
+        /** @brief @p component 의 자리에 바닥이 있는지 다시 묻고 바닥 없는 자리 목록(`FloorTracking::_listMissing`)을 맞춥니다. 바닥이 있으면 쥔 것을 풉니다. */
         void refreshFloorMissing( PhysicsComponent& component, const SceneStreamingSubsystem& streaming );
         /** @brief @p component 를 바닥 없는 자리 목록에서 빼고 풉니다. 목록에 없으면 할 일이 없습니다. */
         void removeFloorMissing( PhysicsComponent& component );
@@ -460,10 +460,10 @@ namespace sw
         /** @brief 등록된 컴포넌트마다 `serializeComponentState` 로 쓴 상태를 (주인 id, 컴포넌트 지역 id) 차례로 @p outBytes 에 씁니다. 쓰지 못하면 false 입니다. */
         [[nodiscard]] bool writeComponentStates( bool bInputState, vector<uint8>& outBytes ) const;
         /**
-         * @brief `writeComponentStates` 의 바이트 @p bytes 를 컴포넌트에 입힙니다. 주인 id 는 @p objectIDMap(찍을 때 → 지금)로 옮깁니다. 바이트를 읽지 못하면 false 이고 아무것도 바꾸지 않습니다.
+         * @brief `writeComponentStates` 의 바이트 @p bytes 를 컴포넌트에 입힙니다. 주인 id 는 @p mapObjectID(찍을 때 → 지금)로 옮깁니다. 바이트를 읽지 못하면 false 이고 아무것도 바꾸지 않습니다.
          * @param bReport 짝 없는 컴포넌트 · 남은 바이트를 오류로 알릴지입니다. 되돌린 직후의 스텝 상태는 알리지 않는다(바디가 없어 강체가 읽지 않는다).
          */
-        [[nodiscard]] bool restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& objectIDMap, bool bReport );
+        [[nodiscard]] bool restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bReport );
         /** @brief `queueCharacterMove` 로 모은 이동을 3D 씬에 한 번에 넘기고 비웁니다(스텝마다 `onPrePhysicsStep` 뒤). */
         void flushCharacterMoves( float32 fixedDeltaTime );
 
@@ -499,50 +499,50 @@ namespace sw
         PhysicsSubsystem* findInitializedPhysicsSystem() const;
 
     private:
-        GameObjectManager&                 _manager;          ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)
-        PhysicsSubsystem*                  _pPhysicsSystem;   ///< 매니저의 서비스 묶음에서 받은 물리 서비스(빌림)
-        vector<BoxCollider2DComponent*>    _collider2Ds;      ///< 콜라이더가 자기 자리(`_colliderIndex`)를 든다
-        vector<BoxCollider2DComponent*>    _movedCollider2Ds; ///< 이번 프레임에 움직인 콜라이더(연속 판정의 상대 운동, `sweepContinuousColliders2D` 가 다시 채운다)
-        vector<SweptOverlap2D>             _sweptOverlap2Ds;  ///< 이번 프레임에 연속 콜라이더가 쓸고 지나간 겹침(`step` 이 비운다)
-        vector<PhysicsCastHit3D>           _castScratch3Ds;   ///< 바닥 받침 질의(`hasFloorBelow`)가 `shapeCastAll` 결과를 받는 그릇 — 부르기 전에 쓰는 쪽이 지운다
-        vector<PhysicsShapeDesc3D>         _floorShapes;      ///< `updateStreamingHolds` 가 몸 모양을 담는 버퍼(프레임마다 재사용)
-        SweepScratch2D                     _sweepScratch2D;   ///< 연속 콜라이더 쓸기의 임시 그릇들(`getSweepScratch2D`)
+        GameObjectManager&                 _manager;             ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)
+        PhysicsSubsystem*                  _pPhysicsSystem;      ///< 매니저의 서비스 묶음에서 받은 물리 서비스(빌림)
+        vector<BoxCollider2DComponent*>    _listCollider2D;      ///< 콜라이더가 자기 자리(`_colliderIndex`)를 든다
+        vector<BoxCollider2DComponent*>    _listMovedCollider2D; ///< 이번 프레임에 움직인 콜라이더(연속 판정의 상대 운동, `sweepContinuousColliders2D` 가 다시 채운다)
+        vector<SweptOverlap2D>             _listSweptOverlap2D;  ///< 이번 프레임에 연속 콜라이더가 쓸고 지나간 겹침(`step` 이 비운다)
+        vector<PhysicsCastHit3D>           _listCastScratch3D;   ///< 바닥 받침 질의(`hasFloorBelow`)가 `shapeCastAll` 결과를 받는 그릇 — 부르기 전에 쓰는 쪽이 지운다
+        vector<PhysicsShapeDesc3D>         _listFloorShape;      ///< `updateStreamingHolds` 가 몸 모양을 담는 버퍼(프레임마다 재사용)
+        SweepScratch2D                     _sweepScratch2D;      ///< 연속 콜라이더 쓸기의 임시 그릇들(`getSweepScratch2D`)
         unique_ptr<IPhysicsScene3D>        _pScene3D;
         unique_ptr<IPhysicsScene2D>        _pScene2D;
         FixedStepTimer                     _stepTimer;
-        vector<PhysicsComponent*>          _componentLists[static_cast<size_t>( PhysicsComponentPhase::Count )]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                     _bodyPoseSlot3Ds;                                                     ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
-        vector<uint32>                     _bodyPoseSlot2Ds;                                                     ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
-        vector<PhysicsContactEvent3D>      _frameEvent3Ds;
-        vector<PhysicsContactEvent2D>      _frameEvent2Ds;
-        vector<size_t>                     _stepEventEnd3Ds;    ///< 이번 프레임의 스텝마다 그 스텝까지 `_frameEvent3Ds` 에 쌓인 수 — 알림이 온 스텝을 가른다
-        vector<size_t>                     _stepEventEnd2Ds;    ///< 위와 같다(2D)
-        PoseReadBuffer<PhysicsDimension3D> _poseRead3D;         ///< 스텝마다 움직인 3D 바디의 자세 읽기
-        PoseReadBuffer<PhysicsDimension2D> _poseRead2D;         ///< 위와 같다(2D)
-        vector<PoseWrite>                  _poseWrites;         ///< 이번 프레임 끝 자세 쓰기(`queuePoseWrite`)
-        vector<PhysicsCharacterMove3D>     _characterMove3Ds;   ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
-        vector<SceneTransformWrite>        _transformWrites;    ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
-        vector<PhysicsContactEvent3D>      _dispatchEvent3Ds;   ///< `dispatchEvents` 가 처리하는 동안의 사본(재사용)
-        vector<PhysicsContactEvent2D>      _dispatchEvent2Ds;   ///< 위와 같다
-        vector<SweptOverlap2D>             _dispatchSweptList;  ///< 위와 같다
-        PhysicsOverlapTracker              _overlapTracker;     ///< 바디 쌍 겹침 → 오브젝트 쌍 진입 · 이탈 · 유지(겹침을 나누는 유일한 길)
-        vector<SpawnedObject>              _spawnedObjects;     ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
-        vector<PhysicsOverlapEvent>        _overlapTransitions; ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
-        vector<PhysicsOverlapEvent>        _overlapStays;       ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
+        vector<PhysicsComponent*>          _arrListComponent[static_cast<size_t>( PhysicsComponentPhase::Count )]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
+        vector<uint32>                     _listBodyPoseSlot3D;                                                    ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
+        vector<uint32>                     _listBodyPoseSlot2D;                                                    ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
+        vector<PhysicsContactEvent3D>      _listFrameEvent3D;
+        vector<PhysicsContactEvent2D>      _listFrameEvent2D;
+        vector<size_t>                     _listStepEventEnd3D;    ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다
+        vector<size_t>                     _listStepEventEnd2D;    ///< 위와 같다(2D)
+        PoseReadBuffer<PhysicsDimension3D> _poseRead3D;            ///< 스텝마다 움직인 3D 바디의 자세 읽기
+        PoseReadBuffer<PhysicsDimension2D> _poseRead2D;            ///< 위와 같다(2D)
+        vector<PoseWrite>                  _listPoseWrite;         ///< 이번 프레임 끝 자세 쓰기(`queuePoseWrite`)
+        vector<PhysicsCharacterMove3D>     _listCharacterMove3D;   ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
+        vector<SceneTransformWrite>        _listTransformWrite;    ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
+        vector<PhysicsContactEvent3D>      _listDispatchEvent3D;   ///< `dispatchEvents` 가 처리하는 동안의 사본(재사용)
+        vector<PhysicsContactEvent2D>      _listDispatchEvent2D;   ///< 위와 같다
+        vector<SweptOverlap2D>             _listDispatchSwept;     ///< 위와 같다
+        PhysicsOverlapTracker              _overlapTracker;        ///< 바디 쌍 겹침 → 오브젝트 쌍 진입 · 이탈 · 유지(겹침을 나누는 유일한 길)
+        vector<SpawnedObject>              _listSpawnedObject;     ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
+        vector<PhysicsOverlapEvent>        _listOverlapTransition; ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
+        vector<PhysicsOverlapEvent>        _listOverlapStay;       ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
         PROPERTY( Transient )
-        unordered_map<uint64, vector<ContactStayListenerEntry>> _stayListenerMap;          ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
-        unordered_map<uint64, uint64>                           _stayListenerObjectMap;    ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
-        vector<ContactStayListenerEntry>                        _stayTargets;              ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
+        unordered_map<uint64, vector<ContactStayListenerEntry>> _mapStayListener;          ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
+        unordered_map<uint64, uint64>                           _mapStayListenerObject;    ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
+        vector<ContactStayListenerEntry>                        _listStayTarget;           ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
         unique_ptr<ContactLog>                                  _pContactLog;              ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
         uint64                                                  _stepCount;                ///< 세계 묶음이 돈 고정 스텝 수
         uint64                                                  _stepSerial;               ///< 모든 고정 스텝의 일련번호(빠른 시계만 도는 것 포함) — 자세 표시 · 이벤트의 스텝
         uint64                                                  _worldStepSerial;          ///< 세계 묶음이 마지막으로 돈 스텝의 일련번호
-        vector<ClockStepTimer>                                  _clockTimers;              ///< 빠른 시계마다의 누적기(`prepareStepGroups`)
-        vector<StepGroup>                                       _stepGroups;               ///< 이번 물리 프레임의 묶음. 첫째가 세계 묶음
-        vector<uint16>                                          _fastClocks;               ///< 이번 물리 프레임의 빠른 시계(`FixedStepClockGroup` 이 빌려 본다)
+        vector<ClockStepTimer>                                  _listClockTimer;           ///< 빠른 시계마다의 누적기(`prepareStepGroups`)
+        vector<StepGroup>                                       _listStepGroup;            ///< 이번 물리 프레임의 묶음. 첫째가 세계 묶음
+        vector<uint16>                                          _listFastClock;            ///< 이번 물리 프레임의 빠른 시계(`FixedStepClockGroup` 이 빌려 본다)
         vector<uint8>                                           _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
         vector<uint8>                                           _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStates`)
-        unordered_map<uint64, uint64>                           _pendingObjectIDMap;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
+        unordered_map<uint64, uint64>                           _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
         unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
         PROPERTY( Transient )
         uint32                                                         _openReadScopeCount; ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)

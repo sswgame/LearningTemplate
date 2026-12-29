@@ -19,10 +19,10 @@ namespace sw::test
         static shared_ptr<Mesh> makeTriangle()
         {
             const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            vector<MeshVertex>     vertices( 3 );
-            vertices[1]._positions[0] = 1.0f;
-            vertices[2]._positions[1] = 1.0f;
-            const bool bSet               = mesh->setGeometry( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ); // 값 셋 · 인덱스 셋 — 늘 맞다
+            vector<MeshVertex>     listVertex( 3 );
+            listVertex[1]._arrPosition[0] = 1.0f;
+            listVertex[2]._arrPosition[1] = 1.0f;
+            const bool bSet               = mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ); // 값 셋 · 인덱스 셋 — 늘 맞다
             SW_ASSERT( bSet );
             (void)bSet;
             return mesh;
@@ -41,23 +41,23 @@ namespace sw::test
         /** @brief 정점 넷을 나눠 쓰는 사각형(삼각형 둘, 인덱스 0 1 2 · 0 2 3)의 정점입니다. */
         static vector<MeshVertex> makeQuadVertices()
         {
-            vector<MeshVertex> vertices( 4 );
-            const float32      positionArray[4][2] = {
+            vector<MeshVertex> listVertex( 4 );
+            const float32      arrPosition[4][2] = {
                 {0.0f, 0.0f},
                 {1.0f, 0.0f},
                 {1.0f, 1.0f},
                 {0.0f, 1.0f}
             };
-            for ( size_t index = 0; index < vertices.size(); ++index )
+            for ( size_t index = 0; index < listVertex.size(); ++index )
             {
-                vertices[index]._positions[0] = positionArray[index][0];
-                vertices[index]._positions[1] = positionArray[index][1];
-                vertices[index]._normals[2]   = 1.0f;
-                vertices[index]._uvs[0]       = positionArray[index][0];
-                vertices[index]._uvs[1]       = 1.0f - positionArray[index][1];
-                vertices[index]._colors[3]    = 1.0f;
+                listVertex[index]._arrPosition[0] = arrPosition[index][0];
+                listVertex[index]._arrPosition[1] = arrPosition[index][1];
+                listVertex[index]._arrNormal[2]   = 1.0f;
+                listVertex[index]._arrUV[0]       = arrPosition[index][0];
+                listVertex[index]._arrUV[1]       = 1.0f - arrPosition[index][1];
+                listVertex[index]._arrColor[3]    = 1.0f;
             }
-            return vertices;
+            return listVertex;
         }
 
         /** @brief 프레임 @p frameCount 개짜리 정점 애니메이션을 단 큐브입니다(원소 = 프레임 × 정점 24). 프레임마다 y 로 1 씩 오른다. */
@@ -66,21 +66,21 @@ namespace sw::test
             shared_ptr<Mesh> mesh = PrimitiveMeshBuilder::createPrimitive( "Cube" );
             if ( mesh == nullptr )
                 return nullptr;
-            vector<float3> positionList;
-            vector<float3> normals;
+            vector<float3> listPosition;
+            vector<float3> listNormal;
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
                 for ( const MeshVertex& vertex : mesh->getCPUView().getVertices() )
                 {
-                    positionList.push_back( float3{ vertex._positions[0], vertex._positions[1] + static_cast<float32>( frame ), vertex._positions[2] } );
-                    normals.push_back( vertex.getNormal() );
+                    listPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1] + static_cast<float32>( frame ), vertex._arrPosition[2] } );
+                    listNormal.push_back( vertex.getNormal() );
                 }
             }
             shared_ptr<MeshVertexAnimation> animation = make_shared<MeshVertexAnimation>();
             animation->_frameCount                    = frameCount;
             animation->_vertexCount                   = mesh->getVertexCount();
             animation->_duration                      = Duration::fromSeconds( 1.0f );
-            if ( animation->quantize( positionList, normals ) == false )
+            if ( animation->quantize( listPosition, listNormal ) == false )
                 return nullptr;
             mesh->setVertexAnimation( animation );
             return mesh;

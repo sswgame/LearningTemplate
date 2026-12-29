@@ -62,15 +62,15 @@ namespace sw
         , _receivedPackets{}
         , _outgoingReliable{}
         , _incomingReliable{}
-        , _incomingArray{}
-        , _outgoingSequencedList{}
-        , _outgoingUnreliableList{}
-        , _heldUnreliableList{}
-        , _parsedScratchList{}
-        , _sequencedReceives{}
-        , _reliableAssemblyBytes{}
-        , _spareBuffers{}
-        , _deliveryNotifications{}
+        , _arrIncoming{}
+        , _listOutgoingSequenced{}
+        , _listOutgoingUnreliable{}
+        , _listHeldUnreliable{}
+        , _listParsedScratch{}
+        , _listSequencedReceive{}
+        , _listReliableAssembly{}
+        , _listSpareBuffer{}
+        , _listDeliveryNotification{}
         , _stats{}
         , _lastStatsTime{}
         , _lastAckRequestTime{ MonotonicNanoseconds::min() }
@@ -100,19 +100,19 @@ namespace sw
         // 링의 `reset` 은 키만 잊고 칸의 버퍼를 남긴다 — 확인 · 전달되지 않은 평문까지 지우도록 새 링으로 바꾼다(드문 길이라 할당을 아끼지 않는다).
         _outgoingReliable = decltype( _outgoingReliable ){};
         _incomingReliable = decltype( _incomingReliable ){};
-        for ( IncomingQueue& queue : _incomingArray )
+        for ( IncomingQueue& queue : _arrIncoming )
         {
-            queue._messages.clear();
+            queue._listMessage.clear();
             queue._byteCount = 0;
         }
-        _outgoingSequencedList.clear();
-        _outgoingUnreliableList.clear();
-        _heldUnreliableList.clear(); // `SecretBuffer` 가 사라지며 지운다
+        _listOutgoingSequenced.clear();
+        _listOutgoingUnreliable.clear();
+        _listHeldUnreliable.clear(); // `SecretBuffer` 가 사라지며 지운다
         _heldByteCount = 0;
-        _sequencedReceives.clear();
-        _sequencedSends.clear();
-        _reliableAssemblyBytes.secureZero(); // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
-        _deliveryNotifications.clear();      // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
+        _listSequencedReceive.clear();
+        _listSequencedSend.clear();
+        _listReliableAssembly.secureZero(); // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
+        _listDeliveryNotification.clear();  // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
         _stats                   = NetConnectionStats{};
         _lastStatsTime           = MonotonicNanoseconds{};
         _lastAckRequestTime      = MonotonicNanoseconds::min();
@@ -173,7 +173,7 @@ namespace sw
                 // 흐름은 메시지 첫 바이트(종류)마다 따로 둔다. 같은 종류의 아직 나가지 않은 옛 메시지만 새 메시지로 바꾸고, 다른 종류는 서로 지우지 않는다.
                 // 바꿀 때는 옛 버퍼에 덮어 써서, 틱마다 같은 종류를 보내는 흐름이 메시지마다 할당하지 않게 한다.
                 const bool bEmpty = size == 0;
-                for ( SecretBuffer& pending : _outgoingSequencedList )
+                for ( SecretBuffer& pending : _listOutgoingSequenced )
                 {
                     const bool bSameStream = pending.empty() == bEmpty && ( bEmpty || pending.data()[0] == pData[0] );
                     if ( bSameStream )
@@ -182,12 +182,12 @@ namespace sw
                         return true;
                     }
                 }
-                _outgoingSequencedList.emplace_back().assign( pData, static_cast<size_t>( size ) );
+                _listOutgoingSequenced.emplace_back().assign( pData, static_cast<size_t>( size ) );
                 return true;
             }
             case NetChannelType::Unreliable:
             {
-                QueuedUnreliable& queued = _outgoingUnreliableList.emplace_back();
+                QueuedUnreliable& queued = _listOutgoingUnreliable.emplace_back();
                 queued._buffer           = allocateBuffer();
                 queued._buffer.assign( pData, static_cast<size_t>( size ) );
                 if ( order == NetReliableOrder::AfterReliable )
@@ -211,7 +211,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Net.NotifiedMessageSize", "NetConnection: a notified message must be 1..%# bytes (got %#) - not sent", kMaxSingleMessageSize, size );
             return false;
         }
-        QueuedUnreliable& queued = _outgoingUnreliableList.emplace_back();
+        QueuedUnreliable& queued = _listOutgoingUnreliable.emplace_back();
         queued._buffer           = allocateBuffer();
         queued._buffer.assign( pData, static_cast<size_t>( size ) );
         queued._notificationTag = tag;
@@ -221,10 +221,10 @@ namespace sw
         return true;
     }
 
-    void NetConnection::pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutNotifications )
+    void NetConnection::pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutListNotification )
     {
-        inoutNotifications.insert( inoutNotifications.end(), _deliveryNotifications.begin(), _deliveryNotifications.end() );
-        _deliveryNotifications.clear();
+        inoutListNotification.insert( inoutListNotification.end(), _listDeliveryNotification.begin(), _listDeliveryNotification.end() );
+        _listDeliveryNotification.clear();
     }
 
     void NetConnection::completeNotifications( SentPacket& sent, NetDeliveryResult result )
@@ -234,7 +234,7 @@ namespace sw
         sent._bNotificationCompleted = SW_TRUE;
         for ( int32 index = 0; index < sent._notifiedCount; ++index )
         {
-            _deliveryNotifications.push_back( NetDeliveryNotification{ sent._notifiedTags[index], constant::invalid_index::kInt32, sent._notifiedTypes[index], result } );
+            _listDeliveryNotification.push_back( NetDeliveryNotification{ sent._arrNotifiedTag[index], constant::invalid_index::kInt32, sent._arrNotifiedType[index], result } );
         }
     }
 
@@ -306,11 +306,11 @@ namespace sw
     bool NetConnection::receiveMessageAppend( NetChannelType channel, SecretBuffer& inoutBytes )
     {
         const int32 channelIndex       = static_cast<int32>( channel );
-        const bool  bNoIncomingMessage = channelIndex < 0 || channelIndex >= static_cast<int32>( NetChannelType::Count ) || _incomingArray[channel]._messages.empty();
+        const bool  bNoIncomingMessage = channelIndex < 0 || channelIndex >= static_cast<int32>( NetChannelType::Count ) || _arrIncoming[channel]._listMessage.empty();
         if ( bNoIncomingMessage )
             return false;
-        IncomingQueue&      queue   = _incomingArray[channel];
-        const SecretBuffer& message = queue._messages.front();
+        IncomingQueue&      queue   = _arrIncoming[channel];
+        const SecretBuffer& message = queue._listMessage.front();
         inoutBytes.append( message.data(), message.size() );
         if ( channel == NetChannelType::ReliableOrdered )
         {
@@ -323,20 +323,20 @@ namespace sw
 
     void NetConnection::popIncoming( IncomingQueue& queue )
     {
-        SecretBuffer& message = queue._messages.front();
+        SecretBuffer& message = queue._listMessage.front();
         queue._byteCount -= static_cast<int32>( message.size() ) + kIncomingMessageOverheadBytes;
         freeBuffer( message );
-        queue._messages.pop_front();
+        queue._listMessage.pop_front();
     }
 
     void NetConnection::pushIncoming( NetChannelType channel, SecretBuffer& buffer )
     {
-        IncomingQueue& queue = _incomingArray[channel];
+        IncomingQueue& queue = _arrIncoming[channel];
         const int32    bytes = static_cast<int32>( buffer.size() ) + kIncomingMessageOverheadBytes;
         // 비신뢰 메시지는 잃어도 되는 것이라 가장 오래된 것부터 버린다 — 앱이 멈춘 동안(백그라운드) 쌓인 옛 스냅숏 때문에 연결을 끊지 않는다(OS 의 UDP 수신 버퍼도 차면 버린다).
         if ( NetProtocol::isReliable( channel ) == false )
         {
-            while ( queue._messages.empty() == false && queue._byteCount + bytes > kMaxPendingReceiveBytes )
+            while ( queue._listMessage.empty() == false && queue._byteCount + bytes > kMaxPendingReceiveBytes )
             {
                 popIncoming( queue );
             }
@@ -351,15 +351,15 @@ namespace sw
             return;
         }
         queue._byteCount += bytes;
-        queue._messages.push_back( std::move( buffer ) ); // 옮긴 쪽은 빈다(`SecretBuffer` 의 옮기기)
+        queue._listMessage.push_back( std::move( buffer ) ); // 옮긴 쪽은 빈다(`SecretBuffer` 의 옮기기)
     }
 
     SecretBuffer NetConnection::allocateBuffer()
     {
-        if ( _spareBuffers.empty() )
+        if ( _listSpareBuffer.empty() )
             return SecretBuffer{};
-        SecretBuffer buffer = std::move( _spareBuffers.back() );
-        _spareBuffers.pop_back();
+        SecretBuffer buffer = std::move( _listSpareBuffer.back() );
+        _listSpareBuffer.pop_back();
         return buffer;
     }
 
@@ -367,10 +367,10 @@ namespace sw
     {
         const size_t capacity    = buffer.capacity();
         const bool   bReusable   = 0 < capacity && capacity <= static_cast<size_t>( kMaxSingleMessageSize );
-        const bool   bRoomInList = _spareBuffers.size() < static_cast<size_t>( kMaxSpareBuffers );
+        const bool   bRoomInList = _listSpareBuffer.size() < static_cast<size_t>( kMaxSpareBuffers );
         buffer.secureZero();
         if ( bReusable && bRoomInList )
-            _spareBuffers.push_back( std::move( buffer ) );
+            _listSpareBuffer.push_back( std::move( buffer ) );
         buffer = SecretBuffer{}; // 다시 쓰지 않는 블록(모은 큰 메시지)은 지운 채 놓는다
     }
 
@@ -389,7 +389,7 @@ namespace sw
 
     bool NetConnection::hasDataToSend( MonotonicNanoseconds time ) const
     {
-        const bool bHasImmediateSendData = _bAckPending || _outgoingSequencedList.empty() == false || _outgoingUnreliableList.empty() == false;
+        const bool bHasImmediateSendData = _bAckPending || _listOutgoingSequenced.empty() == false || _listOutgoingUnreliable.empty() == false;
         if ( bHasImmediateSendData )
             return true;
         const Duration resendDelay = computeResendDelay();
@@ -442,20 +442,20 @@ namespace sw
     void NetConnection::expireQueuedUnreliable( MonotonicNanoseconds time, Duration maxAge )
     {
         // 포화가 풀릴 때 옛 비신뢰가 몰려 나가지 않게 한다.
-        for ( auto queuedIt = _outgoingUnreliableList.rbegin(); queuedIt != _outgoingUnreliableList.rend() && queuedIt->_queuedTime == MonotonicNanoseconds::min(); ++queuedIt )
+        for ( auto queuedIt = _listOutgoingUnreliable.rbegin(); queuedIt != _listOutgoingUnreliable.rend() && queuedIt->_queuedTime == MonotonicNanoseconds::min(); ++queuedIt )
         {
             queuedIt->_queuedTime = time; // 새 메시지는 뒤에 붙으므로 뒤에서부터 아직 적지 않은 것만 본다
         }
         while ( true )
         {
-            const bool bOldestUnreliableExpired = _outgoingUnreliableList.empty() == false && time - _outgoingUnreliableList.front()._queuedTime > maxAge;
+            const bool bOldestUnreliableExpired = _listOutgoingUnreliable.empty() == false && time - _listOutgoingUnreliable.front()._queuedTime > maxAge;
             if ( bOldestUnreliableExpired == false )
                 break;
-            QueuedUnreliable& expired = _outgoingUnreliableList.front();
+            QueuedUnreliable& expired = _listOutgoingUnreliable.front();
             if ( expired._bNotified == SW_TRUE )
-                _deliveryNotifications.push_back( NetDeliveryNotification{ expired._notificationTag, constant::invalid_index::kInt32, expired._buffer.data()[0], NetDeliveryResult::Lost } ); // 싣지도 못했다
+                _listDeliveryNotification.push_back( NetDeliveryNotification{ expired._notificationTag, constant::invalid_index::kInt32, expired._buffer.data()[0], NetDeliveryResult::Lost } ); // 싣지도 못했다
             freeBuffer( expired._buffer );
-            _outgoingUnreliableList.pop_front();
+            _listOutgoingUnreliable.pop_front();
             ++_stats._expiredUnreliableCount;
         }
     }
@@ -485,27 +485,27 @@ namespace sw
             {
                 recordFlow( pMessage->_channel, messageID, pMessage->_buffer.data(), pMessage->_buffer.size(), NetFlowDirection::Send ); // 재전송은 같은 메시지라 처음만 찍는다
             }
-            pMessage->_lastSentTime                  = body._time;
-            pMessage->_bResendNow                    = SW_FALSE;
-            sent._reliableIDs[sent._reliableCount++] = messageID;
+            pMessage->_lastSentTime                    = body._time;
+            pMessage->_bResendNow                      = SW_FALSE;
+            sent._arrReliableID[sent._reliableCount++] = messageID;
         }
     }
 
-    NetConnection::SequencedStream& NetConnection::getOrCreateSequencedStream( vector<SequencedStream>& streams, uint8 type )
+    NetConnection::SequencedStream& NetConnection::getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 type )
     {
-        if ( SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_type>( streams, type ) )
+        if ( SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_type>( listStream, type ) )
             return *pStream;
-        return streams.emplace_back( SequencedStream{ 0, type } );
+        return listStream.emplace_back( SequencedStream{ 0, type } );
     }
 
     void NetConnection::writeSequencedMessages( PacketBody& body )
     {
         // 쌓을 때 같은 종류의 옛것은 이미 새것으로 바뀌었다.
         size_t sequencedWritten = 0;
-        while ( sequencedWritten < _outgoingSequencedList.size() )
+        while ( sequencedWritten < _listOutgoingSequenced.size() )
         {
-            const SecretBuffer& pending = _outgoingSequencedList[sequencedWritten];
-            SequencedStream&    stream  = getOrCreateSequencedStream( _sequencedSends, pending.empty() ? static_cast<uint8>( 0 ) : pending.data()[0] );
+            const SecretBuffer& pending = _listOutgoingSequenced[sequencedWritten];
+            SequencedStream&    stream  = getOrCreateSequencedStream( _listSequencedSend, pending.empty() ? static_cast<uint8>( 0 ) : pending.data()[0] );
             const uint16        id      = static_cast<uint16>( stream._lastID + 1 );
             if ( body.tryWriteMessage( NetChannelType::UnreliableSequenced, id, pending, false ) == false )
                 break;
@@ -513,15 +513,15 @@ namespace sw
             stream._lastID = id;
             ++sequencedWritten;
         }
-        _outgoingSequencedList.erase( _outgoingSequencedList.begin(), _outgoingSequencedList.begin() + static_cast<std::ptrdiff_t>( sequencedWritten ) );
+        _listOutgoingSequenced.erase( _listOutgoingSequenced.begin(), _listOutgoingSequenced.begin() + static_cast<std::ptrdiff_t>( sequencedWritten ) );
     }
 
     void NetConnection::writeUnreliableMessages( PacketBody& body )
     {
         SentPacket& sent = *body._pSent;
-        while ( _outgoingUnreliableList.empty() == false )
+        while ( _listOutgoingUnreliable.empty() == false )
         {
-            QueuedUnreliable& front                 = _outgoingUnreliableList.front();
+            QueuedUnreliable& front                 = _listOutgoingUnreliable.front();
             const bool        bNotificationSlotFull = front._bNotified == SW_TRUE && sent._notifiedCount >= kMaxNotifiedPerPacket;
             if ( bNotificationSlotFull )
                 break; // 순서를 지키려고 뒤의 메시지도 다음 패킷으로 미룬다
@@ -535,12 +535,12 @@ namespace sw
                         NetFlowDirection::Send );
             if ( front._bNotified == SW_TRUE )
             {
-                sent._notifiedTags[sent._notifiedCount]  = front._notificationTag;
-                sent._notifiedTypes[sent._notifiedCount] = front._buffer.data()[0];
+                sent._arrNotifiedTag[sent._notifiedCount]  = front._notificationTag;
+                sent._arrNotifiedType[sent._notifiedCount] = front._buffer.data()[0];
                 ++sent._notifiedCount;
             }
             freeBuffer( front._buffer );
-            _outgoingUnreliableList.pop_front();
+            _listOutgoingUnreliable.pop_front();
         }
     }
 
@@ -582,7 +582,7 @@ namespace sw
         writeUnreliableMessages( body );
         if ( bUnreliableFirst )
             writeReliableMessages( body );
-        const bool bUnreliableLeft = _outgoingSequencedList.empty() == false || _outgoingUnreliableList.empty() == false;
+        const bool bUnreliableLeft = _listOutgoingSequenced.empty() == false || _listOutgoingUnreliable.empty() == false;
         _bUnreliableFirst          = bUnreliableFirst == false && bUnreliableLeft ? SW_TRUE : SW_FALSE;
         writer.writeBool( false );
         // 확인만 담은 답은 확인을 요청하지 않는다(답에 답이 꼬리를 물지 않게). 다만 마지막 요청에서 유지 간격이 지났으면 답이라도 요청한다.
@@ -599,14 +599,14 @@ namespace sw
     bool NetConnection::parseMessages( BitReader& reader )
     {
         // 메시지 버퍼는 다시 쓸 줄에서 받는다. 넘기지 않은 것(중복 · 깨진 패킷)은 다음 패킷이 줄로 돌린다.
-        for ( ParsedMessage& parsed : _parsedScratchList )
+        for ( ParsedMessage& parsed : _listParsedScratch )
         {
             freeBuffer( parsed._buffer );
         }
-        _parsedScratchList.clear();
+        _listParsedScratch.clear();
         while ( reader.readBool() )
         {
-            ParsedMessage& message = _parsedScratchList.emplace_back();
+            ParsedMessage& message = _listParsedScratch.emplace_back();
             message._buffer        = allocateBuffer();
             message._channel       = static_cast<NetChannelType>( reader.readBits( NetConnectionInternal::kChannelBits ) );
             if ( message._channel >= NetChannelType::Count )
@@ -664,11 +664,11 @@ namespace sw
             {
                 // 번호는 종류(흐름)마다 따로 센다. 종류마다 마지막 번호와 비교해 늦게 온 같은 종류의 옛 메시지만 버린다.
                 const uint8      type    = message._buffer.empty() ? static_cast<uint8>( 0 ) : message._buffer.data()[0];
-                SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_type>( _sequencedReceives, type );
+                SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_type>( _listSequencedReceive, type );
                 if ( pStream != nullptr && NetSequence::isGreater( message._id, pStream->_lastID ) == false )
                     return; // 늦게 온 옛 메시지.
                 if ( pStream == nullptr )
-                    pStream = &_sequencedReceives.emplace_back( SequencedStream{ message._id, type } ); // 처음 본 종류 — 어떤 번호든 받는다
+                    pStream = &_listSequencedReceive.emplace_back( SequencedStream{ message._id, type } ); // 처음 본 종류 — 어떤 번호든 받는다
                 pStream->_lastID = message._id;
                 recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                 pushIncoming( NetChannelType::UnreliableSequenced, message._buffer );
@@ -689,7 +689,7 @@ namespace sw
                         return;
                     }
                     _heldByteCount += bytes;
-                    _heldUnreliableList.push_back( HeldUnreliable{ std::move( message._buffer ), *message._afterReliableID } );
+                    _listHeldUnreliable.push_back( HeldUnreliable{ std::move( message._buffer ), *message._afterReliableID } );
                     return;
                 }
                 pushIncoming( NetChannelType::Unreliable, message._buffer );
@@ -728,9 +728,9 @@ namespace sw
             _bAckPending = SW_TRUE;
         processAcks( time, ack, ackBits );
 
-        for ( size_t position = 0; position < _parsedScratchList.size(); ++position )
+        for ( size_t position = 0; position < _listParsedScratch.size(); ++position )
         {
-            dispatchParsedMessage( _parsedScratchList[position], sequence, static_cast<uint32>( position ) );
+            dispatchParsedMessage( _listParsedScratch[position], sequence, static_cast<uint32>( position ) );
         }
         for ( IncomingReliable* pIncoming = _incomingReliable.find( _nextReliableReceiveID ); pIncoming != nullptr;
               pIncoming                   = _incomingReliable.find( _nextReliableReceiveID ) )
@@ -752,23 +752,23 @@ namespace sw
         // 커서는 붙든 메시지가 기다리는 번호에 신뢰 창(`kReliableWindow`) 걸음 안에 닿으므로, 메시지 하나가 훑이는 횟수는 창 크기를 넘지 않는다.
         const bool bCursorMoved = _heldReleaseReliableID != _nextReliableReceiveID;
         _heldReleaseReliableID  = _nextReliableReceiveID;
-        if ( bCursorMoved == false || _heldUnreliableList.empty() )
+        if ( bCursorMoved == false || _listHeldUnreliable.empty() )
             return;
         size_t keptCount = 0;
-        for ( size_t index = 0; index < _heldUnreliableList.size(); ++index )
+        for ( size_t index = 0; index < _listHeldUnreliable.size(); ++index )
         {
-            HeldUnreliable& held = _heldUnreliableList[index];
+            HeldUnreliable& held = _listHeldUnreliable[index];
             if ( NetSequence::computeDifference( held._afterReliableID, _nextReliableReceiveID ) > 0 )
             {
                 if ( keptCount != index )
-                    _heldUnreliableList[keptCount] = std::move( held );
+                    _listHeldUnreliable[keptCount] = std::move( held );
                 ++keptCount;
                 continue;
             }
             _heldByteCount -= static_cast<int32>( held._buffer.size() ) + kIncomingMessageOverheadBytes;
             pushIncoming( NetChannelType::Unreliable, held._buffer );
         }
-        _heldUnreliableList.erase( _heldUnreliableList.begin() + static_cast<std::ptrdiff_t>( keptCount ), _heldUnreliableList.end() );
+        _listHeldUnreliable.erase( _listHeldUnreliable.begin() + static_cast<std::ptrdiff_t>( keptCount ), _listHeldUnreliable.end() );
     }
 
     bool NetConnection::hasReliableSendTimedOut( MonotonicNanoseconds time, Duration timeout ) const
@@ -792,17 +792,17 @@ namespace sw
         if ( incoming._bDelivered != SW_FALSE )
         {
             // 신뢰 순서 없음은 받을 때 이미 넘겼으므로 커서만 지나간다. 순서 메시지의 조각 사이에 끼어들었다면 상대가 규약을 어긴 것이다(보내는 쪽은 조각을 연속으로 둔다).
-            if ( _reliableAssemblyBytes.empty() == false && _bDiscardingAssembly == SW_FALSE )
+            if ( _listReliableAssembly.empty() == false && _bDiscardingAssembly == SW_FALSE )
             {
                 SW_LOG_ERROR_ONCE_ID( "Net.UnorderedInsideFragments", "NetConnection: an unordered reliable message sits between the fragments of an ordered one - the peer breaks the protocol, dropping the ordered message" );
-                _reliableAssemblyBytes.secureZero();
+                _listReliableAssembly.secureZero();
                 _bDiscardingAssembly = SW_TRUE;
             }
             return;
         }
         const bool bLast = incoming._bMore == SW_FALSE;
         // 조각이 하나뿐인 경우(대부분)는 모으지 않고 그대로 넘긴다.
-        const bool bDeliverSingleFragment = bLast && _reliableAssemblyBytes.empty() && _bDiscardingAssembly == SW_FALSE;
+        const bool bDeliverSingleFragment = bLast && _listReliableAssembly.empty() && _bDiscardingAssembly == SW_FALSE;
         if ( bDeliverSingleFragment )
         {
             pushIncoming( NetChannelType::ReliableOrdered, incoming._buffer );
@@ -810,24 +810,24 @@ namespace sw
         }
         if ( _bDiscardingAssembly == SW_FALSE )
         {
-            if ( _reliableAssemblyBytes.size() + incoming._buffer.size() > static_cast<size_t>( kMaxReliableMessageSize ) )
+            if ( _listReliableAssembly.size() + incoming._buffer.size() > static_cast<size_t>( kMaxReliableMessageSize ) )
             {
                 // 보내는 쪽은 상한을 넘겨 나누지 않으므로, 상한을 넘으면 상대가 규약을 어긴 것이다. 이 메시지는 마지막 조각까지 버려 받는 쪽 메모리를 지킨다.
                 SW_LOG_ERROR_ONCE_ID( "Net.ReassemblyTooLarge", "NetConnection: a reliable message grew past %# bytes while reassembling - the peer breaks the protocol, dropping the message",
                                       kMaxReliableMessageSize );
-                _reliableAssemblyBytes.secureZero();
+                _listReliableAssembly.secureZero();
                 _bDiscardingAssembly = SW_TRUE;
             }
             else
             {
-                _reliableAssemblyBytes.append( incoming._buffer.data(), incoming._buffer.size() );
+                _listReliableAssembly.append( incoming._buffer.data(), incoming._buffer.size() );
             }
         }
         if ( bLast == false )
             return;
         if ( _bDiscardingAssembly == SW_FALSE )
-            pushIncoming( NetChannelType::ReliableOrdered, _reliableAssemblyBytes );
-        _reliableAssemblyBytes.secureZero(); // 옮겼으면 빈 버퍼다. 다음 메시지가 새로 할당한다.
+            pushIncoming( NetChannelType::ReliableOrdered, _listReliableAssembly );
+        _listReliableAssembly.secureZero(); // 옮겼으면 빈 버퍼다. 다음 메시지가 새로 할당한다.
         _bDiscardingAssembly = SW_FALSE;
     }
 
@@ -863,11 +863,11 @@ namespace sw
             }
             for ( int32 index = 0; index < pSent->_reliableCount; ++index )
             {
-                OutgoingReliable* pAcked = _outgoingReliable.find( pSent->_reliableIDs[index] );
+                OutgoingReliable* pAcked = _outgoingReliable.find( pSent->_arrReliableID[index] );
                 if ( pAcked == nullptr )
                     continue;
                 pAcked->_buffer.secureZero(); // 확인된 평문을 칸이 다시 쓰일 때까지 들고 있지 않는다
-                _outgoingReliable.remove( pSent->_reliableIDs[index] );
+                _outgoingReliable.remove( pSent->_arrReliableID[index] );
             }
         }
         detectLostPackets( ack );
@@ -895,7 +895,7 @@ namespace sw
             completeNotifications( *pSent, NetDeliveryResult::Lost );
             for ( int32 index = 0; index < pSent->_reliableCount; ++index )
             {
-                OutgoingReliable* pMessage = _outgoingReliable.find( pSent->_reliableIDs[index] );
+                OutgoingReliable* pMessage = _outgoingReliable.find( pSent->_arrReliableID[index] );
                 if ( pMessage != nullptr && pMessage->_lastSentTime != MonotonicNanoseconds::min() )
                     pMessage->_bResendNow = SW_TRUE;
             }

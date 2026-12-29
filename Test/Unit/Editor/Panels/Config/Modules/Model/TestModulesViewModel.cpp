@@ -95,7 +95,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchTypeAndState )
 SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChange )
 {
     uint32 kitIndex = 0;
-    while ( ModulesViewModel::kTypeOrders[kitIndex] != ModuleType::Kit )
+    while ( ModulesViewModel::kArrTypeOrder[kitIndex] != ModuleType::Kit )
     {
         ++kitIndex;
     }
@@ -118,8 +118,8 @@ SW_TEST_CASE_F( ModulesViewModelTest, SelectedDetailListsDependentsAndDropsGoneM
     _model.selectModule( "Game_Base" );
     SW_REQUIRE_TRUE( _model.tryMakeSelectedDetail( detail ) );
     SW_EXPECT_TRUE( detail._name == "Game_Base" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, detail._dependentList.size() );
-    SW_EXPECT_TRUE( detail._dependentList[0] == "Game_Child" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, detail._listDependent.size() );
+    SW_EXPECT_TRUE( detail._listDependent[0] == "Game_Child" );
 
     _model.selectModule( "NoSuchModule" );
     SW_EXPECT_FALSE( _model.tryMakeSelectedDetail( detail ) );
@@ -196,7 +196,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
 
     SW_EXPECT_FALSE( _model.getLoadError().empty() );
     SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_Base" ) );
-    SW_EXPECT_TRUE( _model.getResolution()._inactiveList.empty() );
+    SW_EXPECT_TRUE( _model.getResolution()._listInactive.empty() );
     SW_EXPECT_EQUAL( size_t{ 0 }, _model.getCatalog().getManifestCount() );
 }
 
@@ -213,7 +213,7 @@ SW_TEST_CASE( ModulesViewModelLoadTest, EmptyTableCountsAsRead )
 
 SW_TEST_CASE( ModulesViewModelLoadTest, EveryListedTypeHasANameAndOnlyEditorAndGameAreLocked )
 {
-    for ( const ModuleType type : ModulesViewModel::kTypeOrders )
+    for ( const ModuleType type : ModulesViewModel::kArrTypeOrder )
     {
         SW_EXPECT_FALSE( string_view( LocalizedText::findEnum( type ) ).empty() );
         SW_EXPECT_TRUE( ( type == ModuleType::Editor || type == ModuleType::Game ) == ModulesViewModel::isLocked( type ) );

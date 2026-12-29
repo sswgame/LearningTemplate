@@ -93,16 +93,16 @@ namespace sw
 
     vector<uint8> SplashWindow::createScaledImage() const
     {
-        vector<uint8> scaledPixels;
+        vector<uint8> listScaledPixel;
         if ( _splashData.isValid() == false || _splashData.getPixels() == nullptr )
-            return scaledPixels;
+            return listScaledPixel;
         if ( _width == 0 || _height == 0 )
-            return scaledPixels;
+            return listScaledPixel;
 
-        scaledPixels.assign( static_cast<size_t>( _width ) * static_cast<size_t>( _height ) * 4u, 0 );
+        listScaledPixel.assign( static_cast<size_t>( _width ) * static_cast<size_t>( _height ) * 4u, 0 );
         scaleBgraImage( _splashData.getPixels(), _splashData._width, _splashData._height,
-                        scaledPixels.data(), _width, _height );
-        return scaledPixels;
+                        listScaledPixel.data(), _width, _height );
+        return listScaledPixel;
     }
 
     void SplashWindow::scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,

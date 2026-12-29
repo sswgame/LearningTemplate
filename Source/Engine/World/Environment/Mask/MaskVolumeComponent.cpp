@@ -25,9 +25,9 @@ namespace sw
             return false;
         // 행 벡터 규약이라 월드 → 로컬 → 단위 모양은 역행렬 뒤에 배율을 곱한다. 셰이더는 열을 행으로 받아 dot 하나로 축 하나를 구한다.
         const float4x4 unit = world.inverse() * float4x4::makeScale( 1.0f / half._x, 1.0f / half._y, 1.0f / half._z );
-        outShape._rows[0]   = unit.getColumn( 0 );
-        outShape._rows[1]   = unit.getColumn( 1 );
-        outShape._rows[2]   = unit.getColumn( 2 );
+        outShape._arrRow[0] = unit.getColumn( 0 );
+        outShape._arrRow[1] = unit.getColumn( 1 );
+        outShape._arrRow[2] = unit.getColumn( 2 );
         return true;
     }
 
@@ -43,10 +43,10 @@ namespace sw
         if ( tryComputePlacedShape( placed ) == false )
             return false;
         const uint32 shape         = placed._bSphere == SW_TRUE ? SW_MASK_SHAPE_SPHERE : SW_MASK_SHAPE_BOX; // 무한 모양은 0 행 상자다(어디서나 원점)
-        outElement._positionRadius = placed._rows[0];
-        outElement._colorIntensity = placed._rows[1];
+        outElement._positionRadius = placed._arrRow[0];
+        outElement._colorIntensity = placed._arrRow[1];
         outElement._directionType  = float4{};
-        outElement._params         = placed._rows[2];
+        outElement._params         = placed._arrRow[2];
         outElement._extra          = float4{ static_cast<float32>( shape ), static_cast<float32>( static_cast<uint32>( _channels ) ), 0.0f, 0.0f };
         return true;
     }

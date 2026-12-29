@@ -38,7 +38,7 @@ namespace sw
             static constexpr float32 kMinLength         = MathUtil::kLooseEpsilon;
             static constexpr uint32  kProfilePointCount = SplineRoadBuilder::kProfilePointCount;
             /** @brief 머티리얼 슬롯의 메시 구간 이름입니다. */
-            static constexpr const utf8* kSlotNames[SplineRoadShape::kMaxMaterialSlotCount] = { "slot0", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7" };
+            static constexpr const utf8* kArrSlotName[SplineRoadShape::kMaxMaterialSlotCount] = { "slot0", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7" };
             /** @brief 쿠킹이 더하는 충돌 컴포넌트의 이름입니다(오브젝트 안의 컴포넌트 키). */
             static constexpr const utf8* kCollisionComponentName = "SplineRoadCollision";
 
@@ -55,13 +55,13 @@ namespace sw
             }
 
             /** @brief 단면 꺾은선의 점(옆 비킴, 높이)입니다. 왼쪽 경계석 바깥 아래에서 오른쪽 경계석 바깥 아래까지 간다. */
-            static void makeProfile( const SplineRoadProfile& profile, float2 ( &outPoints )[kProfilePointCount] )
+            static void makeProfile( const SplineRoadProfile& profile, float2 ( &outArrPoint )[kProfilePointCount] )
             {
-                const float32 half                           = profile._width * 0.5f;
-                const float32 shoulder                       = half + profile._shoulderWidth;
-                const float32 outer                          = shoulder + profile._borderWidth;
-                const float32 height                         = profile._borderHeight;
-                const float2  pointArray[kProfilePointCount] = {
+                const float32 half                         = profile._width * 0.5f;
+                const float32 shoulder                     = half + profile._shoulderWidth;
+                const float32 outer                        = shoulder + profile._borderWidth;
+                const float32 height                       = profile._borderHeight;
+                const float2  arrPoint[kProfilePointCount] = {
                     {   -outer,   0.0f},
                     {   -outer, height},
                     {-shoulder, height},
@@ -75,33 +75,33 @@ namespace sw
                 };
                 for ( uint32 index = 0; index < kProfilePointCount; ++index )
                 {
-                    outPoints[index] = pointArray[index];
+                    outArrPoint[index] = arrPoint[index];
                 }
             }
 
             /** @brief 길 하나의 메시 @p road 를 @p inoutBaked 뒤에 붙입니다. 구간은 길 전체(@p sectionName)와 슬롯마다(`<이름>_slot<k>`)입니다. */
             static void appendRoad( const MeshAssetData& road, const hashed_string& sectionName, MeshAssetData& inoutBaked )
             {
-                const uint32 vertexBase = static_cast<uint32>( inoutBaked._vertices.size() );
-                const uint32 indexBase  = static_cast<uint32>( inoutBaked._indices.size() );
-                inoutBaked._vertices.insert( inoutBaked._vertices.end(), road._vertices.begin(), road._vertices.end() );
-                for ( const uint32 index : road._indices )
+                const uint32 vertexBase = static_cast<uint32>( inoutBaked._listVertex.size() );
+                const uint32 indexBase  = static_cast<uint32>( inoutBaked._listIndex.size() );
+                inoutBaked._listVertex.insert( inoutBaked._listVertex.end(), road._listVertex.begin(), road._listVertex.end() );
+                for ( const uint32 index : road._listIndex )
                 {
-                    inoutBaked._indices.push_back( vertexBase + index );
+                    inoutBaked._listIndex.push_back( vertexBase + index );
                 }
                 MeshSection whole;
                 whole._name       = sectionName;
                 whole._firstIndex = indexBase;
-                whole._indexCount = static_cast<uint32>( road._indices.size() );
-                inoutBaked._sections.push_back( whole );
-                for ( const MeshSection& slot : road._sections )
+                whole._indexCount = static_cast<uint32>( road._listIndex.size() );
+                inoutBaked._listSection.push_back( whole );
+                for ( const MeshSection& slot : road._listSection )
                 {
                     StringBuilder<constant::buffer::kMax128> name;
                     name.appendFormat( "%#_%#", sectionName.view(), slot._name.view() );
                     MeshSection section = slot;
                     section._name       = hashed_string( name.view() );
                     section._firstIndex = indexBase + slot._firstIndex;
-                    inoutBaked._sections.push_back( section );
+                    inoutBaked._listSection.push_back( section );
                 }
             }
         };
@@ -180,7 +180,7 @@ namespace sw
                 }
                 state._reportedProblem      = Problem::None;
                 const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                if ( mesh->setGeometry( std::move( data._vertices ), std::move( data._indices ) ) == false || mesh->setSections( std::move( data._sections ) ) == false )
+                if ( mesh->setGeometry( std::move( data._listVertex ), std::move( data._listIndex ) ) == false || mesh->setSections( std::move( data._listSection ) ) == false )
                     return; // 까닭은 메시가 남겼다
                 // 같은 메시를 나눠 쓰고, 컴포넌트마다 자기 구간(`slot<k>`)을 자기 머티리얼로 그린다.
                 owner.forEachComponentOfType<MeshComponent>( [&mesh]( MeshComponent* pMesh )
@@ -231,9 +231,9 @@ namespace sw
 
     bool SplineRoadBuilder::hasOrderedBankPoints( const SplineRoadShape& shape )
     {
-        for ( size_t index = 1; index < shape._bankPoints.size(); ++index )
+        for ( size_t index = 1; index < shape._listBankPoint.size(); ++index )
         {
-            if ( shape._bankPoints[index]._at < shape._bankPoints[index - 1]._at )
+            if ( shape._listBankPoint[index]._at < shape._listBankPoint[index - 1]._at )
                 return false;
         }
         return true;
@@ -241,12 +241,12 @@ namespace sw
 
     float32 SplineRoadBuilder::computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed )
     {
-        const vector<SplineRoadBankPoint>& pointList = shape._bankPoints;
-        const size_t                       count     = pointList.size();
+        const vector<SplineRoadBankPoint>& listPoint = shape._listBankPoint;
+        const size_t                       count     = listPoint.size();
         if ( count == 0 )
             return 0.0f;
         size_t next = 0;
-        while ( next < count && pointList[next]._at <= fraction )
+        while ( next < count && listPoint[next]._at <= fraction )
         {
             ++next;
         }
@@ -255,10 +255,10 @@ namespace sw
         const bool bOutsidePoints = bBeforeFirst || bAfterLast;
         const bool bNoWrap        = bClosed == false || count == 1;
         if ( bOutsidePoints && bNoWrap )
-            return pointList[bBeforeFirst ? 0 : count - 1]._angle.radians();
+            return listPoint[bBeforeFirst ? 0 : count - 1]._angle.radians();
         // 닫힌 곡선은 마지막 점에서 한 바퀴 뒤의 첫 점으로 섞는다.
-        const SplineRoadBankPoint& from   = pointList[bBeforeFirst || bAfterLast ? count - 1 : next - 1];
-        const SplineRoadBankPoint& to     = pointList[bBeforeFirst || bAfterLast ? 0 : next];
+        const SplineRoadBankPoint& from   = listPoint[bBeforeFirst || bAfterLast ? count - 1 : next - 1];
+        const SplineRoadBankPoint& to     = listPoint[bBeforeFirst || bAfterLast ? 0 : next];
         const float32              fromAt = bBeforeFirst ? from._at - 1.0f : from._at;
         const float32              toAt   = bAfterLast ? to._at + 1.0f : to._at;
         const float32              span   = toAt - fromAt;
@@ -268,7 +268,7 @@ namespace sw
 
     uint32 SplineRoadBuilder::findMaterialSlot( const SplineRoadShape& shape, float32 fraction )
     {
-        for ( const SplineRoadSection& section : shape._sections )
+        for ( const SplineRoadSection& section : shape._listSection )
         {
             if ( isInSection( section, fraction ) )
                 return MathUtil::min( section._materialSlot, SplineRoadShape::kMaxMaterialSlotCount - 1 );
@@ -285,21 +285,21 @@ namespace sw
         if ( bUsable == false )
             return false;
 
-        float2 pointArray[Internal::kProfilePointCount];
-        Internal::makeProfile( shape._profile, pointArray );
-        float32 uValues[Internal::kProfilePointCount];
-        uValues[0] = 0.0f;
+        float2 arrPoint[Internal::kProfilePointCount];
+        Internal::makeProfile( shape._profile, arrPoint );
+        float32 arrU[Internal::kProfilePointCount];
+        arrU[0] = 0.0f;
         for ( uint32 index = 1; index < Internal::kProfilePointCount; ++index )
         {
-            uValues[index] = uValues[index - 1] + float2::getDistance( pointArray[index - 1], pointArray[index] ) / shape._uvTileLength;
+            arrU[index] = arrU[index - 1] + float2::getDistance( arrPoint[index - 1], arrPoint[index] ) / shape._uvTileLength;
         }
         // 선분 (dx, dy) 의 바깥 노멀은 (-dy, dx) 이다. 위 면은 up, 경계석 옆면은 ±right 가 된다. 단면은 고리마다 같아 한 번만 구한다(길이 0 인 선분은 위를 본다).
-        float2 segmentNormals[Internal::kProfilePointCount - 1];
+        float2 arrSegmentNormal[Internal::kProfilePointCount - 1];
         for ( uint32 segment = 0; segment + 1 < Internal::kProfilePointCount; ++segment )
         {
-            const float2  delta         = pointArray[segment + 1] - pointArray[segment];
+            const float2  delta         = arrPoint[segment + 1] - arrPoint[segment];
             const float32 segmentLength = delta.getLength();
-            segmentNormals[segment]     = segmentLength > Internal::kMinLength ? float2{ -delta._y / segmentLength, delta._x / segmentLength } : float2{ 0.0f, 1.0f };
+            arrSegmentNormal[segment]   = segmentLength > Internal::kMinLength ? float2{ -delta._y / segmentLength, delta._x / segmentLength } : float2{ 0.0f, 1.0f };
         }
 
         // 고리를 같은 간격으로 놓는다. 닫힌 곡선의 마지막 고리는 거리 = 길이(첫 고리와 같은 자리)라 v 가 끊기지 않는다.
@@ -307,7 +307,7 @@ namespace sw
         const uint32  spanCount = static_cast<uint32>( MathUtil::max( 1.0f, MathUtil::ceil( length / shape._sampleSpacing ) ) );
         const float32 step      = length / static_cast<float32>( spanCount );
         const uint32  ringCount = spanCount + 1;
-        outData._vertices.reserve( static_cast<size_t>( ringCount ) * kProfileVertexCount );
+        outData._listVertex.reserve( static_cast<size_t>( ringCount ) * kProfileVertexCount );
         for ( uint32 ring = 0; ring < ringCount; ++ring )
         {
             const float32      distance  = step * static_cast<float32>( ring );
@@ -320,40 +320,40 @@ namespace sw
             const float32      v         = distance / shape._uvTileLength;
             for ( uint32 segment = 0; segment + 1 < Internal::kProfilePointCount; ++segment )
             {
-                const float3 normal = right * segmentNormals[segment]._x + up * segmentNormals[segment]._y;
+                const float3 normal = right * arrSegmentNormal[segment]._x + up * arrSegmentNormal[segment]._y;
                 for ( uint32 end = 0; end < 2; ++end )
                 {
-                    const float2& point = pointArray[segment + end];
-                    outData._vertices.push_back( MeshVertex::make( sample._position + right * point._x + up * point._y, normal, float2{ uValues[segment + end], v } ) );
+                    const float2& point = arrPoint[segment + end];
+                    outData._listVertex.push_back( MeshVertex::make( sample._position + right * point._x + up * point._y, normal, float2{ arrU[segment + end], v } ) );
                 }
             }
         }
 
         // 삼각형은 슬롯마다 모은다. 감김은 (b - a) x (c - a) 가 면 노멀이다(진행 방향 x 단면 방향).
-        vector<uint32> slotIndexLists[SplineRoadShape::kMaxMaterialSlotCount];
+        vector<uint32> arrListSlotIndex[SplineRoadShape::kMaxMaterialSlotCount];
         for ( uint32 span = 0; span < spanCount; ++span )
         {
-            const uint32    slot    = findMaterialSlot( shape, ( static_cast<float32>( span ) + 0.5f ) * step / length );
-            vector<uint32>& indices = slotIndexLists[slot];
+            const uint32    slot      = findMaterialSlot( shape, ( static_cast<float32>( span ) + 0.5f ) * step / length );
+            vector<uint32>& listIndex = arrListSlotIndex[slot];
             for ( uint32 segment = 0; segment + 1 < Internal::kProfilePointCount; ++segment )
             {
                 const uint32 a = span * kProfileVertexCount + segment * 2;
                 const uint32 c = a + 1;
                 const uint32 b = a + kProfileVertexCount;
                 const uint32 d = b + 1;
-                indices.insert( indices.end(), { a, b, c, c, b, d } );
+                listIndex.insert( listIndex.end(), { a, b, c, c, b, d } );
             }
         }
         for ( uint32 slot = 0; slot < SplineRoadShape::kMaxMaterialSlotCount; ++slot )
         {
-            if ( slotIndexLists[slot].empty() )
+            if ( arrListSlotIndex[slot].empty() )
                 continue;
             MeshSection section;
-            section._name       = hashed_string( Internal::kSlotNames[slot] );
-            section._firstIndex = static_cast<uint32>( outData._indices.size() );
-            section._indexCount = static_cast<uint32>( slotIndexLists[slot].size() );
-            outData._sections.push_back( section );
-            outData._indices.insert( outData._indices.end(), slotIndexLists[slot].begin(), slotIndexLists[slot].end() );
+            section._name       = hashed_string( Internal::kArrSlotName[slot] );
+            section._firstIndex = static_cast<uint32>( outData._listIndex.size() );
+            section._indexCount = static_cast<uint32>( arrListSlotIndex[slot].size() );
+            outData._listSection.push_back( section );
+            outData._listIndex.insert( outData._listIndex.end(), arrListSlotIndex[slot].begin(), arrListSlotIndex[slot].end() );
         }
         return true;
     }
@@ -369,8 +369,8 @@ namespace sw
             return false;
         const size_t sampleCount = static_cast<size_t>( resolution ) * resolution;
         outLayer._blend          = TerrainHeightBlend::Replace;
-        outLayer._heights.assign( sampleCount, 0.0f );
-        outLayer._weights.assign( sampleCount, 0.0f );
+        outLayer._listHeight.assign( sampleCount, 0.0f );
+        outLayer._listWeight.assign( sampleCount, 0.0f );
 
         const float32 halfExtent = shape._profile.getHalfExtent();
         const float32 falloff    = MathUtil::max( 0.0f, falloffWidth );
@@ -378,16 +378,16 @@ namespace sw
         const float3& origin     = heightfield.getOrigin();
         const float2& cellSize   = heightfield.getCellSize();
         // 샘플마다 가장 가까운 구간의 (수평 거리², 옆 비킴, 가운데 높이, 비율)을 고른다.
-        vector<float32> bestDistSqs( sampleCount, MathUtil::kMaxFloat );
-        vector<float3>  bestList( sampleCount );
+        vector<float32> listBestDistSq( sampleCount, MathUtil::kMaxFloat );
+        vector<float3>  listBest( sampleCount );
 
-        const vector<TablePoint>& pointList = worldPath.getTablePoints();
+        const vector<TablePoint>& listPoint = worldPath.getTablePoints();
         const uint32              spanCount = worldPath.getTableSpanCount();
         const float32             length    = worldPath.getLength();
         for ( uint32 spanIndex = 0; spanIndex < spanCount; ++spanIndex )
         {
-            const TablePoint& from       = pointList[spanIndex];
-            const TablePoint& to         = pointList[spanIndex + 1 == pointList.size() ? 0 : spanIndex + 1];
+            const TablePoint& from       = listPoint[spanIndex];
+            const TablePoint& to         = listPoint[spanIndex + 1 == listPoint.size() ? 0 : spanIndex + 1];
             const float32     minX       = MathUtil::min( from._position._x, to._position._x ) - reach;
             const float32     maxX       = MathUtil::max( from._position._x, to._position._x ) + reach;
             const float32     minZ       = MathUtil::min( from._position._z, to._position._z ) - reach;
@@ -408,11 +408,11 @@ namespace sw
                     const bool   bPastEnd     = worldPath.isClosed() == false && spanIndex + 1 == spanCount && hit._spanAlpha > 1.0f;
                     const size_t index        = static_cast<size_t>( sampleZ ) * resolution + static_cast<size_t>( sampleX );
                     const bool   bPastOpenEnd = bPastStart || bPastEnd;
-                    const bool   bNotCloser   = hit._distanceSq > reach * reach || hit._distanceSq >= bestDistSqs[index];
+                    const bool   bNotCloser   = hit._distanceSq > reach * reach || hit._distanceSq >= listBestDistSq[index];
                     if ( bPastOpenEnd || bNotCloser )
                         continue;
-                    bestDistSqs[index] = hit._distanceSq;
-                    bestList[index]    = float3{ hit.computeOffset( position ), hit._position._y, hit._distance / length };
+                    listBestDistSq[index] = hit._distanceSq;
+                    listBest[index]       = float3{ hit.computeOffset( position ), hit._position._y, hit._distance / length };
                 }
             }
         }
@@ -422,15 +422,15 @@ namespace sw
             for ( uint32 sampleX = 0; sampleX < resolution; ++sampleX )
             {
                 const size_t index = static_cast<size_t>( sampleZ ) * resolution + sampleX;
-                if ( bestDistSqs[index] == MathUtil::kMaxFloat )
+                if ( listBestDistSq[index] == MathUtil::kMaxFloat )
                     continue;
-                const float3& best       = bestList[index];
-                const float32 side       = MathUtil::abs( best._x );
-                const float32 edge       = MathUtil::clamp( best._x, -halfExtent, halfExtent );
-                const float32 roadHeight = best._y + edge * MathUtil::tan( computeBankAngle( shape, best._z, worldPath.isClosed() ) );
-                const float32 weight     = side <= halfExtent || falloff <= 0.0f ? 1.0f : 1.0f - MathUtil::smoothstep( 0.0f, 1.0f, ( side - halfExtent ) / falloff );
-                outLayer._heights[index] = roadHeight;
-                outLayer._weights[index] = weight;
+                const float3& best          = listBest[index];
+                const float32 side          = MathUtil::abs( best._x );
+                const float32 edge          = MathUtil::clamp( best._x, -halfExtent, halfExtent );
+                const float32 roadHeight    = best._y + edge * MathUtil::tan( computeBankAngle( shape, best._z, worldPath.isClosed() ) );
+                const float32 weight        = side <= halfExtent || falloff <= 0.0f ? 1.0f : 1.0f - MathUtil::smoothstep( 0.0f, 1.0f, ( side - halfExtent ) / falloff );
+                outLayer._listHeight[index] = roadHeight;
+                outLayer._listWeight[index] = weight;
                 outLayer._rect.include( sampleX, sampleZ );
             }
         }
@@ -497,11 +497,11 @@ namespace sw
         return ChangeResult::Changed;
     }
 
-    CookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& objectList, const AbsolutePath& outputPath )
+    CookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = SplineRoadBuilderInternal;
         MeshAssetData baked{};
-        for ( const SceneCookObject& object : objectList )
+        for ( const SceneCookObject& object : listObject )
         {
             const SplineRoadComponent* const pRoad   = object._pObject->getComponent<SplineRoadComponent>();
             const SplineComponent* const     pSpline = object._pObject->getComponent<SplineComponent>();
@@ -516,15 +516,15 @@ namespace sw
             }
             Internal::appendRoad( road, makeBakedSectionName( object._key ), baked );
         }
-        if ( baked._sections.empty() )
+        if ( baked._listSection.empty() )
             return CookOutputResult::Skipped;
         if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.MeshNotWritten", "Spline road cook failed to write '%#'", outputPath.str() );
             return CookOutputResult::Failed;
         }
-        SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._sections.size() ),
-                        static_cast<uint32>( baked._indices.size() / 3 ) );
+        SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
+                        static_cast<uint32>( baked._listIndex.size() / 3 ) );
         return CookOutputResult::Written;
     }
 
@@ -544,13 +544,13 @@ namespace sw
         return ChangeResult::Changed;
     }
 
-    CookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& objectList, const AbsolutePath& outputPath )
+    CookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = SplineRoadBuilderInternal;
         // 레이어는 쿠킹 키 순서로 덮는다(겹친 길의 높이가 모으는 순서에 달리지 않게).
-        vector<pair<uint64, const SplineRoadComponent*>> orderedList;
+        vector<pair<uint64, const SplineRoadComponent*>> listOrdered;
         TerrainComponent*                                pTerrain = nullptr;
-        for ( const SceneCookObject& object : objectList )
+        for ( const SceneCookObject& object : listObject )
         {
             const SplineRoadComponent* const pRoad    = object._pObject->getComponent<SplineRoadComponent>();
             TerrainComponent* const          pCovered = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
@@ -563,19 +563,19 @@ namespace sw
                 return CookOutputResult::Failed;
             }
             pTerrain = pCovered;
-            orderedList.emplace_back( object._key, pRoad );
+            listOrdered.emplace_back( object._key, pRoad );
         }
         if ( pTerrain == nullptr )
             return CookOutputResult::Skipped;
-        VectorUtil::sort( orderedList, []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
+        VectorUtil::sort( listOrdered, []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
         { return lhs.first < rhs.first; } );
 
         // 원본 높이에 모든 길의 레이어를 한 번에 덮는다. 미리보기가 넣은 레이어(로드 순서에 달린다)는 보지 않는다.
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
         const uint32              resolution  = heightfield.getResolution();
-        vector<float32>           heights     = pTerrain->getBaseHeights();
+        vector<float32>           listHeight  = pTerrain->getBaseHeights();
         const TerrainSampleRect   all         = TerrainSampleRect::whole( resolution, resolution );
-        for ( const pair<uint64, const SplineRoadComponent*>& ordered : orderedList )
+        for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
         {
             const SplineRoadComponent& road    = *ordered.second;
             const SplineComponent*     pSpline = road.getOwner().getComponent<SplineComponent>();
@@ -586,16 +586,16 @@ namespace sw
                                  outputPath.str() );
                 return CookOutputResult::Failed;
             }
-            layer.applyTo( heights, resolution, all );
+            layer.applyTo( listHeight, resolution, all );
         }
         HeightfieldAsset data;
-        heightfield.makeHeightfieldAsset( heights, pTerrain->getHeightMin(), pTerrain->getHeightMax(), data );
+        heightfield.makeHeightfieldAsset( listHeight, pTerrain->getHeightMin(), pTerrain->getHeightMax(), data );
         if ( data.saveToFile( outputPath ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.HeightfieldNotWritten", "Terrain layer cook failed to write '%#'", outputPath.str() );
             return CookOutputResult::Failed;
         }
-        SW_LOG_INFO_ID( "SplineRoadBuilder.TerrainBaked", "Cooked terrain layers '%#' (%# roads, %#x%# samples)", outputPath.str(), static_cast<uint32>( orderedList.size() ), resolution, resolution );
+        SW_LOG_INFO_ID( "SplineRoadBuilder.TerrainBaked", "Cooked terrain layers '%#' (%# roads, %#x%# samples)", outputPath.str(), static_cast<uint32>( listOrdered.size() ), resolution, resolution );
         return CookOutputResult::Written;
     }
 } // namespace sw

@@ -97,9 +97,9 @@ namespace sw
             }
 
             /** @brief `;` 로 나눈 동작 목록을 읽고 카탈로그 참조를 봅니다. 하나라도 틀리면 false 입니다. */
-            static bool compileActions( string_view text, const string& sourceName, const AbilityCatalog* pCatalog, vector<GameActionCall>& outCalls )
+            static bool compileActions( string_view text, const string& sourceName, const AbilityCatalog* pCatalog, vector<GameActionCall>& outListCall )
             {
-                outCalls.clear();
+                outListCall.clear();
                 bool bOk = true;
                 for ( const string_view token : GameActionCall::splitCallList( text ) )
                 {
@@ -109,7 +109,7 @@ namespace sw
                         bOk = false;
                         continue;
                     }
-                    outCalls.push_back( call );
+                    outListCall.push_back( call );
                 }
                 return bOk;
             }
@@ -133,7 +133,7 @@ namespace sw
                     return false;
                 }
                 StringBuilder<constant::buffer::kMax256> names;
-                for ( const EnumeratorInfo& enumerator : outParam._pEnum->_enumerators )
+                for ( const EnumeratorInfo& enumerator : outParam._pEnum->_listEnumerator )
                 {
                     if ( outParam._pEnum->isValidValue( enumerator._value ) )
                         names.appendFormat( names.view().empty() ? "%#" : ", %#", enumerator._name.toString() );
@@ -171,7 +171,7 @@ namespace sw
                     }
                     case ZoneParamType::Actions:
                     {
-                        return compileActions( text, sourceName, pCatalog, outParam._calls );
+                        return compileActions( text, sourceName, pCatalog, outParam._listCall );
                     }
                 }
                 return false;
@@ -194,10 +194,10 @@ namespace sw
                 }
                 bool bOk = compileExpr( def._condition, sourceName, outModule._condition );
 
-                vector<ZoneParamInfo> infos;
-                outModule._pProcessor->collectParamInfo( infos );
+                vector<ZoneParamInfo> listInfo;
+                outModule._pProcessor->collectParamInfo( listInfo );
                 // 처리기는 칸을 표 번호로 읽는다(`getParam`) — 빠진 필수 칸도 자리를 채워 뒤 칸의 번호가 밀리지 않게 한다.
-                for ( const ZoneParamInfo& info : infos )
+                for ( const ZoneParamInfo& info : listInfo )
                 {
                     SW_ASSERT( info._pName != nullptr ); // 처리기가 표 번호 하나를 비웠다
                     ZoneCompiledParam   param;
@@ -217,12 +217,12 @@ namespace sw
                     const bool bNumberDefault = info._type == ZoneParamType::Number && info._pDefault != nullptr;
                     if ( bNumberDefault && StringUtil::parseFloat( info._pDefault, param._missingValue ) == false )
                         FatalFormat::reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._type.c_str(), info._pName, info._pDefault );
-                    outModule._params.push_back( std::move( param ) );
+                    outModule._listParam.push_back( std::move( param ) );
                 }
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
-                for ( const ZoneParamDef& paramDef : def._params )
+                for ( const ZoneParamDef& paramDef : def._listParam )
                 {
-                    const bool bDeclared = ContainerUtil::containsIf( infos, [&paramDef]( const ZoneParamInfo& info )
+                    const bool bDeclared = ContainerUtil::containsIf( listInfo, [&paramDef]( const ZoneParamInfo& info )
                     { return paramDef._name == hashed_string( info._pName ); } );
                     if ( bDeclared )
                         continue;
@@ -236,28 +236,28 @@ namespace sw
                     param._name        = paramDef._name;
                     param._bExtraValue = SW_TRUE;
                     bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamType::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
-                    outModule._params.push_back( std::move( param ) );
+                    outModule._listParam.push_back( std::move( param ) );
                 }
-                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._params, hashed_string( "radius" ) );
+                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._listParam, hashed_string( "radius" ) );
                 // 근처 반경은 대상을 고르기 전에 대상 없는 문맥으로 평가한다(`ZoneTracker::resolveRoleTargets`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
                 const bool bNearbyRadius = outModule._target == ZoneTargetRole::Nearby && outModule._nearbyRadiusParam.has_value();
-                if ( bNearbyRadius && outModule._params[*outModule._nearbyRadiusParam].usesContext() )
+                if ( bNearbyRadius && outModule._listParam[*outModule._nearbyRadiusParam].usesContext() )
                 {
                     SW_LOG_ERROR_ID( "Zone.NearbyRadiusReadsTarget", "%#: 근처 대상의 radius 는 대상을 고르기 전에 정해진다 - 위치 값 · 속성 · 태그를 읽지 않는 수나 식으로 적는다", sourceName );
                     bOk = false;
                 }
-                if ( def._cases.empty() == false && outModule._pProcessor->supportsCaseList() == false )
+                if ( def._listCase.empty() == false && outModule._pProcessor->supportsCaseList() == false )
                 {
                     SW_LOG_ERROR_ID( "Zone.CasesNotAccepted", "%#: type '%#' does not take cases", sourceName, def._type.c_str() );
                     bOk = false;
                 }
-                for ( const ZoneCaseDef& caseDef : def._cases )
+                for ( const ZoneCaseDef& caseDef : def._listCase )
                 {
                     ZoneCompiledCase compiled;
                     compiled._name = caseDef._name;
                     bOk            = compileExpr( caseDef._condition, sourceName, compiled._condition ) && bOk;
-                    bOk            = compileActions( caseDef._do, sourceName, pCatalog, compiled._calls ) && bOk;
-                    outModule._cases.push_back( std::move( compiled ) );
+                    bOk            = compileActions( caseDef._do, sourceName, pCatalog, compiled._listCall ) && bOk;
+                    outModule._listCase.push_back( std::move( compiled ) );
                 }
                 return bOk && outModule._pProcessor->validateModule( outModule, sourceName );
             }
@@ -276,7 +276,7 @@ namespace sw
 
     const ZoneCompiledParam* ZoneCompiledBehavior::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ZoneCompiledParam::_name>( _params, name );
+        return VectorUtil::findBy<&ZoneCompiledParam::_name>( _listParam, name );
     }
 
     bool ZoneCompiledParam::usesContext() const
@@ -299,7 +299,7 @@ namespace sw
 
     void ZoneCompiledBehavior::evaluateActionParams( const GameplayContext& context, ActionValues& outValues ) const
     {
-        for ( const ZoneCompiledParam& param : _params )
+        for ( const ZoneCompiledParam& param : _listParam )
         {
             if ( param._bExtraValue == SW_FALSE )
                 continue;
@@ -310,23 +310,23 @@ namespace sw
 
     bool ZoneCompiledProfile::compile( const ZoneProfile& profile, string_view sourceName, const AbilityCatalog* pCatalog )
     {
-        _modules.clear();
+        _listModule.clear();
         _sourceName = string( sourceName );
         bool bOk    = true;
-        for ( const ZoneBehaviorDef& def : profile._modules )
+        for ( const ZoneBehaviorDef& def : profile._listModule )
         {
             ZoneCompiledBehavior module;
             bOk = ZoneCompiledBehaviorInternal::compileModule( def, _sourceName, pCatalog, module ) && bOk;
-            _modules.push_back( std::move( module ) );
+            _listModule.push_back( std::move( module ) );
         }
         if ( bOk == false )
-            _modules.clear(); // 반쯤 맞은 프로필로 돌지 않는다
+            _listModule.clear(); // 반쯤 맞은 프로필로 돌지 않는다
         return bOk;
     }
 
-    void ZoneEventContext::invoke( const vector<GameActionCall>& calls ) const
+    void ZoneEventContext::invoke( const vector<GameActionCall>& listCall ) const
     {
-        for ( const GameActionCall& call : calls )
+        for ( const GameActionCall& call : listCall )
         {
             ActionContext actionContext;
             actionContext._world  = _world;
@@ -335,18 +335,18 @@ namespace sw
         }
     }
 
-    void ZoneEventContext::runFirstMatchingCase( const vector<GameActionCall>& defaultList ) const
+    void ZoneEventContext::runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const
     {
-        if ( _pModule == nullptr || _pModule->_cases.empty() )
+        if ( _pModule == nullptr || _pModule->_listCase.empty() )
         {
-            invoke( defaultList );
+            invoke( listDefault );
             return;
         }
-        for ( const ZoneCompiledCase& caseDef : _pModule->_cases )
+        for ( const ZoneCompiledCase& caseDef : _pModule->_listCase )
         {
             if ( caseDef._condition.evaluate( _world ) )
             {
-                invoke( caseDef._calls );
+                invoke( caseDef._listCall );
                 return;
             }
         }

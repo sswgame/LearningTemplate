@@ -38,26 +38,26 @@ namespace sw
     {
         if ( wheelIndex >= _state._wheelCount )
             return false;
-        outPose = _state._wheelPoses[wheelIndex];
+        outPose = _state._arrWheelPose[wheelIndex];
         return true;
     }
 
     PhysicsWheeledVehicleDesc WheeledVehicleComponent::makeVehicleDesc() const
     {
         PhysicsWheeledVehicleDesc desc;
-        desc._engineMaxTorque   = _engineMaxTorque;
-        desc._engineMaxRpm      = _engineMaxRpm;
-        desc._maxLeanAngle      = _maxLeanAngle.radians();
-        desc._gearRatios        = _gearRatios;
-        desc._reverseGearRatios = _reverseGearRatios;
-        desc._finalDriveRatio   = _finalDriveRatio;
-        desc._gearSwitchTime    = _gearSwitchTime;
+        desc._engineMaxTorque      = _engineMaxTorque;
+        desc._engineMaxRpm         = _engineMaxRpm;
+        desc._maxLeanAngle         = _maxLeanAngle.radians();
+        desc._listGearRatio        = _listGearRatio;
+        desc._listReverseGearRatio = _listReverseGearRatio;
+        desc._finalDriveRatio      = _finalDriveRatio;
+        desc._gearSwitchTime       = _gearSwitchTime;
         // 바퀴 번호는 차축 차례, 차축 안에서는 왼쪽(−X) · 오른쪽이다.
-        for ( const VehicleAxle& axle : _axles )
+        for ( const VehicleAxle& axle : _listAxle )
         {
             const bool   bSingle    = axle._halfTrack <= 0.0f;
             const uint32 wheelCount = bSingle ? 1u : 2u;
-            const int32  firstWheel = static_cast<int32>( desc._wheels.size() );
+            const int32  firstWheel = static_cast<int32>( desc._listWheel.size() );
             for ( uint32 sideIndex = 0; sideIndex < wheelCount; ++sideIndex )
             {
                 PhysicsWheelDesc wheel;
@@ -72,12 +72,12 @@ namespace sw
                 wheel._maxSteerAngle       = axle._bSteered ? _maxSteerAngle.radians() : 0.0f;
                 wheel._maxBrakeTorque      = _maxBrakeTorque;
                 wheel._maxHandBrakeTorque  = axle._bHandBrake ? _maxHandBrakeTorque : 0.0f;
-                desc._wheels.push_back( wheel );
+                desc._listWheel.push_back( wheel );
             }
             if ( axle._bDriven )
             {
-                desc._drivenAxles.push_back( firstWheel );
-                desc._drivenAxles.push_back( bSingle ? kPhysicsNoWheel : firstWheel + 1 );
+                desc._listDrivenAxle.push_back( firstWheel );
+                desc._listDrivenAxle.push_back( bSingle ? kPhysicsNoWheel : firstWheel + 1 );
             }
         }
         return desc;

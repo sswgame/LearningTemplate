@@ -58,20 +58,20 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     GPUPassTimeline timeline;
     timeline.linkProfiler( pProfiler.get() );
 
-    vector<RenderGraphPassDesc> passes( 1 );
-    passes[0]._name = "Shadow";
-    vector<RenderGraphPassDesc> framePasses( 2 );
-    framePasses[0]._name = "Cull";
-    framePasses[1]._name = "Grid";
+    vector<RenderGraphPassDesc> listPass( 1 );
+    listPass[0]._name = "Shadow";
+    vector<RenderGraphPassDesc> listFramePass( 2 );
+    listFramePass[0]._name = "Cull";
+    listFramePass[1]._name = "Grid";
 
     RHITimestampFrame frame;
-    frame._micros.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
-    frame._micros[0]            = 100.0f; // Shadow 100 ~ 400 us
-    frame._micros[1]            = 400.0f;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    frame._listMicro[0]            = 100.0f; // Shadow 100 ~ 400 us
+    frame._listMicro[1]            = 400.0f;
     const uint32 cullSlot       = GPUTimestampSlotLayout::findFramePassSlot( 0 );
-    frame._micros[cullSlot]     = 10.0f; // Cull 10 ~ 60 us
-    frame._micros[cullSlot + 1] = 60.0f;
-    timeline.reportFrame( frame, passes, framePasses );
+    frame._listMicro[cullSlot]     = 10.0f; // Cull 10 ~ 60 us
+    frame._listMicro[cullSlot + 1] = 60.0f;
+    timeline.reportFrame( frame, listPass, listFramePass );
     pProfiler->endFrame();
 
     float64 milliseconds = 0;
@@ -92,28 +92,28 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
     GPUPassTimeline timeline;
     timeline.linkProfiler( pProfiler.get() );
 
-    vector<RenderGraphPassDesc> passes( 2 );
-    passes[0]._name = "Shadow";
-    passes[1]._name = "Opaque";
-    vector<RenderGraphPassDesc> framePasses( 2 );
-    framePasses[0]._name = "Cull";
-    framePasses[1]._name = "Grid";
+    vector<RenderGraphPassDesc> listPass( 2 );
+    listPass[0]._name = "Shadow";
+    listPass[1]._name = "Opaque";
+    vector<RenderGraphPassDesc> listFramePass( 2 );
+    listFramePass[0]._name = "Cull";
+    listFramePass[1]._name = "Grid";
 
     RHITimestampFrame frame;
-    frame._micros.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
-    frame._micros[0]            = 100.0f; // Shadow 100 ~ 300 us
-    frame._micros[1]            = 300.0f;
-    frame._micros[2]            = 400.0f; // Opaque 400 ~ 900 us
-    frame._micros[3]            = 900.0f;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    frame._listMicro[0]            = 100.0f; // Shadow 100 ~ 300 us
+    frame._listMicro[1]            = 300.0f;
+    frame._listMicro[2]            = 400.0f; // Opaque 400 ~ 900 us
+    frame._listMicro[3]            = 900.0f;
     const uint32 cullSlot       = GPUTimestampSlotLayout::findFramePassSlot( 0 );
-    frame._micros[cullSlot]     = 0.0f; // Cull(그래픽스) 0 ~ 50 us
-    frame._micros[cullSlot + 1] = 50.0f;
+    frame._listMicro[cullSlot]     = 0.0f; // Cull(그래픽스) 0 ~ 50 us
+    frame._listMicro[cullSlot + 1] = 50.0f;
     const uint32 gridSlot       = GPUTimestampSlotLayout::findFramePassSlot( 1 );
-    frame._micros[gridSlot]     = 200.0f; // Grid(컴퓨트) 200 ~ 500 us: Shadow 와 100, Opaque 와 100
-    frame._micros[gridSlot + 1] = 500.0f;
+    frame._listMicro[gridSlot]     = 200.0f; // Grid(컴퓨트) 200 ~ 500 us: Shadow 와 100, Opaque 와 100
+    frame._listMicro[gridSlot + 1] = 500.0f;
     frame._computeQueueMask.set( gridSlot );
     frame._computeQueueMask.set( gridSlot + 1u );
-    timeline.reportFrame( frame, passes, framePasses );
+    timeline.reportFrame( frame, listPass, listFramePass );
     pProfiler->endFrame();
 
     float64 milliseconds = 0;
@@ -127,18 +127,18 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
 /** @brief [GPUPassTimelineTest] 바쁜 시간은 그래픽스 제출 조각 사이의 빈 구간을 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남긴다. */
 SW_TEST_CASE( GPUPassTimelineTest, BusyTimeSkipsQueueGaps )
 {
-    vector<float32> micros( constant::render::kMaxGPUTimestampSlot, -1.0f );
-    SW_EXPECT_NEAR( 100.0f, GPUFrameTimer::measureBusyMicro( micros, 0.0f, 100.0f ), 1e-3f ); // 적힌 구간이 없으면 전체
+    vector<float32> listMicro( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    SW_EXPECT_NEAR( 100.0f, GPUFrameTimer::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f ); // 적힌 구간이 없으면 전체
 
-    micros[GPUTimestampSlotLayout::kQueueGapSlotBegin]      = 20.0f;
-    micros[GPUTimestampSlotLayout::kQueueGapSlotBegin + 1u] = 60.0f;
-    SW_EXPECT_NEAR( 60.0f, GPUFrameTimer::measureBusyMicro( micros, 0.0f, 100.0f ), 1e-3f );
+    listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin]      = 20.0f;
+    listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + 1u] = 60.0f;
+    SW_EXPECT_NEAR( 60.0f, GPUFrameTimer::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
 
-    micros[GPUTimestampSlotLayout::kAsyncSpanSlotBegin]      = 10.0f; // 빈 구간과 겹치는 것은 20 ~ 35
-    micros[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + 1u] = 35.0f;
-    SW_EXPECT_NEAR( 75.0f, GPUFrameTimer::measureBusyMicro( micros, 0.0f, 100.0f ), 1e-3f );
+    listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin]      = 10.0f; // 빈 구간과 겹치는 것은 20 ~ 35
+    listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + 1u] = 35.0f;
+    SW_EXPECT_NEAR( 75.0f, GPUFrameTimer::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
     // 구간 밖의 빈 구간은 빼지 않는다.
-    SW_EXPECT_NEAR( 30.0f, GPUFrameTimer::measureBusyMicro( micros, 70.0f, 100.0f ), 1e-3f );
+    SW_EXPECT_NEAR( 30.0f, GPUFrameTimer::measureBusyMicro( listMicro, 70.0f, 100.0f ), 1e-3f );
 }
 
 namespace
@@ -156,8 +156,8 @@ namespace
             int64                  _endNanos;
         };
 
-        vector<Zone>   _zones;
-        vector<size_t> _openZones; ///< 열린 구간의 `_zones` 번호(안쪽이 뒤)
+        vector<Zone>   _listZone;
+        vector<size_t> _listOpenZone; ///< 열린 구간의 `_listZone` 번호(안쪽이 뒤)
         uint32         _contextCount{ 0 };
         uint32         _depth{ 0 };
 
@@ -165,15 +165,15 @@ namespace
         void   syncGPUClock( uint32, int64 ) override {}
         void   beginGPUZone( uint32 gpuContext, const ProfileZoneSite& site, int64 gpuBeginNanos ) override
         {
-            _openZones.push_back( _zones.size() );
-            _zones.push_back( Zone{ &site, gpuContext, _depth, gpuBeginNanos, gpuBeginNanos } );
+            _listOpenZone.push_back( _listZone.size() );
+            _listZone.push_back( Zone{ &site, gpuContext, _depth, gpuBeginNanos, gpuBeginNanos } );
             ++_depth;
         }
         void endGPUZone( uint32, int64 gpuEndNanos ) override
         {
             --_depth;
-            _zones[_openZones.back()]._endNanos = gpuEndNanos;
-            _openZones.pop_back();
+            _listZone[_listOpenZone.back()]._endNanos = gpuEndNanos;
+            _listOpenZone.pop_back();
         }
     };
 } // namespace
@@ -187,34 +187,34 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportNestsFramePassesUnderCompute )
     const ProfileZoneSite framePassSite{ "Culling", "", "", 3, 0 };
 
     RHITimestampFrame frame;
-    frame._micros.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
-    frame._micros[GPUTimestampSlotLayout::kFrameBegin]   = 0.0f;
-    frame._micros[GPUTimestampSlotLayout::kComputeBegin] = 1.0f;
-    frame._micros[GPUTimestampSlotLayout::kComputeEnd]   = 10.0f;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    frame._listMicro[GPUTimestampSlotLayout::kFrameBegin]   = 0.0f;
+    frame._listMicro[GPUTimestampSlotLayout::kComputeBegin] = 1.0f;
+    frame._listMicro[GPUTimestampSlotLayout::kComputeEnd]   = 10.0f;
     const uint32 framePassSlot                           = GPUTimestampSlotLayout::findFramePassSlot( 0 );
-    frame._micros[framePassSlot]                         = 2.0f;
-    frame._micros[framePassSlot + 1u]                    = 5.0f;
-    frame._micros[0]                                     = 11.0f; // 뷰 패스 0
-    frame._micros[1]                                     = 20.0f;
+    frame._listMicro[framePassSlot]                         = 2.0f;
+    frame._listMicro[framePassSlot + 1u]                    = 5.0f;
+    frame._listMicro[0]                                     = 11.0f; // 뷰 패스 0
+    frame._listMicro[1]                                     = 20.0f;
 
     RecordingGPUTimeline backend;
     GPUTimelineExporter  exporter;
     SW_EXPECT_TRUE( exporter.openContext( backend, RHIBackend::Vulkan, "test", nullptr, &backend, 0 ) );
-    const vector<const ProfileZoneSite*> passSites{ &viewPassSite };
-    const vector<const ProfileZoneSite*> framePassSites{ &framePassSite };
-    SW_EXPECT_EQUAL( exporter.exportFrame( backend, frame, frameSite, computeSite, passSites, framePassSites ), 4u );
+    const vector<const ProfileZoneSite*> listPassSite{ &viewPassSite };
+    const vector<const ProfileZoneSite*> listFramePassSite{ &framePassSite };
+    SW_EXPECT_EQUAL( exporter.exportFrame( backend, frame, frameSite, computeSite, listPassSite, listFramePassSite ), 4u );
 
     SW_EXPECT_EQUAL( backend._depth, 0u );
-    SW_EXPECT_EQUAL( backend._zones.size(), size_t{ 4 } );
-    if ( backend._zones.size() != 4 )
+    SW_EXPECT_EQUAL( backend._listZone.size(), size_t{ 4 } );
+    if ( backend._listZone.size() != 4 )
         return;
-    SW_EXPECT_TRUE( backend._zones[0]._pSite == &frameSite );
-    SW_EXPECT_TRUE( backend._zones[1]._pSite == &computeSite );
-    SW_EXPECT_EQUAL( backend._zones[1]._depth, 1u );
-    SW_EXPECT_TRUE( backend._zones[2]._pSite == &framePassSite );
-    SW_EXPECT_EQUAL( backend._zones[2]._depth, 2u );
-    SW_EXPECT_TRUE( backend._zones[3]._pSite == &viewPassSite );
-    SW_EXPECT_EQUAL( backend._zones[3]._depth, 1u );
+    SW_EXPECT_TRUE( backend._listZone[0]._pSite == &frameSite );
+    SW_EXPECT_TRUE( backend._listZone[1]._pSite == &computeSite );
+    SW_EXPECT_EQUAL( backend._listZone[1]._depth, 1u );
+    SW_EXPECT_TRUE( backend._listZone[2]._pSite == &framePassSite );
+    SW_EXPECT_EQUAL( backend._listZone[2]._depth, 2u );
+    SW_EXPECT_TRUE( backend._listZone[3]._pSite == &viewPassSite );
+    SW_EXPECT_EQUAL( backend._listZone[3]._depth, 1u );
 }
 
 /**
@@ -228,24 +228,24 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsFramePassesWithoutFrameGraphSpan )
     const ProfileZoneSite framePassSite{ "Culling", "", "", 3, 0 };
 
     RHITimestampFrame frame;
-    frame._micros.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
     const uint32 framePassSlot        = GPUTimestampSlotLayout::findFramePassSlot( 0 );
-    frame._micros[framePassSlot]      = 2.0f;
-    frame._micros[framePassSlot + 1u] = 5.0f;
+    frame._listMicro[framePassSlot]      = 2.0f;
+    frame._listMicro[framePassSlot + 1u] = 5.0f;
 
     RecordingGPUTimeline backend;
     GPUTimelineExporter  exporter;
     SW_REQUIRE_TRUE( exporter.openContext( backend, RHIBackend::Vulkan, "test", nullptr, &backend, 0 ) );
-    const vector<const ProfileZoneSite*> passSites{};
-    const vector<const ProfileZoneSite*> framePassSites{ &framePassSite };
-    SW_EXPECT_EQUAL( 2u, exporter.exportFrame( backend, frame, frameSite, computeSite, passSites, framePassSites ) );
+    const vector<const ProfileZoneSite*> listPassSite{};
+    const vector<const ProfileZoneSite*> listFramePassSite{ &framePassSite };
+    SW_EXPECT_EQUAL( 2u, exporter.exportFrame( backend, frame, frameSite, computeSite, listPassSite, listFramePassSite ) );
     SW_EXPECT_EQUAL( 0u, backend._depth );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, backend._zones.size() );
-    SW_EXPECT_TRUE( backend._zones[0]._pSite == &frameSite );
-    SW_EXPECT_TRUE( backend._zones[1]._pSite == &framePassSite );
-    SW_EXPECT_EQUAL( 1u, backend._zones[1]._depth );
-    SW_EXPECT_EQUAL( int64{ 2000 }, backend._zones[1]._beginNanos );
-    SW_EXPECT_EQUAL( int64{ 5000 }, backend._zones[1]._endNanos );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, backend._listZone.size() );
+    SW_EXPECT_TRUE( backend._listZone[0]._pSite == &frameSite );
+    SW_EXPECT_TRUE( backend._listZone[1]._pSite == &framePassSite );
+    SW_EXPECT_EQUAL( 1u, backend._listZone[1]._depth );
+    SW_EXPECT_EQUAL( int64{ 2000 }, backend._listZone[1]._beginNanos );
+    SW_EXPECT_EQUAL( int64{ 5000 }, backend._listZone[1]._endNanos );
 }
 
 /**
@@ -260,16 +260,16 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsOverlappingComputeQueuePass )
     const ProfileZoneSite cullSite{ "Culling", "", "", 3, 0 };
 
     RHITimestampFrame frame;
-    frame._micros.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
-    frame._micros[GPUTimestampSlotLayout::kFrameBegin]   = 0.0f;
-    frame._micros[GPUTimestampSlotLayout::kComputeBegin] = 1.0f;
-    frame._micros[GPUTimestampSlotLayout::kComputeEnd]   = 10.0f;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    frame._listMicro[GPUTimestampSlotLayout::kFrameBegin]   = 0.0f;
+    frame._listMicro[GPUTimestampSlotLayout::kComputeBegin] = 1.0f;
+    frame._listMicro[GPUTimestampSlotLayout::kComputeEnd]   = 10.0f;
     const uint32 asyncSlot                               = GPUTimestampSlotLayout::findFramePassSlot( 0 );
     const uint32 cullSlot                                = GPUTimestampSlotLayout::findFramePassSlot( 1 );
-    frame._micros[asyncSlot]                             = 2.0f; // 컴퓨트 큐 2 ~ 14 us — 프레임 그래프 구간(1 ~ 10) 뒤까지 돈다
-    frame._micros[asyncSlot + 1u]                        = 14.0f;
-    frame._micros[cullSlot]                              = 4.0f; // 그래픽스 큐 4 ~ 8 us
-    frame._micros[cullSlot + 1u]                         = 8.0f;
+    frame._listMicro[asyncSlot]                             = 2.0f; // 컴퓨트 큐 2 ~ 14 us — 프레임 그래프 구간(1 ~ 10) 뒤까지 돈다
+    frame._listMicro[asyncSlot + 1u]                        = 14.0f;
+    frame._listMicro[cullSlot]                              = 4.0f; // 그래픽스 큐 4 ~ 8 us
+    frame._listMicro[cullSlot + 1u]                         = 8.0f;
     frame._computeQueueMask.set( asyncSlot );
     frame._computeQueueMask.set( asyncSlot + 1u );
 
@@ -277,13 +277,13 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsOverlappingComputeQueuePass )
     GPUTimelineExporter  exporter;
     SW_REQUIRE_TRUE( exporter.openContext( backend, RHIBackend::Vulkan, "test", "test async compute", &backend, 0 ) );
     SW_EXPECT_EQUAL( 2u, backend._contextCount );
-    const vector<const ProfileZoneSite*> passSites{};
-    const vector<const ProfileZoneSite*> framePassSites{ &asyncSite, &cullSite };
-    SW_EXPECT_EQUAL( 4u, exporter.exportFrame( backend, frame, frameSite, computeSite, passSites, framePassSites ) );
+    const vector<const ProfileZoneSite*> listPassSite{};
+    const vector<const ProfileZoneSite*> listFramePassSite{ &asyncSite, &cullSite };
+    SW_EXPECT_EQUAL( 4u, exporter.exportFrame( backend, frame, frameSite, computeSite, listPassSite, listFramePassSite ) );
 
-    SW_REQUIRE_EQUAL( size_t{ 4 }, backend._zones.size() );
-    const RecordingGPUTimeline::Zone& cullZone  = backend._zones[2];
-    const RecordingGPUTimeline::Zone& asyncZone = backend._zones[3];
+    SW_REQUIRE_EQUAL( size_t{ 4 }, backend._listZone.size() );
+    const RecordingGPUTimeline::Zone& cullZone  = backend._listZone[2];
+    const RecordingGPUTimeline::Zone& asyncZone = backend._listZone[3];
     SW_EXPECT_TRUE( cullZone._pSite == &cullSite );
     SW_EXPECT_EQUAL( 0u, cullZone._gpuContext );
     SW_EXPECT_EQUAL( int64{ 4000 }, cullZone._beginNanos );
@@ -298,7 +298,7 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsOverlappingComputeQueuePass )
     RecordingGPUTimeline singleBackend;
     GPUTimelineExporter  singleExporter;
     SW_REQUIRE_TRUE( singleExporter.openContext( singleBackend, RHIBackend::Vulkan, "test", nullptr, &singleBackend, 0 ) );
-    SW_EXPECT_EQUAL( 3u, singleExporter.exportFrame( singleBackend, frame, frameSite, computeSite, passSites, framePassSites ) );
+    SW_EXPECT_EQUAL( 3u, singleExporter.exportFrame( singleBackend, frame, frameSite, computeSite, listPassSite, listFramePassSite ) );
 }
 
 SW_TEST_FILE_END()

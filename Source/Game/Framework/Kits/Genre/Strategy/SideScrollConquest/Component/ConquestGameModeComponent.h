@@ -143,7 +143,7 @@ namespace sw
         PROPERTY( Category = "Start", DisplayName = "Build Building", Required, Tooltip = "Building the build command puts up on the player site nearest the commander" )
         CatalogKey<ConquestBuildingDef> _buildBuilding{};
         PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventType Sounds", Tooltip = "Sound event per ConquestEventType; an empty value is silent (every key must be written)" )
-        EnumArray<ConquestEventType, hashed_string> _eventSounds;
+        EnumArray<ConquestEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )
         hashed_string _orderSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
@@ -158,7 +158,7 @@ namespace sw
         optional<ConquestSimulation> _simulation; ///< 열린 판(열리지 않았으면 비어 있다). 카탈로그 없는 판이 형식으로 없다
         ConsumerToken                _eventToken;
         PROPERTY( Transient )
-        vector<ConquestEvent> _events;
+        vector<ConquestEvent> _listEvent;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

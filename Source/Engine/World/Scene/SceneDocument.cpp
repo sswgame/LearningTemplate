@@ -57,7 +57,7 @@ namespace sw
             // 쿠킹본은 쿠커가 매번 다시 쿠킹하는 산출물이라 이 판만 읽는다 — 배치를 바꾸면 판을 올린다.
             // 셀 색인의 구간 뒤에 그 조각의 HLOD 대리 파일 id(`StreamingCell::_hlodFileID`, 0 이면 없음)가 온다.
             // 그 뒤에 조각 내용의 XZ 경계(`StreamingCell::_contentBounds`, 최소 x · z · 최대 x · z — 빈 경계면 최소가 최대보다 크다)가 온다.
-            // 그 뒤에 조각 씬 오브젝트의 파일 id 목록(`StreamingCell::_fileIDs`, 수 · id 마다 8바이트)이 온다.
+            // 그 뒤에 조각 씬 오브젝트의 파일 id 목록(`StreamingCell::_listFileID`, 수 · id 마다 8바이트)이 온다.
             // 바이너리 상태의 컴포넌트 핸들은 키 해시 뒤에 지역 id 를 싣는다(판 2, `ObjectStateSerializer`).
             // 판은 `SceneDocument::kBinFormat` 이다(쿠킹 키가 판을 읽는다).
             // 고정 머리: 매직 · 판 · 머리 길이 · 내용 길이.
@@ -73,33 +73,33 @@ namespace sw
             static DataInheritanceSchema makeInheritanceSchema()
             {
                 DataInheritanceSchema schema{ kRoot };
-                schema._keptAttributes.emplace_back( AssetXMLFormat::kXMLAttributeName );
+                schema._listKeptAttribute.emplace_back( AssetXMLFormat::kXMLAttributeName );
                 DataInheritanceSchema settings = DataInheritanceSchema::makeFromType( *SceneSettings::StaticType() );
                 settings._name                 = SceneSettings::kElementName;
-                schema._children.push_back( std::move( settings ) );
-                schema._children.push_back( DataInheritanceSchema::makeKeyedList( kGameObjectNodes, "id" ) );
+                schema._listChild.push_back( std::move( settings ) );
+                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( kGameObjectNodes, "id" ) );
                 return schema;
             }
 
             /** @brief 글 목록을 씁니다(수, 글마다). */
-            static void writeTextList( Archive& arch, const vector<string>& texts )
+            static void writeTextList( Archive& arch, const vector<string>& listText )
             {
-                arch << static_cast<uint32>( texts.size() );
-                for ( const string& text : texts )
+                arch << static_cast<uint32>( listText.size() );
+                for ( const string& text : listText )
                 {
                     arch << text;
                 }
             }
 
             /** @brief `writeTextList` 의 짝입니다. 파일이 말한 개수가 남은 바이트에 들어가지 않으면 false 입니다. */
-            [[nodiscard]] static bool readTextList( Archive& arch, vector<string>& outTexts )
+            [[nodiscard]] static bool readTextList( Archive& arch, vector<string>& outListText )
             {
                 uint32 count{ 0 };
                 count = arch.readCount( sizeof( uint32 ) );
                 if ( arch.isError() )
                     return false;
-                outTexts.resize( count );
-                for ( string& text : outTexts )
+                outListText.resize( count );
+                for ( string& text : outListText )
                 {
                     arch >> text;
                 }
@@ -107,13 +107,13 @@ namespace sw
             }
 
             /** @brief 셀 색인의 파일 id 목록을 읽습니다(수, id 마다 8바이트). 파일이 말한 개수가 남은 바이트에 들어가지 않거나 0 인 id 가 있으면 false 입니다. */
-            [[nodiscard]] static bool readFileIDList( Archive& arch, vector<uint64>& outFileIDs )
+            [[nodiscard]] static bool readFileIDList( Archive& arch, vector<uint64>& outListFileID )
             {
                 const uint32 count = arch.readCount( sizeof( uint64 ) );
                 if ( arch.isError() )
                     return false;
-                outFileIDs.resize( count );
-                for ( uint64& fileID : outFileIDs )
+                outListFileID.resize( count );
+                for ( uint64& fileID : outListFileID )
                 {
                     arch >> fileID;
                     if ( fileID == 0 )
@@ -123,18 +123,18 @@ namespace sw
             }
 
             /** @brief 레이어 칸(`Winter,Night`)을 정렬한 이름 목록으로 읽습니다. */
-            static void parseDataLayers( string_view text, vector<string>& outLayers )
+            static void parseDataLayers( string_view text, vector<string>& outListLayer )
             {
-                outLayers = StringUtil::splitToStrings( text, ",", StringUtil::kSplitTrimDropEmpty );
-                VectorUtil::sortUnique( outLayers );
+                outListLayer = StringUtil::splitToStrings( text, ",", StringUtil::kSplitTrimDropEmpty );
+                VectorUtil::sortUnique( outListLayer );
             }
 
             /** @brief 씬 오브젝트가 쓰는 레이어를 씬이 모두 선언했는지 봅니다 — 이름을 잘못 적으면 그 씬 오브젝트가 영영 오르지 않는다. 없으면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool validateDataLayersDeclared( const SceneDocument& doc, string_view absPath )
             {
-                for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
+                for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
                 {
-                    const string* pUndeclared = doc._sceneSettings.findUndeclaredDataLayer( node._dataLayers );
+                    const string* pUndeclared = doc._sceneSettings.findUndeclaredDataLayer( node._listDataLayer );
                     if ( pUndeclared == nullptr )
                         continue;
                     SW_LOG_ERROR_ID( "SceneDocument.DataLayerNotDeclared", "Entity '%#' is on data layer '%#' that <%#> does not declare in %# - the scene is not loaded", node._name, *pUndeclared, SceneSettings::kElementName, absPath );
@@ -144,10 +144,10 @@ namespace sw
             }
 
             /** @brief 씬 오브젝트 목록을 씁니다(수, 씬 오브젝트마다 필드). */
-            static void writeGameObjects( Archive& arch, const vector<SceneDocument::GameObjectNode>& nodes )
+            static void writeGameObjects( Archive& arch, const vector<SceneDocument::GameObjectNode>& listNode )
             {
-                arch << static_cast<uint32>( nodes.size() );
-                for ( const SceneDocument::GameObjectNode& gameObjectNode : nodes )
+                arch << static_cast<uint32>( listNode.size() );
+                for ( const SceneDocument::GameObjectNode& gameObjectNode : listNode )
                 {
                     arch << gameObjectNode._name;
                     arch << gameObjectNode._prefab;
@@ -157,8 +157,8 @@ namespace sw
                     arch << gameObjectNode._prefabOverrideXML;
                     arch << gameObjectNode._idScope;
                     arch << gameObjectNode._instanceAnchorFileID;
-                    writeTextList( arch, gameObjectNode._dataLayers );
-                    writeTextList( arch, gameObjectNode._instanceOverrideXMLs );
+                    writeTextList( arch, gameObjectNode._listDataLayer );
+                    writeTextList( arch, gameObjectNode._listInstanceOverrideXML );
                 }
             }
 
@@ -167,7 +167,7 @@ namespace sw
              * @details 파일이 말한 개수를 그대로 잡아 두지 않는다. 남은 바이트를 씬 오브젝트 최소 크기로 나눈 것보다 많은 씬 오브젝트는 있을 수 없다 —
              *          손상된 씬 하나가 수백 기가짜리 `reserve` 가 되는 것을 여기서 막는다.
              */
-            [[nodiscard]] static bool readGameObjects( Archive& arch, vector<SceneDocument::GameObjectNode>& outNodes, string_view absPath )
+            [[nodiscard]] static bool readGameObjects( Archive& arch, vector<SceneDocument::GameObjectNode>& outListNode, string_view absPath )
             {
                 uint32 gameObjectCount{ 0 };
                 gameObjectCount = arch.readCount( kMinBytesPerGameObject );
@@ -177,19 +177,19 @@ namespace sw
                     return false;
                 }
 
-                outNodes.reserve( gameObjectCount );
+                outListNode.reserve( gameObjectCount );
                 for ( uint32 gameObjectIndex = 0; gameObjectIndex < gameObjectCount; ++gameObjectIndex )
                 {
                     SceneDocument::GameObjectNode node{};
                     arch >> node._name >> node._prefab >> node._embeddedXML >> node._embeddedStateBytes >> node._fileID >> node._prefabOverrideXML >> node._idScope >> node._instanceAnchorFileID;
-                    const bool bListsRead = readTextList( arch, node._dataLayers ) && readTextList( arch, node._instanceOverrideXMLs );
+                    const bool bListsRead = readTextList( arch, node._listDataLayer ) && readTextList( arch, node._listInstanceOverrideXML );
                     // 잘린 파일에서 남은 횟수를 마저 도는 것은 빈 노드를 쌓는 일일 뿐이다.
                     if ( bListsRead == false || arch.isError() )
                     {
                         SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
                         return false;
                     }
-                    outNodes.push_back( std::move( node ) );
+                    outListNode.push_back( std::move( node ) );
                 }
                 return true;
             }
@@ -200,13 +200,13 @@ namespace sw
              *          상한을 넘는 id 를 받으면 씬의 다음 파일 id(가장 큰 id + 1)가 0 으로 감긴다.
              * @param wideFileID 상한을 보지 않는 넓은 id 하나입니다(세이브의 하위 레벨 앵커 — 이름에서 나온 넓은 값이라 멤버처럼 앵커 id 가 없다). 0 이면 없다.
              */
-            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::GameObjectNode>& nodes, string_view absPath, const uint64 wideFileID = 0 )
+            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::GameObjectNode>& listNode, string_view absPath, const uint64 wideFileID = 0 )
             {
-                unordered_set<uint64> fileIDSet;
-                fileIDSet.reserve( nodes.size() );
-                for ( const SceneDocument::GameObjectNode& node : nodes )
+                unordered_set<uint64> uniqueFileID;
+                uniqueFileID.reserve( listNode.size() );
+                for ( const SceneDocument::GameObjectNode& node : listNode )
                 {
-                    if ( node._fileID == 0 || fileIDSet.insert( node._fileID ).second == false )
+                    if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
                     {
                         SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
                         return false;
@@ -261,7 +261,7 @@ namespace sw
                 outNode._name          = std::move( params._name );
                 outNode._prefab        = params._prefab.path();
                 outNode._sceneInstance = params._scene.path();
-                parseDataLayers( params._layers, outNode._dataLayers );
+                parseDataLayers( params._layers, outNode._listDataLayer );
 
                 const XMLNode overrideNode = gameObjectElement.findChild( PrefabOverrides::kRootName );
                 if ( overrideNode.isValid() )
@@ -285,7 +285,7 @@ namespace sw
                 const bool bStateDelta = outNode._sceneInstance.empty() && outNode._prefab.empty() && outNode._embeddedXML.empty() == false && outNode._prefabOverrideXML.empty() == false;
                 if ( bStateDelta )
                 {
-                    outNode._instanceOverrideXMLs.push_back( std::move( outNode._prefabOverrideXML ) );
+                    outNode._listInstanceOverrideXML.push_back( std::move( outNode._prefabOverrideXML ) );
                     outNode._prefabOverrideXML.clear();
                 }
                 return true;
@@ -302,8 +302,8 @@ namespace sw
     {
         if ( format == SerializeFormat::XML )
         {
-            vector<string> chains;
-            return loadChained( assetID, chains );
+            vector<string> listChain;
+            return loadChained( assetID, listChain );
         }
         if ( format == SerializeFormat::Binary )
         {
@@ -314,7 +314,7 @@ namespace sw
         return false;
     }
 
-    bool SceneDocument::loadChained( const AssetID& assetID, vector<string>& inoutChains )
+    bool SceneDocument::loadChained( const AssetID& assetID, vector<string>& inoutListChain )
     {
         return StagedRead::into( *this, [&]( SceneDocument& staged )
         {
@@ -324,7 +324,7 @@ namespace sw
             AssetReadOrigin origin;
             string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
             const bool      bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
-            return staged.readXMLSource( doc, bRead, origin, baseID, loadScope, inoutChains );
+            return staged.readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
         } );
     }
 
@@ -339,12 +339,12 @@ namespace sw
             // 에셋 id 읽기와 같은 규칙으로 펼친다 — 날것으로 읽으면 쿠킹본에만 조건(`_when`)이 풀리지 않는다(개발 실행은 푼다).
             string         baseID;
             const bool     bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
-            vector<string> chains;
-            return staged.readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, chains );
+            vector<string> listChain;
+            return staged.readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
         } );
     }
 
-    bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, ScopedAssetLoad& loadScope, vector<string>& inoutChains )
+    bool SceneDocument::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, ScopedAssetLoad& loadScope, vector<string>& inoutListChain )
     {
         const string sourceName = origin.toString();
         if ( bRead == false )
@@ -389,16 +389,16 @@ namespace sw
             GameObjectNode node{};
             if ( SceneDocumentInternal::readGameObjectNode( gameObjectElement, sourceName, node ) == false )
                 return false;
-            _gameObjectNodes.push_back( std::move( node ) );
+            _listGameObjectNode.push_back( std::move( node ) );
         }
 
-        if ( expandSceneInstances( sourceName, inoutChains ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, sourceName ) == false )
+        if ( expandSceneInstances( sourceName, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, sourceName ) == false )
             return false;
 
         _bValid = true;
         loadScope.setSucceeded();
         SW_LOG_INFO_ID( "SceneDocument.LoadedEntities", "Loaded '%#' (%# entities) from %#",
-                        _name, static_cast<uint32>( _gameObjectNodes.size() ), sourceName );
+                        _name, static_cast<uint32>( _listGameObjectNode.size() ), sourceName );
         return true;
     }
 
@@ -440,10 +440,10 @@ namespace sw
         return outAnchorFileID != 0 && outRelativePath.empty() == false;
     }
 
-    bool SceneDocument::expandSceneInstances( string_view sourceName, vector<string>& inoutChains )
+    bool SceneDocument::expandSceneInstances( string_view sourceName, vector<string>& inoutListChain )
     {
         bool bHasAnchor = false;
-        for ( const GameObjectNode& node : _gameObjectNodes )
+        for ( const GameObjectNode& node : _listGameObjectNode )
         {
             bHasAnchor = bHasAnchor || node._sceneInstance.empty() == false;
         }
@@ -451,7 +451,7 @@ namespace sw
             return true;
 
         // 자기 포함은 사슬로 잡는다. 디스크 입구로 연 맨 위 씬은 경로 모양이 달라 한 겹 더 돈 뒤에 잡힌다.
-        inoutChains.push_back( PathUtil::normalizePath( _sourcePath ).str() );
+        inoutListChain.push_back( PathUtil::normalizePath( _sourcePath ).str() );
         // 깊이 상한은 엔진의 사본이다(씬 로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
         const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
@@ -459,24 +459,24 @@ namespace sw
             DataInheritance::reportNoDepthLimit( sourceName );
             return false;
         }
-        if ( inoutChains.size() > *maxDepth )
+        if ( inoutListChain.size() > *maxDepth )
         {
             SW_LOG_ERROR_ID( "SceneDocument.InstanceTooDeep", "Scene instances in %# nest deeper than %# levels - the scene is not loaded", sourceName, *maxDepth );
             return false;
         }
 
-        vector<GameObjectNode> expandedList;
-        expandedList.reserve( _gameObjectNodes.size() );
-        vector<PrefabPartOverride> parts;
-        for ( const GameObjectNode& anchor : _gameObjectNodes )
+        vector<GameObjectNode> listExpanded;
+        listExpanded.reserve( _listGameObjectNode.size() );
+        vector<PrefabPartOverride> listPart;
+        for ( const GameObjectNode& anchor : _listGameObjectNode )
         {
-            expandedList.push_back( anchor );
+            listExpanded.push_back( anchor );
             if ( anchor._sceneInstance.empty() )
                 continue;
-            GameObjectNode& expandedAnchor = expandedList.back();
+            GameObjectNode& expandedAnchor = listExpanded.back();
 
             const string instancePath = PathUtil::normalizePath( anchor._sceneInstance ).str();
-            for ( const string& chainPath : inoutChains )
+            for ( const string& chainPath : inoutListChain )
             {
                 if ( chainPath != instancePath )
                     continue;
@@ -484,74 +484,74 @@ namespace sw
                 return false;
             }
             SceneDocument inner{};
-            if ( inner.loadChained( AssetID{ anchor._sceneInstance }, inoutChains ) == false )
+            if ( inner.loadChained( AssetID{ anchor._sceneInstance }, inoutListChain ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.InstanceNotLoaded", "Scene instance '%#' in %# could not load '%#' - the scene is not loaded", anchor._name, sourceName, anchor._sceneInstance );
                 return false;
             }
-            if ( PrefabOverrides::collectPartOverrides( anchor._prefabOverrideXML, parts ) == false )
+            if ( PrefabOverrides::collectPartOverrides( anchor._prefabOverrideXML, listPart ) == false )
                 return false;
             expandedAnchor._instancePacking = inner._sceneSettings.usesStaticMeshPacking() ? SceneInstancePacking::StaticMeshes : SceneInstancePacking::Separate;
 
             // 레이어 이름은 전역 집합이다. 같은 이름을 바깥이 선언했으면 바깥의 처음 상태가 이긴다.
-            for ( const SceneDataLayerDef& layer : inner._sceneSettings._dataLayers )
+            for ( const SceneDataLayerDef& layer : inner._sceneSettings._listDataLayer )
             {
                 if ( _sceneSettings.findDataLayer( layer._name ) != nullptr )
                     continue;
-                _sceneSettings._dataLayers.push_back( layer );
-                _sceneSettings._dataLayers.back()._bInherited = true;
+                _sceneSettings._listDataLayer.push_back( layer );
+                _sceneSettings._listDataLayer.back()._bInherited = true;
             }
 
-            vector<uint8> partUsedList( parts.size(), SW_FALSE );
+            vector<uint8> listPartUsed( listPart.size(), SW_FALSE );
             // 부품 경로 → 덮어쓰기 번호들(같은 경로가 여럿일 수 있다). 멤버마다 덮어쓰기 목록 전체를 훑지 않는다(멤버 수 × 덮어쓰기 수).
-            unordered_map<string, vector<size_t>> partIndexMap;
-            for ( size_t partIndex = 0; partIndex < parts.size(); ++partIndex )
+            unordered_map<string, vector<size_t>> mapPartIndex;
+            for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
             {
-                partIndexMap[parts[partIndex]._partPath].push_back( partIndex );
+                mapPartIndex[listPart[partIndex]._partPath].push_back( partIndex );
             }
-            for ( GameObjectNode& member : inner._gameObjectNodes )
+            for ( GameObjectNode& member : inner._listGameObjectNode )
             {
                 const string partPath = member._instancePartPath.empty() ? sw::to_string( member._fileID ) : member._instancePartPath;
                 rebaseMember( member, anchor._fileID, anchor._name );
                 member._instancePartPath = PrefabPartOverride::joinPath( sw::to_string( anchor._fileID ), partPath );
                 member._instanceTopOverrideXML.clear();
-                const auto partIt = partIndexMap.find( partPath );
-                if ( partIt != partIndexMap.end() )
+                const auto partIt = mapPartIndex.find( partPath );
+                if ( partIt != mapPartIndex.end() )
                 {
                     for ( const size_t partIndex : partIt->second )
                     {
-                        partUsedList[partIndex]        = SW_TRUE;
-                        member._instanceTopOverrideXML = parts[partIndex]._overrideXML;
-                        member._instanceOverrideXMLs.push_back( parts[partIndex]._overrideXML );
+                        listPartUsed[partIndex]        = SW_TRUE;
+                        member._instanceTopOverrideXML = listPart[partIndex]._overrideXML;
+                        member._listInstanceOverrideXML.push_back( listPart[partIndex]._overrideXML );
                     }
                 }
-                member._dataLayers.insert( member._dataLayers.end(), anchor._dataLayers.begin(), anchor._dataLayers.end() );
-                VectorUtil::sortUnique( member._dataLayers );
-                expandedList.push_back( std::move( member ) );
+                member._listDataLayer.insert( member._listDataLayer.end(), anchor._listDataLayer.begin(), anchor._listDataLayer.end() );
+                VectorUtil::sortUnique( member._listDataLayer );
+                listExpanded.push_back( std::move( member ) );
             }
             // 프리팹에서 사라진 대상의 덮어쓴 값과 같다 — 내부 씬을 고쳤다고 바깥 씬이 읽히지 않으면 안 된다. 경고하고 얹지 않으며, 저장은 앵커가 읽은 것을 다시 적는다(`Scene::collectSceneInstanceParts`).
-            for ( size_t partIndex = 0; partIndex < parts.size(); ++partIndex )
+            for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
             {
-                if ( partUsedList[partIndex] == SW_FALSE )
+                if ( listPartUsed[partIndex] == SW_FALSE )
                 {
-                    SW_LOG_WARNING_ID( "SceneDocument.InstancePartUnused", "씬 인스턴스 '%#' 의 덮어쓰기가 가리키는 오브젝트 '%#' 가 '%#' 에 없다 - 얹지 않고 남긴다", anchor._name, parts[partIndex]._partPath,
+                    SW_LOG_WARNING_ID( "SceneDocument.InstancePartUnused", "씬 인스턴스 '%#' 의 덮어쓰기가 가리키는 오브젝트 '%#' 가 '%#' 에 없다 - 얹지 않고 남긴다", anchor._name, listPart[partIndex]._partPath,
                                        anchor._sceneInstance );
                 }
             }
         }
-        inoutChains.pop_back();
+        inoutListChain.pop_back();
 
-        if ( SceneDocumentInternal::validateFileIDs( expandedList, sourceName ) == false )
+        if ( SceneDocumentInternal::validateFileIDs( listExpanded, sourceName ) == false )
             return false;
-        _gameObjectNodes = std::move( expandedList );
+        _listGameObjectNode = std::move( listExpanded );
         return true;
     }
 
     void SceneDocument::stripAuthoringInstanceData()
     {
-        const auto stripNodes = []( vector<GameObjectNode>& nodes )
+        const auto stripNodes = []( vector<GameObjectNode>& listNode )
         {
-            for ( GameObjectNode& node : nodes )
+            for ( GameObjectNode& node : listNode )
             {
                 if ( node._sceneInstance.empty() == false )
                     node._prefabOverrideXML.clear();
@@ -560,10 +560,10 @@ namespace sw
                 node._instanceTopOverrideXML.clear();
             }
         };
-        stripNodes( _gameObjectNodes );
-        for ( StreamingCell& cell : _streamingCells )
+        stripNodes( _listGameObjectNode );
+        for ( StreamingCell& cell : _listStreamingCell )
         {
-            stripNodes( cell._gameObjectNodes );
+            stripNodes( cell._listGameObjectNode );
         }
         _baseScenePath.clear();
     }
@@ -594,7 +594,7 @@ namespace sw
             return false;
         }
         SW_LOG_INFO_ID( "SceneDocument.SavedEntities", "Saved '%#' (%# entities) -> %#",
-                        _name, static_cast<uint32>( _gameObjectNodes.size() ), absPath.str() );
+                        _name, static_cast<uint32>( _listGameObjectNode.size() ), absPath.str() );
         return true;
     }
 
@@ -614,10 +614,10 @@ namespace sw
     bool SceneDocument::writeXMLDocument( XMLDocument& outDoc ) const
     {
         // 셀로 나눈 문서는 쿠킹본이다. XML 에는 셀이 없으므로 쓰면 셀의 씬 오브젝트가 사라진다.
-        if ( _streamingCells.empty() == false )
+        if ( _listStreamingCell.empty() == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.SceneSplitStreamingCells", "Scene '%#' is split into %# streaming cells (a cooked scene) - it is not saved as XML", _name,
-                             static_cast<uint32>( _streamingCells.size() ) );
+                             static_cast<uint32>( _listStreamingCell.size() ) );
             return false;
         }
         // 읽는 쪽이 받지 않는 월드 설정은 쓰지 않는다.
@@ -630,7 +630,7 @@ namespace sw
         {
             // 펼침이 들여온 레이어 선언은 내부 씬의 것이다. 다시 읽으면 펼침이 또 들여온다.
             SceneSettings fileSettings = _sceneSettings;
-            (void)VectorUtil::removeIf( fileSettings._dataLayers, []( const SceneDataLayerDef& layer )
+            (void)VectorUtil::removeIf( fileSettings._listDataLayer, []( const SceneDataLayerDef& layer )
             { return layer._bInherited; } );
             XMLDocument sceneSettingsDoc;
             if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false )
@@ -642,7 +642,7 @@ namespace sw
         }
         XMLNode gameObjectElements = root.appendChild( SceneDocumentInternal::kGameObjectNodes );
 
-        for ( const GameObjectNode& gameObjectNode : _gameObjectNodes )
+        for ( const GameObjectNode& gameObjectNode : _listGameObjectNode )
         {
             // 읽는 쪽(XML `load`)이 받지 않는 모양은 쓰지 않는다.
             if ( gameObjectNode._fileID == 0 )
@@ -657,10 +657,10 @@ namespace sw
                 return false;
             }
             XMLNode gameObjectElement = gameObjectElements.appendChild( SceneDocumentInternal::kNode );
-            XMLFields::writeProperties( gameObjectElement, GameObjectParams{ gameObjectNode._fileID, gameObjectNode._name, AssetRef<PrefabAsset>{ gameObjectNode._prefab }, AssetRef<SceneDocument>{ gameObjectNode._sceneInstance }, StringUtil::join( gameObjectNode._dataLayers, "," ) } );
+            XMLFields::writeProperties( gameObjectElement, GameObjectParams{ gameObjectNode._fileID, gameObjectNode._name, AssetRef<PrefabAsset>{ gameObjectNode._prefab }, AssetRef<SceneDocument>{ gameObjectNode._sceneInstance }, StringUtil::join( gameObjectNode._listDataLayer, "," ) } );
             // 상태 위의 차이는 읽을 때 인스턴스 덮어쓰기 목록으로 옮겼다(`readGameObjectNode` 의 `bStateDelta`). 파일에서는 같은 원소다 — 빠지면 짓지 않은 레이어의 노드를 다시 쓸 때 차이가 사라진다.
-            const bool    bStateDelta = gameObjectNode._prefabOverrideXML.empty() && gameObjectNode._instanceOverrideXMLs.empty() == false;
-            const string& overrideXML = bStateDelta ? gameObjectNode._instanceOverrideXMLs.front() : gameObjectNode._prefabOverrideXML;
+            const bool    bStateDelta = gameObjectNode._prefabOverrideXML.empty() && gameObjectNode._listInstanceOverrideXML.empty() == false;
+            const string& overrideXML = bStateDelta ? gameObjectNode._listInstanceOverrideXML.front() : gameObjectNode._prefabOverrideXML;
             if ( overrideXML.empty() == false )
             {
                 XMLDocument overrideDoc;
@@ -721,7 +721,7 @@ namespace sw
             return false;
         }
 
-        if ( SceneDocumentInternal::readGameObjects( arch, _gameObjectNodes, absPath ) == false || SceneDocumentInternal::validateFileIDs( _gameObjectNodes, absPath ) == false )
+        if ( SceneDocumentInternal::readGameObjects( arch, _listGameObjectNode, absPath ) == false || SceneDocumentInternal::validateFileIDs( _listGameObjectNode, absPath ) == false )
             return false;
 
         uint32 cellCount{ 0 };
@@ -737,14 +737,14 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamingCells", "Binary scene has %# streaming cells but does not stream: %#", cellCount, absPath );
             return false;
         }
-        _streamingCells.resize( cellCount );
-        for ( StreamingCell& cell : _streamingCells )
+        _listStreamingCell.resize( cellCount );
+        for ( StreamingCell& cell : _listStreamingCell )
         {
             arch >> cell._cell._x >> cell._cell._z;
-            const bool bLayersRead = SceneDocumentInternal::readTextList( arch, cell._dataLayers );
+            const bool bLayersRead = SceneDocumentInternal::readTextList( arch, cell._listDataLayer );
             arch >> cell._contentOffset >> cell._contentSize >> cell._hlodFileID;
             arch >> cell._contentBounds._minX >> cell._contentBounds._minZ >> cell._contentBounds._maxX >> cell._contentBounds._maxZ;
-            const bool bFileIDsRead = SceneDocumentInternal::readFileIDList( arch, cell._fileIDs );
+            const bool bFileIDsRead = SceneDocumentInternal::readFileIDList( arch, cell._listFileID );
             // NaN · 무한 경계(손댄 파일)는 `Archive` 의 실수 읽기가 오류로 막는다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginSubLevel`)이 메모리 문서와 함께 본다.
             const bool bCellRead = bLayersRead && bFileIDsRead;
             if ( bCellRead == false || arch.isError() )
@@ -762,7 +762,7 @@ namespace sw
         }
         // 셀 내용은 머리 바로 뒤부터다 — 구간을 파일 안 절대 위치로 바꾸고 내용 영역을 넘는 구간은 받지 않는다(런타임 읽기가 `OutOfRange` 로 지기 전에 여기서 멈춘다).
         const uint64 contentBase = headSize;
-        for ( StreamingCell& cell : _streamingCells )
+        for ( StreamingCell& cell : _listStreamingCell )
         {
             const bool bRangeOutside = cell._contentSize == 0 || ByteReader::isRangeInside( cell._contentOffset, cell._contentSize, contentSize ) == false;
             if ( bRangeOutside )
@@ -791,7 +791,7 @@ namespace sw
         // 읽는 쪽이 받지 않는 월드 설정 · 셀은 쓰지 않는다.
         if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
-        if ( _streamingCells.empty() == false && _sceneSettings._bStreaming == false )
+        if ( _listStreamingCell.empty() == false && _sceneSettings._bStreaming == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.SceneStreamingCellsBut", "Scene '%#' has streaming cells but does not stream - not saved", _name );
             return false;
@@ -805,11 +805,11 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneDocument.SceneWorldSettingsCould2", "Scene '%#' world settings could not be written - not saved", _name );
             return false;
         }
-        SceneDocumentInternal::writeGameObjects( arch, _gameObjectNodes );
+        SceneDocumentInternal::writeGameObjects( arch, _listGameObjectNode );
         // 색인 뒤에 셀 내용을 셀마다 잇는다. 색인만 읽은 문서(내용이 파일에 남은 셀)는 다시 쓸 내용이 없다.
         Archive content;
-        arch << static_cast<uint32>( _streamingCells.size() );
-        for ( const StreamingCell& cell : _streamingCells )
+        arch << static_cast<uint32>( _listStreamingCell.size() );
+        for ( const StreamingCell& cell : _listStreamingCell )
         {
             if ( cell.hasFileContent() )
             {
@@ -817,22 +817,22 @@ namespace sw
                 return false;
             }
             const uint64 contentOffset = content.getSize();
-            SceneDocumentInternal::writeGameObjects( content, cell._gameObjectNodes );
+            SceneDocumentInternal::writeGameObjects( content, cell._listGameObjectNode );
             arch << cell._cell._x << cell._cell._z;
-            SceneDocumentInternal::writeTextList( arch, cell._dataLayers );
+            SceneDocumentInternal::writeTextList( arch, cell._listDataLayer );
             arch << contentOffset << ( content.getSize() - contentOffset ) << cell._hlodFileID;
             arch << cell._contentBounds._minX << cell._contentBounds._minZ << cell._contentBounds._maxX << cell._contentBounds._maxZ;
-            arch << static_cast<uint32>( cell._gameObjectNodes.size() );
-            for ( const GameObjectNode& node : cell._gameObjectNodes )
+            arch << static_cast<uint32>( cell._listGameObjectNode.size() );
+            for ( const GameObjectNode& node : cell._listGameObjectNode )
             {
                 arch << node._fileID;
             }
         }
         // 셀 씬 오브젝트의 가장 큰 파일 id — 런타임은 셀 내용을 읽지 않고도 새 파일 id 를 이 위에서 고른다.
         uint64 maxCellFileID = 0;
-        for ( const StreamingCell& cell : _streamingCells )
+        for ( const StreamingCell& cell : _listStreamingCell )
         {
-            maxCellFileID = MathUtil::max( maxCellFileID, computeMaxFileID( cell._gameObjectNodes ) );
+            maxCellFileID = MathUtil::max( maxCellFileID, computeMaxFileID( cell._listGameObjectNode ) );
         }
         arch << maxCellFileID;
         Archive file;
@@ -845,45 +845,45 @@ namespace sw
         if ( bOk )
         {
             SW_LOG_INFO_ID( "SceneDocument.SavedBinaryGameObjectsStreaming", "Saved binary '%#' (%# entities, %# streaming cells) -> %#", _name, static_cast<uint32>( computeTotalGameObjectCount() ),
-                            static_cast<uint32>( _streamingCells.size() ), absPath.str() );
+                            static_cast<uint32>( _listStreamingCell.size() ), absPath.str() );
         }
         return bOk;
     }
 
-    bool SceneDocument::readStreamingCellContent( const uint8* pData, uint64 size, vector<GameObjectNode>& outNodes, string_view sourcePath )
+    bool SceneDocument::readStreamingCellContent( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath )
     {
-        outNodes.clear();
+        outListNode.clear();
         Archive    arch( pData, size );
-        const bool bRead = pData != nullptr && SceneDocumentInternal::readGameObjects( arch, outNodes, sourcePath ) && arch.isError() == false;
-        if ( bRead == false || SceneDocumentInternal::validateFileIDs( outNodes, sourcePath ) == false )
+        const bool bRead = pData != nullptr && SceneDocumentInternal::readGameObjects( arch, outListNode, sourcePath ) && arch.isError() == false;
+        if ( bRead == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.CellContentCorrupted", "Streaming cell content (%# bytes) could not be read from %#", size, sourcePath );
-            outNodes.clear();
+            outListNode.clear();
             return false;
         }
         return true;
     }
 
-    bool SceneDocument::writeStreamingCellContent( const vector<GameObjectNode>& nodes, vector<uint8>& outBytes )
+    bool SceneDocument::writeStreamingCellContent( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes )
     {
         outBytes.clear();
         Archive arch;
-        SceneDocumentInternal::writeGameObjects( arch, nodes );
+        SceneDocumentInternal::writeGameObjects( arch, listNode );
         if ( arch.isError() )
         {
-            SW_LOG_ERROR_ID( "SceneDocument.CellContentOverLimit", "Streaming cell content of %# entities exceeds the archive limit - not written", nodes.size() );
+            SW_LOG_ERROR_ID( "SceneDocument.CellContentOverLimit", "Streaming cell content of %# entities exceeds the archive limit - not written", listNode.size() );
             return false;
         }
         arch.writeData( outBytes );
         return true;
     }
 
-    bool SceneDocument::writeSavedNodes( const vector<GameObjectNode>& nodes, vector<uint8>& outBytes )
+    bool SceneDocument::writeSavedNodes( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes )
     {
         outBytes.clear();
         Archive arch;
-        SceneDocumentInternal::writeGameObjects( arch, nodes );
-        for ( const GameObjectNode& node : nodes )
+        SceneDocumentInternal::writeGameObjects( arch, listNode );
+        for ( const GameObjectNode& node : listNode )
         {
             if ( node._bStateLost )
             {
@@ -893,8 +893,8 @@ namespace sw
             // 런타임 칸도 함께 싣는다 — 하위 레벨의 쿠킹 상태 범위, 상태가 적힌 월드 원점(`_worldOrigin`).
             arch << static_cast<uint8>( node._statePurpose ) << node._cookedStateIDScope << node._worldOrigin._x << node._worldOrigin._y << node._worldOrigin._z;
             arch << node._componentStateBytes << node._nestedOwnerFileID << string_view( node._nestedPrefab ) << string_view( node._nestedPartKey );
-            arch << node._stateProcessToken << static_cast<uint32>( node._stateReferences.size() );
-            for ( const StateReference& reference : node._stateReferences )
+            arch << node._stateProcessToken << static_cast<uint32>( node._listStateReference.size() );
+            for ( const StateReference& reference : node._listStateReference )
             {
                 arch << reference._objectID << reference._fileID;
             }
@@ -908,18 +908,18 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::readSavedNodes( const uint8* pData, uint64 size, vector<GameObjectNode>& outNodes, string_view sourcePath, const uint64 wideFileID )
+    bool SceneDocument::readSavedNodes( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath, const uint64 wideFileID )
     {
-        outNodes.clear();
+        outListNode.clear();
         Archive arch( pData, size );
         // 다시 지을 때 부착 · 핸들이 파일 id 로 이어지므로 쿠킹 씬과 같은 규칙(0 · 겹침 거절)을 쓴다. 뜰 때 id 가 없던 것도 새 id 를 받았다(`Scene::captureCellNodes`).
-        const bool bObjectsRead = pData != nullptr && SceneDocumentInternal::readGameObjects( arch, outNodes, sourcePath );
-        if ( bObjectsRead == false || SceneDocumentInternal::validateFileIDs( outNodes, sourcePath, wideFileID ) == false )
+        const bool bObjectsRead = pData != nullptr && SceneDocumentInternal::readGameObjects( arch, outListNode, sourcePath );
+        if ( bObjectsRead == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath, wideFileID ) == false )
         {
-            outNodes.clear();
+            outListNode.clear();
             return false;
         }
-        for ( GameObjectNode& node : outNodes )
+        for ( GameObjectNode& node : outListNode )
         {
             uint8 purpose{ 0 };
             arch >> purpose >> node._cookedStateIDScope >> node._worldOrigin._x >> node._worldOrigin._y >> node._worldOrigin._z;
@@ -927,7 +927,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SavedNodePurposeInvalid", "Saved entity '%#' has no readable state purpose (%#) in %# - it is not used", node._name, static_cast<uint32>( purpose ),
                                  sourcePath );
-                outNodes.clear();
+                outListNode.clear();
                 return false;
             }
             node._statePurpose = static_cast<SerializePurpose>( purpose );
@@ -935,40 +935,40 @@ namespace sw
             uint32 referenceCount{ 0 };
             arch >> node._stateProcessToken >> referenceCount;
             const bool bCountValid = arch.isError() == false && referenceCount <= arch.getRemainingBytes() / ( sizeof( uint64 ) * 2 );
-            node._stateReferences.resize( bCountValid ? referenceCount : 0 );
-            for ( StateReference& reference : node._stateReferences )
+            node._listStateReference.resize( bCountValid ? referenceCount : 0 );
+            for ( StateReference& reference : node._listStateReference )
             {
                 arch >> reference._objectID >> reference._fileID;
             }
             if ( arch.isError() || bCountValid == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SavedNodeStateInvalid", "Saved entity '%#' has component state that cannot be read in %# - it is not used", node._name, sourcePath );
-                outNodes.clear();
+                outListNode.clear();
                 return false;
             }
         }
         return true;
     }
 
-    void SceneDocument::serializeSavedNodes( StateIO& io, vector<GameObjectNode>& inoutNodes, string_view sourcePath, const uint64 wideFileID )
+    void SceneDocument::serializeSavedNodes( StateIO& io, vector<GameObjectNode>& inoutListNode, string_view sourcePath, const uint64 wideFileID )
     {
         vector<uint8> bytes;
         if ( io.isWriting() )
         {
-            if ( writeSavedNodes( inoutNodes, bytes ) )
+            if ( writeSavedNodes( inoutListNode, bytes ) )
                 io.getArchive().writeSection( bytes.data(), bytes.size() );
             else
                 io.getArchive().setError(); // 쓰기 아카이브의 오류가 봉투 쓰기를 실패로 만든다(`StateIO::writeBytes`)
             return;
         }
         if ( io.validate( io.getArchive().readSection( bytes ) ) )
-            io.validate( readSavedNodes( bytes.data(), bytes.size(), inoutNodes, sourcePath, wideFileID ) );
+            io.validate( readSavedNodes( bytes.data(), bytes.size(), inoutListNode, sourcePath, wideFileID ) );
     }
 
-    uint64 SceneDocument::computeMaxFileID( const vector<GameObjectNode>& nodes )
+    uint64 SceneDocument::computeMaxFileID( const vector<GameObjectNode>& listNode )
     {
         uint64 maxFileID = 0;
-        for ( const GameObjectNode& node : nodes )
+        for ( const GameObjectNode& node : listNode )
         {
             if ( node._instanceAnchorFileID == 0 )
                 maxFileID = MathUtil::max( maxFileID, node._fileID );
@@ -978,10 +978,10 @@ namespace sw
 
     size_t SceneDocument::computeTotalGameObjectCount() const
     {
-        size_t count = _gameObjectNodes.size();
-        for ( const StreamingCell& cell : _streamingCells )
+        size_t count = _listGameObjectNode.size();
+        for ( const StreamingCell& cell : _listStreamingCell )
         {
-            count += cell._gameObjectNodes.size();
+            count += cell._listGameObjectNode.size();
         }
         return count;
     }

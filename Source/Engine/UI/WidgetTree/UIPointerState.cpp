@@ -64,7 +64,7 @@ namespace sw
         }
         else if ( bUseFoundPath )
         {
-            _scratchPath._widgets.swap( pHitPath->_widgets ); // 화면을 고르며 이미 찾은 경로다
+            _scratchPath._listWidget.swap( pHitPath->_listWidget ); // 화면을 고르며 이미 찾은 경로다
             result._bHitWidget = SW_TRUE;
         }
         else
@@ -91,7 +91,7 @@ namespace sw
 
     void UIPointerState::clearHover()
     {
-        _scratchPath._widgets.clear();
+        _scratchPath._listWidget.clear();
         updateHover( nullptr, _scratchPath );
     }
 
@@ -111,7 +111,7 @@ namespace sw
         {
             WidgetTree* const pPrevious = _pHoverTree;
             _pHoverTree                 = nullptr;
-            _hoverPath._widgets.clear();
+            _hoverPath._listWidget.clear();
             relinkTree( pPrevious );
         }
         if ( _pCaptureTree == &tree )
@@ -122,11 +122,11 @@ namespace sw
     {
         const bool bStillUsed = pPrevious == _pHoverTree || pPrevious == _pCaptureTree;
         if ( pPrevious != nullptr && bStillUsed == false )
-            (void)VectorUtil::removeSingleSwap( pPrevious->_pointerStates, this );
+            (void)VectorUtil::removeSingleSwap( pPrevious->_listPointerState, this );
         if ( _pHoverTree != nullptr )
-            (void)VectorUtil::addUnique( _pHoverTree->_pointerStates, this );
+            (void)VectorUtil::addUnique( _pHoverTree->_listPointerState, this );
         if ( _pCaptureTree != nullptr )
-            (void)VectorUtil::addUnique( _pCaptureTree->_pointerStates, this );
+            (void)VectorUtil::addUnique( _pCaptureTree->_listPointerState, this );
     }
 
     Widget* UIPointerState::setCapture( WidgetTree* pTree, const WidgetID& widget )
@@ -157,8 +157,8 @@ namespace sw
         uint32 common = 0;
         if ( pTree == _pHoverTree )
         {
-            const uint32 limit = static_cast<uint32>( MathUtil::min( _hoverPath._widgets.size(), newPath._widgets.size() ) );
-            while ( common < limit && _hoverPath._widgets[common] == newPath._widgets[common] )
+            const uint32 limit = static_cast<uint32>( MathUtil::min( _hoverPath._listWidget.size(), newPath._listWidget.size() ) );
+            while ( common < limit && _hoverPath._listWidget[common] == newPath._listWidget[common] )
             {
                 ++common;
             }
@@ -167,9 +167,9 @@ namespace sw
         if ( _pHoverTree != nullptr )
         {
             const WidgetTree::ScopedEventDispatch dispatch{ *_pHoverTree };
-            for ( uint32 index = static_cast<uint32>( _hoverPath._widgets.size() ); index > common; --index )
+            for ( uint32 index = static_cast<uint32>( _hoverPath._listWidget.size() ); index > common; --index )
             {
-                Widget* pWidget = _pHoverTree->findWidgetByID( _hoverPath._widgets[index - 1] );
+                Widget* pWidget = _pHoverTree->findWidgetByID( _hoverPath._listWidget[index - 1] );
                 if ( pWidget == nullptr )
                     continue;
                 pWidget->_bHovered = false;
@@ -181,9 +181,9 @@ namespace sw
         if ( pTree != nullptr )
         {
             const WidgetTree::ScopedEventDispatch dispatch{ *pTree };
-            for ( uint32 index = common; index < static_cast<uint32>( newPath._widgets.size() ); ++index )
+            for ( uint32 index = common; index < static_cast<uint32>( newPath._listWidget.size() ); ++index )
             {
-                Widget* pWidget = pTree->findWidgetByID( newPath._widgets[index] );
+                Widget* pWidget = pTree->findWidgetByID( newPath._listWidget[index] );
                 if ( pWidget == nullptr )
                     continue;
                 pWidget->_bHovered = true;

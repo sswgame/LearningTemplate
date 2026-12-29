@@ -49,16 +49,16 @@ namespace sw
         /** @brief @p position 에서 가장 가까운 갈고리 지점(거리 [@p minDistance, @p maxDistance])의 인덱스를 반환합니다. 거리가 같으면 앞쪽 인덱스를 고르고, 없으면 비어 있습니다. */
         optional<int32> findGrapplePoint( const float2& position, float32 minDistance, float32 maxDistance ) const;
 
-        const vector<float2>& getGrapplePoints() const { return _grapplePoints; }
+        const vector<float2>& getGrapplePoints() const { return _listGrapplePoint; }
 
     private:
         int32 computeTileX( float32 worldX ) const;
         int32 computeTileY( float32 worldY ) const;
 
     private:
-        vector<uint8> _dirts; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)
+        vector<uint8> _listDirt; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)
         PROPERTY( Transient )
-        vector<float2> _grapplePoints;
+        vector<float2> _listGrapplePoint;
         float2         _origin;
         float32        _tileSize;
         PROPERTY( Transient )

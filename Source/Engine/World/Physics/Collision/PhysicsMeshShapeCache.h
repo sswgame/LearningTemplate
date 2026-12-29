@@ -38,15 +38,15 @@ namespace sw
     /** @brief 메시 하나에서 만든 셰이프 기하입니다. 허용 오차(`PositionWelder`) 안의 위치를 한 점으로 합쳤고(점 순서는 처음 본 순서), 퇴화 삼각형(세 점 중 둘이 같다)은 뺐습니다. */
     struct PhysicsMeshShapeData
     {
-        vector<float3> _points;  ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
-        vector<uint32> _indices; ///< 삼각형마다 점 번호 셋(삼각 메시).
+        vector<float3> _listPoint; ///< 합친 점(메시 로컬). 볼록 껍질은 이것만 쓴다.
+        vector<uint32> _listIndex; ///< 삼각형마다 점 번호 셋(삼각 메시).
     };
 
     /** @brief 셰이프 하나의 점과 인덱스를 보는 창입니다. 서술자 자신의 것이거나, 메시에서 왔으면 그 데이터를 붙들고 가리킵니다. */
     struct PhysicsShapeGeometry
     {
-        span<const float3>                     _points;
-        span<const uint32>                     _indices;
+        span<const float3>                     _listPoint;
+        span<const uint32>                     _listIndex;
         shared_ptr<const PhysicsMeshShapeData> _pMeshData; ///< 메시에서 왔을 때만 있다. 창이 살아 있는 동안 데이터를 붙든다.
     };
 
@@ -64,8 +64,8 @@ namespace sw
          * @details 서술자 자신의 것이면 잠그지 않는다. 메시를 읽지 못했으면 빈 창이다.
          */
         static PhysicsShapeGeometry loadGeometry( const PhysicsShapeDesc3D& shape );
-        /** @brief 메시 정점 위치(@p positions)와 인덱스(셋씩)에서 허용 오차 안 위치를 합쳐(`PositionWelder`) 점과 인덱스로 만듭니다. 셋으로 나누어떨어지지 않는 끝 · 퇴화 삼각형은 버립니다. */
-        static void makeShapeData( span<const float3> positions, span<const uint32> indices, PhysicsMeshShapeData& outData );
+        /** @brief 메시 정점 위치(@p listPosition)와 인덱스(셋씩)에서 허용 오차 안 위치를 합쳐(`PositionWelder`) 점과 인덱스로 만듭니다. 셋으로 나누어떨어지지 않는 끝 · 퇴화 삼각형은 버립니다. */
+        static void makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeData& outData );
     };
 
     /**
@@ -115,10 +115,10 @@ namespace sw
         };
 
     private:
-        MeshDerivedCache                                                          _meshDerivedCache{ *this };
-        mutex                                                                     _mutex;
-        unordered_map<string, shared_ptr<const PhysicsMeshShapeData>> _pathToData SW_GUARDED_BY( _mutex );
-        unordered_map<string, uint64> _failedPathToEpoch                          SW_GUARDED_BY( _mutex ); ///< 읽지 못한 경로 → 그때의 만든 횟수
+        MeshDerivedCache                                                             _meshDerivedCache{ *this };
+        mutex                                                                        _mutex;
+        unordered_map<string, shared_ptr<const PhysicsMeshShapeData>> _mapPathToData SW_GUARDED_BY( _mutex );
+        unordered_map<string, uint64> _mapFailedPathToEpoch                          SW_GUARDED_BY( _mutex ); ///< 읽지 못한 경로 → 그때의 만든 횟수
 
         SW_SUBSYSTEM_SLOT( PhysicsMeshShapeCacheSubsystem, Optional, HostOnly );
     };

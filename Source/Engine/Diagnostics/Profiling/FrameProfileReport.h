@@ -62,7 +62,7 @@ namespace sw
         int64 _slopeBlocksPerRound{ 0 }; ///< 회차마다 늘어난 블록 수
     };
 
-    /** @brief 히치 문턱 하나와 그보다 긴 프레임 수입니다. 문턱의 정본은 재는 쪽(`FrameProfileSessionSubsystem::kHitchThresholdMicros`)이고 보고는 그 값을 함께 싣는다. */
+    /** @brief 히치 문턱 하나와 그보다 긴 프레임 수입니다. 문턱의 정본은 재는 쪽(`FrameProfileSessionSubsystem::kArrHitchThresholdMicro`)이고 보고는 그 값을 함께 싣는다. */
     REFLECT()
     struct SW_API FrameProfileHitchCount
     {
@@ -87,7 +87,7 @@ namespace sw
          * @details 예산 표(`LoadBudgets.json` 의 `_measuredOn`)가 잰 판을 적어 두고, 판이 다른 보고는 `load-budget check` 가 줄마다 견주지 않고 한 줄로 알린다.
          */
         static constexpr uint32 kInstrumentationVersion = 0;
-        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_worstFrameMicros`)과 시나리오 구간 기록(`FrameStatsSummary::_worstMillisecondsList`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
+        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_listWorstFrameMicro`)과 시나리오 구간 기록(`FrameStatsSummary::_listWorstMilliseconds`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
         static constexpr uint32 kWorstFrameCount = 5;
 
         PROPERTY()
@@ -115,9 +115,9 @@ namespace sw
         PROPERTY()
         int64 _microPerFrame{ 0 };
         PROPERTY()
-        vector<int64> _worstFrameMicros; ///< 가장 긴 프레임 간격(큰 순)
+        vector<int64> _listWorstFrameMicro; ///< 가장 긴 프레임 간격(큰 순)
         PROPERTY()
-        vector<FrameProfileHitchCount> _hitchCounts; ///< 히치 문턱마다(작은 문턱부터)
+        vector<FrameProfileHitchCount> _listHitchCount; ///< 히치 문턱마다(작은 문턱부터)
         PROPERTY()
         int64 _pacingMedianMicro{ 0 };
         PROPERTY()
@@ -137,9 +137,9 @@ namespace sw
         PROPERTY()
         bool _bMemoryBaseline{ false }; ///< 할당 추적이 창보다 먼저(`-memory-tracking`) 켜져 있었다. false 면 태그 값은 창 안에서 잡은 몫뿐이라 예산과 견줄 수 없다
         PROPERTY()
-        vector<FrameProfileMemoryTag> _memoryTags; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
+        vector<FrameProfileMemoryTag> _listMemoryTag; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
         PROPERTY()
-        vector<FrameProfileScopeSummary> _scopes;
+        vector<FrameProfileScopeSummary> _listScope;
 
         /** @brief JSON 으로 씁니다(부모 폴더를 만든다). 쓰지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

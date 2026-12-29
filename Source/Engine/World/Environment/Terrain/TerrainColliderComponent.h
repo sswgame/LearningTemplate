@@ -68,7 +68,7 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
         /** @brief 청크마다 정적 바디 서술자 하나를 냅니다(`onPhysicsFrameBegin` 과 같은 메시 · 레이어 · 재질, 모두 구멍인 청크는 뺀다). */
-        void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outBodies ) const override;
+        void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
         /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 레이어 @p layer(`_layer` 를 푼 번호) · 이 컴포넌트의 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
@@ -81,11 +81,11 @@ namespace sw
         hashed_string _material{};
 
         PROPERTY( Transient )
-        vector<PhysicsBodyHandle> _bodies; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
+        vector<PhysicsBodyHandle> _listBody; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
         PROPERTY( Transient )
-        vector<uint32> _builtGenerations; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
+        vector<uint32> _listBuiltGeneration; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
         PROPERTY( Transient )
-        vector<uint32> _triangleCounts; ///< 청크 바디의 삼각형 수
+        vector<uint32> _listTriangleCount; ///< 청크 바디의 삼각형 수
         PROPERTY( Transient )
         uint32 _triangleCount;
         PROPERTY( Transient )

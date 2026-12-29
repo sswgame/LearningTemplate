@@ -58,8 +58,8 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderGraphImportedResourceTable.InvalidHandle", "Frame resource '%#' slot %# was registered without a handle - its passes get no transitions", entry._name.c_str(), entry._slot );
             return;
         }
-        vector<uint32>& slotEntries = _slotEntryMap[entry._name];
-        if ( entry._slot < slotEntries.size() && slotEntries[entry._slot] != constant::invalid_index::kUint32 )
+        vector<uint32>& listSlotEntry = _mapSlotEntry[entry._name];
+        if ( entry._slot < listSlotEntry.size() && listSlotEntry[entry._slot] != constant::invalid_index::kUint32 )
         {
             // Reject: 프레임마다 다시 짓는 표라 먼저 것을 두고 그 프레임을 그린다(언리얼 RDG 도 같은 외부 자원을 두 번 들이면 먼저 것을 돌려준다).
             StringBuilder<constant::buffer::kMax256> slotName;
@@ -68,10 +68,10 @@ namespace sw
             return;
         }
         // 그래프는 이름마다 상태 하나를 든다 — 칸마다 다른 처음 상태 · 종류면 한 전이로 모두를 옮길 수 없다. 앞 등록끼리는 이미 같으므로 하나(끝 칸은 늘 등록돼 있다)만 본다.
-        const bool bFirst = slotEntries.empty();
+        const bool bFirst = listSlotEntry.empty();
         if ( bFirst == false )
         {
-            const Entry& existing = _entries[slotEntries.back()];
+            const Entry& existing = _listEntry[listSlotEntry.back()];
             if ( existing._initialAccess != entry._initialAccess || existing._viewable != entry._viewable )
             {
                 SW_LOG_ERROR_ID( "RenderGraphImportedResourceTable.SlotMismatch", "Frame resource '%#' slot %# differs from slot %# in type or initial access - the registration is ignored", entry._name.c_str(),
@@ -79,38 +79,38 @@ namespace sw
                 return;
             }
         }
-        const uint32 entryIndex = static_cast<uint32>( _entries.size() );
+        const uint32 entryIndex = static_cast<uint32>( _listEntry.size() );
         if ( bFirst )
-            _firstEntries.push_back( entryIndex );
-        if ( entry._slot >= slotEntries.size() )
-            slotEntries.resize( static_cast<size_t>( entry._slot ) + 1u, constant::invalid_index::kUint32 );
-        slotEntries[entry._slot] = entryIndex;
-        _entries.push_back( entry );
+            _listFirstEntry.push_back( entryIndex );
+        if ( entry._slot >= listSlotEntry.size() )
+            listSlotEntry.resize( static_cast<size_t>( entry._slot ) + 1u, constant::invalid_index::kUint32 );
+        listSlotEntry[entry._slot] = entryIndex;
+        _listEntry.push_back( entry );
     }
 
     void RenderGraphImportedResourceTable::reset()
     {
-        for ( const uint32 entryIndex : _firstEntries )
+        for ( const uint32 entryIndex : _listFirstEntry )
         {
-            _slotEntryMap[_entries[entryIndex]._name].clear();
+            _mapSlotEntry[_listEntry[entryIndex]._name].clear();
         }
-        _entries.clear();
-        _firstEntries.clear();
+        _listEntry.clear();
+        _listFirstEntry.clear();
     }
 
     const vector<uint32>* RenderGraphImportedResourceTable::findSlots( const hashed_string& name ) const
     {
-        const auto it = _slotEntryMap.find( name );
-        return it != _slotEntryMap.end() && it->second.empty() == false ? &it->second : nullptr;
+        const auto it = _mapSlotEntry.find( name );
+        return it != _mapSlotEntry.end() && it->second.empty() == false ? &it->second : nullptr;
     }
 
     const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot ) const
     {
-        const vector<uint32>* pSlots  = findSlots( name );
-        const bool            bNoSlot = pSlots == nullptr || slot >= pSlots->size();
-        if ( bNoSlot || ( *pSlots )[slot] == constant::invalid_index::kUint32 )
+        const vector<uint32>* pListSlot = findSlots( name );
+        const bool            bNoSlot   = pListSlot == nullptr || slot >= pListSlot->size();
+        if ( bNoSlot || ( *pListSlot )[slot] == constant::invalid_index::kUint32 )
             return nullptr;
-        return &_entries[( *pSlots )[slot]];
+        return &_listEntry[( *pListSlot )[slot]];
     }
 
     const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot, RHIViewableType viewable ) const

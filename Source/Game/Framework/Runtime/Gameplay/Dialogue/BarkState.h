@@ -58,15 +58,15 @@ namespace sw
         BarkState();
 
         /**
-         * @brief 줄 표 @p lines 과 부르는 쪽이 내는 사건 @p events 가 서로 맞는지 봅니다. 줄이 없는 사건과 아무도 내지 않는 사건의 줄마다 오류를 남기고 false 입니다.
+         * @brief 줄 표 @p listLine 과 부르는 쪽이 내는 사건 @p listEvent 가 서로 맞는지 봅니다. 줄이 없는 사건과 아무도 내지 않는 사건의 줄마다 오류를 남기고 false 입니다.
          * @details 게임을 시작할 때 부른다. `request` 의 nullptr 는 재사용 대기와 구분되지 않아 틀린 이름을 알리지 못한다.
          */
-        [[nodiscard]] static bool validateEvents( const vector<BarkLineDef>& lines, vector_reference<const utf8* const> events, const utf8* pOwnerName );
+        [[nodiscard]] static bool validateEvents( const vector<BarkLineDef>& listLine, vector_reference<const utf8* const> listEvent, const utf8* pOwnerName );
         /**
          * @brief 사건 @p eventName 에 맞는 줄을 말합니다. 대기 중이 아닌 줄 가운데 우선순위가 가장 높고, 같으면 가장 오래 쉰 줄입니다.
          * @return 말한 줄. 맞는 줄이 없거나 지금 말하는 줄이 같거나 높은 우선순위면 nullptr 입니다.
          */
-        const BarkLineDef* request( const vector<BarkLineDef>& lines, const hashed_string& eventName );
+        const BarkLineDef* request( const vector<BarkLineDef>& listLine, const hashed_string& eventName );
         void               advance( GameSeconds deltaTime );
         /** @brief 지금 말하는 줄의 id 입니다. 조용하면 빈 이름입니다. */
         hashed_string getSpeakingLineID() const { return _busy.isActive() ? _speakingLineID : hashed_string{}; }
@@ -82,7 +82,7 @@ namespace sw
         const LineRecord* findRecord( const hashed_string& lineID ) const;
 
     private:
-        vector<LineRecord> _records;
+        vector<LineRecord> _listRecord;
         hashed_string      _speakingLineID;
         Countdown          _busy;
         int32              _speakingPriority;

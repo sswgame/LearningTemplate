@@ -81,11 +81,11 @@ namespace sw
          */
         virtual void onSceneCleared() = 0;
         /**
-         * @brief 지연 파괴가 오브젝트 @p objectIDs 를 놓았습니다(게임 스레드, `GameObjectManager::processDeferredDestruction` 끝 · 저장소 잠금 밖). 오브젝트 id 를 열쇠로 든 기록을 여기서 지웁니다.
+         * @brief 지연 파괴가 오브젝트 @p listObjectID 를 놓았습니다(게임 스레드, `GameObjectManager::processDeferredDestruction` 끝 · 저장소 잠금 밖). 오브젝트 id 를 열쇠로 든 기록을 여기서 지웁니다.
          * @details 놓은 뒤라 그 id 로 찾으면 없다. 같은 id 로 다시 만든 오브젝트는 들지 않는다. 씬 비우기는 이것 대신 `onSceneCleared` 하나다.
          *          언리얼 `UWorld::AddOnActorDestroyedHandler` · Godot `SceneTree.node_removed` 자리다. 문턱마다 표를 훑어 산 것만 남기는 덜어 내기를 두지 않는다.
          */
-        virtual void onObjectsDestroyed( span<const uint64> /*objectIDs*/ ) {}
+        virtual void onObjectsDestroyed( span<const uint64> /*listObjectID*/ ) {}
 
         // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
         /** @brief 씬 문서를 짓기 전에 그 원본 경로 @p sourcePath 를 알립니다(쿠킹본 이름을 찾는 서브시스템 — 내비메시). */

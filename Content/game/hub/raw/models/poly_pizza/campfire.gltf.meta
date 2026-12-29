@@ -1,5 +1,5 @@
 <AssetMeta _guid="bd981b7ec2aa98dbfd64b48ff1a909a5" _source="campfire.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="06322ff40c220356f72204206965bcb4" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

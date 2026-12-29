@@ -53,7 +53,7 @@ namespace sw::editor
     /** @brief 프리팹 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct PrefabEditorViewState
     {
-        vector<PrefabEditorChildRow> _childRows{};
+        vector<PrefabEditorChildRow> _listChildRow{};
         string                       _prefabPath{}; ///< 지금 단계의 프리팹 경로(격리 중이 아니면 비었다)
         string                       _status{};
         uint8                        _bIsolating{ SW_FALSE }; ///< 문서가 열려 루트가 격리 스택에 있다

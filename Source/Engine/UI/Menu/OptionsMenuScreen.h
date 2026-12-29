@@ -62,10 +62,10 @@ namespace sw
         void onTick( float32 deltaSeconds ) override;
         void onTreeRebuilt() override;
 
-        uint32 getTabCount() const { return static_cast<uint32>( _categories.size() ); }
+        uint32 getTabCount() const { return static_cast<uint32>( _listCategory.size() ); }
         /** @brief 탭 @p index 를 선택합니다. 행을 다시 만들고(탐색 방식이면 첫 행에 포커스) 탭 버튼의 `selected` 클래스를 옮깁니다. */
         void   selectTab( uint32 index );
-        uint32 getRowCount() const { return static_cast<uint32>( _rows.size() ); }
+        uint32 getRowCount() const { return static_cast<uint32>( _listRow.size() ); }
 
         // 문서와 코드가 다는 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
         /** @brief 보류 값을 적용합니다(확인 대기면 카운트다운 창). */
@@ -112,12 +112,12 @@ namespace sw
         bool isPromptOpen() const;
 
     private:
-        vector<hashed_string>  _categories;           ///< 탭 순서의 카테고리 id 입니다.
-        vector<WidgetID>       _tabButtons;           ///< 탭 버튼입니다(같은 순서).
-        vector<RowEntry>       _rows;                 ///< 지금 탭의 행
+        vector<hashed_string>  _listCategory;         ///< 탭 순서의 카테고리 id 입니다.
+        vector<WidgetID>       _listTabButton;        ///< 탭 버튼입니다(같은 순서).
+        vector<RowEntry>       _listRow;              ///< 지금 탭의 행
         UserSettingsSubsystem* _pSettings;            ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
         UIScreenHandle         _promptScreen;         ///< 이 메뉴가 연 확인 창입니다.
-        vector<Subscription>   _promptCommands;       ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
+        vector<Subscription>   _listPromptCommand;    ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
         Subscription           _settingsSubscription; ///< 설정 변경 통보 구독입니다(`open` 이 건다).
         uint32                 _selectedTab;
         uint32                 _seenGlyphRevision; ///< 행을 마지막으로 해석한 때의 `UISubsystem::getGlyphRevision` 입니다.

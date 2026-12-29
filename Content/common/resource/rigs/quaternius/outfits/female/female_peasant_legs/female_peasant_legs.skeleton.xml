@@ -1,5 +1,5 @@
 <Skeleton _bPartial="false">
-	<_bones>
+	<_listBone>
 		<SkeletonBone _name="root" _parentIndex="-1">
 			<_referencePose _translation="-0,0,0" _rotation="-0.7071068,-0,-0,0.7071068" _scale="1,1,1" />
 		</SkeletonBone>
@@ -321,7 +321,7 @@
 			                _rotation="0,-0.00017269056,-5.421011e-20,1"
 			                _scale="1,1.0000001,1" />
 		</SkeletonBone>
-	</_bones>
-	<_attachments />
-	<_sockets />
+	</_listBone>
+	<_listAttachment />
+	<_listSocket />
 </Skeleton>

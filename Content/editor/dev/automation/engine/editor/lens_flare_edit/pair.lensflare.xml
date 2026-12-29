@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 렌즈 플레어 창 시나리오(editor/lens_flare_edit)의 원본 — 빛 자리의 빛무리와 화면 반대쪽의 고스트 -->
 <LensFlareAsset _edgeFade="0" _occlusionRadius="0.01">
-	<_elements>
+	<_listElement>
 		<LensFlareElement _shape="Glow" _axisPosition="0" _size="0.2" _color="0.4,0.3,0.2"/>
 		<LensFlareElement _shape="Disc" _axisPosition="2" _size="0.1" _color="0.1,0.2,0.3"/>
-	</_elements>
+	</_listElement>
 </LensFlareAsset>

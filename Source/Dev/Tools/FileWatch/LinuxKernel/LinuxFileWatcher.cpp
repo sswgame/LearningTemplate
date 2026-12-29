@@ -37,7 +37,7 @@ namespace sw
 
     LinuxFileWatcher::LinuxFileWatcher( const FileWatcherKey& /*key*/ )
         : _watchMutex{}
-        , _watchDescriptorToPath{}
+        , _mapWatchDescriptorToPath{}
         , _inotifyFd{ -1 }
         , _wakeFd{ -1 }
     {
@@ -121,11 +121,11 @@ namespace sw
 
         {
             ScopedLock<mutex> lock{ _watchMutex };
-            for ( const pair<int32, DiskPath>& pair : _watchDescriptorToPath )
+            for ( const pair<int32, DiskPath>& pair : _mapWatchDescriptorToPath )
             {
                 inotify_rm_watch( _inotifyFd, pair.first );
             }
-            _watchDescriptorToPath.clear();
+            _mapWatchDescriptorToPath.clear();
         }
 
         if ( _inotifyFd >= 0 )
@@ -145,16 +145,16 @@ namespace sw
         alignas( inotify_event ) uint8 buffer[kInotifyEventBufferSize];
 
         // poll 은 fd 번호에 상한이 없다 — select 의 `fd_set` 은 FD_SETSIZE(1024) 넘는 번호를 쓰면 스택을 넘어 쓴다(fd 가 많은 에디터 · 서버 프로세스).
-        pollfd polls[2]{};
-        polls[0].fd     = _wakeFd;
-        polls[0].events = POLLIN;
-        polls[1].fd     = _inotifyFd;
-        polls[1].events = POLLIN;
+        pollfd arrPoll[2]{};
+        arrPoll[0].fd     = _wakeFd;
+        arrPoll[0].events = POLLIN;
+        arrPoll[1].fd     = _inotifyFd;
+        arrPoll[1].events = POLLIN;
         while ( _bIsWatching )
         {
-            polls[0].revents  = 0;
-            polls[1].revents  = 0;
-            const int32 ready = poll( polls, 2, kPollWaitForever );
+            arrPoll[0].revents = 0;
+            arrPoll[1].revents = 0;
+            const int32 ready  = poll( arrPoll, 2, kPollWaitForever );
             if ( ready < 0 )
             {
                 if ( errno == EINTR )
@@ -166,7 +166,7 @@ namespace sw
                 return;
             }
 
-            if ( ( polls[0].revents & POLLIN ) != 0 )
+            if ( ( arrPoll[0].revents & POLLIN ) != 0 )
             {
                 uint64 value{ 0 };
                 (void)!read( _wakeFd, &value, sizeof( value ) );
@@ -174,13 +174,13 @@ namespace sw
                     break;
             }
 
-            if ( ( polls[1].revents & ( POLLERR | POLLNVAL ) ) != 0 )
+            if ( ( arrPoll[1].revents & ( POLLERR | POLLNVAL ) ) != 0 )
             {
                 reportWatchLost( "inotify 기술자가 오류를 알렸다" );
                 _bIsWatching = false;
                 return;
             }
-            if ( ( polls[1].revents & POLLIN ) != 0 && readInotifyEvents( buffer, sizeof( buffer ) ) == false )
+            if ( ( arrPoll[1].revents & POLLIN ) != 0 && readInotifyEvents( buffer, sizeof( buffer ) ) == false )
             {
                 _bIsWatching = false;
                 return;
@@ -235,8 +235,8 @@ namespace sw
         DiskPath watchedDir;
         {
             ScopedLock<mutex> lock{ _watchMutex };
-            auto              it = _watchDescriptorToPath.find( watchDescriptor );
-            if ( it == _watchDescriptorToPath.end() )
+            auto              it = _mapWatchDescriptorToPath.find( watchDescriptor );
+            if ( it == _mapWatchDescriptorToPath.end() )
                 return true;
             watchedDir = it->second;
         }
@@ -284,16 +284,16 @@ namespace sw
         return true;
     }
 
-    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchRecursive( const DiskPath& folderPath, vector<int32>* pOutWatchDescriptors )
+    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchRecursive( const DiskPath& folderPath, vector<int32>* pOutListWatchDescriptor )
     {
-        const WatchAddResult rootResult = addWatchFolder( folderPath, pOutWatchDescriptors );
+        const WatchAddResult rootResult = addWatchFolder( folderPath, pOutListWatchDescriptor );
         if ( rootResult != WatchAddResult::Added )
             return rootResult;
 
         bool bLimitReached = false;
-        (void)FileUtil::forEachFolderEntry( folderPath, ScanDepth::Recursive, [this, &bLimitReached, pOutWatchDescriptors]( const FolderEntry& entry )
+        (void)FileUtil::forEachFolderEntry( folderPath, ScanDepth::Recursive, [this, &bLimitReached, pOutListWatchDescriptor]( const FolderEntry& entry )
         {
-            if ( entry._bFolder && addWatchFolder( entry.makePath(), pOutWatchDescriptors ) == WatchAddResult::LimitReached )
+            if ( entry._bFolder && addWatchFolder( entry.makePath(), pOutListWatchDescriptor ) == WatchAddResult::LimitReached )
                 bLimitReached = true;
             return bLimitReached == false; // 한도를 넘긴 순간부터 전부 실패한다 — 더 걸지 않는다
         } );
@@ -301,7 +301,7 @@ namespace sw
         return bLimitReached ? WatchAddResult::LimitReached : WatchAddResult::Added;
     }
 
-    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchFolder( const DiskPath& folderPath, vector<int32>* pOutWatchDescriptors )
+    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchFolder( const DiskPath& folderPath, vector<int32>* pOutListWatchDescriptor )
     {
         // 이미 보는 inode 면 그 wd 가 돌아온다(inotify_add_watch(2)) — 옮겨진 폴더의 경로를 여기서 지금 것으로 고친다.
         const int32 wd = inotify_add_watch( _inotifyFd, folderPath.c_str(), kInotifyMask );
@@ -315,9 +315,9 @@ namespace sw
         }
 
         ScopedLock<mutex> lock{ _watchMutex };
-        _watchDescriptorToPath[wd] = folderPath;
-        if ( pOutWatchDescriptors != nullptr )
-            pOutWatchDescriptors->push_back( wd );
+        _mapWatchDescriptorToPath[wd] = folderPath;
+        if ( pOutListWatchDescriptor != nullptr )
+            pOutListWatchDescriptor->push_back( wd );
         return WatchAddResult::Added;
     }
 
@@ -325,7 +325,7 @@ namespace sw
     void LinuxFileWatcher::removeWatchesIf( TPredicate shouldRemove )
     {
         ScopedLock<mutex> lock{ _watchMutex };
-        for ( auto it = _watchDescriptorToPath.begin(); it != _watchDescriptorToPath.end(); )
+        for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
         {
             if ( shouldRemove( it->first, it->second ) == false )
             {
@@ -333,7 +333,7 @@ namespace sw
                 continue;
             }
             inotify_rm_watch( _inotifyFd, it->first );
-            it = _watchDescriptorToPath.erase( it );
+            it = _mapWatchDescriptorToPath.erase( it );
         }
     }
 
@@ -352,27 +352,27 @@ namespace sw
     {
         if ( _depth == ScanDepth::TopOnly )
             return true;
-        vector<int32> liveWatchDescriptors;
-        if ( addWatchRecursive( _folderPath, &liveWatchDescriptors ) == WatchAddResult::LimitReached )
+        vector<int32> listLiveWatchDescriptor;
+        if ( addWatchRecursive( _folderPath, &listLiveWatchDescriptor ) == WatchAddResult::LimitReached )
         {
             reportWatchLimitReached();
             return false;
         }
         // 디스크에서 다시 보지 못한 watch 는 트리 밖으로 옮겨졌거나 지워진 폴더다 — 옛 경로로 사건을 내지 않게 뗀다.
-        VectorUtil::sort( liveWatchDescriptors );
-        removeWatchesIf( [&liveWatchDescriptors]( int32 watchDescriptor, const DiskPath& )
-        { return std::binary_search( liveWatchDescriptors.begin(), liveWatchDescriptors.end(), watchDescriptor ) == false; } );
+        VectorUtil::sort( listLiveWatchDescriptor );
+        removeWatchesIf( [&listLiveWatchDescriptor]( int32 watchDescriptor, const DiskPath& )
+        { return std::binary_search( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end(), watchDescriptor ) == false; } );
         return true;
     }
 
     void LinuxFileWatcher::removeWatch( int32 watchDescriptor )
     {
         ScopedLock<mutex> lock{ _watchMutex };
-        auto              it = _watchDescriptorToPath.find( watchDescriptor );
-        if ( it == _watchDescriptorToPath.end() )
+        auto              it = _mapWatchDescriptorToPath.find( watchDescriptor );
+        if ( it == _mapWatchDescriptorToPath.end() )
             return;
         inotify_rm_watch( _inotifyFd, watchDescriptor );
-        _watchDescriptorToPath.erase( it );
+        _mapWatchDescriptorToPath.erase( it );
     }
 
     void LinuxFileWatcher::pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteFolder, string_view name )

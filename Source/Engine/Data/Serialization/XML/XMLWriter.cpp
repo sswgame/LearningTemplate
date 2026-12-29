@@ -72,7 +72,7 @@ namespace sw
     XMLWriter::XMLWriter()
         : _ownedText{}
         , _pString{ &_ownedText }
-        , _openArray{}
+        , _arrOpen{}
         , _startSize{ 0 }
         , _depth{ 0 }
         , _bStartTagOpen{ SW_FALSE }
@@ -83,7 +83,7 @@ namespace sw
     XMLWriter::XMLWriter( string& outXML )
         : _ownedText{}
         , _pString{ &outXML }
-        , _openArray{}
+        , _arrOpen{}
         , _startSize{ outXML.size() }
         , _depth{ 0 }
         , _bStartTagOpen{ SW_FALSE }
@@ -136,7 +136,7 @@ namespace sw
         }
         closeStartTag();
         append( "<" );
-        _openArray[_depth++] = OpenElement{ _pString->size(), static_cast<uint32>( name.size() ) };
+        _arrOpen[_depth++] = OpenElement{ _pString->size(), static_cast<uint32>( name.size() ) };
         append( name );
         _bStartTagOpen = SW_TRUE;
     }
@@ -158,9 +158,9 @@ namespace sw
 
     void XMLWriter::attributeInt( string_view name, int64 value )
     {
-        utf8                       texts[XMLWriterInternal::kNumberBufferSize];
-        const std::to_chars_result result = std::to_chars( texts, texts + XMLWriterInternal::kNumberBufferSize, value );
-        attribute( name, string_view{ texts, static_cast<size_t>( result.ptr - texts ) } );
+        utf8                       arrText[XMLWriterInternal::kNumberBufferSize];
+        const std::to_chars_result result = std::to_chars( arrText, arrText + XMLWriterInternal::kNumberBufferSize, value );
+        attribute( name, string_view{ arrText, static_cast<size_t>( result.ptr - arrText ) } );
     }
 
     void XMLWriter::text( string_view value )
@@ -181,7 +181,7 @@ namespace sw
             fail();
             return;
         }
-        const OpenElement element = _openArray[--_depth];
+        const OpenElement element = _arrOpen[--_depth];
         if ( _bStartTagOpen )
         {
             append( "/>" );

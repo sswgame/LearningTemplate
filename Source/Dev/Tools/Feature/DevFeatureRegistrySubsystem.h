@@ -88,7 +88,7 @@ namespace sw
 
     private:
         mutable mutex                  _mutex;
-        vector<Attached> _attachedList SW_GUARDED_BY( _mutex );
+        vector<Attached> _listAttached SW_GUARDED_BY( _mutex );
         uint64 _attachTotal            SW_GUARDED_BY( _mutex ); ///< `getAttachTotal`
         /** @brief 엔진 서비스가 섰다(`_mutex` 아래에서 읽고 쓴다). 꺼진 동안의 등록은 적어만 두고, 내린 뒤 기능 DLL 이 떨어지며 부른 맞추기도 다시 붙이지 않는다. */
         uint8 _bEngineRunning : 1;

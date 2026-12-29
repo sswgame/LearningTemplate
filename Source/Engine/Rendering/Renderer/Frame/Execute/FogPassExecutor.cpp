@@ -60,7 +60,7 @@ namespace sw
             FrameRecorder& recorder = input._recorder;
             // froxel 주입이다(누적은 일반 풀스크린 원형으로 돈다). 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
             FramePassContext&    context = input._context;
-            const hashed_string& target  = input._declaredColors[0]._attachment;
+            const hashed_string& target  = input._listDeclaredColor[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
             // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
             const bool bReadable = recorder.declarePassHistoryWeight( context, input._passDesc, recorder._fog.getHistoryWeight() );

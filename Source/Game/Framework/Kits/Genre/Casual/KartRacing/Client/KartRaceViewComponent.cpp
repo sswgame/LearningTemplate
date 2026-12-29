@@ -117,9 +117,9 @@ namespace sw
         PROPERTY( Transient )
         IdentityToken _trackRevision; ///< 조각 목록을 만든 때의 `KartTrack::getRevision` — 같으면 접선 · 길이 · 방향을 다시 풀지 않는다
         PROPERTY( Transient )
-        vector<float4> _piecePoses; ///< 조각마다 (가운데 x, y, z, 방향). 마지막 칸이 결승선 띠다
+        vector<float4> _listPiecePose; ///< 조각마다 (가운데 x, y, z, 방향). 마지막 칸이 결승선 띠다
         PROPERTY( Transient )
-        vector<float32> _pieceLengths; ///< 조각마다 보일 길이(m)
+        vector<float32> _listPieceLength; ///< 조각마다 보일 길이(m)
     };
 
     KartRaceViewComponent::KartRaceViewComponent( GameObject& owner )
@@ -128,8 +128,8 @@ namespace sw
         , _kartViews{ *this }
         , _itemViews{ *this }
         , _trackRevision{}
-        , _piecePoses{}
-        , _pieceLengths{}
+        , _listPiecePose{}
+        , _listPieceLength{}
     {
     }
 
@@ -163,45 +163,45 @@ namespace sw
     {
         const KartTrack& track = director.getTrack();
         // 조각 목록은 길이 바뀔 때만 다시 푼다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
-        if ( _piecePoses.empty() || _trackRevision != track.getRevision() )
+        if ( _listPiecePose.empty() || _trackRevision != track.getRevision() )
         {
-            const vector<SplinePath::TablePoint>& nodes = track.getSpline().getTablePoints();
-            _piecePoses.clear();
-            _pieceLengths.clear();
-            for ( size_t nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
+            const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
+            _listPiecePose.clear();
+            _listPieceLength.clear();
+            for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
             {
-                const float3& from   = nodes[nodeIndex]._position;
-                const float3& to     = nodes[( nodeIndex + 1 ) % nodes.size()]._position;
+                const float3& from   = listNode[nodeIndex]._position;
+                const float3& to     = listNode[( nodeIndex + 1 ) % listNode.size()]._position;
                 const float3  delta  = to - from;
                 const float32 length = delta.getLength();
                 if ( length <= MathUtil::kEpsilon )
                     continue;
                 const float3 center = ( from + to ) * 0.5f;
-                _piecePoses.push_back( float4{ center._x, center._y - kTrackThickness * 0.5f, center._z, OrientationUtil::computeYaw( delta ) } );
-                _pieceLengths.push_back( length * kPieceOverlap );
+                _listPiecePose.push_back( float4{ center._x, center._y - kTrackThickness * 0.5f, center._z, OrientationUtil::computeYaw( delta ) } );
+                _listPieceLength.push_back( length * kPieceOverlap );
             }
             const KartTrackFrame finish = track.sample( 0.0f );
-            _piecePoses.push_back( float4{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z, OrientationUtil::computeYaw( finish._tangent ) } );
-            _pieceLengths.push_back( kFinishLength );
+            _listPiecePose.push_back( float4{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z, OrientationUtil::computeYaw( finish._tangent ) } );
+            _listPieceLength.push_back( kFinishLength );
             _trackRevision = track.getRevision();
         }
-        const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : _piecePoses.size() - 1; // 씬의 길 메시가 그리면 결승선만 세운다
+        const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : _listPiecePose.size() - 1; // 씬의 길 메시가 그리면 결승선만 세운다
         for ( size_t pieceIndex = 0; pieceIndex < pieceCount; ++pieceIndex )
         {
-            const float4&    pose = _piecePoses[pieceIndex];
+            const float4&    pose = _listPiecePose[pieceIndex];
             const float3     center{ pose._x, pose._y, pose._z };
             const SRGBColor& color = track.findZoneAt( center, KartZoneType::AntiGravity ) != nullptr ? _antiGravityColor
                                    : track.findZoneAt( center, KartZoneType::Water ) != nullptr       ? _waterColor
                                                                                                       : _trackColor;
             if ( _trackViews.show( manager, _trackPrefab, AbsolutePosition{ center },
-                                   float3{ track.getWidth(), kTrackThickness, _pieceLengths[pieceIndex] }, pose._w, color ) == false )
+                                   float3{ track.getWidth(), kTrackThickness, _listPieceLength[pieceIndex] }, pose._w, color ) == false )
                 return; // 까닭은 묶음이 남겼다
         }
-        const float4& finishPose = _piecePoses.back();
+        const float4& finishPose = _listPiecePose.back();
         (void)_trackViews.show( manager, _trackPrefab, AbsolutePosition{
                                                            float3{ finishPose._x, finishPose._y, finishPose._z }
         },
-                                float3{ track.getWidth(), kTrackThickness, _pieceLengths.back() }, finishPose._w, _finishColor );
+                                float3{ track.getWidth(), kTrackThickness, _listPieceLength.back() }, finishPose._w, _finishColor );
     }
 
     void KartRaceViewComponent::showRace( GameObjectManager& manager, const KartGameModeComponent& director )
@@ -240,11 +240,11 @@ namespace sw
         {
             (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ coin } + float3{ 0.0f, kItemLift, 0.0f }, float3{ kCoinScale, kCoinScale, kCoinScale }, 0.0f, _finishColor );
         }
-        const vector<float3>& boxes = director.getTrack().getItemBoxPositions();
-        for ( size_t boxIndex = 0; boxIndex < boxes.size(); ++boxIndex )
+        const vector<float3>& listBox = director.getTrack().getItemBoxPositions();
+        for ( size_t boxIndex = 0; boxIndex < listBox.size(); ++boxIndex )
         {
             if ( race.isItemBoxActive( static_cast<int32>( boxIndex ) ) )
-                (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ boxes[boxIndex] } + float3{ 0.0f, kItemLift, 0.0f }, unitScale, 0.0f, _itemColor );
+                (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ listBox[boxIndex] } + float3{ 0.0f, kItemLift, 0.0f }, unitScale, 0.0f, _itemColor );
         }
         for ( const ProjectileState& projectile : race.getProjectiles() )
         {

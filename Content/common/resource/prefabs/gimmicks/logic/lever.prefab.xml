@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Lever">
 	<GameObject _schemaVersion="0" _name="Lever" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 			                _bActive="true"
 			                _localPosition="0,0,0"
@@ -34,10 +34,10 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

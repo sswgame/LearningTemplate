@@ -14,10 +14,10 @@ namespace sw
     {
         struct PosixShutdownSignalInternal
         {
-            static constexpr int32 kHandledSignals[]  = { SIGINT, SIGTERM, SIGHUP };
-            static constexpr int32 kInterruptExitCode = 128 + SIGINT; ///< 셸이 Ctrl+C 로 끝난 프로세스에 주는 종료 코드(130)
+            static constexpr int32 kArrHandledSignal[] = { SIGINT, SIGTERM, SIGHUP };
+            static constexpr int32 kInterruptExitCode  = 128 + SIGINT; ///< 셸이 Ctrl+C 로 끝난 프로세스에 주는 종료 코드(130)
 
-            static inline struct sigaction s_previousActions[SW_COUNT_OF( kHandledSignals )]{};
+            static inline struct sigaction s_arrPreviousAction[SW_COUNT_OF( kArrHandledSignal )]{};
             static inline struct sigaction s_previousPipeAction{};
 
             /** @brief 신호 처리기 — async-signal-safe 함수만 부른다(원자 연산 · write · _exit). */
@@ -45,8 +45,8 @@ namespace sw
         sigemptyset( &action.sa_mask );
         action.sa_flags       = SA_RESTART;
         size_t installedCount = 0;
-        while ( installedCount < SW_COUNT_OF( PosixShutdownSignalInternal::kHandledSignals ) &&
-                sigaction( PosixShutdownSignalInternal::kHandledSignals[installedCount], &action, &PosixShutdownSignalInternal::s_previousActions[installedCount] ) == 0 )
+        while ( installedCount < SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ) &&
+                sigaction( PosixShutdownSignalInternal::kArrHandledSignal[installedCount], &action, &PosixShutdownSignalInternal::s_arrPreviousAction[installedCount] ) == 0 )
         {
             ++installedCount;
         }
@@ -54,14 +54,14 @@ namespace sw
         struct sigaction ignore{};
         ignore.sa_handler = SIG_IGN;
         sigemptyset( &ignore.sa_mask );
-        if ( installedCount == SW_COUNT_OF( PosixShutdownSignalInternal::kHandledSignals ) &&
+        if ( installedCount == SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ) &&
              sigaction( SIGPIPE, &ignore, &PosixShutdownSignalInternal::s_previousPipeAction ) == 0 )
             return true;
 
         // 하나라도 못 걸면 건 것을 되돌리고 설치 전으로 둔다(Windows 판과 같은 계약). 설치됨으로 남기면 다음 호출이 걸리지 않은 처리기를 성공으로 알린다.
         for ( size_t index = 0; index < installedCount; ++index )
         {
-            (void)sigaction( PosixShutdownSignalInternal::kHandledSignals[index], &PosixShutdownSignalInternal::s_previousActions[index], nullptr );
+            (void)sigaction( PosixShutdownSignalInternal::kArrHandledSignal[index], &PosixShutdownSignalInternal::s_arrPreviousAction[index], nullptr );
         }
         (void)endInstall();
         return false;
@@ -71,9 +71,9 @@ namespace sw
     {
         if ( endInstall() == false )
             return;
-        for ( size_t index = 0; index < SW_COUNT_OF( PosixShutdownSignalInternal::kHandledSignals ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ); ++index )
         {
-            (void)sigaction( PosixShutdownSignalInternal::kHandledSignals[index], &PosixShutdownSignalInternal::s_previousActions[index], nullptr );
+            (void)sigaction( PosixShutdownSignalInternal::kArrHandledSignal[index], &PosixShutdownSignalInternal::s_arrPreviousAction[index], nullptr );
         }
         (void)sigaction( SIGPIPE, &PosixShutdownSignalInternal::s_previousPipeAction, nullptr );
     }

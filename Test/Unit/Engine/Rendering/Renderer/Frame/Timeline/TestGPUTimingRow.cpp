@@ -32,12 +32,12 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
     pProfiler->addCount( slotCounter, 12 );
     pProfiler->endFrame();
 
-    const vector<GPUTimingRow> rows = GPUTimingRow::collect( *pProfiler );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rows.size() );
-    SW_EXPECT_TRUE( rows[0]._name == GPUTimingRow::makePassScopeName( "Shadow" ) );
-    SW_EXPECT_NEAR( 4.0, rows[0]._milliseconds, 1e-9 );
-    SW_EXPECT_TRUE( rows[1]._name == GPUTimingRow::makePassScopeName( "Lighting" ) );
-    SW_EXPECT_NEAR( 1.5, rows[1]._milliseconds, 1e-9 );
+    const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._name == GPUTimingRow::makePassScopeName( "Shadow" ) );
+    SW_EXPECT_NEAR( 4.0, listRow[0]._milliseconds, 1e-9 );
+    SW_EXPECT_TRUE( listRow[1]._name == GPUTimingRow::makePassScopeName( "Lighting" ) );
+    SW_EXPECT_NEAR( 1.5, listRow[1]._milliseconds, 1e-9 );
 
     float64 milliseconds = 0;
     SW_EXPECT_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Lighting", milliseconds ) );
@@ -62,9 +62,9 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
     pProfiler->addSample( slotCompute, 2'000'000 );
     pProfiler->endFrame();
 
-    const vector<GPUTimingRow> rows = GPUTimingRow::collect( *pProfiler );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
-    SW_EXPECT_TRUE( rows[0]._name == GPUTimingRow::makePassScopeName( "Opaque" ) );
+    const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._name == GPUTimingRow::makePassScopeName( "Opaque" ) );
 
     float64 milliseconds = 0;
     SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Frame", milliseconds ) );
@@ -95,10 +95,10 @@ SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
     pProfiler->addSample( slotSame, 5'000'000 );
     pProfiler->endFrame();
 
-    const vector<GPUTimingRow> rows = GPUTimingRow::collect( *pProfiler );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
-    SW_EXPECT_TRUE( rows[0]._name == "Opaque" );
-    SW_EXPECT_NEAR( 1.0, rows[0]._milliseconds, 1e-9 );
+    const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._name == "Opaque" );
+    SW_EXPECT_NEAR( 1.0, listRow[0]._milliseconds, 1e-9 );
 }
 
 /**

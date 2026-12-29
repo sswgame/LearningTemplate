@@ -68,7 +68,7 @@ namespace sw
             _bCarryRequested            = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kCarryBodyButton ) ) ) ? SW_TRUE : SW_FALSE;
         }
         const bool bRequested = _bMineRequested == SW_TRUE || _bTripwireRequested == SW_TRUE || _bCarryRequested == SW_TRUE;
-        const bool bWatching  = _corpseFindRadius > 0.0f || _placements.empty() == false;
+        const bool bWatching  = _corpseFindRadius > 0.0f || _listPlacement.empty() == false;
         if ( bRequested || bWatching )
         {
             // 놓기(구조 변경)와 감지(남의 오브젝트에 쓰기)는 틱 뒤 게임 스레드에서 한다.
@@ -124,7 +124,7 @@ namespace sw
         position._y += pScene->getLocalPosition()._y; // 프리팹이 적은 바닥 위 높이
         pScene->setLocalPosition( position );
         pScene->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
-        _placements.push_back( placement );
+        _listPlacement.push_back( placement );
         ++used;
     }
 
@@ -133,7 +133,7 @@ namespace sw
         ShooterGameModeComponent* const pGame = findMutableGameMode<ShooterGameModeComponent>( manager );
         if ( pGame == nullptr )
             return;
-        for ( ShooterPlacement& placement : _placements )
+        for ( ShooterPlacement& placement : _listPlacement )
         {
             GameObject* const pObject = manager.resolveGameObject( placement._object );
             if ( pObject == nullptr )
@@ -264,13 +264,13 @@ namespace sw
         if ( pManager != nullptr )
         {
             dropCarried( *pManager );
-            for ( ShooterPlacement& placement : _placements )
+            for ( ShooterPlacement& placement : _listPlacement )
             {
                 releaseCorpse( *pManager, placement );
                 pManager->destroyGameObject( placement._object );
             }
         }
-        _placements.clear();
+        _listPlacement.clear();
         _mineUsed         = 0;
         _tripwireUsed     = 0;
         _foundCorpseCount = 0;

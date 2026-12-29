@@ -104,7 +104,7 @@ function isCharLiteralStartInternal(text, index) {
  * @details 줄바꿈을 남기므로 지운 글의 위치 · 줄 번호가 원문과 같습니다. 그래서 찾은 자리를 원문에서 그대로 씁니다.
  */
 function blankComments(text) {
-    const chunks = [];
+    const listChunk = [];
     let chunkStart = 0;
     let index = 0;
     while (index < text.length) {
@@ -113,7 +113,7 @@ function blankComments(text) {
         if (character === '/' && nextCharacter === '/') {
             const newlineIndex = text.indexOf('\n', index);
             const commentEnd = newlineIndex < 0 ? text.length : newlineIndex;
-            chunks.push(text.slice(chunkStart, index), blankKeepNewlineInternal(text.slice(index, commentEnd)));
+            listChunk.push(text.slice(chunkStart, index), blankKeepNewlineInternal(text.slice(index, commentEnd)));
             index = commentEnd;
             chunkStart = commentEnd;
             continue;
@@ -121,7 +121,7 @@ function blankComments(text) {
         if (character === '/' && nextCharacter === '*') {
             const closeIndex = text.indexOf('*/', index + 2);
             const commentEnd = closeIndex < 0 ? text.length : closeIndex + 2;
-            chunks.push(text.slice(chunkStart, index), blankKeepNewlineInternal(text.slice(index, commentEnd)));
+            listChunk.push(text.slice(chunkStart, index), blankKeepNewlineInternal(text.slice(index, commentEnd)));
             index = commentEnd;
             chunkStart = commentEnd;
             continue;
@@ -136,8 +136,8 @@ function blankComments(text) {
         }
         index += 1;
     }
-    chunks.push(text.slice(chunkStart));
-    return chunks.join('');
+    listChunk.push(text.slice(chunkStart));
+    return listChunk.join('');
 }
 
 /** @brief @p index 가 든 물리 줄의 시작 위치입니다. */
@@ -184,10 +184,10 @@ function computeLineNumber(text, index) {
  * @details `( ) [ ] { }` 깊이와 리터럴을 따라가므로 설명 문자열 안의 쉼표 · 괄호는 나누지 않습니다. `< >` 는 따라가지 않습니다
  *          (비교 연산자와 구별할 수 없고, 다루는 매크로의 타입 인자에 템플릿이 오지 않습니다).
  *          @p text 는 주석을 지운 글이어야 합니다(`blankComments`).
- * @return `{ argumentList, closeIndex }` — 각 인자는 앞뒤 공백을 자른 원문입니다. 괄호가 닫히지 않으면 null 입니다.
+ * @return `{ listArgument, closeIndex }` — 각 인자는 앞뒤 공백을 자른 원문입니다. 괄호가 닫히지 않으면 null 입니다.
  */
 function splitMacroArguments(text, openParenIndex) {
-    const argumentList = [];
+    const listArgument = [];
     let depth = 0;
     let argumentStart = openParenIndex + 1;
     let index = openParenIndex;
@@ -206,11 +206,11 @@ function splitMacroArguments(text, openParenIndex) {
         } else if (character === ')' || character === ']' || character === '}') {
             depth -= 1;
             if (depth === 0) {
-                argumentList.push(text.slice(argumentStart, index).trim());
-                return { argumentList, closeIndex: index };
+                listArgument.push(text.slice(argumentStart, index).trim());
+                return { listArgument, closeIndex: index };
             }
         } else if (character === ',' && depth === 1) {
-            argumentList.push(text.slice(argumentStart, index).trim());
+            listArgument.push(text.slice(argumentStart, index).trim());
             argumentStart = index + 1;
         }
         index += 1;
@@ -221,10 +221,10 @@ function splitMacroArguments(text, openParenIndex) {
 /**
  * @brief 정규식 @p callRe(`g` 플래그, 첫 묶음이 매크로 이름, `\(` 로 끝남)에 맞는 매크로 호출을 모두 찾습니다.
  * @details 전처리 지시문 안의 글은 호출이 아니므로 건너뜁니다. @p blankedText 는 주석을 지운 글입니다.
- * @return `[{ macroName, argumentList, startIndex, lineNumber }]`
+ * @return `[{ macroName, listArgument, startIndex, lineNumber }]`
  */
 function findMacroCalls(blankedText, callRe) {
-    const calls = [];
+    const listCall = [];
     callRe.lastIndex = 0;
     for (let match = callRe.exec(blankedText); match !== null; match = callRe.exec(blankedText)) {
         if (isInPreprocessorDirective(blankedText, match.index))
@@ -233,15 +233,15 @@ function findMacroCalls(blankedText, callRe) {
         const splitResult = splitMacroArguments(blankedText, openParenIndex);
         if (splitResult === null)
             continue;
-        calls.push({
+        listCall.push({
             macroName: match[1],
-            argumentList: splitResult.argumentList,
+            listArgument: splitResult.listArgument,
             startIndex: match.index,
             lineNumber: computeLineNumber(blankedText, match.index),
         });
         callRe.lastIndex = splitResult.closeIndex;
     }
-    return calls;
+    return listCall;
 }
 
 /** @brief 이스케이프 하나(`\` 다음 글)를 풀고 `{ text, length }` 를 돌려줍니다. 모르는 이스케이프는 글자 그대로입니다. */
@@ -265,20 +265,20 @@ function decodeEscapeInternal(body, backslashIndex) {
 
 /** @brief 문자열 리터럴 몸통(따옴표 안)의 이스케이프를 풉니다. */
 function decodeStringBodyInternal(body) {
-    const pieces = [];
+    const listPiece = [];
     let index = 0;
     while (index < body.length) {
         const backslashIndex = body.indexOf('\\', index);
         if (backslashIndex < 0) {
-            pieces.push(body.slice(index));
+            listPiece.push(body.slice(index));
             break;
         }
-        pieces.push(body.slice(index, backslashIndex));
+        listPiece.push(body.slice(index, backslashIndex));
         const escape = decodeEscapeInternal(body, backslashIndex);
-        pieces.push(escape.text);
+        listPiece.push(escape.text);
         index = backslashIndex + escape.length;
     }
-    return pieces.join('');
+    return listPiece.join('');
 }
 
 /**
@@ -286,18 +286,18 @@ function decodeStringBodyInternal(body) {
  * @return 풀린 글입니다. @p text 전체가 문자열 리터럴만으로 되어 있지 않으면 null 입니다.
  */
 function parseStringLiteralSequence(text) {
-    const pieces = [];
+    const listPiece = [];
     let rest = text;
     for (;;) {
         const match = kStringLiteralRe.exec(rest);
         if (match === null)
             break;
-        pieces.push(decodeStringBodyInternal(match[1]));
+        listPiece.push(decodeStringBodyInternal(match[1]));
         rest = rest.slice(match[0].length);
     }
-    if (pieces.length === 0 || rest.trim() !== '')
+    if (listPiece.length === 0 || rest.trim() !== '')
         return null;
-    return pieces.join('');
+    return listPiece.join('');
 }
 
 /**

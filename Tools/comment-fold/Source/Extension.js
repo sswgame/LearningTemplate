@@ -51,19 +51,19 @@ class CommentFoldController {
      */
     constructor(packageJson, memento) {
         /** @brief 다루는 언어입니다(VS Code 언어 id — `.h` · `.hpp` · `.inl` · `.cc` 는 cpp, `.hlsli` 는 hlsl). */
-        this._languageIds = packageJson.activationEvents.filter((event) => event.startsWith(kLanguageEventPrefix)).map((event) => event.slice(kLanguageEventPrefix.length));
+        this._listLanguageId = packageJson.activationEvents.filter((event) => event.startsWith(kLanguageEventPrefix)).map((event) => event.slice(kLanguageEventPrefix.length));
         /** @brief 설정 이름입니다(`commentFold.` 뒤). 기본값 · 형식은 package.json 한 곳에 있습니다. */
-        this._settingNames = Object.keys(packageJson.contributes.configuration.properties).map((key) => key.slice(kConfigurationSection.length + 1));
+        this._listSettingName = Object.keys(packageJson.contributes.configuration.properties).map((key) => key.slice(kConfigurationSection.length + 1));
         /** @brief 작업 영역 저장소입니다. */
         this._memento = memento;
         /** @brief 파일별 접힘 기억입니다(세션을 넘는다). */
         this._memory = new FoldMemory(memento.get(kMemoryKey));
-        /** @brief 문서 URI → `{ version, rangeList, codeRanges }`. 토크나이즈는 문서 판이 바뀔 때만 합니다. */
-        this._rangeMap = new Map();
+        /** @brief 문서 URI → `{ version, listRange, listCodeRange }`. 토크나이즈는 문서 판이 바뀔 때만 합니다. */
+        this._mapRange = new Map();
         /** @brief 문서 URI → `{ settings, bNeedsCodeRanges, tabSize }`. 설정 · 확장 목록이 바뀔 때까지 문서마다 한 번 읽습니다. */
-        this._setupMap = new Map();
+        this._mapSetup = new Map();
         /** @brief 문서 URI → 접힌 종류(`Set`). 없으면 모두 펴짐입니다. */
-        this._foldedTypeMap = new Map();
+        this._mapFoldedType = new Map();
         /** @brief 이미 연 문서입니다(열 때 접기는 처음 볼 때 한 번만). */
         this._setOpened = new Set();
         /** @brief 문맥 키에 마지막으로 넣은 값입니다. */
@@ -79,12 +79,12 @@ class CommentFoldController {
 
     /** @brief 접기 범위 제공자를 걸 언어 선택자입니다. */
     getLanguageSelector() {
-        return this._languageIds.map((language) => ({ language }));
+        return this._listLanguageId.map((language) => ({ language }));
     }
 
     /** @brief 문서가 다루는 언어인가. */
     isSupported(document) {
-        return this._languageIds.includes(document.languageId);
+        return this._listLanguageId.includes(document.languageId);
     }
 
     /** @brief 문서의 설정 값입니다(package.json 의 `commentFold.*` 키 전부, 이름은 `commentFold.` 뒤). */
@@ -94,20 +94,20 @@ class CommentFoldController {
 
     /** @brief 주석 접을 범위 `[{ start, end, type }]` 입니다. */
     getFoldRanges(document) {
-        return this._getRangeEntry(document).rangeList;
+        return this._getRangeEntry(document).listRange;
     }
 
     /** @brief 문서에서 접혀 있다고 아는 종류(`Set` 의 사본)입니다. */
     getFoldedTypes(document) {
-        const foldedTypeSet = this._foldedTypeMap.get(document.uri.toString());
-        return new Set(foldedTypeSet === undefined ? [] : foldedTypeSet);
+        const uniqueFoldedType = this._mapFoldedType.get(document.uri.toString());
+        return new Set(uniqueFoldedType === undefined ? [] : uniqueFoldedType);
     }
 
     /** @brief `FoldingRangeProvider` 입니다 — 주석 범위와, 필요하면 들여쓰기 코드 범위입니다. */
     provideFoldingRanges(document) {
         const entry = this._getRangeEntry(document);
-        return entry.rangeList.map((range) => new vscode.FoldingRange(range.start, range.end, vscode.FoldingRangeKind.Comment))
-            .concat(entry.codeRanges.map((range) => new vscode.FoldingRange(range.start, range.end)));
+        return entry.listRange.map((range) => new vscode.FoldingRange(range.start, range.end, vscode.FoldingRangeKind.Comment))
+            .concat(entry.listCodeRange.map((range) => new vscode.FoldingRange(range.start, range.end)));
     }
 
     /** @brief 명령 `Toggle Comments` — 설정 `commentFold.types` 의 종류를 접거나 폅니다. */
@@ -131,27 +131,27 @@ class CommentFoldController {
     }
 
     /**
-     * @brief 편집기에서 @p typeList 종류의 주석을 모두 접거나(bFold) 폅니다. `editor.fold` 는 활성 편집기에 하므로 먼저 활성으로 만듭니다.
+     * @brief 편집기에서 @p listType 종류의 주석을 모두 접거나(bFold) 폅니다. `editor.fold` 는 활성 편집기에 하므로 먼저 활성으로 만듭니다.
      * @details 그 종류의 주석이 문서에 없으면 아무것도 하지 않습니다(없는 것을 "접힘" 으로 적지 않는다).
      * @param bRemember 파일별 기억에 쓸지입니다. 사용자가 토글한 것만 true 입니다 — 열 때 저절로 접은 것을 쓰면 그 뒤의 설정 변경이 그 파일에 듣지 않습니다.
      */
-    async setTypesFolded(editor, typeList, bFold, bRemember) {
-        const lineList = this.getFoldRanges(editor.document).filter((range) => typeList.includes(range.type)).map((range) => range.start);
-        if (lineList.length === 0)
+    async setTypesFolded(editor, listType, bFold, bRemember) {
+        const listLine = this.getFoldRanges(editor.document).filter((range) => listType.includes(range.type)).map((range) => range.start);
+        if (listLine.length === 0)
             return;
         if (vscode.window.activeTextEditor !== editor)
             await vscode.window.showTextDocument(editor.document, editor.viewColumn);
         // levels 1 · direction down: 시작 줄을 품은 가장 안쪽 범위(그 주석) 하나만 — 바깥 코드 블록과 안쪽 범위는 그대로 둔다.
-        await vscode.commands.executeCommand(bFold ? 'editor.fold' : 'editor.unfold', { levels: 1, direction: 'down', selectionLines: lineList });
-        const presentTypeSet = this._getPresentTypes(editor.document);
-        const foldedTypeSet = this.getFoldedTypes(editor.document);
-        for (const type of typeList) {
-            if (bFold && presentTypeSet.has(type))
-                foldedTypeSet.add(type);
+        await vscode.commands.executeCommand(bFold ? 'editor.fold' : 'editor.unfold', { levels: 1, direction: 'down', selectionLines: listLine });
+        const uniquePresentType = this._getPresentTypes(editor.document);
+        const uniqueFoldedType = this.getFoldedTypes(editor.document);
+        for (const type of listType) {
+            if (bFold && uniquePresentType.has(type))
+                uniqueFoldedType.add(type);
             else
-                foldedTypeSet.delete(type);
+                uniqueFoldedType.delete(type);
         }
-        this._setFoldedTypes(editor.document, foldedTypeSet, bRemember);
+        this._setFoldedTypes(editor.document, uniqueFoldedType, bRemember);
     }
 
     /** @brief 편집기가 활성이 되면: 처음 보는 문서는 기억한 대로(없으면 `foldOnOpen` 대로) 접고, 상태 표시줄을 고칩니다. */
@@ -164,32 +164,32 @@ class CommentFoldController {
             return;
         this._setOpened.add(key);
         const settings = this.getSettings(editor.document);
-        const rememberedTypeSet = this._isRemembered(editor.document) ? this._memory.find(key) : undefined;
-        let typeList = [];
-        if (rememberedTypeSet !== undefined)
-            typeList = Array.from(rememberedTypeSet);
+        const uniqueRememberedType = this._isRemembered(editor.document) ? this._memory.find(key) : undefined;
+        let listType = [];
+        if (uniqueRememberedType !== undefined)
+            listType = Array.from(uniqueRememberedType);
         else if (settings.foldOnOpen)
-            typeList = this._getTargetTypes(editor.document);
-        if (typeList.length > 0)
-            await this.setTypesFolded(editor, typeList, true, false);
+            listType = this._getTargetTypes(editor.document);
+        if (listType.length > 0)
+            await this.setTypesFolded(editor, listType, true, false);
     }
 
     /** @brief 편집기의 보이는 줄이 바뀌면(스크롤 · 손으로 접고 펴기) 아는 상태를 화면에 맞춰 고칩니다. 기억 파일에는 쓰지 않습니다. */
     handleVisibleRanges(editor) {
         if (!this.isSupported(editor.document))
             return;
-        const knownTypeSet = this.getFoldedTypes(editor.document);
-        const seenTypeSet = this._reconcile(editor);
-        if (kListFoldType.some((type) => knownTypeSet.has(type) !== seenTypeSet.has(type)))
-            this._setFoldedTypes(editor.document, seenTypeSet, false);
+        const uniqueKnownType = this.getFoldedTypes(editor.document);
+        const uniqueSeenType = this._reconcile(editor);
+        if (kListFoldType.some((type) => uniqueKnownType.has(type) !== uniqueSeenType.has(type)))
+            this._setFoldedTypes(editor.document, uniqueSeenType, false);
     }
 
     /** @brief 문서를 닫으면 캐시 · 이 창의 상태를 지웁니다(파일별 기억은 남는다). */
     forgetDocument(document) {
         const key = document.uri.toString();
-        this._rangeMap.delete(key);
-        this._setupMap.delete(key);
-        this._foldedTypeMap.delete(key);
+        this._mapRange.delete(key);
+        this._mapSetup.delete(key);
+        this._mapFoldedType.delete(key);
         this._setOpened.delete(key);
     }
 
@@ -202,8 +202,8 @@ class CommentFoldController {
 
     /** @brief 문서마다 읽어 둔 설정 · 범위를 버립니다. */
     invalidate() {
-        this._rangeMap.clear();
-        this._setupMap.clear();
+        this._mapRange.clear();
+        this._mapSetup.clear();
         this._rangeChangeEmitter.fire();
         this.refreshStatus();
     }
@@ -221,22 +221,22 @@ class CommentFoldController {
             return;
         }
         // 문서에 있는 종류만 견준다 — 문서 주석이 없는 파일에서 "문서 주석이 안 접혔다" 고 하지 않는다.
-        const presentTypeSet = this._getPresentTypes(editor.document);
-        const foldedTypeSet = this.getFoldedTypes(editor.document);
-        const foldedTypeList = kListFoldType.filter((type) => foldedTypeSet.has(type) && presentTypeSet.has(type));
-        const targetTypes = this._getTargetTypes(editor.document).filter((type) => presentTypeSet.has(type));
-        const bExactlyTarget = foldedTypeList.length === targetTypes.length && targetTypes.every((type) => foldedTypeSet.has(type));
-        if (foldedTypeList.length === 0) {
+        const uniquePresentType = this._getPresentTypes(editor.document);
+        const uniqueFoldedType = this.getFoldedTypes(editor.document);
+        const listFoldedType = kListFoldType.filter((type) => uniqueFoldedType.has(type) && uniquePresentType.has(type));
+        const listTargetType = this._getTargetTypes(editor.document).filter((type) => uniquePresentType.has(type));
+        const bExactlyTarget = listFoldedType.length === listTargetType.length && listTargetType.every((type) => uniqueFoldedType.has(type));
+        if (listFoldedType.length === 0) {
             this._statusItem.text = '$(unfold) Comments';
             this._statusItem.tooltip = 'Comments are expanded - click to fold them';
         } else {
             // 토글 대상과 다르게 접혀 있으면(종류별 명령 · 손으로 접음) 무엇이 접혀 있는지 적는다.
-            this._statusItem.text = bExactlyTarget ? '$(fold) Comments' : `$(fold) Comments: ${foldedTypeList.join(' · ')}`;
+            this._statusItem.text = bExactlyTarget ? '$(fold) Comments' : `$(fold) Comments: ${listFoldedType.join(' · ')}`;
             // 접힌 것이 토글 대상이 아니면 누를 때 펴지지 않는다 — 대상 종류가 접히고, 대상이 문서에 없으면 아무 일도 없다.
             let clickText = ' - click to unfold them';
-            if (shouldFoldOnToggle(targetTypes, foldedTypeSet))
-                clickText = targetTypes.length === 0 ? '' : ` - click to fold ${targetTypes.join(', ')} comments`;
-            this._statusItem.tooltip = `Folded: ${foldedTypeList.join(', ')} comments${clickText}`;
+            if (shouldFoldOnToggle(listTargetType, uniqueFoldedType))
+                clickText = listTargetType.length === 0 ? '' : ` - click to fold ${listTargetType.join(', ')} comments`;
+            this._statusItem.tooltip = `Folded: ${listFoldedType.join(', ')} comments${clickText}`;
         }
         this._statusItem.show();
     }
@@ -248,8 +248,8 @@ class CommentFoldController {
 
     /** @brief 토글 대상 종류입니다 — 설정 `commentFold.types` 에서 아는 종류만, 정해진 순서로. */
     _getTargetTypes(document) {
-        const configuredList = this.getSettings(document).types;
-        return kListFoldType.filter((type) => Array.isArray(configuredList) && configuredList.includes(type));
+        const listConfigured = this.getSettings(document).types;
+        return kListFoldType.filter((type) => Array.isArray(listConfigured) && listConfigured.includes(type));
     }
 
     /** @brief 문서에 접을 범위가 있는 종류(`Set`)입니다. */
@@ -262,28 +262,28 @@ class CommentFoldController {
         const editor = vscode.window.activeTextEditor;
         if (editor === undefined || !this.isSupported(editor.document))
             return;
-        const presentTypeSet = this._getPresentTypes(editor.document);
-        const typeList = chooseTypes(editor.document).filter((type) => presentTypeSet.has(type));
+        const uniquePresentType = this._getPresentTypes(editor.document);
+        const listType = chooseTypes(editor.document).filter((type) => uniquePresentType.has(type));
         // `editor.fold` 는 포커스가 있는 코드 편집기에 가고, 채팅 · 디버그 콘솔의 입력 칸도 코드 편집기다 — 활성 편집기로 포커스를 옮긴다.
         // diff 는 옮기면 늘 오른쪽으로 가므로 그대로 둔다. 열 때 저절로 접는 길은 포커스를 뺏지 않는다(탐색기에서 미리 보는 중일 수 있다).
         const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
         if (activeTab === undefined || (activeTab.input instanceof vscode.TabInputTextDiff) === false)
             await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
-        await this.setTypesFolded(editor, typeList, shouldFoldOnToggle(typeList, this._reconcile(editor)), true);
+        await this.setTypesFolded(editor, listType, shouldFoldOnToggle(listType, this._reconcile(editor)), true);
     }
 
     /** @brief 아는 접힘 상태를 편집기에 보이는 줄로 바로잡은 것입니다. */
     _reconcile(editor) {
-        const visibleRangeList = editor.visibleRanges.map((range) => ({ start: range.start.line, end: range.end.line }));
-        return reconcileFoldedTypes(this.getFoldRanges(editor.document), this.getFoldedTypes(editor.document), visibleRangeList);
+        const listVisibleRange = editor.visibleRanges.map((range) => ({ start: range.start.line, end: range.end.line }));
+        return reconcileFoldedTypes(this.getFoldRanges(editor.document), this.getFoldedTypes(editor.document), listVisibleRange);
     }
 
     /** @brief 문서의 접힌 종류를 적고 상태 표시줄을 고칩니다. @p bRemember 이고 설정이 켜져 있으면 파일별 기억에도 씁니다. */
-    _setFoldedTypes(document, foldedTypeSet, bRemember) {
+    _setFoldedTypes(document, uniqueFoldedType, bRemember) {
         const key = document.uri.toString();
-        this._foldedTypeMap.set(key, foldedTypeSet);
+        this._mapFoldedType.set(key, uniqueFoldedType);
         if (bRemember && this._isRemembered(document)) {
-            this._memory.remember(key, foldedTypeSet);
+            this._memory.remember(key, uniqueFoldedType);
             void this._memento.update(kMemoryKey, this._memory.toJson());
         }
         this.refreshStatus();
@@ -297,36 +297,36 @@ class CommentFoldController {
     /** @brief 문서의 설정과 거기서 나오는 값입니다. 설정 API 는 문서 판마다가 아니라 문서마다 한 번 부릅니다. */
     _getSetup(document) {
         const key = document.uri.toString();
-        const cached = this._setupMap.get(key);
+        const cached = this._mapSetup.get(key);
         if (cached !== undefined)
             return cached;
         const configuration = vscode.workspace.getConfiguration(kConfigurationSection, document);
         const settings = {};
-        for (const name of this._settingNames)
+        for (const name of this._listSettingName)
             settings[name] = configuration.get(name);
         const bNeedsCodeRanges = needsCodeRangesInternal(document);
         const setup = { settings, bNeedsCodeRanges, tabSize: bNeedsCodeRanges ? vscode.workspace.getConfiguration('editor', document).get('tabSize') : 0 };
-        this._setupMap.set(key, setup);
+        this._mapSetup.set(key, setup);
         return setup;
     }
 
     /** @brief 문서 판의 범위 캐시 항목입니다. 판이 바뀌었으면 다시 셉니다. */
     _getRangeEntry(document) {
         const key = document.uri.toString();
-        const cached = this._rangeMap.get(key);
+        const cached = this._mapRange.get(key);
         if (cached !== undefined && cached.version === document.version)
             return cached;
         const setup = this._getSetup(document);
         const text = document.getText();
-        const rangeList = collectFoldRanges(scanComments(text), setup.settings.minimumLineCount);
-        let codeRanges = [];
+        const listRange = collectFoldRanges(scanComments(text), setup.settings.minimumLineCount);
+        let listCodeRange = [];
         if (setup.bNeedsCodeRanges) {
             // 같은 줄에서 시작하는 범위는 VS Code 가 하나만 남긴다 — 주석 범위가 남게 코드 범위 쪽을 뺀다.
-            const setCommentStart = new Set(rangeList.map((range) => range.start));
-            codeRanges = collectIndentRanges(text, setup.tabSize).filter((range) => !setCommentStart.has(range.start));
+            const setCommentStart = new Set(listRange.map((range) => range.start));
+            listCodeRange = collectIndentRanges(text, setup.tabSize).filter((range) => !setCommentStart.has(range.start));
         }
-        const entry = { version: document.version, rangeList, codeRanges };
-        this._rangeMap.set(key, entry);
+        const entry = { version: document.version, listRange, listCodeRange };
+        this._mapRange.set(key, entry);
         return entry;
     }
 }

@@ -140,11 +140,11 @@ namespace sw::editor
             }
 
             /** @brief 앞의 @p count 개를 배열 @p array 뒤에 씁니다. */
-            [[nodiscard]] static expected<void> writeModifiers( const vector<unique_ptr<MeshModifier>>& modifierList, int32 count, const JSONValue& array )
+            [[nodiscard]] static expected<void> writeModifiers( const vector<unique_ptr<MeshModifier>>& listModifier, int32 count, const JSONValue& array )
             {
                 for ( int32 index = 0; index < count; ++index )
                 {
-                    const expected<void> written = writeModifier( *modifierList[static_cast<size_t>( index )], array.appendElement() );
+                    const expected<void> written = writeModifier( *listModifier[static_cast<size_t>( index )], array.appendElement() );
                     if ( written.has_value() == false )
                         return unexpected( written.error() );
                 }
@@ -214,7 +214,7 @@ namespace sw::editor
     } // namespace
 
     MeshModifierStack::MeshModifierStack()
-        : _modifiers{}
+        : _listModifier{}
         , _bRecomputeNormals{ SW_FALSE }
     {
     }
@@ -231,39 +231,39 @@ namespace sw::editor
     {
         if ( modifier == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "the mesh modifier is null" } );
-        _modifiers.push_back( std::move( modifier ) );
-        return static_cast<int32>( _modifiers.size() - 1 );
+        _listModifier.push_back( std::move( modifier ) );
+        return static_cast<int32>( _listModifier.size() - 1 );
     }
 
     bool MeshModifierStack::removeModifier( int32 index )
     {
-        return index >= 0 && MeshModifierParamUtil::removeItem( _modifiers, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::removeItem( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveUp( int32 index )
     {
-        return index >= 0 && MeshModifierParamUtil::moveItemUp( _modifiers, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemUp( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveDown( int32 index )
     {
-        return index >= 0 && MeshModifierParamUtil::moveItemDown( _modifiers, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemDown( _listModifier, static_cast<size_t>( index ) );
     }
 
     void MeshModifierStack::clear()
     {
-        _modifiers.clear();
+        _listModifier.clear();
     }
 
     void MeshModifierStack::apply( MeshModifierMesh& inoutMesh, const MeshModifierEvaluation& evaluation ) const
     {
         // 원본 위치가 필요한 모디파이어가 있을 때만 스택 입력을 복사해 넘긴다(바깥 스택이 이미 넘겼으면 그것을 쓴다)
-        vector<float3>         stackInputPositions;
+        vector<float3>         listStackInputPosition;
         MeshModifierEvaluation stackEvaluation = evaluation;
-        if ( needsStackInputPosition() && stackEvaluation._pStackInputPositions == nullptr )
+        if ( needsStackInputPosition() && stackEvaluation._pListStackInputPosition == nullptr )
         {
-            stackInputPositions                   = inoutMesh._positions;
-            stackEvaluation._pStackInputPositions = &stackInputPositions;
+            listStackInputPosition                   = inoutMesh._listPosition;
+            stackEvaluation._pListStackInputPosition = &listStackInputPosition;
         }
         applyRange( inoutMesh, stackEvaluation, 0, getModifierCount() );
         finishApply( inoutMesh );
@@ -275,13 +275,13 @@ namespace sw::editor
         const int32 end   = MathUtil::min( endIndex, getModifierCount() );
         for ( int32 index = first; index < end; ++index )
         {
-            _modifiers[static_cast<size_t>( index )]->apply( inoutMesh, evaluation );
+            _listModifier[static_cast<size_t>( index )]->apply( inoutMesh, evaluation );
         }
     }
 
     bool MeshModifierStack::needsStackInputPosition() const
     {
-        for ( const unique_ptr<MeshModifier>& modifier : _modifiers )
+        for ( const unique_ptr<MeshModifier>& modifier : _listModifier )
         {
             if ( modifier->isEnabled() && modifier->needsOriginalPosition() )
                 return true;
@@ -292,7 +292,7 @@ namespace sw::editor
     void MeshModifierStack::finishApply( MeshModifierMesh& inoutMesh ) const
     {
         if ( _bRecomputeNormals )
-            MeshModifier::computeFaceNormals( inoutMesh._positions, inoutMesh._normals );
+            MeshModifier::computeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
     }
 
     expected<string> MeshModifierStack::makeJSONText( int32 indent ) const
@@ -305,7 +305,7 @@ namespace sw::editor
         JSONFields::writeEveryField( root, head );
         const JSONValue modifiers = root.set( MeshModifierStackInternal::kModifiersKey );
         modifiers.setArray();
-        const expected<void> written = MeshModifierStackInternal::writeModifiers( _modifiers, getModifierCount(), modifiers );
+        const expected<void> written = MeshModifierStackInternal::writeModifiers( _listModifier, getModifierCount(), modifiers );
         if ( written.has_value() == false )
             return unexpected( written.error() );
         return document.dump( indent );
@@ -315,7 +315,7 @@ namespace sw::editor
     {
         JSONDocument         document;
         const JSONValue      modifiers = document.makeArray();
-        const expected<void> written   = MeshModifierStackInternal::writeModifiers( _modifiers, MathUtil::min( endIndex, getModifierCount() ), modifiers );
+        const expected<void> written   = MeshModifierStackInternal::writeModifiers( _listModifier, MathUtil::min( endIndex, getModifierCount() ), modifiers );
         if ( written.has_value() == false )
             return unexpected( written.error() );
         return document.dump( JSONValue::kCompactIndent );
@@ -388,14 +388,14 @@ namespace sw::editor
     {
         if ( index < 0 || getModifierCount() <= index )
             return nullptr;
-        return _modifiers[static_cast<size_t>( index )].get();
+        return _listModifier[static_cast<size_t>( index )].get();
     }
 
     const MeshModifier* MeshModifierStack::findModifier( int32 index ) const
     {
         if ( index < 0 || getModifierCount() <= index )
             return nullptr;
-        return _modifiers[static_cast<size_t>( index )].get();
+        return _listModifier[static_cast<size_t>( index )].get();
     }
 } // namespace sw::editor
 

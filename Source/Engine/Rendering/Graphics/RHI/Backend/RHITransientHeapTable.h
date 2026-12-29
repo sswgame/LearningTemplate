@@ -23,22 +23,22 @@ namespace sw
         RHITransientHeapHandle add( THeap heap )
         {
             const RHITransientHeapHandle handle{ _idAllocator.allocate() };
-            _heapMap.emplace( handle, std::move( heap ) );
+            _mapHeap.emplace( handle, std::move( heap ) );
             return handle;
         }
         /** @brief @p heap 의 힙입니다. 없으면 nullptr 입니다. */
         const THeap* find( RHITransientHeapHandle heap ) const
         {
-            const auto it = _heapMap.find( heap );
-            return it != _heapMap.end() ? std::addressof( it->second ) : nullptr; // ComPtr 은 단항 & 를 덮어 COM 출력 칸을 준다
+            const auto it = _mapHeap.find( heap );
+            return it != _mapHeap.end() ? std::addressof( it->second ) : nullptr; // ComPtr 은 단항 & 를 덮어 COM 출력 칸을 준다
         }
         /** @brief @p heap 을 표에서 지웁니다. 있었으면 true 입니다. */
-        bool erase( RHITransientHeapHandle heap ) { return _heapMap.erase( heap ) != 0; }
+        bool erase( RHITransientHeapHandle heap ) { return _mapHeap.erase( heap ) != 0; }
         /** @brief 표를 비웁니다(장치 종료 — 텍스처 표보다 먼저 비워 마지막 참조가 장치가 살아 있을 때 놓이게 한다). */
-        void clear() { _heapMap.clear(); }
+        void clear() { _mapHeap.clear(); }
 
     private:
-        unordered_map<RHITransientHeapHandle, THeap> _heapMap;
+        unordered_map<RHITransientHeapHandle, THeap> _mapHeap;
         IDAllocator<uint64>                          _idAllocator; ///< 힙 핸들의 packed 값
     };
 } // namespace sw

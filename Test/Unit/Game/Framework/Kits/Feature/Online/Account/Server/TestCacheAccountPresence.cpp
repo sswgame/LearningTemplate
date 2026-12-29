@@ -58,7 +58,7 @@ namespace
     class RevokedPushSink final : public OnlineClientService
     {
     public:
-        vector<string> _reasonCodes{};
+        vector<string> _listReasonCode{};
 
         const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
@@ -66,12 +66,12 @@ namespace
         {
             AccountRevokedPush push;
             if ( type == AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>() && AccountProtocol::MessageTypes::read( body, push ) == LayoutReadResult::Ok )
-                _reasonCodes.push_back( push._reasonCode );
+                _listReasonCode.push_back( push._reasonCode );
         }
 
         int32 countOf( const utf8* pReasonCode ) const
         {
-            return ContainerUtil::countIf( _reasonCodes, [pReasonCode]( const string& reasonCode )
+            return ContainerUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode )
             { return reasonCode == pReasonCode; } );
         }
     };
@@ -105,9 +105,9 @@ namespace
 
     struct FoundSink
     {
-        vector<AccountPresenceResult> _results{};
+        vector<AccountPresenceResult> _listResult{};
 
-        void onFound( const AccountPresenceResult& result ) { _results.push_back( result ); }
+        void onFound( const AccountPresenceResult& result ) { _listResult.push_back( result ); }
     };
 
     /** @brief 캐시 · 버스를 나눈 서버 둘과 서버마다의 접속 상태입니다. 접속 상태는 호스트가 살아 있을 때 내린다. */
@@ -159,7 +159,7 @@ namespace
         /** @brief 서버 B 에서 찾고 결과 하나를 받습니다. */
         AccountPresenceResult findAccountFromB( AccountID accountID )
         {
-            _sink._results.clear();
+            _sink._listResult.clear();
             const uint64 lookupID = _presenceB.submitFindByAccount( accountID, makeDelegate(), _ownerB );
             poll();
             return takeOne( lookupID );
@@ -167,7 +167,7 @@ namespace
 
         AccountPresenceResult findNameFromB( string_view displayName )
         {
-            _sink._results.clear();
+            _sink._listResult.clear();
             const uint64 lookupID = _presenceB.submitFindByDisplayName( displayName, makeDelegate(), _ownerB );
             poll();
             return takeOne( lookupID );
@@ -176,11 +176,11 @@ namespace
         AccountPresenceResult takeOne( uint64 lookupID )
         {
             SW_EXPECT_TRUE( lookupID != 0 );
-            SW_EXPECT_EQUAL( size_t( 1 ), _sink._results.size() );
-            if ( _sink._results.empty() )
+            SW_EXPECT_EQUAL( size_t( 1 ), _sink._listResult.size() );
+            if ( _sink._listResult.empty() )
                 return AccountPresenceResult{};
-            SW_EXPECT_EQUAL( lookupID, _sink._results[0]._requestID );
-            return _sink._results[0];
+            SW_EXPECT_EQUAL( lookupID, _sink._listResult[0]._requestID );
+            return _sink._listResult[0];
         }
     };
 
@@ -300,18 +300,18 @@ SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsFailedOnTheNextTick )
     FoundSink    sink;
     const uint64 lookupID = presence.submitFindByAccount( kAlice, SW_DELEGATE_METHOD( AccountPresenceDelegate, &FoundSink::onFound, &sink ), owner );
     SW_EXPECT_TRUE( lookupID != 0 );
-    SW_EXPECT_TRUE( sink._results.empty() );
+    SW_EXPECT_TRUE( sink._listResult.empty() );
     presence.update( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), sink._results.size() );
-    SW_EXPECT_EQUAL( lookupID, sink._results[0]._requestID );
-    SW_EXPECT_TRUE( sink._results[0].isLookupFailed() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._listResult.size() );
+    SW_EXPECT_EQUAL( lookupID, sink._listResult[0]._requestID );
+    SW_EXPECT_TRUE( sink._listResult[0].isLookupFailed() );
     presence.update( kNow );
-    SW_EXPECT_EQUAL( size_t( 1 ), sink._results.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), sink._listResult.size() );
 
     (void)presence.submitFindByAccount( kInvalidAccountID, SW_DELEGATE_METHOD( AccountPresenceDelegate, &FoundSink::onFound, &sink ), owner );
     presence.update( kNow );
-    SW_REQUIRE_EQUAL( size_t( 2 ), sink._results.size() );
-    SW_EXPECT_TRUE( sink._results[1]._read == ReadResult::Missing );
+    SW_REQUIRE_EQUAL( size_t( 2 ), sink._listResult.size() );
+    SW_EXPECT_TRUE( sink._listResult[1]._read == ReadResult::Missing );
     owner.reset();
 }
 
@@ -325,7 +325,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, ReleasedOwnerIsNotCalled )
     (void)fixture._presenceB.submitFindByAccount( kAlice, fixture.makeDelegate(), owner );
     owner.reset();
     fixture.poll();
-    SW_EXPECT_TRUE( fixture._sink._results.empty() );
+    SW_EXPECT_TRUE( fixture._sink._listResult.empty() );
 
     SW_EXPECT_LOG( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive" );
     SW_EXPECT_EQUAL( uint64( 0 ), fixture._presenceB.submitFindByAccount( kAlice, fixture.makeDelegate(), owner ) );
@@ -367,7 +367,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kBlockedSender, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
     SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kCarol, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
     pollAll();
-    SW_EXPECT_TRUE( sink._reasonCodes.empty() );
+    SW_EXPECT_TRUE( sink._listReasonCode.empty() );
 
     SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kDave, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
     SW_EXPECT_TRUE( fixture._presenceA.sendRemotePush<AccountRevokedPush>( Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
@@ -380,7 +380,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );
     SW_EXPECT_EQUAL( 0, sink.countOf( "unread" ) );
-    SW_EXPECT_EQUAL( size_t( 3 ), sink._reasonCodes.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), sink._listReasonCode.size() );
     SW_EXPECT_EQUAL( uint64( 0 ), CacheAccountPresenceTestUtil::getRelayRejectedCount( fixture._serverB._metricRegistry ) ); // 모두 B 의 빌드로 바뀌었다 — 버린 것은 차단뿐이다
 }
 

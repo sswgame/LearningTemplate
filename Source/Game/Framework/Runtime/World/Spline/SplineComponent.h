@@ -47,13 +47,13 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 조절점, 방식, 닫힘을 한 번에 바꾸고 곡선을 다시 만듭니다. */
-        void setControlPoints( const vector<float3>& controlPoints, SplineType type, bool bClosed );
+        void setControlPoints( const vector<float3>& listControlPoint, SplineType type, bool bClosed );
         /** @brief 월드 곡선을 옮긴 자리에서 다시 굽습니다(레일 · 강이 읽는다). */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 지금 소유자의 월드 변환으로 월드 곡선을 다시 굳힙니다. */
         void bakeWorldPath();
 
-        const vector<float3>& getControlPoints() const { return _controlPoints; }
+        const vector<float3>& getControlPoints() const { return _listControlPoint; }
         /** @brief 호 길이 표의 구간마다 표본 수입니다(같은 곡선을 다른 좌표계로 다시 세울 때 쓴다). */
         int32 getSamplesPerSegment() const { return _samplesPerSegment; }
         /** @brief 소유자 로컬 곡선입니다. */
@@ -72,7 +72,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Spline", DisplayName = "Control Points", Tooltip = "Owner-local points; Bezier uses [anchor, handle, handle, anchor, ...]", Units = m, Meta = "Shape=Points,ShapeScale=Transform" )
-        vector<float3> _controlPoints{};
+        vector<float3> _listControlPoint{};
         PROPERTY( Category = "Spline", DisplayName = "Samples Per Segment", Min = 1, Tooltip = "Arc-length table density" )
         int32 _samplesPerSegment{ 16 };
         PROPERTY( Category = "Spline", DisplayName = "Type" )
@@ -81,7 +81,7 @@ namespace sw
         uint8 _bClosed : 1;
         /** @brief 마지막으로 굳힌 월드 조절점입니다. 되살린 곡선(스냅숏 · 리플레이 키)은 지금 변환으로 다시 굳히지 않고 이 점으로 세운다 — 곡선을 단 오브젝트가 곡선을 따라 움직였으면 지금 자리에서 굳힌 길이 그만큼 어긋났다. */
         PROPERTY( RuntimeState )
-        vector<float3> _bakedWorldPoints{};
+        vector<float3> _listBakedWorldPoint{};
 
         PROPERTY( Transient )
         SplinePath _localPath;

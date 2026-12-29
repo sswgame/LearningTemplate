@@ -23,9 +23,9 @@ namespace sw
     } // namespace
 
     ServerDirectoryReader::ServerDirectoryReader()
-        : _snapshots{}
-        , _buildings{}
-        , _serverToReserved{}
+        : _listSnapshot{}
+        , _listBuilding{}
+        , _mapServerToReserved{}
         , _type{}
         , _pRouter{ nullptr }
         , _refreshPeriod{} // `initialize` 가 서버 설정 값으로 정한다
@@ -61,9 +61,9 @@ namespace sw
         _replyOwner.reset(); // 라우터가 이 객체보다 오래 산다 — 기다리던 답이 사라진 객체를 부르지 않게 지운다
         _pRouter          = nullptr;
         _outstandingCount = 0;
-        _snapshots.clear();
-        _buildings.clear();
-        _serverToReserved.clear();
+        _listSnapshot.clear();
+        _listBuilding.clear();
+        _mapServerToReserved.clear();
     }
 
     void ServerDirectoryReader::update( UnixMilliseconds now )
@@ -86,8 +86,8 @@ namespace sw
         _bRefreshRequested = SW_FALSE;
         _lastRefreshStart  = now;
         ++_startedReadCount;
-        _buildings.clear();
-        _serverToReserved.clear();
+        _listBuilding.clear();
+        _mapServerToReserved.clear();
         _outstandingCount = 1;
         _pRouter->submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ _type }.view(), 0, kMaxServerCount ), _replyOwner, [this]( const CacheReply& reply )
         { onIndexReply( reply ); } );
@@ -99,27 +99,27 @@ namespace sw
         if ( reply._result != ServiceStoreResult::Ok || _pRouter == nullptr )
         {
             // 색인을 못 읽었다(캐시가 아프다) — 옛 스냅숏을 그대로 두고 다음 주기에 다시.
-            _buildings.clear();
+            _listBuilding.clear();
             _refreshCount.add();
             return;
         }
-        vector<uint64> serverIDs;
-        for ( const CacheScoredMember& member : reply._members )
+        vector<uint64> listServerID;
+        for ( const CacheScoredMember& member : reply._listMember )
         {
             uint64 serverID = 0;
             if ( ServerRecord::parseMember( member._member, serverID ) == false )
                 continue;
-            serverIDs.push_back( serverID );
+            listServerID.push_back( serverID );
         }
-        _outstandingCount += static_cast<int32>( serverIDs.size() ) * 2; // 먼저 다 세 둔다 — 맡기지 못한 요청은 그 자리에서 끝난다
-        for ( const uint64 serverID : serverIDs )
+        _outstandingCount += static_cast<int32>( listServerID.size() ) * 2; // 먼저 다 세 둔다 — 맡기지 못한 요청은 그 자리에서 끝난다
+        for ( const uint64 serverID : listServerID )
         {
             _pRouter->submit( CacheRequest::makeGet( ServerRecord::RecordKey{ serverID }.view() ), _replyOwner, [this, serverID]( const CacheReply& recordReply )
             { onRecordReply( serverID, recordReply ); } );
             _pRouter->submit( CacheRequest::makeGet( ServerRecord::SeatKey{ serverID }.view() ), _replyOwner, [this, serverID]( const CacheReply& seatReply )
             { onSeatReply( serverID, seatReply ); } );
         }
-        if ( serverIDs.empty() )
+        if ( listServerID.empty() )
             finishRefresh();
     }
 
@@ -131,7 +131,7 @@ namespace sw
         {
             ServerStatus status;
             if ( ServerRegistration::decode( reply, status ) && status._descriptor._serverID == serverID )
-                _buildings.push_back( std::move( status ) );
+                _listBuilding.push_back( std::move( status ) );
         }
         else if ( bServerRecordExpired )
         {
@@ -148,22 +148,22 @@ namespace sw
         int64      reserved = 0;
         const bool bRead    = CacheValue::readCounter( reply, reserved );
         if ( bRead && reserved > 0 ) // 확정이 창을 넘겨 음수가 될 수 있다 — 0 으로 본다
-            _serverToReserved[serverID] = static_cast<int32>( reserved );
+            _mapServerToReserved[serverID] = static_cast<int32>( reserved );
         if ( _outstandingCount == 0 )
             finishRefresh();
     }
 
     void ServerDirectoryReader::finishRefresh()
     {
-        for ( ServerStatus& status : _buildings )
+        for ( ServerStatus& status : _listBuilding )
         {
-            const auto reservedIt = _serverToReserved.find( status._descriptor._serverID );
-            if ( reservedIt != _serverToReserved.end() )
+            const auto reservedIt = _mapServerToReserved.find( status._descriptor._serverID );
+            if ( reservedIt != _mapServerToReserved.end() )
                 status._load += reservedIt->second; // 다른 배정 서버가 잡아 둔 좌석이다
         }
-        _snapshots.swap( _buildings ); // 색인을 읽었으면 빈 목록도 맞다(서버가 모두 죽었다)
-        _buildings.clear();
-        _serverToReserved.clear();
+        _listSnapshot.swap( _listBuilding ); // 색인을 읽었으면 빈 목록도 맞다(서버가 모두 죽었다)
+        _listBuilding.clear();
+        _mapServerToReserved.clear();
         ++_snapshotRevision;
         _snapshotReadNumber = _startedReadCount;
         _refreshCount.add();
@@ -172,9 +172,9 @@ namespace sw
     bool ServerDirectoryReader::pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus )
     {
         int32 index = constant::invalid_index::kInt32;
-        if ( ServerSelectionQuery::pickServer( _snapshots, query, now, index ) == false )
+        if ( ServerSelectionQuery::pickServer( _listSnapshot, query, now, index ) == false )
             return false;
-        ServerStatus& picked = _snapshots[static_cast<size_t>( index )];
+        ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
         picked._load += query._seatCount;
         if ( _pRouter != nullptr && query._seatCount > 0 ) // 다른 배정 서버가 다음 읽기에서 본다
             _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::SeatKey{ picked._descriptor._serverID }.view(), query._seatCount, _seatReservationTTL ) );
@@ -196,14 +196,14 @@ namespace sw
         return descriptor._capacity > 0 && status._load + query._seatCount <= descriptor._capacity;
     }
 
-    bool ServerSelectionQuery::pickServer( const vector<ServerStatus>& statuses, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex )
+    bool ServerSelectionQuery::pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex )
     {
         int32 bestIndex       = constant::invalid_index::kInt32;
         bool  bBestSameRegion = false;
         int64 bestFill        = 0;
-        for ( int32 index = 0; index < static_cast<int32>( statuses.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( listStatus.size() ); ++index )
         {
-            const ServerStatus& status = statuses[static_cast<size_t>( index )];
+            const ServerStatus& status = listStatus[static_cast<size_t>( index )];
             if ( isCandidate( status, query, now ) == false )
                 continue;
             const bool bSameRegion = status._descriptor._region == query._region;
@@ -216,7 +216,7 @@ namespace sw
             else if ( bBetter == false && fill != bestFill )
                 bBetter = fill < bestFill;
             else if ( bBetter == false )
-                bBetter = status._descriptor._serverID < statuses[static_cast<size_t>( bestIndex )]._descriptor._serverID;
+                bBetter = status._descriptor._serverID < listStatus[static_cast<size_t>( bestIndex )]._descriptor._serverID;
             if ( bBetter )
             {
                 bestIndex       = index;

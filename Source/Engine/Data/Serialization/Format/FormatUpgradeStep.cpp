@@ -52,10 +52,10 @@ namespace sw
 
             /**
              * @brief @p type 의 판 @p fromVersion 을 @p toVersion 까지 한 판씩 올리는 사슬 하나입니다. 바이트 형식 단계(`upgrade`)와 등록 단계(`upgrade`)가 함께 쓴다.
-             * @p runStepFunction( version ) 은 그 판의 단계를 돌린다.
+             * @p fnRunStep( version ) 은 그 판의 단계를 돌린다.
              */
             template <typename FnRunStep>
-            static bool runChain( string_view type, uint32 fromVersion, uint32 toVersion, FnRunStep&& runStepFunction )
+            static bool runChain( string_view type, uint32 fromVersion, uint32 toVersion, FnRunStep&& fnRunStep )
             {
                 if ( fromVersion > toVersion )
                 {
@@ -64,7 +64,7 @@ namespace sw
                 }
                 for ( uint32 version = fromVersion; version < toVersion; ++version )
                 {
-                    const StepResult result = runStepFunction( version );
+                    const StepResult result = fnRunStep( version );
                     if ( result == StepResult::Missing )
                     {
                         FormatDesc::reportCannotUpgrade( type, version, toVersion );

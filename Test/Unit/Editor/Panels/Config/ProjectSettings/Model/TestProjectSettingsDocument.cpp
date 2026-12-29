@@ -82,11 +82,11 @@ namespace
  */
 SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
 {
-    vector<AbsolutePath> paths;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( ProcessRoots::get()._project.join( "Config/Game" ), ".json", paths, ScanDepth::TopOnly ) );
-    SW_REQUIRE_FALSE( paths.empty() );
+    vector<AbsolutePath> listPath;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( ProcessRoots::get()._project.join( "Config/Game" ), ".json", listPath, ScanDepth::TopOnly ) );
+    SW_REQUIRE_FALSE( listPath.empty() );
     const AbsolutePath root = test::TestRunner::makeScratchPath( "settings_game_presets" );
-    for ( const AbsolutePath& sourcePath : paths )
+    for ( const AbsolutePath& sourcePath : listPath )
     {
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( sourcePath, text ).has_value() );
@@ -99,7 +99,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         SW_EXPECT_FALSE( document.isUnsaved() );
         GameConfig* const pConfig    = static_cast<GameConfig*>( document.getInstance() );
         const DataPath    packRoot   = pConfig->_packRoot;
-        const size_t      fieldCount = pConfig->_cookRules._entryIDProperties.size();
+        const size_t      fieldCount = pConfig->_cookRules._listEntryIDProperty.size();
         // 데이터 경로 칸은 읽기만 값을 넣는다(DataPath) — 되돌리기 글로 고친 값을 넣는다.
         // 따옴표까지 견준다 — 팩 루트 글(`game`)은 키 `_gameName` · 쿠킹 규칙 경로에도 들어 있다.
         const string gameName = pConfig->_gameName;
@@ -120,7 +120,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         GameConfig* const pSaved = static_cast<GameConfig*>( reopened.getInstance() );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, pSaved->_packRoot.get() );
         SW_EXPECT_EQUAL( gameName, pSaved->_gameName );
-        SW_EXPECT_EQUAL( fieldCount, pSaved->_cookRules._entryIDProperties.size() );
+        SW_EXPECT_EQUAL( fieldCount, pSaved->_cookRules._listEntryIDProperty.size() );
         SW_EXPECT_TRUE( packRoot.get() != pSaved->_packRoot.get() );
     }
 }
@@ -251,8 +251,8 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheOverrideLeavesTheBaseUntouch
     SW_REQUIRE_TRUE( table.open( project._overridePath ).has_value() );
     SW_REQUIRE_TRUE( table.isReadOnly() == false );
     const ProjectSettingsJSONNode& root = table.getNode( ProjectSettingsJSONDocument::kRootNode );
-    SW_REQUIRE_EQUAL( root._children.size(), size_t{ 1 } );
-    SW_REQUIRE_TRUE( table.setLeafText( root._children[0], "3" ) );
+    SW_REQUIRE_EQUAL( root._listChild.size(), size_t{ 1 } );
+    SW_REQUIRE_TRUE( table.setLeafText( root._listChild[0], "3" ) );
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( table.saveDocument( writer ) );
 

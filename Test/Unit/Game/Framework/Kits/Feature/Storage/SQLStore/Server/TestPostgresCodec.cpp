@@ -101,23 +101,23 @@ SW_TEST_CASE( PostgresCodecTest, CommentsAreSkipped )
 
 SW_TEST_CASE( PostgresCodecTest, ParametersKeepTheirFormats )
 {
-    const uint8        byteArray[]  = { 0x00, 0xFF };
-    const SQLValue     params[] = { SQLValue{}, SQLValue::makeInt64( std::numeric_limits<int64>::min() ), SQLValue::makeText( "key'; DROP TABLE t; --" ), SQLValue::makeBlob( byteArray, 2 ),
+    const uint8        arrByte[]  = { 0x00, 0xFF };
+    const SQLValue     arrParam[] = { SQLValue{}, SQLValue::makeInt64( std::numeric_limits<int64>::min() ), SQLValue::makeText( "key'; DROP TABLE t; --" ), SQLValue::makeBlob( arrByte, 2 ),
                                       SQLValue::makeBlob( nullptr, 0 ), SQLValue::makeText( "" ) };
     PostgresParameters parameters;
     string             error;
-    SW_REQUIRE_TRUE( PostgresCodec::encodeParameters( params, 6, 6, parameters ) );
-    SW_EXPECT_NULL( parameters._values[0] ); // NULL
-    SW_EXPECT_EQUAL( string( "-9223372036854775808" ), string( parameters._values[1] ) );
-    SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._formats[1] );
-    SW_EXPECT_EQUAL( string( "key'; DROP TABLE t; --" ), string( parameters._values[2] ) ); // 값 칸으로 간다 — SQL 문에 이어 붙이지 않는다
-    SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._formats[2] );
-    SW_EXPECT_TRUE( parameters._values[3] == params[3]._bytes.revealText().data() );
-    SW_EXPECT_EQUAL( 2, parameters._lengths[3] );
-    SW_EXPECT_EQUAL( PostgresCodec::kFormatBinary, parameters._formats[3] );
-    SW_EXPECT_NOT_NULL( parameters._values[4] ); // 빈 바이트는 NULL 이 아니다(NOT NULL 칸에 들어간다)
-    SW_EXPECT_EQUAL( 0, parameters._lengths[4] );
-    SW_EXPECT_NOT_NULL( parameters._values[5] ); // 빈 글도 NULL 이 아니다
+    SW_REQUIRE_TRUE( PostgresCodec::encodeParameters( arrParam, 6, 6, parameters ) );
+    SW_EXPECT_NULL( parameters._listValue[0] ); // NULL
+    SW_EXPECT_EQUAL( string( "-9223372036854775808" ), string( parameters._listValue[1] ) );
+    SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._listFormat[1] );
+    SW_EXPECT_EQUAL( string( "key'; DROP TABLE t; --" ), string( parameters._listValue[2] ) ); // 값 칸으로 간다 — SQL 문에 이어 붙이지 않는다
+    SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._listFormat[2] );
+    SW_EXPECT_TRUE( parameters._listValue[3] == arrParam[3]._bytes.revealText().data() );
+    SW_EXPECT_EQUAL( 2, parameters._listLength[3] );
+    SW_EXPECT_EQUAL( PostgresCodec::kFormatBinary, parameters._listFormat[3] );
+    SW_EXPECT_NOT_NULL( parameters._listValue[4] ); // 빈 바이트는 NULL 이 아니다(NOT NULL 칸에 들어간다)
+    SW_EXPECT_EQUAL( 0, parameters._listLength[4] );
+    SW_EXPECT_NOT_NULL( parameters._listValue[5] ); // 빈 글도 NULL 이 아니다
 }
 
 /**
@@ -126,14 +126,14 @@ SW_TEST_CASE( PostgresCodecTest, ParametersKeepTheirFormats )
  */
 SW_TEST_CASE( PostgresCodecTest, ParameterCountMustMatch )
 {
-    const SQLValue     params[] = { SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
+    const SQLValue     arrParam[] = { SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
     PostgresParameters parameters;
     string             error;
-    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( params, 1, 2, parameters ) );
+    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( arrParam, 1, 2, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     error.clear();
-    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( params, 2, 1, parameters ) );
+    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( arrParam, 2, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_TRUE( PostgresCodec::encodeParameters( nullptr, 0, 0, parameters ) );
@@ -146,10 +146,10 @@ SW_TEST_CASE( PostgresCodecTest, ParameterCountMustMatch )
 SW_TEST_CASE( PostgresCodecTest, TextWithNulIsRefusedNotTruncated )
 {
     const string_view  withNul( "victim\0x", 8 );
-    const SQLValue     params[] = { SQLValue::makeText( withNul ) };
+    const SQLValue     arrParam[] = { SQLValue::makeText( withNul ) };
     PostgresParameters parameters;
     string             error;
-    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( params, 1, 1, parameters ) );
+    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( arrParam, 1, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
@@ -158,21 +158,21 @@ SW_TEST_CASE( PostgresCodecTest, IntegersDecodeBigEndianWithSign )
 {
     string      error;
     SQLValue    value;
-    const uint8 minusOne2Array[] = { 0xFF, 0xFF };
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidInt2, minusOne2Array, 2, value ) );
+    const uint8 arrMinusOne2[] = { 0xFF, 0xFF };
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidInt2, arrMinusOne2, 2, value ) );
     SW_EXPECT_TRUE( value._type == SQLValueType::Int64 );
     SW_EXPECT_EQUAL( int64( -1 ), value._integer );
 
-    const uint8 int4Array[] = { 0x01, 0x02, 0x03, 0x04 };
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidInt4, int4Array, 4, value ) );
+    const uint8 arrInt4[] = { 0x01, 0x02, 0x03, 0x04 };
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidInt4, arrInt4, 4, value ) );
     SW_EXPECT_EQUAL( int64( 0x01020304 ), value._integer );
 
-    const uint8 min8Array[] = { 0x80, 0, 0, 0, 0, 0, 0, 0 };
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidInt8, min8Array, 8, value ) );
+    const uint8 arrMin8[] = { 0x80, 0, 0, 0, 0, 0, 0, 0 };
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidInt8, arrMin8, 8, value ) );
     SW_EXPECT_EQUAL( std::numeric_limits<int64>::min(), value._integer );
 
-    const uint8 trueArray[] = { 1 };
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBool, trueArray, 1, value ) );
+    const uint8 arrTrue[] = { 1 };
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBool, arrTrue, 1, value ) );
     SW_EXPECT_EQUAL( int64( 1 ), value._integer ); // bool 이 부호 확장으로 -1 이 되지 않는다(값이 1 이다)
 }
 
@@ -184,30 +184,30 @@ SW_TEST_CASE( PostgresCodecTest, IntegerLengthIsNotTrusted )
 {
     string      error;
     SQLValue    value;
-    const uint8 byteArray[16] = {};
-    error                   = test::TestRunner::describeError( PostgresCodec::decodeColumn( kOidInt8, byteArray, 0, value ) );
+    const uint8 arrByte[16] = {};
+    error                   = test::TestRunner::describeError( PostgresCodec::decodeColumn( kOidInt8, arrByte, 0, value ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
-    SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidInt8, byteArray, 16, value ) );
-    SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidInt4, byteArray, 8, value ) );
-    SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidBool, byteArray, 2, value ) );
+    SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidInt8, arrByte, 16, value ) );
+    SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidInt4, arrByte, 8, value ) );
+    SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidBool, arrByte, 2, value ) );
 }
 
 SW_TEST_CASE( PostgresCodecTest, TextAndBytesKeepTheirTypes )
 {
     string      error;
-    const uint8 byteArray[] = { 'a', 0x00, 'b' };
+    const uint8 arrByte[] = { 'a', 0x00, 'b' };
     SQLValue    text;
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidText, byteArray, 3, text ) );
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidText, arrByte, 3, text ) );
     SW_EXPECT_TRUE( text._type == SQLValueType::Text && text._bytes.size() == 3 );
     SQLValue varchar;
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidVarchar, byteArray, 1, varchar ) );
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidVarchar, arrByte, 1, varchar ) );
     SW_EXPECT_TRUE( varchar._type == SQLValueType::Text && varchar.getText() == "a" );
     SQLValue bytes;
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBytea, byteArray, 3, bytes ) );
-    SW_EXPECT_TRUE( bytes._type == SQLValueType::Blob && bytes._bytes.reveal() == vector<uint8>( byteArray, byteArray + 3 ) );
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBytea, arrByte, 3, bytes ) );
+    SW_EXPECT_TRUE( bytes._type == SQLValueType::Blob && bytes._bytes.reveal() == vector<uint8>( arrByte, arrByte + 3 ) );
     SQLValue empty;
-    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBytea, byteArray, 0, empty ) );
+    SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBytea, arrByte, 0, empty ) );
     SW_EXPECT_TRUE( empty._type == SQLValueType::Blob && empty._bytes.empty() );
 }
 
@@ -219,8 +219,8 @@ SW_TEST_CASE( PostgresCodecTest, UnknownTypeIsRefused )
 {
     string      error;
     SQLValue    value;
-    const uint8 byteArray[8] = {};
-    error                  = test::TestRunner::describeError( PostgresCodec::decodeColumn( kOidFloat8, byteArray, 8, value ) );
+    const uint8 arrByte[8] = {};
+    error                  = test::TestRunner::describeError( PostgresCodec::decodeColumn( kOidFloat8, arrByte, 8, value ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }

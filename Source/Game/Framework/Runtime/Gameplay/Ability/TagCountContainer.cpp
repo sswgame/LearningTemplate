@@ -7,7 +7,7 @@
 namespace sw
 {
     TagCountContainer::TagCountContainer()
-        : _countMap{}
+        : _mapCount{}
         , _tags{}
         , _changedMulticast{}
     {
@@ -45,23 +45,23 @@ namespace sw
 
     int32 TagCountContainer::getCount( TagID tag ) const
     {
-        const auto mapIter = _countMap.find( tag );
-        return mapIter != _countMap.end() ? mapIter->second : 0;
+        const auto mapIter = _mapCount.find( tag );
+        return mapIter != _mapCount.end() ? mapIter->second : 0;
     }
 
     void TagCountContainer::updateCount( TagID tag, int32 delta )
     {
         if ( tag.isValid() == false || delta == 0 )
             return;
-        const auto  mapIter  = _countMap.find( tag );
-        const int32 oldCount = mapIter != _countMap.end() ? mapIter->second : 0;
+        const auto  mapIter  = _mapCount.find( tag );
+        const int32 oldCount = mapIter != _mapCount.end() ? mapIter->second : 0;
         const int32 newCount = MathUtil::max( 0, oldCount + delta );
         if ( newCount == oldCount )
             return;
         if ( newCount == 0 )
-            _countMap.erase( tag );
+            _mapCount.erase( tag );
         else
-            _countMap.insert_or_assign( tag, newCount );
+            _mapCount.insert_or_assign( tag, newCount );
 
         if ( oldCount == 0 )
         {

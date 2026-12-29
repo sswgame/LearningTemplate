@@ -27,11 +27,11 @@ namespace sw
             static void writeText( int32 status, string_view contentType, string_view body, HTTPServerResponse& outResponse )
             {
                 outResponse._statusCode = status;
-                outResponse._headers.resize( 2 );
-                outResponse._headers[0]._name  = "Content-Type";
-                outResponse._headers[0]._value = string( contentType );
-                outResponse._headers[1]._name  = "Cache-Control";
-                outResponse._headers[1]._value = "no-store";
+                outResponse._listHeader.resize( 2 );
+                outResponse._listHeader[0]._name  = "Content-Type";
+                outResponse._listHeader[0]._value = string( contentType );
+                outResponse._listHeader[1]._name  = "Cache-Control";
+                outResponse._listHeader[1]._value = "no-store";
                 StringUtil::assignBytes( outResponse._bodyBytes, body );
             }
 

@@ -51,18 +51,18 @@ def _make_socket_xml(sockets: list[SocketDraft]) -> str:
         if socket.name in names:
             raise ValueError(f"socket '{socket.name}' appears twice")
         names.add(socket.name)
-        attributes = [f"name={quoteattr(socket.name)}"]
+        list_attribute = [f"name={quoteattr(socket.name)}"]
         if socket.parent:
-            attributes.append(f"parent={quoteattr(socket.parent)}")
-        attributes.append(f"type={quoteattr(socket.socket_type)}")
-        attributes.append(f'translation="{conventions.format_float3(socket.translation)}"')
+            list_attribute.append(f"parent={quoteattr(socket.parent)}")
+        list_attribute.append(f"type={quoteattr(socket.socket_type)}")
+        list_attribute.append(f'translation="{conventions.format_float3(socket.translation)}"')
         if any(abs(value) > 1e-4 for value in socket.rotation_degrees):
-            attributes.append(f'rotation="{conventions.format_float3(socket.rotation_degrees)}"')
+            list_attribute.append(f'rotation="{conventions.format_float3(socket.rotation_degrees)}"')
         if any(abs(value - 1.0) > 1e-4 for value in socket.scale):
-            attributes.append(f'scale="{conventions.format_float3(socket.scale)}"')
+            list_attribute.append(f'scale="{conventions.format_float3(socket.scale)}"')
         if socket.preview:
-            attributes.append(f"preview={quoteattr(socket.preview)}")
-        lines.append(f"\t<Socket {' '.join(attributes)} />")
+            list_attribute.append(f"preview={quoteattr(socket.preview)}")
+        lines.append(f"\t<Socket {' '.join(list_attribute)} />")
     lines.append("</SocketSet>")
     return "\n".join(lines) + "\n"
 

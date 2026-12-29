@@ -21,10 +21,10 @@ namespace sw
         , _server{}
         , _client{}
         , _callerLocator{}
-        , _plots{}
-        , _plotComponents{}
-        , _requests{}
-        , _replies{}
+        , _listPlot{}
+        , _listPlotComponent{}
+        , _listRequest{}
+        , _listReply{}
         , _bStarted{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -62,8 +62,8 @@ namespace sw
     void HousingNetSessionComponent::onEndPlay()
     {
         _bStarted = SW_FALSE;
-        _plots.clear();
-        _plotComponents.clear();
+        _listPlot.clear();
+        _listPlotComponent.clear();
         NetSessionComponent::onEndPlay();
     }
 
@@ -77,24 +77,24 @@ namespace sw
     {
         if ( isServer() && isStarted() == false )
             return;
-        _plots.clear();
-        _plotComponents.clear();
+        _listPlot.clear();
+        _listPlotComponent.clear();
         for ( HousingPlotComponent* pPlot : manager.getComponentRegistry().getAll<HousingPlotComponent>() )
         {
             if ( pPlot->isStarted() == false )
                 continue; // 아직 열리지 않은 부지 - 클라이언트가 받은 상태는 열릴 때까지 들고 있는다
-            _plots.push_back( pPlot->makeNetPlot() );
-            _plotComponents.push_back( pPlot );
+            _listPlot.push_back( pPlot->makeNetPlot() );
+            _listPlotComponent.push_back( pPlot );
         }
         if ( isServer() )
         {
-            _server.update( _plots );
+            _server.update( _listPlot );
             return;
         }
         if ( isStarted() == false )
         {
             // 플레이 중에 세션이 닫혔다 — 닫힌 창구로 보내지 않고, 부지가 오지 않을 답을 기다리지 않게 한다(뒤에 낸 편집도 여기서 버린다).
-            for ( HousingPlotComponent* pPlot : _plotComponents )
+            for ( HousingPlotComponent* pPlot : _listPlotComponent )
             {
                 pPlot->abandonNetRequests();
             }
@@ -102,26 +102,26 @@ namespace sw
         }
         // 붙기 전에 낸 요청(첫 프레임의 차지)은 버리지 않고 부지에 남겨 둔다 — 버리면 답이 없어 남의 부지로 읽힌다(nethousing).
         const bool bAwaitingServer = _client.pollAwaitingServer();
-        for ( HousingPlotComponent* pPlot : _plotComponents )
+        for ( HousingPlotComponent* pPlot : _listPlotComponent )
         {
             if ( bAwaitingServer )
                 break;
-            _requests.clear();
-            pPlot->takeOutgoingEdits( _requests );
-            for ( const HousingEditRequest& request : _requests )
+            _listRequest.clear();
+            pPlot->takeOutgoingEdits( _listRequest );
+            for ( const HousingEditRequest& request : _listRequest )
             {
                 if ( _client.sendEdit( pPlot->getSettings()._plotID, request ) == 0 )
                     pPlot->abandonNetRequest(); // 서버와 끊겼다 - 답이 오지 않는다
             }
         }
-        _replies.clear();
-        _client.update( _plots, _replies );
-        for ( const HousingEditReply& reply : _replies )
+        _listReply.clear();
+        _client.update( _listPlot, _listReply );
+        for ( const HousingEditReply& reply : _listReply )
         {
-            _plotComponents[reply._plotIndex]->receiveNetReply( reply._result );
+            _listPlotComponent[reply._plotIndex]->receiveNetReply( reply._result );
         }
         const bool bServerLost = _client.isServerLost();
-        for ( HousingPlotComponent* pPlot : _plotComponents )
+        for ( HousingPlotComponent* pPlot : _listPlotComponent )
         {
             if ( bServerLost )
                 pPlot->abandonNetRequests();

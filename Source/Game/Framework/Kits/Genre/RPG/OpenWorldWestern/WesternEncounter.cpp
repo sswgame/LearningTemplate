@@ -45,14 +45,14 @@ namespace sw
 
     optional<int32> WesternEncounter::defeatOne()
     {
-        vector<uint32> aliveList;
-        _director.collectAliveSpawnIDs( aliveList );
-        if ( aliveList.empty() )
+        vector<uint32> listAlive;
+        _director.collectAliveSpawnIDs( listAlive );
+        if ( listAlive.empty() )
             return nullopt;
         // 종류는 물러났다고 알리기 전에 읽는다 — 알린 뒤에는 감독의 살아 있는 목록에 없다.
-        const SpawnEntryDef* const    pEntry  = _director.findAliveEntry( aliveList.front() );
+        const SpawnEntryDef* const    pEntry  = _director.findAliveEntry( listAlive.front() );
         const WesternRaiderDef* const pRaider = pEntry != nullptr ? _pCatalog->findRaider( pEntry->_id ) : nullptr;
-        if ( _director.notifyDespawned( aliveList.front() ) == false )
+        if ( _director.notifyDespawned( listAlive.front() ) == false )
             return nullopt;
         _director.discardEvents(); // 물러남 알림은 쓰지 않는다(`update` 와 같다)
         return pRaider != nullptr ? pRaider->_reward : 0;

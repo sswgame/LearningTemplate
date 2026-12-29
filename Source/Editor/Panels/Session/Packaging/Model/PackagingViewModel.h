@@ -45,7 +45,7 @@ namespace sw::editor
          * @brief 끝난 실행의 출력 전부를 읽습니다.
          * @details 끝 줄 없이 끝났으면(파이썬을 못 띄움 · 예외) 종료 코드로 실패를 정하고 이유에 마지막 줄을 둔다. @p exitCode 가 없으면(띄우지 못함 · 기다리지 못함) 0 이 아닌 것과 같다.
          */
-        static PackagingProgress parseOutput( const vector<string>& lines, const optional<int32>& exitCode );
+        static PackagingProgress parseOutput( const vector<string>& listLine, const optional<int32>& exitCode );
     };
 
     class EditorExternalToolJob;
@@ -110,13 +110,13 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         const PackagingProgress& getProgress() const { return _progress; }
         RunState                 getState() const { return _progress._state; }
-        const vector<string>&    getLines() const { return _lines; }
+        const vector<string>&    getLines() const { return _listLine; }
         /** @brief 이번 실행에서 패키징이 끝나기 전에(잡이 결과를 내기 전에) 받은 줄 수입니다 — 출력이 도는 동안 오는지 상태 시점과 무관하게 본다(감사 E-15, 감시 값 `Editor.PackagingLiveLineCount`). */
         uint32 getLiveLineCount() const { return _liveLineCount; }
 
     private:
         unique_ptr<EditorExternalToolJob> _pJob;
-        vector<string>                    _lines;
+        vector<string>                    _listLine;
         uint32                            _liveLineCount{ 0 }; ///< 끝나기 전에 받은 줄 수(`getLiveLineCount`) — 시작할 때 비운다
         string                            _outputFolder;
         PackagingProgress                 _progress;

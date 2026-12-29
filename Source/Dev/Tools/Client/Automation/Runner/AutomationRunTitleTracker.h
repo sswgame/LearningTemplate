@@ -39,7 +39,7 @@ namespace sw
         /** @brief 단계 전환 로그 한 줄 `[Scenario] <이름> step <번호> <단계> frame <F>` 을 씁니다. */
         [[nodiscard]] static string makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame );
         /** @brief `gv_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
-        [[nodiscard]] static string makeBenchSummary( vector<string> pairs );
+        [[nodiscard]] static string makeBenchSummary( vector<string> listPair );
         /**
          * @brief 재현 명령 `<실행 파일 이름> -gv_rhiBackend=<백엔드> [-EnableEditor] "-scenario=<목록>" [-scenario-keep-going] <추가 인자>` 를 씁니다. 시나리오 인자가 없으면 빈 글입니다.
          * @details 공백이나 점이 든 인자는 큰따옴표로 감싼다(PowerShell 은 점이 든 인자를 쪼갠다).
@@ -56,12 +56,12 @@ namespace sw
      */
     struct AutomationReproduceInput
     {
-        vector<string> _originalArguments{}; ///< 프로그램 이름을 뺀 원본 인자(앞의 `-` 까지 든 글)
+        vector<string> _listOriginalArgument{}; ///< 프로그램 이름을 뺀 원본 인자(앞의 `-` 까지 든 글)
 
-        string                _game{};             ///< 게임 이름(`GameSelection::getName` — 보고 · 멈춤 기록의 칸, 재현 명령에는 적지 않는다)
-        string                _backendName{};      ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-gv_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
-        string                _scenarioArgument{}; ///< `-scenario=` 값(쉼표 목록 그대로). 비면 재현 명령을 만들지 않는다
-        vector<string>        _extraArguments{};   ///< `-gv_<이름>=<값>` 처럼 앞의 `-` 까지 든 인자
+        string                _game{};              ///< 게임 이름(`GameSelection::getName` — 보고 · 멈춤 기록의 칸, 재현 명령에는 적지 않는다)
+        string                _backendName{};       ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-gv_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
+        string                _scenarioArgument{};  ///< `-scenario=` 값(쉼표 목록 그대로). 비면 재현 명령을 만들지 않는다
+        vector<string>        _listExtraArgument{}; ///< `-gv_<이름>=<값>` 처럼 앞의 `-` 까지 든 인자
         bool                  _bEditor{ false };
         ScenarioFailurePolicy _failurePolicy{}; ///< `KeepGoing` 이면 `-scenario-keep-going` 을 붙인다(값 초기화는 `StopAtFailure`)
     };

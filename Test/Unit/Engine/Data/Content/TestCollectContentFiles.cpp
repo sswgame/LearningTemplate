@@ -23,19 +23,19 @@ SW_TEST_CASE( CollectContentFilesTest, ListsOnlyAuthoredAndDevelopmentFolders )
     }
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( scratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
-    vector<string> ids;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".xml", ids ) );
-    SW_EXPECT_TRUE( ( ids == vector<string>{ "game/maps/hub/a.scene.xml", "dev/engine/maps/c.scene.xml", "dlc/winter/maps/b.scene.xml" } ) );
+    vector<string> listID;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".xml", listID ) );
+    SW_EXPECT_TRUE( ( listID == vector<string>{ "game/maps/hub/a.scene.xml", "dev/engine/maps/c.scene.xml", "dlc/winter/maps/b.scene.xml" } ) );
 }
 
 SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
 {
     // 도메인 없는 폴더 나열은 검색 순서의 모든 도메인을 합친다 — 팩 나열과 같은 답(예전엔 이긴 도메인 폴더 하나만 나열했다).
-    vector<AssetID> ids;
-    SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ "materials/gimmick" }, ".material", ids ) == ReadResult::Read );
+    vector<AssetID> listID;
+    SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ "materials/gimmick" }, ".material", listID ) == ReadResult::Read );
     bool bEngine = false;
     bool bCommon = false;
-    for ( const AssetID& id : ids )
+    for ( const AssetID& id : listID )
     {
         bEngine = bEngine || id.view() == "materials/gimmick/gimmick_surface.material";
         bCommon = bCommon || id.view() == "materials/gimmick/conveyor_belt.material";
@@ -91,7 +91,7 @@ SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
         const utf8* _pRelative; ///< 콘텐츠 뿌리 기준
     };
     const AbsolutePath root = test::TestRunner::makeScratchPath( "Content" );
-    const Place        places[]{
+    const Place        arrPlace[]{
         {        "engine/maps/a.xml",              "engine/resource/maps/a.xml"},
         {    "dev/engine/maps/a.xml",                   "engine/dev/maps/a.xml"},
         {    "raw/common/maps/a.xml",                   "common/raw/maps/a.xml"},
@@ -101,7 +101,7 @@ SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
         {    "dlc/winter/maps/a.xml", "game/hub/dlc/winter/resource/maps/a.xml"},
         {"dev/dlc/winter/maps/a.xml",      "game/hub/dlc/winter/dev/maps/a.xml"},
     };
-    for ( const Place& place : places )
+    for ( const Place& place : arrPlace )
     {
         const AbsolutePath diskPath = AssetPaths::joinContentPath( root, place._pAssetID );
         SW_EXPECT_TRUE_MSG( diskPath == root.join( place._pRelative ), place._pAssetID );
@@ -124,14 +124,14 @@ SW_TEST_CASE( CollectContentFilesTest, AssetIDsAreRootRelativeWithSlashes )
     // 에셋 id 목록은 루트 상대 · `/` 구분이고, 루트가 없으면 빈 목록이다(실패가 아니다).
     const AbsolutePath root = test::TestRunner::makeScratchPath( "Content" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/materials/hub/a.matgraph" ), "{}" ).has_value() );
-    vector<string> ids;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".matgraph", ids ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), ids.size() );
-    SW_EXPECT_EQUAL( string( "game/materials/hub/a.matgraph" ), ids[0] );
+    vector<string> listID;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".matgraph", listID ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
+    SW_EXPECT_EQUAL( string( "game/materials/hub/a.matgraph" ), listID[0] );
 
-    vector<string> noneList;
-    SW_EXPECT_TRUE( AssetPaths::collectContentAssetIDs( root.join( "missing" ), ".matgraph", noneList ) );
-    SW_EXPECT_TRUE( noneList.empty() );
+    vector<string> listNone;
+    SW_EXPECT_TRUE( AssetPaths::collectContentAssetIDs( root.join( "missing" ), ".matgraph", listNone ) );
+    SW_EXPECT_TRUE( listNone.empty() );
 }
 
 SW_TEST_FILE_END()

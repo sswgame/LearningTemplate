@@ -44,8 +44,8 @@ SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
     SW_REQUIRE_EQUAL( GBufferLayout::kAttachmentCount, info.getColorTargetCount() );
     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
     {
-        SW_EXPECT_TRUE( info.getColorFormats()[slot] == GBufferLayout::kAttachments[slot]._format );
-        SW_EXPECT_TRUE( GBufferLayout::findAttachment( GBufferLayout::kAttachments[slot]._pName ) == &GBufferLayout::kAttachments[slot] );
+        SW_EXPECT_TRUE( info.getColorFormats()[slot] == GBufferLayout::kArrAttachment[slot]._format );
+        SW_EXPECT_TRUE( GBufferLayout::findAttachment( GBufferLayout::kArrAttachment[slot]._pName ) == &GBufferLayout::kArrAttachment[slot] );
     }
     SW_EXPECT_TRUE( GBufferLayout::findAttachment( "SceneColor" ) == nullptr );
 }
@@ -55,23 +55,23 @@ SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
  */
 SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
 {
-    vector<GBufferDecodedValue> values;
-    GBufferLayout::decodeTexel( GBufferLayout::kAttachments[1], float4{ 0.0f, 0.0f, 0.0f, 0.0f }, values );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( values.size() ) );
-    SW_EXPECT_EQUAL( 3u, values[0]._componentCount );
-    SW_EXPECT_NEAR( 1.0f, values[0]._value._z, 1.0e-5f );
+    vector<GBufferDecodedValue> listValue;
+    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[1], float4{ 0.0f, 0.0f, 0.0f, 0.0f }, listValue );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listValue.size() ) );
+    SW_EXPECT_EQUAL( 3u, listValue[0]._componentCount );
+    SW_EXPECT_NEAR( 1.0f, listValue[0]._value._z, 1.0e-5f );
 
-    GBufferLayout::decodeTexel( GBufferLayout::kAttachments[2], float4{ 0.25f, 0.75f, 0.5f, 1.0f }, values );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( values.size() ) ); // 금속도 · 거칠기 · 반사율 · 가림
-    SW_EXPECT_NEAR( 0.25f, values[0]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.75f, values[1]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5f, values[2]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, values[3]._value._x, 1.0e-6f );
+    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[2], float4{ 0.25f, 0.75f, 0.5f, 1.0f }, listValue );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listValue.size() ) ); // 금속도 · 거칠기 · 반사율 · 가림
+    SW_EXPECT_NEAR( 0.25f, listValue[0]._value._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.75f, listValue[1]._value._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, listValue[2]._value._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, listValue[3]._value._x, 1.0e-6f );
 
-    GBufferLayout::decodeTexel( GBufferLayout::kAttachments[0], float4{ 0.5f, 0.5f, 0.5f, shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( ShadingModelID::Cloth ), 0b101u ) }, values );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( values.size() ) );
-    SW_EXPECT_NEAR( static_cast<float32>( ShadingModelID::Cloth ), values[3]._value._x, 1.0e-6f );
-    SW_EXPECT_TRUE( string_view( values[3]._pName ) == "Shading model: Cloth" );
+    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[0], float4{ 0.5f, 0.5f, 0.5f, shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( ShadingModelID::Cloth ), 0b101u ) }, listValue );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listValue.size() ) );
+    SW_EXPECT_NEAR( static_cast<float32>( ShadingModelID::Cloth ), listValue[3]._value._x, 1.0e-6f );
+    SW_EXPECT_TRUE( string_view( listValue[3]._pName ) == "Shading model: Cloth" );
 }
 
 /**
@@ -80,10 +80,10 @@ SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
  */
 SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
 {
-    const uint32 channelsArray[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
+    const uint32 arrChannels[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
     for ( const ShadingModelID shadingModelID : EnumRange<ShadingModelID>{} )
     {
-        for ( const uint32 channels : channelsArray )
+        for ( const uint32 channels : arrChannels )
         {
             const float32 encoded   = shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( shadingModelID ), channels );
             const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
@@ -120,16 +120,16 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderShadingModelTableMatchesTheEnum )
 SW_TEST_CASE( GBufferLayoutTest, VelocityIsTheFourthSlot )
 {
     SW_EXPECT_EQUAL( 0u, GBufferLayout::kVersion );
-    const GBufferAttachmentDesc& velocity = GBufferLayout::kAttachments[GBufferLayout::kVelocitySlot];
+    const GBufferAttachmentDesc& velocity = GBufferLayout::kArrAttachment[GBufferLayout::kVelocitySlot];
     SW_EXPECT_EQUAL( 3u, GBufferLayout::kVelocitySlot );
     SW_EXPECT_EQUAL( 6u, GBufferLayout::kAttachmentCount ); // 사용자 칸 · 장면 색이 뒤를 잇는다
     SW_EXPECT_TRUE( velocity._role == EngineTextureRole::Velocity );
     SW_EXPECT_TRUE( velocity._format == RHIFormat::R16G16_FLOAT );
-    vector<GBufferDecodedValue> values;
-    GBufferLayout::decodeTexel( velocity, float4{ 0.125f, -0.25f, 0.0f, 0.0f }, values );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( values.size() ) );
-    SW_EXPECT_NEAR( 0.125f, values[0]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( -0.25f, values[1]._value._x, 1.0e-6f );
+    vector<GBufferDecodedValue> listValue;
+    GBufferLayout::decodeTexel( velocity, float4{ 0.125f, -0.25f, 0.0f, 0.0f }, listValue );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listValue.size() ) );
+    SW_EXPECT_NEAR( 0.125f, listValue[0]._value._x, 1.0e-6f );
+    SW_EXPECT_NEAR( -0.25f, listValue[1]._value._x, 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

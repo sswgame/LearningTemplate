@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Tooltip = "Segment the music moves to at the end when it does not loop" )
         hashed_string _next{};
         PROPERTY( Tooltip = "Layers played together" )
-        vector<AudioMusicLayerDef> _layers{};
+        vector<AudioMusicLayerDef> _listLayer{};
         PROPERTY( Min = 0.0, Tooltip = "Tempo; 0 uses the music's", Meta = "Units=BPM" )
         float32 _tempo{ 0.0f };
         PROPERTY( Tooltip = "Beats per bar; 0 uses the music's" )
@@ -99,17 +99,17 @@ namespace sw
      * @brief 적응형 음악 하나입니다.
      * @code
      *     <AudioMusicDef _bus="music" _tempo="120" _beatsPerBar="4" _startSegment="Explore" _layerFade="1.5">
-     *         <_segments>
+     *         <_listSegment>
      *             <AudioMusicSegmentDef _name="Explore" _bars="8">
-     *                 <_layers>
+     *                 <_listLayer>
      *                     <AudioMusicLayerDef _path="guid:…" />
      *                     <AudioMusicLayerDef _path="guid:…" _parameter="Danger">
-     *                         <_curve><_keys><FloatCurveKey _interpolation="Linear" _time="0" _value="-96" /><FloatCurveKey _interpolation="Linear" _time="1" _value="0" /></_keys></_curve>
+     *                         <_curve><_listKey><FloatCurveKey _interpolation="Linear" _time="0" _value="-96" /><FloatCurveKey _interpolation="Linear" _time="1" _value="0" /></_listKey></_curve>
      *                     </AudioMusicLayerDef>
-     *                 </_layers>
+     *                 </_listLayer>
      *             </AudioMusicSegmentDef>
-     *         </_segments>
-     *         <_transitions><AudioMusicTransitionDef _from="*" _to="Combat" _sync="NextBar" _stinger="guid:…" /></_transitions>
+     *         </_listSegment>
+     *         <_listTransition><AudioMusicTransitionDef _from="*" _to="Combat" _sync="NextBar" _stinger="guid:…" /></_listTransition>
      *     </AudioMusicDef>
      * @endcode
      */
@@ -123,9 +123,9 @@ namespace sw
         PROPERTY( Tooltip = "Segment that starts first" )
         hashed_string _startSegment{};
         PROPERTY( Tooltip = "Segments" )
-        vector<AudioMusicSegmentDef> _segments{};
+        vector<AudioMusicSegmentDef> _listSegment{};
         PROPERTY( Tooltip = "Transition rules (first match wins; a rule from the current segment beats a * rule)" )
-        vector<AudioMusicTransitionDef> _transitions{};
+        vector<AudioMusicTransitionDef> _listTransition{};
         PROPERTY( Min = 1.0, Tooltip = "Tempo", Meta = "Units=BPM" )
         float32 _tempo{ 120.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time a parameter-driven layer takes to move between its old and new volume", Units = s )

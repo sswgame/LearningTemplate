@@ -89,7 +89,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Reward" )
-        vector<LeaderboardRewardTier> _rewardTiers{}; ///< `<Reward>` 자식에서 읽는다
+        vector<LeaderboardRewardTier> _listRewardTier{}; ///< `<Reward>` 자식에서 읽는다
         PROPERTY( Name = "_startMs" )
         UnixMilliseconds _start{}; ///< 0 이상이고 끝보다 앞서야 하며 `LeaderboardDef::describeRuleErrors` 가 본다
         PROPERTY( Name = "_endMs" )
@@ -105,7 +105,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Season" )
-        vector<LeaderboardSeason> _seasons{}; ///< Season 보드에서만 쓴다(`<Season>` 자식에서 읽는다)
+        vector<LeaderboardSeason> _listSeason{}; ///< Season 보드에서만 쓴다(`<Season>` 자식에서 읽는다)
         PROPERTY( Name = "id", Required )
         string _boardID{}; ///< `[0-9a-z_]` 형식이며 1~32자이다
         PROPERTY()
@@ -124,7 +124,7 @@ namespace sw
         bool _bClientSubmit{ false }; ///< true 이면 클라이언트의 점수 제출을 받는다
 
         /** @brief 시즌 id @p seasonID 의 시즌입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const LeaderboardSeason* findSeason( uint64 seasonID ) const { return VectorUtil::findBy<&LeaderboardSeason::_seasonID>( _seasons, seasonID ); }
+        [[nodiscard]] const LeaderboardSeason* findSeason( uint64 seasonID ) const { return VectorUtil::findBy<&LeaderboardSeason::_seasonID>( _listSeason, seasonID ); }
         /**
          * @brief 보드 규칙(칸의 범위, id 형식, 통계 연결, 시즌 목록, 보상 자격)을 어긴 까닭을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다.
          * @details 데이터 읽기(`LeaderboardCatalog`)와 서버 등록(`LeaderboardLogic::registerBoard`)이 함께 부른다. 에디터 창은 데이터 읽기를 거쳐 같은 까닭을 보인다.

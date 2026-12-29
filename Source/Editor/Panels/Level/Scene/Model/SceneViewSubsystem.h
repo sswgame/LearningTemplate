@@ -31,14 +31,14 @@ namespace sw::editor
         void resetToFreshEditor() override;
 
         /** @brief 창이 다음에 그릴 때 꺼낼 요청을 쌓습니다. */
-        void pushRequest( SceneViewRequest request ) { _requests.push_back( request ); }
+        void pushRequest( SceneViewRequest request ) { _listRequest.push_back( request ); }
         /** @brief 쌓인 요청 하나를 앞에서 꺼냅니다. 없으면 false 입니다. */
         [[nodiscard]] bool popRequest( SceneViewRequest& outRequest );
         /** @brief 선언형 모양 손잡이 도구 한 벌입니다. */
         PropertyShapeHandleSession& getPropertyShapeSession() { return *_pPropertyShapeSession; }
 
     private:
-        vector<SceneViewRequest>               _requests;
+        vector<SceneViewRequest>               _listRequest;
         unique_ptr<PropertyShapeHandleSession> _pPropertyShapeSession; ///< 널이 되지 않는다 — 스냅샷을 들어 대입할 수 없어 되돌릴 때 새로 만든다
     };
 } // namespace sw::editor

@@ -87,7 +87,7 @@ namespace sw
          */
         uint32 run( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze );
 
-        /** @brief 구성원의 자리입니다(`_memberLists[_bucket][_index]`). 테스트가 자리 표를 `readReference` 로 읽으려고 이름을 쓴다. */
+        /** @brief 구성원의 자리입니다(`_arrListMember[_bucket][_index]`). 테스트가 자리 표를 `readReference` 로 읽으려고 이름을 쓴다. */
         struct Location
         {
             uint32 _bucket{ 0 };
@@ -99,11 +99,11 @@ namespace sw
         struct Member
         {
             Component*                                        _pComponent{ nullptr };
-            EnumArray<FixedStepGroup, FixedStepBatchFunction> _functions{}; ///< 등록하지 않은 그룹은 nullptr
+            EnumArray<FixedStepGroup, FixedStepBatchFunction> _arrFunction{}; ///< 등록하지 않은 그룹은 nullptr
             FixedStepScope                                    _scope{ FixedStepScope::OwnerClock };
             uint8                                             _bEnabled{ SW_TRUE };
         };
-        /** @brief 그룹 구간 하나입니다 — `_componentLists[group]` 의 `[_start, _start + _count)` 에 함수 하나를 부른다. */
+        /** @brief 그룹 구간 하나입니다 — `_arrListComponent[group]` 의 `[_start, _start + _count)` 에 함수 하나를 부른다. */
         struct Run
         {
             FixedStepBatchFunction _pFunction{ nullptr };
@@ -116,11 +116,11 @@ namespace sw
         void refresh();
 
     private:
-        vector<Member> _memberLists[kPhaseBucketCount]; ///< 단계마다 넣은 차례의 구성원
+        vector<Member> _arrListMember[kPhaseBucketCount]; ///< 단계마다 넣은 차례의 구성원
         PROPERTY( Transient )
-        unordered_map<const Component*, Location>     _locationMap;    ///< 구성원 → 자리(빼기 · 켜고 끄기)
-        EnumArray<FixedStepGroup, vector<Component*>> _componentLists; ///< 그룹마다 부를 구성원(구간 순)
-        EnumArray<FixedStepGroup, vector<Run>>        _runLists;       ///< 그룹마다 구간
-        uint8                                         _bStale;         ///< 구간을 다시 지어야 한다
+        unordered_map<const Component*, Location>     _mapLocation;      ///< 구성원 → 자리(빼기 · 켜고 끄기)
+        EnumArray<FixedStepGroup, vector<Component*>> _arrListComponent; ///< 그룹마다 부를 구성원(구간 순)
+        EnumArray<FixedStepGroup, vector<Run>>        _arrListRun;       ///< 그룹마다 구간
+        uint8                                         _bStale;           ///< 구간을 다시 지어야 한다
     };
 } // namespace sw

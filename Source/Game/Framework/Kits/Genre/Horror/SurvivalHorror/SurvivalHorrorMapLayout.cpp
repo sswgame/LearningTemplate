@@ -20,7 +20,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SurvivalHorrorMapLayout.UnknownArea", "SurvivalHorrorMapLayout: start or goal area '%#' is not on the area graph", pArea->c_str() );
             bValid = false;
         }
-        for ( const SurvivalHorrorInteractionPoint& spot : _spots )
+        for ( const SurvivalHorrorInteractionPoint& spot : _listSpot )
         {
             if ( graph.findArea( spot._area ) != nullptr && pHasSpotID( catalog, items, spot ) )
                 continue;

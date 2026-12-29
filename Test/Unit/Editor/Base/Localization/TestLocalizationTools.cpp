@@ -79,8 +79,8 @@ SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "po" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Open\"/></entries></SourceStringTable>" ).has_value() );
-    vector<LocalizationExchangeResult> exported;
-    SW_REQUIRE_TRUE( LocalizationTools::exportProjectPo( projectPath.str(), exported ) );
+    vector<LocalizationExchangeResult> listExported;
+    SW_REQUIRE_TRUE( LocalizationTools::exportProjectPo( projectPath.str(), listExported ) );
     string poText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
     const string edited = StringUtil::replace( poText, "msgid \"Open\"\nmsgstr \"\"", "msgid \"Open\"\nmsgstr \"열기\"" );
@@ -91,7 +91,7 @@ SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
     {
         SW_EXPECT_LOG( "LocalizationTools.PoNotImported" );
         SW_EXPECT_FALSE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
-        SW_EXPECT_FALSE( LocalizationTools::exportProjectPo( projectPath.str(), exported ) );
+        SW_EXPECT_FALSE( LocalizationTools::exportProjectPo( projectPath.str(), listExported ) );
     }
     SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
     SW_EXPECT_TRUE( poText == edited );
@@ -107,8 +107,8 @@ SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
 /** @brief [LocalizationToolsTest] 대화 그래프의 증거 이름 · 설명(Localizable)도 모은다 — 빠지면 법정 기록이 번역되지 않는다 */
 SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
 {
-    const string dialogueText = "<DialogueGraphAsset><_evidences><DialogueRecordItem _id=\"receipt\" _name=\"Oil receipt\">"
-                                "<_descriptions><item>Sold at eleven.</item></_descriptions></DialogueRecordItem></_evidences></DialogueGraphAsset>";
+    const string dialogueText = "<DialogueGraphAsset><_listEvidence><DialogueRecordItem _id=\"receipt\" _name=\"Oil receipt\">"
+                                "<_listDescription><item>Sold at eleven.</item></_listDescription></DialogueRecordItem></_listEvidence></DialogueGraphAsset>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, dialogueText, "game/test/court.dialogue.xml" );
 
@@ -174,16 +174,16 @@ SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
     LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.contentrules.xml" );
 
     SW_EXPECT_TRUE( gatherer.getIssues().empty() );
-    vector<string> keys;
+    vector<string> listKey;
     for ( const auto& text : gatherer.getTexts() )
     {
-        keys.push_back( text._key );
+        listKey.push_back( text._key );
     }
     for ( const utf8* const pExpected : { "Easy", "Normal", "Hard", "Room difficulty" } )
     {
-        SW_EXPECT_TRUE_MSG( VectorUtil::contains( keys, string( pExpected ) ), pExpected );
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( listKey, string( pExpected ) ), pExpected );
     }
-    SW_EXPECT_EQUAL( size_t( 4 ), keys.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), listKey.size() );
 }
 
 /** @brief [LocalizationToolsTest] 허브 프로젝트의 수집 규칙은 게임 규칙의 선택지 · 분류와 갈림길 판의 방 종류를 모은다 — 빠지면 화면에 영어 원문이 그대로 남는다 */
@@ -195,14 +195,14 @@ SW_TEST_CASE( LocalizationToolsTest, HubProjectGathersRuleChoicesAndRoomKinds )
     LocalizationTools::gatherAssetFile( project, gatherer, "<ContentRuleCatalog><Rule id=\"a\" category=\"Play\" choices=\"Off, Reduced\"/></ContentRuleCatalog>", "game/test/t.contentrules.xml" );
     LocalizationTools::gatherAssetFile( project, gatherer, "<ActionPlatformer><Room id=\"b\" type=\"Kitchen\"/></ActionPlatformer>", "game/test/t.actionplatformer.xml" );
 
-    vector<string> keys;
+    vector<string> listKey;
     for ( const auto& text : gatherer.getTexts() )
     {
-        keys.push_back( text._key );
+        listKey.push_back( text._key );
     }
     for ( const utf8* const pExpected : { "Play", "Off", "Reduced", "Kitchen" } )
     {
-        SW_EXPECT_TRUE_MSG( VectorUtil::contains( keys, string( pExpected ) ), pExpected );
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( listKey, string( pExpected ) ), pExpected );
     }
 }
 

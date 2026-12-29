@@ -17,16 +17,16 @@ namespace sw::editor
 {
     void EditorVisualizerDrawList::clear()
     {
-        _lines.clear();
-        _texts.clear();
-        _billboards.clear();
-        _gatheredLineCounts.clear();
+        _listLine.clear();
+        _listText.clear();
+        _listBillboard.clear();
+        _listGatheredLineCount.clear();
         _bDebugDrawGathered = false;
     }
 
     void EditorVisualizerDrawList::addBox( const AABB& box, const EditorVisualizerLine& prototype )
     {
-        const float3 corners[] = {
+        const float3 arrCorner[] = {
             {box._min._x, box._min._y, box._min._z},
             {box._max._x, box._min._y, box._min._z},
             {box._max._x, box._max._y, box._min._z},
@@ -36,7 +36,7 @@ namespace sw::editor
             {box._max._x, box._max._y, box._max._z},
             {box._min._x, box._max._y, box._max._z},
         };
-        static constexpr uint32 kEdges[][2] = {
+        static constexpr uint32 kArrEdge[][2] = {
             {0, 1},
             {1, 2},
             {2, 3},
@@ -50,25 +50,25 @@ namespace sw::editor
             {2, 6},
             {3, 7},
         };
-        for ( const auto& [fromIndex, toIndex] : kEdges )
+        for ( const auto& [fromIndex, toIndex] : kArrEdge )
         {
             EditorVisualizerLine line = prototype;
-            line._from                = corners[fromIndex];
-            line._to                  = corners[toIndex];
-            _lines.push_back( line );
+            line._from                = arrCorner[fromIndex];
+            line._to                  = arrCorner[toIndex];
+            _listLine.push_back( line );
         }
     }
 
-    void EditorVisualizerDrawList::addLoop( const float3* pPoints, uint32 pointCount, const EditorVisualizerLine& prototype )
+    void EditorVisualizerDrawList::addLoop( const float3* pArrPoint, uint32 pointCount, const EditorVisualizerLine& prototype )
     {
-        if ( pPoints == nullptr || pointCount < kMinLoopPointCount )
+        if ( pArrPoint == nullptr || pointCount < kMinLoopPointCount )
             return;
         for ( uint32 index = 0; index < pointCount; ++index )
         {
             EditorVisualizerLine line = prototype;
-            line._from                = pPoints[index];
-            line._to                  = pPoints[( index + 1 ) % pointCount];
-            _lines.push_back( line );
+            line._from                = pArrPoint[index];
+            line._to                  = pArrPoint[( index + 1 ) % pointCount];
+            _listLine.push_back( line );
         }
     }
 
@@ -93,18 +93,18 @@ namespace sw::editor
         EditorViewportVisualizerArgs                            gatherArgs    = args;
         const EditorVisualizerRegistration*                     pSelectedOnly = Registry::find( EditorViewportVisualizerArgs::kSelectedOnlyID );
         gatherArgs._bSelectedOnly                                             = pSelectedOnly != nullptr && toggles.isOn( *pSelectedOnly );
-        _gatheredLineCounts.resize( count, 0u );
+        _listGatheredLineCount.resize( count, 0u );
         for ( uint32 index = 0; index < count; ++index )
         {
             const EditorVisualizerRegistration& registration = Registry::getAt( index );
             if ( registration._pGather == nullptr || toggles.isOn( registration ) == false )
             {
                 // 끈 시각화의 도형(큰 내비메시는 선 수만 개)을 붙들지 않는다. 다시 켜면 그 프레임에 새로 모은다.
-                if ( index < _retainedList.size() && _retainedList[index]._state != EditorVisualizerRetainedShapes::State::Empty )
-                    _retainedList[index] = EditorVisualizerRetainedShapes{ _clock, nullptr };
+                if ( index < _listRetained.size() && _listRetained[index]._state != EditorVisualizerRetainedShapes::State::Empty )
+                    _listRetained[index] = EditorVisualizerRetainedShapes{ _clock, nullptr };
                 continue;
             }
-            const size_t lineCountBefore = _lines.size();
+            const size_t lineCountBefore = _listLine.size();
             if ( pScopes == nullptr )
             {
                 gatherOne( index, registration._pGather, gatherArgs );
@@ -114,13 +114,13 @@ namespace sw::editor
                 const ScopedFrameProfile scope{ pScopes->getOrCreate( "GT.Editor.sceneView.gather.", index ) };
                 gatherOne( index, registration._pGather, gatherArgs );
             }
-            _gatheredLineCounts[index] = static_cast<uint32>( _lines.size() - lineCountBefore );
+            _listGatheredLineCount[index] = static_cast<uint32>( _listLine.size() - lineCountBefore );
         }
     }
 
     EditorVisualizerRetainedShapes::EditorVisualizerRetainedShapes( const ClockReference clock, const GatherFunction pGather )
-        : _lines{}
-        , _texts{}
+        : _listLine{}
+        , _listText{}
         , _refreshBudget{ clock }
         , _pGather{ pGather }
         , _inputDigest{ 0 }
@@ -132,11 +132,11 @@ namespace sw::editor
 
     void EditorVisualizerDrawList::gatherOne( uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args )
     {
-        while ( _retainedList.size() <= slot )
+        while ( _listRetained.size() <= slot )
         {
-            _retainedList.emplace_back( _clock, nullptr );
+            _listRetained.emplace_back( _clock, nullptr );
         }
-        EditorVisualizerRetainedShapes& retained = _retainedList[slot];
+        EditorVisualizerRetainedShapes& retained = _listRetained[slot];
         if ( retained._pGather != pGather )
             retained = EditorVisualizerRetainedShapes{ _clock, pGather }; // 이 자리의 등록 줄이 바뀌었다 — 다른 시각화의 도형을 다시 쓰지 않는다
         _pGatheringRetained = &retained;
@@ -145,8 +145,8 @@ namespace sw::editor
         if ( retained._state != EditorVisualizerRetainedShapes::State::Gathering )
             return;
         retained._refreshBudget.getBudget().stop();
-        retained._lines.assign( _lines.begin() + static_cast<ptrdiff_t>( retained._gatherLineBegin ), _lines.end() );
-        retained._texts.assign( _texts.begin() + static_cast<ptrdiff_t>( retained._gatherTextBegin ), _texts.end() );
+        retained._listLine.assign( _listLine.begin() + static_cast<ptrdiff_t>( retained._gatherLineBegin ), _listLine.end() );
+        retained._listText.assign( _listText.begin() + static_cast<ptrdiff_t>( retained._gatherTextBegin ), _listText.end() );
         retained._state = EditorVisualizerRetainedShapes::State::Retained;
     }
 
@@ -162,14 +162,14 @@ namespace sw::editor
         const bool bSameInput = retained._state == EditorVisualizerRetainedShapes::State::Retained && retained._inputDigest == inputDigest;
         if ( bSameInput && budget.isExhausted() )
         {
-            _lines.insert( _lines.end(), retained._lines.begin(), retained._lines.end() );
-            _texts.insert( _texts.end(), retained._texts.begin(), retained._texts.end() );
+            _listLine.insert( _listLine.end(), retained._listLine.begin(), retained._listLine.end() );
+            _listText.insert( _listText.end(), retained._listText.begin(), retained._listText.end() );
             return true;
         }
         retained._state           = EditorVisualizerRetainedShapes::State::Gathering;
         retained._inputDigest     = inputDigest;
-        retained._gatherLineBegin = _lines.size();
-        retained._gatherTextBegin = _texts.size();
+        retained._gatherLineBegin = _listLine.size();
+        retained._gatherTextBegin = _listText.size();
         budget.start();
         return false;
     }

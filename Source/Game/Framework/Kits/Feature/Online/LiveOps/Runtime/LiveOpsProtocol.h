@@ -49,7 +49,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LiveOpsLimit::kMaxEventCount )
-        vector<LiveEventState> _events{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
+        vector<LiveEventState> _listEvent{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
     };
 
     /**

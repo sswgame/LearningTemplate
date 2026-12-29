@@ -17,9 +17,9 @@ namespace sw
         : _browse{}
         , _guild{}
         , _activity{}
-        , _applications{}
-        , _storages{}
-        , _grants{}
+        , _listApplication{}
+        , _listStorage{}
+        , _listGrant{}
         , _accountID{ kInvalidAccountID }
         , _revision{ 0 }
         , _doneCount{ 0 }
@@ -35,9 +35,9 @@ namespace sw
         _browse    = GuildBrowseInfo{};
         _guild     = GuildInfo{};
         _activity  = GuildActivityInfo{};
-        _applications.clear();
-        _storages.clear();
-        _grants.clear();
+        _listApplication.clear();
+        _listStorage.clear();
+        _listGrant.clear();
         ++_revision;
     }
 
@@ -50,7 +50,7 @@ namespace sw
     int64 HubGuildModel::getStorageAmount() const
     {
         int64 amount = 0;
-        for ( const GuildStorageItem& item : _storages )
+        for ( const GuildStorageItem& item : _listStorage )
         {
             amount += item._amount;
         }
@@ -60,7 +60,7 @@ namespace sw
     int64 HubGuildModel::getGrantRemaining() const
     {
         int64 remaining = 0;
-        for ( const GuildStorageGrant& grant : _grants )
+        for ( const GuildStorageGrant& grant : _listGrant )
         {
             remaining += grant._remaining;
         }
@@ -70,7 +70,7 @@ namespace sw
     int32 HubGuildModel::countOwnedBases() const
     {
         int32 count = 0;
-        for ( const GuildBaseView& base : _activity._bases )
+        for ( const GuildBaseView& base : _activity._listBase )
         {
             if ( _browse._myGuildID != 0 && base._ownerGuildID == _browse._myGuildID )
                 ++count;
@@ -80,13 +80,13 @@ namespace sw
 
     int32 HubGuildModel::getOfficerCount() const
     {
-        return VectorUtil::countBy<&GuildMember::_role>( _guild._members, GuildRole::Officer );
+        return VectorUtil::countBy<&GuildMember::_role>( _guild._listMember, GuildRole::Officer );
     }
 
     int32 HubGuildModel::countActiveBuffs() const
     {
         int32 count = 0;
-        for ( const GuildBuffView& buff : _activity._buffs )
+        for ( const GuildBuffView& buff : _activity._listBuff )
         {
             if ( buff._activeUntil.count() != 0 )
                 ++count;
@@ -103,7 +103,7 @@ namespace sw
     int32 HubGuildModel::countWars() const
     {
         int32 count = 0;
-        for ( const GuildBaseView& base : _activity._bases )
+        for ( const GuildBaseView& base : _activity._listBase )
         {
             if ( isMyWar( base ) )
                 ++count;
@@ -114,7 +114,7 @@ namespace sw
     int32 HubGuildModel::countEndedWars() const
     {
         int32 count = 0;
-        for ( const GuildBaseView& base : _activity._bases )
+        for ( const GuildBaseView& base : _activity._listBase )
         {
             if ( isMyWar( base ) && isWarOver( base ) )
                 ++count;
@@ -125,7 +125,7 @@ namespace sw
     int64 HubGuildModel::getWarScore() const
     {
         int64 score = 0;
-        for ( const GuildBaseView& base : _activity._bases )
+        for ( const GuildBaseView& base : _activity._listBase )
         {
             if ( base._attackerGuildID == 0 )
                 continue;
@@ -195,9 +195,9 @@ namespace sw
         {
             _guild    = GuildInfo{};
             _activity = GuildActivityInfo{};
-            _applications.clear();
-            _storages.clear();
-            _grants.clear();
+            _listApplication.clear();
+            _listStorage.clear();
+            _listGrant.clear();
             return;
         }
         using GetReply          = OnlineReplyDelegate<GuildInfoReply>;
@@ -228,7 +228,7 @@ namespace sw
     {
         ++_revision;
         // 임원이 아니면 NotAllowed 다 — 보일 신청이 없다
-        _applications = result.isOk() ? result._reply._applications : vector<GuildApplication>{};
+        _listApplication = result.isOk() ? result._reply._listApplication : vector<GuildApplication>{};
     }
 
     void HubGuildModel::onStorage( const OnlineResult<GuildStorageReply>& result )
@@ -236,8 +236,8 @@ namespace sw
         ++_revision;
         if ( result.isOk() == false )
             return;
-        _storages = result._reply._storages;
-        _grants   = result._reply._grants;
+        _listStorage = result._reply._listStorage;
+        _listGrant   = result._reply._listGrant;
     }
 
     // 헤더의 `extern template` 와 같은 목록이다

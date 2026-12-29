@@ -53,7 +53,7 @@ namespace sw::editor
          * @param bMayEvict 묶음 수가 상한을 넘었을 때 비워도 되면 true. 앞서 돌려준 묶음을 아직 도는 중(중첩 그리기)이면 false 로 준다
          * @return 묶음은 따로 할당해 두므로 다른 키로 더 지어도 주소가 그대로다. 비우거나 세대가 바뀌면 사라진다
          */
-        const vector<PropertyGridGroup>& getOrCreateGroups( const TypeInfo& type, const vector<hashed_string>& drawnNames, const EditorListFilter& filter,
+        const vector<PropertyGridGroup>& getOrCreateGroups( const TypeInfo& type, const vector<hashed_string>& listDrawnName, const EditorListFilter& filter,
                                                             string_view filterText, uint32 typeGeneration, bool bMayEvict );
         /** @brief 묶음을 새로 지은 횟수입니다(감시 값 `Editor.InspectorLayoutRebuildCount`). */
         uint32 getRebuildCount() const { return _rebuildCount; }
@@ -71,18 +71,18 @@ namespace sw::editor
         struct Slot
         {
             const TypeInfo*             _pType{ nullptr };
-            vector<hashed_string>       _drawnNames;
+            vector<hashed_string>       _listDrawnName;
             string                      _filterText;
-            vector<PropertyGridGroup>   _groups;
-            vector<PropertyGridDisplay> _displays; ///< 묶음의 줄(`PropertyGridItem::_pDisplay`)이 가리킨다 — 지을 때 한 번 채우고 크기를 바꾸지 않는다
+            vector<PropertyGridGroup>   _listGroup;
+            vector<PropertyGridDisplay> _listDisplay; ///< 묶음의 줄(`PropertyGridItem::_pDisplay`)이 가리킨다 — 지을 때 한 번 채우고 크기를 바꾸지 않는다
         };
 
         /** @brief 묶음 수의 상한입니다. 검색 글을 칠 때마다 새 키가 생기므로 넘으면 비우고 다시 쌓는다. */
         static constexpr uint32 kMaxSlotCount = 64;
 
-        vector<unique_ptr<Slot>>                                     _slots;
-        unordered_map<const PropertyInfo*, unique_ptr<PropertyInfo>> _elementPropMap; ///< 컨테이너 프로퍼티 → 원소 프로퍼티(행 표가 주소를 든다)
-        unordered_map<const PropertyInfo*, string>                   _labelMap;       ///< 프로퍼티 → 표시 이름
+        vector<unique_ptr<Slot>>                                     _listSlot;
+        unordered_map<const PropertyInfo*, unique_ptr<PropertyInfo>> _mapElementProp; ///< 컨테이너 프로퍼티 → 원소 프로퍼티(행 표가 주소를 든다)
+        unordered_map<const PropertyInfo*, string>                   _mapLabel;       ///< 프로퍼티 → 표시 이름
         uint32                                                       _typeGeneration{ 0 };
         uint32                                                       _rebuildCount{ 0 };
     };

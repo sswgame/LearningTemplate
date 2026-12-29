@@ -56,7 +56,7 @@ namespace sw
     /**
      * @class StressTestPrefabField
      * @brief `-gv_stressTestPrefab=<경로>` 를 `-gv_stressTestPrefabCount=N` 개 세웁니다. 캐릭터 벤치와 달리 골격 메시를 요구하지 않습니다.
-     * @details 오브젝트는 씬이 갖고 여기에는 핸들만 있습니다 — 씬이 통째로 바뀌어도 해제된 주소를 건드리지 않습니다(`StressTestScene::_benchMeshes` 와 같은 이유).
+     * @details 오브젝트는 씬이 갖고 여기에는 핸들만 있습니다 — 씬이 통째로 바뀌어도 해제된 주소를 건드리지 않습니다(`StressTestScene::_listBenchMesh` 와 같은 이유).
      */
     class StressTestPrefabField
     {
@@ -87,7 +87,7 @@ namespace sw
     private:
         string                   _prefabPath;
         StressTestGridLayout     _layout;
-        vector<GameObjectHandle> _objects;     ///< 자리 번호마다 지금 서 있는 오브젝트
+        vector<GameObjectHandle> _listObject;  ///< 자리 번호마다 지금 서 있는 오브젝트
         uint32                   _churnCursor; ///< 다음에 갈아 끼울 자리(차례로 돌므로 늘 가장 오래된 것이다)
     };
 } // namespace sw

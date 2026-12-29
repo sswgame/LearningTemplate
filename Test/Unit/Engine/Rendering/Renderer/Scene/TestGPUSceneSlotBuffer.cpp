@@ -29,18 +29,18 @@ namespace
         /** @brief 칸 s 의 인스턴스가 x = s 인 칸 순 배열입니다(@p holeSlot 칸은 구멍). */
         static vector<GPUInstance> makeSlots( uint32 slotCount, uint32 holeSlot = constant::invalid_index::kUint32 )
         {
-            vector<GPUInstance> slots;
+            vector<GPUInstance> listSlot;
             for ( uint32 slot = 0; slot < slotCount; ++slot )
             {
-                slots.push_back( slot == holeSlot ? GPUSceneSlotBuffer::makeHole() : makeInstance( static_cast<float32>( slot ) ) );
+                listSlot.push_back( slot == holeSlot ? GPUSceneSlotBuffer::makeHole() : makeInstance( static_cast<float32>( slot ) ) );
             }
-            return slots;
+            return listSlot;
         }
 
         /** @brief 바뀐 칸 구간을 모으고 올렸다고 기록합니다. */
-        static bool takeRuns( GPUSceneSlotBuffer& buffer, vector<GPUInstanceDirtyRange>& outRuns )
+        static bool takeRuns( GPUSceneSlotBuffer& buffer, vector<GPUInstanceDirtyRange>& outListRun )
         {
-            const bool bScatter = buffer.getDirtySlots().collectRuns( outRuns );
+            const bool bScatter = buffer.getDirtySlots().collectRuns( outListRun );
             buffer.getDirtySlots().clear();
             return bScatter;
         }
@@ -55,23 +55,23 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, MovedInstanceUploadsOnlyItsSlot )
 {
     using Util = SlotBufferTestUtil;
     GPUSceneSlotBuffer            buffer;
-    vector<GPUInstance>           slots = Util::makeSlots( 4u, 3u );
-    vector<GPUInstanceDirtyRange> runs;
-    buffer.apply( slots, {}, true );
-    SW_EXPECT_FALSE( Util::takeRuns( buffer, runs ) ); // 처음 — 전체
+    vector<GPUInstance>           listSlot = Util::makeSlots( 4u, 3u );
+    vector<GPUInstanceDirtyRange> listRun;
+    buffer.apply( listSlot, {}, true );
+    SW_EXPECT_FALSE( Util::takeRuns( buffer, listRun ) ); // 처음 — 전체
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( buffer.getSlots().size() ) );
     SW_EXPECT_NEAR( 2.0f, buffer.getSlots()[2]._world._41, 0.0f );
     SW_EXPECT_EQUAL( GPUSceneSlotBuffer::kHoleBatchIndex, buffer.getSlots()[3]._meshBatchIndex );
 
-    slots[0]._world._41 = 10.0f;
-    buffer.apply( slots, {
+    listSlot[0]._world._41 = 10.0f;
+    buffer.apply( listSlot, {
                                 GPUInstanceDirtyRange{ 0u, 1u }
     },
                   false );
-    SW_REQUIRE_TRUE( Util::takeRuns( buffer, runs ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), runs.size() );
-    SW_EXPECT_EQUAL( 0u, runs[0]._start );
-    SW_EXPECT_EQUAL( 1u, runs[0]._count );
+    SW_REQUIRE_TRUE( Util::takeRuns( buffer, listRun ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRun.size() );
+    SW_EXPECT_EQUAL( 0u, listRun[0]._start );
+    SW_EXPECT_EQUAL( 1u, listRun[0]._count );
     SW_EXPECT_NEAR( 10.0f, buffer.getSlots()[0]._world._41, 0.0f );
 }
 
@@ -84,35 +84,35 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, ParallelSizedOverlappingRangesTakeOnlyChan
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
     constexpr uint32    kSlotCount = 40000u; // 구간을 합치면 블록 393 개. 나눌지는 비용 재기가 정한다
     GPUSceneSlotBuffer  buffer;
-    vector<GPUInstance> slots = Util::makeSlots( kSlotCount );
-    vector<uint32>      changedList;
-    buffer.apply( slots, {}, true );
-    buffer.takeChangedSlots( changedList );
+    vector<GPUInstance> listSlot = Util::makeSlots( kSlotCount );
+    vector<uint32>      listChanged;
+    buffer.apply( listSlot, {}, true );
+    buffer.takeChangedSlots( listChanged );
     buffer.getDirtySlots().clear();
 
     for ( uint32 slot = 0; slot < kSlotCount; slot += 2u )
     {
-        slots[slot]._world._41 += 1.0f;
+        listSlot[slot]._world._41 += 1.0f;
     }
     // 차례가 섞였고 겹치며 끝이 칸 수를 넘는다.
-    buffer.apply( slots, {
+    buffer.apply( listSlot, {
                                 GPUInstanceDirtyRange{ 30000u, 20000u },
                                 GPUInstanceDirtyRange{ 0u, 15000u },
                                 GPUInstanceDirtyRange{ 100u, 50u },
                                 GPUInstanceDirtyRange{ 14990u, 100u }
     },
                   false );
-    buffer.takeChangedSlots( changedList );
+    buffer.takeChangedSlots( listChanged );
 
-    vector<uint32> expectedList;
+    vector<uint32> listExpected;
     for ( uint32 slot = 0; slot < kSlotCount; slot += 2u )
     {
         if ( slot < 15090u || slot >= 30000u )
-            expectedList.push_back( slot );
+            listExpected.push_back( slot );
     }
-    SW_REQUIRE_EQUAL( expectedList.size(), changedList.size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( expectedList.data(), changedList.data(), expectedList.size() * sizeof( uint32 ) ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( expectedList.size() ), buffer.getDirtySlots().getCount() );
+    SW_REQUIRE_EQUAL( listExpected.size(), listChanged.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpected.data(), listChanged.data(), listExpected.size() * sizeof( uint32 ) ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listExpected.size() ), buffer.getDirtySlots().getCount() );
     SW_EXPECT_NEAR( 3.0f, buffer.getSlots()[2]._world._41, 0.0f );
     SW_EXPECT_NEAR( 20000.0f, buffer.getSlots()[20000]._world._41, 0.0f ); // 구간 밖은 지난 값
 }
@@ -125,22 +125,22 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, SameContentUploadsNothingAndRemovedSlotBec
 {
     using Util = SlotBufferTestUtil;
     GPUSceneSlotBuffer            buffer;
-    vector<GPUInstanceDirtyRange> runs;
+    vector<GPUInstanceDirtyRange> listRun;
     buffer.apply( Util::makeSlots( 3u ), {}, true );
-    (void)Util::takeRuns( buffer, runs );
+    (void)Util::takeRuns( buffer, listRun );
 
     buffer.apply( Util::makeSlots( 3u ), {}, true );
-    SW_REQUIRE_TRUE( Util::takeRuns( buffer, runs ) );
-    SW_EXPECT_TRUE( runs.empty() );
+    SW_REQUIRE_TRUE( Util::takeRuns( buffer, listRun ) );
+    SW_EXPECT_TRUE( listRun.empty() );
 
     buffer.apply( Util::makeSlots( 3u, 1u ), {
                                                  GPUInstanceDirtyRange{ 1u, 1u }
     },
                   false ); // 칸 1 이 빠졌다
-    SW_REQUIRE_TRUE( Util::takeRuns( buffer, runs ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), runs.size() );
-    SW_EXPECT_EQUAL( 1u, runs[0]._start );
-    SW_EXPECT_EQUAL( 1u, runs[0]._count );
+    SW_REQUIRE_TRUE( Util::takeRuns( buffer, listRun ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRun.size() );
+    SW_EXPECT_EQUAL( 1u, listRun[0]._start );
+    SW_EXPECT_EQUAL( 1u, listRun[0]._count );
     SW_EXPECT_EQUAL( GPUSceneSlotBuffer::kHoleBatchIndex, buffer.getSlots()[1]._meshBatchIndex );
 }
 
@@ -152,25 +152,25 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, GrownSlotsAndSkippedUploadsAccumulate )
 {
     using Util = SlotBufferTestUtil;
     GPUSceneSlotBuffer            buffer;
-    vector<GPUInstanceDirtyRange> runs;
+    vector<GPUInstanceDirtyRange> listRun;
     buffer.apply( Util::makeSlots( 2u ), {}, true );
-    (void)Util::takeRuns( buffer, runs );
+    (void)Util::takeRuns( buffer, listRun );
 
-    vector<GPUInstance> slots = Util::makeSlots( 4u );
-    slots[0]._world._41       = 5.0f;
-    buffer.apply( slots, {
+    vector<GPUInstance> listSlot = Util::makeSlots( 4u );
+    listSlot[0]._world._41       = 5.0f;
+    buffer.apply( listSlot, {
                                 GPUInstanceDirtyRange{ 0u, 1u }
     },
                   false ); // 올리지 않는다
-    slots[1]._world._41 = 6.0f;
-    buffer.apply( slots, {
+    listSlot[1]._world._41 = 6.0f;
+    buffer.apply( listSlot, {
                                 GPUInstanceDirtyRange{ 1u, 1u }
     },
                   false );
-    SW_REQUIRE_TRUE( Util::takeRuns( buffer, runs ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), runs.size() );
-    SW_EXPECT_EQUAL( 0u, runs[0]._start );
-    SW_EXPECT_EQUAL( 4u, runs[0]._count ); // 칸 0 · 1(쌓인 변경) + 칸 2 · 3(새 칸)
+    SW_REQUIRE_TRUE( Util::takeRuns( buffer, listRun ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRun.size() );
+    SW_EXPECT_EQUAL( 0u, listRun[0]._start );
+    SW_EXPECT_EQUAL( 4u, listRun[0]._count ); // 칸 0 · 1(쌓인 변경) + 칸 2 · 3(새 칸)
     SW_EXPECT_NEAR( 3.0f, buffer.getSlots()[3]._world._41, 0.0f );
 }
 
@@ -182,19 +182,19 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, ReusedSlotWithNewSerialIsReuploaded )
 {
     using Util = SlotBufferTestUtil;
     GPUSceneSlotBuffer            buffer;
-    vector<GPUInstanceDirtyRange> runs;
-    vector<GPUInstance>           slots{ Util::makeInstance( 0.0f, 1u ), Util::makeInstance( 1.0f, 1u ) };
-    buffer.apply( slots, {}, true );
-    (void)Util::takeRuns( buffer, runs );
+    vector<GPUInstanceDirtyRange> listRun;
+    vector<GPUInstance>           listSlot{ Util::makeInstance( 0.0f, 1u ), Util::makeInstance( 1.0f, 1u ) };
+    buffer.apply( listSlot, {}, true );
+    (void)Util::takeRuns( buffer, listRun );
 
-    slots[1] = Util::makeInstance( 1.0f, 2u ); // 같은 자리 · 같은 내용, 다른 차례
-    buffer.apply( slots, {
+    listSlot[1] = Util::makeInstance( 1.0f, 2u ); // 같은 자리 · 같은 내용, 다른 차례
+    buffer.apply( listSlot, {
                                 GPUInstanceDirtyRange{ 1u, 1u }
     },
                   false );
-    SW_REQUIRE_TRUE( Util::takeRuns( buffer, runs ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), runs.size() );
-    SW_EXPECT_EQUAL( 1u, runs[0]._start );
+    SW_REQUIRE_TRUE( Util::takeRuns( buffer, listRun ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRun.size() );
+    SW_EXPECT_EQUAL( 1u, listRun[0]._start );
     SW_EXPECT_EQUAL( 2u, buffer.getSlots()[1]._slotSerial );
 }
 
@@ -204,19 +204,19 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, ReusedSlotWithNewSerialIsReuploaded )
  */
 SW_TEST_CASE( GPUSceneSlotBufferTest, AppendSlotJudgesContinuityByLastRunEnd )
 {
-    vector<GPUInstanceDirtyRange> runs{ GPUInstanceDirtyRange{ 5u, 1u } };
-    SW_REQUIRE_TRUE( GPUInstanceDirtyRange::appendSlot( runs, 0u, 16u ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), runs.size() );
-    SW_EXPECT_EQUAL( 1u, runs[0]._count );
-    SW_EXPECT_EQUAL( 0u, runs[1]._start );
-    SW_EXPECT_EQUAL( 1u, runs[1]._count );
+    vector<GPUInstanceDirtyRange> listRun{ GPUInstanceDirtyRange{ 5u, 1u } };
+    SW_REQUIRE_TRUE( GPUInstanceDirtyRange::appendSlot( listRun, 0u, 16u ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRun.size() );
+    SW_EXPECT_EQUAL( 1u, listRun[0]._count );
+    SW_EXPECT_EQUAL( 0u, listRun[1]._start );
+    SW_EXPECT_EQUAL( 1u, listRun[1]._count );
 
-    SW_REQUIRE_TRUE( GPUInstanceDirtyRange::appendSlot( runs, 1u, 16u ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), runs.size() );
-    SW_EXPECT_EQUAL( 2u, runs[1]._count );
+    SW_REQUIRE_TRUE( GPUInstanceDirtyRange::appendSlot( listRun, 1u, 16u ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRun.size() );
+    SW_EXPECT_EQUAL( 2u, listRun[1]._count );
 
-    SW_EXPECT_FALSE( GPUInstanceDirtyRange::appendSlot( runs, 9u, 2u ) ); // 새 구간이 필요한데 상한이다
-    SW_EXPECT_EQUAL( size_t( 2 ), runs.size() );
+    SW_EXPECT_FALSE( GPUInstanceDirtyRange::appendSlot( listRun, 9u, 2u ) ); // 새 구간이 필요한데 상한이다
+    SW_EXPECT_EQUAL( size_t( 2 ), listRun.size() );
 }
 
 SW_TEST_FILE_END()

@@ -151,7 +151,7 @@ namespace sw
         Duration getEffectiveMaxWait() const { return _maxWait.value_or( _minWait ); }
     };
 
-    /** @brief `repeat` 의 칸입니다(자식 `_steps` 은 단계 읽기가 따로 읽는다). */
+    /** @brief `repeat` 의 칸입니다(자식 `_listStep` 은 단계 읽기가 따로 읽는다). */
     REFLECT()
     struct LoadBotRepeatParams
     {
@@ -284,7 +284,7 @@ namespace sw
         int64 _amount{ 1 };
     };
 
-    /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kActions`)가 정한다. */
+    /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kArrAction`)가 정한다. */
     using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotTypeParams, LoadBotChannelParams,
                                            LoadBotChatSendParams, LoadBotChatHistoryParams, LoadBotPresenceParams, LoadBotBoardRangeParams, LoadBotTimeoutParams,
                                            LoadBotOfferParams, LoadBotProductParams, LoadBotTradeParams, LoadBotAssetParams, LoadBotBoardSubmitParams>;
@@ -295,9 +295,9 @@ namespace sw
         // 동작마다 받는 첫 글 칸의 낱말 — 시나리오 검사(`LoadBotScenario.cpp`)와 봇(`LoadBot.cpp`)이 이 표를 함께 쓴다
         static constexpr string_view kLoginModeGuest    = "guest"; ///< `login` 의 기본
         static constexpr string_view kLoginModePassword = "password";
-        static constexpr string_view kLoginModes[]      = { kLoginModeGuest, kLoginModePassword };
+        static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
         /** @brief `social_presence` 의 상태 낱말입니다. 비우면 online 이다. */
-        static constexpr EnumArray<SocialPresenceStatus, string_view> kPresenceStatuses = EnumArray<SocialPresenceStatus, string_view>::makeKeyed( {
+        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = EnumArray<SocialPresenceStatus, string_view>::makeKeyed( {
             {SocialPresenceStatus::Offline, "offline"},
             { SocialPresenceStatus::Online,  "online"},
             {   SocialPresenceStatus::Away,    "away"},
@@ -305,7 +305,7 @@ namespace sw
             { SocialPresenceStatus::InGame, "in_game"},
         } );
 
-        vector<LoadBotStep> _steps{}; ///< `repeat` · `pick` 의 자식
+        vector<LoadBotStep> _listStep{}; ///< `repeat` · `pick` 의 자식
         LoadBotStepParams   _params{};
         int32               _weight{ 0 }; ///< `pick` 의 자식만 — 고를 비율(1 이상)
         LoadBotAction       _action{ LoadBotAction::Wait };
@@ -341,7 +341,7 @@ namespace sw
         static const utf8* toString( LoadBotPacing pacing );
         static const utf8* toString( LoadBotExecutor executor );
 
-        vector<LoadBotStep> _steps{};
+        vector<LoadBotStep> _listStep{};
         string              _name{}; ///< 파일 이름(확장자 뺌, `loadFromFile`). 글에서 읽으면 비어 있다
         string              _region{ "kr" };
         // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다. 명령줄 `--clients` 는 그 값을 기준으로 규모만 바꾼다(`scaleToBotCount`).

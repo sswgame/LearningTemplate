@@ -32,12 +32,12 @@ namespace
     {
     public:
         mutable uint32          _callCount{ 0 };
-        mutable vector<float32> _emitterXs{}; ///< 잰 에미터의 월드 X(측정 순서)
+        mutable vector<float32> _listEmitterX{}; ///< 잰 에미터의 월드 X(측정 순서)
 
         AudioPropagation computePropagation( const float3&, const float3& emitterPosition ) const override
         {
             ++_callCount;
-            _emitterXs.push_back( emitterPosition._x );
+            _listEmitterX.push_back( emitterPosition._x );
             return AudioPropagation::makeOcclusion( 0.0f );
         }
     };
@@ -126,10 +126,10 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
         {
             sceneAudio.update( 0.016f, nullptr, nullptr );
         }
-        SW_REQUIRE_EQUAL( kEmitterCount, static_cast<uint32>( query._emitterXs.size() ) );
+        SW_REQUIRE_EQUAL( kEmitterCount, static_cast<uint32>( query._listEmitterX.size() ) );
         for ( uint32 index = 0; index < kEmitterCount; ++index )
         {
-            SW_EXPECT_EQUAL( static_cast<float32>( index + 1 ), query._emitterXs[index] );
+            SW_EXPECT_EQUAL( static_cast<float32>( index + 1 ), query._listEmitterX[index] );
         }
 
         sceneAudio.setOcclusionQuery( nullptr );
@@ -174,8 +174,8 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, OcclusionThroughALinkMeasuresBothSi
 
         sceneAudio.update( 0.016f, nullptr, nullptr );
         SW_REQUIRE_EQUAL( 2u, query._callCount );
-        SW_EXPECT_NEAR( 0.0f, query._emitterXs[0], 1.0e-3f );  // 입구
-        SW_EXPECT_NEAR( 20.0f, query._emitterXs[1], 1.0e-3f ); // 에미터
+        SW_EXPECT_NEAR( 0.0f, query._listEmitterX[0], 1.0e-3f );  // 입구
+        SW_EXPECT_NEAR( 20.0f, query._listEmitterX[1], 1.0e-3f ); // 에미터
 
         sceneAudio.setOcclusionQuery( nullptr );
         sceneAudio.setAudioEngine( nullptr );

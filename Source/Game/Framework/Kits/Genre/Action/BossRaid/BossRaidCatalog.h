@@ -40,8 +40,8 @@ namespace sw
         static constexpr utf8 kBack[]        = "back";    ///< 등 뒤 피해 배율. 사람의 값이라 각인만 준다
         static constexpr utf8 kHealth[]      = "health";  ///< 최대 체력 배율. 사람의 값이라 각인만 준다
 
-        static constexpr const utf8* kSkillNames[]     = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter };
-        static constexpr const utf8* kEngravingNames[] = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter, kBack, kHealth };
+        static constexpr const utf8* kArrSkillName[]     = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter };
+        static constexpr const utf8* kArrEngravingName[] = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter, kBack, kHealth };
     };
 
     /** @brief 단계 기믹의 종류입니다. 실패하면 전멸합니다. */
@@ -97,7 +97,7 @@ namespace sw
         PROPERTY()
         bool _bCounter{ false }; ///< 카운터 스킬
 
-        vector<hashed_string> _tripods{};
+        vector<hashed_string> _listTripod{};
     };
 
     /** @brief 직업 하나입니다. */
@@ -120,10 +120,10 @@ namespace sw
         float32 _partyGuard{ 1.0f };
 
         AwakeningRules           _identity{};
-        vector<BossRaidSkillDef> _skills{};
+        vector<BossRaidSkillDef> _listSkill{};
     };
 
-    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kEngravingNames`). */
+    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kArrEngravingName`). */
     REFLECT()
     struct BossRaidEngravingDef
     {
@@ -208,8 +208,8 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _revives{ 1 };
 
-        vector<BossRaidPatternDef>  _patterns{};
-        vector<BossRaidMechanicDef> _gimmicks{};
+        vector<BossRaidPatternDef>  _listPattern{};
+        vector<BossRaidMechanicDef> _listGimmick{};
     };
 
     /** @brief 루트 `<BossRaidCatalog>` 의 속성입니다. */

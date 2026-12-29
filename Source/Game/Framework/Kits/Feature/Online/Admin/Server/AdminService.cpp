@@ -21,7 +21,7 @@ namespace sw
 {
     AdminService::AdminService()
         : _localCalls{}
-        , _callToRecord{}
+        , _mapCallToRecord{}
         , _settings{}
         , _pLedgerPolicy{ nullptr }
     {
@@ -54,7 +54,7 @@ namespace sw
         { return pollForwardedCompletions(); } );
         _calls.abandonAll();
         _localCalls.clear();
-        _callToRecord.clear();
+        _mapCallToRecord.clear();
         setReady( false );
         _store.linkStore( nullptr );
     }
@@ -73,8 +73,8 @@ namespace sw
         record._method   = method;
         if ( AdminProtocol::isForwardedMethod( method ) )
             record._request = request;
-        const int32 methodIndex = AdminProtocol::Table::toIndex( method );
-        _callToRecord[callID]   = std::move( record );
+        const int32 methodIndex  = AdminProtocol::Table::toIndex( method );
+        _mapCallToRecord[callID] = std::move( record );
 
         AdminServiceResult refused{ AdminResult::Ok };
         if ( _store.hasStore() == false )
@@ -134,14 +134,14 @@ namespace sw
 
     void AdminService::completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply )
     {
-        const auto recordIt = _callToRecord.find( callID );
-        if ( recordIt == _callToRecord.end() )
+        const auto recordIt = _mapCallToRecord.find( callID );
+        if ( recordIt == _mapCallToRecord.end() )
         {
             _calls.warnUnknownCall( callID );
             return;
         }
         const AdminCallRecord pending = std::move( recordIt->second ); // 알림 · 넘기기가 표를 건드려도 칸이 남게 꺼내 둔다(응답이 지울 줄은 이미 없다)
-        _callToRecord.erase( recordIt );
+        _mapCallToRecord.erase( recordIt );
         inoutReply._targetAccountID     = pending._targetID; // 다시 보낸 명령의 답(저장 기록은 결과 한 바이트)도 대상을 안다
         const bool bLookupWithDirectory = pending._method == AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() && serviceResult == AdminResult::Ok && _settings._pDirectory != nullptr;
         if ( bLookupWithDirectory ) // 신원은 저장소 조회가 채웠다(이름으로 찾았으면 계정 id 도). 접속 여부만 이 프로세스로 본다
@@ -165,7 +165,7 @@ namespace sw
         const bool bBalanceMethod  = pending._method == AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() || pending._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>();
         const bool bBalanceChanged = bBalanceMethod && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
         if ( bBalanceChanged && _settings._pBalanceNotification != nullptr )
-            _settings._pBalanceNotification->notifyBalancesChanged( pending._targetID, inoutReply._balances ); // 대상 계정이 접속해 있으면 지갑이 바로 맞는다
+            _settings._pBalanceNotification->notifyBalancesChanged( pending._targetID, inoutReply._listBalance ); // 대상 계정이 접속해 있으면 지갑이 바로 맞는다
         const bool bSanctionChanged = pending._method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
         if ( bSanctionChanged && _settings._pBus != nullptr )
             (void)ServiceSanctionBus::kChangedTopic.publish( *_settings._pBus, ServiceSanctionChanged{ pending._targetID } ); // 실패는 발행이 로그로 남겼다. 채팅은 묵힘 시한 안에 다시 읽는다
@@ -174,7 +174,7 @@ namespace sw
 
     void AdminService::respondCall( uint64 callID, const AdminServiceResult& serviceResult, const AdminReply& reply )
     {
-        _callToRecord.erase( callID );
+        _mapCallToRecord.erase( callID );
         if ( LocalCallTable::isLocal( callID ) )
         {
             OnlineResult<AdminReply> local; // 원격 클라이언트가 받는 것과 같은 모양이다 — 공통 범주는 `_errorCode`
@@ -202,11 +202,11 @@ namespace sw
             case AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>():
             {
                 ServerDirectoryMaintenanceChange change;
-                change._allowedAccounts = request._accountIDs;
-                change._scope           = request._scope;
-                change._messageKey      = request._messageKey;
-                change._start           = request._start;
-                change._end             = request._end;
+                change._listAllowedAccount = request._listAccountID;
+                change._scope              = request._scope;
+                change._messageKey         = request._messageKey;
+                change._start              = request._start;
+                change._end                = request._end;
                 pControl->setMaintenance( change, instigator, request._memo, pending._now, callID );
                 return true;
             }
@@ -250,14 +250,14 @@ namespace sw
         const AdminRequest& request = pending._request;
         if ( pending._method == AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() )
         {
-            vector<string> jsons;
-            pControl->collectEventJSON( jsons );
-            for ( string& definitionJSON : jsons )
+            vector<string> listJSON;
+            pControl->collectEventJSON( listJSON );
+            for ( string& definitionJSON : listJSON )
             {
-                if ( static_cast<int32>( inoutReply._liveEvents.size() ) >= AdminProtocol::kMaxLiveEventCount )
+                if ( static_cast<int32>( inoutReply._listLiveEvent.size() ) >= AdminProtocol::kMaxLiveEventCount )
                     break; // 응답 상한이다. 운영 화면은 이 수보다 많은 이벤트를 두지 않는다
                 if ( definitionJSON.size() <= static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) )
-                    inoutReply._liveEvents.push_back( AdminLiveEventView{ std::move( definitionJSON ) } );
+                    inoutReply._listLiveEvent.push_back( AdminLiveEventView{ std::move( definitionJSON ) } );
             }
             return false;
         }
@@ -279,16 +279,16 @@ namespace sw
 
     int32 AdminService::pollForwardedCompletions()
     {
-        vector<ServiceControlCompletion> completions;
+        vector<ServiceControlCompletion> listCompletion;
         if ( _settings._pLiveEventControl != nullptr )
-            _settings._pLiveEventControl->pollControlCompletions( completions );
+            _settings._pLiveEventControl->pollControlCompletions( listCompletion );
         if ( _settings._pDirectoryControl != nullptr )
-            _settings._pDirectoryControl->pollControlCompletions( completions );
-        for ( const ServiceControlCompletion& completion : completions )
+            _settings._pDirectoryControl->pollControlCompletions( listCompletion );
+        for ( const ServiceControlCompletion& completion : listCompletion )
         {
             finishForwardedCall( completion._requestTag, completion._errorCode == OnlineError::kOk ? AdminServiceResult{ AdminResult::Ok } : AdminServiceResult::fail( completion._errorCode ) );
         }
-        return static_cast<int32>( completions.size() );
+        return static_cast<int32>( listCompletion.size() );
     }
 
     void AdminService::completeSeed( AdminServiceResult result, ServiceStoreCompletion completion )

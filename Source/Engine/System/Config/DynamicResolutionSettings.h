@@ -108,9 +108,9 @@ namespace sw
                 context.addError( "DynamicResolutionSettings.Invalid", "_downFrames and _upFrames must be >= 1" );
                 return;
             }
-            const DynamicResolutionThermalLimit* const thermalArray[] = { &_thermalLight, &_thermalModerate, &_thermalSevere, &_thermalCritical, &_thermalEmergency, &_thermalShutdown };
-            const DynamicResolutionThermalLimit*       pPrevious      = nullptr;
-            for ( const DynamicResolutionThermalLimit* pLimit : thermalArray )
+            const DynamicResolutionThermalLimit* const arrThermal[] = { &_thermalLight, &_thermalModerate, &_thermalSevere, &_thermalCritical, &_thermalEmergency, &_thermalShutdown };
+            const DynamicResolutionThermalLimit*       pPrevious    = nullptr;
+            for ( const DynamicResolutionThermalLimit* pLimit : arrThermal )
             {
                 const bool bBudgetOutOfRange = pLimit->_budgetRatio <= 0.0f || pLimit->_budgetRatio > 1.0f;
                 const bool bScaleOutOfRange  = pLimit->_maxScale < _minScale || pLimit->_maxScale > 1.0f;

@@ -159,28 +159,28 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     gauge.writeState( next );
     SW_REQUIRE_EQUAL( one.getSize(), next.getSize() );
 
-    sw::vector<uint8> byteList( one.getData(), one.getData() + one.getSize() );
-    uint8             oneArray[sizeof( float32 )]; // 상태 바이트끼리 견준다
-    uint8             nextOneArray[sizeof( float32 )];
-    sw::Memory::copy( oneArray, &kOne, sizeof( oneArray ) );
-    sw::Memory::copy( nextOneArray, &kNextOne, sizeof( nextOneArray ) );
-    size_t scaleOffset = byteList.size();
-    for ( size_t offset = 0; offset + sizeof( float32 ) <= byteList.size(); ++offset )
+    sw::vector<uint8> listByte( one.getData(), one.getData() + one.getSize() );
+    uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
+    uint8             arrNextOne[sizeof( float32 )];
+    sw::Memory::copy( arrOne, &kOne, sizeof( arrOne ) );
+    sw::Memory::copy( arrNextOne, &kNextOne, sizeof( arrNextOne ) );
+    size_t scaleOffset = listByte.size();
+    for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        const bool bOne  = sw::Memory::compare( one.getData() + offset, oneArray, sizeof( oneArray ) ) == 0;
-        const bool bNext = sw::Memory::compare( next.getData() + offset, nextOneArray, sizeof( nextOneArray ) ) == 0;
+        const bool bOne  = sw::Memory::compare( one.getData() + offset, arrOne, sizeof( arrOne ) ) == 0;
+        const bool bNext = sw::Memory::compare( next.getData() + offset, arrNextOne, sizeof( arrNextOne ) ) == 0;
         if ( bOne && bNext )
         {
             scaleOffset = offset;
             break;
         }
     }
-    SW_REQUIRE_TRUE( scaleOffset < byteList.size() );
+    SW_REQUIRE_TRUE( scaleOffset < listByte.size() );
     const float32 kNegative = -1.0f;
-    sw::Memory::copy( byteList.data() + scaleOffset, &kNegative, sizeof( float32 ) );
+    sw::Memory::copy( listByte.data() + scaleOffset, &kNegative, sizeof( float32 ) );
 
     gauge.setRegenScale( kOne );
-    sw::Archive reading( byteList.data(), byteList.size() );
+    sw::Archive reading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( gauge.readState( reading ) );
     SW_EXPECT_EQUAL( gauge.getRegenScale(), kOne );
 }

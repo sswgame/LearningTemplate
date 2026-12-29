@@ -70,7 +70,7 @@ namespace sw
         PROPERTY()
         hashed_string _montage{}; ///< 이 단계가 시작될 때 하는 쪽의 애니메이터(`SkeletalAnimatorComponent`)가 한 번 재생하는 상태 · 클립 이름. 비면 재생하지 않는다
         PROPERTY( Name = "pairedAnimation" )
-        vector<string> _pairedAnimationPaths{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`) `;` 목록. 비면 시작하지 않는다
+        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`) `;` 목록. 비면 시작하지 않는다
         PROPERTY()
         hashed_string _interactorRole{}; ///< 페어드 애니메이션에서 하는 쪽의 애니메이터가 맡는 역할
         PROPERTY()
@@ -101,7 +101,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string              _id{};
-        vector<InteractionStepDef> _steps;
+        vector<InteractionStepDef> _listStep;
         PROPERTY()
         TagContainer _requiredTags{}; ///< 하는 쪽이 모두 가져야 하는 태그(열쇠, 능력)
         PROPERTY()
@@ -159,7 +159,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( RepeatedElement, Name = "Slot" )
-        vector<SmartObjectSlotDef> _slots{};
+        vector<SmartObjectSlotDef> _listSlot{};
     };
 
     /**

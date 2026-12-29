@@ -9,7 +9,7 @@
 namespace sw
 {
     ThreadedLocalStore::ThreadedLocalStore( unique_ptr<ILocalStoreBackend> storage, const LocalSealContext& sealContext )
-        : _completions{}
+        : _listCompletion{}
         , _sealContext{ sealContext }
         , _storage{ std::move( storage ) }
         , _worker{}
@@ -26,19 +26,19 @@ namespace sw
         shutdown();
     }
 
-    int32 ThreadedLocalStore::pollCompletions( vector<LocalStoreCompletion>& outCompletions )
+    int32 ThreadedLocalStore::pollCompletions( vector<LocalStoreCompletion>& outListCompletion )
     {
-        vector<LocalStoreCompletion> completions;
+        vector<LocalStoreCompletion> listCompletion;
         {
             ScopedLock<mutex> lock{ _mutex };
-            completions.swap( _completions );
-            _pendingCount -= static_cast<int32>( completions.size() );
+            listCompletion.swap( _listCompletion );
+            _pendingCount -= static_cast<int32>( listCompletion.size() );
         }
-        for ( LocalStoreCompletion& completion : completions )
+        for ( LocalStoreCompletion& completion : listCompletion )
         {
-            outCompletions.push_back( std::move( completion ) );
+            outListCompletion.push_back( std::move( completion ) );
         }
-        return static_cast<int32>( completions.size() );
+        return static_cast<int32>( listCompletion.size() );
     }
 
     int32 ThreadedLocalStore::getPendingCount() const
@@ -51,7 +51,7 @@ namespace sw
     {
         UniqueLock<mutex> lock{ _mutex };
         (void)_completionReady.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
-        { return _completions.empty() == false || _pendingCount == 0; } );
+        { return _listCompletion.empty() == false || _pendingCount == 0; } );
     }
 
     void ThreadedLocalStore::shutdown()
@@ -74,7 +74,7 @@ namespace sw
             // 종료한 뒤에 들어온 요청이다. 실행하지 않고 실패로 끝낸다(거절된 request 는 그대로 남는다).
             {
                 ScopedLock<mutex> lock{ _mutex };
-                _completions.push_back( LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError ) );
+                _listCompletion.push_back( LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError ) );
             }
             _completionReady.notify_all();
         }
@@ -89,7 +89,7 @@ namespace sw
                                                    : LocalStoreRequest::execute( request, *_storage, _sealContext );
         {
             ScopedLock<mutex> lock{ _mutex };
-            _completions.push_back( std::move( completion ) );
+            _listCompletion.push_back( std::move( completion ) );
         }
         _completionReady.notify_all(); // 완료를 기다리는 `waitForCompletion` 을 깨운다
     }

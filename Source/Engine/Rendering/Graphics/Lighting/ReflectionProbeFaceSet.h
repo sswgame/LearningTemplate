@@ -35,7 +35,7 @@ namespace sw
         static constexpr float32 kCaptureNearPlane = 0.05f;
         static constexpr float32 kCaptureFarPlane  = 500.0f;
 
-        ReflectionProbeFaceCapture _faces[ReflectionProbeAsset::kFaceCount];
+        ReflectionProbeFaceCapture _arrFace[ReflectionProbeAsset::kFaceCount];
         float3                     _capturePosition{};
         uint32                     _resolution{ 0 };  ///< 옥타헤드럴 한 변(프로브의 칸)
         uint32                     _sampleCount{ 0 }; ///< 거르기 표본 수(프로브의 칸)

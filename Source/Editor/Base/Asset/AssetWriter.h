@@ -137,10 +137,10 @@ namespace sw::editor
         /** @brief @p path 하나를 써도 되는지 봅니다(`validateSave( span )`). */
         [[nodiscard]] bool validateSave( const DiskPath& path );
         /**
-         * @brief @p paths 를 모두 써도 되는지 봅니다(여러 파일을 쓰는 저장은 첫 파일을 쓰기 전에 부른다). 안 되면 알림 · 경고 로그를 남기고 false 입니다.
+         * @brief @p listPath 를 모두 써도 되는지 봅니다(여러 파일을 쓰는 저장은 첫 파일을 쓰기 전에 부른다). 안 되면 알림 · 경고 로그를 남기고 false 입니다.
          * @return 써도 되면 true 입니다. 밖에서 바뀌어 거절한 내용 그대로 다시 물으면 true 입니다.
          */
-        [[nodiscard]] bool validateSave( span<const DiskPath> paths );
+        [[nodiscard]] bool validateSave( span<const DiskPath> listPath );
 
         /** @brief 확인을 지나면 부모 폴더를 만들고 @p text 를 원자적으로 쓴 뒤 그 내용을 새 기준으로 적습니다. 지면 파일은 그대로입니다. */
         [[nodiscard]] AssetWriteResult writeText( const DiskPath& path, string_view text );
@@ -179,7 +179,7 @@ namespace sw::editor
         /** @brief 기준과 다른 디스크 내용입니다(`findDiskChange`). */
         struct DiskChange
         {
-            size_t           _entryIndex{ 0 }; ///< `_entries` 의 그 항목
+            size_t           _entryIndex{ 0 }; ///< `_listEntry` 의 그 항목
             expected<uint64> _hash;            ///< 디스크 내용의 해시. 읽지 못하면 오류(바뀐 것으로 본다)
         };
 
@@ -205,6 +205,6 @@ namespace sw::editor
         [[nodiscard]] AssetWriteResult beginWrite( const DiskPath& path, AbsolutePath& outWritable );
 
     private:
-        vector<Entry> _entries;
+        vector<Entry> _listEntry;
     };
 } // namespace sw::editor

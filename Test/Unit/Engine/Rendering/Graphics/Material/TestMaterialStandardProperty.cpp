@@ -20,11 +20,11 @@ namespace
     struct MaterialStandardPropertyTestUtil
     {
         /** @brief 머티리얼 @p assetPath 가 표준 칸을 모두 선언하는지 봅니다(`_base` 를 펼친 결과). 빠진 칸은 머티리얼 · 칸 이름으로 알린다. */
-        static void expectDeclares( string_view assetPath, std::initializer_list<MaterialStandardProperty> properties )
+        static void expectDeclares( string_view assetPath, std::initializer_list<MaterialStandardProperty> listProperty )
         {
             const shared_ptr<Material> material = Material::create();
             SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ assetPath } ), string( assetPath ).c_str() );
-            for ( const MaterialStandardProperty property : properties )
+            for ( const MaterialStandardProperty property : listProperty )
             {
                 StringBuilder<constant::buffer::kMax256> message;
                 message.appendFormat( "%# lacks the standard property %#", assetPath, property._name );
@@ -37,14 +37,14 @@ namespace
 /** @brief [MaterialStandardPropertyTest] 표준 칸마다 이름이 하나이고(겹치지 않는다) 셰이더 칸 꼴(`_` 머리)이다 */
 SW_TEST_CASE( MaterialStandardPropertyTest, NamesAreUniqueShaderProperties )
 {
-    const span<const MaterialStandardProperty> properties = StructRows<MaterialStandardProperties, MaterialStandardProperty>::view( kMaterialStandardProperties );
-    for ( size_t index = 0; index < properties.size(); ++index )
+    const span<const MaterialStandardProperty> listProperty = StructRows<MaterialStandardProperties, MaterialStandardProperty>::view( kMaterialStandardProperties );
+    for ( size_t index = 0; index < listProperty.size(); ++index )
     {
-        const string_view name = properties[index]._name;
+        const string_view name = listProperty[index]._name;
         SW_EXPECT_TRUE( name.size() > 1 && name.front() == '_' );
-        for ( size_t other = index + 1; other < properties.size(); ++other )
+        for ( size_t other = index + 1; other < listProperty.size(); ++other )
         {
-            SW_EXPECT_TRUE( name != properties[other]._name );
+            SW_EXPECT_TRUE( name != listProperty[other]._name );
         }
     }
 }

@@ -46,12 +46,12 @@ namespace sw
             }
 
             /** @brief 날씨 @p weatherID 의 키(제 키가 없으면 공통 키)만으로 시각 @p hour 의 색조를 섞습니다. 쓸 키가 없으면 흰색 · 1 입니다. */
-            static WeatherColorKey computeColorAt( const vector<WeatherColorKey>& keys, const hashed_string& weatherID, float32 hour )
+            static WeatherColorKey computeColorAt( const vector<WeatherColorKey>& listKey, const hashed_string& weatherID, float32 hour )
             {
-                const bool                    bOwnKeys = weatherID.empty() == false && VectorUtil::findBy<&WeatherColorKey::_weather>( keys, weatherID ) != nullptr;
+                const bool                    bOwnKeys = weatherID.empty() == false && VectorUtil::findBy<&WeatherColorKey::_weather>( listKey, weatherID ) != nullptr;
                 const hashed_string           keyOwner = bOwnKeys ? weatherID : hashed_string{};
                 HourKeyBlend<WeatherColorKey> blend{ hour };
-                for ( const WeatherColorKey& key : keys )
+                for ( const WeatherColorKey& key : listKey )
                 {
                     if ( key._weather == keyOwner )
                         blend.add( key );
@@ -63,7 +63,7 @@ namespace sw
 
     WeatherSceneWriter::WeatherSceneWriter()
         : _pCatalog{ nullptr }
-        , _soundStates{}
+        , _listSoundState{}
         , _skyOpenness{ 1.0f }
         , _boundTargetMask{ 0 }
         , _bHasColorKey{ SW_FALSE }
@@ -81,7 +81,7 @@ namespace sw
             return;
         _pCatalog     = pCatalog;
         _bHasColorKey = bHasColorKey ? SW_TRUE : SW_FALSE;
-        _soundStates.assign( pCatalog->getSoundBindings().size(), SoundState{} );
+        _listSoundState.assign( pCatalog->getSoundBindings().size(), SoundState{} );
         for ( const WeatherSceneBinding& binding : pCatalog->getSceneBindings() )
         {
             _boundTargetMask = static_cast<uint8>( _boundTargetMask | WeatherSceneWriterInternal::makeBit( binding._target ) );
@@ -101,12 +101,12 @@ namespace sw
 
     WeatherColorKey WeatherSceneWriter::computeColor( const WeatherCatalog& catalog, const WeatherState& weather, float32 hour )
     {
-        const vector<WeatherColorKey>& keys    = catalog.getColorKeys();
-        const WeatherColorKey          current = WeatherSceneWriterInternal::computeColorAt( keys, weather.getCurrent(), hour );
+        const vector<WeatherColorKey>& listKey = catalog.getColorKeys();
+        const WeatherColorKey          current = WeatherSceneWriterInternal::computeColorAt( listKey, weather.getCurrent(), hour );
         const float32                  blend   = weather.getBlend();
         if ( blend >= 1.0f )
             return current;
-        return WeatherSceneWriterInternal::blendColor( WeatherSceneWriterInternal::computeColorAt( keys, weather.getPrevious(), hour ), current, blend );
+        return WeatherSceneWriterInternal::blendColor( WeatherSceneWriterInternal::computeColorAt( listKey, weather.getPrevious(), hour ), current, blend );
     }
 
     void WeatherSceneWriter::writeColor( GameObjectManager& manager, const WeatherColorKey& color )
@@ -210,12 +210,12 @@ namespace sw
 
     void WeatherSceneWriter::updateAudio( GameObjectManager& manager, const WeatherState& weather )
     {
-        const vector<WeatherSoundBinding>& bindings  = _pCatalog->getSoundBindings();
-        bool                               bAnySound = false;
-        for ( size_t index = 0; index < bindings.size() && index < _soundStates.size(); ++index )
+        const vector<WeatherSoundBinding>& listBinding = _pCatalog->getSoundBindings();
+        bool                               bAnySound   = false;
+        for ( size_t index = 0; index < listBinding.size() && index < _listSoundState.size(); ++index )
         {
-            const WeatherSoundBinding& binding = bindings[index];
-            SoundState&                state   = _soundStates[index];
+            const WeatherSoundBinding& binding = listBinding[index];
+            SoundState&                state   = _listSoundState[index];
             const float32              value   = weather.computeValue( binding._value );
             const bool                 bSound  = value > 0.0f;
             if ( value != state._written )
@@ -235,7 +235,7 @@ namespace sw
             return;
         const float32 openness = WeatherShelter::computeSkyOpenness( manager, listener, WeatherShelter::kShelterDistance );
         _skyOpenness           = openness;
-        for ( const WeatherSoundBinding& binding : bindings )
+        for ( const WeatherSoundBinding& binding : listBinding )
         {
             if ( binding._opennessParameter.empty() == false )
                 GameSound::setParameter( binding._opennessParameter, openness ); // 라이브러리의 `_seekSpeed` 가 부드럽게 따라간다
@@ -244,7 +244,7 @@ namespace sw
 
     void WeatherSceneWriter::close( GameObjectManager* pManager )
     {
-        for ( const SoundState& state : _soundStates )
+        for ( const SoundState& state : _listSoundState )
         {
             if ( state._bPlaying == SW_TRUE )
                 GameSound::stop( state._playingID, ISoundPlayer::kEventFade );
@@ -258,7 +258,7 @@ namespace sw
         if ( pManager != nullptr && _bHasColorKey == SW_TRUE )
             writeColor( *pManager, WeatherColorKey{} );
         _pCatalog = nullptr;
-        _soundStates.clear();
+        _listSoundState.clear();
         _skyOpenness     = 1.0f;
         _boundTargetMask = 0;
         _bHasColorKey    = SW_FALSE;
@@ -268,10 +268,10 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return false;
-        const vector<WeatherSoundBinding>& bindings = _pCatalog->getSoundBindings();
-        for ( size_t index = 0; index < bindings.size() && index < _soundStates.size(); ++index )
+        const vector<WeatherSoundBinding>& listBinding = _pCatalog->getSoundBindings();
+        for ( size_t index = 0; index < listBinding.size() && index < _listSoundState.size(); ++index )
         {
-            if ( bindings[index]._event == event && _soundStates[index]._bPlaying == SW_TRUE )
+            if ( listBinding[index]._event == event && _listSoundState[index]._bPlaying == SW_TRUE )
                 return true;
         }
         return false;
@@ -280,7 +280,7 @@ namespace sw
     WeatherMaterialWriter::WeatherMaterialWriter()
         : _pCatalog{ nullptr }
         , _pCollection{}
-        , _slotStates{}
+        , _listSlotState{}
     {
     }
 
@@ -305,23 +305,23 @@ namespace sw
         close();
         if ( pCatalog == nullptr || pCatalog->getMaterialBindings().empty() )
             return; // 강수를 칸으로 적지 않은 날씨 — 머티리얼은 파일 값 그대로다
-        const vector<WeatherMaterialBinding>& bindings = pCatalog->getMaterialBindings();
-        _pCollection                                   = MaterialParameterCollection::load( AssetID{ pCatalog->getMaterialCollection() } ); // 읽지 못하면 받기가 오류를 남긴다
+        const vector<WeatherMaterialBinding>& listBinding = pCatalog->getMaterialBindings();
+        _pCollection                                      = MaterialParameterCollection::load( AssetID{ pCatalog->getMaterialCollection() } ); // 읽지 못하면 받기가 오류를 남긴다
         if ( _pCollection == nullptr )
             return;
         _pCatalog = pCatalog;
-        _slotStates.assign( bindings.size(), SlotState{} );
-        for ( size_t index = 0; index < bindings.size(); ++index )
+        _listSlotState.assign( listBinding.size(), SlotState{} );
+        for ( size_t index = 0; index < listBinding.size(); ++index )
         {
-            const float4* pValue = _pCollection->findValue( bindings[index]._parameter );
+            const float4* pValue = _pCollection->findValue( listBinding[index]._parameter );
             if ( pValue == nullptr )
             {
-                SW_LOG_ERROR_ID( "WeatherMaterial.ParameterMissing", "Weather: parameter '%#' is not in '%#' - the weather does not write it", bindings[index]._parameter.c_str(),
+                SW_LOG_ERROR_ID( "WeatherMaterial.ParameterMissing", "Weather: parameter '%#' is not in '%#' - the weather does not write it", listBinding[index]._parameter.c_str(),
                                  pCatalog->getMaterialCollection().c_str() );
                 continue;
             }
-            _slotStates[index]._startValue = *pValue;
-            _slotStates[index]._bUsable    = true;
+            _listSlotState[index]._startValue = *pValue;
+            _listSlotState[index]._bUsable    = true;
         }
     }
 
@@ -329,17 +329,17 @@ namespace sw
     {
         if ( _pCollection == nullptr || _pCatalog == nullptr )
             return;
-        const vector<WeatherMaterialBinding>& bindings = _pCatalog->getMaterialBindings();
-        for ( size_t index = 0; index < bindings.size() && index < _slotStates.size(); ++index )
+        const vector<WeatherMaterialBinding>& listBinding = _pCatalog->getMaterialBindings();
+        for ( size_t index = 0; index < listBinding.size() && index < _listSlotState.size(); ++index )
         {
-            SlotState& slot = _slotStates[index];
+            SlotState& slot = _listSlotState[index];
             if ( slot._bUsable == false )
                 continue;
-            const float4 value      = computeValue( bindings[index], slot._startValue, &weather );
+            const float4 value      = computeValue( listBinding[index], slot._startValue, &weather );
             const bool   bUnchanged = slot._bHasWritten && value == slot._written;
             if ( bUnchanged )
                 continue; // 날씨가 그대로다 — 그사이 개발 명령이 바꾼 값을 덮지 않는다
-            (void)_pCollection->setValue( bindings[index]._parameter, value );
+            (void)_pCollection->setValue( listBinding[index]._parameter, value );
             slot._written     = value;
             slot._bHasWritten = true;
         }
@@ -350,16 +350,16 @@ namespace sw
         // 묶음은 프로세스에 한 벌이다 — 다음 씬이 이 판의 비를 물려받지 않게 연 때의 값으로 되돌린다.
         if ( _pCollection != nullptr && _pCatalog != nullptr )
         {
-            const vector<WeatherMaterialBinding>& bindings = _pCatalog->getMaterialBindings();
-            for ( size_t index = 0; index < bindings.size() && index < _slotStates.size(); ++index )
+            const vector<WeatherMaterialBinding>& listBinding = _pCatalog->getMaterialBindings();
+            for ( size_t index = 0; index < listBinding.size() && index < _listSlotState.size(); ++index )
             {
-                const SlotState& slot = _slotStates[index];
+                const SlotState& slot = _listSlotState[index];
                 if ( slot._bUsable && slot._bHasWritten )
-                    (void)_pCollection->setValue( bindings[index]._parameter, slot._startValue );
+                    (void)_pCollection->setValue( listBinding[index]._parameter, slot._startValue );
             }
         }
         _pCollection.reset();
         _pCatalog = nullptr;
-        _slotStates.clear();
+        _listSlotState.clear();
     }
 } // namespace sw

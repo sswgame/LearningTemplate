@@ -11,18 +11,18 @@ using namespace sw;
 namespace
 {
     /** @brief 후보 위치(스트림 0 · 1 해시)를 다시 구해 최소 거리 다트 던지기를 O(n²) 로 그대로 돌린 기준 결과입니다. */
-    vector<float2> resolveByBruteForce( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& candidates )
+    vector<float2> resolveByBruteForce( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& listCandidate )
     {
         const float2   size{ region._max._x - region._min._x, region._max._y - region._min._y };
-        vector<float2> acceptedList;
-        for ( uint32 candidateIndex = 0; candidateIndex < candidates.size(); ++candidateIndex )
+        vector<float2> listAccepted;
+        for ( uint32 candidateIndex = 0; candidateIndex < listCandidate.size(); ++candidateIndex )
         {
-            if ( candidates[candidateIndex]._bPassed == SW_FALSE )
+            if ( listCandidate[candidateIndex]._bPassed == SW_FALSE )
                 continue;
             const float2 position{ region._min._x + PlacementScatter::toUnit( PlacementScatter::hashCandidate( rule._seed, candidateIndex, 0 ) ) * size._x,
                                    region._min._y + PlacementScatter::toUnit( PlacementScatter::hashCandidate( rule._seed, candidateIndex, 1 ) ) * size._y };
             bool         bTooClose = false;
-            for ( const float2& other : acceptedList )
+            for ( const float2& other : listAccepted )
             {
                 const float32 deltaU = other._x - position._x;
                 const float32 deltaV = other._y - position._y;
@@ -33,9 +33,9 @@ namespace
                 }
             }
             if ( bTooClose == false )
-                acceptedList.push_back( position );
+                listAccepted.push_back( position );
         }
-        return acceptedList;
+        return listAccepted;
     }
 
     void expectSameAsBruteForce( float32 regionSide, float32 density, float32 minDistance )
@@ -48,16 +48,16 @@ namespace
             float2{-0.5f * regionSide, -0.5f * regionSide},
             float2{ 0.5f * regionSide,  0.5f * regionSide}
         };
-        vector<PlacementCandidate> candidates;
-        PlacementScatter::sampleCandidates( rule, region, nullptr, {}, candidates );
-        vector<PlacementInstance> instances;
-        PlacementScatter::resolveCandidates( rule, region, candidates, {}, instances );
+        vector<PlacementCandidate> listCandidate;
+        PlacementScatter::sampleCandidates( rule, region, nullptr, {}, listCandidate );
+        vector<PlacementInstance> listInstance;
+        PlacementScatter::resolveCandidates( rule, region, listCandidate, {}, listInstance );
 
-        const vector<float2> expectedList = resolveByBruteForce( rule, region, candidates );
-        SW_REQUIRE_EQUAL( expectedList.size(), instances.size() );
-        for ( size_t index = 0; index < expectedList.size(); ++index )
+        const vector<float2> listExpected = resolveByBruteForce( rule, region, listCandidate );
+        SW_REQUIRE_EQUAL( listExpected.size(), listInstance.size() );
+        for ( size_t index = 0; index < listExpected.size(); ++index )
         {
-            SW_EXPECT_TRUE( expectedList[index]._x == instances[index]._planePosition._x && expectedList[index]._y == instances[index]._planePosition._y );
+            SW_EXPECT_TRUE( listExpected[index]._x == listInstance[index]._planePosition._x && listExpected[index]._y == listInstance[index]._planePosition._y );
         }
     }
 } // namespace

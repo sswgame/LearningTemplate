@@ -184,17 +184,17 @@ namespace sw::editor
         struct ImGuiEditorInternal
         {
             // 기동 단계 이름과 단계마다 먼저 서야 하는 단계(`ImGuiEditor::startStages`)
-            static constexpr const utf8* kEditorDataStage                = "EditorData";
-            static constexpr const utf8* kImGuiContextStage              = "ImGuiContext";
-            static constexpr const utf8* kPlatformBackendStage           = "PlatformBackend";
-            static constexpr const utf8* kRendererBackendStage           = "RendererBackend";
-            static constexpr const utf8* kEditorScopeStage               = "EditorScope";
-            static constexpr const utf8* kWindowCloseQueryStage          = "WindowCloseQuery";
-            static constexpr const utf8* kImGuiContextDependencies[]     = { kEditorDataStage };
-            static constexpr const utf8* kPlatformBackendDependencies[]  = { kImGuiContextStage };
-            static constexpr const utf8* kRendererBackendDependencies[]  = { kImGuiContextStage, kPlatformBackendStage };
-            static constexpr const utf8* kEditorScopeDependencies[]      = { kEditorDataStage, kImGuiContextStage, kPlatformBackendStage, kRendererBackendStage };
-            static constexpr const utf8* kWindowCloseQueryDependencies[] = { kEditorScopeStage };
+            static constexpr const utf8* kEditorDataStage                 = "EditorData";
+            static constexpr const utf8* kImGuiContextStage               = "ImGuiContext";
+            static constexpr const utf8* kPlatformBackendStage            = "PlatformBackend";
+            static constexpr const utf8* kRendererBackendStage            = "RendererBackend";
+            static constexpr const utf8* kEditorScopeStage                = "EditorScope";
+            static constexpr const utf8* kWindowCloseQueryStage           = "WindowCloseQuery";
+            static constexpr const utf8* kArrImGuiContextDependency[]     = { kEditorDataStage };
+            static constexpr const utf8* kArrPlatformBackendDependency[]  = { kImGuiContextStage };
+            static constexpr const utf8* kArrRendererBackendDependency[]  = { kImGuiContextStage, kPlatformBackendStage };
+            static constexpr const utf8* kArrEditorScopeDependency[]      = { kEditorDataStage, kImGuiContextStage, kPlatformBackendStage, kRendererBackendStage };
+            static constexpr const utf8* kArrWindowCloseQueryDependency[] = { kEditorScopeStage };
 
             /**
              * @brief 에디터 UI 배율(`EditorThemeUtil::chooseUIScale`)을 스타일 · 글자에 겁니다. 기동(@p bForce)과 프레임마다 부른다 — 스위치 · 환경설정을 실행 중에 바꾸면 다음 프레임에 걸린다.
@@ -269,7 +269,7 @@ namespace sw::editor
                 if ( frame.isViewRequested( type ) == false )
                     return;
                 const EditorViewTarget&              view = views.getViewTarget( type );
-                const EditorUIFrameOutput::ViewMark& mark = frame._views[type];
+                const EditorUIFrameOutput::ViewMark& mark = frame._arrView[type];
                 pOutTarget->_renderTarget                 = view._renderTarget;
                 pOutTarget->_width                        = view._width;
                 pOutTarget->_height                       = view._height;
@@ -295,16 +295,16 @@ namespace sw::editor
                     return;
                 const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
                 const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                vector<uint64>                  selectedObjectIDs;
+                vector<uint64>                  listSelectedObjectID;
                 for ( const GameObjectHandle& handle : selection.getSelectedHandles() )
                 {
-                    selectedObjectIDs.push_back( handle.value() );
+                    listSelectedObjectID.push_back( handle.value() );
                 }
                 // 워크스페이스가 아직 이 세대를 보지 못했으면 선택 · 표시는 옛 씬의 것이다 — 세대를 그대로 적어 다음 인스턴스가 버리게 한다.
                 Archive archive;
                 archive.writeFormatHeader( kSessionFormat );
                 archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved() << workspace.getSceneBaselineHash();
-                editor::UndoStep::writeUndoArgument( archive, selectedObjectIDs );
+                editor::UndoStep::writeUndoArgument( archive, listSelectedObjectID );
                 editor::UndoStep::writeUndoArgument( archive, selection.getSelectedAssets() );
                 pStore->store( kSessionStoreKey, archive.releaseBytes() );
             }
@@ -331,10 +331,10 @@ namespace sw::editor
                 uint64         storedGeneration{ 0 };
                 bool           bSceneDirty{ false };
                 uint64         sceneBaselineHash{ 0 };
-                vector<uint64> selectedObjectIDs;
-                vector<string> selectedAssets;
+                vector<uint64> listSelectedObjectID;
+                vector<string> listSelectedAsset;
                 const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty >> sceneBaselineHash ).isOk() &&
-                                       editor::UndoStep::readUndoArgument( archive, selectedObjectIDs ) && editor::UndoStep::readUndoArgument( archive, selectedAssets );
+                                       editor::UndoStep::readUndoArgument( archive, listSelectedObjectID ) && editor::UndoStep::readUndoArgument( archive, listSelectedAsset );
                 if ( bRead == false || storedGeneration != generation )
                 {
                     workspace.acceptOpenedScene();
@@ -346,18 +346,18 @@ namespace sw::editor
                     workspace.markSceneUnsaved();
                 else
                     workspace.markSceneSaved();
-                vector<GameObject*> objects;
-                for ( const uint64 objectID : selectedObjectIDs )
+                vector<GameObject*> listObject;
+                for ( const uint64 objectID : listSelectedObjectID )
                 {
                     if ( GameObject* pObject = editor::EditorSceneUtil::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
-                        objects.push_back( pObject );
+                        listObject.push_back( pObject );
                 }
                 EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                if ( objects.empty() == false )
-                    selection.selectObjects( objects, SelectionMode::Replace );
-                if ( selectedAssets.empty() == false )
-                    selection.selectAssets( selectedAssets, SelectionMode::Replace );
-                SW_LOG_INFO_ID( "ImGuiEditor.ResumedEditSessionSelected", "Resumed the edit session: %# selected object(s), %#", static_cast<uint32>( objects.size() ),
+                if ( listObject.empty() == false )
+                    selection.selectObjects( listObject, SelectionMode::Replace );
+                if ( listSelectedAsset.empty() == false )
+                    selection.selectAssets( listSelectedAsset, SelectionMode::Replace );
+                SW_LOG_INFO_ID( "ImGuiEditor.ResumedEditSessionSelected", "Resumed the edit session: %# selected object(s), %#", static_cast<uint32>( listObject.size() ),
                                 bSceneDirty ? "unsaved changes" : "no unsaved changes" );
                 return true;
             }
@@ -414,11 +414,11 @@ namespace sw::editor
         , _pComponentIconTable{ nullptr }
         , _editorScope{ nullptr }
         , _dockLayout{}
-        , _drawSnapshots{}
+        , _arrDrawSnapshot{}
         , _drawSnapshotHandoff{}
         , _lastDrawSnapshotSequence{ 0 }
         , _pUICapture{ nullptr }
-        , _frameDrawDataList{}
+        , _listFrameDrawData{}
         , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
         , _closeQuery{}
         , _fileDrop{}
@@ -469,20 +469,20 @@ namespace sw::editor
         using Internal = ImGuiEditorInternal;
         using Start    = DelegateSubsystem::StartDelegate;
         using Stop     = DelegateSubsystem::StopDelegate;
-        const span<const utf8* const> noneList{};
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorDataStage, MemoryTag::Editor, noneList, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ),
+        const span<const utf8* const> listNone{};
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorDataStage, MemoryTag::Editor, listNone, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ),
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorData, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kImGuiContextStage, MemoryTag::Editor, Internal::kImGuiContextDependencies, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kImGuiContextStage, MemoryTag::Editor, Internal::kArrImGuiContextDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownImGuiContext, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kPlatformBackendStage, MemoryTag::Editor, Internal::kPlatformBackendDependencies, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kPlatformBackendStage, MemoryTag::Editor, Internal::kArrPlatformBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownPlatformBackend, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kRendererBackendStage, MemoryTag::Editor, Internal::kRendererBackendDependencies, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kRendererBackendStage, MemoryTag::Editor, Internal::kArrRendererBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, MemoryTag::Editor, Internal::kEditorScopeDependencies, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, MemoryTag::Editor, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ) ) );
         if ( _pWindow != nullptr )
         {
-            _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, MemoryTag::Editor, Internal::kWindowCloseQueryDependencies, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
+            _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, MemoryTag::Editor, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
                                                           SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ) ) );
         }
         SubsystemTimingReport::enableTiming( _startup, "ImGuiEditor" ); // 종료 단계 줄 — 백엔드 교체 · 리로드의 에디터 몫
@@ -798,7 +798,7 @@ namespace sw::editor
         // 기다리지 않는다. 여기로 오는 경로(GameHostLoop::suspendModules)는 이미 flushRenderWorkers 로 렌더 워커를 비운 뒤이므로
         // 기다릴 대상이 없다.
         abandonPendingDraw();
-        for ( EditorDrawDataSnapshot& snapshot : _drawSnapshots )
+        for ( EditorDrawDataSnapshot& snapshot : _arrDrawSnapshot )
         {
             snapshot.clear();
         }
@@ -925,7 +925,7 @@ namespace sw::editor
             // 에디터 UI 캡처 요청이 있으면 이 프레임의 모든 뷰포트 합본도 넘긴다. 잘림 지표는 창 상태가 남아 있는 지금 측정한다.
             EditorUICaptureJob captureJob{};
             const bool         bCapture = _pUICapture != nullptr && _pUICapture->takeJob( captureJob );
-            _drawSnapshots[writeSlot].capture( _lastDrawSnapshotSequence, bCapture ? &captureJob : nullptr );
+            _arrDrawSnapshot[writeSlot].capture( _lastDrawSnapshotSequence, bCapture ? &captureJob : nullptr );
         }
         if ( _renderer != nullptr )
             _renderer->getDrawReleaseQueue().markSnapshotPublished( _lastDrawSnapshotSequence );
@@ -980,15 +980,15 @@ namespace sw::editor
         _renderSlot = slot;
 
         // 이 프레임에 그릴 목록(메인 · 캡처 · 보조 창)을 버퍼 하나에 한 번 올린다.
-        EditorDrawDataSnapshot& snapshot = _drawSnapshots[slot];
-        _frameDrawDataList.clear();
-        _frameDrawDataList.push_back( snapshot.getMainDrawData() );
-        _frameDrawDataList.push_back( snapshot.findCaptureDrawData() );
+        EditorDrawDataSnapshot& snapshot = _arrDrawSnapshot[slot];
+        _listFrameDrawData.clear();
+        _listFrameDrawData.push_back( snapshot.getMainDrawData() );
+        _listFrameDrawData.push_back( snapshot.findCaptureDrawData() );
         for ( uint32 windowIndex = 0; windowIndex < snapshot.getPlatformWindowCount(); ++windowIndex )
         {
-            _frameDrawDataList.push_back( snapshot.getPlatformWindowDrawData( windowIndex ) );
+            _listFrameDrawData.push_back( snapshot.getPlatformWindowDrawData( windowIndex ) );
         }
-        _renderer->prepareFrame( phase, _frameDrawDataList );
+        _renderer->prepareFrame( phase, _listFrameDrawData );
     }
 
     void ImGuiEditor::render( IRHIDevice* pRHIDevice )
@@ -997,7 +997,7 @@ namespace sw::editor
         const bool bHasRenderer = _bInitialized != SW_FALSE && pRHIDevice != nullptr && _renderer != nullptr;
         if ( bHasRenderer == false || _renderSlot == DrawSnapshotHandoff::kInvalidSlot )
             return;
-        EditorDrawDataSnapshot& snapshot         = _drawSnapshots[_renderSlot];
+        EditorDrawDataSnapshot& snapshot         = _arrDrawSnapshot[_renderSlot];
         ImDrawData* const       pDrawData        = snapshot.getMainDrawData();
         ImDrawData* const       pCaptureDrawData = snapshot.findCaptureDrawData();
         if ( pDrawData != nullptr )

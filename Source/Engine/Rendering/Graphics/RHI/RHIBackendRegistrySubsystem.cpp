@@ -77,7 +77,7 @@ namespace sw
     }
 
     RHIBackendRegistrySubsystem::RHIBackendRegistrySubsystem()
-        : _entries{}
+        : _listEntry{}
         , _lastDeviceGeneration{ 0 }
     {
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
@@ -89,25 +89,25 @@ namespace sw
 
     void RHIBackendRegistrySubsystem::registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library )
     {
-        RHIBackendEntry* const pEntry = VectorUtil::findBy<&RHIBackendEntry::_backend>( _entries, backend );
+        RHIBackendEntry* const pEntry = VectorUtil::findBy<&RHIBackendEntry::_backend>( _listEntry, backend );
         if ( pEntry != nullptr )
         {
             pEntry->_factory = factory;
             pEntry->_library = std::move( library );
             return;
         }
-        _entries.push_back( RHIBackendEntry{ backend, factory, std::move( library ) } );
+        _listEntry.push_back( RHIBackendEntry{ backend, factory, std::move( library ) } );
     }
 
     const RHIBackendEntry* RHIBackendRegistrySubsystem::findBackend( RHIBackend backend ) const
     {
-        return VectorUtil::findBy<&RHIBackendEntry::_backend>( _entries, backend );
+        return VectorUtil::findBy<&RHIBackendEntry::_backend>( _listEntry, backend );
     }
 
     string RHIBackendRegistrySubsystem::describeRegisteredBackends() const
     {
         string result;
-        for ( const RHIBackendEntry& entry : _entries )
+        for ( const RHIBackendEntry& entry : _listEntry )
         {
             if ( entry._factory.isBound() == false )
                 continue;
@@ -192,7 +192,7 @@ namespace sw
         // FreeLibrary 전에 팩토리를 지운다. 그래야 create() 가 내려간 코드로 들어가지 않는다.
         // 이 팩토리가 만든 디바이스는 이미 파괴돼 있어야 한다(RHI::shutdown 참고).
         // 언로드하지 못하면(다른 코드가 아직 그 이미지의 이벤트 채널을 구독한다) 프로세스 끝까지 남아 있을 뿐이다. 이유는 경고로 남는다.
-        for ( RHIBackendEntry& entry : _entries )
+        for ( RHIBackendEntry& entry : _listEntry )
         {
             if ( entry._library.isValid() == false )
                 continue;

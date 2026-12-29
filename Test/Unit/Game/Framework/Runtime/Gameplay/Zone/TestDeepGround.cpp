@@ -13,14 +13,14 @@ using namespace sw;
 SW_TEST_CASE( DeepGroundTest, CarveAndRefill )
 {
     const GroundDeformationGrid grid{ 8, 8, 0.25f };
-    vector<uint8>        cellDepths( grid.getCellCount(), 0 );
-    grid.carve( cellDepths, 0.1f, 0.1f, 0.25f, 30 );
+    vector<uint8>        listCellDepth( grid.getCellCount(), 0 );
+    grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 );
     const uint32 center = grid.findCell( 0.1f, 0.1f );
     SW_REQUIRE_TRUE( center < grid.getCellCount() );
-    SW_EXPECT_EQUAL( 30, static_cast<int32>( cellDepths[center] ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( cellDepths[grid.findCell( -0.9f, -0.9f )] ) );
-    GroundDeformationGrid::refill( cellDepths, 50 );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( cellDepths[center] ) );
+    SW_EXPECT_EQUAL( 30, static_cast<int32>( listCellDepth[center] ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( listCellDepth[grid.findCell( -0.9f, -0.9f )] ) );
+    GroundDeformationGrid::refill( listCellDepth, 50 );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( listCellDepth[center] ) );
 }
 
 SW_TEST_CASE( DeepGroundTest, OutsideCellsAndMoveScale )
@@ -49,11 +49,11 @@ SW_TEST_CASE( DeepGroundTest, LargeBoxGrowsCellsAndRefillCarryStops )
 SW_TEST_CASE( DeepGroundTest, CarveCountsOnlyFreshCells )
 {
     const GroundDeformationGrid grid{ 8, 8, 0.25f };
-    vector<uint8>        cellDepths( grid.getCellCount(), 0 );
-    SW_EXPECT_TRUE( grid.carve( cellDepths, 0.1f, 0.1f, 0.25f, 30 ) > 0 );
-    SW_EXPECT_EQUAL( 0u, grid.carve( cellDepths, 0.1f, 0.1f, 0.25f, 30 ) );
-    GroundDeformationGrid::refill( cellDepths, 10 ); // 조금 메워진 골은 새 눈이 아니다
-    SW_EXPECT_EQUAL( 0u, grid.carve( cellDepths, 0.1f, 0.1f, 0.25f, 30 ) );
+    vector<uint8>        listCellDepth( grid.getCellCount(), 0 );
+    SW_EXPECT_TRUE( grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 ) > 0 );
+    SW_EXPECT_EQUAL( 0u, grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 ) );
+    GroundDeformationGrid::refill( listCellDepth, 10 ); // 조금 메워진 골은 새 눈이 아니다
+    SW_EXPECT_EQUAL( 0u, grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 ) );
 }
 
 SW_TEST_FILE_END()

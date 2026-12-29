@@ -23,8 +23,8 @@ namespace sw
             /** @brief 구를 그리는 단위 원의 꼭짓점입니다(`kSphereCircleSegmentCount` 칸 + 닫는 점). 한 번 풀어 모든 구 · 축이 같이 읽는다. */
             struct UnitCircle
             {
-                float32 _cosArray[DebugDrawQueueSubsystem::kSphereCircleSegmentCount + 1];
-                float32 _sins[DebugDrawQueueSubsystem::kSphereCircleSegmentCount + 1];
+                float32 _arrCos[DebugDrawQueueSubsystem::kSphereCircleSegmentCount + 1];
+                float32 _arrSin[DebugDrawQueueSubsystem::kSphereCircleSegmentCount + 1];
             };
 
             static UnitCircle makeUnitCircle()
@@ -33,8 +33,8 @@ namespace sw
                 UnitCircle        circle{};
                 for ( uint32 index = 0; index <= DebugDrawQueueSubsystem::kSphereCircleSegmentCount; ++index )
                 {
-                    circle._cosArray[index] = MathUtil::cos( kStep * static_cast<float32>( index ) );
-                    circle._sins[index]     = MathUtil::sin( kStep * static_cast<float32>( index ) );
+                    circle._arrCos[index] = MathUtil::cos( kStep * static_cast<float32>( index ) );
+                    circle._arrSin[index] = MathUtil::sin( kStep * static_cast<float32>( index ) );
                 }
                 return circle;
             }
@@ -47,19 +47,19 @@ namespace sw
             template <typename T>
             static void dropRefreshedOneFrameItems( vector<T>& inoutList, size_t carriedCount )
             {
-                unordered_set<hashed_string> refreshedSet;
+                unordered_set<hashed_string> uniqueRefreshed;
                 for ( size_t index = carriedCount; index < inoutList.size(); ++index )
                 {
                     if ( inoutList[index]._lifetime.isActive() == false )
-                        refreshedSet.insert( inoutList[index]._category );
+                        uniqueRefreshed.insert( inoutList[index]._category );
                 }
-                if ( refreshedSet.empty() )
+                if ( uniqueRefreshed.empty() )
                     return;
                 size_t keepCount = 0;
                 for ( size_t index = 0; index < inoutList.size(); ++index )
                 {
                     T&         item        = inoutList[index];
-                    const bool bSuperseded = index < carriedCount && item._lifetime.isActive() == false && refreshedSet.count( item._category ) != 0;
+                    const bool bSuperseded = index < carriedCount && item._lifetime.isActive() == false && uniqueRefreshed.count( item._category ) != 0;
                     if ( bSuperseded )
                         continue;
                     if ( keepCount != index )
@@ -73,16 +73,16 @@ namespace sw
              * @brief 도형 한 종류의 프레임을 맺습니다. 멈춘 프레임이면 다시 넣은 한 프레임짜리를 바꿔 끼고, 켜진 카테고리만 보이는 목록에 담고, 시간을 흘려 끝난 것을 빼고 남은 수를 적습니다.
              * @details 선 · 구 · 글자가 같은 차례를 따른다. 지속 시간 0 인 것도 한 번 보이므로 끝난 스텝이 아니라 끝난 상태를 본다. 델타가 0 이면(일시정지) 아무것도 빼지 않아
              *          멈춘 화면에서 마지막 프레임의 도형을 그대로 본다. 보이는 목록은 그리는 쪽이 잠금 없이 읽는 사본이라 남는 것은 복사하되, 이번에 빠지는 것(글자 포함)은 옮긴다.
-             *          @p disabledSet 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
+             *          @p uniqueDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
              */
             template <typename T>
-            static void endTypeFrame( vector<T>& inoutList, vector<T>& outVisibleList, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& disabledSet )
+            static void endTypeFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& uniqueDisabled )
             {
                 const bool bPaused = deltaTime <= GameSeconds{};
                 if ( bPaused )
                     dropRefreshedOneFrameItems( inoutList, inoutCarriedCount );
-                outVisibleList.clear();
-                outVisibleList.reserve( inoutList.size() );
+                outListVisible.clear();
+                outListVisible.reserve( inoutList.size() );
                 size_t keepCount = 0;
                 for ( size_t index = 0; index < inoutList.size(); ++index )
                 {
@@ -90,15 +90,15 @@ namespace sw
                     if ( bPaused == false )
                         (void)item._lifetime.update( deltaTime );
                     const bool bAlive   = bPaused || item._lifetime.isActive();
-                    const bool bVisible = ContainerUtil::contains( disabledSet, item._category ) == false;
+                    const bool bVisible = ContainerUtil::contains( uniqueDisabled, item._category ) == false;
                     if ( bAlive == false )
                     {
                         if ( bVisible )
-                            outVisibleList.push_back( std::move( item ) );
+                            outListVisible.push_back( std::move( item ) );
                         continue;
                     }
                     if ( bVisible )
-                        outVisibleList.push_back( item );
+                        outListVisible.push_back( item );
                     if ( keepCount != index )
                         inoutList[keepCount] = std::move( item );
                     ++keepCount;
@@ -117,13 +117,13 @@ namespace sw
 
             /** @brief 남은 목록과 보이는 목록의 자리를 함께 옮깁니다(월드 원점 이동). */
             template <typename T>
-            static void shiftType( vector<T>& inoutList, vector<T>& inoutVisibleList, const float3& delta )
+            static void shiftType( vector<T>& inoutList, vector<T>& inoutListVisible, const float3& delta )
             {
                 for ( T& item : inoutList )
                 {
                     shiftItem( item, delta );
                 }
-                for ( T& item : inoutVisibleList )
+                for ( T& item : inoutListVisible )
                 {
                     shiftItem( item, delta );
                 }
@@ -133,13 +133,13 @@ namespace sw
 
     DebugDrawQueueSubsystem::DebugDrawQueueSubsystem()
         : _mutex{}
-        , _lines{}
-        , _spheres{}
-        , _texts{}
-        , _visibleLines{}
-        , _visibleSpheres{}
-        , _visibleTexts{}
-        , _categorySet{}
+        , _listLine{}
+        , _listSphere{}
+        , _listText{}
+        , _listVisibleLine{}
+        , _listVisibleSphere{}
+        , _listVisibleText{}
+        , _uniqueCategory{}
         , _defaultCategory{ kDefaultCategoryName }
         , _carriedLineCount{ 0 }
         , _carriedSphereCount{ 0 }
@@ -150,12 +150,12 @@ namespace sw
     void DebugDrawQueueSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _lines.clear();
-        _spheres.clear();
-        _texts.clear();
-        _visibleLines.clear();
-        _visibleSpheres.clear();
-        _visibleTexts.clear();
+        _listLine.clear();
+        _listSphere.clear();
+        _listText.clear();
+        _listVisibleLine.clear();
+        _listVisibleSphere.clear();
+        _listVisibleText.clear();
         _carriedLineCount   = 0;
         _carriedSphereCount = 0;
         _carriedTextCount   = 0;
@@ -170,17 +170,17 @@ namespace sw
     const utf8* DebugDrawQueueSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _lines.empty() && _spheres.empty() && _texts.empty() ? nullptr : "debug shapes";
+        return _listLine.empty() && _listSphere.empty() && _listText.empty() ? nullptr : "debug shapes";
     }
 
     void DebugDrawQueueSubsystem::endFrame( GameSeconds deltaTime )
     {
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex>                   lock{ _mutex };
-        const unordered_set<hashed_string>& disabledSet = _disabledCategorySet.get();
-        Internal::endTypeFrame( _lines, _visibleLines, _carriedLineCount, deltaTime, disabledSet );
-        Internal::endTypeFrame( _spheres, _visibleSpheres, _carriedSphereCount, deltaTime, disabledSet );
-        Internal::endTypeFrame( _texts, _visibleTexts, _carriedTextCount, deltaTime, disabledSet );
+        const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
+        Internal::endTypeFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, uniqueDisabled );
+        Internal::endTypeFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, uniqueDisabled );
+        Internal::endTypeFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, uniqueDisabled );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -218,9 +218,9 @@ namespace sw
     {
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex> lock{ _mutex };
-        Internal::shiftType( _lines, _visibleLines, delta );
-        Internal::shiftType( _spheres, _visibleSpheres, delta );
-        Internal::shiftType( _texts, _visibleTexts, delta );
+        Internal::shiftType( _listLine, _listVisibleLine, delta );
+        Internal::shiftType( _listSphere, _listVisibleSphere, delta );
+        Internal::shiftType( _listText, _listVisibleText, delta );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -238,7 +238,7 @@ namespace sw
         sphere._color    = color;
         sphere._category = registerCategoryLocked( category );
         sphere._lifetime.start( durationSeconds );
-        _spheres.push_back( sphere );
+        _listSphere.push_back( sphere );
     }
 
     void DebugDrawQueueSubsystem::drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -257,34 +257,34 @@ namespace sw
         const hashed_string resolvedCategory = registerCategoryLocked( category );
 
         // 반 크기가 0 인 축이 있으면 사각형 하나다(2D). 위 · 아래 면이 겹치고 세로 모서리는 길이가 0 이라 선 넷만 남긴다.
-        const float3  axes[]    = { axisX, axisY, axisZ };
-        const float32 halves[]  = { halfExtent._x, halfExtent._y, halfExtent._z };
-        float3        edges[3]  = {};
-        uint32        edgeCount = 0;
+        const float3  arrAxis[]  = { axisX, axisY, axisZ };
+        const float32 arrHalf[]  = { halfExtent._x, halfExtent._y, halfExtent._z };
+        float3        arrEdge[3] = {};
+        uint32        edgeCount  = 0;
         for ( uint32 axisIndex = 0; axisIndex < 3; ++axisIndex )
         {
-            if ( MathUtil::abs( halves[axisIndex] ) > DebugDrawQueueSubsystemInternal::kDegenerateLength )
-                edges[edgeCount++] = axes[axisIndex];
+            if ( MathUtil::abs( arrHalf[axisIndex] ) > DebugDrawQueueSubsystemInternal::kDegenerateLength )
+                arrEdge[edgeCount++] = arrAxis[axisIndex];
         }
         if ( edgeCount < 3 )
         {
-            const float3 corners[] = { center - edges[0] - edges[1], center + edges[0] - edges[1], center + edges[0] + edges[1],
-                                       center - edges[0] + edges[1] };
+            const float3 arrCorner[] = { center - arrEdge[0] - arrEdge[1], center + arrEdge[0] - arrEdge[1], center + arrEdge[0] + arrEdge[1],
+                                         center - arrEdge[0] + arrEdge[1] };
             for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
             {
-                addLineLocked( corners[cornerIndex], corners[( cornerIndex + 1 ) % 4], color, durationSeconds, resolvedCategory );
+                addLineLocked( arrCorner[cornerIndex], arrCorner[( cornerIndex + 1 ) % 4], color, durationSeconds, resolvedCategory );
             }
             return;
         }
 
         // 꼭짓점 번호의 비트 0 · 1 · 2 가 X · Y · Z 의 +/- 다. 모서리는 비트 하나만 다른 두 꼭짓점이다.
-        float3 corners[8];
+        float3 arrCorner[8];
         for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
         {
-            const float32 signX  = ( cornerIndex & 1u ) != 0 ? 1.0f : -1.0f;
-            const float32 signY  = ( cornerIndex & 2u ) != 0 ? 1.0f : -1.0f;
-            const float32 signZ  = ( cornerIndex & 4u ) != 0 ? 1.0f : -1.0f;
-            corners[cornerIndex] = center + axisX * signX + axisY * signY + axisZ * signZ;
+            const float32 signX    = ( cornerIndex & 1u ) != 0 ? 1.0f : -1.0f;
+            const float32 signY    = ( cornerIndex & 2u ) != 0 ? 1.0f : -1.0f;
+            const float32 signZ    = ( cornerIndex & 4u ) != 0 ? 1.0f : -1.0f;
+            arrCorner[cornerIndex] = center + axisX * signX + axisY * signY + axisZ * signZ;
         }
         for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
         {
@@ -292,7 +292,7 @@ namespace sw
             {
                 const uint32 otherIndex = cornerIndex | bit;
                 if ( otherIndex != cornerIndex )
-                    addLineLocked( corners[cornerIndex], corners[otherIndex], color, durationSeconds, resolvedCategory );
+                    addLineLocked( arrCorner[cornerIndex], arrCorner[otherIndex], color, durationSeconds, resolvedCategory );
             }
         }
     }
@@ -332,20 +332,20 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         item._category = registerCategoryLocked( category );
         item._lifetime.start( durationSeconds );
-        _texts.push_back( std::move( item ) );
+        _listText.push_back( std::move( item ) );
     }
 
     void DebugDrawQueueSubsystem::setCategoryEnabled( const hashed_string& category, bool bEnabled )
     {
         ScopedLock<mutex>   lock{ _mutex };
         const hashed_string resolved = registerCategoryLocked( category );
-        _disabledCategorySet.edit(
-            [&]( unordered_set<hashed_string>& inoutSet )
+        _uniqueDisabledCategory.edit(
+            [&]( unordered_set<hashed_string>& inoutUniqueSet )
         {
             if ( bEnabled )
-                inoutSet.erase( resolved );
+                inoutUniqueSet.erase( resolved );
             else
-                inoutSet.insert( resolved );
+                inoutUniqueSet.insert( resolved );
         } );
     }
 
@@ -355,47 +355,47 @@ namespace sw
         return isCategoryEnabledLocked( category.empty() ? _defaultCategory : category );
     }
 
-    void DebugDrawQueueSubsystem::collectCategories( vector<hashed_string>& outCategories ) const
+    void DebugDrawQueueSubsystem::collectCategories( vector<hashed_string>& outListCategory ) const
     {
-        outCategories.clear();
+        outListCategory.clear();
         {
             ScopedLock<mutex> lock{ _mutex };
-            outCategories.reserve( _categorySet.size() );
-            for ( const hashed_string& category : _categorySet )
+            outListCategory.reserve( _uniqueCategory.size() );
+            for ( const hashed_string& category : _uniqueCategory )
             {
-                outCategories.push_back( category );
+                outListCategory.push_back( category );
             }
         }
-        VectorUtil::sort( outCategories, HashedStringLexicalLess{} );
+        VectorUtil::sort( outListCategory, HashedStringLexicalLess{} );
     }
 
-    void DebugDrawQueueSubsystem::appendVisibleSegments( ViewDimension dimension, vector<DebugLine>& outLines ) const
+    void DebugDrawQueueSubsystem::appendVisibleSegments( ViewDimension dimension, vector<DebugLine>& outListLine ) const
     {
-        outLines.insert( outLines.end(), _visibleLines.begin(), _visibleLines.end() );
+        outListLine.insert( outListLine.end(), _listVisibleLine.begin(), _listVisibleLine.end() );
 
         // 구는 축마다 대원 하나씩 — 어느 방향에서 봐도 윤곽이 보인다. 2D 뷰는 XY 원 하나다.
-        if ( _visibleSpheres.empty() )
+        if ( _listVisibleSphere.empty() )
             return;
         const DebugDrawQueueSubsystemInternal::UnitCircle circle      = DebugDrawQueueSubsystemInternal::makeUnitCircle(); // 부를 때 한 번(구 · 축 · 선분마다가 아니다)
         const uint32                                      circleCount = dimension == ViewDimension::Flat2D ? 1u : 3u;
-        outLines.reserve( outLines.size() + _visibleSpheres.size() * circleCount * kSphereCircleSegmentCount );
+        outListLine.reserve( outListLine.size() + _listVisibleSphere.size() * circleCount * kSphereCircleSegmentCount );
         // 대원마다 (cos 축, sin 축) — XY · XZ · YZ 평면. 2D 뷰는 첫 줄만 쓴다.
-        const float3 bases[3][2] = {
+        const float3 arrBasis[3][2] = {
             {float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }},
             {float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }},
             {float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }},
         };
-        for ( const DebugSphere& sphere : _visibleSpheres )
+        for ( const DebugSphere& sphere : _listVisibleSphere )
         {
             for ( uint32 axisIndex = 0; axisIndex < circleCount; ++axisIndex )
             {
-                const float3 axisCos = bases[axisIndex][0] * sphere._radius;
-                const float3 axisSin = bases[axisIndex][1] * sphere._radius;
+                const float3 axisCos = arrBasis[axisIndex][0] * sphere._radius;
+                const float3 axisSin = arrBasis[axisIndex][1] * sphere._radius;
                 for ( uint32 segmentIndex = 0; segmentIndex < kSphereCircleSegmentCount; ++segmentIndex )
                 {
-                    const float3 offsetA = axisCos * circle._cosArray[segmentIndex] + axisSin * circle._sins[segmentIndex];
-                    const float3 offsetB = axisCos * circle._cosArray[segmentIndex + 1] + axisSin * circle._sins[segmentIndex + 1];
-                    DebugLine&   line    = outLines.emplace_back();
+                    const float3 offsetA = axisCos * circle._arrCos[segmentIndex] + axisSin * circle._arrSin[segmentIndex];
+                    const float3 offsetB = axisCos * circle._arrCos[segmentIndex + 1] + axisSin * circle._arrSin[segmentIndex + 1];
+                    DebugLine&   line    = outListLine.emplace_back();
                     line._from           = sphere._center + offsetA;
                     line._to             = sphere._center + offsetB;
                     line._color          = sphere._color;
@@ -408,7 +408,7 @@ namespace sw
     hashed_string DebugDrawQueueSubsystem::registerCategoryLocked( const hashed_string& category )
     {
         const hashed_string& resolved = category.empty() ? _defaultCategory : category;
-        _categorySet.insert( resolved ); // 이미 있으면 아무 일도 하지 않는다(그리기 호출마다 찾기 둘을 치르지 않는다)
+        _uniqueCategory.insert( resolved ); // 이미 있으면 아무 일도 하지 않는다(그리기 호출마다 찾기 둘을 치르지 않는다)
         return resolved;
     }
 
@@ -422,13 +422,13 @@ namespace sw
         line._color    = color;
         line._category = category;
         line._lifetime.start( durationSeconds );
-        _lines.push_back( line );
+        _listLine.push_back( line );
     }
 
     bool DebugDrawQueueSubsystem::isCategoryEnabledLocked( const hashed_string& category ) const
     {
-        const unordered_set<hashed_string>& disabledSet = _disabledCategorySet.get();
-        return ContainerUtil::contains( disabledSet, category ) == false;
+        const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
+        return ContainerUtil::contains( uniqueDisabled, category ) == false;
     }
 
     // 큐는 개발 도구가 들고, 엔진 창구 칸(`IDebugDrawQueue` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.

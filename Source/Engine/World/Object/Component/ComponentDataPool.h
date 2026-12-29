@@ -26,7 +26,7 @@ namespace sw
      *          - `using Owner = ...;` — 칸을 받는 컴포넌트 형식.
      *          - `void initializeSlot( uint32 pageIndex, Owner* pOwner )` — 받은 칸을 기본값으로(칸을 받은 호출자 스레드에서, 잠금 밖).
      *          - `void releaseSlot( uint32 pageIndex )` — 놓은 칸이 누구의 것으로도 읽히지 않게(놓는 호출자 스레드에서, 잠금 밖).
-     *          - `Owner* _owners[kSlotCount]` — 칸 주인. `initializeSlot` 이 채우고 `releaseSlot` 이 nullptr 로 비운다(`freeSlot` 이 두 번 놓기를 이것으로 거른다).
+     *          - `Owner* _arrOwner[kSlotCount]` — 칸 주인. `initializeSlot` 이 채우고 `releaseSlot` 이 nullptr 로 비운다(`freeSlot` 이 두 번 놓기를 이것으로 거른다).
      *          - `static constexpr MemoryTag kMemoryTag` — 페이지 · 빈 칸 목록을 세는 용도(`Unknown` 은 컴파일 오류). 페이지는 칸을 받는 여러 쪽이 함께 쓰므로
      *            새 페이지를 부른 컴포넌트의 스레드 태그가 아니라 이 태그로 센다.
      *
@@ -54,7 +54,7 @@ namespace sw
         /** @brief 페이지는 `_pageTable` 이 소멸 때 모두 해제합니다. 남은 칸 경고는 쓰는 쪽(서비스)이 자기 이름으로 낸다(`getLiveSlotCount`). */
         ComponentDataPool()
             : _pageTable{}
-            , _freeSlots{}
+            , _listFreeSlot{}
             , _nextSlot{ 0 }
             , _liveSlotCount{ 0 }
             , _mutex{}
@@ -77,11 +77,11 @@ namespace sw
             {
                 const ScopedMemoryTag memoryScope{ TPage::kMemoryTag }; // 새 페이지는 저장소의 것이다(칸 채우기는 구간 밖 — 받은 쪽의 일)
                 ScopedLock<mutex>     lock{ _mutex };
-                if ( _freeSlots.empty() == false )
+                if ( _listFreeSlot.empty() == false )
                 {
-                    std::pop_heap( _freeSlots.begin(), _freeSlots.end(), std::greater<>{} );
-                    slot = _freeSlots.back();
-                    _freeSlots.pop_back();
+                    std::pop_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
+                    slot = _listFreeSlot.back();
+                    _listFreeSlot.pop_back();
                 }
                 else
                 {
@@ -114,7 +114,7 @@ namespace sw
             if ( pPage == nullptr )
                 return;
             const uint32 pageIndex = slot & TPage::kSlotMask;
-            const bool   bLive     = pPage->_owners[pageIndex] != nullptr;
+            const bool   bLive     = pPage->_arrOwner[pageIndex] != nullptr;
             SW_ASSERT( bLive && "ComponentDataPool::freeSlot: 이미 놓은 칸을 다시 놓는다(두 번 놓기)" );
             if ( bLive == false )
                 return;
@@ -122,8 +122,8 @@ namespace sw
 
             const ScopedMemoryTag memoryScope{ TPage::kMemoryTag }; // 빈 칸 목록이 자란다
             ScopedLock<mutex>     lock{ _mutex };
-            _freeSlots.push_back( slot );
-            std::push_heap( _freeSlots.begin(), _freeSlots.end(), std::greater<>{} );
+            _listFreeSlot.push_back( slot );
+            std::push_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
             --_liveSlotCount;
         }
 
@@ -144,7 +144,7 @@ namespace sw
         /** @brief 페이지 표입니다(청크 하나가 페이지 하나). 한 번 발행한 페이지는 저장소가 소멸할 때까지 그 위치에 있고, 읽기는 락이 없습니다. `findPage` 가 const 이면서 페이지를 비const 로 내주므로 mutable 입니다(페이지는 이 저장소가 아니라 칸 주인이 쓴다). */
         mutable PagedArray<TPage, PagedArrayIndexed<1, kMaxPageCount>> _pageTable;
         /** @brief 반환된 칸의 최소 힙입니다. 가장 낮은 번호부터 다시 씁니다. */
-        vector<uint32> _freeSlots SW_GUARDED_BY( _mutex );
+        vector<uint32> _listFreeSlot SW_GUARDED_BY( _mutex );
         /** @brief 한 번도 쓰지 않은 칸의 첫 번호입니다. */
         uint32 _nextSlot SW_GUARDED_BY( _mutex );
         /** @brief 지금 쓰이는 칸 수입니다. */

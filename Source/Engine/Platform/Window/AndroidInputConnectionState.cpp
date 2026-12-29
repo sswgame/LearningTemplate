@@ -6,51 +6,51 @@
 
 namespace sw
 {
-    void AndroidInputConnectionState::setComposingText( string_view text, vector<AndroidTextAction>& outActions )
+    void AndroidInputConnectionState::setComposingText( string_view text, vector<AndroidTextAction>& outListAction )
     {
         if ( text.empty() && _composingText.empty() )
             return; // 조합이 없는데 빈 조합 — 낼 것이 없다
         _composingText.assign( text.data(), text.size() );
-        outActions.push_back( AndroidTextAction{ AndroidTextActionType::Composition, _composingText } );
+        outListAction.push_back( AndroidTextAction{ AndroidTextActionType::Composition, _composingText } );
     }
 
-    void AndroidInputConnectionState::finishComposingText( vector<AndroidTextAction>& outActions )
+    void AndroidInputConnectionState::finishComposingText( vector<AndroidTextAction>& outListAction )
     {
         if ( _composingText.empty() )
             return;
-        outActions.push_back( AndroidTextAction{ AndroidTextActionType::Commit, _composingText } );
-        outActions.push_back( AndroidTextAction{ AndroidTextActionType::Composition, string{} } );
+        outListAction.push_back( AndroidTextAction{ AndroidTextActionType::Commit, _composingText } );
+        outListAction.push_back( AndroidTextAction{ AndroidTextActionType::Composition, string{} } );
         _composingText.clear();
     }
 
-    void AndroidInputConnectionState::commitText( string_view text, vector<AndroidTextAction>& outActions )
+    void AndroidInputConnectionState::commitText( string_view text, vector<AndroidTextAction>& outListAction )
     {
         if ( _composingText.empty() == false )
         {
-            outActions.push_back( AndroidTextAction{ AndroidTextActionType::Composition, string{} } );
+            outListAction.push_back( AndroidTextAction{ AndroidTextActionType::Composition, string{} } );
             _composingText.clear();
         }
         if ( text.empty() == false )
-            outActions.push_back( AndroidTextAction{ AndroidTextActionType::Commit, string( text ) } );
+            outListAction.push_back( AndroidTextAction{ AndroidTextActionType::Commit, string( text ) } );
     }
 
-    void AndroidInputConnectionState::deleteSurroundingText( const uint32 beforeLength, const uint32 afterLength, vector<AndroidTextAction>& outActions )
+    void AndroidInputConnectionState::deleteSurroundingText( const uint32 beforeLength, const uint32 afterLength, vector<AndroidTextAction>& outListAction )
     {
         for ( uint32 index = 0; index < MathUtil::min( beforeLength, kMaxDeleteKeys ); ++index )
         {
-            outActions.push_back( AndroidTextAction{ AndroidTextActionType::BackspaceKey, string{} } );
+            outListAction.push_back( AndroidTextAction{ AndroidTextActionType::BackspaceKey, string{} } );
         }
         for ( uint32 index = 0; index < MathUtil::min( afterLength, kMaxDeleteKeys ); ++index )
         {
-            outActions.push_back( AndroidTextAction{ AndroidTextActionType::DeleteKey, string{} } );
+            outListAction.push_back( AndroidTextAction{ AndroidTextActionType::DeleteKey, string{} } );
         }
     }
 
-    void AndroidInputConnectionState::cancelComposition( vector<AndroidTextAction>& outActions )
+    void AndroidInputConnectionState::cancelComposition( vector<AndroidTextAction>& outListAction )
     {
         if ( _composingText.empty() )
             return;
-        outActions.push_back( AndroidTextAction{ AndroidTextActionType::Composition, string{} } );
+        outListAction.push_back( AndroidTextAction{ AndroidTextActionType::Composition, string{} } );
         _composingText.clear();
     }
 } // namespace sw

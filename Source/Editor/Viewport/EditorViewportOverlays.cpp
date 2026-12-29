@@ -61,20 +61,20 @@ namespace sw::editor
                 float32     _value;
                 const utf8* _pLabel;
             };
-            static constexpr SnapChoice kGridSnaps[] = {
+            static constexpr SnapChoice kArrGridSnap[] = {
                 { 0.1f,  "0.1"},
                 { 0.5f,  "0.5"},
                 { 1.0f,  "1.0"},
                 { 5.0f,  "5.0"},
                 {10.0f, "10.0"}
             };
-            static constexpr SnapChoice kRotationSnaps[] = {
+            static constexpr SnapChoice kArrRotationSnap[] = {
                 { 5.0f,  "5\xc2\xb0"},
                 {15.0f, "15\xc2\xb0"},
                 {45.0f, "45\xc2\xb0"},
                 {90.0f, "90\xc2\xb0"}
             }; // 5° …(UTF-8 도 기호)
-            static constexpr SnapChoice kScaleSnaps[] = {
+            static constexpr SnapChoice kArrScaleSnap[] = {
                 { 0.1f,  "0.1"},
                 {0.25f, "0.25"},
                 { 0.5f,  "0.5"},
@@ -89,14 +89,14 @@ namespace sw::editor
              */
             template <size_t kChoiceCount>
             static void drawSnapToggleCombo( const utf8* pToggleID, const utf8* pIcon, EditorWidgetID comboID, bool& bEnabled, float32& value,
-                                             const SnapChoice ( &choices )[kChoiceCount], int32 fallbackIndex, bool bVertical, const utf8* pToggleTooltip,
+                                             const SnapChoice ( &arrChoice )[kChoiceCount], int32 fallbackIndex, bool bVertical, const utf8* pToggleTooltip,
                                              const utf8* pValueTooltip, const utf8* pToggleMark )
             {
                 constexpr int32 valueCount = static_cast<int32>( kChoiceCount );
-                const utf8*     labels[kChoiceCount]{};
+                const utf8*     arrLabel[kChoiceCount]{};
                 for ( size_t index = 0; index < kChoiceCount; ++index )
                 {
-                    labels[index] = choices[index]._pLabel;
+                    arrLabel[index] = arrChoice[index]._pLabel;
                 }
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
                     bEnabled = ( bEnabled == false );
@@ -107,24 +107,24 @@ namespace sw::editor
                 float32 labelWidth = 0.0f;
                 for ( int32 index = 0; index < valueCount; ++index )
                 {
-                    labelWidth = MathUtil::max( labelWidth, ImGui::CalcTextSize( labels[index] ).x );
+                    labelWidth = MathUtil::max( labelWidth, ImGui::CalcTextSize( arrLabel[index] ).x );
                 }
                 EditorWidth::measured( labelWidth + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f ).applyToNextItem();
 
                 int32 currentIndex = fallbackIndex;
                 for ( int32 index = 0; index < valueCount; ++index )
                 {
-                    if ( MathUtil::isNearlyEqual( value, choices[index]._value, MathUtil::kCoarseEpsilon ) )
+                    if ( MathUtil::isNearlyEqual( value, arrChoice[index]._value, MathUtil::kCoarseEpsilon ) )
                     {
                         currentIndex = index;
                         break;
                     }
                 }
 
-                if ( EditorWidgets::combo( comboID, &currentIndex, labels, valueCount ) )
+                if ( EditorWidgets::combo( comboID, &currentIndex, arrLabel, valueCount ) )
                 {
                     if ( 0 <= currentIndex && currentIndex < valueCount )
-                        value = choices[currentIndex]._value;
+                        value = arrChoice[currentIndex]._value;
                 }
                 EditorWidgets::drawTooltip( pValueTooltip );
             }
@@ -139,7 +139,7 @@ namespace sw::editor
             {
                 {
                     // 씬 뷰의 보기 모드다(`FrameRenderer::setSceneViewMode`) — 게임 뷰는 늘 주 출력 모드(Lit)로 그린다(언리얼 뷰포트마다의 View Mode).
-                    // 값이 아니라 렌더러 상태가 원본이므로 프레임마다 모은 값(`EditorViewportOverlayViewState::_sceneViewMode`)을 표시하고, 고르면 요청 칸에 적는다. 항목 목록은 보기 모드 표(kRenderViewModeInfos)를 돈다.
+                    // 값이 아니라 렌더러 상태가 원본이므로 프레임마다 모은 값(`EditorViewportOverlayViewState::_sceneViewMode`)을 표시하고, 고르면 요청 칸에 적는다. 항목 목록은 보기 모드 표(kArrRenderViewModeInfo)를 돈다.
                     // 렌더러가 없는 호스트(테스트 하네스)에서는 값이 비어 콤보를 막는다.
                     const bool           bHasRenderer = state._sceneViewMode.has_value();
                     const RenderViewMode currentMode  = bHasRenderer ? *state._sceneViewMode : RenderViewMode::Lit;
@@ -239,10 +239,10 @@ namespace sw::editor
                     ImGui::Separator();
                     for ( uint32 slot = 0; slot < EditorViewportOverlayViewState::kBookmarkSlotCount; ++slot )
                     {
-                        const EditorViewportOverlayViewState::BookmarkRow& bookmark = state._bookmarks[slot];
-                        fixed_string<constant::buffer::kMax64>             labels;
-                        formatstring( labels, "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
-                        if ( EditorWidgets::drawSelectable( { labels.c_str() } ) && bookmark._bValid )
+                        const EditorViewportOverlayViewState::BookmarkRow& bookmark = state._arrBookmark[slot];
+                        fixed_string<constant::buffer::kMax64>             arrLabel;
+                        formatstring( arrLabel, "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
+                        if ( EditorWidgets::drawSelectable( { arrLabel.c_str() } ) && bookmark._bValid )
                             overlayBars._requestedBookmarkSlot = slot;
                         if ( ImGui::IsItemHovered() && bookmark._bValid )
                         {
@@ -279,18 +279,18 @@ namespace sw::editor
                         overlayBars._requestedGizmoTool = *changed;
 
                     nextItem( bVertical );
-                    drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kGridSnaps, 2, bVertical,
+                    drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kArrGridSnap, 2, bVertical,
                                          SW_LOCKEY( "EdCommon", "GridSnap" ),
                                          SW_LOCKEY( "EdCommon", "GridSnapSize" ), "viewport.gridSnap" );
 
                     nextItem( bVertical );
-                    drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kRotationSnaps, 1, bVertical,
+                    drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kArrRotationSnap, 1, bVertical,
                                          SW_LOCKEY( "EdCommon", "RotationSnap" ),
                                          SW_LOCKEY( "EdCommon", "RotationSnapSize" ), "viewport.rotationSnap" );
 
                     // 크기 스냅 — 설정 · 기즈모는 이미 값을 읽는데 켤 단추가 없었다(언리얼 뷰포트 툴바 · Godot 스냅 설정은 이동 · 회전 · 크기 셋을 나란히 둔다).
                     nextItem( bVertical );
-                    drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kScaleSnaps, 0, bVertical,
+                    drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kArrScaleSnap, 0, bVertical,
                                          SW_LOCKEY( "EdCommon", "ScaleSnap" ),
                                          SW_LOCKEY( "EdCommon", "ScaleSnapSize" ), "viewport.scaleSnap" );
                 }
@@ -299,33 +299,33 @@ namespace sw::editor
     } // namespace
 
     EditorViewportOverlays::EditorViewportOverlays()
-        : _barStates{}
-        , _barInstances{}
-        , _placedList{}
+        : _listBarState{}
+        , _listBarInstance{}
+        , _listPlaced{}
     {
     }
 
     EditorOverlayBarInstance& EditorViewportOverlays::getBarInstance( string_view barID )
     {
-        EditorOverlayBarInstance* pFound = VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _barInstances, barID );
+        EditorOverlayBarInstance* pFound = VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _listBarInstance, barID );
         if ( pFound != nullptr )
             return *pFound;
         EditorOverlayBarInstance instance{};
         instance._id = string{ barID };
-        _barInstances.push_back( instance );
-        return _barInstances.back();
+        _listBarInstance.push_back( instance );
+        return _listBarInstance.back();
     }
 
     const EditorOverlayBarInstance* EditorViewportOverlays::findBarInstance( string_view barID ) const
     {
-        return VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _barInstances, barID );
+        return VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _listBarInstance, barID );
     }
 
     void EditorViewportOverlays::drawBarMenuItems()
     {
-        for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kBars )
+        for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
         {
-            const EditorOverlayBarState* pState = VectorUtil::findBy<&EditorOverlayBarState::_id>( _barStates, string_view{ desc._pID } );
+            const EditorOverlayBarState* pState = VectorUtil::findBy<&EditorOverlayBarState::_id>( _listBarState, string_view{ desc._pID } );
             if ( pState != nullptr && EditorWidgets::drawMenuItem( { desc._pTitle, pState->_bVisible } ) )
                 EditorViewportOverlaysViewModel::setBarVisible( desc._pID, pState->_bVisible == false );
         }
@@ -336,7 +336,7 @@ namespace sw::editor
 
     void EditorViewportOverlays::drawOverlaysMenu()
     {
-        EditorViewportOverlaysViewModel::gather( _barStates ); // 툴바는 바를 그리기 전에 그린다 — 메뉴의 보임 표시가 이번 프레임 값이다
+        EditorViewportOverlaysViewModel::gather( _listBarState ); // 툴바는 바를 그리기 전에 그린다 — 메뉴의 보임 표시가 이번 프레임 값이다
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
             EditorInputGUI::openPopup( "##ViewportOverlaysMenu" );
         EditorAutomationTags::record( "sceneView.overlays" );
@@ -347,11 +347,11 @@ namespace sw::editor
 
     void EditorViewportOverlays::draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState )
     {
-        EditorViewportOverlaysViewModel::gather( _barStates );
+        EditorViewportOverlaysViewModel::gather( _listBarState );
         if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
             return;
-        _placedList.clear();
-        for ( const EditorOverlayBarState& state : _barStates )
+        _listPlaced.clear();
+        for ( const EditorOverlayBarState& state : _listBarState )
         {
             if ( state._bVisible )
                 drawBar( state, canvasMin, canvasSize, overlayBars, toolbarState );
@@ -364,10 +364,10 @@ namespace sw::editor
         const float32      spacing = kBarSpacing.toScreen();
         float2             moved   = position;
         // 바 수만큼만 되풀이한다 — 한 번 밀 때마다 겹친 바 하나를 넘는다.
-        for ( size_t pass = 0; pass <= _placedList.size(); ++pass )
+        for ( size_t pass = 0; pass <= _listPlaced.size(); ++pass )
         {
             bool bOverlapped = false;
-            for ( const PlacedBar& placed : _placedList )
+            for ( const PlacedBar& placed : _listPlaced )
             {
                 const bool bOverlap = moved._x < placed._position._x + placed._size._x && placed._position._x < moved._x + size._x &&
                                       moved._y < placed._position._y + placed._size._y && placed._position._y < moved._y + size._y;
@@ -424,7 +424,7 @@ namespace sw::editor
         if ( instance._bDragging )
             position = instance._dragPosition;
         instance._lastPosition = position;
-        _placedList.push_back( PlacedBar{ state._dock, position, instance._lastSize } );
+        _listPlaced.push_back( PlacedBar{ state._dock, position, instance._lastSize } );
 
         const bool bVertical = EditorViewportOverlayLayout::isVertical( state );
         ImGui::SetCursorScreenPos( ImVec2{ canvasMin._x + position._x, canvasMin._y + position._y } );
@@ -537,7 +537,7 @@ namespace sw::editor
     float2 EditorViewportOverlays::computeTopRightInset() const
     {
         float2 inset{};
-        for ( const EditorOverlayBarState& state : _barStates ) // 지난 프레임에 모은 배치(위치도 지난 프레임 값이다)
+        for ( const EditorOverlayBarState& state : _listBarState ) // 지난 프레임에 모은 배치(위치도 지난 프레임 값이다)
         {
             const EditorOverlayBarInstance* pInstance = findBarInstance( state._id );
             if ( state._bVisible == false || pInstance == nullptr )

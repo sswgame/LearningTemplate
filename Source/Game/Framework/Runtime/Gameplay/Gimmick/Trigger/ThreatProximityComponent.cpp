@@ -38,7 +38,7 @@ namespace sw
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( manager, _threatTags, pScene->getWorldPosition(), getOwner().getObjectID(), false, _taggedList );
+        const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( manager, _threatTags, pScene->getWorldPosition(), getOwner().getObjectID(), false, _listTagged );
         _strength                       = nearest.has_value() ? computeStrength( *nearest, _range ) : 0.0f;
         LightComponent* const pLight    = getOwner().getComponent<LightComponent>();
         if ( pLight != nullptr )

@@ -133,7 +133,7 @@ namespace sw
         PROPERTY( Name = "grind" )
         bool _bCanGrind{ true };
         PROPERTY( Name = "surfaces" )
-        vector<SurfaceGripDef> _surfaceGrips{};
+        vector<SurfaceGripDef> _listSurfaceGrip{};
 
         /** @brief 재질 @p surface 의 마찰 배율입니다. 적지 않은 재질은 1 입니다. */
         float32 computeSurfaceFriction( const hashed_string& surface ) const;
@@ -210,21 +210,21 @@ namespace sw
         PROPERTY( DisplayName = "Long Jump Boost", Min = 0.0 )
         float32 _longJumpBoost{ 1.25f }; ///< 슬라이드 중 점프는 수평 속도에 이 배율
         PROPERTY( DisplayName = "Slip Surfaces", Tooltip = "Surfaces that start a slide by themselves on a slope (Journey sand); friction scales the slide friction" )
-        vector<SurfaceGripDef> _slipSurfaces{};
+        vector<SurfaceGripDef> _listSlipSurface{};
         PROPERTY( DisplayName = "Slip Slope", Min = 0.0, Max = 1.57, Units = rad )
-        float32 _slipSlopeAngle{ 0.2f }; ///< 이보다 가파른 `_slipSurfaces` 비탈에서 단추 없이 미끄러진다(rad). `_bParkour` 와 상관없다
+        float32 _slipSlopeAngle{ 0.2f }; ///< 이보다 가파른 `_listSlipSurface` 비탈에서 단추 없이 미끄러진다(rad). `_bParkour` 와 상관없다
 
         PROPERTY( DisplayName = "Ride Gear" )
         RideGearDef _rideGear{};
         PROPERTY( DisplayName = "More Ride Gear" )
-        vector<RideGearDef> _rideGears{}; ///< 장비 버튼이 `_rideGear` 다음에 차례로 고르는 것(스노우보드 · 인라인 · 아이스 스케이트)
+        vector<RideGearDef> _listRideGear{}; ///< 장비 버튼이 `_rideGear` 다음에 차례로 고르는 것(스노우보드 · 인라인 · 아이스 스케이트)
         PROPERTY( DisplayName = "Recovery Time", Min = 0.0, Units = "s" )
         float32 _fallenTime{ 1.2f };
         PROPERTY( DisplayName = "Release Cooldown", Min = 0.0, Units = s )
         Duration _releaseCooldown{ Duration::fromSeconds( 0.3 ) }; ///< 벽 · 난간 · 로프를 놓은 뒤 다시 잡지 않는 시간
 
         /** @brief 고를 수 있는 장비 수입니다(`_rideGear` 포함). */
-        int32 getRideGearCount() const { return 1 + static_cast<int32>( _rideGears.size() ); }
+        int32 getRideGearCount() const { return 1 + static_cast<int32>( _listRideGear.size() ); }
         /** @brief @p index 번째 장비입니다(0 = `_rideGear`). 범위 밖이면 `_rideGear` 입니다. */
         const RideGearDef& getRideGear( int32 index ) const;
 

@@ -59,11 +59,11 @@ def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """같은 키가 두 번이면 멈춘다 — 표준 json 은 뒤 값을 조용히 남기지만 엔진의 JSON 읽기(JSONDocument)는 거절해, 린트는 통과하고 엔진 테스트만 지던 표가 생겼다."""
     data = dict(pairs)
     if len(data) != len(pairs):   # 객체마다 한 번 묻고, 겹친 객체에서만 키를 하나씩 본다(이름 이력 표의 1 만 2 천 줄을 커밋 훅마다 읽는다)
-        seen_set: set[str] = set()
+        set_seen: set[str] = set()
         for key, _ in pairs:
-            if key in seen_set:
+            if key in set_seen:
                 raise DuplicateKeyError(f"같은 키가 두 번 나온다: {key!r}")
-            seen_set.add(key)
+            set_seen.add(key)
     return data
 
 
@@ -112,9 +112,9 @@ def require_table_head(path: Path | str, data: object) -> None:
     comment = data.get("_comment")
     if not isinstance(comment, str) or not comment.strip():
         raise ConfigError(path, "머리 칸 `_comment` 가 없거나 비었다 — 무엇을 담고 누가 읽는지 적는다")
-    bad_list = [key for key in data if TABLE_KEY_SHAPE.fullmatch(key) is None]
-    if bad_list:
-        raise ConfigError(path, f"칸 키 {', '.join(bad_list)} 는 `_` 접두 camelCase 가 아니다")
+    list_bad = [key for key in data if TABLE_KEY_SHAPE.fullmatch(key) is None]
+    if list_bad:
+        raise ConfigError(path, f"칸 키 {', '.join(list_bad)} 는 `_` 접두 camelCase 가 아니다")
 
 
 def require_table(path: Path) -> dict[str, Any]:
@@ -187,16 +187,16 @@ def wrap_long_line(line: str) -> str:
             break
     if tag_end < 0 or first_space >= tag_end:
         return line
-    ends, in_quotes = [], False
+    list_end, in_quotes = [], False
     for index in range(first_space, tag_end):
         if line[index] == '"':
             in_quotes = not in_quotes
             if not in_quotes:
-                ends.append(index + 1)
-    if len(ends) < 2:
+                list_end.append(index + 1)
+    if len(list_end) < 2:
         return line
     padding = line[:indent_length] + " " * (first_space + 1 - indent_length)
-    line_list = [line[:ends[0]]]
-    for start, end in zip(ends, ends[1:]):
-        line_list.append(padding + line[start:end].lstrip(" "))
-    return "\n".join(line_list) + line[ends[-1]:]
+    list_line = [line[:list_end[0]]]
+    for start, end in zip(list_end, list_end[1:]):
+        list_line.append(padding + line[start:end].lstrip(" "))
+    return "\n".join(list_line) + line[list_end[-1]:]

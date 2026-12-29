@@ -46,7 +46,7 @@ namespace sw
         PROPERTY( Category = "Radio", DisplayName = "Dial Button", Tooltip = "Pawn button that turns the dial (empty: turned by code only)" )
         hashed_string _dialButton{};
         PROPERTY( Category = "Radio", DisplayName = "Stations", Tooltip = "Looping sound events in dial order" )
-        vector<hashed_string> _stations{};
+        vector<hashed_string> _listStation{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _station{ 0 };
     };

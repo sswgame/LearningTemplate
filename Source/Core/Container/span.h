@@ -109,8 +109,8 @@ namespace sw
 
         /** @brief C 배열 전체를 가리킵니다. */
         template <size_t N>
-        constexpr span( element_type ( &elements )[N] ) noexcept // NOLINT(misc-explicit-constructor): std::span 처럼 배열을 그대로 받는다
-            : _pData{ elements }
+        constexpr span( element_type ( &arrElement )[N] ) noexcept // NOLINT(misc-explicit-constructor): std::span 처럼 배열을 그대로 받는다
+            : _pData{ arrElement }
             , _size{ N }
         {
         }

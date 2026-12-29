@@ -59,7 +59,7 @@ SW_TEST_CASE( TemporalJitterSequenceTest, SamplesStayInsidePixelWithNearZeroMean
 SW_TEST_CASE( TemporalJitterSequenceTest, VelocityExcludesJitter )
 {
     const float4x4 viewProj = TemporalJitterSequenceTestUtil::makeViewProjection();
-    const float3   points[]{
+    const float3   arrPoint[]{
         float3{ 0.0f,   0.5f,  0.0f},
         float3{ 1.5f, -0.25f,  3.0f},
         float3{-2.0f,   1.0f, 20.0f},
@@ -69,7 +69,7 @@ SW_TEST_CASE( TemporalJitterSequenceTest, VelocityExcludesJitter )
         const float2   ndcOffset = TemporalJitterSequence::computeNdcOffset( sampleIndex, 1280u, 720u );
         const float4x4 raster    = TemporalJitterSequence::applyToViewProjection( viewProj, ndcOffset );
         SW_EXPECT_TRUE( ndcOffset._x != 0.0f || ndcOffset._y != 0.0f );
-        for ( const float3& point : points )
+        for ( const float3& point : arrPoint )
         {
             const float2 still    = TemporalJitterSequenceTestUtil::projectToNdc( point, viewProj );
             const float2 jittered = TemporalJitterSequenceTestUtil::projectToNdc( point, raster );

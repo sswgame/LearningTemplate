@@ -40,10 +40,10 @@ namespace sw
         static constexpr uint32 kMaxSlotBytes = 4096u;
 
         /**
-         * @brief @p sizeBytes 를 담는 가장 작은 등급의 칸을 줍니다. 빈 칸이 없으면 새 페이지를 연다(@p bOutNewPage 가 켜지고 부르는 쪽이 그 번호의 RHI 버퍼를 만든다).
+         * @brief @p sizeBytes 를 담는 가장 작은 등급의 칸을 줍니다. 빈 칸이 없으면 새 페이지를 연다(@p outbNewPage 가 켜지고 부르는 쪽이 그 번호의 RHI 버퍼를 만든다).
          * @return 등급보다 크거나 0 이면 무효 칸입니다.
          */
-        [[nodiscard]] ConstantBufferSlot allocate( uint32 sizeBytes, bool& bOutNewPage );
+        [[nodiscard]] ConstantBufferSlot allocate( uint32 sizeBytes, bool& outbNewPage );
         /**
          * @brief 칸을 돌려줍니다. 그 페이지의 칸이 모두 비면 페이지를 닫고 true 입니다(부르는 쪽이 그 번호의 RHI 버퍼를 놓는다 — 번호는 다음 새 페이지가 다시 쓴다).
          * @details 이미 빈 칸 · 등급 경계에 맞지 않는 오프셋은 단언하고 false 다. 받아 주면 빈 칸 목록에 같은 오프셋이 둘 올라 두 할당이 한 칸을 나눠 쓴다.
@@ -63,15 +63,15 @@ namespace sw
         /** @brief 페이지 하나입니다. 닫힌 페이지는 `_slotBytes` 0 이다. */
         struct Page
         {
-            IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;                                     ///< 빈 칸 번호(오프셋 / 등급). 낮은 번호가 먼저 나간다
-            uint64                               _usedMasks[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
+            IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;                                       ///< 빈 칸 번호(오프셋 / 등급). 낮은 번호가 먼저 나간다
+            uint64                               _arrUsedMask[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
             uint32                               _slotBytes{ 0 };
             uint32                               _usedCount{ 0 };
 
-            bool isUsed( const uint32 slotIndex ) const { return ( _usedMasks[slotIndex / kBitsPerMask] & ( uint64{ 1 } << ( slotIndex % kBitsPerMask ) ) ) != 0; }
+            bool isUsed( const uint32 slotIndex ) const { return ( _arrUsedMask[slotIndex / kBitsPerMask] & ( uint64{ 1 } << ( slotIndex % kBitsPerMask ) ) ) != 0; }
             void markUsed( const uint32 slotIndex, const bool bUsed )
             {
-                uint64&      word = _usedMasks[slotIndex / kBitsPerMask];
+                uint64&      word = _arrUsedMask[slotIndex / kBitsPerMask];
                 const uint64 bit  = uint64{ 1 } << ( slotIndex % kBitsPerMask );
                 word              = bUsed ? ( word | bit ) : ( word & ~bit );
             }
@@ -82,8 +82,8 @@ namespace sw
         static_assert( ( kMinSlotBytes << ( kClassCount - 1 ) ) == kMaxSlotBytes, "kClassCount 가 최소 · 최대 등급과 다르다" );
 
     private:
-        vector<Page> _pages;
+        vector<Page> _listPage;
         /// 등급마다 "빈 칸이 있는 그 등급 페이지는 모두 이 번호 이상이다" 의 하한. 같은 등급 페이지를 매번 처음부터 훑지 않게 한다.
-        uint32 _freeHints[kClassCount]{};
+        uint32 _arrFreeHint[kClassCount]{};
     };
 } // namespace sw

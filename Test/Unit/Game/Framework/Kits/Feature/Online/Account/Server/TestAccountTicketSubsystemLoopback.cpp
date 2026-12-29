@@ -68,7 +68,7 @@ namespace
             if ( context._method == AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>() )
             {
                 AccountTicketReply reply;
-                reply._ticket._tokens[0] = kTicketMarker;
+                reply._ticket._arrToken[0] = kTicketMarker;
                 reply._ticket._expiresAt   = kNow + Duration::fromMilliseconds( 60000 );
                 reply._result              = _ticketResult;
                 (void)host.respondReply<AccountProtocol::MessageTypes>( context._token, reply );
@@ -168,7 +168,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, TicketArrivesFromLoopbackServe
     SW_EXPECT_EQUAL( 1, fixture._service._loginCount );
     SW_EXPECT_EQUAL( 1, fixture._service._ticketCount );
     SW_EXPECT_EQUAL( NetGameTicket::kTokenSize, fixture._credentials._tokenSize );
-    SW_EXPECT_EQUAL( kTicketMarker, fixture._credentials._tokens[0] );
+    SW_EXPECT_EQUAL( kTicketMarker, fixture._credentials._arrToken[0] );
 }
 
 /**

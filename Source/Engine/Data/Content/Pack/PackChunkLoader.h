@@ -70,13 +70,13 @@ namespace sw
         PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, ClockReference clock );
 
         /**
-         * @brief 씬 @p sceneID 가 쓰는 미룬 청크를 준비합니다(게임 스레드). 받은 팩 가운데 이번에 마운트할 것을 @p outToMountList 에 담는다 — 부르는 쪽이 `mountPacks` 로 마운트한다.
+         * @brief 씬 @p sceneID 가 쓰는 미룬 청크를 준비합니다(게임 스레드). 받은 팩 가운데 이번에 마운트할 것을 @p outListToMount 에 담는다 — 부르는 쪽이 `mountPacks` 로 마운트한다.
          * @details 팩 폴더에 없고 받기도 없으면(데스크톱 패키지에 그 청크가 빠졌다) `Failed` 다. 받기가 시한을 넘거나 지면 그 요청은 `Failed` 이고,
          *          다음 요청은 다시 걸 간격이 지날 때까지 `Pending` 이다. 받기를 `kMaxFetchCount` 번 다 지면 `Failed` 다.
          */
-        [[nodiscard]] AsyncLoadState prepareScene( string_view sceneID, vector<string>& outToMountList );
+        [[nodiscard]] AsyncLoadState prepareScene( string_view sceneID, vector<string>& outListToMount );
         /** @brief `prepareScene` 이 넘긴 팩을 마운트합니다(작업 스레드). 마운트하지 못한 팩은 오류를 남기고 실패로 적는다(그 씬의 다음 준비가 `Failed`). */
-        void mountPacks( const vector<string>& packFileNames );
+        void mountPacks( const vector<string>& listPackFileName );
 
     private:
         ENUM()
@@ -101,7 +101,7 @@ namespace sw
         struct SharedState
         {
             mutex                                      _mutex;
-            unordered_map<string, PackEntry> _entryMap SW_GUARDED_BY( _mutex ); ///< 팩 파일 이름 → 상태
+            unordered_map<string, PackEntry> _mapEntry SW_GUARDED_BY( _mutex ); ///< 팩 파일 이름 → 상태
         };
 
         PackManager&                 _packs;

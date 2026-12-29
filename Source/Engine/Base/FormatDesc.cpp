@@ -82,10 +82,10 @@ namespace sw
 
     fixed_string<constant::buffer::kMax16> FormatDesc::makeTagText() const
     {
-        const utf8                             letters[] = { static_cast<utf8>( _tag & 0xFFu ), static_cast<utf8>( ( _tag >> 8 ) & 0xFFu ), static_cast<utf8>( ( _tag >> 16 ) & 0xFFu ),
-                                                             static_cast<utf8>( ( _tag >> 24 ) & 0xFFu ) };
+        const utf8                             arrLetter[] = { static_cast<utf8>( _tag & 0xFFu ), static_cast<utf8>( ( _tag >> 8 ) & 0xFFu ), static_cast<utf8>( ( _tag >> 16 ) & 0xFFu ),
+                                                               static_cast<utf8>( ( _tag >> 24 ) & 0xFFu ) };
         fixed_string<constant::buffer::kMax16> text;
-        text = string_view{ letters, sizeof( letters ) };
+        text = string_view{ arrLetter, sizeof( arrLetter ) };
         return text;
     }
 } // namespace sw

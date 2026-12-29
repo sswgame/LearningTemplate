@@ -50,7 +50,7 @@ namespace
             ask._id         = 2;
             ask._type       = DialogueAssetNodeType::Choice;
             ask._text       = "Where?";
-            ask._choices = { "Leave", "Stay" };
+            ask._listChoice = { "Leave", "Stay" };
             DialogueAssetNode end{};
             end._id   = 3;
             end._type = DialogueAssetNodeType::End;
@@ -58,10 +58,10 @@ namespace
             stay._id        = kStayNode;
             stay._type      = DialogueAssetNodeType::Dialogue;
             stay._text      = "Then stay";
-            graph._nodes = { start, ask, end, stay };
-            graph._links.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( 2 ) } );
-            graph._links.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodeChoicePin( 2, 0 ), DialogueGraphAsset::encodeInputPin( 3 ) } );
-            graph._links.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 2, 1 ), DialogueGraphAsset::encodeInputPin( kStayNode ) } );
+            graph._listNode = { start, ask, end, stay };
+            graph._listLink.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( 2 ) } );
+            graph._listLink.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodeChoicePin( 2, 0 ), DialogueGraphAsset::encodeInputPin( 3 ) } );
+            graph._listLink.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 2, 1 ), DialogueGraphAsset::encodeInputPin( kStayNode ) } );
             return graph;
         }
 
@@ -99,12 +99,12 @@ namespace
             live.update();
             control.setRecording( false );
             const optional<int32> track = control.getHistory().findTrack( ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ) );
-            vector<ControlIntent> ticks;
-            if ( track.has_value() == false || control.getHistory().copyTrack( *track, ticks ) == false )
+            vector<ControlIntent> listTick;
+            if ( track.has_value() == false || control.getHistory().copyTrack( *track, listTick ) == false )
                 return false;
-            for ( const ControlIntent& tick : ticks )
+            for ( const ControlIntent& tick : listTick )
             {
-                ControlSystem::replayCommands( replay._manager, tick._commandBytes, 0 );
+                ControlSystem::replayCommands( replay._manager, tick._listCommandByte, 0 );
             }
             return true;
         }

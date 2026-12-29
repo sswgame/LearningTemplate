@@ -24,22 +24,22 @@ using namespace sw;
 /** @brief [PropertyNameSourceTest] PhysicsMaterial 은 물리 재질 이름, CollisionProfile 은 배포 설정의 프로필(첫째 Default), CollisionChannel 은 채널(트레이스 채널 Camera 포함)을 내고, 강체의 프로필 칸은 그 출처를 런타임 메타로 든다 */
 SW_TEST_CASE( PropertyNameSourceTest, CollisionNamesComeFromPhysicsSettings )
 {
-    vector<hashed_string> names;
-    SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "CollisionProfile" ), names ) );
-    SW_REQUIRE_TRUE( names.empty() == false );
-    SW_EXPECT_TRUE( names.front() == hashed_string( "Default" ) );
-    SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "CollisionChannel" ), names ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, hashed_string( "Camera" ) ) );
+    vector<hashed_string> listName;
+    SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "CollisionProfile" ), listName ) );
+    SW_REQUIRE_TRUE( listName.empty() == false );
+    SW_EXPECT_TRUE( listName.front() == hashed_string( "Default" ) );
+    SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "CollisionChannel" ), listName ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "Camera" ) ) );
 
     const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findProperty( hashed_string( "_layer" ) ); // 칸은 기반(`RigidBodyBaseComponent`)의 것이다
     SW_REQUIRE_NOT_NULL( pLayer );
     SW_EXPECT_TRUE( pLayer->_metadata->_nameSource == hashed_string( "CollisionProfile" ) );
 
-    SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "PhysicsMaterial" ), names ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, hashed_string( "Stone" ) ) );
+    SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "PhysicsMaterial" ), listName ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "Stone" ) ) );
 
     SW_EXPECT_LOG( "Reflection.UnknownNameSource" );
-    SW_EXPECT_FALSE( PropertyNameSource::collectNames( hashed_string( "Nowhere" ), names ) );
+    SW_EXPECT_FALSE( PropertyNameSource::collectNames( hashed_string( "Nowhere" ), listName ) );
 }
 
 /** @brief [PropertyNameSourceTest] 리플렉션 검증이 셰이프의 재질 칸을 출처 표로 본다 — 표에 없는 이름은 이름을 지우는 고침이 붙은 오류 하나, 표의 이름 · 빈 이름은 문제가 없다 */

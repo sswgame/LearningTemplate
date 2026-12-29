@@ -48,7 +48,7 @@ class CtestItem:
 
 def parse_ctest_items(json_text: str) -> list[CtestItem]:
     """`ctest --show-only=json-v1` 의 항목(이름 · 명령 · 작업 폴더 · 시한 · 출력 판정). 명령이 없는 항목(꺼 둔 것)은 뺀다."""
-    item_list: list[CtestItem] = []
+    list_item: list[CtestItem] = []
     for test in json.loads(json_text).get("tests", []):
         if not test.get("command"):
             continue
@@ -56,11 +56,11 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
         timeout = int(float(properties.get("TIMEOUT", CTEST_DEFAULT_TIMEOUT_SECONDS)))
         labels = properties.get("LABELS") or ()
         evaluated_by_output = bool(properties.get("PASS_REGULAR_EXPRESSION")) or properties.get("WILL_FAIL") is True
-        item_list.append(CtestItem(test["name"], tuple(expand_response_files(test["command"])), properties.get("WORKING_DIRECTORY", ""), timeout,
+        list_item.append(CtestItem(test["name"], tuple(expand_response_files(test["command"])), properties.get("WORKING_DIRECTORY", ""), timeout,
                                    tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output,
                                    int(properties.get("PROCESSORS", 1)), properties.get("RUN_SERIAL") is True,
                                    tuple(properties.get("RESOURCE_LOCK") or ()), tuple(properties.get("DEPENDS") or ())))
-    return item_list
+    return list_item
 
 
 def read_ctest_items(build_dir: Path, label_regex: str = "") -> list[CtestItem]:
@@ -74,9 +74,9 @@ def read_ctest_items(build_dir: Path, label_regex: str = "") -> list[CtestItem]:
     return parse_ctest_items(shown.stdout)
 
 
-def list_evaluated_items(item_list: Iterable[CtestItem]) -> list[CtestItem]:
+def list_evaluated_items(list_item: Iterable[CtestItem]) -> list[CtestItem]:
     """측정만 하는 항목을 뺀 것. 측정 항목으로 돈 부하 시나리오를 통과로 적으면 gpu-release 가 검증 층을 켠 체인에서 그 단계를 뺀다."""
-    return [item for item in item_list if not MEASURE_LABELS & set(item.labels)]
+    return [item for item in list_item if not MEASURE_LABELS & set(item.labels)]
 
 
 def read_pair_scenarios(item: CtestItem) -> list[str]:

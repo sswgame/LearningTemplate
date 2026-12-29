@@ -1,12 +1,12 @@
 <Prefab formatVersion="0" name="SkeletonAI">
 	<GameObject _schemaVersion="0" _name="SkeletonAI" _bActive="true">
-		<_components>
+		<_listComponent>
 			<ShooterEnemyAIControllerComponent _localID="13296995713133085045" _componentName="ShooterEnemyAIControllerComponent"
 			                                   _bActive="true"
 			                                   _possessAtStart="0"
 			                                   _turnRate="6"
 			                                   _arriveDistance="0.3"
 			                                   _behaviorTree="guid:ec7c607cd5ed921cb6aaddd150907da5" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

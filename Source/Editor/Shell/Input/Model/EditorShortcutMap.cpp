@@ -29,11 +29,11 @@ namespace sw::editor
         : _map{}
         , _focusedPanelLayer{}
         , _focusedPanelID{}
-        , _actionNames{}
+        , _arrActionName{}
     {
         for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
         {
-            _actionNames[index] = hashed_string( editorinput::kActionNames[index] );
+            _arrActionName[index] = hashed_string( editorinput::kArrActionName[index] );
         }
     }
 
@@ -116,24 +116,24 @@ namespace sw::editor
         _map.update( deltaSeconds );
     }
 
-    void EditorShortcutMap::collectTriggeredCommands( const vector<EditorCommandDesc>& commands, vector<string>& outCommandIDs ) const
+    void EditorShortcutMap::collectTriggeredCommands( const vector<EditorCommandDesc>& listCommand, vector<string>& outListCommandID ) const
     {
-        outCommandIDs.clear();
+        outListCommandID.clear();
         // 발화한 액션은 한 프레임에 거의 없다. 맵이 가진 이름(이미 intern 됨)으로 먼저 거르고 명령 글은 발화한 액션과만 견준다 — 명령마다 프레임마다 intern 하지 않는다.
-        vector<hashed_string> triggeredList;
+        vector<hashed_string> listTriggered;
         for ( const hashed_string& action : _map.getActionNames() )
         {
             if ( _map.wasActionTriggered( action ) )
-                triggeredList.push_back( action );
+                listTriggered.push_back( action );
         }
-        if ( triggeredList.empty() )
+        if ( listTriggered.empty() )
             return;
-        vector<string> otherCommands;
-        for ( const EditorCommandDesc& desc : commands )
+        vector<string> listOtherCommand;
+        for ( const EditorCommandDesc& desc : listCommand )
         {
             if ( desc._inputAction.empty() )
                 continue;
-            const hashed_string* pAction = VectorUtil::findIf( triggeredList, [&desc]( const hashed_string& action )
+            const hashed_string* pAction = VectorUtil::findIf( listTriggered, [&desc]( const hashed_string& action )
             { return hashed_string::isSameNameText( action.view(), string_view{ desc._inputAction } ); } );
             if ( pAction == nullptr )
                 continue;
@@ -142,47 +142,47 @@ namespace sw::editor
             {
                 bPanelLayer = bPanelLayer || _map.findBindingLayer( *pAction, bindIndex ) == _focusedPanelLayer;
             }
-            ( bPanelLayer ? outCommandIDs : otherCommands ).push_back( desc._id );
+            ( bPanelLayer ? outListCommandID : listOtherCommand ).push_back( desc._id );
         }
-        if ( outCommandIDs.empty() )
-            outCommandIDs.swap( otherCommands );
+        if ( outListCommandID.empty() )
+            outListCommandID.swap( listOtherCommand );
     }
 
-    void EditorShortcutMap::collectActionMismatches( const vector<hashed_string>& mapActions, const vector<EditorCommandDesc>& commands, vector<string>& outUnknownList,
-                                                     vector<string>& outMissingList )
+    void EditorShortcutMap::collectActionMismatches( const vector<hashed_string>& listMapAction, const vector<EditorCommandDesc>& listCommand, vector<string>& outListUnknown,
+                                                     vector<string>& outListMissing )
     {
-        outUnknownList.clear();
-        outMissingList.clear();
-        vector<string_view> codeActions;
-        for ( const utf8* pAction : editorinput::kActionNames )
+        outListUnknown.clear();
+        outListMissing.clear();
+        vector<string_view> listCodeAction;
+        for ( const utf8* pAction : editorinput::kArrActionName )
         {
-            codeActions.push_back( pAction );
+            listCodeAction.push_back( pAction );
         }
-        for ( const hashed_string& action : mapActions )
+        for ( const hashed_string& action : listMapAction )
         {
             const string_view name   = action.view();
-            const bool        bKnown = VectorUtil::contains( codeActions, name ) || ContainerUtil::containsIf( commands, [name]( const EditorCommandDesc& desc )
+            const bool        bKnown = VectorUtil::contains( listCodeAction, name ) || ContainerUtil::containsIf( listCommand, [name]( const EditorCommandDesc& desc )
             { return desc._inputAction == name; } );
             if ( bKnown == false )
-                outUnknownList.push_back( string{ name } );
+                outListUnknown.push_back( string{ name } );
         }
-        for ( const string_view codeAction : codeActions )
+        for ( const string_view codeAction : listCodeAction )
         {
-            const bool bInMap = ContainerUtil::containsIf( mapActions, [codeAction]( const hashed_string& action )
+            const bool bInMap = ContainerUtil::containsIf( listMapAction, [codeAction]( const hashed_string& action )
             { return action.view() == codeAction; } );
             if ( bInMap == false )
-                outMissingList.push_back( string{ codeAction } );
+                outListMissing.push_back( string{ codeAction } );
         }
     }
 
     bool EditorShortcutMap::wasActionTriggered( EditorInputAction action ) const
     {
-        return _map.wasActionTriggered( _actionNames[static_cast<uint32>( action )] );
+        return _map.wasActionTriggered( _arrActionName[static_cast<uint32>( action )] );
     }
 
     bool EditorShortcutMap::isActionDown( EditorInputAction action ) const
     {
-        return _map.isActionDown( _actionNames[static_cast<uint32>( action )] );
+        return _map.isActionDown( _arrActionName[static_cast<uint32>( action )] );
     }
 
     void EditorShortcutMap::setModeLayerEnabled( string_view layer, bool bEnabled )
@@ -203,7 +203,7 @@ namespace sw::editor
         {
             const ActionBinding* pBinding       = _map.getBinding( actionName, bindIndex );
             const bool           bKeyOrShortcut = pBinding != nullptr && ( pBinding->_type == BindingType::SingleSlot || pBinding->_type == BindingType::Shortcut );
-            if ( bKeyOrShortcut == false || pBinding->_slots[0]._deviceType != InputDeviceType::Keyboard )
+            if ( bKeyOrShortcut == false || pBinding->_arrSlot[0]._deviceType != InputDeviceType::Keyboard )
                 continue;
             if ( outLabel.empty() == false )
                 outLabel += " / ";
@@ -213,7 +213,7 @@ namespace sw::editor
                 outLabel += modifierText;
                 outLabel += "+";
             }
-            outLabel += EnumNameCache::getEnumName( static_cast<Key>( pBinding->_slots[0]._controlIndex ) );
+            outLabel += EnumNameCache::getEnumName( static_cast<Key>( pBinding->_arrSlot[0]._controlIndex ) );
         }
     }
 
@@ -222,7 +222,7 @@ namespace sw::editor
         for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( action ); ++bindIndex )
         {
             const ActionBinding* pBinding = _map.getBinding( action, bindIndex );
-            if ( pBinding != nullptr && pBinding->_slots[0]._deviceType == InputDeviceType::Keyboard )
+            if ( pBinding != nullptr && pBinding->_arrSlot[0]._deviceType == InputDeviceType::Keyboard )
             {
                 outBindIndex = bindIndex;
                 return true;
@@ -243,7 +243,7 @@ namespace sw::editor
         if ( _map.tryGetSameLayerInputConflict( actionName, bindIndex, outConflictAction ) )
         {
             // 겹치면 바꾸지 않는다 — 창이 바꾸기 · 취소를 묻는다.
-            (void)_map.rebindKeyShortcut( actionName, bindIndex, static_cast<Key>( before._slots[0]._controlIndex ), before._modifierMask ); // 방금 있던 조합이라 늘 된다
+            (void)_map.rebindKeyShortcut( actionName, bindIndex, static_cast<Key>( before._arrSlot[0]._controlIndex ), before._modifierMask ); // 방금 있던 조합이라 늘 된다
             return false;
         }
         saveUserBindings();

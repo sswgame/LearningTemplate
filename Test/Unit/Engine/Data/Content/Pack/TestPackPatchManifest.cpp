@@ -33,18 +33,18 @@ namespace
         /** @brief 서명 채널의 패치 팩(블록 해시 표 + 색인 요약)을 씁니다. */
         static optional<PackWriteResult> writeSignedPack( const AbsolutePath& packPath, INetSecurityProvider& provider )
         {
-            vector<pair<string, vector<uint8>>> entries;
-            entries.emplace_back( "game/data/test/a.xml", vector<uint8>( 3000, uint8{ 'a' } ) );
-            entries.emplace_back( "game/data/test/b.xml", vector<uint8>( 2 * PackTestUtil::kBlockSize + 9, uint8{ 'b' } ) );
-            VectorUtil::sort( entries, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
+            vector<pair<string, vector<uint8>>> listEntry;
+            listEntry.emplace_back( "game/data/test/a.xml", vector<uint8>( 3000, uint8{ 'a' } ) );
+            listEntry.emplace_back( "game/data/test/b.xml", vector<uint8>( 2 * PackTestUtil::kBlockSize + 9, uint8{ 'b' } ) );
+            VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
             { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
             PackWriterDesc desc   = PackTestUtil::makeDesc( "" );
             desc._pDigestProvider = &provider;
             PackStreamWriter writer;
             expected<void>   step = writer.open( packPath, desc );
-            for ( size_t index = 0; index < entries.size() && step.has_value(); ++index )
+            for ( size_t index = 0; index < listEntry.size() && step.has_value(); ++index )
             {
-                step = writer.append( entries[index].first, PackEntryStorage::Blocks, std::move( entries[index].second ) );
+                step = writer.append( listEntry[index].first, PackEntryStorage::Blocks, std::move( listEntry[index].second ) );
             }
             if ( step.has_value() == false )
                 return nullopt;
@@ -107,7 +107,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     const PackHeader unsignedHeader = Util::readHeader( packPath );
     PackDigest       unsignedDigest;
     test::FakeNetSecurityProvider::computeFakeDigest( fileBytes.data() + unsignedHeader._indexOffset, static_cast<int32>( fileBytes.size() - unsignedHeader._indexOffset ),
-                                                      unsignedDigest._byteArray );
+                                                      unsignedDigest._arrByte );
     const PackIndexTrust unsignedTrust{ provider, unsignedDigest };
     SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &unsignedTrust ) );
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
@@ -176,7 +176,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( enginePack, "engine", manifestBytes ) );
     PackFolderScan scan;
     scan._packsFolder = folder;
-    scan._domainFiles.push_back( enginePack );
+    scan._listDomainFile.push_back( enginePack );
     // 서명 채널은 서명 없는 청크 목록을 담은 폴더를 마운트하지 않는다.
     {
         const DiskContentFileSource diskSource;
@@ -304,7 +304,7 @@ SW_TEST_CASE( PackPatchTest, IndexTrustAlwaysHasAProvider )
     static_assert( std::is_constructible_v<PackIndexTrust, INetSecurityProvider*, PackDigest> == false, "the provider is taken by reference" );
     test::FakeNetSecurityProvider provider;
     PackDigest                    digest{};
-    digest._byteArray[0] = 3;
+    digest._arrByte[0] = 3;
     const PackIndexTrust trust{ provider, digest };
     SW_EXPECT_TRUE( &trust.getProvider() == &provider );
     SW_EXPECT_FALSE( trust.getIndexDigest() != digest );
@@ -359,7 +359,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     fileEntry._stringPoolOffset = 1; // 풀 맨 앞은 빈 마운트 도메인(NUL 하나)
     const PackBlockEntryOnDisk block{ payloadSize, Hash::compute<HashAlgorithm::CRC32>( pPayload, payloadSize ) };
     PackDigest                 blockDigest;
-    test::FakeNetSecurityProvider::computeFakeDigest( pPayload, static_cast<int32>( payloadSize ), blockDigest._byteArray );
+    test::FakeNetSecurityProvider::computeFakeDigest( pPayload, static_cast<int32>( payloadSize ), blockDigest._arrByte );
     string pool( 1, '\0' );
     pool.append( entryPath );
     pool.push_back( '\0' );
@@ -379,11 +379,11 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     header._stringPoolOffset = header._blockHashOffset + sizeof( PackDigest );
     header._stringPoolSize   = pool.size();
     header._totalDataSize    = header._indexOffset;
-    vector<uint8> indexBytes;
-    const auto    appendIndex = [&indexBytes]( const void* pData, size_t size )
+    vector<uint8> listIndexByte;
+    const auto    appendIndex = [&listIndexByte]( const void* pData, size_t size )
     {
         const uint8* pByte = static_cast<const uint8*>( pData );
-        indexBytes.insert( indexBytes.end(), pByte, pByte + size );
+        listIndexByte.insert( listIndexByte.end(), pByte, pByte + size );
     };
     appendIndex( &fileEntry, sizeof( fileEntry ) );
     appendIndex( &block, sizeof( block ) );
@@ -397,11 +397,11 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
         SW_TEST_SKIP( "the scratch volume cannot hold sparse files - a 2.5 GiB pack would be written for real" ); // 소멸하는 쓰기가 임시 파일을 지운다
     SW_REQUIRE_TRUE( file.appendZeros( payloadOffset ).has_value() );                                             // 성긴 파일의 구멍 — 디스크를 쓰지 않는다
     SW_REQUIRE_TRUE( file.append( pPayload, payloadSize ).has_value() );
-    SW_REQUIRE_TRUE( file.append( indexBytes.data(), indexBytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( file.append( listIndexByte.data(), listIndexByte.size() ).has_value() );
     SW_REQUIRE_TRUE( file.commit().has_value() );
 
     PackDigest indexDigest;
-    test::FakeNetSecurityProvider::computeFakeDigest( indexBytes.data(), static_cast<int32>( indexBytes.size() ), indexDigest._byteArray );
+    test::FakeNetSecurityProvider::computeFakeDigest( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), indexDigest._arrByte );
     const PackIndexTrust trust{ provider, indexDigest };
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
@@ -417,8 +417,8 @@ SW_TEST_CASE( PackPatchTest, DeltaFoldsPathCase )
 {
     PackDelta delta;
     SW_REQUIRE_TRUE( PackDelta::tryCompute( { { "game/Data/A.xml", 1 } }, { { "game/data/a.xml", 1 }, { "game/data/b.xml", 2 } }, delta ) );
-    SW_EXPECT_TRUE( delta._changedPaths == ( vector<string>{ "game/data/b.xml" } ) );
-    SW_EXPECT_TRUE( delta._removedPaths.empty() );
+    SW_EXPECT_TRUE( delta._listChangedPath == ( vector<string>{ "game/data/b.xml" } ) );
+    SW_EXPECT_TRUE( delta._listRemovedPath.empty() );
 
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( PackDelta::tryCompute( {}, { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
@@ -434,7 +434,7 @@ SW_TEST_CASE( PackPatchTest, FailedSignLeavesManifestUnchanged )
     manifest._toBuild      = "2";
     manifest._packFileName = "patch_2.pack";
     PackDigest digest{};
-    digest._byteArray[0] = 1;
+    digest._arrByte[0] = 1;
     SW_EXPECT_FALSE( PackPatchManifest::sign( provider, "not a key", digest, manifest ) );
     SW_EXPECT_TRUE( manifest._indexSHA256Hex.empty() && manifest._signatureHex.empty() );
     SW_EXPECT_TRUE( manifest.validateSignatureText( "test" ) );

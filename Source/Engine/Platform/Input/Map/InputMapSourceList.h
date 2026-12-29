@@ -46,15 +46,15 @@ namespace sw
         [[nodiscard]] static bool isSettingsFile( string_view settingsAssetID );
         /**
          * @brief 게임 설정 파일의 `<inputMap>` 줄로 묶음 차례를 만듭니다.
-         * @param outAssets 읽는 차례입니다. 줄이 없으면 비고(입력 맵을 쓰지 않는 게임) true 입니다.
+         * @param outListAsset 읽는 차례입니다. 줄이 없으면 비고(입력 맵을 쓰지 않는 게임) true 입니다.
          * @return 파일을 읽지 못하거나 줄의 글이 비었으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outAssets );
+        [[nodiscard]] static bool collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset );
         /**
          * @brief 이미 연 게임 설정 문서의 루트 @p root 에서 묶음 차례를 만듭니다(@p sourceName 은 오류 글의 출처). 위 함수의 몸통이다.
          * @details 게임 설정 읽기(`GameSettings`)가 제 파싱에서 부른다 — 게임 인스턴스가 설 때 같은 파일을 묶음용으로 다시 열지 않는다. 줄의 꼴과 오류는 이 함수 하나가 안다.
          */
-        [[nodiscard]] static bool collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outAssets );
+        [[nodiscard]] static bool collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outListAsset );
         /**
          * @brief 게임 설정 파일의 묶음을 @p map 에 읽습니다. 묶음이 비었으면 맵을 건드리지 않고 true 입니다.
          * @return 묶음을 읽지 못했거나 겹침이 있으면 false 입니다(`InputMap::loadSources`).

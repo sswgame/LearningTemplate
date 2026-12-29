@@ -27,7 +27,7 @@ namespace sw
             [[nodiscard]] static bool readStats( const XMLNode& node, JRPGStats& outStats, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
             {
                 auto [attributes, bValid] = XMLFields::readProperties<JRPGStatAttributes>( node, context, pfnOtherSchema );
-                for ( const JRPGStatEntry& entry : attributes._entries )
+                for ( const JRPGStatEntry& entry : attributes._listEntry )
                 {
                     const optional<JRPGStat> stat = EnumNameCache::tryParseEnumText<JRPGStat>( entry._name );
                     if ( stat.has_value() )
@@ -71,8 +71,8 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _currency = rootDef._currency;
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                        = XMLCatalogElement<JRPGCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<JRPGCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&JRPGCatalog::loadClass>( "Class" ),
             Element::of<&JRPGCatalog::loadCombo>( "Combo" ),
             Element::of<&JRPGCatalog::loadSkillBook>( "Manual" ),
@@ -80,7 +80,7 @@ namespace sw
             Element::of<&JRPGCatalog::loadArea>( "Area" ),
             Element::of<&JRPGCatalog::loadPassive>( "Passive" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
 
         // 전투는 모르는 주문을 위력 0 으로 터뜨린다 — 오타가 말없이 시전만 하는 적이 되지 않게 참조 표(`engine/settings/data_catalog_references.xml`)가 로드를 멈춘다.
         return result;
@@ -96,8 +96,8 @@ namespace sw
         if ( growth.isValid() )
             bValid = Internal::readStats( growth, def._growth, context ) && bValid;
         bValid = Internal::validateMaxHP( def._base, node, def._id, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._learns ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Require", context, def._requires ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._listLearn ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Require", context, def._listRequire ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _classCatalog );
     }
 
@@ -106,7 +106,7 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<JRPGComboDef>( node, context );
         if ( bDefRead == false )
             return false;
-        if ( def._memberIDs.size() < 2 )
+        if ( def._listMemberID.size() < 2 )
         {
             context.addError( "JRPGCatalog.ComboNeedsTwoMore", "combo '%#' needs two or more members", def._id.c_str() );
             return false;
@@ -137,14 +137,14 @@ namespace sw
         const auto                      readGroup = [&]( const XMLNode& groupNode )
         {
             PropertyReadResult<JRPGEncounterGroup> read = XMLFields::readProperties<JRPGEncounterGroup>( groupNode, context );
-            if ( read._value._enemyIDs.empty() )
+            if ( read._value._listEnemyID.empty() )
             {
                 context.addError( "JRPGCatalog.AreaGroupWithoutEnemies", "area '%#' has a <Group> without enemies", def._id.c_str() );
                 read._bValid = false;
             }
             return read;
         };
-        bValid = GameDataXML::readChildrenInto( node, "Group", def._groups, readGroup ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Group", def._listGroup, readGroup ) && bValid;
         if ( def._minSteps > def._maxSteps && def._maxSteps > 0 )
         {
             context.addError( "JRPGCatalog.AreaStepRangeInverted", "지역 '%#' 의 stepsMin 이 stepsMax 보다 크다", def._id.c_str() );
@@ -165,7 +165,7 @@ namespace sw
         }
         if ( GameDataXML::addUnique( def, context, _passiveCatalog ) == false )
             return false;
-        _passiveRules._passiveList.push_back( PassiveDef{ def._id, def._cost, def._battlesToLearn } );
+        _passiveRules._listPassive.push_back( PassiveDef{ def._id, def._cost, def._battlesToLearn } );
         return true;
     }
 

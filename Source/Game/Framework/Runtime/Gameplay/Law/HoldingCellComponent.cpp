@@ -37,7 +37,7 @@ namespace sw
     void HoldingCellComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        setCanEverTick( _captives.empty() == false ); // 가둔 채 되살아났다
+        setCanEverTick( _listCaptive.empty() == false ); // 가둔 채 되살아났다
     }
 
     void HoldingCellComponent::onTick( TickContext& context )
@@ -95,9 +95,9 @@ namespace sw
     bool HoldingCellComponent::release( const GameObject& who )
     {
         const GameObjectHandle handle    = who.getHandle();
-        const bool             bReleased = VectorUtil::removeIf( _captives, [handle]( const GameObjectHandle& captive )
+        const bool             bReleased = VectorUtil::removeIf( _listCaptive, [handle]( const GameObjectHandle& captive )
         { return captive == handle; } ) != 0;
-        setCanEverTick( _captives.empty() == false );
+        setCanEverTick( _listCaptive.empty() == false );
         return bReleased;
     }
 
@@ -120,7 +120,7 @@ namespace sw
         if ( bUnplaced || getCaptiveCount() >= _capacity )
             return false;
         pWho->setWorldPosition( pCell->getWorldPosition() );
-        VectorUtil::addUnique( _captives, who.getHandle() );
+        VectorUtil::addUnique( _listCaptive, who.getHandle() );
         setCanEverTick( true );
         return true;
     }
@@ -128,7 +128,7 @@ namespace sw
     int32 HoldingCellComponent::open()
     {
         const int32 count = getCaptiveCount();
-        _captives.clear();
+        _listCaptive.clear();
         setCanEverTick( false );
         return count;
     }
@@ -139,7 +139,7 @@ namespace sw
         if ( pCell == nullptr )
             return;
         const float3 center = pCell->getWorldPosition();
-        (void)VectorUtil::removeIf( _captives, [this, &manager, &center]( const GameObjectHandle& captive )
+        (void)VectorUtil::removeIf( _listCaptive, [this, &manager, &center]( const GameObjectHandle& captive )
         {
             GameObject*     pWho   = manager.resolveGameObject( captive );
             SceneComponent* pScene = pWho != nullptr ? pWho->getPrimarySceneComponent() : nullptr;
@@ -149,6 +149,6 @@ namespace sw
                 pScene->setWorldPosition( center );
             return false;
         } );
-        setCanEverTick( _captives.empty() == false );
+        setCanEverTick( _listCaptive.empty() == false );
     }
 } // namespace sw

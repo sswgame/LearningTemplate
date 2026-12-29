@@ -27,7 +27,7 @@ namespace sw
     OIDCLoginProvider::OIDCLoginProvider( PlatformLoginProviderConfig settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient )
         : _settings{ std::move( settings ) }
         , _keyCache{}
-        , _pendingList{}
+        , _listPending{}
         , _verificationBuffer{}
         , _pProvider{ pProvider }
         , _pHTTPClient{ pHTTPClient }
@@ -67,24 +67,24 @@ namespace sw
 
     uint64 OIDCLoginProvider::submitVerificationByParts( string_view idToken, string_view nonce )
     {
-        PendingTicket& pending  = _pendingList.emplace_back();
+        PendingTicket& pending  = _listPending.emplace_back();
         pending._token          = SecretText( idToken );
         pending._nonce          = SecretText( nonce );
         pending._verificationID = _verificationIDAllocator.allocate();
         return pending._verificationID;
     }
 
-    int32 OIDCLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outVerifications )
+    int32 OIDCLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        return static_cast<int32>( _verificationBuffer.takeAll( outVerifications ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
     }
 
     void OIDCLoginProvider::update( UnixMilliseconds now )
     {
         _pHTTPClient->update();
-        vector<HTTPClientResponse> responses;
-        (void)_pHTTPClient->pollResponses( responses );
-        for ( const HTTPClientResponse& response : responses )
+        vector<HTTPClientResponse> listResponse;
+        (void)_pHTTPClient->pollResponses( listResponse );
+        for ( const HTTPClientResponse& response : listResponse )
         {
             if ( response._requestID != _jwksRequestID )
                 continue;
@@ -98,13 +98,13 @@ namespace sw
 
         const bool bStale     = _keyCache.hasKeys() && ServicePeriodicJob::isPeriodDue( now, _keyCache.getFetchedAt() + _settings._jwksRefreshInterval, _settings._jwksRefreshInterval );
         const bool bMayFetch  = _jwksFetchCount == 0 || ServicePeriodicJob::isPeriodDue( now, _lastFetchStart + _settings._minRefetchInterval, _settings._minRefetchInterval );
-        const bool bWantFirst = _keyCache.hasKeys() == false && _pendingList.empty() == false;
+        const bool bWantFirst = _keyCache.hasKeys() == false && _listPending.empty() == false;
         const bool bFetchKeys = _jwksRequestID == 0 && ( bStale || bWantFirst ) && bMayFetch;
         if ( bFetchKeys )
             startJWKSFetch( now );
 
         // 평가 · 키 받기는 이 목록을 건드리지 않아, 끝난 티켓은 제자리에서 한 번에 뺀다.
-        VectorUtil::removeIf( _pendingList, [this, now]( PendingTicket& pending )
+        VectorUtil::removeIf( _listPending, [this, now]( PendingTicket& pending )
         {
             const bool bWaiting = pending._waitedFetchGeneration > _fetchGeneration;
             if ( bWaiting )
@@ -138,7 +138,7 @@ namespace sw
         HTTPClientRequest request;
         request._url     = _settings._jwksURL;
         request._timeout = _settings._requestTimeout;
-        request._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
+        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         _jwksRequestID  = _pHTTPClient->submitRequest( request );
         _lastFetchStart = now;
         ++_jwksFetchCount;
@@ -157,7 +157,7 @@ namespace sw
             return Decision::NeedKey;
         // 서명과 iss · aud · exp · iat 는 `verify` 가 한 번에 본다. 여기서는 제공자마다 다른 nonce · subject 만 본다.
         const optional<JWTVerified> token =
-            std::move( unverified ).verify( *_pProvider, *pKey, JWTClaimRule::makeIDToken( _settings._issuer, _settings._clientIDs, now, _settings._clockSkew ) );
+            std::move( unverified ).verify( *_pProvider, *pKey, JWTClaimRule::makeIDToken( _settings._issuer, _settings._listClientID, now, _settings._clockSkew ) );
         if ( token.has_value() == false )
         {
             outVerification._bRejected = SW_TRUE;
@@ -167,8 +167,8 @@ namespace sw
         bool            bNonceOk = _settings._bRequireNonce == SW_FALSE;
         if ( bNonceOk == false && pending._nonce.empty() == false )
         {
-            vector<string>                           ignoredKeys;
-            const PropertyReadResult<OIDCNonceClaim> nonce = JSONFields::readExternal<OIDCNonceClaim>( claims, "oidc id token", ignoredKeys );
+            vector<string>                           listIgnoredKey;
+            const PropertyReadResult<OIDCNonceClaim> nonce = JSONFields::readExternal<OIDCNonceClaim>( claims, "oidc id token", listIgnoredKey );
             bNonceOk                                       = nonce._bValid && pending._nonce.isEqual( nonce._value._nonce );
         }
         // 주체 경로는 프로필 제공자와 같은 점 경로 규칙이다(`PlatformLoginProviderConfig::_subjectPath`).

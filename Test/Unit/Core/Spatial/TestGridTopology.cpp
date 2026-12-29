@@ -112,12 +112,12 @@ SW_TEST_CASE( GridTopologyTest, FloorToCoordinateSaturates )
  */
 SW_TEST_CASE( GridTopologyTest, RectVisitsRowMajorAndStopsAtFirstFalse )
 {
-    vector<int2> visitedList;
-    GridTopology::forEachCellInRect( int2{ -1, 2 }, int2{ 2, 2 }, [&visitedList]( int32 x, int32 y ) { visitedList.push_back( int2{ x, y } ); } );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( visitedList.size() ) );
-    SW_EXPECT_TRUE( visitedList[0] == ( int2{ -1, 2 } ) );
-    SW_EXPECT_TRUE( visitedList[1] == ( int2{ 0, 2 } ) );
-    SW_EXPECT_TRUE( visitedList[3] == ( int2{ 0, 3 } ) );
+    vector<int2> listVisited;
+    GridTopology::forEachCellInRect( int2{ -1, 2 }, int2{ 2, 2 }, [&listVisited]( int32 x, int32 y ) { listVisited.push_back( int2{ x, y } ); } );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listVisited.size() ) );
+    SW_EXPECT_TRUE( listVisited[0] == ( int2{ -1, 2 } ) );
+    SW_EXPECT_TRUE( listVisited[1] == ( int2{ 0, 2 } ) );
+    SW_EXPECT_TRUE( listVisited[3] == ( int2{ 0, 3 } ) );
 
     int32 visitCount = 0;
     SW_EXPECT_TRUE( GridTopology::isEveryCellInRect( int2{ 0, 0 }, int2{ 3, 3 }, []( int32, int32 ) { return true; } ) );

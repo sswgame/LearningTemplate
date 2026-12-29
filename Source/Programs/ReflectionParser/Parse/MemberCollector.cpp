@@ -25,8 +25,8 @@ namespace sw
     MemberCollector::MemberCollector( ParsedTypeInfo& type, const ParserSession& session )
         : _pType{ &type }
         , _pSession{ &session }
-        , _methodSignatures{}
-        , _members{}
+        , _listMethodSignature{}
+        , _listMember{}
         , _bSkipConstructors{ SW_FALSE }
         , _bBodyFound{ SW_FALSE }
         , _bHasError{ SW_FALSE }
@@ -113,17 +113,17 @@ namespace sw
             result->_fullyQualifiedName         = CursorReader::makeFullyQualifiedName( declaration );
             result->_underlyingTypeName =
                 session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getEnumDeclIntegerType( declaration ) ) ) ) );
-            CursorReader::collectEnumerators( declaration, result->_enumerators );
+            CursorReader::collectEnumerators( declaration, result->_listEnumerator );
 
             // 칸의 열거형은 다른 헤더에 있을 수 있다 — 선언의 부모를 따라가 바로 앞 표식을 읽는다.
             const string spelling = CursorReader::findPreviousSiblingMarker( declaration, annotation::kEnum );
             if ( spelling.empty() )
                 return result;
             ParsedEnumInfo annotated;
-            vector<string> unknownTokens; // 그 열거형의 헤더를 수집할 때 알립니다. 여기서 다시 알리지 않습니다
-            sw::AnnotationLookup::apply( spelling, annotated, unknownTokens );
+            vector<string> listUnknownToken; // 그 열거형의 헤더를 수집할 때 알립니다. 여기서 다시 알리지 않습니다
+            sw::AnnotationLookup::apply( spelling, annotated, listUnknownToken );
             result->_bIsBitFlag      = annotated._bIsBitFlag;
-            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::getScopeLeaf( annotated._countEnumerator ), result->_enumerators, annotated._bIsBitFlag != SW_FALSE );
+            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::getScopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
             return result;
         }
 
@@ -207,9 +207,9 @@ namespace sw
             {
                 if ( ReflectBuiltinTraits::hasMemberComponents( pTraits->_layout ) )
                 {
-                    result->_type         = LayoutValueType::Math;
-                    result->_mathMembers  = pTraits->_members;
-                    result->_bIntegerMath = pTraits->_layout == ReflectBuiltinLayout::Int32 ? SW_TRUE : SW_FALSE;
+                    result->_type           = LayoutValueType::Math;
+                    result->_listMathMember = pTraits->_listMember;
+                    result->_bIntegerMath   = pTraits->_layout == ReflectBuiltinLayout::Int32 ? SW_TRUE : SW_FALSE;
                     return result;
                 }
                 // 각은 메모리가 라디안 float32 하나다 — 압축 타입 표시보다 먼저 float32 칸으로 분류한다(경계 변환은 `LayoutSchemaGeneratorInternal::emitProperty`).
@@ -230,8 +230,8 @@ namespace sw
             }
             // `sw::vector` 는 std 구성(`SW_ENABLE_STL_CONTAINER`)에서 std::vector 의 별칭이라 정규 형식이 `std::vector` 다. 표에 둘 다 있다.
             // 링(`RingBuffer<T, N>`)은 오래된 값부터 도는 가변 길이 시퀀스다. 첫 인자가 원소이고 개수 상한은 `MaxCount`(용량)로 적는다.
-            const bool bVector = VectorUtil::contains( typeidentity::kVectorTemplates, identity ) || identity == typeidentity::kRingBuffer;
-            const bool bArray  = VectorUtil::contains( typeidentity::kArrayTemplates, identity );
+            const bool bVector = VectorUtil::contains( typeidentity::kArrVectorTemplate, identity ) || identity == typeidentity::kRingBuffer;
+            const bool bArray  = VectorUtil::contains( typeidentity::kArrArrayTemplate, identity );
             if ( bVector || bArray )
             {
                 result->_type    = bVector ? LayoutValueType::Vector : LayoutValueType::StaticArray;
@@ -291,7 +291,7 @@ namespace sw
                 return bElement == false; // `vector<bool>` 은 std 구성에서 원소 주소가 없다
             if ( typeKind == CXType_Record && CursorReader::isTextStringType( canonical ) )
                 return true;
-            const bool bVector = typeKind == CXType_Record && VectorUtil::contains( typeidentity::kVectorTemplates, CursorReader::getTypeIdentity( canonical ) );
+            const bool bVector = typeKind == CXType_Record && VectorUtil::contains( typeidentity::kArrVectorTemplate, CursorReader::getTypeIdentity( canonical ) );
             if ( bVector )
             {
                 if ( bElement )
@@ -369,7 +369,7 @@ namespace sw
 
             /**
              * @brief 인자 이름 · 정규 타입 · 기본 인자를 채웁니다.
-             * @details 반사 인자로 만들 수 없는 형식(`typeidentity::kNonArgumentTypes`)은 기본값이 있으면 목록에서 빼고, 호출기는 그 자리를 비워 C++ 기본값이 들어가게 한다.
+             * @details 반사 인자로 만들 수 없는 형식(`typeidentity::kArrNonArgumentType`)은 기본값이 있으면 목록에서 빼고, 호출기는 그 자리를 비워 C++ 기본값이 들어가게 한다.
              *          그래서 빠진 인자 뒤에는 반사 인자가 올 수 없다(자리가 밀린다).
              * @return 기본값 없는 비반사 인자이거나 빠진 인자 뒤에 반사 인자가 있으면 알리고 false
              */
@@ -386,7 +386,7 @@ namespace sw
                     parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
                     parameter._bTextView    = CursorReader::isTextViewType( clang_getCursorType( argumentCursor ) );
                     const CXType valueType  = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
-                    if ( VectorUtil::contains( typeidentity::kNonArgumentTypes, CursorReader::getTypeIdentity( valueType ) ) )
+                    if ( VectorUtil::contains( typeidentity::kArrNonArgumentType, CursorReader::getTypeIdentity( valueType ) ) )
                     {
                         if ( parameter._defaultValue.empty() )
                         {
@@ -425,7 +425,7 @@ namespace sw
                     parameter._bHoldsTypedHandle = CursorReader::containsTypeIdentity( valueType, typeidentity::kTypedComponentHandle );
                     if ( CursorReader::getTypeIdentity( valueType ) == typeidentity::kTypedComponentHandle )
                         parameter._handleTargetTypeName = session._typeNameMap.normalize( CursorReader::getTemplateArgumentSpelling( valueType, 0 ) );
-                    method._parameters.push_back( std::move( parameter ) );
+                    method._listParameter.push_back( std::move( parameter ) );
                 }
                 return true;
             }
@@ -468,7 +468,7 @@ namespace sw
                 return canonical;
             }
 
-            /** @brief @p type 이 싣고 되살릴 값을 드는 형식인지 봅니다. 포인터 · 참조 · const 값 · `typeidentity::kNonStateTypes` 은 아니다. 배열은 원소로 본다. */
+            /** @brief @p type 이 싣고 되살릴 값을 드는 형식인지 봅니다. 포인터 · 참조 · const 값 · `typeidentity::kArrNonStateType` 은 아니다. 배열은 원소로 본다. */
             static bool hasStateValue( const CXType type )
             {
                 const CXType canonical = clang_getCanonicalType( type );
@@ -478,9 +478,9 @@ namespace sw
                 if ( bReference || clang_isConstQualifiedType( canonical ) != 0 )
                     return false;
                 const string identity = CursorReader::getTypeIdentity( canonical );
-                if ( VectorUtil::contains( typeidentity::kNonStateTypes, identity ) )
+                if ( VectorUtil::contains( typeidentity::kArrNonStateType, identity ) )
                     return false;
-                const bool bSharedConst = VectorUtil::contains( typeidentity::kSharedPointerTemplates, identity ) &&
+                const bool bSharedConst = VectorUtil::contains( typeidentity::kArrSharedPointerTemplate, identity ) &&
                                           clang_isConstQualifiedType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ) != 0;
                 return bSharedConst == false;
             }
@@ -508,8 +508,8 @@ namespace sw
                 return false;
             }
 
-            /** @brief @p recordCursor 의 기반 클래스들(사슬 끝까지, 반사 여부와 무관)이 선언한 데이터 멤버 이름을 @p outNames 에 붙입니다. */
-            static void collectBaseFieldNames( const CXCursor recordCursor, vector<string>& outNames )
+            /** @brief @p recordCursor 의 기반 클래스들(사슬 끝까지, 반사 여부와 무관)이 선언한 데이터 멤버 이름을 @p outListName 에 붙입니다. */
+            static void collectBaseFieldNames( const CXCursor recordCursor, vector<string>& outListName )
             {
                 const CXCursor definition = clang_getCursorDefinition( recordCursor );
                 if ( clang_Cursor_isNull( definition ) != 0 )
@@ -518,8 +518,8 @@ namespace sw
                 {
                     const CXCursor baseDefinition = clang_getCursorDefinition( baseDecl );
                     if ( clang_Cursor_isNull( baseDefinition ) == 0 )
-                        clang_visitChildren( baseDefinition, fieldNameVisitor, &outNames );
-                    collectBaseFieldNames( baseDecl, outNames );
+                        clang_visitChildren( baseDefinition, fieldNameVisitor, &outListName );
+                    collectBaseFieldNames( baseDecl, outListName );
                 }
             }
 
@@ -566,7 +566,7 @@ namespace sw
     void MemberCollector::collect( const CXCursor recordCursor )
     {
         // 서브시스템은 컬렉션이, 컴포넌트는 `GameObject::addComponent` 가 만든다 — 생성자 인자(빌린 참조 · 주인 GameObject&)는 반사 값이 아니고, 반사로 만들 길도 없다.
-        const bool bMadeByOwner = isDerivedFromAny( recordCursor, _pSession->_config._subsystemBaseTypes ) || isDerivedFromComponent( recordCursor, _pSession->_config );
+        const bool bMadeByOwner = isDerivedFromAny( recordCursor, _pSession->_config._listSubsystemBaseType ) || isDerivedFromComponent( recordCursor, _pSession->_config );
         if ( bMadeByOwner )
             _bSkipConstructors = SW_TRUE;
         clang_visitChildren( recordCursor, memberCollectVisitor, this );
@@ -589,15 +589,15 @@ namespace sw
                 field._declaration = StateDeclaration::Transient;
             else if ( arguments == annotation::kCustomStateKey )
                 field._declaration = StateDeclaration::Custom;
-            const vector<string> tokens = AnnotationLookup::splitAnnotationArgs( arguments );
-            for ( const string& token : tokens )
+            const vector<string> listToken = AnnotationLookup::splitAnnotationArgs( arguments );
+            for ( const string& token : listToken )
             {
                 const size_t equalsPosition = token.find( '=' );
                 if ( equalsPosition == string::npos || StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) ) != annotation::kInterfaceKey )
                     continue;
                 field._declaration              = StateDeclaration::Interface;
                 const string_view interfaceName = StringUtil::trim( string_view( token ).substr( equalsPosition + 1 ) );
-                if ( tokens.size() != 1 || interfaceName.empty() )
+                if ( listToken.size() != 1 || interfaceName.empty() )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportShape", CursorReader::makeSourceSite( cursor ),
                                             "PROPERTY( Interface = IInterface ) on '%#' of '%#' is written alone - a port is not a reflected value.", field._name,
@@ -608,11 +608,11 @@ namespace sw
                 ParsedInterfaceExport entry;
                 entry._interfaceSpelling = string( interfaceName );
                 entry._portMember        = field._name;
-                _pType->_interfaceExports.push_back( std::move( entry ) );
+                _pType->_listInterfaceExport.push_back( std::move( entry ) );
             }
         }
         const StateDeclaration declaration = field._declaration;
-        _members.push_back( std::move( field ) );
+        _listMember.push_back( std::move( field ) );
         return declaration;
     }
 
@@ -710,17 +710,17 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        const vector<string> names         = CursorReader::readEventParameterNames( cursor );
+        const vector<string> listName      = CursorReader::readEventParameterNames( cursor );
         const int32          argumentCount = clang_getNumArgTypes( functionType );
         for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
             ParsedParameterInfo parameter;
             parameter._typeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getArgType( functionType, static_cast<uint32>( argumentIndex ) ) ) );
-            if ( static_cast<size_t>( argumentIndex ) < names.size() )
-                parameter._name = names[static_cast<size_t>( argumentIndex )];
-            event._parameters.push_back( std::move( parameter ) );
+            if ( static_cast<size_t>( argumentIndex ) < listName.size() )
+                parameter._name = listName[static_cast<size_t>( argumentIndex )];
+            event._listParameter.push_back( std::move( parameter ) );
         }
-        _pType->_events.push_back( std::move( event ) );
+        _pType->_listEvent.push_back( std::move( event ) );
     }
 
     void MemberCollector::collectField( const CXCursor cursor, const string& spelling )
@@ -808,7 +808,7 @@ namespace sw
                 return;
             }
         }
-        _pType->_properties.push_back( std::move( prop ) );
+        _pType->_listProperty.push_back( std::move( prop ) );
     }
 
     void MemberCollector::collectAccessorProperty( const CXCursor cursor, const string& spelling )
@@ -863,7 +863,7 @@ namespace sw
         }
         // 값이 객체 밖에 있어 레이아웃 스키마가 필드처럼 읽고 쓸 수 없습니다.
         prop._layoutType = LayoutTypeAnalyzer::makeIneligibleLayoutType( make_shared<ParsedLayoutType>(), "accessor property (the value lives outside the object)" );
-        _pType->_properties.push_back( std::move( prop ) );
+        _pType->_listProperty.push_back( std::move( prop ) );
     }
 
     bool MemberCollector::resolveAndValidateProperty( ParsedPropertyInfo& prop, const CXType valueType, const string& owner ) const
@@ -905,14 +905,14 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        _pType->_methods.push_back( std::move( method ) );
+        _pType->_listMethod.push_back( std::move( method ) );
     }
 
     void MemberCollector::synthesizeDefaultConstructor()
     {
         if ( _bSkipConstructors == SW_TRUE )
             return;
-        for ( const ParsedFunctionInfo& method : _pType->_methods )
+        for ( const ParsedFunctionInfo& method : _pType->_listMethod )
         {
             if ( method._bConstructor == SW_TRUE )
                 return;
@@ -920,7 +920,7 @@ namespace sw
 
         ParsedFunctionInfo method = MemberCollectorInternal::makeConstructorInfo();
         method._bSynthesized      = SW_TRUE;
-        _pType->_methods.push_back( std::move( method ) );
+        _pType->_listMethod.push_back( std::move( method ) );
     }
 
     void MemberCollector::collectMethod( const CXCursor cursor, const string& functionSpelling )
@@ -974,7 +974,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        _pType->_methods.push_back( std::move( method ) );
+        _pType->_listMethod.push_back( std::move( method ) );
     }
 
     void MemberCollector::collectDevMethod( const CXCursor cursor )
@@ -984,16 +984,16 @@ namespace sw
         method._bStatic  = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst   = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bDevOnly = SW_TRUE;
-        _pType->_devMethods.push_back( std::move( method ) );
+        _pType->_listDevMethod.push_back( std::move( method ) );
     }
 
     bool MemberCollector::validateDevMethods() const
     {
         // 개발 메서드는 이름 하나로 부른다 — 같은 이름의 다른 선언(겹침 · 일반 FUNCTION)이 있으면 어느 것인지 가를 수 없다. 서명은 생성 코드가 `&Self::이름` 으로 읽으므로 겹침은 컴파일에서도 멈춘다.
         bool bValid = true;
-        for ( const ParsedFunctionInfo& method : _pType->_devMethods )
+        for ( const ParsedFunctionInfo& method : _pType->_listDevMethod )
         {
-            if ( VectorUtil::countBy<&ParsedMethodSignature::_name>( _methodSignatures, method._name ) > 1 )
+            if ( VectorUtil::countBy<&ParsedMethodSignature::_name>( _listMethodSignature, method._name ) > 1 )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevOnlyOverloaded", _pType->_site,
                                         "FUNCTION( DevOnly ) '%#' shares its name with another method of '%#' - a dev method is found by name, so give it a unique name.", method._name.c_str(),
@@ -1012,10 +1012,10 @@ namespace sw
         for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
             const CXCursor argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
-            signature._parameterTypeNames.push_back(
+            signature._listParameterTypeName.push_back(
                 _pSession->_typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
         }
-        _methodSignatures.push_back( std::move( signature ) );
+        _listMethodSignature.push_back( std::move( signature ) );
     }
 
     void MemberCollector::collectFunctionMember( const CXCursor cursor, const CXCursorKind cursorKind )
@@ -1070,44 +1070,44 @@ namespace sw
 
     bool MemberCollector::isDerivedFromComponent( const CXCursor cursor, const ParserConfig& config )
     {
-        return isDerivedFromAny( cursor, config._componentBaseTypes );
+        return isDerivedFromAny( cursor, config._listComponentBaseType );
     }
 
-    bool MemberCollector::isDerivedFromAny( const CXCursor cursor, const vector<string>& baseTypes )
+    bool MemberCollector::isDerivedFromAny( const CXCursor cursor, const vector<string>& listBaseType )
     {
         // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 정규 이름 표를 둔다.
         // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
         thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_listToDerives;
 
         const string fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
-        if ( VectorUtil::contains( baseTypes, fullyQualifiedName ) )
+        if ( VectorUtil::contains( listBaseType, fullyQualifiedName ) )
             return true;
 
-        unordered_map<string, bool>& fullyQualifiedNameToDerive = t_listToDerives[&baseTypes];
-        const auto                   cacheIt                    = fullyQualifiedNameToDerive.find( fullyQualifiedName );
-        if ( cacheIt != fullyQualifiedNameToDerive.end() )
+        unordered_map<string, bool>& mapFullyQualifiedNameToDerive = t_listToDerives[&listBaseType];
+        const auto                   cacheIt                       = mapFullyQualifiedNameToDerive.find( fullyQualifiedName );
+        if ( cacheIt != mapFullyQualifiedNameToDerive.end() )
             return cacheIt->second;
 
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        fullyQualifiedNameToDerive[fullyQualifiedName] = false;
+        mapFullyQualifiedNameToDerive[fullyQualifiedName] = false;
 
         bool bDerives = false;
         for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
         {
-            if ( isDerivedFromAny( baseDecl, baseTypes ) )
+            if ( isDerivedFromAny( baseDecl, listBaseType ) )
             {
                 bDerives = true;
                 break;
             }
         }
-        t_listToDerives[&baseTypes][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
+        t_listToDerives[&listBaseType][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
         return bDerives;
     }
 
     void MemberCollector::validate( const CXCursor recordCursor )
     {
         // 모두 돈다 — 한 번의 실행이 그 타입의 오류를 모두 알린다.
-        if ( DeclarationValidator::validateMemberFunctions( *_pType, _methodSignatures ) == false )
+        if ( DeclarationValidator::validateMemberFunctions( *_pType, _listMethodSignature ) == false )
             _bHasError = SW_TRUE;
         if ( DeclarationValidator::validatePropertyFlags( *_pType ) == false )
             _bHasError = SW_TRUE;
@@ -1131,16 +1131,16 @@ namespace sw
     {
         const auto isStateDeclaration = []( const CollectedField& field )
         { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient; };
-        if ( ContainerUtil::containsIf( _members, isStateDeclaration ) == false )
+        if ( ContainerUtil::containsIf( _listMember, isStateDeclaration ) == false )
             return;
-        vector<string> baseFieldNames;
-        MemberCollectorInternal::collectBaseFieldNames( recordCursor, baseFieldNames );
+        vector<string> listBaseFieldName;
+        MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );
         const ParserSession& session = *_pSession;
-        for ( const CollectedField& field : _members )
+        for ( const CollectedField& field : _listMember )
         {
             if ( isStateDeclaration( field ) == false )
                 continue;
-            const DevPropertyCategory category = classifyDevProperty( field, baseFieldNames );
+            const DevPropertyCategory category = classifyDevProperty( field, listBaseFieldName );
             if ( category == DevPropertyCategory::None )
                 continue;
 
@@ -1157,13 +1157,13 @@ namespace sw
             if ( category == DevPropertyCategory::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
                 continue;
             LayoutTypeAnalyzer::fillLayoutSchemaFacts( field._cursor, fieldType, prop, session );
-            _pType->_devProperties.push_back( std::move( prop ) );
+            _pType->_listDevProperty.push_back( std::move( prop ) );
         }
     }
 
-    MemberCollector::DevPropertyCategory MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& baseFieldNames ) const
+    MemberCollector::DevPropertyCategory MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const
     {
-        const bool bNameTaken = VectorUtil::contains( baseFieldNames, field._name ) || VectorUtil::contains( _pType->_removedProperties, field._name );
+        const bool bNameTaken = VectorUtil::contains( listBaseFieldName, field._name ) || VectorUtil::contains( _pType->_listRemovedProperty, field._name );
         if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
             return DevPropertyCategory::None;
         const ParserSession& session   = *_pSession;
@@ -1186,22 +1186,22 @@ namespace sw
         clang_getExpansionLocation( clang_getCursorLocation( recordCursor ), &declarationFile, nullptr, nullptr, nullptr );
         const string headerPath = declarationFile != nullptr ? CursorReader::takeString( clang_getFileName( declarationFile ) ) : string{};
         bool         bStateType = isDerivedFromComponent( recordCursor, _pSession->_config );
-        for ( const ParsedPropertyInfo& prop : _pType->_properties )
+        for ( const ParsedPropertyInfo& prop : _pType->_listProperty )
         {
             bStateType = bStateType || prop._bRuntimeState == SW_TRUE || prop._bSaveGame == SW_TRUE;
         }
         const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isCheckSkipped( headerPath );
         const bool bSerializer        = bStateType && MemberCollectorInternal::hasStateSerializer( recordCursor );
         // 상태를 싣지 않는 형식의 단독 `Transient` 는 개발 구성 칸을 내는 선언이다(테스트 · 개발 코드가 `requireCodeProperty` 로 읽는다). 칸이 되지 않는 멤버면 뜻이 없다.
-        vector<string> baseFieldNames;
+        vector<string> listBaseFieldName;
         if ( bStateType == false )
-            MemberCollectorInternal::collectBaseFieldNames( recordCursor, baseFieldNames );
+            MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );
         bool bValid = true;
-        for ( const CollectedField& field : _members )
+        for ( const CollectedField& field : _listMember )
         {
             const string owner        = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
             const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
-            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::Transient && classifyDevProperty( field, baseFieldNames ) != DevPropertyCategory::None;
+            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::Transient && classifyDevProperty( field, listBaseFieldName ) != DevPropertyCategory::None;
             const bool   bUnused      = bMarked && bStateType == false && bDevProperty == false;
             if ( bUnused )
             {
@@ -1244,11 +1244,11 @@ namespace sw
         if ( _pType->_bInterface == SW_TRUE )
         {
             // 상태가 붙으면 인터페이스가 아니다(`I` 붙은 상태 베이스가 다시 생기지 않게) — 생성 코드의 `static_assert` 보다 먼저 고칠 자리를 말한다.
-            if ( _members.empty() == false )
+            if ( _listMember.empty() == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasState", _pType->_site,
                                         "REFLECT( Interface ) '%#' has a data member '%#' - an interface is pure virtual functions only; move the state to the implementing component.",
-                                        _pType->_fullyQualifiedName, _members.front()._name );
+                                        _pType->_fullyQualifiedName, _listMember.front()._name );
                 bValid = false;
             }
             if ( _pType->_baseCount != 0 )
@@ -1258,7 +1258,7 @@ namespace sw
                                         _pType->_fullyQualifiedName, _pType->_parentFullyQualifiedName );
                 bValid = false;
             }
-            if ( _pType->_interfaceExports.empty() == false )
+            if ( _pType->_listInterfaceExport.empty() == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExports", _pType->_site,
                                         "REFLECT( Interface ) '%#' has PROPERTY( Interface ) - only components export interfaces through port members.", _pType->_fullyQualifiedName );
@@ -1266,12 +1266,12 @@ namespace sw
             }
             return bValid;
         }
-        for ( size_t index = 0; index < _pType->_interfaceExports.size(); ++index )
+        for ( size_t index = 0; index < _pType->_listInterfaceExport.size(); ++index )
         {
-            ParsedInterfaceExport& entry = _pType->_interfaceExports[index];
+            ParsedInterfaceExport& entry = _pType->_listInterfaceExport[index];
             for ( size_t earlier = 0; earlier < index; ++earlier )
             {
-                if ( _pType->_interfaceExports[earlier]._interfaceSpelling == entry._interfaceSpelling )
+                if ( _pType->_listInterfaceExport[earlier]._interfaceSpelling == entry._interfaceSpelling )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportedTwice", _pType->_site,
                                             "'%#' exports interface '%#' twice - keep one PROPERTY( Interface ) port per interface.", _pType->_fullyQualifiedName,
@@ -1280,7 +1280,7 @@ namespace sw
                 }
             }
             const CollectedField* pField = nullptr;
-            for ( const CollectedField& field : _members )
+            for ( const CollectedField& field : _listMember )
             {
                 if ( field._name == entry._portMember )
                     pField = &field;

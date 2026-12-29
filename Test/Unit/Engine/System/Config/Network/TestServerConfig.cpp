@@ -25,7 +25,7 @@ namespace
         const utf8* _pExpectedID;
     };
 
-    const InvalidServerConfig kInvalidServerConfigs[] = {
+    const InvalidServerConfig kArrInvalidServerConfig[] = {
         {                           R"("_listenAddress": "game.example")",     "ServerConfig.ListenAddressInvalid"},
         {                               R"("_listenAddress": "10.0.0.5")", "ServerConfig.ListenAddressNotBindable"},
         {R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")", "ServerConfig.AdminListenAddressPublic"},
@@ -33,7 +33,7 @@ namespace
         {               R"("_gamePort": 65534, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
         {                                    R"("_gameStreamPort": 7778)",      "ServerConfig.ShardLayoutInvalid"},
         {                                   R"("_bGamePortReuse": true)",      "ServerConfig.ShardLayoutInvalid"},
-        {         R"("_gameStreamTrustedProxies": [ "proxy.example" ])",      "ServerConfig.TrustedProxyInvalid"},
+        {         R"("_listGameStreamTrustedProxy": [ "proxy.example" ])",      "ServerConfig.TrustedProxyInvalid"},
     };
 } // namespace
 
@@ -44,10 +44,10 @@ namespace
 SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
 {
     const sw::AbsolutePath       serverDirectory = sw::ProcessRoots::get()._project.join( "Config/Server" );
-    sw::vector<sw::AbsolutePath> files;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( serverDirectory, ".json", files, sw::ScanDepth::TopOnly ) );
-    SW_REQUIRE_TRUE_MSG( files.empty() == false, serverDirectory.c_str() );
-    for ( const sw::AbsolutePath& filePath : files )
+    sw::vector<sw::AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( serverDirectory, ".json", listFile, sw::ScanDepth::TopOnly ) );
+    SW_REQUIRE_TRUE_MSG( listFile.empty() == false, serverDirectory.c_str() );
+    for ( const sw::AbsolutePath& filePath : listFile )
     {
         sw::string text;
         SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
@@ -61,16 +61,16 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     // 항목 표는 이름 → 값 구조체 본문이다(래핑 없음).
     sw::string json = "{ ";
     json += kPolicyJSON;
-    json += R"(, "_storeMap": { "accounts": { "_driver": "sqlite", "_connection": "accounts.db" } },
-                 "_cacheMap": { "presence": { "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } } })";
+    json += R"(, "_mapStore": { "accounts": { "_driver": "sqlite", "_connection": "accounts.db" } },
+                 "_mapCache": { "presence": { "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } } })";
     sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_storeMap.size() );
-    SW_EXPECT_EQUAL( sw::string( "sqlite" ), pConfig->_storeMap.at( "accounts" )._driver );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_cacheMap.size() );
-    SW_EXPECT_EQUAL( sw::string( "SW_CACHE_AUTH" ), pConfig->_cacheMap.at( "presence" )._secretEnvironment );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapStore.size() );
+    SW_EXPECT_EQUAL( sw::string( "sqlite" ), pConfig->_mapStore.at( "accounts" )._driver );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapCache.size() );
+    SW_EXPECT_EQUAL( sw::string( "SW_CACHE_AUTH" ), pConfig->_mapCache.at( "presence" )._secretEnvironment );
 }
 
 /**
@@ -86,13 +86,13 @@ SW_TEST_CASE( ServerConfigTest, BaseLayerMergesStoreTableByKey )
     // 바탕(Hub.json)에서 온 칸
     SW_EXPECT_EQUAL( 17790, pConfig->_gamePort );
     SW_EXPECT_EQUAL( 64, pConfig->_ops._maxConnections );
-    SW_EXPECT_TRUE( pConfig->_storeMap.count( "local" ) == 1 && pConfig->_storeMap.at( "local" )._driver == "memory" );
+    SW_EXPECT_TRUE( pConfig->_mapStore.count( "local" ) == 1 && pConfig->_mapStore.at( "local" )._driver == "memory" );
     // 바깥 판이 더한 항목
-    SW_REQUIRE_TRUE( pConfig->_storeMap.count( "main" ) == 1 );
-    SW_EXPECT_EQUAL( sw::string( "postgres" ), pConfig->_storeMap.at( "main" )._driver );
-    SW_EXPECT_EQUAL( sw::string( "SW_HUB_DB_PASSWORD" ), pConfig->_storeMap.at( "main" )._secretEnvironment );
-    SW_REQUIRE_TRUE( pConfig->_cacheMap.count( "main" ) == 1 );
-    SW_EXPECT_EQUAL( sw::string( "resp" ), pConfig->_cacheMap.at( "main" )._driver );
+    SW_REQUIRE_TRUE( pConfig->_mapStore.count( "main" ) == 1 );
+    SW_EXPECT_EQUAL( sw::string( "postgres" ), pConfig->_mapStore.at( "main" )._driver );
+    SW_EXPECT_EQUAL( sw::string( "SW_HUB_DB_PASSWORD" ), pConfig->_mapStore.at( "main" )._secretEnvironment );
+    SW_REQUIRE_TRUE( pConfig->_mapCache.count( "main" ) == 1 );
+    SW_EXPECT_EQUAL( sw::string( "resp" ), pConfig->_mapCache.at( "main" )._driver );
 }
 
 /**
@@ -111,11 +111,11 @@ SW_TEST_CASE( ServerConfigTest, StopTimeoutCoversDrainAndGrace )
     SW_EXPECT_EQUAL( int64{ 105000 }, pConfig->getStopTimeout().toMilliseconds() );
 }
 
-/** @brief [ServerConfigTest] 옛 배열 꼴(`_listStore` · `_caches`)은 모르는 키로 읽기 경계에서 거절된다 */
+/** @brief [ServerConfigTest] 옛 배열 꼴(`_listStore` · `_listCache`)은 모르는 키로 읽기 경계에서 거절된다 */
 SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    for ( const utf8* pOldKey : { "_listStore", "_caches" } )
+    for ( const utf8* pOldKey : { "_listStore", "_listCache" } )
     {
         sw::string json = "{ ";
         json += kPolicyJSON;
@@ -152,7 +152,7 @@ SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
  * @brief [ServerConfigTest] 서버가 열 수 없는 설정은 읽기가 거절한다 — `--check-config` 가 "ok" 라 한 설정이 기동(`tryMakeServerParams`)에서 지지 않는다
  * @details 검사가 `ServerConfig::validate` 하나라 읽기 · `--check-config` · 게임 세션이 같은 규칙을 지난다. 변이: 규칙 하나를 빼면 그 줄이 진다.
  */
-SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kInvalidServerConfigs )
+SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kArrInvalidServerConfig )
 {
     sw::string json = "{ ";
     json += kPolicyJSON;

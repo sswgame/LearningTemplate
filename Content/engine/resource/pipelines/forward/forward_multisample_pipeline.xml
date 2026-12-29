@@ -10,11 +10,11 @@
 	고르는 법: `-gv_renderPipeline=engine/pipelines/forward/forward_multisample_pipeline.xml`. 시나리오: dev/game/automation/rendering/forward_multisample.
 -->
 <RenderPipelineDesc _base="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc" _name="ForwardMultisamplePipeline">
-	<_unsupportedFeatures>
+	<_listUnsupportedFeature>
 		<item>TAA</item>
 		<item>MotionBlur</item>
-	</_unsupportedFeatures>
-	<_attachments>
+	</_listUnsupportedFeature>
+	<_listAttachment>
 		<!-- 푸는 대상(SceneColor)과 형식이 같아야 한다(리졸브는 형식을 바꾸지 못한다). 지우는 색도 같다. -->
 		<RenderPassAttachment _name="SceneColorMultisample" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _sampleCount="4" />
 		<RenderPassAttachment _name="SceneDepthMultisample" _role="SceneDepth" _format="D24_UNORM_S8_UINT" _clearDepth="1" _loadOp="Clear" _sampleCount="4" />
@@ -30,107 +30,107 @@
 		<RenderPassAttachment _name="PostMaterialHDRColor" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="TonemapColor" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _resolutionSpace="Render" />
-	</_attachments>
-	<_passes>
+	</_listAttachment>
+	<_listPass>
 		<RenderGraphPassDesc _name="LateOcclusion" _op="Remove" />
 		<RenderGraphPassDesc _name="ForwardOpaque" _depthAttachment="SceneDepthMultisample">
-			<_outputs>
+			<_listOutput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="MeshOutline" _depthAttachment="SceneDepthMultisample">
-			<_inputs>
+			<_listInput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<!-- 외곽선 껍질을 단일 샘플 깊이에도 쓴다. 없으면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 읽는다. -->
 		<RenderGraphPassDesc _name="MeshOutlineDepth" _after="MeshOutline" _type="MeshOutlineDepth" _depthAttachment="SceneDepth" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="Front" _bEnableDepthTest="true" _bEnableDepthWrite="true">
-			<_inputs>
+			<_listInput>
 				<item>SceneDepth</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneDepth</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="HighlightOutline" _depthAttachment="SceneDepthMultisample">
-			<_inputs>
+			<_listInput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneColorMultisample</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="HighlightOccludedMask" _depthAttachment="SceneDepthMultisample">
-			<_inputs>
+			<_listInput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneColorMultisample</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="HighlightOccluded" _depthAttachment="SceneDepthMultisample">
-			<_inputs>
+			<_listInput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneColorMultisample</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Sky" _depthAttachment="SceneDepthMultisample">
-			<_inputs>
+			<_listInput>
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
 				<item>SkyCloudColor</item>
 				<item>SkyTransmittanceLUT</item>
 				<item>SkyViewLUT</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneColorMultisample</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<!-- 샘플 넷을 평균 내 SceneColor 에 푼다. 셰이더 없는 복사 패스이고 원본이 멀티샘플이라 백엔드가 리졸브로 옮긴다. -->
 		<RenderGraphPassDesc _name="SceneColorResolve" _after="Sky" _type="SceneColorCopy" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>SceneColorMultisample</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>SceneColor</item>
-			</_outputs>
-			<_permutations />
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="TAA" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurNeighborMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlur" _op="Remove" />
 		<RenderGraphPassDesc _name="DepthOfField">
-			<_inputs>
+			<_listInput>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
-			</_inputs>
+			</_listInput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">
-			<_inputs>
+			<_listInput>
 				<item>DepthOfFieldColor</item>
 				<item>SceneDepth</item>
-			</_inputs>
+			</_listInput>
 		</RenderGraphPassDesc>
 		<!-- 화면 속도를 쓰는 패스가 없어 보기 모드 Velocity 입력을 뺀다. -->
 		<RenderGraphPassDesc _name="Tonemap">
-			<_inputs>
+			<_listInput>
 				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
-			</_inputs>
+			</_listInput>
 		</RenderGraphPassDesc>
-	</_passes>
+	</_listPass>
 </RenderPipelineDesc>

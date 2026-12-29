@@ -31,7 +31,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "items" )
-        vector<hashed_string> _items{}; ///< `items="a,b"`
+        vector<hashed_string> _listItem{}; ///< `items="a,b"`
         PROPERTY( Required )
         hashed_string _slot{};
     };
@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<EquipmentSetPieceDef> _pieces{};
+        vector<EquipmentSetPieceDef> _listPiece{};
         PROPERTY( Required )
         hashed_string _bodyType{};
     };
@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "effects" )
-        vector<CatalogKey<AbilityEffectDef>> _effects{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
+        vector<CatalogKey<AbilityEffectDef>> _listEffect{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
     };
 
     /** @brief 세트 하나입니다. */
@@ -63,10 +63,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<EquipmentSetPieceDef>   _pieces{};
-        vector<EquipmentSetVariantDef> _variants{};
-        vector<EquipmentSetBonusDef>   _bonuses{};
-        vector<hashed_string>          _completeSlots{}; ///< 세트 완성 표현이 대신하는 슬롯(첫 슬롯이 그 외형을 가진다)
+        vector<EquipmentSetPieceDef>   _listPiece{};
+        vector<EquipmentSetVariantDef> _listVariant{};
+        vector<EquipmentSetBonusDef>   _listBonus{};
+        vector<hashed_string>          _listCompleteSlot{}; ///< 세트 완성 표현이 대신하는 슬롯(첫 슬롯이 그 외형을 가진다)
         PROPERTY( Required )
         hashed_string _id{};
         hashed_string _completeVisual{}; ///< 세트 완성 표현의 외형. 비어 있으면 없음(`<Complete visual slots>`)
@@ -82,7 +82,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<EquipmentSetBonusDef> _bonuses{};
+        vector<EquipmentSetBonusDef> _listBonus{};
         PROPERTY( Required )
         TagID _tag{};
     };
@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _visual{};
         PROPERTY( Name = "slots" )
-        vector<hashed_string> _slots{}; ///< `slots="a,b"`
+        vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
     };
 
     /**
@@ -115,16 +115,16 @@ namespace sw
         void               clear()
         {
             _setCatalog.clear();
-            _exclusiveList.clear();
-            _tagSets.clear();
+            _listExclusive.clear();
+            _listTagSet.clear();
         }
 
         const EquipmentSetDef*               findSet( const hashed_string& id ) const { return _setCatalog.find( id ); }
         const vector<EquipmentSetDef>&       getSets() const { return _setCatalog.getAll(); }
-        const vector<EquipmentTagSetDef>&    getTagSets() const { return _tagSets; }
-        const vector<vector<hashed_string>>& getExclusiveGroups() const { return _exclusiveList; }
+        const vector<EquipmentTagSetDef>&    getTagSets() const { return _listTagSet; }
+        const vector<vector<hashed_string>>& getExclusiveGroups() const { return _listExclusive; }
         /** @brief @p bodyType 의 조각 목록입니다. 기본 조각에 몸 변형을 슬롯별로 덮어쓴 결과입니다. */
-        void computePieces( const EquipmentSetDef& def, const hashed_string& bodyType, vector<EquipmentSetPieceDef>& outPieces ) const;
+        void computePieces( const EquipmentSetDef& def, const hashed_string& bodyType, vector<EquipmentSetPieceDef>& outListPiece ) const;
 
         /**
          * @brief 슬롯에서 아이템을 찾는 함수(@p findItemInSlot( slot ) → 아이템 id, 비어 있으면 없음)로 조각 수를 셉니다. 외형 해석과 장착 조건이 같은 계산을 씁니다.
@@ -132,16 +132,16 @@ namespace sw
         template <typename TFindItem>
         EquipmentSetProgress computeProgressWith( const EquipmentSetDef& def, const hashed_string& bodyType, TFindItem&& findItemInSlot ) const
         {
-            vector<EquipmentSetPieceDef> pieces;
-            computePieces( def, bodyType, pieces );
+            vector<EquipmentSetPieceDef> listPiece;
+            computePieces( def, bodyType, listPiece );
             EquipmentSetProgress progress;
-            progress._totalCount = static_cast<int32>( pieces.size() );
-            for ( const EquipmentSetPieceDef& piece : pieces )
+            progress._totalCount = static_cast<int32>( listPiece.size() );
+            for ( const EquipmentSetPieceDef& piece : listPiece )
             {
                 const hashed_string itemID = findItemInSlot( piece._slot );
                 if ( itemID.empty() )
                     continue;
-                for ( const hashed_string& pieceItem : piece._items )
+                for ( const hashed_string& pieceItem : piece._listItem )
                 {
                     if ( pieceItem == itemID )
                     {
@@ -154,14 +154,14 @@ namespace sw
         }
 
         bool                 hasSet( const hashed_string& setID ) const override { return findSet( setID ) != nullptr; }
-        EquipmentSetProgress computeProgress( const hashed_string& setID, const vector<EquipmentSlot>& slots, const hashed_string& bodyType ) const override;
-        void                 collectSetItems( const hashed_string& setID, vector<hashed_string>& outItemIDs ) const override;
+        EquipmentSetProgress computeProgress( const hashed_string& setID, const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType ) const override;
+        void                 collectSetItems( const hashed_string& setID, vector<hashed_string>& outListItemID ) const override;
         bool                 isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const override;
-        void                 collectBonusEffects( const vector<EquipmentSlot>& slots, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outEffects ) const override;
+        void                 collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outListEffect ) const override;
 
     private:
         GameCatalog<EquipmentSetDef>  _setCatalog{};
-        vector<vector<hashed_string>> _exclusiveList{}; ///< 함께 낄 수 없는 아이템 묶음
-        vector<EquipmentTagSetDef>    _tagSets{};       ///< 태그 수 효과(`<TagSet>`, 태그마다 하나)
+        vector<vector<hashed_string>> _listExclusive{}; ///< 함께 낄 수 없는 아이템 묶음
+        vector<EquipmentTagSetDef>    _listTagSet{};    ///< 태그 수 효과(`<TagSet>`, 태그마다 하나)
     };
 } // namespace sw

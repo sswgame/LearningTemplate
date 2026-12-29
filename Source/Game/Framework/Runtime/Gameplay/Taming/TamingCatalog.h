@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Experience the tamed creature gains when its own damage kills something (needs a Character Growth component)" )
         int32 _experiencePerKill{ 0 };
         PROPERTY( RepeatedElement, Name = "Evolve" )
-        vector<EvolutionDef> _evolutions{}; ///< `<Evolve>` 자식. 앞에 적은 분기가 먼저다
+        vector<EvolutionDef> _listEvolution{}; ///< `<Evolve>` 자식. 앞에 적은 분기가 먼저다
 
         /** @brief 호감 @p affinity 일 때의 성공 확률(0..1)입니다. */
         float32 computeChance( int32 affinity ) const;

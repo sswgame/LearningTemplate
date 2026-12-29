@@ -120,11 +120,11 @@ namespace sw
      */
     struct SW_API SequenceRestoreEntry
     {
-        float64                _values[kSequenceMaxChannelCount]; ///< 키 트랙: 채널 순서의 값(`SequenceTimelineUtil::readTrackValues`). 프로퍼티 트랙의 int64 · float64 값을 반올림 없이 되돌리려고 float64 다
-        uint32                 _sourceIndex;                      ///< 항목 또는 키 트랙 번호
-        uint8                  _bFromTrack : 1;                   ///< 참이면 키 트랙, 거짓이면 항목
-        uint8                  _bActive    : 1;                   ///< 항목: 재생 전 활성 상태
-        uint8                  _bUnset     : 1;                   ///< 키 트랙: 재생 전에 덮어쓰지 않던 값(머티리얼 · 이펙트 파라미터)
+        float64                _arrValue[kSequenceMaxChannelCount]; ///< 키 트랙: 채널 순서의 값(`SequenceTimelineUtil::readTrackValues`). 프로퍼티 트랙의 int64 · float64 값을 반올림 없이 되돌리려고 float64 다
+        uint32                 _sourceIndex;                        ///< 항목 또는 키 트랙 번호
+        uint8                  _bFromTrack : 1;                     ///< 참이면 키 트랙, 거짓이면 항목
+        uint8                  _bActive    : 1;                     ///< 항목: 재생 전 활성 상태
+        uint8                  _bUnset     : 1;                     ///< 키 트랙: 재생 전에 덮어쓰지 않던 값(머티리얼 · 이펙트 파라미터)
         [[maybe_unused]] uint8 _reserved   : 5;
 
         SequenceRestoreEntry();
@@ -133,11 +133,11 @@ namespace sw
     /** @brief 시퀀스가 재생 · 미리보기 동안 쥐는 것들입니다(스폰한 오브젝트, 구간 상태, 되돌릴 값). 플레이어와 에디터 미리보기가 하나씩 든다. 플레이어는 되돌릴 값만 상태에 싣는다(`SequencePlayerComponent::serializeState`). */
     struct SW_API SequencePlaybackState
     {
-        vector<SequenceSpawnedObject> _spawnedList;
-        vector<SequenceSpanState>     _spans;
-        vector<SequenceRestoreEntry>  _restores;
+        vector<SequenceSpawnedObject> _listSpawned;
+        vector<SequenceSpanState>     _listSpan;
+        vector<SequenceRestoreEntry>  _listRestore;
         Subscription                  _cameraCut;            ///< 카메라 컷 자리(`CameraRegistry::setCutCamera`). 컷 트랙이 있는 시퀀스만 쥔다
-        uint8                         _bRestoreCaptured : 1; ///< `_restores` 가 이번 재생의 시작 상태다
+        uint8                         _bRestoreCaptured : 1; ///< `_listRestore` 가 이번 재생의 시작 상태다
         [[maybe_unused]] uint8        _reserved         : 7;
 
         SequencePlaybackState();
@@ -156,16 +156,16 @@ namespace sw
     struct SW_API SequenceBindingView
     {
         const SequenceAsset*                 _pAsset{ nullptr };
-        const vector<SequenceBindingSlot>*   _pSlots{ nullptr };
-        const vector<SequenceSpawnedObject>* _pSpawnedList{ nullptr };
+        const vector<SequenceBindingSlot>*   _pListSlot{ nullptr };
+        const vector<SequenceSpawnedObject>* _pListSpawned{ nullptr };
 
         /** @brief 바인딩 @p bindingID 의 오브젝트 핸들입니다. 스폰 바인딩이면 스폰한 오브젝트(아직 없으면 무효), 아니면 표의 칸이고 칸이 없으면 무효입니다. */
         [[nodiscard]] GameObjectHandle findHandle( uint32 bindingID ) const;
         /**
-         * @brief 모든 바인딩을 `findHandle` 과 같은 우선순위로 한 번에 풉니다(@p outHandleMap 을 비우고 채운다). 없는 id 는 `findHandle` 이 무효를 주는 것과 같습니다.
+         * @brief 모든 바인딩을 `findHandle` 과 같은 우선순위로 한 번에 풉니다(@p outMapHandle 을 비우고 채운다). 없는 id 는 `findHandle` 이 무효를 주는 것과 같습니다.
          * @details 바인딩마다 `findHandle` 을 부르면 그때마다 항목 표를 훑는다(1024 × 4096) — 모든 바인딩을 프레임마다 보는 창이 씁니다.
          */
-        void collectHandles( unordered_map<uint32, GameObjectHandle>& outHandleMap ) const;
+        void collectHandles( unordered_map<uint32, GameObjectHandle>& outMapHandle ) const;
         /** @brief 표에 바인딩 @p bindingID 의 칸이 있는지입니다(스폰 바인딩은 표에 두지 않는다). */
         [[nodiscard]] bool hasSlot( uint32 bindingID ) const;
     };
@@ -220,18 +220,18 @@ namespace sw
         static void applyFrame( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, Subscription& inoutCameraCut );
         /**
          * @brief 플레이어의 갱신 하나를 적용합니다 — 지금 프레임의 상태(`applyFrame`)를 쓰고, 지난 구간마다(`PlaybackSegment::hasCrossed`) 문턱을 넘은 이벤트를 구간 순서대로 모읍니다.
-         * @param pOutCrossedEvents nullptr 가 아니면 이번에 지난 이벤트 항목들로 채웁니다(먼저 비웁니다). 가리키는 항목은 @p asset 의 원소라 에셋보다 오래 살지 않습니다.
+         * @param pOutListCrossedEvent nullptr 가 아니면 이번에 지난 이벤트 항목들로 채웁니다(먼저 비웁니다). 가리키는 항목은 @p asset 의 원소라 에셋보다 오래 살지 않습니다.
          * @details 역방향 구간도 쏜다(언리얼 이벤트 트랙의 기본). 점프 갱신(구간 없음)은 쏘지 않는다.
          */
         static void applyPlayback( GameObjectManager* pManager, const SequenceAsset& asset, const SequencePlaybackStep& step, const SequenceBindingView& bindings, Subscription& inoutCameraCut,
-                                   vector<const SequenceTrackItem*>* pOutCrossedEvents = nullptr );
+                                   vector<const SequenceTrackItem*>* pOutListCrossedEvent = nullptr );
         /** @brief 바인딩 @p bindingID 가 묶인 살아 있는 오브젝트입니다. 관리자가 없거나 묶이지 않았거나 지워졌으면 nullptr 입니다. 재생 · 미리보기 · 에디터의 키 찍기가 같은 규칙을 쓴다. */
         static GameObject* findTarget( GameObjectManager* pManager, const SequenceBindingView& bindings, uint32 bindingID );
         /**
-         * @brief 재생에 필요한 바인딩 가운데 씬에 묶이지 않은 것을 @p outBindingIDs 에 채웁니다(스폰 바인딩과 대상이 없어도 되는 항목은 빼고).
+         * @brief 재생에 필요한 바인딩 가운데 씬에 묶이지 않은 것을 @p outListBindingID 에 채웁니다(스폰 바인딩과 대상이 없어도 되는 항목은 빼고).
          * @details 재생이 시작 전에 부른다 — 묶이지 않은 채 틀면 클립 · 키가 조용히 아무것도 몰지 않는다(이름 찾기로 돌아가는 길은 없다).
          */
-        static void collectUnboundBindings( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<uint32>& outBindingIDs );
+        static void collectUnboundBindings( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<uint32>& outListBindingID );
         /**
          * @brief 프로퍼티 트랙의 `<컴포넌트>.<경로>` 를 대상에서 찾아 지금 값을 읽습니다(`Component::readAnimatedValue`).
          * @param outPath 컴포넌트 이름 뒤의 경로입니다(트랙 글을 가리킨다).
@@ -245,9 +245,9 @@ namespace sw
          *          되돌릴 때 float32 로 줄이면 2^24 위 정수가 반올림된다. 키는 float32 라 키를 찍는 쪽이 줄인다.
          * @return 대상, 컴포넌트, 숫자 프로퍼티를 찾지 못하거나 @p valueCapacity 가 채널 수보다 작으면 false 입니다.
          */
-        [[nodiscard]] static bool readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutValues, uint32 valueCapacity );
+        [[nodiscard]] static bool readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity );
         /** @brief `readTrackValues` 가 읽은 값을 대상에 그대로 씁니다(되돌리기). 채널 수는 트랙 종류입니다. 대상 · 컴포넌트가 없으면 아무것도 하지 않습니다. */
-        static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pValues );
+        static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue );
         /**
          * @brief 리그 슬롯 트랙의 @p frame 가중치입니다(0..1 로 자른다). 키가 없으면 1(슬롯을 정하지 않은 것과 같다)입니다.
          * @details 언리얼 Control Rig 트랙의 가중치 커브, 유니티 Animation Rigging 의 Rig Weight 키에 해당한다.
@@ -255,49 +255,49 @@ namespace sw
         static float32 sampleRigSlotWeight( const SequenceKeyTrack& track, float32 frame );
         /**
          * @brief 스폰 항목(`SequenceItemType::Spawn`)을 @p frame 에 맞춥니다 — 구간 시작 `getPrerollFrames` 프레임 앞부터 프리팹을 꺼 둔 채 스폰하고, 구간 동안 켜고, 구간(끝)이 지나거나 되감아
-         *        창을 벗어나면 지웁니다. 스폰한 오브젝트는 @p inoutSpawnedList 가 기억하고 그 항목의 바인딩이 된다(`SequenceBindingView`). 오브젝트 이름은 바인딩 이름이다.
+         *        창을 벗어나면 지웁니다. 스폰한 오브젝트는 @p inoutListSpawned 가 기억하고 그 항목의 바인딩이 된다(`SequenceBindingView`). 오브젝트 이름은 바인딩 이름이다.
          * @details 프리롤 동안 꺼 둔 채 두는 까닭: 프리팹의 메시 · 머티리얼 · 애니메이션 에셋이 읽히고 PSO 가 만들어져(`FrameRenderer` 가 씬의 머티리얼마다 만든다) 컷의 첫 프레임이
          *          튀지 않는다. 스폰은 컴포넌트 틱 중이면 상태가 틱 뒤에 채워지므로(`PrefabCache::spawn`) 끄기도 틱 뒤로 미룬다. 프리팹 캐시가 없는 매니저는 오류를 남기고 아무것도 하지 않는다.
          *          스폰은 @p spawner 의 파생(`Component::spawnChild`, 열쇠 = 항목 번호)이라 스냅샷에 실리지 않는다. 키 · 세이브를 복원하면 재생 진행에서 다시 세운다.
          */
-        static void applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutSpawnedList );
+        static void applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned );
         /** @brief 시퀀스가 스폰한 오브젝트를 모두 지우고 목록을 비웁니다. 재생을 멈출 때 부릅니다. */
-        static void releaseSpawns( GameObjectManager* pManager, vector<SequenceSpawnedObject>& inoutSpawnedList );
+        static void releaseSpawns( GameObjectManager* pManager, vector<SequenceSpawnedObject>& inoutListSpawned );
         /**
          * @brief 구간 처리기가 있는 항목(애니메이션 · 소리 · 자막)을 @p frame 에 맞춥니다 — 구간에 들어가면 들어가기, 머무는 동안 머물기, 벗어나면 나가기를 부른다(`SequenceSpanHandler`).
-         * @details 구간 상태는 @p inoutSpans 이 쥔다(항목 번호로 찾는다). 대상이 필요한 항목인데 바인딩이 묶이지 않았으면 들어가지 않는다.
+         * @details 구간 상태는 @p inoutListSpan 이 쥔다(항목 번호로 찾는다). 대상이 필요한 항목인데 바인딩이 묶이지 않았으면 들어가지 않는다.
          *          구간은 상태다 — 지금 프레임이 안이면 들어가 있고 밖이면 나가 있다(방향 · 점프와 상관없이 바뀔 때 한 번). 한 갱신에 통째로 지나친 구간은 들어가지 않는다(언리얼 섹션 평가).
-         *          @p pOutEnteredList 가 있으면 이번에 들어간 항목을 더한다(재생 기록 `SequenceHistoryType::Span`).
+         *          @p pOutListEntered 가 있으면 이번에 들어간 항목을 더한다(재생 기록 `SequenceHistoryType::Span`).
          */
         static void applySpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, float32 framesPerSecond, float32 playRate,
-                                vector<SequenceSpanState>& inoutSpans, vector<const SequenceTrackItem*>* pOutEnteredList = nullptr );
+                                vector<SequenceSpanState>& inoutListSpan, vector<const SequenceTrackItem*>* pOutListEntered = nullptr );
         /** @brief 들어가 있는 구간을 모두 나가고 목록을 비웁니다(멈춤 · 씬 나감 — 소리를 멈추고 애니메이션 덮어쓰기를 끈다). */
         static void releaseSpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, float32 framesPerSecond, float32 playRate,
-                                  vector<SequenceSpanState>& inoutSpans );
+                                  vector<SequenceSpanState>& inoutListSpan );
         /**
          * @brief 시퀀스 @p frames 프레임이 벽시계로 걸리는 시간입니다(÷ fps ÷ |속도|). 2 배속이면 반이다.
          * @details 자막이 보이는 시간과 카메라 신호의 초 칸(대기 뷰까지 남은 시간 · 흔들림 길이 · 컷 사이 섞임)이 모두 이 한 식으로 바꾼다. fps > 0, 속도 ≠ 0 이어야 한다(단언).
          */
         [[nodiscard]] static Duration toWallSeconds( int32 frames, float32 framesPerSecond, float32 playRate );
-        /** @brief 재생 전 상태(클립 대상의 활성 · 키 트랙 대상의 값)를 @p outRestores 에 채웁니다(`SequenceFinishPolicy::RestoreState`). 묶이지 않은 대상은 건너뛴다. */
-        static void captureRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<SequenceRestoreEntry>& outRestores );
+        /** @brief 재생 전 상태(클립 대상의 활성 · 키 트랙 대상의 값)를 @p outListRestore 에 채웁니다(`SequenceFinishPolicy::RestoreState`). 묶이지 않은 대상은 건너뛴다. */
+        static void captureRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<SequenceRestoreEntry>& outListRestore );
         /** @brief `captureRestoreState` 가 기억한 상태로 대상을 되돌립니다(기억한 순서의 반대로 — 같은 대상의 두 기록은 처음 값이 남는다). */
-        static void applyRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, const vector<SequenceRestoreEntry>& restores );
+        static void applyRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, const vector<SequenceRestoreEntry>& listRestore );
         /**
-         * @brief 플레이어의 갱신 하나 동안의 카메라 신호를 @p outSignals 에 덧붙입니다.
+         * @brief 플레이어의 갱신 하나 동안의 카메라 신호를 @p outListSignal 에 덧붙입니다.
          * @details 순서는 컷 바뀜, 시네마틱 시작 · 끝, 대기 뷰, 흔들림이다(구간이 둘이면 구간마다). 듣는 쪽은 컷의 프리셋을 먼저 켜고 그 위에 게임 화면에서 섞는다.
          *          앞에 덮던 컷은 시작 갱신이면 없고, 아니면 갱신 전 프레임의 컷이다 — 구간이 둘이면 첫 구간 끝의 컷을 지나 이어진다(같은 컷이 끝과 처음을 덮으면 시네마틱이 끊기지 않는다).
          *          대기 뷰는 정방향 구간만(곧 볼 컷은 앞으로 갈 때의 말이다), 흔들림은 양방향으로 시작 문턱을 지날 때 낸다. 점프 갱신은 컷만 견준다.
          */
-        static void collectPlaybackCameraSignals( const SequenceAsset& asset, const SequencePlaybackStep& step, vector<SequenceCameraSignal>& outSignals );
+        static void collectPlaybackCameraSignals( const SequenceAsset& asset, const SequencePlaybackStep& step, vector<SequenceCameraSignal>& outListSignal );
 
     private:
-        /** @brief 구간 @p segment 에서 문턱을 넘은 이벤트를 @p pOutCrossedEvents 에 덧붙입니다(비우지 않는다). */
-        static void appendCrossedEvents( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<const SequenceTrackItem*>* pOutCrossedEvents );
+        /** @brief 구간 @p segment 에서 문턱을 넘은 이벤트를 @p pOutListCrossedEvent 에 덧붙입니다(비우지 않는다). */
+        static void appendCrossedEvents( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<const SequenceTrackItem*>* pOutListCrossedEvent );
         /** @brief 덮는 컷이 @p pPreviousCut 에서 @p pCut 으로 바뀐 신호(컷 바뀜 · 시네마틱 시작 · 끝)를 덧붙입니다. @p bForward 는 컷 사이 섞임에 구간 머리 · 꼬리 중 어느 쪽을 쓸지입니다. */
         static void appendCutSignals( const SequenceAsset& asset, const SequenceTrackItem* pCut, const SequenceTrackItem* pPreviousCut, bool bForward,
-                                      vector<SequenceCameraSignal>& outSignals );
+                                      vector<SequenceCameraSignal>& outListSignal );
         /** @brief 구간 @p segment 에서 문턱을 넘은 대기 뷰 · 흔들림 신호를 덧붙입니다. */
-        static void appendCrossingSignals( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<SequenceCameraSignal>& outSignals );
+        static void appendCrossingSignals( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<SequenceCameraSignal>& outListSignal );
     };
 } // namespace sw

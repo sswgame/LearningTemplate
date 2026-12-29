@@ -41,8 +41,8 @@ namespace
 
         NetSelfPose    _self{};
         NetInputAck    _ack{};
-        vector<Input>  _inputs{};
-        vector<Sample> _samples{};
+        vector<Input>  _listInput{};
+        vector<Sample> _listSample{};
         float2         _hostPosition{ 0.0f, 0.0f };
         float2         _hostMove{ 0.0f, 0.0f };
         float2         _served{ 0.0f, 0.0f };
@@ -54,12 +54,12 @@ namespace
         void send( const float2& move )
         {
             _sentMove = move;
-            _inputs.push_back( Input{ _frame + _delay, _self.getTick(), move } );
+            _listInput.push_back( Input{ _frame + _delay, _self.getTick(), move } );
         }
 
         void stepClient()
         {
-            for ( const Sample& sample : _samples )
+            for ( const Sample& sample : _listSample )
             {
                 if ( sample._arrival != _frame || sample._ack == 0 )
                     continue;
@@ -72,7 +72,7 @@ namespace
 
         void stepHost()
         {
-            for ( const Input& input : _inputs )
+            for ( const Input& input : _listInput )
             {
                 if ( input._arrival != _frame )
                     continue;
@@ -82,7 +82,7 @@ namespace
             _hostPosition = walk( _hostPosition, _hostMove, NetClock::kTickStep );
             _ack.advance( kFrame );
             if ( _frame % kSampleInterval == 0 )
-                _samples.push_back( Sample{ _frame + _delay, _ack.computeTick(), _hostPosition } );
+                _listSample.push_back( Sample{ _frame + _delay, _ack.computeTick(), _hostPosition } );
         }
 
         void run( uint32 frameCount )

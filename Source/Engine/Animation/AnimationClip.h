@@ -40,7 +40,7 @@ namespace sw
     struct SW_API AnimationClipCurve
     {
         hashed_string                 _name;
-        vector<AnimationClipCurveKey> _keys; ///< 시각 오름차순입니다.
+        vector<AnimationClipCurveKey> _listKey; ///< 시각 오름차순입니다.
 
         /** @brief @p time 의 값입니다. 키가 없으면 0 입니다. */
         float32 evaluate( float32 time ) const;
@@ -68,13 +68,13 @@ namespace sw
         /** @brief 클립 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".animclip";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         static constexpr FormatDesc kFormat{ "SWAC" };
         static constexpr uint32     kVersion = kFormat._version; ///< 임포트 스탬프가 섞는다
         /** @brief 이 에셋 종류입니다(등록은 `AnimationClip.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AnimationClip", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationClip", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AnimationClip();
 
@@ -87,13 +87,13 @@ namespace sw
 
         const hashed_string&         getName() const { return _name; }
         Duration                     getDuration() const { return _duration; }
-        uint32                       getTrackCount() const { return static_cast<uint32>( _trackNames.size() ); }
-        const vector<hashed_string>& getTrackNames() const { return _trackNames; }
+        uint32                       getTrackCount() const { return static_cast<uint32>( _listTrackName.size() ); }
+        const vector<hashed_string>& getTrackNames() const { return _listTrackName; }
         AnimationCodecID             getCodecID() const { return _codecID; }
         /** @brief 16 바이트 정렬된 블롭 시작입니다. */
-        const uint8*                      getCodecData() const { return reinterpret_cast<const uint8*>( _codecBlocks.data() ); }
+        const uint8*                      getCodecData() const { return reinterpret_cast<const uint8*>( _listCodecBlock.data() ); }
         const AnimationNotifyTrack&       getNotifyTrack() const { return _notifyTrack; }
-        const vector<AnimationClipCurve>& getCurves() const { return _curves; }
+        const vector<AnimationClipCurve>& getCurves() const { return _listCurve; }
         /** @brief 이름으로 커브를 찾습니다. 없으면 nullptr 입니다. */
         const AnimationClipCurve* findCurve( const hashed_string& name ) const;
         /** @brief 루트 모션을 뽑을 트랙입니다. -1 이면 루트 모션이 없습니다. */
@@ -110,7 +110,7 @@ namespace sw
         /** @brief 알림을 하나 추가합니다(임포트와 테스트용). */
         void addNotify( const AnimationNotifyEvent& event ) { _notifyTrack.addEvent( event ); }
         /** @brief 커브를 하나 추가합니다(임포트와 테스트용). */
-        void addCurve( const AnimationClipCurve& curve ) { _curves.push_back( curve ); }
+        void addCurve( const AnimationClipCurve& curve ) { _listCurve.push_back( curve ); }
 
         /**
          * @brief 원본 샘플을 @p codec 으로 압축해 이 클립의 트랙, 길이, 블롭으로 삼습니다(임포트와 테스트용). 이름, 알림, 커브는 그대로 둡니다.
@@ -127,19 +127,19 @@ namespace sw
          * @brief 트랙에서 스켈레톤 본 인덱스로 가는 테이블을 만듭니다(없는 본은 비어 있다). 클립과 스켈레톤 쌍마다 한 번 만들어 둡니다.
          * @return 스켈레톤에 없는 본의 트랙이 있으면 오류를 남기고 false 입니다(테이블은 그래도 채워 있는 본은 재생한다). 부품 스켈레톤(`Skeleton::isPartial`)은 일부 트랙이 없는 것이 정상이라 true 입니다.
          */
-        [[nodiscard]] bool tryMakeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outBones ) const;
+        [[nodiscard]] bool tryMakeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outListBone ) const;
         /**
          * @brief 클립을 @p time 에 샘플해 본 포즈(레퍼런스나 리더 포즈로 채워 둔 @p inoutPose)에 씁니다. 애니메이터, 군중 공유, VAT 베이크가 함께 쓰는 하나의 경로입니다.
-         * @param skeleton          @p trackToBone 을 만든 스켈레톤입니다. 변형이면 재생 규칙을 겁니다(`Skeleton::applyClipRule`).
-         * @param trackToBone   `tryMakeTrackToBoneMap` 의 테이블입니다.
+         * @param skeleton          @p listTrackToBone 을 만든 스켈레톤입니다. 변형이면 재생 규칙을 겁니다(`Skeleton::applyClipRule`).
+         * @param listTrackToBone   `tryMakeTrackToBoneMap` 의 테이블입니다.
          * @param scratchTrackPose  트랙 순서 포즈를 담을 재사용 버퍼입니다.
          * @param bAnchorRootMotion 루트 모션 트랙의 본을 클립 시작 위치에 고정합니다(움직임은 오브젝트가 맡습니다).
          * @param pTrackMask        트랙마다 0 이면 디코드도 이동도 하지 않습니다(본 LOD).
          */
-        [[nodiscard]] bool samplePose( const Skeleton& skeleton, float32 time, const vector<optional<uint32>>& trackToBone, Pose& inoutPose, Pose& scratchTrackPose, bool bAnchorRootMotion,
+        [[nodiscard]] bool samplePose( const Skeleton& skeleton, float32 time, const vector<optional<uint32>>& listTrackToBone, Pose& inoutPose, Pose& scratchTrackPose, bool bAnchorRootMotion,
                                        const uint8* pTrackMask = nullptr ) const;
         /** @brief 트랙 포즈를 테이블대로 본 포즈에 옮깁니다. 테이블에 없는 본과 @p pTrackMask 가 0 인 트랙은 그대로 둡니다. @p skeleton 이 변형이면 재생 규칙을 겁니다. */
-        static void copyTracksToPose( const Skeleton& skeleton, const Pose& trackPose, const vector<optional<uint32>>& trackToBone, Pose& inoutPose, const uint8* pTrackMask = nullptr );
+        static void copyTracksToPose( const Skeleton& skeleton, const Pose& trackPose, const vector<optional<uint32>>& listTrackToBone, Pose& inoutPose, const uint8* pTrackMask = nullptr );
         /**
          * @brief 루트 모션 트랙이 @p step 동안 움직인 양을 반환합니다(부모 공간 이동 차이와 회전 차이 `inverse( 이전 ) * 현재`).
          * @details 반복을 넘으면 (끝 - 이전) + 온 바퀴 × (끝 - 시작) + (현재 - 시작)이다. 루트 모션 트랙이 없으면 단위 변환이다.
@@ -171,11 +171,11 @@ namespace sw
 
     private:
         hashed_string               _name;
-        vector<hashed_string>       _trackNames;
-        vector<AnimationCodecBlock> _codecBlocks;
+        vector<hashed_string>       _listTrackName;
+        vector<AnimationCodecBlock> _listCodecBlock;
         size_t                      _codecByteCount;
         AnimationNotifyTrack        _notifyTrack;
-        vector<AnimationClipCurve>  _curves;
+        vector<AnimationClipCurve>  _listCurve;
         Duration                    _duration;
         int32                       _rootMotionTrack;
         BoneTransform               _rootMotionStart; ///< 루트 모션 트랙의 시각 0 변환(매 프레임 디코드하지 않으려고 로드 때 한 번 구한다)

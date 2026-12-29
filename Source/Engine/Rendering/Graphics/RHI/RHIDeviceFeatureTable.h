@@ -103,20 +103,20 @@ namespace sw
             EnumUtil::bit<RHIDeviceFeatureMask>( RHIDeviceFeature::IndirectFirstInstance ) | EnumUtil::bit<RHIDeviceFeatureMask>( RHIDeviceFeature::Float32Filterable );
 
         /**
-         * @brief 열거자를 차례로 대조합니다. @p hasFeatureFunction( feature ) 가 장치에 있다고 답한 기능은 @p enableFunction( feature ) 로 켜게 한다.
+         * @brief 열거자를 차례로 대조합니다. @p fnHas( feature ) 가 장치에 있다고 답한 기능은 @p fnEnable( feature ) 로 켜게 한다.
          * @param outEnabled 켠 기능의 비트입니다(`RHICapabilities::_deviceFeatures` 로 싣는다).
          * @return 필수 기능이 하나라도 없으면 @p pBackend 와 기능 이름으로 오류를 남기고 false 입니다(남은 기능도 끝까지 보고 모두 알린다).
          */
         template <typename FnHas, typename FnEnable>
-        [[nodiscard]] static bool apply( const utf8* pBackend, FnHas&& hasFeatureFunction, FnEnable&& enableFunction, RHIDeviceFeatureMask& outEnabled )
+        [[nodiscard]] static bool apply( const utf8* pBackend, FnHas&& fnHas, FnEnable&& fnEnable, RHIDeviceFeatureMask& outEnabled )
         {
             bool bAllRequired = true;
             outEnabled        = 0;
             for ( const RHIDeviceFeature feature : EnumRange<RHIDeviceFeature>{} )
             {
-                if ( hasFeatureFunction( feature ) )
+                if ( fnHas( feature ) )
                 {
-                    enableFunction( feature );
+                    fnEnable( feature );
                     outEnabled |= makeBit( feature );
                     continue;
                 }

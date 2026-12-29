@@ -26,7 +26,7 @@ namespace sw
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->getIntent()._triggers.empty() )
+        if ( pPawn == nullptr || pPawn->getIntent()._listTrigger.empty() )
             return;
         // 버튼이 발동한 프레임에만 미룬다(남의 오브젝트를 바꾸고 생물을 세우거나 지우는 사건). 어느 버튼인지는 틱 뒤 작업이 같은 의도에서 읽는다 —
         // 의도는 조종 시스템이 다음 틱 전에 다시 쓸 때까지 그대로다(`RadialWheelComponent::applyInput` 과 같은 꼴).

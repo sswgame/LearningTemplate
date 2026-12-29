@@ -100,9 +100,9 @@ namespace sw
 
         bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes ) override { return _owner.captureSnapshot( purpose, outBytes ); }
         bool captureSaveBody( SaveBody& outBody ) override { return _owner.captureSaveBody( outBody ); }
-        bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutObjectIDMap ) override
+        bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID ) override
         {
-            return _owner.restoreSnapshot( purpose, inBytes, pOutObjectIDMap );
+            return _owner.restoreSnapshot( purpose, inBytes, pOutMapObjectID );
         }
         bool           isInServerWorld() const override { return _owner.isInServerWorld(); }
         SaveBlockList& getSaveBlockList() override { return _owner.getSaveBlockList(); }
@@ -130,8 +130,8 @@ namespace sw
         , _pGameFeatureScope{}
         , _pDevSubsystem{}
         , _loadedAudioEvents{}
-        , _boundCatalogs{}
-        , _followedServices{}
+        , _listBoundCatalog{}
+        , _listFollowedService{}
         , _bStarted{ SW_FALSE }
         , _bDerivedEntered{ SW_FALSE }
         , _bInputMapLoaded{ SW_FALSE }
@@ -443,8 +443,8 @@ namespace sw
 
         // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. gamesettings 가 적은 공통 맵 · 게임 차이의 묶음이다(`InputMapSourceList`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
-        // 묶음 줄은 gamesettings 를 읽을 때 함께 읽었다(`GameSettings::_inputMaps`) — 같은 파일을 한 번 더 열지 않는다.
-        if ( settings._inputMaps.empty() )
+        // 묶음 줄은 gamesettings 를 읽을 때 함께 읽었다(`GameSettings::_listInputMap`) — 같은 파일을 한 번 더 열지 않는다.
+        if ( settings._listInputMap.empty() )
             return true;
         InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
@@ -454,7 +454,7 @@ namespace sw
             return false;
         }
         _bInputMapLoaded = SW_TRUE; // 읽다 만 맵도 이 인스턴스 것이다
-        return pInput->getInputMap().loadSources( settings._inputMaps );
+        return pInput->getInputMap().loadSources( settings._listInputMap );
     }
 
     bool GameInstance::loadAudioEvents()
@@ -504,7 +504,7 @@ namespace sw
         InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         _pGameFeatureScope           = make_unique<ScopedGameFeature>( _gameScope, GameInstanceSubsystem::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                        hashed_string( "gameFeatures" ), ScopedGameFeature::CatalogRule::PackData );
-        if ( _pGameFeatureScope->activateFeatures( _gamePack._data._gameFeatures ) == false )
+        if ( _pGameFeatureScope->activateFeatures( _gamePack._data._listGameFeature ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameFeaturesNotActivated", "The game features (GameSettings gameFeatures) could not be activated (see the messages above) - the game does not start" );
             _pGameFeatureScope.reset(); // 그때까지 건 것을 거둔다(해제 검사 포함)
@@ -516,10 +516,10 @@ namespace sw
 
     bool GameInstance::loadDeclaredCharacterData()
     {
-        const map<string, string>& requiredMap = _gamePack._data._requiredDataPackMap;
-        if ( ContainerUtil::contains( requiredMap, ItemCatalog::kDataType ) && loadRequiredCatalog( _pItemCatalog ) == false )
+        const map<string, string>& mapRequired = _gamePack._data._mapRequiredDataPack;
+        if ( ContainerUtil::contains( mapRequired, ItemCatalog::kDataType ) && loadRequiredCatalog( _pItemCatalog ) == false )
             return false;
-        if ( ContainerUtil::contains( requiredMap, AppearanceDatabase::kDataType ) == false )
+        if ( ContainerUtil::contains( mapRequired, AppearanceDatabase::kDataType ) == false )
             return true;
         // 외형 데이터는 아이템을 가리킨다(장비 · 프리셋의 아이템 id 대조). 아이템 없이 읽는 길은 없다.
         if ( _pItemCatalog.get() == nullptr )
@@ -571,7 +571,7 @@ namespace sw
     {
         // 프레임 순서의 정본은 이 몸통이다(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 ·
         // 끝난 로드 알림) → 세이브 완료 → 넷 세션 → 온라인 세션 · 통계 · 외형 감시 → 파생 프레임 훅 → 개발 부분 → 자동 저장 → 리플레이 키.
-        for ( const Delegate<void()>& follow : _followedServices )
+        for ( const Delegate<void()>& follow : _listFollowedService )
         {
             follow();
         }
@@ -761,10 +761,10 @@ namespace sw
         return true;
     }
 
-    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutObjectIDMap )
+    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅.
-        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutObjectIDMap );
+        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
         if ( result.has_value() == false )
         {
             // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.
@@ -777,10 +777,10 @@ namespace sw
         return result;
     }
 
-    bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutObjectIDMap )
+    bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         if ( inBytes.empty() )
             return false;
-        return readStateEnvelope( purpose, inBytes.data(), static_cast<uint32>( inBytes.size() ), pOutObjectIDMap ).has_value();
+        return readStateEnvelope( purpose, inBytes.data(), static_cast<uint32>( inBytes.size() ), pOutMapObjectID ).has_value();
     }
 } // namespace sw

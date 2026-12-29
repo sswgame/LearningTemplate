@@ -20,9 +20,9 @@ namespace sw
     /** @brief 입자 정렬의 작업 버퍼입니다. 부르는 쪽이 방출기 · 뷰에 걸쳐 같은 것을 넘겨 호출마다 힙을 잡지 않게 한다(내용은 덮어쓴다). */
     struct VFXParticleSortScratch
     {
-        vector<uint32> _keys;     ///< 입자마다의 정렬 키(오름차순이 그리는 순서)
-        vector<uint32> _keySwaps; ///< 기수 정렬의 건너편
-        vector<uint32> _orderSwaps;
+        vector<uint32> _listKey;     ///< 입자마다의 정렬 키(오름차순이 그리는 순서)
+        vector<uint32> _listKeySwap; ///< 기수 정렬의 건너편
+        vector<uint32> _listOrderSwap;
     };
 
     /**
@@ -36,18 +36,18 @@ namespace sw
         uint32 _count{ 0 };
 
         /**
-         * @brief 먼 것부터(뒤 → 앞) 그리는 순서를 @p outOrders 끝에 붙이고 그 구간을 돌려줍니다. 같은 깊이는 입자 번호 순(안정)입니다.
+         * @brief 먼 것부터(뒤 → 앞) 그리는 순서를 @p outListOrder 끝에 붙이고 그 구간을 돌려줍니다. 같은 깊이는 입자 번호 순(안정)입니다.
          * @param world 방출기 행렬(행벡터 규약) — 입자는 시뮬레이션 공간 좌표다
          * @param eye 뷰의 눈 위치(월드)
          * @param axis 깊이 축(`GPUTransparentSorter::getAxis` — 직교 카메라는 시선 방향). 영벡터면 눈까지의 거리로 잰다
          */
-        static VFXParticleOrder appendViewDepth( vector_reference<const GPUParticle> particles, const float4x4& world, const float3& eye, const float3& axis,
-                                                 VFXParticleSortScratch& scratch, vector<uint32>& outOrders );
+        static VFXParticleOrder appendViewDepth( vector_reference<const GPUParticle> listParticle, const float4x4& world, const float3& eye, const float3& axis,
+                                                 VFXParticleSortScratch& scratch, vector<uint32>& outListOrder );
         /**
-         * @brief 나이 순서를 @p outOrders 끝에 붙이고 그 구간을 돌려줍니다. 나이는 수명 비율(`_rotationLife.y`)이고 같은 나이는 입자 번호 순입니다. 뷰와 무관합니다.
+         * @brief 나이 순서를 @p outListOrder 끝에 붙이고 그 구간을 돌려줍니다. 나이는 수명 비율(`_rotationLife.y`)이고 같은 나이는 입자 번호 순입니다. 뷰와 무관합니다.
          * @param bOldestFirst true 면 오래된 입자부터(`OldestFirst`), false 면 어린 입자부터(`YoungestFirst`)
          */
-        static VFXParticleOrder appendByAge( vector_reference<const GPUParticle> particles, bool bOldestFirst, VFXParticleSortScratch& scratch, vector<uint32>& outOrders );
+        static VFXParticleOrder appendByAge( vector_reference<const GPUParticle> listParticle, bool bOldestFirst, VFXParticleSortScratch& scratch, vector<uint32>& outListOrder );
     };
 
     /**
@@ -57,7 +57,7 @@ namespace sw
      */
     struct VFXGPUParticleSortJob
     {
-        uint32      _batchIndex{ 0 }; ///< `GPUSceneSnapshot::_particleBatches` 의 번호
+        uint32      _batchIndex{ 0 }; ///< `GPUSceneSnapshot::_listParticleBatch` 의 번호
         uint32      _orderFirst{ 0 }; ///< GPU 순서 버퍼 안 구간의 첫 칸
         VFXSortMode _sortMode{ VFXSortMode::None };
         float3      _eye{};  ///< ViewDepth: 그 뷰의 눈(월드)

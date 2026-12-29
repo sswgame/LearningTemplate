@@ -48,12 +48,12 @@ namespace sw
         (void)applyResult( result );
     }
 
-    void MinigameRewardComponent::setPlayerRewardTable( GameObjectHandle playerState, vector<MinigameRewardCurrency> currencies, vector<MinigameRewardReputation> reputations, vector<MinigameRewardQuest> quests )
+    void MinigameRewardComponent::setPlayerRewardTable( GameObjectHandle playerState, vector<MinigameRewardCurrency> listCurrency, vector<MinigameRewardReputation> listReputation, vector<MinigameRewardQuest> listQuest )
     {
-        _playerState = playerState;
-        _currencies  = std::move( currencies );
-        _reputations = std::move( reputations );
-        _quests      = std::move( quests );
+        _playerState    = playerState;
+        _listCurrency   = std::move( listCurrency );
+        _listReputation = std::move( listReputation );
+        _listQuest      = std::move( listQuest );
     }
 
     template <typename T>
@@ -100,19 +100,19 @@ namespace sw
 
     int64& MinigameRewardComponent::editClaimedAmount( const MinigameResultValue& value )
     {
-        for ( MinigameRewardClaim& claim : _claims )
+        for ( MinigameRewardClaim& claim : _listClaim )
         {
             if ( claim._claimKey == value._claimKey && claim._value == value._name )
                 return claim._amount;
         }
-        _claims.push_back( MinigameRewardClaim{ value._claimKey, value._name, 0 } );
-        return _claims.back()._amount;
+        _listClaim.push_back( MinigameRewardClaim{ value._claimKey, value._name, 0 } );
+        return _listClaim.back()._amount;
     }
 
     bool MinigameRewardComponent::applyResult( const MinigameResult& result )
     {
         bool bAllApplied = true;
-        for ( const MinigameResultValue& reported : result._values )
+        for ( const MinigameResultValue& reported : result._listValue )
         {
             const bool          bCumulative = reported._claimKey.empty() == false;
             MinigameResultValue value       = reported;
@@ -125,9 +125,9 @@ namespace sw
             bool bInTable = false;
             bool bGiven   = false;
             // 표 넷이 같은 줄 고르기를 쓴다. @p apply 는 그 줄의 보상을 주고 주었는지를 돌려준다.
-            const auto applyRows = [this, &value, &bInTable, &bGiven, &bAllApplied]( const auto& rows, const auto& apply )
+            const auto applyRows = [this, &value, &bInTable, &bGiven, &bAllApplied]( const auto& listRow, const auto& apply )
             {
-                for ( const auto& reward : rows )
+                for ( const auto& reward : listRow )
                 {
                     if ( reward._value != value._name )
                         continue;
@@ -143,9 +143,9 @@ namespace sw
                     }
                 }
             };
-            applyRows( _rewards, [&]( const MinigameRewardEffect& reward )
+            applyRows( _listReward, [&]( const MinigameRewardEffect& reward )
             { return applyEffect( result, value, reward ); } );
-            applyRows( _currencies, [&]( const MinigameRewardCurrency& reward )
+            applyRows( _listCurrency, [&]( const MinigameRewardCurrency& reward )
             {
                 WalletComponent* const pWallet = findOnPlayerState<WalletComponent>( result, value );
                 if ( pWallet == nullptr )
@@ -160,14 +160,14 @@ namespace sw
                 return true;
             } );
             const int32 amount = static_cast<int32>( MathUtil::clamp<int64>( value._amount, -MathUtil::kMaxInt32, MathUtil::kMaxInt32 ) );
-            applyRows( _reputations, [&]( const MinigameRewardReputation& reward )
+            applyRows( _listReputation, [&]( const MinigameRewardReputation& reward )
             {
                 ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>( result, value );
                 if ( pReputation != nullptr )
                     (void)pReputation->requireReputation().changeValue( reward._faction, amount ); // 바뀐 양은 세력 범위가 정한다
                 return pReputation != nullptr;
             } );
-            applyRows( _quests, [&]( const MinigameRewardQuest& reward )
+            applyRows( _listQuest, [&]( const MinigameRewardQuest& reward )
             {
                 QuestLogComponent* const pQuestLog = findOnPlayerState<QuestLogComponent>( result, value );
                 if ( pQuestLog != nullptr )

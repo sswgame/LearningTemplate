@@ -57,10 +57,10 @@ SW_TEST_CASE( RHIReleaseQueueTest, AbandonAllReleasesEverything )
 SW_TEST_CASE( RHIReleaseQueueTest, CompletionIsAbandonedWhenFlushedWithoutWaiting )
 {
     RHIReleaseQueue            queue;
-    vector<RHIFrameCompletion> results;
+    vector<RHIFrameCompletion> listResult;
     int32                      releaseCount{ 0 };
-    RHIFrameCompletionDelegate completionDel = SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&results]( RHIFrameCompletion result )
-    { results.push_back( result ); } );
+    RHIFrameCompletionDelegate completionDel = SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&listResult]( RHIFrameCompletion result )
+    { listResult.push_back( result ); } );
     RHIResourceReleaseDelegate releaseDel    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [&releaseCount]()
     { ++releaseCount; } );
 
@@ -70,13 +70,13 @@ SW_TEST_CASE( RHIReleaseQueueTest, CompletionIsAbandonedWhenFlushedWithoutWaitin
     SW_EXPECT_EQUAL( 3u, queue.getPendingReleaseCount() );
 
     queue.releaseCompleted( 3 );
-    SW_REQUIRE_EQUAL( results.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_TRUE( results[0] == RHIFrameCompletion::Completed );
+    SW_REQUIRE_EQUAL( listResult.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_TRUE( listResult[0] == RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( 0, releaseCount );
 
     queue.abandonAll();
-    SW_REQUIRE_EQUAL( results.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_TRUE( results[1] == RHIFrameCompletion::Abandoned );
+    SW_REQUIRE_EQUAL( listResult.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_TRUE( listResult[1] == RHIFrameCompletion::Abandoned );
     SW_EXPECT_EQUAL( 1, releaseCount );
     SW_EXPECT_EQUAL( 0u, queue.getPendingReleaseCount() );
 }
@@ -88,18 +88,18 @@ SW_TEST_CASE( RHIReleaseQueueTest, CompletionIsAbandonedWhenFlushedWithoutWaitin
 SW_TEST_CASE( RHIReleaseQueueTest, ReleaseAllCompletedNotifiesBeforeReleasing )
 {
     RHIReleaseQueue queue;
-    vector<int32>   orders;
-    queue.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [&orders]()
-    { orders.push_back( 2 ); } ),
+    vector<int32>   listOrder;
+    queue.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [&listOrder]()
+    { listOrder.push_back( 2 ); } ),
                              9 );
-    queue.enqueueCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&orders]( RHIFrameCompletion result )
-    { orders.push_back( result == RHIFrameCompletion::Completed ? 1 : -1 ); } ),
+    queue.enqueueCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&listOrder]( RHIFrameCompletion result )
+    { listOrder.push_back( result == RHIFrameCompletion::Completed ? 1 : -1 ); } ),
                              9 );
 
     queue.releaseAllCompleted();
-    SW_REQUIRE_EQUAL( orders.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( 1, orders[0] );
-    SW_EXPECT_EQUAL( 2, orders[1] );
+    SW_REQUIRE_EQUAL( listOrder.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( 1, listOrder[0] );
+    SW_EXPECT_EQUAL( 2, listOrder[1] );
 }
 
 /**
@@ -221,11 +221,11 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     const RHIDescriptorIndex reusedB = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 10 }, RHITextureHandle{ 0 } } );
     SW_EXPECT_EQUAL( bufferB, reusedB );
 
-    vector<RHIDescriptorIndex> releasedList;
-    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&releasedList]( RHIDescriptorIndex index )
-    { releasedList.push_back( index ); } );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), releasedList.size() );
-    SW_EXPECT_TRUE( ( releasedList[0] == bufferA && releasedList[1] == bufferC ) || ( releasedList[0] == bufferC && releasedList[1] == bufferA ) );
+    vector<RHIDescriptorIndex> listReleased;
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
+    { listReleased.push_back( index ); } );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listReleased.size() );
+    SW_EXPECT_TRUE( ( listReleased[0] == bufferA && listReleased[1] == bufferC ) || ( listReleased[0] == bufferC && listReleased[1] == bufferA ) );
     SW_EXPECT_FALSE( registry.isLive( bufferA ) );
     SW_EXPECT_FALSE( registry.isLive( bufferC ) );
     SW_EXPECT_TRUE( registry.isLive( textureA ) );
@@ -380,10 +380,10 @@ SW_TEST_CASE( RHIDescriptorRingMirrorTest, RewriteReachesEverySlotOnce )
     mirror.recordRewrite( RHIDescriptorIndex{ 4 } );
     for ( uint32 slot = 0; slot < constant::render::kMaxFrameCountInFlight; ++slot )
     {
-        vector<RHIDescriptorIndex> writtenList;
-        mirror.flushSlot( slot, [&writtenList]( RHIDescriptorIndex index )
-        { writtenList.push_back( index ); } );
-        SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), writtenList.size() );
+        vector<RHIDescriptorIndex> listWritten;
+        mirror.flushSlot( slot, [&listWritten]( RHIDescriptorIndex index )
+        { listWritten.push_back( index ); } );
+        SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listWritten.size() );
         // 다시 들어와도 쓸 것이 없다.
         uint32 secondCount{ 0 };
         mirror.flushSlot( slot, [&secondCount]( RHIDescriptorIndex )
@@ -598,7 +598,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     RHIPipelineStateDesc desc{};
     desc._vertexShaderPath = "test/shaders/request.hlsl";
     desc._pixelShaderPath  = "test/shaders/request.hlsl";
-    desc._shaderDefines    = { "SW_FORWARD=1", "FOO" };
+    desc._listShaderDefine = { "SW_FORWARD=1", "FOO" };
 
     // 1) 기본: 진입점 기본값, define 은 두 스테이지에, RT 1.
     const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
@@ -609,10 +609,10 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     SW_EXPECT_EQUAL( string( "PSMain" ), plain._pixel._entryPoint );
     SW_EXPECT_TRUE( plain._vertex._stage == ShaderStage::Vertex && plain._pixel._stage == ShaderStage::Pixel );
     SW_EXPECT_TRUE( plain._vertex._targetFormat == RHIBackend::DirectX12 );
-    SW_EXPECT_EQUAL( size_t( 2 ), plain._vertex._defines.size() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), plain._pixel._defines.size() );
-    SW_EXPECT_EQUAL( string( "FOO" ), plain._pixel._defines[1]._name );
-    SW_EXPECT_EQUAL( string( "1" ), plain._pixel._defines[1]._value ); // 값 없는 define 은 1
+    SW_EXPECT_EQUAL( size_t( 2 ), plain._vertex._listDefine.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), plain._pixel._listDefine.size() );
+    SW_EXPECT_EQUAL( string( "FOO" ), plain._pixel._listDefine[1]._name );
+    SW_EXPECT_EQUAL( string( "1" ), plain._pixel._listDefine[1]._value ); // 값 없는 define 은 1
 
     // 2) 명시한 진입점은 그대로.
     desc._vertexEntryPoint               = "MyVS";
@@ -653,19 +653,19 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, FillsStaleSlotsOnceAndForgets )
 {
     constexpr uint32 kSlotCount = constant::render::kMaxFrameCountInFlight;
     constexpr uint32 kSlotBytes = 8;
-    uint8            slots[kSlotCount][kSlotBytes]{};
+    uint8            arrSlot[kSlotCount][kSlotBytes]{};
     uint32           writeCount{ 0 };
-    auto             writeSlot = [&slots, &writeCount]( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
+    auto             writeSlot = [&arrSlot, &writeCount]( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
     {
         SW_EXPECT_EQUAL( RHIBufferHandle{ 7 }, buffer );
         SW_EXPECT_EQUAL( 0u, offset );
-        Memory::copy( slots[slot], pData, size );
+        Memory::copy( arrSlot[slot], pData, size );
         ++writeCount;
     };
 
     RHIConstantBufferMirror shadow;
-    const uint8             firstArray[kSlotBytes] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-    shadow.write( RHIBufferHandle{ 7 }, 0, 0, firstArray, kSlotBytes, writeSlot );
+    const uint8             arrFirst[kSlotBytes] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    shadow.write( RHIBufferHandle{ 7 }, 0, 0, arrFirst, kSlotBytes, writeSlot );
     SW_EXPECT_EQUAL( 1u, writeCount );
 
     // 같은 칸으로 돌아와도(아직 다른 칸이 남았다) 다시 쓰지 않는다.
@@ -679,7 +679,7 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, FillsStaleSlotsOnceAndForgets )
     SW_EXPECT_EQUAL( kSlotCount, writeCount );
     for ( uint32 slot = 0; slot < kSlotCount; ++slot )
     {
-        SW_EXPECT_TRUE( Memory::compare( slots[slot], firstArray, kSlotBytes ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( arrSlot[slot], arrFirst, kSlotBytes ) == 0 );
     }
 
     // 다 채운 뒤에는 링이 더 돌아도 아무것도 쓰지 않는다.
@@ -687,11 +687,11 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, FillsStaleSlotsOnceAndForgets )
     SW_EXPECT_EQUAL( kSlotCount, writeCount );
 
     // 짧은 쓰기: 앞 두 바이트만 바뀌고 뒤는 그대로여야 한다.
-    const uint8 prefixes[2] = { 9, 9 };
-    shadow.write( RHIBufferHandle{ 7 }, 0, 1, prefixes, 2, writeSlot );
+    const uint8 arrPrefix[2] = { 9, 9 };
+    shadow.write( RHIBufferHandle{ 7 }, 0, 1, arrPrefix, 2, writeSlot );
     shadow.fillSlot( 2 % kSlotCount, writeSlot );
-    const uint8 expectedArray[kSlotBytes] = { 9, 9, 3, 4, 5, 6, 7, 8 };
-    SW_EXPECT_TRUE( Memory::compare( slots[2 % kSlotCount], expectedArray, kSlotBytes ) == 0 );
+    const uint8 arrExpected[kSlotBytes] = { 9, 9, 3, 4, 5, 6, 7, 8 };
+    SW_EXPECT_TRUE( Memory::compare( arrSlot[2 % kSlotCount], arrExpected, kSlotBytes ) == 0 );
 
     // 부순 버퍼는 채우지 않는다.
     shadow.remove( RHIBufferHandle{ 7 } );
@@ -744,23 +744,23 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, KeepsPageSlicesApart )
 {
     constexpr uint32 kSlotCount = constant::render::kMaxFrameCountInFlight;
     constexpr uint32 kPageBytes = 512;
-    uint8            slots[kSlotCount][kPageBytes]{};
+    uint8            arrSlot[kSlotCount][kPageBytes]{};
     uint32           writeCount{ 0 };
-    auto             writeSlot = [&slots, &writeCount]( RHIBufferHandle, uint32 slot, uint32 offset, const void* pData, uint32 size )
+    auto             writeSlot = [&arrSlot, &writeCount]( RHIBufferHandle, uint32 slot, uint32 offset, const void* pData, uint32 size )
     {
-        Memory::copy( slots[slot] + offset, pData, size );
+        Memory::copy( arrSlot[slot] + offset, pData, size );
         ++writeCount;
     };
 
     RHIConstantBufferMirror shadow;
-    const uint8             firstArray[4] = { 1, 2, 3, 4 };
-    const uint8             seconds[4]    = { 5, 6, 7, 8 };
-    shadow.write( RHIBufferHandle{ 9 }, 0, 0, firstArray, 4, writeSlot );
-    shadow.write( RHIBufferHandle{ 9 }, 256, 0, seconds, 4, writeSlot );
+    const uint8             arrFirst[4] = { 1, 2, 3, 4 };
+    const uint8             arrSecond[4]    = { 5, 6, 7, 8 };
+    shadow.write( RHIBufferHandle{ 9 }, 0, 0, arrFirst, 4, writeSlot );
+    shadow.write( RHIBufferHandle{ 9 }, 256, 0, arrSecond, 4, writeSlot );
 
     shadow.fillSlot( 1 % kSlotCount, writeSlot );
-    SW_EXPECT_TRUE( Memory::compare( slots[1 % kSlotCount], firstArray, 4 ) == 0 );
-    SW_EXPECT_TRUE( Memory::compare( slots[1 % kSlotCount] + 256, seconds, 4 ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( arrSlot[1 % kSlotCount], arrFirst, 4 ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( arrSlot[1 % kSlotCount] + 256, arrSecond, 4 ) == 0 );
 
     shadow.remove( RHIBufferHandle{ 9 } );
     writeCount = 0;
@@ -810,45 +810,45 @@ SW_TEST_CASE( RHITrackedSubresourceStateTest, PartialTransitionSplitsAndCollapse
 {
     RHITrackedSubresourceState<uint32> state;
     state.initialize( 4u, 2u, 1u );
-    vector<uint32> emittedList;
-    vector<uint32> beforeList;
-    const auto     record = [&emittedList, &beforeList]( uint32 subresource, uint32 before )
+    vector<uint32> listEmitted;
+    vector<uint32> listBefore;
+    const auto     record = [&listEmitted, &listBefore]( uint32 subresource, uint32 before )
     {
-        emittedList.push_back( subresource );
-        beforeList.push_back( before );
+        listEmitted.push_back( subresource );
+        listBefore.push_back( before );
     };
 
     // 면 1 의 밉 2 하나 — 서브리소스 2 + 1 * 4 = 6.
     SW_EXPECT_EQUAL( 1u, state.transitionTo( RHISubresourceRange::makeSingle( 2u, 1u ), 9u, record ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, emittedList.size() );
-    SW_EXPECT_EQUAL( 6u, emittedList[0] );
-    SW_EXPECT_EQUAL( 1u, beforeList[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEmitted.size() );
+    SW_EXPECT_EQUAL( 6u, listEmitted[0] );
+    SW_EXPECT_EQUAL( 1u, listBefore[0] );
     uint32 whole{ 0 };
     SW_EXPECT_FALSE( state.tryLoadWhole( whole ) );
     // 갈라진 상태는 서브리소스 번호 순서로 전부 훑힌다(`forEachState`).
-    vector<uint32> states;
-    state.forEachState( [&states]( uint32, uint32 current )
+    vector<uint32> listState;
+    state.forEachState( [&listState]( uint32, uint32 current )
     {
-        states.push_back( current );
+        listState.push_back( current );
     } );
-    SW_REQUIRE_EQUAL( size_t{ 8 }, states.size() );
-    SW_EXPECT_EQUAL( 9u, states[6] );
-    SW_EXPECT_EQUAL( 1u, states[2] );
+    SW_REQUIRE_EQUAL( size_t{ 8 }, listState.size() );
+    SW_EXPECT_EQUAL( 9u, listState[6] );
+    SW_EXPECT_EQUAL( 1u, listState[2] );
 
     // 같은 서브리소스를 같은 상태로 — 낼 것이 없다.
     SW_EXPECT_EQUAL( 0u, state.transitionTo( RHISubresourceRange::makeSingle( 2u, 1u ), 9u, record ) );
 
     // 전체를 옮기면 남은 일곱 칸만 배리어를 내고 값 하나로 접힌다.
-    emittedList.clear();
+    listEmitted.clear();
     SW_EXPECT_EQUAL( 7u, state.transitionTo( RHISubresourceRange{}, 9u, record ) );
     SW_EXPECT_TRUE( state.tryLoadWhole( whole ) );
     SW_EXPECT_EQUAL( 9u, whole );
 
     // 접힌 뒤 전체 전이는 배리어 하나(모든 서브리소스)다.
-    emittedList.clear();
+    listEmitted.clear();
     SW_EXPECT_EQUAL( 1u, state.transitionTo( RHISubresourceRange{}, 3u, record ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, emittedList.size() );
-    SW_EXPECT_EQUAL( RHITrackedSubresourceState<uint32>::kWholeResource, emittedList[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEmitted.size() );
+    SW_EXPECT_EQUAL( RHITrackedSubresourceState<uint32>::kWholeResource, listEmitted[0] );
 }
 
 /**
@@ -859,17 +859,17 @@ SW_TEST_CASE( RHITrackedStateTest, ConcurrentTransitionHasOneWinner )
     constexpr uint32        kWorkerCount = 8;
     RHITrackedState<uint32> state;
     atomic<uint32>          winnerCount{ 0 };
-    vector<thread>          workers;
+    vector<thread>     listWorker;
     for ( uint32 worker = 0; worker < kWorkerCount; ++worker )
     {
-        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&state, &winnerCount]()
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&state, &winnerCount]()
         {
             uint32 before{ 0 };
             if ( state.transitionTo( 7u, before ) )
                 winnerCount.fetch_add( 1u );
         } );
     }
-    for ( thread& worker : workers )
+    for ( thread& worker : listWorker )
     {
         worker.join();
     }

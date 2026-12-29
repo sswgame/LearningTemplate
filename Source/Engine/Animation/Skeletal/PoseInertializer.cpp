@@ -59,10 +59,10 @@ namespace sw
     } // namespace
 
     PoseInertializer::PoseInertializer()
-        : _translationOffsets{}
-        , _translationVelocities{}
-        , _rotationOffsets{}
-        , _rotationVelocities{}
+        : _listTranslationOffset{}
+        , _listTranslationVelocity{}
+        , _listRotationOffset{}
+        , _listRotationVelocity{}
         , _halfLife{}
         , _elapsedSeconds{ 0.0f }
         , _bActive{ SW_FALSE }
@@ -88,20 +88,20 @@ namespace sw
             return false;
         }
 
-        _translationOffsets.assign( boneCount, float3{} );
-        _translationVelocities.assign( boneCount, float3{} );
-        _rotationOffsets.assign( boneCount, float3{} );
-        _rotationVelocities.assign( boneCount, float3{} );
-        const bool                bHasDelta    = deltaSeconds > 0.0f;
-        const float32             inverseDelta = bHasDelta ? 1.0f / deltaSeconds : 0.0f;
-        const vector<float3>&     sourceMoves  = sourcePose.getTranslations();
-        const vector<quaternion>& sourceTurns  = sourcePose.getRotations();
-        const vector<float3>&     targetMoves  = targetPose.getTranslations();
-        const vector<quaternion>& targetTurns  = targetPose.getRotations();
+        _listTranslationOffset.assign( boneCount, float3{} );
+        _listTranslationVelocity.assign( boneCount, float3{} );
+        _listRotationOffset.assign( boneCount, float3{} );
+        _listRotationVelocity.assign( boneCount, float3{} );
+        const bool                bHasDelta      = deltaSeconds > 0.0f;
+        const float32             inverseDelta   = bHasDelta ? 1.0f / deltaSeconds : 0.0f;
+        const vector<float3>&     listSourceMove = sourcePose.getTranslations();
+        const vector<quaternion>& listSourceTurn = sourcePose.getRotations();
+        const vector<float3>&     listTargetMove = targetPose.getTranslations();
+        const vector<quaternion>& listTargetTurn = targetPose.getRotations();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            _translationOffsets[boneIndex] = sourceMoves[boneIndex] - targetMoves[boneIndex];
-            _rotationOffsets[boneIndex]    = PoseInertializerInternal::computeRotationDelta( targetTurns[boneIndex], sourceTurns[boneIndex] );
+            _listTranslationOffset[boneIndex] = listSourceMove[boneIndex] - listTargetMove[boneIndex];
+            _listRotationOffset[boneIndex]    = PoseInertializerInternal::computeRotationDelta( listTargetTurn[boneIndex], listSourceTurn[boneIndex] );
             if ( bHasDelta == false )
                 continue;
             // 속도 차이 = source 속도 - target 속도. 기록이 없는 쪽의 속도는 0 이다(새 재생의 속도를 모르면 Bollo 원안처럼 source 속도만 이어진다).
@@ -109,16 +109,16 @@ namespace sw
             float3 angularVelocity{};
             if ( pSourcePreviousPose != nullptr )
             {
-                velocity        = ( sourceMoves[boneIndex] - pSourcePreviousPose->getTranslations()[boneIndex] ) * inverseDelta;
-                angularVelocity = PoseInertializerInternal::computeRotationDelta( pSourcePreviousPose->getRotations()[boneIndex], sourceTurns[boneIndex] ) * inverseDelta;
+                velocity        = ( listSourceMove[boneIndex] - pSourcePreviousPose->getTranslations()[boneIndex] ) * inverseDelta;
+                angularVelocity = PoseInertializerInternal::computeRotationDelta( pSourcePreviousPose->getRotations()[boneIndex], listSourceTurn[boneIndex] ) * inverseDelta;
             }
             if ( pTargetPreviousPose != nullptr )
             {
-                velocity        = velocity - ( targetMoves[boneIndex] - pTargetPreviousPose->getTranslations()[boneIndex] ) * inverseDelta;
-                angularVelocity = angularVelocity - PoseInertializerInternal::computeRotationDelta( pTargetPreviousPose->getRotations()[boneIndex], targetTurns[boneIndex] ) * inverseDelta;
+                velocity        = velocity - ( listTargetMove[boneIndex] - pTargetPreviousPose->getTranslations()[boneIndex] ) * inverseDelta;
+                angularVelocity = angularVelocity - PoseInertializerInternal::computeRotationDelta( pTargetPreviousPose->getRotations()[boneIndex], listTargetTurn[boneIndex] ) * inverseDelta;
             }
-            _translationVelocities[boneIndex] = velocity;
-            _rotationVelocities[boneIndex]    = angularVelocity;
+            _listTranslationVelocity[boneIndex] = velocity;
+            _listRotationVelocity[boneIndex]    = angularVelocity;
         }
         _halfLife       = halfLifeSeconds;
         _elapsedSeconds = 0.0f;
@@ -146,10 +146,10 @@ namespace sw
         const float32 damping = 2.0f * PoseInertializerInternal::kLn2 / _halfLife.toSecondsFloat32(); // 감쇠 식이 float 초다
         const float32 decay   = MathUtil::exp( -damping * _elapsedSeconds );
         // 본마다 `vector` 를 다시 읽지 않는다(검사 빌드의 접근마다 원자 연산, `Pose.cpp` 머리 주석).
-        const float3* const pTranslationOffset   = _translationOffsets.data();
-        const float3* const pTranslationVelocity = _translationVelocities.data();
-        const float3* const pRotationOffset      = _rotationOffsets.data();
-        const float3* const pRotationVelocity    = _rotationVelocities.data();
+        const float3* const pTranslationOffset   = _listTranslationOffset.data();
+        const float3* const pTranslationVelocity = _listTranslationVelocity.data();
+        const float3* const pRotationOffset      = _listRotationOffset.data();
+        const float3* const pRotationVelocity    = _listRotationVelocity.data();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             pTranslation[boneIndex] += PoseInertializerInternal::computeDecayedOffset( pTranslationOffset[boneIndex], pTranslationVelocity[boneIndex], damping, decay, _elapsedSeconds );
@@ -161,10 +161,10 @@ namespace sw
 
     void PoseInertializer::reset()
     {
-        _translationOffsets.clear();
-        _translationVelocities.clear();
-        _rotationOffsets.clear();
-        _rotationVelocities.clear();
+        _listTranslationOffset.clear();
+        _listTranslationVelocity.clear();
+        _listRotationOffset.clear();
+        _listRotationVelocity.clear();
         _halfLife       = Duration::zero();
         _elapsedSeconds = 0.0f;
         _bActive        = SW_FALSE;

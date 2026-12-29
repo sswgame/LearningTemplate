@@ -78,7 +78,7 @@ namespace sw
     {
         if ( pPassDesc == nullptr || RenderPassTypeInfo::find( type ).writesVelocity() == false )
             return false;
-        return ContainerUtil::containsIf( pPassDesc->_resolvedColorOutputs, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+        return ContainerUtil::containsIf( pPassDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
         { return output._role == EngineTextureRole::Velocity; } );
     }
 
@@ -93,25 +93,25 @@ namespace sw
             selection._shaderPath = info.findDefaultShader( engineDefaultAssets )->get();
 
         if ( pPassDesc != nullptr )
-            selection._defines = pPassDesc->_permutations;
+            selection._listDefine = pPassDesc->_listPermutation;
         if ( info.getPassDefine().empty() == false )
-            VectorUtil::addUnique( selection._defines, info.getPassDefine() );
+            VectorUtil::addUnique( selection._listDefine, info.getPassDefine() );
         // 씬 메시를 그리는 패스 PSO 는 머티리얼 없는 배치를 그린다 — 머티리얼 칸 0 을 적는다(에뮬은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
         // 머티리얼 변형은 같은 이름을 머티리얼 칸 수로 바꾼다(MaterialPermutation::mergeDefine).
         if ( info.shouldDrawSceneMeshes() )
-            selection._defines.push_back( MaterialPermutation::makeTextureCountDefine( 0 ) );
+            selection._listDefine.push_back( MaterialPermutation::makeTextureCountDefine( 0 ) );
         // 화면 속도 — 출력 선언(데이터)이 정한다.
         // G버퍼는 명세가 속도 칸을 늘 가져 셰이더가 패스 define 만으로 쓴다(binding_output.hlsli 의 세 갈래 모두 `SW_PASS_GBUFFER` 가 먼저다).
         // 붙이면 그림은 같고 G버퍼로 그리는 머티리얼 변형마다 요청 · 바이너리 · PSO 가 한 벌 더 있다(표만으로 만든 G버퍼 PSO 의 변형과 글이 같다).
         if ( info.usesGBufferLayout() == false && RenderPassTypeInfo::writesVelocityTo( type, pPassDesc ) )
-            selection._defines.push_back( kPassVelocityDefine );
+            selection._listDefine.push_back( kPassVelocityDefine );
         // 셰이더 메시지 — 요구되면 모든 패스가 메시지 변형이다(Shipping 은 늘 없다). 메시지를 쓰지 않는 셰이더는 전처리한 글이 같아 산출물도 같다.
         if ( GPUMessageChannel::isRequested() )
-            selection._defines.push_back( kGPUMessagesDefine );
+            selection._listDefine.push_back( kGPUMessagesDefine );
         return selection;
     }
 
-    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& attachments,
+    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& listAttachment,
                                                                       const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassTypeInfo&       info   = RenderPassTypeInfo::find( type );
@@ -120,7 +120,7 @@ namespace sw
         if ( shader._shaderPath.empty() )
             return stages;
         const auto add = [&stages, &shader]( ShaderStage stage, string_view entryPoint )
-        { stages._stages.push_back( RenderPassShaderStage{ stage, shader._shaderPath, string( entryPoint ), shader._defines } ); };
+        { stages._listStage.push_back( RenderPassShaderStage{ stage, shader._shaderPath, string( entryPoint ), shader._listDefine } ); };
         const auto resolvePassEntryPoint = [pPassDesc]( string RenderGraphPassDesc::* pEntryPoint, ShaderStage stage )
         { return ShaderStageInfo::resolveEntryPoint( pPassDesc != nullptr ? string_view( pPassDesc->*pEntryPoint ) : string_view{}, stage ); };
 
@@ -132,7 +132,7 @@ namespace sw
         add( ShaderStage::Vertex, resolvePassEntryPoint( &RenderGraphPassDesc::_vertexEntryPoint, ShaderStage::Vertex ) );
         // 컬러 출력이 없는 패스(그림자 · 깊이 프리패스)는 픽셀 스테이지가 없다 — 그 위에 머티리얼 define 을 얹은 변형도 같은 판정을 물려받는다. 그림자 캐시 복원(WritesPixelDepth)만 컬러 없이 픽셀 깊이를 쓴다.
         const bool   bDeclaredColor = info.getColorFormats() == nullptr && pPassDesc != nullptr;
-        const uint32 colorCount     = bDeclaredColor ? pPassDesc->collectColorOutputFormats( attachments, nullptr, kMaxColorAttachments, info.getColorTargetCount() ) : info.getColorTargetCount();
+        const uint32 colorCount     = bDeclaredColor ? pPassDesc->collectColorOutputFormats( listAttachment, nullptr, kMaxColorAttachments, info.getColorTargetCount() ) : info.getColorTargetCount();
         if ( colorCount > 0 || info.writesPixelDepth() )
             add( ShaderStage::Pixel, resolvePassEntryPoint( &RenderGraphPassDesc::_pixelEntryPoint, ShaderStage::Pixel ) );
         if ( pPassDesc == nullptr )
@@ -148,30 +148,30 @@ namespace sw
         {
             RenderPassShaderSelection computeShader = pPassDesc->selectComputeShader( engineDefaultAssets );
             stages._computeImplementation           = RenderPassShaderStage{ ShaderStage::Compute, std::move( computeShader._shaderPath ),
-                                                                             string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._defines ) };
+                                                                             string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
         }
         return stages;
     }
 
-    void RenderPassTypeInfo::appendWaveOperationDefine( const hashed_string& type, bool bWaveOperations, vector<string>& inoutDefines )
+    void RenderPassTypeInfo::appendWaveOperationDefine( const hashed_string& type, bool bWaveOperations, vector<string>& inoutListDefine )
     {
         if ( bWaveOperations || RenderPassTypeInfo::find( type ).usesWaveOperations() == false )
             return;
         const string define{ shaderslot::kNoWaveOperationsMacro };
-        VectorUtil::addUnique( inoutDefines, define );
+        VectorUtil::addUnique( inoutListDefine, define );
     }
 
-    bool RenderPassTypeInfo::mergeMaterialDefines( const vector<string>& materialDefines, vector<string>& inoutDefines ) const
+    bool RenderPassTypeInfo::mergeMaterialDefines( const vector<string>& listMaterialDefine, vector<string>& inoutListDefine ) const
     {
-        const bool bMaterialShader = usesMaterialShader() || usesMaterialShaderForDepth( &materialDefines );
-        const bool bFadeDither     = needsFadeDitherPixelStage( &materialDefines );
+        const bool bMaterialShader = usesMaterialShader() || usesMaterialShaderForDepth( &listMaterialDefine );
+        const bool bFadeDither     = needsFadeDitherPixelStage( &listMaterialDefine );
         bool       bMerged         = false;
-        for ( const string& define : materialDefines )
+        for ( const string& define : listMaterialDefine )
         {
             const bool bTaken = ( bMaterialShader && MaterialPermutation::isMaterialTag( define ) == false ) || ( bFadeDither && define == kAppearanceDitherDefine );
-            if ( bTaken == false || VectorUtil::contains( inoutDefines, define ) )
+            if ( bTaken == false || VectorUtil::contains( inoutListDefine, define ) )
                 continue;
-            MaterialPermutation::mergeDefine( inoutDefines, define );
+            MaterialPermutation::mergeDefine( inoutListDefine, define );
             bMerged = true;
         }
         return bMerged;
@@ -191,17 +191,17 @@ namespace sw
     const RenderPassTypeInfo* RenderPassTypeTable::tryGet( RenderPassTypeKey type ) const
     {
         size_t low  = 0;
-        size_t high = _nameHashes.size();
+        size_t high = _listNameHash.size();
         while ( low < high )
         {
             const size_t middle = low + ( high - low ) / 2;
-            if ( _nameHashes[middle] < type._hash )
+            if ( _listNameHash[middle] < type._hash )
                 low = middle + 1;
             else
                 high = middle;
         }
-        const bool bFound = low < _nameHashes.size() && _nameHashes[low] == type._hash;
-        return bFound ? &_types[_nameRows[low]] : nullptr;
+        const bool bFound = low < _listNameHash.size() && _listNameHash[low] == type._hash;
+        return bFound ? &_listType[_listNameRow[low]] : nullptr;
     }
 
     void RenderPassTypeTable::validate( ValidationContext& context ) const
@@ -213,7 +213,7 @@ namespace sw
         { context.addError( "RenderPassTypeTable.RuleBroken", "패스 종류 '%#': %#", row._name, rule ); };
         const auto hasTypeNamed = [this]( NameHash nameHash )
         {
-            return ContainerUtil::containsIf( _types, [nameHash]( const RenderPassTypeInfo& other )
+            return ContainerUtil::containsIf( _listType, [nameHash]( const RenderPassTypeInfo& other )
             { return other._name.empty() == false && other._name.getHash() == nameHash; } );
         };
 
@@ -221,9 +221,9 @@ namespace sw
         if ( hasTypeNamed( hashed_string::computeHash( RenderPassTypeKey::kInvalidName ) ) == false )
             context.addError( "RenderPassTypeTable.InvalidTypeMissing", "패스 종류 표에 '%#' 줄이 없다 - 종류를 적지 않은 패스가 읽을 줄이다", RenderPassTypeKey::kInvalidName );
 
-        for ( size_t index = 0; index < _types.size(); ++index )
+        for ( size_t index = 0; index < _listType.size(); ++index )
         {
-            const RenderPassTypeInfo& row = _types[index];
+            const RenderPassTypeInfo& row = _listType[index];
             if ( row._name.empty() )
             {
                 context.addError( "RenderPassTypeTable.TypeNameMissing", "패스 종류 표의 %# 째 줄에 이름(_name)이 없다", static_cast<uint32>( index ) );
@@ -232,7 +232,7 @@ namespace sw
             // 이름이 종류의 정체다 — 겹친 이름(대소문자만 다른 것 · 해시가 겹친 것 포함)은 뒤 줄을 조회에서 가린다.
             for ( size_t earlierIndex = 0; earlierIndex < index; ++earlierIndex )
             {
-                const RenderPassTypeInfo& earlier = _types[earlierIndex];
+                const RenderPassTypeInfo& earlier = _listType[earlierIndex];
                 if ( earlier._name.empty() == false && earlier._name.getHash() == row._name.getHash() )
                 {
                     context.addError( "RenderPassTypeTable.TypeNameDuplicated", "패스 종류 '%#' 을 두 번 적었다(%# 째 · %# 째 줄, 대소문자는 가리지 않는다)", row._name, static_cast<uint32>( earlierIndex ),
@@ -268,18 +268,18 @@ namespace sw
             if ( row._computeShader.empty() == false && row._execution != Execution::EngineCompute )
                 addBroken( row, "_computeShader 는 _execution 이 EngineCompute 인 줄만 적는다" );
             // 깊이만 쓰는 패스는 컬러 RT 가 없다. 고정 포맷은 한 곳에서만 온다(목록이나 G버퍼 명세)이고 RT 수는 그 길이다.
-            const bool bFixedFormats = row._colorFormats.empty() == false;
+            const bool bFixedFormats = row._listColorFormat.empty() == false;
             const bool bNamesFormats = bFixedFormats || row.hasFlag( Flag::ColorFormatsFromGBufferLayout );
             const bool bHasColor     = row._colorTargetCount != 0 || bNamesFormats;
             if ( row.hasFlag( Flag::DepthOnly ) && bHasColor )
                 addBroken( row, "DepthOnly 줄은 _colorTargetCount 가 0 이고 고정 컬러 포맷이 없어야 한다" );
             if ( bFixedFormats && row.hasFlag( Flag::ColorFormatsFromGBufferLayout ) )
-                addBroken( row, "_colorFormats 과 ColorFormatsFromGBufferLayout 를 함께 적을 수 없다" );
-            if ( bFixedFormats && row._colorFormats.size() > kMaxColorAttachments )
-                addBroken( row, "_colorFormats 이 컬러 첨부 상한(kMaxColorAttachments)보다 길다" );
-            const bool bCountDisagrees = bFixedFormats && row._colorTargetCount != 1 && row._colorTargetCount != row._colorFormats.size();
+                addBroken( row, "_listColorFormat 과 ColorFormatsFromGBufferLayout 를 함께 적을 수 없다" );
+            if ( bFixedFormats && row._listColorFormat.size() > kMaxColorAttachments )
+                addBroken( row, "_listColorFormat 이 컬러 첨부 상한(kMaxColorAttachments)보다 길다" );
+            const bool bCountDisagrees = bFixedFormats && row._colorTargetCount != 1 && row._colorTargetCount != row._listColorFormat.size();
             if ( bCountDisagrees )
-                addBroken( row, "_colorTargetCount 가 _colorFormats 의 길이와 다르다(고정 포맷을 적으면 수는 적지 않는다)" );
+                addBroken( row, "_colorTargetCount 가 _listColorFormat 의 길이와 다르다(고정 포맷을 적으면 수는 적지 않는다)" );
             // 머티리얼 셰이더 · 뷰 모드 · 반투명 배치는 씬 메시를 그리는 패스의 성질이다.
             const Flag kMeshOnlyFlags = Flag::UsesMaterialShader | Flag::AppliesViewMode | Flag::DrawsTransparentBatch | Flag::DepthOnly | Flag::CullFront | Flag::MaterialFixedState | Flag::MaterialBlend |
                                         Flag::WritesVelocity;
@@ -293,14 +293,14 @@ namespace sw
             if ( bFiltersByMaterial && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
                 addBroken( row, "_requiredMaterialDefine · _excludedMaterialDefine 은 DrawsSceneMeshes 줄만 적는다" );
             // 입력 계약은 깃발과 함께 적는다. 계약의 역할은 첨부가 맡을 수 있는 칸이고 고정 배열(RenderPassInputSignature::kMaxRole)에 든다.
-            const bool bListsInputs = row._requiredInputs.empty() == false || row._optionalInputs.empty() == false;
+            const bool bListsInputs = row._listRequiredInput.empty() == false || row._listOptionalInput.empty() == false;
             if ( bListsInputs && row.hasFlag( Flag::HasInputContract ) == false )
-                addBroken( row, "_requiredInputs · _optionalInputs 은 HasInputContract 와 함께 적는다" );
-            if ( row._requiredInputs.size() > RenderPassInputSignature::kMaxRole || row._optionalInputs.size() > RenderPassInputSignature::kMaxRole )
+                addBroken( row, "_listRequiredInput · _listOptionalInput 은 HasInputContract 와 함께 적는다" );
+            if ( row._listRequiredInput.size() > RenderPassInputSignature::kMaxRole || row._listOptionalInput.size() > RenderPassInputSignature::kMaxRole )
                 addBroken( row, "입력 계약의 필수 · 선택 역할이 상한(RenderPassInputSignature::kMaxRole)보다 많다" );
-            for ( const vector<EngineTextureRole>* pRoles : { &row._requiredInputs, &row._optionalInputs } )
+            for ( const vector<EngineTextureRole>* pListRole : { &row._listRequiredInput, &row._listOptionalInput } )
             {
-                for ( const EngineTextureRole role : *pRoles )
+                for ( const EngineTextureRole role : *pListRole )
                 {
                     if ( RenderPassInputSignature::isAttachmentRole( role ) == false )
                         context.addError( "RenderPassTypeTable.RuleBroken", "패스 종류 '%#': 입력 계약의 역할 '%#' 은 첨부가 맡을 수 없는 칸이다", row._name, RenderPassInputSignature::getEngineTextureRoleName( role ) );
@@ -357,8 +357,8 @@ namespace sw
             if ( row.isPipelinePass() && bHasExecutor == false )
                 addBroken( row, "파이프라인 패스는 _executor 나 GenericFullscreen 이 있어야 한다" );
             // 규칙은 뷰 그래프의 검증(`RenderPipelineAsset::validate`)만 읽는다 — 다른 범위의 줄에 적으면 아무도 보지 않는다.
-            if ( row._rules.empty() == false && row.isViewPass() == false )
-                addBroken( row, "_rules 은 뷰 패스만 적는다" );
+            if ( row._listRule.empty() == false && row.isViewPass() == false )
+                addBroken( row, "_listRule 은 뷰 패스만 적는다" );
             // 이름으로 읽는 풀스크린 패스는 역할 계약이 없다 — 둘을 함께 적으면 계약이 선언한 입력을 역할로 검사한다.
             if ( row.hasFlag( Flag::BindsInputsByName ) && row.hasFlag( Flag::HasInputContract ) )
                 addBroken( row, "BindsInputsByName 과 HasInputContract 를 함께 적을 수 없다" );
@@ -371,61 +371,61 @@ namespace sw
     bool RenderPassTypeTable::postLoad( string_view /*sourceLabel*/ )
     {
         // 대신 그리는 슬롯은 파일에 줄이 없다 — 받는 줄(`_depthPrimedSlot`)을 통째로 옮긴 내부 줄이고 깊이만 쓰지 않는다. 칸을 따로 적으면 받는 줄과 어긋난다.
-        const size_t declaredCount = _types.size();
+        const size_t declaredCount = _listType.size();
         for ( size_t index = 0; index < declaredCount; ++index )
         {
-            if ( _types[index]._depthPrimedSlot.empty() )
+            if ( _listType[index]._depthPrimedSlot.empty() )
                 continue;
-            RenderPassTypeInfo slot = _types[index];
+            RenderPassTypeInfo slot = _listType[index];
             slot._targetSourceType  = slot._name;
             slot._name              = slot._depthPrimedSlot;
             slot._depthPrimedSlot   = hashed_string{};
             slot._scope             = RenderPassScope::Internal;
             slot._executor          = hashed_string{};
             slot._flags             = EnumUtil::clearFlag( slot._flags, RenderPassTraitFlag::DepthWrite );
-            _types.push_back( std::move( slot ) );
+            _listType.push_back( std::move( slot ) );
         }
 
-        const size_t typeCount = _types.size();
-        _nameHashes.clear();
-        _nameRows.clear();
-        _nameHashes.reserve( typeCount );
-        _nameRows.reserve( typeCount );
+        const size_t typeCount = _listType.size();
+        _listNameHash.clear();
+        _listNameRow.clear();
+        _listNameHash.reserve( typeCount );
+        _listNameRow.reserve( typeCount );
         for ( size_t index = 0; index < typeCount; ++index )
         {
-            RenderPassTypeInfo& row = _types[index];
+            RenderPassTypeInfo& row = _listType[index];
             row._index              = static_cast<uint32>( index );
 
             // 이름 색인(해시 오름차순) — 줄 전체를 훑지 않고 해시 목록만 이분 탐색한다. 겹친 이름은 표 검사가 이미 거절했다.
-            _nameHashes.push_back( row._name.getHash() );
-            _nameRows.push_back( row._index );
-            for ( size_t slot = _nameHashes.size() - 1; slot > 0 && _nameHashes[slot - 1] > _nameHashes[slot]; --slot )
+            _listNameHash.push_back( row._name.getHash() );
+            _listNameRow.push_back( row._index );
+            for ( size_t slot = _listNameHash.size() - 1; slot > 0 && _listNameHash[slot - 1] > _listNameHash[slot]; --slot )
             {
-                std::swap( _nameHashes[slot - 1], _nameHashes[slot] );
-                std::swap( _nameRows[slot - 1], _nameRows[slot] );
+                std::swap( _listNameHash[slot - 1], _listNameHash[slot] );
+                std::swap( _listNameRow[slot - 1], _listNameRow[slot] );
             }
 
             row._inputContract = RenderPassInputSignature{};
-            for ( const EngineTextureRole role : row._requiredInputs )
+            for ( const EngineTextureRole role : row._listRequiredInput )
             {
-                row._inputContract._requiredArray[row._inputContract._requiredCount++] = role;
+                row._inputContract._arrRequired[row._inputContract._requiredCount++] = role;
             }
-            for ( const EngineTextureRole role : row._optionalInputs )
+            for ( const EngineTextureRole role : row._listOptionalInput )
             {
-                row._inputContract._optionalArray[row._inputContract._optionalCount++] = role;
+                row._inputContract._arrOptional[row._inputContract._optionalCount++] = role;
             }
             row._engineResourceMask = 0;
-            for ( const RenderPassEngineResource resource : row._engineResources )
+            for ( const RenderPassEngineResource resource : row._listEngineResource )
             {
                 row._engineResourceMask |= EnumUtil::bit<uint32>( resource );
             }
             row._highlightStyleMask = 0;
-            for ( const InstanceHighlightStyle style : row._highlightStyles )
+            for ( const InstanceHighlightStyle style : row._listHighlightStyle )
             {
                 row._highlightStyleMask = static_cast<uint8>( row._highlightStyleMask | EnumUtil::bit<uint32>( style ) );
             }
             row._ruleMask = 0;
-            for ( const RenderPassRule rule : row._rules )
+            for ( const RenderPassRule rule : row._listRule )
             {
                 row._ruleMask |= EnumUtil::bit<uint32>( rule );
             }
@@ -438,15 +438,15 @@ namespace sw
             // G버퍼 MRT 의 고정 포맷은 명세에서 슬롯 차례로 뽑는다 — 첨부 수가 바뀌어도 고칠 목록이 없다.
             if ( row.hasFlag( RenderPassTraitFlag::ColorFormatsFromGBufferLayout ) )
             {
-                row._colorFormats.clear();
-                for ( const GBufferAttachmentDesc& attachment : GBufferLayout::kAttachments )
+                row._listColorFormat.clear();
+                for ( const GBufferAttachmentDesc& attachment : GBufferLayout::kArrAttachment )
                 {
-                    row._colorFormats.push_back( attachment._format );
+                    row._listColorFormat.push_back( attachment._format );
                 }
             }
             // 고정 포맷이 있으면 컬러 RT 수는 그 길이다(포맷과 수를 따로 적지 않는다).
-            if ( row._colorFormats.empty() == false )
-                row._colorTargetCount = static_cast<uint32>( row._colorFormats.size() );
+            if ( row._listColorFormat.empty() == false )
+                row._colorTargetCount = static_cast<uint32>( row._listColorFormat.size() );
         }
         return true;
     }

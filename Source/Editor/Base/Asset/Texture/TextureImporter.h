@@ -96,17 +96,17 @@ namespace sw::editor
         [[nodiscard]] static bool cookTextureVariantImage( const RawImageData& image, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
                                                            const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
         /**
-         * @brief 이미 만든 RGBA8 밉 사슬 @p mips(밉 0 부터, 밉 n 의 한 변은 max(1, 한 변 >> n))을 묶음 @p family 의 @p usage 형식으로 인코딩해 DDS 로 씁니다(`cookTextureVariantImage` 의 밉 뒤 단계).
+         * @brief 이미 만든 RGBA8 밉 사슬 @p listMip(밉 0 부터, 밉 n 의 한 변은 max(1, 한 변 >> n))을 묶음 @p family 의 @p usage 형식으로 인코딩해 DDS 로 씁니다(`cookTextureVariantImage` 의 밉 뒤 단계).
          * @details 밉을 스스로 만드는 에셋(임포스터 아틀라스는 프레임 안에서만 줄인다)이 BC 본과 같은 밉으로 변형을 굽는 길이다.
          * @param bSRGB 색 공간이 sRGB 인 밉이면 true 입니다. 묶음 형식의 sRGB 짝을 머리에 적는다(BC 본의 `_SRGB` 와 같다).
          * @return 짝이 없는 형식에 @p bSRGB 이거나 인코더가 없는 형식(비압축 · HDR 용도 포함)이면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool writeVariantMipChain( const vector<const uint8*>& mips, uint32 width, uint32 height, const TextureFormatFamily& family, TextureFormatUsage usage,
+        [[nodiscard]] static bool writeVariantMipChain( const vector<const uint8*>& listMip, uint32 width, uint32 height, const TextureFormatFamily& family, TextureFormatUsage usage,
                                                         bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
         /** @brief BC 본의 원본 해시 @p sourceHash 에 변형 인코더 판과 묶음 @p family 의 형식을 섞은 변형 원본 해시입니다(변형 스탬프 · 아틀라스 스탬프가 같은 섞기를 쓴다). */
         [[nodiscard]] static uint64 mixVariantHash( uint64 sourceHash, const TextureFormatFamily& family );
-        /** @brief 쿠킹 묶음 @p cookFamilies 마다 `mixVariantHash` 와 접미사(결과 파일 이름)를 섞습니다. 한 임포트가 BC 본과 변형을 함께 굽는 에셋(옷차림 아틀라스 · 임포스터)의 스탬프다. */
-        [[nodiscard]] static uint64 mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& cookFamilies );
+        /** @brief 쿠킹 묶음 @p listCookFamily 마다 `mixVariantHash` 와 접미사(결과 파일 이름)를 섞습니다. 한 임포트가 BC 본과 변형을 함께 굽는 에셋(옷차림 아틀라스 · 임포스터)의 스탬프다. */
+        [[nodiscard]] static uint64 mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily );
 
         /**
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::tryResolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).
@@ -125,9 +125,9 @@ namespace sw::editor
 
         /**
          * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전, 켠 후처리), 채널 팩 입력의 바이트, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 원본이나 팩 입력을 읽지 못하면 0 입니다.
-         * @param outInputs 채널 팩 입력 파일의 자리를 더합니다(`IAssetSourceImporter::computeSourceHash` 의 입력 기록).
+         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IAssetSourceImporter::computeSourceHash` 의 입력 기록).
          */
-        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outInputs );
+        static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
         /** @brief 원본 해시에 섞는 규칙 글입니다(임포터 판 · 해석한 형식 · 스위즐 · 켠 후처리). 채널 팩 이름은 원본 곁 파일이라 `computeSourceHash` 가 덧붙인다. */
         static string makeRuleText( const TextureImportRule& rule );
 

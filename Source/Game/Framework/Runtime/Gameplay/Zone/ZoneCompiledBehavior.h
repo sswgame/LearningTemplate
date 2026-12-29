@@ -90,7 +90,7 @@ namespace sw
         hashed_string          _textName{};              ///< Text — 원문의 이름. 처리기가 사건마다 이름을 다시 찾지 않게 읽을 때 한 번 짓는다
         int64                  _enumValue{ 0 };          ///< Enum
         float3                 _vector{};                ///< Vector
-        vector<GameActionCall> _calls{};                 ///< Actions
+        vector<GameActionCall> _listCall{};              ///< Actions
         const EnumInfo*        _pEnum{ nullptr };        ///< Enum — `getEnum<E>` 가 형식을 견준다
         float32                _missingValue{ 0.0f };    ///< Number — 식이 값을 내지 못할 때(대상에 없는 속성 · 0 나누기)의 값. 처리기 표의 기본값(칸을 적지 않은 것과 같다), 기본값이 없으면 0
         uint8                  _bExtraValue{ SW_FALSE }; ///< 처리기 표에 없는 수치 칸 — 동작이 이름으로 읽는 값(`ActionValues`)
@@ -104,7 +104,7 @@ namespace sw
     {
         hashed_string          _name{};
         ConditionExpr          _condition{};
-        vector<GameActionCall> _calls{};
+        vector<GameActionCall> _listCall{};
     };
 
     /** @brief 읽을 때 검사 · 해석을 마친 모듈 하나입니다. 처리기는 이것만 읽습니다(글을 다시 해석하지 않는다). */
@@ -116,20 +116,20 @@ namespace sw
         const IZoneBehavior*      _pProcessor{ nullptr };
         ConditionExpr             _condition{};
         ZoneTargetRole            _target{ ZoneTargetRole::Occupant };
-        vector<ZoneCompiledParam> _params{};
-        vector<ZoneCompiledCase>  _cases{};
-        optional<uint32>          _nearbyRadiusParam{}; ///< 근처 대상(`ZoneTargetRole::Nearby`)의 반경 칸 `radius` 의 `_params` 번호. 컴파일이 한 번 찾는다(대상을 고를 때마다 이름으로 찾지 않는다)
+        vector<ZoneCompiledParam> _listParam{};
+        vector<ZoneCompiledCase>  _listCase{};
+        optional<uint32>          _nearbyRadiusParam{}; ///< 근처 대상(`ZoneTargetRole::Nearby`)의 반경 칸 `radius` 의 `_listParam` 번호. 컴파일이 한 번 찾는다(대상을 고를 때마다 이름으로 찾지 않는다)
 
         /** @brief 이름의 매개변수입니다(처리기 표에 있는 이름이면 늘 있다 — 기본값으로 채웠다). 사건마다 읽는 처리기는 이름 대신 표 번호(`getParam`)로 읽는다. */
         const ZoneCompiledParam* findParam( const hashed_string& name ) const;
         /**
-         * @brief 처리기 표(`IZoneBehavior::collectParamInfo`)의 @p slot 번째 칸입니다. 컴파일이 표 순서대로 `_params` 앞자리에 채운다.
+         * @brief 처리기 표(`IZoneBehavior::collectParamInfo`)의 @p slot 번째 칸입니다. 컴파일이 표 순서대로 `_listParam` 앞자리에 채운다.
          * @details 사건(체류 · 진입)마다 이름을 해시해 훑지 않게 칸을 번호로 읽는다(언리얼이 `FName` 을 미리 풀어 두는 자리). 표 밖의 번호면 멈춘다.
          */
         const ZoneCompiledParam& getParam( uint32 slot ) const
         {
-            SW_ASSERT( slot < _params.size() && _params[slot]._bExtraValue == SW_FALSE );
-            return _params[slot];
+            SW_ASSERT( slot < _listParam.size() && _listParam[slot]._bExtraValue == SW_FALSE );
+            return _listParam[slot];
         }
         /**
          * @brief 수치 칸 @p slot 을 @p context 로 평가합니다. 값이 없으면(NaN · 무한 — 대상에 없는 속성) 그 칸의 기본값입니다(`ZoneCompiledParam::_missingValue` — 칸을 적지 않은 것과 같다).
@@ -153,7 +153,7 @@ namespace sw
         /** @brief 벡터 칸 @p slot 입니다. */
         float3 getVector( uint32 slot ) const { return getParam( slot )._vector; }
         /** @brief 동작 칸 @p slot 입니다. */
-        const vector<GameActionCall>& getActions( uint32 slot ) const { return getParam( slot )._calls; }
+        const vector<GameActionCall>& getActions( uint32 slot ) const { return getParam( slot )._listCall; }
         /** @brief 처리기 표 밖의 수치 칸(동작이 읽는 값)을 대상마다 평가해 @p outValues 에 넣습니다. */
         void evaluateActionParams( const GameplayContext& context, ActionValues& outValues ) const;
     };
@@ -171,12 +171,12 @@ namespace sw
          */
         [[nodiscard]] bool compile( const ZoneProfile& profile, string_view sourceName, const AbilityCatalog* pCatalog );
 
-        const vector<ZoneCompiledBehavior>& getModules() const { return _modules; }
-        bool                                isEmpty() const { return _modules.empty(); }
+        const vector<ZoneCompiledBehavior>& getModules() const { return _listModule; }
+        bool                                isEmpty() const { return _listModule.empty(); }
         const string&                       getSourceName() const { return _sourceName; }
 
     private:
-        vector<ZoneCompiledBehavior> _modules;
+        vector<ZoneCompiledBehavior> _listModule;
         string                       _sourceName;
     };
 } // namespace sw

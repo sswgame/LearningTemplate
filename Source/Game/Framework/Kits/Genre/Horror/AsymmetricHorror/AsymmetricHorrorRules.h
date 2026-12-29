@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "scales", Min = 0 )
-        vector<float32> _scales{}; ///< `scales` — [n-1] 이 n명이 고칠 때의 속도 배율이다(사람이 늘수록 한 명의 몫은 줄어든다)
+        vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 고칠 때의 속도 배율이다(사람이 늘수록 한 명의 몫은 줄어든다)
         PROPERTY( Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 80 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "scales", Min = 0 )
-        vector<float32> _scales{}; ///< `scales` — [n-1] 이 n명이 치료할 때의 속도 배율이다
+        vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 치료할 때의 속도 배율이다
         PROPERTY( Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 16 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -322,7 +322,7 @@ namespace sw
         TimingJudge                                       _judge;
         XMLCatalogFieldList<AsymmetricHorrorRulesCatalog> _elementRows{};
         GameCatalog<AsymmetricHorrorKillerDef>            _catalogKiller{ _elementRows.add<&AsymmetricHorrorRulesCatalog::_catalogKiller>( "Killer" ) };
-        vector<AsymmetricHorrorScoreRule>                 _scoreRules;
+        vector<AsymmetricHorrorScoreRule>                 _listScoreRule;
         StatBlock                                         _categoryCap;
     };
 

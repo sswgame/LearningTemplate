@@ -172,27 +172,27 @@ namespace sw
     // BehaviorTree
     // ------------------------------------------------------------------------------
     BehaviorTree::BehaviorTree()
-        : _nodes{}
+        : _listNode{}
     {
     }
 
     expected<int32> BehaviorTree::addNode( optional<int32> parent, BehaviorNodeType type, const utf8* pName )
     {
-        if ( parent.has_value() == false && _nodes.empty() == false )
+        if ( parent.has_value() == false && _listNode.empty() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "a behavior tree has one root" } );
-        const bool bParentMissing = parent.has_value() && ( *parent < 0 || *parent >= static_cast<int32>( _nodes.size() ) );
+        const bool bParentMissing = parent.has_value() && ( *parent < 0 || *parent >= static_cast<int32>( _listNode.size() ) );
         if ( bParentMissing )
             return unexpected( Error{ ErrorType::InvalidArgument, "the parent node does not exist" } );
-        const int32  index = static_cast<int32>( _nodes.size() );
+        const int32  index = static_cast<int32>( _listNode.size() );
         BehaviorNode node;
         node._type   = type;
         node._name   = pName != nullptr ? pName : "";
         node._parent = parent;
-        _nodes.push_back( node );
+        _listNode.push_back( node );
         if ( parent.has_value() )
         {
             // 형제 목록 끝에 붙인다 — 더한 순서가 우선순위다.
-            BehaviorNode& parentNode = _nodes[static_cast<size_t>( *parent )];
+            BehaviorNode& parentNode = _listNode[static_cast<size_t>( *parent )];
             if ( parentNode._firstChild.has_value() == false )
             {
                 parentNode._firstChild = index;
@@ -200,11 +200,11 @@ namespace sw
             else
             {
                 int32 sibling = *parentNode._firstChild;
-                while ( _nodes[static_cast<size_t>( sibling )]._nextSibling.has_value() )
+                while ( _listNode[static_cast<size_t>( sibling )]._nextSibling.has_value() )
                 {
-                    sibling = *_nodes[static_cast<size_t>( sibling )]._nextSibling;
+                    sibling = *_listNode[static_cast<size_t>( sibling )]._nextSibling;
                 }
-                _nodes[static_cast<size_t>( sibling )]._nextSibling = index;
+                _listNode[static_cast<size_t>( sibling )]._nextSibling = index;
             }
         }
         return index;
@@ -214,7 +214,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::Selector, pName );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._bReactive = bReactive ? SW_TRUE : SW_FALSE;
+            _listNode[static_cast<size_t>( *index )]._bReactive = bReactive ? SW_TRUE : SW_FALSE;
         return index;
     }
 
@@ -237,7 +237,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::Repeat, "Repeat" );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._count = MathUtil::max( 0, count );
+            _listNode[static_cast<size_t>( *index )]._count = MathUtil::max( 0, count );
         return index;
     }
 
@@ -247,7 +247,7 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "the node type has no duration" } );
         const expected<int32> index = addNode( parent, type, EnumNameCache::getEnumName( type ) );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
@@ -276,7 +276,7 @@ namespace sw
         const expected<int32> index = addNode( parent, BehaviorNodeType::BlackboardCondition, pName );
         if ( index.has_value() == false )
             return index;
-        BehaviorNode& node = _nodes[static_cast<size_t>( *index )];
+        BehaviorNode& node = _listNode[static_cast<size_t>( *index )];
         node._condition    = condition;
         node._abortMode    = abortMode;
         return index;
@@ -286,7 +286,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::Action, pName );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._action = action;
+            _listNode[static_cast<size_t>( *index )]._action = action;
         return index;
     }
 
@@ -294,7 +294,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::Condition, pName );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._condition = condition;
+            _listNode[static_cast<size_t>( *index )]._condition = condition;
         return index;
     }
 
@@ -302,7 +302,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::SubTree, pName );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._key = slot;
+            _listNode[static_cast<size_t>( *index )]._key = slot;
         return index;
     }
 
@@ -310,7 +310,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::Action, pName );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._function = function;
+            _listNode[static_cast<size_t>( *index )]._function = function;
         return index;
     }
 
@@ -318,7 +318,7 @@ namespace sw
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::Condition, pName );
         if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._function = function;
+            _listNode[static_cast<size_t>( *index )]._function = function;
         return index;
     }
 
@@ -327,7 +327,7 @@ namespace sw
         const expected<int32> index = addNode( parent, BehaviorNodeType::MoveTo, destinationKey.c_str() );
         if ( index.has_value() == false )
             return index;
-        BehaviorNode& node   = _nodes[static_cast<size_t>( *index )];
+        BehaviorNode& node   = _listNode[static_cast<size_t>( *index )];
         node._key            = destinationKey;
         node._repathDistance = MathUtil::max( 0.0f, repathDistance );
         return index;
@@ -367,7 +367,7 @@ namespace sw
         constexpr ConditionFunction kReadFunction     = &ConditionThunk<ConditionNameParams, &Internal::readBlackboard>::call;
         constexpr ConditionFunction kPresenceFunction = &ConditionThunk<ConditionNameParams, &Internal::hasBlackboard>::call;
         bool                        bValid            = true;
-        for ( const BehaviorNode& node : _nodes )
+        for ( const BehaviorNode& node : _listNode )
         {
             node._condition.forEachCall( [&]( ConditionFunction function, const void* pArgs )
             {
@@ -387,7 +387,7 @@ namespace sw
 
     bool BehaviorTree::isValid() const
     {
-        if ( _nodes.empty() )
+        if ( _listNode.empty() )
             return false;
         for ( int32 index = 0; index < getNodeCount(); ++index )
         {
@@ -418,15 +418,15 @@ namespace sw
         , _context{}
         , _actionContext{}
         , _world{}
-        , _slots{}
-        , _cursors{}
-        , _timers{}
-        , _cooldownUntilList{}
-        , _counters{}
-        , _activeList{}
-        , _lastConditions{}
-        , _moveTargets{}
-        , _moveSerials{}
+        , _listSlot{}
+        , _listCursor{}
+        , _listTimer{}
+        , _listCooldownUntil{}
+        , _listCounter{}
+        , _listActive{}
+        , _listLastCondition{}
+        , _listMoveTarget{}
+        , _listMoveSerial{}
         , _pMoveSerial{ &_ownMoveSerial }
         , _ownMoveSerial{ 0 }
         , _elapsedTime{ 0.0f }
@@ -440,14 +440,14 @@ namespace sw
     {
         _pTree                 = pTree;
         const size_t nodeCount = pTree != nullptr ? static_cast<size_t>( pTree->getNodeCount() ) : 0;
-        _cursors.assign( nodeCount, 0 );
-        _timers.assign( nodeCount, 0.0f );
-        _cooldownUntilList.assign( nodeCount, -BehaviorTreeInternal::kFarPast );
-        _counters.assign( nodeCount, 0 );
-        _activeList.assign( nodeCount, SW_FALSE );
-        _lastConditions.assign( nodeCount, SW_FALSE );
-        _moveTargets.assign( nodeCount, float3{} );
-        _moveSerials.assign( nodeCount, 0 );
+        _listCursor.assign( nodeCount, 0 );
+        _listTimer.assign( nodeCount, 0.0f );
+        _listCooldownUntil.assign( nodeCount, -BehaviorTreeInternal::kFarPast );
+        _listCounter.assign( nodeCount, 0 );
+        _listActive.assign( nodeCount, SW_FALSE );
+        _listLastCondition.assign( nodeCount, SW_FALSE );
+        _listMoveTarget.assign( nodeCount, float3{} );
+        _listMoveSerial.assign( nodeCount, 0 );
         _elapsedTime = 0.0f;
         _activeLeaf.reset();
         _lastSucceededLeaf.reset();
@@ -463,7 +463,7 @@ namespace sw
 
     void BehaviorTreeRunner::shiftWorldOrigin( const float3& delta )
     {
-        for ( float3& target : _moveTargets )
+        for ( float3& target : _listMoveTarget )
         {
             target = target + delta;
         }
@@ -471,14 +471,14 @@ namespace sw
 
     void BehaviorTreeRunner::captureState( BehaviorTreeRunnerState& outState ) const
     {
-        outState._cursors           = _cursors;
-        outState._timers            = _timers;
-        outState._cooldownUntilList = _cooldownUntilList;
-        outState._counters          = _counters;
-        outState._activeList        = _activeList;
-        outState._lastConditions    = _lastConditions;
-        outState._moveTargets       = _moveTargets;
-        outState._moveSerials       = _moveSerials;
+        outState._listCursor        = _listCursor;
+        outState._listTimer         = _listTimer;
+        outState._listCooldownUntil = _listCooldownUntil;
+        outState._listCounter       = _listCounter;
+        outState._listActive        = _listActive;
+        outState._listLastCondition = _listLastCondition;
+        outState._listMoveTarget    = _listMoveTarget;
+        outState._listMoveSerial    = _listMoveSerial;
         outState._ownMoveSerial     = _ownMoveSerial;
         outState._elapsedTime       = _elapsedTime;
         outState._tickCount         = _tickCount;
@@ -488,19 +488,19 @@ namespace sw
     {
         // 목록 길이는 서로 같다(`BehaviorTreeRunnerState::serializeState` 가 읽을 때 봤다) — 하나만 노드 수와 견준다.
         const size_t nodeCount    = _pTree != nullptr ? static_cast<size_t>( _pTree->getNodeCount() ) : 0;
-        const bool   bSizesDiffer = state._activeList.size() != nodeCount || state._cursors.size() != nodeCount;
+        const bool   bSizesDiffer = state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount;
         if ( state.isStarted() && bSizesDiffer )
             return false;
         if ( state.isStarted() )
         {
-            _cursors           = state._cursors;
-            _timers            = state._timers;
-            _cooldownUntilList = state._cooldownUntilList;
-            _counters          = state._counters;
-            _activeList        = state._activeList;
-            _lastConditions    = state._lastConditions;
-            _moveTargets       = state._moveTargets;
-            _moveSerials       = state._moveSerials;
+            _listCursor        = state._listCursor;
+            _listTimer         = state._listTimer;
+            _listCooldownUntil = state._listCooldownUntil;
+            _listCounter       = state._listCounter;
+            _listActive        = state._listActive;
+            _listLastCondition = state._listLastCondition;
+            _listMoveTarget    = state._listMoveTarget;
+            _listMoveSerial    = state._listMoveSerial;
         }
         else
         {
@@ -516,27 +516,27 @@ namespace sw
 
     void BehaviorTreeRunnerState::serializeState( StateIO& io )
     {
-        io.list( _cursors );
-        io.list( _timers );
-        io.list( _cooldownUntilList );
-        io.list( _counters );
-        io.list( _activeList );
-        io.list( _lastConditions );
-        io.list( _moveTargets, static_cast<uint32>( sizeof( float32 ) * 3 ), [&io]( float3& target )
+        io.list( _listCursor );
+        io.list( _listTimer );
+        io.list( _listCooldownUntil );
+        io.list( _listCounter );
+        io.list( _listActive );
+        io.list( _listLastCondition );
+        io.list( _listMoveTarget, static_cast<uint32>( sizeof( float32 ) * 3 ), [&io]( float3& target )
         { io.value( target ); } );
-        io.list( _moveSerials );
+        io.list( _listMoveSerial );
         io.value( _ownMoveSerial );
         io.value( _elapsedTime );
         io.value( _tickCount );
         if ( io.isWriting() )
             return;
-        const size_t nodeCount   = _activeList.size();
-        const bool   bSameLength = _cursors.size() == nodeCount && _timers.size() == nodeCount && _cooldownUntilList.size() == nodeCount && _counters.size() == nodeCount &&
-                                   _lastConditions.size() == nodeCount && _moveTargets.size() == nodeCount && _moveSerials.size() == nodeCount;
+        const size_t nodeCount   = _listActive.size();
+        const bool   bSameLength = _listCursor.size() == nodeCount && _listTimer.size() == nodeCount && _listCooldownUntil.size() == nodeCount && _listCounter.size() == nodeCount &&
+                                   _listLastCondition.size() == nodeCount && _listMoveTarget.size() == nodeCount && _listMoveSerial.size() == nodeCount;
         bool         bInRange    = _tickCount >= 0;
         for ( size_t index = 0; bSameLength && index < nodeCount; ++index )
         {
-            bInRange = bInRange && _activeList[index] <= SW_TRUE && _lastConditions[index] <= SW_TRUE && _cursors[index] >= 0 && _counters[index] >= 0;
+            bInRange = bInRange && _listActive[index] <= SW_TRUE && _listLastCondition[index] <= SW_TRUE && _listCursor[index] >= 0 && _listCounter[index] >= 0;
         }
         (void)io.validate( bSameLength && bInRange );
     }
@@ -549,13 +549,13 @@ namespace sw
 
     bool BehaviorTreeRunner::isNodeActive( int32 index ) const
     {
-        const uint8* const pActive = VectorUtil::findAt( _activeList, index );
+        const uint8* const pActive = VectorUtil::findAt( _listActive, index );
         return pActive != nullptr && *pActive != SW_FALSE;
     }
 
     ActionResult BehaviorTreeRunner::tick( Blackboard& blackboard, void* pOwner, float32 deltaTime )
     {
-        const bool bInvalidTreeState = _pTree == nullptr || _pTree->getNodeCount() == 0 || static_cast<int32>( _activeList.size() ) != _pTree->getNodeCount();
+        const bool bInvalidTreeState = _pTree == nullptr || _pTree->getNodeCount() == 0 || static_cast<int32>( _listActive.size() ) != _pTree->getNodeCount();
         if ( bInvalidTreeState )
             return ActionResult::Failed;
         _elapsedTime += deltaTime;
@@ -585,7 +585,7 @@ namespace sw
         optional<int32> lastActive;
         for ( int32 index = _pTree->getNodeCount() - 1; index >= 0 && lastActive.has_value() == false; --index )
         {
-            if ( _activeList[static_cast<size_t>( index )] != SW_FALSE )
+            if ( _listActive[static_cast<size_t>( index )] != SW_FALSE )
                 lastActive = index;
         }
         bool bTriggered = false;
@@ -594,11 +594,11 @@ namespace sw
             const BehaviorNode& node = _pTree->getNode( index );
             if ( node._type != BehaviorNodeType::BlackboardCondition || BehaviorTreeInternal::shouldAbortLowerPriority( node._abortMode ) == false )
                 continue;
-            const uint8 bNow                              = node._condition.evaluate( _actionContext._world ) ? SW_TRUE : SW_FALSE;
-            const bool  bRisen                            = bNow != SW_FALSE && _lastConditions[static_cast<size_t>( index )] == SW_FALSE;
-            _lastConditions[static_cast<size_t>( index )] = bNow;
+            const uint8 bNow                                 = node._condition.evaluate( _actionContext._world ) ? SW_TRUE : SW_FALSE;
+            const bool  bRisen                               = bNow != SW_FALSE && _listLastCondition[static_cast<size_t>( index )] == SW_FALSE;
+            _listLastCondition[static_cast<size_t>( index )] = bNow;
             // 노드 번호가 앞 = 깊이 우선 순서가 앞 = 우선순위가 높다. 도는 가지 안의 조건(자기 조상)은 Self 쪽 일이다.
-            const bool bHigherPriorityRisen = bRisen && lastActive.has_value() && index < *lastActive && _activeList[static_cast<size_t>( index )] == SW_FALSE;
+            const bool bHigherPriorityRisen = bRisen && lastActive.has_value() && index < *lastActive && _listActive[static_cast<size_t>( index )] == SW_FALSE;
             if ( bHigherPriorityRisen )
                 bTriggered = true;
         }
@@ -607,15 +607,15 @@ namespace sw
 
     void BehaviorTreeRunner::finishNode( int32 index )
     {
-        _activeList[static_cast<size_t>( index )] = SW_FALSE;
-        _cursors[static_cast<size_t>( index )]    = 0;
-        _timers[static_cast<size_t>( index )]     = 0.0f;
-        _counters[static_cast<size_t>( index )]   = 0;
+        _listActive[static_cast<size_t>( index )]  = SW_FALSE;
+        _listCursor[static_cast<size_t>( index )]  = 0;
+        _listTimer[static_cast<size_t>( index )]   = 0.0f;
+        _listCounter[static_cast<size_t>( index )] = 0;
     }
 
     void BehaviorTreeRunner::abortNode( int32 index )
     {
-        if ( _activeList[static_cast<size_t>( index )] == SW_FALSE )
+        if ( _listActive[static_cast<size_t>( index )] == SW_FALSE )
             return;
         const BehaviorNode& node = _pTree->getNode( index );
         for ( optional<int32> child = node._firstChild; child.has_value(); child = _pTree->getNode( *child )._nextSibling )
@@ -689,10 +689,10 @@ namespace sw
     ActionResult BehaviorTreeRunner::tickNode( int32 index )
     {
         const BehaviorNode& node                  = _pTree->getNode( index );
-        const bool          bFirst                = _activeList[static_cast<size_t>( index )] == SW_FALSE;
-        _activeList[static_cast<size_t>( index )] = SW_TRUE;
-        int32&       cursor                       = _cursors[static_cast<size_t>( index )];
-        float32&     timer                        = _timers[static_cast<size_t>( index )];
+        const bool          bFirst                = _listActive[static_cast<size_t>( index )] == SW_FALSE;
+        _listActive[static_cast<size_t>( index )] = SW_TRUE;
+        int32&       cursor                       = _listCursor[static_cast<size_t>( index )];
+        float32&     timer                        = _listTimer[static_cast<size_t>( index )];
         ActionResult status                       = ActionResult::Failed;
 
         switch ( node._type )
@@ -727,7 +727,7 @@ namespace sw
                     status = childStatus;
                     break;
                 }
-                int32& counter = _counters[static_cast<size_t>( index )];
+                int32& counter = _listCounter[static_cast<size_t>( index )];
                 // 끝없는 반복(count 0)은 세지 않는다 — 세이브에서 읽은 수에 더해 int32 가 넘치지 않게 count 에서 멈춘다.
                 if ( counter < node._count )
                     ++counter;
@@ -737,7 +737,7 @@ namespace sw
             }
             case BehaviorNodeType::Cooldown:
             {
-                float32& cooldownUntil = _cooldownUntilList[static_cast<size_t>( index )];
+                float32& cooldownUntil = _listCooldownUntil[static_cast<size_t>( index )];
                 if ( bFirst && _elapsedTime < cooldownUntil )
                 {
                     status = ActionResult::Failed;
@@ -810,11 +810,11 @@ namespace sw
                 BehaviorTreeRunner* pSlotRunner = findSlotRunner( node._key );
                 if ( pSlotRunner == nullptr )
                 {
-                    // 빈 슬롯은 쓰는 쪽의 빠뜨림이다. 가지를 도는 내내 찍지 않게 한 번만 알린다(`_lastConditions` 은 조건 노드만 쓴다).
-                    if ( _lastConditions[static_cast<size_t>( index )] == SW_FALSE )
+                    // 빈 슬롯은 쓰는 쪽의 빠뜨림이다. 가지를 도는 내내 찍지 않게 한 번만 알린다(`_listLastCondition` 은 조건 노드만 쓴다).
+                    if ( _listLastCondition[static_cast<size_t>( index )] == SW_FALSE )
                         SW_LOG_WARNING_ID( "BehaviorTree.SlotEmpty", "Behavior tree slot '%#' has no tree (BehaviorTreeRunner::setSlotTree)", node._key.c_str() );
-                    _lastConditions[static_cast<size_t>( index )] = SW_TRUE;
-                    status                                        = ActionResult::Failed;
+                    _listLastCondition[static_cast<size_t>( index )] = SW_TRUE;
+                    status                                           = ActionResult::Failed;
                     break;
                 }
                 pSlotRunner->_world           = _world;
@@ -842,20 +842,20 @@ namespace sw
 
     BehaviorTreeRunner* BehaviorTreeRunner::findSlotRunner( const hashed_string& slot )
     {
-        const SlotBinding* pBinding = VectorUtil::findBy<&SlotBinding::_slot>( _slots, slot );
+        const SlotBinding* pBinding = VectorUtil::findBy<&SlotBinding::_slot>( _listSlot, slot );
         return pBinding != nullptr ? pBinding->_pRunner.get() : nullptr;
     }
 
     void BehaviorTreeRunner::setSlotTree( const hashed_string& slot, const BehaviorTree* pTree )
     {
-        const optional<size_t> index = VectorUtil::findIndexBy<&SlotBinding::_slot>( _slots, slot );
+        const optional<size_t> index = VectorUtil::findIndexBy<&SlotBinding::_slot>( _listSlot, slot );
         if ( index.has_value() )
         {
-            _slots[*index]._pRunner->reset(); // 도는 가지의 뒷정리
+            _listSlot[*index]._pRunner->reset(); // 도는 가지의 뒷정리
             if ( pTree != nullptr )
-                _slots[*index]._pRunner->initialize( pTree );
+                _listSlot[*index]._pRunner->initialize( pTree );
             else
-                VectorUtil::removeAt( _slots, *index );
+                VectorUtil::removeAt( _listSlot, *index );
             return;
         }
         if ( pTree == nullptr )
@@ -864,7 +864,7 @@ namespace sw
         binding._slot    = slot;
         binding._pRunner = sw::make_unique<BehaviorTreeRunner>();
         binding._pRunner->initialize( pTree );
-        _slots.push_back( std::move( binding ) );
+        _listSlot.push_back( std::move( binding ) );
     }
 
     ActionResult BehaviorTreeRunner::invokeTask( BehaviorTaskFunction function, int32 index, bool bJustStarted, bool bAborted )
@@ -878,7 +878,7 @@ namespace sw
 
     void BehaviorTreeRunner::stopOwnMove( int32 index )
     {
-        if ( _context._pMover != nullptr && _moveSerials[static_cast<size_t>( index )] == *_pMoveSerial )
+        if ( _context._pMover != nullptr && _listMoveSerial[static_cast<size_t>( index )] == *_pMoveSerial )
             _context._pMover->stopMoving();
     }
 
@@ -897,12 +897,12 @@ namespace sw
             return ActionResult::Failed;
         }
         const float3 destination = *target;
-        float3&      issued      = _moveTargets[static_cast<size_t>( index )];
+        float3&      issued      = _listMoveTarget[static_cast<size_t>( index )];
         const bool   bRepath     = bFirst || ( destination - issued ).getLength() > node._repathDistance;
         if ( bRepath )
         {
-            issued                                     = destination;
-            _moveSerials[static_cast<size_t>( index )] = ++*_pMoveSerial;
+            issued                                        = destination;
+            _listMoveSerial[static_cast<size_t>( index )] = ++*_pMoveSerial;
             if ( pMover->moveTo( destination ) == false )
                 return ActionResult::Failed;
             // 요청이 다음 갱신에 풀리는 구현(내비메시 에이전트)이 있다 — 이번 틱의 상태는 옛 요청의 것이라 읽지 않는다.

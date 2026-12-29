@@ -36,7 +36,7 @@ namespace sw
          * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스(서수 순서)입니다. 네이티브 bindless 가 아닌 백엔드(DX11, GL)가 t16..t31 에 바인딩합니다.
          * @note 값 초기화한 칸은 무효 번호다(`RHIDescriptorIndex` 의 기본 생성이 무효 값).
          */
-        RHITextureSRVIndex _textureSRVs[shaderslot::kMaterialTextureCount]{};
+        RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount]{};
 #if defined( SW_DO_CHECKS )
         hashed_string _debugName; ///< 렌더 통계의 머티리얼 이름(검사를 켠 구성만)
 #endif

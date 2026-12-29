@@ -6,9 +6,9 @@
 	<gameObjects>
 		<node id="1" name="Exit">
 			<GameObject _schemaVersion="0" _name="Exit" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="6301528874120931040" _localPosition="0,1,0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

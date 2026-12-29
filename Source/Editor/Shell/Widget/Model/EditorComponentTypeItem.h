@@ -37,8 +37,8 @@ namespace sw::editor
     struct EditorComponentTypeMenu
     {
         uint32                          _generation{ 0 }; ///< 모은 때의 타입 표 세대(`TypeRegistry::getGeneration`)
-        vector<EditorComponentTypeItem> _items{};
-        map<string, vector<size_t>>     _categorizedMap{}; ///< 분류 이름 → `_items` 번호(분류 없음은 "General")
+        vector<EditorComponentTypeItem> _listItem{};
+        map<string, vector<size_t>>     _mapCategorized{}; ///< 분류 이름 → `_listItem` 번호(분류 없음은 "General")
 
         /** @brief 지금 타입 표 세대와 다르면 다시 모읍니다. */
         void refresh();

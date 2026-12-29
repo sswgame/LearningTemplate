@@ -22,16 +22,16 @@ namespace sw
             static constexpr float32 kMinimumEdgeAdvance = 1.0f;
 
             /** @brief @p widget 아래(자기 포함)의 받을 수 있는 위젯을 문서 순서로 모읍니다. 안 보이거나 꺼진 분기는 내려가지 않습니다. */
-            static void collectFocusableBelow( const Widget& widget, vector<const Widget*>& inoutWidgets )
+            static void collectFocusableBelow( const Widget& widget, vector<const Widget*>& inoutListWidget )
             {
                 if ( widget.isVisible() == false || widget.isEnabled() == false )
                     return;
                 // 내려오며 이 위젯까지의 조상이 모두 켜진 것을 이미 보았으므로 `canReceiveFocus` 처럼 조상을 다시 오르지 않는다(O(위젯 x 깊이) 를 O(위젯)으로).
                 if ( widget.supportsFocus() )
-                    inoutWidgets.push_back( &widget );
+                    inoutListWidget.push_back( &widget );
                 for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
-                    collectFocusableBelow( *child, inoutWidgets );
+                    collectFocusableBelow( *child, inoutListWidget );
                 }
             }
 
@@ -47,10 +47,10 @@ namespace sw
             }
 
             /** @brief @p scope 아래의 받을 수 있는 위젯을 문서 순서로 모읍니다. @p scope 위의 조상이 꺼졌거나 안 보이면 아무것도 모으지 않습니다(`canReceiveFocus` 와 같은 판정). */
-            static void collectFocusable( const Widget& scope, vector<const Widget*>& inoutWidgets )
+            static void collectFocusable( const Widget& scope, vector<const Widget*>& inoutListWidget )
             {
                 if ( isAncestorChainActive( scope ) )
-                    collectFocusableBelow( scope, inoutWidgets );
+                    collectFocusableBelow( scope, inoutListWidget );
             }
 
             /** @brief `collectFocusableBelow` 의 첫 위젯입니다(문서 순서). 첫 하나를 찾으면 멈춥니다. */
@@ -86,7 +86,7 @@ namespace sw
                 return false;
             }
 
-            static constexpr auto kOpposites = EnumArray<UINavigationDirection, UINavigationDirection>::makeKeyed( {
+            static constexpr auto kArrOpposite = EnumArray<UINavigationDirection, UINavigationDirection>::makeKeyed( {
                 {      UINavigationDirection::Up,     UINavigationDirection::Down},
                 {    UINavigationDirection::Down,       UINavigationDirection::Up},
                 {    UINavigationDirection::Left,    UINavigationDirection::Right},
@@ -95,7 +95,7 @@ namespace sw
                 {UINavigationDirection::Previous,     UINavigationDirection::Next},
             } );
 
-            static UINavigationDirection getOpposite( UINavigationDirection direction ) { return kOpposites[direction]; }
+            static UINavigationDirection getOpposite( UINavigationDirection direction ) { return kArrOpposite[direction]; }
 
             /** @brief 방향의 수직축 틈입니다(좌우면 세로 구간, 상하면 가로 구간). */
             static float32 computePerpendicularGap( const UIRect& from, const UIRect& candidate, UINavigationDirection direction )
@@ -105,34 +105,34 @@ namespace sw
                                    : UIRect::computeRangeGap( from.getLeft(), from.getRight(), candidate.getLeft(), candidate.getRight() );
             }
 
-            static WidgetID findTabNeighbor( const vector<const Widget*>& candidates, const Widget& from, bool bForward )
+            static WidgetID findTabNeighbor( const vector<const Widget*>& listCandidate, const Widget& from, bool bForward )
             {
-                const uint32 count = static_cast<uint32>( candidates.size() );
+                const uint32 count = static_cast<uint32>( listCandidate.size() );
                 if ( count == 0 )
                     return kInvalidWidgetID;
                 uint32 current = count;
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    if ( candidates[index] == &from )
+                    if ( listCandidate[index] == &from )
                     {
                         current = index;
                         break;
                     }
                 }
                 if ( current == count ) // 범위 밖에서 왔다. 처음(앞으로) 또는 끝(뒤로)으로 간다
-                    return bForward ? candidates[0]->getID() : candidates[count - 1]->getID();
+                    return bForward ? listCandidate[0]->getID() : listCandidate[count - 1]->getID();
                 const uint32 next = bForward ? ( current + 1 ) % count : ( current + count - 1 ) % count;
-                return candidates[next]->getID();
+                return listCandidate[next]->getID();
             }
 
-            static WidgetID findSpatialNeighbor( const vector<const Widget*>& candidates, const Widget& from, UINavigationDirection direction )
+            static WidgetID findSpatialNeighbor( const vector<const Widget*>& listCandidate, const Widget& from, UINavigationDirection direction )
             {
                 const UIRect  fromRect     = from.getGeometry().computeScreenBounds();
                 const float2  fromCenter   = fromRect.getCenter();
                 const Widget* pBest        = nullptr;
                 float32       bestScore    = 0.0f;
                 float32       bestDistance = 0.0f;
-                for ( const Widget* pCandidate : candidates )
+                for ( const Widget* pCandidate : listCandidate )
                 {
                     if ( pCandidate == &from || isClippedOut( *pCandidate ) )
                         continue;
@@ -154,14 +154,14 @@ namespace sw
             }
 
             /** @brief Wrap 에서 반대 방향으로 가장 먼 후보입니다. 수직 틈이 0 인 후보가 있으면 그 안에서만 고릅니다. */
-            static WidgetID findWrapNeighbor( const vector<const Widget*>& candidates, const Widget& from, UINavigationDirection direction )
+            static WidgetID findWrapNeighbor( const vector<const Widget*>& listCandidate, const Widget& from, UINavigationDirection direction )
             {
                 const UINavigationDirection opposite     = getOpposite( direction );
                 const UIRect                fromRect     = from.getGeometry().computeScreenBounds();
                 const Widget*               pBest        = nullptr;
                 float32                     bestPrimary  = 0.0f;
                 bool                        bBestAligned = false;
-                for ( const Widget* pCandidate : candidates )
+                for ( const Widget* pCandidate : listCandidate )
                 {
                     if ( pCandidate == &from || isClippedOut( *pCandidate ) )
                         continue;
@@ -187,7 +187,7 @@ namespace sw
 
     const WidgetNavigationEntry& WidgetNavigation::getEntry( UINavigationDirection direction ) const
     {
-        static constexpr auto kEntries = EnumArray<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>::makeKeyed( {
+        static constexpr auto kArrEntry = EnumArray<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>::makeKeyed( {
             {      UINavigationDirection::Up,       &WidgetNavigation::_up},
             {    UINavigationDirection::Down,     &WidgetNavigation::_down},
             {    UINavigationDirection::Left,     &WidgetNavigation::_left},
@@ -195,7 +195,7 @@ namespace sw
             {    UINavigationDirection::Next,     &WidgetNavigation::_next},
             {UINavigationDirection::Previous, &WidgetNavigation::_previous},
         } );
-        return this->*kEntries[direction];
+        return this->*kArrEntry[direction];
     }
 
     bool UINavigationSolver::canReceiveFocus( const Widget& widget )
@@ -283,28 +283,28 @@ namespace sw
             }
         }
 
-        vector<const Widget*> candidates;
-        UINavigationSolverInternal::collectFocusable( *pScope, candidates );
+        vector<const Widget*> listCandidate;
+        UINavigationSolverInternal::collectFocusable( *pScope, listCandidate );
         if ( direction == UINavigationDirection::Next || direction == UINavigationDirection::Previous )
-            return UINavigationSolverInternal::findTabNeighbor( candidates, *pFrom, direction == UINavigationDirection::Next );
+            return UINavigationSolverInternal::findTabNeighbor( listCandidate, *pFrom, direction == UINavigationDirection::Next );
 
         // 스크롤 패널 안에서는 그 내용의 이웃이 먼저다. 꺼진 줄이 낸 틈 때문에 화면 밖 다음 줄이 패널 밖 단추보다 멀어져도 건너뛰지 않는다.
         for ( const PanelWidget* pPanel = pFrom->getParent(); pPanel != nullptr && pPanel != pScope; pPanel = pPanel->getParent() )
         {
             if ( pPanel->canScrollIntoView() == false )
                 continue;
-            vector<const Widget*> insideList;
-            UINavigationSolverInternal::collectFocusable( *pPanel, insideList );
-            const WidgetID inside = UINavigationSolverInternal::findSpatialNeighbor( insideList, *pFrom, direction );
+            vector<const Widget*> listInside;
+            UINavigationSolverInternal::collectFocusable( *pPanel, listInside );
+            const WidgetID inside = UINavigationSolverInternal::findSpatialNeighbor( listInside, *pFrom, direction );
             if ( inside != kInvalidWidgetID )
                 return inside;
         }
 
         // (2) 공간 탐색 → (3) 없고 Wrap 이면 반대쪽 끝.
-        WidgetID spatial = UINavigationSolverInternal::findSpatialNeighbor( candidates, *pFrom, direction );
+        WidgetID spatial = UINavigationSolverInternal::findSpatialNeighbor( listCandidate, *pFrom, direction );
         if ( spatial != kInvalidWidgetID || rule != UINavigationRule::Wrap )
             return spatial;
-        return UINavigationSolverInternal::findWrapNeighbor( candidates, *pFrom, direction );
+        return UINavigationSolverInternal::findWrapNeighbor( listCandidate, *pFrom, direction );
     }
 
     WidgetID UINavigationSolver::findFirstFocusable( const Widget& scope )
@@ -323,18 +323,18 @@ namespace sw
         // (1) 같은 컨테이너의 가까운 켜진 이웃, 없으면 한 단계 위로.
         for ( const Widget* pNode = pStored; pNode != nullptr && pNode->getParent() != nullptr; pNode = pNode->getParent() )
         {
-            const PanelWidget*                   pParent  = pNode->getParent();
-            const span<const unique_ptr<Widget>> siblings = pParent->getChildren();
-            const int32                          count    = static_cast<int32>( siblings.size() );
-            const int32                          self     = static_cast<int32>( pParent->findChildIndex( pNode ).value_or( static_cast<uint32>( count ) ) ); // 못 찾으면 형제 수
+            const PanelWidget*                   pParent     = pNode->getParent();
+            const span<const unique_ptr<Widget>> listSibling = pParent->getChildren();
+            const int32                          count       = static_cast<int32>( listSibling.size() );
+            const int32                          self        = static_cast<int32>( pParent->findChildIndex( pNode ).value_or( static_cast<uint32>( count ) ) ); // 못 찾으면 형제 수
             for ( int32 distance = 1; self < count && distance < count; ++distance )
             {
-                const int32 indices[] = { self + distance, self - distance }; // 뒤 형제 먼저(목록에서 지운 줄의 다음 줄)
-                for ( const int32 index : indices )
+                const int32 arrIndex[] = { self + distance, self - distance }; // 뒤 형제 먼저(목록에서 지운 줄의 다음 줄)
+                for ( const int32 index : arrIndex )
                 {
                     if ( index < 0 || index >= count )
                         continue;
-                    const WidgetID found  = findFirstFocusable( *siblings[static_cast<size_t>( index )] );
+                    const WidgetID found  = findFirstFocusable( *listSibling[static_cast<size_t>( index )] );
                     const Widget*  pFound = found != kInvalidWidgetID ? tree.findWidgetByID( found ) : nullptr;
                     if ( pFound != nullptr && canReceiveFocus( *pFound ) )
                         return found;

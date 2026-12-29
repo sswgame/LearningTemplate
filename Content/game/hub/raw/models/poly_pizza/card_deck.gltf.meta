@@ -1,5 +1,5 @@
 <AssetMeta _guid="cb8457cf5f2946a5901d29684f8dae23" _source="card_deck.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="22b01794d4ec43359435a06beca868d8" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

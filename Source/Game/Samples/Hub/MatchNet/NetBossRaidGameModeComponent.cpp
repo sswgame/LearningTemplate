@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Transient )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( Transient )
-        vector<HubRaidMemberInput> _remoteInputs; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
+        vector<HubRaidMemberInput> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
         PROPERTY( Transient )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( Transient )
@@ -80,7 +80,7 @@ namespace sw
     NetBossRaidGameModeComponent::NetBossRaidGameModeComponent( GameObject& owner )
         : BossRaidGameModeComponent{ owner }
         , _session{}
-        , _remoteInputs{}
+        , _listRemoteInput{}
         , _sentInput{}
         , _inputPacer{}
         , _sendTick{ 0 }
@@ -132,8 +132,8 @@ namespace sw
             if ( _session.isRaidMemberSeated( member ) == false )
                 releaseMember( member );
         }
-        _session.takeRaidInputs( _remoteInputs );
-        for ( const HubRaidMemberInput& remote : _remoteInputs )
+        _session.takeRaidInputs( _listRemoteInput );
+        for ( const HubRaidMemberInput& remote : _listRemoteInput )
         {
             applyMemberInput( remote._member, remote._input );
             _remoteInputCount += remote._input._bAutoPlay == SW_FALSE ? 1 : 0;

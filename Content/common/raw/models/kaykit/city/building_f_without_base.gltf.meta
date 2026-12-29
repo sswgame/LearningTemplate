@@ -1,5 +1,5 @@
 <AssetMeta _guid="9bab15415e0d9e725921decf56d4e7d2" _source="building_f_without_base.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="ea77d4c445624495fa234199735114ea" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -59,11 +59,11 @@ namespace sw
         const string& getRole() const { return _role; }
 
         /**
-         * @brief 세션을 시작합니다(게임 스레드, 틱 밖). 이 오브젝트의 애니메이터는 `_role` 로 묶고, @p otherBindings 은 다른 역할입니다.
-         * @details 이미 재생 중인 이 컴포넌트의 세션이 있으면 거절합니다(`ParticipantBusy`). @p otherBindings 에 없는 역할은 그 역할을 적은 다른 컴포넌트로
+         * @brief 세션을 시작합니다(게임 스레드, 틱 밖). 이 오브젝트의 애니메이터는 `_role` 로 묶고, @p listOtherBinding 은 다른 역할입니다.
+         * @details 이미 재생 중인 이 컴포넌트의 세션이 있으면 거절합니다(`ParticipantBusy`). @p listOtherBinding 에 없는 역할은 그 역할을 적은 다른 컴포넌트로
          *          묶습니다(파일 머리말).
          */
-        [[nodiscard]] PairedAnimationStartResult startSession( const vector<PairedAnimationBinding>& otherBindings );
+        [[nodiscard]] PairedAnimationStartResult startSession( const vector<PairedAnimationBinding>& listOtherBinding );
         /** @brief 이 컴포넌트가 시작한 세션을 중단합니다. */
         void abortSession();
         /** @brief 마지막으로 시작한 세션의 상태입니다. 시작하지 않았거나, 끝나 목록에서 빠졌으면 `Idle` 입니다. */
@@ -72,7 +72,7 @@ namespace sw
 
         /**
          * @brief 이 컴포넌트가 시작한 세션의 진행(`PairedAnimationSession::captureResumeSnapshot`)을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 세션 도중에 걸려도
-         *        복원이 참가자들을 같은 타임라인 시각에서 잇는다. 참가자는 역할 순서의 오브젝트 핸들(`_roleObjects`)이고, 상태 칸이라 복원이 안정 정체로 다시 잇는다.
+         *        복원이 참가자들을 같은 타임라인 시각에서 잇는다. 참가자는 역할 순서의 오브젝트 핸들(`_listRoleObject`)이고, 상태 칸이라 복원이 안정 정체로 다시 잇는다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 가 스스로 시작하기 대신 연다. */
@@ -93,10 +93,10 @@ namespace sw
         /** @brief 경로의 에셋을 캐시(`SharedAssetCache<PairedAnimationDef>`)에서 받습니다. 경로가 비면 코드가 넣은 에셋을 그대로 둡니다. */
         void loadDef();
         /**
-         * @brief @p inoutBindings 에 없는 에셋 역할을, 같은 에셋 경로와 그 역할을 적은 다른 컴포넌트의 애니메이터로 채웁니다.
+         * @brief @p inoutListBinding 에 없는 에셋 역할을, 같은 에셋 경로와 그 역할을 적은 다른 컴포넌트의 애니메이터로 채웁니다.
          * @return 한 역할을 적은 컴포넌트가 둘 이상이면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutBindings ) const;
+        [[nodiscard]] bool appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutListBinding ) const;
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Paired Animation", Tooltip = "Roles, clips, alignment and shared notifies (*.pairedanim.xml)" )
@@ -105,7 +105,7 @@ namespace sw
         string _role{};
 
         PROPERTY( RuntimeState, HideInInspector )
-        vector<GameObjectHandle> _roleObjects{}; ///< 시작한 세션의 역할(에셋 순서)마다 참가 오브젝트, 바인딩 없는 역할은 빈 핸들. 상태 코덱의 진행과 짝이다
+        vector<GameObjectHandle> _listRoleObject{}; ///< 시작한 세션의 역할(에셋 순서)마다 참가 오브젝트, 바인딩 없는 역할은 빈 핸들. 상태 코덱의 진행과 짝이다
 
         shared_ptr<const PairedAnimationDef> _def;
         PROPERTY( Transient )

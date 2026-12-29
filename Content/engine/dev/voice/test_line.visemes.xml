@@ -1,5 +1,5 @@
 <VisemeTrack _frameRate="30">
-	<_visemes>
+	<_listViseme>
 		<item>sil</item>
 		<item>AA</item>
 		<item>EE</item>
@@ -7,8 +7,8 @@
 		<item>SS</item>
 		<item>FF</item>
 		<item>PP</item>
-	</_visemes>
-	<_frames>
+	</_listViseme>
+	<_listFrame>
 		<Frame>1; 0; 0; 0; 0; 0; 0</Frame>
 		<Frame>1; 0; 0; 0; 0; 0; 0</Frame>
 		<Frame>1; 0; 0; 0; 0; 0; 0</Frame>
@@ -80,5 +80,5 @@
 		<Frame>1; 0; 0; 0; 0; 0; 0</Frame>
 		<Frame>1; 0; 0; 0; 0; 0; 0</Frame>
 		<Frame>1; 0; 0; 0; 0; 0; 0</Frame>
-	</_frames>
+	</_listFrame>
 </VisemeTrack>

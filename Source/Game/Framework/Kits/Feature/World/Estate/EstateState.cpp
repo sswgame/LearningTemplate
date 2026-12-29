@@ -18,29 +18,29 @@ namespace sw
     {
         struct EstateStateInternal
         {
-            /** @brief 마을에서 @p nodes 만 지나 닿는 거점입니다. 마을 자신도 든다. */
-            static vector<hashed_string> collectReachable( const EstateCatalog& catalog, const vector<hashed_string>& nodes )
+            /** @brief 마을에서 @p listNode 만 지나 닿는 거점입니다. 마을 자신도 든다. */
+            static vector<hashed_string> collectReachable( const EstateCatalog& catalog, const vector<hashed_string>& listNode )
             {
-                vector<hashed_string> reachedList;
+                vector<hashed_string> listReached;
                 for ( const EstateNodeDef& node : catalog.getNodes() )
                 {
                     if ( node._town == node._id )
-                        reachedList.push_back( node._id );
+                        listReached.push_back( node._id );
                 }
-                for ( size_t index = 0; index < reachedList.size(); ++index )
+                for ( size_t index = 0; index < listReached.size(); ++index )
                 {
-                    const hashed_string current = reachedList[index];
+                    const hashed_string current = listReached[index];
                     for ( const EstateLinkDef& link : catalog.getLinks() )
                     {
                         const bool bFrom = link._from == current;
                         if ( bFrom == false && link._to != current )
                             continue;
                         const hashed_string& next = bFrom ? link._to : link._from;
-                        if ( VectorUtil::contains( nodes, next ) )
-                            (void)VectorUtil::addUnique( reachedList, next );
+                        if ( VectorUtil::contains( listNode, next ) )
+                            (void)VectorUtil::addUnique( listReached, next );
                     }
                 }
-                return reachedList;
+                return listReached;
             }
 
             /**
@@ -68,13 +68,13 @@ namespace sw
     bool EstateState::isConnected( const EstateCatalog& catalog, const hashed_string& node ) const
     {
         const EstateNodeDef* const pNode = catalog.findNode( node );
-        return pNode != nullptr && ( pNode->_town == pNode->_id || VectorUtil::contains( _nodes, node ) );
+        return pNode != nullptr && ( pNode->_town == pNode->_id || VectorUtil::contains( _listNode, node ) );
     }
 
     int32 EstateState::computeUsedContribution( const EstateCatalog& catalog ) const
     {
         int32 used = 0;
-        for ( const hashed_string& id : _nodes )
+        for ( const hashed_string& id : _listNode )
         {
             const EstateNodeDef* const pNode = catalog.findNode( id );
             used += pNode != nullptr ? pNode->_cost : 0;
@@ -84,19 +84,19 @@ namespace sw
 
     int32 EstateState::getStock( const hashed_string& town, const hashed_string& item ) const
     {
-        const EstateStock* const pStock = EstateStateInternal::findByTownItem( _stocks, town, item );
+        const EstateStock* const pStock = EstateStateInternal::findByTownItem( _listStock, town, item );
         return pStock != nullptr ? pStock->_count : 0;
     }
 
     int32 EstateState::getAffinity( const hashed_string& person ) const
     {
-        const EstateBond* const pBond = VectorUtil::findBy<&EstateBond::_person>( _bonds, person );
+        const EstateBond* const pBond = VectorUtil::findBy<&EstateBond::_person>( _listBond, person );
         return pBond != nullptr ? pBond->_affinity : 0;
     }
 
     bool EstateState::hasKnowledge( const hashed_string& topic ) const
     {
-        return VectorUtil::contains( _knowledges, topic );
+        return VectorUtil::contains( _listKnowledge, topic );
     }
 
     int32 EstateState::computePrice( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, const LifeSkillComponent* pLifeSkill ) const
@@ -104,7 +104,7 @@ namespace sw
         const EstateGoodDef* const pGood = catalog.findGood( item );
         if ( pGood == nullptr )
             return 0;
-        const EstateDemand* const pDemand  = EstateStateInternal::findByTownItem( _demands, town, item );
+        const EstateDemand* const pDemand  = EstateStateInternal::findByTownItem( _listDemand, town, item );
         const float32             factor   = pDemand != nullptr ? pDemand->_factor : 1.0f;
         const EstateRootDef&      root     = catalog.getRoot();
         const float32             distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
@@ -130,27 +130,27 @@ namespace sw
             return EstateResult::NotLinked;
         if ( computeUsedContribution( catalog ) + pNode->_cost > catalog.getRoot()._contribution )
             return EstateResult::NoContribution;
-        _nodes.push_back( node );
+        _listNode.push_back( node );
         learn( pNode->_knowledge );
         return EstateResult::Ok;
     }
 
     EstateResult EstateState::disconnect( const EstateCatalog& catalog, const hashed_string& node )
     {
-        if ( VectorUtil::contains( _nodes, node ) == false )
+        if ( VectorUtil::contains( _listNode, node ) == false )
             return EstateResult::NotConnected;
-        if ( VectorUtil::findBy<&EstateHiredWorker::_node>( _hires, node ) != nullptr )
+        if ( VectorUtil::findBy<&EstateHiredWorker::_node>( _listHire, node ) != nullptr )
             return EstateResult::InUse;
-        vector<hashed_string> rests = _nodes;
-        VectorUtil::removeIf( rests, [&node]( const hashed_string& id )
+        vector<hashed_string> listRest = _listNode;
+        VectorUtil::removeIf( listRest, [&node]( const hashed_string& id )
         { return id == node; } );
-        const vector<hashed_string> reachedList = EstateStateInternal::collectReachable( catalog, rests );
-        for ( const hashed_string& id : rests )
+        const vector<hashed_string> listReached = EstateStateInternal::collectReachable( catalog, listRest );
+        for ( const hashed_string& id : listRest )
         {
-            if ( VectorUtil::contains( reachedList, id ) == false )
+            if ( VectorUtil::contains( listReached, id ) == false )
                 return EstateResult::InUse;
         }
-        _nodes = std::move( rests );
+        _listNode = std::move( listRest );
         return EstateResult::Ok;
     }
 
@@ -163,26 +163,26 @@ namespace sw
             return EstateResult::Unknown;
         if ( isConnected( catalog, node ) == false )
             return EstateResult::NotConnected;
-        if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( _hires, worker ) != nullptr )
+        if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( _listHire, worker ) != nullptr )
             return EstateResult::Already;
         if ( pWorker->_person.empty() == false && getAffinity( pWorker->_person ) < pWorker->_affinity )
             return EstateResult::NoAffinity;
         if ( pWorker->_hire > 0 && wallet.trySpend( catalog.getRoot()._currency, pWorker->_hire ) == false )
             return EstateResult::NoMoney;
-        _hires.push_back( EstateHiredWorker{ worker, node, 0.0f, pWorker->_stamina } );
+        _listHire.push_back( EstateHiredWorker{ worker, node, 0.0f, pWorker->_stamina } );
         return EstateResult::Ok;
     }
 
     EstateResult EstateState::dismiss( const hashed_string& worker )
     {
-        const size_t removedCount = VectorUtil::removeIf( _hires, [&worker]( const EstateHiredWorker& hired )
+        const size_t removedCount = VectorUtil::removeIf( _listHire, [&worker]( const EstateHiredWorker& hired )
         { return hired._worker == worker; } );
         return removedCount > 0 ? EstateResult::Ok : EstateResult::Unknown;
     }
 
     EstateResult EstateState::feed( const EstateCatalog& catalog, const hashed_string& worker, const hashed_string& food, Inventory& bag )
     {
-        EstateHiredWorker* const     pHire = VectorUtil::findBy<&EstateHiredWorker::_worker>( _hires, worker );
+        EstateHiredWorker* const     pHire = VectorUtil::findBy<&EstateHiredWorker::_worker>( _listHire, worker );
         const EstateWorkerDef* const pDef  = catalog.findWorker( worker );
         if ( pHire == nullptr || pDef == nullptr )
             return EstateResult::Unknown;
@@ -204,7 +204,7 @@ namespace sw
     {
         for ( int32 hour = 0; hour < hours; ++hour )
         {
-            for ( EstateHiredWorker& hired : _hires )
+            for ( EstateHiredWorker& hired : _listHire )
             {
                 const EstateWorkerDef* const pWorker  = catalog.findWorker( hired._worker );
                 const EstateNodeDef* const   pNode    = catalog.findNode( hired._node );
@@ -222,14 +222,14 @@ namespace sw
                 if ( hired._stamina <= 0 )
                     hired._progress = 0.0f;
             }
-            for ( EstateShipment& shipment : _shipments )
+            for ( EstateShipment& shipment : _listShipment )
             {
                 if ( --shipment._left <= 0 )
                     addStock( shipment._to, shipment._item, shipment._count );
             }
-            VectorUtil::removeIf( _shipments, []( const EstateShipment& shipment )
+            VectorUtil::removeIf( _listShipment, []( const EstateShipment& shipment )
             { return shipment._left <= 0; } );
-            for ( EstateDemand& demand : _demands )
+            for ( EstateDemand& demand : _listDemand )
             {
                 const EstateGoodDef* const pGood = catalog.findGood( demand._item );
                 if ( pGood != nullptr )
@@ -250,7 +250,7 @@ namespace sw
         addStock( from, item, -count );
         const float32 travel = catalog.computeDistance( from, to ) / catalog.getRoot()._transportSpeed;
         const int32   hours  = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( travel ) ) );
-        _shipments.push_back( EstateShipment{ to, item, count, hours } );
+        _listShipment.push_back( EstateShipment{ to, item, count, hours } );
         return EstateResult::Ok;
     }
 
@@ -291,11 +291,11 @@ namespace sw
             return EstateResult::Unknown;
         if ( count <= 0 || getStock( town, item ) < count )
             return EstateResult::NoItems;
-        EstateDemand* pDemand = EstateStateInternal::findByTownItem( _demands, town, item );
+        EstateDemand* pDemand = EstateStateInternal::findByTownItem( _listDemand, town, item );
         if ( pDemand == nullptr )
         {
-            _demands.push_back( EstateDemand{ town, item, 1.0f } );
-            pDemand = &_demands.back();
+            _listDemand.push_back( EstateDemand{ town, item, 1.0f } );
+            pDemand = &_listDemand.back();
         }
         const float32 factorBefore = pDemand->_factor;
         int64         total        = 0;
@@ -328,15 +328,15 @@ namespace sw
             (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
         }
         const int32           bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
-        vector<InventorySlot> outputs;
+        vector<InventorySlot> listOutput;
         for ( const ItemStack& output : pJob->_outputs.getItems() )
         {
             InventorySlot stack;
             stack._itemID = output._itemID;
             stack._count  = output._count + bonus;
-            outputs.push_back( stack );
+            listOutput.push_back( stack );
         }
-        if ( bag.addStacks( outputs, rollback ) == false )
+        if ( bag.addStacks( listOutput, rollback ) == false )
             return EstateResult::NoRoom;
         if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
             return EstateResult::NoEnergy;
@@ -358,7 +358,7 @@ namespace sw
         _talkGroup    = hashed_string{};
         _talkInterest = 0;
         _talkTurns    = pPerson->_turns;
-        _usedTopics.clear();
+        _listUsedTopic.clear();
         return EstateResult::Ok;
     }
 
@@ -372,17 +372,17 @@ namespace sw
             return EstateResult::Unknown;
         if ( hasKnowledge( topic ) == false )
             return EstateResult::NoKnowledge;
-        if ( VectorUtil::contains( _usedTopics, topic ) )
+        if ( VectorUtil::contains( _listUsedTopic, topic ) )
             return EstateResult::Already;
-        _usedTopics.push_back( topic );
+        _listUsedTopic.push_back( topic );
         _talkInterest += pTopic->_interest;
         if ( _talkInterest >= pPerson->_need )
         {
-            EstateBond* pBond = VectorUtil::findBy<&EstateBond::_person>( _bonds, _talkPerson );
+            EstateBond* pBond = VectorUtil::findBy<&EstateBond::_person>( _listBond, _talkPerson );
             if ( pBond == nullptr )
             {
-                _bonds.push_back( EstateBond{ _talkPerson, 0 } );
-                pBond = &_bonds.back();
+                _listBond.push_back( EstateBond{ _talkPerson, 0 } );
+                pBond = &_listBond.back();
             }
             pBond->_affinity += pTopic->_affinity + ( pTopic->_group == _talkGroup ? pPerson->_combo : 0 );
         }
@@ -393,15 +393,15 @@ namespace sw
 
     void EstateState::addStock( const hashed_string& town, const hashed_string& item, int32 count )
     {
-        if ( EstateStock* const pStock = EstateStateInternal::findByTownItem( _stocks, town, item ) )
+        if ( EstateStock* const pStock = EstateStateInternal::findByTownItem( _listStock, town, item ) )
             pStock->_count += count;
         else
-            _stocks.push_back( EstateStock{ town, item, count } );
+            _listStock.push_back( EstateStock{ town, item, count } );
     }
 
     void EstateState::learn( const hashed_string& topic )
     {
         if ( topic.empty() == false )
-            (void)VectorUtil::addUnique( _knowledges, topic );
+            (void)VectorUtil::addUnique( _listKnowledge, topic );
     }
 } // namespace sw

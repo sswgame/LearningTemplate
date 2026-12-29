@@ -40,11 +40,11 @@ SW_TEST_CASE( MessageBrokerTest, DeliversToSubscribersAndStopsAfterRelease )
 
     SW_EXPECT_EQUAL( 1, broker.deliver( "a", makeMessage ) );
     SW_EXPECT_EQUAL( 0, broker.deliver( "c", makeMessage ) );
-    vector<unique_ptr<int32>> messages;
-    SW_EXPECT_EQUAL( 1, broker.takeMessages( firstID, messages ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), messages.size() );
-    SW_EXPECT_EQUAL( 7, *messages[0] );
-    SW_EXPECT_EQUAL( 0, broker.takeMessages( secondID, messages ) );
+    vector<unique_ptr<int32>> listMessage;
+    SW_EXPECT_EQUAL( 1, broker.takeMessages( firstID, listMessage ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listMessage.size() );
+    SW_EXPECT_EQUAL( 7, *listMessage[0] );
+    SW_EXPECT_EQUAL( 0, broker.takeMessages( secondID, listMessage ) );
 
     broker.unsubscribe( firstID, "a" );
     SW_EXPECT_EQUAL( 0, broker.deliver( "a", makeMessage ) );
@@ -52,7 +52,7 @@ SW_TEST_CASE( MessageBrokerTest, DeliversToSubscribersAndStopsAfterRelease )
     broker.subscribe( secondID, "a" );
     second.reset(); // 구독자가 지워진다
     SW_EXPECT_EQUAL( 0, broker.deliver( "a", makeMessage ) );
-    SW_EXPECT_EQUAL( 0, broker.takeMessages( secondID, messages ) );
+    SW_EXPECT_EQUAL( 0, broker.takeMessages( secondID, listMessage ) );
     broker.subscribe( secondID, "a" ); // 지운 구독자의 구독은 무시한다
     SW_EXPECT_EQUAL( 0, broker.deliver( "a", makeMessage ) );
 }
@@ -80,22 +80,22 @@ SW_TEST_CASE( MessageBrokerTest, DeliversInSubscriptionOrderThroughTheTopicIndex
     SW_EXPECT_EQUAL( 2, broker.deliver( "t", makeMessage ) );
     SW_EXPECT_EQUAL( 2, nextValue ); // 받는 쪽마다 한 번만 만든다
 
-    vector<int32> messages;
-    SW_EXPECT_EQUAL( 1, broker.takeMessages( secondID, messages ) );
-    SW_EXPECT_EQUAL( 1, broker.takeMessages( firstID, messages ) );
-    SW_EXPECT_EQUAL( 0, broker.takeMessages( thirdID, messages ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, messages.size() );
-    SW_EXPECT_EQUAL( 0, messages[0] ); // 먼저 구독한 둘째가 먼저 받는다
-    SW_EXPECT_EQUAL( 1, messages[1] );
+    vector<int32> listMessage;
+    SW_EXPECT_EQUAL( 1, broker.takeMessages( secondID, listMessage ) );
+    SW_EXPECT_EQUAL( 1, broker.takeMessages( firstID, listMessage ) );
+    SW_EXPECT_EQUAL( 0, broker.takeMessages( thirdID, listMessage ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listMessage.size() );
+    SW_EXPECT_EQUAL( 0, listMessage[0] ); // 먼저 구독한 둘째가 먼저 받는다
+    SW_EXPECT_EQUAL( 1, listMessage[1] );
 
     // 가운데 구독자를 빼도 남은 구독자는 그대로 받고, 구독자가 사라지면 그 주제 전부에서 빠진다
     broker.subscribe( thirdID, "t" );
     broker.unsubscribe( firstID, "t" );
     second.reset();
     SW_EXPECT_EQUAL( 1, broker.deliver( "t", makeMessage ) );
-    messages.clear();
-    SW_EXPECT_EQUAL( 1, broker.takeMessages( thirdID, messages ) );
-    SW_EXPECT_EQUAL( 0, broker.takeMessages( firstID, messages ) );
+    listMessage.clear();
+    SW_EXPECT_EQUAL( 1, broker.takeMessages( thirdID, listMessage ) );
+    SW_EXPECT_EQUAL( 0, broker.takeMessages( firstID, listMessage ) );
     third.reset();
     SW_EXPECT_EQUAL( 0, broker.deliver( "t", makeMessage ) );
     SW_EXPECT_EQUAL( 0, broker.deliver( "other", makeMessage ) );
@@ -125,11 +125,11 @@ SW_TEST_CASE( MessageBrokerTest, UndrainedSubscriberKeepsTheLatestAndCountsTheDr
     const int32 droppedCount = kMaxPending - kMaxPending / 2;
     SW_EXPECT_EQUAL( static_cast<uint64>( droppedCount ), MessageBrokerTestAccess::getDroppedMessageCount( broker ) );
 
-    vector<int32> messages;
-    SW_EXPECT_EQUAL( kMaxPending + 1 - droppedCount, broker.takeMessages( subscriberID, messages ) );
-    SW_REQUIRE_TRUE( messages.empty() == false );
-    SW_EXPECT_EQUAL( droppedCount, messages.front() ); // 남은 것 가운데 가장 오래된 것
-    SW_EXPECT_EQUAL( kMaxPending, messages.back() );   // 방금 넣은 것
+    vector<int32> listMessage;
+    SW_EXPECT_EQUAL( kMaxPending + 1 - droppedCount, broker.takeMessages( subscriberID, listMessage ) );
+    SW_REQUIRE_TRUE( listMessage.empty() == false );
+    SW_EXPECT_EQUAL( droppedCount, listMessage.front() ); // 남은 것 가운데 가장 오래된 것
+    SW_EXPECT_EQUAL( kMaxPending, listMessage.back() );   // 방금 넣은 것
 }
 
 SW_TEST_FILE_END()

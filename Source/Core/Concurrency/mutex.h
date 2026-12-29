@@ -162,7 +162,7 @@ namespace sw
 
 #if defined( SW_DO_CHECKS )
         /** @brief 잠금을 관찰자에 알릴지입니다. 정의는 Engine 이미지의 `mutex.cpp` 하나다(모듈이 따로 갖지 않게 내보낸 클래스의 정적 멤버로 둔다). */
-        static atomic<bool> s_bLockTracking;
+        static atomic<bool> _s_bLockTracking;
 #endif
 
         std::mutex _mutex;
@@ -258,19 +258,19 @@ namespace sw
 
     inline void mutex::notifyLockAttempt( void* pLock, LockMode access )
     {
-        if ( s_bLockTracking.load( std::memory_order_relaxed ) )
+        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
             notifyLockObserver( &LockHook::_pRecordAttempt, pLock, access );
     }
 
     inline void mutex::notifyAcquired( void* pLock, LockMode access )
     {
-        if ( s_bLockTracking.load( std::memory_order_relaxed ) )
+        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
             notifyLockObserver( &LockHook::_pRecordAcquired, pLock, access );
     }
 
     inline void mutex::notifyReleased( void* pLock, LockMode access )
     {
-        if ( s_bLockTracking.load( std::memory_order_relaxed ) )
+        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
             notifyLockObserver( &LockHook::_pRecordReleased, pLock, access );
     }
 #else

@@ -117,10 +117,10 @@ namespace sw
         IItemCollector*              pReceiver  = pCharacter != nullptr ? pCharacter->getOwner().findInterface<IItemCollector>() : nullptr;
         if ( pReceiver == nullptr )
             return;
-        vector<hashed_string> finishedList;
+        vector<hashed_string> listFinished;
         Crafter&              crafter = requireCrafter();
-        crafter.update( deltaTime, pCharacter->requireBag(), *pReceiver, finishedList );
-        _finishedCount += static_cast<int32>( finishedList.size() );
+        crafter.update( deltaTime, pCharacter->requireBag(), *pReceiver, listFinished );
+        _finishedCount += static_cast<int32>( listFinished.size() );
         _queueCount = static_cast<int32>( crafter.getQueue().size() );
     }
 

@@ -28,10 +28,10 @@ function readRepositoryFile(filePath) {
 }
 
 /** @brief `{ 경로: XML 글 }` 로 색인을 만듭니다. `_base` 는 경로를 그대로 적습니다. */
-function makeIndex(textMap) {
-    const paths = Object.keys(textMap);
-    return new MaterialIndex(paths.map((filePath) => ({ path: filePath, id: filePath, domain: 'd', relative: filePath })), new Map(paths.map((filePath) => [filePath, parseXML(textMap[filePath])])),
-        (reference) => (paths.includes(reference) ? reference : null));
+function makeIndex(mapText) {
+    const listPath = Object.keys(mapText);
+    return new MaterialIndex(listPath.map((filePath) => ({ path: filePath, id: filePath, domain: 'd', relative: filePath })), new Map(listPath.map((filePath) => [filePath, parseXML(mapText[filePath])])),
+        (reference) => (listPath.includes(reference) ? reference : null));
 }
 
 function describeEntries(index, type, name) {
@@ -40,8 +40,8 @@ function describeEntries(index, type, name) {
 
 test('XML keeps the line of each attribute, and a broken file is an error', () => {
     const root = parseXML('\uFEFF<?xml version="1.0"?>\n<!-- <x> -->\n<Root A="1"\n      b=\'a &amp; &#65;\'>\n\t<_List><item>x &lt; y</item></_List>\n</Root>\n');
-    assert.deepEqual([root.name, root.line, root.attributeMap.get('a'), root.attributeMap.get('b')], ['root', 3, { value: '1', line: 3 }, { value: 'a & A', line: 4 }]);
-    assert.deepEqual([root.children[0].children[0].text, root.children[0].children[0].line], ['x < y', 5]);
+    assert.deepEqual([root.name, root.line, root.mapAttribute.get('a'), root.mapAttribute.get('b')], ['root', 3, { value: '1', line: 3 }, { value: 'a & A', line: 4 }]);
+    assert.deepEqual([root.listChild[0].listChild[0].text, root.listChild[0].listChild[0].line], ['x < y', 5]);
     for (const text of ['', '<a>', '<a></b>', '<a/><b/>', '<a b=1/>', '<a/>x'])
         assert.throws(() => parseXML(text), /XML|짝/, text);
 });
@@ -50,7 +50,7 @@ test('a child overrides, removes and replaces what the parent declares', () => {
     const index = makeIndex({
         parent: '<MaterialDef surfaceModel="Toon" alphaMode="Mask">\n<_permutations quality="Low" usage="StaticMesh|PostProcess">\n<_alwaysDefines>\n<item>KEEP=2</item>\n<item>GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n'
             + '<item name="Edge" keyword="EDGE_ON" keywordOff="EDGE_OFF" bEnabled="0" bShaderFeature="0"/>\n<item name="Swap" keyword="SWAP_OLD" bEnabled="1"/>\n</_staticSwitches>\n'
-            + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_choices><item>FOG_A</item><item>FOG_B</item></_choices></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
+            + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_listChoice><item>FOG_A</item><item>FOG_B</item></_listChoice></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
             + '<item name="_wet" type="Bool" shaderKeyword="WET" defaultValue="false"/>\n</_properties>\n</MaterialDef>',
         child: '<MaterialDef _base="parent" alphaMode="Opaque">\n<_permutations>\n<_alwaysDefines>\n<item _op="Remove">GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n<item name="Edge" bEnabled="true"/>\n'
             + '<item name="Swap" _op="Replace" keyword="SWAP_NEW"/>\n</_staticSwitches>\n<_multiCompiles>\n<item name="Fog" selected="FOG_B"/>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_wet" defaultValue="on"/>\n</_properties>\n</MaterialDef>',
@@ -98,16 +98,16 @@ test('the define rules written here are the ones in the C++ source', () => {
         [define.kDefine.ForwardOnly, define.kDefine.AlphaCutoff, define.kDefine.TwoSided, define.kDefine.TextureCount]);
     for (const format of [`${define.kDefine.SurfaceModelPrefix}%#`, `${define.kDefine.Quality}=%#`, `${define.kDefine.QualityPrefix}%#`, `${define.kDefine.ShaderLOD}=%#`, `${define.kDefine.UsagePrefix}%#`])
         assert.ok(permutationText.includes(`"${format}"`), format);
-    assert.deepEqual(Array.from(readBody(permutationText, 'bool MaterialPermutation::isForwardOnlySurfaceModel(').matchAll(/MaterialSurfaceModel::(\w+)/g), (match) => match[1]), define.kForwardOnlySurfaceModels);
+    assert.deepEqual(Array.from(readBody(permutationText, 'bool MaterialPermutation::isForwardOnlySurfaceModel(').matchAll(/MaterialSurfaceModel::(\w+)/g), (match) => match[1]), define.kArrForwardOnlySurfaceModel);
 
     // 종류 이름과 별칭
     // 텍스처 종류는 종류 목록(`SW_MATERIAL_PROPERTY_TYPE_LIST`)에서 쓰기 칸이 `Texture` 인 줄이다(`MaterialPacking::isTextureType` 이 그 칸을 본다)
-    const textureTypes = Array.from(definitionText.matchAll(/^\s*X\(\s*(\w+),[^)]*,\s*Texture\s*\)/gm), (match) => match[1]);
+    const listTextureType = Array.from(definitionText.matchAll(/^\s*X\(\s*(\w+),[^)]*,\s*Texture\s*\)/gm), (match) => match[1]);
     assert.ok(readBody(packingText, 'bool MaterialPacking::isTextureType(').includes('packTexture'));
-    const aliases = Array.from(/kPropertyTypeAliases\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyType::(\w+)/g));
-    const aliasesOf = (typeList) => aliases.filter((match) => typeList.includes(match[2])).map((match) => match[1]);
-    assert.deepEqual([...textureTypes, ...aliasesOf(textureTypes)].sort(), [...define.kTextureTypes].sort());
-    assert.deepEqual(['Keyword', 'Bool', ...aliasesOf(['Keyword', 'Bool'])].sort(), [...define.kKeywordTypes].sort());
+    const listAlias = Array.from(/kArrPropertyTypeAlias\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyType::(\w+)/g));
+    const listAliasOf = (listType) => listAlias.filter((match) => listType.includes(match[2])).map((match) => match[1]);
+    assert.deepEqual([...listTextureType, ...listAliasOf(listTextureType)].sort(), [...define.kArrTextureType].sort());
+    assert.deepEqual(['Keyword', 'Bool', ...listAliasOf(['Keyword', 'Bool'])].sort(), [...define.kArrKeywordType].sort());
 
     // 기본값
     const { quality, shaderlod, usage, alphamode } = define.kMapFieldDefault;
@@ -117,7 +117,7 @@ test('the define rules written here are the ones in the C++ source', () => {
 
     // 상속: 열쇠가 있는 목록 셋
     assert.deepEqual(Array.from(readBody(schemaText, 'DataInheritanceSchema MaterialXML::makeInheritanceSchema()').matchAll(/makeKeyedList\( XMLFields::getFieldAttributeName\( permutationShape, permutationShape\.(\w+)/g), (match) => match[1]),
-        ['_alwaysDefines', '_staticSwitches', '_multiCompiles']);
+        ['_listAlwaysDefine', '_listStaticSwitch', '_listMultiCompile']);
 });
 
 test('C++ macro names come from string literals, not from comments', () => {
@@ -135,7 +135,7 @@ test('every material and every shader condition of this repository gets an answe
     assert.deepEqual(materialIndex.getProblems(), []);
     assert.equal(materialIndex.getMaterials().length, (await collectFiles(kRepositoryRoot, shaderIndex.contentFolder, /\.material$/)).length);
     const describe = (name, type = NameType.Macro) => report.describe(type, name, shaderIndex);
-    const findRows = ({ sections }, title) => (sections.find((section) => section.title === title) || { rows: [] }).rows;
+    const findRows = ({ listSection }, title) => (listSection.find((section) => section.title === title) || { listRow: [] }).listRow;
 
     // 머티리얼이 켜는 이름 — 정적 스위치를 자기 파일에서 켠 것과 부모가 켠 것. 목록의 줄은 실제로 그 칸이 적힌 줄이다
     const outline = describe('MATERIAL_TAG_OUTLINE');
@@ -146,27 +146,27 @@ test('every material and every shader condition of this repository gets an answe
     assert.deepEqual(findRows(describe('Outline', NameType.StaticSwitch), 'Direct').map(({ path: filePath }) => filePath), findRows(outline, 'Direct').map(({ path: filePath }) => filePath));
 
     // 상속 — 자기 파일에는 그 글이 없고, 까닭에 적은 부모의 줄에는 있다
-    const inheritedList = findRows(describe('MATERIAL_VERTEX_DEFORM'), 'Inherited');
-    assert.ok(inheritedList.length > 0);
-    for (const { path: filePath, detail } of inheritedList) {
+    const listInherited = findRows(describe('MATERIAL_VERTEX_DEFORM'), 'Inherited');
+    assert.ok(listInherited.length > 0);
+    for (const { path: filePath, detail } of listInherited) {
         const [, parentPath, line] = /inherited from (\S+):(\d+)/.exec(detail);
         assert.ok(!readRepositoryFile(filePath).includes('MATERIAL_VERTEX_DEFORM</item>') && readRepositoryFile(parentPath).split('\n')[line - 1].includes('MATERIAL_VERTEX_DEFORM'), `${filePath}: ${detail}`);
     }
 
     // 머티리얼이 정하지 않는 이름 — 패스 종류 표 XML 의 줄과 파이프라인 XML 의 줄
     for (const [name, type] of [['SW_PASS_GBUFFER', SourceType.PassType], ['SW_POST_TONEMAP', SourceType.Pipeline]]) {
-        const { summary, sections: [outside, ...otherList] } = describe(name);
-        assert.deepEqual([summary, outside.title, otherList], ['Not set by a material', kOutsideTitle, []]);
-        assert.equal(outside.rows[0].description, type);
-        for (const { path: filePath, line } of outside.rows)
+        const { summary, listSection: [outside, ...listOther] } = describe(name);
+        assert.deepEqual([summary, outside.title, listOther], ['Not set by a material', kOutsideTitle, []]);
+        assert.equal(outside.listRow[0].description, type);
+        for (const { path: filePath, line } of outside.listRow)
             assert.ok(readRepositoryFile(filePath).split('\n')[line - 1].includes(name), `${filePath}:${line}`);
     }
 
-    // 셰이더가 조건으로 묻는 이름은 모두 켜는 머티리얼이나 정하는 곳이 있다. 비면 정하는 폴더가 kSourceFolders 밖에 생긴 것이다
-    const nameList = report.listNames(shaderIndex);
-    assert.deepEqual(nameList.filter(({ type, name }) => {
-        const { sections } = describe(name, type);
-        return sections.length === 0 || sections.some(({ rows }) => rows.some(({ label }) => label.startsWith('Nothing')));
+    // 셰이더가 조건으로 묻는 이름은 모두 켜는 머티리얼이나 정하는 곳이 있다. 비면 정하는 폴더가 kArrSourceFolder 밖에 생긴 것이다
+    const listName = report.listNames(shaderIndex);
+    assert.deepEqual(listName.filter(({ type, name }) => {
+        const { listSection } = describe(name, type);
+        return listSection.length === 0 || listSection.some(({ listRow }) => listRow.some(({ label }) => label.startsWith('Nothing')));
     }).map(({ name }) => name), []);
-    context.diagnostic(`머티리얼 ${materialIndex.getMaterials().length}, 머티리얼이 선언한 이름 ${nameList.filter(({ bMaterial }) => bMaterial).length}, 머티리얼이 정하지 않는 조건 이름 ${nameList.filter(({ bMaterial }) => !bMaterial).length}, 읽기 ${openTime} ms`);
+    context.diagnostic(`머티리얼 ${materialIndex.getMaterials().length}, 머티리얼이 선언한 이름 ${listName.filter(({ bMaterial }) => bMaterial).length}, 머티리얼이 정하지 않는 조건 이름 ${listName.filter(({ bMaterial }) => !bMaterial).length}, 읽기 ${openTime} ms`);
 });

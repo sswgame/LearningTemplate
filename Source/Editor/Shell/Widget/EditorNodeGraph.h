@@ -48,12 +48,12 @@ namespace sw::editor
     /** @brief 캔버스가 이번 프레임에 받아들인 지우기 요청입니다(`EditorNodeGraph::collectRemovals`). 묻는 동안 그래프를 고치지 않도록 모은 뒤 패널이 지웁니다. */
     struct EditorGraphRemoval
     {
-        vector<uint32> _linkIDs{};              ///< 지운 링크 id
-        vector<uint32> _nodeIDs{};              ///< 지운 노드 id(주석 상자 빼고)
-        vector<uint32> _commentIDs{};           ///< 지운 주석 상자의 `GraphCommentBox::_id`(노드 id 가 아니다)
+        vector<uint32> _listLinkID{};           ///< 지운 링크 id
+        vector<uint32> _listNodeID{};           ///< 지운 노드 id(주석 상자 빼고)
+        vector<uint32> _listCommentID{};        ///< 지운 주석 상자의 `GraphCommentBox::_id`(노드 id 가 아니다)
         uint32         _rejectedLinkCount{ 0 }; ///< 거절한 링크 수(`EditorGraphLinkRemoval::Reject`)
 
-        [[nodiscard]] bool isEmpty() const { return _linkIDs.empty() && _nodeIDs.empty() && _commentIDs.empty(); }
+        [[nodiscard]] bool isEmpty() const { return _listLinkID.empty() && _listNodeID.empty() && _listCommentID.empty(); }
     };
 
     /**
@@ -120,15 +120,15 @@ namespace sw::editor
          *          편집기의 격자 그리기가 끝나지 않았다. 패널이 끌어 옮긴 위치를 데이터에 실을 때는 이 조회만 쓴다.
          */
         [[nodiscard]] bool tryGetDrawnNodePosition( uint32 nodeID, float2& outPosition ) const;
-        /** @brief 상자 id 가 @p commentIDs 에 든 주석을 지웁니다(안의 노드는 남는다 — 언리얼 Comment 지우기와 같다). 지웠으면 true 입니다. */
-        static bool removeComments( vector<GraphCommentBox>& comments, const vector<uint32>& commentIDs );
-        /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p comments 에 더하고 true 입니다(id 는 가장 큰 id + 1). 새 상자는 요청한 자리로 캔버스에 넣는다. */
-        bool addRequestedComment( vector<GraphCommentBox>& comments );
+        /** @brief 상자 id 가 @p listCommentID 에 든 주석을 지웁니다(안의 노드는 남는다 — 언리얼 Comment 지우기와 같다). 지웠으면 true 입니다. */
+        static bool removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID );
+        /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p listComment 에 더하고 true 입니다(id 는 가장 큰 id + 1). 새 상자는 요청한 자리로 캔버스에 넣는다. */
+        bool addRequestedComment( vector<GraphCommentBox>& listComment );
         /**
-         * @brief 캔버스에 자리를 넣은 주석 id @p inoutSeededSet 에서 @p comments 에 없는 id 를 뺍니다. `drawComments` 가 그리기 전에 부른다.
+         * @brief 캔버스에 자리를 넣은 주석 id @p inoutUniqueSeeded 에서 @p listComment 에 없는 id 를 뺍니다. `drawComments` 가 그리기 전에 부른다.
          * @details 지운 상자(지우기 · 되돌리기)의 id 가 남으면 가장 큰 id 를 지운 뒤 더한 새 상자가 같은 id 를 받아 "이미 넣었다" 로 보이고, 지운 상자의 캔버스 자리에 그려졌다.
          */
-        static void pruneSeededComments( unordered_set<uint32>& inoutSeededSet, const vector<GraphCommentBox>& comments );
+        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment );
 
         /** @brief 노드를 엽니다(`ed::BeginNode`). 캔버스가 이번 프레임의 노드와 그 핀을 기억합니다 — 핀을 끌어 만든 노드에 링크를 잇는 데 씁니다. */
         void beginNode( uint32 nodeID );
@@ -148,9 +148,9 @@ namespace sw::editor
         template <typename Policy>
         void processEditCommands( string_view clipboardType, Policy& policy )
         {
-            vector<uint32>               nodeIDs;
+            vector<uint32>               listNodeID;
             float2                       pastePosition{};
-            const EditorGraphEditCommand command = queryEditCommand( nodeIDs, pastePosition );
+            const EditorGraphEditCommand command = queryEditCommand( listNodeID, pastePosition );
             if ( command == EditorGraphEditCommand::None )
                 return;
             if ( command == EditorGraphEditCommand::Paste )
@@ -162,15 +162,15 @@ namespace sw::editor
             }
             if ( command == EditorGraphEditCommand::Duplicate )
             {
-                EditorNodeGraphRules::duplicateNodes( policy, nodeIDs );
+                EditorNodeGraphRules::duplicateNodes( policy, listNodeID );
                 return;
             }
-            string text = EditorNodeGraphRules::copyNodes( policy, nodeIDs );
+            string text = EditorNodeGraphRules::copyNodes( policy, listNodeID );
             if ( text.empty() == false )
                 storeClipboard( clipboardType, std::move( text ) );
             if ( command != EditorGraphEditCommand::Cut )
                 return;
-            for ( const uint32 nodeID : nodeIDs )
+            for ( const uint32 nodeID : listNodeID )
             {
                 requestNodeDeletion( nodeID ); // 같은 프레임의 collectRemovals 가 받는다
             }
@@ -187,40 +187,40 @@ namespace sw::editor
          * @details 머리줄을 두 번 누르면 이름 바꾸기 칸이 열린다.
          * @return 이름을 바꿨으면 true 입니다 — 패널이 편집으로 남긴다.
          */
-        bool drawComments( vector<GraphCommentBox>& comments, bool bSeed );
-        /** @brief 캔버스의 주석 상자 자리와 크기를 @p comments 에 싣습니다. 하나라도 바뀌었으면 true 입니다(끌어 옮기거나 늘였다). */
-        bool syncCommentLayout( vector<GraphCommentBox>& comments ) const;
+        bool drawComments( vector<GraphCommentBox>& listComment, bool bSeed );
+        /** @brief 캔버스의 주석 상자 자리와 크기를 @p listComment 에 싣습니다. 하나라도 바뀌었으면 true 입니다(끌어 옮기거나 늘였다). */
+        bool syncCommentLayout( vector<GraphCommentBox>& listComment ) const;
 
         /**
          * @brief 그래프를 ViewModel 이 쥐는 패널(오디오 · 머티리얼)의 주석 상자를 그리고, 이름 바꾸기 · 새 상자를 모델에 알립니다. 캔버스 안에서 노드보다 먼저 부릅니다.
-         * @details 모델 계약: `editGraph()._comments` 와 `markCommentsEdited( EditorGraphCommentEdit )`. 되돌리기 이름은 모델이 정한다.
+         * @details 모델 계약: `editGraph()._listComment` 와 `markCommentsEdited( EditorGraphCommentEdit )`. 되돌리기 이름은 모델이 정한다.
          */
         template <typename GraphViewModel>
         void drawModelComments( GraphViewModel& model )
         {
-            vector<GraphCommentBox>& comments = model.editGraph()._comments;
-            if ( drawComments( comments, needsContentFit() ) )
+            vector<GraphCommentBox>& listComment = model.editGraph()._listComment;
+            if ( drawComments( listComment, needsContentFit() ) )
                 model.markCommentsEdited( EditorGraphCommentEdit::Rename );
-            if ( addRequestedComment( comments ) )
+            if ( addRequestedComment( listComment ) )
                 model.markCommentsEdited( EditorGraphCommentEdit::Add );
         }
         /**
          * @brief 끌어 옮긴 노드 · 주석 상자 자리를 모델에 싣고 고른 노드를 알립니다. 캔버스 안에서 지우기 처리 뒤, `finishCanvas` 앞에 부릅니다.
-         * @details 맞추기 프레임은 데이터를 캔버스에 넣는 쪽이라 싣지 않는다. 모델 계약: `drawModelComments` 의 것과 `getGraph()._nodes` · `makeNodeID` · `recordNodePosition` · `selectNodeByID`.
+         * @details 맞추기 프레임은 데이터를 캔버스에 넣는 쪽이라 싣지 않는다. 모델 계약: `drawModelComments` 의 것과 `getGraph()._listNode` · `makeNodeID` · `recordNodePosition` · `selectNodeByID`.
          */
         template <typename GraphViewModel>
         void syncModelLayout( GraphViewModel& model )
         {
             if ( needsContentFit() == false )
             {
-                const uint32 nodeCount = static_cast<uint32>( model.getGraph()._nodes.size() ); // 지우기 뒤라 다시 센다
+                const uint32 nodeCount = static_cast<uint32>( model.getGraph()._listNode.size() ); // 지우기 뒤라 다시 센다
                 for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
                 {
                     float2 position{};
                     if ( tryGetDrawnNodePosition( model.makeNodeID( nodeIndex ), position ) )
                         model.recordNodePosition( nodeIndex, position );
                 }
-                if ( syncCommentLayout( model.editGraph()._comments ) )
+                if ( syncCommentLayout( model.editGraph()._listComment ) )
                     model.markCommentsEdited( EditorGraphCommentEdit::Move );
             }
             uint32 selectedNodeID{ 0 };
@@ -245,11 +245,11 @@ namespace sw::editor
         using CollectNodeTypesDelegate = Delegate<void( vector<EditorGraphNodeType>& )>;
         bool drawAddNodePopup( const CollectNodeTypesDelegate& collectTypes, uint32& outTypeID, float2& outCanvasPosition );
         /**
-         * @brief 에셋을 캔버스에 놓으면 표 @p rules 이 정한 노드 종류를 돌려줍니다(언리얼 머티리얼 그래프의 텍스처 놓기 → Texture Sample). 캔버스 안에서 프레임마다 부릅니다.
+         * @brief 에셋을 캔버스에 놓으면 표 @p listRule 이 정한 노드 종류를 돌려줍니다(언리얼 머티리얼 그래프의 텍스처 놓기 → Texture Sample). 캔버스 안에서 프레임마다 부릅니다.
          * @details 표에 맞는 줄이 없는 에셋이면 놓을 자리를 열지 않는다(EditorUI R11 — 강조 없음, 끄는 쪽 금지 표시). 놓은 순간에만 true 이고,
          *          종류 · 에셋 에셋 id · 놓은 캔버스 좌표를 돌려준다. 노드를 넣고 에셋을 채우는 일(되돌리기 한 단계)은 패널 모델이 한다.
          */
-        bool acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& rules, uint32& outTypeID, string& outAssetPath, float2& outCanvasPosition );
+        bool acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& listRule, uint32& outTypeID, string& outAssetPath, float2& outCanvasPosition );
         /**
          * @brief 드래그해서 잇는 새 링크를 받습니다. `ed::BeginCreate` 에서 `EndCreate` 까지 전체를 처리하며 캔버스 안에서 호출합니다.
          * @param findPin 핀 번호로 연결 정보를 찾는 콜백입니다. 모르는 핀이면 false 를 반환하며, 그 연결은 거절됩니다.
@@ -260,13 +260,13 @@ namespace sw::editor
          */
         bool queryNewLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin );
         /** @brief 핀 타입 색 테이블을 설정합니다. 핀 타입 번호가 인덱스이며, 테이블 밖의 타입은 글자색을 씁니다. */
-        void setPinTypeColors( const vector<Color>& colors ) { _pinTypeColors = colors; }
+        void setPinTypeColors( const vector<Color>& listColor ) { _listPinTypeColor = listColor; }
         /** @brief 핀 타입의 색입니다. */
         Color getPinTypeColor( uint32 pinType ) const;
         /** @brief 핀 위치에 타입 색 원을 그립니다. 연결되었으면 채웁니다. `ed::BeginPin` 에서 `EndPin` 사이에서 호출합니다. */
         void drawPinIcon( uint32 pinType, bool bConnected ) const;
         /** @brief 이번 프레임의 문제 노드입니다. 패널이 검증한 결과를 넘깁니다. */
-        void setNodeIssues( vector<EditorGraphNodeIssue> issues ) { _nodeIssues = std::move( issues ); }
+        void setNodeIssues( vector<EditorGraphNodeIssue> listIssue ) { _listNodeIssue = std::move( listIssue ); }
         /** @brief 문제 노드에 빨간 테두리를 두르고, 노드 위에 마우스가 있으면 이유를 툴팁으로 보여 줍니다. 캔버스 안에서 노드를 그린 뒤 호출합니다. */
         void drawNodeIssues() const;
 
@@ -298,11 +298,11 @@ namespace sw::editor
 
         /**
          * @brief 캔버스 단축키 Ctrl+C · Ctrl+X · Ctrl+V · Ctrl+D 를 받습니다. `processEditCommands` 만 부릅니다.
-         * @param outNodeIDs 대상 노드(고른 노드)입니다. 붙여 넣기는 비어 있습니다.
+         * @param outListNodeID 대상 노드(고른 노드)입니다. 붙여 넣기는 비어 있습니다.
          * @param outPastePosition 붙일 자리 — 마우스의 캔버스 좌표입니다.
          * @return 이번 프레임의 명령입니다. 없으면 `None` 입니다.
          */
-        EditorGraphEditCommand queryEditCommand( vector<uint32>& outNodeIDs, float2& outPastePosition );
+        EditorGraphEditCommand queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition );
         /** @brief 그래프 복사 버퍼에 애셋 종류 @p type 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
         static void storeClipboard( string_view type, string text );
         /** @brief 복사 버퍼가 종류 @p type 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
@@ -337,23 +337,23 @@ namespace sw::editor
         ax::NodeEditor::EditorContext*         _pEditor;
         ModuleBindFunction                     _bindModuleCopy; ///< 캔버스를 가진 패널 모듈의 사본에 편집기를 거는 함수(beginCanvas 가 걸고 endCanvas 가 푼다)
         string                                 _stateFilePath;
-        string                                 _markScope;          ///< 이번 캔버스의 레이블 앞부분(beginCanvas 가 정한다)
-        float2                                 _previousCanvasSize; ///< 앞 프레임의 캔버스 크기(beginCanvas 가 측정한다)
-        float2                                 _canvasSize;         ///< 이번 프레임의 캔버스 크기
-        vector<Color>                          _pinTypeColors;      ///< 핀 타입 번호에 대응하는 색
-        vector<EditorGraphNodeIssue>           _nodeIssues;         ///< 이번 프레임의 문제 노드
-        fixed_string<constant::buffer::kMax64> _addNodeFilter;      ///< 노드 검색어
-        vector<EditorGraphNodeType>            _addTypes;           ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
-        vector<uint32>                         _addTypeIndices;     ///< 검색어에 맞는 `_addTypes` 자리(팝업이 열린 프레임마다 다시 거른다)
-        float2                                 _addNodePosition;    ///< 노드 검색 팝업을 연 위치(캔버스 좌표)
-        float2                                 _canvasOrigin;       ///< 이번 프레임 캔버스의 화면 왼쪽 위(beginCanvas 가 잰다)
-        unordered_set<uint32>                  _frameNodeSet;       ///< 이번 프레임에 연 노드(beginNode). 노드마다 자리를 물어 목록이면 노드 수의 제곱이다
-        vector<FramePin>                       _framePins;          ///< 이번 프레임에 연 핀과 그 노드(beginPin)
-        vector<EditorGraphNodeRect>            _minimapRects;       ///< 미니맵에 그릴 노드(캔버스 좌표, collectMinimap)
-        unordered_set<uint32>                  _selectedNodeSet;    ///< 고른 노드(collectMinimap)
-        unique_ptr<MinimapScratch>             _pMinimapScratch;    ///< collectMinimap 이 노드 id 를 받는 저장 공간(처음 쓸 때 만든다. imgui-node-editor 형식은 .cpp 에만 있다)
-        unordered_set<uint32>                  _autoLinkBeforeSet;  ///< 핀에서 노드를 고른 순간의 노드 — 새로 나타난 노드를 가린다
-        float2                                 _viewMin;            ///< 보이는 범위(캔버스 좌표)
+        string                                 _markScope;            ///< 이번 캔버스의 레이블 앞부분(beginCanvas 가 정한다)
+        float2                                 _previousCanvasSize;   ///< 앞 프레임의 캔버스 크기(beginCanvas 가 측정한다)
+        float2                                 _canvasSize;           ///< 이번 프레임의 캔버스 크기
+        vector<Color>                          _listPinTypeColor;     ///< 핀 타입 번호에 대응하는 색
+        vector<EditorGraphNodeIssue>           _listNodeIssue;        ///< 이번 프레임의 문제 노드
+        fixed_string<constant::buffer::kMax64> _addNodeFilter;        ///< 노드 검색어
+        vector<EditorGraphNodeType>            _listAddType;          ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
+        vector<uint32>                         _listAddTypeIndex;     ///< 검색어에 맞는 `_listAddType` 자리(팝업이 열린 프레임마다 다시 거른다)
+        float2                                 _addNodePosition;      ///< 노드 검색 팝업을 연 위치(캔버스 좌표)
+        float2                                 _canvasOrigin;         ///< 이번 프레임 캔버스의 화면 왼쪽 위(beginCanvas 가 잰다)
+        unordered_set<uint32>                  _uniqueFrameNode;      ///< 이번 프레임에 연 노드(beginNode). 노드마다 자리를 물어 목록이면 노드 수의 제곱이다
+        vector<FramePin>                       _listFramePin;         ///< 이번 프레임에 연 핀과 그 노드(beginPin)
+        vector<EditorGraphNodeRect>            _listMinimapRect;      ///< 미니맵에 그릴 노드(캔버스 좌표, collectMinimap)
+        unordered_set<uint32>                  _uniqueSelectedNode;   ///< 고른 노드(collectMinimap)
+        unique_ptr<MinimapScratch>             _pMinimapScratch;      ///< collectMinimap 이 노드 id 를 받는 저장 공간(처음 쓸 때 만든다. imgui-node-editor 형식은 .cpp 에만 있다)
+        unordered_set<uint32>                  _uniqueAutoLinkBefore; ///< 핀에서 노드를 고른 순간의 노드 — 새로 나타난 노드를 가린다
+        float2                                 _viewMin;              ///< 보이는 범위(캔버스 좌표)
         float2                                 _viewMax;
         float2                                 _viewBarSize;        ///< 앞 프레임 보기 막대 크기 — 오른쪽 끝에 붙인다
         optional<EditorGraphAlign>             _pendingAlign;       ///< 다음 프레임에 할 정렬(비면 없다)
@@ -375,6 +375,6 @@ namespace sw::editor
         float2                                 _commentSize;           ///< 새 주석 상자의 영역 크기
         uint32                                 _renameCommentID;       ///< 이름을 바꾸는 주석 id. 0 이면 없다
         string                                 _renameText;            ///< 이름 바꾸기 칸의 글(길이 상한 없음 — 고정 버퍼면 긴 제목이 열고 Enter 만 쳐도 잘려 덮인다)
-        unordered_set<uint32>                  _seededCommentSet;      ///< 자리 · 크기를 캔버스에 넣은 주석 id
+        unordered_set<uint32>                  _uniqueSeededComment;   ///< 자리 · 크기를 캔버스에 넣은 주석 id
     };
 } // namespace sw::editor

@@ -99,29 +99,29 @@ namespace sw
 
             /**
              * @brief 값 없이 끝난 것으로 표시하고 기다리는 쪽을 깨운 뒤, 보관해 둔 후속을 부르지 않고 그 future 들도 같은 식으로 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다.
-             * @param storages 보관 중인 후속 목록
+             * @param listStorage 보관 중인 후속 목록
              * @details 후속의 `_abandon` 은 락 밖에서 부른다(`markReadyAndTakeContinuationList` 와 같은 순서 규칙).
              */
             template <typename TList>
-            void abandonWithContinuationList( TList& storages )
+            void abandonWithContinuationList( TList& listStorage )
             {
                 if ( isFinished() )
                     return; // 값을 넣은 약속의 마지막 핸들이 사라질 때마다 온다 - 잠그지 않는다
-                TList continuations;
+                TList listContinuation;
                 bool  bMarkedNow = false;
                 {
                     ScopedLock<mutex> lock{ _mutex };
                     if ( isFinished() == false )
                     {
                         _bAbandoned.store( true, std::memory_order_release );
-                        continuations = std::move( storages );
-                        bMarkedNow    = true;
+                        listContinuation = std::move( listStorage );
+                        bMarkedNow       = true;
                     }
                 }
                 if ( bMarkedNow == false )
                     return;
                 _cv.notify_all();
-                for ( const auto& continuation : continuations )
+                for ( const auto& continuation : listContinuation )
                 {
                     continuation._abandon();
                 }
@@ -129,16 +129,16 @@ namespace sw
 
             /**
              * @brief 완료로 표시하고 보관해 둔 후속 목록을 반환합니다. 이미 끝났으면 빈 목록을 반환합니다.
-             * @param storages 보관 중인 후속 목록
+             * @param listStorage 보관 중인 후속 목록
              * @param storeValue  값을 저장하는 일. 락 안에서 부릅니다(타입마다 하는 일이 다릅니다).
              * @details 반환받은 후속은 호출하는 쪽이 락 밖에서 건 차례대로 부릅니다. 락 안에서 부르면 그 콜백이 다시 이 future 를
              *          건드릴 때 교착합니다. 알림은 값이 보이게 된 뒤에 한 번만 보냅니다.
              */
             template <typename TList, typename FStoreValue>
-            TList markReadyAndTakeContinuationList( TList& storages, FStoreValue&& storeValue )
+            TList markReadyAndTakeContinuationList( TList& listStorage, FStoreValue&& storeValue )
             {
                 // 반환은 이 변수 하나로만 한다. 분기마다 다른 객체를 반환하면 NRVO 가 막힌다(-Wnrvo).
-                TList continuations;
+                TList listContinuation;
                 bool  bMarkedNow = false;
                 {
                     ScopedLock<mutex> lock{ _mutex };
@@ -146,13 +146,13 @@ namespace sw
                     {
                         storeValue();
                         _bReady.store( true, std::memory_order_release );
-                        continuations = std::move( storages );
-                        bMarkedNow    = true;
+                        listContinuation = std::move( listStorage );
+                        bMarkedNow       = true;
                     }
                 }
                 if ( bMarkedNow )
                     _cv.notify_all();
-                return continuations;
+                return listContinuation;
             }
 
             /**
@@ -162,12 +162,12 @@ namespace sw
              *          future 에 사용자가 `then` 을 걸 수 있어서, 덮어쓰면 먼저 건 쪽의 결과 future 가 영영 끝나지 않습니다.
              */
             template <typename TContinuation>
-            TContinuation takeImmediateOrStore( TContinuation continuation, vector<TContinuation>& outStorages )
+            TContinuation takeImmediateOrStore( TContinuation continuation, vector<TContinuation>& outListStorage )
             {
                 ScopedLock<mutex> lock{ _mutex };
                 if ( isFinished() )
                     return continuation;
-                outStorages.push_back( std::move( continuation ) );
+                outListStorage.push_back( std::move( continuation ) );
                 return TContinuation{};
             }
         };
@@ -178,12 +178,12 @@ namespace sw
             using Continuation = FutureContinuation<void( const T& )>;
 
             std::aligned_storage_t<sizeof( T ), alignof( T )> _storage;
-            vector<Continuation>                              _continuations;
+            vector<Continuation>                              _listContinuation;
 
             SharedFutureState()
                 : SharedFutureSignal{}
                 , _storage{}
-                , _continuations{}
+                , _listContinuation{}
             {
             }
 
@@ -197,21 +197,21 @@ namespace sw
             /** @brief 값을 복사해 넣고 완료로 표시합니다. */
             void setValue( const T& value )
             {
-                callContinuationList( markReadyAndTakeContinuationList( _continuations, [&]
+                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]
                 { sw_placement_new( &_storage ) T( value ); } ) );
             }
 
             /** @brief 값을 옮겨 넣고 완료로 표시합니다. */
             void setValue( T&& value )
             {
-                callContinuationList( markReadyAndTakeContinuationList( _continuations, [&]
+                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]
                 { sw_placement_new( &_storage ) T( std::move( value ) ); } ) );
             }
 
             /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
-            void callContinuationList( const vector<Continuation>& continuations ) const
+            void callContinuationList( const vector<Continuation>& listContinuation ) const
             {
-                for ( const Continuation& continuation : continuations )
+                for ( const Continuation& continuation : listContinuation )
                 {
                     continuation._call( *reinterpret_cast<const T*>( &_storage ) );
                 }
@@ -229,7 +229,7 @@ namespace sw
             /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 값을 받았으면 바로 부르고, 버려졌으면 후속의 future 도 버려진 것으로 끝냅니다. */
             void setContinuation( Continuation continuation )
             {
-                const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _continuations );
+                const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _listContinuation );
                 if ( immediate._call.isBound() == false )
                     return;
                 if ( _bReady.load( std::memory_order_acquire ) )
@@ -239,7 +239,7 @@ namespace sw
             }
 
             /** @brief 값을 받지 못한 채 끝냅니다(`SharedFutureSignal::abandonWithContinuationList`). 마지막 약속 핸들의 소멸과 버려진 원본의 후속이 부릅니다. */
-            void abandon() { abandonWithContinuationList( _continuations ); }
+            void abandon() { abandonWithContinuationList( _listContinuation ); }
         };
 
         template <>
@@ -247,19 +247,19 @@ namespace sw
         {
             using Continuation = FutureContinuation<void()>;
 
-            vector<Continuation> _continuations;
+            vector<Continuation> _listContinuation;
 
             SharedFutureState()
                 : SharedFutureSignal{}
-                , _continuations{}
+                , _listContinuation{}
             {
             }
 
             /** @brief 완료로 표시합니다 (보관할 값이 없습니다). */
             void setValue()
             {
-                const vector<Continuation> continuations = markReadyAndTakeContinuationList( _continuations, [] {} );
-                for ( const Continuation& continuation : continuations )
+                const vector<Continuation> listContinuation = markReadyAndTakeContinuationList( _listContinuation, [] {} );
+                for ( const Continuation& continuation : listContinuation )
                 {
                     continuation._call();
                 }
@@ -276,7 +276,7 @@ namespace sw
             /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 완료됐으면 바로 부르고, 버려졌으면 후속의 future 도 버려진 것으로 끝냅니다. */
             void setContinuation( Continuation continuation )
             {
-                const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _continuations );
+                const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _listContinuation );
                 if ( immediate._call.isBound() == false )
                     return;
                 if ( _bReady.load( std::memory_order_acquire ) )
@@ -286,7 +286,7 @@ namespace sw
             }
 
             /** @brief 완료를 알리지 못한 채 끝냅니다(값 있는 쪽의 `abandon` 과 같다). */
-            void abandon() { abandonWithContinuationList( _continuations ); }
+            void abandon() { abandonWithContinuationList( _listContinuation ); }
         };
 
         /**
@@ -423,14 +423,14 @@ namespace sw
          *          템플릿인 까닭: std 구성의 `vector` 는 별칭이라 `vector<bool>` 이라고 적기만 해도 원소 검사가 걸린다. 부를 때까지 미뤄 `TaskFuture<bool>` 이 된다.
          */
         template <typename U = T>
-        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& futures );
+        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& listFuture );
 
         /**
          * @brief 여러 TaskFuture 중 가장 먼저 완료된 것의 결과를 받는 future 를 반환합니다(Promise.race / WhenAny).
          * @details 유효하지 않은 future 는 후보에서 뺍니다. 후보가 하나도 없으면 유효하지 않은 future(`isValid() == false`)를
          *          반환합니다. 값을 만들 방법이 없으므로 기다리게 두면 안 되기 때문입니다.
          */
-        [[nodiscard]] static TaskFuture<T> whenAny( const vector<TaskFuture<T>>& futures );
+        [[nodiscard]] static TaskFuture<T> whenAny( const vector<TaskFuture<T>>& listFuture );
 
         const T& get() const
         {
@@ -587,14 +587,14 @@ namespace sw
     // 정적 함수 몸통은 TaskPromise 가 완전해진 뒤에 둔다.
     template <typename T>
     template <typename U>
-    TaskFuture<vector<U>> TaskFuture<T>::whenAll( const vector<TaskFuture<U>>& futures )
+    TaskFuture<vector<U>> TaskFuture<T>::whenAll( const vector<TaskFuture<U>>& listFuture )
     {
         static_assert( std::is_same_v<U, T>, "whenAll takes futures of this TaskFuture's value type" );
         // 유효하지 않은 future 는 세지 않는다. `then` 은 상태가 없으면 콜백을 걸지 않고 그냥 돌아간다. 그런 것을
         // 카운트다운에 넣으면 0 에 닿지 못해 결과 future 가 영원히 끝나지 않는다. 기본 생성된 future 하나가 섞이는 것만으로
         // 대기가 멈춘다.
         size_t validCount = 0;
-        for ( const TaskFuture<T>& future : futures )
+        for ( const TaskFuture<T>& future : listFuture )
         {
             if ( future.isValid() )
                 ++validCount;
@@ -604,7 +604,7 @@ namespace sw
         if ( validCount == 0 )
         {
             TaskPromise<vector<T>> promise;
-            promise.setValue( vector<T>( futures.size() ) );
+            promise.setValue( vector<T>( listFuture.size() ) );
             return promise.getFuture();
         }
 
@@ -612,31 +612,31 @@ namespace sw
         {
             mutex                  _mutex{};
             TaskPromise<vector<T>> _promise{};
-            vector<T>              _results{};
+            vector<T>              _listResult{};
             size_t                 _remaining{ 0 };
         };
 
         sw::shared_ptr<WhenAllContext> pContext = sw::make_shared<WhenAllContext>();
-        pContext->_results.resize( futures.size() );
+        pContext->_listResult.resize( listFuture.size() );
         pContext->_remaining = validCount;
 
-        for ( size_t futureIndex = 0; futureIndex < futures.size(); ++futureIndex )
+        for ( size_t futureIndex = 0; futureIndex < listFuture.size(); ++futureIndex )
         {
-            if ( futures[futureIndex].isValid() == false )
+            if ( listFuture[futureIndex].isValid() == false )
                 continue;
 
-            futures[futureIndex].then( [pContext, futureIndex]( const T& result )
+            listFuture[futureIndex].then( [pContext, futureIndex]( const T& result )
             {
                 bool bDone = false;
                 {
                     ScopedLock<mutex> lock{ pContext->_mutex };
-                    pContext->_results[futureIndex] = result;
+                    pContext->_listResult[futureIndex] = result;
                     --pContext->_remaining;
                     if ( pContext->_remaining == 0 )
                         bDone = true;
                 }
                 if ( bDone )
-                    pContext->_promise.setValue( std::move( pContext->_results ) ); // 마지막 결과다 — 남은 쓰는 쪽이 없어 복사하지 않고 넘긴다
+                    pContext->_promise.setValue( std::move( pContext->_listResult ) ); // 마지막 결과다 — 남은 쓰는 쪽이 없어 복사하지 않고 넘긴다
             } );
         }
 
@@ -644,13 +644,13 @@ namespace sw
     }
 
     template <typename T>
-    TaskFuture<T> TaskFuture<T>::whenAny( const vector<TaskFuture<T>>& futures )
+    TaskFuture<T> TaskFuture<T>::whenAny( const vector<TaskFuture<T>>& listFuture )
     {
         // 이길 후보가 하나도 없으면 값을 만들 방법이 없다. 유효한 future 를 반환하면 아무도 값을 넣어 주지 않아 `wait()` 가
         // 영원히 멈춘다. `isValid()` 가 false 인 future 를 반환하면 `wait()` 는 바로 돌아오고, 호출하는 쪽이 "결과가 없다" 를
         // 확인할 수 있다.
         bool bHasValid = false;
-        for ( const TaskFuture<T>& future : futures )
+        for ( const TaskFuture<T>& future : listFuture )
         {
             if ( future.isValid() )
             {
@@ -670,12 +670,12 @@ namespace sw
 
         sw::shared_ptr<WhenAnyContext> pContext = sw::make_shared<WhenAnyContext>();
 
-        for ( size_t futureIndex = 0; futureIndex < futures.size(); ++futureIndex )
+        for ( size_t futureIndex = 0; futureIndex < listFuture.size(); ++futureIndex )
         {
-            if ( futures[futureIndex].isValid() == false )
+            if ( listFuture[futureIndex].isValid() == false )
                 continue;
 
-            futures[futureIndex].then( [pContext]( const T& result )
+            listFuture[futureIndex].then( [pContext]( const T& result )
             {
                 bool bExpected = false;
                 if ( pContext->_bTriggered.compare_exchange_strong( bExpected, true ) )

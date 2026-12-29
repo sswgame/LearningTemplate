@@ -23,19 +23,19 @@ namespace sw
 
     const SceneDataLayerDef* SceneSettings::findDataLayer( string_view name ) const
     {
-        return VectorUtil::findBy<&SceneDataLayerDef::_name>( _dataLayers, name );
+        return VectorUtil::findBy<&SceneDataLayerDef::_name>( _listDataLayer, name );
     }
 
-    const string* SceneSettings::findUndeclaredDataLayer( const vector<string>& layers ) const
+    const string* SceneSettings::findUndeclaredDataLayer( const vector<string>& listLayer ) const
     {
-        return VectorUtil::findIf( layers, [this]( const string& layer )
+        return VectorUtil::findIf( listLayer, [this]( const string& layer )
         { return findDataLayer( layer ) == nullptr; } );
     }
 
     void SceneSettings::validate( ValidationContext& context ) const
     {
-        unordered_set<string_view> nameSet; // 이름마다 목록을 찾으면 레이어 수의 제곱이다
-        for ( const SceneDataLayerDef& layer : _dataLayers )
+        unordered_set<string_view> uniqueName; // 이름마다 목록을 찾으면 레이어 수의 제곱이다
+        for ( const SceneDataLayerDef& layer : _listDataLayer )
         {
             const string& name = layer._name;
             // 쉼표는 씬 오브젝트의 `layers` 칸을 가르고, 앞뒤 공백 · 제어 문자는 그 칸을 다시 읽거나 손으로 고칠 때 같은 글로 남지 않는다. 이름에 들면 다른 레이어가 된다.
@@ -45,7 +45,7 @@ namespace sw
                 const uint8 code = static_cast<uint8>( character );
                 bBadName         = bBadName || character == ',' || code < SceneSettingsInternal::kFirstPrintable || code == SceneSettingsInternal::kDelete;
             }
-            const bool bRepeated = nameSet.insert( string_view{ name } ).second == false;
+            const bool bRepeated = uniqueName.insert( string_view{ name } ).second == false;
             if ( bBadName || bRepeated )
                 context.addError( "SceneSettings.DataLayerNameInvalid", "Scene declares data layer '%#' with an empty or repeated name, a comma, a control character or spaces at the ends", name );
         }

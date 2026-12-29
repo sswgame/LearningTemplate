@@ -111,7 +111,7 @@ namespace sw::editor
         EditorDebugHUDView                      _hudView;                  ///< 오른쪽 위의 HUD 박스(그 줄을 그린다)
         EditorVisualizerStats                   _visualizerStats;          ///< 시각화가 마지막으로 그린 양(그리기 인자로 시각화에 넘긴다)
         EditorVisualizerDrawList                _visualizerDrawList;       ///< 이번 프레임에 모은 시각화 도형 값(모으기 → 그리기, 프레임마다 다시 쓴다)
-        vector<EditorVisualizerScreenBillboard> _screenBillboards;         ///< 이번 프레임에 그은 아이콘 배지의 화면 자리(피커가 레이 피킹보다 먼저 본다)
+        vector<EditorVisualizerScreenBillboard> _listScreenBillboard;      ///< 이번 프레임에 그은 아이콘 배지의 화면 자리(피커가 레이 피킹보다 먼저 본다)
         EditorViewportAssetPlacement            _assetPlacement;           ///< 끌어 온 애셋의 고스트 · 표면 배치(끄는 동안 정적 물리 사본을 든다)
         uint64                                  _contextMenuObjectID;      ///< 우클릭 메뉴를 연 순간 맞은 오브젝트 id. 0 이면 빈 곳. 메뉴가 열린 동안 프레임마다 다시 찾는다
         float3                                  _contextMenuWorldPosition; ///< 우클릭 메뉴를 연 순간의 바닥 평면 교점

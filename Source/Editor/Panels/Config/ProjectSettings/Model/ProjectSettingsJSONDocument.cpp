@@ -76,7 +76,7 @@ namespace sw::editor
                     {
                         writer.beginArray();
                         bool bWritten = true;
-                        for ( const uint32 child : value._children )
+                        for ( const uint32 child : value._listChild )
                         {
                             bWritten = bWritten && writeNode( document, child, writer );
                         }
@@ -87,7 +87,7 @@ namespace sw::editor
                     {
                         writer.beginObject();
                         bool bWritten = true;
-                        for ( const uint32 child : value._children )
+                        for ( const uint32 child : value._listChild )
                         {
                             writer.key( document.getNode( child )._key );
                             bWritten = bWritten && writeNode( document, child, writer );
@@ -145,7 +145,7 @@ namespace sw::editor
                 if ( value._type != JSONType::Array && value._type != JSONType::Object )
                     return 1;
                 uint32 count = 0;
-                for ( const uint32 child : value._children )
+                for ( const uint32 child : value._listChild )
                 {
                     count += countLeaves( document, child );
                 }
@@ -155,7 +155,7 @@ namespace sw::editor
     } // namespace
 
     ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack, InteractionDelegate readInteraction )
-        : _nodes{}
+        : _listNode{}
         , _absolutePath{}
         , _state{ stack }
         , _onUndoApplied{}
@@ -164,18 +164,18 @@ namespace sw::editor
         , _bTrailingNewLine{ 0 }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
-        { return _nodes; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshots )
+        { return _listNode; } ),
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& listSnapshot )
         {
-            _nodes = snapshots;
+            _listNode = listSnapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& snapshots )
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& listSnapshot )
         {
             uint64 bytes = 0;
-            for ( const ProjectSettingsJSONNode& node : snapshots )
+            for ( const ProjectSettingsJSONNode& node : listSnapshot )
             {
                 bytes += node.getHeldBytes();
             }
@@ -200,7 +200,7 @@ namespace sw::editor
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
-            _nodes.clear();
+            _listNode.clear();
             return unexpected( Error{ ErrorType::NotFound, "the settings file could not be read", absolutePath.str() } );
         }
         return openText( absolutePath, text );
@@ -209,7 +209,7 @@ namespace sw::editor
     expected<void> ProjectSettingsJSONDocument::openText( const DiskPath& absolutePath, string_view text )
     {
         using Internal = ProjectSettingsJSONDocumentInternal;
-        _nodes.clear();
+        _listNode.clear();
         // 표 쪽은 적힌 키를 그대로 보이고 쓰는 편집기라 코드 이름으로 찾지 않는다. 린트 표의 키는 C++ 식별자라 대소문자만 다른 두 키(CallUno · callUno)가 따로 있다. keep-old-name
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, absolutePath.str() ) == false ) // 틀린 자리(줄:열)는 parse 가 오류로 남긴다
@@ -228,7 +228,7 @@ namespace sw::editor
         trailing.skipSpace();
         if ( bRecorded == false || trailing.isAtEnd() == false )
         {
-            for ( ProjectSettingsJSONNode& node : _nodes )
+            for ( ProjectSettingsJSONNode& node : _listNode )
             {
                 node._source = ProjectSettingsJSONSpan{}; // 범위 없이 쓴다 — 아래에서 그 글이 원문과 같은지 본다
             }
@@ -249,7 +249,7 @@ namespace sw::editor
         if ( bRestored == false )
             return false;
         // 저장 기준(마지막으로 읽은 글)은 지금 문서의 것이다 — 사본 글은 디스크와 다른 편집이라 바뀐 상태가 된다.
-        _nodes            = std::move( restored._nodes );
+        _listNode         = std::move( restored._listNode );
         _sourceText       = std::move( restored._sourceText );
         _indent           = restored._indent;
         _bTrailingNewLine = restored._bTrailingNewLine;
@@ -307,7 +307,7 @@ namespace sw::editor
         if ( isOpen() == false )
             return {};
         string                         text;
-        const ProjectSettingsJSONSpan& root = _nodes[kRootNode]._source;
+        const ProjectSettingsJSONSpan& root = _listNode[kRootNode]._source;
         if ( root.isPresent() == false )
         {
             if ( appendSerializedText( kRootNode, {}, text ) == false )
@@ -330,9 +330,9 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::setLeafText( uint32 node, string_view text )
     {
-        if ( isReadOnly() || node >= _nodes.size() )
+        if ( isReadOnly() || node >= _listNode.size() )
             return false;
-        const JSONType type = _nodes[node]._type;
+        const JSONType type = _listNode[node]._type;
         switch ( type )
         {
             case JSONType::String:
@@ -359,12 +359,12 @@ namespace sw::editor
                 return false;
             }
         }
-        if ( _nodes[node]._text == text )
+        if ( _listNode[node]._text == text )
             return true; // 같은 값 — 되돌리기 단계를 만들지 않는다
         // 글 칸을 치는 동안은 위젯이 활성이라 칸 하나가 한 단계다. 수 · 불은 칸을 떠날 때 · 누를 때 한 번 오므로 늘 새 단계다
         return _state.getEditRecorder().edit( "Edit Setting", [&]
         {
-            _nodes[node]._text = string( text );
+            _listNode[node]._text = string( text );
             return true;
         } );
     }
@@ -382,63 +382,63 @@ namespace sw::editor
 
     optional<uint32> ProjectSettingsJSONDocument::addArrayItem( uint32 arrayNode )
     {
-        const bool bArrayNode = arrayNode < _nodes.size() && _nodes[arrayNode]._type == JSONType::Array;
+        const bool bArrayNode = arrayNode < _listNode.size() && _listNode[arrayNode]._type == JSONType::Array;
         if ( isReadOnly() || bArrayNode == false )
             return nullopt;
         return _state.getEditRecorder().edit( "Add Item", [&]() -> optional<uint32>
         {
             uint32 item = 0;
-            if ( _nodes[arrayNode]._children.empty() )
+            if ( _listNode[arrayNode]._listChild.empty() )
             {
-                item = static_cast<uint32>( _nodes.size() );
-                _nodes.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string{} ) );
+                item = static_cast<uint32>( _listNode.size() );
+                _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string{} ) );
             }
             else
             {
-                item = appendEmptyLike( _nodes[arrayNode]._children.back(), {} );
+                item = appendEmptyLike( _listNode[arrayNode]._listChild.back(), {} );
             }
-            _nodes[arrayNode]._children.push_back( item );
+            _listNode[arrayNode]._listChild.push_back( item );
             return item;
         } );
     }
 
     bool ProjectSettingsJSONDocument::addObjectMember( uint32 objectNode, string_view key )
     {
-        const bool bObjectNode = objectNode < _nodes.size() && _nodes[objectNode]._type == JSONType::Object;
+        const bool bObjectNode = objectNode < _listNode.size() && _listNode[objectNode]._type == JSONType::Object;
         const bool bCanAdd     = isReadOnly() == false && key.empty() == false && bObjectNode;
         if ( bCanAdd == false )
             return false;
-        for ( const uint32 child : _nodes[objectNode]._children )
+        for ( const uint32 child : _listNode[objectNode]._listChild )
         {
-            if ( _nodes[child]._key == key )
+            if ( _listNode[child]._key == key )
                 return false;
         }
         return _state.getEditRecorder().edit( "Add Member", [&]
         {
-            const uint32 member = static_cast<uint32>( _nodes.size() );
-            _nodes.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
-            _nodes[objectNode]._children.push_back( member );
+            const uint32 member = static_cast<uint32>( _listNode.size() );
+            _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
+            _listNode[objectNode]._listChild.push_back( member );
             return true;
         } );
     }
 
     bool ProjectSettingsJSONDocument::removeChild( uint32 parentNode, size_t childIndex )
     {
-        const bool bChildInRange = parentNode < _nodes.size() && childIndex < _nodes[parentNode]._children.size();
+        const bool bChildInRange = parentNode < _listNode.size() && childIndex < _listNode[parentNode]._listChild.size();
         if ( isReadOnly() || bChildInRange == false )
             return false;
         return _state.getEditRecorder().edit( "Remove Item", [&]
         {
-            vector<uint32>& children = _nodes[parentNode]._children;
-            VectorUtil::removeAt( children, childIndex );
+            vector<uint32>& listChild = _listNode[parentNode]._listChild;
+            VectorUtil::removeAt( listChild, childIndex );
             return true;
         } );
     }
 
     uint32 ProjectSettingsJSONDocument::appendNode( const JSONValue& value, string_view key )
     {
-        const uint32 node = static_cast<uint32>( _nodes.size() );
-        _nodes.push_back( ProjectSettingsJSONNode::makeAdded( value.getType(), string( key ) ) );
+        const uint32 node = static_cast<uint32>( _listNode.size() );
+        _listNode.push_back( ProjectSettingsJSONNode::makeAdded( value.getType(), string( key ) ) );
         switch ( value.getType() )
         {
             case JSONType::Null:
@@ -450,12 +450,12 @@ namespace sw::editor
             {
                 const expected<string> text = value.dump(); // dump 는 글의 UTF-8 만 검사해 지므로 수 · 참거짓은 지지 않는다
                 SW_ASSERT( text.has_value() );
-                _nodes[node]._text = text.has_value() ? *text : string{};
+                _listNode[node]._text = text.has_value() ? *text : string{};
                 break;
             }
             case JSONType::String:
             {
-                _nodes[node]._text = value.asString();
+                _listNode[node]._text = value.asString();
                 break;
             }
             case JSONType::Array:
@@ -463,7 +463,7 @@ namespace sw::editor
                 for ( size_t index = 0; index < value.size(); ++index )
                 {
                     const uint32 child = appendNode( value.at( index ), {} );
-                    _nodes[node]._children.push_back( child ); // push_back 이 배열을 옮길 수 있어 자식을 만든 뒤에 다시 찾는다
+                    _listNode[node]._listChild.push_back( child ); // push_back 이 배열을 옮길 수 있어 자식을 만든 뒤에 다시 찾는다
                 }
                 break;
             }
@@ -472,13 +472,13 @@ namespace sw::editor
                 for ( const string& memberName : value.getMemberNames() )
                 {
                     const uint32 child = appendNode( value.get( memberName ), memberName );
-                    _nodes[node]._children.push_back( child );
+                    _listNode[node]._listChild.push_back( child );
                 }
                 break;
             }
         }
-        _nodes[node]._textAtOpen     = _nodes[node]._text;
-        _nodes[node]._childrenAtOpen = _nodes[node]._children;
+        _listNode[node]._textAtOpen      = _listNode[node]._text;
+        _listNode[node]._listChildAtOpen = _listNode[node]._listChild;
         return node;
     }
 
@@ -491,7 +491,7 @@ namespace sw::editor
         if ( cursor.isAtEnd() )
             return false;
         // 아래 재귀는 노드 배열을 늘리지 않으므로 참조가 그대로다
-        ProjectSettingsJSONNode& value   = _nodes[node];
+        ProjectSettingsJSONNode& value   = _listNode[node];
         const bool               bObject = value._type == JSONType::Object;
         value._source._valueBegin        = static_cast<uint32>( cursor.getPosition() );
         if ( bObject || value._type == JSONType::Array )
@@ -499,7 +499,7 @@ namespace sw::editor
             if ( cursor.consume( bObject ? '{' : '[' ) == false )
                 return false;
             cursor.skipSpace();
-            for ( size_t index = 0; index < value._children.size(); ++index )
+            for ( size_t index = 0; index < value._listChild.size(); ++index )
             {
                 if ( index > 0 )
                 {
@@ -507,7 +507,7 @@ namespace sw::editor
                         return false;
                     cursor.skipSpace();
                 }
-                ProjectSettingsJSONNode& child    = _nodes[value._children[index]];
+                ProjectSettingsJSONNode& child    = _listNode[value._listChild[index]];
                 const size_t             position = cursor.getPosition();
                 child._source._memberBegin        = static_cast<uint32>( position );
                 if ( bObject )
@@ -525,7 +525,7 @@ namespace sw::editor
                         return false;
                 }
                 size_t childPosition = cursor.getPosition();
-                if ( recordSourceSpans( value._children[index], childPosition ) == false )
+                if ( recordSourceSpans( value._listChild[index], childPosition ) == false )
                     return false;
                 cursor.setPosition( childPosition );
                 cursor.skipSpace();
@@ -552,7 +552,7 @@ namespace sw::editor
     bool ProjectSettingsJSONDocument::appendValueText( uint32 node, string_view lineIndent, string& inoutText ) const
     {
         using Internal                       = ProjectSettingsJSONDocumentInternal;
-        const ProjectSettingsJSONNode& value = _nodes[node];
+        const ProjectSettingsJSONNode& value = _listNode[node];
         const ProjectSettingsJSONSpan& span  = value._source;
         const string_view              text  = _sourceText;
         if ( span.isPresent() == false )
@@ -564,13 +564,13 @@ namespace sw::editor
             inoutText.append( Internal::slice( text, span._valueBegin, span._valueEnd ) );
             return true;
         }
-        if ( value._children != value._childrenAtOpen )
+        if ( value._listChild != value._listChildAtOpen )
             return appendChangedContainerText( node, inoutText );
         // 원소가 그대로면 원문을 따라 쓰되 자식 값 자리만 자식의 글로 바꾼다
         uint32 cursor = span._valueBegin;
-        for ( const uint32 child : value._children )
+        for ( const uint32 child : value._listChild )
         {
-            const ProjectSettingsJSONSpan& childSpan = _nodes[child]._source;
+            const ProjectSettingsJSONSpan& childSpan = _listNode[child]._source;
             inoutText.append( Internal::slice( text, cursor, childSpan._valueBegin ) );
             if ( appendValueText( child, Internal::getLineIndent( text, childSpan._memberBegin ), inoutText ) == false )
                 return false;
@@ -583,19 +583,19 @@ namespace sw::editor
     bool ProjectSettingsJSONDocument::appendChangedContainerText( uint32 node, string& inoutText ) const
     {
         using Internal                       = ProjectSettingsJSONDocumentInternal;
-        const ProjectSettingsJSONNode& value = _nodes[node];
+        const ProjectSettingsJSONNode& value = _listNode[node];
         const ProjectSettingsJSONSpan& span  = value._source;
         const string_view              text  = _sourceText;
-        if ( value._childrenAtOpen.empty() )
+        if ( value._listChildAtOpen.empty() )
             return appendSerializedText( node, Internal::getLineIndent( text, span._valueBegin ), inoutText ); // 원문에 본뜰 구분자가 없다
-        const ProjectSettingsJSONSpan& first = _nodes[value._childrenAtOpen.front()]._source;
-        const ProjectSettingsJSONSpan& last  = _nodes[value._childrenAtOpen.back()]._source;
+        const ProjectSettingsJSONSpan& first = _listNode[value._listChildAtOpen.front()]._source;
+        const ProjectSettingsJSONSpan& last  = _listNode[value._listChildAtOpen.back()]._source;
         const string_view              lead  = Internal::slice( text, span._valueBegin + 1, first._memberBegin );
         const string_view              trail = Internal::slice( text, last._valueEnd, span._valueEnd - 1 );
         // 원소 사이 구분자는 원문의 첫 구분자다. 원소가 하나뿐이었으면 쉼표 뒤에 여는 괄호 뒤의 공백을 쓴다(`[\n    "a"\n  ]` → `,\n    `)
         StringBuilder<constant::buffer::kMax64> separatorBuilder;
-        if ( value._childrenAtOpen.size() > 1 )
-            separatorBuilder.append( Internal::slice( text, first._valueEnd, _nodes[value._childrenAtOpen[1]]._source._memberBegin ) );
+        if ( value._listChildAtOpen.size() > 1 )
+            separatorBuilder.append( Internal::slice( text, first._valueEnd, _listNode[value._listChildAtOpen[1]]._source._memberBegin ) );
         else
             separatorBuilder.appendFormat( ",%#", lead );
         const string      separator   = separatorBuilder.toString();
@@ -603,10 +603,10 @@ namespace sw::editor
         const bool        bObject     = value._type == JSONType::Object;
         const string_view colon       = bObject ? Internal::slice( text, first._keyEnd, first._valueBegin ) : string_view{};
         inoutText += bObject ? '{' : '[';
-        for ( size_t index = 0; index < value._children.size(); ++index )
+        for ( size_t index = 0; index < value._listChild.size(); ++index )
         {
             inoutText.append( index == 0 ? lead : string_view( separator ) );
-            const ProjectSettingsJSONNode& child = _nodes[value._children[index]];
+            const ProjectSettingsJSONNode& child = _listNode[value._listChild[index]];
             if ( bObject && child._source.isPresent() )
             {
                 inoutText.append( Internal::slice( text, child._source._memberBegin, child._source._valueBegin ) );
@@ -617,10 +617,10 @@ namespace sw::editor
                 keyWriter.valueString( child._key );
                 inoutText.append( colon );
             }
-            if ( appendValueText( value._children[index], childIndent, inoutText ) == false )
+            if ( appendValueText( value._listChild[index], childIndent, inoutText ) == false )
                 return false;
         }
-        if ( value._children.empty() == false )
+        if ( value._listChild.empty() == false )
             inoutText.append( trail );
         inoutText += bObject ? '}' : ']';
         return true;
@@ -644,23 +644,23 @@ namespace sw::editor
 
     uint32 ProjectSettingsJSONDocument::appendEmptyLike( uint32 sampleNode, string_view key )
     {
-        const ProjectSettingsJSONNode sample = _nodes[sampleNode]; // 복사 — 아래 push_back 이 배열을 옮긴다
-        const uint32                  node   = static_cast<uint32>( _nodes.size() );
-        _nodes.push_back( ProjectSettingsJSONNode::makeAdded( sample._type, string( key ) ) );
+        const ProjectSettingsJSONNode sample = _listNode[sampleNode]; // 복사 — 아래 push_back 이 배열을 옮긴다
+        const uint32                  node   = static_cast<uint32>( _listNode.size() );
+        _listNode.push_back( ProjectSettingsJSONNode::makeAdded( sample._type, string( key ) ) );
         switch ( sample._type )
         {
             case JSONType::Number:
-                _nodes[node]._text = "0";
+                _listNode[node]._text = "0";
                 break;
             case JSONType::Bool:
-                _nodes[node]._text = "false";
+                _listNode[node]._text = "false";
                 break;
             case JSONType::Object:
-                for ( const uint32 sampleChild : sample._children )
+                for ( const uint32 sampleChild : sample._listChild )
                 {
-                    const string childKey = _nodes[sampleChild]._key; // 복사 — 재귀의 push_back 이 배열을 옮긴다
+                    const string childKey = _listNode[sampleChild]._key; // 복사 — 재귀의 push_back 이 배열을 옮긴다
                     const uint32 child    = appendEmptyLike( sampleChild, childKey );
-                    _nodes[node]._children.push_back( child );
+                    _listNode[node]._listChild.push_back( child );
                 }
                 break;
             case JSONType::Null:

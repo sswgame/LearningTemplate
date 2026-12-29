@@ -80,7 +80,7 @@ namespace sw
         PROPERTY( Required )
         uint64 _frame{ 0 }; ///< 다음에 적을 프레임
         PROPERTY( Name = "entries", Required )
-        vector<VisualLogFileEntry> _entries{};
+        vector<VisualLogFileEntry> _listEntry{};
     };
 
     namespace
@@ -98,7 +98,7 @@ namespace sw
 
     VisualLoggerSubsystem::VisualLoggerSubsystem()
         : _mutex{}
-        , _entries{}
+        , _listEntry{}
         , _frame{ 0 }
     {
     }
@@ -139,20 +139,20 @@ namespace sw
     void VisualLoggerSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _entries.clear();
+        _listEntry.clear();
     }
 
     size_t VisualLoggerSubsystem::getEntryCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _entries.size();
+        return _listEntry.size();
     }
 
     void VisualLoggerSubsystem::trimLocked()
     {
-        while ( _entries.size() > kCapacity )
+        while ( _listEntry.size() > kCapacity )
         {
-            _entries.pop_front();
+            _listEntry.pop_front();
         }
     }
 
@@ -164,7 +164,7 @@ namespace sw
             entry._category = hashed_string( DebugDrawQueueSubsystem::kDefaultCategoryName ); // 재생이 같은 큐 카테고리로 들어가야 하므로 이름은 큐의 것 하나다
         ScopedLock<mutex> lock{ _mutex };
         entry._frame = _frame;
-        _entries.push_back( std::move( entry ) );
+        _listEntry.push_back( std::move( entry ) );
         trimLocked();
     }
 
@@ -198,34 +198,34 @@ namespace sw
             append( VisualLogEntry::make( objectID, category, VisualLogShape::Arrow, from, to._value - from._value, 0.0f, color, note ) );
     }
 
-    void VisualLoggerSubsystem::collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outEntries ) const
+    void VisualLoggerSubsystem::collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outListEntry ) const
     {
-        outEntries.clear();
+        outListEntry.clear();
         ScopedLock<mutex> lock{ _mutex };
         // 기록은 프레임 순으로 쌓인다 — HUD 범주가 프레임마다 이번 프레임만 묻는다.
-        const auto first = VectorUtil::lowerBoundBy<&VisualLogEntry::_frame>( _entries, firstFrame );
-        for ( auto iterator = first; iterator != _entries.end() && iterator->_frame <= lastFrame; ++iterator )
+        const auto first = VectorUtil::lowerBoundBy<&VisualLogEntry::_frame>( _listEntry, firstFrame );
+        for ( auto iterator = first; iterator != _listEntry.end() && iterator->_frame <= lastFrame; ++iterator )
         {
             if ( matchesFilter( *iterator, objectID, category ) )
-                outEntries.push_back( *iterator );
+                outListEntry.push_back( *iterator );
         }
     }
 
     bool VisualLoggerSubsystem::tryGetFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _entries.empty() )
+        if ( _listEntry.empty() )
             return false;
-        outFirstFrame = _entries.front()._frame; // 기록은 프레임 순으로 쌓인다
-        outLastFrame  = _entries.back()._frame;
+        outFirstFrame = _listEntry.front()._frame; // 기록은 프레임 순으로 쌓인다
+        outLastFrame  = _listEntry.back()._frame;
         return true;
     }
 
     uint32 VisualLoggerSubsystem::replayFrame( DebugDrawQueueSubsystem& queue, const WorldOrigin& origin, uint64 frame, uint64 objectID, const hashed_string& category ) const
     {
-        vector<VisualLogEntry> entries;
-        collect( frame, frame, objectID, category, entries );
-        for ( const VisualLogEntry& entry : entries )
+        vector<VisualLogEntry> listEntry;
+        collect( frame, frame, objectID, category, listEntry );
+        for ( const VisualLogEntry& entry : listEntry )
         {
             switch ( entry._shape )
             {
@@ -259,7 +259,7 @@ namespace sw
             if ( entry._shape != VisualLogShape::Text && entry._text.empty() == false )
                 queue.drawText( origin, entry._position, entry._text, entry._color, Duration::zero(), entry._category );
         }
-        return static_cast<uint32>( entries.size() );
+        return static_cast<uint32>( listEntry.size() );
     }
 
     bool VisualLoggerSubsystem::saveToFile( const AbsolutePath& absPath ) const
@@ -271,10 +271,10 @@ namespace sw
             // 한 번에 뜬다 — 사이에 append · endFrame 이 끼면 기록의 프레임이 `frame` 을 넘어 loadFromFile 이 파일을 거절한다.
             ScopedLock<mutex> lock{ _mutex };
             file._frame = _frame;
-            file._entries.reserve( _entries.size() );
-            for ( const VisualLogEntry& entry : _entries )
+            file._listEntry.reserve( _listEntry.size() );
+            for ( const VisualLogEntry& entry : _listEntry )
             {
-                file._entries.push_back( VisualLogFileEntry::make( entry ) );
+                file._listEntry.push_back( VisualLogFileEntry::make( entry ) );
             }
         }
         JSONDocument document;
@@ -299,21 +299,21 @@ namespace sw
         }
         if ( bRead == false )
             return false; // 칸 읽기가 기록 번호와 함께 알렸다
-        deque<VisualLogEntry> loadedList;
-        for ( const VisualLogFileEntry& entry : file._entries )
+        deque<VisualLogEntry> listLoaded;
+        for ( const VisualLogFileEntry& entry : file._listEntry )
         {
             // 질의(`collect` 의 lower_bound · `tryGetFrameRange`)는 기록이 프레임 순이고 다음에 적을 프레임(`frame`)을 넘지 않는다고 본다. 손으로 고친 파일은 그 순서를 지키지 않을 수 있다.
-            const bool bOutOfOrder = loadedList.empty() == false && loadedList.back()._frame > entry._frame;
+            const bool bOutOfOrder = listLoaded.empty() == false && listLoaded.back()._frame > entry._frame;
             if ( bOutOfOrder || entry._frame > file._frame )
             {
-                SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogEntryBroken", "Visual log '%#': entry %# is out of frame order", diskPath.str(), static_cast<uint32>( loadedList.size() ) );
+                SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogEntryBroken", "Visual log '%#': entry %# is out of frame order", diskPath.str(), static_cast<uint32>( listLoaded.size() ) );
                 return false;
             }
-            loadedList.push_back( entry.makeEntry() );
+            listLoaded.push_back( entry.makeEntry() );
         }
         ScopedLock<mutex> lock{ _mutex };
-        _entries = std::move( loadedList );
-        _frame   = file._frame;
+        _listEntry = std::move( listLoaded );
+        _frame     = file._frame;
         trimLocked();
         return true;
     }

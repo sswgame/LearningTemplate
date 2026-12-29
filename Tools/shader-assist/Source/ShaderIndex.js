@@ -24,27 +24,27 @@ function readShaderLayout(layoutText, constantsText) {
     const authored = (layout._typeFolders || []).find((row) => row._type === 'authored');
     if (typeof layout._contentFolder !== 'string' || authored === undefined)
         throw new Error(`${kLayoutTablePath}: '_contentFolder' 나 '_typeFolders' 의 authored 줄이 없다`);
-    const constantMap = new Map(Array.from(constantsText.matchAll(/\bconst utf8\*\s*(k\w+)\s*=\s*"([^"]*)"/g), (match) => [match[1], match[2]]));
-    const packMatch = /\bkSharedPacks\[\]\s*=\s*\{([^}]*)\}/.exec(constantsText);
-    const packs = packMatch === null ? [] : packMatch[1].split(',').map((name) => constantMap.get(name.trim()));
-    if (packs.length === 0 || packs.includes(undefined) || !constantMap.has('kShaderFolder'))
-        throw new Error(`${kEngineConstantsPath}: kSharedPacks · kShaderFolder 를 읽지 못했다`);
-    return { contentFolder: layout._contentFolder, includeRoots: packs.map((pack) => `${layout._contentFolder}/${pack}/${authored._folder}/${constantMap.get('kShaderFolder')}`) };
+    const mapConstant = new Map(Array.from(constantsText.matchAll(/\bconst utf8\*\s*(k\w+)\s*=\s*"([^"]*)"/g), (match) => [match[1], match[2]]));
+    const packMatch = /\bkArrSharedPack\[\]\s*=\s*\{([^}]*)\}/.exec(constantsText);
+    const listPack = packMatch === null ? [] : packMatch[1].split(',').map((name) => mapConstant.get(name.trim()));
+    if (listPack.length === 0 || listPack.includes(undefined) || !mapConstant.has('kShaderFolder'))
+        throw new Error(`${kEngineConstantsPath}: kArrSharedPack · kShaderFolder 를 읽지 못했다`);
+    return { contentFolder: layout._contentFolder, listIncludeRoot: listPack.map((pack) => `${layout._contentFolder}/${pack}/${authored._folder}/${mapConstant.get('kShaderFolder')}`) };
 }
 
 class ShaderIndex {
-    constructor(root, { contentFolder, includeRoots }) {
+    constructor(root, { contentFolder, listIncludeRoot }) {
         this.root = root;
         this.contentFolder = contentFolder;
-        this.includeRoots = includeRoots;
+        this.listIncludeRoot = listIncludeRoot;
         /** @brief 셰이더의 저장소 경로(`/` 구분) → `parseShader` 의 결과입니다. */
-        this._fileMap = new Map();
+        this._mapFile = new Map();
     }
 
     /** @brief 표를 읽고 콘텐츠 폴더의 셰이더를 모두 읽습니다. */
     static async open(root) {
-        const texts = await Promise.all([kLayoutTablePath, kEngineConstantsPath].map((tablePath) => fs.promises.readFile(path.join(root, tablePath), 'utf8')));
-        const index = new ShaderIndex(root, readShaderLayout(...texts));
+        const listText = await Promise.all([kLayoutTablePath, kEngineConstantsPath].map((tablePath) => fs.promises.readFile(path.join(root, tablePath), 'utf8')));
+        const index = new ShaderIndex(root, readShaderLayout(...listText));
         await readFiles(root, await collectFiles(root, index.contentFolder, kShaderExtensionPattern), (filePath, text) => {
             if (text !== null)
                 index.setText(filePath, text);
@@ -59,35 +59,35 @@ class ShaderIndex {
 
     /** @brief 파일의 글을 바꿉니다. 저장하지 않은 편집기의 글도 이 길로 듭니다. */
     setText(filePath, text) {
-        this._fileMap.set(filePath, parseShader(text));
+        this._mapFile.set(filePath, parseShader(text));
     }
 
     getFiles() {
-        return Array.from(this._fileMap.keys());
+        return Array.from(this._mapFile.keys());
     }
 
     getFile(filePath) {
-        return this._fileMap.get(filePath);
+        return this._mapFile.get(filePath);
     }
 
     /** @brief @p filePath 가 적은 include 경로의 파일입니다. 없으면 null 입니다. */
     resolveInclude(filePath, spec) {
-        const folders = [path.posix.dirname(filePath), ...this.includeRoots];
-        return folders.map((folder) => path.posix.join(folder, spec)).find((candidate) => this._fileMap.has(candidate)) || null;
+        const listFolder = [path.posix.dirname(filePath), ...this.listIncludeRoot];
+        return listFolder.map((folder) => path.posix.join(folder, spec)).find((candidate) => this._mapFile.has(candidate)) || null;
     }
 
     /** @brief @p filePath 와 그것이 거쳐서라도 include 하는 파일들입니다. */
     collectReachable(filePath) {
-        const pathSet = new Set([filePath]);
-        for (const current of pathSet) {   // 도는 동안 더한 항목도 이어서 돈다
-            const file = this._fileMap.get(current);
-            for (const { spec } of file === undefined ? [] : file.includeList) {
+        const uniquePath = new Set([filePath]);
+        for (const current of uniquePath) {   // 도는 동안 더한 항목도 이어서 돈다
+            const file = this._mapFile.get(current);
+            for (const { spec } of file === undefined ? [] : file.listInclude) {
                 const included = this.resolveInclude(current, spec);
                 if (included !== null)
-                    pathSet.add(included);
+                    uniquePath.add(included);
             }
         }
-        return pathSet;
+        return uniquePath;
     }
 
     /**
@@ -95,16 +95,16 @@ class ShaderIndex {
      * @details include 로 닿는 파일의 것이 있으면 그것만, 없으면 전부에서 찾습니다(`.hlsli` 는 자기를 부른 셰이더가 먼저 include 한 이름을 쓰기도 한다). 정의가 있으면 선언은 뺍니다.
      */
     findSymbols(filePath, { name, qualifier, bMember }) {
-        const collect = (paths) => paths.flatMap((candidatePath) => {
-            const file = this._fileMap.get(candidatePath);
-            return (file === undefined ? [] : file.symbols)
+        const collect = (listPath) => listPath.flatMap((candidatePath) => {
+            const file = this._mapFile.get(candidatePath);
+            return (file === undefined ? [] : file.listSymbol)
                 .filter((symbol) => symbol.name === name && (qualifier === '' || symbol.qualifier === qualifier) && (!bMember || symbol.qualifier !== ''))
                 .map((symbol) => ({ path: candidatePath, ...symbol }));
         });
-        const reachableList = collect(Array.from(this.collectReachable(filePath)));
-        const foundList = reachableList.length > 0 ? reachableList : collect(this.getFiles());
-        const definitions = foundList.filter((symbol) => symbol.bDefinition);
-        return definitions.length > 0 ? definitions : foundList;
+        const listReachable = collect(Array.from(this.collectReachable(filePath)));
+        const listFound = listReachable.length > 0 ? listReachable : collect(this.getFiles());
+        const listDefinition = listFound.filter((symbol) => symbol.bDefinition);
+        return listDefinition.length > 0 ? listDefinition : listFound;
     }
 }
 

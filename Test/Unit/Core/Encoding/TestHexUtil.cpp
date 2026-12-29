@@ -11,13 +11,13 @@ using namespace sw;
 
 SW_TEST_CASE( HexUtilTest, EncodesBytesInOrderWithChosenCase )
 {
-    const uint8 byteArray[] = { 0x00, 0x0F, 0xA5, 0xFF };
-    SW_EXPECT_EQUAL( string( "000fa5ff" ), HexUtil::encodeBytes( byteArray, sizeof( byteArray ) ) );
-    SW_EXPECT_EQUAL( string( "000FA5FF" ), HexUtil::encodeBytes( byteArray, sizeof( byteArray ), HexCase::Upper ) );
-    SW_EXPECT_EQUAL( string( "" ), HexUtil::encodeBytes( byteArray, 0 ) );
+    const uint8 arrByte[] = { 0x00, 0x0F, 0xA5, 0xFF };
+    SW_EXPECT_EQUAL( string( "000fa5ff" ), HexUtil::encodeBytes( arrByte, sizeof( arrByte ) ) );
+    SW_EXPECT_EQUAL( string( "000FA5FF" ), HexUtil::encodeBytes( arrByte, sizeof( arrByte ), HexCase::Upper ) );
+    SW_EXPECT_EQUAL( string( "" ), HexUtil::encodeBytes( arrByte, 0 ) );
 
     string text( "id=" );
-    HexUtil::appendBytes( text, byteArray + 2, 1 );
+    HexUtil::appendBytes( text, arrByte + 2, 1 );
     SW_EXPECT_EQUAL( string( "id=a5" ), text );
 }
 
@@ -52,22 +52,22 @@ SW_TEST_CASE( HexUtilTest, AppendsMinimalWidthIntegers )
 
 SW_TEST_CASE( HexUtilTest, DecodesAnyCaseAndRejectsMalformedText )
 {
-    vector<uint8> byteList;
-    SW_REQUIRE_TRUE( HexUtil::decodeBytes( "00fA5f", byteList ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), byteList.size() );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0x00 ), byteList[0] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0xFA ), byteList[1] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0x5F ), byteList[2] );
+    vector<uint8> listByte;
+    SW_REQUIRE_TRUE( HexUtil::decodeBytes( "00fA5f", listByte ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listByte.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x00 ), listByte[0] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0xFA ), listByte[1] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x5F ), listByte[2] );
 
-    SW_EXPECT_FALSE( HexUtil::decodeBytes( "abc", byteList ) );
-    SW_EXPECT_TRUE( byteList.empty() );
-    SW_EXPECT_FALSE( HexUtil::decodeBytes( "0g", byteList ) );
-    SW_EXPECT_TRUE( byteList.empty() );
+    SW_EXPECT_FALSE( HexUtil::decodeBytes( "abc", listByte ) );
+    SW_EXPECT_TRUE( listByte.empty() );
+    SW_EXPECT_FALSE( HexUtil::decodeBytes( "0g", listByte ) );
+    SW_EXPECT_TRUE( listByte.empty() );
 
-    const uint8 byteArray[] = { 0x10, 0xC3, 0x7E };
-    SW_REQUIRE_TRUE( HexUtil::decodeBytes( HexUtil::encodeBytes( byteArray, sizeof( byteArray ) ), byteList ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), byteList.size() );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0xC3 ), byteList[1] );
+    const uint8 arrByte[] = { 0x10, 0xC3, 0x7E };
+    SW_REQUIRE_TRUE( HexUtil::decodeBytes( HexUtil::encodeBytes( arrByte, sizeof( arrByte ) ), listByte ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listByte.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0xC3 ), listByte[1] );
 }
 
 SW_TEST_FILE_END()

@@ -18,7 +18,7 @@ namespace sw
 
     /**
      * @struct SH9Color
-     * @brief RGB 2차 구면 조화 함수 계수입니다. `_coefficients[계수 * 3 + 채널]` 입니다.
+     * @brief RGB 2차 구면 조화 함수 계수입니다. `_arrCoefficient[계수 * 3 + 채널]` 입니다.
      */
     struct SW_API SH9Color
     {
@@ -28,10 +28,10 @@ namespace sw
         /// @brief GPU 원소의 float4 수입니다(셰이더 `LightProbe::evaluateSphericalHarmonics` 와 같은 배치).
         static constexpr uint32 kGPUFloat4Count = 7;
 
-        float32 _coefficients[kCoefficientCount]{};
+        float32 _arrCoefficient[kCoefficientCount]{};
 
         /** @brief 방향 @p direction(단위 벡터)의 기저 값 아홉 개입니다. */
-        static void computeBasis( const float3& direction, float32 ( &outBases )[kBasisCount] );
+        static void computeBasis( const float3& direction, float32 ( &outArrBasis )[kBasisCount] );
         /** @brief 모든 방향에서 같은 복사휘도 @p radiance 의 계수입니다(해석해 — 하늘이 한 색일 때). */
         static SH9Color makeConstant( const float3& radiance );
         /**
@@ -60,6 +60,6 @@ namespace sw
          * @brief 셰이더 원소(float4 일곱 개)를 만듭니다. 셰이더 `LightProbe::evaluateSphericalHarmonics( n )` 의 결과가 `evaluateIrradiance( n ) / π` 입니다.
          * @details [0..2] 채널 r g b 의 (L1 x, L1 y, L1 z, L0) · [3..5] 채널마다 L2 의 xy · yz · zz · xz 항 · [6] L2 의 x² − y² 항 rgb, w 0.
          */
-        void makeGPUElement( float4 ( &outElements )[kGPUFloat4Count] ) const;
+        void makeGPUElement( float4 ( &outArrElement )[kGPUFloat4Count] ) const;
     };
 } // namespace sw

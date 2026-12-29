@@ -110,7 +110,7 @@ namespace sw
             optional<UnixMilliseconds> ( *_findOccurrence )( const ScheduleDef& definition, UnixMilliseconds now );
         };
 
-        constexpr EnumArray<ScheduleType, ScheduleTypeRow> kScheduleTypeRows = EnumArray<ScheduleType, ScheduleTypeRow>::makeKeyed( {
+        constexpr EnumArray<ScheduleType, ScheduleTypeRow> kArrScheduleTypeRow = EnumArray<ScheduleType, ScheduleTypeRow>::makeKeyed( {
             {   ScheduleType::Daily,       { &ScheduleTypeOps::isValidDaily, &ScheduleTypeOps::findDailyOccurrence }},
             {  ScheduleType::Weekly,     { &ScheduleTypeOps::isValidWeekly, &ScheduleTypeOps::findWeeklyOccurrence }},
             {  ScheduleType::Window,     { &ScheduleTypeOps::isValidWindow, &ScheduleTypeOps::findWindowOccurrence }},
@@ -189,7 +189,7 @@ namespace sw
     }
 
     ServiceScheduler::ServiceScheduler()
-        : _jobs{}
+        : _listJob{}
         , _serverID{ 0 }
         , _lastUpdateMs{ 0 }
         , _runTTL{}
@@ -206,12 +206,12 @@ namespace sw
     {
         _store.linkStore( &store );
         _serverID = serverID;
-        _jobs.clear();
+        _listJob.clear();
     }
 
     void ServiceScheduler::shutdown()
     {
-        _jobs.clear();
+        _listJob.clear();
         _store.linkStore( nullptr );
     }
 
@@ -241,7 +241,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ServiceScheduler.WindowOutlivesRunRecord", "Scheduled job '%#' has a window longer than the run record TTL (%# ms) - raise _scheduleRunTTL", definition._jobID, _runTTL.toMilliseconds() );
             return false;
         }
-        Job& job        = _jobs.emplace_back();
+        Job& job        = _listJob.emplace_back();
         job._definition = definition;
         job._function   = function;
         return true;
@@ -252,9 +252,9 @@ namespace sw
         if ( _store.hasStore() == false )
             return;
         _lastUpdateMs = now;
-        for ( size_t jobIndex = 0; jobIndex < _jobs.size(); ++jobIndex )
+        for ( size_t jobIndex = 0; jobIndex < _listJob.size(); ++jobIndex )
         {
-            Job& job = _jobs[jobIndex];
+            Job& job = _listJob[jobIndex];
             if ( job._bClaimPending == SW_TRUE )
                 continue;
             const optional<UnixMilliseconds> latest = computeLatestOccurrence( job._definition, now );
@@ -292,7 +292,7 @@ namespace sw
             return nullopt;
         if ( definition._type >= ScheduleType::Count )
             return nullopt;
-        const optional<UnixMilliseconds> occurrence = kScheduleTypeRows[definition._type]._findOccurrence( definition, now );
+        const optional<UnixMilliseconds> occurrence = kArrScheduleTypeRow[definition._type]._findOccurrence( definition, now );
         if ( occurrence.has_value() && occurrence.value() < kEpoch )
             return nullopt; // 유닉스 시각 0 앞의 회차는 없다
         return occurrence;
@@ -303,7 +303,7 @@ namespace sw
         const bool bInvalidJobDefinition = StringUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._lease <= Duration::zero();
         if ( bInvalidJobDefinition )
             return false;
-        return definition._type < ScheduleType::Count && kScheduleTypeRows[definition._type]._isValid( definition );
+        return definition._type < ScheduleType::Count && kArrScheduleTypeRow[definition._type]._isValid( definition );
     }
 
     const ServiceRecordTable<ServiceScheduleRunRecord>& ServiceScheduler::getTable()
@@ -314,9 +314,9 @@ namespace sw
 
     void ServiceScheduler::onClaimCompleted( size_t jobIndex, UnixMilliseconds occurrence, ClaimResult serviceResult, uint64 runToken, UnixMilliseconds retryAt )
     {
-        if ( jobIndex >= _jobs.size() )
+        if ( jobIndex >= _listJob.size() )
             return; // 종료한 뒤에 회수한 일
-        Job& job           = _jobs[jobIndex];
+        Job& job           = _listJob[jobIndex];
         job._bClaimPending = SW_FALSE;
         if ( serviceResult != ClaimResult::Retry )
             job._retryBackoff.reset();

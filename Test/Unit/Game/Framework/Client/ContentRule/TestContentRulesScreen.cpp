@@ -27,13 +27,13 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
     ContentRuleDef rule;
     rule._id       = hashed_string( "auto_play" );
     rule._maxValue = 1;
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
 
-    vector<PanelRow> rows;
-    pScreen->populateRows( rows );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rows.size() );
-    SW_EXPECT_TRUE( rows[0]._command == hashed_string( "cycleRule" ) );
-    SW_EXPECT_TRUE( rows[0]._bEnabled );
+    vector<PanelRow> listRow;
+    pScreen->populateRows( listRow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._command == hashed_string( "cycleRule" ) );
+    SW_EXPECT_TRUE( listRow[0]._bEnabled );
     const int32 before = pRules->getChosenValue( pRules->getRules()[0] );
     SW_EXPECT_TRUE( pScreen->pickRuleRow( 0 ) );
     SW_EXPECT_TRUE( pRules->getChosenValue( pRules->getRules()[0] ) != before );
@@ -52,13 +52,13 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsAreLockedWithoutAuthority )
     ContentRuleDef rule;
     rule._id       = hashed_string( "auto_play" );
     rule._maxValue = 1;
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
     manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
-    vector<PanelRow> rows;
-    pScreen->populateRows( rows );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rows.size() );
-    SW_EXPECT_TRUE( rows[0]._bEnabled == false );
+    vector<PanelRow> listRow;
+    pScreen->populateRows( listRow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._bEnabled == false );
     const int32 before = pRules->getChosenValue( pRules->getRules()[0] );
     SW_EXPECT_TRUE( pScreen->pickRuleRow( 0 ) == false );
     SW_EXPECT_EQUAL( before, pRules->getChosenValue( pRules->getRules()[0] ) );

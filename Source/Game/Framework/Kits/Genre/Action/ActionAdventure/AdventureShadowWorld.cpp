@@ -9,7 +9,7 @@ namespace sw
 {
     bool AdventureShadowWorldRules::isBlocked( AdventureWorldLayer layer, const float2& position ) const
     {
-        for ( const AdventureLayerWallDef& wall : _walls )
+        for ( const AdventureLayerWallDef& wall : _listWall )
         {
             const bool bInsideX = wall._min._x <= position._x && position._x <= wall._max._x;
             const bool bInsideY = wall._min._y <= position._y && position._y <= wall._max._y;
@@ -22,14 +22,14 @@ namespace sw
 
     bool AdventureShadowWorldRules::validate() const
     {
-        if ( _fragments.empty() )
+        if ( _listFragment.empty() )
             return true;
         if ( _charmFlag.isValid() == false )
         {
             SW_LOG_ERROR_ID( "Adventure.FragmentsNeedCharm", "Adventure: 겹세계에 조각이 있는데 부적 깃발(_charmFlag)이 없다 - 다 모아도 되찾는 것이 없다" );
             return false;
         }
-        const AdventureShadowFragmentDef* const pRepeated = VectorUtil::findDuplicateBy<&AdventureShadowFragmentDef::_id>( _fragments );
+        const AdventureShadowFragmentDef* const pRepeated = VectorUtil::findDuplicateBy<&AdventureShadowFragmentDef::_id>( _listFragment );
         if ( pRepeated == nullptr )
             return true;
         SW_LOG_ERROR_ID( "Adventure.FragmentIDRepeated", "Adventure: 조각 id '%#' 가 둘이다 - 다 모을 수 없다", pRepeated->_id.c_str() );
@@ -39,7 +39,7 @@ namespace sw
     bool AdventureShadowWorld::isAtPortal( const AdventureShadowWorldRules& rules, const float2& position ) const
     {
         bool bAtPortal = _bHasReturnPortal == SW_TRUE && float2::isWithinDistance( position, _returnPortal, rules._portalRadius );
-        for ( const float2& portal : rules._portals )
+        for ( const float2& portal : rules._listPortal )
         {
             bAtPortal = bAtPortal || float2::isWithinDistance( position, portal, rules._portalRadius );
         }
@@ -50,11 +50,11 @@ namespace sw
     {
         if ( _layer != AdventureWorldLayer::Shadow )
             return nullptr;
-        for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
+        for ( const AdventureShadowFragmentDef& fragment : rules._listFragment )
         {
             if ( hasFragment( fragment._id ) || float2::isWithinDistance( position, fragment._at, rules._fragmentRadius ) == false )
                 continue;
-            _collectedFragments.push_back( fragment._id );
+            _listCollectedFragment.push_back( fragment._id );
             return &fragment;
         }
         return nullptr;
@@ -62,17 +62,17 @@ namespace sw
 
     bool AdventureShadowWorld::hasFragment( const hashed_string& id ) const
     {
-        return VectorUtil::contains( _collectedFragments, id );
+        return VectorUtil::contains( _listCollectedFragment, id );
     }
 
     bool AdventureShadowWorld::hasAllFragments( const AdventureShadowWorldRules& rules ) const
     {
-        for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
+        for ( const AdventureShadowFragmentDef& fragment : rules._listFragment )
         {
             if ( hasFragment( fragment._id ) == false )
                 return false;
         }
-        return rules._fragments.empty() == false;
+        return rules._listFragment.empty() == false;
     }
 
     AdventureWorldShift AdventureShadowWorld::shift( const AdventureShadowWorldRules& rules, const float2& position, bool bHasCharm )
@@ -107,7 +107,7 @@ namespace sw
         if ( bHasCharm )
             _bTransformed = SW_FALSE;
         bool bSafe = _layer != AdventureWorldLayer::Shadow || rules._drainQuarters <= 0;
-        for ( const float2& lamp : rules._lamps )
+        for ( const float2& lamp : rules._listLamp )
         {
             bSafe = bSafe || float2::isWithinDistance( position, lamp, rules._lampRadius );
         }

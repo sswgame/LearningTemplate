@@ -83,20 +83,20 @@ namespace sw::editor
                 EditorWidgets::drawClampedLabel( pLabel, EditorWidth::measured( width ), 1 );
             }
 
-            void collectRow( int32 row, vector<EditorTimelineKey>& outKeys, vector<EditorTimelineSection>& outSections ) override
+            void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
             {
                 if ( isGraphRow( row ) )
                 {
-                    const vector<FloatCurveKey>& keys = _model.getTable().getCurve()._keys;
-                    for ( uint32 key = 0; key < static_cast<uint32>( keys.size() ); ++key )
+                    const vector<FloatCurveKey>& listKey = _model.getTable().getCurve()._listKey;
+                    for ( uint32 key = 0; key < static_cast<uint32>( listKey.size() ); ++key )
                     {
-                        outKeys.emplace_back( static_cast<float64>( keys[key]._time ), _selectedKey.has_value() && *_selectedKey == key );
+                        outListKey.emplace_back( static_cast<float64>( listKey[key]._time ), _selectedKey.has_value() && *_selectedKey == key );
                     }
                     return;
                 }
                 const uint32 entry = getEntryIndex( row );
-                outSections.emplace_back( static_cast<float64>( _model.getTable().getEntries()[entry]._minTime.toSecondsFloat32() ), _viewEnd, ImGui::GetColorU32( ImGuiCol_Header ), nullptr,
-                                          _selectedEntry == entry );
+                outListSection.emplace_back( static_cast<float64>( _model.getTable().getEntries()[entry]._minTime.toSecondsFloat32() ), _viewEnd, ImGui::GetColorU32( ImGuiCol_Header ), nullptr,
+                                             _selectedEntry == entry );
             }
 
             void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
@@ -121,10 +121,10 @@ namespace sw::editor
                     return;
                 }
                 const float32                halfMark = ImGui::GetTextLineHeight() * kKeyMarkRatio;
-                const vector<FloatCurveKey>& keys     = _model.getTable().getCurve()._keys;
-                for ( uint32 key = 0; key < static_cast<uint32>( keys.size() ); ++key )
+                const vector<FloatCurveKey>& listKey  = _model.getTable().getCurve()._listKey;
+                for ( uint32 key = 0; key < static_cast<uint32>( listKey.size() ); ++key )
                 {
-                    const float32 x = area.computeX( static_cast<float64>( keys[key]._time ) );
+                    const float32 x = area.computeX( static_cast<float64>( listKey[key]._time ) );
                     EditorAutomationTags::recordRectFormat( float2{ x - halfMark, area._top }, float2{ x + halfMark, area._bottom }, "spawnTable.key.%#", key );
                 }
             }
@@ -243,7 +243,7 @@ namespace sw::editor
     {
         if ( _model.getKeyElements().empty() )
             return false;
-        outValue = _model.getTable().getCurve()._keys.back()._time;
+        outValue = _model.getTable().getCurve()._listKey.back()._time;
         return true;
     }
 
@@ -285,7 +285,7 @@ namespace sw::editor
         if ( _selectedKey.has_value() && *_selectedKey < _model.getKeyElements().size() )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSpawnTable", "CurveKey" ) );
-            drawFieldRows( "key", _model.getKeyElements()[*_selectedKey], *FloatCurveKey::StaticType(), &_model.getTable().getCurve()._keys[*_selectedKey] );
+            drawFieldRows( "key", _model.getKeyElements()[*_selectedKey], *FloatCurveKey::StaticType(), &_model.getTable().getCurve()._listKey[*_selectedKey] );
         }
         ImGui::SeparatorText( SW_LOCKEY( "EdSpawnTable", "Table" ) );
         const SpawnTableRootParams params = _model.makeRootParams();

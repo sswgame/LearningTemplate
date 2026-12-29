@@ -31,7 +31,7 @@ namespace
     /** @brief 보낼 줄의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
     struct StreamSendQueueTestAccess
     {
-        static constexpr const utf8* kFreeBufferField = "_freeBuffers";
+        static constexpr const utf8* kFreeBufferField = "_listFreeBuffer";
 
         /** @brief 다시 쓰려고 든 빈 덩이 수입니다. */
         static int32 getSpareChunkCount( const StreamSendQueue& queue )
@@ -71,8 +71,8 @@ SW_TEST_CASE( StreamConnectionStateTest, LocalCloseWaitsForRemoteFinish )
     ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open );
     const StreamConnectionHandle handle = connection.makeHandle( 0 );
-    const uint8                  byteArray[4]{ 1, 2, 3, 4 };
-    SW_REQUIRE_TRUE( connection.getSendQueue().append( byteArray, 4 ) != StreamSendResult::QueueFull );
+    const uint8                  arrByte[4]{ 1, 2, 3, 4 };
+    SW_REQUIRE_TRUE( connection.getSendQueue().append( arrByte, 4 ) != StreamSendResult::QueueFull );
 
     SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamCloseMode::Graceful );
     SW_EXPECT_TRUE( connection.takeSendFlushedStepLocked() == StreamConnectionState::SendFlushedStep::None ); // 큐가 아직 있다
@@ -144,7 +144,7 @@ SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
     table.release( *pFirst, first.index(), []( StateOnlyConnection& freed ) SW_REQUIRES_LOCK( freed.getMutex() )
     { freed.freeLocked(); } );
     SW_EXPECT_EQUAL( 1, table.getOpenCount() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, table.getStats()._totals[StreamTransportStat::ClosedCount] );
+    SW_EXPECT_EQUAL( uint64{ 1 }, table.getStats()._arrTotal[StreamTransportStat::ClosedCount] );
     {
         ScopedLock<mutex> lock{ pFirst->getMutex() };
         SW_EXPECT_FALSE( pFirst->isLiveLocked( first ) );
@@ -213,13 +213,13 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallExpiresWhileQueuedBytesMakeNoP
     ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open, settings );
     StreamSendQueue& queue = connection.getSendQueue();
-    const uint8      byteArray[8]{};
+    const uint8      arrByte[8]{};
 
     // 빈 줄은 얼마나 오래 조용해도 멈춘 것이 아니다
     queue.restartStallClock( MonotonicClock::now() - kLongAgo );
     SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
 
-    SW_REQUIRE_TRUE( queue.append( byteArray, 8 ) == StreamSendResult::Queued );
+    SW_REQUIRE_TRUE( queue.append( arrByte, 8 ) == StreamSendResult::Queued );
     SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() ); // 방금 쌓았다 — 빈 줄에 쌓은 때부터 잰다
     queue.restartStallClock( MonotonicClock::now() - kLongAgo );
     const optional<StreamCloseReason> stalled = connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() );
@@ -234,7 +234,7 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallExpiresWhileQueuedBytesMakeNoP
     StateOnlyConnection untimed;
     ScopedLock<mutex>   untimedLock{ untimed.getMutex() };
     untimed.open( StreamConnectionPhase::Open, settings );
-    SW_REQUIRE_TRUE( untimed.getSendQueue().append( byteArray, 8 ) == StreamSendResult::Queued );
+    SW_REQUIRE_TRUE( untimed.getSendQueue().append( arrByte, 8 ) == StreamSendResult::Queued );
     untimed.getSendQueue().restartStallClock( MonotonicClock::now() - kLongAgo );
     SW_EXPECT_FALSE( untimed.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
 }
@@ -248,8 +248,8 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallClockRestartsWhenAConnectingSt
     StateOnlyConnection connection;
     ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Connecting, settings );
-    const uint8 byteArray[4]{ 1, 2, 3, 4 };
-    SW_REQUIRE_TRUE( connection.getSendQueue().append( byteArray, 4 ) == StreamSendResult::Queued );
+    const uint8 arrByte[4]{ 1, 2, 3, 4 };
+    SW_REQUIRE_TRUE( connection.getSendQueue().append( arrByte, 4 ) == StreamSendResult::Queued );
     connection.getSendQueue().restartStallClock( MonotonicClock::now() - Duration::fromSeconds( 100 ) );
     SW_REQUIRE_TRUE( connection.markConnectedLocked() );
     SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
@@ -265,7 +265,7 @@ SW_TEST_CASE( StreamConnectionStateTest, IdleSendQueueReleasesSpareChunksOnTheSe
     ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open );
     StreamSendQueue& queue = connection.getSendQueue();
-    const uint8      byteArray[16]{};
+    const uint8      arrByte[16]{};
     int32            closeCount      = 0;
     const auto       sweepConnection = [&closeCount]( StateOnlyConnection& target ) SW_REQUIRES_LOCK( target.getMutex() )
     {
@@ -273,14 +273,14 @@ SW_TEST_CASE( StreamConnectionStateTest, IdleSendQueueReleasesSpareChunksOnTheSe
             ++closeCount;
     };
 
-    SW_REQUIRE_TRUE( queue.append( byteArray, 16 ) == StreamSendResult::Queued );
+    SW_REQUIRE_TRUE( queue.append( arrByte, 16 ) == StreamSendResult::Queued );
     sweepConnection( connection ); // 줄이 돈다 — 놓지 않는다
     (void)queue.consume( 16 );
     SW_EXPECT_EQUAL( 1, StreamSendQueueTestAccess::getSpareChunkCount( queue ) ); // 다 보낸 덩이를 돌려놓았다
 
     sweepConnection( connection ); // 빈 줄을 처음 본 점검 — 곧 다시 보낼 수 있어 아직 든다
     SW_EXPECT_EQUAL( 1, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
-    SW_REQUIRE_TRUE( queue.append( byteArray, 16 ) == StreamSendResult::Queued ); // 그 사이 다시 보냈다 — 든 덩이를 쓴다
+    SW_REQUIRE_TRUE( queue.append( arrByte, 16 ) == StreamSendResult::Queued ); // 그 사이 다시 보냈다 — 든 덩이를 쓴다
     SW_EXPECT_EQUAL( 0, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
     (void)queue.consume( 16 );
 
@@ -290,7 +290,7 @@ SW_TEST_CASE( StreamConnectionStateTest, IdleSendQueueReleasesSpareChunksOnTheSe
     SW_EXPECT_EQUAL( 0, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
     SW_EXPECT_EQUAL( 0, closeCount ); // 시한을 넘지 않았다
 
-    SW_REQUIRE_TRUE( queue.append( byteArray, 16 ) == StreamSendResult::Queued );
+    SW_REQUIRE_TRUE( queue.append( arrByte, 16 ) == StreamSendResult::Queued );
     StreamSendSpan span{};
     SW_REQUIRE_EQUAL( 1, queue.collectSpans( &span, 1, 16 ) );
     SW_EXPECT_EQUAL( 16, span._size );
@@ -331,13 +331,13 @@ SW_TEST_CASE( StreamConnectionStateTest, ScratchKeepsASmallBlockAndReleasesALarg
 
     // 받은 줄은 상한을 따로 준다 — 목록은 원소 수가 아니라 바이트로 잰다
     constexpr size_t kRetainedBytes = 1024;
-    vector<uint64>   events( kRetainedBytes / sizeof( uint64 ), uint64{ 5 } );
-    StreamLimit::releaseScratch( events, kRetainedBytes );
-    SW_EXPECT_TRUE( events.empty() );
-    SW_EXPECT_TRUE( events.capacity() > 0 ); // 상한과 같으면 그대로 쥔다
-    events.assign( kRetainedBytes, uint64{ 6 } );
-    StreamLimit::releaseScratch( events, kRetainedBytes );
-    SW_EXPECT_EQUAL( size_t( 0 ), events.capacity() );
+    vector<uint64>   listEvent( kRetainedBytes / sizeof( uint64 ), uint64{ 5 } );
+    StreamLimit::releaseScratch( listEvent, kRetainedBytes );
+    SW_EXPECT_TRUE( listEvent.empty() );
+    SW_EXPECT_TRUE( listEvent.capacity() > 0 ); // 상한과 같으면 그대로 쥔다
+    listEvent.assign( kRetainedBytes, uint64{ 6 } );
+    StreamLimit::releaseScratch( listEvent, kRetainedBytes );
+    SW_EXPECT_EQUAL( size_t( 0 ), listEvent.capacity() );
     scratch.append( small.data(), small.size() );
     StreamLimit::releaseScratch( scratch, small.size() - 1 );
     SW_EXPECT_EQUAL( size_t( 0 ), scratch.capacity() );
@@ -363,8 +363,8 @@ SW_TEST_CASE( StreamConnectionStateTest, TableCountsRefusedAcceptsByCause )
     SW_EXPECT_TRUE( acceptInto( table, kFirst, settings ) == nullptr ); // 연결 상한이 먼저다 — 주소당으로 세지 않는다
 
     const StreamTransportStats stats = table.getStats();
-    SW_EXPECT_EQUAL( uint64{ 1 }, stats._totals[StreamTransportStat::RejectedPerRemoteCount] );
-    SW_EXPECT_EQUAL( uint64{ 2 }, stats._totals[StreamTransportStat::RejectedAtCapacityCount] );
+    SW_EXPECT_EQUAL( uint64{ 1 }, stats._arrTotal[StreamTransportStat::RejectedPerRemoteCount] );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._arrTotal[StreamTransportStat::RejectedAtCapacityCount] );
     SW_EXPECT_EQUAL( 2, stats._openCount );
 }
 

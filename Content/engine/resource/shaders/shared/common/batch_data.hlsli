@@ -1,7 +1,7 @@
 /**
  * batch_data.hlsli — 씬 배치 표 원소 하나(BatchData)의 정의. 그래픽스(binding.hlsli 의 g_SwBatches)와 컴퓨트(gpu_cull · instance_sort 의 g_BatchInfo)가 이 파일 하나를 쓴다.
  *
- * C++ 도 이 선언을 컴파일한다(`sw::shadermath::BatchData`, C++ 이름은 `GPUBatchInfo` 별칭 — GPUScene.h). 굽기 크기 표(shaderslot::kGPUStructSizes)는 이 sizeof 로 채운다.
+ * C++ 도 이 선언을 컴파일한다(`sw::shadermath::BatchData`, C++ 이름은 `GPUBatchInfo` 별칭 — GPUScene.h). 굽기 크기 표(shaderslot::kArrGPUStructSize)는 이 sizeof 로 채운다.
  * 칸은 4 바이트 스무 개(80 바이트)다. 배치마다 다른 값이 표에 있어야 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있어 드로우마다의 루트 상수로 싣지 않는다.
  * 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  */

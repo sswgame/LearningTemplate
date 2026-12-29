@@ -53,22 +53,22 @@ namespace sw
             static void showRemovalNotification( KickReason reason )
             {
                 // `KickReason` 의 None 다음 차례다
-                static constexpr const utf8* kNotificationKeys[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
-                                                                     SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
-                static_assert( std::size( kNotificationKeys ) + 1 == static_cast<size_t>( KickReason::Count ) );
+                static constexpr const utf8* kArrNotificationKey[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
+                                                                       SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
+                static_assert( std::size( kArrNotificationKey ) + 1 == static_cast<size_t>( KickReason::Count ) );
                 IPlayerNotificationSink* const pNotifications = GameInstanceSubsystem::findSubsystem<IPlayerNotificationSink>();
                 const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
                 if ( pNotifications != nullptr && bKnownReason )
-                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), UINotificationType::Info );
+                    pNotifications->postNotification( kArrNotificationKey[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), UINotificationType::Info );
             }
 
             /** @brief 활성 씬의 방 설정 초안(`ContentRulesComponent::isRoomDraft`)에서 선언 기본값과 다르게 고른 값을 로비 설정으로 옮깁니다. 범위 검사는 매치 서버가 다시 한다. */
             static vector<LobbySetting> readRoomSettings()
             {
-                vector<LobbySetting>           settingList;
+                vector<LobbySetting>           listSetting;
                 const GameObjectManager* const pManager = Scene::findObjectManager( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getActiveScene() );
                 if ( pManager == nullptr )
-                    return settingList;
+                    return listSetting;
                 for ( const ContentRulesComponent* const pRules : pManager->getComponentRegistry().getAll<ContentRulesComponent>() )
                 {
                     if ( pRules->isRoomDraft() == false )
@@ -80,16 +80,16 @@ namespace sw
                             continue;
                         StringBuilder<constant::buffer::kMax64> builder;
                         builder.appendFormat( "%#", value );
-                        settingList.push_back( LobbySetting{ string( rule._id.view() ), builder.toString() } );
+                        listSetting.push_back( LobbySetting{ string( rule._id.view() ), builder.toString() } );
                     }
                 }
-                return settingList;
+                return listSetting;
             }
 
             static void onLiveEvents( const OnlineResult<LiveOpsStateReply>& result )
             {
                 if ( result.isOk() )
-                    SW_LOG_INFO_ID( "Hub.OnlineLiveEvents", "[Hub] online live events: %# events", static_cast<uint32>( result._reply._events.size() ) );
+                    SW_LOG_INFO_ID( "Hub.OnlineLiveEvents", "[Hub] online live events: %# events", static_cast<uint32>( result._reply._listEvent.size() ) );
                 else
                     SW_LOG_WARNING_ID( "Hub.OnlineLiveEventsFailed", "[Hub] online live events failed (error %#)", result._errorCode );
             }
@@ -102,7 +102,7 @@ namespace sw
                 const bool                    bSkip    = bSeated || pSession == nullptr;
                 if ( result.isOk() == false || bSkip )
                     return;
-                for ( const ChannelEntry& entry : result._reply._channels )
+                for ( const ChannelEntry& entry : result._reply._listChannel )
                 {
                     const bool bRoomy = entry._level < ChannelEntry::kCrowdedLevel;
                     if ( entry._bOpen == SW_FALSE || bRoomy == false )
@@ -119,8 +119,8 @@ namespace sw
             {
                 if ( result.isOk() )
                 {
-                    SW_LOG_INFO_ID( "Hub.OnlineServiceStatus", "[Hub] online service status: %# announcements, %# maintenance windows", static_cast<uint32>( result._reply._announcements.size() ),
-                                    static_cast<uint32>( result._reply._maintenances.size() ) );
+                    SW_LOG_INFO_ID( "Hub.OnlineServiceStatus", "[Hub] online service status: %# announcements, %# maintenance windows", static_cast<uint32>( result._reply._listAnnouncement.size() ),
+                                    static_cast<uint32>( result._reply._listMaintenance.size() ) );
                 }
                 else
                 {
@@ -131,26 +131,26 @@ namespace sw
     } // namespace
 
     HubOnlineFlow::HubOnlineFlow()
-        : _replyScratchList{}
-        , _revokedScratchList{}
-        , _assignmentScratchList{}
-        , _topKills{}
-        , _sanctions{}
+        : _listReplyScratch{}
+        , _listRevokedScratch{}
+        , _listAssignmentScratch{}
+        , _listTopKills{}
+        , _listSanction{}
         , _sessionKick{}
         , _lastAccountResult{ LoginResult::Ok }
         , _offers{}
         , _shopProvider{}
         , _friends{}
         , _guildModel{}
-        , _tradeReplyScratchList{}
-        , _tradeUpdateScratchList{}
-        , _newMailScratchList{}
+        , _listTradeReplyScratch{}
+        , _listTradeUpdateScratch{}
+        , _listNewMailScratch{}
         , _mailToken{}
         , _matchToken{}
-        , _lobbyScratchList{}
+        , _listLobbyScratch{}
         , _lobbyToken{}
         , _lobby{}
-        , _openLobbies{}
+        , _listOpenLobby{}
         , _lobbyRevision{ 0 }
         , _lastLobbyResult{ MatchmakingResult::Ok }
         , _lastQueueResult{ MatchmakingResult::Ok }
@@ -211,8 +211,8 @@ namespace sw
             return false;
         _matchMinigame = definition._name;
         // 방 설정을 바꿨으면 대기열 대신 방(로비)을 만든다 — 설정 없는 판은 남과 섞는 대기열 그대로다.
-        const vector<LobbySetting> settingList = definition._roomMode.empty() ? vector<LobbySetting>{} : HubOnlineFlowInternal::readRoomSettings();
-        if ( settingList.empty() == false )
+        const vector<LobbySetting> listSetting = definition._roomMode.empty() ? vector<LobbySetting>{} : HubOnlineFlowInternal::readRoomSettings();
+        if ( listSetting.empty() == false )
         {
             _matchState    = HubMatchState::RoomQueued;
             _lobbyMinigame = hashed_string{}; // 새 방이 앞서 든 로비를 대신한다
@@ -220,7 +220,7 @@ namespace sw
             lobby._name           = string( definition._name.view() );
             lobby._modeID         = definition._roomMode;
             lobby._maxMemberCount = PartyLobbyLimit::kMinLobbySize;
-            lobby._settings       = settingList;
+            lobby._listSetting    = listSetting;
             (void)pSession->get<MatchmakingClient>().call<MatchmakingLobbyCreateMethod>( lobby, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onRoomLobbyCreated, this ) );
             return true;
         }
@@ -292,11 +292,11 @@ namespace sw
 
     void HubOnlineFlow::clearAccountState()
     {
-        _sanctions.clear();
+        _listSanction.clear();
         _lobby              = LobbySnapshot{};
         _lobbyRemovedReason = KickReason::None;
         _lastLobbyResult    = MatchmakingServiceResult{ MatchmakingResult::Ok };
-        _openLobbies.clear();
+        _listOpenLobby.clear();
         ++_lobbyRevision;
         _lobbyMinigame      = hashed_string{};
         const bool bWaiting = _matchState == HubMatchState::Queued || _matchState == HubMatchState::RoomQueued;
@@ -374,9 +374,9 @@ namespace sw
         openTicketSession( session ); // 앞 프레임에 받은 티켓
         updatePeople( session );
         updateMail( session );
-        _replyScratchList.clear();
-        (void)pAccount->pollReplies( _replyScratchList );
-        for ( const AccountClientReply& reply : _replyScratchList )
+        _listReplyScratch.clear();
+        (void)pAccount->pollReplies( _listReplyScratch );
+        for ( const AccountClientReply& reply : _listReplyScratch )
         {
             _lastAccountResult           = reply._result;
             _lastAccountMethod           = reply._operation;
@@ -390,9 +390,9 @@ namespace sw
             else if ( bSanctionReply )
             {
                 if ( reply.isOk() )
-                    _sanctions = reply._sanctions;
+                    _listSanction = reply._listSanction;
                 SW_LOG_INFO_ID( "Hub.SanctionReply", "[Hub] sanction request answered (error %#, result %#, %# sanctions)", reply._errorCode, static_cast<int32>( reply._result._result ),
-                                static_cast<uint32>( reply._sanctions.size() ) );
+                                static_cast<uint32>( reply._listSanction.size() ) );
             }
             else if ( reply._errorCode != OnlineError::kOk || reply._result != LoginResult::Ok )
             {
@@ -410,9 +410,9 @@ namespace sw
                 onGameTicket( reply._ticket );
             }
         }
-        _revokedScratchList.clear();
-        (void)pAccount->pollEvents( _revokedScratchList );
-        for ( const AccountRevokedPush& revoked : _revokedScratchList )
+        _listRevokedScratch.clear();
+        (void)pAccount->pollEvents( _listRevokedScratch );
+        for ( const AccountRevokedPush& revoked : _listRevokedScratch )
         {
             // 서버가 곧 연결을 닫는다. 까닭을 남겨 화면이 "다른 곳에서 로그인했다" 와 회선 끊김을 가른다
             _revokeReason = revoked._reason;
@@ -445,11 +445,11 @@ namespace sw
 
     bool HubOnlineFlow::requestKickMember( OnlineSessionSubsystem& session, int32 memberIndex, KickReason reason, bool bVote )
     {
-        if ( memberIndex < 0 || static_cast<int32>( _lobby._members.size() ) <= memberIndex )
+        if ( memberIndex < 0 || static_cast<int32>( _lobby._listMember.size() ) <= memberIndex )
             return false;
         MatchmakingKickRequest request;
         request._lobbyID          = _lobby._lobbyID;
-        request._targetID         = _lobby._members[memberIndex]._accountID;
+        request._targetID         = _lobby._listMember[memberIndex]._accountID;
         request._reason           = reason;
         MatchmakingClient& client = session.get<MatchmakingClient>();
         if ( bVote )
@@ -488,14 +488,14 @@ namespace sw
     void HubOnlineFlow::onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result )
     {
         OnlineSessionSubsystem* const pSession  = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
-        const bool                    bHasLobby = result.isOk() && result._reply._lobbies.empty() == false;
+        const bool                    bHasLobby = result.isOk() && result._reply._listLobby.empty() == false;
         if ( bHasLobby == false || pSession == nullptr )
         {
             _lastLobbyResult = MatchmakingServiceResult::fromReply( result._errorCode, MatchmakingResult::NotInLobby );
             SW_LOG_WARNING_ID( "Hub.LobbyNotFound", "[Hub] no lobby to join (error %#)", result._errorCode );
             return;
         }
-        requestJoinLobby( *pSession, result._reply._lobbies.front()._lobbyID, _lobbyMinigame.view() );
+        requestJoinLobby( *pSession, result._reply._listLobby.front()._lobbyID, _lobbyMinigame.view() );
     }
 
     void HubOnlineFlow::requestJoinLobby( OnlineSessionSubsystem& session, uint64 lobbyID, string_view minigame )
@@ -517,7 +517,7 @@ namespace sw
     void HubOnlineFlow::onOpenLobbies( const OnlineResult<MatchmakingLobbyListReply>& result )
     {
         // 받지 못하면 낡은 목록을 새것처럼 보이지 않게 비운다
-        _openLobbies = result.isOk() ? result._reply._lobbies : vector<LobbySnapshot>{};
+        _listOpenLobby = result.isOk() ? result._reply._listLobby : vector<LobbySnapshot>{};
         ++_lobbyRevision;
     }
 
@@ -538,9 +538,9 @@ namespace sw
         MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
         if ( pMatchmaking == nullptr || pMatchmaking->makeLobbyPoller().claim( _lobbyToken ) == false )
             return;
-        _lobbyScratchList.clear();
-        pMatchmaking->makeLobbyPoller().takeAll( _lobbyToken, _lobbyScratchList );
-        for ( const LobbySnapshot& lobby : _lobbyScratchList )
+        _listLobbyScratch.clear();
+        pMatchmaking->makeLobbyPoller().takeAll( _lobbyToken, _listLobbyScratch );
+        for ( const LobbySnapshot& lobby : _listLobbyScratch )
         {
             applyLobby( lobby );
         }
@@ -586,9 +586,9 @@ namespace sw
         MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
         if ( pMatchmaking == nullptr || pMatchmaking->makeMatchPoller().claim( _matchToken ) == false )
             return;
-        _assignmentScratchList.clear();
-        pMatchmaking->makeMatchPoller().takeAll( _matchToken, _assignmentScratchList );
-        for ( const MatchAssignment& assignment : _assignmentScratchList )
+        _listAssignmentScratch.clear();
+        pMatchmaking->makeMatchPoller().takeAll( _matchToken, _listAssignmentScratch );
+        for ( const MatchAssignment& assignment : _listAssignmentScratch )
         {
             // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 지금 줄의 티켓이고 방 설정 판이면 로비 경기다 — 서로의 것이나 지난 줄의 늦은 결과로 읽지 않는다
             const bool bLobbyMatch = assignment._ticketID == 0;
@@ -940,8 +940,8 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.OnlineTopFailed", "[Hub] online top scores failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
             return;
         }
-        _topKills = result._reply._entries;
-        SW_LOG_INFO_ID( "Hub.OnlineTopScores", "[Hub] online top scores: %# entries", static_cast<uint32>( _topKills.size() ) );
+        _listTopKills = result._reply._listEntry;
+        SW_LOG_INFO_ID( "Hub.OnlineTopScores", "[Hub] online top scores: %# entries", static_cast<uint32>( _listTopKills.size() ) );
     }
 
     void HubOnlineFlow::requestLiveEvents( OnlineSessionSubsystem& session )
@@ -986,7 +986,7 @@ namespace sw
         OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         if ( result.isOk() == false || pSession == nullptr )
             return;
-        for ( const SocialLink& link : result._reply._links )
+        for ( const SocialLink& link : result._reply._listLink )
         {
             if ( link._state != SocialLinkState::Incoming )
                 continue;
@@ -1025,11 +1025,11 @@ namespace sw
         if ( pTrade == nullptr )
             return;
         pTrade->setAccountID( session.get<AccountClient>().getIdentity()._accountID );
-        _tradeReplyScratchList.clear();
-        _tradeUpdateScratchList.clear();
-        (void)pTrade->pollReplies( _tradeReplyScratchList );
-        (void)pTrade->pollUpdates( _tradeUpdateScratchList );
-        for ( const TradeClientReply& reply : _tradeReplyScratchList )
+        _listTradeReplyScratch.clear();
+        _listTradeUpdateScratch.clear();
+        (void)pTrade->pollReplies( _listTradeReplyScratch );
+        (void)pTrade->pollUpdates( _listTradeUpdateScratch );
+        for ( const TradeClientReply& reply : _listTradeReplyScratch )
         {
             if ( reply._errorCode == OnlineError::kOk && reply._result == TradeResult::Ok )
                 continue;
@@ -1037,7 +1037,7 @@ namespace sw
             _lastTradeRefusal = TradeServiceResult::fromReply( reply._errorCode, reply._result );
             SW_LOG_INFO_ID( "Hub.TradeRefused", "[Hub] trade call refused (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result ) );
         }
-        for ( const TradeClientUpdate& update : _tradeUpdateScratchList )
+        for ( const TradeClientUpdate& update : _listTradeUpdateScratch )
         {
             SW_LOG_INFO_ID( "Hub.TradeChanged", "[Hub] trade %# is %#", update._snapshot._tradeID, EnumNameCache::getEnumName( update._snapshot._state ) );
             if ( update._snapshot._state == TradeState::Settled )
@@ -1054,7 +1054,7 @@ namespace sw
     {
         ++_mailListCount;
         if ( result.isOk() )
-            SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._mails.size() );
+            SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
         else if ( result._bConnectionLost == SW_FALSE ) // 새 우편마다 스스로 다시 읽는 목록이다. 로그아웃이 날아가던 읽기를 끊는 것은 정상이다
             SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
     }
@@ -1082,9 +1082,9 @@ namespace sw
         MailboxClient* const pMailbox = session.find<MailboxClient>();
         if ( pMailbox == nullptr || pMailbox->makeNewMailPoller().claim( _mailToken ) == false )
             return;
-        _newMailScratchList.clear();
-        pMailbox->makeNewMailPoller().takeAll( _mailToken, _newMailScratchList );
-        if ( _newMailScratchList.empty() == false )
+        _listNewMailScratch.clear();
+        pMailbox->makeNewMailPoller().takeAll( _mailToken, _listNewMailScratch );
+        if ( _listNewMailScratch.empty() == false )
             requestMailList( session );
     }
 
@@ -1095,7 +1095,7 @@ namespace sw
             return;
         MailboxParcelRequest request;
         request._recipientName = string( recipientName );
-        request._attachments.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
+        request._listAttachment.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
         request._bCashOnDelivery = bCashOnDelivery ? SW_TRUE : SW_FALSE;
         (void)session.get<MailboxClient>().call<MailboxSendParcelMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxParcelReply>, &HubOnlineFlow::onParcelSent, this ) );
     }

@@ -28,9 +28,9 @@ namespace sw
     VFXGPUMeshReadback::VFXGPUMeshReadback()
         : _probeBuffer{}
         , _readback{}
-        , _pollBytes{}
-        , _beforeList{}
-        , _afterList{}
+        , _listPollBytes{}
+        , _listBefore{}
+        , _listAfter{}
         , _emitterCount{ 0 }
         , _packedCounts{ 0 }
         , _bHasValue{ 0 }
@@ -39,14 +39,14 @@ namespace sw
 
     VFXGPUMeshReadback::~VFXGPUMeshReadback() = default;
 
-    void VFXGPUMeshReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const vector<VFXGPUSimulation::MeshProbeSource>& sources, const vector<GPUInstance>& instances,
+    void VFXGPUMeshReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const vector<VFXGPUSimulation::MeshProbeSource>& listSource, const vector<GPUInstance>& listInstance,
                                               RHIBufferHandle mainIndirectArgs, bool bGPUCullingActive )
     {
         using Internal = VFXGPUMeshReadbackInternal;
         // 컬링이 돌지 않은 프레임의 인자는 CPU 가 채운 배치 전체 수다 — 그린 수가 아니라 되읽지 않는다(진단 gv_gpuCulling=0).
         if ( bGPUCullingActive == false || mainIndirectArgs == nullptr )
             return;
-        if ( sources.empty() )
+        if ( listSource.empty() )
         {
             _readback.discardPending(); // 0 을 바로 냈으니 그 앞 요청의 사본은 받지 않는다
             publish( 0, 0, 0 );
@@ -55,44 +55,44 @@ namespace sw
         constexpr uint32 kWordCount = kMaxEmitters * kWordsPerEmitter;
         if ( _probeBuffer.isValid() == false )
         {
-            const array<uint32, kWordCount> zeros{};
-            if ( _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, kWordCount, kRHIStructuredReadUsage, true, false, zeros.data() ) == false )
+            const array<uint32, kWordCount> arrZero{};
+            if ( _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, kWordCount, kRHIStructuredReadUsage, true, false, arrZero.data() ) == false )
                 return; // 이유는 ensureCapacity 가 남겼다
         }
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kWordBytes, kWordCount ) == false )
             return;
 
         ReadbackMeta meta{};
-        _beforeList.clear();
-        _afterList.clear();
-        _beforeList.push_back( RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination } );
-        _beforeList.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::CopySource } );
-        _afterList.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::IndirectArgument } ); // 그리기가 읽던 상태로 되돌린다
-        for ( const VFXGPUSimulation::MeshProbeSource& source : sources )
+        _listBefore.clear();
+        _listAfter.clear();
+        _listBefore.push_back( RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination } );
+        _listBefore.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::CopySource } );
+        _listAfter.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::IndirectArgument } ); // 그리기가 읽던 상태로 되돌린다
+        for ( const VFXGPUSimulation::MeshProbeSource& source : listSource )
         {
-            const bool bKnownSlot = source._instanceSlot < instances.size();
+            const bool bKnownSlot = source._instanceSlot < listInstance.size();
             if ( meta._emitterCount >= kMaxEmitters || bKnownSlot == false )
                 continue;
-            meta._batches[meta._emitterCount] = instances[source._instanceSlot]._meshBatchIndex;
+            meta._arrBatch[meta._emitterCount] = listInstance[source._instanceSlot]._meshBatchIndex;
             ++meta._emitterCount;
-            _beforeList.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::CopySource } );
-            _afterList.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::IndirectArgument } ); // 프레임 그래프 표의 등록 접근(프레임 시작이자 끝 — `VFXGPUSimulation::registerFrameResources`)
+            _listBefore.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::CopySource } );
+            _listAfter.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::IndirectArgument } ); // 프레임 그래프 표의 등록 접근(프레임 시작이자 끝 — `VFXGPUSimulation::registerFrameResources`)
         }
         if ( meta._emitterCount == 0 )
             return;
-        cmd.transitionBuffers( _beforeList.data(), static_cast<uint32>( _beforeList.size() ) );
+        cmd.transitionBuffers( _listBefore.data(), static_cast<uint32>( _listBefore.size() ) );
         uint32 emitterIndex = 0;
-        for ( const VFXGPUSimulation::MeshProbeSource& source : sources )
+        for ( const VFXGPUSimulation::MeshProbeSource& source : listSource )
         {
-            if ( emitterIndex >= meta._emitterCount || source._instanceSlot >= instances.size() )
+            if ( emitterIndex >= meta._emitterCount || source._instanceSlot >= listInstance.size() )
                 continue;
             const uint64 wordOffset = static_cast<uint64>( emitterIndex ) * kWordsPerEmitter * Internal::kWordBytes;
-            const uint64 batchArgs  = static_cast<uint64>( meta._batches[emitterIndex] ) * sizeof( RHIDrawIndexedIndirectCommand );
+            const uint64 batchArgs  = static_cast<uint64>( meta._arrBatch[emitterIndex] ) * sizeof( RHIDrawIndexedIndirectCommand );
             cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset, source._argsBuffer, static_cast<uint64>( SW_VFX_ARGS_WORD_ALIVE ) * Internal::kWordBytes, Internal::kWordBytes );
             cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset + Internal::kWordBytes, mainIndirectArgs, batchArgs + Internal::kInstanceCountOffset, Internal::kWordBytes );
             ++emitterIndex;
         }
-        cmd.transitionBuffers( _afterList.data(), static_cast<uint32>( _afterList.size() ) );
+        cmd.transitionBuffers( _listAfter.data(), static_cast<uint32>( _listAfter.size() ) );
         if ( _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDestination, meta ) == false )
             return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 앞 값을 둔다(기다리지 않는다).
     }
@@ -101,30 +101,30 @@ namespace sw
     {
         using Internal                   = VFXGPUMeshReadbackInternal;
         uint64                    serial = 0;
-        const ReadbackMeta* const pMeta  = _readback.takeLatest( _pollBytes, serial );
+        const ReadbackMeta* const pMeta  = _readback.takeLatest( _listPollBytes, serial );
         if ( pMeta == nullptr )
             return;
         const ReadbackMeta& meta     = *pMeta;
         const uint32        needWord = meta._emitterCount * kWordsPerEmitter;
-        if ( _pollBytes.size() < static_cast<size_t>( needWord ) * Internal::kWordBytes )
+        if ( _listPollBytes.size() < static_cast<size_t>( needWord ) * Internal::kWordBytes )
             return;
-        array<uint32, size_t{ kMaxEmitters } * kWordsPerEmitter> words{}; // requestReadback 이 방출기 수를 kMaxEmitters 로 자른다
-        if ( needWord > words.size() )
+        array<uint32, size_t{ kMaxEmitters } * kWordsPerEmitter> arrWord{}; // requestReadback 이 방출기 수를 kMaxEmitters 로 자른다
+        if ( needWord > arrWord.size() )
             return;
-        Memory::copy( words.data(), _pollBytes.data(), static_cast<size_t>( needWord ) * Internal::kWordBytes );
+        Memory::copy( arrWord.data(), _listPollBytes.data(), static_cast<size_t>( needWord ) * Internal::kWordBytes );
         uint32 aliveCount = 0;
         uint32 drawnCount = 0;
         for ( uint32 emitterIndex = 0; emitterIndex < meta._emitterCount; ++emitterIndex )
         {
-            aliveCount += words[static_cast<size_t>( emitterIndex ) * kWordsPerEmitter];
+            aliveCount += arrWord[static_cast<size_t>( emitterIndex ) * kWordsPerEmitter];
             // 같은 배치를 앞 방출기가 이미 셌으면 넘긴다 — 배치의 수는 그 배치 전체다.
             bool bCounted = false;
             for ( uint32 earlier = 0; earlier < emitterIndex; ++earlier )
             {
-                bCounted = bCounted || meta._batches[earlier] == meta._batches[emitterIndex];
+                bCounted = bCounted || meta._arrBatch[earlier] == meta._arrBatch[emitterIndex];
             }
             if ( bCounted == false )
-                drawnCount += words[static_cast<size_t>( emitterIndex ) * kWordsPerEmitter + 1];
+                drawnCount += arrWord[static_cast<size_t>( emitterIndex ) * kWordsPerEmitter + 1];
         }
         publish( meta._emitterCount, aliveCount, drawnCount );
     }

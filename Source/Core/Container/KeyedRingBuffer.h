@@ -120,8 +120,8 @@ namespace sw
         static constexpr uint32 kEmpty = constant::invalid_index::kUint32;
 
         KeyedRingBuffer()
-            : _entries{}
-            , _keys{}
+            : _listEntry{}
+            , _listKey{}
             , _count{ 0 }
             , _newest{ 0 }
             , _bHasNewest{ SW_FALSE }
@@ -135,8 +135,8 @@ namespace sw
             }
             if constexpr ( kIsFixed )
             {
-                _entries.resize( TCapacity );
-                _keys.assign( TCapacity, kEmpty );
+                _listEntry.resize( TCapacity );
+                _listKey.assign( TCapacity, kEmpty );
             }
         }
 
@@ -145,8 +145,8 @@ namespace sw
         {
             static_assert( kIsFixed == false, "a fixed-capacity KeyedRingBuffer is sized by its type" );
             const size_t size = static_cast<size_t>( capacity > 0 ? capacity : 1 );
-            _entries.assign( size, T{} );
-            _keys.assign( size, kEmpty );
+            _listEntry.assign( size, T{} );
+            _listKey.assign( size, kEmpty );
             _count      = 0;
             _newest     = 0;
             _bHasNewest = SW_FALSE;
@@ -155,7 +155,7 @@ namespace sw
         /** @brief 넣은 키를 모두 잊습니다. 값(버퍼 용량)은 칸에 남아 다음 넣기가 다시 씁니다. */
         void reset()
         {
-            _keys.assign( _keys.size(), kEmpty );
+            _listKey.assign( _listKey.size(), kEmpty );
             _count      = 0;
             _newest     = 0;
             _bHasNewest = SW_FALSE;
@@ -168,14 +168,14 @@ namespace sw
         T& claim( Key key )
         {
             static_assert( kWraps == false, "a wrapping key can be stale - use insert" );
-            SW_ASSERT( _keys.empty() == false );
+            SW_ASSERT( _listKey.empty() == false );
             const size_t index = claimSlot( key );
             if ( _bHasNewest == false || key > _newest )
             {
                 _newest     = key;
                 _bHasNewest = SW_TRUE;
             }
-            return _entries[index];
+            return _listEntry[index];
         }
 
         /** @brief (감기는 키) 넣고 그 칸을 원소가 밝힌 방법으로 되돌려 돌려줍니다. 지금 가장 새 것보다 크기 이상 낡았으면 nullptr 입니다. */
@@ -200,10 +200,10 @@ namespace sw
             }
             const size_t index = claimSlot( key );
             if constexpr ( internal::KeyedRingElementUtil::getSlotReset<T>() == RingSlotReset::ReuseBuffer )
-                _entries[index].resetForReuse();
+                _listEntry[index].resetForReuse();
             else
-                _entries[index] = T{};
-            return &_entries[index];
+                _listEntry[index] = T{};
+            return &_listEntry[index];
         }
 
         /**
@@ -219,20 +219,20 @@ namespace sw
         /** @brief 그 키를 잊습니다. 없거나 덮였으면 그대로 둡니다. 가장 새 키는 줄지 않습니다. */
         void remove( Key key )
         {
-            if ( static_cast<uint32>( key ) == kEmpty || _keys.empty() )
+            if ( static_cast<uint32>( key ) == kEmpty || _listKey.empty() )
                 return;
             const size_t index = computeIndex( key );
-            if ( _keys[index] == static_cast<uint32>( key ) )
+            if ( _listKey[index] == static_cast<uint32>( key ) )
                 clearSlot( index );
         }
 
         /** @brief 그 키의 값을 반환합니다. 넣은 적이 없거나 한 바퀴 뒤의 키가 덮어썼으면 nullptr 입니다. */
         T* find( Key key )
         {
-            if ( static_cast<uint32>( key ) == kEmpty || _keys.empty() )
+            if ( static_cast<uint32>( key ) == kEmpty || _listKey.empty() )
                 return nullptr;
             const size_t index = computeIndex( key );
-            return _keys[index] == static_cast<uint32>( key ) ? &_entries[index] : nullptr;
+            return _listKey[index] == static_cast<uint32>( key ) ? &_listEntry[index] : nullptr;
         }
         const T* find( Key key ) const { return const_cast<KeyedRingBuffer*>( this )->find( key ); }
         bool     contains( Key key ) const { return find( key ) != nullptr; }
@@ -241,13 +241,13 @@ namespace sw
         Key computeOldest() const
         {
             static_assert( kWraps == false, "a wrapping key has no oldest below zero - use isStale" );
-            const Key span = _keys.empty() ? Key{ 0 } : static_cast<Key>( _keys.size() - 1 );
+            const Key span = _listKey.empty() ? Key{ 0 } : static_cast<Key>( _listKey.size() - 1 );
             return _newest >= span ? static_cast<Key>( _newest - span ) : Key{ 0 };
         }
         /** @brief 넣은 키 중 가장 새 것입니다. 지운 뒤에도 줄지 않으며 `reset` 만 0 으로 되돌립니다. */
         Key   getNewest() const { return _newest; }
         bool  hasNewest() const { return _bHasNewest; }
-        int32 getCapacity() const { return static_cast<int32>( _keys.size() ); }
+        int32 getCapacity() const { return static_cast<int32>( _listKey.size() ); }
         /** @brief 지금 들어 있는(덮이지도 지워지지도 않은) 키 수입니다. */
         int32 getCount() const { return _count; }
 
@@ -257,31 +257,31 @@ namespace sw
             if constexpr ( kIsFixed )
                 return static_cast<size_t>( static_cast<uint32>( key ) & ( TCapacity - 1 ) );
             else
-                return static_cast<size_t>( static_cast<uint32>( key ) % static_cast<uint32>( _keys.size() ) );
+                return static_cast<size_t>( static_cast<uint32>( key ) % static_cast<uint32>( _listKey.size() ) );
         }
 
         /** @brief @p key 를 그 칸에 적고 칸 번호를 돌려줍니다. 그 칸에 있던 다른 키는 잊습니다. */
         size_t claimSlot( Key key )
         {
             const size_t index    = computeIndex( key );
-            const bool   bWasLive = _keys[index] != kEmpty;
+            const bool   bWasLive = _listKey[index] != kEmpty;
             const bool   bIsLive  = static_cast<uint32>( key ) != kEmpty;
-            _keys[index]          = static_cast<uint32>( key );
+            _listKey[index]       = static_cast<uint32>( key );
             _count += ( bIsLive ? 1 : 0 ) - ( bWasLive ? 1 : 0 );
             return index;
         }
 
         void clearSlot( size_t index )
         {
-            if ( _keys[index] == kEmpty )
+            if ( _listKey[index] == kEmpty )
                 return;
-            _keys[index] = kEmpty;
+            _listKey[index] = kEmpty;
             --_count;
         }
 
     private:
-        vector<T>      _entries;
-        vector<uint32> _keys; ///< 칸마다 들어 있는 키(`kEmpty` 는 빈 칸)
+        vector<T>      _listEntry;
+        vector<uint32> _listKey; ///< 칸마다 들어 있는 키(`kEmpty` 는 빈 칸)
         int32          _count;
         Key            _newest;
         uint8          _bHasNewest : 1;

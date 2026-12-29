@@ -2,7 +2,7 @@
     "_name": "Game_EditorPlugin_GameplayTools",
     "_type": "EditorExtension",
     "_description": "GameFramework 기반의 에디터 확장 — 기믹 그래프 편집 창(노드 · 배선 · 검증 문제 · 대상 오브젝트 고르기) · 행동 트리 편집 창(*.bt.xml 노드 그래프) · 일정 디버그 창(설명 글은 GameFrameworkDev 의 ScheduleDebugText) · 일정 · 기술 · 어빌리티 카탈로그 편집 창 · 지역 그래프 편집 창(*.areas.xml 의 방 지도와 문) · 스킬 트리 편집 창(*.skilltrees.xml 의 선행 그래프) · 퀘스트 흐름 편집 창(*.quests.xml 의 단계 그래프) · 전리품 테이블 편집 창(*.loot.xml 의 몫과 나올 확률) · 스폰 표 편집 창(*.spawns.xml 의 예산 곡선과 시작 시각)",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "EditorModule"
         },
@@ -13,10 +13,10 @@
             "_name": "GameFrameworkDev"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

@@ -28,7 +28,7 @@ namespace sw::editor
 
     SceneViewPanel::SceneViewPanel()
         : _viewportClient{}
-        , _debugCategories{}
+        , _listDebugCategory{}
     {
     }
 
@@ -46,13 +46,13 @@ namespace sw::editor
                 }
                 case SceneViewRequestType::CameraSet:
                 {
-                    const float32* pPose = request._poses;
+                    const float32* pPose = request._arrPose;
                     _viewportClient.setCameraPose( float3{ pPose[0], pPose[1], pPose[2] }, float3{ pPose[3], pPose[4], 0.0f } );
                     break;
                 }
                 case SceneViewRequestType::CameraFocus:
                 {
-                    const float32* pFocus = request._poses;
+                    const float32* pFocus = request._arrPose;
                     _viewportClient.framePoint( float3{ pFocus[0], pFocus[1], pFocus[2] }, pFocus[3] );
                     break;
                 }
@@ -108,10 +108,10 @@ namespace sw::editor
         const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##DebugDrawCategories" );
         if ( popupScope.isOpen() == false )
             return;
-        SceneViewModel::gatherDebugCategories( _debugCategories );
-        if ( _debugCategories.empty() )
+        SceneViewModel::gatherDebugCategories( _listDebugCategory );
+        if ( _listDebugCategory.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoDebugDrawYet" ) );
-        for ( const SceneViewDebugCategoryRow& row : _debugCategories )
+        for ( const SceneViewDebugCategoryRow& row : _listDebugCategory )
         {
             bool bEnabled = row._bEnabled;
             if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, row._name.c_str(), &bEnabled } ) )

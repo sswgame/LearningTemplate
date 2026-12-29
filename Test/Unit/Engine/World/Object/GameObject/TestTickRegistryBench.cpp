@@ -34,11 +34,11 @@ namespace
         struct BenchScene
         {
             GameObjectManager                       _manager;
-            vector<TickModeMainChainTestComponent*> _links;
+            vector<TickModeMainChainTestComponent*> _listLink;
 
             explicit BenchScene( const SceneEngineSubsystems& services )
                 : _manager{ services }
-                , _links{}
+                , _listLink{}
             {
             }
 
@@ -46,7 +46,7 @@ namespace
             TickModeMainChainTestComponent* addLink()
             {
                 TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "BenchLink" ) )->addComponent<TickModeMainChainTestComponent>();
-                _links.push_back( pLink );
+                _listLink.push_back( pLink );
                 return pLink;
             }
 
@@ -83,11 +83,11 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._pTags = "bench", ._pDisa
 {
     using Internal                              = TickRegistryBenchInternal;
     const SceneEngineSubsystems services        = SceneEngineSubsystems::makeFromBoundEngine();
-    const uint32                objectCounts[] = { 1000, 8000 };
-    const uint32                followerEveryArray[] = { 0, 10, 2 }; // 0 이면 선행 조건 없음, N 이면 N 개마다 하나가 앞 오브젝트를 기다린다
-    for ( const uint32 objectCount : objectCounts )
+    const uint32                arrObjectCount[] = { 1000, 8000 };
+    const uint32                arrFollowerEvery[] = { 0, 10, 2 }; // 0 이면 선행 조건 없음, N 이면 N 개마다 하나가 앞 오브젝트를 기다린다
+    for ( const uint32 objectCount : arrObjectCount )
     {
-        for ( const uint32 followerEvery : followerEveryArray )
+        for ( const uint32 followerEvery : arrFollowerEvery )
         {
             Internal::BenchScene scene{ services };
             uint32               followerCount = 0;
@@ -97,7 +97,7 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._pTags = "bench", ._pDisa
                 const bool                      bFollower = followerEvery != 0 && index % followerEvery == 1;
                 if ( bFollower == false )
                     continue;
-                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._links[index - 1]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._listLink[index - 1]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
                 ++followerCount;
             }
             scene.beginPlay();
@@ -119,27 +119,27 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._pTags = "bench", ._pDis
     using Internal                       = TickRegistryBenchInternal;
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
 
-    const uint32 chainLengths[] = { 64, 512, 2048 };
-    for ( const uint32 chainLength : chainLengths )
+    const uint32 arrChainLength[] = { 64, 512, 2048 };
+    for ( const uint32 chainLength : arrChainLength )
     {
         Internal::BenchScene scene{ services };
         for ( uint32 index = 0; index < chainLength; ++index )
         {
             TickModeMainChainTestComponent* pLink = scene.addLink();
             if ( index > 0 )
-                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._links[index - 1]->getTickHandle(), TickPrerequisiteType::ReadsWrites ) );
+                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._listLink[index - 1]->getTickHandle(), TickPrerequisiteType::ReadsWrites ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        GameObject*   pHead    = &scene._links.front()->getOwner();
+        GameObject*   pHead    = &scene._listLink.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pHead]( uint32 )
         { registry.markObjectDirty( pHead ); } );
         SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, ReadsWrites chain of %# (%# stages): %# ns per refresh", chainLength,
                         static_cast<uint32>( registry.getStages().size() ), nanos );
     }
 
-    const uint32 followerCounts[] = { 1000, 8000 };
-    for ( const uint32 followerCount : followerCounts )
+    const uint32 arrFollowerCount[] = { 1000, 8000 };
+    for ( const uint32 followerCount : arrFollowerCount )
     {
         Internal::BenchScene scene{ services };
         for ( uint32 index = 0; index < Internal::kLeaderCount; ++index )
@@ -149,11 +149,11 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._pTags = "bench", ._pDis
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._links[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._listLink[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        GameObject*   pLeader  = &scene._links.front()->getOwner();
+        GameObject*   pLeader  = &scene._listLink.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pLeader]( uint32 )
         { registry.markObjectDirty( pLeader ); } );
         SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, %# followers on %# leaders: %# ns per refresh", followerCount, Internal::kLeaderCount, nanos );
@@ -167,9 +167,9 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._pTags = "bench", ._pDisable
 {
     using Internal                       = TickRegistryBenchInternal;
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    const uint32                followerCounts[] = { 1000, 8000 };
-    const uint32                editCounts[]     = { 1, 64, 1024 };
-    for ( const uint32 followerCount : followerCounts )
+    const uint32                arrFollowerCount[] = { 1000, 8000 };
+    const uint32                arrEditCount[]     = { 1, 64, 1024 };
+    for ( const uint32 followerCount : arrFollowerCount )
     {
         Internal::BenchScene scene{ services };
         for ( uint32 index = 0; index < Internal::kLeaderCount; ++index )
@@ -179,11 +179,11 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._pTags = "bench", ._pDisable
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._links[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._listLink[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        for ( const uint32 requestedCount : editCounts )
+        for ( const uint32 requestedCount : arrEditCount )
         {
             const uint32 editCount = requestedCount < followerCount ? requestedCount : followerCount; // 같은 팔로워를 두 번 표시하면 한 번만 든다
             // 라운드마다 다른 팔로워를 고른다(앞 라운드가 끼운 자리를 다시 쓰지 않게).
@@ -192,7 +192,7 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._pTags = "bench", ._pDisable
                 for ( uint32 edit = 0; edit < editCount; ++edit )
                 {
                     const uint32 follower = ( round * editCount + edit ) % followerCount;
-                    registry.markObjectDirty( &scene._links[Internal::kLeaderCount + follower]->getOwner() );
+                    registry.markObjectDirty( &scene._listLink[Internal::kLeaderCount + follower]->getOwner() );
                 }
             } );
             SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "leaf edits, %# of %# followers: %# ns per refresh", editCount, followerCount, nanos );

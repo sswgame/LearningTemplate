@@ -50,7 +50,7 @@ namespace sw
                                                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
 
         /// @brief 버퍼 상태마다의 쓰임입니다. `Common` 은 처음 상태다(앞 쓰임이 없어 TOP_OF_PIPE 는 첫 범위가 비고, 뒤에 오면 접근 없는 실행 의존이다).
-        static constexpr auto kBufferUses = EnumArray<RHIBufferState, Use>::makeKeyed( {
+        static constexpr auto kArrBufferUse = EnumArray<RHIBufferState, Use>::makeKeyed( {
             {          RHIBufferState::Common,                                                                                                                 { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 }},
             {  RHIBufferState::ShaderResource,                                                                                                         { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }},
             { RHIBufferState::UnorderedAccess,                                                                                                                                         kUnorderedAccess},
@@ -69,7 +69,7 @@ namespace sw
             Use           _use;
         };
         /// @brief 백엔드가 쓰는 레이아웃마다의 쓰임입니다. 레이아웃을 더하면 이 표에 한 줄을 적는다.
-        static constexpr ImageUseRow kImageUses[] = {
+        static constexpr ImageUseRow kArrImageUse[] = {
             {                       VK_IMAGE_LAYOUT_UNDEFINED,                         { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 }}, // 처음 · 내용을 버린 상태(뒤 쪽으로는 올 수 없다 — newLayout 은 UNDEFINED 가 될 수 없다)
             {                         VK_IMAGE_LAYOUT_GENERAL,                                                 kUnorderedAccess}, // RW 텍스처(스토리지 이미지 디스크립터가 GENERAL 을 적는다)
             {        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,                                                 kColorAttachment},
@@ -82,13 +82,13 @@ namespace sw
             {                 VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,                                                 kColorAttachment},
         };
 
-        /** @brief 텍스처 상태 하나가 컬러 · 깊이 텍스처에서 뜻하는 레이아웃입니다. 쓰임은 `kImageUses` 의 그 레이아웃 줄이다. */
+        /** @brief 텍스처 상태 하나가 컬러 · 깊이 텍스처에서 뜻하는 레이아웃입니다. 쓰임은 `kArrImageUse` 의 그 레이아웃 줄이다. */
         struct TextureStateLayout
         {
             VkImageLayout _color;
             VkImageLayout _depth; ///< 깊이는 RW 텍스처가 될 수 없다 — UnorderedAccess 칸은 UNDEFINED 이고 부르는 쪽이 건너뛴다
         };
-        static constexpr auto kTextureStateLayouts = EnumArray<RHITextureState, TextureStateLayout>::makeKeyed( {
+        static constexpr auto kArrTextureStateLayout = EnumArray<RHITextureState, TextureStateLayout>::makeKeyed( {
             { RHITextureState::ShaderResource,  { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL }},
             {   RHITextureState::RenderTarget, { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL }},
             {RHITextureState::UnorderedAccess,                                         { VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_UNDEFINED }},
@@ -97,7 +97,7 @@ namespace sw
         /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 nullptr 이다(부르는 쪽이 멈춘다). */
         [[nodiscard]] static const Use* findImageUse( uint32 layout )
         {
-            for ( const ImageUseRow& row : kImageUses )
+            for ( const ImageUseRow& row : kArrImageUse )
             {
                 if ( static_cast<uint32>( row._layout ) == layout )
                     return &row._use;
@@ -110,7 +110,7 @@ namespace sw
         {
             const Use* pUse = findImageUse( layout );
             if ( pUse == nullptr )
-                FatalFormat::reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kImageUses", layout );
+                FatalFormat::reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kArrImageUse", layout );
             return *pUse;
         }
 
@@ -129,8 +129,8 @@ namespace sw
             {
                 if ( state == RHIBufferState::Common )
                     continue; // TOP_OF_PIPE 가 뒤 쪽에 들면 모든 단계를 세운다
-                any._stages |= kBufferUses[state]._stages;
-                any._access |= kBufferUses[state]._access;
+                any._stages |= kArrBufferUse[state]._stages;
+                any._access |= kArrBufferUse[state]._access;
             }
             return any;
         }
@@ -234,9 +234,9 @@ namespace sw
 
         /**
          * @brief 그래픽스 큐 제출의 앞 배치로 끼우는 acquire 배치입니다(`VulkanRHIDevice::submitToGraphicsQueue`). 지역 변수로만 쓴다.
-         * @details 복사 타임라인이 @p value 에 이를 때까지 기다리고, 쌓인 acquire 버퍼(@p acquires, 복사 제출 차례)를 낸 뒤 acquire 타임라인에 같은 값을 신호한다.
-         *          두 세마포어가 모두 타임라인이라 값 수는 세마포어 수와 같다(VUID-VkSubmitInfo-pNext-03240 · 03241). `_submit` 은 이 객체의 멤버와 @p acquires 를 가리키므로
-         *          복사 · 이동을 막는다. @p acquires 는 제출이 끝날 때까지 그대로 둬야 한다.
+         * @details 복사 타임라인이 @p value 에 이를 때까지 기다리고, 쌓인 acquire 버퍼(@p listAcquire, 복사 제출 차례)를 낸 뒤 acquire 타임라인에 같은 값을 신호한다.
+         *          두 세마포어가 모두 타임라인이라 값 수는 세마포어 수와 같다(VUID-VkSubmitInfo-pNext-03240 · 03241). `_submit` 은 이 객체의 멤버와 @p listAcquire 를 가리키므로
+         *          복사 · 이동을 막는다. @p listAcquire 는 제출이 끝날 때까지 그대로 둬야 한다.
          */
         struct QueueAcquireSubmit
         {
@@ -246,7 +246,7 @@ namespace sw
             VkTimelineSemaphoreSubmitInfo _timeline{};
             VkSubmitInfo                  _submit{};
 
-            QueueAcquireSubmit( const vector<VkCommandBuffer>& acquires, VkSemaphore copyTimeline, VkSemaphore acquireTimeline, uint64 value )
+            QueueAcquireSubmit( const vector<VkCommandBuffer>& listAcquire, VkSemaphore copyTimeline, VkSemaphore acquireTimeline, uint64 value )
                 : _waitSemaphore{ copyTimeline }
                 , _signalSemaphore{ acquireTimeline }
                 , _value{ value }
@@ -261,8 +261,8 @@ namespace sw
                 _submit.waitSemaphoreCount          = 1;
                 _submit.pWaitSemaphores             = &_waitSemaphore;
                 _submit.pWaitDstStageMask           = &kQueueTransferWaitStage;
-                _submit.commandBufferCount          = static_cast<uint32>( acquires.size() );
-                _submit.pCommandBuffers             = acquires.data();
+                _submit.commandBufferCount          = static_cast<uint32>( listAcquire.size() );
+                _submit.pCommandBuffers             = listAcquire.data();
                 _submit.signalSemaphoreCount        = 1;
                 _submit.pSignalSemaphores           = &_signalSemaphore;
             }
@@ -308,29 +308,29 @@ namespace sw
             {
                 if ( _count == kBatchCapacity || overlapsPending( pResource, subresource ) )
                     flush();
-                _entries[_count]  = Entry{ pResource, subresource, transition._sourceStages, transition._destinationStages };
-                _barriers[_count] = barrier;
+                _arrEntry[_count]   = Entry{ pResource, subresource, transition._sourceStages, transition._destinationStages };
+                _arrBarrier[_count] = barrier;
                 ++_count;
             }
 
             /** @brief 모은 배리어를 단계 쌍마다 한 번씩 냅니다. */
             void flush()
             {
-                bool sentArray[kBatchCapacity]{};
+                bool arrSent[kBatchCapacity]{};
                 for ( uint32 first = 0; first < _count; ++first )
                 {
-                    if ( sentArray[first] )
+                    if ( arrSent[first] )
                         continue;
                     uint32 groupCount = 0;
                     for ( uint32 index = first; index < _count; ++index )
                     {
-                        const bool bSamePair = _entries[index]._sourceStages == _entries[first]._sourceStages && _entries[index]._destinationStages == _entries[first]._destinationStages;
-                        if ( sentArray[index] || bSamePair == false )
+                        const bool bSamePair = _arrEntry[index]._sourceStages == _arrEntry[first]._sourceStages && _arrEntry[index]._destinationStages == _arrEntry[first]._destinationStages;
+                        if ( arrSent[index] || bSamePair == false )
                             continue;
-                        _groups[groupCount++] = _barriers[index];
-                        sentArray[index]      = true;
+                        _arrGroup[groupCount++] = _arrBarrier[index];
+                        arrSent[index]          = true;
                     }
-                    _emit( _entries[first]._sourceStages, _entries[first]._destinationStages, _groups, groupCount );
+                    _emit( _arrEntry[first]._sourceStages, _arrEntry[first]._destinationStages, _arrGroup, groupCount );
                 }
                 _count = 0;
             }
@@ -348,7 +348,7 @@ namespace sw
             {
                 for ( uint32 index = 0; index < _count; ++index )
                 {
-                    const Entry& entry                = _entries[index];
+                    const Entry& entry                = _arrEntry[index];
                     const bool   bSubresourceOverlaps = entry._subresource == subresource || entry._subresource == kWholeResource || subresource == kWholeResource;
                     if ( entry._pResource == pResource && bSubresourceOverlaps )
                         return true;
@@ -358,9 +358,9 @@ namespace sw
 
         private:
             Emit     _emit;
-            Entry    _entries[kBatchCapacity]{};
-            TBarrier _barriers[kBatchCapacity]{};
-            TBarrier _groups[kBatchCapacity]{}; ///< `flush` 가 한 쌍을 이어 붙이는 자리(호출에 넘길 연속 배열)
+            Entry    _arrEntry[kBatchCapacity]{};
+            TBarrier _arrBarrier[kBatchCapacity]{};
+            TBarrier _arrGroup[kBatchCapacity]{}; ///< `flush` 가 한 쌍을 이어 붙이는 자리(호출에 넘길 연속 배열)
             uint32   _count{ 0 };
         };
 

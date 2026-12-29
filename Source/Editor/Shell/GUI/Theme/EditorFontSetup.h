@@ -53,7 +53,7 @@ namespace sw::editor
 
     private:
         /** @brief 후보 이름 가운데 에디터 글꼴 폴더 · OS 글꼴 폴더에 처음 있는 파일의 절대 경로입니다. 없으면 빈 글입니다. */
-        static DiskPath findFontFile( FontSubsystem& fonts, vector_reference<const string_view> fileNames );
+        static DiskPath findFontFile( FontSubsystem& fonts, vector_reference<const string_view> listFileName );
         /** @brief 글꼴 파일의 (어센더 - 디센더) / em 입니다 — ImGui FreeType 로더가 크기를 맞추는 높이다. 읽지 못하면 오류를 남기고 false 다. */
         [[nodiscard]] static bool readEmRatio( FontSubsystem& fonts, const DiskPath& path, float32& outRatio );
 

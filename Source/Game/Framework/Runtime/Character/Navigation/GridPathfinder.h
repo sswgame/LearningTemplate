@@ -49,26 +49,26 @@ namespace sw
     public:
         GridPathfinder();
 
-        /** @brief 경로를 찾아 @p outCells 에 시작부터 끝까지의 셀을 채웁니다(다듬었으면 꺾이는 셀만). */
-        GridPathResult buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outCells );
+        /** @brief 경로를 찾아 @p outListCell 에 시작부터 끝까지의 셀을 채웁니다(다듬었으면 꺾이는 셀만). */
+        GridPathResult buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outListCell );
         /** @brief 셀 경로를 셀 가운데의 월드 위치로 바꿉니다. */
-        static void makeWorldPath( const NavGrid& grid, const vector<int2>& cells, vector<float3>& outPoints );
+        static void makeWorldPath( const NavGrid& grid, const vector<int2>& listCell, vector<float3>& outListPoint );
         /** @brief 셀 경로의 길이(월드 단위)입니다. */
-        static float32 computePathLength( const NavGrid& grid, const vector<int2>& cells );
+        static float32 computePathLength( const NavGrid& grid, const vector<int2>& listCell );
 
     private:
         /** @brief 열린 목록 항목입니다. f(`_cost`)가 작은 것이 위에 옵니다(최소 힙). */
         using OpenEntry = GridOpenEntry<float32>;
 
         void    prepare( const NavGrid& grid );
-        void    smoothPath( const NavGrid& grid, vector<int2>& inoutCells ) const;
+        void    smoothPath( const NavGrid& grid, vector<int2>& inoutListCell ) const;
         float32 computeHeuristic( const int2& from, const int2& to ) const;
 
     private:
-        vector<float32>   _costSoFarList;
-        vector<int32>     _parents;
-        vector<uint32>    _generations; ///< 이번 물음에서 본 셀이면 `_generation`, 닫혔으면 `_generation + 1`
-        vector<OpenEntry> _openList;
+        vector<float32>   _listCostSoFar;
+        vector<int32>     _listParent;
+        vector<uint32>    _listGeneration; ///< 이번 물음에서 본 셀이면 `_generation`, 닫혔으면 `_generation + 1`
+        vector<OpenEntry> _listOpen;
         uint32            _generation;
         const NavGrid*    _pCachedGrid; ///< 가장 작은 셀 값을 셌던 격자. 새 격자도 같은 번호에서 시작하므로 리비전만으로는 다른 격자를 구별하지 못한다
         uint32            _gridRevision;
@@ -82,7 +82,7 @@ namespace sw
     {
         float3         _from{};                           ///< 시작(월드) — 요청한 때의 자리
         float3         _target{};                         ///< 목표(월드)
-        vector<float3> _points{};                         ///< 결과 — 행위자가 따라갈 경로(`NavAgent::followPath`)
+        vector<float3> _listPoint{};                      ///< 결과 — 행위자가 따라갈 경로(`NavAgent::followPath`)
         GridPathResult _result{ GridPathResult::NoPath }; ///< 결과 — `Found` · `Partial` 이면 따라간다
     };
 
@@ -102,13 +102,13 @@ namespace sw
         explicit GridPathSolver( const NavGrid& grid );
 
         /** @brief 구간마다 탐색기를 마련합니다(게임 스레드, 넘기기 직전). 탐색기는 다음 묶음에 다시 쓴다(배열을 새로 잡지 않는다). */
-        void prepareBatch( vector<GridPathJob>& inoutJobs, uint32 chunkCount );
+        void prepareBatch( vector<GridPathJob>& inoutListJob, uint32 chunkCount );
         /** @brief 경로 하나를 그 구간의 탐색기로 구합니다(워커). 격자는 읽기만 한다 — 격자를 바꾸는 쪽은 수확(`complete`) 뒤에만 바꾼다. */
         void solve( GridPathJob& inoutJob, uint32 chunkIndex );
 
     private:
         const NavGrid*         _pGrid;
-        vector<GridPathfinder> _pathfinders;      ///< 구간 하나에 하나(`prepareBatch` 가 구간 수만큼 늘린다)
-        GridPathfinder*        _pChunkPathfinder; ///< `_pathfinders` 의 첫 칸 — 워커는 컨테이너를 만지지 않고 이 포인터로 자기 구간 칸만 쓴다(`prepareBatch` 가 잡는다)
+        vector<GridPathfinder> _listPathfinder;   ///< 구간 하나에 하나(`prepareBatch` 가 구간 수만큼 늘린다)
+        GridPathfinder*        _pChunkPathfinder; ///< `_listPathfinder` 의 첫 칸 — 워커는 컨테이너를 만지지 않고 이 포인터로 자기 구간 칸만 쓴다(`prepareBatch` 가 잡는다)
     };
 } // namespace sw

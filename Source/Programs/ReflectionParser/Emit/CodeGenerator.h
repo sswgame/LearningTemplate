@@ -47,7 +47,7 @@ namespace sw
          * @brief 열거형의 센티널(`Invalid` · `Count`)을 검사하고, 비트 연산자 트레이트를 켤 `ENUM(Flags)` 를 `<기반 타입>\t<정규 이름>` 줄로 더합니다(클래스 안 열거형은 뺀다).
          * @return 없는 센티널이나 기반 정수 타입을 모르는 ENUM(Flags) 가 있으면 false 입니다.
          */
-        [[nodiscard]] bool collectFlagEnums( vector<string>& outFlagEnums ) const;
+        [[nodiscard]] bool collectFlagEnums( vector<string>& outListFlagEnum ) const;
 
         /** @brief `collectFlagEnums` 의 줄 하나를 전방 선언과 `sw::IsBitFlagEnum` 특수화로 냅니다(`FlagOps.gen.h` 우산). */
         static void emitFlagTrait( CodeEmit& emit, string_view flagEnum );
@@ -84,9 +84,9 @@ namespace sw
         bool hasStateValueProperty() const;
         /** @brief 타입 서술자(`TypeDesc`)와 등록자를 출력합니다. */
         void emitTypeAutoRegister( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
-        /** @brief 프로퍼티 서술자 표(`kProperties`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */
+        /** @brief 프로퍼티 서술자 표(`kArrProperty`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */
         void emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
-        /** @brief 칸 하나의 곁 표(메타데이터 · 컨테이너 · 드문 칸)를 출력하고 `kProperties` 의 줄 글을 돌려줍니다. 일반 칸과 개발 구성 칸이 같은 줄을 쓴다. */
+        /** @brief 칸 하나의 곁 표(메타데이터 · 컨테이너 · 드문 칸)를 출력하고 `kArrProperty` 의 줄 글을 돌려줍니다. 일반 칸과 개발 구성 칸이 같은 줄을 쓴다. */
         string emitPropertyRow( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 프로퍼티 메타데이터 표(`kMeta<색인>`)를 출력하고 그 주소 식을 돌려줍니다. 적은 것이 없으면 표 없이 `nullptr` 입니다. 필드 이름 꼴 범위는 @p typeInfo 의 필드를 읽는 함수가 됩니다. */
         string emitPropertyMetadata( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
@@ -95,12 +95,12 @@ namespace sw
         /** @brief 드문 칸 표(`kBinding<색인>` — 옛 이름 · 접근자 · 알림 · 검증 · 비트필드)를 출력하고 그 주소 식을 돌려줍니다. 하나도 없으면 `nullptr` 입니다. */
         string emitPropertyBinding( CodeEmit& emit, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 타입 하나의 에디터 메타데이터 줄(`EditorMetadataRow`)들을 모읍니다. 적은 것이 없으면 비어 있습니다. */
-        void collectTypeEditorRows( const ParsedTypeInfo& typeInfo, vector<string>& outRows ) const;
+        void collectTypeEditorRows( const ParsedTypeInfo& typeInfo, vector<string>& outListRow ) const;
         /** @brief 이벤트(멀티캐스트 델리게이트 PROPERTY) 목록을 출력합니다. */
         void emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 목록을 출력합니다. */
         void emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
-        /** @brief `FUNCTION( DevOnly )` 메서드 표(`kDevMethods`)를 `#if !defined( SW_SHIPPING )` 안에 출력합니다. */
+        /** @brief `FUNCTION( DevOnly )` 메서드 표(`kArrDevMethod`)를 `#if !defined( SW_SHIPPING )` 안에 출력합니다. */
         void emitDevMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 호출용 invoker 람다를 출력합니다. */
         void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method, const string& callArgs ) const;

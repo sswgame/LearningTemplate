@@ -3,7 +3,7 @@
 # 언리얼 Build.cs 가 선언한 모듈 폴더만 include 경로에 싣는 것과 같은 자리다(기억).
 #
 # [guard] 의 값은 `Source/` 기준 경로 접두어 목록이다. 없는 경로를 적으면 린트가 멈춘다.
-# 키트 · 확장 · 게임 · 개발 기능은 종류의 가드에 더해 매니페스트(`*.module.json` 의 `_dependencies` 전이 폐쇄) 밖 모듈의 헤더를 막는 모듈별 가드(`module/<이름>`)를 받는다 — 표에 적지 않는다.
+# 키트 · 확장 · 게임 · 개발 기능은 종류의 가드에 더해 매니페스트(`*.module.json` 의 `_listDependency` 전이 폐쇄) 밖 모듈의 헤더를 막는 모듈별 가드(`module/<이름>`)를 받는다 — 표에 적지 않는다.
 
 # [target] 가드 이름 → 그 가드를 받는 `Source/` 폴더(가장 긴 접두어가 이긴다). 모듈(키트 · 에디터 확장 · 게임 · 개발 기능)은 매니페스트가 정하므로 적지 않는다.
 # 어느 줄에도 없는 파일은 진다. `none` 은 막는 것이 없는 폴더다. 새 타깃 폴더는 여기에 적는다.
@@ -23,7 +23,7 @@ reflectionparser = ["Programs/ReflectionParser"]
 none = ["Programs/OnlineLoadBot"]
 
 # [notBuilt] 구성 가드 → 그 구성이 타깃째 짓지 않는 `Source/` 폴더(호스트 · 에디터 CMakeLists 가 뺀다). 그 파일은 그 가드를 받지 않는다.
-# 클라이언트 구성은 배포 프리셋뿐이라 테스트와 `Dev/` 도 `clientbuild` 를 받지 않는다. `_targets` 에 그 대상이 없는 모듈도 받지 않는다.
+# 클라이언트 구성은 배포 프리셋뿐이라 테스트와 `Dev/` 도 `clientbuild` 를 받지 않는다. `_listTarget` 에 그 대상이 없는 모듈도 받지 않는다.
 [notBuilt]
 serverbuild = ["Host/App", "Editor"]
 clientbuild = ["Host/Server", "Editor"]

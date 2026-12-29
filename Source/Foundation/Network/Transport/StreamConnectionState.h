@@ -86,11 +86,11 @@ namespace sw
             int32        _readOffset{ 0 };
         };
 
-        deque<Chunk> _chunks;
+        deque<Chunk> _listChunk;
         PROPERTY( Transient )
-        vector<SecretBuffer> _freeBuffers;  ///< 다 보낸 덩어리의 버퍼(최대 4 개, 지운 채) — 줄이 도는 동안 할당이 끓지 않게. 빈 줄이 이어지면 놓는다(`releaseIdleBuffers`)
-        MonotonicNanoseconds _lastProgress; ///< 빈 줄에 처음 쌓은 때 · 마지막으로 바이트가 나간 때(`isStalled` 의 기준)
-        Duration             _stallTimeout; ///< 0 = 멈춤을 재지 않는다
+        vector<SecretBuffer> _listFreeBuffer; ///< 다 보낸 덩어리의 버퍼(최대 4 개, 지운 채) — 줄이 도는 동안 할당이 끓지 않게. 빈 줄이 이어지면 놓는다(`releaseIdleBuffers`)
+        MonotonicNanoseconds _lastProgress;   ///< 빈 줄에 처음 쌓은 때 · 마지막으로 바이트가 나간 때(`isStalled` 의 기준)
+        Duration             _stallTimeout;   ///< 0 = 멈춤을 재지 않는다
         int32                _queuedBytes;
         int32                _highWatermarkBytes;
         int32                _lowWatermarkBytes;

@@ -96,14 +96,14 @@ namespace sw
                     return false;
                 for ( uint32 index = 0; index < inoutChain._faceCount; ++index )
                 {
-                    if ( inoutChain._faces[index] == face )
+                    if ( inoutChain._arrFace[index] == face )
                         return false;
                 }
                 if ( inoutChain._faceCount >= capacity )
                     return true;
-                inoutChain._faces[inoutChain._faceCount]           = face;
-                inoutChain._fauxBoldArray[inoutChain._faceCount]   = bFauxBold;
-                inoutChain._fauxItalicArray[inoutChain._faceCount] = bFauxItalic;
+                inoutChain._arrFace[inoutChain._faceCount]       = face;
+                inoutChain._arrFauxBold[inoutChain._faceCount]   = bFauxBold;
+                inoutChain._arrFauxItalic[inoutChain._faceCount] = bFauxItalic;
                 ++inoutChain._faceCount;
                 return false;
             }
@@ -119,10 +119,10 @@ namespace sw
         : _rasterizer{ rasterizer != nullptr ? std::move( rasterizer ) : IFontRasterizer::createDefault() }
         , _glyphCache{}
         , _catalog{}
-        , _openedFamilyFaceMap{}
-        , _openedFileMap{}
-        , _chainMap{}
-        , _memoryFileMap{}
+        , _mapOpenedFamilyFace{}
+        , _mapOpenedFile{}
+        , _mapChain{}
+        , _mapMemoryFile{}
         , _warnedOnce{}
         , _systemFontLocator{}
         , _pLocalization{ pLocalization }
@@ -167,8 +167,8 @@ namespace sw
     span<const utf8* const> FontSubsystem::getSubsystemDependencies() const
     {
         // 카탈로그에 얹을 덮어쓰기 층은 팩 설정이 건다 — 먼저 읽으면 게임이 더한 패밀리가 빠진다.
-        static constexpr const utf8* kDependencies[] = { EngineDefaultAssetsSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SubsystemInitResult FontSubsystem::initializeSubsystem()
@@ -181,13 +181,13 @@ namespace sw
     void FontSubsystem::shutdown()
     {
         _glyphCache.reset();
-        for ( [[maybe_unused]] const auto& [key, face] : _openedFileMap )
+        for ( [[maybe_unused]] const auto& [key, face] : _mapOpenedFile )
         {
             _rasterizer->unloadFace( face );
         }
-        _openedFamilyFaceMap.clear();
-        _openedFileMap.clear();
-        _chainMap.clear();
+        _mapOpenedFamilyFace.clear();
+        _mapOpenedFile.clear();
+        _mapChain.clear();
         _warnedOnce.clear();
         _catalog      = FontCatalogDef{};
         _bInitialized = SW_FALSE;
@@ -195,7 +195,7 @@ namespace sw
 
     void FontSubsystem::registerMemoryFontFile( string_view path, vector<uint8> bytes )
     {
-        _memoryFileMap[StringUtil::toLower( path )] = std::move( bytes );
+        _mapMemoryFile[StringUtil::toLower( path )] = std::move( bytes );
     }
 
     string FontSubsystem::getCurrentLanguage() const
@@ -211,8 +211,8 @@ namespace sw
         const string      culture  = getCurrentLanguage();
         const string_view family   = desc._family.empty() ? string_view{ _catalog._defaultFamily } : string_view{ desc._family };
         const string      chainKey = FontSubsystemInternal::makeChainKey( culture, FontSubsystemInternal::makeFamilyFaceKey( family, desc._weight, desc._slant ) );
-        const auto        iter     = _chainMap.find( chainKey );
-        if ( iter != _chainMap.end() )
+        const auto        iter     = _mapChain.find( chainKey );
+        if ( iter != _mapChain.end() )
         {
             chain = iter->second;
             return chain;
@@ -230,20 +230,20 @@ namespace sw
             if ( Internal::appendFace( chain, face, bFauxBold, bFauxItalic, capacity ) )
                 ++droppedCount;
         };
-        const vector<string> cultureFamilies = _pLocalization != nullptr ? _pLocalization->getFontFallback() : vector<string>{};
+        const vector<string> listCultureFamily = _pLocalization != nullptr ? _pLocalization->getFontFallback() : vector<string>{};
         // 1) 고른 패밀리. 기본 패밀리를 문화권 목록이 적었으면 2) 가 그 자리에 넣는다 — 한자가 없는 기본 패밀리를 앞에 두면 일본어의 가나와 한자가 다른 글꼴로 갈린다.
         const bool bDefaultFamily   = StringUtil::equals( family, _catalog._defaultFamily, TextCase::IgnoreCase );
-        const bool bCulturePlacesIt = bDefaultFamily && ContainerUtil::containsIf( cultureFamilies, [&family]( const string& cultureFamily )
+        const bool bCulturePlacesIt = bDefaultFamily && ContainerUtil::containsIf( listCultureFamily, [&family]( const string& cultureFamily )
         { return StringUtil::equals( cultureFamily, family, TextCase::IgnoreCase ); } );
         if ( bCulturePlacesIt == false )
             appendFamily( family, Internal::kFallbackFaceCapacity );
-        // 2) 지금 문화권의 대체 패밀리들(문화권 테이블 `_fonts`).
-        for ( const string& cultureFamily : cultureFamilies )
+        // 2) 지금 문화권의 대체 패밀리들(문화권 테이블 `_listFont`).
+        for ( const string& cultureFamily : listCultureFamily )
         {
             appendFamily( cultureFamily, Internal::kFallbackFaceCapacity );
         }
-        // 3) 모든 문화권의 마지막 대체 패밀리 — 영어 UI 에서 한글 IME 를 넣어도 상자로 그리지 않는다(카탈로그 `_globalFallbackFamilies`).
-        for ( const string& globalFallbackFamily : _catalog._globalFallbackFamilies )
+        // 3) 모든 문화권의 마지막 대체 패밀리 — 영어 UI 에서 한글 IME 를 넣어도 상자로 그리지 않는다(카탈로그 `_listGlobalFallbackFamily`).
+        for ( const string& globalFallbackFamily : _catalog._listGlobalFallbackFamily )
         {
             appendFamily( globalFallbackFamily, Internal::kFallbackFaceCapacity );
         }
@@ -253,11 +253,11 @@ namespace sw
         if ( droppedCount > 0 && tryClaimWarning( Internal::makeChainKey( culture, "fallback-overflow" ) ) )
         {
             SW_LOG_WARNING_ID( "Text.FontFallbackOverflow",
-                               "[Text] 문화권 '%#' 의 글꼴 대체 사슬이 %# 칸을 넘어 뒤쪽 가족 %# 개를 버렸다 - 문화권 표의 _fonts 나 카탈로그의 _globalFallbackFamilies 를 줄인다", culture.c_str(),
+                               "[Text] 문화권 '%#' 의 글꼴 대체 사슬이 %# 칸을 넘어 뒤쪽 가족 %# 개를 버렸다 - 문화권 표의 _listFont 나 카탈로그의 _listGlobalFallbackFamily 를 줄인다", culture.c_str(),
                                FontFallbackChain::kMaxFaceCount, droppedCount );
         }
         chain._language = culture; // 표의 키와 같은 문화권 — 적중한 조회도 이 값을 그대로 받는다
-        _chainMap.emplace( chainKey, chain );
+        _mapChain.emplace( chainKey, chain );
         return chain;
     }
 
@@ -268,11 +268,11 @@ namespace sw
             return kInvalidFontFaceID;
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
-            const optional<uint32> glyphIndex = _rasterizer->findGlyphIndex( chain._faces[index], codepoint );
+            const optional<uint32> glyphIndex = _rasterizer->findGlyphIndex( chain._arrFace[index], codepoint );
             if ( glyphIndex.has_value() )
             {
                 outGlyphIndex = *glyphIndex;
-                return chain._faces[index];
+                return chain._arrFace[index];
             }
         }
         const bool bDrawnCodepoint = TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false;
@@ -281,12 +281,12 @@ namespace sw
             SW_LOG_WARNING_ID( "Text.GlyphMissing", "[Text] No font in the fallback chain has a glyph for codepoint %# - it draws as a box (install a system font that covers it)",
                                codepoint );
         }
-        return chain._faces[0];
+        return chain._arrFace[0];
     }
 
     void FontSubsystem::invalidateFallbackChains()
     {
-        _chainMap.clear();
+        _mapChain.clear();
     }
 
     FontFaceID FontSubsystem::openFamilyFace( string_view family, FontWeight weight, FontSlant slant, uint8& outFauxBold, uint8& outFauxItalic )
@@ -294,8 +294,8 @@ namespace sw
         outFauxBold                = SW_FALSE;
         outFauxItalic              = SW_FALSE;
         const string familyFaceKey = FontSubsystemInternal::makeFamilyFaceKey( family, weight, slant );
-        const auto   iter          = _openedFamilyFaceMap.find( familyFaceKey );
-        if ( iter != _openedFamilyFaceMap.end() )
+        const auto   iter          = _mapOpenedFamilyFace.find( familyFaceKey );
+        if ( iter != _mapOpenedFamilyFace.end() )
         {
             outFauxBold   = iter->second._bFauxBold;
             outFauxItalic = iter->second._bFauxItalic;
@@ -312,7 +312,7 @@ namespace sw
             const FontFaceDef* pBest           = nullptr;
             bool               bBestSlantMatch = false;
             uint32             bestDistance    = constant::invalid_index::kUint32;
-            for ( const FontFaceDef& face : pFamily->_faces )
+            for ( const FontFaceDef& face : pFamily->_listFace )
             {
                 const bool   bSlantMatch = face._slant == slant;
                 const uint32 distance    = FontSubsystemInternal::computeWeightDistance( weight, face._weight );
@@ -369,7 +369,7 @@ namespace sw
                 }
             }
         }
-        _openedFamilyFaceMap.emplace( familyFaceKey, opened );
+        _mapOpenedFamilyFace.emplace( familyFaceKey, opened );
         outFauxBold   = opened._bFauxBold;
         outFauxItalic = opened._bFauxItalic;
         return opened._face;
@@ -380,16 +380,16 @@ namespace sw
         const string& path      = assetID.str();
         const string  lowerPath = StringUtil::toLower( path.c_str() );
         const string  fileKey   = FontSubsystemInternal::makeFileKey( lowerPath, faceIndex );
-        const auto    iter      = _openedFileMap.find( fileKey );
-        if ( iter != _openedFileMap.end() )
+        const auto    iter      = _mapOpenedFile.find( fileKey );
+        if ( iter != _mapOpenedFile.end() )
             return iter->second;
 
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         FontFaceBytes         source;
         source._faceIndex     = faceIndex;
-        const auto memoryIter = _memoryFileMap.find( lowerPath );
+        const auto memoryIter = _mapMemoryFile.find( lowerPath );
         bool       bRead      = false;
-        if ( memoryIter != _memoryFileMap.end() )
+        if ( memoryIter != _mapMemoryFile.end() )
         {
             source._bytes = memoryIter->second;
             bRead         = true;
@@ -411,7 +411,7 @@ namespace sw
             face = _rasterizer->loadFace( std::move( source ), path );
         else
             SW_LOG_ERROR_ID( "FontSubsystem.FontFileCouldNot", "[Text] Font file could not be read: %#", path.c_str() );
-        _openedFileMap.emplace( fileKey, face );
+        _mapOpenedFile.emplace( fileKey, face );
         return face;
     }
 

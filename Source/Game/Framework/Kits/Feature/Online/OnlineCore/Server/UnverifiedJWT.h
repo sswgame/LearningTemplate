@@ -57,18 +57,18 @@ namespace sw
     struct JWTClaimRule
     {
         /**
-         * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p audiences 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
-         * @details @p clockSkew 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p audiences 는 `verify` 가 끝날 때까지 살아 있어야 한다.
+         * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p listAudience 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
+         * @details @p clockSkew 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
          */
-        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& audiences, UnixMilliseconds now, Duration clockSkew )
+        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, Duration clockSkew )
         {
-            return JWTClaimRule{ issuer, &audiences, now, clockSkew, SW_TRUE };
+            return JWTClaimRule{ issuer, &listAudience, now, clockSkew, SW_TRUE };
         }
         /** @brief 서명만 확인합니다. 신뢰가 서명 키 자체에서 오고 시각 · 발급자 클레임이 없는 JWS(애플 x5c 서명 거래, 테스트의 가짜 상대가 받는 단언)에만 쓴다. */
         static JWTClaimRule makeSignatureOnly() { return JWTClaimRule{ string_view{}, nullptr, UnixMilliseconds{}, Duration::zero(), SW_FALSE }; }
 
         string_view           _issuer;
-        const vector<string>* _pAudiences;
+        const vector<string>* _pListAudience;
         UnixMilliseconds      _now;
         Duration              _clockSkew;
         uint8                 _bCheckClaims;
@@ -128,7 +128,7 @@ namespace sw
         NetSignatureAlgorithm getAlgorithm() const { return _algorithm; }
         const string&         getKeyID() const { return _keyID; }
         /** @brief 머리의 `x5c`(표준 base64 DER 인증서 배열 — 리프가 먼저)를 풀어 둔 것입니다. 머리에 없으면 비어 있습니다. 사슬을 믿을지는 부르는 쪽이 정한다(`INetSecurityProvider::verifyCertificateChain`). */
-        const vector<vector<uint8>>& getCertificateChain() const { return _certificateDers; }
+        const vector<vector<uint8>>& getCertificateChain() const { return _listCertificateDer; }
         /**
          * @brief @p publicKey 로 서명을 확인하고 @p rule 의 클레임을 확인합니다. 둘 다 맞으면 본문을 넘긴 `JWTVerified` 이고, 아니면 비어 있습니다.
          * @details 키 알고리즘이 헤더와 달라도 비어 있습니다. 본문을 넘기므로 rvalue 에서만 부른다(`std::move( token ).verify( … )`).
@@ -137,7 +137,7 @@ namespace sw
 
     private:
         unique_ptr<JSONDocument> _payload;
-        vector<vector<uint8>>    _certificateDers;
+        vector<vector<uint8>>    _listCertificateDer;
         vector<uint8>            _signatureBytes;
         string                   _signingInput;
         string                   _keyID;
@@ -166,10 +166,10 @@ namespace sw
         [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, UnixMilliseconds now );
         const NetPublicKey* findKey( string_view keyID ) const;
         UnixMilliseconds    getFetchedAt() const { return _fetchedAt; }
-        bool                hasKeys() const { return _entries.empty() == false; }
+        bool                hasKeys() const { return _listEntry.empty() == false; }
 
     private:
-        vector<Entry>    _entries;
+        vector<Entry>    _listEntry;
         UnixMilliseconds _fetchedAt;
     };
 } // namespace sw

@@ -23,18 +23,18 @@ namespace sw::editor
             return;
         }
         const uint32                  generation = beginRequest( pAssetPaths );
-        vector<EditorAssetIndexEntry> entries;
-        EditorAssetClassifier::collectEntries( *pAssetPaths, *pIndex, entries );
-        publish( _pState, generation, std::move( entries ) );
+        vector<EditorAssetIndexEntry> listEntry;
+        EditorAssetClassifier::collectEntries( *pAssetPaths, *pIndex, listEntry );
+        publish( _pState, generation, std::move( listEntry ) );
     }
 
     optional<vector<EditorAssetIndexEntry>> EditorAssetIndexJob::collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken )
     {
-        vector<EditorAssetIndexEntry> entries;
-        EditorAssetClassifier::collectEntries( *pAssetPaths, entries, stopToken );
+        vector<EditorAssetIndexEntry> listEntry;
+        EditorAssetClassifier::collectEntries( *pAssetPaths, listEntry, stopToken );
         if ( stopToken.isStopRequested() )
             return nullopt;
-        return entries;
+        return listEntry;
     }
 
     void EditorAssetTypeCountJob::request()
@@ -64,10 +64,10 @@ namespace sw::editor
 
     optional<vector<EditorFolderListingEntry>> EditorFolderListingInput::collect( const EditorFolderListingInput& input, const StopToken& stopToken )
     {
-        vector<EditorFolderListingEntry> entries;
-        EditorFolderListing::collectFolderListing( *input._pAssetPaths, input._folder, entries, input._depth, stopToken );
+        vector<EditorFolderListingEntry> listEntry;
+        EditorFolderListing::collectFolderListing( *input._pAssetPaths, input._folder, listEntry, input._depth, stopToken );
         if ( stopToken.isStopRequested() )
             return nullopt;
-        return entries;
+        return listEntry;
     }
 } // namespace sw::editor

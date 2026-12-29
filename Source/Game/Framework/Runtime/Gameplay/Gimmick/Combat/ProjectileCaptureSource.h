@@ -32,7 +32,7 @@ namespace sw
         /** @brief 놓는 탄의 유도 회전 속도(rad/s)입니다. */
         void setTurnRate( float32 turnRate ) { _turnRate = turnRate; }
 
-        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outTakenList ) override;
+        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken ) override;
         [[nodiscard]] bool drive( GameObjectManager& manager, uint64 key, const float3& position ) override;
         void               release( GameObjectManager& manager, uint64 key, const float3& position, const float3& velocity ) override;
 
@@ -43,8 +43,8 @@ namespace sw
         TagContainer            _excludedTags{};
         ProjectileSimulation    _held{};
         ProjectileSimulation    _released{};
-        vector<ProjectileState> _takeScratchList{};
-        vector<ComponentHandle> _handleScratchList{};
+        vector<ProjectileState> _listTakeScratch{};
+        vector<ComponentHandle> _listHandleScratch{};
         ProjectileTargetID      _owner{};
         int32                   _team{ 0 };
         float32                 _turnRate{ 0.0f };

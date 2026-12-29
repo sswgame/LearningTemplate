@@ -24,12 +24,12 @@ namespace sw
         {
             static void addState( AutomationScenarioSnapshot& snapshot, string_view name, string_view state )
             {
-                snapshot._entries.push_back( AutomationScenarioSnapshotEntry{ string( name ), string( state ), nullopt } );
+                snapshot._listEntry.push_back( AutomationScenarioSnapshotEntry{ string( name ), string( state ), nullopt } );
             }
 
             static void addCount( AutomationScenarioSnapshot& snapshot, string_view name, uint64 count )
             {
-                snapshot._entries.push_back( AutomationScenarioSnapshotEntry{ string( name ), string{}, count } );
+                snapshot._listEntry.push_back( AutomationScenarioSnapshotEntry{ string( name ), string{}, count } );
             }
         };
     } // namespace
@@ -40,9 +40,9 @@ namespace sw
         AutomationScenarioSnapshot snapshot;
 
         // 게임 인스턴스 수명 서비스 — 경계가 비운 뒤다. 남은 이름이 있으면 그 서비스의 비우기가 빠뜨린 것이다.
-        vector<Subsystem*> subsystems;
-        engine::EngineScopeUtil::collectInitializedSubsystems( subsystems );
-        for ( const Subsystem* const pSubsystem : subsystems )
+        vector<Subsystem*> listSubsystem;
+        engine::EngineScopeUtil::collectInitializedSubsystems( listSubsystem );
+        for ( const Subsystem* const pSubsystem : listSubsystem )
         {
             const utf8* const pState = pSubsystem->findGameInstanceStateName();
             if ( pState != nullptr )
@@ -72,13 +72,13 @@ namespace sw
 
     const AutomationScenarioSnapshotEntry* AutomationScenarioSnapshot::findEntry( string_view name ) const
     {
-        return VectorUtil::findBy<&AutomationScenarioSnapshotEntry::_name>( _entries, name );
+        return VectorUtil::findBy<&AutomationScenarioSnapshotEntry::_name>( _listEntry, name );
     }
 
     vector<string> AutomationScenarioSnapshot::describeLeaks( const AutomationScenarioSnapshot& baseline, const AutomationScenarioSnapshot& current )
     {
-        vector<string> leaks;
-        for ( const AutomationScenarioSnapshotEntry& entry : current._entries )
+        vector<string> listLeak;
+        for ( const AutomationScenarioSnapshotEntry& entry : current._listEntry )
         {
             const AutomationScenarioSnapshotEntry* const pBefore = baseline.findEntry( entry._name );
             StringBuilder<constant::buffer::kMax256>     line;
@@ -95,8 +95,8 @@ namespace sw
                     continue;
                 line.appendFormat( "%#: %#", entry._name, entry._state );
             }
-            leaks.emplace_back( line.view() );
+            listLeak.emplace_back( line.view() );
         }
-        return leaks;
+        return listLeak;
     }
 } // namespace sw

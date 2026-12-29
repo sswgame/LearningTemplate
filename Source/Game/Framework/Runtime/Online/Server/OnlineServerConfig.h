@@ -2,8 +2,8 @@
  * @file OnlineServerConfig.h
  * @brief 전용 서버가 띄우는 온라인 서비스(로그인, 채팅, 디렉터리, 매칭 …)의 운영 설정입니다. 서버 설정 파일 옆의 `<이름>.online.json` 에서 읽습니다.
  * @details - 서버 설정이 `Config/Server/Hub.json` 이면 온라인 설정은 같은 폴더의 `Hub.online.json` 입니다. 파일이 없으면 온라인 서비스를 띄우지 않습니다.
- *            서비스 포트는 서버 설정의 `_servicePort`, 저장소와 캐시 항목은 서버 설정의 `_storeMap` · `_cacheMap` 를 이름으로 가리킵니다.
- *          - 키트 표(`_kitMap`)는 키트 이름 → 키트 설정 객체입니다. 띄울 키트는 모두 적어야 합니다(비우면 기동 실패). 칸의 뜻과 범위는 키트의 설정 구조체(`<키트>KitConfig`)의 `PROPERTY` 가 정본입니다.
+ *            서비스 포트는 서버 설정의 `_servicePort`, 저장소와 캐시 항목은 서버 설정의 `_mapStore` · `_mapCache` 를 이름으로 가리킵니다.
+ *          - 키트 표(`_mapKit`)는 키트 이름 → 키트 설정 객체입니다. 띄울 키트는 모두 적어야 합니다(비우면 기동 실패). 칸의 뜻과 범위는 키트의 설정 구조체(`<키트>KitConfig`)의 `PROPERTY` 가 정본입니다.
  *            언리얼 ini 의 서브시스템 섹션, Nakama 설정 파일의 런타임 항목에 해당합니다.
  *          - 다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적습니다(`readFile`, 합치기는 서버 설정과 같은 `PlatformConfigOverride::applyBaseFile` 한 곳, 경로는 이 파일의 폴더 기준). 키트 표가 객체라 키트 설정도 키 단위로 합쳐진다.
  *            바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 파일이 빈 값으로 명시해 끈다. 배포 구성은 그 칸이 남아 있으면 기동을 멈춘다(DevOnline 단위가 없다).
@@ -111,14 +111,14 @@ namespace sw
         OnlineServerTopology _topology{ OnlineServerTopology::SingleServer };
         /**
          * @brief 띄울 키트입니다. 키는 키트 이름(`account`, `chat` …), 값은 키트 설정 객체(`OnlineServerKitEntry::_settings` 로 넘어간다)입니다. 키트의 시작 순서로 붙습니다.
-         * @details 객체인 까닭은 `_base` 위에 덮을 때 키트 설정이 키 단위로 합쳐지게 하려는 것이다(배열은 덮어쓰기가 통째로 바꾼다). 옛 배열 꼴(`_kits`)은 모르는 키로 거절된다.
+         * @details 객체인 까닭은 `_base` 위에 덮을 때 키트 설정이 키 단위로 합쳐지게 하려는 것이다(배열은 덮어쓰기가 통째로 바꾼다). 옛 배열 꼴(`_listKit`)은 모르는 키로 거절된다.
          */
         PROPERTY()
-        map<string, string> _kitMap{};
-        /** @brief 서버 설정 `_storeMap` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 저장소도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
+        map<string, string> _mapKit{};
+        /** @brief 서버 설정 `_mapStore` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 저장소도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
         PROPERTY()
         string _storeName{};
-        /** @brief 서버 설정 `_cacheMap` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 캐시도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
+        /** @brief 서버 설정 `_mapCache` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 캐시도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
         PROPERTY()
         string _cacheName{};
         /** @brief 이 서버의 디렉터리 등록 종류(`game`, `lobby`)입니다. */
@@ -201,7 +201,7 @@ namespace sw
          * @details 적으면 이 주소에서 온 연결만 받고 PROXY protocol v2 머리로 실제 클라이언트 주소를 얻는다 — 주소 단위 제한(연결 · 시도)이 프록시 하나로 뭉치지 않는다. 다른 출처는 닫는다(감사 O-17).
          */
         PROPERTY( Required )
-        vector<string> _trustedProxies{};
+        vector<string> _listTrustedProxy{};
         /** @brief 서버를 고른 뒤 그 좌석을 서버 사이에 잡아 두는 시간(초)입니다. 이 안에 게임 서버가 부하로 확정하지 않으면 풀린다(Agones 할당과 같은 자리, 감사 O-18). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _seatReservation{};

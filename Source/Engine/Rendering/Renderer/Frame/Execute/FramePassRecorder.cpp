@@ -2,7 +2,7 @@
  * @file FramePassRecorder.cpp
  * @brief 프레임 패스 실행기입니다 — 프레임 시작의 자원 등록 · 컬링 일감, 실행 원형이 함께 쓰는 상태와 도움 함수(깊이 사본 · GPU 컬링(+ 정렬 · 2 단계 가림) · 변형 풀), 프레임 끝의 되읽기.
  *        패스 종류마다의 기록(실행 원형)은 `<원형>PassExecutor.cpp` 가 몸통과 등록 줄을 든다(PassExecutorRegistration.h).
- * @details 순서는 여기에 없다. 파이프라인 XML 의 `_framePasses` 가 자원(`_resources`)의 읽기 · 쓰기로 선언하고 프레임 그래프가 정한다
+ * @details 순서는 여기에 없다. 파이프라인 XML 의 `_listFramePass` 가 자원(`_listResource`)의 읽기 · 쓰기로 선언하고 프레임 그래프가 정한다
  *          (애니메이션 · 모프 · 스킨이 컬링보다 앞인 것(컬링이 이번 프레임 바운드로 판정한다)은 `InstanceBuffer` · `DeformVertices` 의 쓰기 · 읽기다).
  *          프레임 시작에 등록한 버퍼(`beginFrame`)의 앞뒤 전이는 그래프가 내고, 패스는 안의 UAV 배리어 · 왕복 전이만 선언한 접근 핸들로 낸다.
  *          상수 버퍼는 `RHIConstantBuffer` 이고 프레임 데이터(`FrameRenderState::_deform` · 뷰)에 있다.
@@ -126,8 +126,8 @@ namespace sw
         // meshlet 컬링이 도는 백엔드(`GPUScene::rebuildMeshletJobs` 의 조건)만 만든다. 없으면 그 배치들은 배치 단위 인자로 그린다.
         const bool bDrawsByCount    = bCullsOnGPU && _pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE && _pDevice->getCapabilities()._bDrawIndirectCount != SW_FALSE;
         bool       bMeshletCbFailed = bDrawsByCount && _meshletLateCullCb.isValid() == false && _meshletLateCullCb.create( _pDevice, sizeof( GPUMeshletCullParams ) ) == false;
-        _meshletCullCbs.resize( GPUMeshletCulling::kViewCount );
-        for ( RHIConstantBuffer& constants : _meshletCullCbs )
+        _listMeshletCullCb.resize( GPUMeshletCulling::kViewCount );
+        for ( RHIConstantBuffer& constants : _listMeshletCullCb )
         {
             if ( bDrawsByCount && constants.isValid() == false )
                 bMeshletCbFailed = constants.create( _pDevice, sizeof( GPUMeshletCullParams ) ) == false || bMeshletCbFailed;
@@ -150,7 +150,7 @@ namespace sw
         _instancePlaceholder.release( _pDevice );
         _occlusion.release( _pDevice );
         _lateCullCb.release( _pDevice );
-        for ( RHIConstantBuffer& constants : _meshletCullCbs )
+        for ( RHIConstantBuffer& constants : _listMeshletCullCb )
         {
             constants.release( _pDevice );
         }
@@ -179,7 +179,7 @@ namespace sw
         // HZB · 가림 타일 표시는 짓는 쪽(HZBBuild 패스 · 프리패스 뒤 · 반사 앞)이 다시 켠다. 패스가 없는 파이프라인에서 지난 프레임의 표시가 남아 컬링이 낡은 피라미드를 읽지 않게 비운다.
         _bLatePhasePending = 0;
         _bLatePhaseRan     = 0;
-        for ( unique_ptr<FrameViewTarget>& pView : _state._views )
+        for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             pView->_bOcclusionTilesThisFrame = SW_FALSE;
             pView->_bHZBValid                = SW_FALSE;
@@ -187,9 +187,9 @@ namespace sw
         // 컬링 일감은 프레임 시작에 모은다 — 등록(아래 `registerCullResources`)과 디스패치(GPUCull 패스)가 같은 목록을 본다. 준비되지 않은 추가 뷰를 쉬게 하므로 HZB 등록보다 앞이다.
         collectCullJobs( _state._gpuScene.getInstanceOrderCount() );
         // 이번 프레임에 짓는 뷰의 피라미드 · 가림 타일 — 그래프가 짓기 앞(UAV) · 컬링 앞(SRV) 전이를 낸다. 칸 번호는 `recordFrameHZBs` 와 같다.
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._views.size() ); ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
         {
-            const FrameViewTarget& view = *_state._views[viewIndex];
+            const FrameViewTarget& view = *_state._listView[viewIndex];
             if ( view._bRenderThisFrame == SW_TRUE && shouldBuildFrameHZB( view ) )
                 HZBOcclusion::registerFrameResources( table, viewIndex, view );
         }
@@ -268,20 +268,20 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
         // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수(자동화 감시 값 `VFX.GPUMesh*`)
-        _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _scratchMeshProbeSources );
-        _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _scratchMeshProbeSources, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
+        _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _listScratchMeshProbeSource );
+        _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
                                                  isGPUCullingActive() );
         // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
         // 빠진 수를 세는 프레임이면 돈 시점마다의 수도 되읽는다(렌더 디버거 · HUD).
-        vector<PassVisibilityReadback::CullViewSlot> views;
+        vector<PassVisibilityReadback::CullViewSlot> listView;
         if ( _state._passVisibility.isCountingCullReasons() )
         {
-            for ( const CullJob& job : _cullJobs )
+            for ( const CullJob& job : _listCullJob )
             {
-                views.push_back( PassVisibilityReadback::CullViewSlot{ job._cullViewIndex, job._type, job._typeIndex } );
+                listView.push_back( PassVisibilityReadback::CullViewSlot{ job._cullViewIndex, job._type, job._typeIndex } );
             }
         }
-        _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber(), std::move( views ) );
+        _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber(), std::move( listView ) );
     }
 
     bool FramePassRecorder::usesGPUGeneratedCommands() const
@@ -373,43 +373,43 @@ namespace sw
         // 풀은 배치가 가진 메시에서 만든다. 스냅샷 배치가 소유권을 가지고 있으므로 이 프레임 동안 살아 있다.
         // 스킨드 메시는 스킨 구간(뒤)으로, 모프를 켠 메시는 모프 구간(앞)으로 간다.
         SW_PROFILE_SCOPE( "RT.Deform.preparePool" );
-        _state._deform._scratchMorphMeshes.clear();
-        _state._deform._scratchSkinMeshes.clear();
-        _state._deform._scratchSkinSlots.clear();
-        _state._deform._scratchSkinLODs.clear();
-        _state._deform._scratchSkinOptionalList.clear();
-        _state._deform._scratchVertexAnimationMeshes.clear();
-        _state._deform._scratchSeenMeshSet.clear();
-        const vector<GPUMeshBatch>& batches = _state._gpuScene.getAllBatches();
-        for ( const GPUMeshBatch& batch : batches )
+        _state._deform._listScratchMorphMesh.clear();
+        _state._deform._listScratchSkinMesh.clear();
+        _state._deform._listScratchSkinSlot.clear();
+        _state._deform._listScratchSkinLOD.clear();
+        _state._deform._listScratchSkinOptional.clear();
+        _state._deform._listScratchVertexAnimationMesh.clear();
+        _state._deform._uniqueScratchSeenMesh.clear();
+        const vector<GPUMeshBatch>& listBatch = _state._gpuScene.getAllBatches();
+        for ( const GPUMeshBatch& batch : listBatch )
         {
             Mesh* pMesh = batch._mesh.get();
             if ( pMesh == nullptr )
                 continue;
             // 같은 메시가 여러 배치에 나올 수 있다(불투명, 투명, 뷰). 메시의 분류(VAT · 스킨 · 모프 · 없음)는 하나뿐이므로
             // 처음 본 배치에서만 분류한다. 목록 순서는 처음 나온 순서 그대로라 풀 배치가 예전과 같다.
-            if ( _state._deform._scratchSeenMeshSet.insert( pMesh ).second == false )
+            if ( _state._deform._uniqueScratchSeenMesh.insert( pMesh ).second == false )
                 continue;
             // 정점 애니메이션(VAT) 메시는 컴퓨트 없이 정점 셰이더가 테이블을 읽는다. 테이블 풀로 간다.
             if ( pMesh->findVertexAnimation() != nullptr )
             {
-                _state._deform._scratchVertexAnimationMeshes.push_back( pMesh );
+                _state._deform._listScratchVertexAnimationMesh.push_back( pMesh );
                 continue;
             }
             // 스킨 메시는 칸마다 결과다 — 아래에서 팔레트(칸)로 모은다. 모프를 켠 메시만 메시마다 결과(모프 구간)다.
             if ( pMesh->hasSkin() == false && pMesh->isGPUMorphEnabled() )
-                _state._deform._scratchMorphMeshes.push_back( pMesh );
+                _state._deform._listScratchMorphMesh.push_back( pMesh );
         }
         collectSkinInstances();
         // 중복 제거의 규모다. 배치 수 대비 고유 메시 수를 보면 이 루프가 무엇에 비례하는지 안다.
-        SW_PROFILE_COUNT( "RT.Deform.batches", batches.size() );
-        SW_PROFILE_COUNT( "RT.Deform.uniqueMeshes", _state._deform._scratchSeenMeshSet.size() );
+        SW_PROFILE_COUNT( "RT.Deform.batches", listBatch.size() );
+        SW_PROFILE_COUNT( "RT.Deform.uniqueMeshes", _state._deform._uniqueScratchSeenMesh.size() );
 
         // 아래 세 구간이 preparePool 안의 무거운 단계다 — 목록이 바뀐 프레임의 풀 재구성(GPU 업로드 포함), 매 프레임의 팔레트 업로드, VAT 테이블 풀.
         {
             SW_PROFILE_SCOPE( "RT.Deform.rebuildMorphPool" );
-            _state._deform._meshMorphPool.update( phase, _state._deform._scratchMorphMeshes, _state._deform._scratchSkinMeshes, _state._deform._scratchSkinSlots,
-                                                  _state._deform._scratchSkinLODs, _state._deform._scratchSkinOptionalList,
+            _state._deform._meshMorphPool.update( phase, _state._deform._listScratchMorphMesh, _state._deform._listScratchSkinMesh, _state._deform._listScratchSkinSlot,
+                                                  _state._deform._listScratchSkinLOD, _state._deform._listScratchSkinOptional,
                                                   engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
             // 변형 프로그램(에디터 모디파이어 미리보기)은 레스트와 따로 바뀐다 - 번호가 바뀐 프레임에만 올린다
             _state._deform._meshMorphPool.updateDeformPrograms( phase );
@@ -426,7 +426,7 @@ namespace sw
         _state._gpuScene.assignMorphBases( _state._deform._meshMorphPool );
         {
             SW_PROFILE_SCOPE( "RT.Deform.rebuildVertexAnimationPool" );
-            _state._deform._vertexAnimationPool.rebuild( phase, _state._deform._scratchVertexAnimationMeshes );
+            _state._deform._vertexAnimationPool.rebuild( phase, _state._deform._listScratchVertexAnimationMesh );
         }
         _state._gpuScene.assignVertexAnimationBases( _state._deform._vertexAnimationPool );
         if ( morphDiag == MeshMorphDiagMode::SkipDispatch )
@@ -443,18 +443,18 @@ namespace sw
         FrameMeshDeformState& deform = _state._deform;
         if ( deform._meshMorphPool.isDispatchable() == false )
             return;
-        for ( const Mesh* pMesh : deform._scratchMorphMeshes )
+        for ( const Mesh* pMesh : deform._listScratchMorphMesh )
         {
             const uint32 base = ( pMesh != nullptr ) ? deform._meshMorphPool.getBaseOf( pMesh ) : kInvalidPoolBase;
             if ( base == kInvalidPoolBase )
                 continue;
-            deform._scratchRestResults.clear();
+            deform._listScratchRestResult.clear();
             for ( const MeshVertex& vertex : pMesh->getCPUView().getVertices() )
             {
-                deform._scratchRestResults.push_back( GPUDeformResult::fromVertex( vertex ) );
+                deform._listScratchRestResult.push_back( GPUDeformResult::fromVertex( vertex ) );
             }
             // 디스패치를 거르는 프레임마다 다시 쓴다. 못 쓴 프레임은 지난 결과로 그린다.
-            (void)deform._meshMorphPool.getMorphBuffer().upload( phase, deform._scratchRestResults.data(), static_cast<uint32>( deform._scratchRestResults.size() * sizeof( GPUDeformResult ) ),
+            (void)deform._meshMorphPool.getMorphBuffer().upload( phase, deform._listScratchRestResult.data(), static_cast<uint32>( deform._listScratchRestResult.size() * sizeof( GPUDeformResult ) ),
                                                                  base * static_cast<uint32>( sizeof( GPUDeformResult ) ) );
         }
         deform._bDeformDispatchSkipped = SW_TRUE;
@@ -463,7 +463,7 @@ namespace sw
     void FramePassRecorder::collectSkinInstances()
     {
         FrameMeshDeformState& deform = _state._deform;
-        deform._scratchDrawnSkinSlots.clear();
+        deform._listScratchDrawnSkinSlot.clear();
         // 팔레트가 없으면 그릴 스킨 결과도 없다 — 인스턴스 전체(수십만)를 훑지 않는다.
         if ( _state._gpuScene.getSkinPalettes().empty() )
         {
@@ -475,23 +475,23 @@ namespace sw
             const uint32 skinSlot = instance._skinSlot;
             if ( skinSlot == constant::invalid_index::kUint32 )
                 continue;
-            if ( skinSlot >= deform._scratchDrawnSkinSlots.size() )
-                deform._scratchDrawnSkinSlots.resize( static_cast<size_t>( skinSlot ) + 1u, SW_FALSE );
-            deform._scratchDrawnSkinSlots[skinSlot] = SW_TRUE;
+            if ( skinSlot >= deform._listScratchDrawnSkinSlot.size() )
+                deform._listScratchDrawnSkinSlot.resize( static_cast<size_t>( skinSlot ) + 1u, SW_FALSE );
+            deform._listScratchDrawnSkinSlot[skinSlot] = SW_TRUE;
         }
         for ( const GPUSkinPalette& palette : _state._gpuScene.getSkinPalettes() )
         {
             const uint32 skinSlot = palette._skinSlot._slot;
-            const bool   bDrawn   = skinSlot < deform._scratchDrawnSkinSlots.size() && deform._scratchDrawnSkinSlots[skinSlot] == SW_TRUE;
+            const bool   bDrawn   = skinSlot < deform._listScratchDrawnSkinSlot.size() && deform._listScratchDrawnSkinSlot[skinSlot] == SW_TRUE;
             const bool   bSkin    = palette._mesh != nullptr && palette._mesh->hasSkin() && palette._mesh->findVertexAnimation() == nullptr;
             if ( bDrawn == false || bSkin == false )
                 continue;
-            deform._scratchSkinMeshes.push_back( palette._mesh.get() );
-            deform._scratchSkinSlots.push_back( palette._skinSlot );
-            deform._scratchSkinLODs.push_back( palette._lodIndex );
-            deform._scratchSkinOptionalList.push_back( palette._bOptional );
+            deform._listScratchSkinMesh.push_back( palette._mesh.get() );
+            deform._listScratchSkinSlot.push_back( palette._skinSlot );
+            deform._listScratchSkinLOD.push_back( palette._lodIndex );
+            deform._listScratchSkinOptional.push_back( palette._bOptional );
         }
-        SW_PROFILE_COUNT( "RT.Deform.skinSlots", deform._scratchSkinSlots.size() );
+        SW_PROFILE_COUNT( "RT.Deform.skinSlots", deform._listScratchSkinSlot.size() );
     }
 
     void FramePassRecorder::computeLODFadeStep()
@@ -513,7 +513,7 @@ namespace sw
 
     void FramePassRecorder::collectCullJobs( uint32 instanceCount )
     {
-        _cullJobs.clear();
+        _listCullJob.clear();
         _bCullJobsCoverAllViews = 0;
         _bOccludedOrdersReady   = 0;
         _meshletArgsReadyMask   = 0;
@@ -535,11 +535,11 @@ namespace sw
         bool bAllViewsCulled = true;
         // 캐스케이드가 각자 슬롯을 돌고 점광 · 스폿이 모두 자기 슬롯을 가지면 합친 칸(주 시점 그림자 슬롯)은 아무 패스도 읽지 않는다 — 돌리지 않는다.
         const bool bMainShadowSlotUnused =
-            _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._localTiles.size() );
+            _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
         // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._views.size() ); ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
         {
-            unique_ptr<FrameViewTarget>& pView = _state._views[viewIndex];
+            unique_ptr<FrameViewTarget>& pView = _state._listView[viewIndex];
             // 그림자 패스도 이 뷰의 그림자 볼륨으로 따로 거른다 — 주 시점의 그림자 슬롯을 쓰면 이 뷰만 보는 곳의 가리는 물체가 빠진다.
             if ( pView->_bRenderThisFrame == SW_FALSE )
                 continue;
@@ -561,14 +561,14 @@ namespace sw
         // 주 시점 캐스케이드마다 자기 절두체(그 캐스케이드의 그림자 행렬)로 거른다. 정렬은 그림자에 필요 없어 상수 버퍼가 없다(dispatchInstanceSort 가 건너뛴다).
         for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
         {
-            RenderView& cascadeInput = _state._cascadeCullInputs[cascadeIndex];
-            cascadeInput.setViewProjection( _state.getMainView()._shadow._cascadeTiles[cascadeIndex]._viewProj );
+            RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
+            cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
             bAllViewsCulled = enqueueCullView( CullJob{ _state._cascadeCullSlotBase + cascadeIndex, &cascadeInput, nullptr, RenderCullViewType::SunCascade, cascadeIndex } ) && bAllViewsCulled;
         }
         // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
         {
-            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._localShadowCullInputs[tileIndex], nullptr, RenderCullViewType::LocalShadow, tileIndex };
+            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._listLocalShadowCullInput[tileIndex], nullptr, RenderCullViewType::LocalShadow, tileIndex };
             bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
@@ -602,7 +602,7 @@ namespace sw
     {
         // 등록 접근은 프레임 시작이자 끝의 상태다 — 인자는 간접 그리기, 가시 목록은 정점 셰이더 읽기(그래프 끝에 표가 되돌린다), 전환 상태 · 차례 표시는 컬링만 읽고 쓴다(UAV).
         // 버퍼는 모든 슬롯이 나눠 쓰는 하나라 칸 0 하나로 등록한다(`GPUCullLayout`). 돌릴 슬롯이 있을 때만 등록한다(`collectCullJobs`).
-        if ( _cullJobs.empty() )
+        if ( _listCullJob.empty() )
             return;
         const GPUScene& scene = _state._gpuScene;
         table.registerBuffer( ViewGraphResource::getCullArgs()._name, 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
@@ -616,7 +616,7 @@ namespace sw
     void FramePassRecorder::dispatchCullAndSort( const RenderGraphPassContext& graphContext, uint32 instanceCount )
     {
         // 일감과 전이: `beginFrame` 이 모으고(`collectCullJobs`) 등록했다 — 슬롯 버퍼의 UAV 전이(앞)와 그리는 쪽 상태(인자 간접 인자 · 가시 목록 셰이더 읽기)는 그래프가 낸다.
-        if ( _cullJobs.empty() )
+        if ( _listCullJob.empty() )
             return;
         // 선언 · 등록이 없으면 그래프가 전이를 내지 않았다 — 돌리지 않는다(오류는 문맥이 남겼다). 파이프라인 XML 의 `GPUCull` 이 컬링 버퍼 이름을 출력으로 적어야 한다.
         const bool bDeclared = graphContext.getBuffer( ViewGraphResource::getCullArgs(), 0 ) != nullptr &&
@@ -631,9 +631,9 @@ namespace sw
         uint32 groupFirst = 0;
         uint32 groupCount = 0;
         bool   bAllRan    = true; // 한 묶음이라도 못 돌면 그리기가 갱신되지 않은 목록을 읽지 않게 이번 프레임 GPU 컬링을 끈다
-        for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( _cullJobs.size() ); ++jobIndex )
+        for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( _listCullJob.size() ); ++jobIndex )
         {
-            const CullJob& job = _cullJobs[jobIndex];
+            const CullJob& job = _listCullJob[jobIndex];
             if ( job._pView != nullptr && HZBOcclusion::usesOcclusion( *job._pView ) )
             {
                 bAllRan = dispatchCullGroup( graphContext, jobIndex, 1u, instanceCount ) && bAllRan;
@@ -680,9 +680,9 @@ namespace sw
     {
         // 깊이 히스토리 패스가 이번 프레임에 옮기는 뷰만(`canCopyDepthHistory` — 짓기 · 복사가 같은 판정을 본다). 처음 접근: 지난 장면 깊이는 뷰 그래프가 남긴 깊이 쓰기,
         // 히스토리는 읽는 쪽 상태(RW 텍스처) — 그래프 끝에 그 상태로 되돌린다(`RenderGraph::importResources`).
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._views.size() ); ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
         {
-            const FrameViewTarget& view = *_state._views[viewIndex];
+            const FrameViewTarget& view = *_state._listView[viewIndex];
             if ( canCopyDepthHistory( view ) == false )
                 continue;
             table.registerTexture( FrameGraphResource::getPreviousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
@@ -691,7 +691,7 @@ namespace sw
         // 비 가림 맵 — 깊이는 지난 프레임의 그리기가 셰이더 읽기로 남겼다(뷰 다음 칸).
         if ( canCopyRainOcclusion() )
         {
-            const uint32 rainSlot = static_cast<uint32>( _state._views.size() );
+            const uint32 rainSlot = static_cast<uint32>( _state._listView.size() );
             table.registerTexture( FrameGraphResource::getRainOcclusionDepth()._name, 0, _state._rainOcclusion.getDepth()._texture, RenderGraphAccess::ShaderRead );
             table.registerTexture( ViewGraphResource::getDepthHistory()._name, rainSlot, _state._rainOcclusion.getParticleDepth()._texture, RenderGraphAccess::UnorderedAccessRead );
         }
@@ -733,7 +733,7 @@ namespace sw
         // 원본 깊이 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SceneDepth 칸(depth_history.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         const uint32 sourceIndex = cmd.bindTextureParameter( EngineTextureRole::SceneDepth, sourceSRV );
         static_assert( sizeof( sourceIndex ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/post/depth_history.hlsl", shaderslot::cbname::kRootConstants ),
-                       "depth_history.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+                       "depth_history.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kArrGPUStructSize)" );
         cmd.setGraphicsRootConstants( 1, &sourceIndex, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
@@ -742,7 +742,7 @@ namespace sw
     void FramePassRecorder::rememberDepthHistoryViews()
     {
         // 장면 깊이 첨부가 있는 뷰만 — 히스토리가 없으면(2D 파이프라인) 짝을 적을 필요가 없다.
-        for ( unique_ptr<FrameViewTarget>& pView : _state._views )
+        for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             if ( pView->_bRenderThisFrame == SW_FALSE || pView->_depthHistory.isValid() == false )
                 continue;
@@ -793,23 +793,23 @@ namespace sw
     {
         if ( isCullViewReady( job._cullViewIndex, *job._pRenderView ) == false )
             return false;
-        _cullJobs.push_back( job );
+        _listCullJob.push_back( job );
         return true;
     }
 
     bool FramePassRecorder::dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount )
     {
         IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        SW_ASSERT( 0 < jobCount && jobCount <= FrameRendererUtil::kMaxCullViewsPerDispatch && firstJob + jobCount <= _cullJobs.size() );
+        SW_ASSERT( 0 < jobCount && jobCount <= FrameRendererUtil::kMaxCullViewsPerDispatch && firstJob + jobCount <= _listCullJob.size() );
         // 묶음의 슬롯마다 뷰 표의 한 행이다. 가림을 보는 슬롯은 혼자 돈다(`dispatchCullAndSort`) — 피라미드 · 차례 표시는 그 한 행의 것이다.
         GPUCullParams cullParams{};
         fillCullHeader( instanceCount, jobCount, cullParams );
-        const CullJob&    headJob      = _cullJobs[firstJob];
+        const CullJob&    headJob      = _listCullJob[firstJob];
         RHIBufferSRVIndex occlusionSRV = _occlusion.getPlaceholderSRV();
         bool              bEarly       = false;
         for ( uint32 row = 0; row < jobCount; ++row )
         {
-            const CullJob&         job   = _cullJobs[firstJob + row];
+            const CullJob&         job   = _listCullJob[firstJob + row];
             const FrameViewTarget* pView = job._pView;
             GPUCullView&           view  = cullParams._views[row];
             // 컷 · 처음 그리는 프레임은 전환 상태를 비워 단계를 바로 맞춘다(`FrameViewTarget::beginViewHistory` 가 컬링 전에 정했다). 비우기 신호는 한 번만 꺼낸다 — 뒤 단계가 같은 값을 받는다.
@@ -874,21 +874,21 @@ namespace sw
         // 압축이 끝났으면 투명 배치를 뷰의 정렬 순번으로 정렬하고 차례를 칸으로 바꾼다(instance_sort.hlsl). 주 시점은 압축이 이미 차례 순으로 모았다.
         for ( uint32 row = 0; row < jobCount; ++row )
         {
-            const CullJob& job = _cullJobs[firstJob + row];
+            const CullJob& job = _listCullJob[firstJob + row];
             dispatchInstanceSort( graphContext, job, instanceCount, cullParams._batchCount );
         }
         dispatchArgsCompact( cmd, cullCb, cullParams._batchCount, jobCount );
         // meshlet 컬링은 주 시점 · 태양 캐스케이드 슬롯의 압축 결과(보이는 인스턴스 · 개수)를 읽는다. 주 시점에 뒤 단계가 남았으면 빠진 수는 그쪽에서 센다.
         for ( uint32 row = 0; row < jobCount; ++row )
         {
-            const CullJob&         job         = _cullJobs[firstJob + row];
+            const CullJob&         job         = _listCullJob[firstJob + row];
             const optional<uint32> meshletView = findMeshletView( job._cullViewIndex );
             if ( meshletView.has_value() == false )
                 continue;
             const bool             bMain          = *meshletView == 0;
             const FrameViewTarget* pOcclusionView = bMain ? &_state.getMainView() : nullptr;
             barrierCullBuffers( graphContext );
-            if ( dispatchMeshletCull( graphContext, *meshletView, job._cullViewIndex, *job._pRenderView, pOcclusionView, _meshletCullCbs[*meshletView], bMain && bEarly == false ) )
+            if ( dispatchMeshletCull( graphContext, *meshletView, job._cullViewIndex, *job._pRenderView, pOcclusionView, _listMeshletCullCb[*meshletView], bMain && bEarly == false ) )
                 _meshletArgsReadyMask = static_cast<uint8>( _meshletArgsReadyMask | ( 1u << *meshletView ) );
         }
         return true;
@@ -900,7 +900,7 @@ namespace sw
         if ( _state._cascadeCullCount > 0 )
             return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, _state._cascadeCullSlotBase, _state._cascadeCullCount );
         // 합친 그림자 칸은 점 · 스팟 타일이 함께 쓰지 않을 때만 태양 것이다 — 원뿔 판정이 태양 방향이다.
-        const bool bSharedWithLocal = _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._localTiles.size() );
+        const bool bSharedWithLocal = _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
         return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, mainView._shadowCullSlot, bSharedWithLocal ? 0u : 1u );
     }
 
@@ -915,14 +915,14 @@ namespace sw
     bool FramePassRecorder::dispatchMeshletCull( const RenderGraphPassContext& graphContext, uint32 meshletView, uint32 cullViewIndex, const RenderView& renderView,
                                                  const FrameViewTarget* pOcclusionView, const RHIConstantBuffer& constants, bool bCountCulled ) const
     {
-        const GPUScene&                  scene = _state._gpuScene;
-        const vector<GPUMeshletDrawJob>& jobs  = scene.getMeshletCulling().getJobs();
-        if ( jobs.empty() || constants.isValid() == false )
+        const GPUScene&                  scene   = _state._gpuScene;
+        const vector<GPUMeshletDrawJob>& listJob = scene.getMeshletCulling().getJobs();
+        if ( listJob.empty() || constants.isValid() == false )
             return false;
 
         IRHIPassCommandList& cmd = *graphContext.getCommandList();
         GPUMeshletCullParams params{};
-        Memory::copy( params._frustumPlanes, renderView._frustum._planes, sizeof( params._frustumPlanes ) );
+        Memory::copy( params._frustumPlanes, renderView._frustum._arrPlane, sizeof( params._frustumPlanes ) );
         params._coneView      = GPUMeshletCulling::makeConeView( renderView._viewProj, renderView._position );
         const uint32 argsBase = scene.getCullLayout().getArgsBase( cullViewIndex );
         params._control[0]    = bCountCulled && _state._passVisibility.isCountingCullReasons() ? 1u : 0u;
@@ -952,10 +952,10 @@ namespace sw
         if ( parameters.apply( cmd, _psoManager.getComputePSO( "MeshletCull" ) ) == false )
             return false;
         // 단계마다 모든 배치를 돌고 UAV 배리어를 건다(meshlet_cull.hlsl 머리말). 배치끼리는 인자 구간이 겹치지 않는다.
-        constexpr uint32 kSteps[] = { SW_MESHLET_STEP_RESET, SW_MESHLET_STEP_CULL, SW_MESHLET_STEP_OFFSETS, SW_MESHLET_STEP_COMPACT };
-        for ( const uint32 step : kSteps )
+        constexpr uint32 kArrStep[] = { SW_MESHLET_STEP_RESET, SW_MESHLET_STEP_CULL, SW_MESHLET_STEP_OFFSETS, SW_MESHLET_STEP_COMPACT };
+        for ( const uint32 step : kArrStep )
         {
-            for ( const GPUMeshletDrawJob& job : jobs )
+            for ( const GPUMeshletDrawJob& job : listJob )
             {
                 const shadermath::MeshletCullRootConstants rootConstants{ job._batchIndex, job._meshletBase, job._meshletCount, job._capacity,
                                                                           scene.getMeshletArgsBase( meshletView ) + job._argsOffset, job._sectionFirstIndex, step };
@@ -1026,17 +1026,17 @@ namespace sw
 
     void FramePassRecorder::dispatchMultiPassSort( const RenderGraphPassContext& graphContext, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
     {
-        IRHIPassCommandList&                        cmd      = *graphContext.getCommandList();
-        const vector<GPUScene::MultiPassSortBatch>& batches  = _state._gpuScene.getMultiPassSortBatches();
-        const ComputePipeline                       pipeline = _psoManager.getComputePSO( "InstanceSortMultiPass" );
-        const bool                                  bNoSort  = batches.empty() || pipeline.isValid() == false;
+        IRHIPassCommandList&                        cmd       = *graphContext.getCommandList();
+        const vector<GPUScene::MultiPassSortBatch>& listBatch = _state._gpuScene.getMultiPassSortBatches();
+        const ComputePipeline                       pipeline  = _psoManager.getComputePSO( "InstanceSortMultiPass" );
+        const bool                                  bNoSort   = listBatch.empty() || pipeline.isValid() == false;
         if ( bNoSort || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( cmd, pipeline ) == false )
             return;
-        vector<GPUSortStep>& stages = _state._scratchSortStages;
-        for ( const GPUScene::MultiPassSortBatch& batch : batches )
+        vector<GPUSortStep>& listStage = _state._listScratchSortStage;
+        for ( const GPUScene::MultiPassSortBatch& batch : listBatch )
         {
-            GPUScene::collectSortStages( batch._instanceCount, stages );
-            for ( const GPUSortStep& stage : stages )
+            GPUScene::collectSortStages( batch._instanceCount, listStage );
+            for ( const GPUSortStep& stage : listStage )
             {
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
                 graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
@@ -1066,7 +1066,7 @@ namespace sw
         outParams._visibility[1]                = visibility.getViewBits();
         // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
         // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
-        Memory::copy( outParams._frustumPlanes, renderView._frustum._planes, sizeof( outParams._frustumPlanes ) );
+        Memory::copy( outParams._frustumPlanes, renderView._frustum._arrPlane, sizeof( outParams._frustumPlanes ) );
         const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
         outParams._segment[0]       = layout.getArgsBase( cullViewIndex );
         outParams._segment[1]       = layout.getVisibleBase( cullViewIndex );
@@ -1076,9 +1076,9 @@ namespace sw
         const RenderView&      lodView     = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
         const MeshLODSettings& lodSettings = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
         float32                scaleY      = 0.0f;
-        float32                depthRows[4];
-        LODView::computeProjectionTerms( lodView._viewProj, depthRows, scaleY );
-        outParams._lodDepthRow   = float4{ depthRows };
+        float32                arrDepthRow[4];
+        LODView::computeProjectionTerms( lodView._viewProj, arrDepthRow, scaleY );
+        outParams._lodDepthRow   = float4{ arrDepthRow };
         outParams._lodView       = float4{ lodView._position, scaleY / lodSettings.computeErrorNDC() }; // 셰이더는 깊이 / w 로 허용 월드 오차를 낸다
         outParams._lodControl[0] = 1u;
         outParams._lodControl[3] = BitUtil::floatToBits( lodSettings._refineHysteresis );
@@ -1087,7 +1087,7 @@ namespace sw
         outParams._lodControl[2] = _state._gpuScene.hasLODState( cullViewIndex ) ? _lodFadeStep : 0u;
         // 화면 크기 문턱. 합친 그림자 칸은 점광 · 스폿 타일이 제 슬롯을 다 갖지 못하면 그 타일(모든 뷰가 함께 쓴다)도 그린다.
         const bool    bMainShadowSlot = cullViewIndex == _state.getMainView()._shadowCullSlot;
-        const bool    bDrawsLocalTile = bMainShadowSlot && _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._localTiles.size() );
+        const bool    bDrawsLocalTile = bMainShadowSlot && _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
         const bool    bMainSunSlot    = isMainDirectionalShadowSlot( cullViewIndex, _state.getMainView()._shadowCullSlot, _state._cascadeCullSlotBase, _state._cascadeCullCount );
         const float32 threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainSunSlot, bDrawsLocalTile );
         outParams._sizeCull           = float4{ computeSizeCullFactor( threshold, scaleY ), 0.0f, 0.0f, 0.0f };

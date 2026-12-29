@@ -116,7 +116,7 @@ namespace sw
         Memory::free( _pDecoder );
     }
 
-    VoiceChatDecoder::Result VoiceChatDecoder::decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outSamples )
+    VoiceChatDecoder::Result VoiceChatDecoder::decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outListSample )
     {
         // 빈 입력은 Opus 가 손실 은닉으로 읽으므로 디코더에 넘기기 전에 거절한다
         const bool bSized = packet.empty() == false && packet.size() <= VoiceChatFormat::kMaxPacketBytes;
@@ -139,10 +139,10 @@ namespace sw
         {
             for ( uint32 frame = 0; frame < gap; ++frame )
             {
-                (void)decodeFrame( nullptr, 0, outSamples ); // 은닉을 못 하면 그만큼 짧아질 뿐이다
+                (void)decodeFrame( nullptr, 0, outListSample ); // 은닉을 못 하면 그만큼 짧아질 뿐이다
             }
         }
-        if ( decodeFrame( packet.data(), length, outSamples ) == false )
+        if ( decodeFrame( packet.data(), length, outListSample ) == false )
             return Result::Malformed;
         _epoch    = epoch;
         _sequence = sequence;
@@ -150,14 +150,14 @@ namespace sw
         return Result::Decoded;
     }
 
-    bool VoiceChatDecoder::decodeFrame( const uint8* pData, int32 length, vector<int16>& outSamples )
+    bool VoiceChatDecoder::decodeFrame( const uint8* pData, int32 length, vector<int16>& outListSample )
     {
-        const size_t start = outSamples.size();
-        outSamples.resize( start + VoiceChatFormat::kFrameSamples );
-        const int decoded = opus_decode( _pDecoder, pData, length, outSamples.data() + start, static_cast<int>( VoiceChatFormat::kFrameSamples ), 0 );
+        const size_t start = outListSample.size();
+        outListSample.resize( start + VoiceChatFormat::kFrameSamples );
+        const int decoded = opus_decode( _pDecoder, pData, length, outListSample.data() + start, static_cast<int>( VoiceChatFormat::kFrameSamples ), 0 );
         if ( decoded != static_cast<int>( VoiceChatFormat::kFrameSamples ) )
         {
-            outSamples.resize( start );
+            outListSample.resize( start );
             return false;
         }
         return true;

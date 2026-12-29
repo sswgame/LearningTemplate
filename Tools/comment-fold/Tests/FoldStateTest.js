@@ -19,9 +19,9 @@ const kListRange = Object.freeze([
 ]);
 
 /** @brief 바로잡은 결과를 정해진 순서의 배열로 줄입니다. */
-function reconcile(foldedTypeList, visibleRangeList) {
-    const resultSet = reconcileFoldedTypes(kListRange, new Set(foldedTypeList), visibleRangeList);
-    return kListFoldType.filter((type) => resultSet.has(type));
+function reconcile(listFoldedType, listVisibleRange) {
+    const uniqueResult = reconcileFoldedTypes(kListRange, new Set(listFoldedType), listVisibleRange);
+    return kListFoldType.filter((type) => uniqueResult.has(type));
 }
 
 test('shouldFoldOnToggle folds only when none of the target types is folded', () => {

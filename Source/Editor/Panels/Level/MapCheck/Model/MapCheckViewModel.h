@@ -30,10 +30,10 @@ namespace sw::editor
         uint32 _warningCount{ 0 };
 
         // `SceneValidationIssuesSubsystem` 의 결과로 패널 줄을 만듭니다. 오류가 먼저, 그 안에서 오브젝트 · 타입 · 프로퍼티 순입니다(언리얼 Map Check 와 같다).
-        /** @brief @p issues 를 @p filter 로 걸러 정렬한 줄을 @p outRows 에 채우고(먼저 비운다) 거르기 전 무게별 수를 셉니다. */
-        static void populate( const vector<ValidationIssue>& issues, const MapCheckFilter& filter, vector<ValidationIssue>& outRows, MapCheckCounts& outCounts );
+        /** @brief @p listIssue 를 @p filter 로 걸러 정렬한 줄을 @p outListRow 에 채우고(먼저 비운다) 거르기 전 무게별 수를 셉니다. */
+        static void populate( const vector<ValidationIssue>& listIssue, const MapCheckFilter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts );
         /** @brief 무게별 수만 셉니다(상태줄). */
-        static MapCheckCounts countIssues( const vector<ValidationIssue>& issues );
+        static MapCheckCounts countIssues( const vector<ValidationIssue>& listIssue );
     };
 
     /** @brief 결과 한 줄입니다(값만). */
@@ -49,7 +49,7 @@ namespace sw::editor
     /** @brief 맵 검사 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MapCheckViewState
     {
-        vector<MapCheckRow> _rows{};
+        vector<MapCheckRow> _listRow{};
         MapCheckCounts      _counts{};             ///< 거르기 전 무게별 수
         uint32              _fixableRowCount{ 0 }; ///< 안전한 고침이 있는 줄 수(Fix All 단추의 수)
         uint32              _rowsGeneration{ 0 };  ///< 줄을 채운 ViewModel 세대 — 같으면 줄을 다시 복사하지 않는다
@@ -108,7 +108,7 @@ namespace sw::editor
         void notifyOnSceneChange();
 
     private:
-        vector<ValidationIssue> _issues; ///< 거르고 정렬한 결과(줄 캐시)
+        vector<ValidationIssue> _listIssue; ///< 거르고 정렬한 결과(줄 캐시)
         MapCheckCounts          _counts;
         MapCheckCounts          _statusCounts; ///< 상태줄 맵 검사 수 — 결과 번호가 바뀔 때만 다시 센다
         string                  _search;

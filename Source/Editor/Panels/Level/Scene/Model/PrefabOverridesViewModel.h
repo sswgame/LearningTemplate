@@ -44,8 +44,8 @@ namespace sw::editor
         /** @brief 고른 인스턴스의 프리팹 경로입니다. 프리팹 인스턴스가 아니면 포커스된 프리팹의 경로(중첩 목록만 보인다)이고 그것도 없으면 비어 있습니다. */
         const string&                     getPrefabPath() const { return _selectedPrefabPath; }
         const string&                     getInstanceName() const { return _selectedInstanceName; }
-        const vector<PrefabOverrideItem>& getOverrides() const { return _overrides; }
-        const vector<string>&             getNestedPrefabs() const { return _nestedPrefabs; }
+        const vector<PrefabOverrideItem>& getOverrides() const { return _listOverride; }
+        const vector<string>&             getNestedPrefabs() const { return _listNestedPrefab; }
         /** @brief 바뀐 프로퍼티만 보이는지입니다(체크 상자가 직접 고친다). */
         uint8& getMutableShowOnlyModified() { return _bShowOnlyModified; }
         /** @brief 표에 @p item 을 보이면 true 입니다(바뀐 것만 보기면 바뀐 것만). */
@@ -56,8 +56,8 @@ namespace sw::editor
         string                     _selectedInstanceName;
         string                     _lastScanKey;       ///< 지난 훑기의 포커스 열쇠(`EditorAssetTypeRegistry::syncWorkspaceFocusKey`)
         uint32                     _scannedEditSerial; ///< 지난 훑기의 씬 편집 번호
-        vector<PrefabOverrideItem> _overrides;
-        vector<string>             _nestedPrefabs;
+        vector<PrefabOverrideItem> _listOverride;
+        vector<string>             _listNestedPrefab;
         uint8                      _bShowOnlyModified;
     };
 } // namespace sw::editor

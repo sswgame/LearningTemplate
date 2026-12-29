@@ -3,7 +3,7 @@
 	<gameObjects>
 		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MonsterCollectorGameModeComponent _localID="10936037393071947912"
 					                                   _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
 					                                   _starterLevel="10"
@@ -36,7 +36,7 @@
 					                                   _seed="7"
 					                                   _resultHold="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
 						<_walkSettings _moveSpeed="4" _min="-6,-3" _max="16,3" />
-						<_eventSounds>
+						<_arrEventSound>
 							<entry key="MoveUsed"></entry>
 							<entry key="NoPp">MonsterCollectorRefused</entry>
 							<entry key="Missed">MonsterCollectorMissed</entry>
@@ -66,18 +66,18 @@
 							<entry key="Escaped">MonsterCollectorEscaped</entry>
 							<entry key="EscapeFailed">MonsterCollectorRefused</entry>
 								<entry key="TraitTriggered">MonsterCollectorStat</entry>
-						</_eventSounds>
-						<_starters>
+						</_arrEventSound>
+						<_listStarter>
 							<item>sprout</item>
 							<item>twig</item>
-						</_starters>
-						<_trainerFoes>
+						</_listStarter>
+						<_listTrainerFoe>
 							<item>dummy</item>
-						</_trainerFoes>
-						<_twinFoes>
+						</_listTrainerFoe>
+						<_listTwinFoe>
 							<item>crusher</item>
 							<item>crusher</item>
-						</_twinFoes>
+						</_listTwinFoe>
 					</MonsterCollectorGameModeComponent>
 					<MonsterCollectorViewComponent _localID="3541121106675105712"
 					                                 _moveAction="Move"
@@ -106,7 +106,7 @@
 					                                 _restColor="0.95,0.6,0.15,1"
 					                                 _alternateColor="0.9,0.35,0.85,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

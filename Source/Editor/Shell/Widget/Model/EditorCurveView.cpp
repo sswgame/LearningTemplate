@@ -14,9 +14,9 @@ namespace sw::editor
     {
         struct EditorCurveViewInternal
         {
-            static constexpr float32 kGridBase          = 10.0f;                       ///< 눈금 간격은 십진 자릿수를 따른다
-            static constexpr float32 kGridMultipliers[] = { 1.0f, 2.0f, 5.0f, 10.0f }; ///< 한 자릿수 안의 눈금 간격 1 · 2 · 5 · 10
-            static constexpr float32 kMinSpan           = EditorCurveView::kMinSpan;
+            static constexpr float32 kGridBase            = 10.0f;                       ///< 눈금 간격은 십진 자릿수를 따른다
+            static constexpr float32 kArrGridMultiplier[] = { 1.0f, 2.0f, 5.0f, 10.0f }; ///< 한 자릿수 안의 눈금 간격 1 · 2 · 5 · 10
+            static constexpr float32 kMinSpan             = EditorCurveView::kMinSpan;
             /** @brief 값 범위 계산이 키 사이 곡선의 넘침을 잡는 표본 수입니다. */
             static constexpr uint32 kRangeSampleCount = 64;
 
@@ -63,8 +63,8 @@ namespace sw::editor
             _valueMax = 1.0f;
             return;
         }
-        float32 timeMin = curve._keys.front()._time;
-        float32 timeMax = curve._keys.back()._time;
+        float32 timeMin = curve._listKey.front()._time;
+        float32 timeMax = curve._listKey.back()._time;
         // 키 하나 · 평평한 커브는 폭이 0 이다 — 단위 폭을 둘러 둔다.
         if ( timeMax - timeMin < EditorCurveViewInternal::kMinSpan )
         {
@@ -88,9 +88,9 @@ namespace sw::editor
     {
         uint32  bestIndex    = constant::invalid_index::kUint32;
         float32 bestDistance = radius * radius;
-        for ( size_t index = 0; index < curve._keys.size(); ++index )
+        for ( size_t index = 0; index < curve._listKey.size(); ++index )
         {
-            const FloatCurveKey& key      = curve._keys[index];
+            const FloatCurveKey& key      = curve._listKey[index];
             const float32        distance = float2::getDistanceSquared( toScreen( key._time, key._value ), screen );
             if ( distance > bestDistance )
                 continue;
@@ -157,9 +157,9 @@ namespace sw::editor
     {
         constexpr float32 kGap = 1e-3f;
         if ( index > 0 )
-            time = MathUtil::max( time, curve._keys[index - 1]._time + kGap );
-        if ( index + 1 < curve._keys.size() )
-            time = MathUtil::min( time, curve._keys[index + 1]._time - kGap );
+            time = MathUtil::max( time, curve._listKey[index - 1]._time + kGap );
+        if ( index + 1 < curve._listKey.size() )
+            time = MathUtil::min( time, curve._listKey[index + 1]._time - kGap );
         return time;
     }
 
@@ -170,7 +170,7 @@ namespace sw::editor
             return 1.0f;
         const float32 rawStep = span * minPixels / pixels;
         const float32 power   = MathUtil::pow( EditorCurveViewInternal::kGridBase, MathUtil::floor( std::log10( rawStep ) ) );
-        for ( const float32 multiplier : EditorCurveViewInternal::kGridMultipliers )
+        for ( const float32 multiplier : EditorCurveViewInternal::kArrGridMultiplier )
         {
             if ( power * multiplier >= rawStep )
                 return power * multiplier;
@@ -178,9 +178,9 @@ namespace sw::editor
         return power * EditorCurveViewInternal::kGridBase;
     }
 
-    void EditorCurveView::collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outTicks )
+    void EditorCurveView::collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outListTick )
     {
-        outTicks.clear();
+        outListTick.clear();
         if ( ( step > 0.0f ) == false || rangeMax < rangeMin )
             return;
         // float64 가 정수를 정확히 담는 2^53 을 넘는 번호(와 NaN)는 눈금 사이가 무너진 범위라 그리지 않는다.
@@ -190,26 +190,26 @@ namespace sw::editor
         const bool        bTickExact    = MathUtil::abs( firstTick ) <= kMaxExactTick && MathUtil::abs( static_cast<float64>( rangeMax ) / stepWide ) <= kMaxExactTick;
         if ( bTickExact == false )
             return;
-        for ( int64 tick = static_cast<int64>( firstTick ); static_cast<float64>( tick ) * stepWide <= static_cast<float64>( rangeMax ) && outTicks.size() < kMaxGridTickCount; ++tick )
+        for ( int64 tick = static_cast<int64>( firstTick ); static_cast<float64>( tick ) * stepWide <= static_cast<float64>( rangeMax ) && outListTick.size() < kMaxGridTickCount; ++tick )
         {
-            outTicks.push_back( static_cast<float32>( static_cast<float64>( tick ) * stepWide ) );
+            outListTick.push_back( static_cast<float32>( static_cast<float64>( tick ) * stepWide ) );
         }
     }
 
     bool EditorCurveView::tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax )
     {
-        const vector<FloatCurveKey>& keys = curve._keys;
-        if ( keys.empty() )
+        const vector<FloatCurveKey>& listKey = curve._listKey;
+        if ( listKey.empty() )
             return false;
-        outMin = keys.front()._value;
+        outMin = listKey.front()._value;
         outMax = outMin;
-        for ( const FloatCurveKey& key : keys )
+        for ( const FloatCurveKey& key : listKey )
         {
             outMin = MathUtil::min( outMin, key._value );
             outMax = MathUtil::max( outMax, key._value );
         }
-        const float32 startTime = keys.front()._time;
-        const float32 span      = keys.back()._time - startTime;
+        const float32 startTime = listKey.front()._time;
+        const float32 span      = listKey.back()._time - startTime;
         if ( span <= 0.0f )
             return true;
         for ( uint32 sampleIndex = 0; sampleIndex <= EditorCurveViewInternal::kRangeSampleCount; ++sampleIndex )
@@ -227,7 +227,7 @@ namespace sw::editor
         FloatCurve curve;
         (void)curve.addKey( 0.0f, 0.0f, CurveInterpolation::Eased );
         (void)curve.addKey( 1.0f, 1.0f, CurveInterpolation::Eased );
-        curve._keys.front()._easing = easing;
+        curve._listKey.front()._easing = easing;
         return curve;
     }
 } // namespace sw::editor

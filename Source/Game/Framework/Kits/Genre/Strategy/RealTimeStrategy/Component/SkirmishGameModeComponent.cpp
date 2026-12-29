@@ -66,7 +66,7 @@ namespace sw
         : RTSGameModeComponent{ owner }
         , _pCommanderTree{}
         , _match{}
-        , _stepEvents{}
+        , _listStepEvent{}
     {
     }
 
@@ -110,7 +110,7 @@ namespace sw
         {
             if ( io.validate( _matchID != 0 ) == false )
                 return; // 정체 없는 판(깨진 세이브)은 거절한다. 배속 범위는 반사 칸 `_speed` 의 읽기 검사가 본다
-            _stepEvents.clear();
+            _listStepEvent.clear();
         }
     }
 
@@ -143,7 +143,7 @@ namespace sw
         const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
         if ( pPlayer == nullptr )
             return nullopt;
-        return static_cast<uint32>( pPlayer->_researches.size() );
+        return static_cast<uint32>( pPlayer->_listResearch.size() );
     }
 
     optional<uint32> SkirmishGameModeComponent::findSuperweaponReadyCount() const
@@ -184,7 +184,7 @@ namespace sw
         if ( _match.isOpen() == false )
             return nullopt;
         uint32 count = 0;
-        for ( const hashed_string& resource : getWorld().getSettings()._resources )
+        for ( const hashed_string& resource : getWorld().getSettings()._listResource )
         {
             count += getWorld().getBalance( getLocalPlayer(), resource ) > 0 ? 1u : 0u;
         }
@@ -349,7 +349,7 @@ namespace sw
         { return hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ); };
         if ( hasAIUnits( _matchSettings._units ) == false )
             return false;
-        for ( const SkirmishFactionUnits& faction : _matchSettings._factionUnits )
+        for ( const SkirmishFactionUnits& faction : _matchSettings._listFactionUnits )
         {
             if ( hasAIUnits( faction._units ) == false )
                 return false;
@@ -375,7 +375,7 @@ namespace sw
             return false;
         if ( isAutoPlayOn() )
             _match.setHumanMask( 0, _pCommanderTree.get() ); // 2 인 대전도 여기서는 두 자리 모두다 — 열린 뒤에는 `applyAutoPlay` 가 바꾸지 않는다
-        _stepEvents.clear();
+        _listStepEvent.clear();
         // 판의 정체는 앞 판과 겹치지 않아야 하는 식별자라 운영체제 난수다. 판 걸음은 읽지 않고, 재생은 키 상태에서 되돌려 받는다.
         do
         {
@@ -386,14 +386,14 @@ namespace sw
 
     void SkirmishGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        _stepEvents.clear(); // pollEvents 는 뒤에 붙인다
+        _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
         RTSGameModeComponent::updateGame( frameTime );
     }
 
     void SkirmishGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         stepMatch( frameTime );
-        _match.pollEvents( _stepEvents );
+        _match.pollEvents( _listStepEvent );
         playUnitDiedSound();
         const RTSSimulation& world = _match.getWorld();
         if ( world.isMatchEnded() == false )
@@ -410,7 +410,7 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr )
             return;
-        for ( const RTSEvent& event : _stepEvents )
+        for ( const RTSEvent& event : _listStepEvent )
         {
             if ( event._type != RTSEvent::Type::UnitDied )
                 continue;
@@ -445,14 +445,14 @@ namespace sw
         if ( _match.canReplay() == false || isReplayAllowed() == false )
             return false;
         const uint8                 recordedMask = _match.getHumanMask();
-        vector<SkirmishReplayEntry> entries      = _match.takeReplayLog();
+        vector<SkirmishReplayEntry> listEntry    = _match.takeReplayLog();
         if ( resetAndStartGame() == false )
         {
-            _match.restoreReplayLog( std::move( entries ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
+            _match.restoreReplayLog( std::move( listEntry ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
             return false;
         }
         _match.setHumanMask( recordedMask, _pCommanderTree.get() ); // 끝난 판 뒤에 자동 플레이를 바꿨어도 적은 판의 자리로 돈다
-        _match.playReplay( std::move( entries ) );
+        _match.playReplay( std::move( listEntry ) );
         SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
         return true;
     }

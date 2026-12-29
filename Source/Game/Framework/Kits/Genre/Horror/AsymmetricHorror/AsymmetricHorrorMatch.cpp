@@ -51,15 +51,15 @@ namespace sw
 
     AsymmetricHorrorMatch::AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer )
         : _settings{ settings }
-        , _survivors{}
-        , _generators{}
-        , _gates{}
-        , _windows{}
-        , _hooks{}
-        , _pallets{}
-        , _lockers{}
+        , _listSurvivor{}
+        , _listGenerator{}
+        , _listGate{}
+        , _listWindow{}
+        , _listHook{}
+        , _listPallet{}
+        , _listLocker{}
         , _eventBuffer{}
-        , _interactionScratchList{}
+        , _listInteractionScratch{}
         , _match{}
         , _pCatalog{ &catalog }
         , _bStarted{ SW_FALSE }
@@ -87,7 +87,7 @@ namespace sw
         if ( _bStarted == SW_TRUE )
             return unexpected( Error{ ErrorType::InvalidArgument, "the match has started" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        const int32                  index = static_cast<int32>( _survivors.size() );
+        const int32                  index = static_cast<int32>( _listSurvivor.size() );
 
         HealthRules healthMachine;
         healthMachine._maxHealth               = 2.0f;
@@ -99,13 +99,13 @@ namespace sw
         healthMachine._bDamageInterruptsRevive = SW_FALSE;
 
         InteractionRules heal;
-        heal._duration           = rules._heal._time;
-        heal._participantScales  = rules._heal._scales;
-        heal._gradeBonus         = rules._skillCheck._bonus;
-        heal._skillCheckInterval = rules._heal._skillCheckInterval;
-        heal._skillCheckLeadTime = rules._skillCheck._leadTime;
-        heal._skillCheckPenalty  = rules._skillCheck._failPenalty;
-        heal._maxParticipants    = rules._heal._maxHealers;
+        heal._duration             = rules._heal._time;
+        heal._listParticipantScale = rules._heal._listScale;
+        heal._gradeBonus           = rules._skillCheck._bonus;
+        heal._skillCheckInterval   = rules._heal._skillCheckInterval;
+        heal._skillCheckLeadTime   = rules._skillCheck._leadTime;
+        heal._skillCheckPenalty    = rules._skillCheck._failPenalty;
+        heal._maxParticipants      = rules._heal._maxHealers;
 
         AsymmetricHorrorSurvivor survivor;
         if ( survivor._healthStateMachine.initialize( healthMachine ) == false )
@@ -113,7 +113,7 @@ namespace sw
         if ( survivor._healing.initialize( heal, &_pCatalog->getJudge(), DeterministicRandom32::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kHealSeedMix ) ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the heal settings are out of range" } );
         survivor._position = position.getHorizontal();
-        _survivors.push_back( survivor );
+        _listSurvivor.push_back( survivor );
         return index;
     }
 
@@ -126,11 +126,11 @@ namespace sw
     {
         AsymmetricHorrorGenerator generator;
         generator._position = position.getHorizontal();
-        _generators.push_back( generator );
-        const int32 index = static_cast<int32>( _generators.size() ) - 1;
+        _listGenerator.push_back( generator );
+        const int32 index = static_cast<int32>( _listGenerator.size() ) - 1;
         if ( configureGenerator( index, false ) == false )
         {
-            _generators.pop_back(); // 수리 규칙이 범위 밖이면 발전기를 세우지 않는다
+            _listGenerator.pop_back(); // 수리 규칙이 범위 밖이면 발전기를 세우지 않는다
             return unexpected( Error{ ErrorType::InvalidArgument, "the repair settings are out of range" } );
         }
         return index;
@@ -138,32 +138,32 @@ namespace sw
 
     int32 AsymmetricHorrorMatch::addHook( const float3& position )
     {
-        _hooks.push_back( position.getHorizontal() );
-        return static_cast<int32>( _hooks.size() ) - 1;
+        _listHook.push_back( position.getHorizontal() );
+        return static_cast<int32>( _listHook.size() ) - 1;
     }
 
     int32 AsymmetricHorrorMatch::addPallet( const float3& position )
     {
         AsymmetricHorrorPallet pallet;
         pallet._position = position.getHorizontal();
-        _pallets.push_back( pallet );
-        return static_cast<int32>( _pallets.size() ) - 1;
+        _listPallet.push_back( pallet );
+        return static_cast<int32>( _listPallet.size() ) - 1;
     }
 
     int32 AsymmetricHorrorMatch::addWindow( const float3& position )
     {
         AsymmetricHorrorWindow window;
         window._position = position.getHorizontal();
-        _windows.push_back( window );
-        return static_cast<int32>( _windows.size() ) - 1;
+        _listWindow.push_back( window );
+        return static_cast<int32>( _listWindow.size() ) - 1;
     }
 
     int32 AsymmetricHorrorMatch::addLocker( const float3& position )
     {
         AsymmetricHorrorLocker locker;
         locker._position = position.getHorizontal();
-        _lockers.push_back( locker );
-        return static_cast<int32>( _lockers.size() ) - 1;
+        _listLocker.push_back( locker );
+        return static_cast<int32>( _listLocker.size() ) - 1;
     }
 
     expected<int32> AsymmetricHorrorMatch::addGate( const float3& position )
@@ -174,10 +174,10 @@ namespace sw
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
         gate._position    = position.getHorizontal();
-        const int32 index = static_cast<int32>( _gates.size() );
+        const int32 index = static_cast<int32>( _listGate.size() );
         if ( gate._progress.initialize( config, nullptr, DeterministicRandom32::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kGateSeedMix ) ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the gate time is out of range" } ); // 규칙의 문 시간이 범위 밖이다 - 진행 도구가 이유를 남겼다
-        _gates.push_back( gate );
+        _listGate.push_back( gate );
         return index;
     }
 
@@ -194,7 +194,7 @@ namespace sw
         _match.initialize( makeMatchRules(), StepSeconds{ _settings._fixedStep } );
         _survivorTeam = _match.addTeam( hashed_string( "Survivors" ) );
         _killerTeam   = _match.addTeam( hashed_string( "Killer" ) );
-        for ( AsymmetricHorrorSurvivor& survivor : _survivors )
+        for ( AsymmetricHorrorSurvivor& survivor : _listSurvivor )
         {
             survivor._participant = _match.addParticipant( _survivorTeam, hashed_string( "Survivor" ) ).value(); // 팀은 바로 위에서 만들었다
         }
@@ -217,21 +217,21 @@ namespace sw
 
     float32 AsymmetricHorrorMatch::computeHeartbeat( int32 survivor ) const
     {
-        const bool bNoHeartbeat = VectorUtil::isValidIndex( _survivors, survivor ) == false || _killer._pDef->_terrorRadius <= 0.0f;
+        const bool bNoHeartbeat = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || _killer._pDef->_terrorRadius <= 0.0f;
         if ( bNoHeartbeat )
             return 0.0f;
         const float32 radius = _killer._pDef->_terrorRadius * ( _killer._abilityRemaining.isActive() ? _killer._pDef->_abilityTerrorScale : 1.0f );
         if ( radius <= 0.0f )
             return 0.0f; // 능력이 심장 소리를 끈다
-        const float32 distance = float3::getHorizontalDistance( _killer._position, _survivors[static_cast<size_t>( survivor )]._position );
+        const float32 distance = float3::getHorizontalDistance( _killer._position, _listSurvivor[static_cast<size_t>( survivor )]._position );
         return MathUtil::saturate( 1.0f - distance / radius );
     }
 
     float32 AsymmetricHorrorMatch::computeSurvivorSpeed( int32 survivor ) const
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) == false )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false )
             return 0.0f;
-        const AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+        const AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
         const AsymmetricHorrorRules&    rules  = _pCatalog->getRules();
         if ( target._state == SurvivorState::Dying )
             return rules._crawlSpeed;
@@ -254,19 +254,19 @@ namespace sw
         return speed;
     }
 
-    void AsymmetricHorrorMatch::collectKillerStimuli( vector<AIStimulus>& outStimulusEntries ) const
+    void AsymmetricHorrorMatch::collectKillerStimuli( vector<AIStimulus>& outListStimulusEntry ) const
     {
-        outStimulusEntries.clear();
+        outListStimulusEntry.clear();
         for ( int32 index = 0; index < getSurvivorCount(); ++index )
         {
-            const AsymmetricHorrorSurvivor& survivor = _survivors[static_cast<size_t>( index )];
+            const AsymmetricHorrorSurvivor& survivor = _listSurvivor[static_cast<size_t>( index )];
             const bool                      bVisible = survivor.isStanding() && survivor._state != SurvivorState::Carried && survivor._activity != SurvivorActivity::InLocker;
             if ( bVisible == false )
                 continue;
             const uint64 id = static_cast<uint64>( index ) + 1;
-            outStimulusEntries.push_back( AIStimulus::makeSight( survivor._position, id ) );
+            outListStimulusEntry.push_back( AIStimulus::makeSight( survivor._position, id ) );
             if ( survivor._noiseRemaining.isActive() && survivor._noiseRadius > 0.0f )
-                outStimulusEntries.push_back( AIStimulus::makeHearing( survivor._position, id, survivor._noiseRadius ) );
+                outListStimulusEntry.push_back( AIStimulus::makeHearing( survivor._position, id, survivor._noiseRadius ) );
         }
     }
 
@@ -277,27 +277,27 @@ namespace sw
 
     const AsymmetricHorrorGenerator* AsymmetricHorrorMatch::findGenerator( int32 generator ) const
     {
-        return VectorUtil::findAt( _generators, generator );
+        return VectorUtil::findAt( _listGenerator, generator );
     }
 
     const AsymmetricHorrorSurvivor* AsymmetricHorrorMatch::findSurvivor( int32 survivor ) const
     {
-        return VectorUtil::findAt( _survivors, survivor );
+        return VectorUtil::findAt( _listSurvivor, survivor );
     }
 
     const AsymmetricHorrorGate* AsymmetricHorrorMatch::findGate( int32 gate ) const
     {
-        return VectorUtil::findAt( _gates, gate );
+        return VectorUtil::findAt( _listGate, gate );
     }
 
     const AsymmetricHorrorWindow* AsymmetricHorrorMatch::findWindow( int32 window ) const
     {
-        return VectorUtil::findAt( _windows, window );
+        return VectorUtil::findAt( _listWindow, window );
     }
 
     PalletState AsymmetricHorrorMatch::getPalletState( int32 pallet ) const
     {
-        const AsymmetricHorrorPallet* const pPallet = VectorUtil::findAt( _pallets, pallet );
+        const AsymmetricHorrorPallet* const pPallet = VectorUtil::findAt( _listPallet, pallet );
         return pPallet != nullptr ? pPallet->_state : PalletState::Broken;
     }
 
@@ -315,13 +315,13 @@ namespace sw
 
     int32 AsymmetricHorrorMatch::countStandingSurvivors() const
     {
-        return ContainerUtil::countIf( _survivors, []( const AsymmetricHorrorSurvivor& survivor )
+        return ContainerUtil::countIf( _listSurvivor, []( const AsymmetricHorrorSurvivor& survivor )
         { return survivor.isStanding(); } );
     }
 
-    void AsymmetricHorrorMatch::pollEvents( vector<AsymmetricHorrorEvent>& outEvents )
+    void AsymmetricHorrorMatch::pollEvents( vector<AsymmetricHorrorEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     // --- 걸음 -------------------------------------------------------------------------------------
@@ -346,9 +346,9 @@ namespace sw
 
     void AsymmetricHorrorMatch::moveSurvivor( int32 survivor, const float3& direction, float32 deltaTime )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) == false || isMatchEnded() )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || isMatchEnded() )
             return;
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
         target._lastMoveSpeed            = 0.0f;
         const bool bCrawling             = target._state == SurvivorState::Dying;
         if ( target.canAct() == false && bCrawling == false )
@@ -368,11 +368,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::startRepair( int32 survivor, int32 generator )
     {
-        AsymmetricHorrorGenerator* const pGen                  = VectorUtil::findAt( _generators, generator );
-        const bool                       bInvalidRepairRequest = VectorUtil::isValidIndex( _survivors, survivor ) == false || pGen == nullptr || isMatchEnded();
+        AsymmetricHorrorGenerator* const pGen                  = VectorUtil::findAt( _listGenerator, generator );
+        const bool                       bInvalidRepairRequest = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || pGen == nullptr || isMatchEnded();
         if ( bInvalidRepairRequest )
             return false;
-        AsymmetricHorrorSurvivor&  target        = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor&  target        = _listSurvivor[static_cast<size_t>( survivor )];
         AsymmetricHorrorGenerator& gen           = *pGen;
         const bool                 bCannotRepair = target.canAct() == false || gen._bBlocked == SW_TRUE || gen._progress.isCompleted() ||
                                                    isNear( target._position, gen._position, _pCatalog->getRules()._interactRange ) == false;
@@ -392,11 +392,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::startHeal( int32 healer, int32 patient )
     {
-        const bool bInvalidHealRequest = VectorUtil::isValidIndex( _survivors, healer ) == false || VectorUtil::isValidIndex( _survivors, patient ) == false || healer == patient || isMatchEnded();
+        const bool bInvalidHealRequest = VectorUtil::isValidIndex( _listSurvivor, healer ) == false || VectorUtil::isValidIndex( _listSurvivor, patient ) == false || healer == patient || isMatchEnded();
         if ( bInvalidHealRequest )
             return false;
-        AsymmetricHorrorSurvivor& doctor      = _survivors[static_cast<size_t>( healer )];
-        AsymmetricHorrorSurvivor& target      = _survivors[static_cast<size_t>( patient )];
+        AsymmetricHorrorSurvivor& doctor      = _listSurvivor[static_cast<size_t>( healer )];
+        AsymmetricHorrorSurvivor& target      = _listSurvivor[static_cast<size_t>( patient )];
         const bool                bHurt       = target._state == SurvivorState::Injured || target._state == SurvivorState::Dying;
         const bool                bCannotHeal = doctor.canAct() == false || bHurt == false || isNear( doctor._position, target._position, _pCatalog->getRules()._interactRange ) == false;
         if ( bCannotHeal )
@@ -415,11 +415,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::startOpenGate( int32 survivor, int32 gate )
     {
-        AsymmetricHorrorGate* const pExit               = VectorUtil::findAt( _gates, gate );
-        const bool                  bInvalidGateRequest = VectorUtil::isValidIndex( _survivors, survivor ) == false || pExit == nullptr || _bGatesPowered == SW_FALSE || isMatchEnded();
+        AsymmetricHorrorGate* const pExit               = VectorUtil::findAt( _listGate, gate );
+        const bool                  bInvalidGateRequest = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || pExit == nullptr || _bGatesPowered == SW_FALSE || isMatchEnded();
         if ( bInvalidGateRequest )
             return false;
-        AsymmetricHorrorSurvivor& target          = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target          = _listSurvivor[static_cast<size_t>( survivor )];
         AsymmetricHorrorGate&     exit            = *pExit;
         const bool                bCannotOpenGate = target.canAct() == false || exit._progress.isCompleted() || isNear( target._position, exit._position, _pCatalog->getRules()._interactRange ) == false;
         if ( bCannotOpenGate )
@@ -434,9 +434,9 @@ namespace sw
 
     void AsymmetricHorrorMatch::stopActivity( int32 survivor )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) == false )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false )
             return;
-        const SurvivorActivity activity               = _survivors[static_cast<size_t>( survivor )]._activity;
+        const SurvivorActivity activity               = _listSurvivor[static_cast<size_t>( survivor )]._activity;
         const bool             bInterruptibleActivity = activity == SurvivorActivity::Repairing || activity == SurvivorActivity::Healing || activity == SurvivorActivity::OpeningGate;
         if ( bInterruptibleActivity )
             leaveActivity( survivor );
@@ -448,7 +448,7 @@ namespace sw
         if ( pProgress == nullptr || pProgress->respondSkillCheck( static_cast<uint32>( survivor ), pressTime ) == false )
             return false;
         // 보너스로 끝날 수 있다. 다음 걸음으로 미루면 끝난 발전기를 건너뛰어 완료 수가 오르지 않았고, 그 사이의 세이브는 완료 이벤트를 잃는다. 탈출구에는 판정기가 없다.
-        const AsymmetricHorrorSurvivor& subject = _survivors[static_cast<size_t>( survivor )];
+        const AsymmetricHorrorSurvivor& subject = _listSurvivor[static_cast<size_t>( survivor )];
         if ( subject._activity == SurvivorActivity::Repairing )
             settleGenerator( subject._activityTarget );
         else if ( subject._activity == SurvivorActivity::Healing )
@@ -458,11 +458,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::rescue( int32 rescuer, int32 hooked )
     {
-        const bool bInvalidRescueRequest = VectorUtil::isValidIndex( _survivors, rescuer ) == false || VectorUtil::isValidIndex( _survivors, hooked ) == false || rescuer == hooked || isMatchEnded();
+        const bool bInvalidRescueRequest = VectorUtil::isValidIndex( _listSurvivor, rescuer ) == false || VectorUtil::isValidIndex( _listSurvivor, hooked ) == false || rescuer == hooked || isMatchEnded();
         if ( bInvalidRescueRequest )
             return false;
-        AsymmetricHorrorSurvivor& helper        = _survivors[static_cast<size_t>( rescuer )];
-        AsymmetricHorrorSurvivor& target        = _survivors[static_cast<size_t>( hooked )];
+        AsymmetricHorrorSurvivor& helper        = _listSurvivor[static_cast<size_t>( rescuer )];
+        AsymmetricHorrorSurvivor& target        = _listSurvivor[static_cast<size_t>( hooked )];
         const bool                bCannotRescue = helper.canAct() == false || target._state != SurvivorState::Hooked ||
                                                   isNear( helper._position, target._position, _pCatalog->getRules()._interactRange ) == false;
         if ( bCannotRescue )
@@ -479,11 +479,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::dropPallet( int32 survivor, int32 pallet )
     {
-        AsymmetricHorrorPallet* const pPallet               = VectorUtil::findAt( _pallets, pallet );
-        const bool                    bInvalidPalletRequest = VectorUtil::isValidIndex( _survivors, survivor ) == false || pPallet == nullptr || isMatchEnded();
+        AsymmetricHorrorPallet* const pPallet               = VectorUtil::findAt( _listPallet, pallet );
+        const bool                    bInvalidPalletRequest = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || pPallet == nullptr || isMatchEnded();
         if ( bInvalidPalletRequest )
             return false;
-        AsymmetricHorrorSurvivor&    target            = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor&    target            = _listSurvivor[static_cast<size_t>( survivor )];
         const AsymmetricHorrorRules& rules             = _pCatalog->getRules();
         const float3&                position          = pPallet->_position;
         const bool                   bCannotDropPallet = target.canAct() == false || pPallet->_state != PalletState::Upright || isNear( target._position, position, rules._interactRange ) == false;
@@ -505,11 +505,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::vault( int32 survivor, int32 window )
     {
-        AsymmetricHorrorWindow* const pFrame               = VectorUtil::findAt( _windows, window );
-        const bool                    bInvalidVaultRequest = VectorUtil::isValidIndex( _survivors, survivor ) == false || pFrame == nullptr || isMatchEnded();
+        AsymmetricHorrorWindow* const pFrame               = VectorUtil::findAt( _listWindow, window );
+        const bool                    bInvalidVaultRequest = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || pFrame == nullptr || isMatchEnded();
         if ( bInvalidVaultRequest )
             return false;
-        AsymmetricHorrorSurvivor&    target       = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor&    target       = _listSurvivor[static_cast<size_t>( survivor )];
         AsymmetricHorrorWindow&      frame        = *pFrame;
         const AsymmetricHorrorRules& rules        = _pCatalog->getRules();
         const bool                   bCannotVault = target.canAct() == false || frame._blockedRemaining.isActive() || isNear( target._position, frame._position, rules._interactRange ) == false;
@@ -542,11 +542,11 @@ namespace sw
 
     bool AsymmetricHorrorMatch::enterLocker( int32 survivor, int32 locker )
     {
-        AsymmetricHorrorLocker* const pLocker               = VectorUtil::findAt( _lockers, locker );
-        const bool                    bInvalidLockerRequest = VectorUtil::isValidIndex( _survivors, survivor ) == false || pLocker == nullptr || isMatchEnded();
+        AsymmetricHorrorLocker* const pLocker               = VectorUtil::findAt( _listLocker, locker );
+        const bool                    bInvalidLockerRequest = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || pLocker == nullptr || isMatchEnded();
         if ( bInvalidLockerRequest )
             return false;
-        AsymmetricHorrorSurvivor& target             = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target             = _listSurvivor[static_cast<size_t>( survivor )];
         const float3&             position           = pLocker->_position;
         const bool                bCannotEnterLocker = target.canAct() == false || pLocker->_occupant >= 0 || isNear( target._position, position, _pCatalog->getRules()._interactRange ) == false;
         if ( bCannotEnterLocker )
@@ -561,21 +561,21 @@ namespace sw
 
     void AsymmetricHorrorMatch::exitLocker( int32 survivor )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) && _survivors[static_cast<size_t>( survivor )]._activity == SurvivorActivity::InLocker )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) && _listSurvivor[static_cast<size_t>( survivor )]._activity == SurvivorActivity::InLocker )
             leaveActivity( survivor );
     }
 
     bool AsymmetricHorrorMatch::escape( int32 survivor )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) == false || isMatchEnded() )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || isMatchEnded() )
             return false;
-        AsymmetricHorrorSurvivor&    target = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor&    target = _listSurvivor[static_cast<size_t>( survivor )];
         const AsymmetricHorrorRules& rules  = _pCatalog->getRules();
         if ( target.canAct() == false )
             return false;
         bool bThroughHatch = false;
         bool bCanLeave     = false;
-        for ( const AsymmetricHorrorGate& gate : _gates )
+        for ( const AsymmetricHorrorGate& gate : _listGate )
         {
             bCanLeave = bCanLeave || ( gate._progress.isCompleted() && isNear( target._position, gate._position, rules._interactRange ) );
         }
@@ -600,14 +600,14 @@ namespace sw
 
     void AsymmetricHorrorMatch::setStruggling( int32 survivor, bool bStruggling )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) )
-            _survivors[static_cast<size_t>( survivor )]._bStruggling = bStruggling ? SW_TRUE : SW_FALSE;
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) )
+            _listSurvivor[static_cast<size_t>( survivor )]._bStruggling = bStruggling ? SW_TRUE : SW_FALSE;
     }
 
     void AsymmetricHorrorMatch::setWiggling( int32 survivor, bool bWiggling )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) )
-            _survivors[static_cast<size_t>( survivor )]._bWiggling = bWiggling ? SW_TRUE : SW_FALSE;
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) )
+            _listSurvivor[static_cast<size_t>( survivor )]._bWiggling = bWiggling ? SW_TRUE : SW_FALSE;
     }
 
     // --- 살인마 행동 ------------------------------------------------------------------------------
@@ -637,7 +637,7 @@ namespace sw
         float32                          best   = MathUtil::kMaxFloat;
         for ( int32 index = 0; index < getSurvivorCount(); ++index )
         {
-            const AsymmetricHorrorSurvivor& candidate = _survivors[static_cast<size_t>( index )];
+            const AsymmetricHorrorSurvivor& candidate = _listSurvivor[static_cast<size_t>( index )];
             const bool                      bStanding = candidate._state == SurvivorState::Healthy || candidate._state == SurvivorState::Injured;
             if ( bStanding == false || candidate._activity == SurvivorActivity::InLocker )
                 continue;
@@ -667,10 +667,10 @@ namespace sw
 
     KillerAttackResult AsymmetricHorrorMatch::hitSurvivor( int32 survivor )
     {
-        const bool bCannotHit = VectorUtil::isValidIndex( _survivors, survivor ) == false || isMatchEnded();
+        const bool bCannotHit = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || isMatchEnded();
         if ( bCannotHit )
             return KillerAttackResult::NotReady;
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
         if ( target._state != SurvivorState::Healthy && target._state != SurvivorState::Injured )
             return KillerAttackResult::NotReady;
         leaveActivity( survivor );
@@ -700,9 +700,9 @@ namespace sw
 
     bool AsymmetricHorrorMatch::placeSurvivor( int32 survivor, const float3& position )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) == false || isMatchEnded() )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || isMatchEnded() )
             return false;
-        AsymmetricHorrorSurvivor& target  = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target  = _listSurvivor[static_cast<size_t>( survivor )];
         const bool                bOnFeet = target._state == SurvivorState::Healthy || target._state == SurvivorState::Injured;
         if ( bOnFeet == false && target._state != SurvivorState::Dying )
             return false;
@@ -714,10 +714,10 @@ namespace sw
 
     bool AsymmetricHorrorMatch::pickUp( int32 survivor )
     {
-        const bool bCannotPickUp = VectorUtil::isValidIndex( _survivors, survivor ) == false || _killer.canAct() == false || _killer._carrying >= 0 || isMatchEnded();
+        const bool bCannotPickUp = VectorUtil::isValidIndex( _listSurvivor, survivor ) == false || _killer.canAct() == false || _killer._carrying >= 0 || isMatchEnded();
         if ( bCannotPickUp )
             return false;
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
         if ( target._state != SurvivorState::Dying || isNear( _killer._position, target._position, _pCatalog->getRules()._interactRange ) == false )
             return false;
         releaseHealers( survivor, true );
@@ -729,7 +729,7 @@ namespace sw
 
     bool AsymmetricHorrorMatch::hookCarried( int32 hook )
     {
-        const float3* const pHook       = VectorUtil::findAt( _hooks, hook );
+        const float3* const pHook       = VectorUtil::findAt( _listHook, hook );
         const bool          bCannotHook = _killer._carrying < 0 || pHook == nullptr || _killer.canAct() == false || isMatchEnded();
         if ( bCannotHook )
             return false;
@@ -738,7 +738,7 @@ namespace sw
         if ( isNear( _killer._position, position, rules._interactRange ) == false )
             return false;
         const int32               survivor = _killer._carrying;
-        AsymmetricHorrorSurvivor& target   = _survivors[static_cast<size_t>( survivor )];
+        AsymmetricHorrorSurvivor& target   = _listSurvivor[static_cast<size_t>( survivor )];
         _killer._carrying                  = constant::invalid_index::kInt32;
         target._position                   = position;
         target._hookStage += 1;
@@ -757,7 +757,7 @@ namespace sw
 
     bool AsymmetricHorrorMatch::kickGenerator( int32 generator )
     {
-        AsymmetricHorrorGenerator* const pGen                 = VectorUtil::findAt( _generators, generator );
+        AsymmetricHorrorGenerator* const pGen                 = VectorUtil::findAt( _listGenerator, generator );
         const bool                       bCannotKickGenerator = pGen == nullptr || _killer.canAct() == false || _killer._carrying >= 0 || isMatchEnded();
         if ( bCannotKickGenerator )
             return false;
@@ -779,7 +779,7 @@ namespace sw
 
     bool AsymmetricHorrorMatch::breakPallet( int32 pallet )
     {
-        const AsymmetricHorrorPallet* const pPallet            = VectorUtil::findAt( _pallets, pallet );
+        const AsymmetricHorrorPallet* const pPallet            = VectorUtil::findAt( _listPallet, pallet );
         const bool                          bCannotBreakPallet = pPallet == nullptr || _killer.canAct() == false || isMatchEnded();
         if ( bCannotBreakPallet )
             return false;
@@ -792,7 +792,7 @@ namespace sw
 
     bool AsymmetricHorrorMatch::killerVault( int32 window )
     {
-        const AsymmetricHorrorWindow* const pFrame             = VectorUtil::findAt( _windows, window );
+        const AsymmetricHorrorWindow* const pFrame             = VectorUtil::findAt( _listWindow, window );
         const bool                          bCannotKillerVault = pFrame == nullptr || _killer.canAct() == false || isMatchEnded();
         if ( bCannotKillerVault )
             return false;
@@ -808,7 +808,7 @@ namespace sw
 
     bool AsymmetricHorrorMatch::searchLocker( int32 locker )
     {
-        const AsymmetricHorrorLocker* const pLocker             = VectorUtil::findAt( _lockers, locker );
+        const AsymmetricHorrorLocker* const pLocker             = VectorUtil::findAt( _listLocker, locker );
         const bool                          bCannotSearchLocker = pLocker == nullptr || _killer.canAct() == false || _killer._carrying >= 0 || isMatchEnded();
         if ( bCannotSearchLocker )
             return false;
@@ -821,7 +821,7 @@ namespace sw
             return false;
 
         // 숨은 생존자는 체력과 상관없이 바로 들린다.
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( occupant )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( occupant )];
         leaveActivity( occupant );
         releaseHealers( occupant, true );
         while ( target._healthStateMachine.isAlive() )
@@ -868,24 +868,24 @@ namespace sw
 
     InteractionProgress* AsymmetricHorrorMatch::findActivityProgressMutable( int32 survivor )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) == false )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) == false )
             return nullptr;
-        const AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+        const AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
         const int32                     index  = target._activityTarget;
         switch ( target._activity )
         {
             case SurvivorActivity::Repairing:
             {
-                AsymmetricHorrorGenerator* const pGen = VectorUtil::findAt( _generators, index );
+                AsymmetricHorrorGenerator* const pGen = VectorUtil::findAt( _listGenerator, index );
                 return pGen != nullptr ? &pGen->_progress : nullptr;
             }
             case SurvivorActivity::Healing:
             {
-                return VectorUtil::isValidIndex( _survivors, index ) ? &_survivors[static_cast<size_t>( index )]._healing : nullptr;
+                return VectorUtil::isValidIndex( _listSurvivor, index ) ? &_listSurvivor[static_cast<size_t>( index )]._healing : nullptr;
             }
             case SurvivorActivity::OpeningGate:
             {
-                AsymmetricHorrorGate* const pGate = VectorUtil::findAt( _gates, index );
+                AsymmetricHorrorGate* const pGate = VectorUtil::findAt( _listGate, index );
                 return pGate != nullptr ? &pGate->_progress : nullptr;
             }
             default: // 나머지 일은 쌓는 진행이 없다
@@ -900,10 +900,10 @@ namespace sw
 
     void AsymmetricHorrorMatch::releaseHealers( int32 patient, bool bResetProgress )
     {
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( patient )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( patient )];
         for ( int32 healer = 0; healer < getSurvivorCount(); ++healer )
         {
-            AsymmetricHorrorSurvivor& doctor = _survivors[static_cast<size_t>( healer )];
+            AsymmetricHorrorSurvivor& doctor = _listSurvivor[static_cast<size_t>( healer )];
             if ( doctor._activity == SurvivorActivity::Healing && doctor._activityTarget == patient )
             {
                 (void)target._healing.leave( static_cast<uint32>( healer ) );
@@ -912,16 +912,16 @@ namespace sw
         }
         if ( bResetProgress )
             target._healing.reset();
-        _interactionScratchList.clear();
-        target._healing.pollEvents( _interactionScratchList );
+        _listInteractionScratch.clear();
+        target._healing.pollEvents( _listInteractionScratch );
     }
 
     void AsymmetricHorrorMatch::releaseFarHealers( int32 patient )
     {
-        const float3& position = _survivors[static_cast<size_t>( patient )]._position;
+        const float3& position = _listSurvivor[static_cast<size_t>( patient )]._position;
         for ( int32 healer = 0; healer < getSurvivorCount(); ++healer )
         {
-            const AsymmetricHorrorSurvivor& doctor  = _survivors[static_cast<size_t>( healer )];
+            const AsymmetricHorrorSurvivor& doctor  = _listSurvivor[static_cast<size_t>( healer )];
             const bool                      bTooFar = doctor._activity == SurvivorActivity::Healing && doctor._activityTarget == patient && isNear( doctor._position, position, _pCatalog->getRules()._interactRange ) == false;
             if ( bTooFar )
                 leaveActivity( healer );
@@ -930,12 +930,12 @@ namespace sw
 
     void AsymmetricHorrorMatch::finishHeal( int32 patient )
     {
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( patient )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( patient )];
         for ( int32 healer = 0; healer < getSurvivorCount(); ++healer )
         {
-            const AsymmetricHorrorSurvivor& doctor = _survivors[static_cast<size_t>( healer )];
+            const AsymmetricHorrorSurvivor& doctor = _listSurvivor[static_cast<size_t>( healer )];
             if ( doctor._activity == SurvivorActivity::Healing && doctor._activityTarget == patient )
-                awardScore( _survivors[static_cast<size_t>( healer )]._score, AsymmetricHorrorScoreAction::Heal, 1.0f );
+                awardScore( _listSurvivor[static_cast<size_t>( healer )]._score, AsymmetricHorrorScoreAction::Heal, 1.0f );
         }
         releaseHealers( patient, true );
         if ( target._state == SurvivorState::Dying )
@@ -963,7 +963,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::sacrifice( int32 survivorIndex, bool bBledOut )
     {
-        AsymmetricHorrorSurvivor& survivor = _survivors[static_cast<size_t>( survivorIndex )];
+        AsymmetricHorrorSurvivor& survivor = _listSurvivor[static_cast<size_t>( survivorIndex )];
         if ( survivor.isStanding() == false )
             return;
         leaveActivity( survivorIndex );
@@ -982,7 +982,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::carrySurvivor( int32 survivorIndex )
     {
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivorIndex )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivorIndex )];
         target._state                    = SurvivorState::Carried;
         target._wiggleProgress           = 0.0f;
         target._position                 = _killer._position;
@@ -992,27 +992,27 @@ namespace sw
     void AsymmetricHorrorMatch::syncCarriedPosition()
     {
         if ( _killer._carrying >= 0 )
-            _survivors[static_cast<size_t>( _killer._carrying )]._position = _killer._position;
+            _listSurvivor[static_cast<size_t>( _killer._carrying )]._position = _killer._position;
     }
 
     void AsymmetricHorrorMatch::leaveActivity( int32 survivorIndex )
     {
-        AsymmetricHorrorSurvivor& survivor = _survivors[static_cast<size_t>( survivorIndex )];
+        AsymmetricHorrorSurvivor& survivor = _listSurvivor[static_cast<size_t>( survivorIndex )];
         const int32               target   = survivor._activityTarget;
         switch ( survivor._activity )
         {
             case SurvivorActivity::Repairing:
             {
-                AsymmetricHorrorGenerator* const pGen = VectorUtil::findAt( _generators, target );
+                AsymmetricHorrorGenerator* const pGen = VectorUtil::findAt( _listGenerator, target );
                 if ( pGen != nullptr )
                     (void)pGen->_progress.leave( static_cast<uint32>( survivorIndex ) );
                 break;
             }
             case SurvivorActivity::Healing:
             {
-                if ( VectorUtil::isValidIndex( _survivors, target ) )
+                if ( VectorUtil::isValidIndex( _listSurvivor, target ) )
                 {
-                    AsymmetricHorrorSurvivor& patient = _survivors[static_cast<size_t>( target )];
+                    AsymmetricHorrorSurvivor& patient = _listSurvivor[static_cast<size_t>( target )];
                     (void)patient._healing.leave( static_cast<uint32>( survivorIndex ) );
                     if ( patient._healing.getParticipantCount() == 0 )
                         patient._healthStateMachine.stopRevive(); // 아무도 치료하지 않으면 다시 피를 흘린다
@@ -1021,14 +1021,14 @@ namespace sw
             }
             case SurvivorActivity::OpeningGate:
             {
-                AsymmetricHorrorGate* const pGate = VectorUtil::findAt( _gates, target );
+                AsymmetricHorrorGate* const pGate = VectorUtil::findAt( _listGate, target );
                 if ( pGate != nullptr )
                     (void)pGate->_progress.leave( static_cast<uint32>( survivorIndex ) );
                 break;
             }
             case SurvivorActivity::InLocker:
             {
-                AsymmetricHorrorLocker* const pLocker = VectorUtil::findAt( _lockers, target );
+                AsymmetricHorrorLocker* const pLocker = VectorUtil::findAt( _listLocker, target );
                 if ( pLocker != nullptr )
                     pLocker->_occupant = constant::invalid_index::kInt32;
                 break;
@@ -1050,10 +1050,10 @@ namespace sw
     void AsymmetricHorrorMatch::dropCarried( bool bStunKiller, Duration stunTime )
     {
         const int32 survivorIndex = _killer._carrying;
-        if ( VectorUtil::isValidIndex( _survivors, survivorIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivorIndex ) == false )
             return;
         _killer._carrying                  = constant::invalid_index::kInt32;
-        AsymmetricHorrorSurvivor& survivor = _survivors[static_cast<size_t>( survivorIndex )];
+        AsymmetricHorrorSurvivor& survivor = _listSurvivor[static_cast<size_t>( survivorIndex )];
         restoreInjured( survivor );
         survivor._position = _killer._position;
         if ( bStunKiller )
@@ -1086,8 +1086,8 @@ namespace sw
     {
         if ( _bEndReported == SW_TRUE || countStandingSurvivors() > 0 )
             return;
-        const int32 sacrificed = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _survivors, SurvivorState::Sacrificed );
-        const int32 escaped    = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _survivors, SurvivorState::Escaped );
+        const int32 sacrificed = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _listSurvivor, SurvivorState::Sacrificed );
+        const int32 escaped    = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _listSurvivor, SurvivorState::Escaped );
         // 희생이 많으면 살인마, 탈출이 많으면 생존자가 이기고, 같으면 무승부이다.
         optional<int32> winner;
         if ( sacrificed > escaped )
@@ -1127,33 +1127,33 @@ namespace sw
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionRules             config;
-        config._duration           = rules._generator._time;
-        config._participantScales  = rules._generator._scales;
-        config._gradeBonus         = rules._skillCheck._bonus;
-        config._regressionRate     = bRegressing ? rules._generator._kickRegression : 0.0f;
-        config._skillCheckInterval = rules._generator._skillCheckInterval;
-        config._skillCheckLeadTime = rules._skillCheck._leadTime;
-        config._skillCheckPenalty  = rules._skillCheck._failPenalty;
-        config._maxParticipants    = rules._generator._maxRepairers;
+        config._duration             = rules._generator._time;
+        config._listParticipantScale = rules._generator._listScale;
+        config._gradeBonus           = rules._skillCheck._bonus;
+        config._regressionRate       = bRegressing ? rules._generator._kickRegression : 0.0f;
+        config._skillCheckInterval   = rules._generator._skillCheckInterval;
+        config._skillCheckLeadTime   = rules._skillCheck._leadTime;
+        config._skillCheckPenalty    = rules._skillCheck._failPenalty;
+        config._maxParticipants      = rules._generator._maxRepairers;
 
         // 다시 설정해도 진행량은 남긴다(걷어차기 퇴행을 켜고 끄는 데 쓴다).
-        AsymmetricHorrorGenerator& target   = _generators[static_cast<size_t>( generator )];
+        AsymmetricHorrorGenerator& target   = _listGenerator[static_cast<size_t>( generator )];
         const float32              progress = target._progress.getProgress();
         if ( target._progress.initialize( config, &_pCatalog->getJudge(),
                                           DeterministicRandom32::deriveSeed( _settings._seed, ( static_cast<uint32>( generator + 1 ) * AsymmetricHorrorMatchInternal::kGeneratorSeedMix ) ^ _tick ) ) == false )
             return false;
         target._progress.setProgress( progress );
-        _interactionScratchList.clear();
-        target._progress.pollEvents( _interactionScratchList );
+        _listInteractionScratch.clear();
+        target._progress.pollEvents( _listInteractionScratch );
         target._bKicked = bRegressing ? SW_TRUE : SW_FALSE;
         return true;
     }
 
     void AsymmetricHorrorMatch::makeNoise( int32 survivor, float32 radius, const float3& position )
     {
-        if ( VectorUtil::isValidIndex( _survivors, survivor ) )
+        if ( VectorUtil::isValidIndex( _listSurvivor, survivor ) )
         {
-            AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+            AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
             target._noiseRadius              = MathUtil::max( target._noiseRadius, radius );
             target._noiseRemaining.start( Duration::fromSeconds( _settings._fixedStep * 2.0f ) );
         }
@@ -1173,7 +1173,7 @@ namespace sw
         outSnapshot._bGatesPowered           = _bGatesPowered;
         outSnapshot._bHatchOpen              = _bHatchOpen;
         outSnapshot._bCollapseStarted        = _bCollapseStarted;
-        for ( const AsymmetricHorrorSurvivor& survivor : _survivors )
+        for ( const AsymmetricHorrorSurvivor& survivor : _listSurvivor )
         {
             AsymmetricHorrorSurvivorSnapshot entry;
             entry._position       = survivor._position;
@@ -1184,9 +1184,9 @@ namespace sw
             entry._hookStage      = survivor._hookStage;
             entry._state          = survivor._state;
             entry._activity       = survivor._activity;
-            outSnapshot._survivors.push_back( entry );
+            outSnapshot._listSurvivor.push_back( entry );
         }
-        for ( const AsymmetricHorrorGenerator& generator : _generators )
+        for ( const AsymmetricHorrorGenerator& generator : _listGenerator )
         {
             uint8 flag = 0;
             flag |= generator._progress.isCompleted() ? 1u : 0u;
@@ -1195,19 +1195,19 @@ namespace sw
             AsymmetricHorrorGeneratorSnapshot entry;
             entry._progress = generator._progress.getProgress();
             entry._flag     = flag;
-            outSnapshot._generators.push_back( entry );
+            outSnapshot._listGenerator.push_back( entry );
         }
-        for ( const AsymmetricHorrorGate& gate : _gates )
+        for ( const AsymmetricHorrorGate& gate : _listGate )
         {
-            outSnapshot._gateProgressList.push_back( gate._progress.getProgress() );
+            outSnapshot._listGateProgress.push_back( gate._progress.getProgress() );
         }
-        for ( const AsymmetricHorrorPallet& pallet : _pallets )
+        for ( const AsymmetricHorrorPallet& pallet : _listPallet )
         {
-            outSnapshot._palletStates.push_back( pallet._state );
+            outSnapshot._listPalletState.push_back( pallet._state );
         }
-        for ( const AsymmetricHorrorWindow& window : _windows )
+        for ( const AsymmetricHorrorWindow& window : _listWindow )
         {
-            outSnapshot._windowBlockedList.push_back( window._blockedRemaining.isActive() ? SW_TRUE : SW_FALSE );
+            outSnapshot._listWindowBlocked.push_back( window._blockedRemaining.isActive() ? SW_TRUE : SW_FALSE );
         }
     }
 
@@ -1242,12 +1242,12 @@ namespace sw
         if ( io.isOk() == false )
             return;
 
-        uint32 survivorCount = static_cast<uint32>( _survivors.size() );
+        uint32 survivorCount = static_cast<uint32>( _listSurvivor.size() );
         // 생존자마다 최소한 위치(12) + 실수, 타이머, 정수 필드(60) + 체력, 치료, 점수
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinSurvivorStateBytes, survivorCount );
         for ( uint32 index = 0; index < survivorCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _survivors[index]._position : float3{};
+            float3 position = io.isWriting() ? _listSurvivor[index]._position : float3{};
             io.value( position );
             if ( io.isOk() == false )
                 return;
@@ -1259,7 +1259,7 @@ namespace sw
                     return;
                 survivor = *added;
             }
-            serializeSurvivor( io, _survivors[static_cast<size_t>( survivor )] );
+            serializeSurvivor( io, _listSurvivor[static_cast<size_t>( survivor )] );
         }
         // 살인마는 리플렉션 칸으로 실렸다. 든 생존자 · 부수는 판자 번호는 무대 · 생존자를 다시 세운 지금에야 범위를 안다.
         io.validate( constant::invalid_index::kInt32 <= _killer._carrying && _killer._carrying < static_cast<int32>( survivorCount ) &&
@@ -1286,7 +1286,7 @@ namespace sw
 
         // 발전기. 완료 수는 끝난 발전기의 수이고, 그만큼 고쳤으면 전원이 들어와 있고, 막힘은 전원 뒤에 끝나지 않은 발전기에만 있다.
         int32 completedCount = 0;
-        for ( const AsymmetricHorrorGenerator& generator : _generators )
+        for ( const AsymmetricHorrorGenerator& generator : _listGenerator )
         {
             const bool bCompleted = generator._progress.isCompleted();
             completedCount += bCompleted ? 1 : 0;
@@ -1298,24 +1298,24 @@ namespace sw
         if ( completedCount != _completedGeneratorCount || bPowerMissing )
             return false;
 
-        for ( const AsymmetricHorrorWindow& window : _windows )
+        for ( const AsymmetricHorrorWindow& window : _listWindow )
         {
             const bool bVaultCountValid = 0 <= window._chaseVaultCount && window._chaseVaultCount < rules._window._blockCount;
             if ( window._blockedRemaining._remaining < 0.0f || bVaultCountValid == false )
                 return false;
         }
-        const AsymmetricHorrorPallet* const pBreaking        = VectorUtil::findAt( _pallets, _killer._breakingPallet );
+        const AsymmetricHorrorPallet* const pBreaking        = VectorUtil::findAt( _listPallet, _killer._breakingPallet );
         const bool                          bBreakingInvalid = _killer._breakingPallet >= 0 && ( pBreaking == nullptr || pBreaking->_state != PalletState::Dropped );
         if ( bBreakingInvalid )
             return false;
 
         // 생존자마다 상태 · 체력 · 갈고리 · 하던 일. 진행의 참가자는 그 일을 하는 사람이고, 들린 사람은 살인마가 든 사람이다.
-        vector<int32> repairers( _generators.size(), 0 );
-        vector<int32> openers( _gates.size(), 0 );
-        vector<int32> healers( _survivors.size(), 0 );
+        vector<int32> listRepairer( _listGenerator.size(), 0 );
+        vector<int32> listOpener( _listGate.size(), 0 );
+        vector<int32> listHealer( _listSurvivor.size(), 0 );
         for ( int32 index = 0; index < getSurvivorCount(); ++index )
         {
-            const AsymmetricHorrorSurvivor& survivor      = _survivors[static_cast<size_t>( index )];
+            const AsymmetricHorrorSurvivor& survivor      = _listSurvivor[static_cast<size_t>( index )];
             const HealthStateMachine&       healthMachine = survivor._healthStateMachine;
             bool                            bBodyValid    = false;
             switch ( survivor._state )
@@ -1364,39 +1364,39 @@ namespace sw
             {
                 case SurvivorActivity::Repairing:
                 {
-                    const AsymmetricHorrorGenerator* const pGen     = VectorUtil::findAt( _generators, target );
+                    const AsymmetricHorrorGenerator* const pGen     = VectorUtil::findAt( _listGenerator, target );
                     const bool                             bInvalid = pGen == nullptr || pGen->_progress.isCompleted() || pGen->_progress.hasParticipant( subject ) == false;
                     if ( bInvalid )
                         return false;
-                    ++repairers[static_cast<size_t>( target )];
+                    ++listRepairer[static_cast<size_t>( target )];
                     break;
                 }
                 case SurvivorActivity::Healing:
                 {
-                    const bool bInvalid = VectorUtil::isValidIndex( _survivors, target ) == false || target == index || _survivors[static_cast<size_t>( target )]._healing.hasParticipant( subject ) == false;
+                    const bool bInvalid = VectorUtil::isValidIndex( _listSurvivor, target ) == false || target == index || _listSurvivor[static_cast<size_t>( target )]._healing.hasParticipant( subject ) == false;
                     if ( bInvalid )
                         return false;
-                    ++healers[static_cast<size_t>( target )];
+                    ++listHealer[static_cast<size_t>( target )];
                     break;
                 }
                 case SurvivorActivity::OpeningGate:
                 {
-                    const AsymmetricHorrorGate* const pGate    = VectorUtil::findAt( _gates, target );
+                    const AsymmetricHorrorGate* const pGate    = VectorUtil::findAt( _listGate, target );
                     const bool                        bInvalid = pGate == nullptr || pGate->_progress.isCompleted() || pGate->_progress.hasParticipant( subject ) == false;
                     if ( bInvalid )
                         return false;
-                    ++openers[static_cast<size_t>( target )];
+                    ++listOpener[static_cast<size_t>( target )];
                     break;
                 }
                 case SurvivorActivity::Vaulting:
                 {
-                    if ( VectorUtil::findAt( _windows, target ) == nullptr )
+                    if ( VectorUtil::findAt( _listWindow, target ) == nullptr )
                         return false;
                     break;
                 }
                 case SurvivorActivity::InLocker:
                 {
-                    const AsymmetricHorrorLocker* const pLocker      = VectorUtil::findAt( _lockers, target );
+                    const AsymmetricHorrorLocker* const pLocker      = VectorUtil::findAt( _listLocker, target );
                     const bool                          bInOwnLocker = pLocker != nullptr && pLocker->_occupant == index;
                     if ( bInOwnLocker == false )
                         return false;
@@ -1411,29 +1411,29 @@ namespace sw
         }
 
         // 거꾸로도 본다. 끝난 진행에는 떠나지 않은 참가자가 남아 있고, 그 밖의 참가자는 위에서 센 사람뿐이다.
-        for ( size_t index = 0; index < _generators.size(); ++index )
+        for ( size_t index = 0; index < _listGenerator.size(); ++index )
         {
-            const InteractionProgress& progress = _generators[index]._progress;
-            if ( progress.isCompleted() == false && progress.getParticipantCount() != repairers[index] )
+            const InteractionProgress& progress = _listGenerator[index]._progress;
+            if ( progress.isCompleted() == false && progress.getParticipantCount() != listRepairer[index] )
                 return false;
         }
-        for ( size_t index = 0; index < _gates.size(); ++index )
+        for ( size_t index = 0; index < _listGate.size(); ++index )
         {
-            const InteractionProgress& progress = _gates[index]._progress;
-            if ( progress.isCompleted() == false && progress.getParticipantCount() != openers[index] )
+            const InteractionProgress& progress = _listGate[index]._progress;
+            if ( progress.isCompleted() == false && progress.getParticipantCount() != listOpener[index] )
                 return false;
         }
-        for ( size_t index = 0; index < _survivors.size(); ++index )
+        for ( size_t index = 0; index < _listSurvivor.size(); ++index )
         {
-            if ( _survivors[index]._healing.getParticipantCount() != healers[index] )
+            if ( _listSurvivor[index]._healing.getParticipantCount() != listHealer[index] )
                 return false;
         }
-        for ( size_t index = 0; index < _lockers.size(); ++index )
+        for ( size_t index = 0; index < _listLocker.size(); ++index )
         {
-            const int32 occupant = _lockers[index]._occupant;
+            const int32 occupant = _listLocker[index]._occupant;
             if ( occupant == constant::invalid_index::kInt32 )
                 continue;
-            const bool bInvalid = VectorUtil::isValidIndex( _survivors, occupant ) == false || _survivors[static_cast<size_t>( occupant )]._activity != SurvivorActivity::InLocker || _survivors[static_cast<size_t>( occupant )]._activityTarget != static_cast<int32>( index );
+            const bool bInvalid = VectorUtil::isValidIndex( _listSurvivor, occupant ) == false || _listSurvivor[static_cast<size_t>( occupant )]._activity != SurvivorActivity::InLocker || _listSurvivor[static_cast<size_t>( occupant )]._activityTarget != static_cast<int32>( index );
             if ( bInvalid )
                 return false;
         }
@@ -1474,56 +1474,56 @@ namespace sw
 
     void AsymmetricHorrorMatch::serializeStage( StateIO& io, uint32& inoutPalletCount )
     {
-        uint32 hookCount = static_cast<uint32>( _hooks.size() );
+        uint32 hookCount = static_cast<uint32>( _listHook.size() );
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinHookStateBytes, hookCount );
         for ( uint32 index = 0; index < hookCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _hooks[index] : float3{};
+            float3 position = io.isWriting() ? _listHook[index] : float3{};
             io.value( position );
             if ( io.isReading() )
                 (void)addHook( position );
         }
-        inoutPalletCount = static_cast<uint32>( _pallets.size() );
+        inoutPalletCount = static_cast<uint32>( _listPallet.size() );
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinPalletStateBytes, inoutPalletCount );
         for ( uint32 index = 0; index < inoutPalletCount && io.isOk(); ++index )
         {
-            float3      position = io.isWriting() ? _pallets[index]._position : float3{};
-            PalletState state    = io.isWriting() ? _pallets[index]._state : PalletState{};
+            float3      position = io.isWriting() ? _listPallet[index]._position : float3{};
+            PalletState state    = io.isWriting() ? _listPallet[index]._state : PalletState{};
             io.value( position );
             io.enumValue( state );
             if ( io.isOk() == false )
                 return;
             if ( io.isReading() )
-                _pallets[static_cast<size_t>( addPallet( position ) )]._state = state;
+                _listPallet[static_cast<size_t>( addPallet( position ) )]._state = state;
         }
-        uint32 lockerCount = static_cast<uint32>( _lockers.size() );
+        uint32 lockerCount = static_cast<uint32>( _listLocker.size() );
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinLockerStateBytes, lockerCount );
         for ( uint32 index = 0; index < lockerCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _lockers[index]._position : float3{};
-            int32  occupant = io.isWriting() ? _lockers[index]._occupant : constant::invalid_index::kInt32;
+            float3 position = io.isWriting() ? _listLocker[index]._position : float3{};
+            int32  occupant = io.isWriting() ? _listLocker[index]._occupant : constant::invalid_index::kInt32;
             io.value( position );
             io.value( occupant );
             if ( io.isReading() )
-                _lockers[static_cast<size_t>( addLocker( position ) )]._occupant = occupant;
+                _listLocker[static_cast<size_t>( addLocker( position ) )]._occupant = occupant;
         }
-        uint32 windowCount = static_cast<uint32>( _windows.size() );
+        uint32 windowCount = static_cast<uint32>( _listWindow.size() );
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinWindowStateBytes, windowCount );
         for ( uint32 index = 0; index < windowCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _windows[index]._position : float3{};
+            float3 position = io.isWriting() ? _listWindow[index]._position : float3{};
             io.value( position );
-            AsymmetricHorrorWindow& window = _windows[io.isWriting() ? static_cast<size_t>( index ) : static_cast<size_t>( addWindow( position ) )];
+            AsymmetricHorrorWindow& window = _listWindow[io.isWriting() ? static_cast<size_t>( index ) : static_cast<size_t>( addWindow( position ) )];
             io.value( window._blockedRemaining );
             io.value( window._chaseVaultCount );
         }
-        uint32 generatorCount = static_cast<uint32>( _generators.size() );
+        uint32 generatorCount = static_cast<uint32>( _listGenerator.size() );
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinGeneratorStateBytes, generatorCount );
         for ( uint32 index = 0; index < generatorCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _generators[index]._position : float3{};
-            uint8  bKicked  = io.isWriting() ? _generators[index]._bKicked : SW_FALSE;
-            uint8  bBlocked = io.isWriting() ? _generators[index]._bBlocked : SW_FALSE;
+            float3 position = io.isWriting() ? _listGenerator[index]._position : float3{};
+            uint8  bKicked  = io.isWriting() ? _listGenerator[index]._bKicked : SW_FALSE;
+            uint8  bBlocked = io.isWriting() ? _listGenerator[index]._bBlocked : SW_FALSE;
             io.value( position );
             io.flag( bKicked );
             io.flag( bBlocked );
@@ -1535,16 +1535,16 @@ namespace sw
                 const expected<int32> added = addGenerator( position );
                 if ( io.validate( added.has_value() && configureGenerator( *added, bKicked == SW_TRUE ) ) == false ) // 걷어차인 발전기는 퇴행 규칙을 쓴다
                     return;
-                generator                                               = *added;
-                _generators[static_cast<size_t>( generator )]._bBlocked = bBlocked;
+                generator                                                  = *added;
+                _listGenerator[static_cast<size_t>( generator )]._bBlocked = bBlocked;
             }
-            io.value( _generators[static_cast<size_t>( generator )]._progress );
+            io.value( _listGenerator[static_cast<size_t>( generator )]._progress );
         }
-        uint32 gateCount = static_cast<uint32>( _gates.size() );
+        uint32 gateCount = static_cast<uint32>( _listGate.size() );
         io.serializeCount( AsymmetricHorrorMatchInternal::kMinGateStateBytes, gateCount );
         for ( uint32 index = 0; index < gateCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _gates[index]._position : float3{};
+            float3 position = io.isWriting() ? _listGate[index]._position : float3{};
             io.value( position );
             if ( io.isOk() == false )
                 return;
@@ -1556,7 +1556,7 @@ namespace sw
                     return;
                 gate = *added;
             }
-            io.value( _gates[static_cast<size_t>( gate )]._progress );
+            io.value( _listGate[static_cast<size_t>( gate )]._progress );
         }
     }
 
@@ -1593,7 +1593,7 @@ namespace sw
         if ( _killer._breakingPallet >= 0 )
         {
             const int32             pallet = _killer._breakingPallet;
-            AsymmetricHorrorPallet& broken = _pallets[static_cast<size_t>( pallet )]; // 부수기 시작에서 번호를 보았고, 복원은 isStateConsistent 가 본다
+            AsymmetricHorrorPallet& broken = _listPallet[static_cast<size_t>( pallet )]; // 부수기 시작에서 번호를 보았고, 복원은 isStateConsistent 가 본다
             broken._state                  = PalletState::Broken;
             _killer._breakingPallet        = constant::invalid_index::kInt32;
             awardScore( _killer._score, AsymmetricHorrorScoreAction::BreakPallet, 1.0f );
@@ -1610,7 +1610,7 @@ namespace sw
     void AsymmetricHorrorMatch::stepSurvivor( int32 survivorIndex, StepSeconds step )
     {
         const float32                deltaTime = step.count();
-        AsymmetricHorrorSurvivor&    survivor  = _survivors[static_cast<size_t>( survivorIndex )];
+        AsymmetricHorrorSurvivor&    survivor  = _listSurvivor[static_cast<size_t>( survivorIndex )];
         const AsymmetricHorrorRules& rules     = _pCatalog->getRules();
         survivor._hasteRemaining.update( step );
         survivor._noiseRemaining.update( step );
@@ -1700,16 +1700,16 @@ namespace sw
 
     void AsymmetricHorrorMatch::settleHealing( int32 patient )
     {
-        AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( patient )];
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( patient )];
         if ( drainProgress( target._healing, target._position ) )
             finishHeal( patient );
     }
 
     void AsymmetricHorrorMatch::stepGenerators( StepSeconds step )
     {
-        for ( int32 index = 0; index < static_cast<int32>( _generators.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _listGenerator.size() ); ++index )
         {
-            AsymmetricHorrorGenerator& generator = _generators[static_cast<size_t>( index )];
+            AsymmetricHorrorGenerator& generator = _listGenerator[static_cast<size_t>( index )];
             if ( generator._progress.isCompleted() || generator._bBlocked == SW_TRUE )
                 continue;
             const float32 before = generator._progress.getProgress();
@@ -1720,7 +1720,7 @@ namespace sw
                 const int32 participantCount = generator._progress.getParticipantCount();
                 for ( int32 survivor = 0; survivor < getSurvivorCount(); ++survivor )
                 {
-                    AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+                    AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
                     if ( target._activity == SurvivorActivity::Repairing && target._activityTarget == index )
                         awardScore( target._score, AsymmetricHorrorScoreAction::Repair, gained / static_cast<float32>( MathUtil::max( 1, participantCount ) ) );
                 }
@@ -1734,14 +1734,14 @@ namespace sw
 
     void AsymmetricHorrorMatch::settleGenerator( int32 generatorIndex )
     {
-        AsymmetricHorrorGenerator& generator = _generators[static_cast<size_t>( generatorIndex )];
+        AsymmetricHorrorGenerator& generator = _listGenerator[static_cast<size_t>( generatorIndex )];
         if ( drainProgress( generator._progress, generator._position ) == false )
             return;
 
         // 다 고쳤다. 고치던 사람은 손을 뗀다.
         for ( int32 survivor = 0; survivor < getSurvivorCount(); ++survivor )
         {
-            AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+            AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
             if ( target._activity == SurvivorActivity::Repairing && target._activityTarget == generatorIndex )
                 target.clearActivity();
         }
@@ -1751,15 +1751,15 @@ namespace sw
         if ( _completedGeneratorCount < _pCatalog->getRules()._generatorsRequired || _bGatesPowered == SW_TRUE )
             return;
         _bGatesPowered = SW_TRUE;
-        for ( int32 other = 0; other < static_cast<int32>( _generators.size() ); ++other )
+        for ( int32 other = 0; other < static_cast<int32>( _listGenerator.size() ); ++other )
         {
-            AsymmetricHorrorGenerator& rest = _generators[static_cast<size_t>( other )];
+            AsymmetricHorrorGenerator& rest = _listGenerator[static_cast<size_t>( other )];
             if ( rest._progress.isCompleted() == false )
                 rest._bBlocked = SW_TRUE;
         }
         for ( int32 survivor = 0; survivor < getSurvivorCount(); ++survivor )
         {
-            if ( _survivors[static_cast<size_t>( survivor )]._activity == SurvivorActivity::Repairing )
+            if ( _listSurvivor[static_cast<size_t>( survivor )]._activity == SurvivorActivity::Repairing )
                 leaveActivity( survivor );
         }
         pushEvent( AsymmetricHorrorEvent::Type::GatesPowered, nullopt, nullopt, 0.0f, generator._position );
@@ -1767,9 +1767,9 @@ namespace sw
 
     void AsymmetricHorrorMatch::stepGates( StepSeconds step )
     {
-        for ( int32 index = 0; index < static_cast<int32>( _gates.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _listGate.size() ); ++index )
         {
-            AsymmetricHorrorGate& gate = _gates[static_cast<size_t>( index )];
+            AsymmetricHorrorGate& gate = _listGate[static_cast<size_t>( index )];
             if ( gate._progress.isCompleted() || gate._progress.getParticipantCount() == 0 )
                 continue;
             gate._progress.update( step );
@@ -1777,7 +1777,7 @@ namespace sw
                 continue;
             for ( int32 survivor = 0; survivor < getSurvivorCount(); ++survivor )
             {
-                AsymmetricHorrorSurvivor& target = _survivors[static_cast<size_t>( survivor )];
+                AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
                 if ( target._activity == SurvivorActivity::OpeningGate && target._activityTarget == index )
                     target.clearActivity();
             }
@@ -1788,7 +1788,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::stepWindows( float32 deltaTime )
     {
-        for ( AsymmetricHorrorWindow& window : _windows )
+        for ( AsymmetricHorrorWindow& window : _listWindow )
         {
             // 풀린 걸음의 늦음은 쓰는 곳이 없어 바로 지운다 — 상태의 남은 시간은 늘 0 이상이고, 읽기는 음수를 거절한다
             if ( window._blockedRemaining.update( GameSeconds{ deltaTime } ) )
@@ -1809,7 +1809,7 @@ namespace sw
         if ( _bCollapseStarted == SW_FALSE || _collapseRemaining.isActive() == false )
             return;
         bool bSlowed = false;
-        for ( const AsymmetricHorrorSurvivor& survivor : _survivors )
+        for ( const AsymmetricHorrorSurvivor& survivor : _listSurvivor )
         {
             const bool bHelpless = survivor._state == SurvivorState::Dying || survivor._state == SurvivorState::Carried || survivor._state == SurvivorState::Hooked;
             bSlowed              = bSlowed || bHelpless;
@@ -1820,17 +1820,17 @@ namespace sw
         // 붕괴가 끝났다. 아직 남은 생존자는 모두 희생된다.
         for ( int32 survivor = 0; survivor < getSurvivorCount(); ++survivor )
         {
-            if ( _survivors[static_cast<size_t>( survivor )].isStanding() )
+            if ( _listSurvivor[static_cast<size_t>( survivor )].isStanding() )
                 sacrifice( survivor, false );
         }
     }
 
     bool AsymmetricHorrorMatch::drainProgress( InteractionProgress& progress, const float3& position )
     {
-        _interactionScratchList.clear();
-        progress.pollEvents( _interactionScratchList );
+        _listInteractionScratch.clear();
+        progress.pollEvents( _listInteractionScratch );
         bool bCompleted = false;
-        for ( const InteractionEvent& event : _interactionScratchList )
+        for ( const InteractionEvent& event : _listInteractionScratch )
         {
             const int32 subject = static_cast<int32>( event._participantID );
             switch ( event._type )
@@ -1843,8 +1843,8 @@ namespace sw
                 case InteractionEvent::Type::SkillCheckSucceeded:
                 {
                     pushEvent( AsymmetricHorrorEvent::Type::SkillCheckResult, subject, nullopt, 1.0f, position );
-                    if ( VectorUtil::isValidIndex( _survivors, subject ) )
-                        awardScore( _survivors[static_cast<size_t>( subject )]._score, AsymmetricHorrorScoreAction::SkillCheck, 1.0f );
+                    if ( VectorUtil::isValidIndex( _listSurvivor, subject ) )
+                        awardScore( _listSurvivor[static_cast<size_t>( subject )]._score, AsymmetricHorrorScoreAction::SkillCheck, 1.0f );
                     break;
                 }
                 case InteractionEvent::Type::SkillCheckFailed:

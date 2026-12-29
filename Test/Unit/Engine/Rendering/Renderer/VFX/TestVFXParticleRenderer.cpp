@@ -69,37 +69,37 @@ SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedToTheirBatchBase )
     // 입자마다 위치 x 에 제 번호를 적는다
     const auto makeCPUBatch = []( uint32 firstNumber, uint32 count )
     {
-        vector<GPUParticle> particles( count );
+        vector<GPUParticle> listParticle( count );
         for ( uint32 index = 0; index < count; ++index )
         {
-            particles[index]._positionSize._x = static_cast<float32>( firstNumber + index );
+            listParticle[index]._positionSize._x = static_cast<float32>( firstNumber + index );
         }
         GPUParticleBatch batch;
-        batch._source = GPUParticleBatch::Source{ make_shared<const vector<GPUParticle>>( particles ) };
+        batch._source = GPUParticleBatch::Source{ make_shared<const vector<GPUParticle>>( listParticle ) };
         return batch;
     };
-    vector<GPUParticleBatch> batches;
-    batches.push_back( makeCPUBatch( 0u, 2u ) );
+    vector<GPUParticleBatch> listBatch;
+    listBatch.push_back( makeCPUBatch( 0u, 2u ) );
     GPUParticleBatch gpuBatch;
     gpuBatch._source = GPUParticleBatch::Source{ VFXGPUEmitterRequest{} };
-    batches.push_back( gpuBatch );
-    batches.push_back( makeCPUBatch( 2u, 3u ) );
+    listBatch.push_back( gpuBatch );
+    listBatch.push_back( makeCPUBatch( 2u, 3u ) );
 
     constexpr uint32    kParticleCount = 5u;
-    vector<GPUParticle> copiedList( kParticleCount + 1u ); // 끝 칸은 넘겨 쓰는지 본다
-    copiedList[kParticleCount]._positionSize._x = -1.0f;
+    vector<GPUParticle> listCopied( kParticleCount + 1u ); // 끝 칸은 넘겨 쓰는지 본다
+    listCopied[kParticleCount]._positionSize._x = -1.0f;
     // 방출기 차례와 다른 시작 칸: 첫 방출기는 3 부터, 셋째는 0 부터다
-    vector<uint32> batchBases;
-    batchBases.push_back( 3u );
-    batchBases.push_back( constant::invalid_index::kUint32 );
-    batchBases.push_back( 0u );
-    VFXParticleRenderer::copyCPUParticles( batches, batchBases, copiedList.data() );
-    const uint32 expectedArray[kParticleCount] = { 2u, 3u, 4u, 0u, 1u };
+    vector<uint32> listBatchBase;
+    listBatchBase.push_back( 3u );
+    listBatchBase.push_back( constant::invalid_index::kUint32 );
+    listBatchBase.push_back( 0u );
+    VFXParticleRenderer::copyCPUParticles( listBatch, listBatchBase, listCopied.data() );
+    const uint32 arrExpected[kParticleCount] = { 2u, 3u, 4u, 0u, 1u };
     for ( uint32 index = 0; index < kParticleCount; ++index )
     {
-        SW_EXPECT_EQUAL( expectedArray[index], static_cast<uint32>( copiedList[index]._positionSize._x ) );
+        SW_EXPECT_EQUAL( arrExpected[index], static_cast<uint32>( listCopied[index]._positionSize._x ) );
     }
-    SW_EXPECT_TRUE( copiedList[kParticleCount]._positionSize._x < 0.0f );
+    SW_EXPECT_TRUE( listCopied[kParticleCount]._positionSize._x < 0.0f );
 }
 
 SW_TEST_FILE_END()

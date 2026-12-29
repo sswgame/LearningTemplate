@@ -223,7 +223,7 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
         bool              _bBgra;
         size_t            _payloadSize; ///< 4 × 2 한 장의 바이트(BC 는 4×4 블록 하나)
     };
-    const Case cases[] = {
+    const Case arrCase[] = {
         { makeFourCC( ByteOrderCodec::makeFourCC( "DXT1" ) ), 71, true, false, 8 },
         { makeFourCC( ByteOrderCodec::makeFourCC( "DXT5" ) ), 77, true, false, 16 },
         { makeFourCC( ByteOrderCodec::makeFourCC( "ATI2" ) ), 83, true, false, 16 },
@@ -234,7 +234,7 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
         { makeRGB( 0x00FF0000u, 0x0000FF00u, 0x000000FFu, 0xFF000000u ), 87, false, true, 32 },
         { makeRGB( 0x00FF0000u, 0x0000FF00u, 0x000000FFu, 0x00000000u ), 88, false, true, 32 },
     };
-    for ( const Case& testCase : cases )
+    for ( const Case& testCase : arrCase )
     {
         const vector<uint8> bytes = makeLegacyDDS( testCase._pixelFormat, testCase._payloadSize );
         DDSImageData        image;
@@ -273,8 +273,8 @@ SW_TEST_CASE( DDSLoaderTest, PayloadMustMatchTheFormatSize )
     SW_EXPECT_LOG( "DDS.PayloadSizeMismatch" );
     const LegacyPixelFormat rgba = makeRGB( 0x000000FFu, 0x0000FF00u, 0x00FF0000u, 0xFF000000u );
     // RGBA8 4×2 = 32 B
-    const size_t badSizes[] = { 31, 33, 8 };
-    for ( const size_t badSize : badSizes )
+    const size_t arrBadSize[] = { 31, 33, 8 };
+    for ( const size_t badSize : arrBadSize )
     {
         const vector<uint8> bytes = makeLegacyDDS( rgba, badSize );
         DDSImageData        image = makeLoadedImage();
@@ -363,7 +363,7 @@ SW_TEST_CASE( DDSLoaderTest, SRGBNumbersRoundTripAsSRGBFormats )
         uint32    _dxgiFormat;
         RHIFormat _format;
     };
-    const NumberPair pairs[] = {
+    const NumberPair arrPair[] = {
         {                                 29,   RHIFormat::R8G8B8A8_UNORM_SRGB},
         {                                 91,   RHIFormat::B8G8R8A8_UNORM_SRGB},
         {                                 72,        RHIFormat::BC1_UNORM_SRGB},
@@ -376,7 +376,7 @@ SW_TEST_CASE( DDSLoaderTest, SRGBNumbersRoundTripAsSRGBFormats )
         {                                 98,             RHIFormat::BC7_UNORM},
         {                                 83,             RHIFormat::BC5_UNORM},
     };
-    for ( const NumberPair& pair : pairs )
+    for ( const NumberPair& pair : arrPair )
     {
         const DDSFormatRow* pRow = DDSFormat::findRow( pair._dxgiFormat );
         SW_REQUIRE_TRUE( pRow != nullptr );
@@ -436,12 +436,12 @@ SW_TEST_CASE( DDSLoaderTest, UnknownFormatsFail )
 {
     SW_EXPECT_LOG( "DDS.UnsupportedFormat" );
 
-    const LegacyPixelFormat pixelFormats[] = {
+    const LegacyPixelFormat arrPixelFormat[] = {
         makeFourCC( ByteOrderCodec::makeFourCC( "ABCD" ) ),
         makeRGB( 0x0000FFFFu, 0x00FF0000u, 0xFF000000u, 0x00000000u ),
         LegacyPixelFormat{ 0, 0, 0, 0, 0, 0, 0 },
     };
-    for ( const LegacyPixelFormat& pixelFormat : pixelFormats )
+    for ( const LegacyPixelFormat& pixelFormat : arrPixelFormat )
     {
         const vector<uint8> bytes = makeLegacyDDS( pixelFormat, 16 );
         DDSImageData        image = makeLoadedImage();

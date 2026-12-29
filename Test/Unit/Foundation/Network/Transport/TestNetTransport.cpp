@@ -52,8 +52,8 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
     SW_REQUIRE_TRUE( client.open( 0, true ) );
     const NetAddress serverAddress = server.getLocalAddress();
     SW_EXPECT_TRUE( serverAddress._port != 0 );
-    const uint8 dataArray[5] = { 1, 2, 3, 4, 5 };
-    SW_REQUIRE_TRUE( client.send( serverAddress, dataArray, 5 ) );
+    const uint8 arrData[5] = { 1, 2, 3, 4, 5 };
+    SW_REQUIRE_TRUE( client.send( serverAddress, arrData, 5 ) );
     NetAddress   from{};
     SecretBuffer buffer;
     SW_REQUIRE_TRUE( receiveUDPTestDatagramWithin( server, [&]()
@@ -70,46 +70,46 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
         SW_REQUIRE_TRUE( closed.open( 0, true ) );
         closedAddress = closed.getLocalAddress();
     }
-    SW_REQUIRE_TRUE( client.send( closedAddress, dataArray, 5 ) );
+    SW_REQUIRE_TRUE( client.send( closedAddress, arrData, 5 ) );
     (void)client.waitForReceive( Duration::fromMilliseconds( 20 ) ); // 돌아올 ICMP 를 잠깐 기다린다(오면 바로 깬다) — 와도 안 와도 아래 받기는 성공해야 한다
-    SW_REQUIRE_TRUE( server.send( client.getLocalAddress(), dataArray, 3 ) );
+    SW_REQUIRE_TRUE( server.send( client.getLocalAddress(), arrData, 3 ) );
     SW_REQUIRE_TRUE( receiveUDPTestDatagramWithin( client, [&]()
     { return client.receive( from, buffer ); } ) );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.size() ) );
     SW_EXPECT_EQUAL( static_cast<int32>( serverAddress._port ), static_cast<int32>( from._port ) );
 
     // 일괄 보내기 · 받기 — 크기가 맞지 않는 데이터그램은 손실로 세고, 나머지는 보낸 순서대로 도착한다.
-    NetDatagramView views[3];
-    const uint8     bigArray[kNetMaxPacketSize + 1]{};
-    views[0] = NetDatagramView{ serverAddress, dataArray, 5 };
-    views[1] = NetDatagramView{ serverAddress, bigArray, kNetMaxPacketSize + 1 }; // 한도 초과 — 손실
-    views[2] = NetDatagramView{ serverAddress, dataArray, 3 };
-    SW_EXPECT_EQUAL( 2, client.sendBatch( views, 3 ) );
-    NetReceivedDatagram receivedArray[8];
+    NetDatagramView arrView[3];
+    const uint8     arrBig[kNetMaxPacketSize + 1]{};
+    arrView[0] = NetDatagramView{ serverAddress, arrData, 5 };
+    arrView[1] = NetDatagramView{ serverAddress, arrBig, kNetMaxPacketSize + 1 }; // 한도 초과 — 손실
+    arrView[2] = NetDatagramView{ serverAddress, arrData, 3 };
+    SW_EXPECT_EQUAL( 2, client.sendBatch( arrView, 3 ) );
+    NetReceivedDatagram arrReceived[8];
     int32               batchReceived = 0;
     (void)receiveUDPTestDatagramWithin( server, [&]()
     {
-        batchReceived += server.receiveBatch( receivedArray + batchReceived, 8 - batchReceived );
+        batchReceived += server.receiveBatch( arrReceived + batchReceived, 8 - batchReceived );
         return batchReceived >= 2;
     } ); // 결과는 아래 단언이 본다
     SW_REQUIRE_EQUAL( 2, batchReceived );
-    SW_EXPECT_EQUAL( 5, static_cast<int32>( receivedArray[0]._buffer.size() ) );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( receivedArray[1]._buffer.size() ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( client.getLocalAddress()._port ), static_cast<int32>( receivedArray[1]._from._port ) );
-    SW_EXPECT_EQUAL( 0, server.receiveBatch( receivedArray, 8 ) );
+    SW_EXPECT_EQUAL( 5, static_cast<int32>( arrReceived[0]._buffer.size() ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( arrReceived[1]._buffer.size() ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( client.getLocalAddress()._port ), static_cast<int32>( arrReceived[1]._from._port ) );
+    SW_EXPECT_EQUAL( 0, server.receiveBatch( arrReceived, 8 ) );
 
     // 묶음 가운데 하나를 운영체제가 거절해도 그것만 손실이고 뒤의 데이터그램은 간다. 거절은 SO_BROADCAST 없는 소켓의 브로드캐스트다(Windows WSAEACCES, Linux EACCES).
     // 포트 0 은 Windows sendto 가 받아 버려 거절 경로를 지나지 않는다.
-    views[1] = NetDatagramView{ NetAddress::make( 255, 255, 255, 255, serverAddress._port ), dataArray, 4 };
-    SW_EXPECT_EQUAL( 2, client.sendBatch( views, 3 ) );
+    arrView[1] = NetDatagramView{ NetAddress::make( 255, 255, 255, 255, serverAddress._port ), arrData, 4 };
+    SW_EXPECT_EQUAL( 2, client.sendBatch( arrView, 3 ) );
     batchReceived = 0;
     (void)receiveUDPTestDatagramWithin( server, [&]()
     {
-        batchReceived += server.receiveBatch( receivedArray + batchReceived, 8 - batchReceived );
+        batchReceived += server.receiveBatch( arrReceived + batchReceived, 8 - batchReceived );
         return batchReceived >= 2;
     } ); // 결과는 아래 단언이 본다
     SW_REQUIRE_EQUAL( 2, batchReceived );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( receivedArray[1]._buffer.size() ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( arrReceived[1]._buffer.size() ) );
 
     NetAddress parsed{};
     SW_EXPECT_TRUE( NetAddress::parse( "10.0.0.7:7777", 1, parsed ) );
@@ -217,12 +217,12 @@ SW_TEST_CASE( NetTransportBenchTest, LoopbackDatagramCost, ._pTags = "bench", ._
     LoopbackTransport*     pReceiver = network.createEndpoint( 7001 );
     SW_REQUIRE_NOT_NULL( pSender );
     SW_REQUIRE_NOT_NULL( pReceiver );
-    uint8 payloads[kNetMaxPacketSize];
+    uint8 arrPayload[kNetMaxPacketSize];
     for ( int32 index = 0; index < kNetMaxPacketSize; ++index )
     {
-        payloads[index] = static_cast<uint8>( index );
+        arrPayload[index] = static_cast<uint8>( index );
     }
-    NetReceivedDatagram receivedArray[kBatchCount];
+    NetReceivedDatagram arrReceived[kBatchCount];
     int32               receivedCount = 0;
     uint64              checksum      = 0;
     const Stopwatch     watch;
@@ -230,13 +230,13 @@ SW_TEST_CASE( NetTransportBenchTest, LoopbackDatagramCost, ._pTags = "bench", ._
     {
         for ( int32 index = 0; index < kBatchCount; ++index )
         {
-            (void)pSender->send( NetAddress::makeLoopback( 7001 ), payloads, kNetMaxPacketSize );
+            (void)pSender->send( NetAddress::makeLoopback( 7001 ), arrPayload, kNetMaxPacketSize );
         }
         pReceiver->update( MonotonicNanoseconds{} );
-        const int32 gotCount = pReceiver->receiveBatch( receivedArray, kBatchCount );
+        const int32 gotCount = pReceiver->receiveBatch( arrReceived, kBatchCount );
         for ( int32 index = 0; index < gotCount; ++index )
         {
-            checksum += static_cast<uint64>( receivedArray[index]._buffer.size() );
+            checksum += static_cast<uint64>( arrReceived[index]._buffer.size() );
         }
         receivedCount += gotCount;
     }
@@ -260,8 +260,8 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverIpv6Loopback )
     SW_REQUIRE_TRUE( client.open( 0, true, UDPPortSharing::Exclusive, NetAddressFamily::Ipv6 ) );
     const NetAddress serverAddress = server.getLocalAddress();
     SW_EXPECT_TRUE( serverAddress.isIpv6() && serverAddress.isLoopback() && serverAddress._port != 0 );
-    const uint8 dataArray[4] = { 6, 7, 8, 9 };
-    SW_REQUIRE_TRUE( client.send( serverAddress, dataArray, 4 ) );
+    const uint8 arrData[4] = { 6, 7, 8, 9 };
+    SW_REQUIRE_TRUE( client.send( serverAddress, arrData, 4 ) );
     NetAddress   from{};
     SecretBuffer buffer;
     SW_REQUIRE_TRUE( receiveUDPTestDatagramWithin( server, [&]()
@@ -272,7 +272,7 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverIpv6Loopback )
     // IPv4 소켓은 IPv6 상대에게 보내지 못한다 — 다른 주소군으로 바꿔 보내지 않는다.
     UDPNetTransport ipv4Only;
     SW_REQUIRE_TRUE( ipv4Only.open( 0, true ) );
-    SW_EXPECT_FALSE( ipv4Only.send( serverAddress, dataArray, 4 ) );
+    SW_EXPECT_FALSE( ipv4Only.send( serverAddress, arrData, 4 ) );
 }
 
 /**

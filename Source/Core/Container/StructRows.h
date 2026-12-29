@@ -38,7 +38,7 @@ namespace sw
         /** @brief 줄 배열 하나입니다. 배열은 값으로 돌려줄 수 없어 감싼다(`copy`). */
         struct RowArray
         {
-            TRow _rows[kCount];
+            TRow _arrRow[kCount];
         };
 
         /** @brief @p rows 의 멤버들을 복사한 줄 배열입니다(선언 순서). `view` 와 달리 상수식이라 줄끼리의 검사(겹침 · 범위)를 static_assert 로 겁니다. 포인터를 든 줄은 상수식이 되지 않는다. */

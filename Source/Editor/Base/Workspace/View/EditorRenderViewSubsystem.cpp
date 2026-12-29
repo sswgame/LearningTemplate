@@ -79,7 +79,7 @@ namespace sw::editor
             ScopedLock<mutex> lock{ _targetStatesMutex };
             _uiTargets = _publishedTargets;
         }
-        for ( EditorUIFrameOutput::ViewMark& mark : _uiFrame._views )
+        for ( EditorUIFrameOutput::ViewMark& mark : _uiFrame._arrView )
         {
             mark._bDrawn = SW_FALSE;
         }
@@ -89,7 +89,7 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::markViewDrawn( EditorViewType type, const float2& imageClientPosition )
     {
-        EditorUIFrameOutput::ViewMark& mark = _uiFrame._views[type];
+        EditorUIFrameOutput::ViewMark& mark = _uiFrame._arrView[type];
         mark._windowX                       = MathUtil::roundToInt<int32>( imageClientPosition._x );
         mark._windowY                       = MathUtil::roundToInt<int32>( imageClientPosition._y );
         mark._bDrawn                        = SW_TRUE;
@@ -99,38 +99,38 @@ namespace sw::editor
     {
         for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
-            destroyTarget( _viewTargets[type] );
+            destroyTarget( _arrViewTarget[type] );
         }
-        for ( EditorPreviewViewTarget& preview : _previewTargets )
+        for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {
             destroyTarget( preview._target );
         }
-        _previewTargets.clear();
+        _listPreviewTarget.clear();
     }
 
     void EditorRenderViewSubsystem::ensureViewTargetSize( EditorViewType type, uint32 width, uint32 height )
     {
-        ensureTargetSize( _viewTargets[type], width, height );
+        ensureTargetSize( _arrViewTarget[type], width, height );
     }
 
     const EditorPreviewTargetState* EditorRenderViewSubsystem::findUIPreviewTargetState( uint32 id ) const
     {
-        return VectorUtil::findBy<&EditorPreviewTargetState::_id>( _uiTargets._previews, id );
+        return VectorUtil::findBy<&EditorPreviewTargetState::_id>( _uiTargets._listPreview, id );
     }
 
     void EditorRenderViewSubsystem::applyReadyAndPublishTargets()
     {
         EditorTargetSnapshot& states = _gameTargets;
-        states._previews.clear();
+        states._listPreview.clear();
         for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
-            applyIfReady( _viewTargets[type] );
-            states._views[type] = EditorViewTargetState::capture( _viewTargets[type] );
+            applyIfReady( _arrViewTarget[type] );
+            states._arrView[type] = EditorViewTargetState::capture( _arrViewTarget[type] );
         }
-        for ( EditorPreviewViewTarget& preview : _previewTargets )
+        for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {
             applyIfReady( preview._target );
-            states._previews.push_back( EditorPreviewTargetState{ EditorViewTargetState::capture( preview._target ), preview._id } );
+            states._listPreview.push_back( EditorPreviewTargetState{ EditorViewTargetState::capture( preview._target ), preview._id } );
         }
         ScopedLock<mutex> lock{ _targetStatesMutex };
         _publishedTargets = states; // 복사 대입이라 게시 쪽 저장 공간도 다시 쓴다
@@ -138,12 +138,12 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::freePreviewTarget( uint32 id )
     {
-        for ( size_t index = 0; index < _previewTargets.size(); ++index )
+        for ( size_t index = 0; index < _listPreviewTarget.size(); ++index )
         {
-            if ( _previewTargets[index]._id != id )
+            if ( _listPreviewTarget[index]._id != id )
                 continue;
-            destroyTarget( _previewTargets[index]._target );
-            VectorUtil::removeAt( _previewTargets, index );
+            destroyTarget( _listPreviewTarget[index]._target );
+            VectorUtil::removeAt( _listPreviewTarget, index );
             return;
         }
     }
@@ -157,20 +157,20 @@ namespace sw::editor
         {
             EditorPreviewViewTarget created;
             created._id = id;
-            _previewTargets.push_back( created );
-            pPreview = &_previewTargets.back();
+            _listPreviewTarget.push_back( created );
+            pPreview = &_listPreviewTarget.back();
         }
         ensureTargetSize( pPreview->_target, width, height );
     }
 
     const EditorPreviewViewTarget* EditorRenderViewSubsystem::findPreviewTarget( uint32 id ) const
     {
-        return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _previewTargets, id );
+        return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _listPreviewTarget, id );
     }
 
     EditorPreviewViewTarget* EditorRenderViewSubsystem::findPreviewTargetMutable( uint32 id )
     {
-        return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _previewTargets, id );
+        return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _listPreviewTarget, id );
     }
 
     void EditorRenderViewSubsystem::submitPreviewView( uint32 id, SceneKey sceneKey, const float4x4& viewProj, const float3& cameraPosition )
@@ -185,7 +185,7 @@ namespace sw::editor
             _bPreviewOverflowLogged = SW_TRUE;
             return;
         }
-        EditorUIFrameOutput::PreviewRequest& submit = _uiFrame._previews[_uiFrame._previewCount++];
+        EditorUIFrameOutput::PreviewRequest& submit = _uiFrame._arrPreview[_uiFrame._previewCount++];
         submit._id                                  = id;
         submit._sceneKey                            = sceneKey;
         submit._viewProj                            = viewProj;
@@ -197,7 +197,7 @@ namespace sw::editor
         uint32 count = 0;
         for ( uint32 submitIndex = 0; submitIndex < frame._previewCount && count < capacity; ++submitIndex )
         {
-            const EditorUIFrameOutput::PreviewRequest& submit   = frame._previews[submitIndex];
+            const EditorUIFrameOutput::PreviewRequest& submit   = frame._arrPreview[submitIndex];
             const EditorPreviewViewTarget* const       pPreview = findPreviewTarget( submit._id ); // 넘긴 뒤 창이 닫혔으면 없다
             const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr;
             if ( bVisible == false )

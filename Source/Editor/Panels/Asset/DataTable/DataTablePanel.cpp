@@ -84,9 +84,9 @@ namespace sw::editor
         , _model{ getDocumentEditRecorder(), getDocumentCommandStack(), SW_DELEGATE_FUNCTION( Delegate<EditInteraction()>, &EditorWidgets::getEditInteraction ) } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
         , _localizationFilter{}
         , _newKeyBuffer{}
-        , _visibleLocalizationIndices{}
-        , _cultureProgressList{}
-        , _cultureHeaders{}
+        , _listVisibleLocalizationIndex{}
+        , _listCultureProgress{}
+        , _listCultureHeader{}
         , _visibleFilterText{}
         , _gameDataTable{}
         , _gameDataEditError{}
@@ -106,9 +106,9 @@ namespace sw::editor
         return bSaved;
     }
 
-    void DataTablePanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
+    void DataTablePanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
     {
-        _model.collectFilesToSave( outPaths );
+        _model.collectFilesToSave( outListPath );
     }
 
     bool DataTablePanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -133,7 +133,7 @@ namespace sw::editor
     {
         if ( _model.isLocalizationLoaded() == false )
             return false;
-        outRecordCount = static_cast<uint32>( _model.getSheet()._records.size() );
+        outRecordCount = static_cast<uint32>( _model.getSheet()._listRecord.size() );
         return true;
     }
 
@@ -141,7 +141,7 @@ namespace sw::editor
     {
         if ( _model.isLocalizationLoaded() == false )
             return false;
-        outVisibleCount = static_cast<uint32>( _visibleLocalizationIndices.size() );
+        outVisibleCount = static_cast<uint32>( _listVisibleLocalizationIndex.size() );
         return true;
     }
 
@@ -202,7 +202,7 @@ namespace sw::editor
 
         if ( _progressRevision != _model.getSheetRevision() )
         {
-            _model.collectCultureProgress( _cultureProgressList ); // 도구 줄과 표 머리가 같은 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에, 표가 바뀐 프레임에만
+            _model.collectCultureProgress( _listCultureProgress ); // 도구 줄과 표 머리가 같은 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에, 표가 바뀐 프레임에만
             _progressRevision = _model.getSheetRevision();
         }
         drawLocalizationTools();
@@ -246,22 +246,22 @@ namespace sw::editor
             EditorThemeUtil::textMuted( _model.getLocalizationToolStatus().c_str() );
         }
 
-        const vector<string>& cultures   = _model.getSheet()._cultures;
-        const uint32          totalCount = static_cast<uint32>( _model.getSheet()._records.size() );
-        for ( size_t cultureIndex = 0; cultureIndex < cultures.size(); ++cultureIndex )
+        const vector<string>& listCulture = _model.getSheet()._listCulture;
+        const uint32          totalCount  = static_cast<uint32>( _model.getSheet()._listRecord.size() );
+        for ( size_t cultureIndex = 0; cultureIndex < listCulture.size(); ++cultureIndex )
         {
-            const LocalizationCultureProgress&       progress = _cultureProgressList[cultureIndex];
+            const LocalizationCultureProgress&       progress = _listCultureProgress[cultureIndex];
             const ScopedEditorID                     idScope( static_cast<int32>( cultureIndex ) );
             StringBuilder<constant::buffer::kMax256> overlay;
-            overlay.appendFormat( "%#  %#/%#", cultures[cultureIndex], progress._stateCounts[TranslationState::Current], totalCount );
-            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._stateCounts[TranslationState::Current] ) / static_cast<float32>( totalCount ) : 0.0f;
+            overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._arrStateCount[TranslationState::Current], totalCount );
+            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._arrStateCount[TranslationState::Current] ) / static_cast<float32>( totalCount ) : 0.0f;
             EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlay.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
-                                                         .addInteger( "stale", static_cast<int64>( progress._stateCounts[TranslationState::Stale] ) )
-                                                         .addInteger( "review", static_cast<int64>( progress._stateCounts[TranslationState::Review] ) )
-                                                         .addInteger( "missing", static_cast<int64>( progress._stateCounts[TranslationState::Missing] ) ) )
+                                                         .addInteger( "stale", static_cast<int64>( progress._arrStateCount[TranslationState::Stale] ) )
+                                                         .addInteger( "review", static_cast<int64>( progress._arrStateCount[TranslationState::Review] ) )
+                                                         .addInteger( "missing", static_cast<int64>( progress._arrStateCount[TranslationState::Missing] ) ) )
                                         .c_str() );
             ImGui::SameLine();
             {
@@ -277,21 +277,21 @@ namespace sw::editor
     {
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
-            const vector<string>&                    projects             = _model.getLocalizationProjects();
+            const vector<string>&                    listProject          = _model.getLocalizationProjects();
             const int32                              selectedProjectIndex = _model.getSelectedProjectIndex();
-            const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < projects.size();
+            const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
             StringBuilder<constant::buffer::kMax256> projectLabel;
-            projectLabel.append( bHasProject ? PathUtil::getFileNamePart( projects[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
+            projectLabel.append( bHasProject ? PathUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
             EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kProjectComboColumns );
             {
                 const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
                 if ( combo.isOpen() )
                 {
-                    for ( size_t projectIndex = 0; projectIndex < projects.size(); ++projectIndex )
+                    for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
                     {
                         const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                        const string label{ PathUtil::getFileNamePart( projects[projectIndex] ) };
+                        const string label{ PathUtil::getFileNamePart( listProject[projectIndex] ) };
                         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                             _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                     }
@@ -323,8 +323,8 @@ namespace sw::editor
 
     void DataTablePanel::drawTranslationCell( LocalizationRecord& record, size_t cultureIndex )
     {
-        string&                text         = record._translations[cultureIndex];
-        const TranslationState state        = record._states[cultureIndex];
+        string&                text         = record._listTranslation[cultureIndex];
+        const TranslationState state        = record._listState[cultureIndex];
         const bool             bTooLong     = record.isTranslationTooLong( cultureIndex );
         const bool             bConfirmable = TranslationTable::needsConfirmation( state );
         const auto             style        = DataTablePanelInternal::makeCellStyle( state );
@@ -374,18 +374,18 @@ namespace sw::editor
         // 화면 밖으로 밀린다. 테이블을 아예 열지 않아야 보인다. 행마다 필터를 다시 만들지 않는 효과도 있다.
         const EditorListFilter filter{ _localizationFilter.c_str() };
 
-        vector<size_t>& visibleIndices = _visibleLocalizationIndices;
+        vector<size_t>& listVisibleIndex = _listVisibleLocalizationIndex;
         // 줄마다 키 · 원문 · 번역 모두에 검색어를 맞춰 보니 표 전체 x 칸 수다 — 표 판 · 검색어 · 보기가 그대로면 지난 프레임의 목록이 맞다.
         const bool bVisibleCurrent = _visibleRevision == _model.getSheetRevision() && _bVisibleNeedsWorkOnly == _bNeedsWorkOnly && string_view{ _visibleFilterText } == string_view{ _localizationFilter.c_str() };
         if ( bVisibleCurrent == false )
         {
-            _model.collectVisibleRecords( filter, visibleIndices, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
+            _model.collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
             _visibleRevision       = _model.getSheetRevision();
             _bVisibleNeedsWorkOnly = _bNeedsWorkOnly;
             _visibleFilterText     = _localizationFilter.c_str();
         }
 
-        if ( visibleIndices.empty() )
+        if ( listVisibleIndex.empty() )
         {
             if ( _bNeedsWorkOnly == SW_TRUE && filter.isActive() == false )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDataTable", "NoWorkLeftHint" ) );
@@ -397,38 +397,38 @@ namespace sw::editor
         }
 
         const LocalizationSheet&               sheet        = _model.editSheet();
-        const size_t                           cultureCount = sheet._cultures.size();
+        const size_t                           cultureCount = sheet._listCulture.size();
         fixed_string<constant::buffer::kMax64> sourceHeader;
         formatstring( sourceHeader, "Source (%#)", sheet._sourceCulture );
         // 머리에 진행도를 적는다(유니티 Localization 표의 완료율 자리). 줄마다 세지 않고 문화권마다 한 번 센다. 열 목록이 글을 가리키므로 표를 열 때까지 둔다.
-        _cultureHeaders.resize( cultureCount ); // 멤버라 문자열 저장 공간을 프레임 사이에 다시 쓴다
+        _listCultureHeader.resize( cultureCount ); // 멤버라 문자열 저장 공간을 프레임 사이에 다시 쓴다
         for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
         {
             StringBuilder<constant::buffer::kMax256> cultureHeaderBuilder;
-            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._cultures[cultureIndex].c_str(), static_cast<uint64>( _cultureProgressList[cultureIndex]._stateCounts[TranslationState::Current] ), static_cast<uint64>( sheet._records.size() ) );
+            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._listCulture[cultureIndex].c_str(), static_cast<uint64>( _listCultureProgress[cultureIndex]._arrStateCount[TranslationState::Current] ), static_cast<uint64>( sheet._listRecord.size() ) );
             const string_view headerText = cultureHeaderBuilder.view();
-            _cultureHeaders[cultureIndex].assign( headerText.data(), headerText.size() );
+            _listCultureHeader[cultureIndex].assign( headerText.data(), headerText.size() );
         }
-        vector<EditorTableColumn> columnList;
-        columnList.reserve( cultureCount + 3 );
-        columnList.push_back( EditorTableColumn::stretch( "Key", DataTablePanelInternal::kKeyColumnWeight ) );
-        columnList.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), DataTablePanelInternal::kSourceColumnWeight ) );
-        for ( const string& cultureHeader : _cultureHeaders )
+        vector<EditorTableColumn> listColumn;
+        listColumn.reserve( cultureCount + 3 );
+        listColumn.push_back( EditorTableColumn::stretch( "Key", DataTablePanelInternal::kKeyColumnWeight ) );
+        listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), DataTablePanelInternal::kSourceColumnWeight ) );
+        for ( const string& cultureHeader : _listCultureHeader )
         {
-            columnList.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
+            listColumn.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }
-        columnList.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ DataTablePanelInternal::kActionColumnWidth } ) ) );
-        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##locTable", columnList, flags, EditorSize::fill() ) )
+        listColumn.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ DataTablePanelInternal::kActionColumnWidth } ) ) );
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 
             // 수천 줄의 입력칸을 프레임마다 그리지 않는다. 줄 높이가 같아 보이는 줄만 그린다.
             int32             deleteIndex = constant::invalid_index::kInt32;
-            EditorVirtualList virtualList( static_cast<int32>( visibleIndices.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( listVisibleIndex.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
-                    const size_t recordIndex = visibleIndices[static_cast<size_t>( rowPosition )];
+                    const size_t recordIndex = listVisibleIndex[static_cast<size_t>( rowPosition )];
                     if ( drawLocalizationRow( recordIndex, cultureCount ) )
                         deleteIndex = static_cast<int32>( recordIndex );
                 }
@@ -442,7 +442,7 @@ namespace sw::editor
     bool DataTablePanel::drawLocalizationRow( size_t recordIndex, size_t cultureCount )
     {
         bool                bDeleteRequested = false;
-        LocalizationRecord& record           = _model.editSheet()._records[recordIndex];
+        LocalizationRecord& record           = _model.editSheet()._listRecord[recordIndex];
 
         {
             const ScopedEditorID idScope( static_cast<int32>( recordIndex ) );
@@ -495,19 +495,19 @@ namespace sw::editor
                 _model.reloadGameDataFiles();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "RefreshFilesTip" ) );
 
-            editor::EditorSectionDesc descs{};
-            descs._pID       = "##DataFileList";
-            descs._childSize = EditorSize{ EditorWidth::columns( DataTablePanelInternal::kFileListColumns ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
-            descs._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
-            if ( const ScopedEditorChild list = EditorChrome::beginSection( descs ) )
+            editor::EditorSectionDesc listDesc{};
+            listDesc._pID       = "##DataFileList";
+            listDesc._childSize = EditorSize{ EditorWidth::columns( DataTablePanelInternal::kFileListColumns ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
+            listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
+            if ( const ScopedEditorChild list = EditorChrome::beginSection( listDesc ) )
             {
-                const vector<GameDataFileEntry>& gameDataFiles = _model.getGameDataFiles();
-                EditorVirtualList                virtualList( static_cast<int32>( gameDataFiles.size() ) ); // 팩마다의 표 파일 수만큼 늘어난다 — 보이는 줄만 그린다
+                const vector<GameDataFileEntry>& listGameDataFile = _model.getGameDataFiles();
+                EditorVirtualList                virtualList( static_cast<int32>( listGameDataFile.size() ) ); // 팩마다의 표 파일 수만큼 늘어난다 — 보이는 줄만 그린다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const GameDataFileEntry& entry     = gameDataFiles[static_cast<size_t>( rowIndex )];
+                        const GameDataFileEntry& entry     = listGameDataFile[static_cast<size_t>( rowIndex )];
                         const bool               bSelected = entry._absolutePath.isSamePath( _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
                         const bool               bBlocked  = _model.isGameDataDirty() && bSelected == false;             // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                         {

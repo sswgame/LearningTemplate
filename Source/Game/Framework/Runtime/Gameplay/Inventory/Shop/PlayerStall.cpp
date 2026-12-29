@@ -23,8 +23,8 @@ namespace sw
     } // namespace
 
     PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallRules& desc )
-        : _listings{}
-        , _expiredList{}
+        : _listListing{}
+        , _listExpired{}
         , _desc{ desc }
         , _pCatalog{ &catalog }
         , _earnings{ 0 }
@@ -43,7 +43,7 @@ namespace sw
             return MarketResult::Bound;
         if ( askPrice <= 0 || askPrice > kMaxAskPrice )
             return MarketResult::InvalidPrice;
-        if ( static_cast<int32>( _listings.size() ) >= _desc._maxListings )
+        if ( static_cast<int32>( _listListing.size() ) >= _desc._maxListings )
             return MarketResult::Full;
         StallListing listing;
         listing._piece    = bag.takeFromSlot( bagSlot, count );
@@ -51,18 +51,18 @@ namespace sw
         listing._id       = _nextID++;
         if ( pOutListingID != nullptr )
             *pOutListingID = listing._id;
-        _listings.push_back( std::move( listing ) );
+        _listListing.push_back( std::move( listing ) );
         return MarketResult::Ok;
     }
 
     MarketResult PlayerStall::cancel( int32 listingID, Inventory& bag )
     {
-        const optional<int32> index = VectorUtil::findIndexBy<&StallListing::_id, int32>( _listings, listingID );
+        const optional<int32> index = VectorUtil::findIndexBy<&StallListing::_id, int32>( _listListing, listingID );
         if ( index.has_value() == false )
             return MarketResult::UnknownListing;
-        if ( bag.addStack( _listings[static_cast<size_t>( *index )]._piece ) == false )
+        if ( bag.addStack( _listListing[static_cast<size_t>( *index )]._piece ) == false )
             return MarketResult::NoRoom;
-        VectorUtil::removeAt( _listings, static_cast<size_t>( *index ) );
+        VectorUtil::removeAt( _listListing, static_cast<size_t>( *index ) );
         return MarketResult::Ok;
     }
 
@@ -78,11 +78,11 @@ namespace sw
 
     MarketResult PlayerStall::reclaim( Inventory& bag )
     {
-        if ( _expiredList.empty() )
+        if ( _listExpired.empty() )
             return MarketResult::Nothing;
-        if ( bag.addStacks( _expiredList ) == false )
+        if ( bag.addStacks( _listExpired ) == false )
             return MarketResult::NoRoom;
-        _expiredList.clear();
+        _listExpired.clear();
         return MarketResult::Ok;
     }
 
@@ -99,7 +99,7 @@ namespace sw
     {
         if ( _day < MathUtil::kMaxInt32 )
             ++_day;
-        for ( StallListing& listing : _listings )
+        for ( StallListing& listing : _listListing )
         {
             const float32 roll = RandomMix::toUnitFloatExclusive( RandomMix::hashCoord( _day, listing._id, _desc._seed ) );
             if ( roll < computeSaleChance( listing._piece, listing._askPrice ) )
@@ -114,10 +114,10 @@ namespace sw
             ++listing._daysListed;
             if ( listing._daysListed < _desc._expiryDays )
                 continue;
-            _expiredList.push_back( listing._piece );
+            _listExpired.push_back( listing._piece );
             listing._id = 0;
         }
-        (void)VectorUtil::removeIf( _listings, []( const StallListing& listing )
+        (void)VectorUtil::removeIf( _listListing, []( const StallListing& listing )
         { return listing._id == 0; } );
     }
 
@@ -128,7 +128,7 @@ namespace sw
         io.value( _soldCount );
         io.value( _day );
         io.value( _nextID );
-        uint32 listingCount = static_cast<uint32>( _listings.size() );
+        uint32 listingCount = static_cast<uint32>( _listListing.size() );
         io.serializeCount( PlayerStallInternal::kListingMinBytes, listingCount );
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
@@ -136,8 +136,8 @@ namespace sw
         if ( io.validate( bHeaderValid ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
-            _listings.assign( listingCount, StallListing{} );
-        for ( StallListing& listing : _listings )
+            _listListing.assign( listingCount, StallListing{} );
+        for ( StallListing& listing : _listListing )
         {
             Inventory::serializeSlot( io, listing._piece );
             io.value( listing._askPrice );
@@ -149,13 +149,13 @@ namespace sw
             if ( io.validate( bValid ) == false || io.isOk() == false )
                 return;
         }
-        uint32 expiredCount = static_cast<uint32>( _expiredList.size() );
+        uint32 expiredCount = static_cast<uint32>( _listExpired.size() );
         io.serializeCount( Inventory::kSlotStateMinBytes, expiredCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-            _expiredList.assign( expiredCount, InventorySlot{} );
-        for ( InventorySlot& piece : _expiredList )
+            _listExpired.assign( expiredCount, InventorySlot{} );
+        for ( InventorySlot& piece : _listExpired )
         {
             Inventory::serializeSlot( io, piece );
         }

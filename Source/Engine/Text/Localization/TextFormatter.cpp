@@ -53,8 +53,8 @@ namespace sw
             TextFormatParser( string_view pattern, TextParseMode mode )
                 : _cursor{ pattern }
                 , _error{}
-                , _pluralNumbers{}
-                , _nameSet{}
+                , _listPluralNumber{}
+                , _uniqueName{}
                 , _pArguments{ nullptr }
                 , _pCulture{ nullptr }
                 , _pfnMap{ nullptr }
@@ -79,7 +79,7 @@ namespace sw
             }
 
             const string&      getError() const { return _error; }
-            const set<string>& getNames() const { return _nameSet; }
+            const set<string>& getNames() const { return _uniqueName; }
 
         private:
             bool fail( string_view reason )
@@ -161,11 +161,11 @@ namespace sw
                         emitLiteral( bEmit, rawRun, resolvedRun, outText );
                         rawRun.clear();
                         resolvedRun.clear();
-                        const bool bEmitPluralNumber = bEmit && _mode == TextParseMode::Format && _pluralNumbers.empty() == false;
+                        const bool bEmitPluralNumber = bEmit && _mode == TextParseMode::Format && _listPluralNumber.empty() == false;
                         if ( bEmit && _mode == TextParseMode::Rebuild )
                             outText.push_back( '#' );
                         else if ( bEmitPluralNumber )
-                            outText.append( _pluralNumbers.back() );
+                            outText.append( _listPluralNumber.back() );
                         _cursor.advance();
                         continue;
                     }
@@ -223,7 +223,7 @@ namespace sw
                 const string_view name = _cursor.readWhile( isNameCharacter );
                 if ( name.empty() )
                     return fail( "argument name expected" );
-                _nameSet.insert( string( name ) );
+                _uniqueName.insert( string( name ) );
                 _cursor.skipSpace();
                 if ( _cursor.isAtEnd() )
                     return fail( "unterminated argument" );
@@ -296,8 +296,8 @@ namespace sw
                         outText.append( "offset:" ).append( offsetText ).append( " " );
                 }
 
-                vector<string> selectors;
-                vector<size_t> bodyStarts;
+                vector<string> listSelector;
+                vector<size_t> listBodyStart;
                 while ( true )
                 {
                     _cursor.skipSpace();
@@ -321,8 +321,8 @@ namespace sw
                     _cursor.skipSpace();
                     if ( _cursor.consume( '{' ) == false )
                         return failFormat( "'{' expected after keyword '%#'", selector );
-                    selectors.push_back( string( selector ) );
-                    bodyStarts.push_back( _cursor.getPosition() );
+                    listSelector.push_back( string( selector ) );
+                    listBodyStart.push_back( _cursor.getPosition() );
                     if ( bRebuild )
                         outText.append( selector ).append( " {" );
                     if ( parseMessage( depth + 1, bPlural, bRebuild, outText ) == false )
@@ -333,7 +333,7 @@ namespace sw
                         outText.append( "} " );
                 }
                 bool bHasOther{ false };
-                for ( const string& selector : selectors )
+                for ( const string& selector : listSelector )
                 {
                     bHasOther = bHasOther || selector == "other";
                 }
@@ -351,22 +351,22 @@ namespace sw
                     return true;
 
                 float64      value{ 0.0 };
-                const size_t chosen = chooseBranch( *pArgument, type, offset, selectors, value );
-                if ( chosen >= selectors.size() )
+                const size_t chosen = chooseBranch( *pArgument, type, offset, listSelector, value );
+                if ( chosen >= listSelector.size() )
                     return true;
                 const size_t endPosition = _cursor.getPosition();
-                _cursor.setPosition( bodyStarts[chosen] );
+                _cursor.setPosition( listBodyStart[chosen] );
                 if ( bPlural )
-                    _pluralNumbers.push_back( formatPluralNumber( *pArgument, offset, value - offset ) );
+                    _listPluralNumber.push_back( formatPluralNumber( *pArgument, offset, value - offset ) );
                 const bool bWritten = parseMessage( depth + 1, bPlural, true, outText );
                 if ( bPlural )
-                    _pluralNumbers.pop_back();
+                    _listPluralNumber.pop_back();
                 _cursor.setPosition( endPosition );
                 return bWritten;
             }
 
             /** @brief 쓸 분기의 번호입니다. 복수형은 `=N`, 범주, other 순서이고 select 는 값, other 순서입니다. 인자가 맞지 않으면 other 입니다. */
-            size_t chooseBranch( const TextArgument& argument, TextChoiceType type, float64 offset, const vector<string>& selectors, float64& outValue )
+            size_t chooseBranch( const TextArgument& argument, TextChoiceType type, float64 offset, const vector<string>& listSelector, float64& outValue )
             {
                 string wanted;
                 if ( type != TextChoiceType::Select )
@@ -377,12 +377,12 @@ namespace sw
                         outValue = argument._decimal;
                     else
                         recordArgumentError( "plural argument '%#' must be a number", argument._name );
-                    for ( size_t index = 0; index < selectors.size(); ++index )
+                    for ( size_t index = 0; index < listSelector.size(); ++index )
                     {
-                        if ( selectors[index][0] != '=' )
+                        if ( listSelector[index][0] != '=' )
                             continue;
                         // 정수 인자는 정수로 견준다. float64 로 견주면 2^53 위의 이웃 정수가 같은 값이 된다.
-                        const string_view exactText = string_view( selectors[index] ).substr( 1 );
+                        const string_view exactText = string_view( listSelector[index] ).substr( 1 );
                         int64             exactInteger{ 0 };
                         if ( argument._type == TextArgumentType::Integer && StringUtil::parseInt64( exactText, exactInteger ) )
                         {
@@ -405,12 +405,12 @@ namespace sw
                     recordArgumentError( "select argument '%#' must be text", argument._name );
                 }
 
-                size_t otherIndex = selectors.size();
-                for ( size_t index = 0; index < selectors.size(); ++index )
+                size_t otherIndex = listSelector.size();
+                for ( size_t index = 0; index < listSelector.size(); ++index )
                 {
-                    if ( selectors[index] == wanted )
+                    if ( listSelector[index] == wanted )
                         return index;
-                    if ( selectors[index] == "other" )
+                    if ( listSelector[index] == "other" )
                         otherIndex = index;
                 }
                 return otherIndex;
@@ -546,8 +546,8 @@ namespace sw
         private:
             TextCursor              _cursor;
             string                  _error;
-            vector<string>          _pluralNumbers; ///< 바깥에서 안쪽 순서이며, `#` 은 가장 안쪽 복수형의 수입니다.
-            set<string>             _nameSet;
+            vector<string>          _listPluralNumber; ///< 바깥에서 안쪽 순서이며, `#` 은 가장 안쪽 복수형의 수입니다.
+            set<string>             _uniqueName;
             const TextArgumentList* _pArguments;
             const CultureInfo*      _pCulture;
             TextLiteralMapFunction  _pfnMap;
@@ -557,10 +557,10 @@ namespace sw
 
     TextArgument& TextArgumentList::getOrCreateArgument( string_view name )
     {
-        TextArgument* pFound = VectorUtil::findBy<&TextArgument::_name>( _arguments, name );
+        TextArgument* pFound = VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );
         if ( pFound != nullptr )
             return *pFound;
-        TextArgument& added = _arguments.emplace_back();
+        TextArgument& added = _listArgument.emplace_back();
         added._name         = string( name );
         return added;
     }
@@ -618,7 +618,7 @@ namespace sw
 
     const TextArgument* TextArgumentList::findArgument( string_view name ) const
     {
-        return VectorUtil::findBy<&TextArgument::_name>( _arguments, name );
+        return VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );
     }
 
     expected<void> TextFormatter::format( string_view pattern, const TextArgumentList& arguments, const CultureInfo& culture, string& outText )
@@ -643,12 +643,12 @@ namespace sw
         return unexpected( Error{ ErrorType::InvalidArgument, "the text pattern is not valid", traversal.getError() } );
     }
 
-    void TextFormatter::collectArgumentNames( string_view pattern, vector<string>& outNames )
+    void TextFormatter::collectArgumentNames( string_view pattern, vector<string>& outListName )
     {
         string           ignored;
         TextFormatParser traversal( pattern, TextParseMode::Validate );
         (void)traversal.visit( ignored );
-        outNames.assign( traversal.getNames().begin(), traversal.getNames().end() );
+        outListName.assign( traversal.getNames().begin(), traversal.getNames().end() );
     }
 
     string TextFormatter::mapLiteralText( string_view pattern, TextLiteralMapFunction pfnMap )

@@ -23,16 +23,16 @@ namespace
     /** @brief @p tag 하나를 가진 오브젝트를 정렬해 돌려줍니다(색인은 순서를 약속하지 않는다). */
     vector<GameObject*> findSorted( const GameObjectManager& manager, const utf8* pTag )
     {
-        vector<GameObject*> objects;
-        manager.getTagIndex().findObjectsWithTags( TagContainer{ test::TestRunner::declareTestTag( pTag ) }, objects );
-        VectorUtil::sort( objects );
-        return objects;
+        vector<GameObject*> listObject;
+        manager.getTagIndex().findObjectsWithTags( TagContainer{ test::TestRunner::declareTestTag( pTag ) }, listObject );
+        VectorUtil::sort( listObject );
+        return listObject;
     }
 
-    vector<GameObject*> sorted( vector<GameObject*> objects )
+    vector<GameObject*> sorted( vector<GameObject*> listObject )
     {
-        VectorUtil::sort( objects );
-        return objects;
+        VectorUtil::sort( listObject );
+        return listObject;
     }
 } // namespace
 
@@ -101,21 +101,21 @@ SW_TEST_CASE( TagIndexTest, BucketCountsEachTagComponentOfAnOwner )
     index.update( second, pShared, tags );
     index.update( third, pOther, tags );
 
-    vector<GameObject*> objects;
-    index.findObjectsWithTags( tags, objects );
-    SW_EXPECT_TRUE( sorted( objects ) == sorted( { pShared, pOther } ) );
+    vector<GameObject*> listObject;
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( sorted( listObject ) == sorted( { pShared, pOther } ) );
 
     index.remove( first );
-    index.findObjectsWithTags( tags, objects );
-    SW_EXPECT_TRUE( sorted( objects ) == sorted( { pShared, pOther } ) );
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( sorted( listObject ) == sorted( { pShared, pOther } ) );
 
     index.remove( third );
-    index.findObjectsWithTags( tags, objects );
-    SW_EXPECT_TRUE( objects == vector<GameObject*>{ pShared } );
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( listObject == vector<GameObject*>{ pShared } );
 
     index.remove( second );
-    index.findObjectsWithTags( tags, objects );
-    SW_EXPECT_TRUE( objects.empty() );
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( listObject.empty() );
 }
 
 // 풀 반환은 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 저작한 태그는 남긴다 — 실행 중에 붙은 태그 컴포넌트가 풀을 거절하게 하지 않는다.
@@ -142,17 +142,17 @@ SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Loaded" ) );
     const bool        bLoaded = ObjectStateSerializer::load( pObject,
-                                                             R"(<GameObject _schemaVersion="0" _name="Loaded" _bActive="true"><_components>)"
-                                                                    R"(<TagComponent><_tags><_tags><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_tags></_tags></TagComponent>)"
-                                                                    R"(</_components></GameObject>)",
+                                                             R"(<GameObject _schemaVersion="0" _name="Loaded" _bActive="true"><_listComponent>)"
+                                                                    R"(<TagComponent><_tags><_listTag><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_listTag></_tags></TagComponent>)"
+                                                                    R"(</_listComponent></GameObject>)",
                                                              SerializeFormat::XML,
                                                              ObjectLoadContext{ SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( bLoaded );
     const TagComponent* pTags = pObject->getComponent<TagComponent>();
     SW_REQUIRE_NOT_NULL( pTags );
-    const vector<TagID>& tagList = pTags->getTags().getTags();
-    SW_EXPECT_EQUAL( size_t{ 2 }, tagList.size() );
-    SW_EXPECT_TRUE( std::is_sorted( tagList.begin(), tagList.end() ) );
+    const vector<TagID>& listTag = pTags->getTags().getTags();
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTag.size() );
+    SW_EXPECT_TRUE( std::is_sorted( listTag.begin(), listTag.end() ) );
     SW_EXPECT_TRUE( pTags->getTags().hasTag( first, TagMatch::Exact ) );
     SW_EXPECT_TRUE( pTags->getTags().hasTag( second, TagMatch::Exact ) );
 
@@ -168,11 +168,11 @@ SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
     const TagID  second = test::TestRunner::declareTestTag( "Load.Second" );
     TagContainer tags;
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &tags, *TagContainer::StaticType(),
-                                                 R"(<TagContainer><_tags><item>Load.Second</item><item>Load.First</item><item>Load.Second</item></_tags></TagContainer>)" )
+                                                 R"(<TagContainer><_listTag><item>Load.Second</item><item>Load.First</item><item>Load.Second</item></_listTag></TagContainer>)" )
                          .isRead() );
-    const vector<TagID>& tagList = tags.getTags();
-    SW_EXPECT_EQUAL( size_t{ 2 }, tagList.size() );
-    SW_EXPECT_TRUE( std::is_sorted( tagList.begin(), tagList.end() ) );
+    const vector<TagID>& listTag = tags.getTags();
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTag.size() );
+    SW_EXPECT_TRUE( std::is_sorted( listTag.begin(), listTag.end() ) );
     SW_EXPECT_TRUE( tags.hasTag( first, TagMatch::Exact ) );
     SW_EXPECT_TRUE( tags.hasTag( second, TagMatch::Exact ) );
 }

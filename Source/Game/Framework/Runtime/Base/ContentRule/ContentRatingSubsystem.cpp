@@ -244,13 +244,13 @@ namespace sw
         return maskWords( inoutText, findCatalog()->getProfanity() );
     }
 
-    bool ContentRatingSubsystem::maskWords( string& inoutText, const vector<ContentProfanityWord>& words )
+    bool ContentRatingSubsystem::maskWords( string& inoutText, const vector<ContentProfanityWord>& listWord )
     {
         // ASCII 는 대소문자를 가리지 않는다(toLower 는 바이트 수를 바꾸지 않는다)
         const string  lowered = StringUtil::toLower( inoutText.c_str() );
         vector<uint8> masked( lowered.size(), uint8{ SW_FALSE } );
         bool          bChanged = false;
-        for ( const ContentProfanityWord& word : words )
+        for ( const ContentProfanityWord& word : listWord )
         {
             const string needle = StringUtil::toLower( word._word.c_str() );
             if ( needle.empty() )

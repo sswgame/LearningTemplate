@@ -58,8 +58,8 @@ namespace sw
         virtual const utf8* getName() const = 0;
         /** @brief 티켓 확인을 맡깁니다. 0이 아닌 확인 id 를 반환하며 `pollVerifications` 의 결과와 짝이 됩니다. 티켓은 지우는 형식(`SecretBytes`)으로만 받습니다. */
         virtual uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) = 0;
-        /** @brief 끝난 확인을 @p outVerifications 뒤에 붙이고 붙인 개수를 반환합니다. */
-        virtual int32 pollVerifications( vector<PlatformLoginVerification>& outVerifications ) = 0;
+        /** @brief 끝난 확인을 @p outListVerification 뒤에 붙이고 붙인 개수를 반환합니다. */
+        virtual int32 pollVerifications( vector<PlatformLoginVerification>& outListVerification ) = 0;
         /** @brief 진행 중인 작업(네트워크 I/O, 시한)을 처리합니다. 서비스 `tick` 이 부릅니다. */
         virtual void update( UnixMilliseconds /*now*/ ) {}
 
@@ -80,8 +80,8 @@ namespace sw
         {
             return 0;
         }
-        /** @brief 끝난 철회를 @p outRevocations 뒤에 붙이고 붙인 개수를 반환합니다. */
-        virtual int32 pollRevocations( vector<PlatformLoginRevocation>& /*outRevocations*/ )
+        /** @brief 끝난 철회를 @p outListRevocation 뒤에 붙이고 붙인 개수를 반환합니다. */
+        virtual int32 pollRevocations( vector<PlatformLoginRevocation>& /*outListRevocation*/ )
         {
             return 0;
         }

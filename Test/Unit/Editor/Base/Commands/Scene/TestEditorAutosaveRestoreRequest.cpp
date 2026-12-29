@@ -19,20 +19,20 @@ SW_TEST_CASE( EditorAutosaveRestoreRequestTest, FindsTheRequestedCopyAfterRowsSh
     using sw::editor::EditorAutosaveCommands;
     using sw::editor::EditorAutosaveEntry;
 
-    sw::vector<EditorAutosaveEntry> entries( 3 );
-    entries[0]._snapshotID = "autosave/maps_a.scene.xml/1.scene.xml";
-    entries[1]._snapshotID = "autosave/maps_b.scene.xml/2.scene.xml";
-    entries[2]._snapshotID = "./autosave/maps_c.scene.xml/1.scene.xml"; // 견줄 때 정규화한다
+    sw::vector<EditorAutosaveEntry> listEntry( 3 );
+    listEntry[0]._snapshotID = "autosave/maps_a.scene.xml/1.scene.xml";
+    listEntry[1]._snapshotID = "autosave/maps_b.scene.xml/2.scene.xml";
+    listEntry[2]._snapshotID = "./autosave/maps_c.scene.xml/1.scene.xml"; // 견줄 때 정규화한다
 
     uint32 index = 0;
-    SW_REQUIRE_TRUE( EditorAutosaveCommands::tryGetRecoverableIndex( entries, "autosave/maps_c.scene.xml/1.scene.xml", index ) );
+    SW_REQUIRE_TRUE( EditorAutosaveCommands::tryGetRecoverableIndex( listEntry, "autosave/maps_c.scene.xml/1.scene.xml", index ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, index );
 
-    entries.erase( entries.begin() ); // 요청 뒤 실행 전에 앞 줄을 지웠다
-    SW_REQUIRE_TRUE( EditorAutosaveCommands::tryGetRecoverableIndex( entries, "autosave/maps_c.scene.xml/1.scene.xml", index ) );
+    listEntry.erase( listEntry.begin() ); // 요청 뒤 실행 전에 앞 줄을 지웠다
+    SW_REQUIRE_TRUE( EditorAutosaveCommands::tryGetRecoverableIndex( listEntry, "autosave/maps_c.scene.xml/1.scene.xml", index ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, index );
 
-    SW_EXPECT_FALSE( EditorAutosaveCommands::tryGetRecoverableIndex( entries, "autosave/maps_a.scene.xml/1.scene.xml", index ) );
+    SW_EXPECT_FALSE( EditorAutosaveCommands::tryGetRecoverableIndex( listEntry, "autosave/maps_a.scene.xml/1.scene.xml", index ) );
 }
 
 SW_TEST_FILE_END()

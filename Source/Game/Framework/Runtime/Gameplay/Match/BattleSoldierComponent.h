@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _moveSpeed{ 3.0f };
         PROPERTY()
-        vector<LoadoutItem> _items{};
+        vector<LoadoutItem> _listItem{};
     };
 
     /** @brief 연속 처치 보상 하나입니다. `_kills` 를 이어 간 순간 프리팹을 놓습니다(폭격 · 드론). */
@@ -142,11 +142,11 @@ namespace sw
         PROPERTY( Category = "Soldier", DisplayName = "Squad", Min = 0 )
         int32 _squad{ 0 };
         PROPERTY( Category = "Soldier", DisplayName = "Classes" )
-        vector<LoadoutPreset> _presets{};
+        vector<LoadoutPreset> _listPreset{};
         PROPERTY( Category = "Soldier", DisplayName = "Class", Required )
         hashed_string _classID;
         PROPERTY( Category = "Soldier", DisplayName = "Kill Streak Rewards" )
-        vector<KillStreakReward> _rewards{};
+        vector<KillStreakReward> _listReward{};
         PROPERTY( Category = "Soldier", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
         Duration _respawnDelay{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Soldier", DisplayName = "Spawn Protection", Min = 0.0, Units = s )
@@ -183,13 +183,13 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
         PROPERTY( RuntimeState )
-        vector<int32> _pendingRewards{}; ///< 놓을 보상의 첨자. 처치가 이 병사의 틱 뒤 처리보다 늦으면 다음 틱이 놓는다
+        vector<int32> _listPendingReward{}; ///< 놓을 보상의 첨자. 처치가 이 병사의 틱 뒤 처리보다 늦으면 다음 틱이 놓는다
         PROPERTY( RuntimeState )
-        vector<float3> _pendingRewardPositions{};
+        vector<float3> _listPendingRewardPosition{};
         PROPERTY( Transient )
-        vector<ComponentHandle> _soldierScratchList{};
+        vector<ComponentHandle> _listSoldierScratch{};
         PROPERTY( Transient )
-        vector<Component*> _nearScratchList{};
+        vector<Component*> _listNearScratch{};
         PROPERTY( Transient )
         SlotHandle _spatialEntry{}; ///< 씬 공간 색인의 항목
 

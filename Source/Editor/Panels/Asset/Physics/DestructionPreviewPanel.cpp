@@ -106,10 +106,10 @@ namespace sw::editor
 
     private:
         DestructionPreviewViewModel    _model;
-        DestructionPreviewState        _previewState; ///< 프레임마다 다시 채운다(값만)
-        EditorPropertyGrid             _grid;         ///< 절마다 대상을 바꿔 그린다
-        vector<hashed_string>          _noDrawnNames; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
-        vector<DestructionPreviewLine> _overlayLines; ///< 겹쳐 그릴 선분(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        DestructionPreviewState        _previewState;    ///< 프레임마다 다시 채운다(값만)
+        EditorPropertyGrid             _grid;            ///< 절마다 대상을 바꿔 그린다
+        vector<hashed_string>          _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
+        vector<DestructionPreviewLine> _listOverlayLine; ///< 겹쳐 그릴 선분(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
     };
 
     SW_EDITOR_PANEL( DestructionPreviewPanel, DestructionPreviewPanel::kPanelID, EditorPanelCategory::Tool, DestructionPreview );
@@ -133,8 +133,8 @@ namespace sw::editor
         , _model{}
         , _previewState{}
         , _grid{}
-        , _noDrawnNames{}
-        , _overlayLines{}
+        , _listNoDrawnName{}
+        , _listOverlayLine{}
     {
         _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
@@ -315,11 +315,11 @@ namespace sw::editor
 
     void DestructionPreviewPanel::drawOverlay()
     {
-        _model.collectOverlayLines( getPreviewScene(), _overlayLines );
+        _model.collectOverlayLines( getPreviewScene(), _listOverlayLine );
         const float2 imagePosition = getPreviewViewport().getImagePosition();
         const float2 imageSize     = getPreviewViewport().getImageSize();
         const bool   bEmptyImage   = imageSize._x <= 0.0f || imageSize._y <= 0.0f;
-        if ( _overlayLines.empty() || bEmptyImage )
+        if ( _listOverlayLine.empty() || bEmptyImage )
             return;
         float4x4 viewProjection{};
         float3   eye{};
@@ -329,7 +329,7 @@ namespace sw::editor
         EditorProjectedLineRenderer renderer( pDrawList, viewProjection, imagePosition, imageSize );
         const float4                pieceColor = SW_THEME_COLOR( "Viewport", "Bone" ).toFloat4();
         const float4                linkColor  = SW_THEME_COLOR( "Viewport", "Joint" ).toFloat4();
-        for ( const DestructionPreviewLine& line : _overlayLines )
+        for ( const DestructionPreviewLine& line : _listOverlayLine )
         {
             renderer.drawLine( line._from, line._to, line._bLink != SW_FALSE ? linkColor : pieceColor );
         }
@@ -340,9 +340,9 @@ namespace sw::editor
     {
         if ( _previewState._bHasFractureData == SW_FALSE )
             return false;
-        vector<DestructionPreviewLine> lines;
-        _model.collectOverlayLines( getPreviewScene(), lines );
-        outCount = static_cast<uint32>( lines.size() );
+        vector<DestructionPreviewLine> listLine;
+        _model.collectOverlayLines( getPreviewScene(), listLine );
+        outCount = static_cast<uint32>( listLine.size() );
         return true;
     }
 
@@ -356,7 +356,7 @@ namespace sw::editor
             target._pType     = section._pGetType();
             target._onEdited  = SW_DELEGATE_LAMBDA( Delegate<void( const PropertyInfo& )>, [this, &section]( const PropertyInfo& /*property*/ )
             { _model.commitSection( section ); } );
-            _grid.drawProperties( target, section._pGetTitle(), _noDrawnNames );
+            _grid.drawProperties( target, section._pGetTitle(), _listNoDrawnName );
             if ( section._pElement == nullptr )
                 drawStrainThresholdList(); // 임계값 목록은 루트 절 바로 아래다
         }
@@ -365,11 +365,11 @@ namespace sw::editor
     void DestructionPreviewPanel::drawStrainThresholdList()
     {
         EditorWidgets::drawSectionHeader( SW_LOCTEXT( "EditorDestruction", "SectionStrain", "Strain thresholds" ) );
-        const vector<float32>& thresholds = _model.getStrainThresholdList();
-        for ( uint32 depth = 0; depth < static_cast<uint32>( thresholds.size() ); ++depth )
+        const vector<float32>& listThreshold = _model.getStrainThresholdList();
+        for ( uint32 depth = 0; depth < static_cast<uint32>( listThreshold.size() ); ++depth )
         {
             const ScopedEditorID idScope( static_cast<int32>( depth ) );
-            float32              value = thresholds[depth];
+            float32              value = listThreshold[depth];
             ImGui::Text( "%u", depth );
             EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorDestruction", "StrainDepthTip", "Strain at which a cluster of this depth splits (depth 0 is the whole object). Deeper clusters use the last value" ) );
             ImGui::SameLine();
@@ -386,7 +386,7 @@ namespace sw::editor
         {
             EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "RemoveDepth", "Remove depth" ),
                                                                        SW_LOCTEXT( "EditorDestruction", "RemoveDepthTip", "Drop the last threshold; that depth uses the value before it" ) );
-            if ( thresholds.size() < 2 )
+            if ( listThreshold.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorDestruction", "RemoveDepthNeedsTwo", "A profile keeps at least one threshold" );
             if ( EditorWidgets::drawInlineButton( removeButton ) )
                 _model.removeStrainThreshold();

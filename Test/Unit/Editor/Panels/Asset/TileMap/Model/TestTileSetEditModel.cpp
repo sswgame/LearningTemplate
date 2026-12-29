@@ -57,14 +57,14 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
     // 아래(이웃 6)를 "다름" 으로 — 두 번 누른다.
     SW_REQUIRE_TRUE( model.cycleNeighbor( 6 ) );
     SW_REQUIRE_TRUE( model.cycleNeighbor( 6 ) );
-    SW_EXPECT_TRUE( model.findSelectedBrush()->_rules[1]._neighbors[6] == TileNeighborRule::Other );
+    SW_EXPECT_TRUE( model.findSelectedBrush()->_listRule[1]._arrNeighbor[6] == TileNeighborRule::Other );
 
     TileSetAsset asset;
     SW_REQUIRE_TRUE( Util::canReread( model, asset ) );
     // 1 × 2 맵의 위 칸(땅): 위는 맵 밖(같음으로 본다)이라 첫 규칙(위가 다름)은 안 맞고, 아래가 빈 칸이라 둘째 규칙(아래가 다름)이 맞는다.
     const uint16         ground  = 1;
-    const vector<uint16> cells   = { ground, 0 };
-    const TileVisual*    pVisual = asset.resolveVisual( cells, 1, 2, 0, 0 );
+    const vector<uint16> listCell   = { ground, 0 };
+    const TileVisual*    pVisual = asset.resolveVisual( listCell, 1, 2, 0, 0 );
     SW_REQUIRE_NOT_NULL( pVisual );
     SW_EXPECT_TRUE( pVisual->computeCellAt( sw::Duration::zero() ) == 9 );
 }
@@ -79,7 +79,7 @@ SW_TEST_CASE( TileSetEditModelTest, AppendedFramesStayLoadable )
     SW_REQUIRE_TRUE( model.pickCell( 3, true ) );
     const TileVisual* pVisual = model.findSelectedVisual();
     SW_REQUIRE_NOT_NULL( pVisual );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pVisual->_frameCells.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pVisual->_listFrameCell.size() ) );
     SW_EXPECT_TRUE( pVisual->_framesPerSecond > 0.0f );
     TileSetAsset asset;
     SW_EXPECT_TRUE( Util::canReread( model, asset ) );
@@ -98,8 +98,8 @@ SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
     SW_REQUIRE_TRUE( Util::load( model ) );
     model.addBrush( false );
     model.addBrush( false );
-    SW_EXPECT_TRUE( model.getContent()._brushes[1]._name == hashed_string( "tile" ) );
-    SW_EXPECT_TRUE( model.getContent()._brushes[2]._name == hashed_string( "tile2" ) );
+    SW_EXPECT_TRUE( model.getContent()._listBrush[1]._name == hashed_string( "tile" ) );
+    SW_EXPECT_TRUE( model.getContent()._listBrush[2]._name == hashed_string( "tile2" ) );
     SW_EXPECT_FALSE( model.renameSelectedBrush( "ground" ) );
     SW_EXPECT_FALSE( model.renameSelectedBrush( "" ) );
     SW_EXPECT_TRUE( model.renameSelectedBrush( "grass" ) );
@@ -119,7 +119,7 @@ SW_TEST_CASE( TileSetEditModelTest, RemovingABrushClearsTheRuleSelection )
         model.addBrush( true );
         SW_REQUIRE_TRUE( model.addRule() ); // 규칙 둘
     }
-    const int32 removed = static_cast<int32>( model.getContent()._brushes.size() ) - 2;
+    const int32 removed = static_cast<int32>( model.getContent()._listBrush.size() ) - 2;
     model.selectBrush( removed );
     model.selectRule( 1 );
     SW_REQUIRE_TRUE( model.getSelectedRule().has_value() );
@@ -139,7 +139,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     ValidationContext issues;
     model.validate( issues );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( issues.getIssues().size() ) );
-    SW_EXPECT_EQUAL( string_view( "_brushes[0]" ), issues.getIssues()[0]._propertyName.view() );
+    SW_EXPECT_EQUAL( string_view( "_listBrush[0]" ), issues.getIssues()[0]._propertyName.view() );
     // 되돌리기 글은 위반이 든 채로 돌아온다(편집 중의 상태).
     TileSetEditModel restored;
     restored.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );

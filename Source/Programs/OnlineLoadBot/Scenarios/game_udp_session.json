@@ -2,7 +2,7 @@
     "_load": { "_clients": 100, "_rampUp": 5, "_duration": 30 },
     "_pacing": "closed",
     "_executor": "per_vu_iterations",
-    "_steps": [
+    "_listStep": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "game_connect" },
         { "_action": "wait", "_minWait": 10000, "_maxWait": 15000 },

@@ -24,14 +24,14 @@ SW_TEST_CASE( LogLineFormatTest, ParsesWhatTheBackendWrote )
     logger.writeEvent( LogEvent{ LogLevel::Error, "Test", "no caller", source_location::current(),"Probe.NoCaller" } );
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pCapture->_formattedList.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
     ParsedLogLine parsed;
-    const string& first = pCapture->_formattedList[0];
+    const string& first = pCapture->_listFormatted[0];
     SW_REQUIRE_TRUE( ParsedLogLine::tryParse( string_view( first ).substr( 0, first.find( '\n' ) ), parsed ) );
     SW_EXPECT_TRUE( parsed._level == LogLevel::Warning ); // 본문의 "[Error]" 를 수준으로 읽지 않는다
     SW_EXPECT_TRUE( parsed._id == "Probe.Event" );
     SW_EXPECT_TRUE( parsed._message == "value [Error] - inside" );
-    const string& second = pCapture->_formattedList[1];
+    const string& second = pCapture->_listFormatted[1];
     SW_REQUIRE_TRUE( ParsedLogLine::tryParse( string_view( second ).substr( 0, second.find( '\n' ) ), parsed ) );
     SW_EXPECT_TRUE( parsed._level == LogLevel::Error );
     SW_EXPECT_TRUE( parsed._id == "Probe.NoCaller" );
@@ -51,8 +51,8 @@ SW_TEST_CASE( LogLineFormatTest, MessageLineBreakDoesNotForgeAHeaderLine )
     logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", source_location::current(),"Probe.Real" } );
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_formattedList.size() ) );
-    const string& text       = pCapture->_formattedList[0];
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
+    const string& text       = pCapture->_listFormatted[0];
     uint32        lineCount  = 0;
     uint32        fakeHeaderCount = 0;
     size_t        cursor     = 0;

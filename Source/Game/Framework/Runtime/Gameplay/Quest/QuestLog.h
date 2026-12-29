@@ -63,7 +63,7 @@ namespace sw
         PROPERTY()
         hashed_string _stageID{};
         PROPERTY()
-        vector<int32> _counts{}; ///< 지금 단계의 목표별 개수
+        vector<int32> _listCount{}; ///< 지금 단계의 목표별 개수
         PROPERTY( Min = 0 )
         float32 _stageTime{ 0.0f };
         PROPERTY( Min = 0 )
@@ -156,7 +156,7 @@ namespace sw
         /** @brief `isObjectiveOpen` 의 태그 대상 판입니다(`QuestObjective::_tag` — `Defeat`). */
         bool isTagObjectiveOpen( const hashed_string& questID, const hashed_string& type, TagID tag ) const;
         /** @brief 진행 중인 퀘스트의 id 목록입니다. 받은 순서입니다. */
-        void collectActive( vector<hashed_string>& outQuests ) const;
+        void collectActive( vector<hashed_string>& outListQuest ) const;
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). 받는 쪽 목록에 덧붙이지 않는다 — 비우기를 잊은 목록이 보상을 되풀이해 주었다. */
         [[nodiscard]] const vector<QuestEvent>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 퀘스트 정의 카탈로그입니다. */
@@ -169,7 +169,7 @@ namespace sw
                 return false;
             QuestProgress* const pOwn = findProgressMutable( questID );
             if ( pOwn == nullptr )
-                _progressList.push_back( *pSource );
+                _listProgress.push_back( *pSource );
             else
                 *pOwn = *pSource;
             return true;
@@ -209,7 +209,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<QuestProgress> _progressList{};
+        vector<QuestProgress> _listProgress{};
         PROPERTY( Transient )
         NotificationBuffer<QuestEvent> _eventBuffer;
         const QuestCatalog*            _pCatalog; ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다

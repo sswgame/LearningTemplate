@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Spring">
 	<GameObject _schemaVersion="0" _name="Spring" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -28,6 +28,6 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
 			<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

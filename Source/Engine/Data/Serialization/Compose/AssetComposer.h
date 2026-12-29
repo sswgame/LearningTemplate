@@ -115,20 +115,20 @@ namespace sw
     struct SW_API AssetComposer
     {
         /**
-         * @brief @p text 에 얹을 차이가 있으면 합쳐 @p outText 에 쓰고 @p bOutComposed 를 true 로 둡니다. 없으면 글 검색 한 번으로 끝나고 @p bOutComposed 는 false 입니다(읽는 쪽은 @p text 를 그대로 읽는다).
+         * @brief @p text 에 얹을 차이가 있으면 합쳐 @p outText 에 쓰고 @p outbComposed 를 true 로 둡니다. 없으면 글 검색 한 번으로 끝나고 @p outbComposed 는 false 입니다(읽는 쪽은 @p text 를 그대로 읽는다).
          * @param id 오류에 적는 이름입니다(대개 에셋 id).
          * @return 합치다 실패하면 오류를 남기고 false 입니다. 부모 없이 자식 칸만으로 읽지 않습니다.
          */
-        [[nodiscard]] static bool compose( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed );
+        [[nodiscard]] static bool compose( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& outbComposed );
 
         /**
-         * @brief 조건 단계 하나입니다(`compose` 가 부른다). @p tags 로 `_when` 을 풀어 @p outText 에 쓰고, 바뀐 것이 있으면 @p bOutChanged 가 true 입니다.
+         * @brief 조건 단계 하나입니다(`compose` 가 부른다). @p tags 로 `_when` 을 풀어 @p outText 에 쓰고, 바뀐 것이 있으면 @p outbChanged 가 true 입니다.
          * @param resolvedTiming `Cook` 이면 쿠킹 축 조건만 풀고 나머지는 남깁니다(팩 쿠킹). `Load` 면 모두 풉니다.
-         * @param inoutLoadTags 푼 조건과 남긴 조건이 묻는 로드 축 태그를 더합니다(겹치지 않게).
+         * @param inoutListLoadTag 푼 조건과 남긴 조건이 묻는 로드 축 태그를 더합니다(겹치지 않게).
          * @return 조건 원소가 틀렸으면(식 · 모르는 축 · 자식 원소 · 루트 빼기) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool tryResolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
-                                                        vector<string>& inoutLoadTags );
+        [[nodiscard]] static bool tryResolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& outbChanged,
+                                                        vector<string>& inoutListLoadTag );
 
         /**
          * @brief 층 글 @p layerText(조건을 푼 것)를 에셋 @p assetID 의 합친 글 @p inoutText 위에 얹습니다. 층은 루트 `_base` 에 그 에셋(id 나 GUID 참조)을 적어야 합니다.

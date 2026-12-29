@@ -187,14 +187,14 @@ class ResultCache:
         self.cache_dir = cache_dir
         self._tree_root = tree_root
         self._main_root = main_root
-        self._root_map: dict[str, Path] = {}
+        self._map_root: dict[str, Path] = {}
         self._carried_pattern = ""   # 이 트리에 사본을 둔 본 트리 빌드 입력(`set_carried`)
-        self._digest_map: dict[str, str | None] = {}
-        self._current_map_set: dict[str, bool] = {}
+        self._map_digest: dict[str, str | None] = {}
+        self._map_current_set: dict[str, bool] = {}
 
     def set_root(self, placeholder: str, root: Path) -> None:
         """@p root(임시 작업 폴더 · 워크트리 가드 폴더처럼 실행마다 이름이 다른 곳)를 @p placeholder 로 바꿔 적는다. 트리 경로보다 먼저 바꾼다."""
-        self._root_map[placeholder] = root
+        self._map_root[placeholder] = root
 
     def set_carried(self, list_relative: Sequence[str]) -> None:
         """@p list_relative(저장소 기준)는 본 트리 빌드 입력의 사본이 이 트리에 있는 곳이다(고정한 트리의 생성 헤더) — 본 트리 것과 같은 자리표시자로 적어 두 트리의 키가 같게 한다."""
@@ -202,7 +202,7 @@ class ResultCache:
 
     def to_placeholder(self, text: str) -> str:
         """경로를 자리표시자로 바꾼다. 더한 폴더, 본 트리의 build · Tools(워크트리도 본 트리 것을 쓴다), 이 트리 경로 차례다."""
-        for placeholder, root in self._root_map.items():
+        for placeholder, root in self._map_root.items():
             text = re.sub(_root_pattern(root), lambda _, p=placeholder: p, text, flags=re.IGNORECASE)
         text = re.sub(_root_pattern(self._main_root) + r"(?=[/\\](?:build|tools)(?:[/\\]|$))", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
         if self._carried_pattern:
@@ -211,7 +211,7 @@ class ResultCache:
 
     def from_placeholder(self, text: str) -> str:
         text = text.replace(MAIN_PLACEHOLDER, str(self._main_root)).replace(TREE_PLACEHOLDER, str(self._tree_root))
-        for placeholder, root in self._root_map.items():
+        for placeholder, root in self._map_root.items():
             text = text.replace(placeholder, str(root))
         return text
 
@@ -221,12 +221,12 @@ class ResultCache:
 
     def digest(self, path: str) -> str | None:
         """파일 내용 해시. 없으면 None."""
-        if path not in self._digest_map:
+        if path not in self._map_digest:
             try:
-                self._digest_map[path] = file_sha256(Path(path))
+                self._map_digest[path] = file_sha256(Path(path))
             except OSError:
-                self._digest_map[path] = None
-        return self._digest_map[path]
+                self._map_digest[path] = None
+        return self._map_digest[path]
 
     def _path(self, key: str, suffix: str) -> Path:
         return self.cache_dir / key[:2] / f"{key}{suffix}"
@@ -252,11 +252,11 @@ class ResultCache:
         """@p key 의 의존 목록 가운데 하나라도 파일이 모두 지금 내용과 같으면 참이다."""
         path = self._path(key, ".json")
         try:
-            entry_list = read_json(path)
+            list_entry = read_json(path)
         except (OSError, ValueError):
             return False
-        for file_list in entry_list:
-            if all(self._is_current(name, file_digest) for name, file_digest in file_list):
+        for list_file in list_entry:
+            if all(self._is_current(name, file_digest) for name, file_digest in list_file):
                 os.utime(path)
                 return True
         return False
@@ -264,49 +264,49 @@ class ResultCache:
     def _is_current(self, name: str, file_digest: str) -> bool:
         if name != SET_ENTRY_NAME:
             return self.digest(self.from_placeholder(name)) == file_digest
-        if file_digest not in self._current_map_set:
+        if file_digest not in self._map_current_set:
             path = self._path(file_digest, ".set.json")
             try:
-                file_list = read_json(path)
+                list_file = read_json(path)
             except (OSError, ValueError):
-                file_list = None
-            current = file_list is not None and all(self.digest(self.from_placeholder(name)) == digest for name, digest in file_list)
+                list_file = None
+            current = list_file is not None and all(self.digest(self.from_placeholder(name)) == digest for name, digest in list_file)
             if current:
                 os.utime(path)   # 정리의 "마지막 사용" — 묶음을 쓰는 항목보다 먼저 지워지지 않게
-            self._current_map_set[file_digest] = current
-        return self._current_map_set[file_digest]
+            self._map_current_set[file_digest] = current
+        return self._map_current_set[file_digest]
 
-    def _make_file_list(self, dependency_list: Sequence[str]) -> list[list[str]] | None:
+    def _make_file_list(self, list_dependency: Sequence[str]) -> list[list[str]] | None:
         """(자리표시자 경로, 내용 해시) 목록. 그새 사라진 파일이 있으면 None."""
-        file_list: list[list[str]] = []
-        for name in sorted({to_cache_key(path) for path in dependency_list}):
+        list_file: list[list[str]] = []
+        for name in sorted({to_cache_key(path) for path in list_dependency}):
             file_digest = self.digest(name)
             if file_digest is None:
                 return None
-            file_list.append([self.to_placeholder(name), file_digest])
-        return file_list
+            list_file.append([self.to_placeholder(name), file_digest])
+        return list_file
 
-    def record_passed(self, key: str, dependency_list: Sequence[str], shared_list: Sequence[str] = ()) -> None:
-        """통과한 실행이 읽은 파일 @p dependency_list 를 @p key 의 의존 목록 맨 앞에 더한다. 그새 사라진 파일이 있으면 적지 않는다.
-        @p shared_list 는 다른 항목도 같이 읽는 파일(PCH 헤더)이라 묶음 파일 하나에 두고 해시만 적는다."""
-        file_list = self._make_file_list(dependency_list)
-        shared_files = self._make_file_list(shared_list) if shared_list else []
-        if file_list is None or shared_files is None:
+    def record_passed(self, key: str, list_dependency: Sequence[str], list_shared: Sequence[str] = ()) -> None:
+        """통과한 실행이 읽은 파일 @p list_dependency 를 @p key 의 의존 목록 맨 앞에 더한다. 그새 사라진 파일이 있으면 적지 않는다.
+        @p list_shared 는 다른 항목도 같이 읽는 파일(PCH 헤더)이라 묶음 파일 하나에 두고 해시만 적는다."""
+        list_file = self._make_file_list(list_dependency)
+        list_shared_file = self._make_file_list(list_shared) if list_shared else []
+        if list_file is None or list_shared_file is None:
             return
-        if shared_files:
-            text = json.dumps(shared_files)
-            key_set = hashlib.sha256(text.encode("utf-8")).hexdigest()
-            if not self._path(key_set, ".set.json").is_file():
-                self._write_text(self._path(key_set, ".set.json"), text)
-            file_list.append([SET_ENTRY_NAME, key_set])
+        if list_shared_file:
+            text = json.dumps(list_shared_file)
+            set_key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            if not self._path(set_key, ".set.json").is_file():
+                self._write_text(self._path(set_key, ".set.json"), text)
+            list_file.append([SET_ENTRY_NAME, set_key])
         path = self._path(key, ".json")
         with lock_shared_file(path):   # 여러 워크트리가 같은 키를 고친다. 잠금이 없으면 한쪽이 더한 목록을 다른 쪽이 덮어쓴다
             try:
-                entry_list = read_json(path)
+                list_entry = read_json(path)
             except (OSError, ValueError):
-                entry_list = []
-            entry_list = [file_list, *(entry for entry in entry_list if entry != file_list)][:MANIFEST_ENTRY_LIMIT]
-            self._write_text(path, json.dumps(entry_list))
+                list_entry = []
+            list_entry = [list_file, *(entry for entry in list_entry if entry != list_file)][:MANIFEST_ENTRY_LIMIT]
+            self._write_text(path, json.dumps(list_entry))
 
 
 # ------------------------------------------------------------------------------
@@ -323,27 +323,27 @@ def hash_digest_code(normalize: Callable[[bytes], bytes] | None) -> str:
     0.1 ~ 0.4 초가 들어(2026-12-28 측정) 변환이 실제로 닿는 파일만 본다. 코드가 없는 변환(내장 함수 · partial)은 무엇이 바뀌었는지 알 수 없어 받지 않는다(AttributeError).
     """
     scripts_root = Path(__file__).resolve().parents[1]
-    file_set = {Path(__file__).resolve()}
-    pending_list: list[object] = []
+    set_file = {Path(__file__).resolve()}
+    list_pending: list[object] = []
     if normalize is not None:
-        file_set.add(Path(normalize.__code__.co_filename).resolve())
-        pending_list.append(normalize)
-    seen_set: set[int] = set()
-    while pending_list:
-        item = pending_list.pop()
-        if id(item) in seen_set:
+        set_file.add(Path(normalize.__code__.co_filename).resolve())
+        list_pending.append(normalize)
+    set_seen: set[int] = set()
+    while list_pending:
+        item = list_pending.pop()
+        if id(item) in set_seen:
             continue
-        seen_set.add(id(item))
+        set_seen.add(id(item))
         module = item if isinstance(item, types.ModuleType) else sys.modules.get(getattr(item, "__module__", None) or "")
         file = getattr(module, "__file__", None)
         if file is None or scripts_root not in Path(file).resolve().parents:
             continue   # 표준 라이브러리 · 내장 · 값
-        file_set.add(Path(file).resolve())
+        set_file.add(Path(file).resolve())
         code = getattr(item, "__code__", None)
         if code is not None:
-            pending_list += [item.__globals__[name] for name in code.co_names if name in item.__globals__]
+            list_pending += [item.__globals__[name] for name in code.co_names if name in item.__globals__]
     digest = hashlib.sha1()
-    for path in sorted(file_set):
+    for path in sorted(set_file):
         digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()
 
@@ -355,31 +355,31 @@ class FileDigestCache:
         self._cache_path = cache_path
         self._normalize = normalize
         self._version = hash_digest_code(normalize)
-        self._entry_map: dict[str, list] = {}
-        self._used_map: dict[str, list] = {}
+        self._map_entry: dict[str, list] = {}
+        self._map_used: dict[str, list] = {}
         try:
             data = read_json(cache_path)
             if data.get("version") == self._version and isinstance(data.get("files"), dict):
-                self._entry_map = data["files"]
+                self._map_entry = data["files"]
         except (OSError, ValueError, AttributeError):
             pass
 
     def file_digest(self, absolute_path: Path, key: str) -> str:
         """파일 내용(줄 끝 LF)의 SHA-1. (mtime, 크기)가 캐시와 같으면 읽지 않는다."""
         status = os.stat(absolute_path)
-        entry = self._entry_map.get(key)
+        entry = self._map_entry.get(key)
         if entry is None or entry[0] != status.st_mtime_ns or entry[1] != status.st_size:
             content = absolute_path.read_bytes().replace(b"\r\n", b"\n")
             if self._normalize is not None:
                 content = self._normalize(content)
             entry = [status.st_mtime_ns, status.st_size, hashlib.sha1(content).hexdigest()]
-        self._used_map[key] = entry
+        self._map_used[key] = entry
         return entry[2]
 
-    def tree_digest(self, repository_root: Path, relative_paths: Iterable[str]) -> bytes:
+    def tree_digest(self, repository_root: Path, list_relative_path: Iterable[str]) -> bytes:
         """경로(저장소 기준, 정렬된 순서 그대로)와 파일 지문을 차례로 넣은 SHA-1(바이트)."""
         digest = hashlib.sha1()
-        for relative_path in relative_paths:
+        for relative_path in list_relative_path:
             digest.update(relative_path.encode("utf-8"))
             digest.update(b"\0")
             digest.update(self.file_digest(repository_root / relative_path, relative_path).encode("ascii"))
@@ -388,9 +388,9 @@ class FileDigestCache:
 
     def save(self) -> None:
         """이번에 본 파일만 남겨 쓴다(지운 파일의 줄이 쌓이지 않게). 바뀌지 않았으면 쓰지 않는다. 임시 파일을 옮겨 써 반쯤 쓴 캐시가 남지 않는다."""
-        if self._used_map == self._entry_map:
+        if self._map_used == self._map_entry:
             return
         self._cache_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = self._cache_path.with_suffix(self._cache_path.suffix + ".tmp")
-        temporary_path.write_text(json.dumps({"version": self._version, "files": self._used_map}), encoding="utf-8")
+        temporary_path.write_text(json.dumps({"version": self._version, "files": self._map_used}), encoding="utf-8")
         os.replace(temporary_path, self._cache_path)

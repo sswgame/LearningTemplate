@@ -35,8 +35,8 @@ namespace sw
         static constexpr size_t kNoLimit = std::numeric_limits<size_t>::max(); ///< `takeDue` 가 기한이 된 것을 모두 꺼낸다
 
         DeadlineQueue()
-            : _keyToSequence{}
-            , _items{}
+            : _mapKeyToSequence{}
+            , _listItem{}
             , _lastNow{ UnixMilliseconds::min() }
             , _nextSequence{ 0 }
         {
@@ -53,48 +53,48 @@ namespace sw
         void setDeadline( const TKey& key, UnixMilliseconds deadline ) { pushItem( key, deadline, kNoWait ); }
 
         /** @brief 열쇠의 기한을 지웁니다. 없으면 아무 일도 없습니다. */
-        void erase( const TKey& key ) { _keyToSequence.erase( key ); }
+        void erase( const TKey& key ) { _mapKeyToSequence.erase( key ); }
 
-        bool   contains( const TKey& key ) const { return ContainerUtil::contains( _keyToSequence, key ); }
-        bool   empty() const { return _keyToSequence.empty(); }
-        size_t size() const { return _keyToSequence.size(); }
+        bool   contains( const TKey& key ) const { return ContainerUtil::contains( _mapKeyToSequence, key ); }
+        bool   empty() const { return _mapKeyToSequence.empty(); }
+        size_t size() const { return _mapKeyToSequence.size(); }
 
         void clear()
         {
-            _keyToSequence.clear();
-            _items.clear();
+            _mapKeyToSequence.clear();
+            _listItem.clear();
         }
 
         /**
-         * @brief 기한이 된(`기한 <= now`) 열쇠를 이른 차례로 @p outDueList 에 덧붙이고 큐에서 뺍니다. @p maxCount 를 채우면 남은 것은 다음 호출에 나옵니다.
+         * @brief 기한이 된(`기한 <= now`) 열쇠를 이른 차례로 @p outListDue 에 덧붙이고 큐에서 뺍니다. @p maxCount 를 채우면 남은 것은 다음 호출에 나옵니다.
          */
-        void takeDue( UnixMilliseconds now, vector<TKey>& outDueList, size_t maxCount = kNoLimit )
+        void takeDue( UnixMilliseconds now, vector<TKey>& outListDue, size_t maxCount = kNoLimit )
         {
             if ( now < _lastNow )
                 restartWait( now );
             _lastNow = now;
             for ( size_t count = 0; count < maxCount; )
             {
-                const bool bDue = _items.empty() == false && _items.front()._deadline <= now;
+                const bool bDue = _listItem.empty() == false && _listItem.front()._deadline <= now;
                 if ( bDue == false )
                     return;
-                std::pop_heap( _items.begin(), _items.end(), &Item::isLater );
-                const Item item = std::move( _items.back() );
-                _items.pop_back();
+                std::pop_heap( _listItem.begin(), _listItem.end(), &Item::isLater );
+                const Item item = std::move( _listItem.back() );
+                _listItem.pop_back();
                 if ( isLive( item ) == false )
                     continue; // 그 뒤에 다시 적었거나 지운 열쇠의 옛 줄이다
-                _keyToSequence.erase( item._key );
-                outDueList.push_back( item._key );
+                _mapKeyToSequence.erase( item._key );
+                outListDue.push_back( item._key );
                 ++count;
             }
         }
 
-        /** @brief 남은 열쇠를 기한과 무관하게 모두 @p outKeys 에 덧붙이고 비웁니다(차례는 정해져 있지 않다). 내려가는 주인이 남은 것을 정리할 때 씁니다. */
-        void takeAll( vector<TKey>& outKeys )
+        /** @brief 남은 열쇠를 기한과 무관하게 모두 @p outListKey 에 덧붙이고 비웁니다(차례는 정해져 있지 않다). 내려가는 주인이 남은 것을 정리할 때 씁니다. */
+        void takeAll( vector<TKey>& outListKey )
         {
-            for ( const auto& entry : _keyToSequence )
+            for ( const auto& entry : _mapKeyToSequence )
             {
-                outKeys.push_back( entry.first );
+                outListKey.push_back( entry.first );
             }
             clear();
         }
@@ -108,7 +108,7 @@ namespace sw
         {
             UnixMilliseconds _deadline{};
             Duration         _wait{};        ///< 적은 때에서 기한까지의 길이. `kNoWait` 면 시계가 되돌아가도 당기지 않는다
-            uint64           _sequence{ 0 }; ///< 적은 순번. 열쇠의 지금 순번(`_keyToSequence`)과 다르면 옛 줄이다
+            uint64           _sequence{ 0 }; ///< 적은 순번. 열쇠의 지금 순번(`_mapKeyToSequence`)과 다르면 옛 줄이다
             TKey             _key{};
 
             static bool isLater( const Item& left, const Item& right )
@@ -121,42 +121,42 @@ namespace sw
 
         void pushItem( const TKey& key, UnixMilliseconds deadline, Duration wait )
         {
-            const uint64 sequence = _nextSequence++;
-            _keyToSequence[key]   = sequence;
-            _items.push_back( Item{ deadline, wait, sequence, key } );
-            std::push_heap( _items.begin(), _items.end(), &Item::isLater );
-            if ( _items.size() > _keyToSequence.size() * 2 + kStaleSlack )
+            const uint64 sequence  = _nextSequence++;
+            _mapKeyToSequence[key] = sequence;
+            _listItem.push_back( Item{ deadline, wait, sequence, key } );
+            std::push_heap( _listItem.begin(), _listItem.end(), &Item::isLater );
+            if ( _listItem.size() > _mapKeyToSequence.size() * 2 + kStaleSlack )
                 removeStaleItems();
         }
 
         bool isLive( const Item& item ) const
         {
-            const auto sequenceIt = _keyToSequence.find( item._key );
-            return sequenceIt != _keyToSequence.end() && sequenceIt->second == item._sequence;
+            const auto sequenceIt = _mapKeyToSequence.find( item._key );
+            return sequenceIt != _mapKeyToSequence.end() && sequenceIt->second == item._sequence;
         }
 
         void removeStaleItems()
         {
-            VectorUtil::removeIf( _items, [this]( const Item& item )
+            VectorUtil::removeIf( _listItem, [this]( const Item& item )
             { return isLive( item ) == false; } );
-            std::make_heap( _items.begin(), _items.end(), &Item::isLater );
+            std::make_heap( _listItem.begin(), _listItem.end(), &Item::isLater );
         }
 
         /** @brief 자기 대기보다 멀리 남은 줄을 @p now 에서 그 대기만큼 다시 기다리게 하고 힙을 다시 짓습니다(시계가 되돌아간 드문 호출이라 줄 수에 비례해도 된다). */
         void restartWait( UnixMilliseconds now )
         {
-            for ( Item& item : _items )
+            for ( Item& item : _listItem )
             {
                 if ( item._wait != kNoWait )
                     item._deadline = MathUtil::min( item._deadline, now + item._wait );
             }
-            std::make_heap( _items.begin(), _items.end(), &Item::isLater );
+            std::make_heap( _listItem.begin(), _listItem.end(), &Item::isLater );
         }
 
     private:
-        unordered_map<TKey, uint64> _keyToSequence; ///< 열쇠 → 그 열쇠의 산 줄 순번
-        vector<Item>                _items;         ///< 기한 순 최소 힙. 옛 줄이 섞여 있다
-        UnixMilliseconds            _lastNow;       ///< 마지막 `takeDue` 의 시각(그 뒤의 `set` 이 더 늦으면 그 시각). 이보다 이른 시각이 오면 시계가 되돌아간 것이다
+        unordered_map<TKey, uint64> _mapKeyToSequence; ///< 열쇠 → 그 열쇠의 산 줄 순번
+        vector<Item>                _listItem;         ///< 기한 순 최소 힙. 옛 줄이 섞여 있다
+        UnixMilliseconds            _lastNow;          ///< 마지막 `takeDue` 의 시각(그 뒤의 `set` 이 더 늦으면 그 시각). 이보다 이른 시각이 오면 시계가 되돌아간 것이다
         uint64                      _nextSequence;
     };
 } // namespace sw

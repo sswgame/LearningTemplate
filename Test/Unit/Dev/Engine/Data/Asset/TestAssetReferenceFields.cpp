@@ -55,14 +55,14 @@ namespace
 
     vector<string> extractPaths( const AssetReferenceFields& params, string_view text, AssetReferenceSyntax syntax )
     {
-        vector<AssetReference> references;
-        params.extract( text, syntax, references );
-        vector<string> paths;
-        for ( const AssetReference& reference : references )
+        vector<AssetReference> listReference;
+        params.extract( text, syntax, listReference );
+        vector<string> listPath;
+        for ( const AssetReference& reference : listReference )
         {
-            paths.push_back( reference._path );
+            listPath.push_back( reference._path );
         }
-        return paths;
+        return listPath;
     }
 } // namespace
 
@@ -75,7 +75,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( params.load( ProcessRoots::get()._project ) );
     SW_REQUIRE_TRUE( params.isField( "_materialPath" ) );
-    const vector<string> domainBeforeList = params.getDomains();
+    const vector<string> listDomainBefore = params.getDomains();
 
     // 칸 목록 · 정체성 규칙은 저장소 것을 쓰고, 생성 표만 꼴이 틀린 프로젝트
     const AbsolutePath root = test::TestRunner::makeScratchPath( "project" );
@@ -90,11 +90,11 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( params.load( root ) );
     // 빈 칸 이름은 모든 이름 없는 속성을 경로로 본다 — 표째 거절한다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "owners": [ { "owner": "Engine", "properties": [ "mesh", "" ] } ] })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "listOwner": [ { "owner": "Engine", "listProperty": [ "mesh", "" ] } ] })" } ).has_value() );
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
     SW_EXPECT_FALSE( params.load( root ) );
     SW_EXPECT_TRUE( params.isField( "_materialPath" ) );
-    SW_EXPECT_TRUE( params.getDomains() == domainBeforeList );
+    SW_EXPECT_TRUE( params.getDomains() == listDomainBefore );
 }
 
 /** @brief [AssetReferenceFieldsTest] 카탈로그 항목의 `_base` 는 `#` 앞의 파일만 참조이고, 같은 파일의 항목 id 는 경로가 아닌지 검증 */
@@ -102,9 +102,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, CatalogEntryBaseReferencesTheFileOnly )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<string> paths = extractPaths( params, R"(<Root><Item _base="common/definitions/catalogs/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
-    SW_REQUIRE_EQUAL( paths.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( paths[0], string( "common/definitions/catalogs/common.items.xml" ) );
+    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/definitions/catalogs/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "common/definitions/catalogs/common.items.xml" ) );
 }
 
 /**
@@ -118,21 +118,21 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsOnlyListedPropertiesFromXML )
                                      "  <!-- <node prefab=\"game/x/commented.prefab.xml\"/> -->\n"
                                      "  <node prefab=\"Game/X/A.prefab.xml\" name=\"game/x/notapath.xml\"/>\n"
                                      "  <MeshComponent _meshID=\"Plane\" _materialPath=\"{bind:_material}\"/>\n"
-                                     "  <_defaultGrowingModels>\n"
+                                     "  <_listDefaultGrowingModel>\n"
                                      "    <item>game/x/models/stage_a.mesh</item>\n"
-                                     "  </_defaultGrowingModels>\n"
+                                     "  </_listDefaultGrowingModel>\n"
                                      "  <startMap>game/x/maps/start.scene.xml</startMap>\n"
                                      "</Root>\n";
-    const vector<string>  paths = extractPaths( params, kText, AssetReferenceSyntax::XML );
-    SW_REQUIRE_EQUAL( paths.size(), static_cast<size_t>( 3 ) );
-    SW_EXPECT_EQUAL( paths[0], string( "game/x/a.prefab.xml" ) ); // 소문자로 맞춘다
-    SW_EXPECT_EQUAL( paths[1], string( "game/x/models/stage_a.mesh" ) );
-    SW_EXPECT_EQUAL( paths[2], string( "game/x/maps/start.scene.xml" ) );
+    const vector<string>  listPath = extractPaths( params, kText, AssetReferenceSyntax::XML );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 3 ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "game/x/a.prefab.xml" ) ); // 소문자로 맞춘다
+    SW_EXPECT_EQUAL( listPath[1], string( "game/x/models/stage_a.mesh" ) );
+    SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/start.scene.xml" ) );
 
-    vector<AssetReference> references;
-    params.extract( kText, AssetReferenceSyntax::XML, references );
-    SW_EXPECT_EQUAL( references[0]._line, 3u );
-    SW_EXPECT_EQUAL( references[0]._field, string( "prefab" ) );
+    vector<AssetReference> listReference;
+    params.extract( kText, AssetReferenceSyntax::XML, listReference );
+    SW_EXPECT_EQUAL( listReference[0]._line, 3u );
+    SW_EXPECT_EQUAL( listReference[0]._field, string( "prefab" ) );
 }
 
 /**
@@ -142,16 +142,16 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsJSONAndCMake )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<string> jsons = extractPaths( params, R"({ "_materialPath": "engine/materials/a.material", "_styleSheets": [ "engine/ui/a.uistyle.xml", "x" ], "other": "engine/b" })",
+    const vector<string> listJSON = extractPaths( params, R"({ "_materialPath": "engine/materials/a.material", "_listStyleSheet": [ "engine/ui/a.uistyle.xml", "x" ], "other": "engine/b" })",
                                                   AssetReferenceSyntax::JSON );
-    SW_REQUIRE_EQUAL( jsons.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( jsons[0], string( "engine/materials/a.material" ) );
-    SW_EXPECT_EQUAL( jsons[1], string( "engine/ui/a.uistyle.xml" ) );
+    SW_REQUIRE_EQUAL( listJSON.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( listJSON[0], string( "engine/materials/a.material" ) );
+    SW_EXPECT_EQUAL( listJSON[1], string( "engine/ui/a.uistyle.xml" ) );
 
-    const vector<string> cMakes =
+    const vector<string> listCMake =
         extractPaths( params, "COMMAND App --render-portraits=common/a.prefab.xml,common/b.prefab.xml -scenario=${swScenario}\n", AssetReferenceSyntax::CMake );
-    SW_REQUIRE_EQUAL( cMakes.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( cMakes[1], string( "common/b.prefab.xml" ) );
+    SW_REQUIRE_EQUAL( listCMake.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( listCMake[1], string( "common/b.prefab.xml" ) );
 }
 
 /**
@@ -207,7 +207,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewriteTakesTheFirstMatchingRuleAtBounda
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<AssetReferenceRewriteRule> rules{
+    const vector<AssetReferenceRewriteRule> listRule{
         AssetReferenceRewriteRule{"game/x/mats/a.material", "game/y/first.material", false},
         AssetReferenceRewriteRule{           "game/x/mats",           "game/z/mats",  true},
         AssetReferenceRewriteRule{"game/x/mats/b.material",  "game/y/late.material", false},
@@ -215,7 +215,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewriteTakesTheFirstMatchingRuleAtBounda
     };
     string text = "<M _materialPath=\"game/x/mats/a.material\"/><M _materialPath=\"game/x/mats/b.material\"/><M _materialPath=\"game/x/matsother/c.material\"/>\n"
                   "<M _meshID=\"game/x/models/rock.mesh\"/><M _meshID=\"game/x/models/rocky.mesh\"/>\n";
-    SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, rules ), 3u );
+    SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, listRule ), 3u );
     SW_EXPECT_TRUE( text.find( "game/y/first.material" ) != string::npos );  // 앞 규칙(같은 글)이 폴더 규칙보다 먼저다
     SW_EXPECT_TRUE( text.find( "game/z/mats/b.material" ) != string::npos ); // 폴더 규칙이 뒤의 같은 글 규칙보다 먼저다
     SW_EXPECT_TRUE( text.find( "game/x/matsother/c.material" ) != string::npos );
@@ -258,11 +258,11 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     oldSource += join( "/models/rock.glb" );
     string newSource = "raw/";
     newSource += join( "/models/stone.glb" );
-    const vector<AssetReferenceRewriteRule> rules = params.makeRewriteRules( oldSource, newSource, false );
+    const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
-    SW_EXPECT_TRUE( ContainerUtil::containsIf( rules, [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
     const string material = join( "/materials/stone" ); // 머티리얼은 형식 폴더의 같은 상대 경로다
-    SW_EXPECT_TRUE( ContainerUtil::containsIf( rules, [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
 }
 
 /**
@@ -274,26 +274,26 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e1" );
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/A.material" } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/A.material" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     string               text     = "<M _materialPath=\"guid:0000000000000000000000000000f1e1\" _meshID=\"guid:0000000000000000000000000000dead\"/>\n";
-    const vector<string> paths = extractPaths( params, text, AssetReferenceSyntax::XML );
-    SW_REQUIRE_EQUAL( paths.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( paths[0], string( "game/x/a.material" ) );
-    SW_EXPECT_EQUAL( paths[1], string( "guid:0000000000000000000000000000dead" ) );
+    const vector<string> listPath = extractPaths( params, text, AssetReferenceSyntax::XML );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "game/x/a.material" ) );
+    SW_EXPECT_EQUAL( listPath[1], string( "guid:0000000000000000000000000000dead" ) );
     AssetIDSet assets;
     assets.addFile( "game/x/a.material" );
-    SW_EXPECT_TRUE( assets.contains( paths[0] ) );
-    SW_EXPECT_FALSE( assets.contains( paths[1] ) );
+    SW_EXPECT_TRUE( assets.contains( listPath[0] ) );
+    SW_EXPECT_FALSE( assets.contains( listPath[1] ) );
 
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/a.material", "game/y/b.material", false ) ), 0u );
     SW_EXPECT_TRUE( text.find( "guid:0000000000000000000000000000f1e1" ) != string::npos );
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 글 칸(`_tagAttributes` — 시나리오 `Launch.value` · `DevCommand.line`)의 `guid:` 낱말도 참조다. 색인이 푼 경로를 내고, 색인에 없으면 글 그대로라 "없는 경로" 로 잡힌다
+ * @brief [AssetReferenceFieldsTest] 글 칸(`_listTagAttribute` — 시나리오 `Launch.value` · `DevCommand.line`)의 `guid:` 낱말도 참조다. 색인이 푼 경로를 내고, 색인에 없으면 글 그대로라 "없는 경로" 로 잡힌다
  * @details 변이: 글 칸에서 `guid:` 를 건너뛰면 참조가 하나도 나오지 않는다 — 검사가 끊긴 정체성을 못 잡고 쿠킹이 그 에셋을 따라가지 않는다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed )
@@ -301,9 +301,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e2" );
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/maps/a.scene.xml" } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/maps/a.scene.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     constexpr string_view kText    = "<Scenario>\n"
                                      "  <Launch variable=\"gv_firstScene\" value=\"guid:0000000000000000000000000000f1e2\"/>\n"
@@ -312,16 +312,16 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
                                      "  <DevCommand line=\"scene.open guid:0000000000000000000000000000dead\"/>\n"
                                      "  <GimmickNodeDesc _type=\"Spawner\" _params=\"maxCount=3; prefab=guid:0000000000000000000000000000f1e2; offset=0 1 0\"/>\n"
                                      "</Scenario>\n";
-    const vector<string>  paths = extractPaths( params, kText, AssetReferenceSyntax::XML );
-    SW_REQUIRE_EQUAL( paths.size(), static_cast<size_t>( 5 ) );
-    SW_EXPECT_EQUAL( paths[4], string( "game/x/maps/a.scene.xml" ) ); // 기믹 노드 매개변수 — 못 보면 쿠킹이 스폰할 프리팹을 팩에서 뺀다
-    SW_EXPECT_EQUAL( paths[0], string( "game/x/maps/a.scene.xml" ) );
-    SW_EXPECT_EQUAL( paths[1], string( "game/x/maps/a.scene.xml" ) ); // `=` 뒤의 낱말
-    SW_EXPECT_EQUAL( paths[2], string( "game/x/maps/a.scene.xml" ) ); // 따옴표 안의 낱말
-    SW_EXPECT_EQUAL( paths[3], string( "guid:0000000000000000000000000000dead" ) );
+    const vector<string>  listPath = extractPaths( params, kText, AssetReferenceSyntax::XML );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 5 ) );
+    SW_EXPECT_EQUAL( listPath[4], string( "game/x/maps/a.scene.xml" ) ); // 기믹 노드 매개변수 — 못 보면 쿠킹이 스폰할 프리팹을 팩에서 뺀다
+    SW_EXPECT_EQUAL( listPath[0], string( "game/x/maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( listPath[1], string( "game/x/maps/a.scene.xml" ) ); // `=` 뒤의 낱말
+    SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/a.scene.xml" ) ); // 따옴표 안의 낱말
+    SW_EXPECT_EQUAL( listPath[3], string( "guid:0000000000000000000000000000dead" ) );
     AssetIDSet assets;
     assets.addFile( "game/x/maps/a.scene.xml" );
-    SW_EXPECT_FALSE( assets.contains( paths[3] ) );
+    SW_EXPECT_FALSE( assets.contains( listPath[3] ) );
 }
 
 /**
@@ -334,40 +334,40 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( loadSharedCases( document ) );
-    const JSONValue cases = document.getRoot().get( "_cases" );
-    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue            testCase = cases.at( caseIndex );
+        const JSONValue            testCase = listCase.at( caseIndex );
         const string               syntax   = testCase.get( "_syntax" ).asString();
         const AssetReferenceSyntax type     = syntax == "JSON" ? AssetReferenceSyntax::JSON : ( syntax == "CMake" ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML );
-        vector<AssetReference>     references;
-        params.extract( testCase.get( "_text" ).asString(), type, references );
-        vector<string> actualList;
-        for ( const AssetReference& reference : references )
+        vector<AssetReference>     listReference;
+        params.extract( testCase.get( "_text" ).asString(), type, listReference );
+        vector<string> listActual;
+        for ( const AssetReference& reference : listReference )
         {
             if ( reference._guid.has_value() )
                 continue;
             StringBuilder<constant::buffer::kMax512> line;
             line.appendFormat( "%#\t%#\t%#\t%#\t%#", reference._line, reference._field, reference._offset, reference._length, reference._path );
-            actualList.push_back( line.toString() );
+            listActual.push_back( line.toString() );
         }
-        const JSONValue expected = testCase.get( "_references" );
-        vector<string>  expectedList;
+        const JSONValue expected = testCase.get( "_listReference" );
+        vector<string>  listExpected;
         for ( size_t index = 0; index < expected.size(); ++index )
         {
             const JSONValue                          reference = expected.at( index );
             StringBuilder<constant::buffer::kMax512> line;
             line.appendFormat( "%#\t%#\t%#\t%#\t%#", reference.get( "_line" ).read<uint32>().value_or( 0 ), reference.get( "_field" ).asString(), reference.get( "_offset" ).read<uint64>().value_or( 0 ),
                                reference.get( "_length" ).read<uint64>().value_or( 0 ), reference.get( "_path" ).asString() );
-            expectedList.push_back( line.toString() );
+            listExpected.push_back( line.toString() );
         }
-        SW_EXPECT_TRUE_MSG( actualList == expectedList, syntax );
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, syntax );
     }
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 패턴 사례(`_patternCases`)마다 파이썬 `find_unmatched_patterns` 와 같은 패턴을 "맞는 에셋 없음" 으로 낸다
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 패턴 사례(`_listPatternCase`)마다 파이썬 `find_unmatched_patterns` 와 같은 패턴을 "맞는 에셋 없음" 으로 낸다
  * @details 음성 대조: 옛 공유 저장소 자리(`models/_shared`)를 가리키는 뺄 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸린다. 설정 파일도 경로 칸을 훑는 파일이다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
@@ -378,31 +378,31 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
     SW_EXPECT_FALSE( params.isConfigReferrer( "Config/Dev/AssetReferenceFields.json" ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( loadSharedCases( document ) );
-    const JSONValue cases = document.getRoot().get( "_patternCases" );
-    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
+    const JSONValue listCase = document.getRoot().get( "_listPatternCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue testCase  = cases.at( caseIndex );
-        const JSONValue assetList = testCase.get( "_assets" );
+        const JSONValue testCase  = listCase.at( caseIndex );
+        const JSONValue listAsset = testCase.get( "_listAsset" );
         AssetIDSet      assets;
-        for ( size_t index = 0; index < assetList.size(); ++index )
+        for ( size_t index = 0; index < listAsset.size(); ++index )
         {
-            assets.addFile( assetList.at( index ).asString() );
+            assets.addFile( listAsset.at( index ).asString() );
         }
-        const optional<vector<AssetPatternMiss>> misses = params.findUnmatchedPatterns( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString(), assets );
-        SW_REQUIRE_TRUE( misses.has_value() );
-        const JSONValue expected = testCase.get( "_misses" );
-        SW_REQUIRE_EQUAL( misses->size(), expected.size() );
-        for ( size_t index = 0; index < misses->size(); ++index )
+        const optional<vector<AssetPatternMiss>> listMiss = params.findUnmatchedPatterns( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString(), assets );
+        SW_REQUIRE_TRUE( listMiss.has_value() );
+        const JSONValue expected = testCase.get( "_listMiss" );
+        SW_REQUIRE_EQUAL( listMiss->size(), expected.size() );
+        for ( size_t index = 0; index < listMiss->size(); ++index )
         {
-            SW_EXPECT_EQUAL( ( *misses )[index]._keyPath, expected.at( index ).get( "_keyPath" ).asString() );
-            SW_EXPECT_EQUAL( ( *misses )[index]._pattern, expected.at( index ).get( "_pattern" ).asString() );
+            SW_EXPECT_EQUAL( ( *listMiss )[index]._keyPath, expected.at( index ).get( "_keyPath" ).asString() );
+            SW_EXPECT_EQUAL( ( *listMiss )[index]._pattern, expected.at( index ).get( "_pattern" ).asString() );
         }
     }
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 고쳐 쓰기 사례(`_patternRewriteCases`)마다 파이썬 `rewrite_config_patterns` 와 같은 글 · 수를 낸다
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 고쳐 쓰기 사례(`_listPatternRewriteCase`)마다 파이썬 `rewrite_config_patterns` 와 같은 글 · 수를 낸다
  * @details 에디터 옮기기(`EditorAssetFileCommands` 의 `prepareConfigRewrites`)가 이 함수로 설정 패턴을 고친다. 게임 설정 패턴은 에셋 id 라 다른 팩으로 옮겨도 고쳐 쓴다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonTool )
@@ -411,28 +411,28 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonT
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( loadSharedCases( document ) );
-    const JSONValue cases = document.getRoot().get( "_patternRewriteCases" );
-    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
+    const JSONValue listCase = document.getRoot().get( "_listPatternRewriteCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue                   testCase    = cases.at( caseIndex );
-        const JSONValue                   ruleRows = testCase.get( "_rules" );
-        vector<AssetReferenceRewriteRule> rules;
-        for ( size_t index = 0; index < ruleRows.size(); ++index )
+        const JSONValue                   testCase    = listCase.at( caseIndex );
+        const JSONValue                   listRuleRow = testCase.get( "_listRule" );
+        vector<AssetReferenceRewriteRule> listRule;
+        for ( size_t index = 0; index < listRuleRow.size(); ++index )
         {
-            const JSONValue row = ruleRows.at( index );
-            rules.push_back( AssetReferenceRewriteRule{ row.at( 0 ).asString(), row.at( 1 ).asString(), row.at( 2 ).read<bool>().value_or( false ) } );
+            const JSONValue row = listRuleRow.at( index );
+            listRule.push_back( AssetReferenceRewriteRule{ row.at( 0 ).asString(), row.at( 1 ).asString(), row.at( 2 ).read<bool>().value_or( false ) } );
         }
         string       text         = testCase.get( "_text" ).asString();
-        const uint32 rewriteCount = params.rewriteConfigPatterns( testCase.get( "_path" ).asString(), text, rules );
+        const uint32 rewriteCount = params.rewriteConfigPatterns( testCase.get( "_path" ).asString(), text, listRule );
         SW_EXPECT_EQUAL( text, testCase.get( "_expectedText" ).asString() );
         SW_EXPECT_EQUAL( rewriteCount, testCase.get( "_rewriteCount" ).read<uint32>().value_or( 0 ) );
     }
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 선언 밖 칸 사례(`_undeclaredCases`)마다 파이썬 `find_undeclared_path_values` 와 같은 칸을 낸다
- * @details 값이 도메인 경로이거나 `*` 가 든 글인데 리플렉션 경로 칸도 `_configPatterns` 도 아닌 칸만 걸린다(칸 이름으로 짐작하지 않는다).
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 선언 밖 칸 사례(`_listUndeclaredCase`)마다 파이썬 `find_undeclared_path_values` 와 같은 칸을 낸다
+ * @details 값이 도메인 경로이거나 `*` 가 든 글인데 리플렉션 경로 칸도 `_listConfigPattern` 도 아닌 칸만 걸린다(칸 이름으로 짐작하지 않는다).
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool )
 {
@@ -440,18 +440,18 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( loadSharedCases( document ) );
-    const JSONValue cases = document.getRoot().get( "_undeclaredCases" );
-    SW_REQUIRE_TRUE( cases.isArray() && cases.size() > 0 );
-    for ( size_t caseIndex = 0; caseIndex < cases.size(); ++caseIndex )
+    const JSONValue listCase = document.getRoot().get( "_listUndeclaredCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue                    testCase  = cases.at( caseIndex );
-        const vector<AssetUndeclaredValue> valueList = params.findUndeclaredPathValues( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString() );
-        const JSONValue                    expected  = testCase.get( "_values" );
-        SW_REQUIRE_EQUAL( valueList.size(), expected.size() );
-        for ( size_t index = 0; index < valueList.size(); ++index )
+        const JSONValue                    testCase  = listCase.at( caseIndex );
+        const vector<AssetUndeclaredValue> listValue = params.findUndeclaredPathValues( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString() );
+        const JSONValue                    expected  = testCase.get( "_listValue" );
+        SW_REQUIRE_EQUAL( listValue.size(), expected.size() );
+        for ( size_t index = 0; index < listValue.size(); ++index )
         {
-            SW_EXPECT_EQUAL( valueList[index]._keyPath, expected.at( index ).get( "_keyPath" ).asString() );
-            SW_EXPECT_EQUAL( valueList[index]._value, expected.at( index ).get( "_value" ).asString() );
+            SW_EXPECT_EQUAL( listValue[index]._keyPath, expected.at( index ).get( "_keyPath" ).asString() );
+            SW_EXPECT_EQUAL( listValue[index]._value, expected.at( index ).get( "_value" ).asString() );
         }
     }
 }
@@ -459,7 +459,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
 /** @brief [AssetReferenceFieldsTest] 참조 칸 생성 표는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
 SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
 {
-    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "owners": [ { "owner": "sw::Mesh", "properties": [ "_path" ], "writeTargetProperties": [ "_out" ] } ] })" );
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "listOwner": [ { "owner": "sw::Mesh", "listProperty": [ "_path" ], "listWriteTargetProperty": [ "_out" ] } ] })" );
 }
 
 SW_TEST_FILE_END()

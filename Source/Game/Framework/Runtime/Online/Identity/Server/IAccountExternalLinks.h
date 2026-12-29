@@ -34,7 +34,7 @@ namespace sw
         IAccountExternalLinks( const IAccountExternalLinks& )            = delete;
         IAccountExternalLinks& operator=( const IAccountExternalLinks& ) = delete;
 
-        /** @brief @p accountID 가 제공자 @p provider 의 주체 @p subject 에 연동돼 있으면 @p bOutLinked 가 true 입니다. 연동이 없거나 다른 주체면 false 이고 결과는 Ok 입니다. 저장소가 아프면 Unavailable. */
-        [[nodiscard]] virtual ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& bOutLinked ) const = 0;
+        /** @brief @p accountID 가 제공자 @p provider 의 주체 @p subject 에 연동돼 있으면 @p outbLinked 가 true 입니다. 연동이 없거나 다른 주체면 false 이고 결과는 Ok 입니다. 저장소가 아프면 Unavailable. */
+        [[nodiscard]] virtual ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& outbLinked ) const = 0;
     };
 } // namespace sw

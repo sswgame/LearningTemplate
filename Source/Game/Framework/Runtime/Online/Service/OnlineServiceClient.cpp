@@ -30,11 +30,11 @@ namespace sw
 
     OnlineServiceClient::OnlineServiceClient()
         : _settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }
-        , _services{}
-        , _queuedCalls{}
-        , _retryCalls{}
-        , _drainingCalls{}
-        , _pendingCallMap{}
+        , _listService{}
+        , _listQueuedCall{}
+        , _listRetryCall{}
+        , _listDrainingCall{}
+        , _mapPendingCall{}
         , _ownedEndpoint{}
         , _ownedRequestClient{}
         , _pEndpoint{ nullptr }
@@ -63,7 +63,7 @@ namespace sw
     OnlineServiceClient::~OnlineServiceClient()
     {
         shutdown();
-        for ( OnlineClientService* pService : _services ) // 키트가 더 오래 살면 그 소멸자가 파괴된 이 객체를 부르지 않게 끊는다
+        for ( OnlineClientService* pService : _listService ) // 키트가 더 오래 살면 그 소멸자가 파괴된 이 객체를 부르지 않게 끊는다
         {
             pService->_pRegisteredClient = nullptr;
         }
@@ -78,10 +78,10 @@ namespace sw
     {
         SW_ASSERT( pService != nullptr && _bInitialized == SW_FALSE );
         const uint16 range       = pService->getMethodRange();
-        const bool   bRangeTaken = VectorUtil::containsBy<&OnlineClientService::getMethodRange>( _services, range );
+        const bool   bRangeTaken = VectorUtil::containsBy<&OnlineClientService::getMethodRange>( _listService, range );
         if ( bRangeTaken || pService->_pRegisteredClient != nullptr )
             return false;
-        _services.push_back( pService );
+        _listService.push_back( pService );
         pService->_pRegisteredClient = this;
         pService->_registeredRange   = range;
         return true;
@@ -92,17 +92,17 @@ namespace sw
         if ( pService->_pRegisteredClient != this )
             return;
         pService->_pRegisteredClient = nullptr;
-        (void)VectorUtil::removeSingle( _services, pService );
+        (void)VectorUtil::removeSingle( _listService, pService );
         cancelRequests( pService->_registeredRange ); // 기반 소멸자에서 불리므로 getMethodRange(가상)는 부르지 않는다
     }
 
     void OnlineServiceClient::cancelRequests( uint16 methodRange )
     {
-        VectorUtil::removeIf( _queuedCalls, [methodRange]( const QueuedCall& call )
+        VectorUtil::removeIf( _listQueuedCall, [methodRange]( const QueuedCall& call )
         { return OnlineMethodRange::getRangeBase( call._method ) == methodRange; } );
-        VectorUtil::removeIf( _retryCalls, [methodRange]( const QueuedCall& call )
+        VectorUtil::removeIf( _listRetryCall, [methodRange]( const QueuedCall& call )
         { return OnlineMethodRange::getRangeBase( call._method ) == methodRange; } );
-        for ( vector<QueuedCall>* pDraining : _drainingCalls ) // 꺼내 도는 목록은 지우지 않고 표시만 — 도는 쪽의 인덱스를 지킨다
+        for ( vector<QueuedCall>* pDraining : _listDrainingCall ) // 꺼내 도는 목록은 지우지 않고 표시만 — 도는 쪽의 인덱스를 지킨다
         {
             for ( QueuedCall& call : *pDraining )
             {
@@ -111,7 +111,7 @@ namespace sw
             }
         }
         // 요청 클라이언트의 항목은 남는다 — 응답이 오면 onNetResponse 가 찾지 못해 버린다
-        ContainerUtil::removeIf( _pendingCallMap, [methodRange]( const auto& entry )
+        ContainerUtil::removeIf( _mapPendingCall, [methodRange]( const auto& entry )
         { return OnlineMethodRange::getRangeBase( entry.second._method ) == methodRange; } );
     }
 
@@ -173,7 +173,7 @@ namespace sw
             _pTransport->shutdown();
             _ownedEndpoint->shutdown();
         }
-        _pendingCallMap.clear();
+        _mapPendingCall.clear();
         // 이쪽에서 닫으면 엔드포인트의 닫힘 알림이 오지 않는다. 연결이 있던 키트에 여기서 알려야 로그인 상태가 남지 않는다
         const bool bNotifyDisconnected = _connection.isValid() && isStopped() == false;
         _connection                    = StreamConnectionHandle{};
@@ -199,10 +199,10 @@ namespace sw
         updateRetries();
         // 모은 요청의 시한 — 맡긴 때부터 센다(연결을 기다리다 시한을 넘기면 DeadlineExceeded).
         // 지난 요청을 먼저 빼고 알린다 — 콜백이 모은 목록에 새 요청을 넣어도 반복이 어긋나지 않는다.
-        vector<QueuedCall> expiredList = VectorUtil::extractIf( _queuedCalls, [now]( const QueuedCall& call )
+        vector<QueuedCall> listExpired = VectorUtil::extractIf( _listQueuedCall, [now]( const QueuedCall& call )
         { return call._deadline <= now; } );
-        _drainingCalls.push_back( &expiredList ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
-        for ( const QueuedCall& call : expiredList )
+        _listDrainingCall.push_back( &listExpired ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
+        for ( const QueuedCall& call : listExpired )
         {
             if ( call._bCancelled == SW_TRUE )
                 continue;
@@ -211,7 +211,7 @@ namespace sw
             response._status = NetRequestStatus::DeadlineExceeded;
             deliver( call._onResponse, call._requestID, response );
         }
-        _drainingCalls.pop_back();
+        _listDrainingCall.pop_back();
     }
 
     uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse )
@@ -240,7 +240,7 @@ namespace sw
         }
         if ( _state != OnlineClientState::Ready || isHeld( call._type ) )
         {
-            _queuedCalls.push_back( std::move( call ) );
+            _listQueuedCall.push_back( std::move( call ) );
             return requestID;
         }
         sendQueuedCall( std::move( call ) );
@@ -258,21 +258,21 @@ namespace sw
         if ( failureCode != OnlineError::kOk )
         {
             // 세션이 돌아오지 않았다. 모은 세션 요청은 보내도 "로그인 안 됨" 이므로 그 이유로 바로 끝낸다. 익명 요청과 Hello 전의 요청은 그대로 둔다
-            vector<QueuedCall> calls = std::move( _queuedCalls );
-            _queuedCalls.clear();
-            _drainingCalls.push_back( &calls );
-            for ( QueuedCall& call : calls )
+            vector<QueuedCall> listCall = std::move( _listQueuedCall );
+            _listQueuedCall.clear();
+            _listDrainingCall.push_back( &listCall );
+            for ( QueuedCall& call : listCall )
             {
                 if ( call._bCancelled == SW_TRUE )
                     continue;
                 if ( call._type == OnlineRequestType::Anonymous || _state != OnlineClientState::Ready )
                 {
-                    _queuedCalls.push_back( std::move( call ) );
+                    _listQueuedCall.push_back( std::move( call ) );
                     continue;
                 }
                 deliverFailure( call._onResponse, call._requestID, NetRequestStatus::ApplicationError, failureCode );
             }
-            _drainingCalls.pop_back();
+            _listDrainingCall.pop_back();
             return;
         }
         if ( _state == OnlineClientState::Ready )
@@ -365,7 +365,7 @@ namespace sw
         _pSendingCall             = nullptr;
         if ( netRequestID == 0 )
             return;
-        QueuedCall& pending = _pendingCallMap[netRequestID];
+        QueuedCall& pending = _mapPendingCall[netRequestID];
         pending             = std::move( call ); // 몸(로그인 비밀번호 · 티켓)의 사본을 두지 않는다
         if ( _settings._retryPolicy._maxRetryCount <= 0 )
             pending._bodyBytes.secureZero(); // 다시 보내지 않으므로 몸을 쥐지 않는다
@@ -373,37 +373,37 @@ namespace sw
 
     void OnlineServiceClient::flushQueuedCalls()
     {
-        vector<QueuedCall> calls = std::move( _queuedCalls );
-        _queuedCalls.clear();
-        _drainingCalls.push_back( &calls ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
-        for ( QueuedCall& call : calls )
+        vector<QueuedCall> listCall = std::move( _listQueuedCall );
+        _listQueuedCall.clear();
+        _listDrainingCall.push_back( &listCall ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
+        for ( QueuedCall& call : listCall )
         {
             if ( call._bCancelled == SW_TRUE )
                 continue;
             if ( _state == OnlineClientState::Ready && isHeld( call._type ) == false )
                 sendQueuedCall( std::move( call ) );
             else
-                _queuedCalls.push_back( std::move( call ) ); // 보내는 도중 끊겼다 · 문이 닫혔다 — 다음 Hello · 문 열림을 기다린다
+                _listQueuedCall.push_back( std::move( call ) ); // 보내는 도중 끊겼다 · 문이 닫혔다 — 다음 Hello · 문 열림을 기다린다
         }
-        _drainingCalls.pop_back();
+        _listDrainingCall.pop_back();
     }
 
     void OnlineServiceClient::failQueuedCalls( NetRequestStatus status, uint16 errorCode )
     {
-        for ( QueuedCall& retryCall : _retryCalls ) // 백오프를 기다리던 요청도 같은 까닭으로 끝난다
+        for ( QueuedCall& retryCall : _listRetryCall ) // 백오프를 기다리던 요청도 같은 까닭으로 끝난다
         {
-            _queuedCalls.push_back( std::move( retryCall ) );
+            _listQueuedCall.push_back( std::move( retryCall ) );
         }
-        _retryCalls.clear();
-        vector<QueuedCall> calls = std::move( _queuedCalls );
-        _queuedCalls.clear();
-        _drainingCalls.push_back( &calls ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
-        for ( const QueuedCall& call : calls )
+        _listRetryCall.clear();
+        vector<QueuedCall> listCall = std::move( _listQueuedCall );
+        _listQueuedCall.clear();
+        _listDrainingCall.push_back( &listCall ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
+        for ( const QueuedCall& call : listCall )
         {
             if ( call._bCancelled == SW_FALSE )
                 deliverFailure( call._onResponse, call._requestID, status, errorCode );
         }
-        _drainingCalls.pop_back();
+        _listDrainingCall.pop_back();
     }
 
     void OnlineServiceClient::beginConnect()
@@ -456,11 +456,11 @@ namespace sw
 
     void OnlineServiceClient::onNetResponse( const NetResponse& response )
     {
-        const auto pendingIt = _pendingCallMap.find( response._requestID );
-        if ( pendingIt != _pendingCallMap.end() )
+        const auto pendingIt = _mapPendingCall.find( response._requestID );
+        if ( pendingIt != _mapPendingCall.end() )
         {
             QueuedCall pending = std::move( pendingIt->second );
-            _pendingCallMap.erase( pendingIt );
+            _mapPendingCall.erase( pendingIt );
             if ( scheduleRetry( pending, response ) )
                 return;
             deliver( pending._onResponse, pending._requestID, response );
@@ -490,19 +490,19 @@ namespace sw
             return false; // 시한 안에 다시 할 수 없다 — 받은 답으로 끝낸다
         ++inoutCall._retryCount;
         inoutCall._retryAtMs = retryAt;
-        _retryCalls.push_back( std::move( inoutCall ) );
+        _listRetryCall.push_back( std::move( inoutCall ) );
         return true;
     }
 
     void OnlineServiceClient::updateRetries()
     {
         const MonotonicMilliseconds now     = _now;
-        vector<QueuedCall>          dueList = VectorUtil::extractIf( _retryCalls, [now]( const QueuedCall& call )
+        vector<QueuedCall>          listDue = VectorUtil::extractIf( _listRetryCall, [now]( const QueuedCall& call )
         { return call._retryAtMs <= now; } );
-        const bool                  bMoved  = dueList.empty() == false;
-        for ( QueuedCall& call : dueList )
+        const bool                  bMoved  = listDue.empty() == false;
+        for ( QueuedCall& call : listDue )
         {
-            _queuedCalls.push_back( std::move( call ) ); // 연결 · 세션 보류를 다른 요청과 같이 따른다
+            _listQueuedCall.push_back( std::move( call ) ); // 연결 · 세션 보류를 다른 요청과 같이 따른다
         }
         if ( bMoved && _state == OnlineClientState::Ready )
             flushQueuedCalls();
@@ -547,7 +547,7 @@ namespace sw
             return;
         const uint16         type     = ByteReader( pBody, static_cast<size_t>( bodySize ) ).readUint16();
         const uint16         range    = OnlineMethodRange::getRangeBase( type );
-        OnlineClientService* pService = VectorUtil::findBy<&OnlineClientService::getMethodRange>( _services, range );
+        OnlineClientService* pService = VectorUtil::findBy<&OnlineClientService::getMethodRange>( _listService, range );
         if ( pService == nullptr )
             return;
         BitReader reader( pBody + 2, bodySize - 2 );
@@ -556,7 +556,7 @@ namespace sw
 
     void OnlineServiceClient::notifyAccountChanged()
     {
-        for ( OnlineClientService* pService : _services )
+        for ( OnlineClientService* pService : _listService )
         {
             ++pService->_accountRevision;
         }
@@ -565,12 +565,12 @@ namespace sw
 
     void OnlineServiceClient::notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) )
     {
-        // 콜백이 키트를 파괴하면 소멸자가 _services 에서 지우므로 사본을 돈다(키트 수는 몇 개뿐).
+        // 콜백이 키트를 파괴하면 소멸자가 _listService 에서 지우므로 사본을 돈다(키트 수는 몇 개뿐).
         // 부르기 직전에 아직 등록돼 있는지 본다. 순회 중 새로 등록되는 키트는 없다 — registerClientService 는 초기화 전에만 된다.
-        const vector<OnlineClientService*> services = _services;
-        for ( OnlineClientService* pService : services )
+        const vector<OnlineClientService*> listService = _listService;
+        for ( OnlineClientService* pService : listService )
         {
-            if ( VectorUtil::contains( _services, pService ) == false )
+            if ( VectorUtil::contains( _listService, pService ) == false )
                 continue;
             ( pService->*pNotify )( *this );
         }

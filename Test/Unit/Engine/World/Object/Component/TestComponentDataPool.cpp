@@ -25,10 +25,10 @@ struct PoolTestPage
     static constexpr uint32    kSlotCount = 1u << kSlotShift;
     static constexpr uint32    kSlotMask  = kSlotCount - 1u;
 
-    PoolTestOwner* _owners[kSlotCount]{};
+    PoolTestOwner* _arrOwner[kSlotCount]{};
 
-    void initializeSlot( uint32 pageIndex, PoolTestOwner* pOwner ) { _owners[pageIndex] = pOwner; }
-    void releaseSlot( uint32 pageIndex ) { _owners[pageIndex] = nullptr; }
+    void initializeSlot( uint32 pageIndex, PoolTestOwner* pOwner ) { _arrOwner[pageIndex] = pOwner; }
+    void releaseSlot( uint32 pageIndex ) { _arrOwner[pageIndex] = nullptr; }
 };
 
 using PoolTestPool = ComponentDataPool<PoolTestPage, 4>;

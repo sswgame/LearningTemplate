@@ -29,7 +29,7 @@ namespace
     // JRPGGameModeComponent · JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kTimedCountField   = "_timedCount";
     constexpr const utf8* kComboPointsField  = "_comboPoints";
-    constexpr const utf8* kPlaceListField    = "_places";
+    constexpr const utf8* kPlaceListField    = "_listPlace";
     constexpr const utf8* kGoalPositionField = "_goalPosition";
     constexpr const utf8* kTravelCountField  = "_travelCount";
     constexpr const utf8* kAutoPlayField     = "_bAutoPlay"; ///< 기반 `GameModeComponent` 의 깃발
@@ -55,7 +55,7 @@ namespace
 
     constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _stepLength="1" _startGold="5" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
   <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>
     <entry key="Damage">JRPGHit</entry>
@@ -86,9 +86,9 @@ namespace
     <entry key="Recovered"></entry>
     <entry key="Shot"></entry>
     <entry key="Ultimate"></entry>
-  </_eventSounds>
-  <_heroes><item>guard</item><item>lamp</item></_heroes>
-  <_bosses><item>hollow</item></_bosses>
+  </_arrEventSound>
+  <_listHero><item>guard</item><item>lamp</item></_listHero>
+  <_listBoss><item>hollow</item></_listBoss>
 </JRPGGameModeComponent>)";
 
     constexpr const utf8* kJRPGChartXML = R"(<ElementChart><Element id="Sword"/></ElementChart>)";
@@ -102,7 +102,7 @@ namespace
     constexpr const utf8* kJRPGFullSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _restPosition="0,0.5" _stepLength="1" _startGold="5"
   _timingTarget="0.25" _timingDuration="0.5" _restClass="sage" _classChangeLevel="1" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
   <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>
     <entry key="Damage">JRPGHit</entry>
@@ -133,11 +133,11 @@ namespace
     <entry key="Recovered"></entry>
     <entry key="Shot"></entry>
     <entry key="Ultimate"></entry>
-  </_eventSounds>
-  <_heroes><item>guard</item><item>lamp</item></_heroes>
-  <_bosses><item>hollow</item></_bosses>
-  <_timingWindows><TimingWindow _grade="Hit" early="0.1" late="0.1"/></_timingWindows>
-  <_startItems><item>blade</item><item>tome</item></_startItems>
+  </_arrEventSound>
+  <_listHero><item>guard</item><item>lamp</item></_listHero>
+  <_listBoss><item>hollow</item></_listBoss>
+  <_listTimingWindow><TimingWindow _grade="Hit" early="0.1" late="0.1"/></_listTimingWindow>
+  <_listStartItem><item>blade</item><item>tome</item></_listStartItem>
 </JRPGGameModeComponent>)";
 
     constexpr float32 kJRPGFrame = 0.125f; ///< 한 프레임에 0.5 m — 걸음(1 m) 하나가 두 프레임이고 float 오차가 없다
@@ -217,9 +217,9 @@ namespace
             cave._max     = float2{ 110.0f, 1.0f };
             cave._arrival = float2{ 100.0f, 0.0f };
             cave._gate    = float2{ 100.0f, 0.5f };
-            vector<JRPGPlaceDef>& places = test::ReflectedFieldRead::edit<vector<JRPGPlaceDef>>( *_pGameMode, kPlaceListField );
-            places.push_back( town );
-            places.push_back( cave );
+            vector<JRPGPlaceDef>& listPlace = test::ReflectedFieldRead::edit<vector<JRPGPlaceDef>>( *_pGameMode, kPlaceListField );
+            listPlace.push_back( town );
+            listPlace.push_back( cave );
             test::ReflectedFieldRead::edit<float2>( *_pGameMode, kGoalPositionField ) = float2{ 108.0f, 0.0f };
         }
     };
@@ -256,7 +256,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     JRPGGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     // 영웅 · 보스 · 지역만 빠진 디렉터다. 필수 소리 칸은 kJRPGSceneXML 과 같은 값이다.
-    constexpr const utf8* kSoundProperties[][2] = {
+    constexpr const utf8* kArrSoundProperty[][2] = {
         {       "_hurtSound",        "JRPGHurt"},
         {  "_encounterSound",   "JRPGEncounter"},
         {       "_healSound",        "JRPGHeal"},
@@ -268,7 +268,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
         {        "_wonSound",         "JRPGWon"},
         {       "_lostSound",        "JRPGLost"}
     };
-    for ( const auto& soundProperty : kSoundProperties )
+    for ( const auto& soundProperty : kArrSoundProperty )
     {
         test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, soundProperty[0] ) = hashed_string( soundProperty[1] );
     }
@@ -480,7 +480,7 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     game::ScopedGameScope scopedScope( fixture._scope );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _bAutoPlay="true" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
   <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>
     <entry key="Damage">JRPGHit</entry>
@@ -511,7 +511,7 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     <entry key="Recovered"></entry>
     <entry key="Shot"></entry>
     <entry key="Ultimate"></entry>
-  </_eventSounds>
+  </_arrEventSound>
 </JRPGGameModeComponent>)" )
                          .isRead() );
     fixture.beginPlay();
@@ -609,16 +609,16 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
     const string_view     scene{ kJRPGSceneXML };
     const string_view     sceneBody = scene.substr( string_view( kOpenTag ).size(), scene.size() - string_view( kOpenTag ).size() - string_view( kCloseTag ).size() );
     StringBuilder<constant::buffer::kMax4096> dungeonScene;
-    dungeonScene.appendFormat( "%#_dungeonPosition=\"0,0.5\" %#%#%#", kOpenTag, sceneBody, R"(  <_storyRules><_characters>
-    <StoryCharacterDef _id="guard"><_chapters><item>guard_1</item></_chapters></StoryCharacterDef>
-    <StoryCharacterDef _id="lamp"><_chapters><item>lamp_1</item></_chapters></StoryCharacterDef>
-  </_characters></_storyRules>
-  <_chapters>
-    <JRPGChapterDef _id="guard_1"><_bosses><item>bramble</item></_bosses></JRPGChapterDef>
-    <JRPGChapterDef _id="lamp_1"><_bosses><item>hollow</item></_bosses></JRPGChapterDef>
-  </_chapters>
-  <_dungeons><item>bramble</item><item>bramble</item></_dungeons>
-  <_dungeonRules><_allowances><AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily"/></_allowances></_dungeonRules>
+    dungeonScene.appendFormat( "%#_dungeonPosition=\"0,0.5\" %#%#%#", kOpenTag, sceneBody, R"(  <_storyRules><_listCharacter>
+    <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
+    <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
+  </_listCharacter></_storyRules>
+  <_listChapter>
+    <JRPGChapterDef _id="guard_1"><_listBoss><item>bramble</item></_listBoss></JRPGChapterDef>
+    <JRPGChapterDef _id="lamp_1"><_listBoss><item>hollow</item></_listBoss></JRPGChapterDef>
+  </_listChapter>
+  <_listDungeon><item>bramble</item><item>bramble</item></_listDungeon>
+  <_dungeonRules><_listAllowance><AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily"/></_listAllowance></_dungeonRules>
 )", kCloseTag );
     SW_REQUIRE_TRUE( fixture.initialize( domain, dungeonScene.c_str() ) );
     game::ScopedGameScope scopedScope( fixture._scope );
@@ -654,30 +654,30 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
  _levelUpSound="Sound" _equipSound="Sound" _learnedSound="Sound" _classChangeSound="Sound" _restSound="Sound" _wonSound="Sound" _lostSound="Sound">
   <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Attack">Sound</entry><entry key="TimedHit">Sound</entry><entry key="Damage">Sound</entry><entry key="TimedBlock">Sound</entry><entry key="Defending">Sound</entry>
     <entry key="SpellCast">Sound</entry><entry key="Healed">Sound</entry><entry key="Revived">Sound</entry><entry key="NotEnoughMP">Sound</entry><entry key="NotEnoughInner">Sound</entry>
     <entry key="CannotUse">Sound</entry><entry key="CastStarted">Sound</entry><entry key="LockBroken">Sound</entry><entry key="CastCancelled">Sound</entry><entry key="CastReleased">Sound</entry>
     <entry key="ComboPoints">Sound</entry><entry key="ComboUsed">Sound</entry><entry key="ProficiencyGained">Sound</entry><entry key="Defeated">Sound</entry><entry key="FleeFailed">Sound</entry>
     <entry key="Fled">Sound</entry><entry key="Parried">Sound</entry><entry key="Dodged">Sound</entry><entry key="Jumped">Sound</entry><entry key="CounterAttack">Sound</entry>
     <entry key="WeaknessRevealed">Sound</entry><entry key="Broken">Sound</entry><entry key="Recovered">Sound</entry><entry key="Shot">Sound</entry><entry key="Ultimate">Sound</entry>
-  </_eventSounds>
+  </_arrEventSound>
   <_storyRules>
-    <_characters>
-      <StoryCharacterDef _id="guard"><_chapters><item>guard_1</item></_chapters></StoryCharacterDef>
-      <StoryCharacterDef _id="lamp"><_chapters><item>lamp_1</item></_chapters></StoryCharacterDef>
-    </_characters>
-    <_chats><PartyChatDef _id="oath"><_members><item>guard</item><item>lamp</item></_members></PartyChatDef></_chats>
+    <_listCharacter>
+      <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
+      <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
+    </_listCharacter>
+    <_listChat><PartyChatDef _id="oath"><_listMember><item>guard</item><item>lamp</item></_listMember></PartyChatDef></_listChat>
   </_storyRules>
-  <_chapters>
-    <JRPGChapterDef _id="guard_1"><_bosses><item>bramble</item></_bosses></JRPGChapterDef>
-    <JRPGChapterDef _id="lamp_1"><_bosses><item>hollow</item></_bosses></JRPGChapterDef>
-  </_chapters>
-  <_chatLines><JRPGChatLineDef _id="oath" _line="together"/></_chatLines>
-  <_npcs>
+  <_listChapter>
+    <JRPGChapterDef _id="guard_1"><_listBoss><item>bramble</item></_listBoss></JRPGChapterDef>
+    <JRPGChapterDef _id="lamp_1"><_listBoss><item>hollow</item></_listBoss></JRPGChapterDef>
+  </_listChapter>
+  <_listChatLine><JRPGChatLineDef _id="oath" _line="together"/></_listChatLine>
+  <_listNPC>
     <JRPGFieldNPCDef _id="sentry" _position="0.5,0" _duelEnemy="bramble"/>
     <JRPGFieldNPCDef _id="keeper" _position="0,0.5" _gold="5" _line="take this"/>
-  </_npcs>
+  </_listNPC>
 </JRPGGameModeComponent>)" )
                          .isRead() );
     game::ScopedGameScope scopedScope( fixture._scope );
@@ -695,13 +695,13 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFieldDoneCount() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "take this" );
     // 결함: 등지기의 돈은 계정에 한 번뿐인데 판의 돈에 섞여, 지거나 저장 전에 끝나면 사라졌다. 번 돈(겨루기 3)과 따로 합으로 낸다.
-    vector<MinigameResultValue> values;
-    fixture._pGameMode->collectExtraResult( values );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, values.size() );
-    SW_EXPECT_TRUE( values[0]._claimKey.empty() );
-    SW_EXPECT_EQUAL( int64{ 3 }, values[0]._amount );
-    SW_EXPECT_FALSE( values[1]._claimKey.empty() );
-    SW_EXPECT_EQUAL( int64{ 5 }, values[1]._amount );
+    vector<MinigameResultValue> listValue;
+    fixture._pGameMode->collectExtraResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
+    SW_EXPECT_TRUE( listValue[0]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 3 }, listValue[0]._amount );
+    SW_EXPECT_FALSE( listValue[1]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 5 }, listValue[1]._amount );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitPartyChat() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "together" );
     SW_EXPECT_FALSE( fixture._pGameMode->submitPartyChat() );

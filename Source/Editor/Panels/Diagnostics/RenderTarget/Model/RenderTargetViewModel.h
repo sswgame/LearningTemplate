@@ -27,7 +27,7 @@ namespace sw::editor
     /** @brief 렌더 타깃 창이 한 프레임 그릴 값입니다. 텍스처 id 는 ImGui 이미지 id(불투명 값)이고 모델 포인터는 두지 않는다(MVVM 계약). */
     struct RenderTargetViewState
     {
-        vector<RenderTargetInfo> _targets{};            ///< 레지스트리 목록 사본(목록이 바뀐 프레임에만 다시 복사한다)
+        vector<RenderTargetInfo> _listTarget{};         ///< 레지스트리 목록 사본(목록이 바뀐 프레임에만 다시 복사한다)
         uint64                   _listSerial{ 0 };      ///< 사본이 속한 목록 번호(`RenderTargetViewModel` 이 다시 가져올 때마다 늘린다)
         string                   _selectedName{};       ///< 고른 타깃 이름(없으면 빈 글)
         RenderTargetViewParams   _viewParams{};         ///< 채널과 깊이 보기 설정
@@ -45,7 +45,7 @@ namespace sw::editor
         uint8                    _bProbedPixel{ SW_FALSE };  ///< `_probedPixel` 이 유효하다
 
         /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
-        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _targets, _selectedName ); }
+        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
     };
 
     /** @brief 미리보기 위 한 픽셀을 읽은 결과입니다(값만). */
@@ -55,8 +55,8 @@ namespace sw::editor
         float4                      _value{};
         float32                     _linearDepth{ 0.0f }; ///< 깊이 타깃일 때 보기 설정의 면으로 선형화한 거리
         uint32                      _channelCount{ 0 };   ///< 색 타깃의 채널 수
-        const utf8*                 _meanings[4]{};       ///< G버퍼 첨부 채널의 뜻(명세의 정적 글 — 모르면 nullptr)
-        vector<GBufferDecodedValue> _decodedValues{};     ///< G버퍼 첨부면 명세로 푼 값
+        const utf8*                 _arrMeaning[4]{};     ///< G버퍼 첨부 채널의 뜻(명세의 정적 글 — 모르면 nullptr)
+        vector<GBufferDecodedValue> _listDecodedValue{};  ///< G버퍼 첨부면 명세로 푼 값
         uint8                       _bDepth{ SW_FALSE };
         uint8                       _bGBuffer{ SW_FALSE }; ///< 고른 타깃이 G버퍼 첨부다(`GBufferLayout::findAttachment`)
     };
@@ -142,7 +142,7 @@ namespace sw::editor
 
     private:
         /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
-        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _targets, _selectedName ); }
+        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
         /** @brief 레지스트리 세대가 바뀌었으면 목록을 다시 가져옵니다. */
         void refreshTargetsIfStale();
         /** @brief 사라진 선택을 놓고, 선택이 없으면 화면에 나가는 것(없으면 첫 색 타깃)을 고릅니다. */
@@ -161,7 +161,7 @@ namespace sw::editor
         static optional<RenderTargetHistogramResult> countHistogram( const RenderTargetHistogramInput& input, const StopToken& stopToken );
 
     private:
-        vector<RenderTargetInfo> _targets;
+        vector<RenderTargetInfo> _listTarget;
         uint64                   _listSerial;
         /** @brief 고른 타깃의 이름입니다. 인덱스가 아니라 이름으로 보관하므로 목록을 다시 만들어도 선택이 유지됩니다. */
         string _selectedName;

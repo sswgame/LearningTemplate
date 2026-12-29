@@ -11,7 +11,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( SequenceDiagnosticRegistration::getEntries, const SequenceDiagnosticRegistration, "SequenceDiagnosticRegistry", RegistrationOrder::Insertion )
 
     SequencePlaybackHistory::SequencePlaybackHistory()
-        : _entries{}
+        : _listEntry{}
         , _recordedCount{ 0 }
     {
     }
@@ -26,33 +26,33 @@ namespace sw
             entry._frame   = frame;
             entry._type    = type;
             entry._detail  = detail;
-            _entries.push( entry );
+            _listEntry.push( entry );
             ++_recordedCount;
         }
     }
 
     void SequencePlaybackHistory::clear()
     {
-        _entries.clear();
+        _listEntry.clear();
     }
 
     const SequenceHistoryEntry& SequencePlaybackHistory::getEntry( uint32 index ) const
     {
         // 링의 첨자 검사는 배포에서 빠진다. 감시 값 · 디버거가 범위 밖을 물으면 모든 빌드에서 멈춘다.
-        if ( index >= _entries.size() )
-            FatalFormat::reportFatalError( "Sequence history entry %# is outside %# entries", index, _entries.size() );
-        return _entries[index];
+        if ( index >= _listEntry.size() )
+            FatalFormat::reportFatalError( "Sequence history entry %# is outside %# entries", index, _listEntry.size() );
+        return _listEntry[index];
     }
 
     const SequenceHistoryEntry* SequencePlaybackHistory::findLatest() const
     {
-        return _entries.empty() ? nullptr : &_entries.back();
+        return _listEntry.empty() ? nullptr : &_listEntry.back();
     }
 
     uint32 SequencePlaybackHistory::countOfType( SequenceHistoryType type ) const
     {
         uint32 typeCount = 0;
-        for ( const SequenceHistoryEntry& entry : _entries )
+        for ( const SequenceHistoryEntry& entry : _listEntry )
         {
             typeCount += entry._type == type ? 1u : 0u;
         }

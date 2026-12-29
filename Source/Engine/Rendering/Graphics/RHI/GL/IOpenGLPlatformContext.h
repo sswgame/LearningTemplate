@@ -51,7 +51,7 @@ namespace sw
          * @brief 코어 프로파일 컨텍스트를 만들 때 앞에서부터 시도하는 판(주, 부)입니다. WGL · GLX · EGL 이 같은 표를 본다.
          * @details 4.6 을 먼저 시도하고 WSLg · Mesa 처럼 높은 판을 주지 않는 드라이버를 위해 3.3 까지 물러난다.
          */
-        static constexpr int32 kContextVersions[][2] = {
+        static constexpr int32 kArrContextVersion[][2] = {
             {4, 6},
             {4, 5},
             {4, 3},

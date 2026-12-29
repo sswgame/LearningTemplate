@@ -44,8 +44,8 @@ namespace sw
     {
         /** @brief 오브젝트 @p object(키 @p key)를 고칩니다. 곁 출력을 가리킬 때는 @p outputID(쿠킹 폴더 기준)를 적는다. */
         using TransformFunction = ChangeResult ( * )( GameObject& object, uint64 key, string_view outputID );
-        /** @brief 쿠킹본 하나의 대상 오브젝트 @p objects 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
-        using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& objects, const AbsolutePath& outputPath );
+        /** @brief 쿠킹본 하나의 대상 오브젝트 @p listObject 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
+        using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
         CookerID          _cooker{};          ///< 곁 출력 작업의 쿠커. 곁 출력 작업의 설정 해시는 리플렉션 지문이다(고칠 칸의 배치가 타입 표에서 온다)
         string            _name;              ///< 표의 이름(`CookCodeDigest::getName( _cooker )`) — 이름 순으로 돌고 이름으로 찾는다
@@ -58,16 +58,16 @@ namespace sw
         string makeOutputID( string_view cookedPath ) const;
 
         /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 씬 오브젝트(상태 글이 있는 씬 오브젝트)의 오브젝트를 파일 id 키로 모읍니다. */
-        static void collectGameObjects( Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outObjects );
+        static void collectGameObjects( Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject );
         /**
          * @brief 펼친 프리팹 @p asset 을 실행 때 스폰과 같은 길로 @p scene 에 통째로 짓고(루트 상태, 중첩 노드는 부모 부품의 붙는 자리에 스폰) 부품을 부품 번호 키로 모읍니다.
          * @details `collectGameObjects` 의 짝이다. 변환(`applyToObjects`)과 곁 출력(`_pWrite`)은 씬과 프리팹이 같은 함수를 쓰고 모으기만 다르다.
          *          부품끼리의 자리가 실행 때와 같아 한 부품의 변환이 다른 부품을 본다(길이 덮는 지형).
          * @return 루트를 짓지 못했거나 스폰한 부품 수가 노드 수와 다르면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectPrefabObjects( Scene& scene, const PrefabAsset& asset, vector<SceneCookObject>& outObjects );
-        /** @brief 올라온 변환을 이름 순으로 @p objects 에 겁니다. 곁 출력 id 는 쿠킹본 @p cookedPath 옆이다. 변환이 실패하면 false 입니다. 씬 · 프리팹 쿠킹이 같이 쓴다. */
-        [[nodiscard]] static bool applyToObjects( const vector<SceneCookObject>& objects, string_view cookedPath );
+        [[nodiscard]] static bool collectPrefabObjects( Scene& scene, const PrefabAsset& asset, vector<SceneCookObject>& outListObject );
+        /** @brief 올라온 변환을 이름 순으로 @p listObject 에 겁니다. 곁 출력 id 는 쿠킹본 @p cookedPath 옆이다. 변환이 실패하면 false 입니다. 씬 · 프리팹 쿠킹이 같이 쓴다. */
+        [[nodiscard]] static bool applyToObjects( const vector<SceneCookObject>& listObject, string_view cookedPath );
         /**
          * @brief 펼친 프리팹 @p inoutAsset(`PrefabCache::flattenNestedInstances` 뒤)을 `collectPrefabObjects` 로 지어 `applyToObjects` 를 걸고, 상태가 바뀐 부품만 다시 씁니다.
          * @details 변환이 고친 오브젝트가 그 변환을 받은 부품이 아닐 수 있어(길이 덮는 지형) 반환값이 아니라 고치기 전후 상태 글로 바뀐 부품을 가른다.

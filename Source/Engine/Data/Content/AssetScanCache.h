@@ -46,7 +46,7 @@ namespace sw
         template <typename TFunction>
         void forEachEntry( TFunction&& function ) const
         {
-            for ( const auto& [key, entry] : _entryMap )
+            for ( const auto& [key, entry] : _mapEntry )
             {
                 function( key, entry._fileStat, entry._payload );
             }
@@ -62,7 +62,7 @@ namespace sw
         };
 
     private:
-        mutable unordered_map<string, Entry> _entryMap;
+        mutable unordered_map<string, Entry> _mapEntry;
         uint32                               _payloadVersion;
         mutable uint32                       _usedCount;    ///< `_bUsed` 인 줄 수
         uint8                                _bChanged : 1; ///< 이번 훑기가 줄을 새로 적었다

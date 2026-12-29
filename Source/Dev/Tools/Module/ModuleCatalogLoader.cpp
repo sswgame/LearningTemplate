@@ -19,8 +19,8 @@ namespace sw
             return false;
         }
         outCatalog.select( targetMask, outResolution );
-        SW_LOG_INFO_ID( "ModuleCatalog.ModulesActiveOff", "Modules: %# active, %# off", outResolution._loadOrders.size(), outResolution._inactiveList.size() );
-        for ( const ModuleInactiveEntry& inactive : outResolution._inactiveList )
+        SW_LOG_INFO_ID( "ModuleCatalog.ModulesActiveOff", "Modules: %# active, %# off", outResolution._listLoadOrder.size(), outResolution._listInactive.size() );
+        for ( const ModuleInactiveEntry& inactive : outResolution._listInactive )
         {
             SW_LOG_INFO_ID( "ModuleCatalog.ModuleOff", "Module %# is off — %#", inactive._name.c_str(), inactive._reason.c_str() );
         }

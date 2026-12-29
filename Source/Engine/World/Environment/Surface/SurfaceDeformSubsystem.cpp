@@ -34,8 +34,8 @@ namespace sw
         : _pManager{ &manager }
         , _grid{}
         , _persistentStampTable{}
-        , _texelBytes{}
-        , _dirtyRects{}
+        , _listTexelByte{}
+        , _listDirtyRect{}
         , _texturePath{}
         , _texture{}
         , _depthRange{ 0.0f }
@@ -99,8 +99,8 @@ namespace sw
 
     span<const utf8* const> SurfaceDeformSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { SceneEnvironmentSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { SceneEnvironmentSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     void SurfaceDeformSubsystem::stamp( const SurfaceStampDef& def, const float3& point, float32 yaw )
@@ -229,9 +229,9 @@ namespace sw
         if ( _texturePath.empty() )
         {
             const SurfaceDeformGrid::TexelRect full{ 0, 0, resolution, resolution };
-            _grid.writeTexels( full, _depthRange, _texelBytes );
+            _grid.writeTexels( full, _depthRange, _listTexelByte );
             string path = cache.makeUniqueCPUTexturePath( "surface/deform" ); // 매니저마다 다른 경로(에디터 미리보기 씬과 게임 씬이 한 캐시를 나눈다)
-            if ( cache.createCPUTexture( path, resolution, resolution, _texelBytes ) == false )
+            if ( cache.createCPUTexture( path, resolution, resolution, _listTexelByte ) == false )
             {
                 SW_LOG_ERROR_ID( "Surface.DeformTextureFailed", "Surface deform texture '%#' (%#x%#) could not be created", path.c_str(), resolution, resolution );
                 return;
@@ -241,11 +241,11 @@ namespace sw
             _grid.clearDirtyRect();
             return;
         }
-        _grid.collectDirtyRects( _dirtyRects );
-        for ( const SurfaceDeformGrid::TexelRect& dirty : _dirtyRects )
+        _grid.collectDirtyRects( _listDirtyRect );
+        for ( const SurfaceDeformGrid::TexelRect& dirty : _listDirtyRect )
         {
-            _grid.writeTexels( dirty, _depthRange, _texelBytes );
-            cache.requestRegionUpdate( _texturePath, dirty._minX, dirty._minZ, dirty.getWidth(), dirty.getHeight(), _texelBytes );
+            _grid.writeTexels( dirty, _depthRange, _listTexelByte );
+            cache.requestRegionUpdate( _texturePath, dirty._minX, dirty._minZ, dirty.getWidth(), dirty.getHeight(), _listTexelByte );
         }
         _grid.clearDirtyRect();
     }

@@ -32,18 +32,18 @@ namespace sw
 
     RigInstance::RigInstance()
         : _asset{}
-        , _targetDefs{}
-        , _targetValues{}
-        , _targetAnchors{}
-        , _targetOffsets{}
-        , _contacts{}
-        , _nodes{}
-        , _nodeWrittenBones{}
-        , _nodeLODFades{}
-        , _slotWeights{}
-        , _morphWeights{}
-        , _sharedColliders{}
-        , _blendScratchList{}
+        , _listTargetDef{}
+        , _listTargetValue{}
+        , _listTargetAnchor{}
+        , _listTargetOffset{}
+        , _listContact{}
+        , _listNode{}
+        , _listNodeWrittenBone{}
+        , _listNodeLODFade{}
+        , _listSlotWeight{}
+        , _listMorphWeight{}
+        , _listSharedCollider{}
+        , _listBlendScratch{}
         , _pose{}
         , _bodyInput{}
         , _space{}
@@ -62,16 +62,16 @@ namespace sw
         if ( asset == nullptr )
             return false;
 
-        _targetDefs = asset->getTargets();
-        _targetValues.assign( _targetDefs.size(), RigTargetValue{} );
-        _targetAnchors.assign( _targetDefs.size(), TargetAnchor{} );
-        _targetOffsets.assign( _targetDefs.size(), BoneTransform{} );
-        _contacts.assign( _targetDefs.size(), ContactState{} );
-        const vector<float4x4>& referenceModels = skeleton.getReferenceModel();
-        bool                    bOk             = true;
-        for ( size_t targetIndex = 0; targetIndex < _targetDefs.size(); ++targetIndex )
+        _listTargetDef = asset->getTargets();
+        _listTargetValue.assign( _listTargetDef.size(), RigTargetValue{} );
+        _listTargetAnchor.assign( _listTargetDef.size(), TargetAnchor{} );
+        _listTargetOffset.assign( _listTargetDef.size(), BoneTransform{} );
+        _listContact.assign( _listTargetDef.size(), ContactState{} );
+        const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
+        bool                    bOk                = true;
+        for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
-            const RigTargetDef& target = _targetDefs[targetIndex];
+            const RigTargetDef& target = _listTargetDef[targetIndex];
             if ( target.isExternal() )
                 continue;
             if ( target._space.empty() == false )
@@ -100,8 +100,8 @@ namespace sw
             if ( boneName.empty() && target._type == RigTargetType::Socket )
             {
                 // 부모가 빈 소켓은 유닛 루트(모델 원점) 기준이다.
-                _targetAnchors[targetIndex] = TargetAnchor{ TargetAnchorType::ModelOrigin, 0 };
-                _targetOffsets[targetIndex] = offset;
+                _listTargetAnchor[targetIndex] = TargetAnchor{ TargetAnchorType::ModelOrigin, 0 };
+                _listTargetOffset[targetIndex] = offset;
                 continue;
             }
             const optional<uint32> boneIndex = skeleton.findBoneIndex( boneName );
@@ -111,10 +111,10 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            _targetAnchors[targetIndex] = TargetAnchor{ TargetAnchorType::Bone, *boneIndex };
-            _targetOffsets[targetIndex] = offset;
+            _listTargetAnchor[targetIndex] = TargetAnchor{ TargetAnchorType::Bone, *boneIndex };
+            _listTargetOffset[targetIndex] = offset;
             // 첫 평가 전의 광선 원점은 레퍼런스 포즈다.
-            _contacts[targetIndex]._originModel = referenceModels[*boneIndex].getTranslation();
+            _listContact[targetIndex]._originModel = listReferenceModel[*boneIndex].getTranslation();
         }
 
         _space._bPlanar = asset->isPlanar() ? SW_TRUE : SW_FALSE;
@@ -132,11 +132,11 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            vector<uint32> writtenList;
-            node->collectWrittenBones( writtenList );
-            _nodeWrittenBones.push_back( std::move( writtenList ) );
-            _nodeLODFades.push_back( AnimationLODFade{} );
-            _nodes.push_back( std::move( node ) );
+            vector<uint32> listWritten;
+            node->collectWrittenBones( listWritten );
+            _listNodeWrittenBone.push_back( std::move( listWritten ) );
+            _listNodeLODFade.push_back( AnimationLODFade{} );
+            _listNode.push_back( std::move( node ) );
         }
         if ( bOk == false )
         {
@@ -149,80 +149,80 @@ namespace sw
     void RigInstance::shutdown()
     {
         _asset.reset();
-        _targetDefs.clear();
-        _targetValues.clear();
-        _targetAnchors.clear();
-        _targetOffsets.clear();
-        _contacts.clear();
-        _nodes.clear();
-        _nodeWrittenBones.clear();
-        _nodeLODFades.clear();
-        _morphWeights.clear();
+        _listTargetDef.clear();
+        _listTargetValue.clear();
+        _listTargetAnchor.clear();
+        _listTargetOffset.clear();
+        _listContact.clear();
+        _listNode.clear();
+        _listNodeWrittenBone.clear();
+        _listNodeLODFade.clear();
+        _listMorphWeight.clear();
         _pendingDeltaSeconds = 0.0f;
     }
 
-    void RigInstance::collectBoundBones( vector<uint32>& inoutBones ) const
+    void RigInstance::collectBoundBones( vector<uint32>& inoutListBone ) const
     {
-        for ( const TargetAnchor& anchor : _targetAnchors )
+        for ( const TargetAnchor& anchor : _listTargetAnchor )
         {
             if ( anchor._type == TargetAnchorType::Bone )
-                inoutBones.push_back( anchor._bone );
+                inoutListBone.push_back( anchor._bone );
         }
-        for ( const vector<uint32>& writtenList : _nodeWrittenBones )
+        for ( const vector<uint32>& listWritten : _listNodeWrittenBone )
         {
-            inoutBones.insert( inoutBones.end(), writtenList.begin(), writtenList.end() );
+            inoutListBone.insert( inoutListBone.end(), listWritten.begin(), listWritten.end() );
         }
     }
 
     optional<uint32> RigInstance::findTargetIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _targetDefs, name );
+        return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _listTargetDef, name );
     }
 
     void RigInstance::setExternalTarget( uint32 targetIndex, const RigTargetValue& value )
     {
-        if ( targetIndex < _targetValues.size() )
-            _targetValues[targetIndex] = value;
+        if ( targetIndex < _listTargetValue.size() )
+            _listTargetValue[targetIndex] = value;
     }
 
     bool RigInstance::tryGetOwnTargetBinding( uint32 targetIndex, optional<uint32>& outBone, BoneTransform& outCombinedOffset ) const
     {
-        if ( targetIndex >= _targetDefs.size() )
+        if ( targetIndex >= _listTargetDef.size() )
             return false;
-        const TargetAnchor& anchor = _targetAnchors[targetIndex];
+        const TargetAnchor& anchor = _listTargetAnchor[targetIndex];
         if ( anchor._type == TargetAnchorType::External )
             return false;
         outBone           = anchor._type == TargetAnchorType::Bone ? optional<uint32>( anchor._bone ) : nullopt;
-        outCombinedOffset = _targetOffsets[targetIndex];
+        outCombinedOffset = _listTargetOffset[targetIndex];
         return true;
     }
 
     bool RigInstance::tryResolveTarget( uint32 targetIndex, RigPoseBuffer& pose, RigidTransform& outTarget ) const
     {
-        if ( targetIndex >= _targetDefs.size() )
+        if ( targetIndex >= _listTargetDef.size() )
             return false;
-        const TargetAnchor& anchor = _targetAnchors[targetIndex];
+        const TargetAnchor& anchor = _listTargetAnchor[targetIndex];
         if ( anchor._type == TargetAnchorType::ModelOrigin )
         {
-            outTarget = RigidTransform{ _targetOffsets[targetIndex]._translation, _targetOffsets[targetIndex]._rotation };
+            outTarget = RigidTransform{ _listTargetOffset[targetIndex]._translation, _listTargetOffset[targetIndex]._rotation };
             return true;
         }
-        if ( _targetDefs[targetIndex]._type == RigTargetType::Trace )
+        if ( _listTargetDef[targetIndex]._type == RigTargetType::Trace )
         {
-            const ContactState& contact = _contacts[targetIndex];
+            const ContactState& contact = _listContact[targetIndex];
             if ( contact._weight <= 0.0f )
                 return false;
-            outTarget._position = contact._hitModel + contact._normalModel * _targetDefs[targetIndex]._trace._surfaceOffset;
-            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _targetOffsets[targetIndex]._rotation ).normalized();
+            outTarget._position = contact._hitModel + contact._normalModel * _listTargetDef[targetIndex]._trace._surfaceOffset;
+            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalized();
             return true;
         }
         if ( anchor._type == TargetAnchorType::Bone )
         {
-            const BoneTransform& offset = _targetOffsets[targetIndex];
+            const BoneTransform& offset = _listTargetOffset[targetIndex];
             outTarget                   = composeOnBone( pose, anchor._bone, offset._translation, offset._rotation, true );
             return true;
         }
-        const RigTargetValue& value = _targetValues[targetIndex];
+        const RigTargetValue& value = _listTargetValue[targetIndex];
         if ( value._bValid == SW_FALSE )
             return false;
         if ( value._relativeBone.has_value() && *value._relativeBone < pose.getBoneCount() )
@@ -236,20 +236,20 @@ namespace sw
 
     float32 RigInstance::getTargetWeight( uint32 targetIndex ) const
     {
-        if ( targetIndex >= _targetDefs.size() )
+        if ( targetIndex >= _listTargetDef.size() )
             return 1.0f;
-        if ( _targetDefs[targetIndex]._type == RigTargetType::Trace )
-            return _contacts[targetIndex]._weight;
-        return _targetValues[targetIndex]._weight;
+        if ( _listTargetDef[targetIndex]._type == RigTargetType::Trace )
+            return _listContact[targetIndex]._weight;
+        return _listTargetValue[targetIndex]._weight;
     }
 
     void RigInstance::traceContacts( const RigPrepareContext& context )
     {
         float4x4 modelFromWorld{};
         bool     bInverted = false; // 접촉 목표가 없는 리그가 프레임마다 4x4 역행렬을 풀지 않게 처음 필요할 때 구한다
-        for ( size_t targetIndex = 0; targetIndex < _targetDefs.size(); ++targetIndex )
+        for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
-            const RigTargetDef& def = _targetDefs[targetIndex];
+            const RigTargetDef& def = _listTargetDef[targetIndex];
             if ( def._type != RigTargetType::Trace )
                 continue;
             if ( bInverted == false )
@@ -257,7 +257,7 @@ namespace sw
                 modelFromWorld = context._worldFromModel.inverseAffine();
                 bInverted      = true;
             }
-            ContactState& contact = _contacts[targetIndex];
+            ContactState& contact = _listContact[targetIndex];
             RigGroundHit  hit{};
             const float3  origin    = float3::transform( contact._originModel, context._worldFromModel );
             const float3  direction = float3::transformVector( def._trace._direction, context._worldFromModel ).normalized();
@@ -281,27 +281,27 @@ namespace sw
 
     void RigInstance::setSlotWeight( const hashed_string& slotName, float32 weight )
     {
-        RigNamedWeight* const pSlot = VectorUtil::findBy<&RigNamedWeight::_name>( _slotWeights, slotName );
+        RigNamedWeight* const pSlot = VectorUtil::findBy<&RigNamedWeight::_name>( _listSlotWeight, slotName );
         if ( pSlot != nullptr )
             pSlot->_weight = weight;
         else
-            _slotWeights.push_back( RigNamedWeight{ slotName, weight } );
+            _listSlotWeight.push_back( RigNamedWeight{ slotName, weight } );
     }
 
     void RigInstance::clearSlotWeight( const hashed_string& slotName )
     {
-        VectorUtil::removeSingleBy<&RigNamedWeight::_name>( _slotWeights, slotName );
+        VectorUtil::removeSingleBy<&RigNamedWeight::_name>( _listSlotWeight, slotName );
     }
 
     float32 RigInstance::getSlotWeight( const hashed_string& slotName ) const
     {
-        const RigNamedWeight* const pSlot = VectorUtil::findBy<&RigNamedWeight::_name>( _slotWeights, slotName );
+        const RigNamedWeight* const pSlot = VectorUtil::findBy<&RigNamedWeight::_name>( _listSlotWeight, slotName );
         return pSlot != nullptr ? pSlot->_weight : 1.0f;
     }
 
     float32 RigInstance::computeNodeWeightWithCurve( uint32 nodeIndex, float32 curveFactor ) const
     {
-        const RigNode& node = *_nodes[nodeIndex];
+        const RigNode& node = *_listNode[nodeIndex];
         if ( node.isEnabled() == false )
             return 0.0f;
         float32 weight = node.getWeight();
@@ -309,13 +309,13 @@ namespace sw
             weight *= curveFactor;
         if ( node.getWeightSlot().empty() == false )
             weight *= getSlotWeight( node.getWeightSlot() );
-        weight *= _nodeLODFades[nodeIndex]._weight;
+        weight *= _listNodeLODFade[nodeIndex]._weight;
         return MathUtil::saturate( weight );
     }
 
     float32 RigInstance::computeNodeWeight( uint32 nodeIndex ) const
     {
-        const hashed_string& curve       = _nodes[nodeIndex]->getWeightCurve();
+        const hashed_string& curve       = _listNode[nodeIndex]->getWeightCurve();
         float32              curveFactor = 1.0f;
         if ( curve.empty() == false )
             curveFactor = ( _pCurveSource != nullptr ) ? _pCurveSource->getCurveValue( curve ) : 0.0f;
@@ -326,10 +326,10 @@ namespace sw
     {
         if ( isInitialized() == false )
             return false;
-        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _nodes.size() ); ++nodeIndex )
+        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _listNode.size() ); ++nodeIndex )
         {
             // 커브 값은 아직 모른다 — 커브 출처가 있으면 1 로 보고, 없으면 평가가 0 으로 읽는 대로 0 이다.
-            const bool    bCurveUnreadable = _nodes[nodeIndex]->getWeightCurve().empty() == false && _pCurveSource == nullptr;
+            const bool    bCurveUnreadable = _listNode[nodeIndex]->getWeightCurve().empty() == false && _pCurveSource == nullptr;
             const float32 weight           = computeNodeWeightWithCurve( nodeIndex, bCurveUnreadable ? 0.0f : 1.0f );
             if ( weight > 0.0f )
                 return true;
@@ -339,7 +339,7 @@ namespace sw
 
     RigNode* RigInstance::findNode( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&RigNode::getName>( _nodes, name );
+        return VectorUtil::findBy<&RigNode::getName>( _listNode, name );
     }
 
     bool RigInstance::setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value ) const
@@ -356,11 +356,11 @@ namespace sw
 
     void RigInstance::addMorphWeight( const hashed_string& name, float32 weight )
     {
-        RigNamedWeight* const pMorph = VectorUtil::findBy<&RigNamedWeight::_name>( _morphWeights, name );
+        RigNamedWeight* const pMorph = VectorUtil::findBy<&RigNamedWeight::_name>( _listMorphWeight, name );
         if ( pMorph != nullptr )
             pMorph->_weight += weight;
         else
-            _morphWeights.push_back( RigNamedWeight{ name, weight } );
+            _listMorphWeight.push_back( RigNamedWeight{ name, weight } );
     }
 
     void RigInstance::prepare( const RigPrepareContext& context )
@@ -369,10 +369,10 @@ namespace sw
         _worldGravity = context._worldGravity;
         _bodyInput.beginFrame();
         traceContacts( context );
-        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _nodes.size() ); ++nodeIndex )
+        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _listNode.size() ); ++nodeIndex )
         {
-            RigNode&          node    = *_nodes[nodeIndex];
-            AnimationLODFade& fade    = _nodeLODFades[nodeIndex];
+            RigNode&          node    = *_listNode[nodeIndex];
+            AnimationLODFade& fade    = _listNodeLODFade[nodeIndex];
             const bool        bWasOff = fade.isOff();
             fade.update( context._lodState.isNodeOn( node.getMaxLODGrade() ), context._deltaSeconds, context._lodState._nodeFade );
             if ( fade.isOff() )
@@ -385,11 +385,11 @@ namespace sw
         }
     }
 
-    void RigInstance::evaluate( Pose& inoutLocalPose, const vector<int32>& parents, const float4x4& worldFromModel )
+    void RigInstance::evaluate( Pose& inoutLocalPose, const vector<int32>& listParent, const float4x4& worldFromModel )
     {
         if ( isInitialized() == false )
             return;
-        for ( RigNamedWeight& morph : _morphWeights )
+        for ( RigNamedWeight& morph : _listMorphWeight )
         {
             morph._weight = 0.0f; // 이름 목록은 유지한다. 프레임마다 다시 할당하지 않게 하려는 것이다.
         }
@@ -399,12 +399,12 @@ namespace sw
             _pendingDeltaSeconds = 0.0f;
             return;
         }
-        _pose.initialize( inoutLocalPose, parents );
+        _pose.initialize( inoutLocalPose, listParent );
         // 접촉 광선은 다음 준비 단계에서 이 애니메이션 포즈(노드 앞)의 본 자리에서 쏜다.
-        for ( size_t targetIndex = 0; targetIndex < _targetDefs.size(); ++targetIndex )
+        for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
-            if ( _targetDefs[targetIndex]._type == RigTargetType::Trace && _targetAnchors[targetIndex]._type == TargetAnchorType::Bone )
-                _contacts[targetIndex]._originModel = _pose.getModelPosition( _targetAnchors[targetIndex]._bone );
+            if ( _listTargetDef[targetIndex]._type == RigTargetType::Trace && _listTargetAnchor[targetIndex]._type == TargetAnchorType::Bone )
+                _listContact[targetIndex]._originModel = _pose.getModelPosition( _listTargetAnchor[targetIndex]._bone );
         }
 
         RigEvaluateContext context{};
@@ -414,29 +414,29 @@ namespace sw
         context._pSpace         = &_space;
         context._deltaSeconds   = _pendingDeltaSeconds;
         context._worldGravity   = _worldGravity;
-        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _nodes.size() ); ++nodeIndex )
+        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _listNode.size() ); ++nodeIndex )
         {
             const float32 weight = computeNodeWeight( nodeIndex ); // LOD 로 꺼진 노드는 0 이다
             if ( weight <= 0.0f )
                 continue;
-            const vector<uint32>& writtenList = _nodeWrittenBones[nodeIndex];
+            const vector<uint32>& listWritten = _listNodeWrittenBone[nodeIndex];
             const bool            bBlend      = weight < 1.0f;
             if ( bBlend )
             {
-                _blendScratchList.resize( writtenList.size() );
-                for ( size_t index = 0; index < writtenList.size(); ++index )
+                _listBlendScratch.resize( listWritten.size() );
+                for ( size_t index = 0; index < listWritten.size(); ++index )
                 {
-                    _blendScratchList[index] = _pose.getLocal( writtenList[index] );
+                    _listBlendScratch[index] = _pose.getLocal( listWritten[index] );
                 }
             }
             context._nodeWeight = weight;
-            _nodes[nodeIndex]->evaluate( context );
+            _listNode[nodeIndex]->evaluate( context );
             if ( bBlend )
             {
                 // 노드 앞 포즈와 섞는다. 로컬에서 섞으므로 쓰지 않은 자손은 그대로 따라온다.
-                for ( size_t index = 0; index < writtenList.size(); ++index )
+                for ( size_t index = 0; index < listWritten.size(); ++index )
                 {
-                    _pose.setLocal( writtenList[index], BoneTransform::blend( _blendScratchList[index], _pose.getLocal( writtenList[index] ), weight ) );
+                    _pose.setLocal( listWritten[index], BoneTransform::blend( _listBlendScratch[index], _pose.getLocal( listWritten[index] ), weight ) );
                 }
             }
         }
@@ -447,7 +447,7 @@ namespace sw
 
     void RigInstance::applyWorldOffset( const float3& delta )
     {
-        for ( const unique_ptr<RigNode>& node : _nodes )
+        for ( const unique_ptr<RigNode>& node : _listNode )
         {
             node->applyWorldOffset( delta );
         }
@@ -455,7 +455,7 @@ namespace sw
 
     void RigInstance::reset()
     {
-        for ( const unique_ptr<RigNode>& node : _nodes )
+        for ( const unique_ptr<RigNode>& node : _listNode )
         {
             node->reset();
         }

@@ -51,7 +51,7 @@ namespace
             healing._op              = AttributeModOp::Add;
             healing._magnitudeSource = EffectMagnitudeSource::SetByCaller;
             healing._setByCallerName = hashed_string( MinigameRewardComponent::kAmountName );
-            heal._modifiers.push_back( healing );
+            heal._listModifier.push_back( healing );
             (void)_catalog.addEffect( heal );
 
             AbilityEffectDef haste;
@@ -61,11 +61,11 @@ namespace
             haste._grantedTags.addTag( "State.Hasted"_tag );
             (void)_catalog.addEffect( haste );
 
-            vector<MinigameRewardEffect> rewards;
-            rewards.push_back( makeReward( "heal", "GE_RewardHeal" ) );
-            rewards.push_back( makeReward( "haste", "GE_RewardHaste" ) );
-            rewards.push_back( makeReward( "ghost", "GE_NotInCatalog" ) );
-            _pReward->setRewardTable( std::move( rewards ) );
+            vector<MinigameRewardEffect> listReward;
+            listReward.push_back( makeReward( "heal", "GE_RewardHeal" ) );
+            listReward.push_back( makeReward( "haste", "GE_RewardHaste" ) );
+            listReward.push_back( makeReward( "ghost", "GE_NotInCatalog" ) );
+            _pReward->setRewardTable( std::move( listReward ) );
         }
 
         static MinigameRewardEffect makeReward( const utf8* pValue, const utf8* pEffect )
@@ -78,14 +78,14 @@ namespace
 
         float32 health() const { return _pAbility->getAttributeValue( CombatAttributes::health() ).value_or( -9999.0f ); }
 
-        static MinigameResult makeResult( std::initializer_list<MinigameResultValue> values )
+        static MinigameResult makeResult( std::initializer_list<MinigameResultValue> listValue )
         {
             MinigameResult result;
             result._minigame   = hashed_string( "arcade" );
             result._resultName = hashed_string( "win" );
-            for ( const MinigameResultValue& value : values )
+            for ( const MinigameResultValue& value : listValue )
             {
-                result._values.push_back( value );
+                result._listValue.push_back( value );
             }
             return result;
         }
@@ -203,7 +203,7 @@ SW_TEST_CASE( MinigameRewardTest, CumulativeValuePaysOnlyWhatIsUnpaid )
     const auto makeTotal = [&valueName]( int64 total )
     {
         MinigameResult result = MinigameRewardFixture::makeResult( {} );
-        MinigameResultValue::addCumulative( result._values, hashed_string( "season" ), valueName, total );
+        MinigameResultValue::addCumulative( result._listValue, hashed_string( "season" ), valueName, total );
         return result;
     };
 
@@ -231,8 +231,8 @@ SW_TEST_CASE( MinigameRewardTest, CumulativeValuePaysOnlyWhatIsUnpaid )
 
     // 한 결과의 같은 이름 줄은 합으로 모인다 — 나뉘면 둘째 줄이 첫째 줄의 준 양에 가려 빠진다.
     MinigameResult result = makeTotal( 30 );
-    MinigameResultValue::addCumulative( result._values, hashed_string( "season" ), valueName, 5 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, result._values.size() );
+    MinigameResultValue::addCumulative( result._listValue, hashed_string( "season" ), valueName, 5 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, result._listValue.size() );
     SW_EXPECT_TRUE( pRestored->applyResult( result ) );
     SW_EXPECT_EQUAL( int64{ 55 }, pWallet->getWallet().getBalance( gold ) );
 }

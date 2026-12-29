@@ -96,26 +96,26 @@ SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
     const hashed_string region{ "keep" };
     LawState            law{ catalog };
     SW_REQUIRE_TRUE( law.reportCrime( hashed_string{ "theft" }, region ) != 0 );
-    vector<LawWitness> witnesses( 2 );
-    witnesses[1]._bLawman = SW_TRUE;
-    law.updateSeenByLaw( region, float3{}, witnesses, AlwaysSight{} );
+    vector<LawWitness> listWitness( 2 );
+    listWitness[1]._bLawman = SW_TRUE;
+    law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
     SW_EXPECT_TRUE( law.isSeenByLaw( region ) );
-    witnesses[1]._bLawman = SW_FALSE;
-    law.updateSeenByLaw( region, float3{}, witnesses, AlwaysSight{} );
+    listWitness[1]._bLawman = SW_FALSE;
+    law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
     SW_EXPECT_FALSE( law.isSeenByLaw( region ) ); // 시민은 쫓지 않는다
 
     // 번호가 앞선 순찰이 멀리 있어도, 가까이 온 보안관이 보면 법이 본 것이다
     const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
-    witnesses[0]._id       = 1;
-    witnesses[0]._bLawman  = SW_TRUE;
-    witnesses[0]._position = float3{ 100.0f, 0.0f, 0.0f };
-    witnesses[1]._id       = 2;
-    witnesses[1]._bLawman  = SW_TRUE;
-    witnesses[1]._position = float3{ 0.0f, 0.0f, -5.0f };
-    law.updateSeenByLaw( region, float3{}, witnesses, sight );
+    listWitness[0]._id       = 1;
+    listWitness[0]._bLawman  = SW_TRUE;
+    listWitness[0]._position = float3{ 100.0f, 0.0f, 0.0f };
+    listWitness[1]._id       = 2;
+    listWitness[1]._bLawman  = SW_TRUE;
+    listWitness[1]._position = float3{ 0.0f, 0.0f, -5.0f };
+    law.updateSeenByLaw( region, float3{}, listWitness, sight );
     SW_EXPECT_TRUE( law.isSeenByLaw( region ) );
-    witnesses[1]._forward = float3{ 0.0f, 0.0f, -1.0f };
-    law.updateSeenByLaw( region, float3{}, witnesses, sight );
+    listWitness[1]._forward = float3{ 0.0f, 0.0f, -1.0f };
+    law.updateSeenByLaw( region, float3{}, listWitness, sight );
     SW_EXPECT_FALSE( law.isSeenByLaw( region ) );
 }
 
@@ -149,16 +149,16 @@ SW_TEST_CASE( LawCustodyTest, StateRemapsObjectIDs )
     witness._id = 71;
     SW_REQUIRE_TRUE( law.commitCrime( hashed_string{ "theft" }, region, float3{}, { witness }, AlwaysSight{}, false ) != 0 );
 
-    vector<uint64> recordedList;
+    vector<uint64> listRecorded;
     Archive        written;
-    written.setObjectIDRecord( &recordedList );
+    written.setObjectIDRecord( &listRecorded );
     custody.writeState( written );
     law.writeState( written );
-    SW_EXPECT_TRUE( recordedList == ( vector<uint64>{ 7, 8, 9, 71 } ) );
+    SW_EXPECT_TRUE( listRecorded == ( vector<uint64>{ 7, 8, 9, 71 } ) );
 
     ObjectIDRemap remap;
-    remap._objectIDMap.insert_or_assign( uint64{ 7 }, uint64{ 107 } );
-    remap._objectIDMap.insert_or_assign( uint64{ 71 }, uint64{ 171 } );
+    remap._mapObjectID.insert_or_assign( uint64{ 7 }, uint64{ 107 } );
+    remap._mapObjectID.insert_or_assign( uint64{ 71 }, uint64{ 171 } );
     Archive reading( written.getData(), written.getSize() );
     reading.setObjectIDRemap( &remap );
     CustodyState loadedCustody{ catalog };
@@ -167,12 +167,12 @@ SW_TEST_CASE( LawCustodyTest, StateRemapsObjectIDs )
     SW_REQUIRE_TRUE( loadedLaw.readState( reading ) );
     SW_EXPECT_TRUE( loadedCustody.findStage( 107 ) == CustodyPhase::Jailed );
 
-    vector<uint64> afterList;
+    vector<uint64> listAfter;
     Archive        again;
-    again.setObjectIDRecord( &afterList );
+    again.setObjectIDRecord( &listAfter );
     loadedCustody.writeState( again );
     loadedLaw.writeState( again );
-    SW_EXPECT_TRUE( afterList == ( vector<uint64>{ 107, 171 } ) );
+    SW_EXPECT_TRUE( listAfter == ( vector<uint64>{ 107, 171 } ) );
     Archive      rereading( again.getData(), again.getSize() );
     CustodyState reloaded{ catalog };
     SW_EXPECT_TRUE( reloaded.readState( rereading ) );

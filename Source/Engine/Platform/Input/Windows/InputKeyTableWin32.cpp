@@ -47,7 +47,7 @@ namespace sw
                 return resolveSideByKeyState( leftVk, rightVk, leftKey, rightKey );
             }
 
-            inline static const InputKeyTable::VkKeyPair kPollKeys[] = {
+            inline static const InputKeyTable::VkKeyPair kArrPollKey[] = {
                 {          'A',              Key::A},
                 {          'B',              Key::B},
                 {          'C',              Key::C},
@@ -179,8 +179,8 @@ namespace sw
         if ( vk == VK_MENU )
             return InputKeyTableWin32Internal::resolveExtendedSideKey( lParam, VK_LMENU, VK_RMENU, Key::LeftAlt, Key::RightAlt );
 
-        // 나머지는 폴링 표(kPollKeys)와 같은 짝이라 그 표를 훑는다(키 이벤트마다 백 줄 남짓이라 찾기 표를 따로 두지 않는다).
-        for ( const InputKeyTable::VkKeyPair& pair : InputKeyTableWin32Internal::kPollKeys )
+        // 나머지는 폴링 표(kArrPollKey)와 같은 짝이라 그 표를 훑는다(키 이벤트마다 백 줄 남짓이라 찾기 표를 따로 두지 않는다).
+        for ( const InputKeyTable::VkKeyPair& pair : InputKeyTableWin32Internal::kArrPollKey )
         {
             if ( static_cast<uintptr_t>( pair._vk ) == vk )
                 return pair._key;
@@ -215,7 +215,7 @@ namespace sw
 
     const InputKeyTable::VkKeyPair* InputKeyTable::getWin32PollKeyTable( uint32& outCount )
     {
-        outCount = static_cast<uint32>( SW_COUNT_OF( InputKeyTableWin32Internal::kPollKeys ) );
-        return InputKeyTableWin32Internal::kPollKeys;
+        outCount = static_cast<uint32>( SW_COUNT_OF( InputKeyTableWin32Internal::kArrPollKey ) );
+        return InputKeyTableWin32Internal::kArrPollKey;
     }
 } // namespace sw

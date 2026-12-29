@@ -71,7 +71,7 @@ namespace sw
      *          틱 밖에서 부르면 바로 쓴다.
      *          이 그룹은 PostUpdate 보다 앞이라서, 이 카메라를 뷰 타깃으로 읽는 카메라 매니저(PostUpdate 에서 미룸)보다 먼저 돈다.
      *
-     *          대상은 오브젝트 하나(`_target`)이거나 그룹(`_groupTargets`, 프레이밍의 그룹 맞추기)이다. 초점은 월드 위치이고, 요와 피치는 그 오브젝트가 보는 쪽이다.
+     *          대상은 오브젝트 하나(`_target`)이거나 그룹(`_listGroupTarget`, 프레이밍의 그룹 맞추기)이다. 초점은 월드 위치이고, 요와 피치는 그 오브젝트가 보는 쪽이다.
      *          입력(`<Input>` 이 있는 프리셋)은 `InputSubsystem` 에서 읽는다.
      *          암 충돌(`<Collision>`)은 따로 준 질의(`setCollisionProbe`)가 없으면 씬의 물리(`SceneCameraProbe`)에 쓸어 본다. 대상 자신은 뺀다.
      *          가림(`<Occlusion>`)은 같은 질의로 피벗 높이의 대상 초점에서 카메라까지 가린 물체를 모아 그 물체와 자식 계층의 메시를 디더로 흐린다(`CameraOcclusionFader`, `MeshComponent::setCameraFade`).
@@ -212,7 +212,7 @@ namespace sw
         /** @brief 다음 프리셋으로 돌리는 입력 맵 액션입니다. 비우면 키로만 돌립니다. */
         void setCycleAction( const hashed_string& action ) { _cycleAction = action; }
         /** @brief 화면에 함께 담을 오브젝트 그룹입니다. 프레이밍의 그룹 맞추기에 쓰며, 비어 있지 않으면 대상(`_target`) 대신 그룹을 따라갑니다. */
-        void setGroupTargets( const vector<GameObjectHandle>& targets ) { _groupTargets = targets; }
+        void setGroupTargets( const vector<GameObjectHandle>& listTarget ) { _listGroupTarget = listTarget; }
         /** @brief 암 충돌 질의를 정합니다. 수명은 부르는 쪽이 쥐며, nullptr 이면 씬의 물리(`SceneCameraProbe`)를 씁니다. */
         void setCollisionProbe( const ICameraCollisionProbe* pProbe ) { _pExternalProbe = pProbe; }
         /** @brief 입력을 읽을지 정합니다. 자동 플레이와 테스트는 끕니다. */
@@ -283,7 +283,7 @@ namespace sw
         [[nodiscard]] bool isKnownContext( const hashed_string& name ) const;
         /** @brief 켜진 상황(코드 + 붙든 컴포넌트 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
         void refreshContextPreset();
-        /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_heldContexts` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
+        /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_listHeldContext` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
         void collectContextInput();
         /** @brief 이번 프레임 입력을 `InputSubsystem` 에서 모읍니다. 켠 프리셋이 받는 것만 쓰입니다. 리플레이를 트는 동안은 읽지 않는다(`ControlSystem::findLiveInput`). */
         void collectInput( float32 deltaTime );
@@ -320,7 +320,7 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Target", Tooltip = "Object the presets follow (focus = its world position, yaw / pitch = its facing)" )
         GameObjectHandle _target{};
         PROPERTY( Category = "Camera", DisplayName = "Group Targets", Tooltip = "Objects framed together (group framing); empty follows Target" )
-        vector<GameObjectHandle> _groupTargets{};
+        vector<GameObjectHandle> _listGroupTarget{};
         PROPERTY( Category = "Camera", DisplayName = "Focus Point", Tooltip = "World focus used when there is no Target (top-down rigs: the panned ground point)", Units = m )
         float3 _focusPoint{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Camera", DisplayName = "Cycle Preset Action", Tooltip = "InputMap action that switches to the next preset in catalog order (empty: none)" )
@@ -383,13 +383,13 @@ namespace sw
         PROPERTY( Transient )
         CameraOcclusionFader _occlusionFader; ///< 가림 페이드(`<Occlusion>`)
         PROPERTY( Transient )
-        vector<uint64> _occluderIDs; ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
+        vector<uint64> _listOccluderID; ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
         PROPERTY( Transient )
-        vector<CameraOccluderObject> _occluderObjects; ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
+        vector<CameraOccluderObject> _listOccluderObject; ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
         PROPERTY( Transient )
-        uint32 _occluderObjectVersion; ///< `_occluderObjects` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
+        uint32 _occluderObjectVersion; ///< `_listOccluderObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
         PROPERTY( Transient )
-        vector<CameraOccluderObject> _nearFadeObjects; ///< 근접 디더가 흐린 대상 계층
+        vector<CameraOccluderObject> _listNearFadeObject; ///< 근접 디더가 흐린 대상 계층
         PROPERTY( Transient, ReadOnly, Watch = "CameraDirector.NearOpacity", Tooltip = "Pixels kept of the followed target by the near-camera dither (1 when off)" )
         float32 _nearOpacity{ 1.0f };
         PROPERTY( Transient )
@@ -399,13 +399,13 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _contextPreset; ///< 상황을 적용해 마지막으로 켠 프리셋. 바뀔 때만 켠다(직접 켠 프리셋과 다투지 않는다)
         PROPERTY( RuntimeState )
-        vector<hashed_string> _contexts{}; ///< 코드가 켠 상황(`setContext`)
+        vector<hashed_string> _listContext{}; ///< 코드가 켠 상황(`setContext`)
         PROPERTY( Transient )
-        vector<CameraContextHold> _contextHolds; ///< 컴포넌트가 붙든 상황(`holdContext`)
+        vector<CameraContextHold> _listContextHold; ///< 컴포넌트가 붙든 상황(`holdContext`)
         PROPERTY( Transient )
-        vector<hashed_string> _heldContexts; ///< 이번 프레임 액션을 누르고 있는 상황
+        vector<hashed_string> _listHeldContext; ///< 이번 프레임 액션을 누르고 있는 상황
         PROPERTY( Transient )
-        vector<hashed_string> _activeContexts; ///< 켠 상황 + 붙든 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
+        vector<hashed_string> _listActiveContext; ///< 켠 상황 + 붙든 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
         PROPERTY( Transient )
         GameObjectHandle _headHiddenTarget; ///< 머리를 감추게 한 대상(`setHeadHiddenTarget`)
         PROPERTY( Transient )

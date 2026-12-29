@@ -77,9 +77,9 @@ SW_TEST_CASE( BugReportTest, EnvironmentMismatchListsOnlyDifferingProperties )
 
     current._sceneHash            = "bbbb";
     current._configHash           = "cccc";
-    const vector<string> lines = BugReport::findEnvironmentMismatches( recorded, current );
-    SW_REQUIRE_EQUAL( size_t( 1 ), lines.size() );
-    SW_EXPECT_EQUAL( string( "scene_hash: aaaa -> bbbb" ), lines[0] );
+    const vector<string> listLine = BugReport::findEnvironmentMismatches( recorded, current );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLine.size() );
+    SW_EXPECT_EQUAL( string( "scene_hash: aaaa -> bbbb" ), listLine[0] );
 }
 
 /**
@@ -105,12 +105,12 @@ SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
     SW_REQUIRE_TRUE( begin != string_view::npos && end > begin + kPrefix.size() );
     const string value = StringUtil::replace( text.substr( begin + kPrefix.size(), end - begin - kPrefix.size() ), "\\\"", "\"" );
 
-    const vector<string_view> commands = DevConsoleHost::splitStartupCommands( value );
-    SW_REQUIRE_EQUAL( size_t( 1 ), commands.size() );
-    const vector<string> words = StringUtil::splitQuotedTokens( commands[0] );
-    SW_REQUIRE_EQUAL( size_t( 2 ), words.size() );
-    SW_EXPECT_EQUAL( string( "bugreport.goto" ), words[0] );
-    SW_EXPECT_EQUAL( folder.str(), words[1] );
+    const vector<string_view> listCommand = DevConsoleHost::splitStartupCommands( value );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listCommand.size() );
+    const vector<string> listWord = StringUtil::splitQuotedTokens( listCommand[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listWord.size() );
+    SW_EXPECT_EQUAL( string( "bugreport.goto" ), listWord[0] );
+    SW_EXPECT_EQUAL( folder.str(), listWord[1] );
 }
 
 /** @brief [BugReportTest] 폴더 해시는 바이트와 상대 경로를 모두 접고, 같은 내용이면 같다(열거 순서와 무관) */

@@ -72,7 +72,7 @@ namespace sw
         struct InputRemapSerializerInternal
         {
             static constexpr const utf8* kRootElement    = "UserBindings";
-            static constexpr const utf8* kRootChildren[] = { "action" };
+            static constexpr const utf8* kArrRootChild[] = { "action" };
 
             /** @brief 원소 하나를 스키마로 읽습니다(자식 원소는 없어야 한다). */
             template <typename TParams>
@@ -129,12 +129,12 @@ namespace sw
             /** @brief 바인딩 원소 이름 표입니다(`BindingTypes::toName` 을 종류 차례로 — 단일 슬롯과 단축키가 같은 `bind` 라 한 이름이 두 번 든다). */
             static EnumArray<BindingType, const utf8*> makeElementNames()
             {
-                EnumArray<BindingType, const utf8*> names;
+                EnumArray<BindingType, const utf8*> arrName;
                 for ( const BindingType type : EnumRange<BindingType>{} )
                 {
-                    names[type] = BindingTypes::toName( type );
+                    arrName[type] = BindingTypes::toName( type );
                 }
-                return names;
+                return arrName;
             }
 
             static void readElement( const XMLNode& element, const InputMapBindingReadContext& context )
@@ -153,10 +153,10 @@ namespace sw
                 const uint32 slotCount = BindingTypes::getConflictSlotCount( binding._type );
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
                 {
-                    if ( BindingTypes::canHoldSlot( binding._type, binding._slots[slotIndex] ) )
+                    if ( BindingTypes::canHoldSlot( binding._type, binding._arrSlot[slotIndex] ) )
                         continue;
                     SW_LOG_ERROR_ID( "InputMapXML.BindingSlotNotWritable", "액션 '%#' 의 '%#' 바인딩 슬롯 %# 은 '%#' 라 이 형식이 적지 못한다 - 저장하지 않는다", action.c_str(),
-                                     BindingTypes::toName( binding._type ), slotIndex, InputKey::toText( binding._slots[slotIndex] ).c_str() );
+                                     BindingTypes::toName( binding._type ), slotIndex, InputKey::toText( binding._arrSlot[slotIndex] ).c_str() );
                     return false;
                 }
                 const BindingTypeInfo* pInfo = BindingTypes::find( binding._type );
@@ -302,7 +302,7 @@ namespace sw
         InputMapBindParams params;
         InputRemapSerializerInternal::fillCommon( binding, params );
         params._trigger = binding._trigger;
-        if ( InputRemapSerializerInternal::tryNameSlot( binding._slots[0], params._source, params._code, params._pad ) == false )
+        if ( InputRemapSerializerInternal::tryNameSlot( binding._arrSlot[0], params._source, params._code, params._pad ) == false )
             return false;
         if ( binding._type == BindingType::Shortcut )
             params._modifier = InputRemapSerializer::formatModifierNames( binding._modifierMask );
@@ -317,8 +317,8 @@ namespace sw
         params._trigger = binding._trigger;
         InputDeviceType positiveSource{};
         int32           positivePad{ 0 };
-        const bool      bNamed      = InputRemapSerializerInternal::tryNameSlot( binding._slots[0], params._source, params._negative, params._pad ) &&
-                                      InputRemapSerializerInternal::tryNameSlot( binding._slots[1], positiveSource, params._positive, positivePad );
+        const bool      bNamed      = InputRemapSerializerInternal::tryNameSlot( binding._arrSlot[0], params._source, params._negative, params._pad ) &&
+                                      InputRemapSerializerInternal::tryNameSlot( binding._arrSlot[1], positiveSource, params._positive, positivePad );
         const bool      bSameDevice = positiveSource == params._source && positivePad == params._pad;
         const bool      bOneDevice  = bNamed && bSameDevice;
         if ( bOneDevice == false || params._source == InputDeviceType::Mouse )
@@ -331,8 +331,8 @@ namespace sw
     {
         InputMapChordParams params;
         InputRemapSerializerInternal::fillCommon( binding, params );
-        params._modifier    = static_cast<Key>( binding._slots[0]._controlIndex );
-        params._trigger     = static_cast<Key>( binding._slots[1]._controlIndex );
+        params._modifier    = static_cast<Key>( binding._arrSlot[0]._controlIndex );
+        params._trigger     = static_cast<Key>( binding._arrSlot[1]._controlIndex );
         params._triggerMode = binding._trigger;
         XMLFields::writeProperties( actionNode.appendChild( BindingTypes::toName( binding._type ) ), params );
         return true;
@@ -341,10 +341,10 @@ namespace sw
     bool InputMapBindingXML::writeVector2D( const XMLNode& actionNode, const ActionBinding& binding )
     {
         InputMapVector2DParams params;
-        params._up       = static_cast<Key>( binding._slots[0]._controlIndex );
-        params._down     = static_cast<Key>( binding._slots[1]._controlIndex );
-        params._left     = static_cast<Key>( binding._slots[2]._controlIndex );
-        params._right    = static_cast<Key>( binding._slots[3]._controlIndex );
+        params._up       = static_cast<Key>( binding._arrSlot[0]._controlIndex );
+        params._down     = static_cast<Key>( binding._arrSlot[1]._controlIndex );
+        params._left     = static_cast<Key>( binding._arrSlot[2]._controlIndex );
+        params._right    = static_cast<Key>( binding._arrSlot[3]._controlIndex );
         params._deadzone = binding._deadzone;
         params._layer    = binding._layer;
         XMLFields::writeProperties( actionNode.appendChild( BindingTypes::toName( binding._type ) ), params );
@@ -380,7 +380,7 @@ namespace sw
     bool InputMapBindingXML::writeVirtualJoystick( const XMLNode& actionNode, const ActionBinding& binding )
     {
         InputMapVirtualJoystickParams params;
-        params._button        = static_cast<MouseButton>( binding._slots[0]._controlIndex );
+        params._button        = static_cast<MouseButton>( binding._arrSlot[0]._controlIndex );
         params._radius        = binding._scale;
         params._deadzone      = binding._deadzone;
         params._outerDeadzone = binding._outerDeadzone;
@@ -453,7 +453,7 @@ namespace sw
 
         // 따로 둔 맵에 읽고, 파일 전체가 맞을 때만 대상 맵에 옮긴다. 깨진 파일이 키 몇 개만 바꾼 맵을 남기지 않는다.
         ValidationContext context( filePath.str() );
-        bool              bValid = root.reportUnknownChildren( InputRemapSerializerInternal::kRootChildren, context );
+        bool              bValid = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context );
         InputMap          read;
         for ( const XMLNode actionNode : root.children( "action" ) )
         {
@@ -477,7 +477,7 @@ namespace sw
             const size_t      plusIndex = text.find( '+' );
             const string_view token     = text.substr( 0, plusIndex );
             ModifierKey       bit       = ModifierKey::None;
-            for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kInfos )
+            for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kArrInfo )
             {
                 if ( StringUtil::equals( token, entry._pName, TextCase::IgnoreCase ) )
                     bit = entry._bit;
@@ -494,7 +494,7 @@ namespace sw
     string InputRemapSerializer::formatModifierNames( ModifierKey modifierMask )
     {
         string text;
-        for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kInfos )
+        for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kArrInfo )
         {
             if ( EnumUtil::hasAnyFlag( modifierMask, entry._bit ) == false )
                 continue;
@@ -505,29 +505,29 @@ namespace sw
         return text;
     }
 
-    bool InputMapXML::tryReadActionParams( const XMLNode& actionNode, ValidationContext& context, InputMapActionParams& outParams, bool& bInOutValid )
+    bool InputMapXML::tryReadActionParams( const XMLNode& actionNode, ValidationContext& context, InputMapActionParams& outParams, bool& inoutbValid )
     {
-        const EnumArray<BindingType, const utf8*> elementNames = InputRemapSerializerInternal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
-        auto [params, bProperties]                             = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
-        const bool bChildren                                   = actionNode.reportUnknownChildren( elementNames.data(), static_cast<uint32>( elementNames.size() ), context );
+        const EnumArray<BindingType, const utf8*> arrElementName = InputRemapSerializerInternal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
+        auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
+        const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName.data(), static_cast<uint32>( arrElementName.size() ), context );
         if ( bProperties == false || bChildren == false )
         {
-            bInOutValid = false;
+            inoutbValid = false;
             return false;
         }
         outParams = params;
         return true;
     }
 
-    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& bInOutValid )
+    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         InputMapActionParams params;
-        if ( tryReadActionParams( actionNode, context, params, bInOutValid ) )
-            readActionBindings( map, actionNode, params, inheritedLayer, context, bInOutValid );
+        if ( tryReadActionParams( actionNode, context, params, inoutbValid ) )
+            readActionBindings( map, actionNode, params, inheritedLayer, context, inoutbValid );
     }
 
     void InputMapXML::readActionBindings( InputMap& map, const XMLNode& actionNode, const InputMapActionParams& params, const hashed_string& inheritedLayer, ValidationContext& context,
-                                          bool& bInOutValid )
+                                          bool& inoutbValid )
     {
         using Internal = InputRemapSerializerInternal;
         // 값 종류를 적은 액션은 바인딩보다 먼저 만든다. 바인딩 없이 이름만 있는 액션(에디터의 "Add Action")도 다시 읽혀야 하기 때문이다.
@@ -553,7 +553,7 @@ namespace sw
                                params._name.c_str(), EnumNameCache::getEnumName( *params._trigger ) );
         }
 
-        const InputMapBindingReadContext action{ map, params._name, actionLayer, params._trigger, context, bInOutValid };
+        const InputMapBindingReadContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };
         for ( const XMLNode element : actionNode.children() )
         {
             Internal::readElement( element, action );
@@ -568,12 +568,12 @@ namespace sw
             SW_LOG_ERROR_ID( "InputMapXML.ActionMissing", "Action '%#' is not in the map - not saved", action.c_str() );
             return false;
         }
-        vector<ActionBinding> bindings;
-        InputMap::collectBindings( *pEntry, bindings );
-        return writeActionElement( parent, "action", action, pEntry->_definition._valueType, bindings );
+        vector<ActionBinding> listBinding;
+        InputMap::collectBindings( *pEntry, listBinding );
+        return writeActionElement( parent, "action", action, pEntry->_definition._valueType, listBinding );
     }
 
-    bool InputMapXML::writeActionElement( const XMLNode& parent, const utf8* pElementName, const hashed_string& action, InputActionValueType valueType, const vector<ActionBinding>& bindings )
+    bool InputMapXML::writeActionElement( const XMLNode& parent, const utf8* pElementName, const hashed_string& action, InputActionValueType valueType, const vector<ActionBinding>& listBinding )
     {
         InputMapActionParams params;
         params._name             = action;
@@ -581,7 +581,7 @@ namespace sw
         const XMLNode actionNode = parent.appendChild( pElementName );
         XMLFields::writeProperties( actionNode, params );
         bool bAllWritten = true;
-        for ( const ActionBinding& binding : bindings )
+        for ( const ActionBinding& binding : listBinding )
         {
             bAllWritten = InputRemapSerializerInternal::writeBinding( actionNode, action, binding ) && bAllWritten;
         }

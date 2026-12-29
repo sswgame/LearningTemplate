@@ -75,7 +75,7 @@ namespace sw
         /** @brief 파라미터를 정합니다(서술의 범위로 묶습니다). 바뀌었으면 계수를 다시 셉니다. */
         void setParameter( uint32 parameterIndex, float32 value );
         /** @brief 파라미터 값입니다. */
-        float32 getParameter( uint32 parameterIndex ) const { return _parameters[parameterIndex]; }
+        float32 getParameter( uint32 parameterIndex ) const { return _listParameter[parameterIndex]; }
         /** @brief 만들 때 받은 레이아웃입니다. */
         AudioChannelLayout getChannelLayout() const { return _layout; }
 
@@ -84,10 +84,10 @@ namespace sw
         virtual void onParameterChanged() {}
 
     protected:
-        const AudioEffectTypeInfo* _pTypeInfo;    /**< 종류입니다. */
-        vector<float32>            _parameters;   /**< 파라미터 값(서술 순서)입니다. */
-        uint32                     _channelCount; /**< 처리할 채널 수입니다(레이아웃의 채널 수). */
-        AudioChannelLayout         _layout;       /**< 처리할 레이아웃입니다. */
+        const AudioEffectTypeInfo* _pTypeInfo;     /**< 종류입니다. */
+        vector<float32>            _listParameter; /**< 파라미터 값(서술 순서)입니다. */
+        uint32                     _channelCount;  /**< 처리할 채널 수입니다(레이아웃의 채널 수). */
+        AudioChannelLayout         _layout;        /**< 처리할 레이아웃입니다. */
     };
 
     /**

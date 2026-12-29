@@ -129,8 +129,8 @@ namespace sw
         static constexpr uint32 kTransmittanceHeight = SW_SKY_TRANSMITTANCE_LUT_HEIGHT;  ///< 전달률 LUT 세로(r)
         static constexpr uint32 kMultiScatteringSize = SW_SKY_MULTI_SCATTERING_LUT_SIZE; ///< 다중 산란 LUT 한 변(가로 μs · 세로 h) — 첨부 SkyMultiScatteringLut 과 같다
 
-        vector<float3> _transmittances;      ///< kTransmittanceWidth × kTransmittanceHeight
-        vector<float3> _multiScatteringList; ///< kMultiScatteringSize²
+        vector<float3> _listTransmittance;   ///< kTransmittanceWidth × kTransmittanceHeight
+        vector<float3> _listMultiScattering; ///< kMultiScatteringSize²
         float32        _rayleighScale{ 0.0f };
         float32        _mieScale{ 0.0f };
         float32        _planetRadiusKm{ 0.0f };

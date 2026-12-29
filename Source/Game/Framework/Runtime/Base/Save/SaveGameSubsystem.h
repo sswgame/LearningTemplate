@@ -139,7 +139,7 @@ namespace sw
         SubsystemCollection& _gameScope; ///< 형제 서브시스템(씬 흐름 · 로컬 저장소 · 미니게임 흐름)을 찾는 게임 범위
         const GameSettings&  _settings;
         SaveBlockList&       _saveBlockList;
-        vector<Subscription> _slotRequests; ///< 맡긴 세이브 쓰기 · 읽기의 완료 구독(끝난 것은 꺼져 다음 요청이 걷는다)
+        vector<Subscription> _listSlotRequest; ///< 맡긴 세이브 쓰기 · 읽기의 완료 구독(끝난 것은 꺼져 다음 요청이 걷는다)
         /** @brief 찍은 씬이 열리기를 기다리는 세이브 하나입니다(`onSlotRead` → `restoreLoadedScene` → `onSaveSceneLoaded`). */
         struct PendingSlotRestore
         {

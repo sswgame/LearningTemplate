@@ -42,7 +42,7 @@ namespace sw
             template <typename TGame>
             [[nodiscard]] static bool replayRecords( const TurnRoom& room, TGame& game )
             {
-                for ( const TurnAction& turn : room._actions )
+                for ( const TurnAction& turn : room._listAction )
                 {
                     CardAction action;
                     if ( CardAction::decodeAction( turn._buffer, action ) == false || game.applyAction( turn._seat, action ) == false )
@@ -78,8 +78,8 @@ namespace sw
 
     bool HubCardTurnPolicy::replay( const TurnRoom& room, PokerTable& outGame ) const
     {
-        const vector<int32> stacks( static_cast<size_t>( kSeatCount ), HubCardTableComponentInternal::kPokerStartingStack );
-        if ( outGame.initialize( PokerRules{}, stacks ) == false || outGame.startHandSecret( _shuffleKey, room._generation ) == false )
+        const vector<int32> listStack( static_cast<size_t>( kSeatCount ), HubCardTableComponentInternal::kPokerStartingStack );
+        if ( outGame.initialize( PokerRules{}, listStack ) == false || outGame.startHandSecret( _shuffleKey, room._generation ) == false )
             return false;
         return HubCardTableComponentInternal::replayRecords( room, outGame );
     }
@@ -145,7 +145,7 @@ namespace sw
             return false;
         const int32 deckCardCount = pInfo->_deckCardCount;
         bool        bInDeck       = view._topCardID < deckCardCount;
-        for ( const vector<uint16>* pList : { &view._handCardIDs, &view._playableCardIDs, &view._tableCardIDs } )
+        for ( const vector<uint16>* pList : { &view._listHandCardID, &view._listPlayableCardID, &view._listTableCardID } )
         {
             for ( const uint16 cardID : *pList )
             {
@@ -169,7 +169,7 @@ namespace sw
         , _client{}
         , _policy{}
         , _routerSubscription{}
-        , _eventScratchList{}
+        , _listEventScratch{}
         , _view{}
         , _hudViewModel{}
         , _roomID{ HubCardTurnPolicy::getFirstRoomID( HubCardGameType::Shedding ) }
@@ -274,9 +274,9 @@ namespace sw
 
     void HubCardTableComponent::pollServerEvents()
     {
-        _eventScratchList.clear();
-        _server.pollEvents( _eventScratchList );
-        for ( const TurnRelayEvent& event : _eventScratchList )
+        _listEventScratch.clear();
+        _server.pollEvents( _listEventScratch );
+        for ( const TurnRelayEvent& event : _listEventScratch )
         {
             if ( event._type == TurnRelayEvent::Type::Joined )
                 SW_LOG_INFO_ID( "Hub.CardSeatTaken", "[Hub] seat %# of card table %# is taken", event._seat, event._roomID );
@@ -290,9 +290,9 @@ namespace sw
     void HubCardTableComponent::pollClientEvents()
     {
         bool bViewChanged = false;
-        _eventScratchList.clear();
-        _client.pollEvents( _eventScratchList );
-        for ( const TurnRelayEvent& event : _eventScratchList )
+        _listEventScratch.clear();
+        _client.pollEvents( _listEventScratch );
+        for ( const TurnRelayEvent& event : _listEventScratch )
         {
             const bool bDenied     = event._type == TurnRelayEvent::Type::Denied;
             const bool bRoomFull   = bDenied && event._reason == TurnRejectReason::RoomFull;

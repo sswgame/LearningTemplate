@@ -35,7 +35,7 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::clearSpawned()
     {
-        for ( PairedAnimationRoleSlot& slot : _slots )
+        for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
             slot._body.resetForNewScene();
         }
@@ -44,7 +44,7 @@ namespace sw::editor
     void PairedAnimationPreviewController::destroySpawned( Scene* pScene )
     {
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
-        for ( PairedAnimationRoleSlot& slot : _slots )
+        for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
             if ( pManager != nullptr )
                 pManager->destroyGameObject( slot._body.getObject() );
@@ -52,27 +52,27 @@ namespace sw::editor
         clearSpawned();
     }
 
-    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& bOutEdited, expected<void>& outEdit )
+    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outbEdited, expected<void>& outEdit )
     {
-        bOutEdited                  = false;
+        outbEdited                  = false;
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
-        const vector<PairedAnimationRoleDef>& roles = model.getContent()._roles;
-        _slots.resize( roles.size() );
+        const vector<PairedAnimationRoleDef>& listRole = model.getContent()._listRole;
+        _listSlot.resize( listRole.size() );
         const float3  anchorPosition{};
         const float32 anchorYaw = 0.0f;
-        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( roles.size() ); ++roleIndex )
+        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
             ensureRoleObject( *pManager, model, roleIndex, inoutStatus );
-            PairedAnimationRoleSlot& slot    = _slots[roleIndex];
+            PairedAnimationRoleSlot& slot    = _listSlot[roleIndex];
             GameObject*              pObject = pManager->resolveGameObject( slot._body.getObject() );
             SceneComponent*          pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
                 continue;
 
             // 기즈모가 정렬 역할을 옮겼으면 그 자리를 오프셋으로 넣는다.
-            const PairedAnimationRoleDef& role     = roles[roleIndex];
+            const PairedAnimationRoleDef& role     = listRole[roleIndex];
             const bool                    bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             const float3                  current  = pRoot->getWorldPosition();
             const float32                 yaw      = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
@@ -81,7 +81,7 @@ namespace sw::editor
             if ( bAligned && bMoved )
             {
                 outEdit    = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw ); // 끄는 동안은 모델이 한 구간으로 쥔다
-                bOutEdited = true;
+                outbEdited = true;
             }
 
             float3  target{};
@@ -99,7 +99,7 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::ensureRoleObject( GameObjectManager& manager, const PairedAnimationEditModel& model, uint32 roleIndex, string& inoutStatus )
     {
-        PairedAnimationRoleSlot& slot = _slots[roleIndex];
+        PairedAnimationRoleSlot& slot = _listSlot[roleIndex];
         EditorPreviewPrefabSlot& body = slot._body;
         if ( body.editInputPath() != body.getActivePath() )
             body.commitInputPath(); // 입력란이 곧 경로다(Spawn 단추가 없다)
@@ -123,7 +123,7 @@ namespace sw::editor
         slot._placedPosition                    = float3{};
         slot._placedYaw                         = 0.0f;
         SkeletalAnimatorComponent*    pAnimator = pSpawned->getComponent<SkeletalAnimatorComponent>();
-        const PairedAnimationRoleDef& role      = model.getContent()._roles[roleIndex];
+        const PairedAnimationRoleDef& role      = model.getContent()._listRole[roleIndex];
         if ( pAnimator == nullptr )
         {
             inoutStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimPrefabHasNoAnimator", TextArgumentList().addText( "path", prefabPath ) );
@@ -141,15 +141,15 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const
     {
-        const PairedAnimationRoleDef&    role    = model.getContent()._roles[roleIndex];
-        const PairedAnimationRolePreview preview = model.computeRolePreview( roleIndex, _slots[roleIndex]._clipLength );
+        const PairedAnimationRoleDef&    role    = model.getContent()._listRole[roleIndex];
+        const PairedAnimationRolePreview preview = model.computeRolePreview( roleIndex, _listSlot[roleIndex]._clipLength );
         if ( preview._phase == PairedAnimationRolePhase::Exited )
         {
             if ( animator.getCurrentStateName() != role._exitState )
                 (void)animator.crossfade( role._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
             return;
         }
-        if ( _slots[roleIndex]._clipLength <= Duration::zero() )
+        if ( _listSlot[roleIndex]._clipLength <= Duration::zero() )
             return; // 클립을 읽지 못했다 — 상태 줄이 알렸다
         if ( animator.getCurrentStateName() != role._clip )
             (void)animator.crossfade( role._clip, LoopMode::Once, Duration::zero() ); // 클립은 ensureRoleObject 에서 읽었다

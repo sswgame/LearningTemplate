@@ -38,9 +38,9 @@ namespace sw
                 const RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return false;
-                vector<RenderTargetInfo> targets;
-                pRegistry->snapshot( targets );
-                for ( RenderTargetInfo& info : targets )
+                vector<RenderTargetInfo> listTarget;
+                pRegistry->snapshot( listTarget );
+                for ( RenderTargetInfo& info : listTarget )
                 {
                     if ( string_view{ info._name } == name )
                     {
@@ -111,8 +111,8 @@ namespace sw
 
     span<const utf8* const> StartupCaptureSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { RenderThreadSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { RenderThreadSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SubsystemHostMask StartupCaptureSubsystem::getSubsystemHost() const

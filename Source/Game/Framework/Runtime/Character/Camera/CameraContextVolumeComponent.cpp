@@ -22,7 +22,7 @@ namespace sw
 
     void CameraContextVolumeComponent::onEndPlay()
     {
-        _occupants.clear();
+        _listOccupant.clear();
         if ( const GameObjectManager* const pManager = findManager() )
             releaseDirectors( *pManager );
         TriggerComponent::onEndPlay();
@@ -31,7 +31,7 @@ namespace sw
     void CameraContextVolumeComponent::onTick( TickContext& context )
     {
         TriggerComponent::onTick( context );
-        const bool bNothingInside = _occupants.empty() && _bHoldsContext == false;
+        const bool bNothingInside = _listOccupant.empty() && _bHoldsContext == false;
         if ( bNothingInside && usesDistance() == false )
             return;
         // 디렉터(남의 오브젝트)를 읽고 쓰므로 판정까지 틱 뒤에 한다. 따라가는 대상이 바뀔 수 있어 안에 무엇이 있는 동안은 프레임마다 본다.
@@ -54,12 +54,12 @@ namespace sw
 
     void CameraContextVolumeComponent::onBodyOverlapped( const GameObject& other )
     {
-        VectorUtil::addUnique( _occupants, other.getHandle() ); // 태그는 볼 때 거른다 — 안에 선 채 태그가 붙고 떨어질 수 있다
+        VectorUtil::addUnique( _listOccupant, other.getHandle() ); // 태그는 볼 때 거른다 — 안에 선 채 태그가 붙고 떨어질 수 있다
     }
 
     void CameraContextVolumeComponent::onBodyExited( const GameObject& other )
     {
-        (void)VectorUtil::removeSingleSwap( _occupants, other.getHandle() ); // 거리로 재는 활성자의 몸은 받지 않았다
+        (void)VectorUtil::removeSingleSwap( _listOccupant, other.getHandle() ); // 거리로 재는 활성자의 몸은 받지 않았다
     }
 
     bool CameraContextVolumeComponent::containsFollowed( const CameraDirectorComponent& director, const GameObjectManager& manager ) const
@@ -74,13 +74,13 @@ namespace sw
         const optional<GameObjectHandle> measured = findMeasuredOccupant();
         if ( measured.has_value() && isFollowedActivator( *measured ) )
             return true;
-        return ContainerUtil::containsIf( _occupants, isFollowedActivator );
+        return ContainerUtil::containsIf( _listOccupant, isFollowedActivator );
     }
 
     void CameraContextVolumeComponent::refreshDirectors( GameObjectManager& manager )
     {
         // 안에서 파괴된 몸은 이탈 사건이 오지 않는다.
-        VectorUtil::removeIf( _occupants, [&manager]( const GameObjectHandle& object )
+        VectorUtil::removeIf( _listOccupant, [&manager]( const GameObjectHandle& object )
         { return manager.resolveGameObject( object ) == nullptr; } );
         _bHoldsContext = false;
         for ( CameraDirectorComponent* const pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
@@ -111,7 +111,7 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr || isActiveInHierarchy() )
             return;
-        _occupants.clear();
+        _listOccupant.clear();
         pManager->executeOrDeferPostTickOnComponent( *this, []( CameraContextVolumeComponent& self, GameObjectManager& manager )
         { self.releaseDirectors( manager ); } );
     }

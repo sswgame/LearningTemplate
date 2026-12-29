@@ -15,19 +15,19 @@ namespace sw
     /** @brief 레이어 집합이 같은 씬 오브젝트 묶음입니다(`SceneDataLayerSubsystem::Group`). */
     struct SceneDataLayerGroup
     {
-        vector<string>                        _layers;
-        vector<SceneDocument::GameObjectNode> _nodes;     ///< 문서의 씬 오브젝트(저작) — 저장이 다시 쓴다
-        vector<SceneDocument::GameObjectNode> _heldNodes; ///< 내릴 때 떠 둔 상태(스냅숏, `_bStateHeld` 일 때) — 다시 지을 때 문서 대신 쓴다
-        vector<uint64>                        _objectIDs; ///< 지은 오브젝트(씬 오브젝트마다 하나, 부품 제외)
+        vector<string>                        _listLayer;
+        vector<SceneDocument::GameObjectNode> _listNode;     ///< 문서의 씬 오브젝트(저작) — 저장이 다시 쓴다
+        vector<SceneDocument::GameObjectNode> _listHeldNode; ///< 내릴 때 떠 둔 상태(스냅숏, `_bStateHeld` 일 때) — 다시 지을 때 문서 대신 쓴다
+        vector<uint64>                        _listObjectID; ///< 지은 오브젝트(씬 오브젝트마다 하나, 부품 제외)
         bool                                  _bBuilt{ SW_FALSE };
         bool                                  _bFailed{ SW_FALSE };    ///< 짓다 실패했다 — 다시 시도하지 않는다
-        bool                                  _bStateHeld{ SW_FALSE }; ///< `_heldNodes` 로 짓는다
+        bool                                  _bStateHeld{ SW_FALSE }; ///< `_listHeldNode` 로 짓는다
     };
 
     /** @brief 플레이 종료 복원이 들고 있는 값입니다(`SceneDataLayerSubsystem::State`). 오브젝트는 원래 id 로 돌아오므로 묶음의 id 목록이 그대로 맞습니다. */
     struct SceneDataLayerState
     {
-        vector<SceneDataLayerGroup> _groups;
-        vector<string>              _activeLayers;
+        vector<SceneDataLayerGroup> _listGroup;
+        vector<string>              _listActiveLayer;
     };
 } // namespace sw

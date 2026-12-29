@@ -61,8 +61,8 @@ namespace
             bodyWriter.writeByteVector( sw::vector<uint8>( commentSize, static_cast<uint8>( 'A' ) ) );
             bodyWriter.writeUint8( 1 ); // 끝 비트
 
-            sw::vector<uint8> lacingList( body.size() / kFullLacing, kFullLacing );
-            lacingList.push_back( static_cast<uint8>( body.size() % kFullLacing ) );
+            sw::vector<uint8> listLacing( body.size() / kFullLacing, kFullLacing );
+            listLacing.push_back( static_cast<uint8>( body.size() % kFullLacing ) );
 
             // 원본 둘째 페이지에서 주석 패킷을 건너뛰고 나머지(설정 패킷)를 그대로 잇는다.
             size_t segmentIndex = 0;
@@ -76,7 +76,7 @@ namespace
             }
             for ( ; segmentIndex < segmentCount; ++segmentIndex )
             {
-                lacingList.push_back( source[secondPage + kPageHeaderSize + segmentIndex] );
+                listLacing.push_back( source[secondPage + kPageHeaderSize + segmentIndex] );
             }
             bodyWriter.writeBytes( source.data() + setupOffset, thirdPage - setupOffset );
 
@@ -86,15 +86,15 @@ namespace
             uint32 pageSequence  = 1;
             size_t writtenBytes  = 0;
             bool   bContinuation = false;
-            for ( size_t firstSegment = 0; firstSegment < lacingList.size(); firstSegment += kMaxSegmentCount )
+            for ( size_t firstSegment = 0; firstSegment < listLacing.size(); firstSegment += kMaxSegmentCount )
             {
-                const size_t pageSegmentCount = sw::MathUtil::min( kMaxSegmentCount, lacingList.size() - firstSegment );
+                const size_t pageSegmentCount = sw::MathUtil::min( kMaxSegmentCount, listLacing.size() - firstSegment );
                 size_t       pageBytes        = 0;
                 bool         bPacketEnds      = false;
                 for ( size_t index = 0; index < pageSegmentCount; ++index )
                 {
-                    pageBytes += lacingList[firstSegment + index];
-                    bPacketEnds = bPacketEnds || lacingList[firstSegment + index] != kFullLacing;
+                    pageBytes += listLacing[firstSegment + index];
+                    bPacketEnds = bPacketEnds || listLacing[firstSegment + index] != kFullLacing;
                 }
                 writer.writeBytes( reinterpret_cast<const uint8*>( "OggS" ), 4 );
                 writer.writeUint8( 0 );
@@ -104,10 +104,10 @@ namespace
                 writer.writeUint32( pageSequence );
                 writer.writeUint32( 0 ); // CRC
                 writer.writeUint8( static_cast<uint8>( pageSegmentCount ) );
-                writer.writeBytes( lacingList.data() + firstSegment, pageSegmentCount );
+                writer.writeBytes( listLacing.data() + firstSegment, pageSegmentCount );
                 writer.writeBytes( body.data() + writtenBytes, pageBytes );
                 writtenBytes += pageBytes;
-                bContinuation = lacingList[firstSegment + pageSegmentCount - 1] == kFullLacing;
+                bContinuation = listLacing[firstSegment + pageSegmentCount - 1] == kFullLacing;
                 ++pageSequence;
             }
             writer.writeBytes( source.data() + thirdPage, source.size() - thirdPage );
@@ -132,7 +132,7 @@ SW_TEST_CASE( AudioVorbisTest, DecodesARealOggFile )
     SW_REQUIRE_TRUE( sw::AudioVorbisDecoder::decode( bytes.data(), bytes.size(), pcm ) );
     SW_EXPECT_TRUE( pcm._channelCount > 0 );
     SW_EXPECT_TRUE( pcm._sampleRate > 0 );
-    SW_EXPECT_TRUE( pcm._dataBytes.empty() == false );
+    SW_EXPECT_TRUE( pcm._listData.empty() == false );
 }
 
 /**
@@ -149,11 +149,11 @@ SW_TEST_CASE( AudioVorbisTest, OpensACommentLargerThanOnePage )
     const sw::vector<uint8> bytes = OGGTestFile::makeWithComment( source, 100000 );
     sw::AudioPCM            pcm;
     SW_REQUIRE_TRUE( sw::AudioVorbisDecoder::decode( bytes.data(), bytes.size(), pcm ) );
-    SW_EXPECT_TRUE( pcm._dataBytes == expected._dataBytes );
+    SW_EXPECT_TRUE( pcm._listData == expected._listData );
 
     sw::AudioStreamInfo info;
     SW_REQUIRE_TRUE( sw::AudioVorbisDecoder::openStream( bytes.data(), bytes.size(), info, nullptr ) != nullptr );
-    SW_EXPECT_EQUAL( static_cast<size_t>( info._frameCount ) * expected.getBlockAlign(), expected._dataBytes.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( info._frameCount ) * expected.getBlockAlign(), expected._listData.size() );
 }
 
 /**

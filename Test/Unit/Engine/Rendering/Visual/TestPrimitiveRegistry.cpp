@@ -29,11 +29,11 @@ namespace
         static bool isRemoved( uint32 batchIndex ) { return batchIndex % 3u == 0u || ( 100u <= batchIndex && batchIndex < 200u ); }
 
         /** @brief 남은 배치마다 첫 자리가 유효하고 항목 목록이 그 배치를 가리키며, 빈 항목이 아닌 것은 모두 남은 배치의 것인지 확인합니다. */
-        static bool isConsistent( const PrimitiveRegistry& registry, const vector<unique_ptr<MeshInstanceBatch>>& batches )
+        static bool isConsistent( const PrimitiveRegistry& registry, const vector<unique_ptr<MeshInstanceBatch>>& listBatch )
         {
-            const vector<PrimitiveInstanceEntry>& entries = registry.getInstanceEntries();
+            const vector<PrimitiveInstanceEntry>& listEntry = registry.getInstanceEntries();
             uint32                                expected  = 0;
-            for ( const unique_ptr<MeshInstanceBatch>& pBatch : batches )
+            for ( const unique_ptr<MeshInstanceBatch>& pBatch : listBatch )
             {
                 if ( pBatch->isRegistered() == false )
                     continue;
@@ -41,15 +41,15 @@ namespace
                 for ( uint32 index = 0; index < pBatch->getCount(); ++index )
                 {
                     const uint32 slot = pBatch->getFirstEntrySlot() + index;
-                    if ( slot >= entries.size() )
+                    if ( slot >= listEntry.size() )
                         return false;
-                    const bool bPointsHere = entries[slot]._pBatch == pBatch.get() && entries[slot]._index == index;
+                    const bool bPointsHere = listEntry[slot]._pBatch == pBatch.get() && listEntry[slot]._index == index;
                     if ( bPointsHere == false )
                         return false;
                 }
             }
             uint32 liveEntryCount = 0;
-            for ( const PrimitiveInstanceEntry& entry : entries )
+            for ( const PrimitiveInstanceEntry& entry : listEntry )
             {
                 liveEntryCount += entry._pBatch != nullptr ? 1u : 0u;
             }
@@ -69,13 +69,13 @@ namespace
     vector<SlotContent> readAllSlots( const PrimitiveRegistry& registry )
     {
         const uint32        meshRegion = static_cast<uint32>( registry.getAll().size() );
-        vector<SlotContent> contents( registry.getSlotCount() );
+        vector<SlotContent> listContent( registry.getSlotCount() );
         for ( size_t entryIndex = 0; entryIndex < registry.getInstanceEntries().size(); ++entryIndex )
         {
             const PrimitiveInstanceEntry& entry  = registry.getInstanceEntries()[entryIndex];
-            contents[meshRegion + entryIndex] = SlotContent{ entry._pBatch, entry._index };
+            listContent[meshRegion + entryIndex] = SlotContent{ entry._pBatch, entry._index };
         }
-        return contents;
+        return listContent;
     }
 
     /**
@@ -132,58 +132,58 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
     constexpr uint32                      kBatchCount = 1000;
     PrimitiveRegistry                     bulkRegistry;
     PrimitiveRegistry                     singleRegistry;
-    vector<unique_ptr<MeshInstanceBatch>> bulkBatches;
-    vector<unique_ptr<MeshInstanceBatch>> singleBatches;
+    vector<unique_ptr<MeshInstanceBatch>> listBulkBatch;
+    vector<unique_ptr<MeshInstanceBatch>> listSingleBatch;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        bulkBatches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
-        singleBatches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
-        bulkRegistry.addInstanceBatch( bulkBatches.back().get() );
-        singleRegistry.addInstanceBatch( singleBatches.back().get() );
+        listBulkBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        listSingleBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        bulkRegistry.addInstanceBatch( listBulkBatch.back().get() );
+        singleRegistry.addInstanceBatch( listSingleBatch.back().get() );
     }
-    SW_REQUIRE_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, bulkBatches ) );
+    SW_REQUIRE_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, listBulkBatch ) );
     const uint32 entryTotal = bulkRegistry.getSlotCount();
     SW_EXPECT_TRUE( 5000u < entryTotal );
 
-    vector<PrimitiveBatch*> bulkRemovedList;
+    vector<PrimitiveBatch*> listBulkRemoved;
     for ( uint32 batchIndex = kBatchCount; batchIndex > 0; --batchIndex )
     {
         if ( PrimitiveRegistryTestInternal::isRemoved( batchIndex - 1 ) )
-            bulkRemovedList.push_back( bulkBatches[batchIndex - 1].get() );
+            listBulkRemoved.push_back( listBulkBatch[batchIndex - 1].get() );
     }
-    bulkRemovedList.push_back( nullptr );                // 널은 건너뛴다
-    bulkRemovedList.push_back( bulkBatches[0].get() ); // 두 번 넘긴 배치는 한 번만 지운다
+    listBulkRemoved.push_back( nullptr );                // 널은 건너뛴다
+    listBulkRemoved.push_back( listBulkBatch[0].get() ); // 두 번 넘긴 배치는 한 번만 지운다
     const uint64 generationBefore = bulkRegistry.getSetGeneration();
-    bulkRegistry.removeInstanceBatches( bulkRemovedList );
+    bulkRegistry.removeInstanceBatches( listBulkRemoved );
     SW_EXPECT_EQUAL( generationBefore + 1, bulkRegistry.getSetGeneration() );
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
         if ( PrimitiveRegistryTestInternal::isRemoved( batchIndex ) )
-            singleRegistry.removeInstanceBatch( singleBatches[batchIndex].get() );
+            singleRegistry.removeInstanceBatch( listSingleBatch[batchIndex].get() );
     }
 
     SW_EXPECT_EQUAL( singleRegistry.getSlotCount(), bulkRegistry.getSlotCount() );
-    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, bulkBatches ) );
-    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( singleRegistry, singleBatches ) );
+    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, listBulkBatch ) );
+    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( singleRegistry, listSingleBatch ) );
     bool bSameLayout = true;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
         const bool bRemoved = PrimitiveRegistryTestInternal::isRemoved( batchIndex );
-        bSameLayout         = bSameLayout && bulkBatches[batchIndex]->isRegistered() == singleBatches[batchIndex]->isRegistered() &&
-                      bulkBatches[batchIndex]->isRegistered() == ( bRemoved == false );
+        bSameLayout         = bSameLayout && listBulkBatch[batchIndex]->isRegistered() == listSingleBatch[batchIndex]->isRegistered() &&
+                      listBulkBatch[batchIndex]->isRegistered() == ( bRemoved == false );
         if ( bRemoved == false )
-            bSameLayout = bSameLayout && bulkBatches[batchIndex]->getFirstEntrySlot() == singleBatches[batchIndex]->getFirstEntrySlot();
+            bSameLayout = bSameLayout && listBulkBatch[batchIndex]->getFirstEntrySlot() == listSingleBatch[batchIndex]->getFirstEntrySlot();
     }
     SW_EXPECT_TRUE( bSameLayout );
 
     // 지운 배치는 다시 지워도 아무 일이 없고, 같은 레지스트리에 다시 등록할 수 있다. 다시 등록하면 비워 둔 자리(배치 0 의 옛 자리)를 쓰고 번호 공간은 늘지 않는다.
     const uint32 slotCount = bulkRegistry.getSlotCount();
-    bulkRegistry.removeInstanceBatches( bulkRemovedList );
+    bulkRegistry.removeInstanceBatches( listBulkRemoved );
     SW_EXPECT_EQUAL( slotCount, bulkRegistry.getSlotCount() );
-    bulkRegistry.addInstanceBatch( bulkBatches[0].get() );
-    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, bulkBatches ) );
+    bulkRegistry.addInstanceBatch( listBulkBatch[0].get() );
+    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, listBulkBatch ) );
     SW_EXPECT_EQUAL( slotCount, bulkRegistry.getSlotCount() );
-    SW_EXPECT_EQUAL( 0u, bulkBatches[0]->getFirstEntrySlot() );
+    SW_EXPECT_EQUAL( 0u, listBulkBatch[0]->getFirstEntrySlot() );
 }
 
 /**
@@ -194,47 +194,47 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
 SW_TEST_CASE( PrimitiveRegistryTest, MeshSlotsStayFixedAndFreedSlotIsReused )
 {
     GameObjectManager      manager;
-    vector<GameObject*>    objects;
-    vector<MeshComponent*> meshes;
+    vector<GameObject*>    listObject;
+    vector<MeshComponent*> listMesh;
     for ( uint32 meshIndex = 0; meshIndex < 4; ++meshIndex )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( "SlotMesh" ) );
         SW_REQUIRE_NOT_NULL( pObject );
         MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
         SW_REQUIRE_NOT_NULL( pMesh );
-        objects.push_back( pObject );
-        meshes.push_back( pMesh );
+        listObject.push_back( pObject );
+        listMesh.push_back( pMesh );
     }
     manager.mergePendingAdds();
     PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
-    vector<uint32>     slots;
-    for ( const MeshComponent* pMesh : meshes )
+    vector<uint32>     listSlot;
+    for ( const MeshComponent* pMesh : listMesh )
     {
         SW_REQUIRE_TRUE( pMesh->getPrimitiveIndex() != PrimitiveComponent::kInvalidPrimitiveIndex );
-        slots.push_back( pMesh->getPrimitiveIndex() );
+        listSlot.push_back( pMesh->getPrimitiveIndex() );
     }
     const uint64 layoutBefore = registry.getLayoutGeneration();
     // 칸마다 들어온 차례 — 칸을 다시 쓰면 그 칸만 바뀐다(칸에 묶인 GPU 상태가 지난 물체를 이어받지 않는 근거).
-    const vector<uint32> serialBeforeList = registry.getPrimitiveSerials();
-    vector<uint32>       stateSlots;
-    vector<uint32>       transformSlots;
-    registry.consumeDirty( stateSlots, transformSlots );
+    const vector<uint32> listSerialBefore = registry.getPrimitiveSerials();
+    vector<uint32>       listStateSlot;
+    vector<uint32>       listTransformSlot;
+    registry.consumeDirty( listStateSlot, listTransformSlot );
 
     // 둘째를 지운다 — 나머지는 번호가 그대로이고, 지운 칸 하나만 더티다.
-    const uint32 removedSlot = slots[1];
-    manager.destroyGameObject( objects[1] );
+    const uint32 removedSlot = listSlot[1];
+    manager.destroyGameObject( listObject[1] );
     manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_TRUE( registry.getAll()[removedSlot] == nullptr );
-    SW_EXPECT_EQUAL( slots[0], meshes[0]->getPrimitiveIndex() );
-    SW_EXPECT_EQUAL( slots[2], meshes[2]->getPrimitiveIndex() );
-    SW_EXPECT_EQUAL( slots[3], meshes[3]->getPrimitiveIndex() );
-    registry.consumeDirty( stateSlots, transformSlots );
+    SW_EXPECT_EQUAL( listSlot[0], listMesh[0]->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( listSlot[2], listMesh[2]->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( listSlot[3], listMesh[3]->getPrimitiveIndex() );
+    registry.consumeDirty( listStateSlot, listTransformSlot );
     bool bRemovedSlotDirty = false;
     bool bOtherSlotDirty   = false;
-    for ( const uint32 slot : stateSlots )
+    for ( const uint32 slot : listStateSlot )
     {
         bRemovedSlotDirty = bRemovedSlotDirty || slot == removedSlot;
-        bOtherSlotDirty   = bOtherSlotDirty || slot == slots[0] || slot == slots[2] || slot == slots[3];
+        bOtherSlotDirty   = bOtherSlotDirty || slot == listSlot[0] || slot == listSlot[2] || slot == listSlot[3];
     }
     SW_EXPECT_TRUE( bRemovedSlotDirty );
     SW_EXPECT_FALSE( bOtherSlotDirty ); // 남은 메시는 다시 모을 일이 없다
@@ -246,12 +246,12 @@ SW_TEST_CASE( PrimitiveRegistryTest, MeshSlotsStayFixedAndFreedSlotIsReused )
     SW_REQUIRE_NOT_NULL( pAddedMesh );
     manager.mergePendingAdds();
     SW_EXPECT_EQUAL( removedSlot, pAddedMesh->getPrimitiveIndex() );
-    SW_EXPECT_EQUAL( slots[0], meshes[0]->getPrimitiveIndex() );
-    SW_EXPECT_EQUAL( slots[3], meshes[3]->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( listSlot[0], listMesh[0]->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( listSlot[3], listMesh[3]->getPrimitiveIndex() );
     SW_EXPECT_EQUAL( layoutBefore, registry.getLayoutGeneration() );
-    SW_EXPECT_TRUE( registry.getPrimitiveSerials()[removedSlot] != serialBeforeList[removedSlot] );
-    SW_EXPECT_EQUAL( serialBeforeList[slots[0]], registry.getPrimitiveSerials()[slots[0]] );
-    SW_EXPECT_EQUAL( serialBeforeList[slots[3]], registry.getPrimitiveSerials()[slots[3]] );
+    SW_EXPECT_TRUE( registry.getPrimitiveSerials()[removedSlot] != listSerialBefore[removedSlot] );
+    SW_EXPECT_EQUAL( listSerialBefore[listSlot[0]], registry.getPrimitiveSerials()[listSlot[0]] );
+    SW_EXPECT_EQUAL( listSerialBefore[listSlot[3]], registry.getPrimitiveSerials()[listSlot[3]] );
 }
 
 /**
@@ -261,22 +261,22 @@ SW_TEST_CASE( PrimitiveRegistryTest, MeshSlotsStayFixedAndFreedSlotIsReused )
 SW_TEST_CASE( PrimitiveRegistryTest, ReusedEntrySlotGetsNewSerial )
 {
     PrimitiveRegistry                     registry;
-    vector<unique_ptr<MeshInstanceBatch>> batches;
+    vector<unique_ptr<MeshInstanceBatch>> listBatch;
     for ( uint32 batchIndex = 0; batchIndex < 3; ++batchIndex )
     {
-        batches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, 4u, ProcessorType::CPU ) );
+        listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, 4u, ProcessorType::CPU ) );
     }
-    registry.addInstanceBatch( batches[0].get() );
-    registry.addInstanceBatch( batches[1].get() );
-    const uint32 firstOfRemoved = batches[0]->getFirstEntrySlot();
+    registry.addInstanceBatch( listBatch[0].get() );
+    registry.addInstanceBatch( listBatch[1].get() );
+    const uint32 firstOfRemoved = listBatch[0]->getFirstEntrySlot();
     const uint32 serialBefore   = registry.getInstanceEntries()[firstOfRemoved]._serial;
-    const uint32 otherSerial    = registry.getInstanceEntries()[batches[1]->getFirstEntrySlot()]._serial;
+    const uint32 otherSerial    = registry.getInstanceEntries()[listBatch[1]->getFirstEntrySlot()]._serial;
 
-    registry.removeInstanceBatch( batches[0].get() );
-    registry.addInstanceBatch( batches[2].get() ); // 같은 크기 — 비운 구간을 받는다
-    SW_REQUIRE_EQUAL( firstOfRemoved, batches[2]->getFirstEntrySlot() );
+    registry.removeInstanceBatch( listBatch[0].get() );
+    registry.addInstanceBatch( listBatch[2].get() ); // 같은 크기 — 비운 구간을 받는다
+    SW_REQUIRE_EQUAL( firstOfRemoved, listBatch[2]->getFirstEntrySlot() );
     SW_EXPECT_TRUE( registry.getInstanceEntries()[firstOfRemoved]._serial != serialBefore );
-    SW_EXPECT_EQUAL( otherSerial, registry.getInstanceEntries()[batches[1]->getFirstEntrySlot()]._serial );
+    SW_EXPECT_EQUAL( otherSerial, registry.getInstanceEntries()[listBatch[1]->getFirstEntrySlot()]._serial );
 }
 
 /**
@@ -288,16 +288,16 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
 {
     constexpr uint32                      kBatchCount = 64;
     PrimitiveRegistry                     registry;
-    vector<unique_ptr<MeshInstanceBatch>> batches;
+    vector<unique_ptr<MeshInstanceBatch>> listBatch;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        batches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
     }
 
-    vector<SlotContent> trackedList;
+    vector<SlotContent> listTracked;
     uint64              trackedLayout = 0;
-    vector<uint32>      stateSlots;
-    vector<uint32>      transformSlots;
+    vector<uint32>      listStateSlot;
+    vector<uint32>      listTransformSlot;
     uint32              random      = 12345u;
     uint32              reuseCount  = 0;
     bool                bAllMatched = true;
@@ -307,7 +307,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
         for ( uint32 step = 0; step < 3; ++step )
         {
             random                   = random * 1664525u + 1013904223u;
-            MeshInstanceBatch& batch = *batches[( random >> 8 ) % kBatchCount];
+            MeshInstanceBatch& batch = *listBatch[( random >> 8 ) % kBatchCount];
             if ( batch.isRegistered() )
             {
                 registry.removeInstanceBatch( &batch );
@@ -318,22 +318,22 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
             reuseCount += registry.getSlotCount() == slotCountBefore ? 1u : 0u;
         }
 
-        registry.consumeDirty( stateSlots, transformSlots );
-        const vector<SlotContent> fullList = readAllSlots( registry );
+        registry.consumeDirty( listStateSlot, listTransformSlot );
+        const vector<SlotContent> listFull = readAllSlots( registry );
         if ( registry.getLayoutGeneration() != trackedLayout )
         {
-            trackedList   = fullList;
+            listTracked   = listFull;
             trackedLayout = registry.getLayoutGeneration();
             continue;
         }
         // 부분 길: 칸은 끝에만 붙는다 — 붙은 칸은 더티로 온다. 더티 칸만 다시 읽는다.
-        trackedList.resize( fullList.size() );
-        for ( const uint32 slot : stateSlots )
+        listTracked.resize( listFull.size() );
+        for ( const uint32 slot : listStateSlot )
         {
-            SW_REQUIRE_TRUE( slot < fullList.size() );
-            trackedList[slot] = fullList[slot];
+            SW_REQUIRE_TRUE( slot < listFull.size() );
+            listTracked[slot] = listFull[slot];
         }
-        bAllMatched = bAllMatched && trackedList == fullList;
+        bAllMatched = bAllMatched && listTracked == listFull;
     }
     SW_EXPECT_TRUE( bAllMatched );
     SW_EXPECT_TRUE( reuseCount > 0u ); // 지운 배치의 자리를 다시 쓴 프레임이 있었다
@@ -406,13 +406,13 @@ SW_TEST_CASE( PrimitiveRegistryTest, NewRegistryNeverRepeatsAnOldGeneration )
     SW_EXPECT_TRUE( newRegistry.getLayoutGeneration() != oldSet );
     SW_EXPECT_TRUE( newRegistry.getSetGeneration() != oldSet );
     SW_EXPECT_TRUE( newRegistry.getSetGeneration() != oldLayout );
-    vector<uint32> slots;
-    SW_EXPECT_FALSE( newRegistry.collectMeshChanges( oldChange, slots ) ); // 지난 레지스트리의 세대에서는 다시 만든다
+    vector<uint32> listSlot;
+    SW_EXPECT_FALSE( newRegistry.collectMeshChanges( oldChange, listSlot ) ); // 지난 레지스트리의 세대에서는 다시 만든다
     // 두 레지스트리를 번갈아 쓸 때(에디터 월드 ↔ PIE) 뒤 레지스트리의 세대를 기억한 채 앞 레지스트리로 돌아와도 다시 만든다.
     PrimitiveRegistry laterRegistry;
-    SW_EXPECT_FALSE( newRegistry.collectMeshChanges( laterRegistry.getMeshChangeGeneration(), slots ) );
-    SW_EXPECT_TRUE( newRegistry.collectMeshChanges( newRegistry.getMeshChangeGeneration(), slots ) );
-    SW_EXPECT_TRUE( slots.empty() );
+    SW_EXPECT_FALSE( newRegistry.collectMeshChanges( laterRegistry.getMeshChangeGeneration(), listSlot ) );
+    SW_EXPECT_TRUE( newRegistry.collectMeshChanges( newRegistry.getMeshChangeGeneration(), listSlot ) );
+    SW_EXPECT_TRUE( listSlot.empty() );
 }
 
 /** @brief [PrimitiveRegistryTest] 씬의 보이는 메시 상자(`MeshComponent::tryComputeVisibleBounds`)는 보이는 메시를 모두 덮고, 감춘 메시와 메시를 받지 못한 컴포넌트는 세지 않습니다. */

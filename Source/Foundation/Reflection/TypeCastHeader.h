@@ -23,7 +23,7 @@ namespace sw
     struct TypeCastHeader
     {
         /** @brief 루트부터 자기까지의 이름(정규 이름의 intern 인덱스)입니다. 자기 자리는 `_ancestorDepth` 가 가리킨다. */
-        mutable atomic<uint32> _ancestorNameIndices[constant::reflection::kAncestorDisplayDepth];
+        mutable atomic<uint32> _arrAncestorNameIndex[constant::reflection::kAncestorDisplayDepth];
         /** @brief 표에서 자기 자리의 깊이입니다. Unknown 이면 아직 만들지 않았고, None 이면 만들 수 없어 부모 포인터를 따라간다. */
         mutable atomic<uint8> _ancestorDepth{ constant::reflection::kAncestorDepthUnknown };
         /**
@@ -35,17 +35,17 @@ namespace sw
         bool isAlive() const { return _bAlive.load( std::memory_order_acquire ) != SW_FALSE; }
 
         /**
-         * @brief 두 표가 모두 섰으면 "이 타입이 @p target 이거나 그 파생인가" 를 @p bOutDerived 에 담고 true 입니다. 어느 쪽이든 표가 없으면 false 입니다(느린 길).
+         * @brief 두 표가 모두 섰으면 "이 타입이 @p target 이거나 그 파생인가" 를 @p outbDerived 에 담고 true 입니다. 어느 쪽이든 표가 없으면 false 입니다(느린 길).
          * @details `표[target 의 깊이] == target 의 이름` 한 번이다. 포인터가 아니라 이름을 비교하므로 레지스트리 밖 사본(테스트 목의 `StaticType()`)도 이름이 같으면 같은 타입이다.
          */
-        [[nodiscard]] bool tryCompare( const TypeCastHeader& target, bool& bOutDerived ) const
+        [[nodiscard]] bool tryCompare( const TypeCastHeader& target, bool& outbDerived ) const
         {
             const uint8 selfDepth   = _ancestorDepth.load( std::memory_order_acquire );
             const uint8 targetDepth = target._ancestorDepth.load( std::memory_order_acquire );
             if ( selfDepth >= constant::reflection::kAncestorDisplayDepth || targetDepth >= constant::reflection::kAncestorDisplayDepth )
                 return false;
-            bOutDerived = targetDepth <= selfDepth && _ancestorNameIndices[targetDepth].load( std::memory_order_relaxed ) ==
-                                                          target._ancestorNameIndices[targetDepth].load( std::memory_order_relaxed );
+            outbDerived = targetDepth <= selfDepth && _arrAncestorNameIndex[targetDepth].load( std::memory_order_relaxed ) ==
+                                                          target._arrAncestorNameIndex[targetDepth].load( std::memory_order_relaxed );
             return true;
         }
 

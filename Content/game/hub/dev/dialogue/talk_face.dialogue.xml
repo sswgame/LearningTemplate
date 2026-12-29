@@ -1,17 +1,17 @@
 <!-- 대사의 음성 · 표정이 화자 얼굴에 걸리는지 보는 두 줄(시나리오 dialogue_face). -->
 <DialogueGraphAsset>
-	<_speakers>
+	<_listSpeaker>
 		<DialogueSpeaker _id="1" _name="Head" />
-	</_speakers>
-	<_nodes>
+	</_listSpeaker>
+	<_listNode>
 		<DialogueAssetNode _id="1" _type="Start" />
 		<DialogueAssetNode _id="2" _type="Dialogue" _speaker="1" _text="I can talk and smile." _voice="guid:e329cca25c1a5837f300bc436b023dac" _expression="Happy" />
 		<DialogueAssetNode _id="3" _type="Dialogue" _speaker="1" _text="Now a straight face." />
 		<DialogueAssetNode _id="4" _type="End" />
-	</_nodes>
-	<_links>
+	</_listNode>
+	<_listLink>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="202" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="302" _toPin="401" />
-	</_links>
+	</_listLink>
 </DialogueGraphAsset>

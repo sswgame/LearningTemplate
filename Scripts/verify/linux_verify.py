@@ -129,13 +129,13 @@ def _make_wsl_command(command: str) -> str:
     return f"wsl -d {DISTRO} -- bash -c '{command}'"
 
 
-def record_failures(failure_list: list[VerifyFailure]) -> None:
+def record_failures(list_failure: list[VerifyFailure]) -> None:
     """
     실패를 묶음 검증의 실패 요약(build/Verify/failures.*)에 곧바로 덧붙인다. 파일은 메인 작업 폴더의 것이다 — Windows 에서 띄웠으면 공통 git 폴더(.git)의 부모,
     WSL 에서 바로 불렀으면 이 체크아웃. 묶음 검증 밖의 단독 실행도 같은 파일에 덧붙는다(changed 단독 실행과 같다).
     """
     source = pathlib.Path(os.environ.get(GIT_SOURCE_ENV) or REPO / '.git')
-    append_failures(source.parent if source.name == '.git' else REPO, failure_list)
+    append_failures(source.parent if source.name == '.git' else REPO, list_failure)
 
 
 def _record_failure(run: LinuxRun, item: str, category: str, reason: str, log: str = '', rerun: str = '') -> None:
@@ -157,13 +157,13 @@ def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -
         report = read_test_report(pathlib.Path(log).with_suffix('.json'), ReportType.UnitTest)
     except FileNotFoundError:
         report = {}
-    failure_list = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureType) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
+    list_failure = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureType) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
                                 _make_wsl_command(f'{rerun_case} --test-filter={case.get(ReportKey.name, "")}'))
                     for case in report.get(ReportKey.items, []) if case.get(ReportKey.result) == 'Failed']
-    if not failure_list:
+    if not list_failure:
         first = next((line for line in _read_log(log).splitlines() if UNIT_PROBLEM.search(line)), f'보고 · 문제 줄 없이 졌다 - {log}')
-        failure_list = [run.failure(title, 'Exit', first, log)]
-    record_failures(failure_list)
+        list_failure = [run.failure(title, 'Exit', first, log)]
+    record_failures(list_failure)
 
 
 def run_in_shell(command: str, **kwargs: Any) -> subprocess.CompletedProcess:
@@ -716,9 +716,9 @@ def print_chain_failures(parent_path: pathlib.Path | None) -> int:
     if parent_path is None or not parent_path.is_file():
         print('  보고 없음:', parent_path or '체인 보고 폴더를 찾지 못했다')
         return 1
-    failed, report_list = scenario_bisect.read_chain_failures(parent_path)
+    failed, list_report = scenario_bisect.read_chain_failures(parent_path)
     for backend, stage in failed:
-        print(f'  {backend} {stage}: {scenario_bisect.describe_stage_failures(report_list, stage)[:190]}')
+        print(f'  {backend} {stage}: {scenario_bisect.describe_stage_failures(list_report, stage)[:190]}')
     print('  진 단계', len(failed))
     return 1 if failed else 0
 
@@ -773,12 +773,12 @@ def collect_chain_failures(run: LinuxRun, name: str, chain_command: Sequence[str
     """
     rerun = run.make_command('rerun', name)
     parent_path = _find_chain_parent_report(name, chain_command)
-    failure_list = []
+    list_failure = []
     if parent_path is not None:
-        failure_list = [VerifyFailure.from_report(run.failure_stage, stage.report, rerun)
+        list_failure = [VerifyFailure.from_report(run.failure_stage, stage.report, rerun)
                         for backend_run in verify_record.read_parent_report(parent_path) if not backend_run.is_skipped()
                         for stage in backend_run.stages if stage.report is not None and stage.report.get(ReportKey.result) not in PASSED_RESULTS]
-    return failure_list or [run.failure(f'Scenario.{name}', 'Exit', exit_text, console_path, rerun)]
+    return list_failure or [run.failure(f'Scenario.{name}', 'Exit', exit_text, console_path, rerun)]
 
 
 def run_chain_action(run: LinuxRun, arguments: list[str]) -> int:
@@ -895,8 +895,8 @@ def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
     if folder is None:
         print(f'{pack} 의 체인 보고가 없다 - chain {pack} 을 먼저 돌린다')
         return 1
-    failed, report_list = scenario_bisect.read_chain_failures(folder / verify_record.PARENT_REPORT_NAME)
-    code_change = scenario_bisect.describe_code_change(report_list, pathlib.Path(CLONE))
+    failed, list_report = scenario_bisect.read_chain_failures(folder / verify_record.PARENT_REPORT_NAME)
+    code_change = scenario_bisect.describe_code_change(list_report, pathlib.Path(CLONE))
     print(f'{pack}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
     with Xvfb():
         env = _make_scenario_env(run, 99)
@@ -1018,8 +1018,8 @@ def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     named_jobs = [(name, steps) for name, steps in zip((UNIT_PART, SERVER_PART), jobs) if name in selected]
     failed_parts = []
     if named_jobs:
-        codes = list(map_in_threads(lambda item: run_job(run, item[1]), named_jobs, len(named_jobs)))
-        failed_parts = [name for (name, _), rc in zip(named_jobs, codes) if rc != 0]
+        list_code = list(map_in_threads(lambda item: run_job(run, item[1]), named_jobs, len(named_jobs)))
+        failed_parts = [name for (name, _), rc in zip(named_jobs, list_code) if rc != 0]
     if failed_parts:
         print(_format_failed_line(failed_parts, [], selected), flush=True)
         return 1, 'LINUX_FAILED'

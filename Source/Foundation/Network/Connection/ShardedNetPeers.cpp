@@ -8,7 +8,7 @@
 namespace sw
 {
     ShardedNetPeers::ShardedNetPeers()
-        : _shards{}
+        : _listShard{}
         , _shardInbound{}
         , _connectionStride{ 0 }
     {
@@ -16,22 +16,22 @@ namespace sw
 
     ShardedNetPeers::~ShardedNetPeers() = default;
 
-    bool ShardedNetPeers::initialize( const vector<NetEndpoint*>& shards, int32 connectionStride )
+    bool ShardedNetPeers::initialize( const vector<NetEndpoint*>& listShard, int32 connectionStride )
     {
         shutdown();
-        if ( shards.empty() || connectionStride < 1 )
+        if ( listShard.empty() || connectionStride < 1 )
         {
             SW_LOG_ERROR_ID( "ShardedNetPeers.ShardConnectionStride", "ShardedNetPeers: %# shard(s) with connection stride %# - sharded peers need at least one shard and a stride of 1 or more",
-                             static_cast<int32>( shards.size() ), connectionStride );
+                             static_cast<int32>( listShard.size() ), connectionStride );
             return false;
         }
-        const int64 foldedLimit = static_cast<int64>( shards.size() ) * static_cast<int64>( connectionStride );
+        const int64 foldedLimit = static_cast<int64>( listShard.size() ) * static_cast<int64>( connectionStride );
         if ( foldedLimit > static_cast<int64>( MathUtil::kMaxInt32 ) )
         {
-            SW_LOG_ERROR_ID( "ShardedNetPeers.ShardXStride", "ShardedNetPeers:%# shard(s) x stride %# does not fit a connection ID", static_cast<int32>( shards.size() ), connectionStride );
+            SW_LOG_ERROR_ID( "ShardedNetPeers.ShardXStride", "ShardedNetPeers:%# shard(s) x stride %# does not fit a connection ID", static_cast<int32>( listShard.size() ), connectionStride );
             return false;
         }
-        for ( const NetEndpoint* pShard : shards )
+        for ( const NetEndpoint* pShard : listShard )
         {
             if ( pShard == nullptr )
             {
@@ -39,14 +39,14 @@ namespace sw
                 return false;
             }
         }
-        _shards           = shards;
+        _listShard        = listShard;
         _connectionStride = connectionStride;
         return true;
     }
 
     void ShardedNetPeers::shutdown()
     {
-        _shards.clear();
+        _listShard.clear();
         _shardInbound.clear();
         _connectionStride = 0;
     }
@@ -68,7 +68,7 @@ namespace sw
         if ( shardIndex.has_value() == false )
             return nullptr;
         outLocalConnectionID = connectionID - *shardIndex * _connectionStride;
-        return _shards[static_cast<size_t>( *shardIndex )];
+        return _listShard[static_cast<size_t>( *shardIndex )];
     }
 
     template <typename TResult, typename TMethod, typename... TArgs>
@@ -86,7 +86,7 @@ namespace sw
         if ( target._type == NetSendTarget::Type::Connection )
             return pTargetShard != nullptr ? pTargetShard->send( NetSendTarget::connection( localConnectionID ), channel, pData, size, mode ) : 0;
         int32 sentCount = 0;
-        for ( NetEndpoint* pShard : _shards )
+        for ( NetEndpoint* pShard : _listShard )
         {
             // 샤드는 null 이 아니다(`initialize` 가 거절한다). 빠진 대상(null)과 바로 견주면 분석기가 샤드도 null 일 수 있다고 본다.
             const bool bExceptShard = pTargetShard != nullptr && pShard == pTargetShard;
@@ -108,25 +108,25 @@ namespace sw
         outInbound.clear();
         for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
         {
-            _shards[static_cast<size_t>( shardIndex )]->pollInbound( _shardInbound );
-            for ( NetEndpointEvent event : _shardInbound._events )
+            _listShard[static_cast<size_t>( shardIndex )]->pollInbound( _shardInbound );
+            for ( NetEndpointEvent event : _shardInbound._listEvent )
             {
                 event._connectionID = makeConnectionID( shardIndex, event._connectionID );
-                outInbound._events.push_back( event );
+                outInbound._listEvent.push_back( event );
             }
             // 바이트는 한 아레나로 옮기고 메시지 범위를 그만큼 민다 — 사건은 모두 메시지 목록과 따로 쌓여 사건이 메시지보다 앞에 오는 약속이 그대로다.
             const size_t byteBase = outInbound._bytes.size();
             outInbound._bytes.append( _shardInbound._bytes.data(), _shardInbound._bytes.size() );
-            for ( NetInboundMessage message : _shardInbound._messages )
+            for ( NetInboundMessage message : _shardInbound._listMessage )
             {
                 message._connectionID = makeConnectionID( shardIndex, message._connectionID );
                 message._offset += byteBase;
-                outInbound._messages.push_back( message );
+                outInbound._listMessage.push_back( message );
             }
-            for ( NetDeliveryNotification notification : _shardInbound._deliveryNotifications )
+            for ( NetDeliveryNotification notification : _shardInbound._listDeliveryNotification )
             {
                 notification._connectionID = makeConnectionID( shardIndex, notification._connectionID );
-                outInbound._deliveryNotifications.push_back( notification );
+                outInbound._listDeliveryNotification.push_back( notification );
             }
         }
         _shardInbound.clear(); // 마지막 샤드의 평문을 다음 poll 까지 들고 있지 않는다
@@ -134,7 +134,7 @@ namespace sw
 
     bool ShardedNetPeers::isServer() const
     {
-        return _shards.empty() == false && _shards.front()->isServer();
+        return _listShard.empty() == false && _listShard.front()->isServer();
     }
 
     NetConnectionState ShardedNetPeers::getConnectionState( int32 connectionID ) const
@@ -160,7 +160,7 @@ namespace sw
     int32 ShardedNetPeers::getConnectedCount() const
     {
         int32 connectedCount = 0;
-        for ( const NetEndpoint* pShard : _shards )
+        for ( const NetEndpoint* pShard : _listShard )
         {
             connectedCount += pShard->getConnectedCount();
         }
@@ -171,19 +171,19 @@ namespace sw
     {
         if ( getShardCount() != 1 )
             return nullopt;
-        return _shards.front()->getClientIndex();
+        return _listShard.front()->getClientIndex();
     }
 
-    void ShardedNetPeers::collectConnected( vector<int32>& outConnections ) const
+    void ShardedNetPeers::collectConnected( vector<int32>& outListConnection ) const
     {
-        outConnections.clear();
-        vector<int32> shardConnections;
+        outListConnection.clear();
+        vector<int32> listShardConnection;
         for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
         {
-            _shards[static_cast<size_t>( shardIndex )]->collectConnected( shardConnections );
-            for ( const int32 localConnectionID : shardConnections )
+            _listShard[static_cast<size_t>( shardIndex )]->collectConnected( listShardConnection );
+            for ( const int32 localConnectionID : listShardConnection )
             {
-                outConnections.push_back( makeConnectionID( shardIndex, localConnectionID ) );
+                outListConnection.push_back( makeConnectionID( shardIndex, localConnectionID ) );
             }
         }
     }
@@ -195,7 +195,7 @@ namespace sw
 
     void ShardedNetPeers::addSentTypeStats( NetMessageTypeStatsTable& outTable ) const
     {
-        for ( const NetEndpoint* pShard : _shards )
+        for ( const NetEndpoint* pShard : _listShard )
         {
             pShard->addSentTypeStats( outTable );
         }

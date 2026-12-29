@@ -21,35 +21,35 @@ namespace sw
             static constexpr size_t kModuleFieldCount = 10; ///< `module` 줄의 칸 수(태그 포함). 순서는 `resolve_modules.py` 머리말
 
             /** @brief `module` 줄의 칸을 모듈로 옮깁니다. 값이 틀리면 false 입니다. */
-            [[nodiscard]] static bool readModule( const vector<string_view>& columns, ModuleManifest& outManifest )
+            [[nodiscard]] static bool readModule( const vector<string_view>& listColumn, ModuleManifest& outManifest )
             {
-                if ( columns.size() != kModuleFieldCount || columns[1].empty() )
+                if ( listColumn.size() != kModuleFieldCount || listColumn[1].empty() )
                     return false;
-                const optional<ModuleType> type     = EnumNameCache::tryParseEnum<ModuleType>( columns[2] );
-                const bool                 bDefault = columns[4] == "1";
-                const bool                 bNoEntry = columns[5] == "-";
-                const bool                 bEntryOn = columns[5] == "1";
-                const bool                 bEntry   = bEntryOn || columns[5] == "0";
-                const bool                 bFlags   = ( bDefault || columns[4] == "0" ) && ( bNoEntry || bEntry );
+                const optional<ModuleType> type     = EnumNameCache::tryParseEnum<ModuleType>( listColumn[2] );
+                const bool                 bDefault = listColumn[4] == "1";
+                const bool                 bNoEntry = listColumn[5] == "-";
+                const bool                 bEntryOn = listColumn[5] == "1";
+                const bool                 bEntry   = bEntryOn || listColumn[5] == "0";
+                const bool                 bFlags   = ( bDefault || listColumn[4] == "0" ) && ( bNoEntry || bEntry );
                 if ( type.has_value() == false || bFlags == false )
                     return false;
-                if ( ModuleVersion::parse( columns[3], outManifest._version ) == false )
+                if ( ModuleVersion::parse( listColumn[3], outManifest._version ) == false )
                     return false;
-                outManifest._name              = string( columns[1] );
+                outManifest._name              = string( listColumn[1] );
                 outManifest._type              = *type;
                 outManifest._bEnabledByDefault = bDefault;
                 outManifest._bHasOverride      = bEntry;
                 outManifest._bOverrideEnabled  = bEntryOn;
-                if ( columns[6].empty() == false )
+                if ( listColumn[6].empty() == false )
                 {
-                    for ( const string_view dependency : StringUtil::split( columns[6], "," ) )
+                    for ( const string_view dependency : StringUtil::split( listColumn[6], "," ) )
                     {
-                        outManifest._dependencies.push_back( string( dependency ) );
+                        outManifest._listDependency.push_back( string( dependency ) );
                     }
                 }
-                outManifest._clientOffReason = string( columns[7] );
-                outManifest._serverOffReason = string( columns[8] );
-                outManifest._description     = string( columns[9] );
+                outManifest._clientOffReason = string( listColumn[7] );
+                outManifest._serverOffReason = string( listColumn[8] );
+                outManifest._description     = string( listColumn[9] );
                 return true;
             }
         };
@@ -57,7 +57,7 @@ namespace sw
 
     bool ModuleVersion::parse( string_view text, ModuleVersion& outVersion )
     {
-        uint64      parts[3]{};
+        uint64      arrPart[3]{};
         string_view rest = text;
         for ( size_t partIndex = 0; partIndex < 3; ++partIndex )
         {
@@ -67,14 +67,14 @@ namespace sw
                     return false;
                 rest.remove_prefix( 1 );
             }
-            if ( StringUtil::parseDecimalPrefix( rest, parts[partIndex], rest, kMaxPart ) == false )
+            if ( StringUtil::parseDecimalPrefix( rest, arrPart[partIndex], rest, kMaxPart ) == false )
                 return false;
         }
         if ( rest.empty() == false )
             return false;
-        outVersion._major = static_cast<uint32>( parts[0] );
-        outVersion._minor = static_cast<uint32>( parts[1] );
-        outVersion._patch = static_cast<uint32>( parts[2] );
+        outVersion._major = static_cast<uint32>( arrPart[0] );
+        outVersion._minor = static_cast<uint32>( arrPart[1] );
+        outVersion._patch = static_cast<uint32>( arrPart[2] );
         return true;
     }
 
@@ -96,44 +96,44 @@ namespace sw
 
     bool ModuleResolution::isActive( string_view name ) const
     {
-        return VectorUtil::contains( _loadOrders, name );
+        return VectorUtil::contains( _listLoadOrder, name );
     }
 
     void ModuleResolution::keepOnly( const ModuleCatalog& catalog, string_view moduleName )
     {
         // 의존이 먼저인 순서라 거꾸로 훑으면, 남길 모듈의 의존은 늘 아직 보지 않은 쪽에 있다.
-        vector<string> neededList{ string( moduleName ) };
-        vector<string> keptList;
-        for ( auto it = _loadOrders.rbegin(); it != _loadOrders.rend(); ++it )
+        vector<string> listNeeded{ string( moduleName ) };
+        vector<string> listKept;
+        for ( auto it = _listLoadOrder.rbegin(); it != _listLoadOrder.rend(); ++it )
         {
             const ModuleManifest* const pManifest = catalog.findManifest( *it );
-            if ( pManifest == nullptr || VectorUtil::contains( neededList, *it ) == false )
+            if ( pManifest == nullptr || VectorUtil::contains( listNeeded, *it ) == false )
                 continue;
-            keptList.push_back( *it );
-            for ( const string& dependency : pManifest->_dependencies )
+            listKept.push_back( *it );
+            for ( const string& dependency : pManifest->_listDependency )
             {
-                neededList.push_back( dependency );
+                listNeeded.push_back( dependency );
             }
         }
-        VectorUtil::reverse( keptList );
-        _loadOrders = std::move( keptList );
+        VectorUtil::reverse( listKept );
+        _listLoadOrder = std::move( listKept );
     }
 
-    void ModuleResolution::collectLoadOrderOfType( const ModuleCatalog& catalog, ModuleType type, vector<const ModuleManifest*>& outManifests ) const
+    void ModuleResolution::collectLoadOrderOfType( const ModuleCatalog& catalog, ModuleType type, vector<const ModuleManifest*>& outListManifest ) const
     {
-        outManifests.clear();
-        for ( const string& moduleName : _loadOrders )
+        outListManifest.clear();
+        for ( const string& moduleName : _listLoadOrder )
         {
             const ModuleManifest* const pManifest = catalog.findManifest( moduleName );
             if ( pManifest != nullptr && pManifest->_type == type )
-                outManifests.push_back( pManifest );
+                outListManifest.push_back( pManifest );
         }
     }
 
     string ModuleCatalog::getBuildTableText()
     {
         string text;
-        for ( const utf8* const* ppLine = config::kBuildModuleTableLines; *ppLine != nullptr; ++ppLine )
+        for ( const utf8* const* ppLine = config::kArrBuildModuleTableLine; *ppLine != nullptr; ++ppLine )
         {
             text += *ppLine;
             text += '\n';
@@ -151,18 +151,18 @@ namespace sw
                 line.remove_suffix( 1 );
             if ( line.empty() )
                 continue;
-            const vector<string_view> columns = StringUtil::split( line, "\t" );
-            const string_view         tag     = columns[0];
+            const vector<string_view> listColumn = StringUtil::split( line, "\t" );
+            const string_view         tag        = listColumn[0];
             if ( tag == "resolve" )
             {
-                for ( size_t index = 1; index < columns.size(); ++index )
+                for ( size_t index = 1; index < listColumn.size(); ++index )
                 {
-                    _previewCommands.push_back( string( columns[index] ) );
+                    _listPreviewCommand.push_back( string( listColumn[index] ) );
                 }
                 continue;
             }
             ModuleManifest manifest;
-            if ( tag != "module" || ModuleCatalogInternal::readModule( columns, manifest ) == false )
+            if ( tag != "module" || ModuleCatalogInternal::readModule( listColumn, manifest ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
             expected<void> added = addManifest( std::move( manifest ) );
             if ( added.has_value() == false )
@@ -175,15 +175,15 @@ namespace sw
     {
         const bool bServerHost = ( targetMask & static_cast<uint8>( ModuleTarget::Client ) ) == 0;
         outResolution          = ModuleResolution{};
-        for ( const ModuleManifest& manifest : _manifests )
+        for ( const ModuleManifest& manifest : _listManifest )
         {
             const string& offReason = bServerHost ? manifest._serverOffReason : manifest._clientOffReason;
             if ( offReason.empty() )
-                outResolution._loadOrders.push_back( manifest._name );
+                outResolution._listLoadOrder.push_back( manifest._name );
             else
-                outResolution._inactiveList.push_back( ModuleInactiveEntry{ manifest._name, offReason } );
+                outResolution._listInactive.push_back( ModuleInactiveEntry{ manifest._name, offReason } );
         }
-        VectorUtil::sort( outResolution._inactiveList, []( const ModuleInactiveEntry& lhs, const ModuleInactiveEntry& rhs )
+        VectorUtil::sort( outResolution._listInactive, []( const ModuleInactiveEntry& lhs, const ModuleInactiveEntry& rhs )
         { return lhs._name < rhs._name; } );
     }
 
@@ -191,13 +191,13 @@ namespace sw
     {
         if ( findManifest( manifest._name ) != nullptr )
             return unexpected( Error{ ErrorType::AlreadyExists, "a module is declared twice", manifest._name } );
-        _manifests.push_back( std::move( manifest ) );
+        _listManifest.push_back( std::move( manifest ) );
         return {};
     }
 
     const ModuleManifest* ModuleCatalog::findManifest( string_view name ) const
     {
-        return VectorUtil::findBy<&ModuleManifest::_name>( _manifests, name );
+        return VectorUtil::findBy<&ModuleManifest::_name>( _listManifest, name );
     }
 
     expected<void> ModuleCatalog::addProgramModule( const ProgramModule& program, ModuleResolution& inoutResolution )
@@ -205,23 +205,23 @@ namespace sw
         ModuleManifest manifest;
         manifest._name = program._pName;
         manifest._type = ModuleType::Kit; // 게임 호스트 루프가 키트와 같은 길(타입 등록 · 의존 import 대조)로 올린다
-        for ( const utf8* pDependency : program._dependencies )
+        for ( const utf8* pDependency : program._listDependency )
         {
             if ( inoutResolution.isActive( pDependency ) == false )
             {
-                const ModuleInactiveEntry* const pInactive = VectorUtil::findBy<&ModuleInactiveEntry::_name>( inoutResolution._inactiveList, string_view{ pDependency } );
+                const ModuleInactiveEntry* const pInactive = VectorUtil::findBy<&ModuleInactiveEntry::_name>( inoutResolution._listInactive, string_view{ pDependency } );
                 return unexpected( Error{ ErrorType::NotFound, "a program module depends on a module that is off", pDependency }
                                        .appendDetail( " (" )
                                        .appendDetail( pInactive != nullptr ? string_view{ pInactive->_reason } : string_view{ "not in the module catalog" } )
                                        .appendDetail( ")" ) );
             }
-            manifest._dependencies.push_back( string( pDependency ) );
+            manifest._listDependency.push_back( string( pDependency ) );
         }
         expected<void> added = addManifest( std::move( manifest ) );
         if ( added.has_value() == false )
             return added;
         // 이 모듈에 기대는 모듈이 없어 순서 끝에 두면 의존 순서가 지켜진다.
-        inoutResolution._loadOrders.push_back( string( program._pName ) );
+        inoutResolution._listLoadOrder.push_back( string( program._pName ) );
         inoutResolution.keepOnly( *this, program._pName );
         return {};
     }

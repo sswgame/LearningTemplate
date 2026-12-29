@@ -1,8 +1,8 @@
 <AssetMeta _guid="ff4f82b2a4ef4eaaa241117c0c82ca46" _source="ice.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="245dd8ba6f554dedbe69568cb8bedbe2" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

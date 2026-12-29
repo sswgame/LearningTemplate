@@ -41,7 +41,7 @@ namespace sw
     struct InputCommand
     {
         hashed_string            _id{};
-        vector<InputCommandStep> _steps{};
+        vector<InputCommandStep> _listStep{};
         int32                    _maxGap{ 10 };  ///< 단계 사이 최대 틱
         int32                    _priority{ 0 }; ///< 여럿이 완성되면 높은 것이 이긴다. 같으면 단계가 많은 것, 그것도 같으면 방향과 버튼을 더 많이 적은 것이 이긴다("qcf+1" 과 "d/f+1" 이 "1" 을 이긴다)
     };
@@ -64,12 +64,12 @@ namespace sw
         [[nodiscard]] bool parse( string_view notation, InputCommand& outCommand ) const;
 
     private:
-        [[nodiscard]] bool parseStep( string_view token, vector<InputCommandStep>& outSteps ) const;
+        [[nodiscard]] bool parseStep( string_view token, vector<InputCommandStep>& outListStep ) const;
         /** @brief 버튼 이름의 비트입니다. 모르는 이름이면 0 입니다. */
         [[nodiscard]] uint16 findButtonBit( string_view name ) const;
 
     private:
-        vector<string> _buttonNames;
+        vector<string> _listButtonName;
     };
 
     /**
@@ -92,7 +92,7 @@ namespace sw
         /** @brief 이번 틱에 완성됐으면 true 입니다. @p facing 이 -1 이면 왼쪽을 보며 앞이 4 입니다. */
         bool isCompleted( const InputCommand& command, int32 facing ) const;
         /** @brief 이번 틱에 완성된 커맨드 가운데 우선도가 가장 높은 것을 반환합니다. 없으면 nullptr 입니다. */
-        const InputCommand* findCompleted( const vector<InputCommand>& commands, int32 facing ) const;
+        const InputCommand* findCompleted( const vector<InputCommand>& listCommand, int32 facing ) const;
         /** @brief 함께 완성된 두 커맨드 가운데 @p candidate 가 @p best 를 이기면 true 입니다. 규칙은 `InputCommand::_priority` 설명과 같고, 기술 목록을 따로 고르는 키트도 이 함수로 고릅니다. */
         static bool isHigherPriority( const InputCommand& candidate, const InputCommand& best );
 

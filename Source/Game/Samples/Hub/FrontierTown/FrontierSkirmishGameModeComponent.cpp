@@ -163,7 +163,7 @@ namespace sw
             return false;
         }
         if ( pWallet->isFreshGame() )
-            pWallet->getWallet().add( findCatalog()->getRules()._resources.front(), getStartMinerals() );
+            pWallet->getWallet().add( findCatalog()->getRules()._listResource.front(), getStartMinerals() );
         if ( pState->isFreshGame() )
         {
             _worker  = _world->spawnUnit( _workerUnit.key(), 0, _workerStart );

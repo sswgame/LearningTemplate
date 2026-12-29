@@ -48,9 +48,9 @@ namespace sw::editor
     {
     }
 
-    void EditorLightProbeBakeSubsystem::collectTargets( GameObjectManager& manager, vector<uint64>& outObjectIDs ) const
+    void EditorLightProbeBakeSubsystem::collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const
     {
-        collectTargetsOf<LightProbeVolumeComponent>( manager, outObjectIDs );
+        collectTargetsOf<LightProbeVolumeComponent>( manager, outListObjectID );
     }
 
     void EditorLightProbeBakeSubsystem::bakeSlice( Scene& scene )
@@ -109,7 +109,7 @@ namespace sw::editor
         const string assetPath = resolveOutputPath( scene, &pVolume->getOwner(), LightProbeGrid::kExtension );
         if ( assetPath.empty() || writeBaked( assetPath, grid ) == false )
             return;
-        const uint32 probeCount = static_cast<uint32>( grid._probes.size() );
+        const uint32 probeCount = static_cast<uint32>( grid._listProbe.size() );
         if ( pVolume->applyProbeData( std::move( grid ), assetPath ) == false )
         {
             reportFailure( "the baked grid does not fit the volume" );

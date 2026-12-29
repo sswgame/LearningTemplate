@@ -42,11 +42,11 @@ namespace
 
     struct AccountConnectAuthenticatorTestUtil
     {
-        static void fillKey( uint8 ( &keys )[LoginTicketAuthority::kMasterKeySize], uint8 seed )
+        static void fillKey( uint8 ( &arrKey )[LoginTicketAuthority::kMasterKeySize], uint8 seed )
         {
             for ( int32 index = 0; index < LoginTicketAuthority::kMasterKeySize; ++index )
             {
-                keys[index] = static_cast<uint8>( seed + index );
+                arrKey[index] = static_cast<uint8>( seed + index );
             }
         }
     };
@@ -60,9 +60,9 @@ namespace
 
         explicit TicketFixture( uint8 keySeed = 3 )
         {
-            uint8 keys[LoginTicketAuthority::kMasterKeySize];
-            AccountConnectAuthenticatorTestUtil::fillKey( keys, keySeed );
-            _authority.initialize( &_crypto, keys );
+            uint8 arrKey[LoginTicketAuthority::kMasterKeySize];
+            AccountConnectAuthenticatorTestUtil::fillKey( arrKey, keySeed );
+            _authority.initialize( &_crypto, arrKey );
         }
 
         bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, hashed_string( pServerID ), kExpires, _ticket ); }
@@ -79,11 +79,11 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, IssuedTicketFindsSecretAndAccount
 
     NetSessionSecret secret;
     uint64           principalID = 0;
-    SW_REQUIRE_TRUE( authenticator.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_REQUIRE_TRUE( authenticator.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( kAccount, principalID );
     for ( int32 index = 0; index < NetGameTicket::kSecretSize; ++index )
     {
-        SW_EXPECT_EQUAL( fixture._ticket._secret.reveal()[index], secret._byteArray[index] );
+        SW_EXPECT_EQUAL( fixture._ticket._secret.reveal()[index], secret._arrByte[index] );
     }
 }
 
@@ -97,16 +97,16 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, ExpiredOtherServerOrOtherKeyIsRej
 
     AccountConnectAuthenticator expired( &fixture._authority, hashed_string( "game-1" ), kAcceptAll );
     expired.setNow( kExpires ); // 시한과 같은 시각부터 지난 것이다
-    SW_EXPECT_FALSE( expired.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( expired.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
 
     AccountConnectAuthenticator otherServer( &fixture._authority, hashed_string( "game-2" ), kAcceptAll );
     otherServer.setNow( kNow );
-    SW_EXPECT_FALSE( otherServer.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( otherServer.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
 
     TicketFixture               otherKey( 77 );
     AccountConnectAuthenticator otherKeyServer( &otherKey._authority, hashed_string( "game-1" ), kAcceptAll );
     otherKeyServer.setNow( kNow );
-    SW_EXPECT_FALSE( otherKeyServer.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( otherKeyServer.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 }
 
@@ -121,14 +121,14 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, TamperedOrMisSizedTokenIsRejected
     uint64           principalID = 0;
 
     NetGameTicket tampered = fixture._ticket;
-    tampered._tokens[0] ^= 0x01; // 계정 id 의 낮은 바이트
-    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( tampered._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
-    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize - 1, secret, principalID ) );
+    tampered._arrToken[0] ^= 0x01; // 계정 id 의 낮은 바이트
+    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( tampered._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize - 1, secret, principalID ) );
     SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( nullptr, NetGameTicket::kTokenSize, secret, principalID ) );
 
     AccountConnectAuthenticator noAuthority( nullptr, hashed_string( "game-1" ), kAcceptAll );
     noAuthority.setNow( kNow );
-    SW_EXPECT_FALSE( noAuthority.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( noAuthority.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 }
 
@@ -141,17 +141,17 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, AdmissionPolicyAcceptsValidTicket
     uint64           principalID = 0;
 
     const AllowOneAccount          acceptOther( kAccount + 1 );
-    const IConnectAdmission* const otherArray[] = { &acceptOther };
-    AccountConnectAuthenticator    closed( &fixture._authority, hashed_string( "game-1" ), otherArray );
+    const IConnectAdmission* const arrOther[] = { &acceptOther };
+    AccountConnectAuthenticator    closed( &fixture._authority, hashed_string( "game-1" ), arrOther );
     closed.setNow( kNow );
-    SW_EXPECT_FALSE( closed.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( closed.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 
     const AllowOneAccount          acceptThis( kAccount );
-    const IConnectAdmission* const thisArray[] = { &acceptThis };
-    AccountConnectAuthenticator    open( &fixture._authority, hashed_string( "game-1" ), thisArray );
+    const IConnectAdmission* const arrThis[] = { &acceptThis };
+    AccountConnectAuthenticator    open( &fixture._authority, hashed_string( "game-1" ), arrThis );
     open.setNow( kNow );
-    SW_EXPECT_TRUE( open.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( open.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( kAccount, principalID );
 }
 
@@ -165,17 +165,17 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, EveryAdmissionPolicyMustAccept )
 
     const AllowOneAccount          assigned( kAccount );
     const AllowOneAccount          maintenanceAllowsOther( kAccount + 1 );
-    const IConnectAdmission* const bothArray[] = { &assigned, &maintenanceAllowsOther };
-    AccountConnectAuthenticator    blocked( &fixture._authority, hashed_string( "game-1" ), bothArray );
+    const IConnectAdmission* const arrBoth[] = { &assigned, &maintenanceAllowsOther };
+    AccountConnectAuthenticator    blocked( &fixture._authority, hashed_string( "game-1" ), arrBoth );
     blocked.setNow( kNow );
-    SW_EXPECT_FALSE( blocked.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_FALSE( blocked.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 
     const AllowOneAccount          maintenanceAllowsThis( kAccount );
-    const IConnectAdmission* const openArray[] = { &assigned, &maintenanceAllowsThis };
-    AccountConnectAuthenticator    open( &fixture._authority, hashed_string( "game-1" ), openArray );
+    const IConnectAdmission* const arrOpen[] = { &assigned, &maintenanceAllowsThis };
+    AccountConnectAuthenticator    open( &fixture._authority, hashed_string( "game-1" ), arrOpen );
     open.setNow( kNow );
-    SW_EXPECT_TRUE( open.tryGetSessionSecret( fixture._ticket._tokens, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( open.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( kAccount, principalID );
 }
 

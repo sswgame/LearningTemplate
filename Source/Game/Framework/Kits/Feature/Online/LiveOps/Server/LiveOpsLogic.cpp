@@ -47,10 +47,10 @@ namespace sw
     };
 
     LiveOpsLogic::LiveOpsLogic()
-        : _events{}
-        , _eventHashes{}
-        , _openEventSpans{}
-        , _openScratchList{}
+        : _listEvent{}
+        , _listEventHash{}
+        , _listOpenEventSpan{}
+        , _listOpenScratch{}
         , _startedBuffer{}
         , _writeQueue{}
         , _dependencies{}
@@ -99,23 +99,23 @@ namespace sw
         { applyReload( std::move( read._value ), read.isOk(), now ); } );
     }
 
-    void LiveOpsLogic::applyReload( vector<LiveEventDef>&& events, bool bReadOk, UnixMilliseconds now )
+    void LiveOpsLogic::applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now )
     {
         _reloadJob.finish();
         if ( bReadOk == false )
             return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
         // 정의 전체(대상 지역 · 출시 비율 · 최소 빌드 · 보임 · 종류 포함)의 해시다. 계정별 목록을 바꾸는 칸이 바뀌면 클라이언트가 다시 받는다
-        vector<uint64> hashes;
-        hashes.reserve( events.size() );
-        for ( const LiveEventDef& definition : events )
+        vector<uint64> listHash;
+        listHash.reserve( listEvent.size() );
+        for ( const LiveEventDef& definition : listEvent )
         {
             SecretBytes bytes;
             if ( LiveOpsLogicInternal::getEventTable().encode( definition, bytes ) == false )
                 return; // 코덱이 오류를 남겼다. 읽기 실패와 같이 이전 값을 둔다
-            hashes.push_back( Hasher{}.add( bytes.reveal().data(), bytes.reveal().size() ).finish() );
+            listHash.push_back( Hasher{}.add( bytes.reveal().data(), bytes.reveal().size() ).finish() );
         }
-        _events      = std::move( events );
-        _eventHashes = std::move( hashes );
+        _listEvent     = std::move( listEvent );
+        _listEventHash = std::move( listHash );
         markIfChanged( now );
     }
 
@@ -126,34 +126,34 @@ namespace sw
         return bChanged;
     }
 
-    void LiveOpsLogic::takeStartedEvents( vector<LiveEventStart>& outStarts )
+    void LiveOpsLogic::takeStartedEvents( vector<LiveEventStart>& outListStart )
     {
-        _startedBuffer.takeAll( outStarts );
+        _startedBuffer.takeAll( outListStart );
     }
 
     uint64 LiveOpsLogic::collectStarts( UnixMilliseconds now )
     {
-        vector<OpenEventSpan>& openList = _openScratchList;
-        openList.clear();
+        vector<OpenEventSpan>& listOpen = _listOpenScratch;
+        listOpen.clear();
         Hasher hasher; // 열린 이벤트의 해시다. 끈 상태는 빈 해시다
         if ( isKillSwitchOff() == false )
         {
             if ( _dependencies._pRemoteConfig != nullptr )
                 hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
-            for ( size_t index = 0; index < _events.size(); ++index )
+            for ( size_t index = 0; index < _listEvent.size(); ++index )
             {
-                const LiveEventDef& definition = _events[index];
+                const LiveEventDef& definition = _listEvent[index];
                 UnixMilliseconds    windowStart{};
                 UnixMilliseconds    windowEnd{};
                 if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false )
                     continue;
-                hasher.add( _eventHashes[index] );
+                hasher.add( _listEventHash[index] );
                 hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
                 const uint64 eventKey = Hash::compute( definition._eventID.data(), definition._eventID.size(), TextCase::Exact );
-                openList.push_back( OpenEventSpan{ eventKey, windowEnd } );
+                listOpen.push_back( OpenEventSpan{ eventKey, windowEnd } );
                 const auto isSameSpan = [eventKey, windowEnd]( const OpenEventSpan& window )
                 { return window._eventKey == eventKey && window._windowEnd == windowEnd; };
-                const bool bKnown      = ContainerUtil::containsIf( _openEventSpans, isSameSpan );
+                const bool bKnown      = ContainerUtil::containsIf( _listOpenEventSpan, isSameSpan );
                 const bool bJustOpened = now - windowStart <= _dependencies._eventStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;
@@ -166,12 +166,12 @@ namespace sw
                 _startedBuffer.push( LiveEventStart{} );
                 LiveEventStart& start = _startedBuffer.getLast();
                 start._message        = std::move( message );
-                start._regions        = definition._regions;
+                start._listRegion     = definition._listRegion;
                 start._eventID        = definition._eventID;
                 start._windowEnd      = windowEnd;
             }
         }
-        _openEventSpans.swap( openList );
+        _listOpenEventSpan.swap( listOpen );
         return hasher.finish();
     }
 
@@ -205,15 +205,15 @@ namespace sw
 
     const LiveEventDef* LiveOpsLogic::findEvent( string_view eventID ) const
     {
-        return VectorUtil::findBy<&LiveEventDef::_eventID>( _events, eventID );
+        return VectorUtil::findBy<&LiveEventDef::_eventID>( _listEvent, eventID );
     }
 
     void LiveOpsLogic::computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly,
-                                            vector<LiveEventState>& outEvents ) const
+                                            vector<LiveEventState>& outListEvent ) const
     {
         if ( isKillSwitchOff() )
             return;
-        for ( const LiveEventDef& definition : _events )
+        for ( const LiveEventDef& definition : _listEvent )
         {
             UnixMilliseconds windowStart{};
             UnixMilliseconds windowEnd{};
@@ -222,13 +222,13 @@ namespace sw
             if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
-            LiveEventState& state = outEvents.emplace_back();
+            LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
             state._type           = definition._type;
             state._windowEnd      = windowEnd;
-            for ( const LiveEventParameter& parameter : definition._parameters )
+            for ( const LiveEventParameter& parameter : definition._listParameter )
             {
-                state._parameters.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
+                state._listParameter.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
             }
         }
     }
@@ -247,7 +247,7 @@ namespace sw
         const LiveEventDef* pDefinition = findEvent( eventID );
         if ( pDefinition == nullptr )
             return false;
-        for ( const LiveEventParameter& parameter : pDefinition->_parameters )
+        for ( const LiveEventParameter& parameter : pDefinition->_listParameter )
         {
             if ( parameter._key == key )
             {
@@ -289,11 +289,11 @@ namespace sw
         setEvent( definition, instigator, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
     }
 
-    void LiveOpsLogic::collectEventJSON( vector<string>& outJSONs ) const
+    void LiveOpsLogic::collectEventJSON( vector<string>& outListJSON ) const
     {
-        outJSONs.clear();
-        outJSONs.reserve( _events.size() );
-        for ( const LiveEventDef& definition : _events )
+        outListJSON.clear();
+        outListJSON.reserve( _listEvent.size() );
+        for ( const LiveEventDef& definition : _listEvent )
         {
             expected<string> text = LiveOpsProtocol::writeEventJSON( definition );
             if ( text.has_value() == false )
@@ -301,7 +301,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "LiveOpsLogic.EventNotWritable", "Live event '%#' could not be written as JSON: %# - left out of the list", definition._eventID, text.error() );
                 continue;
             }
-            outJSONs.push_back( std::move( *text ) );
+            outListJSON.push_back( std::move( *text ) );
         }
     }
 

@@ -43,26 +43,26 @@ namespace sw
         return _screen.isHeld();
     }
 
-    void TrainingPanelComponent::populateRows( vector<PanelRow>& outRows )
+    void TrainingPanelComponent::populateRows( vector<PanelRow>& outListRow )
     {
-        outRows.clear();
+        outListRow.clear();
         TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
         if ( pTraining == nullptr )
             return;
 
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 수련 과정은 데이터의 id 그대로다.
-        vector<string> statuses;
-        statuses.push_back( SW_LOCALIZED_MESSAGE( "Training", "Status" ).addInteger( "rank", pTraining->getRank() ).addInteger( "fatigue", pTraining->getFatigue() ).addInteger( "max", TrainingComponent::kMaxFatigue ).str() );
+        vector<string> listStatus;
+        listStatus.push_back( SW_LOCALIZED_MESSAGE( "Training", "Status" ).addInteger( "rank", pTraining->getRank() ).addInteger( "fatigue", pTraining->getFatigue() ).addInteger( "max", TrainingComponent::kMaxFatigue ).str() );
         if ( pTraining->isTraining() )
         {
-            statuses.push_back( SW_LOCALIZED_MESSAGE( "Training", "Active" )
-                                    .addText( "drill", pTraining->getActiveDrill().c_str() )
-                                    .addInteger( "seconds", static_cast<int32>( MathUtil::ceil( pTraining->computeRemainingSeconds() ) ) )
-                                    .str() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "Training", "Active" )
+                                      .addText( "drill", pTraining->getActiveDrill().c_str() )
+                                      .addInteger( "seconds", static_cast<int32>( MathUtil::ceil( pTraining->computeRemainingSeconds() ) ) )
+                                      .str() );
         }
         if ( pTraining->getOfflineCompletedCount() > 0 )
-            statuses.push_back( SW_LOCALIZED_MESSAGE( "Training", "Offline" ).addInteger( "count", pTraining->getOfflineCompletedCount() ).str() );
-        outRows.push_back( PanelRow{ LocalizedMessage::join( "   ", statuses ) } );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "Training", "Offline" ).addInteger( "count", pTraining->getOfflineCompletedCount() ).str() );
+        outListRow.push_back( PanelRow{ LocalizedMessage::join( "   ", listStatus ) } );
 
         const GameObjectManager* const pManager = findManager();
         for ( const TrainingDrillDef& drill : pTraining->getDrills() )
@@ -72,22 +72,22 @@ namespace sw
             label.addText( "drill", drill._id.c_str() ).addInteger( "cost", drill._cost ).addInteger( "fatigue", drill._fatigue ).addInteger( "seconds", static_cast<int32>( drill._duration.toSecondsFloat32() ) );
             if ( result != TrainingResult::Started )
                 label.addKey( "reason", LocalizedText::makeEnumKey( result ) );
-            outRows.push_back( PanelRow{ label.str(), drill._id, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, startDrill ) ), 0, result == TrainingResult::Started } );
+            outListRow.push_back( PanelRow{ label.str(), drill._id, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, startDrill ) ), 0, result == TrainingResult::Started } );
 
             const GameObject* const             pDummyObject = pManager != nullptr && drill._trialDummy.empty() == false ? pManager->findGameObjectByName( drill._trialDummy ) : nullptr;
             const TrainingDummyComponent* const pDummy       = pDummyObject != nullptr ? pDummyObject->getComponent<TrainingDummyComponent>() : nullptr;
             if ( pDummy == nullptr )
                 continue;
             // 콤보 연습 기록(격투 게임 훈련 모드의 표시)
-            outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "Training", "Record" )
-                                             .addInteger( "hits", pDummy->getHitCount() )
-                                             .addInteger( "combo", pDummy->getBestCombo() )
-                                             .addInteger( "damage", static_cast<int32>( pDummy->getTotalDamage() ) )
-                                             .addInteger( "dps", static_cast<int32>( pDummy->computeDamagePerSecond() ) )
-                                             .str() } );
+            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "Training", "Record" )
+                                                .addInteger( "hits", pDummy->getHitCount() )
+                                                .addInteger( "combo", pDummy->getBestCombo() )
+                                                .addInteger( "damage", static_cast<int32>( pDummy->getTotalDamage() ) )
+                                                .addInteger( "dps", static_cast<int32>( pDummy->computeDamagePerSecond() ) )
+                                                .str() } );
         }
-        outRows.push_back( PanelRow{ string( pTraining->isDrillRepeating() ? SW_LOCKEYREF( "Training", "RepeatOn" ) : SW_LOCKEYREF( "Training", "RepeatOff" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, toggleRepeat ) ) } );
-        outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "Training", "Cancel" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, cancelDrill ) ), 0, pTraining->isTraining() } );
+        outListRow.push_back( PanelRow{ string( pTraining->isDrillRepeating() ? SW_LOCKEYREF( "Training", "RepeatOn" ) : SW_LOCKEYREF( "Training", "RepeatOff" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, toggleRepeat ) ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "Training", "Cancel" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, cancelDrill ) ), 0, pTraining->isTraining() } );
     }
 
     bool TrainingPanelComponent::pickTrainingRow( int32 row )

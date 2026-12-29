@@ -21,7 +21,7 @@ SW_TEST_CASE( WindowsFileDialogTest, FilterHoldsEveryExtension )
 {
     sw::FileDialogParams params;
     params._description         = "Images";
-    params._filterExtensions = { ".png", "jpg", "", ".dds" };
+    params._listFilterExtension = { ".png", "jpg", "", ".dds" };
 
     const sw::wstring filterText = sw::WindowsFileDialog::makeFilterText( params );
     // 배열 길이로 담아 리터럴의 끝 널까지 넣는다 — 널 둘로 끝난다.
@@ -41,7 +41,7 @@ SW_TEST_CASE( WindowsFileDialogTest, FilterFallsBackToAllFiles )
     const sw::wstring    expected( kExpected, SW_COUNT_OF( kExpected ) );
     SW_EXPECT_TRUE( sw::WindowsFileDialog::makeFilterText( params ) == expected );
 
-    params._filterExtensions = { "" };
+    params._listFilterExtension = { "" };
     SW_EXPECT_TRUE( sw::WindowsFileDialog::makeFilterText( params ) == expected );
 }
 

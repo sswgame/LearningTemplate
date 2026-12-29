@@ -38,17 +38,17 @@ namespace sw
         /** @brief 플레이어 폰을 오브젝트 id 순서로 모읍니다. 구역은 비워 둡니다. 리스폰 · 폰 교체 사이에는 비어 있을 수 있습니다. */
         static vector<PopulationViewer> collect( const GameObjectManager& manager );
         /** @brief 가장 가까운 플레이어까지의 수평 거리입니다. 플레이어가 없으면 비어 있습니다. */
-        static optional<float32> computeNearestDistance( const vector<PopulationViewer>& viewers, const float3& point );
+        static optional<float32> computeNearestDistance( const vector<PopulationViewer>& listViewer, const float3& point );
         /** @brief 누군가가 바닥 자리 @p point 를 보고 있으면 true 입니다. @p targetObjectID 의 몸은 시야를 막지 않습니다(빈 자리는 0). */
-        static bool isSeen( const GameObjectManager& manager, const PopulationSight& sight, const vector<PopulationViewer>& viewers, const float3& point, uint64 targetObjectID );
+        static bool isSeen( const GameObjectManager& manager, const PopulationSight& sight, const vector<PopulationViewer>& listViewer, const float3& point, uint64 targetObjectID );
         /** @brief 새로 세워도 되는 자리면 true 입니다. 모든 플레이어에게서 `spawnInner` 밖이고 보이지 않는 자리다. */
-        static bool canSpawnAt( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& viewers, const float3& point );
+        static bool canSpawnAt( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& listViewer, const float3& point );
 
         /** @brief 이 사람이 든 구역 가운데 @p catalog 에 밀도 줄이 있는 것의 이름입니다. 겹치면 오브젝트 id 가 작은 쪽이고, 없으면 비어 있습니다. */
         hashed_string findZone( const GameObjectManager& manager, const PopulationCatalog& catalog ) const;
         /** @brief @p member 가 이 사람 둘레(`recycleDistance`)의 수에 들면 true 입니다. 장면 루트가 없으면 false 입니다. */
         bool isAround( const PopulationCatalogRootParams& params, const GameObject& member ) const;
         /** @brief 둘레 고리에서 보행자를 세울 내비메시 위 자리를 찾습니다. 몇 번 던져 못 찾으면 비어 있습니다. */
-        optional<float3> findWalkPoint( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& viewers, DeterministicRandom32& random ) const;
+        optional<float3> findWalkPoint( const GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& listViewer, DeterministicRandom32& random ) const;
     };
 } // namespace sw

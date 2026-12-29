@@ -74,7 +74,7 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
     {
         AudioSnapshotDef snapshot{};
         snapshot._name = hashed_string( pName );
-        mixer._snapshots.push_back( snapshot );
+        mixer._listSnapshot.push_back( snapshot );
     }
     SW_REQUIRE_TRUE( offline.getEngine().loadMixer( mixer ) );
 

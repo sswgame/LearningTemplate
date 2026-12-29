@@ -28,16 +28,16 @@ namespace sw
     {
         struct RemoteCallServerInternal
         {
-            /** @brief @p bucketMap 에서 @p key 의 버킷(없으면 @p burstCount · @p refillInterval 로 만든다)을 하나 씁니다. 비었으면 false 입니다. */
+            /** @brief @p mapBucket 에서 @p key 의 버킷(없으면 @p burstCount · @p refillInterval 로 만든다)을 하나 씁니다. 비었으면 false 입니다. */
             template <typename TKey>
-            [[nodiscard]] static bool tryConsumeBucket( unordered_map<TKey, TokenBucket>& bucketMap, TKey key, int32 burstCount, Duration refillInterval, MonotonicNanoseconds now )
+            [[nodiscard]] static bool tryConsumeBucket( unordered_map<TKey, TokenBucket>& mapBucket, TKey key, int32 burstCount, Duration refillInterval, MonotonicNanoseconds now )
             {
-                auto bucketIt = bucketMap.find( key );
-                if ( bucketIt == bucketMap.end() )
+                auto bucketIt = mapBucket.find( key );
+                if ( bucketIt == mapBucket.end() )
                 {
                     TokenBucket bucket;
                     bucket.initialize( burstCount, refillInterval, now );
-                    bucketIt = bucketMap.emplace( key, bucket ).first;
+                    bucketIt = mapBucket.emplace( key, bucket ).first;
                 }
                 return bucketIt->second.tryConsume( now );
             }
@@ -49,8 +49,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     const RemoteCallTargets::Target* RemoteCallTargets::findTarget( uint32 targetID ) const
     {
-        const auto iter = _targetMap.find( targetID );
-        return iter != _targetMap.end() ? &iter->second : nullptr;
+        const auto iter = _mapTarget.find( targetID );
+        return iter != _mapTarget.end() ? &iter->second : nullptr;
     }
 
     uint32 RemoteCallTargets::getFunctionID( const FunctionInfo& function )
@@ -61,24 +61,24 @@ namespace sw
     RemoteCallTargets::RemoteFunction RemoteCallTargets::findFunctionByID( const TypeInfo& type, uint32 functionID ) const
     {
         const FunctionTable& table = getOrCreateFunctionTable( type );
-        const auto           iter  = table._functionMap.find( functionID );
-        return iter != table._functionMap.end() ? iter->second : RemoteFunction{};
+        const auto           iter  = table._mapFunction.find( functionID );
+        return iter != table._mapFunction.end() ? iter->second : RemoteFunction{};
     }
 
     RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrCreateFunctionTable( const TypeInfo& type ) const
     {
         const uint32   generation = TypeTableGeneration::getCurrent(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
-        FunctionTable& table      = _functionTable[&type];
+        FunctionTable& table      = _mapFunctionTable[&type];
         if ( table._typeTableGeneration == generation )
             return table;
         table                      = FunctionTable{};
         table._typeTableGeneration = generation;
         for ( const TypeInfo* pLevel : type.getTypeChain() )
         {
-            for ( const FunctionInfo& function : pLevel->_methods )
+            for ( const FunctionInfo& function : pLevel->_listMethod )
             {
                 const FunctionInfo* pValidator = function._metadata->hasFlag( FunctionMetadataFlag::Validate ) ? RemoteCallCodec::findValidator( type, function ) : nullptr;
-                (void)table._functionMap.emplace( getFunctionID( function ), RemoteFunction{ &function, pValidator } ); // 파생부터라 먼저 들어간 것이 이긴다
+                (void)table._mapFunction.emplace( getFunctionID( function ), RemoteFunction{ &function, pValidator } ); // 파생부터라 먼저 들어간 것이 이긴다
             }
         }
         return table;
@@ -92,7 +92,7 @@ namespace sw
         bool bValid = true;
         for ( const TypeInfo* pLevel : type.getTypeChain() )
         {
-            for ( const FunctionInfo& function : pLevel->_methods )
+            for ( const FunctionInfo& function : pLevel->_listMethod )
             {
                 const bool bClientRole = role != FunctionNetRole::Server && function._metadata->_netRole == FunctionNetRole::Multicast;
                 if ( function._metadata->_netRole != role && bClientRole == false )
@@ -105,7 +105,7 @@ namespace sw
                     bValid = false;
                 }
                 // 인자를 받는 서버 함수는 검증 짝이 있어야 한다 — 클라이언트가 고른 값이 검증 없이 서버 상태에 닿지 않는다.
-                const bool bServerWithArguments = function._metadata->_netRole == FunctionNetRole::Server && function._parameters.empty() == false;
+                const bool bServerWithArguments = function._metadata->_netRole == FunctionNetRole::Server && function._listParameter.empty() == false;
                 if ( bServerWithArguments && function._metadata->hasFlag( FunctionMetadataFlag::Validate ) == false )
                 {
                     SW_LOG_ERROR_ID( "RemoteCall.ServerFunctionNotValidated",
@@ -122,7 +122,7 @@ namespace sw
                                      function._name.c_str(), pByID != nullptr ? pByID->_name.c_str() : "nothing" );
                     bValid = false;
                 }
-                for ( const FunctionParameterInfo& parameter : function._parameters )
+                for ( const FunctionParameterInfo& parameter : function._listParameter )
                 {
                     const RemoteCallCodec::ArgumentOps* pArgumentOps = RemoteCallCodec::findArgumentOps( parameter );
                     const bool                          bWire        = pArgumentOps == &RemoteCallCodec::kEnumArgument
@@ -147,10 +147,10 @@ namespace sw
                     continue;
                 const FunctionInfo* pValidator      = RemoteCallCodec::findValidator( type, function );
                 const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == ReflectBuiltinInfo::getReflectTypeName<bool>();
-                bool                bSameParameters = pValidator != nullptr && pValidator->_parameters.size() == function._parameters.size();
-                for ( size_t index = 0; bSameParameters && index < function._parameters.size(); ++index )
+                bool                bSameParameters = pValidator != nullptr && pValidator->_listParameter.size() == function._listParameter.size();
+                for ( size_t index = 0; bSameParameters && index < function._listParameter.size(); ++index )
                 {
-                    bSameParameters = pValidator->_parameters[index]._typeName == function._parameters[index]._typeName;
+                    bSameParameters = pValidator->_listParameter[index]._typeName == function._listParameter[index]._typeName;
                 }
                 if ( bReturnsBool && bSameParameters )
                     continue;
@@ -169,11 +169,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     RemoteCallServer::RemoteCallServer()
         : _targets{}
-        , _sessionMap{}
-        , _callBucketMap{}
-        , _rejectBucketMap{}
-        , _functionCallBucketMap{}
-        , _functionRateMap{}
+        , _mapSession{}
+        , _mapCallBucket{}
+        , _mapRejectBucket{}
+        , _mapFunctionCallBucket{}
+        , _mapFunctionRate{}
         , _config{}
         , _stats{}
         , _messageWriter{}
@@ -200,9 +200,9 @@ namespace sw
                              config._callBurstCount, config._callRefillInterval.toMilliseconds() );
             return false;
         }
-        _functionRateMap.clear();
+        _mapFunctionRate.clear();
         bool bRatesValid = true;
-        for ( const RemoteCallFunctionRate& rate : config._functionRates )
+        for ( const RemoteCallFunctionRate& rate : config._listFunctionRate )
         {
             bRatesValid = addFunctionRate( rate ) && bRatesValid; // 틀린 줄을 한 번에 모두 알린다
         }
@@ -211,9 +211,9 @@ namespace sw
         _pPeers  = pPeers;
         _pRouter = &router;
         _config  = config;
-        _callBucketMap.clear();
-        _rejectBucketMap.clear();
-        _functionCallBucketMap.clear();
+        _mapCallBucket.clear();
+        _mapRejectBucket.clear();
+        _mapFunctionCallBucket.clear();
         return true;
     }
 
@@ -224,7 +224,7 @@ namespace sw
         const bool                bServerFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
         const bool                bUnlimited      = bServerFunction && pFunction->_metadata->_maxCallsPerSecond == 0;
         const bool                bUsable         = bUnlimited && rate._maxCallsPerSecond > 0;
-        if ( bUsable && _functionRateMap.emplace( RemoteCallTargets::getFunctionID( *pFunction ), static_cast<uint32>( rate._maxCallsPerSecond ) ).second )
+        if ( bUsable && _mapFunctionRate.emplace( RemoteCallTargets::getFunctionID( *pFunction ), static_cast<uint32>( rate._maxCallsPerSecond ) ).second )
             return true;
         SW_LOG_ERROR_ID( "RemoteCall.FunctionRateRefused", "원격 함수 %#::%# 의 호출률 상한 %# 을 받지 않는다 — Server 함수가 아니거나, 1 미만이거나, 그 이름의 상한이 이미 있다(데이터의 다른 줄 · MaxCallsPerSecond)",
                          rate._typeName.c_str(), rate._functionName.c_str(), rate._maxCallsPerSecond );
@@ -234,14 +234,14 @@ namespace sw
     bool RemoteCallServer::tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now )
     {
         const uint32 functionID     = RemoteCallTargets::getFunctionID( function );
-        const auto   rateIt         = _functionRateMap.find( functionID );
-        const uint32 callsPerSecond = rateIt != _functionRateMap.end() ? rateIt->second : function._metadata->_maxCallsPerSecond;
+        const auto   rateIt         = _mapFunctionRate.find( functionID );
+        const uint32 callsPerSecond = rateIt != _mapFunctionRate.end() ? rateIt->second : function._metadata->_maxCallsPerSecond;
         if ( callsPerSecond == 0 )
             return true; // 함수 상한을 적지 않았다 — 연결 상한만 받는다(계약)
         // 한꺼번에 N 번, 그 뒤로 1 초에 N 번이다. 간격을 나노초로 나눠 밀리초로 버릴 때 상한이 N 보다 커지지 않게 한다.
         const Duration refillInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( callsPerSecond );
         const int32    burstCount     = static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) );
-        return RemoteCallServerInternal::tryConsumeBucket( _functionCallBucketMap[connectionID], static_cast<uint64>( functionID ), burstCount, refillInterval, now );
+        return RemoteCallServerInternal::tryConsumeBucket( _mapFunctionCallBucket[connectionID], static_cast<uint64>( functionID ), burstCount, refillInterval, now );
     }
 
     Subscription RemoteCallServer::registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance, int32 ownerConnectionID )
@@ -255,13 +255,13 @@ namespace sw
         }
         if ( _targets.validateRemoteCallContract( type, FunctionNetRole::Server ) == false )
             return Subscription{};
-        _targets._targetMap[targetID] = RemoteCallTargets::Target{ &type, pInstance, ownerConnectionID };
+        _targets._mapTarget[targetID] = RemoteCallTargets::Target{ &type, pInstance, ownerConnectionID };
         return _targetSubscriptions.issue( RemoteCallCodec::toRegistrationID( targetID ) );
     }
 
     void RemoteCallServer::releaseTarget( uint64 registrationID )
     {
-        _targets._targetMap.erase( RemoteCallCodec::fromRegistrationID( registrationID ) );
+        _targets._mapTarget.erase( RemoteCallCodec::fromRegistrationID( registrationID ) );
     }
 
     Subscription RemoteCallServer::registerSessionTarget( int32 connectionID, const TypeInfo& type, void* pInstance )
@@ -274,41 +274,41 @@ namespace sw
         }
         if ( _targets.validateRemoteCallContract( type, FunctionNetRole::Server ) == false )
             return Subscription{};
-        _sessionMap[connectionID] = RemoteCallTargets::Target{ &type, pInstance, connectionID };
+        _mapSession[connectionID] = RemoteCallTargets::Target{ &type, pInstance, connectionID };
         return _sessionSubscriptions.issue( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) );
     }
 
     void RemoteCallServer::releaseSessionTarget( uint64 registrationID )
     {
-        _sessionMap.erase( static_cast<int32>( RemoteCallCodec::fromRegistrationID( registrationID ) ) );
+        _mapSession.erase( static_cast<int32>( RemoteCallCodec::fromRegistrationID( registrationID ) ) );
     }
 
     const RemoteCallTargets::Target* RemoteCallServer::findCallTarget( uint32 targetID, int32 connectionID ) const
     {
         if ( targetID != RemoteCallTargets::kSessionTargetID )
             return _targets.findTarget( targetID );
-        const auto iter = _sessionMap.find( connectionID );
-        return iter != _sessionMap.end() ? &iter->second : nullptr;
+        const auto iter = _mapSession.find( connectionID );
+        return iter != _mapSession.end() ? &iter->second : nullptr;
     }
 
-    bool RemoteCallServer::callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& callArguments )
+    bool RemoteCallServer::callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
-        return sendClientCall( _targets.findTarget( targetID ), targetID, functionName, callArguments );
+        return sendClientCall( _targets.findTarget( targetID ), targetID, functionName, listCallArgument );
     }
 
-    bool RemoteCallServer::callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& callArguments )
+    bool RemoteCallServer::callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
-        return sendClientCall( findCallTarget( RemoteCallTargets::kSessionTargetID, connectionID ), RemoteCallTargets::kSessionTargetID, functionName, callArguments );
+        return sendClientCall( findCallTarget( RemoteCallTargets::kSessionTargetID, connectionID ), RemoteCallTargets::kSessionTargetID, functionName, listCallArgument );
     }
 
-    bool RemoteCallServer::sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& callArguments )
+    bool RemoteCallServer::sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
         const FunctionInfo*                pFunction       = pTarget != nullptr ? RemoteCallCodec::findFunction( *pTarget->_pType, functionName ) : nullptr;
         const bool                         bClientFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client );
         NetChannelType                     channel         = NetChannelType::ReliableOrdered;
         const bool                         bWritable       = _pPeers != nullptr && bClientFunction;
         const RemoteCallCodec::WriteResult written =
-            bWritable ? RemoteCallCodec::writeCall( _messageWriter, 0, targetID, RemoteCallCodec::getWorldGeneration( *_pRouter ), *pFunction, callArguments, channel ) : RemoteCallCodec::WriteResult::BadArgument;
+            bWritable ? RemoteCallCodec::writeCall( _messageWriter, 0, targetID, RemoteCallCodec::getWorldGeneration( *_pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallCodec::WriteResult::BadArgument;
         if ( written == RemoteCallCodec::WriteResult::BadArgument )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ClientCallRefused", "Remote call to client function '%#' on target %# was not sent - no such target or Client function, or an argument does not fit its parameter",
@@ -340,7 +340,7 @@ namespace sw
     {
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
         const MonotonicNanoseconds now = _pClock();
-        if ( RemoteCallServerInternal::tryConsumeBucket( _callBucketMap, context._connectionID, _config._callBurstCount, _config._callRefillInterval, now ) == false )
+        if ( RemoteCallServerInternal::tryConsumeBucket( _mapCallBucket, context._connectionID, _config._callBurstCount, _config._callRefillInterval, now ) == false )
         {
             ++_stats._rateLimitedCount;
             sendRejected( context._connectionID, call._sequence, RemoteCallError::RateLimited );
@@ -387,15 +387,15 @@ namespace sw
             sendRejected( context._connectionID, call._sequence, RemoteCallError::ArgumentMismatch );
             return NetHandleResult::Handled;
         }
-        vector<ReflectedValue> arguments; // 함수 몸이 다시 부르거나 보내도(`callSession`) 이 호출의 인자는 그대로다
-        if ( RemoteCallCodec::readArguments( call, *pFunction, arguments ) != ReadResult::Read )
+        vector<ReflectedValue> listArgument; // 함수 몸이 다시 부르거나 보내도(`callSession`) 이 호출의 인자는 그대로다
+        if ( RemoteCallCodec::readArguments( call, *pFunction, listArgument ) != ReadResult::Read )
             return NetHandleResult::Malformed;
         if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::Validate ) )
         {
             // 짝은 등록이 확인했다(`validateRemoteCallContract`) — 여기서 없으면 등록 뒤 모듈이 바뀐 것이라 부르지 않는다.
             const FunctionInfo* pValidator = remoteFunction._pValidator;
             ReflectedValue      validatorResult;
-            const bool          bCalled = pValidator != nullptr && ReflectionInvoke::call( *pValidator, pTarget->_pInstance, arguments, &validatorResult ) == ReflectCallResult::Ok;
+            const bool          bCalled = pValidator != nullptr && ReflectionInvoke::call( *pValidator, pTarget->_pInstance, listArgument, &validatorResult ) == ReflectCallResult::Ok;
             if ( bCalled == false )
             {
                 sendRejected( context._connectionID, call._sequence, RemoteCallError::ArgumentMismatch );
@@ -412,7 +412,7 @@ namespace sw
                 return NetHandleResult::Handled;
             }
         }
-        if ( ReflectionInvoke::call( *pFunction, pTarget->_pInstance, arguments ) != ReflectCallResult::Ok )
+        if ( ReflectionInvoke::call( *pFunction, pTarget->_pInstance, listArgument ) != ReflectCallResult::Ok )
         {
             sendRejected( context._connectionID, call._sequence, RemoteCallError::ArgumentMismatch );
             return NetHandleResult::Handled;
@@ -423,12 +423,12 @@ namespace sw
 
     void RemoteCallServer::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        _sessionMap.erase( connectionID );
+        _mapSession.erase( connectionID );
         _sessionSubscriptions.detach( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
-        _callBucketMap.erase( connectionID );
-        _rejectBucketMap.erase( connectionID );
-        _functionCallBucketMap.erase( connectionID ); // 연결마다 표가 따로라 다른 연결의 칸을 훑지 않는다
-        for ( auto iter = _targets._targetMap.begin(); iter != _targets._targetMap.end(); )
+        _mapCallBucket.erase( connectionID );
+        _mapRejectBucket.erase( connectionID );
+        _mapFunctionCallBucket.erase( connectionID ); // 연결마다 표가 따로라 다른 연결의 칸을 훑지 않는다
+        for ( auto iter = _targets._mapTarget.begin(); iter != _targets._mapTarget.end(); )
         {
             if ( iter->second._ownerConnectionID != connectionID )
             {
@@ -436,7 +436,7 @@ namespace sw
                 continue;
             }
             _targetSubscriptions.detach( RemoteCallCodec::toRegistrationID( iter->first ) ); // 같은 번호의 다음 대상을 옛 구독이 내리지 않게
-            iter = _targets._targetMap.erase( iter );
+            iter = _targets._mapTarget.erase( iter );
         }
     }
 
@@ -446,7 +446,7 @@ namespace sw
         if ( _pPeers == nullptr )
             return;
         // 거절 알림은 신뢰 채널을 쓰므로 작은 요청을 쏟아 신뢰 창을 채우는 증폭이 된다 — 호출과 같은 비율로만 답하고 넘치면 센다.
-        if ( RemoteCallServerInternal::tryConsumeBucket( _rejectBucketMap, connectionID, _config._callBurstCount, _config._callRefillInterval, _pClock() ) == false )
+        if ( RemoteCallServerInternal::tryConsumeBucket( _mapRejectBucket, connectionID, _config._callBurstCount, _config._callRefillInterval, _pClock() ) == false )
         {
             ++_stats._rejectSuppressedCount;
             return;

@@ -43,8 +43,8 @@ namespace sw
             return false;
         }
         const size_t  weightBytes = static_cast<size_t>( width ) * height * SurfaceLayerWeights::kLayerCount;
-        vector<uint8> byteList;
-        if ( reader.readPodList( byteList, weightBytes ) == false || reader.isFullyRead() == false )
+        vector<uint8> listByte;
+        if ( reader.readPodList( listByte, weightBytes ) == false || reader.isFullyRead() == false )
         {
             SW_LOG_ERROR_ID( "LayerWeightsAsset.BytesXNeeds", "'%#' has %# bytes - %#x%# needs %#", sourceName, static_cast<uint64>( bytes.size() ), width, height,
                              static_cast<uint64>( Internal::kHeaderBytes + weightBytes ) );
@@ -52,7 +52,7 @@ namespace sw
         }
         _width  = width;
         _height = height;
-        _bytes  = std::move( byteList );
+        _bytes  = std::move( listByte );
         return true;
     }
 

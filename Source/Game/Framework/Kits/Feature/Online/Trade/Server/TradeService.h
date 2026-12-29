@@ -78,17 +78,17 @@ namespace sw
         template <typename TKey>
         void        sendSnapshotPush( OnlineServiceHost& host, const TradeSnapshot& snapshot );
         void        respondImmediately( uint64 callID, TradeServiceResult result );
-        static void collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outBalances );
+        static void collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outListBalance );
         /** @brief 정산으로 바뀐 잔액을 계정마다 알립니다(경제 키트의 `BalanceChanged`). */
         void notifySettledBalances( const LedgerTransferResult& ledger );
 
     private:
-        unordered_map<uint64, AccountID>            _callToAccount; ///< 응답을 기다리는 호출의 계정이다. 정산 잔액을 그 계정 몫만 싣는다
-        unordered_map<uint64, LedgerTransferResult> _tradeToLedger; ///< 이번 틱에 정산된 거래의 이동 뒤 잔액이다. 알림에 싣는다
-        vector<TradeCompletion>                     _completionScratchList;
-        vector<TradeSnapshot>                       _updateScratchList;
-        vector<FoundLookup>                         _foundList; ///< 이름 찾기가 답한 신청이다. 다음 서비스 틱에 초대로 이어 간다
-        vector<FoundLookup>                         _foundScratchList;
+        unordered_map<uint64, AccountID>            _mapCallToAccount; ///< 응답을 기다리는 호출의 계정이다. 정산 잔액을 그 계정 몫만 싣는다
+        unordered_map<uint64, LedgerTransferResult> _mapTradeToLedger; ///< 이번 틱에 정산된 거래의 이동 뒤 잔액이다. 알림에 싣는다
+        vector<TradeCompletion>                     _listCompletionScratch;
+        vector<TradeSnapshot>                       _listUpdateScratch;
+        vector<FoundLookup>                         _listFound; ///< 이름 찾기가 답한 신청이다. 다음 서비스 틱에 초대로 이어 간다
+        vector<FoundLookup>                         _listFoundScratch;
         TradeLogic*                                 _pTradeLogic;
         const IAccountDirectory*                    _pDirectory;
         IBalanceChangedListener*                    _pBalanceNotification; ///< 정산 잔액을 두 당사자의 지갑에 알린다(`setBalanceNotification`)

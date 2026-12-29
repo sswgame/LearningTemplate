@@ -2,16 +2,16 @@
     "_name": "Game_Social",
     "_type": "Kit",
     "_description": "친구 키트(공유) — 친구 · 차단 · 접속 상태 · 길드의 타입 · 와이어 형식 · 클라이언트 창구 (온라인 게임)",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

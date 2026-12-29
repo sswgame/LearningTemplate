@@ -43,7 +43,7 @@ namespace sw::test
             constexpr string_view                     kBaseJSON = R"( "_topology": "SingleServer", "_serverID": 1, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_requestBurstPerRemote": 1000000, "_requestBurstPerAccount": 1000000,"_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10, "_auditRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
-"_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_trustedProxies": [], "_seatReservation": 30,)";
+"_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30,)";
             StringBuilder<constant::buffer::kMax4096> text;
             text.appendFormat( "%#%# \"_storeWorkerCount\": %#, %#", onlineJSON.substr( 0, 1 ), kBaseJSON, storeWorkerCount, onlineJSON.substr( 1 ) );
             return text.toString();
@@ -66,14 +66,14 @@ namespace sw::test
         [[nodiscard]] expected<void> fromConfig( string_view serverJSON, string_view onlineJSON, UnixMilliseconds serverNow );
 
         /**
-         * @brief `_kitMap` 의 몸 @p mapKitJSON 만 적은 메모리 구성으로 기동해 본 실패의 문장과 대상을 한 글로 돌려줍니다. 기동하면 빈 글입니다.
+         * @brief `_mapKit` 의 몸 @p mapKitJSON 만 적은 메모리 구성으로 기동해 본 실패의 문장과 대상을 한 글로 돌려줍니다. 기동하면 빈 글입니다.
          * @details 필수 의존 키트를 빼고 서면 기동 오류로 멈추는지 보는 테스트가 쓴다(원장 정책을 받는 키트에 경제 키트가 없는 설정).
          */
         static string describeStartupFailure( string_view mapKitJSON, UnixMilliseconds serverNow )
         {
-            constexpr string_view                    kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
+            constexpr string_view                    kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
             StringBuilder<constant::buffer::kMax512> onlineJSON;
-            onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": %# })", mapKitJSON );
+            onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": %# })", mapKitJSON );
             OnlineRuntimeFixture fixture;
             const expected<void> started = fixture.fromConfig( withServerBaseSettings( kServerJSON ), withBaseSettings( onlineJSON.view() ), serverNow );
             if ( started.has_value() )

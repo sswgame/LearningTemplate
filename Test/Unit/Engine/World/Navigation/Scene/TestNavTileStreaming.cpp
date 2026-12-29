@@ -51,9 +51,9 @@ namespace
             float3 _halfExtents{};
         };
 
-        BoxGeometrySource( const GameObject* pOwner, vector<Box> boxes )
+        BoxGeometrySource( const GameObject* pOwner, vector<Box> listBox )
             : _pOwner{ pOwner }
-            , _boxes{ std::move( boxes ) }
+            , _listBox{ std::move( listBox ) }
             , _startPosition{ getOwnerPosition() }
         {
         }
@@ -63,17 +63,17 @@ namespace
         void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
         {
             // 상자는 만든 때의 월드 자리로 준다 — 오브젝트가 옮겨지면(원점 이동) 함께 옮긴다.
-            vector<Box> movedList = _boxes;
-            for ( Box& box : movedList )
+            vector<Box> listMoved = _listBox;
+            for ( Box& box : listMoved )
             {
                 box._center = box._center + ( getOwnerPosition() - _startPosition );
             }
-            addBoxes( movedList, area, outGeometry );
+            addBoxes( listMoved, area, outGeometry );
         }
 
-        static void addBoxes( const vector<Box>& boxes, uint8 area, NavMeshGeometry& outGeometry )
+        static void addBoxes( const vector<Box>& listBox, uint8 area, NavMeshGeometry& outGeometry )
         {
-            for ( const Box& box : boxes )
+            for ( const Box& box : listBox )
             {
                 SW_EXPECT_TRUE( outGeometry.addBox( box._halfExtents, float4x4::makeTranslation( box._center ), area ) );
             }
@@ -88,7 +88,7 @@ namespace
 
     private:
         const GameObject* _pOwner;
-        vector<Box>       _boxes;
+        vector<Box>       _listBox;
         float3            _startPosition;
     };
 
@@ -112,11 +112,11 @@ namespace
             doc._sceneSettings._maxCellLoadsPerFrame         = 1;
             doc._sceneSettings._addToWorldBudgetMicroseconds = 1000;
             doc._bValid                                      = true;
-            doc._gameObjectNodes.push_back( makeNode( 1, "Ground", "0,0,0", true ) );
+            doc._listGameObjectNode.push_back( makeNode( 1, "Ground", "0,0,0", true ) );
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 3, 0 };
-            cell._gameObjectNodes.push_back( makeNode( 2, "FarGround", "35,0,5" ) );
-            doc._streamingCells.push_back( std::move( cell ) );
+            cell._listGameObjectNode.push_back( makeNode( 2, "FarGround", "35,0,5" ) );
+            doc._listStreamingCell.push_back( std::move( cell ) );
             return doc;
         }
 
@@ -128,13 +128,13 @@ namespace
         }
 
         /**
-         * @brief 상자들(@p boxes)을 실제 백엔드로 베이크해 쿠킹본을 만듭니다(쿠커가 하는 일). @p bTileHashes 면 타일마다 그 영역의 입력 해시를 적고, 아니면 "모름"(0)으로 둔다.
+         * @brief 상자들(@p listBox)을 실제 백엔드로 베이크해 쿠킹본을 만듭니다(쿠커가 하는 일). @p bTileHashes 면 타일마다 그 영역의 입력 해시를 적고, 아니면 "모름"(0)으로 둔다.
          */
-        static shared_ptr<NavMeshAsset> cook( const NavMeshSettings& settings, const vector<BoxGeometrySource::Box>& boxes, bool bTileHashes, uint32& outTileCount )
+        static shared_ptr<NavMeshAsset> cook( const NavMeshSettings& settings, const vector<BoxGeometrySource::Box>& listBox, bool bTileHashes, uint32& outTileCount )
         {
-            const NavAgentTypeDef& agentType = settings._agentTypes[0];
+            const NavAgentTypeDef& agentType = settings._listAgentType[0];
             NavMeshGeometry        geometry;
-            BoxGeometrySource::addBoxes( boxes, 0, geometry );
+            BoxGeometrySource::addBoxes( listBox, 0, geometry );
             const AABB           bounds = NavMeshAsset::computeBakeBounds( geometry );
             unique_ptr<INavMesh> pBaked = NavMeshBackend::createNavMesh();
             // 도우미는 값을 돌려주므로 SW_REQUIRE_*(케이스 본문 전용)를 쓰지 않는다 — 기대로 남기고 nullptr 로 알린다.
@@ -152,11 +152,11 @@ namespace
             entry._agentType    = agentType._name;
             entry._settingsHash = NavMeshSettings::computeAgentTypeHash( agentType );
             entry._bounds       = bounds;
-            pBaked->collectTiles( entry._tiles );
+            pBaked->collectTiles( entry._listTile );
             SW_EXPECT_TRUE( pBaked->collectClusterGraph( entry._clusterGraph ) ); // 쿠커(`SceneNavigationSubsystem::tryMakeCookedEntry`)와 같다
-            for ( const NavTileData& tile : entry._tiles )
+            for ( const NavTileData& tile : entry._listTile )
             {
-                entry._tileInputHashes.push_back( bTileHashes ? geometry.computeRegionHash( pBaked->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) : uint64{ 0 } );
+                entry._listTileInputHash.push_back( bTileHashes ? geometry.computeRegionHash( pBaked->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) : uint64{ 0 } );
             }
             shared_ptr<NavMeshAsset> pAsset = make_shared<NavMeshAsset>();
             pAsset->setEntry( entry );
@@ -207,9 +207,9 @@ namespace
     struct NavStripWorld
     {
         NavMeshSettings               _settings  = Util::makeSettings();
-        vector<Box>                   _strips    = Util::makeStrip();
+        vector<Box>                   _listStrip = Util::makeStrip();
         uint32                        _tileCount = 0;
-        shared_ptr<NavMeshAsset>      _pAsset    = Util::cook( _settings, _strips, true, _tileCount );
+        shared_ptr<NavMeshAsset>      _pAsset    = Util::cook( _settings, _listStrip, true, _tileCount );
         Scene                         _scene{ "NavStream" };
         unique_ptr<BoxGeometrySource> _pGroundSource;
         Subscription                  _groundSubscription;
@@ -220,12 +220,12 @@ namespace
             if ( _pAsset == nullptr || _scene.instantiate( Util::makeStreamingDocument() ) == false )
                 return false;
             GameObjectManager& objects           = *_scene.getObjectManager();
-            _pGroundSource                       = make_unique<BoxGeometrySource>( objects.findGameObjectByName( hashed_string{ "Ground" } ), _strips );
+            _pGroundSource                       = make_unique<BoxGeometrySource>( objects.findGameObjectByName( hashed_string{ "Ground" } ), _listStrip );
             SceneNavigationSubsystem& navigation = getNavigation();
             _groundSubscription                  = navigation.registerGeometrySource( _pGroundSource.get() );
             navigation.setSettings( _settings );
             navigation.setCookedAsset( _pAsset );
-            return navigation.ensureNavMesh( _settings._agentTypes[0]._name ) != nullptr && navigation.isLoadedFromCooked( _settings._agentTypes[0]._name );
+            return navigation.ensureNavMesh( _settings._listAgentType[0]._name ) != nullptr && navigation.isLoadedFromCooked( _settings._listAgentType[0]._name );
         }
 
         GameObjectManager&        getObjects() const { return *_scene.getObjectManager(); }
@@ -238,19 +238,19 @@ namespace
 SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
 {
     const NavMeshSettings settings  = Util::makeSettings();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
-    const vector<Box>     grounds   = {
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    const vector<Box>     listGround = {
         Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
     };
     uint32                   tileCount = 0;
-    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, grounds, true, tileCount );
+    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, listGround, true, tileCount );
 
     Scene scene{ "NavStream" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeStreamingDocument() ) );
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), grounds };
+    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
@@ -278,7 +278,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     navigation.update( GameSeconds{ 0.0f } );
     NavPath restored;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, restored ) == original._status );
-    SW_EXPECT_EQUAL( original._points.size(), restored._points.size() );
+    SW_EXPECT_EQUAL( original._listPoint.size(), restored._listPoint.size() );
     SW_EXPECT_NEAR( original.computeLength(), restored.computeLength(), 1.0e-4f );
 }
 
@@ -291,16 +291,16 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true }; // 문서 읽기를 갱신이 기다린다
     const NavMeshSettings                    settings  = Util::makeSettings();
-    const hashed_string                      agentName = settings._agentTypes[0]._name;
-    const vector<Box>                        grounds   = {
+    const hashed_string                      agentName = settings._listAgentType[0]._name;
+    const vector<Box>                        listGround   = {
         Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
     };
     uint32                   tileCount = 0;
-    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, grounds, true, tileCount );
+    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, listGround, true, tileCount );
     SceneDocument            shop{};
     shop._name   = "Shop";
     shop._bValid = true;
-    shop._gameObjectNodes.push_back( Util::makeNode( 1, "Wall", "0,0,0" ) );
+    shop._listGameObjectNode.push_back( Util::makeNode( 1, "Wall", "0,0,0" ) );
     SW_REQUIRE_TRUE( shop.save( domain.makeDiskPath( "shop.scene.bin" ), SerializeFormat::Binary ) );
 
     Scene scene{ "NavStream" };
@@ -309,7 +309,7 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     SceneSubLevelSubsystem&   subLevels  = objects.getSubsystem<SceneSubLevelSubsystem>();
-    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), grounds };
+    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
@@ -324,10 +324,10 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     objects.mergePendingAdds();
     GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Shop/Wall" } );
     SW_REQUIRE_NOT_NULL( pWall );
-    const vector<Box> walls = {
+    const vector<Box> listWall = {
         Box{ float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } }
     };
-    BoxGeometrySource  wallSource{ pWall, walls };
+    BoxGeometrySource  wallSource{ pWall, listWall };
     const Subscription wallSubscription = navigation.registerGeometrySource( &wallSource );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.flushTileBakes();
@@ -345,19 +345,19 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     SW_EXPECT_LOG( "RecastNavMesh.TileBytesMalformed" ); // 표가 깨진 바이트는 Detour 에 닿기 전에 걸린다
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavTileStreamFailed" );
     const NavMeshSettings settings  = Util::makeSettings();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
-    const vector<Box>     grounds   = {
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    const vector<Box>     listGround = {
         Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
     };
     uint32                         tileCount = 0;
-    const shared_ptr<NavMeshAsset> pCooked   = Util::cook( settings, grounds, true, tileCount );
+    const shared_ptr<NavMeshAsset> pCooked   = Util::cook( settings, listGround, true, tileCount );
     SW_REQUIRE_NOT_NULL( pCooked );
     const NavMeshAssetEntry* pCookedEntry = pCooked->findEntry( agentName );
     SW_REQUIRE_NOT_NULL( pCookedEntry );
     // 첫 타일 바이트의 `dtMeshHeader` 표를 깨 끼우기가 실패하게 한다.
     NavMeshAssetEntry entry = *pCookedEntry;
-    SW_REQUIRE_TRUE( entry._tiles.empty() == false && entry._tiles[0]._bytes.empty() == false );
-    entry._tiles[0]._bytes[0]       = static_cast<uint8>( entry._tiles[0]._bytes[0] ^ 0xFFu );
+    SW_REQUIRE_TRUE( entry._listTile.empty() == false && entry._listTile[0]._bytes.empty() == false );
+    entry._listTile[0]._bytes[0]       = static_cast<uint8>( entry._listTile[0]._bytes[0] ^ 0xFFu );
     shared_ptr<NavMeshAsset> pAsset = make_shared<NavMeshAsset>();
     pAsset->setEntry( entry );
 
@@ -366,32 +366,32 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), grounds };
+    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
     SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
 
-    vector<NavStreamStats> statsList;
+    vector<NavStreamStats> listStats;
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
-    navigation.collectStreamStats( statsList );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, statsList.size() );
-    SW_EXPECT_EQUAL( 1u, statsList[0]._failedTileCount );
+    navigation.collectStreamStats( listStats );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
+    SW_EXPECT_EQUAL( 1u, listStats[0]._failedTileCount );
 
     Util::setSource( streaming, float3{ -500.0f, 0.0f, -500.0f } );
     navigation.update( GameSeconds{ 0.0f } );
-    navigation.collectStreamStats( statsList );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, statsList.size() );
-    SW_EXPECT_EQUAL( 0u, statsList[0]._failedTileCount ); // 다시 들어오면 `Idle && bInLoad` 로 다시 읽는다
-    SW_EXPECT_EQUAL( 0u, statsList[0]._loadedTileCount );
+    navigation.collectStreamStats( listStats );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
+    SW_EXPECT_EQUAL( 0u, listStats[0]._failedTileCount ); // 다시 들어오면 `Idle && bInLoad` 로 다시 읽는다
+    SW_EXPECT_EQUAL( 0u, listStats[0]._loadedTileCount );
 }
 
 /** @brief [NavTileStreamingTest] 타일 영역의 입력이 쿠킹 때와 다르면 그 타일만 다시 굽고, 이웃 타일은 쿠킹본 그대로 끼운다 */
 SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
 {
     const NavMeshSettings    settings  = Util::makeSettings();
-    const hashed_string      agentName = settings._agentTypes[0]._name;
+    const hashed_string      agentName = settings._listAgentType[0]._name;
     uint32                   tileCount = 0;
     shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, {
                                                                    Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
@@ -429,12 +429,12 @@ SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
 SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
 {
     const NavMeshSettings settings  = Util::makeSettings();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
-    const vector<Box>     farList   = {
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    const vector<Box>     listFar   = {
         Box{ float3{ 35.0f, 0.0f, 5.0f }, float3{ 4.0f, 0.5f, 4.0f } }
     };
     uint32                   tileCount = 0;
-    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, farList, false, tileCount ); // 타일 입력 해시를 모른다 — 늘 지금 기하로 굽는다
+    shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, listFar, false, tileCount ); // 타일 입력 해시를 모른다 — 늘 지금 기하로 굽는다
 
     Scene scene{ "NavStream" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeStreamingDocument() ) );
@@ -457,7 +457,7 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     streaming.update( GameSeconds{ 0.0f } ); // 셀 (3,0) 이 오른다
     GameObject* pFarGround = objects.findGameObjectByName( hashed_string{ "FarGround" } );
     SW_REQUIRE_NOT_NULL( pFarGround );
-    BoxGeometrySource  farSource{ pFarGround, farList };
+    BoxGeometrySource  farSource{ pFarGround, listFar };
     const Subscription farSubscription = navigation.registerGeometrySource( &farSource );
     navigation.update( GameSeconds{ 0.0f } ); // 셀이 오른 것을 보고 기하를 다시 모아 그 구역 타일을 다시 정한다
     SW_EXPECT_TRUE( navigation.getPendingTileCount() > 0u );
@@ -472,7 +472,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamingPathReachesPastStreamedOutTiles )
     NavStripWorld world;
     SW_REQUIRE_TRUE( world.prepare() );
     SceneNavigationSubsystem& navigation = world.getNavigation();
-    const hashed_string       agentName  = world._settings._agentTypes[0]._name;
+    const hashed_string       agentName  = world._settings._listAgentType[0]._name;
     Util::setSource( world.getStreaming(), float3{ 0.0f, 0.0f, 0.0f } );
     Util::step( navigation );
 
@@ -484,14 +484,14 @@ SW_TEST_CASE( NavTileStreamingTest, StreamingPathReachesPastStreamedOutTiles )
     SW_REQUIRE_TRUE( navigation.findStreamingPath( agentName, start, end, path ) == NavPathStatus::Partial );
     SW_EXPECT_TRUE( path.isEndReachable() );
     SW_EXPECT_TRUE( path.computeRouteLength() > 88.0f );
-    const vector<float3>& coarseList = path._coarsePoints;
-    SW_REQUIRE_TRUE( path._points.empty() == false );
-    SW_EXPECT_TRUE( path._points.back()._x < 14.2f ); // 오른 타일(0 · 1) 안에서 끝난다
-    SW_REQUIRE_TRUE( coarseList.size() >= 2u );
-    SW_EXPECT_NEAR( end._x, coarseList.back()._x, 1.0e-4f );
-    for ( size_t pointIndex = 1; pointIndex < coarseList.size(); ++pointIndex )
+    const vector<float3>& listCoarse = path._listCoarsePoint;
+    SW_REQUIRE_TRUE( path._listPoint.empty() == false );
+    SW_EXPECT_TRUE( path._listPoint.back()._x < 14.2f ); // 오른 타일(0 · 1) 안에서 끝난다
+    SW_REQUIRE_TRUE( listCoarse.size() >= 2u );
+    SW_EXPECT_NEAR( end._x, listCoarse.back()._x, 1.0e-4f );
+    for ( size_t pointIndex = 1; pointIndex < listCoarse.size(); ++pointIndex )
     {
-        SW_EXPECT_TRUE( coarseList[pointIndex]._x > coarseList[pointIndex - 1]._x ); // 한 줄 땅이라 앞으로만 간다
+        SW_EXPECT_TRUE( listCoarse[pointIndex]._x > listCoarse[pointIndex - 1]._x ); // 한 줄 땅이라 앞으로만 간다
     }
 }
 
@@ -535,11 +535,11 @@ SW_TEST_CASE( NavTileStreamingTest, ServerObserversLeaveGapsTheAgentCrossesVirtu
     SW_REQUIRE_NOT_NULL( pAgent );
     world.getObjects().beginPlay();
     const float32         radius       = world.getStreaming().getLoadingRadius();
-    const StreamingSource observers[2] = {
+    const StreamingSource arrObserver[2] = {
         StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal},
         StreamingSource{float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal}
     };
-    SW_REQUIRE_TRUE( world.getStreaming().setExternalSources( span<const StreamingSource>( observers, 2 ) ) );
+    SW_REQUIRE_TRUE( world.getStreaming().setExternalSources( span<const StreamingSource>( arrObserver, 2 ) ) );
     Util::step( navigation );
 
     pAgent->setDestination( float3{ 90.0f, 0.5f, 0.0f } );
@@ -573,7 +573,7 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
     NavStripWorld recorded;
     SW_REQUIRE_TRUE( recorded.prepare() );
     const float32         radius       = recorded.getStreaming().getLoadingRadius();
-    const StreamingSource observers[2] = {
+    const StreamingSource arrObserver[2] = {
         StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal},
         StreamingSource{float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal}
     };
@@ -581,7 +581,7 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
     NavMeshAgentComponent*    pRecorded          = Util::spawnAgent( recorded.getObjects(), "Courier", start, 10.0f );
     SW_REQUIRE_NOT_NULL( pRecorded );
     recorded.getObjects().beginPlay();
-    SW_REQUIRE_TRUE( recorded.getStreaming().setExternalSources( span<const StreamingSource>( observers, 2 ) ) );
+    SW_REQUIRE_TRUE( recorded.getStreaming().setExternalSources( span<const StreamingSource>( arrObserver, 2 ) ) );
     Util::step( recordedNavigation );
     pRecorded->setDestination( float3{ 90.0f, 0.5f, 0.0f } );
     for ( uint32 frame = 0; frame < 900 && pRecorded->isInVirtualMove() == false; ++frame )
@@ -592,7 +592,7 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( recordedNavigation.writeSimulationState( bytes ) );
-    const vector<float3> keyRoutes   = pRecorded->getCoarseRoutePoints();
+    const vector<float3> listKeyRoute = pRecorded->getCoarseRoutePoints();
     const float3         keyPosition = pRecorded->getOwner().getPrimarySceneComponent()->getWorldPosition();
 
     NavStripWorld restored;
@@ -601,16 +601,16 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
     NavMeshAgentComponent*    pRestored          = Util::spawnAgent( restored.getObjects(), "Courier", keyPosition, 10.0f );
     SW_REQUIRE_NOT_NULL( pRestored );
     restored.getObjects().beginPlay();
-    SW_REQUIRE_TRUE( restored.getStreaming().setExternalSources( span<const StreamingSource>( observers, 2 ) ) );
-    unordered_map<uint64, uint64> objectIDMap;
-    objectIDMap.emplace( pRecorded->getOwner().getObjectID(), pRestored->getOwner().getObjectID() );
-    SW_REQUIRE_TRUE( restoredNavigation.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    SW_REQUIRE_TRUE( restored.getStreaming().setExternalSources( span<const StreamingSource>( arrObserver, 2 ) ) );
+    unordered_map<uint64, uint64> mapObjectID;
+    mapObjectID.emplace( pRecorded->getOwner().getObjectID(), pRestored->getOwner().getObjectID() );
+    SW_REQUIRE_TRUE( restoredNavigation.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_TRUE( pRestored->isInVirtualMove() );
-    SW_REQUIRE_EQUAL( keyRoutes.size(), pRestored->getCoarseRoutePoints().size() );
-    for ( size_t pointIndex = 0; pointIndex < keyRoutes.size(); ++pointIndex )
+    SW_REQUIRE_EQUAL( listKeyRoute.size(), pRestored->getCoarseRoutePoints().size() );
+    for ( size_t pointIndex = 0; pointIndex < listKeyRoute.size(); ++pointIndex )
     {
-        SW_EXPECT_NEAR( keyRoutes[pointIndex]._x, pRestored->getCoarseRoutePoints()[pointIndex]._x, 1.0e-4f );
-        SW_EXPECT_NEAR( keyRoutes[pointIndex]._z, pRestored->getCoarseRoutePoints()[pointIndex]._z, 1.0e-4f );
+        SW_EXPECT_NEAR( listKeyRoute[pointIndex]._x, pRestored->getCoarseRoutePoints()[pointIndex]._x, 1.0e-4f );
+        SW_EXPECT_NEAR( listKeyRoute[pointIndex]._z, pRestored->getCoarseRoutePoints()[pointIndex]._z, 1.0e-4f );
     }
 
     for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
@@ -678,7 +678,7 @@ SW_TEST_CASE( NavTileStreamingTest, AsyncPathReachesPastStreamedOutTiles )
     NavStripWorld world;
     SW_REQUIRE_TRUE( world.prepare() );
     SceneNavigationSubsystem& navigation = world.getNavigation();
-    const hashed_string       agentName  = world._settings._agentTypes[0]._name;
+    const hashed_string       agentName  = world._settings._listAgentType[0]._name;
     Util::setSource( world.getStreaming(), float3{ 0.0f, 0.0f, 0.0f } );
     Util::step( navigation );
 
@@ -695,14 +695,14 @@ SW_TEST_CASE( NavTileStreamingTest, AsyncPathReachesPastStreamedOutTiles )
     SW_REQUIRE_TRUE( state == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( path._status == NavPathStatus::Partial );
     SW_EXPECT_TRUE( path.isEndReachable() );
-    SW_REQUIRE_TRUE( path._coarsePoints.empty() == false );
-    SW_EXPECT_NEAR( end._x, path._coarsePoints.back()._x, 1.0e-4f );
+    SW_REQUIRE_TRUE( path._listCoarsePoint.empty() == false );
+    SW_EXPECT_NEAR( end._x, path._listCoarsePoint.back()._x, 1.0e-4f );
 
     // 동기 질의와 같은 함수다 — 같은 점을 낸다.
     NavPath direct;
     (void)navigation.findStreamingPath( agentName, start, end, direct );
-    SW_EXPECT_EQUAL( direct._points.size(), path._points.size() );
-    SW_EXPECT_EQUAL( direct._coarsePoints.size(), path._coarsePoints.size() );
+    SW_EXPECT_EQUAL( direct._listPoint.size(), path._listPoint.size() );
+    SW_EXPECT_EQUAL( direct._listCoarsePoint.size(), path._listCoarsePoint.size() );
 }
 
 /**
@@ -713,7 +713,7 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
     NavStripWorld world;
     SW_REQUIRE_TRUE( world.prepare() );
     SceneNavigationSubsystem& navigation = world.getNavigation();
-    const hashed_string       agentName  = world._settings._agentTypes[0]._name;
+    const hashed_string       agentName  = world._settings._listAgentType[0]._name;
     Util::setSource( world.getStreaming(), float3{ 0.0f, 0.0f, 0.0f } ); // 바깥 원점은 절대 자리다
     Util::step( navigation );
     const uint32 loadedTileCount = navigation.findNavMesh( agentName )->getLoadedTileCount();
@@ -728,9 +728,9 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
 
     NavPath after;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start - shift, end - shift, after ) == NavPathStatus::Complete );
-    SW_REQUIRE_EQUAL( before._points.size(), after._points.size() );
-    SW_EXPECT_NEAR( before._points.back()._x - shift._x, after._points.back()._x, 1.0e-3f );
-    SW_EXPECT_NEAR( before._points.back()._z - shift._z, after._points.back()._z, 1.0e-3f );
+    SW_REQUIRE_EQUAL( before._listPoint.size(), after._listPoint.size() );
+    SW_EXPECT_NEAR( before._listPoint.back()._x - shift._x, after._listPoint.back()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( before._listPoint.back()._z - shift._z, after._listPoint.back()._z, 1.0e-3f );
     NavLocation location;
     SW_REQUIRE_TRUE( navigation.tryGetNearestPoint( agentName, start - shift, location ) );
     SW_EXPECT_NEAR( start._x - shift._x, location._position._x, 1.0e-3f );
@@ -746,8 +746,8 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
         state = navigation.takePathResult( ticket, async );
     }
     SW_REQUIRE_TRUE( state == AsyncLoadState::Ready );
-    SW_REQUIRE_TRUE( async._points.empty() == false );
-    SW_EXPECT_NEAR( end._x - shift._x, async._points.back()._x, 1.0e-3f );
+    SW_REQUIRE_TRUE( async._listPoint.empty() == false );
+    SW_EXPECT_NEAR( end._x - shift._x, async._listPoint.back()._x, 1.0e-3f );
     SW_EXPECT_EQUAL( loadedTileCount, navigation.findNavMesh( agentName )->getLoadedTileCount() );
     SW_EXPECT_EQUAL( 0u, navigation.getPendingTileCount() );
 }

@@ -54,7 +54,7 @@ namespace sw
         /** @brief 지금 고른 목표 오브젝트 이름입니다. 목록이 비었으면 빈 글입니다. */
         string getSelectedTarget() const;
         /** @brief 마지막 발견 명령이 찾은 적입니다. */
-        const vector<GameObjectHandle>& getFoundEnemies() const { return _foundEnemies; }
+        const vector<GameObjectHandle>& getFoundEnemies() const { return _listFoundEnemy; }
         /** @brief 아군 중 쓰러진 병사 수입니다(마지막으로 센 값). */
         int32 getDownedCount() const { return _downedCount; }
         /** @brief 발견 명령을 내린 횟수입니다. 표시하는 쪽이 새 명령만 그립니다. */
@@ -73,7 +73,7 @@ namespace sw
         };
         static constexpr int32 kButtonCount = static_cast<int32>( Button::Count );
         /** @brief `Button` 차례의 입력 액션 이름입니다(`battlefield.input.xml`). */
-        static constexpr const utf8* kButtonActions[] = {
+        static constexpr const utf8* kArrButtonAction[] = {
 #define SW_BATTLE_COMMAND_BUTTON_ACTION( id, action ) action,
             SW_BATTLE_COMMAND_BUTTON_LIST( SW_BATTLE_COMMAND_BUTTON_ACTION )
 #undef SW_BATTLE_COMMAND_BUTTON_ACTION
@@ -89,9 +89,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Command", DisplayName = "Squads", Tooltip = "Squad numbers the next-squad button cycles through" )
-        vector<int32> _squads{};
+        vector<int32> _listSquad{};
         PROPERTY( Category = "Command", DisplayName = "Targets", Tooltip = "Object names the next-target button cycles through" )
-        vector<string> _targets{};
+        vector<string> _listTarget{};
         PROPERTY( Category = "Command", DisplayName = "Duelist", Tooltip = "Object whose energy blade and force power the buttons drive (empty: none)" )
         hashed_string _duelist{};
         PROPERTY( Category = "Command", DisplayName = "Spot Radius", Min = 0.0, Units = m, Tooltip = "Enemies this close to a standing team mate are spotted" )
@@ -114,11 +114,11 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Battle.Downed", Tooltip = "Team mates lying downed" )
         int32 _downedCount{ 0 };
         PROPERTY( Transient )
-        vector<GameObjectHandle> _foundEnemies{};
+        vector<GameObjectHandle> _listFoundEnemy{};
         PROPERTY( Transient )
-        vector<ComponentHandle> _soldierScratchList{};
+        vector<ComponentHandle> _listSoldierScratch{};
 
         PROPERTY( Transient )
-        optional<int32> _buttonIndices[kButtonCount]{};
+        optional<int32> _arrButtonIndex[kButtonCount]{};
     };
 } // namespace sw

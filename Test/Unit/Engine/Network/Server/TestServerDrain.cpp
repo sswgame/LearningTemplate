@@ -43,10 +43,10 @@ SW_TEST_CASE( ServerDrainTest, SecondRequestDoesNotExtendTheDeadline )
 /** @brief 사람 · 테스트 · OS 시한이 있는 종료는 접속이 남아도 곧바로 끝난다. */
 SW_TEST_CASE( ServerDrainTest, OnlyOrchestratorStopsWait )
 {
-    constexpr ShutdownCause kImmediateArray[] = { ShutdownCause::None, ShutdownCause::Interrupt, ShutdownCause::Hangup, ShutdownCause::ConsoleClose, ShutdownCause::SystemShutdown,
+    constexpr ShutdownCause kArrImmediate[] = { ShutdownCause::None, ShutdownCause::Interrupt, ShutdownCause::Hangup, ShutdownCause::ConsoleClose, ShutdownCause::SystemShutdown,
                                                 ShutdownCause::ConsoleCommand, ShutdownCause::TickLimit };
     const MonotonicNanoseconds start = MonotonicNanoseconds{} + Duration::fromSeconds( 100 );
-    for ( const ShutdownCause cause : kImmediateArray )
+    for ( const ShutdownCause cause : kArrImmediate )
     {
         ServerDrain drain;
         SW_EXPECT_TRUE( drain.begin( cause, Duration::fromSeconds( 30 ), start ) == Duration::zero() );

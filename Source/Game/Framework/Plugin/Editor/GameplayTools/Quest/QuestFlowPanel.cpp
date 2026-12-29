@@ -57,7 +57,7 @@ namespace sw::editor
         /** @brief 첫 단계에서 고른 단계까지의 걸음 수입니다(감시 값 `Editor.QuestFlowDepth`). 고른 단계가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetDepth( int32& outValue ) const;
         /** @brief 고른 단계에 첫 단계에서 닿는가입니다(감시 값 `Editor.QuestFlowReachable`). 고른 단계가 없으면 false 를 돌려줍니다. */
-        [[nodiscard]] bool tryGetReachable( bool& bOutValue ) const;
+        [[nodiscard]] bool tryGetReachable( bool& outbValue ) const;
 
     protected:
         CatalogDomainEditModel&       editDomainModel() override { return _model; }
@@ -66,17 +66,17 @@ namespace sw::editor
 
         uint32        getEntryCount() const override { return static_cast<uint32>( _model.getQuestRows().size() ); }
         const string& getEntryID( uint32 entry ) const override { return _model.getQuestRows()[entry]._id; }
-        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getQuestRows()[entry]._stages.size() ); }
-        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getQuestRows()[entry]._stages[node]._id; }
-        void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const override;
+        uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getQuestRows()[entry]._listStage.size() ); }
+        const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getQuestRows()[entry]._listStage[node]._id; }
+        void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const override;
         const utf8*   getAddNodeLabel() const override { return SW_LOCKEY( "EdQuestFlow", "AddStage" ); }
         const utf8*   getSelectHint() const override { return SW_LOCKEY( "EdQuestFlow", "PickStageHint" ); }
         const utf8*   getPickHint() const override { return SW_LOCKEY( "EdQuestFlow", "PickNextHint" ); }
 
         [[nodiscard]] optional<uint32> addNode( uint32 entry ) override { return _model.addStage( entry ); }
-        [[nodiscard]] bool             removeNodes( uint32 entry, const vector<uint32>& nodes ) override { return _model.removeStages( entry, nodes ); }
+        [[nodiscard]] bool             removeNodes( uint32 entry, const vector<uint32>& listNode ) override { return _model.removeStages( entry, listNode ); }
         [[nodiscard]] bool             addLink( uint32 entry, const CatalogGraphLink& link ) override;
-        [[nodiscard]] bool             removeLinks( uint32 entry, const vector<CatalogGraphLink>& links ) override;
+        [[nodiscard]] bool             removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink ) override;
         [[nodiscard]] bool             addPickedLink( uint32 entry, uint32 node, uint32 output, uint32 picked ) override { return addLink( entry, CatalogGraphLink{ node, output, picked } ); }
         void                           drawNodeDetail( uint32 entry, uint32 node ) override;
 
@@ -109,7 +109,7 @@ namespace sw::editor
         const QuestStageRow* pStage = findSelectedStage();
         if ( pStage == nullptr )
             return false;
-        outValue = static_cast<int32>( pStage->_branches.size() );
+        outValue = static_cast<int32>( pStage->_listBranch.size() );
         return true;
     }
 
@@ -122,58 +122,58 @@ namespace sw::editor
         return true;
     }
 
-    bool QuestFlowPanel::tryGetReachable( bool& bOutValue ) const
+    bool QuestFlowPanel::tryGetReachable( bool& outbValue ) const
     {
         const QuestStageRow* pStage = findSelectedStage();
         if ( pStage == nullptr )
             return false;
-        bOutValue = pStage->_bReachable;
+        outbValue = pStage->_bReachable;
         return true;
     }
 
-    void QuestFlowPanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const
+    void QuestFlowPanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const
     {
-        const vector<QuestStageRow>& stages = _model.getQuestRows()[entry]._stages;
-        for ( uint32 stage = 0; stage < static_cast<uint32>( stages.size() ); ++stage )
+        const vector<QuestStageRow>& listStage = _model.getQuestRows()[entry]._listStage;
+        for ( uint32 stage = 0; stage < static_cast<uint32>( listStage.size() ); ++stage )
         {
-            const QuestStageRow& row = stages[stage];
+            const QuestStageRow& row = listStage[stage];
             CatalogGraphNode     node;
-            node._title  = row._id;
-            node._column = row._depth;
-            node._notes  = row._objectives;
+            node._title    = row._id;
+            node._column   = row._depth;
+            node._listNote = row._listObjective;
             // 표시는 데이터 철자 그대로 보인다(칸 이름표와 같다)
             if ( row._bComplete )
-                node._notes.push_back( "complete" );
+                node._listNote.push_back( "complete" );
             if ( row._bFail )
-                node._notes.push_back( "fail" );
+                node._listNote.push_back( "fail" );
             if ( row._bCheckpoint )
-                node._notes.push_back( "checkpoint" );
+                node._listNote.push_back( "checkpoint" );
             if ( row._timeLimit > 0.0f )
             {
                 fixed_string<constant::buffer::kMax32> timeText;
                 formatstring( timeText, "time %#", row._timeLimit );
-                node._notes.push_back( timeText.c_str() );
+                node._listNote.push_back( timeText.c_str() );
             }
             if ( row._bReachable == false )
-                node._notes.push_back( SW_LOCKEY( "EdQuestFlow", "Unreachable" ) );
+                node._listNote.push_back( SW_LOCKEY( "EdQuestFlow", "Unreachable" ) );
             const bool bEnd = row._bComplete || row._bFail;
-            node._outputs.push_back( "next" );
-            for ( const QuestBranchRow& branch : row._branches )
+            node._listOutput.push_back( "next" );
+            for ( const QuestBranchRow& branch : row._listBranch )
             {
-                node._outputs.push_back( branch._choice );
+                node._listOutput.push_back( branch._choice );
             }
             if ( bEnd == false )
-                node._outputs.push_back( SW_LOCKEY( "EdQuestFlow", "NewChoice" ) );
-            else if ( row._next.has_value() == false && row._branches.empty() )
-                node._outputs.clear();
-            outNodes.push_back( std::move( node ) );
+                node._listOutput.push_back( SW_LOCKEY( "EdQuestFlow", "NewChoice" ) );
+            else if ( row._next.has_value() == false && row._listBranch.empty() )
+                node._listOutput.clear();
+            outListNode.push_back( std::move( node ) );
 
             if ( row._next.has_value() )
-                outLinks.push_back( CatalogGraphLink{ stage, kNextOutput, *row._next } );
-            for ( uint32 branch = 0; branch < static_cast<uint32>( row._branches.size() ); ++branch )
+                outListLink.push_back( CatalogGraphLink{ stage, kNextOutput, *row._next } );
+            for ( uint32 branch = 0; branch < static_cast<uint32>( row._listBranch.size() ); ++branch )
             {
-                if ( row._branches[branch]._next.has_value() )
-                    outLinks.push_back( CatalogGraphLink{ stage, kNextOutput + 1 + branch, *row._branches[branch]._next } );
+                if ( row._listBranch[branch]._next.has_value() )
+                    outListLink.push_back( CatalogGraphLink{ stage, kNextOutput + 1 + branch, *row._listBranch[branch]._next } );
             }
         }
     }
@@ -186,23 +186,23 @@ namespace sw::editor
         if ( link._fromOutput == kNextOutput )
             return _model.setNext( entry, link._fromNode, link._toNode );
         const uint32 branch = link._fromOutput - kNextOutput - 1;
-        if ( branch < pStage->_branches.size() )
+        if ( branch < pStage->_listBranch.size() )
             return _model.setBranchNext( entry, link._fromNode, branch, link._toNode );
         return _model.addBranch( entry, link._fromNode, link._toNode );
     }
 
-    bool QuestFlowPanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& links )
+    bool QuestFlowPanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )
     {
-        vector<QuestFlowLink> stageLinks;
-        for ( const CatalogGraphLink& link : links )
+        vector<QuestFlowLink> listStageLink;
+        for ( const CatalogGraphLink& link : listLink )
         {
             QuestFlowLink stageLink;
             stageLink._stage = link._fromNode;
             if ( link._fromOutput != kNextOutput )
                 stageLink._branch = link._fromOutput - kNextOutput - 1;
-            stageLinks.push_back( stageLink );
+            listStageLink.push_back( stageLink );
         }
-        return _model.removeLinks( entry, stageLinks );
+        return _model.removeLinks( entry, listStageLink );
     }
 
     void QuestFlowPanel::drawNodeDetail( uint32 entry, uint32 node )
@@ -211,7 +211,7 @@ namespace sw::editor
             beginPick( kNextOutput );
         EditorAutomationTags::record( "questFlow.setNext" );
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdQuestFlow", "AddChoice" ) } ) )
-            beginPick( kNextOutput + 1 + static_cast<uint32>( _model.findStage( entry, node )->_branches.size() ) );
+            beginPick( kNextOutput + 1 + static_cast<uint32>( _model.findStage( entry, node )->_listBranch.size() ) );
         EditorAutomationTags::record( "questFlow.addChoice" );
         if ( drawStageValues( entry, node ) )
             drawBranchList( entry, node );
@@ -265,12 +265,12 @@ namespace sw::editor
     void QuestFlowPanel::drawBranchList( uint32 quest, uint32 stage )
     {
         const QuestStageRow& row = *_model.findStage( quest, stage );
-        if ( row._branches.empty() )
+        if ( row._listBranch.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EdQuestFlow", "Choices" ) );
-        for ( uint32 index = 0; index < static_cast<uint32>( row._branches.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( row._listBranch.size() ); ++index )
         {
-            const QuestBranchRow& branch = row._branches[index];
+            const QuestBranchRow& branch = row._listBranch[index];
             const ScopedEditorID  idScope( static_cast<int32>( index ) );
             string                choice = branch._choice;
             EditorWidgets::drawPropertyRowLabel( branch._next.has_value() ? getNodeID( quest, *branch._next ).c_str() : "?" );

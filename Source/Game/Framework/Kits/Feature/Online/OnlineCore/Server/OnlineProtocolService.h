@@ -69,18 +69,18 @@ namespace sw
         /** @brief 모르는 호출 id 의 완료를 경고로 남깁니다. 호출 표 앞에 자기 표를 둔 키트(GM)도 같은 경고를 씁니다. */
         void warnUnknownCall( uint64 callID ) const;
 
-        /** @brief 지표를 등록합니다. 메서드 라벨은 @p methodNames(표의 이름, 줄 순서), 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. */
+        /** @brief 지표를 등록합니다. 메서드 라벨은 @p listMethodName(표의 이름, 줄 순서), 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. */
         template <typename TResult>
-        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames )
+        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName )
         {
             _serviceName = pServiceName;
-            _metrics.initializeWithErrors<TResult>( registry, pServiceName, methodNames );
+            _metrics.initializeWithErrors<TResult>( registry, pServiceName, listMethodName );
         }
 
         uint64 open( OnlineServiceHost& host, const NetRequestToken& token, int32 methodIndex )
         {
             const uint64 callID = _callIDAllocator.allocate();
-            _callMap.emplace( callID, Call{ token, &host, callID, now(), methodIndex } );
+            _mapCall.emplace( callID, Call{ token, &host, callID, now(), methodIndex } );
             return callID;
         }
 
@@ -128,32 +128,32 @@ namespace sw
         /** @brief 종료 때 남은 호출을 응답 없이 버립니다. 남은 것이 있으면 오류(`ServiceServerCallTable.AbandonedCalls`)를 남깁니다. */
         void abandonAll()
         {
-            if ( _callMap.empty() )
+            if ( _mapCall.empty() )
                 return;
-            reportAbandoned( _callMap.size() );
-            _callMap.clear();
+            reportAbandoned( _mapCall.size() );
+            _mapCall.clear();
         }
 
         /** @brief 종료 때 남은 호출을 응답 없이 조용히 버립니다. 닫히는 연결의 답은 호스트도 버리는 조립이 씁니다. */
-        void clear() { _callMap.clear(); }
+        void clear() { _mapCall.clear(); }
 
         /** @brief @p callID 가 아직 응답을 기다리면 true 입니다. 로그를 남기지 않습니다. */
-        [[nodiscard]] bool isOpen( uint64 callID ) const { return ContainerUtil::contains( _callMap, callID ); }
+        [[nodiscard]] bool isOpen( uint64 callID ) const { return ContainerUtil::contains( _mapCall, callID ); }
 
         /** @brief 아직 응답을 기다리는 @p callID 의 메서드 번호(0부터, 표의 줄 순서)입니다. 없으면 비어 있고 로그를 남기지 않습니다. */
         [[nodiscard]] optional<int32> findMethodIndex( uint64 callID ) const
         {
-            const auto found = _callMap.find( callID );
-            if ( found == _callMap.end() )
+            const auto found = _mapCall.find( callID );
+            if ( found == _mapCall.end() )
                 return nullopt;
             return found->second._methodIndex;
         }
 
         /** @brief 기다리는 호출 수를 지표 `service_store_pending` 에 씁니다. 서비스가 틱마다 부릅니다. */
-        void publishPendingCount() { _metrics.setPendingCallCount( static_cast<int32>( _callMap.size() ) ); }
+        void publishPendingCount() { _metrics.setPendingCallCount( static_cast<int32>( _mapCall.size() ) ); }
 
-        int32 getCount() const { return static_cast<int32>( _callMap.size() ); }
-        bool  isEmpty() const { return _callMap.empty(); }
+        int32 getCount() const { return static_cast<int32>( _mapCall.size() ); }
+        bool  isEmpty() const { return _mapCall.empty(); }
         /** @brief 기다리는 호출이 상한 @p maxPendingCount 를 넘었으면 true 입니다. 방금 연 호출도 셉니다. */
         [[nodiscard]] bool isOverLimit( int32 maxPendingCount ) const { return getCount() > maxPendingCount; }
 
@@ -169,14 +169,14 @@ namespace sw
 
         [[nodiscard]] bool take( uint64 callID, Call& outCall )
         {
-            const auto callIt = _callMap.find( callID );
-            if ( callIt == _callMap.end() )
+            const auto callIt = _mapCall.find( callID );
+            if ( callIt == _mapCall.end() )
             {
                 warnUnknownCall( callID );
                 return false;
             }
             outCall = callIt->second;
-            _callMap.erase( callIt );
+            _mapCall.erase( callIt );
             return true;
         }
 
@@ -187,7 +187,7 @@ namespace sw
         ServiceMetrics              _metrics;
         string                      _serviceName;
         IDAllocator<uint64>         _callIDAllocator;
-        unordered_map<uint64, Call> _callMap;
+        unordered_map<uint64, Call> _mapCall;
     };
 
     /** @brief 서비스 @p TService 에 `fillReply( TReply&, TCompletion& )` 가 있는지입니다. 클래스 밖에 두어 파생이 완성된 뒤(호출 자리)에 평가된다. */
@@ -346,15 +346,15 @@ namespace sw
         }
 
         /**
-         * @brief 로직이 쌓은 완료를 @p inoutScratchList 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
+         * @brief 로직이 쌓은 완료를 @p inoutListScratch 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
          * @details 요청 태그가 0 이거나 연결이 그사이 닫혔으면 버립니다(`completeByMethod` 가 조용히 false). 목록은 틱 사이에 용량을 쓰도록 호출하는 쪽이 든다.
          */
         template <typename TLogic, typename TCompletion>
-        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutScratchList )
+        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutListScratch )
         {
-            inoutScratchList.clear();
-            logic.takeCompletions( inoutScratchList );
-            for ( TCompletion& completion : inoutScratchList )
+            inoutListScratch.clear();
+            logic.takeCompletions( inoutListScratch );
+            for ( TCompletion& completion : inoutListScratch )
             {
                 (void)completeByMethod( completion._requestTag, completion );
             }
@@ -396,25 +396,25 @@ namespace sw
 
         /**
          * @brief 첫 서비스 틱에 호스트를 붙입니다. 이미 붙었으면 아무 일도 없이 false 입니다.
-         * @details 서버가 여럿이면(버스가 있으면) @p topics 의 버스 주제를 듣는다. 구독은 호스트가 내려갈 때(`onHostShutdown`) 또는 `detachHost` 가 푼다.
+         * @details 서버가 여럿이면(버스가 있으면) @p listTopic 의 버스 주제를 듣는다. 구독은 호스트가 내려갈 때(`onHostShutdown`) 또는 `detachHost` 가 푼다.
          */
-        bool attachHostOnce( OnlineServiceHost& host, std::initializer_list<string_view> topics = {} )
+        bool attachHostOnce( OnlineServiceHost& host, std::initializer_list<string_view> listTopic = {} )
         {
             if ( _pAttachedHost != nullptr )
                 return false;
             _pAttachedHost = &host;
             if ( host.getServerBus() == nullptr )
                 return true; // 서버가 한 대면 들을 버스가 없다
-            for ( const string_view topic : topics )
+            for ( const string_view topic : listTopic )
             {
-                _busSubscriptions.push_back( host.subscribeServerBus( topic, this ) );
+                _listBusSubscription.push_back( host.subscribeServerBus( topic, this ) );
             }
             return true;
         }
         /** @brief 붙은 호스트를 놓고 버스 구독을 풉니다. 파생의 `shutdown` 이 부르고, 호스트가 내려갈 때 기본 `onHostShutdown` 이 부릅니다. */
         void detachHost()
         {
-            _busSubscriptions.clear();
+            _listBusSubscription.clear();
             _pAttachedHost = nullptr;
         }
         /** @brief `attachHostOnce` 로 붙은 호스트입니다. 붙기 전과 놓은 뒤는 null 입니다. */
@@ -453,10 +453,10 @@ namespace sw
         template <typename TDecide>
         void recordCallWindow( uint64 callID, string_view key, const SharedWindowLimit& limit, TDecide&& decide )
         {
-            _windowCallSet.insert( callID ); // 답이 `record` 안에서 올 수 있어 먼저 넣는다
+            _uniqueWindowCall.insert( callID ); // 답이 `record` 안에서 올 수 있어 먼저 넣는다
             _callWindow.record( key, limit, [this, callID, decide = std::forward<TDecide>( decide )]( const SharedWindowDecision& decision ) mutable
             {
-                _windowCallSet.erase( callID );
+                _uniqueWindowCall.erase( callID );
                 decide( decision );
             } );
         }
@@ -468,9 +468,9 @@ namespace sw
         void detachCallWindow( TFail&& fail )
         {
             _callWindow.shutdown();
-            const unordered_set<uint64> waitingSet = std::move( _windowCallSet ); // 답 델리게이트가 새 요청을 내도 도는 집합이 바뀌지 않게 옮긴다
-            _windowCallSet.clear();
-            for ( const uint64 callID : waitingSet )
+            const unordered_set<uint64> uniqueWaiting = std::move( _uniqueWindowCall ); // 답 델리게이트가 새 요청을 내도 도는 집합이 바뀌지 않게 옮긴다
+            _uniqueWindowCall.clear();
+            for ( const uint64 callID : uniqueWaiting )
             {
                 fail( callID );
             }
@@ -565,9 +565,9 @@ namespace sw
 
     private:
         OnlineServiceHost*    _pAttachedHost{ nullptr }; ///< `attachHostOnce` 가 잇고 `detachHost` 가 놓는다
-        vector<Subscription>  _busSubscriptions{};       ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
+        vector<Subscription>  _listBusSubscription{};    ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
         SharedWindowCounter   _callWindow{};             ///< 호출을 받기 전에 세는 서버 전체 창이다(`attachCallWindow` 가 붙이고 `detachCallWindow` 가 뗀다)
-        unordered_set<uint64> _windowCallSet{};          ///< 창 셈의 답을 기다리는 호출 번호이다
+        unordered_set<uint64> _uniqueWindowCall{};       ///< 창 셈의 답을 기다리는 호출 번호이다
         uint8                 _bReady{ SW_FALSE };
     };
 } // namespace sw

@@ -26,8 +26,8 @@ namespace
             {
                 sw::AudioMusicSegmentDef segment;
                 segment._name = sw::hashed_string( pName );
-                segment._layers.push_back( layer );
-                pMusic->_segments.push_back( segment );
+                segment._listLayer.push_back( layer );
+                pMusic->_listSegment.push_back( segment );
             }
             return pMusic;
         }
@@ -107,19 +107,19 @@ SW_TEST_CASE( AudioPauseTest, EventElapsedStandsWhilePaused )
     sw::test::OfflineAudioEngine        offline;
     sw::AudioEngine&                    engine    = offline.getEngine();
     const sw::SoundPlayingID            playingID = engine.postEvent( sw::hashed_string( sw::test::OfflineAudioEngine::kLoopEvent ) );
-    sw::vector<sw::AudioInstanceStatus> statuses;
+    sw::vector<sw::AudioInstanceStatus> listStatus;
     offline.renderBlocks( 4 );
     engine.setPaused( playingID, true );
     offline.renderBlocks( 32 );
-    engine.getInstanceStatuses( statuses );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, statuses.size() );
-    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 4.0f, statuses[0]._elapsedSeconds, 1e-6f );
+    engine.getInstanceStatuses( listStatus );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 4.0f, listStatus[0]._elapsedSeconds, 1e-6f );
 
     engine.setPaused( playingID, false );
     offline.renderBlocks( 4 );
-    engine.getInstanceStatuses( statuses );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, statuses.size() );
-    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 8.0f, statuses[0]._elapsedSeconds, 1e-6f );
+    engine.getInstanceStatuses( listStatus );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 8.0f, listStatus[0]._elapsedSeconds, 1e-6f );
 }
 
 /**
@@ -130,7 +130,7 @@ SW_TEST_CASE( AudioPauseTest, GamePauseHoldsGameBusesButNotMusic )
 {
     sw::test::OfflineAudioEngine        offline;
     sw::AudioEngine&                    engine = offline.getEngine();
-    sw::vector<sw::AudioInstanceStatus> statuses;
+    sw::vector<sw::AudioInstanceStatus> listStatus;
     (void)engine.postEvent( sw::hashed_string( sw::test::OfflineAudioEngine::kLoopEvent ) ); // sfx 버스
     SW_REQUIRE_TRUE( engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() ).isValid() );
     offline.renderBlocks( 4 );
@@ -138,16 +138,16 @@ SW_TEST_CASE( AudioPauseTest, GamePauseHoldsGameBusesButNotMusic )
 
     engine.setGamePaused( true );
     offline.renderBlocks( 8 );
-    engine.getInstanceStatuses( statuses );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, statuses.size() );
-    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 4.0f, statuses[0]._elapsedSeconds, 1e-6f );
+    engine.getInstanceStatuses( listStatus );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 4.0f, listStatus[0]._elapsedSeconds, 1e-6f );
     SW_EXPECT_NEAR( beatBefore * 3.0, engine.getMusicStatus()._beat, 1e-9 );
 
     engine.setGamePaused( false );
     offline.renderBlocks( 4 );
-    engine.getInstanceStatuses( statuses );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, statuses.size() );
-    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 8.0f, statuses[0]._elapsedSeconds, 1e-6f );
+    engine.getInstanceStatuses( listStatus );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 8.0f, listStatus[0]._elapsedSeconds, 1e-6f );
 }
 
 /** @brief [AudioPauseTest] 음악 버스가 멈추는 그래프에서는 음악 시계도 게임과 함께 서고 이어진다. 변이: 음악 플레이어가 게임 일시정지를 멈춤 청으로 적으면 이어진 뒤 박이 흐르지 않아 진다. */
@@ -156,7 +156,7 @@ SW_TEST_CASE( AudioPauseTest, MusicFollowsItsBusInGamePause )
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine = offline.getEngine();
     sw::AudioMixerDef            mixer  = sw::test::OfflineAudioEngine::makeDefaultMixer();
-    for ( sw::AudioBusDef& bus : mixer._buses )
+    for ( sw::AudioBusDef& bus : mixer._listBus )
     {
         bus._bPlaysInGamePause = false;
     }

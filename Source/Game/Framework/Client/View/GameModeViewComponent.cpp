@@ -38,7 +38,7 @@ namespace sw
         : Component{ owner }
         , _binding{ binding }
         , _gameMode{}
-        , _viewBatches{}
+        , _listViewBatch{}
         , _hudViewModel{}
         , _shownViewRevision{ 0 }
         , _bTimeRunning{ SW_FALSE }
@@ -61,7 +61,7 @@ namespace sw
         if ( pManager != nullptr )
         {
             destroyViews( *pManager );
-            for ( const GameModeViewBatch& batch : _viewBatches )
+            for ( const GameModeViewBatch& batch : _listViewBatch )
             {
                 batch._pDestroy( batch._pBatch, *pManager );
             }
@@ -73,7 +73,7 @@ namespace sw
 
     void GameModeViewComponent::beginViewBatches()
     {
-        for ( const GameModeViewBatch& batch : _viewBatches )
+        for ( const GameModeViewBatch& batch : _listViewBatch )
         {
             batch._pBegin( batch._pBatch );
         }
@@ -81,7 +81,7 @@ namespace sw
 
     void GameModeViewComponent::endViewBatches( GameObjectManager& manager )
     {
-        for ( const GameModeViewBatch& batch : _viewBatches )
+        for ( const GameModeViewBatch& batch : _listViewBatch )
         {
             batch._pEnd( batch._pBatch, manager );
         }
@@ -236,7 +236,7 @@ namespace sw
         , _pDevices{ pDevices }
         , _manager{ manager }
         , _localUser{ localUser }
-        , _slots{}
+        , _listSlot{}
         , _buttonCount{ 0 }
         , _eventCount{ 0 }
         , _valueCount{ 0 }
@@ -296,19 +296,19 @@ namespace sw
 
     float32& GameModeInput::findValueSlot( ControlIntent& intent, uint8 index )
     {
-        return index == 0 ? intent._moveUp : intent._analogArray[index - 1];
+        return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
     }
 
     float32 GameModeInput::readValueSlot( const ControlIntent& intent, uint8 index )
     {
-        return index == 0 ? intent._moveUp : intent._analogArray[index - 1];
+        return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
     }
 
     const GameModeInput::Slot* GameModeInput::getOrAssignSlot( const hashed_string& action, Query query ) const
     {
         if ( action.empty() && query != Query::Present ) // 장치를 쥐었는지(`isUserPresent`)는 액션 이름 없이 묻는다
             return nullptr;                              // 비운 액션은 이 판에 없는 입력이다 — 누르지 않음 · 0 으로 답하고 의도의 칸도 쓰지 않는다(뷰마다 빈 이름을 거르지 않는다)
-        for ( const Slot& slot : _slots )
+        for ( const Slot& slot : _listSlot )
         {
             if ( slot._action == action && slot._query == query )
                 return &slot;
@@ -386,8 +386,8 @@ namespace sw
         }
         // 폰 의도와 같은 양자화 — 실제 플레이도 파일을 거친 값으로 답해야 재생과 같은 답이다.
         _outIntent.quantize();
-        _slots.push_back( slot );
-        return &_slots.back();
+        _listSlot.push_back( slot );
+        return &_listSlot.back();
     }
 
     bool GameModeInput::wasActionTriggered( const hashed_string& action ) const

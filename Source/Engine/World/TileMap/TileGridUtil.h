@@ -96,19 +96,19 @@ namespace sw
          * @brief 단단한 셀을 겹치지 않는 사각형 몇 개로 덮습니다(행 방향 줄을 잡고, 아래 행에 같은 위치와 같은 폭의 줄이 있으면 이어 붙입니다).
          * @details 셀마다 상자 하나를 두는 것보다 바디 수가 크게 준다(벽 한 줄이 상자 하나가 된다). 모든 단단한 셀이 정확히 한 사각형에 속한다.
          */
-        static void mergeSolidRectangles( const vector<uint8>& solidList, int32 width, int32 height, vector<TileRect>& outRects );
+        static void mergeSolidRectangles( const vector<uint8>& listSolid, int32 width, int32 height, vector<TileRect>& outListRect );
 
         /** @brief 단단한 셀과 빈 셀(맵 밖은 빈 셀) 사이의 변을 같은 방향끼리 이어 외곽선 토막으로 만듭니다. */
-        static void traceSolidOutline( const vector<uint8>& solidList, int32 width, int32 height, vector<TileEdge>& outEdges );
+        static void traceSolidOutline( const vector<uint8>& listSolid, int32 width, int32 height, vector<TileEdge>& outListEdge );
 
         /** @brief 셀마다 브러시 번호 + 1(0 = 빈 셀)에서 단단한 셀 표시를 만듭니다. */
-        static void makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& brushIndices, vector<uint8>& outSolidList );
+        static void makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, vector<uint8>& outListSolid );
 
         /**
          * @brief 셀마다 이동 비용을 만듭니다. GameFramework `NavGrid` 와 같은 값(10 = 보통, 255 = 막힘)이라 그대로 넣으면 됩니다.
          * @details 빈 셀은 @p emptyCost, 단단한 브러시는 255, 그 밖은 브러시의 `navCost` 를 쓴다.
          */
-        static void makeNavCosts( const TileSetAsset& tileSet, const vector<uint16>& brushIndices, uint8 emptyCost, vector<uint8>& outCosts );
+        static void makeNavCosts( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, uint8 emptyCost, vector<uint8>& outListCost );
 
         /**
          * @brief 열 · 행으로 나눈 아틀라스에서 셀 번호(행 우선, 0 = 왼쪽 위)의 UV 사각형 (u, v, 폭, 높이) 입니다. 타일셋과 에디터의 Sprite Clip 이 같은 식을 씁니다.

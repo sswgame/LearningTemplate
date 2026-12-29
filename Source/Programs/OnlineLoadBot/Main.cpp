@@ -60,26 +60,26 @@ namespace sw
             {
                 LoadBotApp hostScope;
                 // 둘 다 맨 앞에 프로그램 이름을 둔다.
-                vector<utf8*> engineArguments{ argv[0] };
-                vector<utf8*> botArguments{ argv[0] };
+                vector<utf8*> listEngineArgument{ argv[0] };
+                vector<utf8*> listBotArgument{ argv[0] };
                 for ( int32 argumentIndex = 1; argumentIndex < argc; ++argumentIndex )
                 {
                     const string_view argument{ argv[argumentIndex] };
                     const bool        bBotArgument = argument.size() >= 2 && argument[0] == '-' && argument[1] == '-';
-                    ( bBotArgument ? botArguments : engineArguments ).push_back( argv[argumentIndex] );
+                    ( bBotArgument ? listBotArgument : listEngineArgument ).push_back( argv[argumentIndex] );
                 }
-                if ( hostScope.initialize( engineArguments ) == false )
+                if ( hostScope.initialize( listEngineArgument ) == false )
                     return static_cast<int32>( ProcessExitCode::InitializationFailed );
-                return hostScope.runBot( botArguments );
+                return hostScope.runBot( listBotArgument );
             }
 
             /**
              * @brief 호스트 범위와 엔진을 세웁니다. 엔진의 `ModuleTypes` 단계에서 봇이 쓰는 모듈을 모두 올립니다.
-             * @details 엔진에는 프로그램 이름과 엔진 인자(@p engineArguments, 대시 하나)만 넘긴다 — 봇 인자(`--scenario=` …)가 엔진의 표준 인자
+             * @details 엔진에는 프로그램 이름과 엔진 인자(@p listEngineArgument, 대시 하나)만 넘긴다 — 봇 인자(`--scenario=` …)가 엔진의 표준 인자
              *          (`-scenario` 자동화 시나리오 …)로 풀리지 않게 한다. 로거가 서기 전의 실패는 표준 오류로 알린다.
              * @return 서지 못하면 false 입니다(폴백 없음 — 호출자가 멈춘다).
              */
-            [[nodiscard]] bool initialize( vector<utf8*>& engineArguments )
+            [[nodiscard]] bool initialize( vector<utf8*>& listEngineArgument )
             {
                 // 봇은 배포에 없는 개발 도구라 개발 계층을 늘 준다 — 헤드리스 작업(단위 테스트)의 등록자가 DevTools.dll 에 있다.
                 if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &LoadBotApp::loadModules, this ), "OnlineLoadBot", createDevToolsModule() ) == false )
@@ -87,11 +87,11 @@ namespace sw
                     SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the host scope did not start" );
                     return false;
                 }
-                const int32 engineArgumentCount = static_cast<int32>( engineArguments.size() );
-                engineArguments.push_back( nullptr );
+                const int32 engineArgumentCount = static_cast<int32>( listEngineArgument.size() );
+                listEngineArgument.push_back( nullptr );
                 // 진 헤드리스 작업도 Failed 다 — 그 결과는 `runBot` 이 종료 코드로 낸다. 엔진이 서지 못한 것만 여기서 멈춘다.
                 // 헤드리스인지로 가르면 안 된다: 작업이 이긴 뒤 헤드리스에 기대지 않는 다른 기동 단계가 지면 헤드리스이면서 Failed 라, `runBot` 이 0 을 냈다(App 은 초기화 실패 코드다).
-                const HostEngineStart start = _launch.initializeEngine( engineArgumentCount, engineArguments.data(), EngineSubsystemHost::kServer );
+                const HostEngineStart start = _launch.initializeEngine( engineArgumentCount, listEngineArgument.data(), EngineSubsystemHost::kServer );
                 if ( start == HostEngineStart::Failed && _launch.getEngine().hasCommandletFailed() == false )
                 {
                     SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the engine did not start (dedicated server role)" );
@@ -101,11 +101,11 @@ namespace sw
             }
 
             /**
-             * @brief 봇 모듈의 진입점을 봇 인자(@p botArguments, 맨 앞은 프로그램 이름)로 부릅니다(`initialize` 뒤에만).
+             * @brief 봇 모듈의 진입점을 봇 인자(@p listBotArgument, 맨 앞은 프로그램 이름)로 부릅니다(`initialize` 뒤에만).
              * @details 엔진이 헤드리스 작업(단위 테스트 `-test` 등)을 했으면 봇을 돌리지 않고 그 결과로 끝낸다 — 전용 서버(`ServerApp`)와 같다.
              *          온라인 키트를 싣는 호스트가 이 실행 파일뿐이라 그 키트들의 단위 테스트(`UnitTests.OnlineKits`)가 여기서 돈다.
              */
-            [[nodiscard]] int32 runBot( vector<utf8*>& botArguments )
+            [[nodiscard]] int32 runBot( vector<utf8*>& listBotArgument )
             {
                 if ( _launch.getEngine().isHeadless() )
                     return static_cast<int32>( _launch.getEngine().hasCommandletFailed() ? ProcessExitCode::Failed : ProcessExitCode::Passed );
@@ -117,9 +117,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotModuleDoesNot", "OnlineLoadBot: module %# does not export %#", LoadBotModuleEntry::kModuleName, LoadBotModuleEntry::kEntrySymbol );
                     return static_cast<int32>( ProcessExitCode::InitializationFailed );
                 }
-                const int32 botArgumentCount = static_cast<int32>( botArguments.size() );
-                botArguments.push_back( nullptr );
-                return pfnRun( botArgumentCount, botArguments.data() );
+                const int32 botArgumentCount = static_cast<int32>( listBotArgument.size() );
+                listBotArgument.push_back( nullptr );
+                return pfnRun( botArgumentCount, listBotArgument.data() );
             }
 
         private:
@@ -127,12 +127,12 @@ namespace sw
              * @brief 봇 모듈이 링크하는 모듈입니다(GameFramework · 런타임 키트 · 같은 기능의 서버 키트). 목록은 CMake 가 준다(`SW_LOADBOT_DEPENDENCIES`).
              * @details 서버 키트는 `--local-server` 가 아니어도 올린다. 인자는 봇 모듈이 엔진 기동 뒤에 읽고, 올려 두기만 한 서버 키트는 하는 일이 없다.
              */
-            static constexpr const utf8* kDependencies[] = { SW_LOADBOT_DEPENDENCIES };
+            static constexpr const utf8* kArrDependency[] = { SW_LOADBOT_DEPENDENCIES };
 
             /** @brief 엔진의 `ModuleTypes` 단계가 부르는 로더입니다. 전용 서버와 같은 길로 Server 대상 가운데 봇 모듈과 그 의존만 올린다. */
             [[nodiscard]] bool loadModules()
             {
-                const ProgramModule program{ LoadBotModuleEntry::kModuleName, kDependencies };
+                const ProgramModule program{ LoadBotModuleEntry::kModuleName, kArrDependency };
                 return _launch.loadModuleLibraries( static_cast<uint8>( ModuleTarget::Server ), HostType::Runtime, &program );
             }
 

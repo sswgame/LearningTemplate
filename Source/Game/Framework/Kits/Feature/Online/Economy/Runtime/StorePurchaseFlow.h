@@ -69,8 +69,8 @@ namespace sw
         virtual const utf8* getStoreName() const = 0;
         /** @brief 결제 화면을 엽니다. 스토어를 쓸 수 없으면 false 입니다. 결과는 `pollResults` 로 나옵니다. */
         [[nodiscard]] virtual bool beginPurchase( const StoreBillingRequest& request ) = 0;
-        /** @brief 끝난 결제를 @p outResults 뒤에 붙입니다. 앱을 다시 켰을 때 스토어에 남은(마치지 않은) 구매도 여기로 냅니다 — 지급 전에 꺼진 결제를 잇는 길이다. */
-        virtual void pollResults( vector<StoreBillingResult>& outResults ) = 0;
+        /** @brief 끝난 결제를 @p outListResult 뒤에 붙입니다. 앱을 다시 켰을 때 스토어에 남은(마치지 않은) 구매도 여기로 냅니다 — 지급 전에 꺼진 결제를 잇는 길이다. */
+        virtual void pollResults( vector<StoreBillingResult>& outListResult ) = 0;
         /** @brief 지급이 끝난 거래를 마칩니다(구글 `consumeAsync` · `acknowledgePurchase`, 애플 `Transaction.finish`). */
         virtual void finishPurchase( string_view receiptPayload ) = 0;
     };

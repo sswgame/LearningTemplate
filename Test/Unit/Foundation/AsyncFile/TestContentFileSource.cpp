@@ -69,10 +69,10 @@ SW_TEST_CASE( ContentFileSourceTest, MemorySourceAnswersPresenceAndListing )
     SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "packs/" ) ) );
     SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "pac" ) ) );
 
-    vector<DiskPath> paths;
-    SW_REQUIRE_TRUE( source.collectFiles( makeRootedPath( "packs" ), paths ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() ); // 하위 폴더 안은 빠진다
-    SW_EXPECT_TRUE( paths[0] == makeRootedPath( "packs/a.pack" ) );
+    vector<DiskPath> listPath;
+    SW_REQUIRE_TRUE( source.collectFiles( makeRootedPath( "packs" ), listPath ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() ); // 하위 폴더 안은 빠진다
+    SW_EXPECT_TRUE( listPath[0] == makeRootedPath( "packs/a.pack" ) );
 }
 
 /** @brief [ContentFileSourceTest] 메모리 핸들의 위치 지정 읽기는 끝을 넘으면 짧게 읽지 않고 실패합니다. */
@@ -85,11 +85,11 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryHandleReadsExactRanges )
     SW_REQUIRE_TRUE( file.isValid() );
     SW_EXPECT_EQUAL( uint64{ 10 }, file.getSize() );
 
-    utf8 byteArray[3]{};
-    SW_REQUIRE_TRUE( file.readAt( 7, byteArray, 3 ) );
-    SW_EXPECT_TRUE( byteArray[0] == '7' && byteArray[2] == '9' );
-    SW_EXPECT_FALSE( file.readAt( 8, byteArray, 3 ) );
-    SW_EXPECT_FALSE( file.readAt( 11, byteArray, 1 ) );
+    utf8 arrByte[3]{};
+    SW_REQUIRE_TRUE( file.readAt( 7, arrByte, 3 ) );
+    SW_EXPECT_TRUE( arrByte[0] == '7' && arrByte[2] == '9' );
+    SW_EXPECT_FALSE( file.readAt( 8, arrByte, 3 ) );
+    SW_EXPECT_FALSE( file.readAt( 11, arrByte, 1 ) );
 }
 
 /** @brief [ContentFileSourceTest] 메모리 파일도 비동기 읽기가 같은 큐 · 같은 결과로 끝납니다(구간 · 끝을 넘는 구간). */

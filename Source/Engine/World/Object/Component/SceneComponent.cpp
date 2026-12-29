@@ -71,7 +71,7 @@ namespace sw
         , _dirtyRootIndex{ kNotInList }
         , _pManager{ nullptr }
         , _pParent{ nullptr }
-        , _children{}
+        , _listChild{}
         , _unresolvedAttach{}
         , _bIsTransformDirty{ SW_TRUE }
         , _bHasDirtyDescendant{ SW_FALSE }
@@ -86,7 +86,7 @@ namespace sw
 
     // SceneComponent 는 이동하지 않는다. 이 클래스는 부모 포인터 · 자식 목록 · 계층의 더티
     // 루트 목록에 자기 주소로 얽혀 있는 계층의 노드다. 옮기려면 자식들의 `_pParent`, 부모의
-    // `_children` 항목, 더티 루트 목록이 들고 있는 포인터를 모두 새 주소로
+    // `_listChild` 항목, 더티 루트 목록이 들고 있는 포인터를 모두 새 주소로
     // 고쳐야 한다. 컴포넌트는 풀 안의 제자리에서 만들고 없애므로 실제로 옮겨지는 일이 없고,
     // 그래서 막는다. 파생 타입도 이동 연산을 선언하지 않는다.
     // 트랜스폼 칸도 같은 이유로 옮길 수 없다(칸의 소유자 포인터가 이 주소다).
@@ -96,13 +96,13 @@ namespace sw
         // 소멸할 때 자식 컴포넌트들을 떼어 낸다(힙 복사 없이 뒤에서부터).
         //
         // 미루는 쪽(`detachFromComponent`)을 쓰면 안 된다. 그쪽은 틱 중이면 일을 큐에 넣고
-        // 그냥 돌아오므로 `_children` 가 줄지 않는다. 아래 루프가 끝나지 않고 미룬 일만 무한히
+        // 그냥 돌아오므로 `_listChild` 가 줄지 않는다. 아래 루프가 끝나지 않고 미룬 일만 무한히
         // 쌓인다. 게다가 그 일이 나중에 실행될 때 핸들로 되찾을 자기 자신은 이미 없다. 파괴는
         // 지금 틱 창 밖에서만 일어나므로 실제로 닿지는 않지만, 닿았을 때의 모습이 "멈춘다" 인
         // 것을 남겨 둘 이유가 없다.
-        while ( _children.empty() == false )
+        while ( _listChild.empty() == false )
         {
-            SceneComponent* pChild = _children.back();
+            SceneComponent* pChild = _listChild.back();
             if ( pChild != nullptr )
             {
                 // 남는 자식은 있던 자리에 남는다(로컬 값 그대로면 원점 쪽으로 튄다). 함께 사라지는 자식은 계산하지 않는다.
@@ -115,7 +115,7 @@ namespace sw
             }
             else
             {
-                _children.pop_back();
+                _listChild.pop_back();
             }
         }
         detachFromParentImmediate();
@@ -172,7 +172,7 @@ namespace sw
         const GameObject&      owner       = getOwner();
         const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
         const bool             bOwnTick    = threadState._pTickingObject == &owner;
-        if ( bOwnTick && _pTransformPage->tryWritePending( _transformSlot, bit, value, threadState._pPendingSlotList ) )
+        if ( bOwnTick && _pTransformPage->tryWritePending( _transformSlot, bit, value, threadState._pListPendingSlot ) )
             return;
 
         // 다른 오브젝트의 컴포넌트에 쓰는 것은 두 스레드가 한 칸에 쓸 수 있으므로 쓰기 큐로 간다.
@@ -204,7 +204,7 @@ namespace sw
 
     float3 SceneComponent::getLocalPosition() const
     {
-        return _pTransformPage->_localPositions[getPageIndex()];
+        return _pTransformPage->_arrLocalPosition[getPageIndex()];
     }
 
     void SceneComponent::setLocalRotation( const float3& rot )
@@ -214,7 +214,7 @@ namespace sw
 
     float3 SceneComponent::getLocalRotation() const
     {
-        return _pTransformPage->_localRotations[getPageIndex()];
+        return _pTransformPage->_arrLocalRotation[getPageIndex()];
     }
 
     void SceneComponent::setLocalScale( const float3& scale )
@@ -224,7 +224,7 @@ namespace sw
 
     float3 SceneComponent::getLocalScale() const
     {
-        return _pTransformPage->_localScales[getPageIndex()];
+        return _pTransformPage->_arrLocalScale[getPageIndex()];
     }
 
     void SceneComponent::hashCombineState( Hasher& inoutBuilder ) const
@@ -239,7 +239,7 @@ namespace sw
     {
         // float32 월드 위치는 LWC 를 내린 값이다. 따로 들지 않는다.
         ensureWorldCache();
-        return _pTransformPage->_worldPositionLWCs[getPageIndex()].toFloat3();
+        return _pTransformPage->_arrWorldPositionLWC[getPageIndex()].toFloat3();
     }
 
     void SceneComponent::setWorldPosition( const float3& worldPosition )
@@ -281,7 +281,7 @@ namespace sw
         _pOwner                                 = &target.getOwner();
         _pWorldOrigin                           = pManager != nullptr ? &pManager->getWorldOrigin() : nullptr;
         _slot                                   = target._transformSlot;
-        _generation                             = _pPage->_generations[target.getPageIndex()];
+        _generation                             = _pPage->_arrGeneration[target.getPageIndex()];
     }
 
     bool SceneTransformSlotRef::tryLink( SceneComponent* pTarget )
@@ -311,13 +311,13 @@ namespace sw
     {
         if ( isTargetAlive() == false )
             return;
-        const bool bRoot = EnumUtil::hasAnyFlag( _pPage->_flags[_slot & SceneTransformPage::kSlotMask], SceneTransformPage::SlotFlag::HasParent ) == false;
+        const bool bRoot = EnumUtil::hasAnyFlag( _pPage->_arrFlag[_slot & SceneTransformPage::kSlotMask], SceneTransformPage::SlotFlag::HasParent ) == false;
         setLocalPosition( bRoot && _pWorldOrigin != nullptr ? _pWorldOrigin->toLocal( position ) : position );
     }
 
     bool SceneTransformSlotRef::isTargetAlive() const
     {
-        return _pPage != nullptr && _pPage->_generations[_slot & SceneTransformPage::kSlotMask] == _generation;
+        return _pPage != nullptr && _pPage->_arrGeneration[_slot & SceneTransformPage::kSlotMask] == _generation;
     }
 
     void SceneTransformSlotRef::write( SceneTransformPage::LocalValueBit bit, const float3& value ) const
@@ -327,9 +327,9 @@ namespace sw
         const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
         // 유한하지 않은 값은 세터로 보내 NaN 진단을 한 곳에 둔다.
         const bool bOwnTick = threadState._pTickingObject == _pOwner && value.isFinite();
-        if ( bOwnTick && _pPage->tryWritePending( _slot, bit, value, threadState._pPendingSlotList ) )
+        if ( bOwnTick && _pPage->tryWritePending( _slot, bit, value, threadState._pListPendingSlot ) )
             return;
-        _pPage->_owners[_slot & SceneTransformPage::kSlotMask]->setLocalValue( bit, value );
+        _pPage->_arrOwner[_slot & SceneTransformPage::kSlotMask]->setLocalValue( bit, value );
     }
 
     void SceneComponent::teleportTo( const float3& worldPosition, TeleportType type )
@@ -351,20 +351,20 @@ namespace sw
     void SceneComponent::markTeleported( TeleportType type )
     {
         // 이 아래에 붙은 모두가 함께 옮겨졌다 — 재귀 없이 스택으로 돈다(깊은 계층에서도 스택이 자라지 않는다).
-        small_vector<SceneComponent*, SceneComponentInternal::kInlineChainDepth> pendingList;
-        pendingList.push_back( this );
-        while ( pendingList.empty() == false )
+        small_vector<SceneComponent*, SceneComponentInternal::kInlineChainDepth> listPending;
+        listPending.push_back( this );
+        while ( listPending.empty() == false )
         {
-            SceneComponent* pNode = pendingList.back();
-            pendingList.pop_back();
+            SceneComponent* pNode = listPending.back();
+            listPending.pop_back();
             ( type == TeleportType::WorldOriginShift ? pNode->_originShiftSerial : pNode->_teleportSerial ).fetch_add( 1, std::memory_order_relaxed );
             if ( type == TeleportType::ResetPhysics )
                 pNode->_motionResetSerial.fetch_add( 1, std::memory_order_relaxed );
             pNode->onTeleported( type );
-            for ( SceneComponent* pChild : pNode->_children )
+            for ( SceneComponent* pChild : pNode->_listChild )
             {
                 if ( pChild != nullptr )
-                    pendingList.push_back( pChild );
+                    listPending.push_back( pChild );
             }
         }
     }
@@ -426,19 +426,19 @@ namespace sw
     double3 SceneComponent::getWorldPositionLWC() const
     {
         ensureWorldCache();
-        return _pTransformPage->_worldPositionLWCs[getPageIndex()];
+        return _pTransformPage->_arrWorldPositionLWC[getPageIndex()];
     }
 
     float4x4 SceneComponent::getWorldMatrix() const
     {
         ensureWorldCache();
-        return _pTransformPage->_worldMatrices[getPageIndex()];
+        return _pTransformPage->_arrWorldMatrix[getPageIndex()];
     }
 
     uint32 SceneComponent::getWorldTransformVersion() const
     {
         ensureWorldCache();
-        return _pTransformPage->_worldVersions[getPageIndex()];
+        return _pTransformPage->_arrWorldVersion[getPageIndex()];
     }
 
     void SceneComponent::ensureWorldCache() const
@@ -453,13 +453,13 @@ namespace sw
         //
         // 더티인 조상 사슬을 위에서부터 합성한다. 깨끗한 노드의 조상은 모두 깨끗하다(더티는 자손 전부에 세우고, 해제는 위에서 아래로).
         // 재귀하지 않는다 — 깊은 계층에서도 스택이 자라지 않는다.
-        small_vector<SceneComponent*, SceneComponentInternal::kInlineChainDepth> chains;
+        small_vector<SceneComponent*, SceneComponentInternal::kInlineChainDepth> listChain;
         for ( SceneComponent* pNode = const_cast<SceneComponent*>( this ); pNode != nullptr && pNode->_bIsTransformDirty.load( std::memory_order_relaxed ) == SW_TRUE;
               pNode                 = pNode->_pParent )
         {
-            chains.push_back( pNode );
+            listChain.push_back( pNode );
         }
-        for ( auto it = chains.rbegin(); it != chains.rend(); ++it )
+        for ( auto it = listChain.rbegin(); it != listChain.rend(); ++it )
         {
             ( *it )->updateWorldTransformFromParent();
         }
@@ -469,8 +469,8 @@ namespace sw
     {
         ensureWorldCache();
         const uint32  pageIndex          = getPageIndex();
-        const double3 relativePosition64 = _pTransformPage->_worldPositionLWCs[pageIndex] - cameraWorldPosition;
-        float4x4      cameraRel          = _pTransformPage->_worldMatrices[pageIndex];
+        const double3 relativePosition64 = _pTransformPage->_arrWorldPositionLWC[pageIndex] - cameraWorldPosition;
+        float4x4      cameraRel          = _pTransformPage->_arrWorldMatrix[pageIndex];
         cameraRel.setTranslation( relativePosition64.toFloat3() );
         return cameraRel;
     }
@@ -481,8 +481,8 @@ namespace sw
         {
             const SceneTransformPage& parentPage      = *_pParent->_pTransformPage;
             const uint32              parentPageIndex = _pParent->getPageIndex();
-            SceneTransformStorageSubsystem::composeWorld( *_pTransformPage, getPageIndex(), &parentPage._worldMatrices[parentPageIndex],
-                                                          &parentPage._worldPositionLWCs[parentPageIndex] );
+            SceneTransformStorageSubsystem::composeWorld( *_pTransformPage, getPageIndex(), &parentPage._arrWorldMatrix[parentPageIndex],
+                                                          &parentPage._arrWorldPositionLWC[parentPageIndex] );
         }
         else
         {
@@ -505,12 +505,12 @@ namespace sw
 
     void SceneComponent::setTransformPrimitiveIndex( uint32 primitiveIndex )
     {
-        _pTransformPage->_primitiveIndices[getPageIndex()] = primitiveIndex;
+        _pTransformPage->_arrPrimitiveIndex[getPageIndex()] = primitiveIndex;
     }
 
     void SceneComponent::setTransformFlag( SceneTransformPage::SlotFlag flag, bool bOn )
     {
-        SceneTransformPage::SlotFlag& slotFlag = _pTransformPage->_flags[getPageIndex()];
+        SceneTransformPage::SlotFlag& slotFlag = _pTransformPage->_arrFlag[getPageIndex()];
         slotFlag                               = bOn ? EnumUtil::setFlag( slotFlag, flag ) : EnumUtil::clearFlag( slotFlag, flag );
     }
 
@@ -600,8 +600,8 @@ namespace sw
         _unresolvedAttach.reset(); // 부모가 정해졌다 — 남겨 둔 참조는 이제 뜻이 없다
         const uint16 clockBefore = getOwner().getTimeClock();
         _pParent                 = pParent;
-        _childIndex              = static_cast<uint32>( pParent->_children.size() );
-        pParent->_children.push_back( this );
+        _childIndex              = static_cast<uint32>( pParent->_listChild.size() );
+        pParent->_listChild.push_back( this );
         // 칸의 계층 비트는 틱 뒤 적용이 컴포넌트를 거치지 않고 "잎 루트인가" 를 묻는 데 쓴다.
         setTransformFlag( SceneTransformPage::SlotFlag::HasParent, true );
         pParent->setTransformFlag( SceneTransformPage::SlotFlag::HasChildren, true );
@@ -639,10 +639,10 @@ namespace sw
         if ( _pParent == nullptr )
             return;
 
-        vector<SceneComponent*>& siblings = _pParent->_children;
-        SW_ASSERT( _childIndex < siblings.size() && siblings[_childIndex] == this && "자식 자리가 부모 목록과 어긋났다" );
-        VectorUtil::removeAtSwapTracked( siblings, *this, &SceneComponent::_childIndex, kNotInList );
-        if ( siblings.empty() )
+        vector<SceneComponent*>& listSibling = _pParent->_listChild;
+        SW_ASSERT( _childIndex < listSibling.size() && listSibling[_childIndex] == this && "자식 자리가 부모 목록과 어긋났다" );
+        VectorUtil::removeAtSwapTracked( listSibling, *this, &SceneComponent::_childIndex, kNotInList );
+        if ( listSibling.empty() )
             _pParent->setTransformFlag( SceneTransformPage::SlotFlag::HasChildren, false );
         setTransformFlag( SceneTransformPage::SlotFlag::HasParent, false );
         // 부모가 죽는 중이면 그쪽 사슬을 읽지 않고 "바뀌었다" 로 친다(`getTimeClock` 은 `kInheritClock` 을 돌려주지 않는다).
@@ -710,21 +710,21 @@ namespace sw
         //
         // 이미 더티인 자식은 그 아래도 이미 더티다 — 건너뛴다(부모와 자식을 같이 움직이면 제곱으로 느는 것을 막는다).
         // 재귀하지 않고, 자손마다 `markTransformDirty` 를 다시 부르지 않는다(지연 검사 · 세대 올리기(공유 원자) · 부모 걷기가 자손 수만큼 돈다).
-        small_vector<SceneComponent*, SceneComponentInternal::kInlineSubtreeStack> stacks;
-        stacks.push_back( this );
-        while ( stacks.empty() == false )
+        small_vector<SceneComponent*, SceneComponentInternal::kInlineSubtreeStack> listStack;
+        listStack.push_back( this );
+        while ( listStack.empty() == false )
         {
-            SceneComponent* pNode = stacks.back();
-            stacks.pop_back();
-            if ( pNode->_children.empty() )
+            SceneComponent* pNode = listStack.back();
+            listStack.pop_back();
+            if ( pNode->_listChild.empty() )
                 continue;
             pNode->_bHasDirtyDescendant.store( SW_TRUE, std::memory_order_relaxed );
-            for ( SceneComponent* pChild : pNode->_children )
+            for ( SceneComponent* pChild : pNode->_listChild )
             {
                 if ( pChild == nullptr || pChild->_bIsTransformDirty.load( std::memory_order_relaxed ) == SW_TRUE )
                     continue;
                 pChild->_bIsTransformDirty.store( SW_TRUE, std::memory_order_relaxed );
-                stacks.push_back( pChild );
+                listStack.push_back( pChild );
             }
         }
     }
@@ -760,7 +760,7 @@ namespace sw
             if ( _unresolvedAttach == nullptr )
                 return;
             const SceneAttachReference& kept           = *_unresolvedAttach;
-            const ObjectIDSpace         writtenIDSpace = ( params._pSavedIDMap != nullptr ) ? ObjectIDSpace::Saved : ObjectIDSpace::Live;
+            const ObjectIDSpace         writtenIDSpace = ( params._pMapSavedID != nullptr ) ? ObjectIDSpace::Saved : ObjectIDSpace::Live;
             const bool                  bExternal      = kept._ownerName.empty() == false || kept._ownerID != 0;
             if ( bExternal && params._bOmitExternalParent )
                 return;

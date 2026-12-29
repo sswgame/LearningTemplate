@@ -51,7 +51,7 @@ SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
     vector<uint8> manifestBytes;
     manifest.makeBytes( manifestBytes );
     SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( enginePack, "engine", manifestBytes ) );
-    scan._domainFiles.push_back( enginePack );
+    scan._listDomainFile.push_back( enginePack );
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() ); // 청크 목록 · 팩 폴더는 마운트가 성공해야 받는다
@@ -61,8 +61,8 @@ SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
     PackChunkLoader loader{ packs, make_unique<SilentPackChunkSource>( fetchCount ), clock };
     const auto      prepare = [&loader]()
     {
-        vector<string> toMountList;
-        return loader.prepareScene( "game/a/maps/one.scene.xml", toMountList );
+        vector<string> listToMount;
+        return loader.prepareScene( "game/a/maps/one.scene.xml", listToMount );
     };
 
     SW_EXPECT_TRUE( prepare() == AsyncLoadState::Pending );

@@ -1,8 +1,8 @@
 <AssetMeta _guid="460e701a0ac34b25a0a7933b5e417a4e" _source="asphalt_02_diff_2k.jpg">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="3713b92b5fbb486a9b04588aff1e2a41" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

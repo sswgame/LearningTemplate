@@ -48,7 +48,7 @@ SW_TEST_CASE( EditorIconNames, EveryNameCodeAndDataUseIsInTheTable )
     static_assert( EditorIconName::findIndex( "Sp" ) == EditorIconName::kCount, "a prefix of a name is not the name" );
     static_assert( EditorIconName::findIndex( "" ) == EditorIconName::kCount, "an empty literal is not a name" );
     static_assert( SW_EDITOR_ICON_NAME( "Spline" ).isEmpty() == false && EditorIconName{}.isEmpty(), "names come from the list" );
-    for ( const utf8* pName : EditorIconName::List::kNames )
+    for ( const utf8* pName : EditorIconName::List::kArrName )
     {
         fixed_string<constant::buffer::kMax256> message;
         formatstring( message, "EditorIconNameList lists '%#' which the icon table does not have", pName );
@@ -65,7 +65,7 @@ SW_TEST_CASE( EditorIconNames, EveryNameCodeAndDataUseIsInTheTable )
         formatstring( message, "component icon table names '%#'", *pName );
         SW_EXPECT_TRUE_MSG( hasIcon( table, *pName ), message.c_str() );
     }
-    for ( const EditorComponentCategoryIcon& row : componentTable._categories )
+    for ( const EditorComponentCategoryIcon& row : componentTable._listCategory )
     {
         fixed_string<constant::buffer::kMax256> message;
         formatstring( message, "category '%#' names icon '%#'", row._category, row._icon );
@@ -92,7 +92,7 @@ SW_TEST_CASE( EditorIconNames, BrokenTablesAreNotRead )
     const auto makeTable = []( string_view firstRow, string_view secondRow )
     {
         StringBuilder<constant::buffer::kMax512> tableText;
-        tableText.appendFormat( "<EditorIconGlyphTable><_icons>%#%#</_icons></EditorIconGlyphTable>", firstRow, secondRow );
+        tableText.appendFormat( "<EditorIconGlyphTable><_listIcon>%#%#</_listIcon></EditorIconGlyphTable>", firstRow, secondRow );
         return tableText.toString();
     };
     const string missingRow = R"(<EditorIconGlyph _name="Missing" _codepoint="U+E060" />)";
@@ -107,8 +107,8 @@ SW_TEST_CASE( EditorIconNames, BrokenTablesAreNotRead )
     SW_EXPECT_FALSE( table.loadFromDetachedText( makeTable( missingRow, R"(<EditorIconGlyph _name="Save" _codepoint="E003" />)" ), "badcode" ) );
 
     SW_REQUIRE_TRUE( table.loadFromDetachedText( makeTable( missingRow, R"(<EditorIconGlyph _name="Save" _codepoint="U+E003" />)" ), "good" ) );
-    const vector<uint16> expectedList{ 0xE003, 0xE003, 0xE060, 0xE060, 0 };
-    SW_EXPECT_TRUE( table.getGlyphRanges() == expectedList );
+    const vector<uint16> listExpected{ 0xE003, 0xE003, 0xE060, 0xE060, 0 };
+    SW_EXPECT_TRUE( table.getGlyphRanges() == listExpected );
     uint16 codepoint{ 0 };
     SW_EXPECT_FALSE( EditorIconGlyphTable::parseCodepoint( "U+e003", codepoint ) ); // 대문자만
     SW_EXPECT_FALSE( EditorIconGlyphTable::parseCodepoint( "U+10000", codepoint ) );

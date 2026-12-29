@@ -76,7 +76,7 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action turned into a numpad direction (required)" )
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Button Actions", Tooltip = "InputMap actions of the attack buttons, in the catalog's button order (required)" )
-        vector<hashed_string> _buttonActions{};
+        vector<hashed_string> _listButtonAction{};
         PROPERTY( Category = "Input", DisplayName = "Training Action", Tooltip = "InputMap action that turns training on and off (empty = the match has no training switch)" )
         hashed_string _trainingAction{};
         PROPERTY( Category = "Input", DisplayName = "Dead Zone", Tooltip = "An axis below this is neutral", Min = 0.0, Max = 1.0 )
@@ -115,17 +115,17 @@ namespace sw
 
     void FightingViewComponent::submitDraftInput( const GameModeInput& input, FightingGameModeComponent& director )
     {
-        const vector<hashed_string>& choices = director.getSetup().getChoices();
-        const int32                  count   = static_cast<int32>( choices.size() );
-        _draftChoice                         = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
-        bool bPressed                        = false;
-        for ( const hashed_string& action : _buttonActions )
+        const vector<hashed_string>& listChoice = director.getSetup().getChoices();
+        const int32                  count      = static_cast<int32>( listChoice.size() );
+        _draftChoice                            = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
+        bool bPressed                           = false;
+        for ( const hashed_string& action : _listButtonAction )
         {
             bPressed = input.wasActionTriggered( action ) || bPressed;
         }
         for ( int32 offset = 0; bPressed && offset < count; ++offset )
         {
-            if ( director.submitPlayerDraft( choices[static_cast<size_t>( ( _draftChoice + offset ) % count )] ) )
+            if ( director.submitPlayerDraft( listChoice[static_cast<size_t>( ( _draftChoice + offset ) % count )] ) )
                 break;
         }
     }
@@ -138,9 +138,9 @@ namespace sw
             return;
         }
         uint16 buttons = 0;
-        for ( size_t index = 0; index < _buttonActions.size(); ++index )
+        for ( size_t index = 0; index < _listButtonAction.size(); ++index )
         {
-            if ( input.wasActionTriggered( _buttonActions[index] ) )
+            if ( input.wasActionTriggered( _listButtonAction[index] ) )
                 buttons = static_cast<uint16>( buttons | ( 1u << index ) );
         }
         // 대전이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
@@ -171,7 +171,7 @@ namespace sw
             return;
         }
         // 날아가는 투사체의 기술과 그 판정 상자는 대전이 지킨다(`FightingMatch::validateState` · 카탈로그 읽기).
-        const MoveHitbox& hitbox = fighter._pDef->_moves[static_cast<size_t>( projectile._moveIndex )]._hitboxes.front();
+        const MoveHitbox& hitbox = fighter._pDef->_listMove[static_cast<size_t>( projectile._moveIndex )]._listHitbox.front();
         (void)placeBody( manager, body, AbsolutePosition{ float3( projectile._x, projectile._y, projectile._z ) }, float3( hitbox._width, hitbox._height, hitbox._width ) );
     }
 
@@ -191,10 +191,10 @@ namespace sw
         hud.setRatio( hud._opponentMeterRatio, director.computeMeterRatio( FightingGameModeComponent::kOpponent ) );
         if ( turnTeam.has_value() )
         {
-            const DraftTurn&             turn    = *pDraft->findTurn();
-            const vector<hashed_string>& choices = director.getSetup().getChoices();
-            const utf8* const            pSide   = *turnTeam == director.getLocalPlayer() ? SW_LOCKEYREF( "Fighting", "SideYour" ) : SW_LOCKEYREF( "Fighting", "SideOpponent" );
-            const utf8*                  pAction = turn._bBan ? SW_LOCKEYREF( "Fighting", "ActionBan" ) : SW_LOCKEYREF( "Fighting", "ActionPick" );
+            const DraftTurn&             turn       = *pDraft->findTurn();
+            const vector<hashed_string>& listChoice = director.getSetup().getChoices();
+            const utf8* const            pSide      = *turnTeam == director.getLocalPlayer() ? SW_LOCKEYREF( "Fighting", "SideYour" ) : SW_LOCKEYREF( "Fighting", "SideOpponent" );
+            const utf8*                  pAction    = turn._bBan ? SW_LOCKEYREF( "Fighting", "ActionBan" ) : SW_LOCKEYREF( "Fighting", "ActionPick" );
             if ( director.getSetup().isStagePhase() )
                 pAction = turn._bBan ? SW_LOCKEYREF( "Fighting", "ActionStageBan" ) : SW_LOCKEYREF( "Fighting", "ActionStagePick" );
             else if ( director.getSetup().isStylePhase() )
@@ -208,7 +208,7 @@ namespace sw
                        .addKey( "side", pSide )
                        .addKey( "action", pAction )
                        .addInteger( "seconds", static_cast<int32>( pDraft->getRemainingSeconds() ) )
-                       .addKey( "choice", director.findChoiceName( choices[static_cast<size_t>( _draftChoice % static_cast<int32>( choices.size() ) )] ) )
+                       .addKey( "choice", director.findChoiceName( listChoice[static_cast<size_t>( _draftChoice % static_cast<int32>( listChoice.size() ) )] ) )
                        .addText( "bans", bans.view() )
                        .str();
         }

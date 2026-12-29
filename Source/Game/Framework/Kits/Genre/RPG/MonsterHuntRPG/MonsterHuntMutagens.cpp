@@ -21,8 +21,8 @@ namespace sw
         for ( const MonsterHuntSlotGroupDef& def : catalog.getSlotGroups() )
         {
             Group group;
-            group._skills.resize( static_cast<size_t>( def._slotCount ) );
-            _groups.push_back( group );
+            group._listSkill.resize( static_cast<size_t>( def._slotCount ) );
+            _listGroup.push_back( group );
         }
     }
 
@@ -34,16 +34,16 @@ namespace sw
             return MonsterHuntSlotResult::Locked;
         for ( int32 groupIndex = 0; groupIndex < getGroupCount(); ++groupIndex )
         {
-            const vector<hashed_string>& skills = _groups[static_cast<size_t>( groupIndex )]._skills;
-            for ( int32 slotIndex = 0; slotIndex < static_cast<int32>( skills.size() ); ++slotIndex )
+            const vector<hashed_string>& listSkill = _listGroup[static_cast<size_t>( groupIndex )]._listSkill;
+            for ( int32 slotIndex = 0; slotIndex < static_cast<int32>( listSkill.size() ); ++slotIndex )
             {
                 const bool bSameSlot          = groupIndex == group && slotIndex == slot;
-                const bool bDuplicateEquipped = bSameSlot == false && skillID.empty() == false && skills[static_cast<size_t>( slotIndex )] == skillID;
+                const bool bDuplicateEquipped = bSameSlot == false && skillID.empty() == false && listSkill[static_cast<size_t>( slotIndex )] == skillID;
                 if ( bDuplicateEquipped )
                     return MonsterHuntSlotResult::AlreadyEquipped;
             }
         }
-        _groups[static_cast<size_t>( group )]._skills[static_cast<size_t>( slot )] = skillID;
+        _listGroup[static_cast<size_t>( group )]._listSkill[static_cast<size_t>( slot )] = skillID;
         return MonsterHuntSlotResult::Ok;
     }
 
@@ -57,14 +57,14 @@ namespace sw
         const bool bKnownMutagen = bNamed && _pCatalog->findMutagen( mutagenID ) != nullptr;
         if ( bNamed && bKnownMutagen == false )
             return MonsterHuntSlotResult::UnknownMutagen;
-        _groups[static_cast<size_t>( group )]._mutagenID = mutagenID;
+        _listGroup[static_cast<size_t>( group )]._mutagenID = mutagenID;
         return MonsterHuntSlotResult::Ok;
     }
 
     void MonsterHuntMutagens::clearSlot( int32 group, int32 slot )
     {
         if ( isValidSlot( group, slot ) )
-            _groups[static_cast<size_t>( group )]._skills[static_cast<size_t>( slot )] = hashed_string{};
+            _listGroup[static_cast<size_t>( group )]._listSkill[static_cast<size_t>( slot )] = hashed_string{};
     }
 
     bool MonsterHuntMutagens::isGroupOpen( int32 group ) const
@@ -75,12 +75,12 @@ namespace sw
 
     hashed_string MonsterHuntMutagens::getSkill( int32 group, int32 slot ) const
     {
-        return isValidSlot( group, slot ) ? _groups[static_cast<size_t>( group )]._skills[static_cast<size_t>( slot )] : hashed_string{};
+        return isValidSlot( group, slot ) ? _listGroup[static_cast<size_t>( group )]._listSkill[static_cast<size_t>( slot )] : hashed_string{};
     }
 
     hashed_string MonsterHuntMutagens::getMutagen( int32 group ) const
     {
-        return 0 <= group && group < getGroupCount() ? _groups[static_cast<size_t>( group )]._mutagenID : hashed_string{};
+        return 0 <= group && group < getGroupCount() ? _listGroup[static_cast<size_t>( group )]._mutagenID : hashed_string{};
     }
 
     int32 MonsterHuntMutagens::countMatches( int32 group ) const
@@ -89,7 +89,7 @@ namespace sw
         const MonsterHuntMutagenDef* pMutagen  = mutagenID.empty() == false ? _pCatalog->findMutagen( mutagenID ) : nullptr;
         if ( pMutagen == nullptr || pMutagen->_color.empty() )
             return 0;
-        return ContainerUtil::countIf( _groups[static_cast<size_t>( group )]._skills, [this, pMutagen]( const hashed_string& skillID )
+        return ContainerUtil::countIf( _listGroup[static_cast<size_t>( group )]._listSkill, [this, pMutagen]( const hashed_string& skillID )
         { return skillID.empty() == false && _pCatalog->getSkillColor( skillID ) == pMutagen->_color; } );
     }
 
@@ -106,64 +106,64 @@ namespace sw
         }
     }
 
-    void MonsterHuntMutagens::collectEquippedSkills( vector<hashed_string>& outSkills ) const
+    void MonsterHuntMutagens::collectEquippedSkills( vector<hashed_string>& outListSkill ) const
     {
-        outSkills.clear();
+        outListSkill.clear();
         for ( int32 group = 0; group < getGroupCount(); ++group )
         {
             if ( isGroupOpen( group ) == false )
                 continue;
-            for ( const hashed_string& skillID : _groups[static_cast<size_t>( group )]._skills )
+            for ( const hashed_string& skillID : _listGroup[static_cast<size_t>( group )]._listSkill )
             {
                 if ( skillID.empty() == false )
-                    outSkills.push_back( skillID );
+                    outListSkill.push_back( skillID );
             }
         }
     }
 
     bool MonsterHuntMutagens::isValidSlot( int32 group, int32 slot ) const
     {
-        return 0 <= group && group < getGroupCount() && 0 <= slot && slot < static_cast<int32>( _groups[static_cast<size_t>( group )]._skills.size() );
+        return 0 <= group && group < getGroupCount() && 0 <= slot && slot < static_cast<int32>( _listGroup[static_cast<size_t>( group )]._listSkill.size() );
     }
 
     void MonsterHuntMutagens::serializeState( StateIO& io )
     {
         // 그룹 수 · 그룹마다 칸 수는 카탈로그(설정)가 정하므로 저장한 그룹을 읽은 뒤 지금 구성의 같은 자리에 맞춘다(감사 A-6). 줄어 밖에 남은 칸의 장착은 풀린다 —
         // 장착은 가진 스킬 · 변이를 가리키는 선택일 뿐이라 풀어도 잃는 것이 없다(가진 것은 이 상태 밖에 있다). 늘어난 칸은 비어 있다.
-        const vector<Group> layouts = io.isReading() ? _groups : vector<Group>{};
+        const vector<Group> listLayout = io.isReading() ? _listGroup : vector<Group>{};
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        vector<hashed_string> seenSkills;
-        for ( const Group& saved : _groups )
+        vector<hashed_string> listSeenSkill;
+        for ( const Group& saved : _listGroup )
         {
-            for ( const hashed_string& skillID : saved._skills )
+            for ( const hashed_string& skillID : saved._listSkill )
             {
                 if ( skillID.empty() )
                     continue;
-                if ( io.validate( VectorUtil::addUnique( seenSkills, skillID ) ) == false ) // `equipSkill` 의 `AlreadyEquipped` 와 같은 약속 — 겹치면 색 맞춤을 두 번 센다
+                if ( io.validate( VectorUtil::addUnique( listSeenSkill, skillID ) ) == false ) // `equipSkill` 의 `AlreadyEquipped` 와 같은 약속 — 겹치면 색 맞춤을 두 번 센다
                     return;
             }
             if ( io.validate( saved._mutagenID.empty() || _pCatalog->findMutagen( saved._mutagenID ) != nullptr ) == false )
                 return;
         }
-        vector<Group> fittedList;
-        fittedList.reserve( layouts.size() );
-        for ( size_t groupIndex = 0; groupIndex < layouts.size(); ++groupIndex )
+        vector<Group> listFitted;
+        listFitted.reserve( listLayout.size() );
+        for ( size_t groupIndex = 0; groupIndex < listLayout.size(); ++groupIndex )
         {
-            Group fitted{ vector<hashed_string>( layouts[groupIndex]._skills.size() ), hashed_string{} };
-            if ( groupIndex < _groups.size() )
+            Group fitted{ vector<hashed_string>( listLayout[groupIndex]._listSkill.size() ), hashed_string{} };
+            if ( groupIndex < _listGroup.size() )
             {
-                const Group& saved = _groups[groupIndex];
-                for ( size_t slot = 0; slot < saved._skills.size() && slot < fitted._skills.size(); ++slot )
+                const Group& saved = _listGroup[groupIndex];
+                for ( size_t slot = 0; slot < saved._listSkill.size() && slot < fitted._listSkill.size(); ++slot )
                 {
-                    fitted._skills[slot] = saved._skills[slot];
+                    fitted._listSkill[slot] = saved._listSkill[slot];
                 }
                 fitted._mutagenID = saved._mutagenID;
             }
-            fittedList.push_back( std::move( fitted ) );
+            listFitted.push_back( std::move( fitted ) );
         }
-        _groups = std::move( fittedList );
+        _listGroup = std::move( listFitted );
     }
 
 } // namespace sw

@@ -222,8 +222,8 @@ namespace sw
          */
         uint64 getPercentileNanos( uint32 slot, uint32 percent ) const;
 
-        /** @brief 측정 창에 표본이 있는 구간마다 요약(avg · p50 · p99 · min · max · 프레임당 호출)을 @p outSummaries 에 붙입니다(`report` 표와 기계 판독 보고가 같은 값을 쓴다). */
-        void collectScopeSummaries( vector<FrameProfileScopeSummary>& outSummaries ) const;
+        /** @brief 측정 창에 표본이 있는 구간마다 요약(avg · p50 · p99 · min · max · 프레임당 호출)을 @p outListSummary 에 붙입니다(`report` 표와 기계 판독 보고가 같은 값을 쓴다). */
+        void collectScopeSummaries( vector<FrameProfileScopeSummary>& outListSummary ) const;
         /** @brief 모은 통계를 로그로 남깁니다. avg · p50 · p99 · min · max · per_frame 순입니다. */
         void report( const utf8* pTitle ) const;
         /** @brief 통계와 프레임 수를 비웁니다. 워밍업 구간을 버릴 때 씁니다. */
@@ -264,7 +264,7 @@ namespace sw
              * @brief 프레임 값의 분포입니다. 옥타브마다 `kSubBucketCount` 칸이라 해상도는 약 ±9% 입니다.
              * @details `endFrame` 만 씁니다(게임 스레드 하나). 그래서 원자가 아니어도 됩니다. 구간당 칸 512 × 4 바이트 = 2 KB 라 쪽(`kScopePageSize` 구간)을 올릴 때 약 270 KB 다.
              */
-            uint32 _buckets[kBucketCount]{};
+            uint32 _arrBucket[kBucketCount]{};
         };
 
     private:

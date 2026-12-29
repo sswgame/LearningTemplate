@@ -25,25 +25,25 @@ namespace sw
 
     const ShadowCache::CachedTile* ShadowCache::findCached( uint64 key ) const
     {
-        const auto it = _cachedMap.find( key );
-        return it != _cachedMap.end() ? &it->second : nullptr;
+        const auto it = _mapCached.find( key );
+        return it != _mapCached.end() ? &it->second : nullptr;
     }
 
-    void ShadowCache::update( const vector<ShadowTileDraw>& localTiles, uint32 atlasResolution, uint64 staticGeneration, bool bEnabled )
+    void ShadowCache::update( const vector<ShadowTileDraw>& listLocalTile, uint32 atlasResolution, uint64 staticGeneration, bool bEnabled )
     {
-        const size_t tileCount = localTiles.size();
-        _actions.assign( tileCount, ShadowCacheTileAction::DrawAll );
+        const size_t tileCount = listLocalTile.size();
+        _listAction.assign( tileCount, ShadowCacheTileAction::DrawAll );
         _bNeedsRebuild = SW_FALSE;
         _bUsesLayer    = SW_FALSE;
-        _nextCachedMap.clear();
+        _mapNextCached.clear();
         if ( bEnabled == false )
         {
             // 내용은 기억하되 무효로 — 다시 켠 첫 프레임에 서 있는 빛은 Rebuild 다.
-            for ( const ShadowTileDraw& tile : localTiles )
+            for ( const ShadowTileDraw& tile : listLocalTile )
             {
-                _nextCachedMap.insert_or_assign( tile._key, CachedTile{ tile, SW_FALSE } );
+                _mapNextCached.insert_or_assign( tile._key, CachedTile{ tile, SW_FALSE } );
             }
-            std::swap( _cachedMap, _nextCachedMap );
+            std::swap( _mapCached, _mapNextCached );
             return;
         }
 
@@ -58,7 +58,7 @@ namespace sw
             return pCached == nullptr || isSameTile( tile, pCached->_tile ) == false;
         };
         bool bAnyInvalid = false;
-        for ( const ShadowTileDraw& tile : localTiles )
+        for ( const ShadowTileDraw& tile : listLocalTile )
         {
             if ( isMoved( tile ) )
                 continue; // DrawAll — 움직이는 빛은 지금까지처럼 다 그린다
@@ -67,23 +67,23 @@ namespace sw
         // 층을 통째로 지우고 다시 그리므로 내용이 그대로인 타일은 모두 Rebuild 이고 그 뒤로 유효하다.
         for ( size_t tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
-            const ShadowTileDraw& tile   = localTiles[tileIndex];
+            const ShadowTileDraw& tile   = listLocalTile[tileIndex];
             const bool            bMoved = isMoved( tile );
             if ( bMoved == false )
             {
-                _actions[tileIndex] = bAnyInvalid ? ShadowCacheTileAction::Rebuild : ShadowCacheTileAction::Reuse;
-                _bUsesLayer         = SW_TRUE;
-                _bNeedsRebuild      = bAnyInvalid ? SW_TRUE : _bNeedsRebuild;
+                _listAction[tileIndex] = bAnyInvalid ? ShadowCacheTileAction::Rebuild : ShadowCacheTileAction::Reuse;
+                _bUsesLayer            = SW_TRUE;
+                _bNeedsRebuild         = bAnyInvalid ? SW_TRUE : _bNeedsRebuild;
             }
-            _nextCachedMap.insert_or_assign( tile._key, CachedTile{ tile, static_cast<uint8>( bMoved ? SW_FALSE : SW_TRUE ) } );
+            _mapNextCached.insert_or_assign( tile._key, CachedTile{ tile, static_cast<uint8>( bMoved ? SW_FALSE : SW_TRUE ) } );
         }
         // 이번 프레임에 없는 정체(사라진 빛)는 잊는다.
-        std::swap( _cachedMap, _nextCachedMap );
+        std::swap( _mapCached, _mapNextCached );
     }
 
     void ShadowCache::markIncomplete()
     {
-        for ( auto& entry : _cachedMap )
+        for ( auto& entry : _mapCached )
         {
             entry.second._bValid = SW_FALSE;
         }
@@ -91,7 +91,7 @@ namespace sw
 
     ShadowCacheTileAction ShadowCache::getAction( uint32 tileIndex ) const
     {
-        return tileIndex < _actions.size() ? _actions[tileIndex] : ShadowCacheTileAction::DrawAll;
+        return tileIndex < _listAction.size() ? _listAction[tileIndex] : ShadowCacheTileAction::DrawAll;
     }
 
     void ShadowCache::invalidate()
@@ -112,7 +112,7 @@ namespace sw
             _layerPool.release( pDevice );
             _layerResolution = 0;
             // 새 층은 비어 있다 — 이번 프레임의 Reuse 를 Rebuild 로 바꾼다(규칙은 텍스처를 모른다).
-            for ( ShadowCacheTileAction& action : _actions )
+            for ( ShadowCacheTileAction& action : _listAction )
             {
                 if ( action == ShadowCacheTileAction::Reuse )
                     action = ShadowCacheTileAction::Rebuild;

@@ -56,7 +56,7 @@ namespace sw
 
     /**
      * @brief 바디 하나를 만드는 값입니다.
-     * @details 셰이프가 둘 이상이면 컴파운드 바디다. `_sharedShape` 가 유효하면 `_shapes` 대신 미리 만든 셰이프를 쓴다
+     * @details 셰이프가 둘 이상이면 컴파운드 바디다. `_sharedShape` 가 유효하면 `_listShape` 대신 미리 만든 셰이프를 쓴다
      *          (`createShape`. 같은 형태의 파편이나 탄피를 대량으로 만들 때 셰이프를 다시 만들지 않는다).
      */
     template <typename TDimension>
@@ -67,14 +67,14 @@ namespace sw
         using Angular   = typename TDimension::Angular;
         using ShapeDesc = typename TDimension::ShapeDesc;
 
-        vector<ShapeDesc>  _shapes;
+        vector<ShapeDesc>  _listShape;
         Vector             _position{};
         Rotation           _rotation{};
         Vector             _linearVelocity{};
         Angular            _angularVelocity{};
         uint64             _userData{ 0 };           ///< 이벤트와 질의 결과가 돌려주는 값이다(엔진은 소유 오브젝트 id 를 싣는다).
         hashed_string      _material{};              ///< 셰이프가 재질을 지정하지 않았을 때의 재질 이름이다(비면 물리 설정의 `_defaultMaterial`).
-        PhysicsShapeHandle _sharedShape{};           ///< 미리 만든 셰이프다(`createShape`). 유효하면 `_shapes` 를 보지 않는다.
+        PhysicsShapeHandle _sharedShape{};           ///< 미리 만든 셰이프다(`createShape`). 유효하면 `_listShape` 를 보지 않는다.
         float32            _mass{ 0.0f };            ///< 0 이면 셰이프 부피 × 밀도를 쓴다.
         float32            _linearDamping{ 0.05f };  ///< 선속도 감쇠(1/초)
         float32            _angularDamping{ 0.05f }; ///< 각속도 감쇠(1/초)
@@ -102,9 +102,9 @@ namespace sw
          */
         [[nodiscard]] bool validate() const;
         /** @brief 셰이프 목록이 비지 않았고 셰이프마다 크기(반 크기 · 반지름 · 반 높이)가 0 이상, 자리 · 점이 유한한지 봅니다(`createShape` · `setBodyShape`). 아니면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool validateShapes( span<const ShapeDesc> shapes );
+        [[nodiscard]] static bool validateShapes( span<const ShapeDesc> listShape );
         /** @brief 컴파운드 자식 목록이 비지 않았는지 봅니다(`createCompoundShape`). 비면 오류를 남기고 false 입니다. 자식 핸들은 씬이 본다. */
-        [[nodiscard]] static bool validateCompoundChildren( span<const PhysicsShapeHandle> children );
+        [[nodiscard]] static bool validateCompoundChildren( span<const PhysicsShapeHandle> listChild );
     };
 
     using PhysicsBodyDesc3D = PhysicsBodyDesc<PhysicsDimension3D>;
@@ -354,17 +354,17 @@ namespace sw
      */
     struct SW_API PhysicsWheeledVehicleDesc
     {
-        vector<PhysicsWheelDesc> _wheels;
-        vector<int32>            _drivenAxles;               ///< 구동 차축의 바퀴 쌍이다. `[왼쪽, 오른쪽, 왼쪽, 오른쪽 ...]` 의 인덱스를 담는다.
+        vector<PhysicsWheelDesc> _listWheel;
+        vector<int32>            _listDrivenAxle;            ///< 구동 차축의 바퀴 쌍이다. `[왼쪽, 오른쪽, 왼쪽, 오른쪽 ...]` 의 인덱스를 담는다.
         float32                  _engineMaxTorque{ 500.0f }; ///< N·m
         float32                  _engineMinRpm{ 1000.0f };
         float32                  _engineMaxRpm{ 6000.0f };
-        float32                  _maxPitchRollAngle{ MathUtil::kPi };            ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
-        float32                  _maxLeanAngle{ 0.0f };                          ///< 라디안. 0 보다 크면 이륜차다(기울임 · 균형, Jolt `MotorcycleController`)
-        vector<float32>          _gearRatios{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f }; ///< 전진 1단부터의 기어비(양수)
-        vector<float32>          _reverseGearRatios{ -2.9f };                    ///< 후진 기어비(음수)
-        float32                  _finalDriveRatio{ 3.42f };                      ///< 디퍼렌셜 감속비
-        float32                  _gearSwitchTime{ 0.5f };                        ///< 자동 변속에 드는 시간(초)
+        float32                  _maxPitchRollAngle{ MathUtil::kPi };               ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
+        float32                  _maxLeanAngle{ 0.0f };                             ///< 라디안. 0 보다 크면 이륜차다(기울임 · 균형, Jolt `MotorcycleController`)
+        vector<float32>          _listGearRatio{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f }; ///< 전진 1단부터의 기어비(양수)
+        vector<float32>          _listReverseGearRatio{ -2.9f };                    ///< 후진 기어비(음수)
+        float32                  _finalDriveRatio{ 3.42f };                         ///< 디퍼렌셜 감속비
+        float32                  _gearSwitchTime{ 0.5f };                           ///< 자동 변속에 드는 시간(초)
 
         /**
          * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안이고, 엔진 · 변속 · 바퀴 값이 유한하며 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
@@ -379,9 +379,9 @@ namespace sw
     /** @brief 바퀴 차의 지금 상태입니다. */
     struct PhysicsVehicleState
     {
-        uint32         _wheelCount{ 0 };                         ///< `_wheelPoses` 에서 채워진 바퀴 수(바퀴 서술자 순서)
-        RigidTransform _wheelPoses[kPhysicsMaxWheelPoseCount]{}; ///< 차체 기준 바퀴 자세(바퀴 메시의 로컬 변환). 서스펜션이 압축하면 아래로 내려가고 조향 · 굴러간 각이 회전에 들어간다
-        float32        _forwardSpeed{ 0.0f };                    ///< 차체 앞 방향 속도(m/s)
+        uint32         _wheelCount{ 0 };                           ///< `_arrWheelPose` 에서 채워진 바퀴 수(바퀴 서술자 순서)
+        RigidTransform _arrWheelPose[kPhysicsMaxWheelPoseCount]{}; ///< 차체 기준 바퀴 자세(바퀴 메시의 로컬 변환). 서스펜션이 압축하면 아래로 내려가고 조향 · 굴러간 각이 회전에 들어간다
+        float32        _forwardSpeed{ 0.0f };                      ///< 차체 앞 방향 속도(m/s)
         float32        _engineRpm{ 0.0f };
         int32          _gear{ 0 }; ///< 0 은 중립이고, 음수는 후진이다.
         uint32         _groundedWheelCount{ 0 };
@@ -409,7 +409,7 @@ namespace sw
     /** @brief 스킨 구속 정점 하나가 따르는 뼈 하나와 그 가중치입니다. */
     struct PhysicsSoftBodySkinWeight
     {
-        uint32  _jointIndex{ 0 }; ///< `PhysicsSoftBodyDesc::_inverseBinds` 의 자리
+        uint32  _jointIndex{ 0 }; ///< `PhysicsSoftBodyDesc::_listInverseBind` 의 자리
         float32 _weight{ 0.0f };  ///< 0..1. 한 정점의 가중치 합은 1 이어야 한다(만들 때 확인한다)
     };
 
@@ -422,25 +422,25 @@ namespace sw
         static constexpr uint32 kMaxWeightCount = 4; ///< 정점 하나의 뼈 수 상한(백엔드가 static_assert 로 맞춘다)
 
         uint32                    _vertex{ 0 };
-        PhysicsSoftBodySkinWeight _weights[kMaxWeightCount]{};
+        PhysicsSoftBodySkinWeight _arrWeight[kMaxWeightCount]{};
         uint32                    _weightCount{ 0 };
         float32                   _maxDistance{ 0.0f }; ///< 스킨 위치에서 벗어날 수 있는 거리(m)
     };
 
     /**
      * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
-     * @details 고정 정점(`_pinnedVertices`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의
+     * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의
      *          max distance 0 정점 · 언리얼 Chaos Cloth 의 고정 가중치에 해당한다). 컴플라이언스는 강성의 역수(m/N)이고 0 이면 늘어나지 않는다.
      */
     struct SW_API PhysicsSoftBodyDesc
     {
-        vector<float3> _vertices;        ///< 정점(바디 기준 자세의 로컬)
-        vector<uint32> _triangleIndices; ///< 삼각형마다 정점 인덱스 셋
-        vector<uint32> _pinnedVertices;  ///< 움직이지 않고 자세를 따르는 정점의 인덱스
+        vector<float3> _listVertex;        ///< 정점(바디 기준 자세의 로컬)
+        vector<uint32> _listTriangleIndex; ///< 삼각형마다 정점 인덱스 셋
+        vector<uint32> _listPinnedVertex;  ///< 움직이지 않고 자세를 따르는 정점의 인덱스
         /// @brief 뼈를 따르는 정점(`setSoftBodySkinningPose` 가 프레임마다 뼈 자세를 준다). 고정 정점과 겹치면 안 된다.
-        vector<PhysicsSoftBodySkinnedVertex> _skinnedVertices;
-        /// @brief 뼈마다 바인드 자세의 역행렬(서술자 로컬 → 뼈 로컬). `_skinnedVertices` 가 있으면 비어 있으면 안 된다.
-        vector<float4x4> _inverseBinds;
+        vector<PhysicsSoftBodySkinnedVertex> _listSkinnedVertex;
+        /// @brief 뼈마다 바인드 자세의 역행렬(서술자 로컬 → 뼈 로컬). `_listSkinnedVertex` 가 있으면 비어 있으면 안 된다.
+        vector<float4x4> _listInverseBind;
         float3           _position{}; ///< 처음 자세(월드)
         quaternion       _rotation{};
         float32          _vertexMass{ 0.05f };       ///< 고정되지 않은 정점 하나의 질량(kg)

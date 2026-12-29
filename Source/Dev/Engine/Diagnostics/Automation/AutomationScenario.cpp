@@ -189,14 +189,14 @@ namespace sw
         return failed( firstType, firstFailure, {} );
     }
 
-    AutomationRunResult AutomationRunResult::concludeWithUnhandledLogs( const vector<string>& unhandledList ) const
+    AutomationRunResult AutomationRunResult::concludeWithUnhandledLogs( const vector<string>& listUnhandled ) const
     {
-        if ( _result != AutomationResult::Passed || unhandledList.empty() )
+        if ( _result != AutomationResult::Passed || listUnhandled.empty() )
             return *this;
         StringBuilder<constant::buffer::kMax256> reason;
-        reason.append( unhandledList.front() );
-        if ( unhandledList.size() > 1 )
-            reason.appendFormat( " (+%#)", unhandledList.size() - 1 );
+        reason.append( listUnhandled.front() );
+        if ( listUnhandled.size() > 1 )
+            reason.appendFormat( " (+%#)", listUnhandled.size() - 1 );
         return failed( AutomationFailureType::UnhandledLog, reason.view(), {} );
     }
 
@@ -299,7 +299,7 @@ namespace sw
 
     void AutomationStep::setAttribute( string_view name, string_view value )
     {
-        for ( NamedText& attribute : _attributes )
+        for ( NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._name } == name )
             {
@@ -307,12 +307,12 @@ namespace sw
                 return;
             }
         }
-        _attributes.push_back( NamedText{ string( name ), string( value ) } );
+        _listAttribute.push_back( NamedText{ string( name ), string( value ) } );
     }
 
     void AutomationStep::expandToken( string_view token, string_view text )
     {
-        for ( NamedText& attribute : _attributes )
+        for ( NamedText& attribute : _listAttribute )
         {
             attribute._value = StringUtil::replace( attribute._value, token, text );
         }
@@ -320,7 +320,7 @@ namespace sw
 
     bool AutomationStep::hasValueContaining( string_view text ) const
     {
-        for ( const NamedText& attribute : _attributes )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._value }.find( text ) != string_view::npos )
                 return true;
@@ -347,7 +347,7 @@ namespace sw
         // 속성은 파일을 읽을 때 글로 풀어 뒀다 — 원소 하나를 다시 지어 XML 칸 읽기(`XMLFields`)와 같은 규칙으로 읽는다.
         XMLDocument   document;
         const XMLNode node = document.appendRoot( _type.c_str() );
-        for ( const NamedText& attribute : _attributes )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( XMLFields::isFieldName( typeInfo, attribute._name.c_str() ) == false )
             {
@@ -366,9 +366,9 @@ namespace sw
     }
 
     AutomationScenario::AutomationScenario()
-        : _steps{}
-        , _advanceSpans{}
-        , _renderedAdvanceSpans{}
+        : _listStep{}
+        , _listAdvanceSpan{}
+        , _listRenderedAdvanceSpan{}
         , _testParams{}
         , _name{}
         , _sourcePath{}
@@ -385,7 +385,7 @@ namespace sw
 
     bool AutomationScenario::isAdvanceSimulationFrame( uint32 frameIndex ) const
     {
-        for ( const AdvanceSpan& span : _advanceSpans )
+        for ( const AdvanceSpan& span : _listAdvanceSpan )
         {
             if ( span._firstFrame <= frameIndex && frameIndex < span._firstFrame + span._frameCount )
                 return true;
@@ -395,13 +395,13 @@ namespace sw
 
     uint32 AutomationScenario::findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const
     {
-        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _advanceSpans, frameIndex );
+        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _listAdvanceSpan, frameIndex );
         return pSpan != nullptr ? pSpan->_frameCount : 0;
     }
 
     uint32 AutomationScenario::findRenderedAdvanceFramesStartingAt( uint32 frameIndex ) const
     {
-        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _renderedAdvanceSpans, frameIndex );
+        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _listRenderedAdvanceSpan, frameIndex );
         return pSpan != nullptr ? pSpan->_frameCount : 0;
     }
 
@@ -409,11 +409,11 @@ namespace sw
     {
         if ( findAdvanceSimulationFramesStartingAt( frameIndex ) > 0 )
             return true;
-        for ( size_t stepIndex = firstStepIndex; stepIndex < _steps.size() && _steps[stepIndex]._frameIndex <= frameIndex; ++stepIndex )
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size() && _listStep[stepIndex]._frameIndex <= frameIndex; ++stepIndex )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( _steps[stepIndex]._type );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( _listStep[stepIndex]._type );
             const bool                        bFrameStart   = pRegistration != nullptr && pRegistration->isFrameStartStep();
-            if ( _steps[stepIndex]._frameIndex == frameIndex && bFrameStart )
+            if ( _listStep[stepIndex]._frameIndex == frameIndex && bFrameStart )
                 return true;
         }
         return false;
@@ -421,9 +421,9 @@ namespace sw
 
     bool AutomationScenario::hasDrawnResultReaderFrom( size_t firstStepIndex ) const
     {
-        for ( size_t stepIndex = firstStepIndex; stepIndex < _steps.size(); ++stepIndex )
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size(); ++stepIndex )
         {
-            if ( AutomationScenarioInternal::mayReadDrawnResult( _steps[stepIndex] ) )
+            if ( AutomationScenarioInternal::mayReadDrawnResult( _listStep[stepIndex] ) )
                 return true;
         }
         return false;
@@ -432,9 +432,9 @@ namespace sw
     bool AutomationScenario::needsDrawnFramesFrom( size_t firstStepIndex ) const
     {
         bool bStable = false; // 앞선 렌더 정착 단계가 기록을 새로 쌓는다 — 뒤의 렌더 읽기는 그 앞 프레임과 상관없다
-        for ( size_t stepIndex = firstStepIndex; stepIndex < _steps.size(); ++stepIndex )
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size(); ++stepIndex )
         {
-            const AutomationStep&              step          = _steps[stepIndex];
+            const AutomationStep&              step          = _listStep[stepIndex];
             const AutomationStepRegistration*  pRegistration = AutomationStepRegistry::find( step._type );
             const AutomationWatchRegistration* pWatch        = AutomationWatchRegistry::findRegistrationForStep( step );
             const bool                         bReadsRender  = AutomationScenarioInternal::mayReadDrawnResult( step );
@@ -460,7 +460,7 @@ namespace sw
     {
         // 끝을 스스로 그리는 다음 구간의 첫 프레임 — 그 뒤의 읽기는 그 구간(이나 더 뒤 구간)이 맡는다. 없으면 시나리오 끝까지 본다. 구간은 읽은 순서가 프레임 순서다.
         uint32 readerEndFrame = UINT32_MAX;
-        for ( const AdvanceSpan& span : _advanceSpans )
+        for ( const AdvanceSpan& span : _listAdvanceSpan )
         {
             if ( span._firstFrame > spanFirstFrame && span._frameCount >= tailFrameCount )
             {
@@ -468,7 +468,7 @@ namespace sw
                 break;
             }
         }
-        for ( const AutomationStep& step : _steps )
+        for ( const AutomationStep& step : _listStep )
         {
             // 단계는 구간 안에 서지 않는다 — 구간의 첫 프레임 뒤에 적힌 단계는 모두 구간 뒤에 돈다.
             const bool bInRange = spanFirstFrame < step._frameIndex && step._frameIndex < readerEndFrame;
@@ -480,18 +480,18 @@ namespace sw
 
     bool AutomationScenario::isFollowedByRenderStableStep( size_t stepIndex ) const
     {
-        if ( stepIndex + 1 >= _steps.size() )
+        if ( stepIndex + 1 >= _listStep.size() )
             return false;
-        const AutomationStep&             next            = _steps[stepIndex + 1];
+        const AutomationStep&             next            = _listStep[stepIndex + 1];
         const AutomationStepRegistration* pRegistration   = AutomationStepRegistry::find( next._type );
-        const bool                        bNextFrame      = next._frameIndex == _steps[stepIndex]._frameIndex + 1u;
+        const bool                        bNextFrame      = next._frameIndex == _listStep[stepIndex]._frameIndex + 1u;
         const bool                        bWaitsForRender = pRegistration != nullptr && pRegistration->needsRenderStable( next );
         return bNextFrame && bWaitsForRender;
     }
 
     const AutomationStep* AutomationScenario::findOtherStepAtSameFrame( const AutomationStep& step ) const
     {
-        for ( const AutomationStep& otherStep : _steps )
+        for ( const AutomationStep& otherStep : _listStep )
         {
             if ( &otherStep != &step && otherStep._frameIndex == step._frameIndex )
                 return &otherStep;
@@ -501,7 +501,7 @@ namespace sw
 
     void AutomationScenario::setOutputFolder( string_view outputFolder )
     {
-        for ( AutomationStep& step : _steps )
+        for ( AutomationStep& step : _listStep )
         {
             step.expandToken( kAutomationOutputToken, outputFolder );
         }
@@ -565,8 +565,8 @@ namespace sw
         _testParams._bAllowsShaderCompile = attributes._bAllowsShaderCompile.value_or( _testParams._bAllowsShaderCompile );
         if ( attributes._requiredModules.has_value() )
         {
-            _testParams._requiredModules = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
-            if ( _testParams._requiredModules.empty() )
+            _testParams._listRequiredModule = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
+            if ( _testParams._listRequiredModule.empty() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
         }
         return {};
@@ -586,7 +586,7 @@ namespace sw
         const auto [attributes, bAttributesRead] = XMLFields::readProperties<AutomationStepAttributes>( stepNode, issues );
         if ( bAttributesRead == false )
             return unexpected( AutomationScenarioInternal::makeFieldReadError( "a step attribute cannot be read", issues ) );
-        for ( const NamedText& attribute : attributes._attributes )
+        for ( const NamedText& attribute : attributes._listAttribute )
         {
             step.setAttribute( attribute._name, attribute._value );
         }
@@ -608,7 +608,7 @@ namespace sw
             string _key{}; ///< 슬롯 글. `<Action>` 은 액션 이름
             uint32 _releaseFrame{ 0 };
         };
-        vector<TappedKey> tappedKeys;
+        vector<TappedKey> listTappedKey;
         /// 폰을 모는 단계(`<Intent>`)가 도는 프레임과 끝난 뒤 프레임
         struct DrivenPawn
         {
@@ -616,7 +616,7 @@ namespace sw
             uint32 _startFrame{ 0 };
             uint32 _endFrame{ 0 };
         };
-        vector<DrivenPawn> drivenPawns;
+        vector<DrivenPawn> listDrivenPawn;
         for ( const XMLNode atNode : root.children() )
         {
             const string_view elementName = atNode.getName();
@@ -634,7 +634,7 @@ namespace sw
                 expected<void> valid = ValidationContext::validateToExpected( folder, {} );
                 if ( valid.has_value() == false )
                     return valid;
-                _testParams._scratchFolders.push_back( std::move( folder ) );
+                _testParams._listScratchFolder.push_back( std::move( folder ) );
                 continue;
             }
             if ( atNode.isNamed( "AllowLog" ) )
@@ -646,12 +646,12 @@ namespace sw
                 const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
-                _testParams._allowedLogs.push_back( NamedText{ allow->_id, allow->_reason } );
+                _testParams._listAllowedLog.push_back( NamedText{ allow->_id, allow->_reason } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
             {
-                expected<void> launch = Internal::readLaunchVariable( atNode, _testParams._launchVariables );
+                expected<void> launch = Internal::readLaunchVariable( atNode, _testParams._listLaunchVariable );
                 if ( launch.has_value() == false )
                     return launch;
                 continue;
@@ -681,9 +681,9 @@ namespace sw
                 if ( endFrame.has_value() == false )
                     return unexpected( endFrame.error() );
                 if ( advance->_bRender )
-                    renderedAdvanceEnd = _steps.size();
+                    renderedAdvanceEnd = _listStep.size();
                 if ( *endFrame > firstFrame )
-                    ( advance->_bRender ? _renderedAdvanceSpans : _advanceSpans ).push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
+                    ( advance->_bRender ? _listRenderedAdvanceSpan : _listAdvanceSpan ).push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
                 frameCursor       = *endFrame;
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
@@ -740,7 +740,7 @@ namespace sw
                 if ( read.has_value() )
                     pressKey = read->_slot;
             }
-            for ( const TappedKey& tapped : tappedKeys )
+            for ( const TappedKey& tapped : listTappedKey )
             {
                 if ( tapped._key != pressKey || tapped._releaseFrame < frameCursor )
                     continue;
@@ -758,7 +758,7 @@ namespace sw
                 const expected<AutomationPawnDriveParams> read = step.readPart<AutomationPawnDriveParams>();
                 if ( read.has_value() )
                     drive = *read;
-                for ( const DrivenPawn& driven : drivenPawns )
+                for ( const DrivenPawn& driven : listDrivenPawn )
                 {
                     if ( driven._pawn != drive._pawn || driven._startFrame != frameCursor )
                         continue;
@@ -768,13 +768,13 @@ namespace sw
             }
             step._frameIndex  = frameCursor;
             step._orderInFile = orderInFile++;
-            _steps.push_back( std::move( step ) );
+            _listStep.push_back( std::move( step ) );
             if ( bDrivesPawn )
             {
                 const expected<uint32> endFrame = Internal::advanceCursor( frameCursor, drive._frames );
                 if ( endFrame.has_value() == false )
                     return unexpected( endFrame.error() );
-                drivenPawns.push_back( DrivenPawn{ drive._pawn, frameCursor, *endFrame } );
+                listDrivenPawn.push_back( DrivenPawn{ drive._pawn, frameCursor, *endFrame } );
             }
             bCursorFrameUsed  = true;
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
@@ -798,7 +798,7 @@ namespace sw
                     const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, 1 );
                     if ( releaseFrame.has_value() == false )
                         return unexpected( releaseFrame.error() );
-                    tappedKeys.push_back( TappedKey{ pressKey, *releaseFrame } );
+                    listTappedKey.push_back( TappedKey{ pressKey, *releaseFrame } );
                 }
             }
             // `<Action>` 은 뒤 단계를 밀지 않고 같은 액션의 다음 누름만 떼는 프레임 뒤로 넘긴다(Tap 과 같은 합쳐짐).
@@ -811,7 +811,7 @@ namespace sw
                 const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, repeatFrames + hold );
                 if ( releaseFrame.has_value() == false )
                     return unexpected( releaseFrame.error() );
-                tappedKeys.push_back( TappedKey{ pressKey, *releaseFrame } );
+                listTappedKey.push_back( TappedKey{ pressKey, *releaseFrame } );
             }
             if ( bWaitUntil )
             {
@@ -881,7 +881,7 @@ namespace sw
         if ( children.has_value() == false )
             return children;
         // 프레임 순이다(같은 프레임은 파일 순이며 안정 정렬이다).
-        VectorUtil::sort<SortStability::Stable>( _steps, []( const AutomationStep& lhs, const AutomationStep& rhs )
+        VectorUtil::sort<SortStability::Stable>( _listStep, []( const AutomationStep& lhs, const AutomationStep& rhs )
         {
             return lhs._frameIndex < rhs._frameIndex;
         } );
@@ -889,7 +889,7 @@ namespace sw
         const bool bLoad           = _testParams._load.has_value();
         uint32     loadWindowCount = 0;
         bool       bEveryStepKnown = true;
-        for ( const AutomationStep& step : _steps )
+        for ( const AutomationStep& step : _listStep )
         {
             if ( step.hasValueContaining( string{ kAutomationOutputFolder }.append( "/" ) ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
             {
@@ -917,14 +917,14 @@ namespace sw
         if ( bLoad && bWindowStepMissing )
             return unexpected( Error{ ErrorType::InvalidArgument, "<Load> needs one <BeginLoadWindow/> after the setup steps", _sourcePath } );
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
-        const bool bLastStepPastTimeout = bLoad == false && _steps.empty() == false && _steps.back()._frameIndex > _timeoutFrames;
+        const bool bLastStepPastTimeout = bLoad == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
         if ( bLastStepPastTimeout )
         {
-            utf8 framesArray[constant::buffer::kMax64]{};
-            formatstring( framesArray, constant::buffer::kMax64, " at frame %#, timeoutFrames %#", _steps.back()._frameIndex, _timeoutFrames );
+            utf8 arrFrames[constant::buffer::kMax64]{};
+            formatstring( arrFrames, constant::buffer::kMax64, " at frame %#, timeoutFrames %#", _listStep.back()._frameIndex, _timeoutFrames );
             return unexpected( Error{ ErrorType::InvalidArgument, "the last step is past timeoutFrames (the limit counts written frames - fixed waits and steps; each held wait keeps its own limit)",
-                                      _steps.back().describe() }
-                                   .appendDetail( framesArray ) );
+                                      _listStep.back().describe() }
+                                   .appendDetail( arrFrames ) );
         }
         return {};
     }
@@ -932,7 +932,7 @@ namespace sw
     string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const NamedText& variable : _launchVariables )
+        for ( const NamedText& variable : _listLaunchVariable )
         {
             arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
         }
@@ -961,17 +961,17 @@ namespace sw
 
     vector<uint32> AutomationLoad::collectRemainingScales( const AutomationLoadRequest& request ) const
     {
-        vector<uint32> laterList;
+        vector<uint32> listLater;
         if ( request._scale != 0 || request._bCheckOnly )
-            return laterList;
-        const vector<string> scaleTexts = StringUtil::splitToStrings( _scales, ",", StringSplitParams{ ._bTrim = true } );
-        for ( size_t index = 1; index < scaleTexts.size(); ++index )
+            return listLater;
+        const vector<string> listScaleText = StringUtil::splitToStrings( _scales, ",", StringSplitParams{ ._bTrim = true } );
+        for ( size_t index = 1; index < listScaleText.size(); ++index )
         {
             uint64 scale = 0;
-            if ( StringUtil::parseDecimalDigits( scaleTexts[index], scale, MathUtil::kMaxInt32 ) ) // 모양은 읽을 때 `selectScale` 이 검사했다
-                laterList.push_back( static_cast<uint32>( scale ) );
+            if ( StringUtil::parseDecimalDigits( listScaleText[index], scale, MathUtil::kMaxInt32 ) ) // 모양은 읽을 때 `selectScale` 이 검사했다
+                listLater.push_back( static_cast<uint32>( scale ) );
         }
-        return laterList;
+        return listLater;
     }
 
     expected<void> AutomationScenario::parseLoad( const XMLNode& root, const AutomationLoadRequest& loadRequest )
@@ -988,8 +988,8 @@ namespace sw
         expected<AutomationLoad> load = AutomationScenarioInternal::readElement<AutomationLoad>( node );
         if ( load.has_value() == false )
             return unexpected( load.error() );
-        const vector<string> scopes        = StringUtil::splitToStrings( load->_scope, ",", StringSplitParams{ ._bTrim = true } );
-        const bool           bScopesFilled = scopes.empty() == false && VectorUtil::allOf( scopes, []( const string& scopeName )
+        const vector<string> listScope     = StringUtil::splitToStrings( load->_scope, ",", StringSplitParams{ ._bTrim = true } );
+        const bool           bScopesFilled = listScope.empty() == false && VectorUtil::allOf( listScope, []( const string& scopeName )
         { return scopeName.empty() == false; } );
         if ( bScopesFilled == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );

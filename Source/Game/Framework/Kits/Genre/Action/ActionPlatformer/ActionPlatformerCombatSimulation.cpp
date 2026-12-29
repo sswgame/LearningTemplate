@@ -50,7 +50,7 @@ namespace sw
         , _pMoves{ &moves }
         , _pCombo{ nullptr }
         , _timeline{}
-        , _endedShots{}
+        , _listEndedShot{}
         , _eventBuffer{}
         , _bGunEquipped{ SW_FALSE }
     {
@@ -74,7 +74,7 @@ namespace sw
         _pCombo = _pMoves->findCombo( comboID );
         cancelActions();
         _projectiles.clear();
-        _endedShots.clear();
+        _listEndedShot.clear();
         _eventBuffer.clear();
         _switchCooldownFrames = 0;
         return _pCombo != nullptr;
@@ -152,7 +152,7 @@ namespace sw
         const WeaponFireResult result = _gun.pullTrigger( ray, bTriggerJustPressed, shot );
         if ( result != WeaponFireResult::Fired )
             return result;
-        for ( const Ray& pellet : shot._rays )
+        for ( const Ray& pellet : shot._listRay )
         {
             // 퍼짐 원뿔은 3D 이므로 화면 평면(z = 0)으로 눌러서 2D 방향으로 쓴다. 중력은 플랫포머 탄이 받지 않는다(받는 탄은 쓰는 쪽이 정한다).
             float2        pelletDirection{ pellet._direction._x, pellet._direction._y };
@@ -163,7 +163,7 @@ namespace sw
             projectile._team = kPlayerTeam;
             (void)spawnProjectile( projectile ); // 투사체 id 는 쓰지 않는다
         }
-        pushEvent( ActionPlatformerCombatEventType::GunFired, _gun.getDef()._id, static_cast<int32>( shot._rays.size() ) );
+        pushEvent( ActionPlatformerCombatEventType::GunFired, _gun.getDef()._id, static_cast<int32>( shot._listRay.size() ) );
         return result;
     }
 
@@ -201,7 +201,7 @@ namespace sw
             const int32 nextIndex = _comboIndex + 1;
             if ( _timeline.isPlaying() == false )
                 bStarted = startMove( 0 );
-            else if ( nextIndex < static_cast<int32>( _pCombo->_moves.size() ) && _timeline.canCancelInto( *_pMoves->find( _pCombo->_moves[static_cast<size_t>( nextIndex )] ) ) )
+            else if ( nextIndex < static_cast<int32>( _pCombo->_listMove.size() ) && _timeline.canCancelInto( *_pMoves->find( _pCombo->_listMove[static_cast<size_t>( nextIndex )] ) ) )
                 bStarted = startMove( nextIndex );
             if ( bStarted )
                 _attackBufferFrames = 0;
@@ -240,11 +240,11 @@ namespace sw
 
         // 투사체는 움직이다가, 시간 · 사거리가 다 되거나 벽에 닿으면 없앤다(공통 발사체 시뮬레이션).
         const ActionTileProjectileWorld query( map );
-        _endedShots.clear();
+        _listEndedShot.clear();
         for ( const ProjectileEvent& event : _projectiles.step( kFrameTime, query ) )
         {
             if ( event._projectile._bAlive == SW_FALSE )
-                _endedShots.push_back( event._projectile );
+                _listEndedShot.push_back( event._projectile );
         }
     }
 
@@ -258,9 +258,9 @@ namespace sw
         _hitStop.clear();
     }
 
-    int32 ActionPlatformerCombatSimulation::takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outHits )
+    int32 ActionPlatformerCombatSimulation::takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outListHit )
     {
-        outHits.clear();
+        outListHit.clear();
         if ( radius < 0.0f )
             return 0; // 제곱하면 음수 반경이 양수 반경처럼 맞는다
         const float3 point = float3::fromPlanar( center );
@@ -274,25 +274,25 @@ namespace sw
         {
             if ( isHit( projectile ) == false )
                 continue;
-            outHits.push_back( projectile );
+            outListHit.push_back( projectile );
             projectile._bAlive = SW_FALSE;
         }
         _projectiles.removeDead();
-        for ( const ProjectileState& ended : VectorUtil::extractIf( _endedShots, isHit ) )
+        for ( const ProjectileState& ended : VectorUtil::extractIf( _listEndedShot, isHit ) )
         {
-            outHits.push_back( ended );
+            outListHit.push_back( ended );
         }
-        return static_cast<int32>( outHits.size() );
+        return static_cast<int32>( outListHit.size() );
     }
 
-    void ActionPlatformerCombatSimulation::pollEvents( vector<ActionPlatformerCombatEvent>& outEvents )
+    void ActionPlatformerCombatSimulation::pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     bool ActionPlatformerCombatSimulation::startMove( int32 comboIndex )
     {
-        return playMove( _pCombo->_moves[static_cast<size_t>( comboIndex )], comboIndex );
+        return playMove( _pCombo->_listMove[static_cast<size_t>( comboIndex )], comboIndex );
     }
 
     bool ActionPlatformerCombatSimulation::playMove( const hashed_string& moveID, int32 comboIndex )
@@ -329,7 +329,7 @@ namespace sw
         { return _pMoves->findCombo( comboID ); } );
         _timeline.serializeState( io, _pMoves );
         io.expect( _bGunEquipped );
-        const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_moves.size() ) : 0;
+        const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_listMove.size() ) : 0;
         if ( io.validate( _comboIndex < comboMoveCount ) == false ) // 칸 사이 검사 — 상한은 읽은 콤보가 정한다
             return;
         // 탄의 편과 화면 평면은 여기서 본다.

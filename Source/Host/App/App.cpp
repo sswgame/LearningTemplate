@@ -577,17 +577,17 @@ namespace sw
 
     void App::Frame::runLoopPass()
     {
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<MemoryTag::EngineMisc>( &Frame::processMessages ),
             Step::of<MemoryTag::EngineMisc>( &Frame::waitWhileRenderPaused ),
         };
-        if ( Step::run( *this, kSteps ) == GameStepFlow::Continue )
+        if ( Step::run( *this, kArrStep ) == GameStepFlow::Continue )
             runFrame();
     }
 
     void App::Frame::runFrame()
     {
-        static constexpr Step kSteps[] = {
+        static constexpr Step kArrStep[] = {
             Step::of<MemoryTag::EngineMisc>( &Frame::stopIfQuitRequested ),
             Step::of<MemoryTag::EngineMisc>( &Frame::advanceClock ),
             Step::of<MemoryTag::EngineMisc>( &Frame::applyDisplayChanges ),
@@ -603,7 +603,7 @@ namespace sw
             Step::of<MemoryTag::EngineMisc>( &Frame::endStartupFrame ),
             Step::of<MemoryTag::EngineMisc>( &Frame::endFramePacing ),
         };
-        (void)Step::run( *this, kSteps );
+        (void)Step::run( *this, kArrStep );
     }
 
     GameStepFlow App::Frame::processMessages()

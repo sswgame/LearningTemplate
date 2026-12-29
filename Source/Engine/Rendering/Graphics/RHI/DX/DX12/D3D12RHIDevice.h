@@ -65,9 +65,9 @@ namespace sw
      */
     struct D3D12SlotTableState
     {
-        D3D12_CPU_DESCRIPTOR_HANDLE _srvs[shaderslot::kSRVSlotCount]{};        ///< t# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
-        D3D12_CPU_DESCRIPTOR_HANDLE _uavs[shaderslot::kComputeUAVSlotCount]{}; ///< u# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
-        uint8                       _bSRVDirty{ SW_TRUE };                     ///< 새 리스트는 테이블이 없으므로 첫 드로우에서 반드시 확정한다.
+        D3D12_CPU_DESCRIPTOR_HANDLE _arrSRV[shaderslot::kSRVSlotCount]{};        ///< t# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
+        D3D12_CPU_DESCRIPTOR_HANDLE _arrUAV[shaderslot::kComputeUAVSlotCount]{}; ///< u# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
+        uint8                       _bSRVDirty{ SW_TRUE };                       ///< 새 리스트는 테이블이 없으므로 첫 드로우에서 반드시 확정한다.
         uint8                       _bUAVDirty{ SW_TRUE };
     };
 
@@ -81,9 +81,9 @@ namespace sw
     struct D3D12RecordingState
     {
         /// @brief 바인드 포인트별 슬롯 테이블 상태입니다([0] 그래픽스, [1] 컴퓨트). 서로 독립이라 디스패치가 드로우의 바인딩을 지우지 않습니다.
-        D3D12SlotTableState _slotStates[2];
+        D3D12SlotTableState _arrSlotState[2];
         /// @brief 이 리스트가 빌린 온라인 힙 블록들입니다. 리스트가 닫힐 때 GPU 펜스 뒤에 반납합니다(freeOnlineBlocksDeferred).
-        vector<uint32> _onlineBlocks;
+        vector<uint32> _listOnlineBlock;
         /// @brief 지금 쓰는 온라인 블록의 커서와 끝입니다(셰이더 가시 힙 인덱스). 같으면 블록이 없다는 뜻입니다.
         uint32 _onlineCursor;
         uint32 _onlineEnd;
@@ -94,7 +94,7 @@ namespace sw
          *  출처: "Resource bindings that are set within a command list or bundle do persist" 와 직접 커맨드 리스트가 상태를 물려받지 않는다는 절 —
          *  https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12 ("Graphics pipeline state inheritance"). 간접 드로우 시그니처는 DRAW · DRAW_INDEXED · DISPATCH 인자뿐이라 IA 를 바꾸지 않는다. */
         RHINativeGeometryShadow _geometry;
-        RHITextureHandle        _activeColorTargets[kMaxColorAttachments];
+        RHITextureHandle        _arrActiveColorTarget[kMaxColorAttachments];
         RHITextureHandle        _activeDepthTarget;
         uint8                   _bActiveSwapchainRT : 1;
         uint8                   _bRecording         : 1;
@@ -108,13 +108,13 @@ namespace sw
 
         /** @brief 아무것도 기록하지 않은 상태로 만듭니다. */
         D3D12RecordingState()
-            : _slotStates{}
-            , _onlineBlocks{}
+            : _arrSlotState{}
+            , _listOnlineBlock{}
             , _onlineCursor{ 0 }
             , _onlineEnd{ 0 }
             , _boundNativePSO{ 0 }
             , _geometry{}
-            , _activeColorTargets{}
+            , _arrActiveColorTarget{}
             , _activeDepthTarget{ 0 }
             , _bActiveSwapchainRT{ SW_FALSE }
             , _bRecording{ SW_FALSE }
@@ -130,9 +130,9 @@ namespace sw
          */
         void resetForRecording()
         {
-            vector<uint32> onlineBlocks = std::move( _onlineBlocks );
-            *this                       = D3D12RecordingState{};
-            _onlineBlocks               = std::move( onlineBlocks );
+            vector<uint32> listOnlineBlock = std::move( _listOnlineBlock );
+            *this                          = D3D12RecordingState{};
+            _listOnlineBlock               = std::move( listOnlineBlock );
         }
     };
 
@@ -259,7 +259,7 @@ namespace sw
             caps._bNativeBindless             = SW_TRUE;
             caps._bWaveOperations             = _bWaveOperations;
             caps._bVertexPipelineShaderWrites = _bVertexPipelineShaderWrites;
-            caps._bGPUBreadcrumbs             = _breadcrumbs[0]._address != 0 ? SW_TRUE : SW_FALSE;
+            caps._bGPUBreadcrumbs             = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute               = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bCopyQueue                  = _copyQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bPlacedTextures             = SW_TRUE; // RT · DS 전용 힙은 모든 리소스 힙 등급이 받는다
@@ -361,11 +361,11 @@ namespace sw
             DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
             /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _info._arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
             /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다 — R-10).
-            /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`_offscreenRTVPages`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
-            vector<uint32>                      _extraRTVIndices;
-            vector<uint32>                      _extraDSVIndices;
-            vector<D3D12_CPU_DESCRIPTOR_HANDLE> _extraRTVHandles;
-            vector<D3D12_CPU_DESCRIPTOR_HANDLE> _extraDSVHandles;
+            /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`_listOffscreenRTVPage`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
+            vector<uint32>                      _listExtraRTVIndex;
+            vector<uint32>                      _listExtraDSVIndex;
+            vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraRTVHandle;
+            vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraDSVHandle;
             RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). 크기 · 밉 수 · 면 수의 유일한 사본이며 `describeTextureNative` 가 그대로 돌려준다
             uint8                               _bHasRTV  : 1;
             uint8                               _bHasDSV  : 1;
@@ -513,7 +513,7 @@ namespace sw
         struct OnlineBlockRecycleBatch
         {
             uint64         _fence{ 0 };
-            vector<uint32> _blocks;
+            vector<uint32> _listBlock;
         };
 
         /// @brief 읽기 하나가 들고 있는 것입니다. 읽기 힙 버퍼와 그 안의 배치, 결과를 꺼낼 때 필요한 배치입니다(`takeTextureReadback` 이 Map 해서 읽습니다).
@@ -708,7 +708,7 @@ namespace sw
          * @details 업로드 리스트는 프레임 밖 · 다른 스레드의 갱신과 새 버퍼의 첫 내용만 담는다 — 프레임을 기록하는 스레드의 갱신은 프레임 스트림에 기록 순서대로 들어간다
          *          (`D3D12RHIDevice::recordBufferCopies`). 큐 순서가 곧 실행 순서라 프레임 리스트 앞에 넣으면 그 프레임의 드로우보다 먼저 실행된다.
          *          텍스처 전송은 이 리스트를 거치지 않는다(`submitTransferJob`).
-         * @param bExecuteNow true 면 지금 큐에 넣습니다(펜스 대기 직전). false 면 `_pendingSubmits` 맨 앞에 끼워
+         * @param bExecuteNow true 면 지금 큐에 넣습니다(펜스 대기 직전). false 면 `_listPendingSubmit` 맨 앞에 끼워
          *                    endFrame 의 한 번의 제출에 같이 나갑니다.
          */
         void flushPendingUploads( bool bExecuteNow );
@@ -971,39 +971,39 @@ namespace sw
         atomic<uint64>                                     _copyWaitedValue; ///< 그래픽스 큐가 이미 기다린 복사 펜스 값(`waitForCopyQueue`)
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _rtvHeap;         ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _cbvHeap;
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _offlineViewHeap;          ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
-        Microsoft::WRL::ComPtr<ID3D12RootSignature>        _rootSignature;            ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
-        uint64                                             _rootSignatureHash{ 0 };   ///< 루트 시그니처 블롭의 해시 — 파이프라인 라이브러리의 이름에 든다
-        Microsoft::WRL::ComPtr<ID3D12PipelineLibrary>      _pipelineLibrary;          ///< 디스크 파이프라인 라이브러리. 없으면 파이프라인을 늘 새로 만든다
-        vector<uint8>                                      _pipelineLibraryBlobBytes; ///< 라이브러리를 만든 바이트 — 라이브러리가 사본 없이 가리키므로 라이브러리보다 오래 산다
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _offlineViewHeap;         ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
+        Microsoft::WRL::ComPtr<ID3D12RootSignature>        _rootSignature;           ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
+        uint64                                             _rootSignatureHash{ 0 };  ///< 루트 시그니처 블롭의 해시 — 파이프라인 라이브러리의 이름에 든다
+        Microsoft::WRL::ComPtr<ID3D12PipelineLibrary>      _pipelineLibrary;         ///< 디스크 파이프라인 라이브러리. 없으면 파이프라인을 늘 새로 만든다
+        vector<uint8>                                      _listPipelineLibraryBlob; ///< 라이브러리를 만든 바이트 — 라이브러리가 사본 없이 가리키므로 라이브러리보다 오래 산다
         RHIPipelineCacheFile                               _pipelineCacheFile;
         mutex                                              _pipelineLibraryMutex; ///< 라이브러리에서 꺼내기를 줄 세운다(같은 이름을 두 스레드가 함께 꺼내면 안 된다 — D3D12 문서). 잎 락
         Microsoft::WRL::ComPtr<ID3D12Resource>             _nullConstantBuffer;   ///< 걸지 않은 b 슬롯이 읽는 0 버퍼(루트 CBV 는 null 을 읽을 수 없다)
         Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _drawCommandSignature;
         Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _drawIndexedCommandSignature;
         Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _dispatchCommandSignature;
-        Microsoft::WRL::ComPtr<ID3D12CommandAllocator>     _commandAllocators[constant::render::kMaxFrameCountInFlight];
+        Microsoft::WRL::ComPtr<ID3D12CommandAllocator>     _arrCommandAllocator[constant::render::kMaxFrameCountInFlight];
         Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> _commandList;
 
         /// @brief 이번 프레임에 큐로 넘길 커맨드 리스트들입니다. 기록 순서가 곧 실행 순서입니다.
-        vector<ID3D12CommandList*> _pendingSubmits;
+        vector<ID3D12CommandList*> _listPendingSubmit;
         /// @brief 프레임 스트림을 자를 때마다 풀에서 빌린 추가 세그먼트들입니다(프레임 끝에 반납합니다).
-        vector<D3D12CommandListEntry> _frameSegments;
+        vector<D3D12CommandListEntry> _listFrameSegment;
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 _commandList 로 시작합니다.
         ID3D12GraphicsCommandList4* _pActiveFrameList;
         /// @brief 병렬 기록용 리스트와 얼로케이터의 재사용 풀입니다. 태스크 스레드가 동시에 빌려 가므로 잠급니다.
-        mutex                                             _commandListPoolMutex;
-        vector<D3D12CommandListEntry> _freeCmdListEntries SW_GUARDED_BY( _commandListPoolMutex );
+        mutex                                               _commandListPoolMutex;
+        vector<D3D12CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /// @brief 컴퓨트 큐 리스트(COMPUTE 종류)의 재사용 풀입니다. DIRECT 쌍과 섞으면 다른 큐에 낼 수 없는 리스트를 빌려 준다.
-        vector<D3D12CommandListEntry> _freeComputeCmdListEntries SW_GUARDED_BY( _commandListPoolMutex );
+        vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
         RHILiveCommandListTracker<D3D12RHICommandContext> _liveCommandLists;
         /// @brief 온라인 힙 블록 프리리스트입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다.
-        mutex                                                  _onlineBlockMutex;
-        IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock  SW_GUARDED_BY( _onlineBlockMutex );
-        vector<OnlineBlockRecycleBatch> _pendingOnlineRecycles SW_GUARDED_BY( _onlineBlockMutex );
-        vector<vector<uint32>> _onlineRecyclePools             SW_GUARDED_BY( _onlineBlockMutex ); ///< 돌아온 빈 벡터이며 용량을 남겨 둔다.
+        mutex                                                     _onlineBlockMutex;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock     SW_GUARDED_BY( _onlineBlockMutex );
+        vector<OnlineBlockRecycleBatch> _listPendingOnlineRecycle SW_GUARDED_BY( _onlineBlockMutex );
+        vector<vector<uint32>> _listOnlineRecyclePool             SW_GUARDED_BY( _onlineBlockMutex ); ///< 돌아온 빈 벡터이며 용량을 남겨 둔다.
 
         /**
          * @brief GPU 타임스탬프입니다. 링 슬롯마다 `constant::render::kMaxGPUTimestampSlot` 개의 슬롯을 씁니다.
@@ -1021,7 +1021,7 @@ namespace sw
         /// @brief 컴퓨트 큐 타임스탬프를 직접 큐 시계로 읽을 수 있는가입니다(`isComputeQueueTimestampComparable`). 힙을 만들 때 한 번 정하고, 병렬 기록 워커가 읽어 atomic 이다.
         atomic<uint8> _bComputeTimestampComparable;
         // 쿼리 힙은 리셋하지 않아 안 적은 칸에 지난 사이클 값이 남는다. 그래서 `_timestampRing` 의 슬롯 비트로 가린다.
-        StructuredUploadSlot _structuredUploadSlots[constant::render::kMaxFrameCountInFlight];
+        StructuredUploadSlot _arrStructuredUploadSlot[constant::render::kMaxFrameCountInFlight];
         /**
          * @brief 복사 리스트가 열려 있고 아직 제출하지 않은 복사가 있는 업로드 슬롯입니다. 없으면 빈 값입니다(`_uploadSlotMutex`).
          * @details 열린 리스트는 장치에 하나다. 슬롯마다 열림 표시를 두면 프레임 밖 업로드(프레임 앞 렌더 명령의 자원 만들기)가 연 리스트와 다음 링 칸의 리스트가 함께 열리고,
@@ -1040,7 +1040,7 @@ namespace sw
         /// @brief 이 stride 로 적힌 버퍼는 원시 버퍼다(`RHIBufferUsage::Raw` — SRV · UAV 가 R32_TYPELESS RAW 뷰).
         static constexpr uint32 kRawViewStride = 0;
         /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). 등록이 배타 락 안에서 읽습니다.
-        unordered_map<RHIBufferHandle, uint32> _structuredStrideMap SW_GUARDED_BY( _bindless._mutex );
+        unordered_map<RHIBufferHandle, uint32> _mapStructuredStride SW_GUARDED_BY( _bindless._mutex );
 
         /// @brief 오프스크린 RTV · DSV 힙 칸의 발급기를 지킵니다(텍스처 생성 · 파괴만 잡는다 — 기록 경로는 잡지 않는다).
         mutex                                                  _offscreenViewMutex;
@@ -1049,10 +1049,10 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _freeOffscreenRTV SW_GUARDED_BY( _offscreenViewMutex );
         IDAllocator<uint32, IDPolicy::Reuse> _freeOffscreenDSV SW_GUARDED_BY( _offscreenViewMutex );
         /// @brief 오프스크린 RTV · DSV 힙 쪽입니다(쪽마다 `kOffscreenViewPageSize` 칸). 늘기만 하고 장치 종료가 비운다. 기록 경로는 레코드의 핸들만 읽는다.
-        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _offscreenRTVPages SW_GUARDED_BY( _offscreenViewMutex );
-        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _offscreenDSVPages SW_GUARDED_BY( _offscreenViewMutex );
-        RHIDescriptorRingMirror _bindlessRingMirror                             SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
-        RHIConstantBufferMirror                                                 _constantBufferMirror;             ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
+        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenRTVPage SW_GUARDED_BY( _offscreenViewMutex );
+        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenDSVPage SW_GUARDED_BY( _offscreenViewMutex );
+        RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
+        RHIConstantBufferMirror                                                    _constantBufferMirror;             ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
 
         SlotHandleTable<D3D12PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
@@ -1085,7 +1085,7 @@ namespace sw
             D3D12_GPU_VIRTUAL_ADDRESS              _address{ 0 };
             const volatile uint32*                 _pMapped{ nullptr };
         };
-        BreadcrumbTrack                   _breadcrumbs[kBreadcrumbQueueCount];
+        BreadcrumbTrack                   _arrBreadcrumb[kBreadcrumbQueueCount];
         uint8 _bOnlineHeapExhaustedLogged SW_GUARDED_BY( _onlineBlockMutex ); ///< 온라인 힙이 바닥났다는 경고를 한 번만 남기기 위한 래치입니다.
         atomic<uint32>                    _validationMessageCount;            ///< 디버그 레이어가 알린 경고 이상의 메시지 수. 로그로 남길 앞의 몇 개를 가린다(`onValidationMessage`)
         DWORD                             _validationCallbackCookie;          ///< `RegisterMessageCallback` 이 준 번호입니다. 0 이면 등록하지 않았다.
@@ -1100,13 +1100,13 @@ namespace sw
         RHIBindlessIndexAllocator _bindlessIndexAllocator SW_GUARDED_BY( _bindless._mutex );
         /// @brief 텍스처 SRV · 버퍼 SRV/CBV · UAV 표와 잠금입니다(셋이 `_bindlessIndexAllocator` 를 나눈다). 힙 뷰가 GPU 에 읽히므로 비운 번호는 펜스 뒤에 다시 낸다.
         /// 구조를 바꾸는 register/unregister 와 파괴만 배타로 잡습니다. 기록 중의 읽기(컨텍스트의
-        /// resolveBufferAddress, resolveOfflineView)는 이 락도 등록표도 보지 않고 고정 크기 표 `_bindlessReadSlots` 를 읽습니다. 병렬 기록 중의 등록 ·
+        /// resolveBufferAddress, resolveOfflineView)는 이 락도 등록표도 보지 않고 고정 크기 표 `_arrBindlessReadSlot` 를 읽습니다. 병렬 기록 중의 등록 ·
         /// 해제는 `requireRegistryMutableNow` 가 멈춥니다.
         RHIBindlessState<BindlessResourceRecord, BindlessResourceRecord, BindlessResourceRecord, RHIBindlessOwnerOf<BindlessResourceRecord>,
                          RHIBindlessOwnerOf<BindlessResourceRecord>, RHIBindlessReuse::AfterFence>
             _bindless;
         /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindless._mutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다(종료는 읽는 쪽이 없어 표를 새로 만든다).
-        FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _bindlessReadSlots;
+        FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
 
         UINT _rtvDescriptorSize;
         UINT _cbvDescriptorSize;
@@ -1138,7 +1138,7 @@ namespace sw
         /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다.
         mutable mutex _textureTransferMutex;
         /// @brief 텍스처 핸들에서 마지막 전송의 시리얼을 찾는 표입니다. `_textureTransferMutex` 가 지킵니다.
-        unordered_map<RHITextureHandle, RHITextureTransferSerials> _textureTransferMarksMap SW_GUARDED_BY( _textureTransferMutex );
+        unordered_map<RHITextureHandle, RHITextureTransferSerials> _mapTextureTransferMarks SW_GUARDED_BY( _textureTransferMutex );
         /// @brief 아직 가져가지 않은 텍스처 읽기입니다(시리얼로 찾습니다).
         RHIPendingReadbackTable<TextureReadbackRecord> _readbackTable;
 

@@ -26,7 +26,7 @@ namespace sw
         struct KillcamDevCommandsInternal
         {
             /** @brief `killcam.play` — 활성 씬의 킬캠마다 마지막으로 쓰러뜨린 발을 재생합니다(시나리오 · 손 확인). */
-            static DevCommandResult runPlay( const vector<string>& /*arguments*/ )
+            static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
             {
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )

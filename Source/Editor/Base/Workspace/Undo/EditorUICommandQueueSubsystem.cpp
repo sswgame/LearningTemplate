@@ -69,8 +69,8 @@ namespace sw::editor
         : _queue{}
         , _collectingFrame{ 1 }
         , _droppedCount{ 0 }
-        , _takenList{}
-        , _dueList{}
+        , _listTaken{}
+        , _listDue{}
     {
     }
 
@@ -82,8 +82,8 @@ namespace sw::editor
     void EditorUICommandQueueSubsystem::resetToFreshEditor()
     {
         _queue.clear();
-        _takenList.clear();
-        _dueList.clear();
+        _listTaken.clear();
+        _listDue.clear();
     }
 
     bool EditorUICommandQueueSubsystem::post( const EditorUICommand& command )
@@ -105,16 +105,16 @@ namespace sw::editor
     {
         outList.clear();
         const uint32 frame = _collectingFrame.fetch_add( 1, std::memory_order_acq_rel );
-        _queue.takeAll( _takenList );
+        _queue.takeAll( _listTaken );
         size_t keptCount = 0;
-        for ( const QueuedCommand& queued : _takenList )
+        for ( const QueuedCommand& queued : _listTaken )
         {
             if ( queued._frame <= frame )
                 outList.push_back( queued._command );
             else
-                _takenList[keptCount++] = queued;
+                _listTaken[keptCount++] = queued;
         }
-        _takenList.resize( keptCount );
+        _listTaken.resize( keptCount );
     }
 
     namespace
@@ -170,10 +170,10 @@ namespace sw::editor
                 const bool       bNoActivePlaySession = pData == nullptr || pData->_state == PlaySessionState::Stopped;
                 if ( bNoActivePlaySession )
                     return;
-                vector<GameObject*> selectedList;
-                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( selectedList );
+                vector<GameObject*> listSelected;
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
                 uint32 keptCount{ 0 };
-                for ( const GameObject* pObject : selectedList )
+                for ( const GameObject* pObject : listSelected )
                 {
                     keptCount += EditorPlaySessionSubsystem::keepObjectState( *pData, pObject ) ? 1u : 0u;
                 }
@@ -204,8 +204,8 @@ namespace sw::editor
 
     void EditorUICommandQueueSubsystem::applyDue()
     {
-        takeDue( _dueList );
-        for ( const EditorUICommand& command : _dueList )
+        takeDue( _listDue );
+        for ( const EditorUICommand& command : _listDue )
         {
             command.apply();
         }

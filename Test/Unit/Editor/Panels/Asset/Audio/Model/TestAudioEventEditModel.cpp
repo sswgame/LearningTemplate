@@ -16,7 +16,7 @@ namespace
     {
         AudioEventDef event;
         event._name = hashed_string( pName );
-        model.editLibrary()._events.push_back( event );
+        model.editLibrary()._listEvent.push_back( event );
     }
 
     /** @brief 편집 알림을 세는 창구입니다(문서 패널 대신). */
@@ -69,7 +69,7 @@ SW_TEST_CASE( AudioEventEditModelTest, EndDropsTheCopy )
     addEvent( model, "a" );
     model.end();
     SW_EXPECT_FALSE( model.isEditingAny() );
-    SW_EXPECT_TRUE( model.getLibrary()._events.empty() );
+    SW_EXPECT_TRUE( model.getLibrary()._listEvent.empty() );
     SW_EXPECT_TRUE( model.captureText().empty() ); // 고치는 중이 아니면 되돌릴 글이 없다
     SW_EXPECT_FALSE( model.applyText( "<AudioEventLibrary/>" ) );
 }

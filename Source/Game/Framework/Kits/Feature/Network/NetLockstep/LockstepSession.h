@@ -56,7 +56,7 @@ namespace sw
      * @details 떠난 플레이어의 번호(연결 id)에 새 연결이 와도 그 플레이어로 다시 들어오지 않는다. 진행 중인 게임에 중간 참가하려면 상태 동기화가 따로 필요하다.
      * @code
      *     if ( session.submitLocalInput( commandBytes ) ) commandBytes.clear(); // 틱마다 부른다(입력이 없으면 빈 입력). false 면 보관했다가 다음 틱에 다시 낸다
-     *     while ( session.tryAdvance( inputs ) ) simulate( inputs );      // 플레이어 순서의 입력이다(이탈한 플레이어는 빈 입력)
+     *     while ( session.tryAdvance( listInput ) ) simulate( listInput );      // 플레이어 순서의 입력이다(이탈한 플레이어는 빈 입력)
      *     session.reportChecksum( tick, hashOfState );
      * @endcode
      */
@@ -66,11 +66,11 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
 
-        /** @brief 틱 하나에 받은 입력입니다. 플레이어 순서로 보관합니다(테스트가 `_tickInputs` 칸의 형식으로 쓴다). */
+        /** @brief 틱 하나에 받은 입력입니다. 플레이어 순서로 보관합니다(테스트가 `_listTickInput` 칸의 형식으로 쓴다). */
         struct TickInput
         {
-            vector<vector<uint8>> _inputs{};
-            vector<uint8>         _hasList{};
+            vector<vector<uint8>> _listInput{};
+            vector<uint8>         _listHas{};
         };
 
         static constexpr uint32 kNoLeaveTick   = constant::invalid_index::kUint32;
@@ -100,9 +100,9 @@ namespace sw
          * @details 이미 (지금 틱 + `kMaxInputLead`)까지 예약했으면 false 를 반환하므로 틱이 넘어간 뒤 다시 낸다.
          *          입력이 `NetLockstepMessage::kMaxInputBytes` 를 넘어도 false 를 반환하며 오류를 남긴다.
          */
-        [[nodiscard]] bool submitLocalInput( const vector<uint8>& inputs );
+        [[nodiscard]] bool submitLocalInput( const vector<uint8>& listInput );
         /** @brief 지금 틱의 입력이 모두 모였으면 꺼내고 틱을 넘깁니다. */
-        [[nodiscard]] bool tryAdvance( vector<vector<uint8>>& outInputs );
+        [[nodiscard]] bool tryAdvance( vector<vector<uint8>>& outListInput );
         /** @brief 그 틱을 시뮬레이션한 뒤의 상태 체크섬을 알립니다. */
         void reportChecksum( uint32 tick, uint32 checksum );
         // 표의 메시지 — 입력, 체크섬, 이탈을 받는다. 같은 영역의 롤백 입력은 `RollbackSession` 이 받는다
@@ -128,25 +128,25 @@ namespace sw
         uint32 getLeaveTick( int32 player ) const;
 
     private:
-        [[nodiscard]] bool storeInput( int32 player, uint32 tick, const vector<uint8>& inputs );
+        [[nodiscard]] bool storeInput( int32 player, uint32 tick, const vector<uint8>& listInput );
         /** @brief 남의 입력을 하나도 받지 않았으면 true 입니다(처음 지연 틱의 빈 입력만 있다). */
         bool isWaitingForFirstInput() const;
         /** @brief 아직 진행하지 않은 틱에 든 @p player 의 입력을 틱 순서로 @p connectionID 에(-1 이면 상대 모두에게) 다시 보냅니다. */
         void resendInputs( int32 player, int32 connectionID );
         void storeChecksum( int32 player, uint32 tick, uint32 checksum );
         /** @brief 그 틱에 보고해야 할 플레이어가 모두 보고했으면 체크섬을 비교하고 지웁니다. 지웠으면 true 를 반환합니다. */
-        bool evaluateChecksum( uint32 tick, const vector<int64>& checksums );
+        bool evaluateChecksum( uint32 tick, const vector<int64>& listChecksum );
         void applyLeave( int32 player, uint32 tick );
-        bool isPresentAt( int32 player, uint32 tick ) const { return tick < _leaveTicks[static_cast<size_t>( player )]; }
-        bool hasLeft( int32 player ) const { return _leaveTicks[static_cast<size_t>( player )] != kNoLeaveTick; }
+        bool isPresentAt( int32 player, uint32 tick ) const { return tick < _listLeaveTick[static_cast<size_t>( player )]; }
+        bool hasLeft( int32 player ) const { return _listLeaveTick[static_cast<size_t>( player )] != kNoLeaveTick; }
 
     private:
         PROPERTY( Transient )
-        KeyedRingBuffer<TickInput> _tickInputs; ///< 받아 두고 아직 진행하지 않은 틱. 받는 창 [지금, 지금 + `kInputWindow`) 이 링 버퍼 한 바퀴이다
+        KeyedRingBuffer<TickInput> _listTickInput; ///< 받아 두고 아직 진행하지 않은 틱. 받는 창 [지금, 지금 + `kInputWindow`) 이 링 버퍼 한 바퀴이다
         PROPERTY( Transient )
-        KeyedRingBuffer<vector<int64>> _tickChecksums;  ///< 틱별로 플레이어마다 체크섬을 보관한다(-1이면 아직 못 받음). 창 [지금 − `kChecksumWindow`, 지금 + `kChecksumWindow`) 이 링 버퍼 한 바퀴이다
-        vector<uint32>                 _nextInputTicks; ///< 플레이어마다 다음에 올 입력 틱
-        vector<uint32>                 _leaveTicks;     ///< 플레이어마다 빈 입력이 되는 틱. `kNoLeaveTick` 이면 이탈하지 않았다
+        KeyedRingBuffer<vector<int64>> _listTickChecksum;  ///< 틱별로 플레이어마다 체크섬을 보관한다(-1이면 아직 못 받음). 창 [지금 − `kChecksumWindow`, 지금 + `kChecksumWindow`) 이 링 버퍼 한 바퀴이다
+        vector<uint32>                 _listNextInputTick; ///< 플레이어마다 다음에 올 입력 틱
+        vector<uint32>                 _listLeaveTick;     ///< 플레이어마다 빈 입력이 되는 틱. `kNoLeaveTick` 이면 이탈하지 않았다
         INetPeers*                     _pHost;
         int32                          _playerCount;
         PROPERTY( Transient )

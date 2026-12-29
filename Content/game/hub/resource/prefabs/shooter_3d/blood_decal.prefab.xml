@@ -1,7 +1,7 @@
 <!-- 피 데칼(HitDecalComponent 가 세운다) — 어두운 빨강, 젖은 거칠기. 30 초 뒤 5 초 동안 흐려지고 비에 초당 4 % 씻긴다(DecalRainWashSystem, 지붕 아래는 씻기지 않는다). 텍스처는 Kenney 파티클 팩(CC0). -->
 <Prefab formatVersion="0" name="BloodDecal">
 	<GameObject _schemaVersion="0" _name="BloodDecal" _bActive="true">
-		<_components>
+		<_listComponent>
 			<DecalComponent _localID="10502648713637692926" _localPosition="0,0,0"
 			                _localRotation="0,0,0"
 			                _localScale="1,1,1"
@@ -18,6 +18,6 @@
 			                _lifetime="35"
 			                _fadeOut="5"
 			                _rainWashPerSecond="0.04" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

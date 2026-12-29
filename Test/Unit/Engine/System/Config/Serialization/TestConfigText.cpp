@@ -9,7 +9,7 @@ SW_TEST_FILE_BEGIN( TestConfigText )
 
 namespace
 {
-    constexpr const utf8* kConfigText = R"({ "_window": { "_width": 640 }, "_kitMap": { "account": { "_seeds": [ { "_name": "a" } ] } }, "_title": "T" })";
+    constexpr const utf8* kConfigText = R"({ "_window": { "_width": 640 }, "_mapKit": { "account": { "_listSeed": [ { "_name": "a" } ] } }, "_title": "T" })";
 }
 
 /** @brief [ConfigTextTest] 섹션은 객체 하나이고, 점 경로는 안쪽의 객체 · 배열 · 스칼라를 글로 준다 */
@@ -19,7 +19,7 @@ SW_TEST_CASE( ConfigTextTest, ExtractsASectionAndANestedValue )
     SW_REQUIRE_TRUE( section.has_value() );
     SW_EXPECT_EQUAL( sw::string( R"({"_width":640})" ), *section );
 
-    const sw::expected<sw::string> list = sw::ConfigText::extractValue( kConfigText, "probe.json", "_kitMap.account._seeds" );
+    const sw::expected<sw::string> list = sw::ConfigText::extractValue( kConfigText, "probe.json", "_mapKit.account._listSeed" );
     SW_REQUIRE_TRUE( list.has_value() );
     SW_EXPECT_EQUAL( sw::string( R"([{"_name":"a"}])" ), *list );
 
@@ -31,7 +31,7 @@ SW_TEST_CASE( ConfigTextTest, ExtractsASectionAndANestedValue )
 /** @brief [ConfigTextTest] 끊긴 경로는 NotFound, 객체가 아닌 섹션 · JSON 이 아닌 글은 InvalidArgument 다 */
 SW_TEST_CASE( ConfigTextTest, RefusesMissingAndMalformed )
 {
-    const sw::expected<sw::string> missing = sw::ConfigText::extractValue( kConfigText, "probe.json", "_kitMap.absent._seeds" );
+    const sw::expected<sw::string> missing = sw::ConfigText::extractValue( kConfigText, "probe.json", "_mapKit.absent._listSeed" );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().type() == sw::ErrorType::NotFound );
 

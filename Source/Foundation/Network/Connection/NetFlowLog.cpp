@@ -50,15 +50,15 @@ namespace sw
         s_ring.push( flow );
     }
 
-    void NetFlowLog::collect( uint64 beginNanos, uint64 endNanos, vector<NetFlowEvent>& outFlows )
+    void NetFlowLog::collect( uint64 beginNanos, uint64 endNanos, vector<NetFlowEvent>& outListFlow )
     {
-        outFlows.clear();
+        outListFlow.clear();
         s_ring.forEach( [&]( const NetFlowEvent& flow )
         {
             if ( beginNanos <= flow._nanos && flow._nanos <= endNanos )
-                outFlows.push_back( flow );
+                outListFlow.push_back( flow );
         } );
-        VectorUtil::sort<SortStability::Stable>( outFlows, Ascending<&NetFlowEvent::_nanos>{} );
+        VectorUtil::sort<SortStability::Stable>( outListFlow, Ascending<&NetFlowEvent::_nanos>{} );
     }
 } // namespace sw
 

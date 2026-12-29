@@ -54,8 +54,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "seasons" )
-        vector<WeatherSeasonWeight> _seasonWeights{}; ///< `seasons="Spring:3,Summer:1"`(`계절:가중치`). 비면 모든 계절에 `_weight`
-        StatBlock                   _values{};        ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
+        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< `seasons="Spring:3,Summer:1"`(`계절:가중치`). 비면 모든 계절에 `_weight`
+        StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Min = 1.0, Units = s )                       ///< 0 이면 한 프레임마다 날씨가 바뀐다
@@ -198,24 +198,24 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<WeatherCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".weather.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `WeatherState.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "WeatherCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "WeatherCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 날씨가 바뀔 때 섞는 길이(게임 시간)입니다. */
         Duration getTransitionSeconds() const { return _params._transition; }
         /** @brief 바인딩이 쓰는 머티리얼 파라미터 묶음 경로입니다(없으면 비어 있다). */
         const string& getMaterialCollection() const { return _params._materialCollection.path(); }
         /** @brief 날씨 값 → 묶음 칸 바인딩입니다(`<MaterialBinding>`). */
-        const vector<WeatherMaterialBinding>& getMaterialBindings() const { return _materialBindings; }
+        const vector<WeatherMaterialBinding>& getMaterialBindings() const { return _listMaterialBinding; }
         /** @brief 날씨 값 → 씬 값 배율 바인딩입니다(`<SceneBinding>`). */
-        const vector<WeatherSceneBinding>& getSceneBindings() const { return _sceneBindings; }
+        const vector<WeatherSceneBinding>& getSceneBindings() const { return _listSceneBinding; }
         /** @brief 날씨 값 → 반복 소리 바인딩입니다(`<SoundBinding>`). */
-        const vector<WeatherSoundBinding>& getSoundBindings() const { return _soundBindings; }
+        const vector<WeatherSoundBinding>& getSoundBindings() const { return _listSoundBinding; }
         /** @brief 시각 x 날씨 색조 키입니다(`<ColorKey>`). 하나라도 있으면 모든 날씨가 제 키나 공통 키를 갖는다(읽기가 본다). */
-        const vector<WeatherColorKey>& getColorKeys() const { return _colorKeys; }
+        const vector<WeatherColorKey>& getColorKeys() const { return _listColorKey; }
 
     private:
         static constexpr const utf8* kXMLRootName = "WeatherCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -230,10 +230,10 @@ namespace sw
 
     private:
         WeatherCatalogRootParams       _params{};
-        vector<WeatherMaterialBinding> _materialBindings{};
-        vector<WeatherSceneBinding>    _sceneBindings{};
-        vector<WeatherSoundBinding>    _soundBindings{};
-        vector<WeatherColorKey>        _colorKeys{};
+        vector<WeatherMaterialBinding> _listMaterialBinding{};
+        vector<WeatherSceneBinding>    _listSceneBinding{};
+        vector<WeatherSoundBinding>    _listSoundBinding{};
+        vector<WeatherColorKey>        _listColorKey{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeatherCatalog>::load` 로 한 벌을 받습니다. */
@@ -261,7 +261,7 @@ namespace sw
         /** @brief 날씨를 정합니다. 이벤트와 퀘스트가 씁니다. @p duration 이 0 이면 정의의 범위에서 고릅니다. */
         void forceWeather( const hashed_string& weatherID, Duration duration = Duration::zero(), bool bImmediate = false );
         /** @brief 앞으로 올 날씨 @p count 개를 미리 봅니다. 일기 예보이며 상태는 바꾸지 않습니다. */
-        void forecast( const hashed_string& season, int32 count, vector<hashed_string>& outWeatherList ) const;
+        void forecast( const hashed_string& season, int32 count, vector<hashed_string>& outListWeather ) const;
 
         /** @brief 이전 날씨와 지금 날씨를 섞은 값입니다. 넘어가는 중이면 그 사이 값입니다. */
         float32       computeValue( const hashed_string& name ) const;

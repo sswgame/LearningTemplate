@@ -1,9 +1,9 @@
 <Prefab formatVersion="0" name="CrowdWalker">
 	<!-- 캐릭터 이동 부하의 캐릭터 하나 — 격자의 가운데 가까운 목표점으로 걸어 모인다(서로 밀어 캐릭터 대 캐릭터 충돌이 가장 무거운 꼴). -->
 	<GameObject _schemaVersion="0" _name="CrowdWalker" _bActive="true">
-		<_components>
+		<_listComponent>
 			<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 			<CrowdWalkerComponent _localID="1954881146004147291" _goal="0,0,8" _walkSpeed="1.5" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

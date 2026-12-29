@@ -119,21 +119,21 @@ namespace sw
     }
 
     ServiceStoreResult ServiceAuditLog::listEntries( IServiceStoreConnection& connection, string_view subjectPrefix, string_view cursor, int32 maxCount,
-                                                     vector<ServiceAuditEntry>& outEntries, string& outNextCursor )
+                                                     vector<ServiceAuditEntry>& outListEntry, string& outNextCursor )
     {
         outNextCursor.clear();
-        vector<ServiceRecord>    records;
-        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), subjectPrefix, cursor, maxCount, SortOrder::Descending, records )._result;
+        vector<ServiceRecord>    listRecord;
+        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), subjectPrefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
         if ( result != ServiceStoreResult::Ok )
             return result;
-        for ( const ServiceRecord& record : records )
+        for ( const ServiceRecord& record : listRecord )
         {
-            ServiceAuditEntry& entry = outEntries.emplace_back();
+            ServiceAuditEntry& entry = outListEntry.emplace_back();
             if ( getTable().decode( record, entry ) == false )
                 return ServiceStoreResult::Invalid;
         }
-        if ( records.empty() == false && static_cast<int32>( records.size() ) == maxCount )
-            outNextCursor = records.back()._key;
+        if ( listRecord.empty() == false && static_cast<int32>( listRecord.size() ) == maxCount )
+            outNextCursor = listRecord.back()._key;
         return ServiceStoreResult::Ok;
     }
 
@@ -193,13 +193,13 @@ namespace sw
 
     uint16 ServiceAuditedWrite::toErrorCode( ServiceAuditedWriteResult result )
     {
-        static constexpr auto kErrorCodes = EnumArray<ServiceAuditedWriteResult, uint16>::makeKeyed( {
+        static constexpr auto kArrErrorCode = EnumArray<ServiceAuditedWriteResult, uint16>::makeKeyed( {
             {         ServiceAuditedWriteResult::Ok,          OnlineError::kOk},
             {   ServiceAuditedWriteResult::NotFound,    OnlineError::kNotFound},
             {  ServiceAuditedWriteResult::Forbidden,   OnlineError::kForbidden},
             {       ServiceAuditedWriteResult::Busy,        OnlineError::kBusy},
             {ServiceAuditedWriteResult::Unavailable, OnlineError::kUnavailable},
         } );
-        return kErrorCodes[result];
+        return kArrErrorCode[result];
     }
 } // namespace sw

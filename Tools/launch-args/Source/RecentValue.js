@@ -20,49 +20,49 @@ function makeRecentKey(entryType, name) {
 }
 
 /** @brief 값 하나를 그 항목의 맨 앞에 올립니다. @return 표가 바뀌었으면 true 입니다. */
-function recordValueInternal(recentValueMap, key, value) {
-    const previousList = recentValueMap.has(key) ? recentValueMap.get(key) : [];
-    if (previousList[0] === value)
+function recordValueInternal(mapRecentValue, key, value) {
+    const listPrevious = mapRecentValue.has(key) ? mapRecentValue.get(key) : [];
+    if (listPrevious[0] === value)
         return false;
-    recentValueMap.set(key, [value].concat(previousList.filter((item) => item !== value)).slice(0, kMaxRecentValueCount));
+    mapRecentValue.set(key, [value].concat(listPrevious.filter((item) => item !== value)).slice(0, kMaxRecentValueCount));
     return true;
 }
 
 /** @brief 최근 값으로 적을 종류인지 묻습니다. 고를 것이 정해진 값은 적지 않습니다. */
-function isRecordedTypeInternal(valueType, enumeratorList) {
-    return valueType !== ValueType.Boolean && (valueType !== ValueType.Enum || enumeratorList.length === 0);
+function isRecordedTypeInternal(valueType, listEnumerator) {
+    return valueType !== ValueType.Boolean && (valueType !== ValueType.Enum || listEnumerator.length === 0);
 }
 
 /**
  * @brief 지금 명령줄에 넘어가는 값(켜져 있고 그 종류로 읽히는 값)을 최근 값 표의 맨 앞에 올립니다.
- * @param options `{ cacheValueMap }` 입니다(같은 이름의 변형 가운데 지금 빌드의 변수를 고른다).
+ * @param options `{ mapCacheValue }` 입니다(같은 이름의 변형 가운데 지금 빌드의 변수를 고른다).
  * @return 표가 바뀌었으면 true 입니다.
  */
-function recordRecentValues(recentValueMap, catalog, selection, options) {
+function recordRecentValues(mapRecentValue, catalog, selection, options) {
     let bChanged = false;
-    for (const [name, state] of selection.globalVariableMap) {
-        const variable = findGlobalVariable(catalog, name, options.cacheValueMap);
+    for (const [name, state] of selection.mapGlobalVariable) {
+        const variable = findGlobalVariable(catalog, name, options.mapCacheValue);
         const valueType = variable === null ? ValueType.String : variable.valueType;
-        const enumeratorList = variable === null ? [] : variable.enumeratorList;
-        const checked = validateValue(valueType, state.value, enumeratorList);
-        if (state.bEnabled && checked.bValid && checked.value !== '' && isRecordedTypeInternal(valueType, enumeratorList))
-            bChanged = recordValueInternal(recentValueMap, makeRecentKey(EntryType.GlobalVariable, name), checked.value) || bChanged;
+        const listEnumerator = variable === null ? [] : variable.listEnumerator;
+        const checked = validateValue(valueType, state.value, listEnumerator);
+        if (state.bEnabled && checked.bValid && checked.value !== '' && isRecordedTypeInternal(valueType, listEnumerator))
+            bChanged = recordValueInternal(mapRecentValue, makeRecentKey(EntryType.GlobalVariable, name), checked.value) || bChanged;
     }
-    for (const argument of catalog.argumentList) {
-        const state = selection.argumentMap.get(argument.name);
+    for (const argument of catalog.listArgument) {
+        const state = selection.mapArgument.get(argument.name);
         if (argument.group !== kGeneralGroup || state === undefined || state.bEnabled === false || isRecordedTypeInternal(argument.valueType, []) === false)
             continue;
         const checked = validateValue(argument.valueType, state.value, []);
         if (checked.bValid && checked.value !== '')
-            bChanged = recordValueInternal(recentValueMap, makeRecentKey(EntryType.Argument, argument.name), checked.value) || bChanged;
+            bChanged = recordValueInternal(mapRecentValue, makeRecentKey(EntryType.Argument, argument.name), checked.value) || bChanged;
     }
     return bChanged;
 }
 
 /** @brief 항목의 최근 값(앞이 최근)입니다. 없으면 빈 목록입니다. */
-function findRecentValues(recentValueMap, entryType, name) {
-    const valueList = recentValueMap.get(makeRecentKey(entryType, name));
-    return valueList === undefined ? [] : valueList.slice();
+function findRecentValues(mapRecentValue, entryType, name) {
+    const listValue = mapRecentValue.get(makeRecentKey(entryType, name));
+    return listValue === undefined ? [] : listValue.slice();
 }
 
 module.exports = {

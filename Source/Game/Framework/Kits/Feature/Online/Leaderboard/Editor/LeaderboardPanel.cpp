@@ -159,7 +159,7 @@ namespace sw::editor
         const LeaderboardBoardRow* pBoard = findSelectedBoard();
         if ( pBoard == nullptr )
             return false;
-        outValue = static_cast<float32>( pBoard->_seasons.size() );
+        outValue = static_cast<float32>( pBoard->_listSeason.size() );
         return true;
     }
 
@@ -169,9 +169,9 @@ namespace sw::editor
         if ( pBoard == nullptr )
             return false;
         size_t count = 0;
-        for ( const LeaderboardSeasonRow& season : pBoard->_seasons )
+        for ( const LeaderboardSeasonRow& season : pBoard->_listSeason )
         {
-            count += season._rewardElements.size();
+            count += season._listRewardElement.size();
         }
         outValue = static_cast<float32>( count );
         return true;
@@ -180,10 +180,10 @@ namespace sw::editor
     bool LeaderboardPanel::tryGetFirstRewardAmount( float32& outValue ) const
     {
         const LeaderboardBoardRow* pBoard  = findSelectedBoard();
-        const bool                 bSeason = pBoard != nullptr && pBoard->_seasons.empty() == false;
-        if ( bSeason == false || pBoard->_seasons.front()._rewardElements.empty() )
+        const bool                 bSeason = pBoard != nullptr && pBoard->_listSeason.empty() == false;
+        if ( bSeason == false || pBoard->_listSeason.front()._listRewardElement.empty() )
             return false;
-        outValue = static_cast<float32>( _model.getCatalog().getBoards()[_selectedItem]._seasons.front()._rewardTiers.front()._amount );
+        outValue = static_cast<float32>( _model.getCatalog().getBoards()[_selectedItem]._listSeason.front()._listRewardTier.front()._amount );
         return true;
     }
 
@@ -210,7 +210,7 @@ namespace sw::editor
 
     void LeaderboardPanel::drawCatalogList()
     {
-        if ( const ScopedEditorChild scopes = EditorWidgets::beginChild( "##leaderboardList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##leaderboardList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdLeaderboard", "Boards" ) );
             drawItems( ItemType::Board );
@@ -276,7 +276,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLeaderboard", "NoSeasonHint" ) );
             return;
         }
-        for ( uint32 season = 0; season < static_cast<uint32>( row._seasons.size() ); ++season )
+        for ( uint32 season = 0; season < static_cast<uint32>( row._listSeason.size() ); ++season )
         {
             const ScopedEditorID seasonID( static_cast<int32>( season ) );
             drawSeason( row, season );
@@ -288,8 +288,8 @@ namespace sw::editor
 
     void LeaderboardPanel::drawSeason( const LeaderboardBoardRow& row, uint32 season )
     {
-        const LeaderboardSeasonRow& seasonRow = row._seasons[season];
-        const LeaderboardSeason&    def       = _model.getCatalog().getBoards()[_selectedItem]._seasons[season];
+        const LeaderboardSeasonRow& seasonRow = row._listSeason[season];
+        const LeaderboardSeason&    def       = _model.getCatalog().getBoards()[_selectedItem]._listSeason[season];
         const CalendarDate          start     = LeaderboardEditModel::toDate( def._start );
         const CalendarDate          end       = LeaderboardEditModel::toDate( def._end );
         ImGui::Text( "%s %u   %04d-%02d-%02d ~ %04d-%02d-%02d UTC", SW_LOCKEY( "EdLeaderboard", "Season" ), def._seasonID, static_cast<int32>( start._year ), start._month, start._day,
@@ -299,16 +299,16 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax64> group; // 표식의 시즌 · 구간 번호 — 시나리오가 구간마다 다른 칸을 누른다
         group.appendFormat( "season.%#", season );
         drawFieldRows( group.c_str(), seasonRow._element, *LeaderboardSeason::StaticType(), &def );
-        for ( uint32 tier = 0; tier < static_cast<uint32>( seasonRow._rewardElements.size() ); ++tier )
+        for ( uint32 tier = 0; tier < static_cast<uint32>( seasonRow._listRewardElement.size() ); ++tier )
         {
             const ScopedEditorID         tierID( static_cast<int32>( tier ) );
-            const LeaderboardRewardTier& reward = def._rewardTiers[tier];
+            const LeaderboardRewardTier& reward = def._listRewardTier[tier];
             ImGui::Text( "%s %d - %d", SW_LOCKEY( "EdLeaderboard", "RewardRank" ), reward._rankFrom, reward._rankTo );
             drawCommandButton( DetailCommand::RemoveReward, SW_LOCKEY( "EdPlugin", "Remove" ), season, tier );
             EditorAutomationTags::recordFormat( "leaderboard.removeReward.%#.%#", season, tier );
             group.clear();
             group.appendFormat( "reward.%#.%#", season, tier );
-            drawFieldRows( group.c_str(), seasonRow._rewardElements[tier], *LeaderboardRewardTier::StaticType(), &reward );
+            drawFieldRows( group.c_str(), seasonRow._listRewardElement[tier], *LeaderboardRewardTier::StaticType(), &reward );
         }
         const bool bAddReward = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdLeaderboard", "AddReward" ) } );
         EditorAutomationTags::recordFormat( "leaderboard.addReward.%#", season );

@@ -7,8 +7,8 @@
 namespace sw
 {
     AudioFFT::AudioFFT()
-        : _twiddles{}
-        , _bitReverseList{}
+        : _listTwiddle{}
+        , _listBitReverse{}
         , _size{ 0 }
     {
     }
@@ -19,19 +19,19 @@ namespace sw
         if ( bPowerOfTwo == false )
             return false;
         _size = size;
-        _twiddles.resize( size / 2 );
+        _listTwiddle.resize( size / 2 );
         for ( uint32 index = 0; index < size / 2; ++index )
         {
-            const float64 angle         = -2.0 * MathUtil::kPi64 * static_cast<float64>( index ) / static_cast<float64>( size );
-            _twiddles[index]._real      = static_cast<float32>( MathUtil::cos( angle ) );
-            _twiddles[index]._imaginary = static_cast<float32>( MathUtil::sin( angle ) );
+            const float64 angle            = -2.0 * MathUtil::kPi64 * static_cast<float64>( index ) / static_cast<float64>( size );
+            _listTwiddle[index]._real      = static_cast<float32>( MathUtil::cos( angle ) );
+            _listTwiddle[index]._imaginary = static_cast<float32>( MathUtil::sin( angle ) );
         }
         uint32 bitCount = 0;
         while ( ( 1u << bitCount ) < size )
         {
             ++bitCount;
         }
-        _bitReverseList.resize( size );
+        _listBitReverse.resize( size );
         for ( uint32 index = 0; index < size; ++index )
         {
             uint32 reversed = 0;
@@ -39,7 +39,7 @@ namespace sw
             {
                 reversed |= ( ( index >> bit ) & 1u ) << ( bitCount - 1 - bit );
             }
-            _bitReverseList[index] = reversed;
+            _listBitReverse[index] = reversed;
         }
         return true;
     }
@@ -65,7 +65,7 @@ namespace sw
         SW_ASSERT( _size > 0 );
         for ( uint32 index = 0; index < _size; ++index )
         {
-            const uint32 reversed = _bitReverseList[index];
+            const uint32 reversed = _listBitReverse[index];
             if ( index < reversed )
             {
                 const AudioComplex swapped = pData[index];
@@ -81,7 +81,7 @@ namespace sw
             {
                 for ( uint32 offset = 0; offset < half; ++offset )
                 {
-                    const AudioComplex& twiddle = _twiddles[static_cast<size_t>( offset ) * twiddleStride];
+                    const AudioComplex& twiddle = _listTwiddle[static_cast<size_t>( offset ) * twiddleStride];
                     const float32       wReal   = twiddle._real;
                     const float32       wImag   = twiddle._imaginary * conjugate;
                     AudioComplex&       even    = pData[start + offset];

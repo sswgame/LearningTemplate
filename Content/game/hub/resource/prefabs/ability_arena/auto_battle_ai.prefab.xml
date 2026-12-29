@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ArenaAutoBattleAI">
 	<GameObject _schemaVersion="0" _name="ArenaAutoBattleAI" _bActive="true">
-		<_components>
+		<_listComponent>
 			<ArenaAutoBattleAIComponent _localID="4041145210292639849" _componentName="ArenaAutoBattleAIComponent"
 			                            _bActive="true"
 			                            _possessAtStart="0"
@@ -9,6 +9,6 @@
 			                            _behaviorTree="guid:b2db1cb08ff54a76b4270be400736dac"
 			                            _crowdRadius="2.5"
                             _skillMacro="autobattle" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

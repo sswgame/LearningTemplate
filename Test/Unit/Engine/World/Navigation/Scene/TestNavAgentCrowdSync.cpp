@@ -85,15 +85,15 @@ namespace
         NavCrowdAgentState _state;
     };
 
-    /** @brief `completeFrameJob` 처럼 결과를 쓰고 게임 스레드 일을 마친 뒤 트랜스폼 쓰기를 @p inoutWrites 에 모읍니다. */
-    bool writeAndFinish( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutWrites )
+    /** @brief `completeFrameJob` 처럼 결과를 쓰고 게임 스레드 일을 마친 뒤 트랜스폼 쓰기를 @p inoutListWrite 에 모읍니다. */
+    bool writeAndFinish( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
     {
         const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( agent, runtime, deltaTime );
         if ( result._bWritten == false )
             return false;
         NavAgentCrowdSync::finishAgentResult( agent, runtime, result );
         if ( result._write.getValueMask() != SceneTransformPage::LocalValueBit::None )
-            inoutWrites.push_back( result._write );
+            inoutListWrite.push_back( result._write );
         return true;
     }
 } // namespace
@@ -132,13 +132,13 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
 
     // `SceneNavigationSubsystem::completeFrameJob` 과 같은 차례: 쓰기 → 일괄 적용 → 펼치기 → 쓴 번호 적기.
     constexpr float32           kDeltaTime = 0.1f;
-    vector<SceneTransformWrite> writes;
+    vector<SceneTransformWrite> listWrite;
     SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pLooseAgent, *runtime._pCrowd ) );
     SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pChildAgent, *runtime._pCrowd ) == false ); // 세터로 쓰므로 게임 스레드 몫이다
-    SW_REQUIRE_TRUE( writeAndFinish( *pLooseAgent, runtime, kDeltaTime, writes ) );
-    SW_REQUIRE_TRUE( writeAndFinish( *pChildAgent, runtime, kDeltaTime, writes ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, writes.size() ); // 부모 있는 쪽은 세터로 이미 썼다
-    (void)manager.applyTransformBatch( writes.data(), static_cast<uint32>( writes.size() ) );
+    SW_REQUIRE_TRUE( writeAndFinish( *pLooseAgent, runtime, kDeltaTime, listWrite ) );
+    SW_REQUIRE_TRUE( writeAndFinish( *pChildAgent, runtime, kDeltaTime, listWrite ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listWrite.size() ); // 부모 있는 쪽은 세터로 이미 썼다
+    (void)manager.applyTransformBatch( listWrite.data(), static_cast<uint32>( listWrite.size() ) );
     if ( manager.hasDirtySceneTransforms() )
         manager.flushSceneTransforms();
     NavAgentCrowdSync::recordWrittenTransform( *pLooseAgent );
@@ -173,9 +173,9 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
     NavCrowdAgentState state;
     state._position   = float3{ 3.0f, 0.0f, -2.0f };
     state._bOnNavMesh = true;
-    vector<unique_ptr<NavMeshState>> runtimes;
-    runtimes.push_back( make_unique<NavMeshState>() );
-    NavMeshState& runtime                  = *runtimes.back();
+    vector<unique_ptr<NavMeshState>> listRuntime;
+    listRuntime.push_back( make_unique<NavMeshState>() );
+    NavMeshState& runtime                  = *listRuntime.back();
     runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
@@ -187,10 +187,10 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
     NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
     const auto             step    = [&]()
     {
-        NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, runtimes );
-        vector<SceneTransformWrite> writes;
-        SW_EXPECT_TRUE( writeAndFinish( *pAgent, runtime, 0.1f, writes ) );
-        (void)manager.applyTransformBatch( writes.data(), static_cast<uint32>( writes.size() ) );
+        NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+        vector<SceneTransformWrite> listWrite;
+        SW_EXPECT_TRUE( writeAndFinish( *pAgent, runtime, 0.1f, listWrite ) );
+        (void)manager.applyTransformBatch( listWrite.data(), static_cast<uint32>( listWrite.size() ) );
         if ( manager.hasDirtySceneTransforms() )
             manager.flushSceneTransforms();
         NavAgentCrowdSync::recordWrittenTransform( *pAgent );
@@ -223,9 +223,9 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
 {
     NavCrowdAgentState state;
     state._bOnNavMesh = true;
-    vector<unique_ptr<NavMeshState>> runtimes;
-    runtimes.push_back( make_unique<NavMeshState>() );
-    NavMeshState& runtime                  = *runtimes.back();
+    vector<unique_ptr<NavMeshState>> listRuntime;
+    listRuntime.push_back( make_unique<NavMeshState>() );
+    NavMeshState& runtime                  = *listRuntime.back();
     runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
@@ -235,13 +235,13 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
     NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
     SW_REQUIRE_NOT_NULL( pAgent );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, runtimes );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
     const NavCrowdAgentParams added = pCrowd->_receivedParams;
     SW_EXPECT_TRUE( added._collisionQueryRange > 0.0f );
     SW_EXPECT_TRUE( added._pathOptimizationRange > 0.0f );
 
     pAgent->setMaxSpeed( 5.0f );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, runtimes );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
     SW_EXPECT_EQUAL( 1u, pCrowd->_paramsUpdateCount );
     SW_EXPECT_EQUAL( 5.0f, pCrowd->_receivedParams._maxSpeed );
     SW_EXPECT_EQUAL( added._radius, pCrowd->_receivedParams._radius );
@@ -250,7 +250,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     SW_EXPECT_EQUAL( added._pathOptimizationRange, pCrowd->_receivedParams._pathOptimizationRange );
 
     pAgent->onPropertyChanged( pAgent->getTypeInfo()->requireCodeProperty( hashed_string( "_maxAcceleration" ) ).getPropertyName() );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, runtimes );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
     SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
 }
 
@@ -316,9 +316,9 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ControllerAgentWritesOnWorkerUnlessOnLink )
 SW_TEST_CASE( NavAgentCrowdSyncTest, WarpBeforeJoiningMovesTheAgent )
 {
     NavCrowdAgentState               state;
-    vector<unique_ptr<NavMeshState>> runtimes;
-    runtimes.push_back( make_unique<NavMeshState>() );
-    NavMeshState& runtime                  = *runtimes.back();
+    vector<unique_ptr<NavMeshState>> listRuntime;
+    listRuntime.push_back( make_unique<NavMeshState>() );
+    NavMeshState& runtime                  = *listRuntime.back();
     runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
@@ -330,7 +330,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, WarpBeforeJoiningMovesTheAgent )
     NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
     SW_REQUIRE_NOT_NULL( pAgent );
     pAgent->warp( float3{ 4.0f, 0.0f, 1.0f } );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, runtimes );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
     SW_EXPECT_EQUAL( 1u, pCrowd->_teleportCount );
     SW_EXPECT_NEAR( 4.0f, pCrowd->_receivedPosition._x, 1.0e-4f );
     SW_EXPECT_NEAR( 4.0f, pScene->getWorldPosition()._x, 1.0e-4f );

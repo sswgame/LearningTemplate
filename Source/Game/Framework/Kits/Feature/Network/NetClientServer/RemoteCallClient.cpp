@@ -39,16 +39,16 @@ namespace sw
         }
         if ( _targets.validateRemoteCallContract( type, FunctionNetRole::Client ) == false )
             return Subscription{};
-        _targets._targetMap[targetID] = RemoteCallTargets::Target{ &type, pInstance, 0 };
+        _targets._mapTarget[targetID] = RemoteCallTargets::Target{ &type, pInstance, 0 };
         return _targetSubscriptions.issue( RemoteCallCodec::toRegistrationID( targetID ) );
     }
 
     void RemoteCallClient::releaseTarget( uint64 registrationID )
     {
-        _targets._targetMap.erase( RemoteCallCodec::fromRegistrationID( registrationID ) );
+        _targets._mapTarget.erase( RemoteCallCodec::fromRegistrationID( registrationID ) );
     }
 
-    uint32 RemoteCallClient::callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& callArguments )
+    uint32 RemoteCallClient::callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
         const FunctionInfo*                pFunction       = RemoteCallCodec::findFunction( type, functionName );
         const bool                         bServerFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
@@ -56,7 +56,7 @@ namespace sw
         NetChannelType                     channel         = NetChannelType::ReliableOrdered;
         const bool                         bWritable       = _pPeers != nullptr && bServerFunction;
         const RemoteCallCodec::WriteResult written =
-            bWritable ? RemoteCallCodec::writeCall( _messageWriter, sequence, targetID, RemoteCallCodec::getWorldGeneration( *_pRouter ), *pFunction, callArguments, channel ) : RemoteCallCodec::WriteResult::BadArgument;
+            bWritable ? RemoteCallCodec::writeCall( _messageWriter, sequence, targetID, RemoteCallCodec::getWorldGeneration( *_pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallCodec::WriteResult::BadArgument;
         if ( written == RemoteCallCodec::WriteResult::BadArgument )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ServerCallRefused", "Remote call to %#::%# was not sent - no such Server function, too many arguments, or an argument does not fit its parameter",
@@ -89,10 +89,10 @@ namespace sw
             SW_LOG_WARNING_ID( "RemoteCall.ClientCallDropped", "Remote call (function id %#) for target %# was dropped - no such target or Client function here", call._functionID, call._targetID );
             return NetHandleResult::Handled;
         }
-        vector<ReflectedValue> arguments;
-        if ( RemoteCallCodec::readArguments( call, *pFunction, arguments ) != ReadResult::Read )
+        vector<ReflectedValue> listArgument;
+        if ( RemoteCallCodec::readArguments( call, *pFunction, listArgument ) != ReadResult::Read )
             return NetHandleResult::Malformed;
-        if ( ReflectionInvoke::call( *pFunction, pTarget->_pInstance, arguments ) != ReflectCallResult::Ok )
+        if ( ReflectionInvoke::call( *pFunction, pTarget->_pInstance, listArgument ) != ReflectCallResult::Ok )
             return NetHandleResult::Malformed;
         ++_invokedCount;
         return NetHandleResult::Handled;
@@ -104,8 +104,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    void RemoteCallClient::pollRejections( vector<RemoteCallRejectedBody>& outNotifications )
+    void RemoteCallClient::pollRejections( vector<RemoteCallRejectedBody>& outListNotification )
     {
-        _rejections.takeAll( outNotifications );
+        _rejections.takeAll( outListNotification );
     }
 } // namespace sw

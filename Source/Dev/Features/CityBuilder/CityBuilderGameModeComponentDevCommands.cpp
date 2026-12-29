@@ -41,10 +41,10 @@ namespace sw
             }
 
             /** @brief @p first 자리부터 `<x> <z>` 를 읽습니다. */
-            [[nodiscard]] static bool readTile( const vector<string>& arguments, size_t first, int2& outTile )
+            [[nodiscard]] static bool readTile( const vector<string>& listArgument, size_t first, int2& outTile )
             {
-                return DevCommandRegistrySubsystem::readIntArgument( arguments[first], 0, kMaxCoord, outTile._x ) &&
-                       DevCommandRegistrySubsystem::readIntArgument( arguments[first + 1], 0, kMaxCoord, outTile._y );
+                return DevCommandRegistrySubsystem::readIntArgument( listArgument[first], 0, kMaxCoord, outTile._x ) &&
+                       DevCommandRegistrySubsystem::readIntArgument( listArgument[first + 1], 0, kMaxCoord, outTile._y );
             }
 
             [[nodiscard]] static DevCommandResult makeReply( CityPlaceResult result, const int2& tile )
@@ -54,15 +54,15 @@ namespace sw
                 return DevCommandReply::okFormat( "city: placed at (%#, %#)", tile._x, tile._y );
             }
 
-            static DevCommandResult runBuild( const vector<string>& arguments )
+            static DevCommandResult runBuild( const vector<string>& listArgument )
             {
                 int2 tile{};
-                if ( readTile( arguments, 1, tile ) == false )
+                if ( readTile( listArgument, 1, tile ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                return makeReply( ( *director )->submitPlaceBuilding( hashed_string( arguments[0].c_str() ), tile ), tile );
+                return makeReply( ( *director )->submitPlaceBuilding( hashed_string( listArgument[0].c_str() ), tile ), tile );
             }
 
             /** @brief 두 끝이 만드는 상자의 칸마다 @p place 를 부르고 첫 거절에서 멈춥니다. */
@@ -81,11 +81,11 @@ namespace sw
                 return makeReply( CityPlaceResult::Ok, last );
             }
 
-            static DevCommandResult runRoad( const vector<string>& arguments )
+            static DevCommandResult runRoad( const vector<string>& listArgument )
             {
                 int2       first{};
                 int2       last{};
-                const bool bRead = readTile( arguments, 0, first ) && readTile( arguments, 2, last );
+                const bool bRead = readTile( listArgument, 0, first ) && readTile( listArgument, 2, last );
                 if ( bRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
@@ -95,25 +95,25 @@ namespace sw
                 { return ( *director )->submitPlaceRoad( tile ); } );
             }
 
-            static DevCommandResult runZone( const vector<string>& arguments )
+            static DevCommandResult runZone( const vector<string>& listArgument )
             {
                 int2       first{};
                 int2       last{};
-                const bool bRead = readTile( arguments, 1, first ) && readTile( arguments, 3, last );
+                const bool bRead = readTile( listArgument, 1, first ) && readTile( listArgument, 3, last );
                 if ( bRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                const hashed_string zoneID( arguments[0].c_str() );
+                const hashed_string zoneID( listArgument[0].c_str() );
                 return placeBox( first, last, [&director, &zoneID]( const int2& tile )
                 { return ( *director )->submitPlaceZone( zoneID, tile ); } );
             }
 
-            static DevCommandResult runDemolish( const vector<string>& arguments )
+            static DevCommandResult runDemolish( const vector<string>& listArgument )
             {
                 int2 tile{};
-                if ( readTile( arguments, 0, tile ) == false )
+                if ( readTile( listArgument, 0, tile ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
@@ -123,7 +123,7 @@ namespace sw
                 return DevCommandReply::okFormat( "city: demolished (%#, %#)", tile._x, tile._y );
             }
 
-            static DevCommandResult runClear( const vector<string>& /*arguments*/ )
+            static DevCommandResult runClear( const vector<string>& /*listArgument*/ )
             {
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
@@ -143,14 +143,14 @@ namespace sw
                 return DevCommandReply::okFormat( "city: demolished %# buildings, roads and zones", clearedCount );
             }
 
-            static DevCommandResult runDisaster( const vector<string>& arguments )
+            static DevCommandResult runDisaster( const vector<string>& listArgument )
             {
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                if ( ( *director )->submitDisaster( hashed_string( arguments[0].c_str() ) ) == false )
+                if ( ( *director )->submitDisaster( hashed_string( listArgument[0].c_str() ) ) == false )
                     return DevCommandFailure::make( "city: no such disaster in the city catalog, or nothing is built" );
-                return DevCommandReply::okFormat( "city: %# struck", arguments[0].c_str() );
+                return DevCommandReply::okFormat( "city: %# struck", listArgument[0].c_str() );
             }
 
             [[nodiscard]] static bool tryGetZoneBuildingCount( const CityBuilderGameModeComponent& gameMode, float64& outValue )
@@ -226,11 +226,11 @@ namespace sw
             [[nodiscard]] static bool readDesirability( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const expected<CityBuilderGameModeComponent*, DevCommandFailure> director = findDirector();
-                const vector<string_view>                                        parts    = StringUtil::split( query._key, "," );
-                if ( director.has_value() == false || parts.size() != 2 )
+                const vector<string_view>                                        listPart = StringUtil::split( query._key, "," );
+                if ( director.has_value() == false || listPart.size() != 2 )
                     return false;
                 int2 tile{};
-                if ( readTile( { string( parts[0] ), string( parts[1] ) }, 0, tile ) == false )
+                if ( readTile( { string( listPart[0] ), string( listPart[1] ) }, 0, tile ) == false )
                     return false;
                 const CityTile* const pTile = ( *director )->getCity().findTile( tile._x, tile._y );
                 if ( pTile == nullptr )

@@ -32,7 +32,7 @@ namespace sw
         , _pCatalog{}
         , _pLocator{}
         , _schedule{}
-        , _claims{}
+        , _listClaim{}
     {
     }
 
@@ -53,7 +53,7 @@ namespace sw
         if ( restartSchedule() == false )
             return false; // 일정 시스템이 까닭을 남겼다
         _minute = _startMinute;
-        _claims.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0 );
+        _listClaim.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0 );
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
             if ( findBody( npcIndex ) == nullptr )
@@ -99,9 +99,9 @@ namespace sw
 
     void SmartObjectDemoComponent::processEvents()
     {
-        vector<ScheduleEvent> events;
-        _schedule.pollEvents( events );
-        for ( const ScheduleEvent& event : events )
+        vector<ScheduleEvent> listEvent;
+        _schedule.pollEvents( listEvent );
+        for ( const ScheduleEvent& event : listEvent )
         {
             if ( event._type == ScheduleEvent::Type::ActivityStarted )
                 claimSlot( event._npcIndex );
@@ -112,10 +112,10 @@ namespace sw
 
     uint32 SmartObjectDemoComponent::findReservation( int32 npcIndex ) const
     {
-        const NPCScheduleView          view     = _schedule.getNPCView( npcIndex );
-        const vector<ScheduleSegment>& segments = _schedule.getPlan( npcIndex );
-        const bool                     bInPlan  = view._segmentIndex.has_value() && *view._segmentIndex < static_cast<int32>( segments.size() );
-        return bInPlan ? segments[static_cast<size_t>( *view._segmentIndex )]._reservationID : 0;
+        const NPCScheduleView          view        = _schedule.getNPCView( npcIndex );
+        const vector<ScheduleSegment>& listSegment = _schedule.getPlan( npcIndex );
+        const bool                     bInPlan     = view._segmentIndex.has_value() && *view._segmentIndex < static_cast<int32>( listSegment.size() );
+        return bInPlan ? listSegment[static_cast<size_t>( *view._segmentIndex )]._reservationID : 0;
     }
 
     void SmartObjectDemoComponent::claimSlot( int32 npcIndex )
@@ -130,12 +130,12 @@ namespace sw
             return;
         }
         ++_claimCount;
-        _claims[static_cast<size_t>( npcIndex )] = reservationID;
+        _listClaim[static_cast<size_t>( npcIndex )] = reservationID;
     }
 
     void SmartObjectDemoComponent::releaseSlot( int32 npcIndex )
     {
-        uint32& inoutClaim = _claims[static_cast<size_t>( npcIndex )];
+        uint32& inoutClaim = _listClaim[static_cast<size_t>( npcIndex )];
         if ( inoutClaim == 0 )
             return;
         const GameObject* pBody = findBody( npcIndex );
@@ -159,14 +159,14 @@ namespace sw
         if ( _schedule.getMinute() > _minute && io.validate( restartSchedule() ) == false )
             return;
         _schedule.skipTo( _minute );
-        vector<ScheduleEvent> skippedList;
-        _schedule.pollEvents( skippedList );
+        vector<ScheduleEvent> listSkipped;
+        _schedule.pollEvents( listSkipped );
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
-            const uint32      reservationID          = findReservation( npcIndex );
-            const GameObject* pBody                  = findBody( npcIndex );
-            const bool        bHeld                  = reservationID != 0 && pBody != nullptr && _pLocator->claimReserved( reservationID, *pBody ); // 이미 앉아 있으면 그대로 참이다
-            _claims[static_cast<size_t>( npcIndex )] = bHeld ? reservationID : 0;
+            const uint32      reservationID             = findReservation( npcIndex );
+            const GameObject* pBody                     = findBody( npcIndex );
+            const bool        bHeld                     = reservationID != 0 && pBody != nullptr && _pLocator->claimReserved( reservationID, *pBody ); // 이미 앉아 있으면 그대로 참이다
+            _listClaim[static_cast<size_t>( npcIndex )] = bHeld ? reservationID : 0;
         }
     }
 } // namespace sw

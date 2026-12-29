@@ -13,8 +13,8 @@
 namespace sw
 {
     LeaderboardService::LeaderboardService()
-        : _completionScratchList{}
-        , _unlockScratchList{}
+        : _listCompletionScratch{}
+        , _listUnlockScratch{}
         , _pService{ nullptr }
         , _pDirectory{ nullptr }
         , _pPresence{ nullptr }
@@ -81,7 +81,7 @@ namespace sw
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetScoresOfMethod> call, const OnlineCallContext& context, const LeaderboardScoresRequest& request )
     {
-        _pService->readScoresOf( request._boardID, request._accountIDs, context._now, call._callID );
+        _pService->readScoresOf( request._boardID, request._listAccountID, context._now, call._callID );
     }
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetAchievementProgressMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
@@ -97,32 +97,32 @@ namespace sw
 
     void LeaderboardService::fillReply( LeaderboardEntriesReply& reply, LeaderboardCompletion& completion )
     {
-        reply._entries  = std::move( completion._entries );
-        reply._periodID = completion._periodID;
-        reply._result   = completion._result._result;
+        reply._listEntry = std::move( completion._listEntry );
+        reply._periodID  = completion._periodID;
+        reply._result    = completion._result._result;
     }
 
     void LeaderboardService::fillReply( LeaderboardStatsReply& reply, LeaderboardCompletion& completion )
     {
-        reply._stats      = std::move( completion._stats );
+        reply._listStat   = std::move( completion._listStat );
         reply._nextCursor = std::move( completion._nextCursor );
     }
 
     void LeaderboardService::fillReply( LeaderboardAchievementsReply& reply, LeaderboardCompletion& completion )
     {
-        reply._achievements = std::move( completion._achievements );
-        reply._nextCursor   = std::move( completion._nextCursor );
+        reply._listAchievement = std::move( completion._listAchievement );
+        reply._nextCursor      = std::move( completion._nextCursor );
     }
 
     void LeaderboardService::fillReply( LeaderboardProgressReply& reply, LeaderboardCompletion& completion )
     {
-        reply._progressList = std::move( completion._progressList );
+        reply._listProgress = std::move( completion._listProgress );
     }
 
     void LeaderboardService::fillReply( LeaderboardSeasonReply& reply, LeaderboardCompletion& completion )
     {
-        if ( completion._entries.empty() == false )
-            reply._entry = completion._entries.front();
+        if ( completion._listEntry.empty() == false )
+            reply._entry = completion._listEntry.front();
         reply._periodID = completion._periodID;
         reply._result   = completion._result._result;
     }
@@ -145,9 +145,9 @@ namespace sw
             return;
         _pService->removeDeletedAccountsFromCache( now );
         _calls.publishPendingCount();
-        _completionScratchList.clear();
-        _pService->takeCompletions( _completionScratchList );
-        for ( LeaderboardCompletion& completion : _completionScratchList )
+        _listCompletionScratch.clear();
+        _pService->takeCompletions( _listCompletionScratch );
+        for ( LeaderboardCompletion& completion : _listCompletionScratch )
         {
             if ( completion._requestTag == LeaderboardScoreSink::kRequestTag )
             {
@@ -170,9 +170,9 @@ namespace sw
             (void)completeByMethod( completion._requestTag, completion ); // 요청 태그가 0이면(내부에서 건 작업) 버린다. 연결이 닫혔으면 호스트가 버린다
         }
 
-        _unlockScratchList.clear();
-        _pService->pollAchievementUnlocks( _unlockScratchList );
-        for ( const AchievementUnlock& unlock : _unlockScratchList )
+        _listUnlockScratch.clear();
+        _pService->pollAchievementUnlocks( _listUnlockScratch );
+        for ( const AchievementUnlock& unlock : _listUnlockScratch )
         {
             sendPushOrRelay<LeaderboardAchievementPush>( host, _pPresence, unlock._accountID, unlock._state );
         }

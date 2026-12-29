@@ -35,21 +35,21 @@ namespace sw
             /**
              * @brief @p spawner 가 세운 몸들의 상태를 열쇠 차례로 모읍니다. 열쇠가 겹친 몸은 짝이 정해지지 않아 빼고 경고합니다.
              * @details 읽고 아직 입히지 않은 상태가 같은 열쇠의 산 몸을 이긴다. 그 산 몸은 다시 세우기 전의 앞 판 몸이거나, 상태를 입히기 전의 새 몸이다.
-             * @return 몸 하나라도 상태를 못 떴으면 false 입니다(몸을 빼고 이어 가면 주인의 상태가 몸 없이 실린다). 그때 @p outBodies 는 쓸 수 없다.
+             * @return 몸 하나라도 상태를 못 떴으면 false 입니다(몸을 빼고 이어 가면 주인의 상태가 몸 없이 실린다). 그때 @p outListBody 는 쓸 수 없다.
              */
-            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<SpawnedChildState>& outBodies, vector<uint64>* pObjectIDRecord )
+            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<SpawnedChildState>& outListBody, vector<uint64>* pObjectIDRecord )
             {
-                outBodies.clear();
-                manager.collectRestoredDerivedStates( spawner, outBodies );
-                const size_t               restoredCount = outBodies.size();
-                vector<SpawnedChildRecord> records;
-                manager.collectDerivedSpawnsOf( spawner, records );
-                for ( const SpawnedChildRecord& record : records )
+                outListBody.clear();
+                manager.collectRestoredDerivedStates( spawner, outListBody );
+                const size_t               restoredCount = outListBody.size();
+                vector<SpawnedChildRecord> listRecord;
+                manager.collectDerivedSpawnsOf( spawner, listRecord );
+                for ( const SpawnedChildRecord& record : listRecord )
                 {
                     bool bRestored = false;
                     for ( size_t index = 0; index < restoredCount; ++index )
                     {
-                        bRestored = bRestored || outBodies[index]._key == record._key;
+                        bRestored = bRestored || outListBody[index]._key == record._key;
                     }
                     const GameObject* const pBody = bRestored ? nullptr : manager.resolveGameObject( record._object );
                     if ( pBody == nullptr )
@@ -59,41 +59,41 @@ namespace sw
                     if ( ComponentStateCodec::captureObject( *pBody, body._bytes, pObjectIDRecord ) == false )
                         return false;
                     if ( body._bytes.empty() == false )
-                        outBodies.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
+                        outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
                 }
-                VectorUtil::sort( outBodies, []( const SpawnedChildState& lhs, const SpawnedChildState& rhs )
+                VectorUtil::sort( outListBody, []( const SpawnedChildState& lhs, const SpawnedChildState& rhs )
                 { return lhs._key < rhs._key; } );
                 size_t keptCount = 0;
-                for ( size_t index = 0; index < outBodies.size(); )
+                for ( size_t index = 0; index < outListBody.size(); )
                 {
                     size_t sharedEnd = index + 1;
-                    while ( sharedEnd < outBodies.size() && outBodies[sharedEnd]._key == outBodies[index]._key )
+                    while ( sharedEnd < outListBody.size() && outListBody[sharedEnd]._key == outListBody[index]._key )
                     {
                         ++sharedEnd;
                     }
                     if ( sharedEnd - index == 1 )
                     {
                         if ( keptCount != index )
-                            outBodies[keptCount] = std::move( outBodies[index] );
+                            outListBody[keptCount] = std::move( outListBody[index] );
                         ++keptCount;
                     }
                     else
                     {
                         SW_LOG_WARNING_ID( "ComponentStateCodec.DerivedBodyKeyShared", "%# on '%#': %# spawned bodies share the order key %# - their state is not carried (give each body its own key)",
-                                           spawner.getTypeName().c_str(), spawner.getOwnerName().c_str(), static_cast<uint32>( sharedEnd - index ), outBodies[index]._key.getValue() );
+                                           spawner.getTypeName().c_str(), spawner.getOwnerName().c_str(), static_cast<uint32>( sharedEnd - index ), outListBody[index]._key.getValue() );
                     }
                     index = sharedEnd;
                 }
-                outBodies.resize( keptCount );
+                outListBody.resize( keptCount );
                 return true;
             }
 
-            /** @brief 몸 목록 @p bodies 를 기록 하나의 바이트로 씁니다(개수, 그리고 몸마다 열쇠 · 바이트). 길이 한도를 넘어 아카이브가 오류면 잘린 바이트를 내지 않고 false 입니다. */
-            [[nodiscard]] static bool writeDerivedBodies( const vector<SpawnedChildState>& bodies, vector<uint8>& outBytes )
+            /** @brief 몸 목록 @p listBody 를 기록 하나의 바이트로 씁니다(개수, 그리고 몸마다 열쇠 · 바이트). 길이 한도를 넘어 아카이브가 오류면 잘린 바이트를 내지 않고 false 입니다. */
+            [[nodiscard]] static bool writeDerivedBodies( const vector<SpawnedChildState>& listBody, vector<uint8>& outBytes )
             {
                 Archive arch;
-                arch << static_cast<uint32>( bodies.size() );
-                for ( const SpawnedChildState& body : bodies )
+                arch << static_cast<uint32>( listBody.size() );
+                for ( const SpawnedChildState& body : listBody )
                 {
                     arch << body._key.getValue() << body._bytes;
                 }
@@ -104,21 +104,21 @@ namespace sw
             }
 
             /** @brief `writeDerivedBodies` 의 바이트를 읽습니다. 잘렸거나 열쇠가 오름차순이 아니면(쓰기는 겹치지 않게 차례로 놓는다) false 입니다. */
-            static bool readDerivedBodies( const vector<uint8>& bytes, vector<SpawnedChildState>& outBodies )
+            static bool readDerivedBodies( const vector<uint8>& bytes, vector<SpawnedChildState>& outListBody )
             {
-                outBodies.clear();
+                outListBody.clear();
                 Archive arch( bytes.data(), bytes.size() );
                 uint32  count = 0;
                 arch >> count;
                 if ( arch.isError() || count > arch.getRemainingBytes() / kMinDerivedBodyBytes )
                     return false;
-                outBodies.resize( count );
+                outListBody.resize( count );
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     uint64 savedKey = 0;
-                    arch >> savedKey >> outBodies[index]._bytes;
-                    outBodies[index]._key  = SpawnedChildKey::fromSavedValue( savedKey );
-                    const bool bOutOfOrder = index > 0 && ( outBodies[index]._key < outBodies[index - 1]._key || outBodies[index]._key == outBodies[index - 1]._key );
+                    arch >> savedKey >> outListBody[index]._bytes;
+                    outListBody[index]._key = SpawnedChildKey::fromSavedValue( savedKey );
+                    const bool bOutOfOrder  = index > 0 && ( outListBody[index]._key < outListBody[index - 1]._key || outListBody[index]._key == outListBody[index - 1]._key );
                     if ( arch.isError() || bOutOfOrder )
                         return false;
                 }
@@ -133,10 +133,10 @@ namespace sw
                 vector<uint8> _stateBytes;
             };
 
-            /** @brief `captureObject` 바이트를 기록마다 @p outEntries 에 읽습니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
-            [[nodiscard]] static bool readCapturedEntries( const vector<uint8>& bytes, vector<CapturedEntry>& outEntries )
+            /** @brief `captureObject` 바이트를 기록마다 @p outListEntry 에 읽습니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
+            [[nodiscard]] static bool readCapturedEntries( const vector<uint8>& bytes, vector<CapturedEntry>& outListEntry )
             {
-                outEntries.clear();
+                outListEntry.clear();
                 Archive arch( bytes.data(), bytes.size() );
                 while ( arch.getRemainingBytes() > 0 )
                 {
@@ -144,17 +144,17 @@ namespace sw
                     arch >> entry._typeName >> entry._stableKey >> entry._stateBytes;
                     if ( arch.isError() )
                         return false;
-                    outEntries.push_back( std::move( entry ) );
+                    outListEntry.push_back( std::move( entry ) );
                 }
                 return true;
             }
 
             static void writeCapturedEntry( Archive& arch, const CapturedEntry& entry ) { arch << string_view( entry._typeName ) << string_view( entry._stableKey ) << entry._stateBytes; }
 
-            /** @brief @p entries 에서 @p wanted 와 형식 이름 · 열쇠가 같은 기록입니다. 없으면 nullptr 입니다. */
-            static const CapturedEntry* findSameEntry( const vector<CapturedEntry>& entries, const CapturedEntry& wanted )
+            /** @brief @p listEntry 에서 @p wanted 와 형식 이름 · 열쇠가 같은 기록입니다. 없으면 nullptr 입니다. */
+            static const CapturedEntry* findSameEntry( const vector<CapturedEntry>& listEntry, const CapturedEntry& wanted )
             {
-                for ( const CapturedEntry& entry : entries )
+                for ( const CapturedEntry& entry : listEntry )
                 {
                     if ( entry._typeName == wanted._typeName && entry._stableKey == wanted._stableKey )
                         return &entry;
@@ -168,19 +168,19 @@ namespace sw
                 Component* const          pKeyed   = ComponentStableKey::findComponent( &object, stableKey ); // 지울 예정인 컴포넌트는 찾지 않는다
                 Component* const          pSpawner = pKeyed != nullptr && pKeyed->isTransient() == false ? pKeyed : nullptr;
                 GameObjectManager* const  pManager = object.getMutableManager();
-                vector<SpawnedChildState> bodies;
+                vector<SpawnedChildState> listBody;
                 const bool                bNoTarget = pSpawner == nullptr || pManager == nullptr;
-                if ( bNoTarget || readDerivedBodies( stateBytes, bodies ) == false )
+                if ( bNoTarget || readDerivedBodies( stateBytes, listBody ) == false )
                 {
                     SW_LOG_WARNING_ID( "ComponentStateCodec.DerivedBodiesUnreadable", "The saved state of the bodies spawned by component '%#' on '%#' has no spawner to go to or does not read - they start fresh",
                                        stableKey, object.getName().c_str() );
                     return;
                 }
-                for ( SpawnedChildState& body : bodies )
+                for ( SpawnedChildState& body : listBody )
                 {
                     body._pRemap = pRemap;
                 }
-                pManager->restoreDerivedStates( *pSpawner, std::move( bodies ) );
+                pManager->restoreDerivedStates( *pSpawner, std::move( listBody ) );
             }
         };
     } // namespace
@@ -211,8 +211,8 @@ namespace sw
         Archive                        arch;
         uint32                         count = 0;
         vector<uint8>                  stateBytes;
-        vector<SpawnedChildState>      bodies;
-        vector<string_view>            takenTypes; // 컴포넌트마다 비우고 다시 쓴다(컴포넌트마다 새로 잡지 않는다)
+        vector<SpawnedChildState>      listBody;
+        vector<string_view>            listTakenType; // 컴포넌트마다 비우고 다시 쓴다(컴포넌트마다 새로 잡지 않는다)
         string                         componentKey;
         const GameObjectManager* const pManager = object.getManager();
         for ( Component* pComponent : object.getComponents() )
@@ -221,29 +221,29 @@ namespace sw
                 continue;         // 파생 컴포넌트는 상태가 아니다
             componentKey.clear(); // 실을 기록이 처음 나올 때 한 번 만든다
             // 파생이 없는 주인(대부분)은 장부 잠금 하나로 거른다 — `hasDerivedStateOf` 가 거짓이면 두 모으기(읽은 상태 · 산 기록)가 모두 비어 있다.
-            bodies.clear();
+            listBody.clear();
             bool bBodiesCaptured = true;
             if ( pManager != nullptr && pManager->hasDerivedStateOf( *pComponent ) )
-                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, bodies, pObjectIDRecord );
-            if ( bBodiesCaptured && bodies.empty() == false )
-                bBodiesCaptured = ComponentStateCodecInternal::writeDerivedBodies( bodies, stateBytes );
+                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody, pObjectIDRecord );
+            if ( bBodiesCaptured && listBody.empty() == false )
+                bBodiesCaptured = ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );
             if ( bBodiesCaptured == false )
             {
                 SW_LOG_ERROR_ID( "ComponentStateCodec.DerivedBodiesNotCaptured", "%# on '%#': the state of the bodies it spawned could not be captured - the object's state is not captured", pComponent->getTypeName().c_str(),
                                  pComponent->getOwnerName().c_str() );
                 return false;
             }
-            if ( bodies.empty() == false )
+            if ( listBody.empty() == false )
             {
                 componentKey = ComponentStableKey::makeKey( pComponent );
                 arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
-            takenTypes.clear();
+            listTakenType.clear();
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
                 const string_view typeName{ pCodec->_pTypeName };
-                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( takenTypes, typeName ) == false )
+                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( listTakenType, typeName ) == false )
                     continue; // 같은 형식의 코덱이 둘이면 먼저 것
                 stateBytes.clear();
                 if ( pCodec->_pWrite( *pComponent, stateBytes, pObjectIDRecord ) == false )
@@ -273,10 +273,10 @@ namespace sw
     string ComponentStateCodec::describeChangedEntries( const vector<uint8>& before, const vector<uint8>& after )
     {
         using CapturedEntry = ComponentStateCodecInternal::CapturedEntry;
-        vector<CapturedEntry> beforeList;
-        vector<CapturedEntry> afterList;
-        (void)ComponentStateCodecInternal::readCapturedEntries( before, beforeList ); // 진단 글이다 — 깨진 뒤는 읽은 데까지만 견준다
-        (void)ComponentStateCodecInternal::readCapturedEntries( after, afterList );   // 위와 같다
+        vector<CapturedEntry> listBefore;
+        vector<CapturedEntry> listAfter;
+        (void)ComponentStateCodecInternal::readCapturedEntries( before, listBefore ); // 진단 글이다 — 깨진 뒤는 읽은 데까지만 견준다
+        (void)ComponentStateCodecInternal::readCapturedEntries( after, listAfter );   // 위와 같다
         string     text;
         const auto appendEntry = [&text]( const CapturedEntry& entry )
         {
@@ -287,15 +287,15 @@ namespace sw
             text += entry._stableKey;
             text += ")";
         };
-        for ( const CapturedEntry& entry : beforeList )
+        for ( const CapturedEntry& entry : listBefore )
         {
-            const CapturedEntry* const pAfter = ComponentStateCodecInternal::findSameEntry( afterList, entry );
+            const CapturedEntry* const pAfter = ComponentStateCodecInternal::findSameEntry( listAfter, entry );
             if ( pAfter == nullptr || pAfter->_stateBytes != entry._stateBytes )
                 appendEntry( entry );
         }
-        for ( const CapturedEntry& entry : afterList )
+        for ( const CapturedEntry& entry : listAfter )
         {
-            if ( ComponentStateCodecInternal::findSameEntry( beforeList, entry ) == nullptr )
+            if ( ComponentStateCodecInternal::findSameEntry( listBefore, entry ) == nullptr )
                 appendEntry( entry );
         }
         return text;
@@ -304,29 +304,29 @@ namespace sw
     void ComponentStateCodec::restoreChangedEntries( GameObject& object, const vector<uint8>& bytes, const vector<uint8>& current, const shared_ptr<const ObjectIDRemap>& pRemap )
     {
         using Internal = ComponentStateCodecInternal;
-        vector<Internal::CapturedEntry> currentList;
-        vector<Internal::CapturedEntry> savedList;
-        (void)Internal::readCapturedEntries( current, currentList ); // 둘 다 방금 `captureObject` 가 쓰거나 `restoreObject` 가 읽은 바이트다
-        (void)Internal::readCapturedEntries( bytes, savedList );     // 위와 같다
-        vector<const Internal::CapturedEntry*> changedList;
-        for ( const Internal::CapturedEntry& entry : savedList )
+        vector<Internal::CapturedEntry> listCurrent;
+        vector<Internal::CapturedEntry> listSaved;
+        (void)Internal::readCapturedEntries( current, listCurrent ); // 둘 다 방금 `captureObject` 가 쓰거나 `restoreObject` 가 읽은 바이트다
+        (void)Internal::readCapturedEntries( bytes, listSaved );     // 위와 같다
+        vector<const Internal::CapturedEntry*> listChanged;
+        for ( const Internal::CapturedEntry& entry : listSaved )
         {
             if ( string_view( entry._typeName ) == Internal::kDerivedBodiesName )
                 continue;
-            const Internal::CapturedEntry* const pCurrent = Internal::findSameEntry( currentList, entry );
+            const Internal::CapturedEntry* const pCurrent = Internal::findSameEntry( listCurrent, entry );
             if ( pCurrent == nullptr || pCurrent->_stateBytes != entry._stateBytes )
-                changedList.push_back( &entry );
+                listChanged.push_back( &entry );
         }
-        if ( changedList.empty() )
+        if ( listChanged.empty() )
             return;
         // 몸 상태는 주인의 시작이 몸을 다시 세우며 이미 짝지었다. 주인을 다시 입히지 않으면 그 짝을 둔다.
         // 주인을 다시 입히면 주인은 상태를 받으며 몸을 다시 세운다(`GameModeComponent::onStateApplied`). 그 주인의 몸 상태도 함께 다시 두어야 새 몸이 그 상태를 받는다.
         Archive arch;
-        for ( const Internal::CapturedEntry& entry : savedList )
+        for ( const Internal::CapturedEntry& entry : listSaved )
         {
             if ( string_view( entry._typeName ) != Internal::kDerivedBodiesName )
                 continue;
-            for ( const Internal::CapturedEntry* pChanged : changedList )
+            for ( const Internal::CapturedEntry* pChanged : listChanged )
             {
                 if ( pChanged->_stableKey == entry._stableKey )
                 {
@@ -335,7 +335,7 @@ namespace sw
                 }
             }
         }
-        for ( const Internal::CapturedEntry* pChanged : changedList )
+        for ( const Internal::CapturedEntry* pChanged : listChanged )
         {
             Internal::writeCapturedEntry( arch, *pChanged );
         }
@@ -357,16 +357,16 @@ namespace sw
     void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )
     {
         using CapturedEntry = ComponentStateCodecInternal::CapturedEntry;
-        vector<CapturedEntry> entries;
-        if ( ComponentStateCodecInternal::readCapturedEntries( bytes, entries ) == false )
+        vector<CapturedEntry> listEntry;
+        if ( ComponentStateCodecInternal::readCapturedEntries( bytes, listEntry ) == false )
             SW_LOG_ERROR_ID( "ComponentStateCodec.StateCorrupted", "The saved component state of '%#' is corrupted - the rest of it is not restored", object.getName().c_str() );
         // 몸 상태를 주인 상태보다 먼저 둔다 — 주인이 상태를 받으며 바로 다시 세워도 짝지어진다.
-        for ( const CapturedEntry& entry : entries )
+        for ( const CapturedEntry& entry : listEntry )
         {
             if ( string_view( entry._typeName ) == ComponentStateCodecInternal::kDerivedBodiesName )
                 ComponentStateCodecInternal::restoreDerivedBodies( object, entry._stableKey, entry._stateBytes, pRemap );
         }
-        for ( CapturedEntry& entry : entries )
+        for ( CapturedEntry& entry : listEntry )
         {
             const string& typeName  = entry._typeName;
             const string& stableKey = entry._stableKey;

@@ -144,7 +144,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
     SW_EXPECT_LOG( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed" );
     SW_EXPECT_FALSE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     SW_EXPECT_TRUE( data._snapshot._bHasSnapshot == SW_FALSE );
-    SW_EXPECT_TRUE( data._snapshot._startObjectIDs.empty() );
+    SW_EXPECT_TRUE( data._snapshot._listStartObjectID.empty() );
 
     EditorPlaySessionSubsystem::setState( data, PlaySessionState::Playing );
     SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
@@ -165,8 +165,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuring
 
     PlaySessionData data;
     SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, data._snapshot._startObjectIDs.size() );
-    data._snapshot._snapshots.clear(); // 바이트를 잃어도 시작 집합은 남는다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, data._snapshot._listStartObjectID.size() );
+    data._snapshot._listSnapshot.clear(); // 바이트를 잃어도 시작 집합은 남는다
     GameObject* const pSpawned = pObjects->createGameObject( hashed_string( "Spawned" ) );
     SW_REQUIRE_NOT_NULL( pSpawned );
     const uint64 spawnedID = pSpawned->getObjectID();
@@ -194,11 +194,11 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     sceneManager.suspendPendingLoad();
     SW_EXPECT_TRUE( sceneManager.isTransitioning() );
     SW_EXPECT_FALSE( travel.isReady() );
-    vector<string> replayedList;
-    sceneManager.replayPendingLoadRequests( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&replayedList]( const string& path, SceneLoadType, const TaskFuture<SceneHandle>& )
-    { replayedList.push_back( path ); } ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, replayedList.size() );
-    SW_EXPECT_TRUE( replayedList[0] == nextID );
+    vector<string> listReplayed;
+    sceneManager.replayPendingLoadRequests( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&listReplayed]( const string& path, SceneLoadType, const TaskFuture<SceneHandle>& )
+    { listReplayed.push_back( path ); } ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listReplayed.size() );
+    SW_EXPECT_TRUE( listReplayed[0] == nextID );
 
     sceneManager.updateTransitions(); // 다시 띄운다
     sceneManager.waitForPendingLoad();
@@ -294,11 +294,11 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     pObjects->destroyGameObject( pSpawned ); // 플레이가 만든 것은 Stop 이 없앤다
     workspace.refreshSelectionAfterRestore();
 
-    vector<GameObject*> selectedList;
-    selection.getSelectedObjects( selectedList );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, selectedList.size() );
-    SW_EXPECT_TRUE( selectedList[0] == pFirst );
-    SW_EXPECT_TRUE( selectedList[1] == pSecond );
+    vector<GameObject*> listSelected;
+    selection.getSelectedObjects( listSelected );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listSelected.size() );
+    SW_EXPECT_TRUE( listSelected[0] == pFirst );
+    SW_EXPECT_TRUE( listSelected[1] == pSecond );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] 명령 켜짐 검사의 "살아 있는 선택이 있나"(`hasLiveSelectedObject`)는 파괴된 오브젝트의 핸들을 세지 않는다 — 세면 지운 오브젝트에 복제 · 삭제 메뉴가 켜진다 */
@@ -319,9 +319,9 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects
 
     pObjects->destroyGameObject( pCrate );
     pObjects->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
-    vector<GameObject*> selectedList;
-    selection.getSelectedObjects( selectedList );
-    SW_EXPECT_TRUE( selectedList.empty() );
+    vector<GameObject*> listSelected;
+    selection.getSelectedObjects( listSelected );
+    SW_EXPECT_TRUE( listSelected.empty() );
     SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
 }
 

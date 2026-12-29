@@ -74,7 +74,7 @@ namespace sw
     struct PasswordHashParams
     {
         NetPasswordHashParams _params{};
-        uint8                 _salts[LoginConstant::kSaltSize]{};
+        uint8                 _arrSalt[LoginConstant::kSaltSize]{};
     };
 
     /**

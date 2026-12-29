@@ -53,7 +53,7 @@ namespace
         ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _inner.readRecord( table, key, outRecord ); }
 
     protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
             if ( _bInterleaved == false && table == LedgerStore::getBalanceTable().getName() )
             {
@@ -61,7 +61,7 @@ namespace
                 LedgerTransferResult moved;
                 SW_EXPECT_TRUE( LedgerStore::executeTransfer( _database, makeGrant( 50, _journalKey ), moved ) == LedgerResult::Ok );
             }
-            return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outRecords )._result;
+            return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
 
@@ -148,11 +148,11 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
     SW_EXPECT_EQUAL( 0, balancedStats._mismatchedAssetCount );
 
     // 원장 밖에서 분개를 지운다 — 발행 합에서 100 이 빠지고 계정 잔액 100 은 남는다(재화가 생긴 것과 같다)
-    vector<ServiceRecord> journals;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( database, LedgerStore::getJournalTable(),{ "", "", 10 }, journals ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), journals.size() );
+    vector<ServiceRecord> listJournal;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( database, LedgerStore::getJournalTable(),{ "", "", 10 }, listJournal ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listJournal.size() );
     ServiceTransaction lostJournal;
-    lostJournal.erase( LedgerStore::getJournalTable(), journals[0]._key, journals[0]._version );
+    lostJournal.erase( LedgerStore::getJournalTable(), listJournal[0]._key, listJournal[0]._version );
     SW_REQUIRE_TRUE( database.commit( lostJournal ) == ServiceStoreResult::Ok );
 
     const expected<LedgerAuditReport> broken = LoadBotLocalServer::runLedgerAudit( store );
@@ -174,8 +174,8 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, StoreCountsCommitsAndConflicts )
     MemoryServiceStore         store( &database );
     ServiceStoreTracker        tracker;
     tracker.linkStore( &store );
-    ServiceStoreResult results[2] = { ServiceStoreResult::Unavailable, ServiceStoreResult::Unavailable };
-    for ( ServiceStoreResult& slot : results )
+    ServiceStoreResult arrResult[2] = { ServiceStoreResult::Unavailable, ServiceStoreResult::Unavailable };
+    for ( ServiceStoreResult& slot : arrResult )
     {
         tracker.submit( []( IServiceStoreConnection& connection )
         {
@@ -186,8 +186,8 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, StoreCountsCommitsAndConflicts )
         { slot = committed; } );
     }
     (void)store.pollCompletions();
-    SW_EXPECT_TRUE( results[0] == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( results[1] == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( arrResult[0] == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( arrResult[1] == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( int64( 2 ), store.getCommitStats()._commitCount.load() );
     SW_EXPECT_EQUAL( int64( 1 ), store.getCommitStats()._conflictCount.load() );
 }

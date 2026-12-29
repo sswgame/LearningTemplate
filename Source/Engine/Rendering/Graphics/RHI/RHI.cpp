@@ -48,11 +48,11 @@ namespace sw
         , _geometryEntryPoint{}
         , _hullEntryPoint{}
         , _domainEntryPoint{}
-        , _shaderDefines{}
+        , _listShaderDefine{}
         , _topology{ RHIPrimitiveTopology::TriangleList }
         , _renderTargetCount{ 1 }
         , _sampleCount{ 1 }
-        , _rtvFormats{}
+        , _arrRTVFormat{}
         , _depthStencilFormat{ RHIFormat::D24_UNORM_S8_UINT }
         , _renderState{}
         , _meshVertexFormat{ MeshVertexFormat::Packed }
@@ -60,7 +60,7 @@ namespace sw
         // 렌더 상태의 기본값은 패스의 일반적인 값이다. 코드가 짓는 PSO(풀스크린 · UI)는 컬링도 깊이도 없이 시작한다.
         _renderState._cullMode         = CullMode::None;
         _renderState._bEnableDepthTest = SW_FALSE;
-        for ( RHIFormat& format : _rtvFormats )
+        for ( RHIFormat& format : _arrRTVFormat )
         {
             format = RHIFormat::R8G8B8A8_UNORM;
         }
@@ -74,7 +74,7 @@ namespace sw
         desc._renderTargetCount = targetCount;
         for ( uint32 attachmentIndex = 0; attachmentIndex < targetCount; ++attachmentIndex )
         {
-            desc._rtvFormats[attachmentIndex] = targetFormat;
+            desc._arrRTVFormat[attachmentIndex] = targetFormat;
         }
         desc._depthStencilFormat             = RHIFormat::Unknown;
         desc._renderState._bEnableDepthWrite = SW_FALSE;
@@ -92,14 +92,14 @@ namespace sw
     uint64 RHIPipelineStateDesc::computeHash() const noexcept
     {
         uint64 hash = Hash::compute<HashAlgorithm::Local>( _vertexShaderPath, _vertexEntryPoint, _pixelShaderPath, _pixelEntryPoint, _computeShaderPath, _computeEntryPoint, _geometryEntryPoint, _hullEntryPoint, _domainEntryPoint );
-        for ( const string& define : _shaderDefines )
+        for ( const string& define : _listShaderDefine )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( define, TextCase::Exact ) );
         }
         hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _renderTargetCount, _sampleCount, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
         for ( uint32 targetIndex = 0; targetIndex < _renderTargetCount && targetIndex < kMaxColorAttachments; ++targetIndex )
         {
-            hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _rtvFormats[targetIndex] ) );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _arrRTVFormat[targetIndex] ) );
         }
         return hash;
     }
@@ -199,30 +199,30 @@ namespace sw
 
     RHIRenderPassInfo::RHIRenderPassInfo() noexcept
         : _pSwapChain{ nullptr }
-        , _colorTargets{}
+        , _arrColorTarget{}
         , _depthTarget{ 0 }
-        , _clearColors{}
+        , _arrClearColor{}
         , _colorTargetCount{ 0 }
         , _width{ 0 }
         , _height{ 0 }
         , _clearDepth{ 1.0f }
-        , _loadOps{}
+        , _arrLoadOp{}
         , _depthLoadOp{ RHIRenderPassLoadOp::Clear }
-        , _colorTargetSlices{}
+        , _arrColorTargetSlice{}
         , _depthTargetSlice{ 0 }
-        , _colorTargetMips{}
+        , _arrColorTargetMip{}
         , _depthTargetMip{ 0 }
         , _clearStencil{ 0 }
         , _bBindColor{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _storeOps{}
+        , _arrStoreOp{}
         , _depthStoreOp{ RHIRenderPassStoreOp::Store }
     {
         for ( uint32 attachmentIndex = 0; attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
         {
-            _clearColors[attachmentIndex] = kDefaultClearColor;
-            _loadOps[attachmentIndex]     = RHIRenderPassLoadOp::Clear;
-            _storeOps[attachmentIndex]    = RHIRenderPassStoreOp::Store;
+            _arrClearColor[attachmentIndex] = kDefaultClearColor;
+            _arrLoadOp[attachmentIndex]     = RHIRenderPassLoadOp::Clear;
+            _arrStoreOp[attachmentIndex]    = RHIRenderPassStoreOp::Store;
         }
     }
 
@@ -249,10 +249,10 @@ namespace sw
         }
         for ( uint32 colorIndex = 0; colorIndex < count; ++colorIndex )
         {
-            info._colorTargets[colorIndex] = pTargets[colorIndex]._texture;
-            info._loadOps[colorIndex]      = pTargets[colorIndex]._loadOp;
-            info._storeOps[colorIndex]     = pTargets[colorIndex]._storeOp;
-            info._clearColors[colorIndex]  = pTargets[colorIndex]._clearColor;
+            info._arrColorTarget[colorIndex] = pTargets[colorIndex]._texture;
+            info._arrLoadOp[colorIndex]      = pTargets[colorIndex]._loadOp;
+            info._arrStoreOp[colorIndex]     = pTargets[colorIndex]._storeOp;
+            info._arrClearColor[colorIndex]  = pTargets[colorIndex]._clearColor;
         }
         info._colorTargetCount = count;
         info._bBindColor       = count > 0 ? SW_TRUE : SW_FALSE;
@@ -293,7 +293,7 @@ namespace sw
     bool RHI::tryGetCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend )
     {
         // 백엔드 플래그(`ArgumentList.xxx` 의 `SW_REGISTER_RHI_BACKEND_ARGUMENT`)는 명령줄 이름 철자로 등록된다.
-        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
+        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
             if ( commandLine.isFlagGiven( info._pCommandLineName ) )
             {

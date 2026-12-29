@@ -95,11 +95,11 @@ SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
     const SeatInput* pReceived = fixture._server.findInput( 1 );
     SW_REQUIRE_TRUE( pReceived != nullptr );
     SW_EXPECT_NEAR( 1.0f, pReceived->_move._x, SeatSessionTestFixture::kTolerance );
-    const vector<SeatAction> actions = fixture._server.takeActions();
-    SW_REQUIRE_EQUAL( size_t( 1 ), actions.size() );
-    SW_EXPECT_EQUAL( 1, actions[0]._seat );
-    SW_EXPECT_EQUAL( uint32{ 7 }, actions[0]._action );
-    SW_EXPECT_EQUAL( -1, actions[0]._argument );
+    const vector<SeatAction> listAction = fixture._server.takeActions();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listAction.size() );
+    SW_EXPECT_EQUAL( 1, listAction[0]._seat );
+    SW_EXPECT_EQUAL( uint32{ 7 }, listAction[0]._action );
+    SW_EXPECT_EQUAL( -1, listAction[0]._argument );
 }
 
 /** @brief [SeatSessionTest] 늦게 온 낡은 입력은 더 새 입력을 덮지 않는다 */
@@ -112,12 +112,12 @@ SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
     SeatInput input;
     input._buttonMask                                    = 1u;
     const uint32                           firstSequence = fixture._client.sendInput( input );
-    const vector<test::FakeNetPeers::Sent> firstList     = fixture._clientPeers.takeSent();
+    const vector<test::FakeNetPeers::Sent> listFirst     = fixture._clientPeers.takeSent();
     input._buttonMask                                    = 2u;
     SW_EXPECT_TRUE( fixture._client.sendInput( input ) > firstSequence );
     fixture.deliverToServer( 0 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, listFirst[0]._bytes ) == NetHandleResult::Handled );
     const SeatInput* pReceived = fixture._server.findInput( 1 );
     SW_REQUIRE_TRUE( pReceived != nullptr );
     SW_EXPECT_EQUAL( uint32{ 2 }, pReceived->_buttonMask );
@@ -132,18 +132,18 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     fixture.join( 0 );
     fixture._server.flush( 0.0f );
     fixture.deliverToClient( 0 );
-    const vector<SeatRecord> records = fixture._client.takeRecords();
-    SW_REQUIRE_EQUAL( size_t( 1 ), records.size() );
-    SW_EXPECT_TRUE( records[0]._bytes == record );
+    const vector<SeatRecord> listRecord = fixture._client.takeRecords();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRecord.size() );
+    SW_EXPECT_TRUE( listRecord[0]._bytes == record );
     fixture._server.publishRecord( 4, record );
     SW_EXPECT_TRUE( fixture._serverPeers.takeSent().empty() );
 
     SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 1 } } ) );
-    const vector<test::FakeNetPeers::Sent> firstList = fixture._serverPeers.takeSent();
+    const vector<test::FakeNetPeers::Sent> listFirst = fixture._serverPeers.takeSent();
     SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 2 } } ) );
     fixture.deliverToClient( 0 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, listFirst[0]._bytes ) == NetHandleResult::Handled );
     vector<uint8> state;
     SW_REQUIRE_TRUE( fixture._client.takeState( state ) );
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
@@ -187,11 +187,11 @@ SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
         fixture._client.sendVoice( packet );
     }
     fixture.deliverToServer( 0 );
-    const vector<SeatVoiceBlock> voices = fixture._server.takeVoice();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), voices.size() );
-    SW_EXPECT_EQUAL( 1, voices.front()._seat );
-    SW_EXPECT_EQUAL( uint32{ 1 }, voices.front()._sequence );
-    SW_EXPECT_EQUAL( static_cast<uint32>( voices.size() ), voices.back()._sequence );
+    const vector<SeatVoiceBlock> listVoice = fixture._server.takeVoice();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), listVoice.size() );
+    SW_EXPECT_EQUAL( 1, listVoice.front()._seat );
+    SW_EXPECT_EQUAL( uint32{ 1 }, listVoice.front()._sequence );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listVoice.size() ), listVoice.back()._sequence );
 }
 
 /** @brief [SeatSessionTest] 다시 온 음성 패킷은 버리고, 넘겨받은 쪽은 흐름 · 순번 · 감쇠를 그대로 받으며 잘린 메시지는 거절한다 */
@@ -203,10 +203,10 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     fixture.deliverToClient( 0 );
     const vector<uint8> packet( 40, uint8{ 7 } );
     fixture._client.sendVoice( packet );
-    const vector<test::FakeNetPeers::Sent> sentList = fixture._clientPeers.takeSent();
-    SW_REQUIRE_EQUAL( size_t( 1 ), sentList.size() );
-    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
+    const vector<test::FakeNetPeers::Sent> listSent = fixture._clientPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSent.size() );
+    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._server.takeVoice().size() );
 
     SeatVoiceBlock block;
@@ -216,17 +216,17 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     block._epoch    = 3;
     block._sequence = 9;
     fixture._server.sendHeard( 1, block );
-    vector<test::FakeNetPeers::Sent> heardSentList = fixture._serverPeers.takeSent();
-    SW_REQUIRE_EQUAL( size_t( 1 ), heardSentList.size() );
-    vector<uint8> truncated = heardSentList[0]._bytes;
+    vector<test::FakeNetPeers::Sent> listHeardSent = fixture._serverPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listHeardSent.size() );
+    vector<uint8> truncated = listHeardSent[0]._bytes;
     truncated.resize( truncated.size() / 2 );
     SW_EXPECT_TRUE( fixture._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, heardSentList[0]._bytes ) == NetHandleResult::Handled );
-    const vector<SeatVoiceBlock> heardList = fixture._client.takeHeard();
-    SW_REQUIRE_EQUAL( size_t( 1 ), heardList.size() );
-    SW_EXPECT_EQUAL( uint32{ 3 }, heardList[0]._epoch );
-    SW_EXPECT_EQUAL( uint32{ 9 }, heardList[0]._sequence );
-    SW_EXPECT_TRUE( heardList[0]._bytes == packet );
+    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, listHeardSent[0]._bytes ) == NetHandleResult::Handled );
+    const vector<SeatVoiceBlock> listHeard = fixture._client.takeHeard();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listHeard.size() );
+    SW_EXPECT_EQUAL( uint32{ 3 }, listHeard[0]._epoch );
+    SW_EXPECT_EQUAL( uint32{ 9 }, listHeard[0]._sequence );
+    SW_EXPECT_TRUE( listHeard[0]._bytes == packet );
 }
 
 /** @brief [SeatSessionTest] 본문은 고정 · 가변 모두 값이 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한과 자리 · 조준각 범위를 넘으면 쓰지도 읽지도 않는다 */

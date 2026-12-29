@@ -22,16 +22,16 @@ namespace sw::test
     public:
         explicit ScopedAssetTags( const AssetTagSet& tags )
             : _previous{ engine::EngineScopeUtil::getSubsystem<AssetTags>().exchange( tags ) }
-            , _previousLayers{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() }
+            , _listPreviousLayer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() }
         {
         }
         ~ScopedAssetTags()
         {
             AssetComposition& composition = engine::EngineScopeUtil::getSubsystem<AssetComposition>();
             (void)engine::EngineScopeUtil::getSubsystem<AssetTags>().exchange( _previous );
-            (void)composition.setLayers( _previousLayers );
-            vector<string> pendingList;
-            composition.takePendingReload( pendingList );
+            (void)composition.setLayers( _listPreviousLayer );
+            vector<string> listPending;
+            composition.takePendingReload( listPending );
             composition.removeDomain( ScopedScratchDomain::kDomain );
         }
         ScopedAssetTags( const ScopedAssetTags& )            = delete;
@@ -39,6 +39,6 @@ namespace sw::test
 
     private:
         AssetTagSet    _previous;
-        vector<string> _previousLayers;
+        vector<string> _listPreviousLayer;
     };
 } // namespace sw::test

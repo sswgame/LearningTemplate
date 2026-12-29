@@ -14,23 +14,23 @@ namespace sw
 {
     vector<string> RuleViewCatalog::makeAllMeshPaths() const
     {
-        vector<string> paths;
-        paths.reserve( getAll().size() );
+        vector<string> listPath;
+        listPath.reserve( getAll().size() );
         for ( const RuleViewDef& view : getAll() )
         {
-            paths.push_back( view._mesh.path() );
+            listPath.push_back( view._mesh.path() );
         }
-        VectorUtil::sortUnique( paths ); // 호출자는 미리 읽을 메시를 모을 뿐이라 순서가 필요 없다
-        return paths;
+        VectorUtil::sortUnique( listPath ); // 호출자는 미리 읽을 메시를 모을 뿐이라 순서가 필요 없다
+        return listPath;
     }
 
     XMLElementReadResult RuleViewCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<RuleViewCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<RuleViewCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RuleViewCatalog::loadView>( "View" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool RuleViewCatalog::loadView( const XMLNode& node, ValidationContext& context )

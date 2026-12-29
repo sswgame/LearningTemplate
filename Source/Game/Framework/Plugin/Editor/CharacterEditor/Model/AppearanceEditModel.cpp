@@ -20,7 +20,7 @@ namespace sw::editor
         {
             static AppearanceSlotRequest* findSlot( AppearanceSelection& selection, const hashed_string& slot )
             {
-                return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._slots, slot );
+                return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, slot );
             }
 
             /** @brief 슬롯 @p slot 에 @p itemID 를 넣는다. 요청이 없으면 맨 뒤에 더한다. 선택이 달라졌으면 true 이다. */
@@ -36,7 +36,7 @@ namespace sw::editor
                 AppearanceSlotRequest request;
                 request._slot   = slot;
                 request._itemID = itemID;
-                selection._slots.push_back( request );
+                selection._listSlot.push_back( request );
                 return true;
             }
         };
@@ -91,12 +91,12 @@ namespace sw::editor
 
     bool AppearanceEditModel::removeSlot( const hashed_string& slot )
     {
-        const optional<size_t> slotIndex = VectorUtil::findIndexBy<&AppearanceSlotRequest::_slot>( _selection._slots, slot );
+        const optional<size_t> slotIndex = VectorUtil::findIndexBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
         if ( slotIndex.has_value() == false )
             return false;
         return commitEdit( "Remove Slot", [this, index = *slotIndex]
         {
-            VectorUtil::removeAt( _selection._slots, index );
+            VectorUtil::removeAt( _selection._listSlot, index );
             return true;
         } );
     }
@@ -124,18 +124,18 @@ namespace sw::editor
             value._layer   = layer;
             value._color   = color;
             value._opacity = opacity;
-            _selection._skinLayers.push_back( value );
+            _selection._listSkinLayer.push_back( value );
             return true;
         } );
     }
 
     bool AppearanceEditModel::removeSkinLayer( uint32 index )
     {
-        if ( index >= _selection._skinLayers.size() )
+        if ( index >= _selection._listSkinLayer.size() )
             return false;
         return commitEdit( "Remove Skin Layer", [this, index]
         {
-            VectorUtil::removeAt( _selection._skinLayers, index );
+            VectorUtil::removeAt( _selection._listSkinLayer, index );
             return true;
         } );
     }
@@ -143,23 +143,23 @@ namespace sw::editor
     bool AppearanceEditModel::moveSkinLayer( uint32 index, int32 delta )
     {
         const int64 target   = static_cast<int64>( index ) + delta;
-        const bool  bInRange = index < _selection._skinLayers.size() && 0 <= target && target < static_cast<int64>( _selection._skinLayers.size() );
+        const bool  bInRange = index < _selection._listSkinLayer.size() && 0 <= target && target < static_cast<int64>( _selection._listSkinLayer.size() );
         if ( bInRange == false || delta == 0 )
             return false;
         return commitEdit( "Move Skin Layer", [this, index, target]
         {
-            std::swap( _selection._skinLayers[index], _selection._skinLayers[static_cast<size_t>( target )] );
+            std::swap( _selection._listSkinLayer[index], _selection._listSkinLayer[static_cast<size_t>( target )] );
             return true;
         } );
     }
 
     bool AppearanceEditModel::setSkinLayer( uint32 index, const SkinLayerValue& value )
     {
-        if ( index >= _selection._skinLayers.size() || _selection._skinLayers[index] == value )
+        if ( index >= _selection._listSkinLayer.size() || _selection._listSkinLayer[index] == value )
             return false;
         return commitEdit( "Edit Skin Layer", [this, index, &value]
         {
-            _selection._skinLayers[index] = value;
+            _selection._listSkinLayer[index] = value;
             return true;
         } );
     }
@@ -195,20 +195,20 @@ namespace sw::editor
         return other._symmetry == param._symmetry && other._type == param._type;
     }
 
-    void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, float32 value )
+    void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value )
     {
         (void)setNumber( param._name, value ); // 같은 값이면 false 이고 그대로 둔다
-        for ( const CustomizationParamDef& other : parameters )
+        for ( const CustomizationParamDef& other : listParameter )
         {
             if ( isSymmetryPartner( param, other ) )
                 (void)setNumber( other._name, MathUtil::clamp( value, other._min, other._max ) );
         }
     }
 
-    void AppearanceEditModel::setColorSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, const float4& color )
+    void AppearanceEditModel::setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color )
     {
         (void)setColor( param._name, color ); // 같은 값이면 false 이고 그대로 둔다
-        for ( const CustomizationParamDef& other : parameters )
+        for ( const CustomizationParamDef& other : listParameter )
         {
             if ( isSymmetryPartner( param, other ) )
                 (void)setColor( other._name, color );
@@ -292,7 +292,7 @@ namespace sw::editor
 
     hashed_string AppearanceEditModel::findSlotItem( const hashed_string& slot ) const
     {
-        const AppearanceSlotRequest* pRequest = VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _selection._slots, slot );
+        const AppearanceSlotRequest* pRequest = VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
         return pRequest != nullptr ? pRequest->_itemID : hashed_string{};
     }
 
@@ -305,9 +305,9 @@ namespace sw::editor
         return decoded;
     }
 
-    void AppearanceEditModel::collectSlotItems( const AppearanceDatabase& database, const hashed_string& slot, vector<hashed_string>& outItems )
+    void AppearanceEditModel::collectSlotItems( const AppearanceDatabase& database, const hashed_string& slot, vector<hashed_string>& outListItem )
     {
-        outItems.clear();
+        outListItem.clear();
         hashed_string accepted = slot;
         for ( const AppearanceSlotDef& def : database.getSlotCatalog().getSlots() )
         {
@@ -317,7 +317,7 @@ namespace sw::editor
         for ( const ItemDef& item : database.requireItemCatalog().getAll() )
         {
             if ( item.isEquipment() && item._equipSlot == accepted )
-                outItems.push_back( item._id );
+                outListItem.push_back( item._id );
         }
     }
 
@@ -326,16 +326,16 @@ namespace sw::editor
         const EquipmentSetDef* pSet = database.getSets().findSet( setID );
         if ( pSet == nullptr )
             return false;
-        vector<EquipmentSetPieceDef> pieces;
-        database.getSets().computePieces( *pSet, _selection._bodyType, pieces );
+        vector<EquipmentSetPieceDef> listPiece;
+        database.getSets().computePieces( *pSet, _selection._bodyType, listPiece );
 
-        return commitEdit( "Equip Set", [this, &pieces]
+        return commitEdit( "Equip Set", [this, &listPiece]
         {
             bool bChanged = false;
-            for ( const EquipmentSetPieceDef& piece : pieces )
+            for ( const EquipmentSetPieceDef& piece : listPiece )
             {
-                if ( piece._items.empty() == false )
-                    bChanged = AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._items.front() ) || bChanged;
+                if ( piece._listItem.empty() == false )
+                    bChanged = AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._listItem.front() ) || bChanged;
             }
             return bChanged;
         } );

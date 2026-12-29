@@ -35,15 +35,15 @@ namespace sw
             {
 #if defined( SW_PLATFORM_WINDOWS )
                 // 프로젝트 폴더가 먼저다 — `setup --install` 이 판을 고정해 받는 자리라 기계마다 같은 RenderDoc 을 쓴다.
-                vector<AbsolutePath> folders{ ProcessRoots::get()._project.join( config::kDirToolsRenderDoc ) };
+                vector<AbsolutePath> listFolder{ ProcessRoots::get()._project.join( config::kDirToolsRenderDoc ) };
                 string               programFiles;
                 if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) )
                 {
                     const optional<AbsolutePath> programFilesPath = AbsolutePath::tryMake( programFiles );
                     if ( programFilesPath.has_value() )
-                        folders.push_back( programFilesPath->join( "RenderDoc" ) );
+                        listFolder.push_back( programFilesPath->join( "RenderDoc" ) );
                 }
-                for ( const AbsolutePath& folder : folders )
+                for ( const AbsolutePath& folder : listFolder )
                 {
                     const AbsolutePath libraryPath = folder.join( libraryName );
                     if ( FileUtil::isRegularFile( libraryPath ) )
@@ -71,7 +71,7 @@ namespace sw
                 return reinterpret_cast<pRENDERDOC_GetAPI>( renderDoc.findSymbol( "RENDERDOC_GetAPI" ) ); // 모듈이 없으면 nullptr
             }
 
-            static DevCommandResult runCapture( const vector<string>& /*arguments*/ )
+            static DevCommandResult runCapture( const vector<string>& /*listArgument*/ )
             {
                 if ( RenderDocCapture::isAvailable() == false )
                     return DevCommandFailure::make( "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc" );
@@ -79,7 +79,7 @@ namespace sw
                 return DevCommandReply::ok( "capturing the next frame" );
             }
 
-            static DevCommandResult runUI( const vector<string>& /*arguments*/ )
+            static DevCommandResult runUI( const vector<string>& /*listArgument*/ )
             {
                 if ( RenderDocCapture::launchReplayUI() == false )
                     return DevCommandFailure::make( "RenderDoc replay UI could not be started" );

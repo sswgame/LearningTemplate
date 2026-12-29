@@ -116,25 +116,25 @@ SW_TEST_CASE( SmokeCloudTest, HoleListIsBounded )
 SW_TEST_CASE( SmokeCloudTest, HoleOrderDoesNotDependOnSubmitOrder )
 {
     constexpr uint32  kCount = SmokeCloudComponent::kMaxHoleCount + 8u;
-    GameObjectManager managers[2];
-    float32           frontRadii[2]{};
-    float32           backRadii[2]{};
+    GameObjectManager arrManager[2];
+    float32           arrFrontRadius[2]{};
+    float32           arrBackRadius[2]{};
     for ( uint32 order = 0; order < 2u; ++order )
     {
-        SmokeCloudComponent* pCloud = Util::addCloud( managers[order] );
+        SmokeCloudComponent* pCloud = Util::addCloud( arrManager[order] );
         SW_REQUIRE_NOT_NULL( pCloud );
         for ( uint32 index = 0; index < kCount; ++index )
         {
             const uint32 step = order == 0u ? index : kCount - 1u - index;
-            SmokeHoleQueueSubsystem::addHole( managers[order], SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( step ) * 0.001f ) );
+            SmokeHoleQueueSubsystem::addHole( arrManager[order], SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( step ) * 0.001f ) );
         }
-        Util::step( managers[order], 0.01f );
+        Util::step( arrManager[order], 0.01f );
         SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, pCloud->getHoleCount() );
-        frontRadii[order] = pCloud->getHoles().front()._radius;
-        backRadii[order]  = pCloud->getHoles().back()._radius;
+        arrFrontRadius[order] = pCloud->getHoles().front()._radius;
+        arrBackRadius[order]  = pCloud->getHoles().back()._radius;
     }
-    SW_EXPECT_EQUAL( frontRadii[0], frontRadii[1] );
-    SW_EXPECT_EQUAL( backRadii[0], backRadii[1] );
+    SW_EXPECT_EQUAL( arrFrontRadius[0], arrFrontRadius[1] );
+    SW_EXPECT_EQUAL( arrBackRadius[0], arrBackRadius[1] );
 }
 
 SW_TEST_FILE_END()

@@ -64,7 +64,7 @@ namespace sw
     };
 
     /** @brief 모양마다 한 줄, 열거자 순서입니다(목록 하나가 열거와 이 표를 함께 낸다). */
-    inline constexpr ReflectBuiltinLayoutInfo kReflectBuiltinLayoutInfos[] = {
+    inline constexpr ReflectBuiltinLayoutInfo kArrReflectBuiltinLayoutInfo[] = {
 #define SW_REFLECT_BUILTIN_LAYOUT_INFO( id, spelling, componentCount, stateForm, bInterp, bMembers, rangeType ) { ReflectBuiltinStateForm::stateForm, bInterp, bMembers },
         SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_REFLECT_BUILTIN_LAYOUT_INFO )
 #undef SW_REFLECT_BUILTIN_LAYOUT_INFO
@@ -96,7 +96,7 @@ namespace sw
         constexpr bool isStateNumber() const { return hasRole( ReflectBuiltinRole::State ) && _layout == ReflectBuiltinLayout::Number; }
 
         /** @brief 이 모양을 상태 직렬화 · 상태 해시가 싣는 길입니다. State 역할인 줄에서만 뜻이 있다(부르는 쪽이 역할을 먼저 본다). */
-        constexpr ReflectBuiltinStateForm getStateForm() const { return kReflectBuiltinLayoutInfos[static_cast<size_t>( _layout )]._stateForm; }
+        constexpr ReflectBuiltinStateForm getStateForm() const { return kArrReflectBuiltinLayoutInfo[static_cast<size_t>( _layout )]._stateForm; }
 
         /** @brief 이 모양인 타입(크기 @p typeSize 바이트)의 성분 수입니다 — f32 · i32 는 멤버 수, num · angle 은 1, none · ticks 는 0 입니다. */
         constexpr uint8 getComponentCount( const size_t typeSize ) const
@@ -113,10 +113,10 @@ namespace sw
         }
 
         /** @brief 값 트랙 · UI 애니메이션이 섞는 길이 있는 모양인지입니다. Interp 역할은 이런 모양의 줄에만 붙는다 — 엔진의 컴파일 때 검사와 파서의 줄 검사가 이 판정 하나를 쓴다. */
-        static constexpr bool isInterpLayout( const ReflectBuiltinLayout layout ) { return kReflectBuiltinLayoutInfos[static_cast<size_t>( layout )]._bInterp; }
+        static constexpr bool isInterpLayout( const ReflectBuiltinLayout layout ) { return kArrReflectBuiltinLayoutInfo[static_cast<size_t>( layout )]._bInterp; }
 
         /** @brief 성분을 멤버로 든 모양인지입니다(`ReflectBuiltins.xxx` 의 Members 칸이 차 있어야 하고, 레이아웃 스키마가 멤버마다 칸으로 싣는다). */
-        static constexpr bool hasMemberComponents( const ReflectBuiltinLayout layout ) { return kReflectBuiltinLayoutInfos[static_cast<size_t>( layout )]._bMembers; }
+        static constexpr bool hasMemberComponents( const ReflectBuiltinLayout layout ) { return kArrReflectBuiltinLayoutInfo[static_cast<size_t>( layout )]._bMembers; }
     };
 
     // 목록의 두 칸이 뜻대로 읽히는지 — 칸 차례를 바꿔 적으면 여기서 멈춘다.

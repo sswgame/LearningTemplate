@@ -102,7 +102,7 @@ namespace sw
         PROPERTY( Category = "Item Box", DisplayName = "Hide When Opened", Tooltip = "Hide the body until it respawns (off: the body stays, as an opened chest)" )
         uint8 _bHideWhenOpened : 1;
         PROPERTY( Category = "Item Box", DisplayName = "Choices" )
-        vector<ItemBoxChoice> _choices{};
+        vector<ItemBoxChoice> _listChoice{};
         PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
         Duration _respawnDelay;
         PROPERTY( Category = "Item Box", DisplayName = "Open Count Per Respawn", Min = 1, Tooltip = "How many times it opens before it hides and respawns (a gathering node's uses)" )

@@ -59,15 +59,15 @@ namespace sw
         const bool bAppNotReady = pApp == nullptr || pApp->activity == nullptr || pApp->looper == nullptr;
         if ( bAppNotReady || _pApp != nullptr )
             return false;
-        int32 fds[2] = { AndroidInputViewInternal::kClosedFd, AndroidInputViewInternal::kClosedFd };
-        if ( pipe2( fds, O_CLOEXEC | O_NONBLOCK ) != 0 )
+        int32 arrFd[2] = { AndroidInputViewInternal::kClosedFd, AndroidInputViewInternal::kClosedFd };
+        if ( pipe2( arrFd, O_CLOEXEC | O_NONBLOCK ) != 0 )
         {
             SW_LOG_ERROR_ID( "AndroidInputView.PipeFailed", "Android IME: pipe2 failed (errno %#) - the input view cannot wake the game thread", errno );
             return false;
         }
         _pApp               = pApp;
-        _readFd             = fds[AndroidInputViewInternal::kPipeReadEnd];
-        _writeFd            = fds[AndroidInputViewInternal::kPipeWriteEnd];
+        _readFd             = arrFd[AndroidInputViewInternal::kPipeReadEnd];
+        _writeFd            = arrFd[AndroidInputViewInternal::kPipeWriteEnd];
         _pollSource.id      = LOOPER_ID_USER;
         _pollSource.app     = pApp;
         _pollSource.process = onReady;
@@ -91,7 +91,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AndroidInputView.ClassMissing", "Android IME: class %# is not in the APK - package with py -3 -m Scripts build-package --platform Android (it compiles the Java views into classes.dex)",
                              kJavaClassName );
         }
-        const JNINativeMethod methods[] = {
+        const JNINativeMethod arrMethod[] = {
             {     "nativeSetComposingText", "(JLjava/lang/String;)V",      reinterpret_cast<void*>( &AndroidInputViewInternal::setComposingText )},
             {  "nativeFinishComposingText",                   "(J)V",   reinterpret_cast<void*>( &AndroidInputViewInternal::finishComposingText )},
             {           "nativeCommitText", "(JLjava/lang/String;)V",            reinterpret_cast<void*>( &AndroidInputViewInternal::commitText )},
@@ -99,7 +99,7 @@ namespace sw
             {    "nativeCancelComposition",                   "(J)V",     reinterpret_cast<void*>( &AndroidInputViewInternal::cancelComposition )},
         };
         // NativeActivity 는 .so 를 클래스 로더 밖에서 열어 이름(`Java_…`)으로 잇는 길이 없다 — 직접 잇는다.
-        const bool      bRegistered  = viewC != nullptr && jni.getEnv()->RegisterNatives( viewC, methods, static_cast<jint>( sizeof( methods ) / sizeof( methods[0] ) ) ) == JNI_OK &&
+        const bool      bRegistered  = viewC != nullptr && jni.getEnv()->RegisterNatives( viewC, arrMethod, static_cast<jint>( sizeof( arrMethod ) / sizeof( arrMethod[0] ) ) ) == JNI_OK &&
                                        jni.takeException() == false;
         const jmethodID attachMethod = bRegistered ? jni.getStaticMethod( viewC, "attach", "(Landroid/app/Activity;J)Lcom/swengine/engine/SWInputView;" ) : nullptr;
         const jobject   view         = jni.callStaticObject( viewC, attachMethod, jni.getActivity(), static_cast<jlong>( reinterpret_cast<uintptr_t>( this ) ) );
@@ -150,61 +150,61 @@ namespace sw
         (void)jni.callVoid( _view, jni.getMethod( jni.getObjectClass( _view ), "showSoftInput", "(Z)V" ), bVisible ? JNI_TRUE : JNI_FALSE );
     }
 
-    void AndroidInputView::takePendingActions( vector<AndroidTextAction>& outActions )
+    void AndroidInputView::takePendingActions( vector<AndroidTextAction>& outListAction )
     {
-        uint8 wakeBytes[AndroidInputViewInternal::kWakeReadBytes];
-        while ( _readFd != AndroidInputViewInternal::kClosedFd && read( _readFd, wakeBytes, sizeof( wakeBytes ) ) > 0 )
+        uint8 arrWakeByte[AndroidInputViewInternal::kWakeReadBytes];
+        while ( _readFd != AndroidInputViewInternal::kClosedFd && read( _readFd, arrWakeByte, sizeof( arrWakeByte ) ) > 0 )
         {
         } // 깨우기 바이트를 비운다 — 남기면 ALooper 가 쉬지 않고 깨운다
-        vector<AndroidTextAction> takenList;
-        (void)_pendingAction.takeAll( takenList );
-        for ( AndroidTextAction& action : takenList )
+        vector<AndroidTextAction> listTaken;
+        (void)_pendingAction.takeAll( listTaken );
+        for ( AndroidTextAction& action : listTaken )
         {
-            outActions.push_back( std::move( action ) );
+            outListAction.push_back( std::move( action ) );
         }
     }
 
-    void AndroidInputView::publish( vector<AndroidTextAction>& actions )
+    void AndroidInputView::publish( vector<AndroidTextAction>& listAction )
     {
-        if ( actions.empty() )
+        if ( listAction.empty() )
             return;
-        _pendingAction.pushRange( actions );
+        _pendingAction.pushRange( listAction );
         const uint8 wake = AndroidInputViewInternal::kWakeByte;
         (void)write( _writeFd, &wake, sizeof( wake ) ); // 파이프가 차서 못 써도(EAGAIN) 이미 깨울 바이트가 있다
     }
 
     void AndroidInputView::onSetComposingText( string_view text )
     {
-        vector<AndroidTextAction> actions;
-        _state.setComposingText( text, actions );
-        publish( actions );
+        vector<AndroidTextAction> listAction;
+        _state.setComposingText( text, listAction );
+        publish( listAction );
     }
 
     void AndroidInputView::onFinishComposingText()
     {
-        vector<AndroidTextAction> actions;
-        _state.finishComposingText( actions );
-        publish( actions );
+        vector<AndroidTextAction> listAction;
+        _state.finishComposingText( listAction );
+        publish( listAction );
     }
 
     void AndroidInputView::onCommitText( string_view text )
     {
-        vector<AndroidTextAction> actions;
-        _state.commitText( text, actions );
-        publish( actions );
+        vector<AndroidTextAction> listAction;
+        _state.commitText( text, listAction );
+        publish( listAction );
     }
 
     void AndroidInputView::onDeleteSurroundingText( uint32 beforeLength, uint32 afterLength )
     {
-        vector<AndroidTextAction> actions;
-        _state.deleteSurroundingText( beforeLength, afterLength, actions );
-        publish( actions );
+        vector<AndroidTextAction> listAction;
+        _state.deleteSurroundingText( beforeLength, afterLength, listAction );
+        publish( listAction );
     }
 
     void AndroidInputView::onCancelComposition()
     {
-        vector<AndroidTextAction> actions;
-        _state.cancelComposition( actions );
-        publish( actions );
+        vector<AndroidTextAction> listAction;
+        _state.cancelComposition( listAction );
+        publish( listAction );
     }
 } // namespace sw

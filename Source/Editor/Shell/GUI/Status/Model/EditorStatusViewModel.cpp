@@ -67,17 +67,17 @@ namespace sw::editor
         const AssetHotReloadSubsystem& hotReload = EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>();
         EditorStatusCache&             cache     = EditorSubsystem::getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
         if ( cache._overwriteGeneration == hotReload.getOverwriteQuestionGeneration() )
-            return cache._overwriteRows;
+            return cache._listOverwriteRow;
         cache._overwriteGeneration = hotReload.getOverwriteQuestionGeneration();
-        cache._overwriteRows.clear();
+        cache._listOverwriteRow.clear();
         for ( const AssetHotReloadSubsystem::OverwriteQuestion& question : hotReload.getOverwriteQuestionList() )
         {
-            for ( const AbsolutePath& target : question._targets )
+            for ( const AbsolutePath& target : question._listTarget )
             {
-                cache._overwriteRows.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
+                cache._listOverwriteRow.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
             }
         }
-        return cache._overwriteRows;
+        return cache._listOverwriteRow;
     }
 
     void EditorStatusViewModel::answerAssetOverwrite( bool bOverwrite )
@@ -134,20 +134,20 @@ namespace sw::editor
         cache._seenShaderFailureSerial = failureSerial;
 
         // 묶음은 이 실행에서 컴파일한 셰이더를 모두 돈다. 이번 실패 목록에 없는 파일은 고쳐졌으니 그 알림을 닫는다.
-        const vector<ShaderReloadFailure> failures      = pRecompiler->copyLastFailures();
+        const vector<ShaderReloadFailure> listFailure   = pRecompiler->copyLastFailures();
         EditorNotificationSubsystem&      notifications = EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
-        for ( const string& shownPath : cache._shownShaderPaths )
+        for ( const string& shownPath : cache._listShownShaderPath )
         {
             bool bStillFailing = false;
-            for ( const ShaderReloadFailure& failure : failures )
+            for ( const ShaderReloadFailure& failure : listFailure )
             {
                 bStillFailing = bStillFailing || failure._path == shownPath;
             }
             if ( bStillFailing == false )
                 notifications.dismiss( Internal::makeShaderKey( shownPath ) );
         }
-        cache._shownShaderPaths.clear();
-        for ( const ShaderReloadFailure& failure : failures )
+        cache._listShownShaderPath.clear();
+        for ( const ShaderReloadFailure& failure : listFailure )
         {
             const string_view      message = clipToastError( failure._errorMessage );
             const string           key     = Internal::makeShaderKey( failure._path );
@@ -155,7 +155,7 @@ namespace sw::editor
             desc._key            = key;
             desc._bReloadShaders = true;
             notifications.push( desc );
-            cache._shownShaderPaths.push_back( failure._path );
+            cache._listShownShaderPath.push_back( failure._path );
         }
     }
 

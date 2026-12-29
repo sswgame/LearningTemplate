@@ -29,7 +29,7 @@ namespace sw
     Ability::Ability()
         : _def{}
         , _triggerEventData{}
-        , _tasks{}
+        , _listTask{}
         , _pAbilitySystem{ nullptr }
         , _specHandle{}
         , _level{ 1 }
@@ -52,12 +52,12 @@ namespace sw
     Ability::~Ability()
     {
         // 컴포넌트는 어빌리티를 지우기 전에 끝내고(`retireAbilitySpec`) 작업을 비운다. 여기서는 남은 작업이 등록한 구독만 확실히 해제한다.
-        for ( unique_ptr<AbilityTask>& pTask : _tasks )
+        for ( unique_ptr<AbilityTask>& pTask : _listTask )
         {
             if ( pTask != nullptr )
                 pTask->finish( true );
         }
-        _tasks.clear();
+        _listTask.clear();
     }
 
     bool Ability::canActivateAbility( const AbilityEventData* /*pTriggerEvent*/ ) const
@@ -147,16 +147,16 @@ namespace sw
 
     optional<float32> Ability::getParameter( const hashed_string& name ) const
     {
-        const auto mapIter = _def._parameterMap.find( name );
-        if ( mapIter == _def._parameterMap.end() )
+        const auto mapIter = _def._mapParameter.find( name );
+        if ( mapIter == _def._mapParameter.end() )
             return nullopt;
         return mapIter->second;
     }
 
     hashed_string Ability::getNameParameter( const hashed_string& name ) const
     {
-        const auto mapIter = _def._nameParameterMap.find( name );
-        return mapIter != _def._nameParameterMap.end() ? mapIter->second : hashed_string{};
+        const auto mapIter = _def._mapNameParameter.find( name );
+        return mapIter != _def._mapNameParameter.end() ? mapIter->second : hashed_string{};
     }
 
     GameObject* Ability::getAvatar() const
@@ -207,7 +207,7 @@ namespace sw
 
         AbilityTask* pRaw = pTask.get();
         pRaw->_pAbility   = this;
-        _tasks.push_back( std::move( pTask ) );
+        _listTask.push_back( std::move( pTask ) );
 
         // 시작하는 도중에 콜백이 어빌리티를 바로 끝낼 수 있다. 그동안은 목록에서 지우지 않는다.
         ++_taskTickDepth;
@@ -231,7 +231,7 @@ namespace sw
     uint32 Ability::getActiveTaskCount() const
     {
         return static_cast<uint32>(
-            ContainerUtil::countIf( _tasks, []( const unique_ptr<AbilityTask>& pTask )
+            ContainerUtil::countIf( _listTask, []( const unique_ptr<AbilityTask>& pTask )
         { return pTask != nullptr && pTask->isFinished() == false; } ) );
     }
 
@@ -305,12 +305,12 @@ namespace sw
         // 태그는 표 철자로 싣고, 표에 없는 이름은 읽기를 거절한다(`StateIO::declaredName`).
         const auto serializeTags = [&io]( TagContainer& inoutTags )
         {
-            vector<TagID> tags = inoutTags.getTags();
-            io.list( tags );
+            vector<TagID> listTag = inoutTags.getTags();
+            io.list( listTag );
             if ( io.isWriting() || io.isOk() == false )
                 return;
             inoutTags.clear();
-            for ( const TagID tag : tags )
+            for ( const TagID tag : listTag )
             {
                 inoutTags.addTag( tag );
             }
@@ -340,7 +340,7 @@ namespace sw
         io.value( taskCount );
         if ( io.validate( taskCount == getActiveTaskCount() ) == false )
             return; // 다시 세운 발동이 다른 단계의 작업을 만들었다 — 단계를 바꾸는 구현은 재정의한다
-        for ( const unique_ptr<AbilityTask>& pTask : _tasks )
+        for ( const unique_ptr<AbilityTask>& pTask : _listTask )
         {
             if ( pTask != nullptr && pTask->isFinished() == false )
                 pTask->serializeState( io );
@@ -369,11 +369,11 @@ namespace sw
 
         // 작업 콜백이 어빌리티를 끝내거나 새 작업을 붙일 수 있다. 그래서 인덱스로 순회하고(붙인 작업은 다음 틱부터 돈다), 지우기는 순회가 끝난 뒤에 한다.
         const uint32 serial    = _activationSerial;
-        const size_t taskCount = _tasks.size();
+        const size_t taskCount = _listTask.size();
         ++_taskTickDepth;
-        for ( size_t taskIndex = 0; taskIndex < taskCount && taskIndex < _tasks.size(); ++taskIndex )
+        for ( size_t taskIndex = 0; taskIndex < taskCount && taskIndex < _listTask.size(); ++taskIndex )
         {
-            AbilityTask* pTask = _tasks[taskIndex].get();
+            AbilityTask* pTask = _listTask[taskIndex].get();
             if ( pTask != nullptr && pTask->isFinished() == false )
                 pTask->onTick( frameTime );
             if ( isActive() == false || serial != _activationSerial )
@@ -405,17 +405,17 @@ namespace sw
     {
         if ( _taskTickDepth > 0 )
             return;
-        VectorUtil::removeIf( _tasks, []( const unique_ptr<AbilityTask>& pTask )
+        VectorUtil::removeIf( _listTask, []( const unique_ptr<AbilityTask>& pTask )
         { return pTask == nullptr || pTask->isFinished(); } );
     }
 
     void Ability::endAllTasks()
     {
         // 붙인 순서대로 끝낸다. `finish` 가 구독을 해제하므로 그 뒤로는 어떤 콜백도 오지 않는다.
-        const size_t taskCount = _tasks.size();
-        for ( size_t taskIndex = 0; taskIndex < taskCount && taskIndex < _tasks.size(); ++taskIndex )
+        const size_t taskCount = _listTask.size();
+        for ( size_t taskIndex = 0; taskIndex < taskCount && taskIndex < _listTask.size(); ++taskIndex )
         {
-            AbilityTask* pTask = _tasks[taskIndex].get();
+            AbilityTask* pTask = _listTask[taskIndex].get();
             if ( pTask != nullptr )
                 pTask->finish( true );
         }

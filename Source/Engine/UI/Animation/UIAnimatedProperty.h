@@ -36,7 +36,7 @@ namespace sw
         /** @brief 실수 성분 수의 상한입니다(float4). */
         static constexpr uint8 kMaxComponentCount = 4;
 
-        float32 _components[kMaxComponentCount]{};
+        float32 _arrComponent[kMaxComponentCount]{};
         string  _text{}; ///< Discrete 의 값입니다(리플렉션 텍스트 표기).
 
         /** @brief 두 값 사이의 값을 반환합니다(@p weight 0 은 @p from, 1 은 @p to). 실수 성분만 섞고, 텍스트는 @p weight 가 1 이면 @p to, 아니면 @p from 입니다. */

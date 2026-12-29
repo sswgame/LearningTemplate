@@ -83,7 +83,7 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
 
-        /** @brief 보낸 배달 하나입니다(테스트가 `_deliveryMap` 칸의 형식으로 쓴다). */
+        /** @brief 보낸 배달 하나입니다(테스트가 `_mapDelivery` 칸의 형식으로 쓴다). */
         struct Delivery
         {
             PushNotificationMessage    _message{};
@@ -143,7 +143,7 @@ namespace sw
         // 기기 등록 함수들이며 바인딩이 부른다. 완료는 요청 태그로 받고, 태그가 0이면 완료가 없다
         void registerDevice( AccountID accountID, const PushDeviceRegistration& registration, uint64 requestTag );
         void unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag );
-        void takeCompletions( vector<LiveOpsCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
+        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
 
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
@@ -166,7 +166,7 @@ namespace sw
          */
         void submitDeviceWrite( AccountID accountID, string_view providerID, string_view token, optional<PushDeviceRegistration>&& registration, uint64 requestTag );
         /** @brief 저장소 일의 완료입니다. */
-        void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration> devices, UnixMilliseconds now );
+        void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration> listDevice, UnixMilliseconds now );
         /** @brief 등록 · 해지의 완료를 쌓습니다. 요청 태그 0 은 완료가 없다. */
         void applyWrite( uint64 requestTag, LiveOpsServiceResult result );
         void applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds now );
@@ -176,9 +176,9 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        unordered_map<uint64, Delivery>    _deliveryMap;
-        vector<IPushNotificationProvider*> _providers;
-        vector<PushDeliveryResult>         _resultScratchList;
+        unordered_map<uint64, Delivery>    _mapDelivery;
+        vector<IPushNotificationProvider*> _listProvider;
+        vector<PushDeliveryResult>         _listResultScratch;
         EventBuffer<LiveOpsCompletion>     _completionBuffer;
         PROPERTY( Transient )
         SharedWindowCounter _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)

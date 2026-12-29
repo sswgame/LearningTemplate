@@ -34,66 +34,66 @@ SW_TEST_CASE( EditorDocumentPanelTest, CandidatesKeepOnlyTheTypeThePanelAccepts 
 {
     const EditorAssetType               data{ EditorAssetTypeIDs::kData };
     const EditorAssetType               shader{ EditorAssetTypeIDs::kShader };
-    const vector<EditorAssetIndexEntry> entries{
+    const vector<EditorAssetIndexEntry> listEntry{
         EditorDocumentOpenTestUtil::makeEntry( data, "fx/smoke.vfx.xml" ),
         EditorDocumentOpenTestUtil::makeEntry( data, "items/sword.xml" ),
         EditorDocumentOpenTestUtil::makeEntry( shader, "fx/smoke.vfx.xml.hlsl" ),
     };
 
-    vector<string> paths;
-    EditorDocumentPanel::collectCandidates( entries, data, []( string_view path )
-    { return StringUtil::endsWith( path, ".vfx.xml" ); }, paths );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
-    SW_EXPECT_EQUAL( string( "fx/smoke.vfx.xml" ), paths[0] );
+    vector<string> listPath;
+    EditorDocumentPanel::collectCandidates( listEntry, data, []( string_view path )
+    { return StringUtil::endsWith( path, ".vfx.xml" ); }, listPath );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "fx/smoke.vfx.xml" ), listPath[0] );
 
-    EditorDocumentPanel::collectCandidates( entries, EditorAssetType{}, &EditorDocumentOpenTestUtil::acceptAll, paths );
-    SW_EXPECT_TRUE( paths.empty() ); // 앞 후보가 남지 않는다
+    EditorDocumentPanel::collectCandidates( listEntry, EditorAssetType{}, &EditorDocumentOpenTestUtil::acceptAll, listPath );
+    SW_EXPECT_TRUE( listPath.empty() ); // 앞 후보가 남지 않는다
 }
 
 // 경로는 후보 줄의 ImGui ID 다 — 같은 경로가 둘이면 한 줄만 눌린다.
 SW_TEST_CASE( EditorDocumentPanelTest, CandidatesAreSortedWithoutDuplicates )
 {
     const EditorAssetType               data{ EditorAssetTypeIDs::kData };
-    const vector<EditorAssetIndexEntry> entries{
+    const vector<EditorAssetIndexEntry> listEntry{
         EditorDocumentOpenTestUtil::makeEntry( data, "b.xml" ),
         EditorDocumentOpenTestUtil::makeEntry( data, "a.xml" ),
         EditorDocumentOpenTestUtil::makeEntry( data, "b.xml" ),
     };
 
-    vector<string> paths;
-    EditorDocumentPanel::collectCandidates( entries, data, &EditorDocumentOpenTestUtil::acceptAll, paths );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
-    SW_EXPECT_EQUAL( string( "a.xml" ), paths[0] );
-    SW_EXPECT_EQUAL( string( "b.xml" ), paths[1] );
+    vector<string> listPath;
+    EditorDocumentPanel::collectCandidates( listEntry, data, &EditorDocumentOpenTestUtil::acceptAll, listPath );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "a.xml" ), listPath[0] );
+    SW_EXPECT_EQUAL( string( "b.xml" ), listPath[1] );
 }
 
 SW_TEST_CASE( EditorDocumentPanelTest, RecentMovesToTheFrontAndIsBounded )
 {
-    vector<string> paths;
-    EditorDocumentPanel::rememberRecent( paths, "a", 2 );
-    EditorDocumentPanel::rememberRecent( paths, "b", 2 );
-    EditorDocumentPanel::rememberRecent( paths, "a", 2 );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
-    SW_EXPECT_EQUAL( string( "a" ), paths[0] );
-    SW_EXPECT_EQUAL( string( "b" ), paths[1] );
+    vector<string> listPath;
+    EditorDocumentPanel::rememberRecent( listPath, "a", 2 );
+    EditorDocumentPanel::rememberRecent( listPath, "b", 2 );
+    EditorDocumentPanel::rememberRecent( listPath, "a", 2 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "a" ), listPath[0] );
+    SW_EXPECT_EQUAL( string( "b" ), listPath[1] );
 
-    EditorDocumentPanel::rememberRecent( paths, "c", 2 );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
-    SW_EXPECT_EQUAL( string( "c" ), paths[0] );
-    SW_EXPECT_EQUAL( string( "a" ), paths[1] );
+    EditorDocumentPanel::rememberRecent( listPath, "c", 2 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "c" ), listPath[0] );
+    SW_EXPECT_EQUAL( string( "a" ), listPath[1] );
 
-    EditorDocumentPanel::rememberRecent( paths, "", 2 );
-    SW_EXPECT_EQUAL( string( "c" ), paths[0] );
+    EditorDocumentPanel::rememberRecent( listPath, "", 2 );
+    SW_EXPECT_EQUAL( string( "c" ), listPath[0] );
 }
 
 // 목록 안의 글을 넘겨도 지운 글을 읽지 않는다.
 SW_TEST_CASE( EditorDocumentPanelTest, RecentAcceptsAPathFromItsOwnList )
 {
-    vector<string> paths{ "first", "a path long enough not to fit the small string buffer" };
-    EditorDocumentPanel::rememberRecent( paths, paths[1], 8 );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
-    SW_EXPECT_EQUAL( string( "a path long enough not to fit the small string buffer" ), paths[0] );
-    SW_EXPECT_EQUAL( string( "first" ), paths[1] );
+    vector<string> listPath{ "first", "a path long enough not to fit the small string buffer" };
+    EditorDocumentPanel::rememberRecent( listPath, listPath[1], 8 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "a path long enough not to fit the small string buffer" ), listPath[0] );
+    SW_EXPECT_EQUAL( string( "first" ), listPath[1] );
 }
 
 SW_TEST_CASE( EditorDocumentPanelTest, NewFocusIsAnotherDocumentOnly )
@@ -142,30 +142,30 @@ SW_TEST_CASE( EditorDocumentPanelTest, CancelWithNoOpenDocumentDoesNotAskAgain )
 SW_TEST_CASE( EditorDocumentPanelTest, AssetMoveRemapsAndFindsRewrittenReferrer )
 {
     EditorAssetMoveEvent event;
-    event._moves        = { EditorAssetIDMove{ "game/a/textures/rock.png", "game/a/textures/stone.png" },
+    event._listMove        = { EditorAssetIDMove{ "game/a/textures/rock.png", "game/a/textures/stone.png" },
                                EditorAssetIDMove{ "game/a/materials/rock.material", "game/b/materials/rock.material" } };
-    event._rewrittenIDs = { "game/a/maps/level.scene.xml", "game/b/materials/rock.material" }; // 옮긴 참조자는 새 id 로 온다
+    event._listRewrittenID = { "game/a/maps/level.scene.xml", "game/b/materials/rock.material" }; // 옮긴 참조자는 새 id 로 온다
 
     // 옮긴 에셋 자신(참조자가 아니다): 경로만 따라가고 다시 읽지 않는다
     string         loaded = "game/a/textures/rock.png";
-    vector<string> recentList{ "game/a/textures/rock.png", "game/a/other.xml" };
-    SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    vector<string> listRecent{ "game/a/textures/rock.png", "game/a/other.xml" };
+    SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, listRecent ) );
     SW_EXPECT_EQUAL( string( "game/a/textures/stone.png" ), loaded );
-    SW_EXPECT_TRUE( ( recentList == vector<string>{ "game/a/textures/stone.png", "game/a/other.xml" } ) );
+    SW_EXPECT_TRUE( ( listRecent == vector<string>{ "game/a/textures/stone.png", "game/a/other.xml" } ) );
 
     // 옮기지 않은 참조 문서: 글을 고쳤으니 다시 읽는다
     loaded = "game/a/maps/level.scene.xml";
-    SW_EXPECT_TRUE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_TRUE( EditorDocumentPanel::applyAssetMove( event, loaded, listRecent ) );
     SW_EXPECT_EQUAL( string( "game/a/maps/level.scene.xml" ), loaded );
 
     // 함께 옮긴 참조 문서: 새 id 로 바꾼 뒤 그 id 로 찾는다
     loaded = "game/a/materials/rock.material";
-    SW_EXPECT_TRUE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_TRUE( EditorDocumentPanel::applyAssetMove( event, loaded, listRecent ) );
     SW_EXPECT_EQUAL( string( "game/b/materials/rock.material" ), loaded );
 
     // 연 문서가 없으면 다시 읽을 것도 없다
     loaded.clear();
-    SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, listRecent ) );
 }
 
 SW_TEST_FILE_END()

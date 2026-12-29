@@ -28,8 +28,8 @@ namespace sw
     } // namespace
 
     AssetReadDigest::AssetReadDigest()
-        : _entries{}
-        , _contextKeys{}
+        : _listEntry{}
+        , _listContextKey{}
         , _readContextRevision{}
         , _bComplete{ SW_FALSE }
     {
@@ -37,21 +37,21 @@ namespace sw
 
     bool AssetReadDigest::isCurrent() const
     {
-        if ( _bComplete == SW_FALSE || _entries.empty() )
+        if ( _bComplete == SW_FALSE || _listEntry.empty() )
             return false;
         // 물은 태그 · 층이 바뀌면 같은 파일이 다른 결과가 된다 — 어느 줄이 물었는지 따지지 않고 낡은 것으로 본다.
         // 묻지 않은 읽기는 아래 줄 대조가 전부다(경로 교체는 `AssetIO` 가 지금 표로 다시 푼다).
-        if ( _contextKeys.empty() == false )
+        if ( _listContextKey.empty() == false )
         {
             const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
             if ( ( pAssetPaths != nullptr ) != _readContextRevision.has_value() )
                 return false;
             const auto isChanged = [this, pAssetPaths]( const string& key )
             { return pAssetPaths->isReadContextChanged( key, *_readContextRevision ); };
-            if ( pAssetPaths != nullptr && ContainerUtil::containsIf( _contextKeys, isChanged ) )
+            if ( pAssetPaths != nullptr && ContainerUtil::containsIf( _listContextKey, isChanged ) )
                 return false;
         }
-        for ( const Entry& entry : _entries )
+        for ( const Entry& entry : _listEntry )
         {
             const AssetID id{ entry._source };
             switch ( entry._type )
@@ -77,9 +77,9 @@ namespace sw
                 }
                 case AssetReadType::Listing:
                 {
-                    vector<AssetID>  ids;
-                    const ReadResult listing = AssetIO::collectAssets( id, entry._extension, ids );
-                    if ( AssetReadTrace::computeListingHash( listing, ids ) != entry._hash )
+                    vector<AssetID>  listID;
+                    const ReadResult listing = AssetIO::collectAssets( id, entry._extension, listID );
+                    if ( AssetReadTrace::computeListingHash( listing, listID ) != entry._hash )
                         return false;
                     break;
                 }
@@ -90,7 +90,7 @@ namespace sw
 
     AssetReadTrace::AssetReadTrace()
         : _digest{}
-        , _keyToIndex{}
+        , _mapKeyToIndex{}
         , _pOuter{ AssetReadTraceInternal::t_pCurrent }
     {
         _digest._readContextRevision       = AssetReadTraceInternal::findReadContextRevision();
@@ -134,7 +134,7 @@ namespace sw
         pTrace->addEntry( entry );
     }
 
-    void AssetReadTrace::recordListing( const AssetID& folderID, string_view extension, ReadResult listing, const vector<AssetID>& ids )
+    void AssetReadTrace::recordListing( const AssetID& folderID, string_view extension, ReadResult listing, const vector<AssetID>& listID )
     {
         AssetReadTrace* const pTrace = AssetReadTraceInternal::t_pCurrent;
         if ( pTrace == nullptr )
@@ -142,7 +142,7 @@ namespace sw
         AssetReadDigest::Entry entry;
         entry._source    = folderID.str();
         entry._extension = string( extension );
-        entry._hash      = computeListingHash( listing, ids );
+        entry._hash      = computeListingHash( listing, listID );
         entry._type      = AssetReadType::Listing;
         pTrace->addEntry( entry );
     }
@@ -159,7 +159,7 @@ namespace sw
     {
         for ( AssetReadTrace* pTrace = AssetReadTraceInternal::t_pCurrent; pTrace != nullptr; pTrace = pTrace->_pOuter )
         {
-            VectorUtil::addUnique( pTrace->_digest._contextKeys, string( key ) );
+            VectorUtil::addUnique( pTrace->_digest._listContextKey, string( key ) );
         }
     }
 
@@ -170,21 +170,21 @@ namespace sw
             return;
         if ( digest._bComplete == SW_FALSE )
             recordUntracked();
-        for ( const string& key : digest._contextKeys )
+        for ( const string& key : digest._listContextKey )
         {
             recordContextRead( key );
         }
-        for ( const AssetReadDigest::Entry& entry : digest._entries )
+        for ( const AssetReadDigest::Entry& entry : digest._listEntry )
         {
             pTrace->addEntry( entry );
         }
     }
 
-    uint64 AssetReadTrace::computeListingHash( ReadResult listing, const vector<AssetID>& ids )
+    uint64 AssetReadTrace::computeListingHash( ReadResult listing, const vector<AssetID>& listID )
     {
         Hasher hasher;
-        hasher.add( listing ).add( static_cast<uint32>( ids.size() ) );
-        for ( const AssetID& id : ids )
+        hasher.add( listing ).add( static_cast<uint32>( listID.size() ) );
+        for ( const AssetID& id : listID )
         {
             hasher.add( id.str(), TextCase::Exact );
         }
@@ -198,14 +198,14 @@ namespace sw
         key.append( entry._source ).append( "|" ).append( entry._extension );
         for ( AssetReadTrace* pTrace = this; pTrace != nullptr; pTrace = pTrace->_pOuter )
         {
-            vector<AssetReadDigest::Entry>& entries = pTrace->_digest._entries;
-            const auto [it, bInserted]              = pTrace->_keyToIndex.try_emplace( key, static_cast<uint32>( entries.size() ) );
+            vector<AssetReadDigest::Entry>& listEntry = pTrace->_digest._listEntry;
+            const auto [it, bInserted]                = pTrace->_mapKeyToIndex.try_emplace( key, static_cast<uint32>( listEntry.size() ) );
             if ( bInserted )
             {
-                entries.push_back( entry );
+                listEntry.push_back( entry );
                 continue;
             }
-            AssetReadDigest::Entry& known = entries[it->second];
+            AssetReadDigest::Entry& known = listEntry[it->second];
             // 있는지 본 뒤에 읽으면 내용 줄이 이긴다(내용이 같으면 있음도 같다). 그 밖에 종류나 해시가 다르면 읽는 사이에 바뀐 것이다.
             const bool bPresenceThenContent = known._type == AssetReadType::Present && entry._type == AssetReadType::Content;
             const bool bContentThenPresence = known._type == AssetReadType::Content && entry._type == AssetReadType::Present;

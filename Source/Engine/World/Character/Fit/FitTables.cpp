@@ -13,7 +13,7 @@ namespace sw
 {
     optional<float32> FitInteractionDef::findArgument( const hashed_string& name ) const
     {
-        const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _arguments, name );
+        const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _listArgument, name );
         if ( pArgument == nullptr )
             return nullopt;
         return pArgument->_value;
@@ -33,37 +33,37 @@ namespace sw
     {
         // 칸 · 필수 · 범위 · 모르는 이름은 스키마가 본다. 여기서는 줄 사이의 관계(겹친 이름 · 모르는 프로필 · 연산 · 인자)만 본다.
         FitTablesRootParams params = reader.readProperties<FitTablesRootParams>( root )._value;
-        for ( FitLayerDef& layer : params._layers )
+        for ( FitLayerDef& layer : params._listLayer )
         {
             if ( layer._name.empty() )
                 continue;
             if ( findLayer( layer._name ) != nullptr )
                 reader.addError( "Character.FitLayerRepeated", "<Layer> repeats layer '%#'", layer._name.c_str() );
             else
-                _layers.push_back( layer );
+                _listLayer.push_back( layer );
         }
-        for ( BodyRegionDef& region : params._regions )
+        for ( BodyRegionDef& region : params._listRegion )
         {
-            if ( region._bones.empty() == region._group.empty() )
+            if ( region._listBone.empty() == region._group.empty() )
                 reader.addError( "Character.FitRegionSourceInvalid", "<Region name=\"%#\"> needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)", region._name.c_str() );
             if ( region._name.empty() )
                 continue;
             if ( findRegionIndex( region._name ).has_value() )
                 reader.addError( "Character.FitRegionRepeated", "<Region> repeats region '%#'", region._name.c_str() );
             else
-                _regions.push_back( std::move( region ) );
+                _listRegion.push_back( std::move( region ) );
         }
-        for ( FitProfileDef& profile : params._profiles )
+        for ( FitProfileDef& profile : params._listProfile )
         {
             if ( profile._name.empty() )
                 continue;
             if ( findProfile( profile._name ) != nullptr )
                 reader.addError( "Character.FitProfileRepeated", "<Profile> repeats profile '%#'", profile._name.c_str() );
             else
-                _profiles.push_back( profile );
+                _listProfile.push_back( profile );
         }
         // 프로필이 뒤에 적혀도 되게, 상호작용은 프로필을 다 모은 뒤에 대조한다.
-        for ( FitInteractionDef& interaction : params._interactions )
+        for ( FitInteractionDef& interaction : params._listInteraction )
         {
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
                 reader.addError( "Character.FitProfileUnknown", "<Interaction> names unknown inner profile '%#'", interaction._inner.c_str() );
@@ -74,98 +74,98 @@ namespace sw
                 reader.addError( "Character.FitOperatorUnknown", "<Interaction> names unknown operator '%#'", interaction._operator.c_str() );
             if ( pOperator != nullptr )
             {
-                for ( const FitArgument& argument : interaction._arguments )
+                for ( const FitArgument& argument : interaction._listArgument )
                 {
                     if ( pOperator->canAcceptArgument( argument._name ) == false )
                         reader.addError( "Character.FitArgumentUnknown", "<Interaction> operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
                 }
             }
-            _interactions.push_back( std::move( interaction ) );
+            _listInteraction.push_back( std::move( interaction ) );
         }
     }
 
     void FitTables::addLayer( const FitLayerDef& layer )
     {
-        VectorUtil::upsertBy<&FitLayerDef::_name>( _layers, layer );
+        VectorUtil::upsertBy<&FitLayerDef::_name>( _listLayer, layer );
     }
 
     void FitTables::addRegion( const BodyRegionDef& region )
     {
-        VectorUtil::upsertBy<&BodyRegionDef::_name>( _regions, region );
+        VectorUtil::upsertBy<&BodyRegionDef::_name>( _listRegion, region );
     }
 
     const FitLayerDef* FitTables::findLayer( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&FitLayerDef::_name>( _layers, name );
+        return VectorUtil::findBy<&FitLayerDef::_name>( _listLayer, name );
     }
 
     optional<uint32> FitTables::findRegionIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&BodyRegionDef::_name, uint32>( _regions, name );
+        return VectorUtil::findIndexBy<&BodyRegionDef::_name, uint32>( _listRegion, name );
     }
 
     const FitProfileDef* FitTables::findProfile( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&FitProfileDef::_name>( _profiles, name );
+        return VectorUtil::findBy<&FitProfileDef::_name>( _listProfile, name );
     }
 
-    void FitTables::collectInteractions( const hashed_string& innerProfile, const hashed_string& outerProfile, vector<const FitInteractionDef*>& outInteractions ) const
+    void FitTables::collectInteractions( const hashed_string& innerProfile, const hashed_string& outerProfile, vector<const FitInteractionDef*>& outListInteraction ) const
     {
-        outInteractions.clear();
-        for ( const FitInteractionDef& interaction : _interactions )
+        outListInteraction.clear();
+        for ( const FitInteractionDef& interaction : _listInteraction )
         {
             if ( interaction._inner == innerProfile && interaction._outer == outerProfile )
-                outInteractions.push_back( &interaction );
+                outListInteraction.push_back( &interaction );
         }
     }
 
-    void FitTables::assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outVertexRegions ) const
+    void FitTables::assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outListVertexRegion ) const
     {
         const uint32 vertexCount = geometry.getVertexCount();
-        outVertexRegions.assign( vertexCount, CharacterGeometryConstant::kNoGroup );
+        outListVertexRegion.assign( vertexCount, CharacterGeometryConstant::kNoGroup );
         // 영역의 본 목록을 본 번호마다 나온 횟수 표로 편다. 정점 슬롯마다 본 목록을 훑지 않고 표 한 칸을 읽는다(같은 본이 두 번 적혔으면 두 번 더해 덧셈 순서까지 같다).
-        vector<uint8> boneUseCounts;
-        for ( size_t regionIndex = 0; regionIndex < _regions.size(); ++regionIndex )
+        vector<uint8> listBoneUseCount;
+        for ( size_t regionIndex = 0; regionIndex < _listRegion.size(); ++regionIndex )
         {
-            const BodyRegionDef& region = _regions[regionIndex];
+            const BodyRegionDef& region = _listRegion[regionIndex];
             if ( region._group.empty() == false )
             {
                 const optional<uint16> group = geometry.findGroup( region._group );
-                if ( group.has_value() == false || geometry._vertexGroups.size() != vertexCount )
+                if ( group.has_value() == false || geometry._listVertexGroup.size() != vertexCount )
                     continue;
                 for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
                 {
-                    if ( outVertexRegions[vertex] == CharacterGeometryConstant::kNoGroup && geometry._vertexGroups[vertex] == *group )
-                        outVertexRegions[vertex] = static_cast<uint16>( regionIndex );
+                    if ( outListVertexRegion[vertex] == CharacterGeometryConstant::kNoGroup && geometry._listVertexGroup[vertex] == *group )
+                        outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
                 }
                 continue;
             }
             if ( geometry.isSkinned() == false )
                 continue;
-            boneUseCounts.assign( bones.getBoneCount(), 0 );
-            for ( const hashed_string& boneName : region._bones )
+            listBoneUseCount.assign( bones.getBoneCount(), 0 );
+            for ( const hashed_string& boneName : region._listBone )
             {
                 const optional<uint32> boneIndex = bones.findBone( boneName );
                 if ( boneIndex.has_value() )
-                    ++boneUseCounts[*boneIndex];
+                    ++listBoneUseCount[*boneIndex];
             }
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
             {
-                if ( outVertexRegions[vertex] != CharacterGeometryConstant::kNoGroup )
+                if ( outListVertexRegion[vertex] != CharacterGeometryConstant::kNoGroup )
                     continue;
-                const SkinInfluence& influence = geometry._skins[vertex];
+                const SkinInfluence& influence = geometry._listSkin[vertex];
                 float32              weight    = 0.0f;
                 for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
                 {
-                    const uint32 joint    = static_cast<uint32>( influence._joints[slot] );
-                    const uint32 useCount = joint < boneUseCounts.size() ? boneUseCounts[joint] : 0u;
+                    const uint32 joint    = static_cast<uint32>( influence._arrJoint[slot] );
+                    const uint32 useCount = joint < listBoneUseCount.size() ? listBoneUseCount[joint] : 0u;
                     for ( uint32 use = 0; use < useCount; ++use )
                     {
-                        weight += influence._weights[slot];
+                        weight += influence._arrWeight[slot];
                     }
                 }
                 if ( weight >= region._minWeight && weight > 0.0f )
-                    outVertexRegions[vertex] = static_cast<uint16>( regionIndex );
+                    outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
             }
         }
     }

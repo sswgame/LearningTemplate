@@ -257,7 +257,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _changes{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listChange{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
@@ -285,13 +285,13 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY()
         int64 _monthPaid{ 0 }; ///< 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<EconomyPurchaseUse> _purchaseUses{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
+        vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerItem> _items{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
+        vector<LedgerItem> _listItem{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
         PROPERTY( Min = 0.0 )
         float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
     };
@@ -302,7 +302,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = EconomyProtocol::kMaxHistoryCount )
-        vector<EconomyHistoryEntry> _histories{};
+        vector<EconomyHistoryEntry> _listHistory{};
         PROPERTY( MaxCount = EconomyProtocol::kMaxCursorSize )
         string _nextCursor{};
     };
@@ -313,7 +313,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 바뀐 잔액만 담는다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY()
         EconomyResult _result{ EconomyResult::Ok };
         PROPERTY( Min = 0, Max = 1 )
@@ -326,9 +326,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 바뀐 잔액만 담는다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY( MaxCount = EconomyProtocol::kMaxProductIDSize )
-        string _productID{}; ///< 영수증에 포함된 스토어 상품이다. 여럿이면 첫 상품이며 지급한 것은 `_balances` 로 안다
+        string _productID{}; ///< 영수증에 포함된 스토어 상품이다. 여럿이면 첫 상품이며 지급한 것은 `_listBalance` 로 안다
         PROPERTY()
         EconomyResult _result{ EconomyResult::Ok };
         PROPERTY( Min = 0, Max = 1 )
@@ -341,7 +341,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
-        vector<EconomyListingView> _listings{};
+        vector<EconomyListingView> _listListing{};
         PROPERTY( MaxCount = EconomyProtocol::kMaxCursorSize )
         string _nextCursor{};
         PROPERTY()
@@ -354,9 +354,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 회수 뒤 바뀐 잔액이다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listBalance{}; ///< 회수 뒤 바뀐 잔액이다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
-        vector<LedgerBalance> _withdrawnList{}; ///< 회수한 자산과 양이다. 스토어 환불 금액은 이것으로 정한다
+        vector<LedgerBalance> _listWithdrawn{}; ///< 회수한 자산과 양이다. 스토어 환불 금액은 이것으로 정한다
         PROPERTY()
         EconomyResult _result{ EconomyResult::Ok };
         PROPERTY( Min = 0, Max = 1 )
@@ -369,9 +369,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _stashes{}; ///< 창고의 전부(스냅샷)이다
+        vector<LedgerBalance> _listStash{}; ///< 창고의 전부(스냅샷)이다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 계정의 바뀐 잔액만 담는다
+        vector<LedgerBalance> _listBalance{}; ///< 계정의 바뀐 잔액만 담는다
         PROPERTY()
         int32 _slotCount{ 0 }; ///< 담을 수 있는 자산 종류 수(기본 + 확장)
         PROPERTY()
@@ -388,7 +388,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 바뀐 잔액만 담는다(값 · 재료 · 사라지거나 새로 생긴 개체)
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다(값 · 재료 · 사라지거나 새로 생긴 개체)
         PROPERTY()
         LedgerItem _item{}; ///< 일이 끝난 뒤의 개체. 진화 · 되돌리기는 새 id 이고, 강화가 장비를 파괴했으면 빈 id 다
         PROPERTY()
@@ -406,7 +406,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _balances{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
     };
 
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */

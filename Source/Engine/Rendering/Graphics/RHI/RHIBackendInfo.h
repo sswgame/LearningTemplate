@@ -220,7 +220,7 @@ namespace sw
      */
     struct RHIBackendInfoTable
     {
-        static constexpr RHIBackendInfo kInfos[] = {
+        static constexpr RHIBackendInfo kArrInfo[] = {
 #define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module ) \
     { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::make##Backend##Capabilities() },
             SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
@@ -231,7 +231,7 @@ namespace sw
         static constexpr const RHIBackendInfo* find( RHIBackend backend )
         {
             const size_t index = static_cast<size_t>( backend );
-            return index < SW_COUNT_OF( kInfos ) ? &kInfos[index] : nullptr;
+            return index < SW_COUNT_OF( kArrInfo ) ? &kArrInfo[index] : nullptr;
         }
 
         /** @brief 백엔드의 명령줄 이름(`RHIBackendInfo::_pCommandLineName`)입니다. 열거 범위 밖이면 nullptr 입니다. */
@@ -244,7 +244,7 @@ namespace sw
         /** @brief 명령줄 이름이 @p name 인 항목입니다. 별칭 · 대소문자 무시는 두지 않는다(`-vk` 와 같은 철자 하나). 없으면 nullptr 입니다. */
         static constexpr const RHIBackendInfo* findByCommandLineName( string_view name )
         {
-            for ( const RHIBackendInfo& info : kInfos )
+            for ( const RHIBackendInfo& info : kArrInfo )
             {
                 if ( name == info._pCommandLineName )
                     return &info;
@@ -273,12 +273,12 @@ namespace sw
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend()
-        { return SW_COUNT_OF( kInfos ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kInfos, &RHIBackendInfo::_backend ); }
+        { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
 
         /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
         static constexpr bool isEveryLimitAboveFloor()
         {
-            for ( const RHIBackendInfo& info : kInfos )
+            for ( const RHIBackendInfo& info : kArrInfo )
             {
                 if ( info._capabilities._limits.findBelowFloor() != nullptr )
                     return false;
@@ -299,19 +299,19 @@ namespace sw
         struct Row
         {
             RHIBackend             _default{};
-            span<const RHIBackend> _orders{};
-            span<const RHIBackend> _scenarios{};
+            span<const RHIBackend> _listOrder{};
+            span<const RHIBackend> _listScenario{};
         };
 
 // 쿠킹 표가 플랫폼마다 낸 매크로(`SW_RHI_BACKEND_ORDER_<플랫폼>` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>` · `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`)를 플랫폼 목록(`SW_BUILD_PLATFORM_LIST`) 차례로 편다.
 // 플랫폼을 `#elif` 로 다시 나열하지 않는다 — 플랫폼을 더하면 쿠킹 표에 줄 하나이고, 줄이 없으면 그 플랫폼의 매크로가 없어 모든 플랫폼의 컴파일이 멈춘다.
 #define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
-#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                          \
-    static constexpr RHIBackend kOrders##id[]    = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
-    static constexpr RHIBackend kScenarios##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kOrders##id, kScenarios##id },
+#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                            \
+    static constexpr RHIBackend kArrOrder##id[]    = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
+    static constexpr RHIBackend kArrScenario##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kArrOrder##id, kArrScenario##id },
         SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_BACKEND_ARRAYS )
-        static constexpr Row kRows[] = { SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_ROW ) };
+        static constexpr Row kArrRow[] = { SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_ROW ) };
 #undef SW_RHI_PLATFORM_ROW
 #undef SW_RHI_PLATFORM_BACKEND_ARRAYS
 #undef SW_RHI_BACKEND_ENUMERATOR_ROW
@@ -327,13 +327,13 @@ namespace sw
         static constexpr RHIBackend getPlatformDefaultBackend() noexcept { return getPlatformRow()._default; }
 
         /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
-        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._orders; }
+        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._listOrder; }
 
         /**
          * @brief 검증 체인(`-scenario-backends=all`)이 이 플랫폼에서 묶음마다 도는 백엔드입니다(쿠킹 표 `scenario_backends` — 만들 수 있는 것의 부분집합).
          * @details 만들 수 있다고 모두 검증 체인에 드는 것은 아니다 — 골든을 갖춘 백엔드만 든다(언리얼 자동화도 플랫폼 기본 RHI 로 돌고 다른 RHI 는 따로 지정한다).
          */
-        static span<const RHIBackend> getScenarioBackends() noexcept { return getPlatformRow()._scenarios; }
+        static span<const RHIBackend> getScenarioBackends() noexcept { return getPlatformRow()._listScenario; }
 
         /** @brief 이 OS/빌드에서 해당 백엔드를 만들 수 있으면 true 입니다. */
         static bool isAvailable( RHIBackend backend ) noexcept
@@ -363,6 +363,6 @@ namespace sw
 
     private:
         /** @brief 이 빌드의 플랫폼 줄입니다. */
-        static constexpr const RHIPlatformBackendTable::Row& getPlatformRow() noexcept { return RHIPlatformBackendTable::kRows[static_cast<size_t>( build::kPlatform )]; }
+        static constexpr const RHIPlatformBackendTable::Row& getPlatformRow() noexcept { return RHIPlatformBackendTable::kArrRow[static_cast<size_t>( build::kPlatform )]; }
     };
 } // namespace sw

@@ -54,10 +54,10 @@ SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
 
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex ) // 끄는 프레임마다 자세 사본을 넣는다(창의 `drawTargetPoseRows` 와 같다)
     {
-        vector<RetargetPoseBone> poses;
-        poses.push_back( RetargetPoseBone{
+        vector<RetargetPoseBone> listPose;
+        listPose.push_back( RetargetPoseBone{
             hashed_string( "spine" ), EulerAngles::fromDegrees( float3{ static_cast<float32>( frameIndex ), 0.0f, 0.0f } ) } );
-        model.setTargetPose( std::move( poses ) );
+        model.setTargetPose( std::move( listPose ) );
     }
     SW_EXPECT_EQUAL( notifyCount, 5u );
     SW_EXPECT_EQUAL( stepCount, 0u );

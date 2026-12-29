@@ -216,7 +216,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, PartialTouchesOnlyItsCategory )
     SW_EXPECT_TRUE( partial.includesCategory( hashed_string( "Hair" ) ) );
     SW_EXPECT_FALSE( partial.includesCategory( hashed_string( "Body" ) ) );
     SW_EXPECT_EQUAL( size_t( 1 ), partial._customization.getValues().size() );
-    SW_EXPECT_TRUE( partial._slots.empty() );
+    SW_EXPECT_TRUE( partial._listSlot.empty() );
     SW_EXPECT_TRUE( partial._bodyType.empty() );
 
     ExpandedAppearance target;
@@ -235,7 +235,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, LoadoutCategoryCarriesSlots )
 {
     AppearanceSelection partial;
     AppearanceSelection::makePartial( capture(), _database, { hashed_string( AppearanceSelection::kLoadoutCategory ) }, partial );
-    SW_EXPECT_EQUAL( capture()._slots.size(), partial._slots.size() );
+    SW_EXPECT_EQUAL( capture()._listSlot.size(), partial._listSlot.size() );
     SW_EXPECT_TRUE( partial._customization.isEmpty() );
 }
 
@@ -251,7 +251,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, DroppedValuesAreReported )
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, applied, report );
-    SW_EXPECT_EQUAL( size_t( 2 ), report._droppedParameters.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), report._listDroppedParameter.size() );
     SW_EXPECT_TRUE( applied._customization.findValue( hashed_string( "Gone" ) ) == nullptr );
     SW_REQUIRE_TRUE( applied._customization.findValue( hashed_string( "Height" ) ) != nullptr );
     SW_EXPECT_NEAR( 0.5f, applied._customization.findValue( hashed_string( "Height" ) )->_number._x, 1.0e-5f );
@@ -277,22 +277,22 @@ SW_TEST_CASE_F( AppearanceSelectionTest, MissingItemRevertsTheWholeSlot )
 {
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceSlotUsing" );
     AppearanceSelection selection = capture();
-    selection._slots.clear();
+    selection._listSlot.clear();
     AppearanceSlotRequest removed = makeSlot( "Head", "removed_helm" );
     removed._visibleVisual        = hashed_string( "gold_visual" );
     removed._state                = hashed_string( "Up" );
     removed._damage               = 0.5f;
     removed._bSuppressed          = SW_TRUE;
     removed._customization.setNumber( hashed_string( "Wear" ), 0.5f );
-    removed._detachedParts.push_back( hashed_string( "Shell" ) );
-    selection._slots.push_back( removed );
+    removed._listDetachedPart.push_back( hashed_string( "Shell" ) );
+    selection._listSlot.push_back( removed );
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, applied, report );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), report._slotFallbacks.size() );
-    SW_EXPECT_TRUE( report._slotFallbacks[0]._fallbackItem == hashed_string( "iron_helm" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), report._listSlotFallback.size() );
+    SW_EXPECT_TRUE( report._listSlotFallback[0]._fallbackItem == hashed_string( "iron_helm" ) );
 
     const AppearanceSlotRequest* pSlot = applied.findSlot( hashed_string( "Head" ) );
     SW_REQUIRE_TRUE( pSlot != nullptr );
@@ -302,7 +302,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, MissingItemRevertsTheWholeSlot )
     SW_EXPECT_NEAR( 0.0f, pSlot->_damage, 1.0e-5f );
     SW_EXPECT_EQUAL( SW_FALSE, pSlot->_bSuppressed );
     SW_EXPECT_TRUE( pSlot->_customization.isEmpty() );
-    SW_EXPECT_TRUE( pSlot->_detachedParts.empty() );
+    SW_EXPECT_TRUE( pSlot->_listDetachedPart.empty() );
 }
 
 /** @brief [AppearanceSelectionTest] 지워진 아이템 · 슬롯 · 보이는 외형은 저마다의 이유로 보고한다. 형상 변경만 지워졌으면 아이템은 남는다 */
@@ -310,20 +310,20 @@ SW_TEST_CASE_F( AppearanceSelectionTest, SlotFallbackReasons )
 {
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceSlotUsing" );
     AppearanceSelection selection = capture();
-    selection._slots.clear();
-    selection._slots.push_back( makeSlot( "Head", "gone_item" ) );
-    selection._slots.push_back( makeSlot( "Tail", "iron_helm" ) );
+    selection._listSlot.clear();
+    selection._listSlot.push_back( makeSlot( "Head", "gone_item" ) );
+    selection._listSlot.push_back( makeSlot( "Tail", "iron_helm" ) );
     AppearanceSlotRequest goneVisual = makeSlot( "Torso", "iron_helm" );
     goneVisual._visibleVisual        = hashed_string( "gone_visual" );
-    selection._slots.push_back( goneVisual );
+    selection._listSlot.push_back( goneVisual );
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, applied, report );
-    SW_REQUIRE_EQUAL( size_t( 3 ), report._slotFallbacks.size() );
-    SW_EXPECT_TRUE( report._slotFallbacks[0]._reason == AppearanceFallbackReason::MissingItem );
-    SW_EXPECT_TRUE( report._slotFallbacks[1]._reason == AppearanceFallbackReason::UnknownSlot );
-    SW_EXPECT_TRUE( report._slotFallbacks[2]._reason == AppearanceFallbackReason::MissingVisual );
+    SW_REQUIRE_EQUAL( size_t( 3 ), report._listSlotFallback.size() );
+    SW_EXPECT_TRUE( report._listSlotFallback[0]._reason == AppearanceFallbackReason::MissingItem );
+    SW_EXPECT_TRUE( report._listSlotFallback[1]._reason == AppearanceFallbackReason::UnknownSlot );
+    SW_EXPECT_TRUE( report._listSlotFallback[2]._reason == AppearanceFallbackReason::MissingVisual );
     SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Head" ) )->_itemID == hashed_string( "iron_helm" ) );
     SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Torso" ) )->_itemID == hashed_string( "iron_helm" ) );
     SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Torso" ) )->_visibleVisual.empty() );
@@ -334,16 +334,16 @@ SW_TEST_CASE_F( AppearanceSelectionTest, ItemValuesAreFilteredBySchema )
 {
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceValueNoLonger" );
     AppearanceSelection selection = capture();
-    selection._slots.clear();
+    selection._listSlot.clear();
     AppearanceSlotRequest request = makeSlot( "Head", "iron_helm" );
     request._customization.setNumber( hashed_string( "Wear" ), 0.25f );
     request._customization.setNumber( hashed_string( "Gone" ), 0.25f );
-    selection._slots.push_back( request );
+    selection._listSlot.push_back( request );
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, applied, report );
-    SW_EXPECT_EQUAL( size_t( 1 ), report._droppedParameters.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), report._listDroppedParameter.size() );
     const CustomizationValueSet& values = applied.findSlot( hashed_string( "Head" ) )->_customization;
     SW_EXPECT_TRUE( values.findValue( hashed_string( "Wear" ) ) != nullptr );
     SW_EXPECT_TRUE( values.findValue( hashed_string( "Gone" ) ) == nullptr );
@@ -355,17 +355,17 @@ SW_TEST_CASE_F( AppearanceSelectionTest, MakePresetDefRefusesWhatItCannotCarry )
     AppearanceSelection selection = capture();
     selection._customization.setNumber( hashed_string( "Height" ), 1.5f );
     selection._customization.setOption( hashed_string( "Style" ), hashed_string( "Long" ) );
-    selection._slots.clear();
-    selection._slots.push_back( makeSlot( "Head", "iron_helm" ) );
-    selection._slots.push_back( makeSlot( "Torso", "" ) );
+    selection._listSlot.clear();
+    selection._listSlot.push_back( makeSlot( "Head", "iron_helm" ) );
+    selection._listSlot.push_back( makeSlot( "Torso", "" ) );
 
     CharacterAppearanceDef def;
     SW_REQUIRE_TRUE( AppearanceSelection::makePresetDef( _database, selection, hashed_string( "Mine" ), def ) );
     SW_EXPECT_TRUE( def._parent == hashed_string( "Base" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), def._slots.size() );
-    SW_EXPECT_EQUAL( SW_FALSE, def._slots[0]._bClear );
-    SW_EXPECT_EQUAL( SW_TRUE, def._slots[1]._bClear );
-    SW_EXPECT_EQUAL( selection._customization.getValues().size(), def._values.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), def._listSlot.size() );
+    SW_EXPECT_EQUAL( SW_FALSE, def._listSlot[0]._bClear );
+    SW_EXPECT_EQUAL( SW_TRUE, def._listSlot[1]._bClear );
+    SW_EXPECT_EQUAL( selection._customization.getValues().size(), def._listValue.size() );
 
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, selection, hashed_string{}, def ) );
 
@@ -378,19 +378,19 @@ SW_TEST_CASE_F( AppearanceSelectionTest, MakePresetDefRefusesWhatItCannotCarry )
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, unknownValue, hashed_string( "Mine" ), def ) );
 
     AppearanceSelection detached = selection;
-    detached._slots[0]._detachedParts.push_back( hashed_string( "Shell" ) );
+    detached._listSlot[0]._listDetachedPart.push_back( hashed_string( "Shell" ) );
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, detached, hashed_string( "Mine" ), def ) );
 
     AppearanceSelection instanceValue = selection;
-    instanceValue._slots[0]._customization.setNumber( hashed_string( "Wear" ), 0.5f );
+    instanceValue._listSlot[0]._customization.setNumber( hashed_string( "Wear" ), 0.5f );
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, instanceValue, hashed_string( "Mine" ), def ) );
 
     AppearanceSelection suppressed       = selection;
-    suppressed._slots[0]._bSuppressed = SW_TRUE;
+    suppressed._listSlot[0]._bSuppressed = SW_TRUE;
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, suppressed, hashed_string( "Mine" ), def ) );
 
     AppearanceSelection hidden           = selection;
-    hidden._slots[0]._bHiddenByPlayer = SW_TRUE; // 조용히 버리면 내보낸 프리셋에서 숨긴 투구가 다시 보인다
+    hidden._listSlot[0]._bHiddenByPlayer = SW_TRUE; // 조용히 버리면 내보낸 프리셋에서 숨긴 투구가 다시 보인다
     SW_EXPECT_FALSE( AppearanceSelection::makePresetDef( _database, hidden, hashed_string( "Mine" ), def ) );
 }
 
@@ -403,14 +403,14 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRoundTripsAndKeepsUnknownNames )
     selection._customization.setColor( hashed_string( "Dye" ), float4{ 0.0f, 1.0f, 0.0f, 1.0f } );
     selection._customization.setOption( hashed_string( "Style" ), hashed_string( "Long" ) );
     selection._customization.setNumber( hashed_string( "NotInSchema" ), 1.0f ); // 스키마에 없으면 싣지 않는다
-    selection._slots.clear();
+    selection._listSlot.clear();
     AppearanceSlotRequest slot = makeSlot( "Head", "iron_helm" );
     slot._state                = hashed_string( "Down" );
     slot._damage               = 1.0f;
     slot._bSuppressed          = SW_TRUE;
     slot._customization.setNumber( hashed_string( "Wear" ), 1.0f );
-    selection._slots.push_back( slot );
-    selection._slots.push_back( makeSlot( "Tail", "gone_item" ) );
+    selection._listSlot.push_back( slot );
+    selection._listSlot.push_back( makeSlot( "Tail", "gone_item" ) );
 
     BitWriter writer;
     AppearanceSelection::writeSelection( writer, selection, _database );
@@ -431,15 +431,15 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRoundTripsAndKeepsUnknownNames )
     SW_REQUIRE_TRUE( decoded._customization.findValue( hashed_string( "Style" ) ) != nullptr );
     SW_EXPECT_TRUE( decoded._customization.findValue( hashed_string( "Style" ) )->_option == hashed_string( "Long" ) );
 
-    SW_REQUIRE_EQUAL( size_t( 2 ), decoded._slots.size() );
-    SW_EXPECT_TRUE( decoded._slots[0]._itemID == hashed_string( "iron_helm" ) );
-    SW_EXPECT_TRUE( decoded._slots[0]._state == hashed_string( "Down" ) );
-    SW_EXPECT_NEAR( 1.0f, decoded._slots[0]._damage, 1.0e-3f );
-    SW_EXPECT_EQUAL( SW_TRUE, decoded._slots[0]._bSuppressed );
-    SW_EXPECT_TRUE( decoded._slots[0]._customization.findValue( hashed_string( "Wear" ) ) != nullptr );
+    SW_REQUIRE_EQUAL( size_t( 2 ), decoded._listSlot.size() );
+    SW_EXPECT_TRUE( decoded._listSlot[0]._itemID == hashed_string( "iron_helm" ) );
+    SW_EXPECT_TRUE( decoded._listSlot[0]._state == hashed_string( "Down" ) );
+    SW_EXPECT_NEAR( 1.0f, decoded._listSlot[0]._damage, 1.0e-3f );
+    SW_EXPECT_EQUAL( SW_TRUE, decoded._listSlot[0]._bSuppressed );
+    SW_EXPECT_TRUE( decoded._listSlot[0]._customization.findValue( hashed_string( "Wear" ) ) != nullptr );
     // 이 빌드가 모르는 이름은 임시 이름(`#해시`)이다
-    SW_EXPECT_TRUE( decoded._slots[1]._slot.c_str()[0] == '#' );
-    SW_EXPECT_TRUE( decoded._slots[1]._itemID.c_str()[0] == '#' );
+    SW_EXPECT_TRUE( decoded._listSlot[1]._slot.c_str()[0] == '#' );
+    SW_EXPECT_TRUE( decoded._listSlot[1]._itemID.c_str()[0] == '#' );
     // 임시 이름은 원래 해시로 다시 써진다 — 읽고 다시 저장해도 잠시 없던 콘텐츠가 돌아오면 찾는다
     BitWriter again;
     AppearanceSelection::writeSelection( again, decoded, _database );
@@ -518,8 +518,8 @@ SW_TEST_CASE_F( AppearanceSelectionTest, ShareCodeSliderSurvivesARangeChange )
     AppearanceSelectionReport report;
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceValueOutOfRange" );
     AppearanceSelection::applySelection( narrower, decoded, ExpandedAppearance{}, applied, report );
-    SW_REQUIRE_EQUAL( size_t( 1 ), report._clampedParameters.size() );
-    SW_EXPECT_TRUE( report._clampedParameters[0] == hashed_string( "Height" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), report._listClampedParameter.size() );
+    SW_EXPECT_TRUE( report._listClampedParameter[0] == hashed_string( "Height" ) );
     SW_EXPECT_FALSE( report.isClean() );
     SW_REQUIRE_TRUE( applied._customization.findValue( hashed_string( "Height" ) ) != nullptr );
     SW_EXPECT_NEAR( 1.0f, applied._customization.findValue( hashed_string( "Height" ) )->_number._x, 1.0e-6f );

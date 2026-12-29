@@ -71,7 +71,7 @@ namespace sw
         else
             _floatingToxicity += pDef->_toxicity;
         // 같은 물약을 다시 마시면 시간만 새로 시작한다. 효과는 겹치지 않는다(독성은 다시 오른다).
-        for ( MonsterHuntActiveEffect& active : _effects )
+        for ( MonsterHuntActiveEffect& active : _listEffect )
         {
             if ( active._itemID == itemID )
             {
@@ -79,7 +79,7 @@ namespace sw
                 return MonsterHuntUseResult::Ok;
             }
         }
-        _effects.push_back( effect );
+        _listEffect.push_back( effect );
         return MonsterHuntUseResult::Ok;
     }
 
@@ -118,7 +118,7 @@ namespace sw
 
     bool MonsterHuntAlchemy::meditate( Inventory& inoutInventory )
     {
-        for ( const hashed_string& alcoholID : _pCatalog->getAlchemy()._alcohols )
+        for ( const hashed_string& alcoholID : _pCatalog->getAlchemy()._listAlcohol )
         {
             if ( inoutInventory.hasItem( alcoholID ) == false || inoutInventory.consumeItem( alcoholID, 1 ) == false )
                 continue;
@@ -138,7 +138,7 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return;
         _floatingToxicity = MathUtil::max( 0.0f, _floatingToxicity - _pCatalog->getAlchemy()._toxicityDecay * deltaTime );
-        VectorUtil::removeIf( _effects, [frameTime]( MonsterHuntActiveEffect& effect )
+        VectorUtil::removeIf( _listEffect, [frameTime]( MonsterHuntActiveEffect& effect )
         {
             effect._remaining.update( frameTime );
             return effect._remaining.isActive() == false;
@@ -148,7 +148,7 @@ namespace sw
     float32 MonsterHuntAlchemy::getToxicity() const
     {
         float32 toxicity = _floatingToxicity;
-        for ( const MonsterHuntActiveEffect& effect : _effects )
+        for ( const MonsterHuntActiveEffect& effect : _listEffect )
         {
             toxicity += effect._lockedToxicity;
         }
@@ -162,13 +162,13 @@ namespace sw
 
     int32 MonsterHuntAlchemy::getCharges( const hashed_string& itemID ) const
     {
-        const ChargeEntry* pEntry = VectorUtil::findBy<&ChargeEntry::_itemID>( _charges, itemID );
+        const ChargeEntry* pEntry = VectorUtil::findBy<&ChargeEntry::_itemID>( _listCharge, itemID );
         return pEntry != nullptr ? pEntry->_charges : 0;
     }
 
     bool MonsterHuntAlchemy::isEffectActive( const hashed_string& itemID ) const
     {
-        return VectorUtil::containsBy<&MonsterHuntActiveEffect::_itemID>( _effects, itemID );
+        return VectorUtil::containsBy<&MonsterHuntActiveEffect::_itemID>( _listEffect, itemID );
     }
 
     hashed_string MonsterHuntAlchemy::getOilElement() const
@@ -184,7 +184,7 @@ namespace sw
 
     MonsterHuntAlchemy::ChargeEntry* MonsterHuntAlchemy::findCharge( const hashed_string& itemID )
     {
-        return VectorUtil::findBy<&ChargeEntry::_itemID>( _charges, itemID );
+        return VectorUtil::findBy<&ChargeEntry::_itemID>( _listCharge, itemID );
     }
 
     MonsterHuntUseResult MonsterHuntAlchemy::evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyType type ) const
@@ -206,7 +206,7 @@ namespace sw
         const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return;
-        VectorUtil::getOrCreateBy<&ChargeEntry::_itemID>( _charges, itemID )._charges = pDef->_charges;
+        VectorUtil::getOrCreateBy<&ChargeEntry::_itemID>( _listCharge, itemID )._charges = pDef->_charges;
     }
 
     void MonsterHuntAlchemy::spendCharge( const hashed_string& itemID )
@@ -222,11 +222,11 @@ namespace sw
         { return io.isWriting() || findDef( itemID ) != nullptr; };
         io.reflected( *this ); // 제작기 · 충전 · 도는 효과 · 오일 · 독성. 묶인 독성의 음수는 칸의 Min, NaN 은 실수 읽기가 거절한다
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
-        for ( const MonsterHuntActiveEffect& effect : _effects )
+        for ( const MonsterHuntActiveEffect& effect : _listEffect )
         {
             io.validate( isKnownItem( effect._itemID ) );
         }
-        for ( const ChargeEntry& charge : _charges )
+        for ( const ChargeEntry& charge : _listCharge )
         {
             io.validate( isKnownItem( charge._itemID ) );
         }

@@ -36,14 +36,14 @@ namespace sw
 
     uint32 UIStylePass::update( WidgetTree& tree, UIStyleResolver& styleResolver, bool bNavigationMode )
     {
-        if ( tree._styleDirtyList.empty() )
+        if ( tree._listStyleDirty.empty() )
             return 0;
         // 목록을 떼어 순회한다. 다시 맞추며 거는 무효화(Layout, Paint)가 목록을 건드리지 않게 하기 위해서다.
-        vector<WidgetID>& dirtyList = tree._stylePassScratchList; // 트리가 든 버퍼와 맞바꾼다(용량을 프레임 사이에 지킨다)
-        dirtyList.clear();
-        dirtyList.swap( tree._styleDirtyList );
+        vector<WidgetID>& listDirty = tree._listStylePassScratch; // 트리가 든 버퍼와 맞바꾼다(용량을 프레임 사이에 지킨다)
+        listDirty.clear();
+        listDirty.swap( tree._listStyleDirty );
         uint32 restyledCount = 0;
-        for ( const WidgetID& id : dirtyList )
+        for ( const WidgetID& id : listDirty )
         {
             Widget* pWidget = tree.findWidgetByID( id );
             if ( pWidget == nullptr || EnumUtil::hasAnyFlag( pWidget->_dirtyFlags, WidgetDirty::Style ) == false )

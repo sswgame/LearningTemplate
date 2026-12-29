@@ -2,7 +2,7 @@
     "_name": "Game_Client_OpenWorldWestern",
     "_type": "Kit",
     "_description": "오픈월드 서부극 키트(클라이언트) — 기수를 따르는 카메라 초점과 HUD(탑승 상태 · 말 스태미나 · 무법자 글). 규칙 · 디렉터는 Game_OpenWorldWestern",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_OpenWorldWestern"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

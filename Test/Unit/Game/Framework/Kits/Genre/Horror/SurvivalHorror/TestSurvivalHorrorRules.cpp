@@ -97,7 +97,7 @@ namespace
     constexpr const utf8* kWrongDeductionCountField   = "_wrongDeductionCount";
     constexpr const utf8* kSaveCountField             = "_saveCount";
     constexpr const utf8* kMonsterToughnessField      = "_monsterToughness";
-    constexpr const utf8* kInvestigatorListField      = "_investigators";
+    constexpr const utf8* kInvestigatorListField      = "_listInvestigator";
     constexpr const utf8* kNeedsField                 = "_needs";
 
     const vector<ClueLink>& readClueLinks( const SurvivalHorrorSession& session )
@@ -122,23 +122,23 @@ namespace
     /** @brief 세션의 상태 바이트를 손으로 씁니다. 게이지는 지금 세션의 것을 그대로 싣습니다. 기본값은 정상 상태입니다. */
     struct SurvivalFixtureSession
     {
-        vector<hashed_string>                   _monsters{};
-        vector<hashed_string>                   _documents{};
-        vector<hashed_string>                   _clues{};
-        vector<hashed_string>                   _solvedList{};
-        vector<pair<hashed_string, int32>> _dials{};
-        vector<hashed_string>                   _sequences{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
-        vector<ClueLink>                        _links{};
+        vector<hashed_string>                   _listMonster{};
+        vector<hashed_string>                   _listDocument{};
+        vector<hashed_string>                   _listClue{};
+        vector<hashed_string>                   _listSolved{};
+        vector<pair<hashed_string, int32>> _listDial{};
+        vector<hashed_string>                   _listSequence{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
+        vector<ClueLink>                        _listLink{};
         hashed_string                           _area{ "hall" };
         float32                                 _health{ 100.0f };
         int32                                   _saveCount{ 0 };
         int32                                   _wrongCount{ 0 };
         uint8                                   _flashlight{ SW_FALSE };
 
-        static void writeNames( Archive& outArchive, const vector<hashed_string>& names )
+        static void writeNames( Archive& outArchive, const vector<hashed_string>& listName )
         {
-            outArchive << static_cast<uint32>( names.size() );
-            for ( const hashed_string& name : names )
+            outArchive << static_cast<uint32>( listName.size() );
+            for ( const hashed_string& name : listName )
             {
                 StateIO::writeName( outArchive, name );
             }
@@ -150,10 +150,10 @@ namespace
             sw::StateBytesTestUtil::appendBody( outArchive, gauge );
         }
 
-        static void writeCounts( Archive& outArchive, const vector<pair<hashed_string, int32>>& entries )
+        static void writeCounts( Archive& outArchive, const vector<pair<hashed_string, int32>>& listEntry )
         {
-            outArchive << static_cast<uint32>( entries.size() );
-            for ( const pair<hashed_string, int32>& entry : entries )
+            outArchive << static_cast<uint32>( listEntry.size() );
+            for ( const pair<hashed_string, int32>& entry : listEntry )
             {
                 StateIO::writeName( outArchive, entry.first );
                 outArchive << entry.second;
@@ -165,14 +165,14 @@ namespace
             Archive written;
             sw::StateBytesTestUtil::appendHeader( written, inoutSession );
             // 단서 보드(단서 줄: id · 개정, 연결)는 안쪽 반사 구조체라 머리 없이 차례로 싣는다
-            written << static_cast<uint32>( _clues.size() );
-            for ( const hashed_string& clueID : _clues )
+            written << static_cast<uint32>( _listClue.size() );
+            for ( const hashed_string& clueID : _listClue )
             {
                 StateIO::writeName( written, clueID );
                 written << int32{ 0 };
             }
-            written << static_cast<uint32>( _links.size() );
-            for ( const ClueLink& link : _links )
+            written << static_cast<uint32>( _listLink.size() );
+            for ( const ClueLink& link : _listLink )
             {
                 StateIO::writeName( written, link._first );
                 StateIO::writeName( written, link._second );
@@ -185,12 +185,12 @@ namespace
             written << static_cast<uint8>( SW_FALSE );
             sw::StateBytesTestUtil::appendBody( written, readNeeds( inoutSession ) ); // 정신력(욕구 묶음) · 배터리가 리플렉션 칸의 끝이다
             writeGauge( written, inoutSession.getBattery() );
-            writeNames( written, _monsters );
-            writeNames( written, _documents );
-            writeNames( written, _solvedList );
-            writeCounts( written, _dials );
-            written << static_cast<uint32>( _sequences.size() );
-            for ( const hashed_string& puzzleID : _sequences )
+            writeNames( written, _listMonster );
+            writeNames( written, _listDocument );
+            writeNames( written, _listSolved );
+            writeCounts( written, _listDial );
+            written << static_cast<uint32>( _listSequence.size() );
+            for ( const hashed_string& puzzleID : _listSequence )
             {
                 StateIO::writeName( written, puzzleID );
                 Gimmick circuit = *inoutSession.findSequenceCircuit( "bells" ); // 회로 바이트는 형식이 맞는 것을 빌린다
@@ -205,7 +205,7 @@ namespace
     struct SurvivalHorrorRulesTest
     {
         SurvivalHorrorCatalog                     _catalog{};
-        vector<unique_ptr<SurvivalHorrorCatalog>> _ruleCatalogs{};     ///< `reopen` 이 규칙마다 읽는 카탈로그다(세션이 주소를 빌리므로 힙에 둔다)
+        vector<unique_ptr<SurvivalHorrorCatalog>> _listRuleCatalog{};     ///< `reopen` 이 규칙마다 읽는 카탈로그다(세션이 주소를 빌리므로 힙에 둔다)
         SurvivalHorrorCatalog*                    _pCatalog{ &_catalog }; ///< 지금 판의 카탈로그다
         AreaGraph                                 _graph{};
         GameFlags                                 _flags{};
@@ -213,7 +213,7 @@ namespace
         ItemCatalog                               _items{};
         Inventory                                 _box{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 생성자가 읽는다
         optional<SurvivalHorrorSession>           _session{};
-        vector<SurvivalHorrorEvent>               _events{};
+        vector<SurvivalHorrorEvent>               _listEvent{};
 
         SurvivalHorrorRulesTest()
         {
@@ -252,16 +252,16 @@ namespace
             XMLFields::writeEveryField( rulesNode, rules );
             unique_ptr<SurvivalHorrorCatalog> pCatalog = make_unique<SurvivalHorrorCatalog>();
             SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( rulesNode.toString() ).c_str(), "SurvivalHorrorRulesTest" ) );
-            _ruleCatalogs.push_back( std::move( pCatalog ) );
-            _pCatalog = _ruleCatalogs.back().get();
+            _listRuleCatalog.push_back( std::move( pCatalog ) );
+            _pCatalog = _listRuleCatalog.back().get();
             return open();
         }
 
-        /** @brief 쌓인 이벤트를 `_events` 뒤로 모으고 @p type 의 수를 셉니다. */
+        /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( SurvivalHorrorEvent::Type type )
         {
-            _session->pollEvents( _events );
-            return VectorUtil::countBy<&SurvivalHorrorEvent::_type>( _events, type );
+            _session->pollEvents( _listEvent );
+            return VectorUtil::countBy<&SurvivalHorrorEvent::_type>( _listEvent, type );
         }
 
         /** @brief 아이템을 넣고 그 슬롯 번호를 반환합니다. */
@@ -364,11 +364,11 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_EXPECT_TRUE( catalog.findLock( "redDoor" )->_bConsumeKey );
     SW_REQUIRE_TRUE( catalog.findLock( "safe" ) != nullptr );
     SW_EXPECT_FALSE( catalog.findLock( "safe" )->needsKey() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findLock( "safe" )->_digits.size() );
-    SW_EXPECT_EQUAL( 4, catalog.findLock( "safe" )->_digits[2] );
+    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findLock( "safe" )->_listDigit.size() );
+    SW_EXPECT_EQUAL( 4, catalog.findLock( "safe" )->_listDigit[2] );
     SW_REQUIRE_TRUE( catalog.findDeduction( "culprit" ) != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_requiredLinks.size() );
-    SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_requiredLinks[0].isSame( "gloves", "knife" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_listRequiredLink.size() );
+    SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_listRequiredLink[0].isSame( "gloves", "knife" ) );
 
     const RecipeDef* pRecipe = catalog.findRecipe( "calm", "ammo" );
     SW_REQUIRE_TRUE( pRecipe != nullptr );
@@ -722,7 +722,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WitnessingMonsters )
     SW_EXPECT_NEAR( 0.0f, _session->witnessMonster( "nothing" ), kHorrorTolerance );
     SW_EXPECT_NEAR( 70.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::SanityLost ) );
-    SW_EXPECT_TRUE( _events.back()._id == hashed_string( "zombie" ) );
+    SW_EXPECT_TRUE( _listEvent.back()._id == hashed_string( "zombie" ) );
 }
 
 /**
@@ -997,23 +997,23 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed 
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
 {
-    const vector<int32> rightList{ 3, 1, 4 };
-    const vector<int32> wrongList{ 3, 1, 5 };
-    SW_EXPECT_TRUE( _session->enterDialCode( "nothing", rightList ) == SurvivalHorrorPuzzleResult::Unknown );
-    SW_EXPECT_TRUE( _session->enterDialCode( "safe", wrongList ) == SurvivalHorrorPuzzleResult::Wrong );
+    const vector<int32> listRight{ 3, 1, 4 };
+    const vector<int32> listWrong{ 3, 1, 5 };
+    SW_EXPECT_TRUE( _session->enterDialCode( "nothing", listRight ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session->enterDialCode( "safe", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
     SW_EXPECT_TRUE( _session->enterDialCode( "safe", vector<int32>{} ) == SurvivalHorrorPuzzleResult::LockedOut );
-    SW_EXPECT_TRUE( _session->enterDialCode( "safe", rightList ) == SurvivalHorrorPuzzleResult::LockedOut );
+    SW_EXPECT_TRUE( _session->enterDialCode( "safe", listRight ) == SurvivalHorrorPuzzleResult::LockedOut );
     SW_EXPECT_FALSE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "safeOpen" ) ) );
 
-    const vector<int32> freeRightList{ 1 };
+    const vector<int32> listFreeRight{ 1 };
     for ( int32 attempt = 0; attempt < 5; ++attempt )
     {
-        SW_EXPECT_TRUE( _session->enterDialCode( "free", wrongList ) == SurvivalHorrorPuzzleResult::Wrong );
+        SW_EXPECT_TRUE( _session->enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
     }
-    SW_EXPECT_TRUE( _session->enterDialCode( "free", freeRightList ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_EXPECT_TRUE( _session->enterDialCode( "free", listFreeRight ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "freeOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::PuzzleSolved ) );
-    SW_EXPECT_TRUE( _session->enterDialCode( "free", wrongList ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_EXPECT_TRUE( _session->enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
 /**
@@ -1138,12 +1138,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionStateRoundTrip )
     SW_EXPECT_TRUE( restored->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
     SW_EXPECT_TRUE( restored->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved ); // 진행을 이어 간다
     SW_EXPECT_TRUE( restored->enterDialCode( "safe", vector<int32>{ 9 } ) == SurvivalHorrorPuzzleResult::LockedOut );
-    vector<SurvivalHorrorEvent>     events;
+    vector<SurvivalHorrorEvent>     listEvent;
     optional<SurvivalHorrorSession> fresh = makeSession();
     SW_REQUIRE_TRUE( fresh.has_value() );
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_session, *fresh ) );
-    fresh->pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    fresh->pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 }
 
 /**
@@ -1178,15 +1178,15 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ResetSequenceWritesSameBytesAsUntouched
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
 {
     SurvivalFixtureSession good;
-    good._monsters  = { "zombie" };
-    good._documents = { "diary" };
-    good._clues     = { "gloves", "knife" };
-    good._solvedList   = { "culprit", "free", "redDoor", "bells" };
-    good._dials     = {
+    good._listMonster  = { "zombie" };
+    good._listDocument = { "diary" };
+    good._listClue     = { "gloves", "knife" };
+    good._listSolved   = { "culprit", "free", "redDoor", "bells" };
+    good._listDial     = {
         { "safe", 2 }
     };
-    good._sequences = { "bells" };
-    good._links.push_back( ClueLink{ "knife", "gloves" } );
+    good._listSequence = { "bells" };
+    good._listLink.push_back( ClueLink{ "knife", "gloves" } );
     good._health = 50.0f;
     SW_REQUIRE_TRUE( good.read( *_session ) ); // 형식은 맞다
     SW_EXPECT_NEAR( 50.0f, _session->getHealth(), kHorrorTolerance );
@@ -1208,50 +1208,50 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture              = good;
-    fixture._monsters = { "nothing" };
+    fixture._listMonster = { "nothing" };
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture               = good;
-    fixture._documents = { "nothing" };
+    fixture._listDocument = { "nothing" };
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture             = good;
-    fixture._solvedList = { "nothing" };
+    fixture._listSolved = { "nothing" };
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture              = good;
-    fixture._monsters = { "zombie", "zombie" }; // 집합에 겹침이 없다
+    fixture._listMonster = { "zombie", "zombie" }; // 집합에 겹침이 없다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture           = good;
-    fixture._dials = {
+    fixture._listDial = {
         { "nothing", 1 }
     };
     SW_EXPECT_FALSE( fixture.read( *_session ) );
-    fixture._dials = {
+    fixture._listDial = {
         { "safe", -1 }
     };
     SW_EXPECT_FALSE( fixture.read( *_session ) );
-    fixture._dials = {
+    fixture._listDial = {
         { "safe", 3 }
     }; // 상한 2 를 넘는다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
-    fixture._dials = {
+    fixture._listDial = {
         { "free", 99 }
     }; // 상한이 없는 자물쇠는 받는다
     SW_EXPECT_TRUE( fixture.read( *_session ) );
 
     fixture               = good;
-    fixture._sequences = { "nothing" };
+    fixture._listSequence = { "nothing" };
     SW_EXPECT_FALSE( fixture.read( *_session ) );
-    fixture._sequences = { "bells", "bells" }; // 같은 퍼즐의 회로가 둘이다
+    fixture._listSequence = { "bells", "bells" }; // 같은 퍼즐의 회로가 둘이다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture = good;
-    fixture._links.push_back( ClueLink{ "gloves", "knife" } ); // 겹친다
+    fixture._listLink.push_back( ClueLink{ "gloves", "knife" } ); // 겹친다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
-    fixture._links.push_back( ClueLink{ "knife", "knife" } );
+    fixture._listLink.push_back( ClueLink{ "knife", "knife" } );
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
-    fixture._links.push_back( ClueLink{ "knife", "pantry" } ); // 가지지 않았다
+    fixture._listLink.push_back( ClueLink{ "knife", "pantry" } ); // 가지지 않았다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture       = good;
@@ -1457,11 +1457,11 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStartsWithBrokenInvestigators )
 SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStateRoundTrip )
 {
     _monster._toughness = 50;
-    const vector<SurvivalHorrorInvestigator> investigators{ makeInvestigator( 1 ), makeInvestigator( 2 ) };
+    const vector<SurvivalHorrorInvestigator> listInvestigator{ makeInvestigator( 1 ), makeInvestigator( 2 ) };
     SurvivalHorrorEncounter                  encounter;
-    SW_REQUIRE_TRUE( encounter.initialize( _monster, investigators, 11u ) );
+    SW_REQUIRE_TRUE( encounter.initialize( _monster, listInvestigator, 11u ) );
     SurvivalHorrorEncounter twin;
-    SW_REQUIRE_TRUE( twin.initialize( _monster, investigators, 11u ) );
+    SW_REQUIRE_TRUE( twin.initialize( _monster, listInvestigator, 11u ) );
     for ( int32 turn = 0; turn < 3; ++turn )
     {
         (void)encounter.playNextTurn();
@@ -1560,13 +1560,13 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
         float32 _gauge{ 0.0f };
         int32   _combatantID{ 1 };
     };
-    const auto read = []( const vector<FixtureCombatant>& combatants, const vector<int32>& queues, int32 round )
+    const auto read = []( const vector<FixtureCombatant>& listCombatant, const vector<int32>& listQueue, int32 round )
     {
         Archive written;
         // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
         sw::StateBytesTestUtil::appendHeader<TurnOrder>( written );
-        written << static_cast<uint32>( combatants.size() );
-        for ( const FixtureCombatant& combatant : combatants )
+        written << static_cast<uint32>( listCombatant.size() );
+        for ( const FixtureCombatant& combatant : listCombatant )
         {
             written << combatant._speed;
             written << combatant._gauge;
@@ -1574,8 +1574,8 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
             written << static_cast<int32>( 0 );
             written << static_cast<uint32>( 0 );
         }
-        written << static_cast<uint32>( queues.size() );
-        for ( const int32 combatantID : queues )
+        written << static_cast<uint32>( listQueue.size() );
+        for ( const int32 combatantID : listQueue )
         {
             written << combatantID;
         }
@@ -1615,14 +1615,14 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterDeterminism )
 {
     _monster._toughness = 40;
     _monster._horror    = 1;
-    vector<SurvivalHorrorInvestigator> investigators{ makeInvestigator( 1, 20 ), makeInvestigator( 2, 20, 1 ), makeInvestigator( 3, 20, 3 ) };
-    for ( SurvivalHorrorInvestigator& investigator : investigators )
+    vector<SurvivalHorrorInvestigator> listInvestigator{ makeInvestigator( 1, 20 ), makeInvestigator( 2, 20, 1 ), makeInvestigator( 3, 20, 3 ) };
+    for ( SurvivalHorrorInvestigator& investigator : listInvestigator )
     {
         investigator._sanity = 20;
     }
-    investigators[1]._speed = 0.5f; // 괴물보다 느린 조사자도 둔다
-    const auto setup           = [this, &investigators]( SurvivalHorrorEncounter& encounter ) -> bool
-    { return encounter.initialize( _monster, investigators, 11u ); };
+    listInvestigator[1]._speed = 0.5f; // 괴물보다 느린 조사자도 둔다
+    const auto setup           = [this, &listInvestigator]( SurvivalHorrorEncounter& encounter ) -> bool
+    { return encounter.initialize( _monster, listInvestigator, 11u ); };
     const auto step = []( SurvivalHorrorEncounter& encounter, int32 )
     { (void)encounter.playNextTurn(); };
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<SurvivalHorrorEncounter>( setup, step, 120 ) );

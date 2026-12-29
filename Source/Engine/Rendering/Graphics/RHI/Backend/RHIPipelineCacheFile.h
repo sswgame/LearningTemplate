@@ -107,9 +107,9 @@ namespace sw
         static uint64 computeDriverHash( string_view vendor, string_view renderer, string_view version );
         /**
          * @brief 프로그램 하나의 키입니다. 드라이버 키와 스테이지마다의 진입점 · 바이트코드를 접는다(소스 · define 은 바이트코드에 들어 있다).
-         * @param stages 스테이지 칸을 늘 같은 차례로 준다(없는 스테이지는 빈 채로) — 차례가 곧 스테이지 종류다.
+         * @param listStage 스테이지 칸을 늘 같은 차례로 준다(없는 스테이지는 빈 채로) — 차례가 곧 스테이지 종류다.
          */
-        static uint64 computeProgramKey( uint64 driverHash, std::initializer_list<const RHICompiledShaderStage*> stages );
+        static uint64 computeProgramKey( uint64 driverHash, std::initializer_list<const RHICompiledShaderStage*> listStage );
 
         explicit RHIProgramBinaryTable( uint64 maxBytes = kDefaultMaxBytes );
         RHIProgramBinaryTable( const RHIProgramBinaryTable& )            = delete;
@@ -144,7 +144,7 @@ namespace sw
 
     private:
         mutable mutex                _mutex;
-        map<uint64, Entry> _entryMap SW_GUARDED_BY( _mutex );
+        map<uint64, Entry> _mapEntry SW_GUARDED_BY( _mutex );
         uint64 _byteCount            SW_GUARDED_BY( _mutex );
         uint64                       _maxBytes;
     };

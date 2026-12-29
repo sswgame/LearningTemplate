@@ -79,10 +79,10 @@ namespace sw
         StreamHandlerRelay<StreamNetTransport>            _handler;           ///< 스트림 전송의 처리기
         mutable mutex                                     _mutex;             ///< 아래 표 · 편지함 · 깃발을 지킨다. 쥔 채 스트림 전송을 부르지 않는다(전송이 자기 잠금을 쥐고 콜백을 부를 수 있다)
         condition_variable                                _receivedCondition; ///< 편지함이 차거나 깨움이 왔다
-        unordered_map<NetAddress, StreamConnectionHandle> _handleByAddress;
-        StreamConnectionMap<Peer>                         _peerMap;
-        deque<NetReceivedDatagram>                        _inboxes;
-        unordered_map<NetAddress, int32>                  _inboxCountByAddress;    ///< 주소(연결)마다 편지함에 둔 데이터그램 수 — 연결 몫(`kMaxInboxPacketsPerConnection`)과 견준다
+        unordered_map<NetAddress, StreamConnectionHandle> _mapHandleByAddress;
+        StreamConnectionMap<Peer>                         _mapPeer;
+        deque<NetReceivedDatagram>                        _listInbox;
+        unordered_map<NetAddress, int32>                  _mapInboxCountByAddress; ///< 주소(연결)마다 편지함에 둔 데이터그램 수 — 연결 몫(`kMaxInboxPacketsPerConnection`)과 견준다
         NetAddress _localAddress                          SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래에서 쓰고 읽는다(네트워크 스레드가 읽는다)
         NetAddress                                        _serverAddress;          ///< 클라이언트 — 걸 서버(서버면 무효 주소)
         uint8                                             _bOpen          : 1;     ///< `listen` · `connect` 뒤 `close` 전

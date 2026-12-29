@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Tripwire">
 	<GameObject _schemaVersion="0" _name="Tripwire" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="7013000000000000511" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0.25,0"
@@ -11,6 +11,6 @@
 			<TrapComponent _localID="7013000000000000512" _radius="0.4" _wireLength="3" _damage="1" _charges="1" />
 			<GimmickTriggerComponent _localID="7013000000000000513" />
 			<ExplosiveBarrelComponent _localID="7013000000000000514" _health="1" _radius="3" _damage="80" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -117,12 +117,12 @@ SW_TEST_CASE( HTTP1MessageHeadTest, StartLineGrammar )
     SW_EXPECT_TRUE( parseResponse( "HTTP/1.0 200", head ) );
     SW_EXPECT_TRUE( parseRequest( "DELETE /x HTTP/1.1\r\nHost: a.test", head ) && head._method == "DELETE" ); // 방법을 받을지는 쓰는 쪽이 정한다
 
-    constexpr char nulValues[] = "GET / HTTP/1.1\r\nX: a\0b"; // 글 리터럴 그대로면 NUL 에서 끊긴다
+    constexpr char arrNulValue[] = "GET / HTTP/1.1\r\nX: a\0b"; // 글 리터럴 그대로면 NUL 에서 끊긴다
     for ( const string_view bad : {
               string_view{ "GET / HTTP/1.1\r\nNoColon" },
               string_view{ "GET / HTTP/1.1\r\n: empty" },
               string_view{ "GET / HTTP/1.1\r\nBad Name: x" },
-              string_view{ nulValues, sizeof( nulValues ) - 1 }
+              string_view{ arrNulValue, sizeof( arrNulValue ) - 1 }
     } )
     {
         SW_EXPECT_FALSE( parseRequest( bad, head ) );

@@ -30,11 +30,11 @@ namespace sw
                 return linear > 0.0f ? MathUtil::pow( linear, axis._response ) : 0.0f;
             }
 
-            /** @brief @p values 가 준 축 값(같은 축이 여럿이면 마지막)을 범위로 자른 값입니다. 없으면 축 기본값입니다. */
-            static float32 resolveAxisValue( const BodyShapeAxis& axis, vector_reference<const BodyShapeValue> values )
+            /** @brief @p listValue 가 준 축 값(같은 축이 여럿이면 마지막)을 범위로 자른 값입니다. 없으면 축 기본값입니다. */
+            static float32 resolveAxisValue( const BodyShapeAxis& axis, vector_reference<const BodyShapeValue> listValue )
             {
                 float32 axisValue = axis._default;
-                for ( const BodyShapeValue& value : values )
+                for ( const BodyShapeValue& value : listValue )
                 {
                     if ( value._axis == axis._name )
                         axisValue = value._value;
@@ -42,17 +42,17 @@ namespace sw
                 return MathUtil::clamp( axisValue, axis._min, axis._max );
             }
 
-            static void addMorphWeight( vector<BodyMorphWeight>& inoutMorphWeights, const hashed_string& morph, float32 weight )
+            static void addMorphWeight( vector<BodyMorphWeight>& inoutListMorphWeight, const hashed_string& morph, float32 weight )
             {
                 if ( morph.empty() || weight <= 0.0f )
                     return;
-                BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( inoutMorphWeights, morph );
+                BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( inoutListMorphWeight, morph );
                 if ( pExisting != nullptr )
                 {
                     pExisting->_weight += weight;
                     return;
                 }
-                inoutMorphWeights.push_back( BodyMorphWeight{ morph, weight } );
+                inoutListMorphWeight.push_back( BodyMorphWeight{ morph, weight } );
             }
 
             static bool validateSide( const BodyShapeAxis& axis, const BodyShapeAxisSide& side, const AppearanceGeometry* pBody, const CharacterBoneArray* pBones,
@@ -67,7 +67,7 @@ namespace sw
                 }
                 if ( pBones == nullptr )
                     return bValid;
-                for ( const BoneProportionEntry& entry : side._bones )
+                for ( const BoneProportionEntry& entry : side._listBone )
                 {
                     if ( pBones->findBone( entry._bone ).has_value() )
                         continue;
@@ -81,11 +81,11 @@ namespace sw
 
     BoneProportionEntry& BoneProportion::getOrCreateEntry( const hashed_string& bone )
     {
-        BoneProportionEntry* pFound = VectorUtil::findBy<&BoneProportionEntry::_bone>( _entries, bone );
+        BoneProportionEntry* pFound = VectorUtil::findBy<&BoneProportionEntry::_bone>( _listEntry, bone );
         if ( pFound != nullptr )
             return *pFound;
-        _entries.push_back( BoneProportionEntry{ bone, float3( 1.0f ), float3::Zero, EulerAngles{} } );
-        return _entries.back();
+        _listEntry.push_back( BoneProportionEntry{ bone, float3( 1.0f ), float3::Zero, EulerAngles{} } );
+        return _listEntry.back();
     }
 
     void BoneProportion::setBone( const hashed_string& bone, const float3& scale, const float3& offset )
@@ -111,13 +111,13 @@ namespace sw
 
     const BoneProportionEntry* BoneProportion::findBone( const hashed_string& bone ) const
     {
-        return VectorUtil::findBy<&BoneProportionEntry::_bone>( _entries, bone );
+        return VectorUtil::findBy<&BoneProportionEntry::_bone>( _listEntry, bone );
     }
 
     bool BoneProportion::validateBones( const Skeleton& skeleton, string_view sourceLabel ) const
     {
         bool bValid = true;
-        for ( const BoneProportionEntry& entry : _entries )
+        for ( const BoneProportionEntry& entry : _listEntry )
         {
             if ( skeleton.findBoneIndex( entry._bone ).has_value() )
                 continue;
@@ -129,7 +129,7 @@ namespace sw
 
     void BoneProportion::applyToPose( const Skeleton& skeleton, Pose& inoutPose ) const
     {
-        for ( const BoneProportionEntry& entry : _entries )
+        for ( const BoneProportionEntry& entry : _listEntry )
         {
             // 스켈레톤에 없는 본은 `validateBones` 가 알렸다.
             const optional<uint32> boneIndex = skeleton.findBoneIndex( entry._bone );
@@ -161,7 +161,7 @@ namespace sw
             if ( axisNode.isNamed( "Unsupported" ) )
             {
                 const hashed_string name = reader.readProperties<BodyShapeUnsupportedDef>( axisNode )._value._name;
-                if ( name.empty() || VectorUtil::addUnique( _unsupportedList, name ) == false )
+                if ( name.empty() || VectorUtil::addUnique( _listUnsupported, name ) == false )
                     reader.addError( "Character.BodyUnsupportedInvalid", axisNode, "needs a unique non-empty 'name'" );
                 continue;
             }
@@ -190,9 +190,9 @@ namespace sw
                 reader.addError( "Character.BodyAxisRepeated", axisNode, "repeats axis '%#'", axis._name.c_str() );
                 continue;
             }
-            _axes.push_back( std::move( axis ) );
+            _listAxis.push_back( std::move( axis ) );
         }
-        for ( const hashed_string& unsupported : _unsupportedList )
+        for ( const hashed_string& unsupported : _listUnsupported )
         {
             if ( findAxis( unsupported ) != nullptr )
                 reader.addError( "Character.BodyUnsupportedInvalid", root, "declares mapped axis '%#' as unsupported", unsupported.c_str() );
@@ -213,20 +213,20 @@ namespace sw
             }
             BoneProportionEntry entry = reader.readProperties<BoneProportionEntry>( boneNode )._value;
             if ( entry._bone.empty() == false )
-                outSide._bones.push_back( entry );
+                outSide._listBone.push_back( entry );
         }
         return outSide;
     }
 
     const BodyShapeAxis* BodyShapeSet::findAxis( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&BodyShapeAxis::_name>( _axes, name );
+        return VectorUtil::findBy<&BodyShapeAxis::_name>( _listAxis, name );
     }
 
     bool BodyShapeSet::validate( const AppearanceGeometry* pBody, const CharacterBoneArray* pBones, ValidationContext& outIssues ) const
     {
         bool bValid = true;
-        for ( const BodyShapeAxis& axis : _axes )
+        for ( const BodyShapeAxis& axis : _listAxis )
         {
             bValid = BodyShapeSetInternal::validateSide( axis, axis._positive, pBody, pBones, outIssues ) && bValid;
             bValid = BodyShapeSetInternal::validateSide( axis, axis._negative, pBody, pBones, outIssues ) && bValid;
@@ -234,28 +234,28 @@ namespace sw
         return bValid;
     }
 
-    bool BodyShapeSet::evaluate( vector_reference<const BodyShapeValue> values, vector<BodyMorphWeight>& outMorphWeights, BoneProportion& outProportion,
+    bool BodyShapeSet::evaluate( vector_reference<const BodyShapeValue> listValue, vector<BodyMorphWeight>& outListMorphWeight, BoneProportion& outProportion,
                                  ValidationContext& outIssues ) const
     {
-        outMorphWeights.clear();
+        outListMorphWeight.clear();
         outProportion.clear();
         bool bValid = true;
-        for ( const BodyShapeValue& value : values )
+        for ( const BodyShapeValue& value : listValue )
         {
             if ( findAxis( value._axis ) != nullptr || isUnsupported( value._axis ) )
                 continue;
             bValid = false;
             outIssues.addError( "BodyShape.AxisUnknown", "unknown body shape axis '%#'", value._axis.c_str() );
         }
-        for ( const BodyShapeAxis& axis : _axes )
+        for ( const BodyShapeAxis& axis : _listAxis )
         {
-            const float32            axisValue = BodyShapeSetInternal::resolveAxisValue( axis, values );
+            const float32            axisValue = BodyShapeSetInternal::resolveAxisValue( axis, listValue );
             const float32            weight    = BodyShapeSetInternal::computeSideWeight( axis, axisValue );
             const BodyShapeAxisSide& side      = axisValue > 0.0f ? axis._positive : axis._negative;
             if ( weight <= 0.0f )
                 continue;
-            BodyShapeSetInternal::addMorphWeight( outMorphWeights, side._morph, weight );
-            for ( const BoneProportionEntry& entry : side._bones )
+            BodyShapeSetInternal::addMorphWeight( outListMorphWeight, side._morph, weight );
+            for ( const BoneProportionEntry& entry : side._listBone )
             {
                 outProportion.accumulate( entry, weight );
             }
@@ -265,14 +265,14 @@ namespace sw
 
     bool BodyShapeSet::isUnsupported( const hashed_string& axis ) const
     {
-        return VectorUtil::contains( _unsupportedList, axis );
+        return VectorUtil::contains( _listUnsupported, axis );
     }
 
-    float32 BodyShapeSet::computeFootLift( vector_reference<const BodyShapeValue> values ) const
+    float32 BodyShapeSet::computeFootLift( vector_reference<const BodyShapeValue> listValue ) const
     {
         const BodyShapeAxis* pAxis = _params._footLiftAxis.empty() ? nullptr : findAxis( _params._footLiftAxis );
         if ( pAxis == nullptr )
             return 0.0f;
-        return BodyShapeSetInternal::resolveAxisValue( *pAxis, values );
+        return BodyShapeSetInternal::resolveAxisValue( *pAxis, listValue );
     }
 } // namespace sw

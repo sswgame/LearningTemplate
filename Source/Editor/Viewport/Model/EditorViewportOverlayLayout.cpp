@@ -29,28 +29,28 @@ namespace sw::editor
 
     void EditorViewportOverlayLayout::registerBar( const EditorOverlayBarState& defaultState )
     {
-        EditorOverlayBarState* pKnown = VectorUtil::findBy<&EditorOverlayBarState::_id>( _defaultList, defaultState._id );
+        EditorOverlayBarState* pKnown = VectorUtil::findBy<&EditorOverlayBarState::_id>( _listDefault, defaultState._id );
         if ( pKnown != nullptr )
             *pKnown = defaultState;
         else
-            _defaultList.push_back( defaultState );
+            _listDefault.push_back( defaultState );
         if ( findBar( defaultState._id ) == nullptr )
-            _bars.push_back( defaultState );
+            _listBar.push_back( defaultState );
     }
 
     EditorOverlayBarState* EditorViewportOverlayLayout::findBar( string_view barID )
     {
-        return VectorUtil::findBy<&EditorOverlayBarState::_id>( _bars, barID );
+        return VectorUtil::findBy<&EditorOverlayBarState::_id>( _listBar, barID );
     }
 
     const EditorOverlayBarState* EditorViewportOverlayLayout::findBar( string_view barID ) const
     {
-        return VectorUtil::findBy<&EditorOverlayBarState::_id>( _bars, barID );
+        return VectorUtil::findBy<&EditorOverlayBarState::_id>( _listBar, barID );
     }
 
     void EditorViewportOverlayLayout::resetToDefault()
     {
-        _bars = _defaultList;
+        _listBar = _listDefault;
     }
 
     float2 EditorViewportOverlayLayout::computePosition( const EditorOverlayBarState& state, const float2& barSize, const float2& viewSize )
@@ -94,14 +94,14 @@ namespace sw::editor
         const float32 y         = MathUtil::clamp( position._y, 0.0f, freeSpace._y );
         state._fraction         = float2{ EditorViewportOverlayLayoutInternal::toFraction( x, freeSpace._x ), EditorViewportOverlayLayoutInternal::toFraction( y, freeSpace._y ) };
         // 가장 가까운 가장자리 하나에 붙인다(거리가 같으면 위 · 아래가 먼저 — 가로 바가 흔하다).
-        const float32 distances[] = { y, freeSpace._y - y, x, freeSpace._x - x };
-        uint32        nearest     = 0;
+        const float32 arrDistance[] = { y, freeSpace._y - y, x, freeSpace._x - x };
+        uint32        nearest       = 0;
         for ( uint32 index = 1; index < 4; ++index )
         {
-            if ( distances[index] < distances[nearest] )
+            if ( arrDistance[index] < arrDistance[nearest] )
                 nearest = index;
         }
-        state._dock = distances[nearest] <= snapDistance ? static_cast<EditorOverlayDock>( nearest + 1 ) : EditorOverlayDock::Free;
+        state._dock = arrDistance[nearest] <= snapDistance ? static_cast<EditorOverlayDock>( nearest + 1 ) : EditorOverlayDock::Free;
     }
 
     bool EditorViewportOverlayLayout::isVertical( const EditorOverlayBarState& state )
@@ -112,7 +112,7 @@ namespace sw::editor
     bool EditorViewportOverlayLayout::saveToFile( const AbsolutePath& absPath ) const
     {
         EditorViewportOverlayFile file;
-        file._bars = _bars;
+        file._listBar = _listBar;
         return JSONSerializer::saveToFile( absPath, &file, *EditorViewportOverlayFile::StaticType() );
     }
 
@@ -122,14 +122,14 @@ namespace sw::editor
         const ReadResult          result = ConfigSubsystem::readConfigFile( file, absPath );
         if ( result != ReadResult::Read )
             return result;
-        for ( EditorOverlayBarState& loaded : file._bars )
+        for ( EditorOverlayBarState& loaded : file._listBar )
         {
             loaded._fraction            = float2{ MathUtil::saturate( loaded._fraction._x ), MathUtil::saturate( loaded._fraction._y ) };
             EditorOverlayBarState* pBar = findBar( loaded._id );
             if ( pBar != nullptr )
                 *pBar = loaded;
             else
-                _bars.push_back( loaded );
+                _listBar.push_back( loaded );
         }
         return result;
     }

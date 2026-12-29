@@ -23,7 +23,7 @@ namespace sw
     /** @brief 올릴 묶음 — 묶음 폴더의 매니페스트와 파일들입니다. */
     struct CrashReportPayload
     {
-        vector<AbsolutePath> _filePaths{}; ///< 덤프 · 컨텍스트 · 스택 · 빵부스러기 · 로그(매니페스트 제외)
+        vector<AbsolutePath> _listFilePath{}; ///< 덤프 · 컨텍스트 · 스택 · 빵부스러기 · 로그(매니페스트 제외)
         string               _folder{};
         string               _sessionID{};
         string               _manifest{}; ///< manifest.json 의 글

@@ -21,8 +21,8 @@ namespace sw
 {
     SequenceTriggerComponent::SequenceTriggerComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Server ) // 서버가 틀고 넷 키트(`Game_NetSequence`)가 `_audience` 대로 보낸다
-        , _plays{}
-        , _privateDirectors{}
+        , _listPlay{}
+        , _listPrivateDirector{}
         , _activationCount{ 0 }
     {
     }
@@ -31,9 +31,9 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObjects( _privateDirectors );
-        _privateDirectors.clear();
-        _plays.clear();
+            pManager->destroyGameObjects( _listPrivateDirector );
+        _listPrivateDirector.clear();
+        _listPlay.clear();
         TriggerComponent::onEndPlay();
     }
 
@@ -63,7 +63,7 @@ namespace sw
                              pSequence == nullptr ? "no object" : "an object without a SequencePlayerComponent" );
             return false;
         }
-        (void)VectorUtil::removeIf( _plays, [pManager]( const SequenceTriggerPlay& play )
+        (void)VectorUtil::removeIf( _listPlay, [pManager]( const SequenceTriggerPlay& play )
         {
             const GameObject*              pDirector = pManager->resolveGameObject( play._director );
             const SequencePlayerComponent* pDone     = pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
@@ -82,7 +82,7 @@ namespace sw
         if ( pPlayer->isPlaying() == false )
             return false;
         ++_activationCount;
-        _plays.push_back( SequenceTriggerPlay{ activator.getHandle(), pPlayer->getOwner().getHandle(), _activationCount } );
+        _listPlay.push_back( SequenceTriggerPlay{ activator.getHandle(), pPlayer->getOwner().getHandle(), _activationCount } );
         return true;
     }
 
@@ -97,12 +97,12 @@ namespace sw
 
     bool SequenceTriggerComponent::hasPlayOf( const GameObject& activator ) const
     {
-        return VectorUtil::containsBy<&SequenceTriggerPlay::_activator>( _plays, activator.getHandle() );
+        return VectorUtil::containsBy<&SequenceTriggerPlay::_activator>( _listPlay, activator.getHandle() );
     }
 
     SequencePlayerComponent* SequenceTriggerComponent::preparePrivateDirector( GameObjectManager& manager, const SequencePlayerComponent& source )
     {
-        for ( const GameObjectHandle& director : _privateDirectors )
+        for ( const GameObjectHandle& director : _listPrivateDirector )
         {
             GameObject*              pDirector = manager.resolveGameObject( director );
             SequencePlayerComponent* pIdle     = pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
@@ -113,7 +113,7 @@ namespace sw
             }
         }
         StringBuilder<constant::buffer::kMax128> directorName;
-        directorName.appendFormat( "%#_Private%#", source.getOwner().getName().c_str(), static_cast<uint32>( _privateDirectors.size() ) );
+        directorName.appendFormat( "%#_Private%#", source.getOwner().getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
         GameObject* pDirector = manager.createGameObject( hashed_string( directorName.view() ) );
         if ( pDirector == nullptr )
             return nullptr;
@@ -122,7 +122,7 @@ namespace sw
         if ( pPlayer == nullptr )
             return nullptr;
         pPlayer->copyTimelineFrom( source );
-        _privateDirectors.push_back( pDirector->getHandle() );
+        _listPrivateDirector.push_back( pDirector->getHandle() );
         return pPlayer;
     }
 

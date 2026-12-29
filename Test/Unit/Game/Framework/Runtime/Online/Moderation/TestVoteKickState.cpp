@@ -28,7 +28,7 @@ SW_TEST_CASE( KickBallotTest, RevoteMovesTheVoteAndLeaverVotesAreDropped )
     SW_EXPECT_FALSE( ballot.cast( 2, 9, 3, 2 ) ); // 1 의 표는 8 로 옮겨 갔다
     ballot.removeVote( 2 );
     ballot.removeVote( 8 );
-    SW_EXPECT_TRUE( ballot._votes.empty() );
+    SW_EXPECT_TRUE( ballot._listVote.empty() );
 }
 
 /** @brief [KickBallotTest] 차단 목록은 설정한 크기를 넘지 않고 가장 오래된 것부터 지운다 */
@@ -38,7 +38,7 @@ SW_TEST_CASE( KickBallotTest, BanListKeepsTheNewestWithinTheLimit )
     ballot.ban( 1, 2 );
     ballot.ban( 2, 2 );
     ballot.ban( 2, 2 );
-    SW_EXPECT_EQUAL( size_t( 2 ), ballot._bannedIDs.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), ballot._listBannedID.size() );
     ballot.ban( 3, 2 );
     SW_EXPECT_FALSE( ballot.isBanned( 1 ) );
     SW_EXPECT_TRUE( ballot.isBanned( 2 ) );

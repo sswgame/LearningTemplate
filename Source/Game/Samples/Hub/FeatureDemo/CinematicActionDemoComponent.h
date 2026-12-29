@@ -116,7 +116,7 @@ namespace sw
         GameObject* findByName( const hashed_string& name );
         /** @brief 플레이어의 열린 가방입니다. 플레이어 · 가방이 없거나 열기 전이면 nullptr 입니다. */
         InventoryComponent* findPlayerBag();
-        /** @brief 살아 있는 적 @p enemyName 의 번호입니다. 없으면 `_healthList` 크기입니다. */
+        /** @brief 살아 있는 적 @p enemyName 의 번호입니다. 없으면 `_listHealth` 크기입니다. */
         size_t findLivingEnemy( const hashed_string& enemyName ) const;
         /** @brief 적 @p index 에 피해를 줍니다. 0 이하가 되면 쓰러집니다. */
         void damageEnemy( size_t index, float32 damage );
@@ -139,9 +139,9 @@ namespace sw
         PROPERTY( Category = "Data", DisplayName = "Recipes" )
         AssetRef<RecipeCatalog> _recipePath{};
         PROPERTY( Category = "Data", DisplayName = "Surface Haptics" )
-        vector<CinematicSurfaceHaptic> _surfaceHaptics{};
+        vector<CinematicSurfaceHaptic> _listSurfaceHaptic{};
         PROPERTY( Category = "Data", DisplayName = "Bark Lines" )
-        vector<BarkLineDef> _barkLines{};
+        vector<BarkLineDef> _listBarkLine{};
         PROPERTY( Category = "Actors", DisplayName = "Player" )
         hashed_string _playerName{};
         PROPERTY( Category = "Actors", DisplayName = "Companion" )
@@ -163,11 +163,11 @@ namespace sw
         PROPERTY( DefaultName, Category = "Camera", DisplayName = "Finisher Preset", Tooltip = "Camera preset shown during a finisher" )
         hashed_string _finisherPreset{ "finisher" };
         PROPERTY( Category = "Actors", DisplayName = "Enemies" )
-        vector<hashed_string> _enemyNames{};
+        vector<hashed_string> _listEnemyName{};
         PROPERTY( Category = "Actors", DisplayName = "Collectibles" )
-        vector<hashed_string> _collectibleNames{};
+        vector<hashed_string> _listCollectibleName{};
         PROPERTY( Category = "Items", DisplayName = "Start Items" )
-        vector<hashed_string> _startItems{};
+        vector<hashed_string> _listStartItem{};
         PROPERTY( Category = "Rules", DisplayName = "Weapon" )
         ReturningWeaponRules _weaponRules{};
         PROPERTY( Category = "Rules", DisplayName = "Rage" )
@@ -229,7 +229,7 @@ namespace sw
         BoundAssetRef<RecipeCatalog> _pRecipes;
         // 아래 Transient 칸은 `startGame` 이 다시 세우고 저장하지 않는다(`serializeGameState` 의 shortcut)
         PROPERTY( Transient )
-        vector<BoundAssetRef<HapticEffectDef>> _haptics; ///< `_surfaceHaptics` 와 같은 순서
+        vector<BoundAssetRef<HapticEffectDef>> _listHaptic; ///< `_listSurfaceHaptic` 와 같은 순서
         PROPERTY( Transient )
         unique_ptr<Crafter> _pCrafter;
         PROPERTY( Transient )
@@ -249,13 +249,13 @@ namespace sw
         PROPERTY( Transient )
         float32 _fedBreath{ 0.0f };
         PROPERTY( CustomState )
-        vector<float32> _healthList;
+        vector<float32> _listHealth;
         PROPERTY( Transient )
-        vector<uint8> _alertedList; ///< 경보를 이미 외친 적
+        vector<uint8> _listAlerted; ///< 경보를 이미 외친 적
         PROPERTY( Transient )
-        vector<uint8> _bodySeenList;
+        vector<uint8> _listBodySeen;
         PROPERTY( Transient )
-        vector<uint8> _staggeredList; ///< 동행이 비틀거리게 한 적
+        vector<uint8> _listStaggered; ///< 동행이 비틀거리게 한 적
         PROPERTY( Transient )
         Countdown _finisherShot;
         PROPERTY( Transient )

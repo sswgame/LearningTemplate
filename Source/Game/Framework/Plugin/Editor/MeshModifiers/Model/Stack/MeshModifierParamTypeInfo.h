@@ -17,10 +17,10 @@ namespace sw::editor
         Scalar = 0, ///< `_value._x`
         Vector3,    ///< `_value`
         Curve,      ///< `_curve`
-        CurveList,  ///< `_curves`
-        NumberList, ///< `_numbers`
+        CurveList,  ///< `_listCurve`
+        NumberList, ///< `_listNumber`
         Text,       ///< `_text`
-        TextList,   ///< `_texts`
+        TextList,   ///< `_listText`
         Count
     };
 
@@ -44,7 +44,7 @@ namespace sw::editor
         /** @brief 문서 값의 모양이 저장 꼴과 다르면 false 입니다. */
         bool ( *_readJSON )( const JSONValue& source, MeshModifierParamValue& outValue );
         /** @brief `MeshModifier::packGPUParams` 의 배치로 싣습니다. 싣지 않는 꼴은 nullptr 입니다. */
-        void ( *_packGPU )( const MeshModifierParamDef& def, const MeshModifierParamValue& value, vector<float4>& outValues );
+        void ( *_packGPU )( const MeshModifierParamDef& def, const MeshModifierParamValue& value, vector<float4>& outListValue );
 
         /** @brief @p type 의 저장 꼴의 줄입니다. */
         static const MeshModifierStorageInfo& find( MeshModifierParamType type );

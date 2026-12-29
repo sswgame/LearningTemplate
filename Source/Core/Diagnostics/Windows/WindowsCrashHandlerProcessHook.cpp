@@ -150,11 +150,11 @@ namespace sw
              */
             [[nodiscard]] static bool writeMiniDump( CrashHandler& handler, EXCEPTION_POINTERS* pInfo, DWORD faultThreadID )
             {
-                utf8 paths[constant::buffer::kMax1024]{};
-                handler.makeReportPath( paths, constant::buffer::kMax1024, "dmp" );
+                utf8 arrPath[constant::buffer::kMax1024]{};
+                handler.makeReportPath( arrPath, constant::buffer::kMax1024, "dmp" );
 
                 // 할당 없이 연다(경로 변환도 스택에서). 덤프 함수는 OS 핸들을 받는다.
-                const NativeFileHandle fileHandle = PlatformFileUtil::createNativeFileForWrite( paths );
+                const NativeFileHandle fileHandle = PlatformFileUtil::createNativeFileForWrite( arrPath );
                 if ( fileHandle == kInvalidNativeFileHandle )
                     return false;
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( fileHandle ) );
@@ -361,7 +361,7 @@ namespace sw
              */
             static const utf8* describeAccessViolation( const EXCEPTION_RECORD& record, const utf8* pBaseReason, HANDLE hThread, DWORD threadID )
             {
-                static utf8 s_reasons[constant::buffer::kMax512];
+                static utf8 s_arrReason[constant::buffer::kMax512];
                 const utf8* pAccess  = "access";
                 uint64      dataAddr = 0;
                 if ( record.NumberParameters >= 2 )
@@ -369,32 +369,32 @@ namespace sw
                     pAccess  = record.ExceptionInformation[0] == 0 ? "read" : ( record.ExceptionInformation[0] == 1 ? "write" : "execute" );
                     dataAddr = static_cast<uint64>( record.ExceptionInformation[1] );
                 }
-                utf8          modules[constant::file::kMaxPathSize]{};
+                utf8          arrModule[constant::file::kMaxPathSize]{};
                 const HMODULE hModule = static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( record.ExceptionAddress ) );
                 uint64        offset  = 0;
                 const utf8*   pName   = "?";
-                utf16         wideModules[constant::file::kMaxPathSize]{};
+                utf16         arrWideModule[constant::file::kMaxPathSize]{};
                 const bool    bModuleResolved =
                     hModule != nullptr &&
-                    GetModuleFileNameW( hModule, wideModules, static_cast<DWORD>( sizeof( wideModules ) / sizeof( wideModules[0] ) ) ) > 0 &&
-                    WideCharToMultiByte( CP_UTF8, 0, wideModules, -1, modules, static_cast<int32>( sizeof( modules ) - 1 ), nullptr, nullptr ) > 0;
+                    GetModuleFileNameW( hModule, arrWideModule, static_cast<DWORD>( sizeof( arrWideModule ) / sizeof( arrWideModule[0] ) ) ) > 0 &&
+                    WideCharToMultiByte( CP_UTF8, 0, arrWideModule, -1, arrModule, static_cast<int32>( sizeof( arrModule ) - 1 ), nullptr, nullptr ) > 0;
                 if ( bModuleResolved )
                 {
                     offset = reinterpret_cast<uint64>( record.ExceptionAddress ) - reinterpret_cast<uint64>( hModule );
-                    pName  = PathUtil::getFileNamePart( string_view( modules ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
+                    pName  = PathUtil::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
                 }
                 // 폴트가 난 스레드의 이름(`SetThreadDescription` 으로 붙인 것 — 렌더 스레드 · 워커 · 게임 스레드를 가른다). 없으면 번호만 적는다.
-                utf8       threadNames[kThreadNameCapacity]{};
+                utf8       arrThreadName[kThreadNameCapacity]{};
                 PWSTR      pWideName  = nullptr;
                 const bool bDescribed = hThread != nullptr && SUCCEEDED( GetThreadDescription( hThread, &pWideName ) );
                 if ( bDescribed && pWideName != nullptr )
                 {
-                    (void)WideCharToMultiByte( CP_UTF8, 0, pWideName, -1, threadNames, static_cast<int32>( sizeof( threadNames ) - 1 ), nullptr, nullptr );
+                    (void)WideCharToMultiByte( CP_UTF8, 0, pWideName, -1, arrThreadName, static_cast<int32>( sizeof( arrThreadName ) - 1 ), nullptr, nullptr );
                     LocalFree( pWideName );
                 }
-                formatstring( s_reasons, sizeof( s_reasons ), "%# - %# of 0x%x, in %#+0x%x, thread %# '%#'", pBaseReason, pAccess, dataAddr, pName,
-                              offset, static_cast<uint64>( threadID ), threadNames );
-                return s_reasons;
+                formatstring( s_arrReason, sizeof( s_arrReason ), "%# - %# of 0x%x, in %#+0x%x, thread %# '%#'", pBaseReason, pAccess, dataAddr, pName,
+                              offset, static_cast<uint64>( threadID ), arrThreadName );
+                return s_arrReason;
             }
 
             /** @brief 보고에 적을 이유입니다 — 접근 위반 · 페이지 오류면 `describeAccessViolation` 으로 자세히, 그 밖은 필터가 정한 이름 그대로입니다. */

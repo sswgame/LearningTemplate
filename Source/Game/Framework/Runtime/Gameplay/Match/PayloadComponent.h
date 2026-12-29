@@ -38,9 +38,9 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 경로 점(시작 자리에서의 오프셋)을 따라 @p distance 만큼 간 오프셋입니다. 첫 점 앞에는 원점이 있습니다. 길이 밖은 끝값입니다. */
-        static float3 samplePath( const vector<float3>& points, float32 distance );
+        static float3 samplePath( const vector<float3>& listPoint, float32 distance );
         /** @brief 원점에서 점들을 차례로 지나는 전체 길이입니다. */
-        static float32 computePathLength( const vector<float3>& points );
+        static float32 computePathLength( const vector<float3>& listPoint );
 
     private:
         void queueStep() { ++_pendingStepCount; }
@@ -49,9 +49,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Payload", DisplayName = "Path Points", Tooltip = "Offsets from the start position the cart passes in order", Units = m )
-        vector<float3> _pathPoints{};
+        vector<float3> _listPathPoint{};
         PROPERTY( Category = "Payload", DisplayName = "Checkpoints", Tooltip = "Distances along the path the cart never rolls back past", Units = m )
-        vector<float32> _checkpoints{};
+        vector<float32> _listCheckpoint{};
         PROPERTY( Category = "Payload", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 4.0f };
         PROPERTY( Category = "Payload", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
@@ -80,6 +80,6 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
         PROPERTY( Transient )
-        vector<GameObject*> _taggedList{};
+        vector<GameObject*> _listTagged{};
     };
 } // namespace sw

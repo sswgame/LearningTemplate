@@ -18,7 +18,7 @@ namespace sw
         if ( pPost == nullptr )
             return;
         _sentCount = 0;
-        for ( const hashed_string& unitName : _units )
+        for ( const hashed_string& unitName : _listUnit )
         {
             GameObject* pUnit = manager.findGameObjectByName( unitName );
             if ( pUnit == nullptr || pUnit->getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) )

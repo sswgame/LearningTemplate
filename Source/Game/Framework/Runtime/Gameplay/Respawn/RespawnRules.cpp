@@ -29,19 +29,19 @@ namespace sw
 
     optional<int32> RespawnRules::findPolicyIndex( RespawnPolicyType type ) const
     {
-        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_type, int32>( _policies, type );
+        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_type, int32>( _listPolicy, type );
     }
 
     string RespawnRules::validate() const
     {
         string errors = ConfigRangeUtil::describeRangeErrors( *this );
-        if ( _policies.empty() )
+        if ( _listPolicy.empty() )
             RespawnRulesInternal::appendError( errors, "no <Policy> - a death would never end" );
         bool bAnyAutomatic          = false;
         bool bTimedChoiceUnfollowed = false; ///< 시한 있는 고르기 뒤에 저절로 시도할 정책이 아직 없다
-        for ( size_t index = 0; index < _policies.size(); ++index )
+        for ( size_t index = 0; index < _listPolicy.size(); ++index )
         {
-            const RespawnPolicyEntry& entry = _policies[index];
+            const RespawnPolicyEntry& entry = _listPolicy[index];
             const string              range = ConfigRangeUtil::describeRangeErrors( entry );
             if ( range.empty() == false )
                 RespawnRulesInternal::appendError( errors, range );
@@ -61,7 +61,7 @@ namespace sw
             else if ( entry._bRequestOnly == false )
                 bTimedChoiceUnfollowed = false;
         }
-        if ( _policies.empty() == false && bAnyAutomatic == false )
+        if ( _listPolicy.empty() == false && bAnyAutomatic == false )
             RespawnRulesInternal::appendError( errors, "every policy is requestOnly - nothing would ever be tried" );
         if ( bTimedChoiceUnfollowed )
             RespawnRulesInternal::appendError( errors, "choiceTimeout 이 있는 PlayerChoice 뒤에 저절로 시도할 정책(requestOnly 가 아닌 것)이 없다 - 시한이 지나면 부활하지 않는다" );

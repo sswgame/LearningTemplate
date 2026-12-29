@@ -4,7 +4,7 @@
 	<gameObjects>
 		<node id="7" name="Hair">
 			<GameObject _schemaVersion="0" _name="Hair" _bActive="true">
-				<_components>
+				<_listComponent>
 					<StrandHairComponent _localID="7311045880263145902" _localPosition="0,1.6,0"
 					                     _localRotation="0,0,0"
 					                     _localScale="1,1,1"
@@ -14,7 +14,7 @@
 					                     _rootRadius="0.4"
 					                     _width="0.015"
 					                     _stiffness="0.4" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

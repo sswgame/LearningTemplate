@@ -84,7 +84,7 @@ namespace sw
     private:
         ServiceAccountTokenSource _tokenSource;
         SecureURL                 _sendURL; ///< 기동이 검사한 보낼 주소(`FCMPushSettings::_sendURL`)
-        vector<Waiting>           _waitingList;
+        vector<Waiting>           _listWaiting;
         HTTPClient*               _pHTTPClient;
         Duration                  _requestTimeout;
     };

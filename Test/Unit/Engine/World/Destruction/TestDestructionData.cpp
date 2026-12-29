@@ -38,16 +38,16 @@ namespace
                 node._volume    = 1.0f;
                 node._firstLeaf = leaf;
                 node._leafCount = 1;
-                graph._nodes.push_back( node );
+                graph._listNode.push_back( node );
             }
             return graph;
         }
 
-        static vector<DestructionLeafStrain> computeStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> leafGroups = {} )
+        static vector<DestructionLeafStrain> computeStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup = {} )
         {
-            vector<DestructionLeafStrain> strains;
-            DestructionDamageEvent::computeLeafStrain( graph, event, leafGroups, strains );
-            return strains;
+            vector<DestructionLeafStrain> listStrain;
+            DestructionDamageEvent::computeLeafStrain( graph, event, listLeafGroup, listStrain );
+            return listStrain;
         }
     };
 } // namespace
@@ -61,20 +61,20 @@ SW_TEST_CASE( DestructionDamageTest, ZeroRadiusHitsOneLeaf )
     event._strain   = 5.0f;
     event._position = float3{ 2.2f, 0.0f, 0.0f };
 
-    vector<DestructionLeafStrain> strains = Util::computeStrain( graph, event );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( strains[0]._leaf, 2u );
-    SW_EXPECT_NEAR( strains[0]._strain, 5.0f, 1.0e-6f );
+    vector<DestructionLeafStrain> listStrain = Util::computeStrain( graph, event );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listStrain[0]._leaf, 2u );
+    SW_EXPECT_NEAR( listStrain[0]._strain, 5.0f, 1.0e-6f );
 
     event._leafHint = 0;
-    strains      = Util::computeStrain( graph, event );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( strains[0]._leaf, 0u );
+    listStrain      = Util::computeStrain( graph, event );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listStrain[0]._leaf, 0u );
 
     event._leafHint = 99; // 범위 밖 힌트는 없는 것과 같다
-    strains      = Util::computeStrain( graph, event );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( strains[0]._leaf, 2u );
+    listStrain      = Util::computeStrain( graph, event );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listStrain[0]._leaf, 2u );
 
     event._strain = 0.0f;
     SW_EXPECT_TRUE( Util::computeStrain( graph, event ).empty() );
@@ -90,18 +90,18 @@ SW_TEST_CASE( DestructionDamageTest, RadiusFallsOffLinearly )
     event._radius   = 2.0f;
     event._position = float3{ 0.0f, 0.0f, 0.0f };
 
-    vector<DestructionLeafStrain> strains = Util::computeStrain( graph, event );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 2 } ); // 거리 2 인 잎은 0 이라 빠진다
-    SW_EXPECT_EQUAL( strains[0]._leaf, 0u );
-    SW_EXPECT_NEAR( strains[0]._strain, 8.0f, 1.0e-5f );
-    SW_EXPECT_EQUAL( strains[1]._leaf, 1u );
-    SW_EXPECT_NEAR( strains[1]._strain, 4.0f, 1.0e-5f );
+    vector<DestructionLeafStrain> listStrain = Util::computeStrain( graph, event );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 2 } ); // 거리 2 인 잎은 0 이라 빠진다
+    SW_EXPECT_EQUAL( listStrain[0]._leaf, 0u );
+    SW_EXPECT_NEAR( listStrain[0]._strain, 8.0f, 1.0e-5f );
+    SW_EXPECT_EQUAL( listStrain[1]._leaf, 1u );
+    SW_EXPECT_NEAR( listStrain[1]._strain, 4.0f, 1.0e-5f );
 
     event._leafHint = 3;
-    strains      = Util::computeStrain( graph, event );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 3 } );
-    SW_EXPECT_EQUAL( strains[2]._leaf, 3u );
-    SW_EXPECT_NEAR( strains[2]._strain, 8.0f, 1.0e-5f );
+    listStrain      = Util::computeStrain( graph, event );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 3 } );
+    SW_EXPECT_EQUAL( listStrain[2]._leaf, 3u );
+    SW_EXPECT_NEAR( listStrain[2]._strain, 8.0f, 1.0e-5f );
 }
 
 // 그룹을 지정한 사건은 그 그룹의 잎만 맞고, 그룹 밖 힌트는 무시한다.
@@ -109,30 +109,30 @@ SW_TEST_CASE( DestructionDamageTest, GroupFilterLimitsTheLeaves )
 {
     using Util                   = DestructionDataTestUtil;
     const FractureGraph    graph = Util::makeLeaves( 4 );
-    const vector<uint32>   groups{ 1, 1, 2, 2 };
+    const vector<uint32>   listGroup{ 1, 1, 2, 2 };
     DestructionDamageEvent event;
     event._strain   = 8.0f;
     event._position = float3{ 0.0f, 0.0f, 0.0f };
     event._groupID  = 2;
 
-    vector<DestructionLeafStrain> strains = Util::computeStrain( graph, event, groups );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( strains[0]._leaf, 2u );
+    vector<DestructionLeafStrain> listStrain = Util::computeStrain( graph, event, listGroup );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listStrain[0]._leaf, 2u );
 
     event._leafHint = 0;
-    strains      = Util::computeStrain( graph, event, groups );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( strains[0]._leaf, 2u );
+    listStrain      = Util::computeStrain( graph, event, listGroup );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listStrain[0]._leaf, 2u );
 
     event._leafHint = sw::DestructionDamageEvent::kNoLeafHint;
     event._radius   = 10.0f;
-    strains      = Util::computeStrain( graph, event, groups );
-    SW_REQUIRE_EQUAL( strains.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( strains[1]._leaf, 3u );
+    listStrain      = Util::computeStrain( graph, event, listGroup );
+    SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( listStrain[1]._leaf, 3u );
 
     event._groupID = 9;
     event._radius  = 0.0f;
-    SW_EXPECT_TRUE( Util::computeStrain( graph, event, groups ).empty() );
+    SW_EXPECT_TRUE( Util::computeStrain( graph, event, listGroup ).empty() );
 }
 
 // 충격량은 문턱을 넘은 만큼만 변형이 된다.
@@ -167,7 +167,7 @@ SW_TEST_CASE( DestructionProfileTest, ReadsEveryElementAndKeepsDefaultsForTheRes
                                                    "test" ) );
     SW_EXPECT_NEAR( profile._root._density, 500.0f, 1.0e-3f );
     SW_EXPECT_TRUE( profile._root._physicsMaterial == hashed_string( "Wood" ) );
-    SW_EXPECT_EQUAL( profile._strainThresholds.size(), size_t{ 3 } );
+    SW_EXPECT_EQUAL( profile._listStrainThreshold.size(), size_t{ 3 } );
     SW_EXPECT_NEAR( profile._link._strength, 4.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._link._supportStrength, 5.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._impact._impulseToStrain, 6.0f, 1.0e-5f );
@@ -194,11 +194,11 @@ SW_TEST_CASE( FractureGraphTest, ValidateRefusesADepthThatIsNotParentPlusOne )
 {
     using Util           = DestructionDataTestUtil;
     FractureGraph  graph = Util::makeLeaves( 4 );
-    vector<uint32> leafOrders;
-    FractureGraph::populateHierarchy( graph, {}, leafOrders ); // 루트(깊이 0) 아래 잎(깊이 1)
+    vector<uint32> listLeafOrder;
+    FractureGraph::populateHierarchy( graph, {}, listLeafOrder ); // 루트(깊이 0) 아래 잎(깊이 1)
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
 
-    graph._nodes[0]._depth = static_cast<uint8>( graph._nodes[0]._depth + 1 );
+    graph._listNode[0]._depth = static_cast<uint8>( graph._listNode[0]._depth + 1 );
     SW_EXPECT_FALSE( ValidationContext::validateToExpected( graph, {} ).has_value() );
 }
 
@@ -209,21 +209,21 @@ SW_TEST_CASE( FractureSettingsTest, FractureRefusesSettingsOverTheLimits )
     SW_EXPECT_TRUE( settings.isWithinLimits() );
     settings._pieceCount = FractureSettings::kMaxPieceCount + 1;
     SW_EXPECT_FALSE( settings.isWithinLimits() );
-    const vector<float2> borders{
+    const vector<float2> listBorder{
         float2{0.0f, 0.0f},
         float2{1.0f, 0.0f},
         float2{1.0f, 1.0f}
     };
     FractureAsset asset;
-    SW_EXPECT_FALSE( PolygonFractureUtil::fracture( borders, settings, asset ).has_value() );
+    SW_EXPECT_FALSE( PolygonFractureUtil::fracture( listBorder, settings, asset ).has_value() );
 
     settings                   = FractureSettings{};
-    settings._sliceCounts[0] = 100;
-    settings._sliceCounts[1] = 100;
+    settings._arrSliceCount[0] = 100;
+    settings._arrSliceCount[1] = 100;
     SW_EXPECT_FALSE( settings.isWithinLimits() ); // 칸마다는 상한 안이어도 곱이 넘는다
 
     settings = FractureSettings{};
-    settings._levelCounts.assign( FractureSettings::kMaxLevelCount + 1, 2u );
+    settings._listLevelCount.assign( FractureSettings::kMaxLevelCount + 1, 2u );
     SW_EXPECT_FALSE( settings.isWithinLimits() );
 }
 
@@ -231,7 +231,7 @@ SW_TEST_CASE( FractureSettingsTest, FractureRefusesSettingsOverTheLimits )
 SW_TEST_CASE( DestructionProfileTest, StrainThresholdFollowsDepth )
 {
     DestructionProfile profile;
-    profile._strainThresholds = { 1.0f, 2.0f };
+    profile._listStrainThreshold = { 1.0f, 2.0f };
     SW_EXPECT_NEAR( profile.getStrainThreshold( 0 ), 1.0f, 1.0e-6f );
     SW_EXPECT_NEAR( profile.getStrainThreshold( 1 ), 2.0f, 1.0e-6f );
     SW_EXPECT_NEAR( profile.getStrainThreshold( 200 ), 2.0f, 1.0e-6f );
@@ -243,7 +243,7 @@ SW_TEST_CASE( DestructionProfileTest, EmptyThresholdsAreAnError )
     SW_EXPECT_LOG( "Destruction.ThresholdsMissing" );
     DestructionProfile profile;
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds=" "/></DestructionProfile>)", "test" ) );
-    SW_EXPECT_FALSE( profile._strainThresholds.empty() ); // 오류면 기본값이다
+    SW_EXPECT_FALSE( profile._listStrainThreshold.empty() ); // 오류면 기본값이다
 }
 
 SW_TEST_CASE( DestructionDamageTest, NonFiniteImpulseMakesNoStrain )
@@ -287,19 +287,19 @@ SW_TEST_CASE( DestructionProfileTest, MissingThresholdsIsAnError )
 // 뒤집힌 연결은 A < B 로 돌리고, 같은 쌍은 넓이를 더하고, 자기 연결은 버린다.
 SW_TEST_CASE( FractureGraphTest, NormalizeLinksSortsAndMerges )
 {
-    vector<FractureLink> links{
+    vector<FractureLink> listLink{
         {3, 1, 1.0f},
         {0, 2, 2.0f},
         {1, 3, 4.0f},
         {2, 2, 8.0f}
     };
-    FractureGraph::normalizeLinks( links );
-    SW_REQUIRE_EQUAL( links.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( links[0]._leafA, 0u );
-    SW_EXPECT_EQUAL( links[0]._leafB, 2u );
-    SW_EXPECT_EQUAL( links[1]._leafA, 1u );
-    SW_EXPECT_EQUAL( links[1]._leafB, 3u );
-    SW_EXPECT_NEAR( links[1]._area, 5.0f, 1.0e-6f );
+    FractureGraph::normalizeLinks( listLink );
+    SW_REQUIRE_EQUAL( listLink.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( listLink[0]._leafA, 0u );
+    SW_EXPECT_EQUAL( listLink[0]._leafB, 2u );
+    SW_EXPECT_EQUAL( listLink[1]._leafA, 1u );
+    SW_EXPECT_EQUAL( listLink[1]._leafB, 3u );
+    SW_EXPECT_NEAR( listLink[1]._area, 5.0f, 1.0e-6f );
 }
 
 // 계층을 만들면 유효한 그래프이고, 잎 번호를 바꿔도 연결 · 부피 · 위치는 같은 조각을 가리킨다.
@@ -308,40 +308,40 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
     FractureGraph graph = DestructionDataTestUtil::makeLeaves( 8 );
     for ( uint32 leaf = 0; leaf < 8; ++leaf )
     {
-        graph._nodes[leaf]._volume = 1.0f + static_cast<float32>( leaf );
+        graph._listNode[leaf]._volume = 1.0f + static_cast<float32>( leaf );
     }
     for ( uint32 leaf = 0; leaf + 1 < 8; ++leaf )
     {
-        graph._links.push_back( FractureLink{ leaf, leaf + 1, 1.0f + static_cast<float32>( leaf ) } );
+        graph._listLink.push_back( FractureLink{ leaf, leaf + 1, 1.0f + static_cast<float32>( leaf ) } );
     }
     const FractureGraph source = graph;
 
-    vector<uint32>       orders;
-    const vector<uint32> levels{ 2, 4 };
-    FractureGraph::populateHierarchy( graph, levels, orders );
+    vector<uint32>       listOrder;
+    const vector<uint32> listLevel{ 2, 4 };
+    FractureGraph::populateHierarchy( graph, listLevel, listOrder );
 
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     SW_EXPECT_EQUAL( graph._leafCount, 8u );
     SW_EXPECT_EQUAL( graph.getDepthCount(), 4u ); // 루트 · 2 · 4 · 잎 - 줄로 이어져 묶음이 갈리지 않는다
-    SW_REQUIRE_EQUAL( orders.size(), size_t{ 8 } );
-    SW_EXPECT_NEAR( graph._nodes[graph.getRootNode()]._volume, 36.0f, 1.0e-4f );
+    SW_REQUIRE_EQUAL( listOrder.size(), size_t{ 8 } );
+    SW_EXPECT_NEAR( graph._listNode[graph.getRootNode()]._volume, 36.0f, 1.0e-4f );
 
-    vector<uint8> seenList( 8, 0 );
+    vector<uint8> listSeen( 8, 0 );
     for ( uint32 leaf = 0; leaf < 8; ++leaf )
     {
-        ++seenList[orders[leaf]];
-        SW_EXPECT_NEAR( graph._nodes[leaf]._volume, source._nodes[orders[leaf]]._volume, 1.0e-6f );
-        SW_EXPECT_NEAR( graph._nodes[leaf]._centroid._x, source._nodes[orders[leaf]]._centroid._x, 1.0e-6f );
+        ++listSeen[listOrder[leaf]];
+        SW_EXPECT_NEAR( graph._listNode[leaf]._volume, source._listNode[listOrder[leaf]]._volume, 1.0e-6f );
+        SW_EXPECT_NEAR( graph._listNode[leaf]._centroid._x, source._listNode[listOrder[leaf]]._centroid._x, 1.0e-6f );
     }
-    for ( const uint8 seen : seenList )
+    for ( const uint8 seen : listSeen )
     {
         SW_EXPECT_EQUAL( seen, static_cast<uint8>( 1 ) );
     }
-    SW_REQUIRE_EQUAL( graph._links.size(), source._links.size() );
-    for ( const FractureLink& link : graph._links )
+    SW_REQUIRE_EQUAL( graph._listLink.size(), source._listLink.size() );
+    for ( const FractureLink& link : graph._listLink )
     {
-        const uint32 oldA = orders[link._leafA];
-        const uint32 oldB = orders[link._leafB];
+        const uint32 oldA = listOrder[link._leafA];
+        const uint32 oldB = listOrder[link._leafB];
         const uint32 low  = oldA < oldB ? oldA : oldB;
         SW_EXPECT_EQUAL( ( oldA < oldB ? oldB : oldA ), low + 1 );
         SW_EXPECT_NEAR( link._area, 1.0f + static_cast<float32>( low ), 1.0e-5f );
@@ -352,22 +352,22 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
 SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
 {
     FractureGraph graph = DestructionDataTestUtil::makeLeaves( 4 );
-    graph._links.push_back( FractureLink{ 0, 1, 1.0f } );
-    graph._links.push_back( FractureLink{ 2, 3, 1.0f } );
-    graph._nodes[2]._centroid = float3{ 0.5f, 0.0f, 0.0f }; // 가까워도 이어지지 않으면 갈린다
+    graph._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
+    graph._listLink.push_back( FractureLink{ 2, 3, 1.0f } );
+    graph._listNode[2]._centroid = float3{ 0.5f, 0.0f, 0.0f }; // 가까워도 이어지지 않으면 갈린다
 
-    vector<uint32>       orders;
-    const vector<uint32> levels{ 3 };
-    FractureGraph::populateHierarchy( graph, levels, orders );
+    vector<uint32>       listOrder;
+    const vector<uint32> listLevel{ 3 };
+    FractureGraph::populateHierarchy( graph, listLevel, listOrder );
 
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     for ( uint32 node = graph._leafCount; node < graph.getRootNode(); ++node )
     {
-        const FractureNode& cluster = graph._nodes[node];
+        const FractureNode& cluster = graph._listNode[node];
         for ( uint32 leaf = cluster._firstLeaf; leaf + 1 < cluster.getLeafEnd(); ++leaf )
         {
-            const uint32 oldA = orders[leaf];
-            const uint32 oldB = orders[leaf + 1];
+            const uint32 oldA = listOrder[leaf];
+            const uint32 oldB = listOrder[leaf + 1];
             SW_EXPECT_EQUAL( oldA / 2, oldB / 2 ); // {0,1} · {2,3}
         }
     }
@@ -377,8 +377,8 @@ SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
 SW_TEST_CASE( FractureGraphTest, SingleLeafIsItsOwnRoot )
 {
     FractureGraph  graph = DestructionDataTestUtil::makeLeaves( 1 );
-    vector<uint32> orders;
-    FractureGraph::populateHierarchy( graph, {}, orders );
+    vector<uint32> listOrder;
+    FractureGraph::populateHierarchy( graph, {}, listOrder );
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     SW_EXPECT_EQUAL( graph.getRootNode(), 0u );
     SW_EXPECT_EQUAL( graph.getDepthCount(), 1u );
@@ -397,25 +397,25 @@ SW_TEST_CASE( FractureGraphTest, IsValidExplainsWhatIsWrong )
     SW_EXPECT_EQUAL( getReasonOf( FractureGraph{} ), string( "no leaves" ) );
 
     FractureGraph  base = DestructionDataTestUtil::makeLeaves( 2 );
-    vector<uint32> orders;
-    FractureGraph::populateHierarchy( base, {}, orders );
-    base._links.push_back( FractureLink{ 0, 1, 1.0f } );
+    vector<uint32> listOrder;
+    FractureGraph::populateHierarchy( base, {}, listOrder );
+    base._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( base, {} ).has_value() );
 
     FractureGraph badLink = base;
-    badLink._links[0]  = FractureLink{ 1, 0, 1.0f };
+    badLink._listLink[0]  = FractureLink{ 1, 0, 1.0f };
     SW_EXPECT_EQUAL( getReasonOf( badLink ), string( "bad link" ) );
 
     FractureGraph badRoot               = base;
-    badRoot._nodes.back()._leafCount = 1;
+    badRoot._listNode.back()._leafCount = 1;
     SW_EXPECT_EQUAL( getReasonOf( badRoot ), string( "root must hold every leaf" ) );
 
     FractureGraph badParent        = base;
-    badParent._nodes[0]._parent = 0;
+    badParent._listNode[0]._parent = 0;
     SW_EXPECT_EQUAL( getReasonOf( badParent ), string( "a parent must come after its child" ) );
 
     FractureGraph badChild     = base;
-    badChild._childNodes[0] = 99;
+    badChild._listChildNode[0] = 99;
     SW_EXPECT_EQUAL( getReasonOf( badChild ), string( "child does not point back at its parent" ) );
 
     FractureGraph badLeaf = base;
@@ -432,10 +432,10 @@ SW_TEST_CASE( FractureAssetValidationTest, PieceVertexRangesDoNotWrap )
     constexpr uint32 kLeafCount = 4;
     FractureAsset    asset;
     asset._graph = DestructionDataTestUtil::makeLeaves( kLeafCount );
-    vector<uint32> orders;
-    FractureGraph::populateHierarchy( asset._graph, {}, orders );
+    vector<uint32> listOrder;
+    FractureGraph::populateHierarchy( asset._graph, {}, listOrder );
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( asset._graph, {} ).has_value() );
-    asset._hullPoints = {
+    asset._listHullPoint = {
         float3{0.0f, 0.0f, 0.0f},
         float3{1.0f, 0.0f, 0.0f},
         float3{0.0f, 1.0f, 0.0f}
@@ -446,20 +446,20 @@ SW_TEST_CASE( FractureAssetValidationTest, PieceVertexRangesDoNotWrap )
         piece._firstVertex    = leaf * 3;
         piece._vertexCount    = 3;
         piece._hullPointCount = 3;
-        asset._pieces.push_back( piece );
+        asset._listPiece.push_back( piece );
     }
-    asset._vertices.resize( static_cast<size_t>( kLeafCount ) * 3 );
-    asset._triangleSlots.resize( kLeafCount );
+    asset._listVertex.resize( static_cast<size_t>( kLeafCount ) * 3 );
+    asset._listTriangleSlot.resize( kLeafCount );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() ); // 맞는 조각들
 
-    asset._vertices.resize( 3 );
-    asset._triangleSlots.resize( 1 );
-    const uint32 firstArray[kLeafCount] = { 0u, 0xFFFFFFFFu, 0xFFFFFFFEu, 0xFFFFFFFDu };
-    const uint32 counts[kLeafCount] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 6u };
+    asset._listVertex.resize( 3 );
+    asset._listTriangleSlot.resize( 1 );
+    const uint32 arrFirst[kLeafCount] = { 0u, 0xFFFFFFFFu, 0xFFFFFFFEu, 0xFFFFFFFDu };
+    const uint32 arrCount[kLeafCount] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 6u };
     for ( uint32 leaf = 0; leaf < kLeafCount; ++leaf )
     {
-        asset._pieces[leaf]._firstVertex = firstArray[leaf];
-        asset._pieces[leaf]._vertexCount = counts[leaf];
+        asset._listPiece[leaf]._firstVertex = arrFirst[leaf];
+        asset._listPiece[leaf]._vertexCount = arrCount[leaf];
     }
     ValidationContext context;
     asset.validate( context );

@@ -83,18 +83,18 @@ namespace sw
             if ( bFromInside == SceneLinkComponentInternal::isInside( half, current ) )
                 return nullopt;
             // 축마다의 판(slab) 구간을 겹친다: 안에서 나가면 끝, 밖에서 들어가면 처음이 넘는 자리다
-            float32       enter    = 0.0f;
-            float32       leave    = 1.0f;
-            const float3  delta    = current - previous;
-            const float32 starts[] = { previous._x, previous._y, previous._z };
-            const float32 deltas[] = { delta._x, delta._y, delta._z };
-            const float32 halves[] = { half._x, half._y, half._z };
+            float32       enter      = 0.0f;
+            float32       leave      = 1.0f;
+            const float3  delta      = current - previous;
+            const float32 arrStart[] = { previous._x, previous._y, previous._z };
+            const float32 arrDelta[] = { delta._x, delta._y, delta._z };
+            const float32 arrHalf[]  = { half._x, half._y, half._z };
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                if ( MathUtil::abs( deltas[axis] ) <= MathUtil::kEpsilon )
+                if ( MathUtil::abs( arrDelta[axis] ) <= MathUtil::kEpsilon )
                     continue;
-                const float32 toLow  = ( -halves[axis] - starts[axis] ) / deltas[axis];
-                const float32 toHigh = ( halves[axis] - starts[axis] ) / deltas[axis];
+                const float32 toLow  = ( -arrHalf[axis] - arrStart[axis] ) / arrDelta[axis];
+                const float32 toHigh = ( arrHalf[axis] - arrStart[axis] ) / arrDelta[axis];
                 enter                = MathUtil::max( enter, MathUtil::min( toLow, toHigh ) );
                 leave                = MathUtil::min( leave, MathUtil::max( toLow, toHigh ) );
             }
@@ -162,7 +162,7 @@ namespace sw
                 return false;
             // 기다리는 동안 다시 넘어도 처음 넘은 자리를 둔다
             const float3 position = pOrigins->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
-            VectorUtil::addUniqueBy<&SceneLinkPendingTraveler::_traveler>( _pendingList, SceneLinkPendingTraveler{ traveler.getHandle(), position } );
+            VectorUtil::addUniqueBy<&SceneLinkPendingTraveler::_traveler>( _listPending, SceneLinkPendingTraveler{ traveler.getHandle(), position } );
             return true;
         }
         const optional<SceneLinkTransform> link     = computeTransform();

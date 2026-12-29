@@ -1,5 +1,5 @@
 <Skeleton _bPartial="false">
-	<_bones>
+	<_listBone>
 		<SkeletonBone _name="Bone" _parentIndex="-1">
 			<_referencePose _translation="0.05055216,3.2183456,-1.773951"
 			                _rotation="0.5592259,0.432743,0.559226,0.43274304"
@@ -156,7 +156,7 @@
 		<SkeletonBone _name="IKBackLeft_end" _parentIndex="32">
 			<_referencePose _translation="-1.110223e-18,0.0030971526,1.3877787e-19" _rotation="0,-0,-0,1" _scale="1,1,1" />
 		</SkeletonBone>
-	</_bones>
-	<_attachments />
-	<_sockets />
+	</_listBone>
+	<_listAttachment />
+	<_listSocket />
 </Skeleton>

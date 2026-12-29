@@ -32,7 +32,7 @@ namespace sw
     struct SpeechDecodeJob
     {
         AssetID         _assetID{};
-        vector<float32> _samples{};
+        vector<float32> _listSample{};
         uint32          _sampleRate{ 0 };
         bool            _bDecoded{ false };
         atomic<bool>    _bDone{ false }; ///< 워커가 위 칸을 다 쓴 뒤 올린다(release / acquire)
@@ -43,16 +43,16 @@ namespace sw
         struct FacialAnimationComponentInternal
         {
             /** @brief 이름들을 그리는 메시의 타깃 번호로 바꿉니다(없으면 없음 — 검증 `FacialRig::validate` 가 이미 알렸고 적용이 건너뛴다). */
-            static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const vector<FacialPose>& poses, vector<vector<optional<uint32>>>& outPoseIndices )
+            static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const vector<FacialPose>& listPose, vector<vector<optional<uint32>>>& outListPoseIndex )
             {
-                outPoseIndices.resize( poses.size() );
-                for ( size_t poseIndex = 0; poseIndex < poses.size(); ++poseIndex )
+                outListPoseIndex.resize( listPose.size() );
+                for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
                 {
-                    vector<optional<uint32>>& indices = outPoseIndices[poseIndex];
-                    indices.clear();
-                    for ( const FacialTargetWeight& target : poses[poseIndex]._targets )
+                    vector<optional<uint32>>& listIndex = outListPoseIndex[poseIndex];
+                    listIndex.clear();
+                    for ( const FacialTargetWeight& target : listPose[poseIndex]._listTarget )
                     {
-                        indices.push_back( skeletalMesh.findMorphTargetIndex( target._target ) );
+                        listIndex.push_back( skeletalMesh.findMorphTargetIndex( target._target ) );
                     }
                 }
             }
@@ -75,8 +75,8 @@ namespace sw
     bool FacialAnimationComponent::isAnimationActive() const
     {
         const FacialRig& rig = getFacialRig();
-        return rig.getExpressions().empty() == false || rig.getVisemes().empty() == false || rig.getBlink()._targets.empty() == false ||
-               rig.getGaze()._eyeBones.empty() == false;
+        return rig.getExpressions().empty() == false || rig.getVisemes().empty() == false || rig.getBlink()._listTarget.empty() == false ||
+               rig.getGaze()._listEyeBone.empty() == false;
     }
 
     AnimationPoseAccess FacialAnimationComponent::getPoseAccess() const
@@ -87,28 +87,28 @@ namespace sw
     void FacialAnimationComponent::prepareAnimationFrame( SkeletalMeshComponent& /*skeletalMesh*/, const AnimationFrameContext& /*context*/ )
     {
         // 실시간 입력은 게임 스레드에서 표정 순서대로 옮겨 둔다 — 워커의 얼굴 단계는 이 값만 읽는다.
-        const vector<FacialPose>& expressions = getFacialRig().getExpressions();
-        _liveWeights.assign( expressions.size(), 0.0f );
+        const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
+        _listLiveWeight.assign( listExpression.size(), 0.0f );
         applyDecodedVoice();
         if ( _pLiveSource == nullptr )
             return;
         // 표정 이름 → 입력 번호 표는 리그 · 입력 · 입력 세대가 바뀔 때만 다시 짓는다 — 프레임마다는 번호로 값만 읽는다.
         if ( _bLiveInputReady == SW_FALSE || _liveInputGeneration != _pLiveSource->getGeneration() )
         {
-            _liveInputs.clear();
-            for ( const FacialPose& pose : expressions )
+            _listLiveInput.clear();
+            for ( const FacialPose& pose : listExpression )
             {
-                _liveInputs.push_back( _pLiveSource->findInputIndex( pose._name ) );
+                _listLiveInput.push_back( _pLiveSource->findInputIndex( pose._name ) );
             }
             _liveInputGeneration = _pLiveSource->getGeneration();
             _bLiveInputReady     = SW_TRUE;
         }
         if ( _pLiveSource->hasFrame() == false )
             return;
-        for ( size_t poseIndex = 0; poseIndex < expressions.size(); ++poseIndex )
+        for ( size_t poseIndex = 0; poseIndex < listExpression.size(); ++poseIndex )
         {
-            if ( _liveInputs[poseIndex].has_value() )
-                _liveWeights[poseIndex] = _pLiveSource->getInputValue( *_liveInputs[poseIndex] );
+            if ( _listLiveInput[poseIndex].has_value() )
+                _listLiveWeight[poseIndex] = _pLiveSource->getInputValue( *_listLiveInput[poseIndex] );
         }
     }
 
@@ -145,22 +145,22 @@ namespace sw
         , _pLipSync{}
         , _pVoiceDecode{}
         , _speechTrack{}
-        , _speechSamples{}
-        , _expressionWeights{}
-        , _liveWeights{}
-        , _liveInputs{}
+        , _listSpeechSample{}
+        , _listExpressionWeight{}
+        , _listLiveWeight{}
+        , _listLiveInput{}
         , _liveInputGeneration{ 0 }
         , _pLiveSource{ nullptr }
         , _liveSourceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const LiveLinkFaceSource*>::ReleaseFunction, &FacialAnimationComponent::unregisterLiveSource, this ) }
-        , _expressionTargets{}
-        , _visemeTargets{}
-        , _blinkTargets{}
-        , _eyeBones{}
-        , _trackToRigViseme{}
-        , _scratchVisemeWeights{}
+        , _listExpressionTarget{}
+        , _listVisemeTarget{}
+        , _listBlinkTarget{}
+        , _listEyeBone{}
+        , _listTrackToRigViseme{}
+        , _listScratchVisemeWeight{}
         , _pWrinkleMap{}
-        , _scratchExpressionNames{}
-        , _scratchExpressionWeights{}
+        , _listScratchExpressionName{}
+        , _listScratchExpressionWeight{}
         , _wrinkleWeights{}
         , _pushedWrinkleWeights{}
         , _pushedWrinkleInstance{}
@@ -238,7 +238,7 @@ namespace sw
     void FacialAnimationComponent::setFacialRig( shared_ptr<const FacialRig> pRig )
     {
         _pRig = SharedAssetRef<FacialRig>{ std::move( pRig ) };
-        _expressionWeights.assign( getFacialRig().getExpressions().size(), 0.0f );
+        _listExpressionWeight.assign( getFacialRig().getExpressions().size(), 0.0f );
         _boundMeshID.reset();
         _boundSkeletonID.reset();
         _bLiveInputReady = SW_FALSE;
@@ -277,7 +277,7 @@ namespace sw
         const optional<uint32> expressionIndex = getFacialRig().findExpressionIndex( expressionName );
         if ( expressionIndex.has_value() == false )
             return false;
-        _expressionWeights[*expressionIndex] = weight;
+        _listExpressionWeight[*expressionIndex] = weight;
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
@@ -329,7 +329,7 @@ namespace sw
     {
         _pLipSync              = SharedAssetRef<LipSyncSettings>{ std::move( pSettings ) };
         _bLipSyncSettingsReady = SW_TRUE;
-        _trackToRigViseme.clear();
+        _listTrackToRigViseme.clear();
     }
 
     bool FacialAnimationComponent::speak( const AssetID& assetID )
@@ -389,7 +389,7 @@ namespace sw
         pJob->_assetID                   = assetID;
         TaskHandle task                  = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
         {
-            pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_samples, pJob->_sampleRate );
+            pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
             pJob->_bDone.store( true, std::memory_order_release );
         } ) );
         if ( task.isValid() == false )
@@ -399,7 +399,7 @@ namespace sw
         _speechSampleRate = 0;
         _speechTime       = 0.0f;
         _bSpeaking        = SW_TRUE;
-        _trackToRigViseme.clear();
+        _listTrackToRigViseme.clear();
         _pVoiceDecode = std::move( pJob );
         task.submit();
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
@@ -419,7 +419,7 @@ namespace sw
             return;
         }
         const float32 elapsed = _speechTime;
-        speakSamples( std::move( pJob->_samples ), pJob->_sampleRate );
+        speakSamples( std::move( pJob->_listSample ), pJob->_sampleRate );
         _speechTime = elapsed;
     }
 
@@ -427,7 +427,7 @@ namespace sw
     {
         _pVoiceDecode.reset();
         _speechTrack = track;
-        _speechSamples.clear();
+        _listSpeechSample.clear();
         _speechSampleRate = 0;
         _speechTime       = 0.0f;
         _bSpeaking        = SW_TRUE;
@@ -440,8 +440,8 @@ namespace sw
     void FacialAnimationComponent::remapTrackVisemes()
     {
         // 트랙의 비즘 순서 → 리그 비즘 번호. 리그에 없는 비즘은 알리고 적용에서 건너뛴다(리그가 없으면 움직일 것이 없으니 알리지 않는다).
-        _trackToRigViseme.clear();
-        for ( const hashed_string& visemeName : _speechTrack._visemes )
+        _listTrackToRigViseme.clear();
+        for ( const hashed_string& visemeName : _speechTrack._listViseme )
         {
             const optional<uint32> visemeIndex = getFacialRig().findVisemeIndex( visemeName );
             if ( visemeIndex.has_value() == false && _pRig != nullptr )
@@ -449,19 +449,19 @@ namespace sw
                 SW_LOG_WARNING_ID( "FacialAnimation.TrackVisemeNotInRig", "'%#': viseme track names viseme '%#' the facial rig does not have - it is skipped", getFacialRigPath().c_str(),
                                    visemeName.c_str() );
             }
-            _trackToRigViseme.push_back( visemeIndex );
+            _listTrackToRigViseme.push_back( visemeIndex );
         }
     }
 
-    void FacialAnimationComponent::speakSamples( vector<float32> samples, uint32 sampleRate )
+    void FacialAnimationComponent::speakSamples( vector<float32> listSample, uint32 sampleRate )
     {
         _pVoiceDecode.reset();
         _speechTrack      = VisemeTrack{};
-        _speechSamples    = std::move( samples );
+        _listSpeechSample = std::move( listSample );
         _speechSampleRate = sampleRate;
         _speechTime       = 0.0f;
-        _bSpeaking        = ( _speechSampleRate > 0 && _speechSamples.empty() == false ) ? SW_TRUE : SW_FALSE;
-        _trackToRigViseme.clear();
+        _bSpeaking        = ( _speechSampleRate > 0 && _listSpeechSample.empty() == false ) ? SW_TRUE : SW_FALSE;
+        _listTrackToRigViseme.clear();
         // 진폭 립싱크는 표의 대체 비즘 하나를 연다 — 리그에 없으면 여기서 한 번 알리고 적용(`applyFace`)이 건너뛴다.
         const bool bFallbackMissing = _bSpeaking == SW_TRUE && _pLipSync != nullptr && _pRig != nullptr && getFacialRig().findVisemeIndex( _pLipSync->_fallbackViseme ).has_value() == false;
         if ( bFallbackMissing )
@@ -480,7 +480,7 @@ namespace sw
         _pVoiceDecode.reset();
         _bSpeaking   = SW_FALSE;
         _speechTrack = VisemeTrack{};
-        _speechSamples.clear();
+        _listSpeechSample.clear();
     }
 
     void FacialAnimationComponent::advanceTime( float32 deltaSeconds )
@@ -488,7 +488,7 @@ namespace sw
         // 깜빡임: 타이머가 다 되면 길이만큼 감았다 뜨고, 다음 간격을 뽑는다.
         const FacialBlinkDef& blink         = getFacialRig().getBlink();
         const float32         blinkDuration = blink._duration.toSecondsFloat32();
-        if ( _bBlink == SW_TRUE && blink._targets.empty() == false )
+        if ( _bBlink == SW_TRUE && blink._listTarget.empty() == false )
         {
             if ( _blinkElapsed >= 0.0f )
             {
@@ -514,7 +514,7 @@ namespace sw
 
         // 사카드: 간격마다 최대 크기 안의 작은 요 · 피치로 튄다(시선 목표가 있을 때만).
         const FacialGazeDef& gaze           = getFacialRig().getGaze();
-        const bool           bSaccadeActive = _bSaccades == SW_TRUE && _bLookAt == SW_TRUE && gaze._eyeBones.empty() == false;
+        const bool           bSaccadeActive = _bSaccades == SW_TRUE && _bLookAt == SW_TRUE && gaze._listEyeBone.empty() == false;
         if ( bSaccadeActive )
         {
             (void)_saccadeTimer.update( GameSeconds{ deltaSeconds } ); // 다음 간격은 끝난 뒤에 뽑으므로 updateRepeat 에 미리 넘길 수 없다
@@ -533,7 +533,7 @@ namespace sw
         if ( _bSpeaking == SW_TRUE )
         {
             _speechTime += deltaSeconds;
-            const float32 duration = _speechSampleRate > 0 ? static_cast<float32>( _speechSamples.size() ) / static_cast<float32>( _speechSampleRate )
+            const float32 duration = _speechSampleRate > 0 ? static_cast<float32>( _listSpeechSample.size() ) / static_cast<float32>( _speechSampleRate )
                                                            : _speechTrack.getDuration().toSecondsFloat32();
             if ( _pVoiceDecode == nullptr && _speechTime >= duration )
                 _bSpeaking = SW_FALSE;
@@ -550,41 +550,41 @@ namespace sw
         _boundMeshID     = meshID;
         _boundSkeletonID = pSkeleton->getContentID();
 
-        vector<hashed_string> morphTargetNames;
+        vector<hashed_string> listMorphTargetName;
         if ( pMesh != nullptr )
         {
             for ( const MeshMorphTarget& target : pMesh->getMorphTargets() )
             {
-                morphTargetNames.push_back( target._name );
+                listMorphTargetName.push_back( target._name );
             }
         }
-        (void)getFacialRig().validate( morphTargetNames, *pSkeleton, _facialRigPath.empty() ? string_view( "(runtime rig)" ) : string_view( _facialRigPath ) );
+        (void)getFacialRig().validate( listMorphTargetName, *pSkeleton, _facialRigPath.empty() ? string_view( "(runtime rig)" ) : string_view( _facialRigPath ) );
 
-        FacialAnimationComponentInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions(), _expressionTargets );
-        FacialAnimationComponentInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes(), _visemeTargets );
-        _blinkTargets.clear();
-        for ( const hashed_string& target : getFacialRig().getBlink()._targets )
+        FacialAnimationComponentInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions(), _listExpressionTarget );
+        FacialAnimationComponentInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes(), _listVisemeTarget );
+        _listBlinkTarget.clear();
+        for ( const hashed_string& target : getFacialRig().getBlink()._listTarget )
         {
-            _blinkTargets.push_back( skeletalMesh.findMorphTargetIndex( target ) );
+            _listBlinkTarget.push_back( skeletalMesh.findMorphTargetIndex( target ) );
         }
-        _eyeBones.clear();
-        for ( const hashed_string& bone : getFacialRig().getGaze()._eyeBones )
+        _listEyeBone.clear();
+        for ( const hashed_string& bone : getFacialRig().getGaze()._listEyeBone )
         {
             // 스켈레톤에 없는 눈 본은 위 검증(`FacialRig::validate`)이 알렸다 — 시선에서 뺀다.
             const optional<uint32> boneIndex = pSkeleton->findBoneIndex( bone );
             if ( boneIndex.has_value() )
-                _eyeBones.push_back( *boneIndex );
+                _listEyeBone.push_back( *boneIndex );
         }
     }
 
-    void FacialAnimationComponent::addPose( SkeletalMeshComponent& skeletalMesh, const vector<optional<uint32>>& targetIndices, const FacialPose& pose, float32 weight ) const
+    void FacialAnimationComponent::addPose( SkeletalMeshComponent& skeletalMesh, const vector<optional<uint32>>& listTargetIndex, const FacialPose& pose, float32 weight ) const
     {
         if ( weight == 0.0f )
             return;
-        for ( size_t targetIndex = 0; targetIndex < targetIndices.size() && targetIndex < pose._targets.size(); ++targetIndex )
+        for ( size_t targetIndex = 0; targetIndex < listTargetIndex.size() && targetIndex < pose._listTarget.size(); ++targetIndex )
         {
-            if ( targetIndices[targetIndex].has_value() )
-                skeletalMesh.addMorphWeight( *targetIndices[targetIndex], pose._targets[targetIndex]._weight * weight );
+            if ( listTargetIndex[targetIndex].has_value() )
+                skeletalMesh.addMorphWeight( *listTargetIndex[targetIndex], pose._listTarget[targetIndex]._weight * weight );
         }
     }
 
@@ -596,9 +596,9 @@ namespace sw
 
     float32 FacialAnimationComponent::computeExpressionWeight( size_t poseIndex, const SkeletalAnimatorComponent* pAnimator ) const
     {
-        float32 weight = _expressionWeights[poseIndex];
-        if ( poseIndex < _liveWeights.size() )
-            weight += _liveWeights[poseIndex]; // 실시간 입력(게임 스레드가 옮겨 둔 값)
+        float32 weight = _listExpressionWeight[poseIndex];
+        if ( poseIndex < _listLiveWeight.size() )
+            weight += _listLiveWeight[poseIndex]; // 실시간 입력(게임 스레드가 옮겨 둔 값)
         if ( pAnimator != nullptr )
             weight += pAnimator->getCurveValue( getFacialRig().getExpressions()[poseIndex]._name );
         return weight;
@@ -613,8 +613,8 @@ namespace sw
                 return true;
         }
         const bool bSpeakingVisemes = _bSpeaking == SW_TRUE && getFacialRig().getVisemes().empty() == false;
-        const bool bBlinking        = _blinkAmount > 0.0f && getFacialRig().getBlink()._targets.empty() == false;
-        const bool bGazing          = _bLookAt == SW_TRUE && _bLookAtModelReady == SW_TRUE && getFacialRig().getGaze()._eyeBones.empty() == false;
+        const bool bBlinking        = _blinkAmount > 0.0f && getFacialRig().getBlink()._listTarget.empty() == false;
+        const bool bGazing          = _bLookAt == SW_TRUE && _bLookAtModelReady == SW_TRUE && getFacialRig().getGaze()._listEyeBone.empty() == false;
         return bSpeakingVisemes || bBlinking || bGazing;
     }
 
@@ -623,15 +623,15 @@ namespace sw
         _pWrinkleMap = std::move( pMap );
         if ( _pWrinkleMap == nullptr )
             return;
-        vector<hashed_string> names;
+        vector<hashed_string> listName;
         for ( const FacialPose& pose : getFacialRig().getExpressions() )
         {
-            names.push_back( pose._name );
+            listName.push_back( pose._name );
         }
-        vector<hashed_string> missingList;
-        if ( _pWrinkleMap->validateExpressions( span<const hashed_string>( names.data(), names.size() ), &missingList ) )
+        vector<hashed_string> listMissing;
+        if ( _pWrinkleMap->validateExpressions( span<const hashed_string>( listName.data(), listName.size() ), &listMissing ) )
             return;
-        for ( const hashed_string& missing : missingList )
+        for ( const hashed_string& missing : listMissing )
         {
             SW_LOG_ERROR_ID( "Facial.WrinkleExpressionUnknown", "Facial rig '%#': wrinkle source expression '%#' is not one of its expressions - it adds nothing", getFacialRigPath().c_str(), missing.c_str() );
         }
@@ -644,16 +644,16 @@ namespace sw
             _wrinkleWeights = WrinkleWeights{};
             return;
         }
-        const vector<FacialPose>& expressions = getFacialRig().getExpressions();
-        _scratchExpressionNames.resize( expressions.size() );
-        _scratchExpressionWeights.resize( expressions.size() );
-        for ( size_t poseIndex = 0; poseIndex < expressions.size(); ++poseIndex )
+        const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
+        _listScratchExpressionName.resize( listExpression.size() );
+        _listScratchExpressionWeight.resize( listExpression.size() );
+        for ( size_t poseIndex = 0; poseIndex < listExpression.size(); ++poseIndex )
         {
-            _scratchExpressionNames[poseIndex]   = expressions[poseIndex]._name;
-            _scratchExpressionWeights[poseIndex] = computeExpressionWeight( poseIndex, pAnimator );
+            _listScratchExpressionName[poseIndex]   = listExpression[poseIndex]._name;
+            _listScratchExpressionWeight[poseIndex] = computeExpressionWeight( poseIndex, pAnimator );
         }
-        _pWrinkleMap->evaluate( span<const hashed_string>( _scratchExpressionNames.data(), _scratchExpressionNames.size() ),
-                                span<const float32>( _scratchExpressionWeights.data(), _scratchExpressionWeights.size() ), _wrinkleWeights );
+        _pWrinkleMap->evaluate( span<const hashed_string>( _listScratchExpressionName.data(), _listScratchExpressionName.size() ),
+                                span<const float32>( _listScratchExpressionWeight.data(), _listScratchExpressionWeight.size() ), _wrinkleWeights );
     }
 
     void FacialAnimationComponent::applyWrinkles( SkeletalMeshComponent& skeletalMesh )
@@ -688,39 +688,39 @@ namespace sw
             return;
 
         // 표정 — 명시 가중치 + 같은 오브젝트 애니메이터의 같은 이름 커브(애니메이터의 시간 단계가 이미 이번 프레임 커브를 냈다).
-        const vector<FacialPose>& expressions = getFacialRig().getExpressions();
-        for ( size_t poseIndex = 0; poseIndex < expressions.size(); ++poseIndex )
+        const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
+        for ( size_t poseIndex = 0; poseIndex < listExpression.size(); ++poseIndex )
         {
-            addPose( skeletalMesh, _expressionTargets[poseIndex], expressions[poseIndex], computeExpressionWeight( poseIndex, pAnimator ) );
+            addPose( skeletalMesh, _listExpressionTarget[poseIndex], listExpression[poseIndex], computeExpressionWeight( poseIndex, pAnimator ) );
         }
 
         // 립싱크 — 트랙이면 그 프레임의 비즘 가중치, 아니면 진폭이 대체 비즘을 연다.
         if ( _bSpeaking == SW_TRUE )
         {
-            const vector<FacialPose>& visemes = getFacialRig().getVisemes();
+            const vector<FacialPose>& listViseme = getFacialRig().getVisemes();
             if ( _speechSampleRate > 0 && _pLipSync != nullptr ) // 표를 받지 못했으면 진폭으로 입을 열지 않는다(읽기가 오류를 남겼다)
             {
                 const LipSyncSettings& lipSync       = *_pLipSync;
                 const float32          windowSeconds = 1.0f / MathUtil::max( lipSync._frameRate, 1.0f );
-                const float32          openness      = VisemeTrack::computeOpenness( VisemeTrack::computeRms( _speechSamples, _speechSampleRate, _speechTime, Duration::fromSeconds( windowSeconds ) ), lipSync );
+                const float32          openness      = VisemeTrack::computeOpenness( VisemeTrack::computeRms( _listSpeechSample, _speechSampleRate, _speechTime, Duration::fromSeconds( windowSeconds ) ), lipSync );
                 const optional<uint32> visemeIndex   = getFacialRig().findVisemeIndex( lipSync._fallbackViseme ); // 없음은 `speakSamples` 가 알렸다
                 if ( visemeIndex.has_value() )
-                    addPose( skeletalMesh, _visemeTargets[*visemeIndex], visemes[*visemeIndex], openness );
+                    addPose( skeletalMesh, _listVisemeTarget[*visemeIndex], listViseme[*visemeIndex], openness );
             }
             else
             {
-                _speechTrack.sample( _speechTime, _scratchVisemeWeights );
-                for ( size_t trackViseme = 0; trackViseme < _scratchVisemeWeights.size() && trackViseme < _trackToRigViseme.size(); ++trackViseme )
+                _speechTrack.sample( _speechTime, _listScratchVisemeWeight );
+                for ( size_t trackViseme = 0; trackViseme < _listScratchVisemeWeight.size() && trackViseme < _listTrackToRigViseme.size(); ++trackViseme )
                 {
-                    const optional<uint32>& visemeIndex = _trackToRigViseme[trackViseme]; // 없음은 `remapTrackVisemes` 가 알렸다
+                    const optional<uint32>& visemeIndex = _listTrackToRigViseme[trackViseme]; // 없음은 `remapTrackVisemes` 가 알렸다
                     if ( visemeIndex.has_value() )
-                        addPose( skeletalMesh, _visemeTargets[*visemeIndex], visemes[*visemeIndex], _scratchVisemeWeights[trackViseme] );
+                        addPose( skeletalMesh, _listVisemeTarget[*visemeIndex], listViseme[*visemeIndex], _listScratchVisemeWeight[trackViseme] );
                 }
             }
         }
 
         // 깜빡임
-        for ( const optional<uint32>& targetIndex : _blinkTargets )
+        for ( const optional<uint32>& targetIndex : _listBlinkTarget )
         {
             if ( targetIndex.has_value() && _blinkAmount > 0.0f )
                 skeletalMesh.addMorphWeight( *targetIndex, _blinkAmount );
@@ -731,25 +731,25 @@ namespace sw
 
     void FacialAnimationComponent::applyGaze( SkeletalMeshComponent& skeletalMesh )
     {
-        const bool bGazeUnavailable = _bLookAt == SW_FALSE || _bLookAtModelReady == SW_FALSE || _eyeBones.empty();
+        const bool bGazeUnavailable = _bLookAt == SW_FALSE || _bLookAtModelReady == SW_FALSE || _listEyeBone.empty();
         if ( bGazeUnavailable )
             return;
-        const FacialGazeDef&    gaze      = getFacialRig().getGaze();
-        const vector<float4x4>& models    = skeletalMesh.getModelSpaceTransforms();
-        const vector<int32>&    parents   = skeletalMesh.getSkeleton().getParentIndices();
-        Pose&                   pose      = skeletalMesh.getLocalPose();
-        quaternion*             pRotation = pose.getRotationData();
-        const float32           maxAngle  = gaze._maxAngle.radians();
-        const quaternion        saccade   = quaternion::makeFromYawPitchRoll( _saccadeOffset._x, _saccadeOffset._y, 0.0f );
-        for ( const uint32 boneIndex : _eyeBones )
+        const FacialGazeDef&    gaze       = getFacialRig().getGaze();
+        const vector<float4x4>& listModel  = skeletalMesh.getModelSpaceTransforms();
+        const vector<int32>&    listParent = skeletalMesh.getSkeleton().getParentIndices();
+        Pose&                   pose       = skeletalMesh.getLocalPose();
+        quaternion*             pRotation  = pose.getRotationData();
+        const float32           maxAngle   = gaze._maxAngle.radians();
+        const quaternion        saccade    = quaternion::makeFromYawPitchRoll( _saccadeOffset._x, _saccadeOffset._y, 0.0f );
+        for ( const uint32 boneIndex : _listEyeBone )
         {
-            const bool bInvalidEyeBone = boneIndex >= models.size() || boneIndex >= pose.getBoneCount();
+            const bool bInvalidEyeBone = boneIndex >= listModel.size() || boneIndex >= pose.getBoneCount();
             if ( bInvalidEyeBone )
                 continue;
             // 부모 공간에서 돌린다 — 지금 로컬 회전의 앞 방향을 목표 방향으로 돌리는 가장 작은 회전을 최대 각으로 자르고 로컬 회전 뒤에 붙인다.
-            const int32    parentIndex = parents[boneIndex];
-            const float4x4 toParent    = parentIndex >= 0 ? pose.computeChildFrame( static_cast<uint32>( parentIndex ), models ).inverseAffine() : float4x4::Identity;
-            const float3   eyePosition = models[boneIndex].getTranslation();
+            const int32    parentIndex = listParent[boneIndex];
+            const float4x4 toParent    = parentIndex >= 0 ? pose.computeChildFrame( static_cast<uint32>( parentIndex ), listModel ).inverseAffine() : float4x4::Identity;
+            const float3   eyePosition = listModel[boneIndex].getTranslation();
             float3         desired     = float3::transformVector( _lookAtModel - eyePosition, toParent );
             if ( desired.getLengthSquared() <= MathUtil::kEpsilon )
                 continue;

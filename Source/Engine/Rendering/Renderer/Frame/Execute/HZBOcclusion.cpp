@@ -98,7 +98,7 @@ namespace sw
             if ( mip > 0 )
                 graphContext.uavBarrier( pyramid, viewSlot );
             constants._mip               = mip;
-            const HZBLayout::Mip& level  = layout._mips[mip];
+            const HZBLayout::Mip& level  = layout._arrMip[mip];
             const bool            bTiles = mip == HZBLayout::kTileMip && constants._tileColumns > 0;
             const uint32          countX = bTiles && target._occlusionColumns > level._width ? target._occlusionColumns : level._width;
             const uint32          countY = bTiles && target._occlusionRows > level._height ? target._occlusionRows : level._height;
@@ -113,15 +113,15 @@ namespace sw
 
     shared_ptr<OcclusionTileSnapshot> HZBOcclusion::allocateSnapshot()
     {
-        // 사본은 도착하는 프레임마다 나온다. 우편함 · 게임 스레드가 놓은(use_count 1 = 풀만 든) 사본의 `_tileDepths` 용량을 되써 프레임당 힙 할당 둘(제어 블록 · 타일 배열)을 없앤다.
+        // 사본은 도착하는 프레임마다 나온다. 우편함 · 게임 스레드가 놓은(use_count 1 = 풀만 든) 사본의 `_listTileDepth` 용량을 되써 프레임당 힙 할당 둘(제어 블록 · 타일 배열)을 없앤다.
         // 풀만 든 사본은 우편함이 건네 줄 수 없어(건네는 쪽은 우편함 포인터를 복사한다) 읽는 쪽과 경합하지 않는다.
-        for ( const shared_ptr<OcclusionTileSnapshot>& pPooled : _snapshotPools )
+        for ( const shared_ptr<OcclusionTileSnapshot>& pPooled : _listSnapshotPool )
         {
             if ( pPooled.use_count() == 1 )
                 return pPooled;
         }
-        _snapshotPools.push_back( make_shared<OcclusionTileSnapshot>() );
-        return _snapshotPools.back();
+        _listSnapshotPool.push_back( make_shared<OcclusionTileSnapshot>() );
+        return _listSnapshotPool.back();
     }
 
     void HZBOcclusion::requestReadback( IRHICommandList& cmd, IRHIDevice* pDevice, bool bEnabled, const FrameViewTarget& view )
@@ -139,7 +139,7 @@ namespace sw
         }
 
         // 먼저 도착한 사본을 우편함에 올린다. 요청 때 기록을 버리는 프레임이었으면 올리지 않고 비운다.
-        vector<uint8>&            bytes  = _scratchReadbackBytes;
+        vector<uint8>&            bytes  = _listScratchReadbackByte;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
         if ( pMeta != nullptr )
@@ -161,14 +161,14 @@ namespace sw
                 pSnapshot->_serial                          = serial;
                 // 타일마다 (최소, 최대) 깊이다(hzb_build.hlsl).
                 const size_t tileCount = bytes.size() / sizeof( float2 );
-                pSnapshot->_tileDepths.resize( tileCount );
-                pSnapshot->_tileMinDepths.resize( tileCount );
+                pSnapshot->_listTileDepth.resize( tileCount );
+                pSnapshot->_listTileMinDepth.resize( tileCount );
                 for ( size_t tile = 0; tile < tileCount; ++tile )
                 {
                     float2 minMax{};
                     Memory::copy( &minMax, bytes.data() + tile * sizeof( float2 ), sizeof( float2 ) );
-                    pSnapshot->_tileMinDepths[tile] = minMax._x;
-                    pSnapshot->_tileDepths[tile]    = minMax._y;
+                    pSnapshot->_listTileMinDepth[tile] = minMax._x;
+                    pSnapshot->_listTileDepth[tile]    = minMax._y;
                 }
                 if ( pSnapshot->isValid() )
                     _mailbox.publish( std::move( pSnapshot ) );

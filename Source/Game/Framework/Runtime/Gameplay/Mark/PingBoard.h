@@ -81,10 +81,10 @@ namespace sw
         /** @brief 시간을 흘립니다. 만료된 표식이 있어 목록이 바뀌었으면 true 입니다. */
         [[nodiscard]] bool advance( GameSeconds deltaTime );
 
-        const vector<Mark>& getMarks() const { return _marks; }
+        const vector<Mark>& getMarks() const { return _listMark; }
 
     private:
-        vector<Mark> _marks;
+        vector<Mark> _listMark;
         Countdown    _cooldown;
     };
 } // namespace sw

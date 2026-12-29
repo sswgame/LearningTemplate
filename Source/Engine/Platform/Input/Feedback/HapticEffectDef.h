@@ -42,10 +42,10 @@ namespace sw
      * @brief 진동 효과 하나입니다. 길이는 마지막 키의 시각입니다.
      * @code
      *     <HapticEffectDef _loopMode="Once">
-     *         <_keys>
+     *         <_listKey>
      *             <HapticKeyDef _time="0" _low="1" _high="0.6" />
      *             <HapticKeyDef _time="0.25" _low="0" _high="0" />
-     *         </_keys>
+     *         </_listKey>
      *     </HapticEffectDef>
      * @endcode
      */
@@ -56,14 +56,14 @@ namespace sw
 
         static constexpr string_view kExtension = ".haptic.xml";
         /** @brief 진동 파일의 접미사입니다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 진동 에셋 종류입니다(등록은 `HapticEffectDef.cpp` 의 공유 캐시 줄). 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "HapticEffect", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "HapticEffect", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Keys in time order; values between keys are interpolated linearly" )
-        vector<HapticKeyDef> _keys{};
+        vector<HapticKeyDef> _listKey{};
         PROPERTY( Tooltip = "At the end: stop (Once), repeat from the start (Loop) or play back to the start (PingPong), until stopped" )
         LoopMode _loopMode{ LoopMode::Once };
 

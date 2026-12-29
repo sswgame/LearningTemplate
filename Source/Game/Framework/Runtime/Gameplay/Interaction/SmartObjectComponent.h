@@ -29,7 +29,7 @@ namespace sw
     /**
      * @class SmartObjectComponent
      * @brief `_smartObjectID` 의 슬롯을 이 오브젝트에 둡니다. 차지하기와 비우기는 여러 스레드(병렬 틱의 AI)에서 불러도 됩니다. 잠금으로 보호합니다.
-     * @details 차지한 쪽의 핸들 목록(`_claimants`, 슬롯 순서, 무효 핸들이면 빈 슬롯)은 PROPERTY 이므로 세이브와 핫 리로드를 거쳐도 유지된다. 차지한 쪽이 사라지면 다음 차지에서 비운다.
+     * @details 차지한 쪽의 핸들 목록(`_listClaimant`, 슬롯 순서, 무효 핸들이면 빈 슬롯)은 PROPERTY 이므로 세이브와 핫 리로드를 거쳐도 유지된다. 차지한 쪽이 사라지면 다음 차지에서 비운다.
      *          한 쪽은 슬롯 하나만 차지한다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Smart Object", Tooltip = "Claimable slots (bench, cover, workbench) shared by players and AI" )
@@ -83,7 +83,7 @@ namespace sw
         PROPERTY( Category = "Smart Object", DisplayName = "Catalog", Tooltip = "Interaction table (required)" )
         AssetRef<InteractionCatalog> _catalogPath;
         PROPERTY( Category = "Smart Object", DisplayName = "Claimants", Tooltip = "Who holds each slot (runtime)" )
-        vector<GameObjectHandle> _claimants SW_GUARDED_BY( _mutex );
+        vector<GameObjectHandle> _listClaimant SW_GUARDED_BY( _mutex );
 
         PROPERTY( Transient )
         SmartObjectDef _def SW_GUARDED_BY( _mutex ); ///< 지금 정의(테이블에서 베꼈거나 `setDefinition` 으로 넣은 것)

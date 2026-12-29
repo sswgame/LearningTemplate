@@ -213,8 +213,8 @@ namespace sw
     /** @brief 판의 시작 배치입니다(테스트와 리플레이용). 더미는 맨 위(끝)부터 뒤집습니다. */
     struct MatgoLayout
     {
-        vector<CardPile> _hands{};
-        vector<CardPile> _capturedList{}; ///< 이미 먹은 패이다(비우면 없다, 채우면 인원 수와 같아야 한다. 이어 하기와 테스트용)
+        vector<CardPile> _listHand{};
+        vector<CardPile> _listCaptured{}; ///< 이미 먹은 패이다(비우면 없다, 채우면 인원 수와 같아야 한다. 이어 하기와 테스트용)
         CardPile         _floor{};
         CardPile         _drawPile{};
         int32            _firstPlayer{ 0 };
@@ -276,11 +276,11 @@ namespace sw
         int32      getCurrentPlayer() const { return _currentPlayer; }
         /** @brief 이긴 사람을 반환합니다. 아직 정해지지 않았거나 나가리이면 -1 입니다. */
         int32              getWinner() const { return _winner; }
-        int32              getPlayerCount() const { return static_cast<int32>( _players.size() ); }
-        const MatgoPlayer& getPlayer( int32 player ) const { return _players[static_cast<size_t>( player )]; }
+        int32              getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
+        const MatgoPlayer& getPlayer( int32 player ) const { return _listPlayer[static_cast<size_t>( player )]; }
         const CardPile&    getFloor() const { return _floor; }
         HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
-        void               pollEvents( vector<MatgoEvent>& outEvents );
+        void               pollEvents( vector<MatgoEvent>& outListEvent );
 
     private:
         void resolveCard( int32 player, const Card& card, uint16 targetID );
@@ -303,9 +303,9 @@ namespace sw
         PROPERTY( RuntimeState )
         MatgoPhase _phase{ MatgoPhase::Finished };
         PROPERTY( RuntimeState )
-        vector<MatgoPlayer> _players{}; ///< 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
+        vector<MatgoPlayer> _listPlayer{}; ///< 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
         PROPERTY( RuntimeState )
-        vector<int32> _settlements{}; ///< 사람마다 하나
+        vector<int32> _listSettlement{}; ///< 사람마다 하나
         PROPERTY( RuntimeState )
         CardPile _floor{};
         PROPERTY( RuntimeState )
