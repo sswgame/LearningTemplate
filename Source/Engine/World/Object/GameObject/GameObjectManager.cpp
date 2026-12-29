@@ -200,12 +200,119 @@ namespace sw
         runOnAnyThread( context );
     }
 
-    struct GameObjectManager::SceneSubsystemEntry
+    /**
+     * @brief 이 매니저가 만든 씬 서브시스템과 그 범위입니다 — 만들기 · 의존 순서 · 단계마다의 갱신 · 프레임 일의 대기와 마침을 맡습니다.
+     * @details 코어는 서비스 타입을 모르고 등록 줄(`SceneSubsystemRegistration`)만 본다(언리얼 `FSubsystemCollection` 자리).
+     */
+    class SceneSubsystemList
     {
-        const SceneSubsystemRegistration* _pRegistration;
-        ISceneSubsystem*                  _pService;
-        ProfileScopeID                    _updateScopeID;   ///< `update` 구간(`GT.Scene.service.<이름>`) — 서비스 이름으로 만들 때 한 번 받는다
-        ProfileScopeID                    _completeScopeID; ///< `completeFrameJob` 구간(`GT.Scene.serviceJob.<이름>`)
+    public:
+        explicit SceneSubsystemList( const ISubsystemLocator* pEngineScope );
+
+        /** @brief 등록된 서비스를 모두 만들어 의존 순서로 세웁니다. 서비스가 생성자에서 매니저를 읽으므로 매니저의 다른 부품이 선 뒤에 부릅니다. */
+        void create( GameObjectManager& manager );
+        /** @brief 등록 줄의 단계가 @p step 인 서비스를 의존 순서로 갱신합니다. `update` 가 모든 단계 끝에 부른다 — 본문은 부르지 않는다. */
+        void update( SceneFrameStep step, GameSeconds deltaTime );
+        /** @brief 등록 줄의 마치는 단계가 @p step 인 서비스의 프레임 일을 모두 기다린 뒤 마칩니다(`completeFrameJob`). `update` 가 모든 단계 본문 앞에 부른다. */
+        void completeJobs( SceneFrameStep step );
+        /** @brief 넘긴 프레임 일을 모두 기다립니다(결과는 남긴다). 컴포넌트를 틱 밖에서 지우기 앞(씬 비우기 · 모듈 내림)에 부른다. */
+        void waitJobs();
+
+        /** @brief 서비스마다 의존 순서로 @p func( ISceneSubsystem& ) 를 부릅니다. */
+        template <typename TFunc>
+        void forEach( TFunc&& func ) const
+        {
+            for ( const Entry& entry : _listEntry )
+            {
+                func( *entry._pService );
+            }
+        }
+        const SubsystemCollection& getScope() const { return _scope; }
+
+    private:
+        struct Entry
+        {
+            const SceneSubsystemRegistration* _pRegistration;
+            ISceneSubsystem*                  _pService;
+            ProfileScopeID                    _updateScopeID;   ///< `update` 구간(`GT.Scene.service.<이름>`) — 서비스 이름으로 만들 때 한 번 받는다
+            ProfileScopeID                    _completeScopeID; ///< `completeFrameJob` 구간(`GT.Scene.serviceJob.<이름>`)
+        };
+        /**
+         * @brief 프레임 일의 등록 줄이 맞는지 봅니다(만들 때 한 번) — 다음 프레임에 마치는 일(마치는 단계가 넘기는 단계 이하)은 씬 접근 선언이 비었는가, 사이가 겹치는 두 서비스의 일이 겹치는 접근을 선언하지 않았는가.
+         * @details 어긋나면 오류로 남긴다. 서비스는 그대로 만든다 — 등록 줄은 정적 데이터라 고칠 곳은 그 줄이고, 이 검사는 그 줄을 쓴 사람이 첫 실행에서 보게 하는 자리다.
+         */
+        void validateJobs() const;
+
+    private:
+        SubsystemCollection _scope;     ///< 기능 서비스(물리 · 오디오 · 내비게이션 …)를 소유한다. 부모는 엔진 범위
+        vector<Entry>       _listEntry; ///< 범위의 초기화 순서
+    };
+
+    /** @brief 이번 프레임의 화면 뷰 · 곧 볼 카메라 · 틱 전에 뜬 시점입니다. 카메라는 핸들로만 들고, 푸는 것은 매니저가 한다. */
+    class SceneViewSet
+    {
+    public:
+        SceneViewSet();
+
+        /** @brief `GameObjectManager::collectFrameViews` 의 본문입니다. */
+        void collect( const CameraComponent* pPrimary, const CameraRegistry& registry );
+        /** @brief 시점을 떠 둡니다 — 화면 카메라 @p pFrameCamera, 없으면 게임 카메라, 그것도 없으면 등록된 첫 카메라. 게임 스레드, 틱 전. */
+        void               capturePose( const CameraComponent* pFrameCamera, const CameraRegistry& registry );
+        [[nodiscard]] bool tryGetPose( float3& outPosition, float3& outForward ) const;
+        void               setPending( ComponentHandle camera ) { _pendingCamera = camera; }
+        ComponentHandle    getPending() const { return _pendingCamera; }
+        uint32             getCount() const { return static_cast<uint32>( _listCamera.size() ); }
+        /** @brief @p index 번째 화면 뷰의 카메라입니다. 범위 밖이면 빈 핸들입니다. */
+        ComponentHandle getCamera( uint32 index ) const { return index < _listCamera.size() ? _listCamera[index] : ComponentHandle{}; }
+
+    private:
+        vector<ComponentHandle> _listCamera;    ///< 화면 뷰 카메라. 첫 칸이 주 화면
+        ComponentHandle         _pendingCamera; ///< 곧 볼 카메라. 없으면 빈 핸들
+        float3                  _position;      ///< `capturePose` 가 뜬 시점
+        float3                  _forward;
+        uint8                   _bHasPose : 1; ///< 시점이 채워졌다
+    };
+
+    /** @brief 미룬 컴포넌트 등록 · 로드 뒤 처리의 줄입니다(붙은 순서). 핸들만 든다 — 훅을 부르는 것은 매니저다(`GameObjectManager::processQueuedRegistration`). */
+    class DeferredRegistrationQueue
+    {
+    public:
+        /** @brief 한 번에 부를 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */
+        struct Batch
+        {
+            vector<ComponentHandle> _listRegister{};
+            vector<ComponentHandle> _listPostLoad{};
+            size_t                  _registerCursor{ 0 };
+            size_t                  _postLoadCursor{ 0 };
+
+            /** @brief 부를 등록이 남았으면 true 입니다. 등록을 모두 끝낸 뒤 로드 뒤 처리를 부른다 — `onPostLoad` 가 같은 배치의 다른 컴포넌트가 등록된 뒤를 본다. */
+            bool hasRegister() const { return _registerCursor < _listRegister.size(); }
+            bool isEmpty() const { return hasRegister() == false && _postLoadCursor == _listPostLoad.size(); }
+            /** @brief 다음 것(등록이 먼저)을 꺼냅니다. 비었으면 부르지 않습니다. */
+            ComponentHandle takeNext() { return hasRegister() ? _listRegister[_registerCursor++] : _listPostLoad[_postLoadCursor++]; }
+        };
+
+        DeferredRegistrationQueue();
+
+        void begin() { ++_depth; }
+        /** @brief `begin` 의 짝입니다. 바깥 짝이면 true 입니다. */
+        [[nodiscard]] bool end();
+        /** @brief 미루는 중첩 깊이입니다. 0 이 아니면 줄에 세운다. */
+        uint32 getDepth() const { return _depth; }
+        void   pushRegister( ComponentHandle handle ) { _listRegister.push_back( handle ); }
+        void   pushPostLoad( ComponentHandle handle ) { _listPostLoad.push_back( handle ); }
+        void   swap( vector<ComponentHandle>& inoutListRegister, vector<ComponentHandle>& inoutListPostLoad );
+        void   append( const vector<ComponentHandle>& listRegister, const vector<ComponentHandle>& listPostLoad );
+        /** @brief 나누다 만 묶음에 줄에 선 것을 이어 꺼냅니다. */
+        Batch takeBatch();
+        /** @brief 한도에 닿아 남은 묶음을 돌려놓습니다. 다음 `takeBatch` 가 이어 준다. */
+        void returnBatch( Batch&& batch ) { _pollBatch = std::move( batch ); }
+
+    private:
+        uint32                  _depth;
+        vector<ComponentHandle> _listRegister;
+        vector<ComponentHandle> _listPostLoad;
+        Batch                   _pollBatch; ///< 나눠 부르는 중인 묶음. 비어 있으면 나누는 중이 아니다
     };
 
     /**
@@ -230,10 +337,9 @@ namespace sw
         vector<ObjectPoolUsage> _listExternalPool{}; ///< `recordExternalPool` 이 적은 풀
         uint64                  _lastExternalPoolKey{ 0 };
 #endif
-        /** @brief 씬 범위입니다 — 레지스트리(`SceneSubsystemRegistry`)에서 만든 기능 서비스(물리 · 오디오 · 내비게이션 …)를 소유한다. 부모는 엔진 범위. */
-        SubsystemCollection _sceneScope;
-        /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
-        vector<SceneSubsystemEntry> _listSceneSubsystem;
+        SceneSubsystemList        _sceneSubsystems;       ///< 기능 서비스. 저장소보다 먼저 내려간다
+        SceneViewSet              _views;                 ///< 화면 뷰 · 시점(`collectFrameViews` · `tryGetViewPose`)
+        DeferredRegistrationQueue _deferredRegistrations; ///< 미룬 등록 · 로드 뒤 처리(`beginDeferredRegistration`)
         /** @brief 파생 장부(누가 · 어떤 열쇠로 세웠나)와 읽고 아직 입히지 않은 파생 몸 상태입니다. */
         SpawnedChildRegistry _derivedSpawns;
         /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 마지막 칸이라 오브젝트 저장소보다 먼저 내려간다(시스템이 컴포넌트를 가리킬 수 있다). */
@@ -254,8 +360,9 @@ namespace sw
             , _tickScheduler{ manager, _transformHierarchy, _primitiveRegistry, structuralChangeBuffer }
             , _componentRegistry{}
             , _registry{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
-            , _sceneScope{ services._pEngineSubsystems }
-            , _listSceneSubsystem{}
+            , _sceneSubsystems{ services._pEngineSubsystems }
+            , _views{}
+            , _deferredRegistrations{}
             , _derivedSpawns{ _registry }
             , _frameSystems{}
             , _listDestroyedObjectID{}
@@ -271,13 +378,249 @@ namespace sw
             // 놓은 뒤에 알린다(저장소 잠금 밖) — 받는 쪽은 id 로 찾으면 이미 없고, 제 잠금을 잡아도 된다(언리얼 `UWorld::AddOnActorDestroyedHandler` 자리).
             const span<const uint64> destroyed{ _listDestroyedObjectID.data(), _listDestroyedObjectID.size() };
             _derivedSpawns.removeObjects( destroyed );
-            for ( SceneSubsystemEntry& entry : _listSceneSubsystem )
-            {
-                entry._pService->onObjectsDestroyed( destroyed );
-            }
+            _sceneSubsystems.forEach( [&destroyed]( ISceneSubsystem& service )
+            { service.onObjectsDestroyed( destroyed ); } );
             _listDestroyedObjectID.clear();
         }
     };
+
+    SceneSubsystemList::SceneSubsystemList( const ISubsystemLocator* pEngineScope )
+        : _scope{ pEngineScope }
+        , _listEntry{}
+    {
+    }
+
+    void SceneSubsystemList::create( GameObjectManager& manager )
+    {
+        // 기능 서비스는 기능 폴더가 정적 초기화에서 올린 줄로 만든다 — 코어는 그 타입을 모른다(`ISceneSubsystem.h`). 씬 범위가 소유하고 의존 순서로 세운다.
+        const vector<const SceneSubsystemRegistration*>& listRegistration = SceneSubsystemRegistry::getAll();
+        vector<Entry>                                    listCreated;
+        listCreated.reserve( listRegistration.size() );
+        for ( const SceneSubsystemRegistration* pRegistration : listRegistration )
+        {
+            ISceneSubsystem& service = pRegistration->_pCreate( manager, _scope );
+            // 구간은 서비스 이름으로 여기서 한 번 받는다 — 서비스마다 손으로 구간을 걸지 않아도 새 서비스가 계측에서 빠지지 않는다.
+            const utf8* pName = service.getSubsystemName();
+            // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 구간 슬롯을 아낀다).
+            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, &ProfileStatGroup::kSceneService );
+            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, nullptr ) : ProfileScopeID{};
+            listCreated.push_back( Entry{ pRegistration, &service, updateScopeID, completeScopeID } );
+        }
+        // 한 단계 안에서는 프레임 일을 넘기는 서비스가 먼저 돈다 — 일이 같은 단계의 뒤 서비스와 겹친다. 의존은 "일 없는 쪽 → 일 있는 쪽" 뿐이라 접근 선언이 무엇이든 순환이 생기지 않는다
+        // (일을 넘기는 서비스가 같은 단계의 일 없는 서비스에 기대면 순환 오류다). 뒤 서비스가 일의 데이터를 고치면 `validateJobs` 가 알린다.
+        for ( const Entry& job : listCreated )
+        {
+            if ( job._pRegistration->hasFrameJob() == false )
+                continue;
+            for ( const Entry& plain : listCreated )
+            {
+                if ( plain._pRegistration->hasFrameJob() == false && plain._pRegistration->_frameStep == job._pRegistration->_frameStep )
+                    _scope.addDependency( *plain._pService, *job._pService );
+            }
+        }
+        if ( _scope.initializeAll( SubsystemHostMask::All ) == false )
+            SW_LOG_ERROR_ID( "GameObjectManager.SceneSubsystemsFailedStart", "Scene subsystems failed to start: %#", _scope.getError().c_str() );
+        // 갱신도 초기화 순서다 — 같은 단계의 서비스가 서로 기대면 의존으로 적는다.
+        _listEntry.reserve( listCreated.size() );
+        for ( const uint32 index : _scope.getInitializeOrder() )
+        {
+            const Subsystem& subsystem = _scope.getSubsystem( index );
+            for ( const Entry& entry : listCreated )
+            {
+                if ( entry._pService == &subsystem )
+                    _listEntry.push_back( entry );
+            }
+        }
+        validateJobs();
+    }
+
+    void SceneSubsystemList::validateJobs() const
+    {
+        for ( size_t serviceIndex = 0; serviceIndex < _listEntry.size(); ++serviceIndex )
+        {
+            const SceneSubsystemRegistration& registration = *_listEntry[serviceIndex]._pRegistration;
+            if ( registration.hasFrameJob() == false )
+                continue;
+            const utf8* pName = _listEntry[serviceIndex]._pService->getSubsystemName();
+            if ( _listEntry[serviceIndex]._pService->findFrameJob() == nullptr )
+                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobMissing", "Scene service '%#' is registered with a frame job but findFrameJob() returns none - the manager cannot wait for it", pName );
+            // 마치는 단계가 넘기는 단계 뒤가 아니면 일은 다음 프레임의 그 단계 앞에서 마친다. 그 사이 씬이 통째로 바뀌므로 일은 씬 데이터를 읽지 않아야 한다(제 사본만).
+            const SceneFrameStep completeStep = *registration._completeStep;
+            if ( completeStep <= registration._frameStep )
+            {
+                const SceneFrameAccess& jobAccess     = registration._jobAccess;
+                const bool              bReadsNothing = jobAccess._reads.isEmpty() && jobAccess._readsPrevious.isEmpty();
+                const bool              bNoAccess     = jobAccess._writes.isEmpty() && bReadsNothing;
+                if ( bNoAccess == false )
+                {
+                    SW_LOG_ERROR_ID( "GameObjectManager.NextFrameJobAccess", "Scene service '%#' completes its frame job at step %# of the next frame but declares scene data access - a job that spans frames may only read its own copy",
+                                     pName, EnumNameCache::getEnumName( completeStep ) );
+                }
+                continue;
+            }
+            for ( size_t otherIndex = serviceIndex + 1; otherIndex < _listEntry.size(); ++otherIndex )
+            {
+                const SceneSubsystemRegistration& other = *_listEntry[otherIndex]._pRegistration;
+                // 두 일의 사이(넘긴 단계 끝 ~ 마치는 단계 앞)가 겹치면 같이 돈다 — 겹치는 접근이면 워커끼리 경합한다.
+                const bool bWindowsOverlap = other.hasFrameJob() && other._frameStep < completeStep && registration._frameStep < *other._completeStep;
+                if ( bWindowsOverlap == false || registration._jobAccess.hasConflictWith( other._jobAccess ) == false )
+                    continue;
+                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobAccessConflict", "Scene services '%#' and '%#' run frame jobs at the same time with conflicting scene data access - move one completion step or split the data",
+                                 pName, _listEntry[otherIndex]._pService->getSubsystemName() );
+            }
+            // 일이 도는 사이(넘긴 단계의 뒤 서비스 ~ 마치는 단계 앞)에 다른 서비스의 갱신이 겹치는 데이터를 고치거나 일이 쓰는 데이터를 읽으면 경합이다 — 갱신의 접근 선언을 읽는 자리.
+            for ( size_t otherIndex = 0; otherIndex < _listEntry.size(); ++otherIndex )
+            {
+                const SceneSubsystemRegistration& other         = *_listEntry[otherIndex]._pRegistration;
+                const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
+                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < completeStep;
+                const bool                        bDuringJob    = otherIndex != serviceIndex && ( bAfterLaunch || bInsideWindow );
+                if ( bDuringJob == false || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
+                    continue;
+                SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
+                                 _listEntry[otherIndex]._pService->getSubsystemName(), EnumNameCache::getEnumName( other._frameStep ), pName );
+            }
+        }
+    }
+
+    void SceneSubsystemList::waitJobs()
+    {
+        for ( Entry& entry : _listEntry )
+        {
+            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
+                pJob->wait();
+        }
+    }
+
+    void SceneSubsystemList::completeJobs( SceneFrameStep step )
+    {
+        // 이 단계에서 마치는 일을 모두 기다린 뒤 결과를 쓴다 — 한 서비스의 쓰기(씬)가 아직 도는 다른 일의 읽기와 겹치지 않는다.
+        for ( Entry& entry : _listEntry )
+        {
+            if ( entry._pRegistration->_completeStep != step )
+                continue;
+            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
+            {
+                const ScopedFrameProfile serviceScope{ entry._completeScopeID }; // 서비스 구간은 기다림까지 센다
+                SW_PROFILE_SCOPE( "GT.Scene.serviceJob.wait" );
+                pJob->wait();
+            }
+        }
+        for ( Entry& entry : _listEntry )
+        {
+            if ( entry._pRegistration->_completeStep != step )
+                continue;
+            const ScopedFrameProfile serviceScope{ entry._completeScopeID };
+            const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() };
+            entry._pService->completeFrameJob();
+        }
+    }
+
+    void SceneSubsystemList::update( SceneFrameStep step, GameSeconds deltaTime )
+    {
+        for ( Entry& entry : _listEntry )
+        {
+            if ( entry._pRegistration->_frameStep != step )
+                continue;
+            const ScopedFrameProfile serviceScope{ entry._updateScopeID };
+            const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() }; // 서비스가 태그를 적지 않는다(물리 · 내비게이션은 형식이 가린다)
+            entry._pService->update( deltaTime );
+        }
+    }
+
+    SceneViewSet::SceneViewSet()
+        : _listCamera{}
+        , _pendingCamera{}
+        , _position{}
+        , _forward{}
+        , _bHasPose{ SW_FALSE }
+    {
+    }
+
+    void SceneViewSet::collect( const CameraComponent* pPrimary, const CameraRegistry& registry )
+    {
+        _listCamera.clear();
+        if ( pPrimary == nullptr )
+            return;
+        static constexpr size_t                                    kInlineRectViewCount = 4; // 분할 화면 4 인까지 할당 없이
+        small_vector<const CameraComponent*, kInlineRectViewCount> listRectView;
+        for ( const CameraComponent* pCamera : registry.getAll() )
+        {
+            const bool bRectView = pCamera != pPrimary && CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() != CameraRole::Viewport &&
+                                   pCamera->getRenderOutput()._target == CameraOutputTarget::ScreenRect;
+            if ( bRectView )
+                listRectView.push_back( pCamera );
+        }
+        VectorUtil::sort( listRectView, []( const CameraComponent* pLeft, const CameraComponent* pRight )
+        { return pLeft->getPriority() != pRight->getPriority() ? pLeft->getPriority() > pRight->getPriority() : pLeft->getComponentID() < pRight->getComponentID(); } );
+        _listCamera.push_back( pPrimary->getHandle() );
+        for ( const CameraComponent* pCamera : listRectView )
+        {
+            _listCamera.push_back( pCamera->getHandle() );
+        }
+    }
+
+    void SceneViewSet::capturePose( const CameraComponent* pFrameCamera, const CameraRegistry& registry )
+    {
+        const CameraComponent* pCamera = pFrameCamera; // 시퀀서 컷 · 덮어쓰기를 포함해 화면이 그리는 카메라가 먼저다 — 다른 곳에서 LOD 를 고르면 컷마다 튄다
+        if ( pCamera == nullptr )
+            pCamera = registry.selectCamera( CameraRole::Game );
+        if ( pCamera == nullptr && registry.getAll().empty() == false )
+            pCamera = registry.getAll()[0];
+        _bHasPose = pCamera != nullptr ? SW_TRUE : SW_FALSE;
+        if ( pCamera == nullptr )
+            return;
+        _position = pCamera->getCameraPosition();
+        _forward  = pCamera->getCameraForward();
+    }
+
+    bool SceneViewSet::tryGetPose( float3& outPosition, float3& outForward ) const
+    {
+        if ( _bHasPose == SW_FALSE )
+            return false;
+        outPosition = _position;
+        outForward  = _forward;
+        return true;
+    }
+
+    DeferredRegistrationQueue::DeferredRegistrationQueue()
+        : _depth{ 0 }
+        , _listRegister{}
+        , _listPostLoad{}
+        , _pollBatch{}
+    {
+    }
+
+    bool DeferredRegistrationQueue::end()
+    {
+        SW_ASSERT( _depth != 0 );
+        return --_depth == 0;
+    }
+
+    void DeferredRegistrationQueue::swap( vector<ComponentHandle>& inoutListRegister, vector<ComponentHandle>& inoutListPostLoad )
+    {
+        SW_ASSERT( _depth != 0 );
+        _listRegister.swap( inoutListRegister );
+        _listPostLoad.swap( inoutListPostLoad );
+    }
+
+    void DeferredRegistrationQueue::append( const vector<ComponentHandle>& listRegister, const vector<ComponentHandle>& listPostLoad )
+    {
+        SW_ASSERT( _depth != 0 );
+        _listRegister.insert( _listRegister.end(), listRegister.begin(), listRegister.end() );
+        _listPostLoad.insert( _listPostLoad.end(), listPostLoad.begin(), listPostLoad.end() );
+    }
+
+    DeferredRegistrationQueue::Batch DeferredRegistrationQueue::takeBatch()
+    {
+        Batch batch = std::move( _pollBatch );
+        _pollBatch  = Batch{};
+        batch._listRegister.insert( batch._listRegister.end(), _listRegister.begin(), _listRegister.end() );
+        batch._listPostLoad.insert( batch._listPostLoad.end(), _listPostLoad.begin(), _listPostLoad.end() );
+        _listRegister.clear();
+        _listPostLoad.clear();
+        return batch;
+    }
 
     GameObjectManager::GameObjectManager()
         : GameObjectManager( SceneEngineSubsystems::makeFromBoundEngine() )
@@ -300,175 +643,47 @@ namespace sw
         , _pObjectIDAllocator{ services._pObjectIDAllocator != nullptr ? services._pObjectIDAllocator : _pOwnedObjectIDAllocator.get() }
         , _structuralChangeBuffer{}
         , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
-        , _listFrameViewCamera{}
         , _services{ services }
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
-        , _bHasViewPose{ SW_FALSE }
         , _bContinueFrame{ SW_FALSE }
         , _frameNumber{ 0 }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
-        , _deferredRegistrationDepth{ 0 }
-        , _listDeferredRegister{}
-        , _listDeferredPostLoad{}
-        , _pollBatch{}
     {
-        // 기능 서비스는 기능 폴더가 정적 초기화에서 올린 줄로 만든다 — 코어는 그 타입을 모른다(`ISceneSubsystem.h`). 씬 범위가 소유하고 의존 순서로 세운다.
-        const vector<const SceneSubsystemRegistration*>& listRegistration = SceneSubsystemRegistry::getAll();
-        vector<SceneSubsystemEntry>                      listCreated;
-        listCreated.reserve( listRegistration.size() );
-        for ( const SceneSubsystemRegistration* pRegistration : listRegistration )
-        {
-            ISceneSubsystem& service = pRegistration->_pCreate( *this, _pState->_sceneScope );
-            // 구간은 서비스 이름으로 여기서 한 번 받는다 — 서비스마다 손으로 구간을 걸지 않아도 새 서비스가 계측에서 빠지지 않는다.
-            const utf8* pName = service.getSubsystemName();
-            // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 구간 슬롯을 아낀다).
-            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, &ProfileStatGroup::kSceneService );
-            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, nullptr ) : ProfileScopeID{};
-            listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
-        }
-        SubsystemCollection& collection = _pState->_sceneScope;
-        // 한 단계 안에서는 프레임 일을 넘기는 서비스가 먼저 돈다 — 일이 같은 단계의 뒤 서비스와 겹친다. 의존은 "일 없는 쪽 → 일 있는 쪽" 뿐이라 접근 선언이 무엇이든 순환이 생기지 않는다
-        // (일을 넘기는 서비스가 같은 단계의 일 없는 서비스에 기대면 순환 오류다). 뒤 서비스가 일의 데이터를 고치면 `validateSceneSubsystemJobs` 가 알린다.
-        for ( const SceneSubsystemEntry& job : listCreated )
-        {
-            if ( job._pRegistration->hasFrameJob() == false )
-                continue;
-            for ( const SceneSubsystemEntry& plain : listCreated )
-            {
-                if ( plain._pRegistration->hasFrameJob() == false && plain._pRegistration->_frameStep == job._pRegistration->_frameStep )
-                    collection.addDependency( *plain._pService, *job._pService );
-            }
-        }
-        if ( collection.initializeAll( SubsystemHostMask::All ) == false )
-            SW_LOG_ERROR_ID( "GameObjectManager.SceneSubsystemsFailedStart", "Scene subsystems failed to start: %#", collection.getError().c_str() );
-        // 갱신도 초기화 순서다 — 같은 단계의 서비스가 서로 기대면 의존으로 적는다.
-        _pState->_listSceneSubsystem.reserve( listCreated.size() );
-        for ( const uint32 index : collection.getInitializeOrder() )
-        {
-            const Subsystem& subsystem = collection.getSubsystem( index );
-            for ( const SceneSubsystemEntry& entry : listCreated )
-            {
-                if ( entry._pService == &subsystem )
-                    _pState->_listSceneSubsystem.push_back( entry );
-            }
-        }
-        validateSceneSubsystemJobs();
+        // 기능 서비스는 기능 폴더가 정적 초기화에서 올린 줄로 만든다 — 코어는 그 타입을 모른다(`ISceneSubsystem.h`). 서비스가 생성자에서 이 매니저의 부품을 읽으므로 부품이 다 선 뒤다.
+        _pState->_sceneSubsystems.create( *this );
     }
 
     void GameObjectManager::collectFrameViews( const CameraComponent* pPrimary )
     {
-        _listFrameViewCamera.clear();
-        if ( pPrimary == nullptr )
-            return;
-        static constexpr size_t                              kInlineRectViewCount = 4; // 분할 화면 4 인까지 할당 없이
-        small_vector<CameraComponent*, kInlineRectViewCount> listRectView;
-        for ( CameraComponent* pCamera : getCameraRegistry().getAll() )
-        {
-            const bool bRectView = pCamera != pPrimary && CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() != CameraRole::Viewport &&
-                                   pCamera->getRenderOutput()._target == CameraOutputTarget::ScreenRect;
-            if ( bRectView )
-                listRectView.push_back( pCamera );
-        }
-        VectorUtil::sort( listRectView, []( const CameraComponent* pLeft, const CameraComponent* pRight )
-        { return pLeft->getPriority() != pRight->getPriority() ? pLeft->getPriority() > pRight->getPriority() : pLeft->getComponentID() < pRight->getComponentID(); } );
-        _listFrameViewCamera.push_back( pPrimary->getHandle() );
-        for ( const CameraComponent* pCamera : listRectView )
-        {
-            _listFrameViewCamera.push_back( pCamera->getHandle() );
-        }
+        _pState->_views.collect( pPrimary, getCameraRegistry() );
     }
 
     const CameraComponent* GameObjectManager::getFrameView( uint32 index ) const
     {
-        if ( index >= _listFrameViewCamera.size() )
-            return nullptr;
-        return static_cast<const CameraComponent*>( resolveComponent( _listFrameViewCamera[index] ) ); // 칸에는 카메라만 넣는다
+        return static_cast<const CameraComponent*>( resolveComponent( _pState->_views.getCamera( index ) ) ); // 칸에는 카메라만 넣는다
     }
 
-    void GameObjectManager::captureViewPose()
+    uint32 GameObjectManager::getFrameViewCount() const
     {
-        const CameraRegistry&  registry = getCameraRegistry();
-        const CameraComponent* pCamera  = findFrameCamera(); // 시퀀서 컷 · 덮어쓰기를 포함해 화면이 그리는 카메라가 먼저다 — 다른 곳에서 LOD 를 고르면 컷마다 튄다
-        if ( pCamera == nullptr )
-            pCamera = registry.selectCamera( CameraRole::Game );
-        if ( pCamera == nullptr && registry.getAll().empty() == false )
-            pCamera = registry.getAll()[0];
-        _bHasViewPose = pCamera != nullptr ? SW_TRUE : SW_FALSE;
-        if ( pCamera == nullptr )
-            return;
-        _viewPosition = pCamera->getCameraPosition();
-        _viewForward  = pCamera->getCameraForward();
+        return _pState->_views.getCount();
     }
 
     bool GameObjectManager::tryGetViewPose( float3& outPosition, float3& outForward ) const
     {
-        if ( _bHasViewPose == SW_FALSE )
-            return false;
-        outPosition = _viewPosition;
-        outForward  = _viewForward;
-        return true;
+        return _pState->_views.tryGetPose( outPosition, outForward );
     }
 
     void GameObjectManager::setPendingViewCamera( const CameraComponent* pCamera )
     {
-        _pendingViewCamera = pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{};
+        _pState->_views.setPending( pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{} );
     }
 
     const CameraComponent* GameObjectManager::getPendingViewCamera() const
     {
-        return static_cast<const CameraComponent*>( resolveComponent( _pendingViewCamera ) ); // 칸에는 카메라만 넣는다
-    }
-
-    void GameObjectManager::validateSceneSubsystemJobs() const
-    {
-        for ( size_t serviceIndex = 0; serviceIndex < _pState->_listSceneSubsystem.size(); ++serviceIndex )
-        {
-            const SceneSubsystemRegistration& registration = *_pState->_listSceneSubsystem[serviceIndex]._pRegistration;
-            if ( registration.hasFrameJob() == false )
-                continue;
-            const utf8* pName = _pState->_listSceneSubsystem[serviceIndex]._pService->getSubsystemName();
-            if ( _pState->_listSceneSubsystem[serviceIndex]._pService->findFrameJob() == nullptr )
-                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobMissing", "Scene service '%#' is registered with a frame job but findFrameJob() returns none - the manager cannot wait for it", pName );
-            // 마치는 단계가 넘기는 단계 뒤가 아니면 일은 다음 프레임의 그 단계 앞에서 마친다. 그 사이 씬이 통째로 바뀌므로 일은 씬 데이터를 읽지 않아야 한다(제 사본만).
-            const SceneFrameStep completeStep = *registration._completeStep;
-            if ( completeStep <= registration._frameStep )
-            {
-                const SceneFrameAccess& jobAccess     = registration._jobAccess;
-                const bool              bReadsNothing = jobAccess._reads.isEmpty() && jobAccess._readsPrevious.isEmpty();
-                const bool              bNoAccess     = jobAccess._writes.isEmpty() && bReadsNothing;
-                if ( bNoAccess == false )
-                {
-                    SW_LOG_ERROR_ID( "GameObjectManager.NextFrameJobAccess", "Scene service '%#' completes its frame job at step %# of the next frame but declares scene data access - a job that spans frames may only read its own copy",
-                                     pName, EnumNameCache::getEnumName( completeStep ) );
-                }
-                continue;
-            }
-            for ( size_t otherIndex = serviceIndex + 1; otherIndex < _pState->_listSceneSubsystem.size(); ++otherIndex )
-            {
-                const SceneSubsystemRegistration& other = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
-                // 두 일의 사이(넘긴 단계 끝 ~ 마치는 단계 앞)가 겹치면 같이 돈다 — 겹치는 접근이면 워커끼리 경합한다.
-                const bool bWindowsOverlap = other.hasFrameJob() && other._frameStep < completeStep && registration._frameStep < *other._completeStep;
-                if ( bWindowsOverlap == false || registration._jobAccess.hasConflictWith( other._jobAccess ) == false )
-                    continue;
-                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobAccessConflict", "Scene services '%#' and '%#' run frame jobs at the same time with conflicting scene data access - move one completion step or split the data",
-                                 pName, _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName() );
-            }
-            // 일이 도는 사이(넘긴 단계의 뒤 서비스 ~ 마치는 단계 앞)에 다른 서비스의 갱신이 겹치는 데이터를 고치거나 일이 쓰는 데이터를 읽으면 경합이다 — 갱신의 접근 선언을 읽는 자리.
-            for ( size_t otherIndex = 0; otherIndex < _pState->_listSceneSubsystem.size(); ++otherIndex )
-            {
-                const SceneSubsystemRegistration& other         = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
-                const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
-                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < completeStep;
-                const bool                        bDuringJob    = otherIndex != serviceIndex && ( bAfterLaunch || bInsideWindow );
-                if ( bDuringJob == false || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
-                    continue;
-                SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
-                                 _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName(), EnumNameCache::getEnumName( other._frameStep ), pName );
-            }
-        }
+        return static_cast<const CameraComponent*>( resolveComponent( _pState->_views.getPending() ) ); // 칸에는 카메라만 넣는다
     }
 
     GameObjectManager::~GameObjectManager()
@@ -488,12 +703,10 @@ namespace sw
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName, const ObjectDestructionKey& /*key*/ )
     {
-        waitSceneSubsystemJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
+        _pState->_sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->onModuleUnloading( moduleName );
-        }
+        _pState->_sceneSubsystems.forEach( [moduleName]( ISceneSubsystem& service )
+        { service.onModuleUnloading( moduleName ); } );
         if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
         const uint32 count = _pState->_registry.destroyComponentsOfModule( moduleName, _pState->_listDestroyedObjectID );
@@ -667,7 +880,7 @@ namespace sw
 
     const SubsystemCollection& GameObjectManager::getSceneScope() const
     {
-        return _pState->_sceneScope;
+        return _pState->_sceneSubsystems.getScope();
     }
 
     void GameObjectManager::destroyGameObject( GameObject* pTarget )
@@ -949,7 +1162,7 @@ namespace sw
 
     void GameObjectManager::clear( const ObjectDestructionKey& /*key*/ )
     {
-        waitSceneSubsystemJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
+        _pState->_sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
         _pState->_frameSystems.clear();
         // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
@@ -960,18 +1173,14 @@ namespace sw
         markTickStagesDirty();
         _pState->_derivedSpawns.clear();
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->onSceneCleared();
-        }
+        _pState->_sceneSubsystems.forEach( []( ISceneSubsystem& service )
+        { service.onSceneCleared(); } );
     }
 
     void GameObjectManager::notifySceneLoading( const string_view sourcePath )
     {
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->onSceneLoading( sourcePath );
-        }
+        _pState->_sceneSubsystems.forEach( [sourcePath]( ISceneSubsystem& service )
+        { service.onSceneLoading( sourcePath ); } );
     }
 
     const WorldOrigin& GameObjectManager::getWorldOrigin() const
@@ -990,10 +1199,8 @@ namespace sw
         IDebugDrawQueue* const pDebugDraw = engine::EngineScopeUtil::findSubsystem<IDebugDrawQueue>();
         if ( pDebugDraw != nullptr )
             pDebugDraw->applyWorldOffset( delta );
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->onWorldOriginShifted( delta );
-        }
+        _pState->_sceneSubsystems.forEach( [&delta]( ISceneSubsystem& service )
+        { service.onWorldOriginShifted( delta ); } );
         vector<Component*> listComponent;
         collectLiveComponents( listComponent );
         for ( Component* pComponent : listComponent )
@@ -1050,36 +1257,27 @@ namespace sw
 
     void GameObjectManager::applyPreviewPolicy( const ScenePreviewPolicy& policy )
     {
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->applyPreviewPolicy( policy );
-        }
+        _pState->_sceneSubsystems.forEach( [&policy]( ISceneSubsystem& service )
+        { service.applyPreviewPolicy( policy ); } );
     }
 
     void GameObjectManager::collectSubsystemLights( const SceneLightPhase phase, vector<GPULight>& inoutList ) const
     {
-        for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->contributeLights( phase, inoutList );
-        }
+        _pState->_sceneSubsystems.forEach( [phase, &inoutList]( ISceneSubsystem& service )
+        { service.contributeLights( phase, inoutList ); } );
     }
 
     void GameObjectManager::collectServiceParticles( ISceneParticleSink& sink ) const
     {
-        for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            entry._pService->contributeParticles( sink );
-        }
+        _pState->_sceneSubsystems.forEach( [&sink]( ISceneSubsystem& service )
+        { service.contributeParticles( sink ); } );
     }
 
     void GameObjectManager::collectSimulationStateEntries( vector<Subsystem*>& outListSubsystem ) const
     {
         outListSubsystem.clear();
-        outListSubsystem.reserve( _pState->_listSceneSubsystem.size() );
-        for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            outListSubsystem.push_back( entry._pService );
-        }
+        _pState->_sceneSubsystems.forEach( [&outListSubsystem]( ISceneSubsystem& service )
+        { outListSubsystem.push_back( &service ); } );
     }
 
     bool GameObjectManager::writeSimulationState( vector<uint8>& outBytes ) const
@@ -1236,16 +1434,16 @@ namespace sw
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )
             ++_runningUpdateCount;
-        captureViewPose(); // 틱이 돌기 전, 게임 스레드
+        _pState->_views.capturePose( findFrameCamera(), getCameraRegistry() ); // 틱이 돌기 전, 게임 스레드
         // 순서는 `SceneFrameStep` 의 열거자 순서다.
         // 단계마다 본문 뒤에 그 단계에 등록한 씬 서브시스템을 부른다. 본문이 부르게 두면 부르지 않는 단계에 등록한 서비스가 조용히 돌지 않는다.
         // 본문 앞에는 이 단계에서 마치기로 한 서비스의 프레임 일을 마친다(워커 일 결과를 쓴다). 본문(트랜스폼 펼치기 등)이 그 결과를 본다.
         for ( uint32 index = 0; index < kEnumCount<SceneFrameStep>; ++index )
         {
             const SceneFrameStep step = static_cast<SceneFrameStep>( index );
-            completeSceneSubsystemJobs( step );
+            _pState->_sceneSubsystems.completeJobs( step );
             runFrameStep( step, deltaTime );
-            updateSceneSubsystems( step, deltaTime );
+            _pState->_sceneSubsystems.update( step, deltaTime );
         }
     }
 
@@ -1353,55 +1551,10 @@ namespace sw
             case SceneFrameStep::SpatialIndex:
             case SceneFrameStep::Count:
             {
-                // 본문 없는 단계다. 그 단계에 등록한 씬 서브시스템(내비게이션 · 애니메이션 · 물리 · 공간 색인)이 `updateSceneSubsystems` 로 돈다.
+                // 본문 없는 단계다. 그 단계에 등록한 씬 서브시스템(내비게이션 · 애니메이션 · 물리 · 공간 색인)이 `SceneSubsystemList::update` 로 돈다.
                 // 공간 색인을 단계로 따로 둔 것은 같은 단계 안의 의존이 아니라 단계 순서가 접촉 처리(`ScenePhysicsEventsSubsystem`) 뒤를 정하게 하려는 것이다.
                 break;
             }
-        }
-    }
-
-    void GameObjectManager::waitSceneSubsystemJobs()
-    {
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
-                pJob->wait();
-        }
-    }
-
-    void GameObjectManager::completeSceneSubsystemJobs( SceneFrameStep step )
-    {
-        // 이 단계에서 마치는 일을 모두 기다린 뒤 결과를 쓴다 — 한 서비스의 쓰기(씬)가 아직 도는 다른 일의 읽기와 겹치지 않는다.
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            if ( entry._pRegistration->_completeStep != step )
-                continue;
-            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
-            {
-                const ScopedFrameProfile serviceScope{ entry._completeScopeID }; // 서비스 구간은 기다림까지 센다
-                SW_PROFILE_SCOPE( "GT.Scene.serviceJob.wait" );
-                pJob->wait();
-            }
-        }
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            if ( entry._pRegistration->_completeStep != step )
-                continue;
-            const ScopedFrameProfile serviceScope{ entry._completeScopeID };
-            const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() };
-            entry._pService->completeFrameJob();
-        }
-    }
-
-    void GameObjectManager::updateSceneSubsystems( SceneFrameStep step, GameSeconds deltaTime )
-    {
-        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
-        {
-            if ( entry._pRegistration->_frameStep != step )
-                continue;
-            const ScopedFrameProfile serviceScope{ entry._updateScopeID };
-            const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() }; // 서비스가 태그를 적지 않는다(물리 · 내비게이션은 형식이 가린다)
-            entry._pService->update( deltaTime );
         }
     }
 
@@ -1428,9 +1581,9 @@ namespace sw
     {
         if ( _bTransient == SW_TRUE )
             return; // 씬 밖 오브젝트는 게임에 들지 않는다 — 훅이 없다
-        if ( _deferredRegistrationDepth != 0 )
+        if ( _pState->_deferredRegistrations.getDepth() != 0 )
         {
-            _listDeferredRegister.push_back( comp.getHandle() );
+            _pState->_deferredRegistrations.pushRegister( comp.getHandle() );
             return;
         }
         // 워커에서 세운 매니저가 워커에서 훅을 부르면 공유 에셋을 만지는 훅이 게임 스레드와 겹친다(씬 로드는 미루고, 씬 밖 상태 읽기는 TransientTag 다).
@@ -1442,10 +1595,10 @@ namespace sw
     {
         if ( _bTransient == SW_TRUE )
             return;
-        if ( _deferredRegistrationDepth != 0 )
+        if ( _pState->_deferredRegistrations.getDepth() != 0 )
         {
             comp.markPostLoadPending();
-            _listDeferredPostLoad.push_back( comp.getHandle() );
+            _pState->_deferredRegistrations.pushPostLoad( comp.getHandle() );
             return;
         }
         SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskSubsystem::isOnPoolWorkerThread() == false ); // `registerComponent` 와 같은 규칙
@@ -1454,16 +1607,12 @@ namespace sw
 
     void GameObjectManager::swapDeferredRegistration( vector<ComponentHandle>& inoutListRegister, vector<ComponentHandle>& inoutListPostLoad )
     {
-        SW_ASSERT( _deferredRegistrationDepth != 0 );
-        _listDeferredRegister.swap( inoutListRegister );
-        _listDeferredPostLoad.swap( inoutListPostLoad );
+        _pState->_deferredRegistrations.swap( inoutListRegister, inoutListPostLoad );
     }
 
     void GameObjectManager::appendDeferredRegistration( const vector<ComponentHandle>& listRegister, const vector<ComponentHandle>& listPostLoad )
     {
-        SW_ASSERT( _deferredRegistrationDepth != 0 );
-        _listDeferredRegister.insert( _listDeferredRegister.end(), listRegister.begin(), listRegister.end() );
-        _listDeferredPostLoad.insert( _listDeferredPostLoad.end(), listPostLoad.begin(), listPostLoad.end() );
+        _pState->_deferredRegistrations.append( listRegister, listPostLoad );
     }
 
     void GameObjectManager::stageGameObjects( span<const uint64> listObjectID )
@@ -1482,63 +1631,50 @@ namespace sw
         }
     }
 
+    void GameObjectManager::beginDeferredRegistration()
+    {
+        _pState->_deferredRegistrations.begin();
+    }
+
     void GameObjectManager::endDeferredRegistration()
     {
-        SW_ASSERT( _deferredRegistrationDepth != 0 );
-        if ( --_deferredRegistrationDepth != 0 )
-            return;
-        (void)processQueuedRegistration( 0, FrameTimeBudget{} );
+        if ( _pState->_deferredRegistrations.end() )
+            (void)processQueuedRegistration( 0, FrameTimeBudget{} );
     }
 
     bool GameObjectManager::processDeferredRegistration( uint32 maxCount, const FrameTimeBudget& budget )
     {
-        SW_ASSERT( _deferredRegistrationDepth == 1 );
-        --_deferredRegistrationDepth; // 훅이 만든 컴포넌트는 미루지 않고 바로 등록한다(한 번에 부를 때와 같다)
+        [[maybe_unused]] const bool bLastScope = _pState->_deferredRegistrations.end(); // 훅이 만든 컴포넌트는 미루지 않고 바로 등록한다(한 번에 부를 때와 같다)
+        SW_ASSERT( bLastScope );
         const bool bDone = processQueuedRegistration( maxCount, budget );
         if ( bDone == false )
-            ++_deferredRegistrationDepth;
+            _pState->_deferredRegistrations.begin();
         return bDone;
     }
 
     bool GameObjectManager::processQueuedRegistration( uint32 maxCount, const FrameTimeBudget& budget )
     {
         // 묶음을 꺼내 들고 부른다 — 훅이 프리팹을 지으면 이 함수가 다시 불리는데, 그 안쪽 미루기는 제 묶음만 끝내야 한다.
-        DeferredRegistrationBatch batch = std::move( _pollBatch );
-        _pollBatch                      = DeferredRegistrationBatch{};
-        batch._listRegister.insert( batch._listRegister.end(), _listDeferredRegister.begin(), _listDeferredRegister.end() );
-        batch._listPostLoad.insert( batch._listPostLoad.end(), _listDeferredPostLoad.begin(), _listDeferredPostLoad.end() );
-        _listDeferredRegister.clear();
-        _listDeferredPostLoad.clear();
-        if ( batch.poll( *this, maxCount, budget ) )
-            return true;
-        _pollBatch = std::move( batch );
-        return false;
-    }
-
-    bool GameObjectManager::DeferredRegistrationBatch::poll( GameObjectManager& manager, uint32 maxCount, const FrameTimeBudget& budget )
-    {
-        // 등록을 모두 끝낸 뒤 로드 뒤 처리를 부른다 — 바로 붙이던 때와 같이 `onPostLoad` 가 같은 배치의 다른 컴포넌트가 등록된 뒤를 본다.
+        DeferredRegistrationQueue::Batch batch = _pState->_deferredRegistrations.takeBatch();
         // 예산은 하나를 부른 뒤부터 본다 — 닳은 예산으로 불러도 멈춰 있지 않는다.
-        uint32     calledCount = 0;
-        const auto isStopped   = [&]
-        { return ( maxCount != 0 && calledCount == maxCount ) || ( calledCount != 0 && budget.isExhausted() ); };
-        while ( _registerCursor < _listRegister.size() )
+        uint32 calledCount = 0;
+        while ( batch.isEmpty() == false )
         {
-            if ( isStopped() )
+            const bool bStopped = ( maxCount != 0 && calledCount == maxCount ) || ( calledCount != 0 && budget.isExhausted() );
+            if ( bStopped )
+            {
+                _pState->_deferredRegistrations.returnBatch( std::move( batch ) );
                 return false;
-            Component* pComp = manager.resolveComponent( _listRegister[_registerCursor++] );
-            if ( pComp != nullptr && pComp->isPendingDestroy() == false ) // 받기 전에 파괴가 정해졌다 — 등록하지 않으므로 해체도 해제를 부르지 않는다
-                pComp->dispatchRegister( manager );
+            }
+            const bool       bRegister = batch.hasRegister();
+            Component* const pComp     = resolveComponent( batch.takeNext() );
             ++calledCount;
-        }
-        while ( _postLoadCursor < _listPostLoad.size() )
-        {
-            if ( isStopped() )
-                return false;
-            Component* pComp = manager.resolveComponent( _listPostLoad[_postLoadCursor++] );
-            if ( pComp != nullptr && pComp->isPendingDestroy() == false )
+            if ( pComp == nullptr || pComp->isPendingDestroy() )
+                continue; // 받기 전에 파괴가 정해졌다 — 등록하지 않으므로 해체도 해제를 부르지 않는다
+            if ( bRegister )
+                pComp->dispatchRegister( *this );
+            else
                 pComp->dispatchPostLoad();
-            ++calledCount;
         }
         return true;
     }
