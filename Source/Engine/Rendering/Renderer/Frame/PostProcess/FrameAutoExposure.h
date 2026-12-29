@@ -61,6 +61,8 @@ namespace sw
          *          `Render.ExposureErrorEv`(GPU 를 읽지 않는 상한)는 카메라가 서 있으면 장면 밝기가 바뀌어도 줄기만 한다 — 이 값은 GPU 가 잰 목표를 보므로 밝기 변화 뒤에도 맞다.
          */
         void readBackAdaptation( FrameViewTarget& view );
+        /** @brief 읽는 중인 되읽기가 있으면 값을 받지 않고 놓습니다. */
+        void discardAdaptationReadback( FrameViewTarget& view );
         /** @brief 히스토그램 컴퓨트 PSO 입니다 — 백엔드가 그 PSO 를 만들었고 뷰의 기록 둘에 RW 번호가 있을 때만이고, 아니면 0(풀스크린 측정)입니다. */
         RHIPipelineStateHandle findHistogramPSO( const FrameViewTarget& view ) const;
 

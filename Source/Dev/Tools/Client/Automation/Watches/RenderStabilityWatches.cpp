@@ -40,11 +40,15 @@ namespace sw
             return true;
         }
 
-        /** @brief 감시 값 `Render.ExposureAdaptation` 입니다. 되읽은 노출의 지금 EV 와 목표 EV 의 차(절댓값, EV)입니다 — 장면 밝기가 바뀐 뒤 적응이 남은 정도. 몇 프레임 늦다. */
+        /**
+         * @brief 감시 값 `Render.ExposureAdaptation` 입니다. 되읽은 노출의 지금 EV 와 목표 EV 의 차(절댓값, EV)입니다 — 장면 밝기가 바뀐 뒤 적응이 남은 정도. 몇 프레임 늦다.
+         *        노출 기록을 버린 뒤 다시 되읽기 전에는 값이 없다(0 은 "다 적응했다" 라 재기 전의 0 이 대기를 바로 놓는다).
+         */
         [[nodiscard]] bool tryGetExposureAdaptation( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( RenderConvergenceSample::readPublished()._exposureAdaptationEv );
-            return true;
+            const RenderConvergenceSample sample = RenderConvergenceSample::readPublished();
+            outValue                             = static_cast<float64>( sample._exposureAdaptationEv );
+            return sample._bExposureAdaptation != SW_FALSE;
         }
 
         /** @brief 감시 값 `Render.GIError` 입니다. 실시간 프로브 GI 기록에 남은 옛 값의 몫입니다(1 이면 막 시작했다). 실시간 볼륨을 갱신하지 않는 프레임은 값이 없습니다. */
@@ -143,7 +147,7 @@ namespace sw
                               "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
                               &tryGetPresentedFrames, &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
-                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &tryGetExposureAdaptation, Render );
+                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure, no value until measured after a history reset)", &tryGetExposureAdaptation, Render );
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );
 
     // 사진 앞 렌더 정착 — 이력을 든 렌더러 곁에서 등록한다(실행기는 조건 이름만 안다).

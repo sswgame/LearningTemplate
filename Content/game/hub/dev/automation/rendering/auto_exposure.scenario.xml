@@ -14,6 +14,8 @@
 	<DevCommand line="camera.cut"/>
 	<!-- 어두운 벽에 다 적응할 때까지(되읽은 지금 EV 와 목표 EV 의 차). 적응은 게임 시계라 시간 배율 4 로 빨리 돈다. -->
 	<Variable name="gv_timeScale" value="4"/>
+	<!-- 컷을 건 프레임의 감시 값은 컷 앞 패킷의 것이다 — 컷이 든 프레임을 하나 그린 뒤 묻는다. 그 뒤로는 새 기록을 되읽을 때까지 값이 없다. -->
+	<AdvanceSimulation frames="1"/>
 	<WaitUntil watch="Render.ExposureAdaptation" atMost="0.01" timeoutFrames="120"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<!-- 첫 장(밝아진 직후 하얗게 날아간 그림)은 배율 1 로 찍는다 — 바뀐 뒤 몇 프레임의 게임 시간이 예전과 같아야 한다. -->

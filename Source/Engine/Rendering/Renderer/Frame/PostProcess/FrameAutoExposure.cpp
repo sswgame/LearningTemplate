@@ -73,11 +73,16 @@ namespace sw
 
     void FrameAutoExposure::releaseAutoExposureHistory( FrameViewTarget& view )
     {
+        discardAdaptationReadback( view );
+        view._exposureAdaptationEv.reset();
+        view._autoExposureHistory.release( _pDevice );
+    }
+
+    void FrameAutoExposure::discardAdaptationReadback( FrameViewTarget& view )
+    {
         if ( _pDevice != nullptr && view._exposureReadbackTicket.isValid() )
             _pDevice->discardTextureReadback( view._exposureReadbackTicket );
         view._exposureReadbackTicket = RHITransferTicket{};
-        view._exposureAdaptationEv   = 0.0f;
-        view._autoExposureHistory.release( _pDevice );
     }
 
     void FrameAutoExposure::prepareAutoExposure( FrameViewTarget& view, float32 now, float32& inoutExposureScale )
@@ -85,6 +90,9 @@ namespace sw
         const PostProcessSettings& post            = view._settings._postProcess;
         const float32              previousErrorEv = view._exposureErrorEv;
         view._exposureErrorEv                      = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
+        // 자동 노출을 걸지 않는 뷰는 적응할 것이 없다. 걸지만 아직 재지 못한 뷰(PSO 컴파일 중)는 값이 없는 채로 둔다.
+        if ( post.usesAutoExposure() == false || view._settings.usesPostProcess() == false )
+            view._exposureAdaptationEv = 0.0f;
         // 범위가 한 점이면 재지 않는 고정 노출이다(기본 0 · 0 은 노출 1). 후처리를 끈 뷰 · 표면 값 보기는 톤맵이 카메라 노출을 걸지 않으므로 재지 않는다.
         if ( post.usesAutoExposure() == false )
         {
@@ -96,7 +104,11 @@ namespace sw
         const bool bMeasures   = view._settings.usesPostProcess() && bHasHistory && bHasPSO;
         if ( bMeasures == false )
             return;
-        readBackAdaptation( view ); // 칸을 바꾸기 전 — 지난 프레임이 쓴 칸을 읽는다
+        // 칸을 바꾸기 전 — 지난 프레임이 쓴 칸을 읽는다. 기록을 버린 프레임에는 읽던 것도 버린다(버리기 전 기록의 값이다).
+        if ( view._autoExposureHistory.isReset() )
+            discardAdaptationReadback( view );
+        else
+            readBackAdaptation( view );
 
         // 시각은 패킷의 게임 시계다(고정 프레임 시간이면 결정적이다). 쉬던 추가 뷰(갱신 주기)는 그동안의 시간만큼 한 번에 다가간다.
         const float32 deltaSeconds = MathUtil::max( 0.0f, now - view._autoExposureClock );
