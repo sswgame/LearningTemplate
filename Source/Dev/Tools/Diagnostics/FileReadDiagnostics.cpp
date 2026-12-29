@@ -3,7 +3,7 @@
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Concurrency/ThreadName.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -62,7 +62,7 @@ namespace sw
         if ( gv_ioLogReads == false )
             return;
         utf8 arrThreadName[constant::buffer::kMax64]{};
-        if ( ThreadName::tryGetCurrentThreadName( arrThreadName, static_cast<uint32>( sizeof( arrThreadName ) ) ) == false )
+        if ( ThreadUtil::tryGetCurrentThreadName( arrThreadName, static_cast<uint32>( sizeof( arrThreadName ) ) ) == false )
             arrThreadName[0] = '\0';
         SW_LOG_INFO_ID( "FileReadDiagnostics.OpenBytesThread", "[IO] open %# bytes=%# thread=%#", filePath.str(), byteCount, static_cast<const utf8*>( arrThreadName ) );
     }

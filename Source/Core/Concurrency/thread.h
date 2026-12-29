@@ -20,7 +20,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/ThreadName.h"
 
 #include <functional>
 #include <thread>
@@ -42,27 +41,98 @@ namespace sw
     // (`Foundation/Base/FoundationThreadAccess.h` · `Engine/Base/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**
-     * @struct ThreadCrashStack
-     * @brief 스레드마다 크래시 보고가 쓸 스택 영역을 준비합니다(스택 오버플로 대비).
-     * @details `sw::thread` 는 진입점(`runThread`)에서 스스로 부르므로 스레드 함수는 부르지 않는다. 손으로 부르는 곳은 `sw::thread` 밖의 스레드,
-     *          곧 본 스레드(`CrashHandler::install`)뿐이다. 크래시 보고(Diagnostics)보다 아래 층이라 보고기를 몰라도 된다.
+     * @struct ThreadUtil
+     * @brief 지금 스레드에 하는 일 모음입니다(전부 static): 재우기 · 양보 · 식별자 · OS 이름 · 우선순위 · 부동소수 모드 · 크래시 스택.
+     * @details `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 재우는 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
+     *          스레드 이름은 OS 하나에만 둔다: 디버거(Visual Studio · gdb)와 외부 프로파일러(Tracy 는 Windows 에서 `GetThreadDescription`, 리눅스에서
+     *          `/proc/self/task/<tid>/comm` 을 읽는다)가 같은 이름을 보고, 프로파일러를 켜기 전에 만든 스레드도 이름이 붙어 있다.
+     *          기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 그룹)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
      */
-    struct SW_API ThreadCrashStack
+    struct ThreadUtil
     {
+        /** @brief @p duration 만큼 재웁니다. */
+        static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
+        /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
+        static void yield() { std::this_thread::yield(); }
+        /** @brief 지금 스레드의 식별자입니다(`thread::get_id` 와 견준다). 어느 스레드도 아닌 값은 `thread::id{}` 입니다(`thread::id` 는 `std::thread::id` 다). */
+        static std::thread::id getCurrentThreadID() noexcept { return std::this_thread::get_id(); }
         /**
-         * @brief 이 스레드에서 스택 오버플로가 나도 리포트를 쓸 수 있게 준비합니다.
+         * @brief 스핀 대기 중에 CPU 에 "기다리는 중" 이라고 알려 줍니다(Pause/Yield).
+         * @details
+         * - x64: `PAUSE`(`_mm_pause`). 스핀 루프가 파이프라인을 헛돌리는 것을 줄여 전력을 아끼고, 루프를 빠져나올 때
+         *   생기는 메모리 순서 위반 페널티를 없앱니다. 같은 코어의 다른 하이퍼스레드에 자원을 양보하는 효과도 있습니다.
+         * - arm64: `yield`. 같은 코어를 나눠 쓰는 다른 스레드에 양보하라는 힌트입니다.
+         * - wasm: 스핀 힌트 명령이 없어 아무 일도 하지 않습니다(브라우저 메인 스레드는 스핀하지 않고, 워커 스핀은 짧다).
+         */
+        static SW_INLINE void pauseCPU() noexcept
+        {
+#if defined( SW_X64 )
+    #if defined( SW_PLATFORM_WINDOWS )
+            _mm_pause(); // MSVC intrinsic
+    #elif defined( SW_PLATFORM_POSIX )
+            __builtin_ia32_pause(); // Clang/GCC 내장 함수
+    #else
+        #error "Unsupported platform"
+    #endif
+#elif defined( SW_ARM64 )
+    #if defined( SW_PLATFORM_WINDOWS )
+            __yield(); // MSVC intrinsic
+    #elif defined( SW_PLATFORM_POSIX )
+            asm volatile( "yield" ::: "memory" );
+    #else
+        #error "Unsupported platform"
+    #endif
+#elif !defined( SW_WASM32 )
+    #error "Unsupported architecture"
+#endif
+        }
+        /**
+         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
+         */
+        static uint64 getThreadNumber( std::thread::id threadID ) { return static_cast<uint64>( std::hash<std::thread::id>{}( threadID ) ); }
+        /** @brief 지금 스레드의 `getThreadNumber` 입니다. */
+        static uint64 getCurrentThreadNumber() { return getThreadNumber( getCurrentThreadID() ); }
+        /**
+         * @brief 지금 스레드를 가장 높은 우선순위로 올립니다(언리얼 `TPri_TimeCritical`). 기한이 있는 짧은 일(오디오 렌더)만 씁니다.
+         * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.
+         */
+        static SW_API void setCurrentThreadTimeCritical();
+        /**
+         * @brief 지금 스레드의 부동소수 모드를 시뮬레이션 기준(가까운 값 반올림, 비정규 수 유지 — FTZ · DAZ 끔)으로 맞춥니다. 모든 `thread` 가 시작할 때, 메인 스레드는 작업 풀이 설 때 부릅니다.
+         * @details 워커마다 모드가 다르면 같은 일을 어느 워커가 돌았는지에 따라 결과가 갈린다(Jolt Docs/Architecture.md "Deterministic Simulation"). 비정규 수를 유지하는 쪽인
+         *          까닭은 웹(wasm)이 그 모드를 바꿀 수 없어 모든 플랫폼이 같은 값을 내는 쪽이 그것뿐이어서다. 드라이버 · 서드파티가 바꾼 스레드 모드도 되돌린다.
+         */
+        static SW_API void setSimulationFloatingPointMode();
+
+        /** @brief 엔진이 드는 이름 길이 상한입니다(Windows 의 64 단위 칸에서 종료 문자를 뺀 바이트. 63 바이트 UTF-8 은 63 단위 UTF-16 안에 든다). OS 상한이 더 작으면 거기에 맞춰 자른다. */
+        static constexpr uint32 kMaxNameLength = 63;
+        /**
+         * @brief 지금 스레드의 OS 이름을 @p pName 으로 둡니다. nullptr · 빈 문자열이면 아무것도 하지 않습니다.
+         * @details 상한보다 길면 플랫폼마다 같은 규칙(UTF-8 글자 경계)으로 자른다. 다른 스레드의 이름은 바꾸지 않습니다(그 스레드가 스스로 붙입니다).
+         *          `thread` 는 진입점에서 스스로 붙이므로 스레드 함수는 부르지 않는다.
+         */
+        static SW_API void setCurrentThreadName( const utf8* pName );
+        /**
+         * @brief 지금 스레드의 OS 이름을 @p pOutName(UTF-8, 종료 문자 포함 @p capacity 바이트)에 씁니다.
+         * @return 이름이 붙어 있어 썼으면 true 입니다. 이름이 없거나 읽지 못하면 false 이고 @p pOutName 은 빈 문자열입니다.
+         * @note 스레드마다 한 번 읽을 용도입니다(Windows 는 `GetThreadDescription` 이 힙에 문자열을 만든다). 프레임 경로에서 부르지 않습니다.
+         */
+        [[nodiscard]] static SW_API bool tryGetCurrentThreadName( utf8* pOutName, uint32 capacity );
+
+        /**
+         * @brief 지금 스레드에서 스택 오버플로가 나도 크래시 보고를 쓸 수 있게 준비합니다.
          * @details 스택 오버플로는 스택이 바닥난 채로 핸들러에 들어옵니다. 준비가 없으면 핸들러가 첫 호출에서 다시 넘쳐 **아무것도 남기지
          *          못합니다**(실측: 덤프 파일 0 바이트). Windows 는 `SetThreadStackGuarantee` 로 넘친 뒤에 쓸 영역을 남겨 두고, POSIX 는
          *          이 스레드 전용 대체 시그널 스택을 깝니다. `sigaltstack` 은 스레드마다라 `CrashHandler::install` 을 부른 스레드만으로는 덮이지 않습니다.
-         *          핸들러 설치 전에 불러도 됩니다(로거 작업 스레드가 그렇다). 두 번 불러도 됩니다.
+         *          핸들러 설치 전에 불러도 됩니다(로거 작업 스레드가 그렇다). 두 번 불러도 됩니다. 크래시 보고(Diagnostics)보다 아래 층이라 보고기를 몰라도 된다.
+         *          `thread` 는 진입점에서 스스로 부르므로, 손으로 부르는 곳은 `thread` 밖의 스레드 곧 본 스레드(`CrashHandler::install`)뿐이다.
          */
-        static void initializeCurrentThread();
-
+        static SW_API void initializeCurrentThreadCrashStack();
         /**
-         * @brief 이 스레드의 준비를 정리합니다(POSIX 는 대체 스택을 끄고 돌려줍니다, Windows 는 할 일이 없습니다).
+         * @brief 지금 스레드의 크래시 스택 준비를 정리합니다(POSIX 는 대체 스택을 끄고 돌려줍니다, Windows 는 할 일이 없습니다).
          * @details `CrashHandler::uninstall`(마지막 처리기)이 부른 스레드의 것을 정리합니다. 다른 스레드의 것은 그 스레드가 끝날 때 돌려줍니다.
          */
-        static void releaseCurrentThread();
+        static SW_API void releaseCurrentThreadCrashStack();
     };
 
     /**
@@ -99,7 +169,7 @@ namespace sw
         thread() noexcept = default;
         /**
          * @brief 이름이 @p pName 인 스레드를 시작해 @p function 을 @p args 로 부릅니다(std::thread 와 같이 인자를 복사해 넘긴다). 열쇠(`ThreadCreationKey`)는 허용 주인만 만든다.
-         * @details 이름은 필수다. 진입점이 OS 이름(`ThreadName`)으로 붙여 디버거 · 프로파일러 · 크래시 보고가 같은 이름을 본다(언리얼 `FRunnableThread::Create` 의 ThreadName).
+         * @details 이름은 필수다. 진입점이 OS 이름(`ThreadUtil::setCurrentThreadName`)으로 붙여 디버거 · 프로파일러 · 크래시 보고가 같은 이름을 본다(언리얼 `FRunnableThread::Create` 의 ThreadName).
          *          글은 생성 때 복사하므로 부르는 쪽 버퍼(`Worker 3` 처럼 지은 이름)가 먼저 사라져도 된다. 비었거나 nullptr 이면 멈춘다.
          *          @p function 이 `( StopToken, args... )` 로 불릴 수 있으면 첫 인자로 이 스레드의 정지 토큰을 넘긴다(`std::jthread` 와 같은 규칙).
          *          그렇지 않고 `( args..., StopToken )` 로 불릴 수 있으면 마지막에 넘긴다 — 멤버 함수(`sw::thread( key, "Name", &X::run, this )`, `run( StopToken )`)가 람다 없이 받는다.
@@ -145,10 +215,10 @@ namespace sw
         // 쓸 수 있는 프로세서 수는 `Process::getUsableProcessorCount` 다(컨트롤 그룹 CPU 몫을 읽어 이 층 위에 있다).
 
     private:
-        /** @brief 진입점에 값으로 넘기는 것 — 스레드 이름 사본(`ThreadName::kMaxLength` 바이트 + 종료 문자)과 만든 스레드의 할당 태그입니다. */
+        /** @brief 진입점에 값으로 넘기는 것 — 스레드 이름 사본(`ThreadUtil::kMaxNameLength` 바이트 + 종료 문자)과 만든 스레드의 할당 태그입니다. */
         struct StartContext
         {
-            utf8      _arrName[ThreadName::kMaxLength + 1]{};
+            utf8      _arrName[ThreadUtil::kMaxNameLength + 1]{};
             MemoryTag _memoryTag{};
         };
 
@@ -192,7 +262,7 @@ namespace sw
             join();
         }
 
-        /** @brief 새 스레드에서 부릅니다. 만든 쪽의 할당 태그를 걸고, 이름을 OS 에 붙이고, 크래시 스택(`ThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
+        /** @brief 새 스레드에서 부릅니다. 만든 쪽의 할당 태그를 걸고, 이름을 OS 에 붙이고, 크래시 스택(`ThreadUtil::initializeCurrentThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
         static void notifyStarted( const StartContext& context );
         /** @brief 끝나는 스레드에서 부릅니다 — 자기 합류 키를 놓았다고 알립니다. */
         static void notifyExiting();
@@ -200,67 +270,5 @@ namespace sw
     private:
         StopSource  _stopSource{}; ///< 정지 요청 원천. 스레드의 토큰이 이 칸을 읽는다. `_thread` 보다 먼저 선언한다 — 생성자가 이 원천으로 토큰을 만든다
         std::thread _thread;
-    };
-
-    /**
-     * @struct ThreadUtil
-     * @brief 지금 스레드를 재우거나 양보하고 그 식별자를 줍니다(전부 static). `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
-     * @details 기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 그룹)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
-     */
-    struct ThreadUtil
-    {
-        /** @brief @p duration 만큼 재웁니다. */
-        static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
-        /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
-        static void yield() { std::this_thread::yield(); }
-        /** @brief 지금 스레드의 식별자입니다(`thread::get_id` 와 견준다). 어느 스레드도 아닌 값은 `thread::id{}` 입니다. */
-        static thread::id getCurrentThreadID() noexcept { return std::this_thread::get_id(); }
-        /**
-         * @brief 스핀 대기 중에 CPU 에 "기다리는 중" 이라고 알려 줍니다(Pause/Yield).
-         * @details
-         * - x64: `PAUSE`(`_mm_pause`). 스핀 루프가 파이프라인을 헛돌리는 것을 줄여 전력을 아끼고, 루프를 빠져나올 때
-         *   생기는 메모리 순서 위반 페널티를 없앱니다. 같은 코어의 다른 하이퍼스레드에 자원을 양보하는 효과도 있습니다.
-         * - arm64: `yield`. 같은 코어를 나눠 쓰는 다른 스레드에 양보하라는 힌트입니다.
-         * - wasm: 스핀 힌트 명령이 없어 아무 일도 하지 않습니다(브라우저 메인 스레드는 스핀하지 않고, 워커 스핀은 짧다).
-         */
-        static SW_INLINE void pauseCPU() noexcept
-        {
-#if defined( SW_X64 )
-    #if defined( SW_PLATFORM_WINDOWS )
-            _mm_pause(); // MSVC intrinsic
-    #elif defined( SW_PLATFORM_POSIX )
-            __builtin_ia32_pause(); // Clang/GCC 내장 함수
-    #else
-        #error "Unsupported platform"
-    #endif
-#elif defined( SW_ARM64 )
-    #if defined( SW_PLATFORM_WINDOWS )
-            __yield(); // MSVC intrinsic
-    #elif defined( SW_PLATFORM_POSIX )
-            asm volatile( "yield" ::: "memory" );
-    #else
-        #error "Unsupported platform"
-    #endif
-#elif !defined( SW_WASM32 )
-    #error "Unsupported architecture"
-#endif
-        }
-        /**
-         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
-         */
-        static uint64 getThreadNumber( thread::id threadID ) { return static_cast<uint64>( std::hash<thread::id>{}( threadID ) ); }
-        /** @brief 지금 스레드의 `getThreadNumber` 입니다. */
-        static uint64 getCurrentThreadNumber() { return getThreadNumber( getCurrentThreadID() ); }
-        /**
-         * @brief 지금 스레드를 가장 높은 우선순위로 올립니다(언리얼 `TPri_TimeCritical`). 기한이 있는 짧은 일(오디오 렌더)만 씁니다.
-         * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.
-         */
-        static SW_API void setCurrentThreadTimeCritical();
-        /**
-         * @brief 지금 스레드의 부동소수 모드를 시뮬레이션 기준(가까운 값 반올림, 비정규 수 유지 — FTZ · DAZ 끔)으로 맞춥니다. 모든 `thread` 가 시작할 때, 메인 스레드는 작업 풀이 설 때 부릅니다.
-         * @details 워커마다 모드가 다르면 같은 일을 어느 워커가 돌았는지에 따라 결과가 갈린다(Jolt Docs/Architecture.md "Deterministic Simulation"). 비정규 수를 유지하는 쪽인
-         *          까닭은 웹(wasm)이 그 모드를 바꿀 수 없어 모든 플랫폼이 같은 값을 내는 쪽이 그것뿐이어서다. 드라이버 · 서드파티가 바꾼 스레드 모드도 되돌린다.
-         */
-        static SW_API void setSimulationFloatingPointMode();
     };
 } // namespace sw

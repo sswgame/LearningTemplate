@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/RenderThread.h"
 
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"

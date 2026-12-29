@@ -74,17 +74,17 @@ SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
 }
 
 // 믿을 수 없는 쪽(네트워크)이 쌓는 큐는 용량에서 멈추고, 가져간 뒤에는 다시 받는다.
-SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
+SW_TEST_CASE( LockedSwapQueueTest, BoundedPushStopsAtTheCapacity )
 {
-    BoundedLockedSwapQueue<int32> queue{ 2 };
-    SW_EXPECT_TRUE( queue.push( 1 ) );
-    SW_EXPECT_TRUE( queue.push( 2 ) );
-    SW_EXPECT_FALSE( queue.push( 3 ) );
+    LockedSwapQueue<int32, 2> queue;
+    SW_EXPECT_TRUE( queue.tryPush( 1 ) );
+    SW_EXPECT_TRUE( queue.tryPush( 2 ) );
+    SW_EXPECT_FALSE( queue.tryPush( 3 ) );
     vector<int32> listTaken;
     SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
     SW_EXPECT_EQUAL( 2, listTaken[1] );
-    SW_EXPECT_TRUE( queue.push( 4 ) );
+    SW_EXPECT_TRUE( queue.tryPush( 4 ) );
 }
 
 SW_TEST_FILE_END()

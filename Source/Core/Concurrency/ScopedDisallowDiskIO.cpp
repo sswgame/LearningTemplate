@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 
 namespace sw
 {

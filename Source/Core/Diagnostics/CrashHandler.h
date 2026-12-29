@@ -61,7 +61,7 @@ namespace sw
         CrashHandler& operator=( const CrashHandler& ) = delete;
 
         /**
-         * @brief 이 처리기를 이 프로세스의 크래시 보고자로 설치합니다(가장 안쪽 — 앞서 설치된 처리기 위에 쌓인다). 부른 스레드는 `ThreadCrashStack::initializeCurrentThread` 도 거칩니다.
+         * @brief 이 처리기를 이 프로세스의 크래시 보고자로 설치합니다(가장 안쪽 — 앞서 설치된 처리기 위에 쌓인다). 부른 스레드는 `ThreadUtil::initializeCurrentThreadCrashStack` 도 거칩니다.
          * @details 처음 설치되는 처리기가 OS 훅을 겁니다. Windows 는 처리되지 않은 SEH 예외 필터와 함께 SIGABRT · 순수 가상 호출 · 잘못된 CRT 인자 훅을 겁니다. 셋은 CRT 가
          *          `__fastfail` 로 예외 필터를 건너뛰고 프로세스를 끝내는 길이라, 훅이 없으면 abort 로 끝날 때 덤프도 스택도 남지 않습니다. 이미 설치돼 있으면 아무것도 하지 않습니다.
          */

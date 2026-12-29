@@ -5,7 +5,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Hash/RandomMix.h"

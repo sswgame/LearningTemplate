@@ -171,7 +171,7 @@ namespace sw
         CallStackCapture::initialize();
 
         // SA_ONSTACK 은 대체 스택을 깐 스레드에서만 효과가 있다. 설치한 스레드는 `CrashHandler::install` 이 깔고, `sw::thread` 는 진입점이
-        // `ThreadCrashStack::initializeCurrentThread` 로 깐다. 깔지 않은 스레드(`sw::thread` 밖)는 평소 스택에서 핸들러를 돈다.
+        // `ThreadUtil::initializeCurrentThreadCrashStack` 로 깐다. 깔지 않은 스레드(`sw::thread` 밖)는 평소 스택에서 핸들러를 돈다.
         struct sigaction action{};
         action.sa_sigaction = &PosixCrashHandlerProcessHookInternal::onFatalSignal;
         sigemptyset( &action.sa_mask );
@@ -196,7 +196,7 @@ namespace sw
 
         // 이 스레드의 대체 스택도 해제한다. 커널이 보관한 등록을 지워 두는 편이 뒤에 오는 핸들러(테스트 · 도구)와 엉키지 않는다.
         // 다른 스레드의 것은 그 스레드가 끝날 때 돌려준다.
-        ThreadCrashStack::releaseCurrentThread();
+        ThreadUtil::releaseCurrentThreadCrashStack();
 
         CallStackCapture::shutdown();
     }

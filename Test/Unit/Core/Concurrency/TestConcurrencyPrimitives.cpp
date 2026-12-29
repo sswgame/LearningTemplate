@@ -6,7 +6,6 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -631,7 +630,7 @@ SW_TEST_CASE( ThreadRoleTest, BorrowedRoleReturnsToItsOwnerAfterTheScope )
 
 // ---------------------------------------------------------------------- 스레드 이름 · 프로세서 수
 
-SW_TEST_CASE( ThreadNameTest, NameIsReadBackOnTheSameThread )
+SW_TEST_CASE( ThreadUtilTest, NameIsReadBackOnTheSameThread )
 {
     atomic<bool> bConstructorName{ false };
     atomic<bool> bAfter{ false };
@@ -642,13 +641,13 @@ SW_TEST_CASE( ThreadNameTest, NameIsReadBackOnTheSameThread )
         {
             // 생성자가 준 이름을 진입점이 이미 붙였다(스레드 함수가 손으로 붙이지 않는다).
             utf8 arrName[64]{};
-            bConstructorName.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) && string_view( arrName ) == "SwCtorName" );
-            ThreadName::setCurrentThreadName( "SwTestThread" );
-            bAfter.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
+            bConstructorName.store( ThreadUtil::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) && string_view( arrName ) == "SwCtorName" );
+            ThreadUtil::setCurrentThreadName( "SwTestThread" );
+            bAfter.store( ThreadUtil::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
             bMatches.store( string_view( arrName ) == "SwTestThread" );
-            ThreadName::setCurrentThreadName( nullptr );
-            ThreadName::setCurrentThreadName( "" );
-            (void)ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) );
+            ThreadUtil::setCurrentThreadName( nullptr );
+            ThreadUtil::setCurrentThreadName( "" );
+            (void)ThreadUtil::tryGetCurrentThreadName( arrName, sizeof( arrName ) );
             bEmptyKept.store( string_view( arrName ) == "SwTestThread" );
         } };
     }
@@ -659,7 +658,7 @@ SW_TEST_CASE( ThreadNameTest, NameIsReadBackOnTheSameThread )
 }
 
 // OS 상한보다 긴 이름은 두 플랫폼 모두 붙이되 UTF-8 글자 경계에서 자른다(Windows 는 넘치면 이름을 아예 붙이지 않았고, 리눅스는 글자 가운데를 잘랐다).
-SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
+SW_TEST_CASE( ThreadUtilTest, LongNameIsTruncatedAtCharacterBoundary )
 {
     static constexpr const utf8* kCharacter      = "\xEA\xB0\x80"; // U+AC00, 3 바이트
     static constexpr size_t      kCharacterBytes = 3;
@@ -674,9 +673,9 @@ SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
     {
         thread other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
-            ThreadName::setCurrentThreadName( longName.c_str() );
+            ThreadUtil::setCurrentThreadName( longName.c_str() );
             utf8 arrName[128]{};
-            bNamed.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
+            bNamed.store( ThreadUtil::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
             const string_view name{ arrName };
             bWholeCharacters.store( name.size() > 1 && ( name.size() - 1 ) % kCharacterBytes == 0 && string_view( longName ).substr( 0, name.size() ) == name );
         } };
@@ -686,26 +685,26 @@ SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
 }
 
 // 받는 칸이 작으면 잘라서 끝낸다(넘치지 않는다).
-SW_TEST_CASE( ThreadNameTest, SmallBufferIsTerminatedNotOverrun )
+SW_TEST_CASE( ThreadUtilTest, SmallBufferIsTerminatedNotOverrun )
 {
     atomic<bool> bTerminated{ false };
     {
         thread other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
-            ThreadName::setCurrentThreadName( "SwTestThread" );
+            ThreadUtil::setCurrentThreadName( "SwTestThread" );
             utf8 arrName[6];
             for ( utf8& letter : arrName )
             {
                 letter = 'x';
             }
-            (void)ThreadName::tryGetCurrentThreadName( arrName, 4 );
+            (void)ThreadUtil::tryGetCurrentThreadName( arrName, 4 );
             bTerminated.store( arrName[4] == 'x' && arrName[5] == 'x' );
         } };
     }
     SW_EXPECT_TRUE( bTerminated.load() );
     utf8 arrUnused[1];
-    SW_EXPECT_FALSE( ThreadName::tryGetCurrentThreadName( nullptr, 16 ) );
-    SW_EXPECT_FALSE( ThreadName::tryGetCurrentThreadName( arrUnused, 0 ) );
+    SW_EXPECT_FALSE( ThreadUtil::tryGetCurrentThreadName( nullptr, 16 ) );
+    SW_EXPECT_FALSE( ThreadUtil::tryGetCurrentThreadName( arrUnused, 0 ) );
 }
 
 // sw::atomic 은 복사되지 않고(다른 스레드가 쓰는 칸을 말없이 찢어 옮기지 않게) 이동만 된다. 리플렉션 칸용 reflected_atomic 만 복사된다.

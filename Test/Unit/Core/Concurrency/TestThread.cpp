@@ -297,7 +297,7 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
 #endif
 
 /**
- * @brief 진입점이 크래시 스택을 깐다. 스레드 함수는 `ThreadCrashStack` 을 부르지 않는다.
+ * @brief 진입점이 크래시 스택을 깐다. 스레드 함수는 크래시 스택 준비를 부르지 않는다.
  * @details Windows 는 보장 영역(`SetThreadStackGuarantee` 에 0 을 넘기면 지금 값을 읽는다), POSIX 는 대체 시그널 스택이 켜졌는지 본다.
  *          새 OS 스레드는 둘 다 꺼진 채 시작하므로 진입점이 깔지 않으면 진다.
  */

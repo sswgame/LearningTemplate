@@ -5,7 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/BuildTarget.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/ThreadName.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
@@ -282,7 +282,7 @@ namespace sw
         if ( bPlatformTagged == false || bTargetTagged == false )
             return false; // 까닭은 `setAxisValue` 가 남겼다
         // 외부 프로파일러(공용 범위의 `ProfilerBackend`)의 스레드 이름 — 공용 범위가 서기 전에 둔다.
-        ThreadName::setCurrentThreadName( "GameThread" );
+        ThreadUtil::setCurrentThreadName( "GameThread" );
 
         BLOCK( "공용 범위" )
         {

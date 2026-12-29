@@ -362,7 +362,7 @@ namespace sw
         , _listEventGroupPose{}
         , _networkSync{}
         , _restoredSnapshotBytes{}
-        , _pendingDamage{ FractureNetworkSync::kMaxPendingDamage }
+        , _pendingDamage{}
         , _listLeafStaticBody{}
         , _listRuntime{}
         , _listPiecePose{}
@@ -1470,7 +1470,7 @@ namespace sw
 
     void FractureBaseComponent::queuePending( FracturePendingDamage&& pending )
     {
-        if ( _pendingDamage.push( std::move( pending ) ) )
+        if ( _pendingDamage.tryPush( std::move( pending ) ) )
             return;
         SW_LOG_WARNING_ONCE_ID( "FractureComponent.PendingDamageFull", "'%#': %# fracture events are already waiting for the physics frame - the new one is dropped",
                                 getOwnerName().c_str(), FractureNetworkSync::kMaxPendingDamage );
