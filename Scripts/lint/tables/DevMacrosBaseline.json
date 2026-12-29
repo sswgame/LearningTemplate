@@ -12,7 +12,6 @@
     "Source/Core/Log/Logger.h": {"if-shipping": 1},
     "Source/Core/Memory/Memory.cpp": {"if-shipping": 11},
     "Source/Core/Memory/MemoryTag.h": {"k-shipping": 1},
-    "Source/Core/Registry/RegistrationSlot.h": {"if-shipping": 1},
     "Source/Core/Task/TaskNode.cpp": {"if-shipping": 1},
     "Source/Core/Task/TaskNode.h": {"if-shipping": 3},
     "Source/Core/Task/TaskProfileHook.h": {"if-shipping": 1},

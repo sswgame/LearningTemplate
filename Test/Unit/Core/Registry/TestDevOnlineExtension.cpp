@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Registry/DevOnlineExtension.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestDevOnlineExtension )
@@ -13,9 +14,9 @@ namespace
     /** @brief 이 파일만 거는 확장점 값입니다. */
     struct DevOnlineTestValue
     {
-        DevFakeProviderType<int32> _fake{};
+        DevOnlineExtension<DevOnlineTestValue>::FakeProviderType<int32> _fake{};
 
-        static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const DevOnlineTestValue );
+        static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const DevOnlineTestValue );
     };
 
     SW_DEFINE_DEV_ONLINE_EXTENSION( DevOnlineTestValue, "DevOnlineTestValue" )

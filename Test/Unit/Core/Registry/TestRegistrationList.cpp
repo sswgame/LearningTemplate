@@ -4,10 +4,10 @@
 
 #include "Core/Base/ScopedRollback.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -41,8 +41,8 @@ namespace
     {
     public:
         RegistrationList<RegistrationTestItem> _list{ "Test.SubscribedItem", SW_DELEGATE_METHOD( RegistrationList<RegistrationTestItem>::ReleaseFunction, &SubscribedOwner::releaseItem, this ) };
-        int32                               _releaseCount{ 0 };
-        void                                releaseItem( RegistrationTestItem* pItem )
+        int32                                  _releaseCount{ 0 };
+        void                                   releaseItem( RegistrationTestItem* pItem )
         {
             if ( _list.remove( pItem ) )
                 ++_releaseCount;
@@ -145,15 +145,16 @@ SW_TEST_CASE( RegistrationListTest, RemoveKeepsTheStorageAndReleasesItWhenEmpty 
 SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsLeave )
 {
     // 기준선 전에는 끄고, 이른 항목을 올린 뒤 기준선처럼 켠다. 케이스가 끝나면 원래 값으로 되돌린다.
-    const bool bWasKeeping = RegistrationListBase::setStorageKeptOnGrowth( false );
-    const ScopeExit restoreKeeping{ [bWasKeeping]() { (void)RegistrationListBase::setStorageKeptOnGrowth( bWasKeeping ); } };
+    const bool      bWasKeeping = RegistrationListBase::setStorageKeptOnGrowth( false );
+    const ScopeExit restoreKeeping{ [bWasKeeping]()
+    { (void)RegistrationListBase::setStorageKeptOnGrowth( bWasKeeping ); } };
 
     RegistrationTestItem arrEarly[4]{};
     RegistrationTestItem late{};
     RegistrationTestItem lateSecond{};
 
     RegistrationList<RegistrationTestItem> list{ "TestList" };
-    const string                        arrName[4] = { "early zero with a name longer than the small buffer", "early one", "early two", "early three" };
+    const string                           arrName[4] = { "early zero with a name longer than the small buffer", "early one", "early two", "early three" };
     for ( uint32 index = 0; index < 4; ++index )
     {
         SW_EXPECT_TRUE( list.add( &arrEarly[index], arrName[index] ) == RegistrationResult::Added );
@@ -229,8 +230,8 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     RegistrationTestItem second{};
 
     LockedRegistrationList<RegistrationTestItem> list{ "TestLockedList" };
-    Subscription                              firstRegistration  = list.subscribe( &first, "Probe", "First" );
-    Subscription                              secondRegistration = list.subscribe( &second, "Probe", "Second" );
+    Subscription                                 firstRegistration  = list.subscribe( &first, "Probe", "First" );
+    Subscription                                 secondRegistration = list.subscribe( &second, "Probe", "Second" );
     SW_EXPECT_TRUE( firstRegistration.isActive() );
     SW_EXPECT_TRUE( secondRegistration.isActive() );
     SW_EXPECT_TRUE( list.contains( &second ) );
@@ -408,15 +409,15 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
 }
 
 // ------------------------------------------------------------------------------
-// 구독으로 올리기(`subscribe`) — 잠금 목록 · 칸(`bind`) · 이름 표(`subscribeEntry`) · 정적 등록자의 구독 꼴도 같은 규칙이다
+// 구독으로 올리기(`subscribe`) — 잠금 목록 · 하나만 받는 대상(`bindOrLogError`) · 이름 표(`subscribeEntry`) · 정적 등록자의 구독 꼴도 같은 규칙이다
 // ------------------------------------------------------------------------------
 SW_TEST_CASE( RegistrationListTest, SubscriptionReleaseCallsTheOwnerWithTheItem )
 {
-    SubscribedOwner   owner;
+    SubscribedOwner      owner;
     RegistrationTestItem first;
     RegistrationTestItem second;
-    Subscription      firstSubscription  = owner._list.subscribe( &first, "Test item", "First" );
-    Subscription      secondSubscription = owner._list.subscribe( &second, "Test item", "Second" );
+    Subscription         firstSubscription  = owner._list.subscribe( &first, "Test item", "First" );
+    Subscription         secondSubscription = owner._list.subscribe( &second, "Test item", "Second" );
     SW_EXPECT_TRUE( firstSubscription.isActive() );
     SW_EXPECT_EQUAL( 2u, owner._list.getCount() );
     firstSubscription.reset();
@@ -427,10 +428,10 @@ SW_TEST_CASE( RegistrationListTest, SubscriptionReleaseCallsTheOwnerWithTheItem 
 
 SW_TEST_CASE( RegistrationListTest, RejectedSubscribedAddIsAnEmptySubscription )
 {
-    SubscribedOwner    owner;
-    RegistrationTestItem  item;
-    const Subscription subscription = owner._list.subscribe( &item, "Test item" );
-    const Subscription again        = owner._list.subscribe( &item, "Test item" ); // 이미 올라 있다 — 먼저 받은 구독이 쥔다
+    SubscribedOwner      owner;
+    RegistrationTestItem item;
+    const Subscription   subscription = owner._list.subscribe( &item, "Test item" );
+    const Subscription   again        = owner._list.subscribe( &item, "Test item" ); // 이미 올라 있다 — 먼저 받은 구독이 쥔다
     SW_EXPECT_TRUE( subscription.isActive() );
     SW_EXPECT_FALSE( again.isActive() );
     SW_EXPECT_EQUAL( 1u, owner._list.getCount() );
@@ -438,9 +439,9 @@ SW_TEST_CASE( RegistrationListTest, RejectedSubscribedAddIsAnEmptySubscription )
 
 SW_TEST_CASE( RegistrationListTest, ClearInvalidatesSubscriptionsWithoutCallingTheOwner )
 {
-    SubscribedOwner   owner;
+    SubscribedOwner      owner;
     RegistrationTestItem item;
-    Subscription      subscription = owner._list.subscribe( &item, "Test item" );
+    Subscription         subscription = owner._list.subscribe( &item, "Test item" );
     owner._list.clear();
     SW_EXPECT_FALSE( subscription.isActive() );
     subscription.reset();
@@ -453,7 +454,7 @@ SW_TEST_CASE( RegistrationListTest, LockedSubscriptionRejectsADuplicateAndOutliv
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     RegistrationTestItem first;
     RegistrationTestItem impostor;
-    Subscription      survivor;
+    Subscription         survivor;
     {
         LockedRegistrationList<RegistrationTestItem> list{ "Test.LockedSubscribedItem" };
         survivor                    = list.subscribe( &first, "Test item", "Name" );
@@ -465,50 +466,41 @@ SW_TEST_CASE( RegistrationListTest, LockedSubscriptionRejectsADuplicateAndOutliv
     survivor.reset();
 }
 
-/** @brief [RegistrationListTest] 칸의 `bind` 구독이 풀리면 칸이 비고(원자 사본까지) 세대가 오른다 */
-SW_TEST_CASE( RegistrationListTest, SlotBindSubscriptionClearsTheSlot )
-{
-    RegistrationSlot<RegistrationTestItem> slot{ "Test.SubscribedSlot" };
-    RegistrationTestItem                   item;
-    Subscription                        subscription = slot.bind( &item, "Test slot item" );
-    SW_EXPECT_TRUE( subscription.isActive() );
-    SW_EXPECT_TRUE( slot.get() == &item );
-    const uint32 boundGeneration = slot.getGeneration();
-    subscription.reset();
-    SW_EXPECT_NULL( slot.get() );
-    SW_EXPECT_TRUE( slot.getGeneration() != boundGeneration );
-}
-
-/** @brief [RegistrationListTest] 함수 형식 칸(`RegistrationSlot<void( X& )>`)도 `bind` 로 걸고 구독이 풀리면 빈다 — 렌더 진단 · 렌더 설정 덮기 창구가 이 꼴이다 */
-SW_TEST_CASE( RegistrationListTest, FunctionSlotBindSubscriptionClearsTheSlot )
+/** @brief [RegistrationListTest] 함수 형식 대상(`Subscription::Target<void( X& ), Single>`)도 `bindOrLogError` 로 걸고 구독이 풀리면 빈다 — 렌더 진단 · 렌더 설정 덮기 창구가 이 꼴이다 */
+SW_TEST_CASE( RegistrationListTest, FunctionTargetBindSubscriptionClearsTheTarget )
 {
     struct FunctionItem
     {
         static void fill( int32& inoutValue ) { inoutValue = 7; }
     };
-    RegistrationSlot<void( int32& )> slot{ "Test.SubscribedFunctionSlot" };
-    Subscription                     subscription = slot.bind( &FunctionItem::fill, "Test slot function" );
+    Subscription::Target<void( int32& ), Subscription::Capacity::Single> target{ "Test.FunctionTarget" };
+    Subscription                                                         subscription = RegistrationUtil::bindOrLogError( target, &FunctionItem::fill, "Test target function" );
     SW_REQUIRE_TRUE( subscription.isActive() );
-    SW_REQUIRE_TRUE( slot.get() == &FunctionItem::fill );
+    SW_REQUIRE_TRUE( target.get() == &FunctionItem::fill );
     int32 value = 0;
-    slot.get()( value );
+    target.get()( value );
     SW_EXPECT_EQUAL( 7, value );
     subscription.reset();
-    SW_EXPECT_TRUE( slot.get() == nullptr );
+    SW_EXPECT_TRUE( target.get() == nullptr );
 }
 
-/** @brief [RegistrationListTest] 칸에 둘째 항목을 `bind` 하면 거절 로그와 빈 구독이고, 먼저 건 항목이 남는다 */
-SW_TEST_CASE( RegistrationListTest, SlotBindRejectsASecondItem )
+/** @brief [RegistrationListTest] 하나만 받는 대상에 둘째 항목 · null 을 `bindOrLogError` 하면 거절 로그와 빈 구독이고, 같은 항목은 로그 없이 빈 구독이다. 먼저 건 항목이 남는다 */
+SW_TEST_CASE( RegistrationListTest, TargetBindRejectsASecondItem )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    RegistrationSlot<RegistrationTestItem> slot{ "Test.SubscribedSlot" };
-    RegistrationTestItem                   first;
-    RegistrationTestItem                   second;
-    const Subscription                  firstSubscription  = slot.bind( &first, "Test slot item" );
-    const Subscription                  secondSubscription = slot.bind( &second, "Test slot item" );
+    SW_EXPECT_LOG( "Registration.NullItem" );
+    Subscription::Target<RegistrationTestItem, Subscription::Capacity::Single> target{ "Test.SingleTarget" };
+    RegistrationTestItem                                                       first;
+    RegistrationTestItem                                                       second;
+    const Subscription                                                         firstSubscription  = RegistrationUtil::bindOrLogError( target, &first, "Test target item" );
+    const Subscription                                                         secondSubscription = RegistrationUtil::bindOrLogError( target, &second, "Test target item" );
+    const Subscription                                                         nullSubscription   = RegistrationUtil::bindOrLogError( target, nullptr, "Test target item" );
+    const Subscription                                                         againSubscription  = RegistrationUtil::bindOrLogError( target, &first, "Test target item" );
     SW_EXPECT_TRUE( firstSubscription.isActive() );
     SW_EXPECT_FALSE( secondSubscription.isActive() );
-    SW_EXPECT_TRUE( slot.get() == &first );
+    SW_EXPECT_FALSE( nullSubscription.isActive() );
+    SW_EXPECT_FALSE( againSubscription.isActive() );
+    SW_EXPECT_TRUE( target.get() == &first );
 }
 
 /** @brief [RegistrationListTest] 실행 중에 지은 줄도 `subscribeEntry` 로 올리고, 구독이 풀리면 빠진다. 잠금 목록 표도 같은 호출이다 */
@@ -549,7 +541,7 @@ SW_TEST_CASE( RegistrationListTest, StaticAutoRegisterSubscriptionHoldsTheRegist
     const SubscribedEntry  immediate{ "immediate entry" };
     const SubscribedEntry  deferred{ "deferred entry" };
 
-    RegistrationChain<ModuleObjectAutoRegister>&           chain = ModuleObjectAutoRegister::getChain();
+    RegistrationChain<ModuleObjectAutoRegister>&          chain = ModuleObjectAutoRegister::getChain();
     const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
     {

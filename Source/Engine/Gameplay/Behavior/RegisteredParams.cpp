@@ -2,27 +2,17 @@
 
 #include "Engine/Gameplay/Behavior/RegisteredParams.h"
 
-#include "Core/Registry/RegistrationList.h"
-
 namespace sw
 {
-    RegisteredParams::RegisteredParams( shared_ptr<const void> pParams, const void* pEntry, const LockedRegistrationListBase& entries, uint32 generation )
-        : _pParams{ std::move( pParams ) }
-        , _pEntry{ pEntry }
-        , _pEntries{ &entries }
-        , _generation{ generation }
-    {
-    }
-
     RegisteredParams& RegisteredParams::operator=( const RegisteredParams& other )
     {
         if ( this == &other )
             return *this;
         release();
-        _pParams    = other._pParams; // 놓은 뒤라 비어 있다. 대입이 앞 값을 놓지 않는다
-        _pEntry     = other._pEntry;
-        _pEntries   = other._pEntries;
-        _generation = other._generation;
+        _pParams       = other._pParams; // 놓은 뒤라 비어 있다. 대입이 앞 값을 놓지 않는다
+        _pEntry        = other._pEntry;
+        _pConfirmEntry = other._pConfirmEntry;
+        _generation    = other._generation;
         return *this;
     }
 
@@ -31,10 +21,10 @@ namespace sw
         if ( this == &other )
             return *this;
         release();
-        _pParams    = std::move( other._pParams );
-        _pEntry     = other._pEntry;
-        _pEntries   = other._pEntries;
-        _generation = other._generation;
+        _pParams       = std::move( other._pParams );
+        _pEntry        = other._pEntry;
+        _pConfirmEntry = other._pConfirmEntry;
+        _generation    = other._generation;
         return *this;
     }
 
@@ -45,14 +35,14 @@ namespace sw
 
     bool RegisteredParams::isEntryRegistered() const
     {
-        if ( _pParams == nullptr || _pEntries == nullptr )
+        if ( _pParams == nullptr || _pConfirmEntry == nullptr )
             return true;
-        const uint32 generation = _pEntries->getRemovalGeneration(); // 찾기 전에 읽는다
-        if ( _generation.load( std::memory_order_relaxed ) == generation )
-            return true;
-        if ( _pEntries->containsAddress( _pEntry ) == false )
+        const uint32 seenGeneration = _generation.load( std::memory_order_relaxed );
+        uint32       generation     = seenGeneration;
+        if ( _pConfirmEntry( _pEntry, generation ) == false )
             return false;
-        _generation.store( generation, std::memory_order_relaxed );
+        if ( generation != seenGeneration ) // 여러 스레드가 묻는다. 그대로면 쓰지 않는다
+            _generation.store( generation, std::memory_order_relaxed );
         return true;
     }
 

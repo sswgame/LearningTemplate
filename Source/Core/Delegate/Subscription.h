@@ -222,16 +222,6 @@ namespace sw
                 return function;
             }
 
-            /** @brief 자유 함수 @p kFunction( Key ) 를 붙입니다. `SW_DELEGATE_FUNCTION` 으로 붙인다. */
-            template <auto kFunction>
-            [[nodiscard]] static constexpr ReleaseFunction create() noexcept
-            {
-                ReleaseFunction function;
-                function._pfnRelease = []( void* /*pRawOwner*/, uint64 rawKey )
-                { kFunction( fromRawKey( rawKey ) ); };
-                return function;
-            }
-
             [[nodiscard]] constexpr bool isBound() const noexcept { return _pfnRelease != nullptr; }
 
         private:
@@ -306,7 +296,7 @@ namespace sw
      * @details 할당기가 프로파일러의 관찰자를 부르는 자리처럼, 위 층을 모르는 코드가 포인터 하나를 읽는다. 손으로 쓴 원자 칸은 덮어쓰기 · 말없는 실패 · 앞 값 반환이
      *          섞여 두 주인이 서로의 등록을 지웠다.
      *          - `bind` 는 빈 자리에만 건다. 이미 걸려 있으면 이중 등록이라 단언으로 알리고 빈 구독이다(덮어쓰지 않는다).
-     *          - `tryBind` 는 이미 걸려 있으면 말없이 빈 구독이다. 먼저 건 쪽이 주인인 자리와, 거절을 부르는 쪽이 알리는 자리가 쓴다.
+     *          - `tryBind` 는 이미 걸려 있으면 말없이 빈 구독이다. 먼저 건 쪽이 주인인 자리와, 거절을 부르는 쪽이 알리는 자리(`RegistrationUtil::bindOrLogError`)가 쓴다.
      *          - `rebind` 는 앞 항목을 갈아 끼우고 그 구독을 무효로 한다. 뒤에 건 쪽이 주인인 자리(핫 리로드 순서)만 쓴다.
      *          `get` 은 잠금 · 할당 없는 원자 읽기라 할당기 · 잠금 · 크래시 경로에서 불러도 된다. 거는 일은 제어 블록 하나를 할당한다.
      *          언리얼은 `FMallocProfiler` 같은 칸을 손으로 두고 창구는 `IModularFeatures` 의 이름 표로 둔다. 하나만 받는 자리는 이 형식 하나로 충분하다.
@@ -432,3 +422,21 @@ namespace sw
         [[nodiscard]] static constexpr T* get() noexcept { return nullptr; }
     };
 } // namespace sw
+
+/**
+ * @brief `SW_DEFINE_SUBSCRIPTION_TARGET` 이 정의하는 함수의 선언(세미콜론 앞까지)입니다. 선언이 따로 필요한 쪽(클래스 멤버 · 다른 TU)만 쓴다.
+ * @details 대상은 정적 초기화(등록자 생성자)에서 불려 던지면 잡을 곳이 없으므로 `noexcept` 가 계약이다. 정의 매크로가 같은 매크로를 지나므로 선언과 정의가 어긋날 수 없다.
+ */
+#define SW_DECLARE_SUBSCRIPTION_TARGET( getName, T ) ::sw::Subscription::Target<T, ::sw::Subscription::Capacity::Single>& getName() noexcept
+
+/**
+ * @brief 하나만 받는 대상을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서). 다른 이미지가 정적 등록자로 거는 창구가 쓴다(`RegistrationUtil::bindOrLogError`).
+ * @details 함수 정적 가변 변수는 이 매크로와 `SW_DEFINE_REGISTRATION_LIST` 류로만 둔다(린트 `code-patterns`). 나머지 런타임 상태는 엔진 · 에디터 서브시스템이 든다.
+ * @param T 거는 항목의 형식입니다. @param pTargetName 거절 · 빈 창구 보고에 나오는 이름(문자열 리터럴)입니다.
+ */
+#define SW_DEFINE_SUBSCRIPTION_TARGET( getName, T, pTargetName )                                            \
+    SW_DECLARE_SUBSCRIPTION_TARGET( getName, T )                                                            \
+    {                                                                                                       \
+        static ::sw::Subscription::Target<T, ::sw::Subscription::Capacity::Single> s_target{ pTargetName }; \
+        return s_target;                                                                                    \
+    }

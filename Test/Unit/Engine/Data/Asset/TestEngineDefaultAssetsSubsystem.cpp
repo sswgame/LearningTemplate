@@ -4,14 +4,14 @@
 #include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/System/Config/EngineDefaultSettings.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Engine/System/Config/EngineDefaultSettings.h"
 
 SW_TEST_FILE_BEGIN( TestEngineDefaultAssetsSubsystem )
 
@@ -44,10 +44,10 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
         for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : EngineDefaultAssetsSubsystemTestAccess::getLoadedSettings( *pDefaultAssets ) )
         {
             hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
-            SW_EXPECT_TRUE_MSG( loaded._pAutoRegister->_slot.get() == loaded._pValue.get(), loaded._moduleName.c_str() );
+            SW_EXPECT_TRUE_MSG( loaded._pAutoRegister->_target.get() == loaded._pValue.get(), loaded._moduleName.c_str() );
         }
     }
-    SW_EXPECT_TRUE( hostCount >= 4u );                                                 // MeshLODSettings · CharacterLODSettings · NavMeshSettings · RenderBlendPresetTable
+    SW_EXPECT_TRUE( hostCount >= 4u );                                                    // MeshLODSettings · CharacterLODSettings · NavMeshSettings · RenderBlendPresetTable
     SW_EXPECT_TRUE( EngineDefaultSettingsAutoRegister::getChain().getHead() == nullptr ); // 걷은 뒤라 다음 모듈 라이브러리가 제 것만 단다
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

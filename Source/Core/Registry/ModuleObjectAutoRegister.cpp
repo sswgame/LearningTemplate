@@ -27,8 +27,8 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_CHAIN( ModuleObjectAutoRegister::getChain, ModuleObjectAutoRegister )
 
-    ModuleObjectAutoRegister::ModuleObjectAutoRegister( ModuleObjectAttachTiming attachTiming ) noexcept
-        : _pNext{ attachTiming == ModuleObjectAttachTiming::Deferred ? getChain().pushFront( this ) : nullptr }
+    ModuleObjectAutoRegister::ModuleObjectAutoRegister( AttachTiming attachTiming ) noexcept
+        : _pNext{ attachTiming == AttachTiming::Deferred ? getChain().pushFront( this ) : nullptr }
     {
     }
 } // namespace sw

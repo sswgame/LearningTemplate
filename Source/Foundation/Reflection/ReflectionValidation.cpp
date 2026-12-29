@@ -6,8 +6,9 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/RegistrationSlot.h"
+#include "Core/Registry/RegistrationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/DataValidator.h"
@@ -25,7 +26,7 @@ namespace sw
     namespace
     {
         /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
-        SW_DEFINE_REGISTRATION_SLOT( getNameCheckSlot, const IPropertyNameValidator, "PropertyNameCheck" )
+        SW_DEFINE_SUBSCRIPTION_TARGET( getNameCheckTarget, build::PresentInDev<const IPropertyNameValidator>, "PropertyNameCheck" )
 
         struct ReflectionValidationInternal
         {
@@ -243,12 +244,12 @@ namespace sw
 
     const IPropertyNameValidator* IPropertyNameValidator::find()
     {
-        return getNameCheckSlot().getDevRequired();
+        return RegistrationUtil::getDevRequired( getNameCheckTarget() );
     }
 
     Subscription IPropertyNameValidator::subscribe( const IPropertyNameValidator* pCheck )
     {
-        return getNameCheckSlot().bind( pCheck, "Property name check" );
+        return RegistrationUtil::bindOrLogError( getNameCheckTarget(), pCheck, "Property name check" );
     }
 
     ValidationContext::ValidationContext()

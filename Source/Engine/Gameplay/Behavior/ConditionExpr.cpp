@@ -90,7 +90,7 @@ namespace sw
                 instruction._opCode    = ConditionOpCode::Call;
                 instruction._function  = entry._function;
                 instruction._callIndex = static_cast<uint32>( _pListArgs->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
-                _pListArgs->push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _registryGeneration } );
+                _pListArgs->push_back( RegisteredParams{ args.share(), &entry, _registryGeneration } );
                 _pListInstruction->push_back( instruction );
             }
 

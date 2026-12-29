@@ -26,7 +26,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
   - 남기는 것이라도 같은 일을 하는 구현이 둘이면 하나로 합친다(사용자 결정).
   - 키트의 규칙 코드(`WesternHorse` · `LawState` 류)는 지우지 않고 게임 모드 · 콘텐츠 · 허브 월드 미니게임에 이어 운영 호출처를 만든다(지우면 다시 짜야 하고, 키트는 허브 미니게임으로 시험한다. 사용자 결정). 이어 만든 접근자 · 래퍼에는 이 항목이 그대로 적용된다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
-- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(`ObserverSlot` · 등록 목록 · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
+- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(`Subscription::Target` · 등록 목록 · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
 - 값을 읽기만 하는 감시 값과 함수 하나를 부르는 개발 명령은 Dev 파일 대신 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 로 적는다(언리얼 `UFUNCTION(Exec)`).
   - 필드 하나를 돌려주는 감시 값은 getter 없이 그 필드에 `PROPERTY( Watch = "…" )`(수 · bool, 저장하지 않는 칸은 `NoSave, ReadOnly` 와 함께). 코드가 이름으로 private PROPERTY 를 읽는 도구는 `TypeInfo::requireCodeProperty` 를 쓴다.
   - Dev 는 형식 이름으로 찾아 부르고 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템은 `kSubsystemName` 이 형식 이름과 같아야 하고(생성 코드가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다).
@@ -59,9 +59,9 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### Registries and failure
 
-- 정적 등록 표는 `RegistrationList` · `RegistrationSlot<T>` 와 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 으로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
+- 정적 등록 표는 `RegistrationList`, 하나만 받는 창구는 `Subscription::Target<T, Subscription::Capacity::Single>` 이고 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 으로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
 - 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않고 `RegistrationList`(순서를 받는 생성자는 이름 필수, 값을 보관하면 `addOwnedLogged` · 덮기는 `addOverride`) · `NamedEntryRegistry<T>` 에 맡기며 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류.
-- 구독은 `RegistrationList::subscribe` · `SubscriptionList<T*>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
+- 구독은 `RegistrationList::subscribe` · `Subscription::Target<T>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
 - 이어 갈 수 없으면 `FatalFormat::reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
 - 그래픽스 장치 결과는 버리지 않는다: `VulkanRHIUtil::isVkSuccess` · `requireVk`, `D3DInfoQueueUtil::isHrSuccess` · `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).
 
@@ -161,7 +161,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 호출당 비용이 가상 호출 하나보다 작아야 하는 핫 경로(단언 · 프로파일 구간 · 계수기 · 경합 검출), 감쌀 경계가 없는 형식 내부 배치 | 그 자리의 `#if defined( SW_SHIPPING )`(또는 `SW_WITH_DYNAMIC_MODULES`). 매크로는 이 두 자리에만 남긴다 |
 | 그 밖의 개발 기능(자동화 실행기 · 개발 명령 · 감시 값 · 모듈 리로드 · 에디터) | Dev DLL(에디터는 Editor)에서 런타임 확장점에 스스로 등록하고, 배포 구성은 그 타깃을 짓지 않는다. 실행이 요청했는데 없으면 이유와 함께 시작이 실패한다 |
 
-- **개발 도구만 거는 확장점**은 원소 형식을 `build::PresentInDev<T>` 로 씌운다(`ObserverSlot` · `RegistrationSlot` · `RegistrationList` · `Delegate` · `LockedMulticastDelegate`, 창구 인터페이스는 `using DevService = build::PresentInDev<자기 형식>;`). 배포는 저장이 없고 `get` · `isBound` · 조회가 컴파일 때 빈 값이라 호출처에 조건 갈래를 두지 않는다. 런타임(배포가 짓는 코드)이 거는 확장점에는 씌우지 않는다 — 씌우면 배포에서 오류 없이 걸리지 않는다.
+- **개발 도구만 거는 확장점**은 원소 형식을 `build::PresentInDev<T>` 로 씌운다(`Subscription::Target` · `RegistrationList` · `Delegate` · `MulticastDelegate`, 창구 인터페이스는 `using DevService = build::PresentInDev<자기 형식>;`). 배포는 저장이 없고 `get` · `isBound` · 조회가 컴파일 때 빈 값이라 호출처에 조건 갈래를 두지 않는다. 런타임(배포가 짓는 코드)이 거는 확장점에는 씌우지 않는다 — 씌우면 배포에서 오류 없이 걸리지 않는다.
 - **플랫폼 사슬**은 `#else` + `#error "Unsupported platform"` 으로 끝낸다(`code-patterns` 강제). 스크립트는 호스트 OS 를 `host_platform.py` 로만 읽는다. 플랫폼 폴더는 CMake 가 고르고 파일 전체를 `#if` 로 가르지 않는다.
 - 파일 이름 스위치나 빈 구현 파일(`*Shipping.cpp` · `<Name>Off.cpp`)을 두지 않는다. 새 개발 코드는 Dev DLL 에 둔다. `DevFolders.json` 에 올린 런타임 트리의 `Dev/` 폴더는 Dev DLL 로 옮기기 전까지만 두고 목록에 새로 더하지 않는다(목록 밖 `Dev/` 는 린트 `folder-layout` 이 멈춘다).
 - 다른 매크로로 구성을 다시 유도하지 않는다. 별칭 매크로는 없다(컴파일 강제).

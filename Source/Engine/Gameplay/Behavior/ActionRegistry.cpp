@@ -102,7 +102,7 @@ namespace sw
         if ( read.has_value() == false )
             return read;
         outCall._pEntry = pEntry;
-        outCall._params = RegisteredParams{ params.share(), pEntry, ActionEntry::getEntries(), generation };
+        outCall._params = RegisteredParams{ params.share(), pEntry, generation };
         return {};
     }
 
@@ -119,7 +119,7 @@ namespace sw
     {
         GameActionCall call;
         call._pEntry = &entry;
-        call._params = RegisteredParams{ InstancedStruct( params ).share(), &entry, ActionEntry::getEntries(), ActionRegistry::getRemovalGeneration() }; // 편집 값과 나눠 들지 않게 복사한다
+        call._params = RegisteredParams{ InstancedStruct( params ).share(), &entry, ActionRegistry::getRemovalGeneration() }; // 편집 값과 나눠 들지 않게 복사한다
         return call;
     }
 

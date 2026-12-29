@@ -12,20 +12,6 @@ namespace sw
 {
     class ISubsystemLocator;
 
-    /** @brief 모듈을 올린 쪽이 등록자를 붙이는 차례입니다(`ModuleObjectAutoRegister::getAttachStage`). 떼기는 거꾸로다. */
-    enum class ModuleObjectAttachStage : uint8
-    {
-        BeforeTypes,     ///< 타입 · 전역 변수보다 먼저 붙고 그것을 걷은 뒤 뗀다. 정적 등록자(`StaticAutoRegister`)의 차례다(타입 등록이 편집기 메타데이터 표를 읽는다)
-        AfterSubsystems, ///< 모듈 서브시스템이 선 뒤 붙고 그것을 내리기 전에 뗀다(레지스트리가 모듈 서브시스템일 수 있다)
-    };
-
-    /** @brief 등록자를 사슬에 다는지입니다(`ModuleObjectAutoRegister` 생성자). */
-    enum class ModuleObjectAttachTiming : uint8
-    {
-        Deferred,  ///< 사슬에 달고, 모듈을 올린 쪽이 붙인다
-        Immediate, ///< 달지 않고 파생이 만들 때 스스로 붙는다(모듈 로더 밖에서 만든 정적 등록자)
-    };
-
     /**
      * @class ScopedModuleLibraryLoad
      * @brief 모듈 로더가 이미지를 올리는(`DynamicLibrary::loadAt`) 동안 잡는 구간입니다. 이 구간에서 만든 정적 등록자(`StaticAutoRegister`)만 사슬에 달려 모듈 등록 때 붙는다.
@@ -57,6 +43,20 @@ namespace sw
     class SW_API ModuleObjectAutoRegister // NOLINT(cppcoreguidelines-virtual-class-destructor): 아래 소멸자 주석의 까닭으로 protected 이면서 가상이다
     {
     public:
+        /** @brief 모듈을 올린 쪽이 등록자를 붙이는 차례입니다(`ModuleObjectAutoRegister::getAttachStage`). 떼기는 거꾸로다. */
+        enum class AttachStage : uint8
+        {
+            BeforeTypes,     ///< 타입 · 전역 변수보다 먼저 붙고 그것을 걷은 뒤 뗀다. 정적 등록자(`StaticAutoRegister`)의 차례다(타입 등록이 편집기 메타데이터 표를 읽는다)
+            AfterSubsystems, ///< 모듈 서브시스템이 선 뒤 붙고 그것을 내리기 전에 뗀다(레지스트리가 모듈 서브시스템일 수 있다)
+        };
+
+        /** @brief 등록자를 사슬에 다는지입니다(`ModuleObjectAutoRegister` 생성자). */
+        enum class AttachTiming : uint8
+        {
+            Deferred,  ///< 사슬에 달고, 모듈을 올린 쪽이 붙인다
+            Immediate, ///< 달지 않고 파생이 만들 때 스스로 붙는다(모듈 로더 밖에서 만든 정적 등록자)
+        };
+
         /** @brief 아직 아무도 걷어 가지 않은 등록자들의 사슬입니다(Core 를 담은 이미지 하나가 가집니다. 개발 구성은 Engine.dll). 걷어 간 쪽이 비웁니다(`takeAll`). 나중에 만든 것이 앞입니다. */
         static RegistrationChain<ModuleObjectAutoRegister>& getChain();
 
@@ -75,11 +75,11 @@ namespace sw
          */
         virtual uint32 getDetachPass() const { return 0; }
         /** @brief 붙는 차례입니다. 기본은 모듈 서브시스템이 선 뒤입니다. */
-        virtual ModuleObjectAttachStage getAttachStage() const { return ModuleObjectAttachStage::AfterSubsystems; }
+        virtual AttachStage getAttachStage() const { return AttachStage::AfterSubsystems; }
 
     protected:
-        explicit ModuleObjectAutoRegister( ModuleObjectAttachTiming attachTiming = ModuleObjectAttachTiming::Deferred ) noexcept; // 사슬에 다는 일뿐이다(할당 없음)
-        virtual ~ModuleObjectAutoRegister() = default;                                                                            // 파생(`StaticAutoRegister`)이 다시 기반이 되고 `optional` 에 담겨 소멸자가 직접 불린다. 가상이 아니면 파생의 파생을 그 형식으로 지울 때 덜 지운다
+        explicit ModuleObjectAutoRegister( AttachTiming attachTiming = AttachTiming::Deferred ) noexcept; // 사슬에 다는 일뿐이다(할당 없음)
+        virtual ~ModuleObjectAutoRegister() = default;                                                    // 파생(`StaticAutoRegister`)이 다시 기반이 되고 `optional` 에 담겨 소멸자가 직접 불린다. 가상이 아니면 파생의 파생을 그 형식으로 지울 때 덜 지운다
 
     private:
         ModuleObjectAutoRegister* _pNext;

@@ -175,8 +175,8 @@ namespace sw
 
     expected<unique_ptr<IReceiptValidator>> ReceiptProviderConfig::createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
-        using Internal                                            = ReceiptProviderConfigInternal;
-        const DevFakeProviderType<IReceiptValidator>* const pFake = DevOnlineExtension<EconomyDevExtension>::findFakeType( config._type );
+        using Internal          = ReceiptProviderConfigInternal;
+        const auto* const pFake = DevOnlineExtension<EconomyDevExtension>::findFakeType( config._type );
         if ( pFake != nullptr )
             return Internal::ValidatorResult( pFake->_pCreate() );
         if ( config._buyerRule._binding == ReceiptBuyerBinding::None )

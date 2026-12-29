@@ -3,11 +3,11 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/Gameplay/Behavior/RegisteredParams.h"
-#include "Engine/Data/Reflection/InstancedStruct.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
@@ -322,14 +322,17 @@ SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
 SW_TEST_CASE( ConditionExprTest, ListFieldTextRoundTrip )
 {
     const TypeInfo& type = *SerializerSampleGroup::StaticType();
-    for ( const vector<string>& listText : { vector<string>{ "a", "b, c", "" }, vector<string>{} } )
+    for ( const vector<string>& listText : {
+              vector<string>{ "a", "b, c", "" },
+              vector<string>{}
+    } )
     {
         SerializerSampleGroup written;
         written._listText = listText;
         written._count    = 3;
         SerializerSampleGroup defaults;
-        defaults._listText      = { "default" };
-        const string        text = InstancedStructText::write( &written, &defaults, type );
+        defaults._listText         = { "default" };
+        const string          text = InstancedStructText::write( &written, &defaults, type );
         SerializerSampleGroup read;
         read._listText = { "default" };
         SW_REQUIRE_TRUE( InstancedStructText::read( &read, type, InstancedStructText::splitList( text, ',' ) ).has_value() );
@@ -373,8 +376,8 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     context._world.set<TestValuesSlot>( &values );
 
     // 모듈 하나가 올린 줄을 흉내 낸다 — 등록자가 사라지면 줄이 빠진다.
-    static const ActionEntry       s_moduleAction{ "test.moduleCount", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
-    static const ConditionEntry    s_moduleCondition{ "testModuleFixed", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
+    static const ActionEntry          s_moduleAction{ "test.moduleCount", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
+    static const ConditionEntry       s_moduleCondition{ "testModuleFixed", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     unique_ptr<ActionAutoRegister>    pActionAutoRegister    = make_unique<ActionAutoRegister>( &s_moduleAction );
     unique_ptr<ConditionAutoRegister> pConditionAutoRegister = make_unique<ConditionAutoRegister>( &s_moduleCondition );
 
@@ -419,13 +422,13 @@ SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
     int32                             value       = 0;
     int32                             deleteCount = 0;
     {
-        unique_ptr<ActionAutoRegister>  pAutoRegister = make_unique<ActionAutoRegister>( &s_heldAction );
-        const uint32                 generation = ActionRegistry::getRemovalGeneration();
-        const shared_ptr<const void> pAlive( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrAliveBlock, kBlockSize ) );
-        const shared_ptr<const void> pStale( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrStaleBlock, kBlockSize ) );
-        RegisteredParams             alive{ pAlive, &s_heldAction, ActionEntry::getEntries(), generation };
-        RegisteredParams             stale{ pStale, &s_heldAction, ActionEntry::getEntries(), generation };
-        RegisteredParams             aliveCopy = alive;
+        unique_ptr<ActionAutoRegister> pAutoRegister = make_unique<ActionAutoRegister>( &s_heldAction );
+        const uint32                   generation    = ActionRegistry::getRemovalGeneration();
+        const shared_ptr<const void>   pAlive( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrAliveBlock, kBlockSize ) );
+        const shared_ptr<const void>   pStale( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrStaleBlock, kBlockSize ) );
+        RegisteredParams               alive{ pAlive, &s_heldAction, generation };
+        RegisteredParams               stale{ pStale, &s_heldAction, generation };
+        RegisteredParams               aliveCopy = alive;
         SW_EXPECT_TRUE( alive.get() == &value );
         SW_EXPECT_EQUAL( 3, static_cast<int32>( pAlive.use_count() ) ); // 원본 · 보관자 · 사본
         alive     = RegisteredParams{};
@@ -447,7 +450,7 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     static const ActionEntry s_firstAction{ "test.duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     static const ActionEntry s_secondAction{ "TEST.Duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
-    const ActionAutoRegister    firstAction{ &s_firstAction };
+    const ActionAutoRegister firstAction{ &s_firstAction };
     {
         // 등록자로 올리면 정적 등록 거절로 세어 시작 검사를 흔든다. 손으로 올린다
         const Subscription secondBinding = ActionRegistry::subscribeEntry( &s_secondAction );
@@ -459,8 +462,8 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
 
     static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     static const ConditionEntry s_upperCondition{ "TestDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
-    const ConditionAutoRegister    lowerCondition{ &s_lowerCondition };
-    const ConditionAutoRegister    upperCondition{ &s_upperCondition };
+    const ConditionAutoRegister lowerCondition{ &s_lowerCondition };
+    const ConditionAutoRegister upperCondition{ &s_upperCondition };
     SW_EXPECT_TRUE( ConditionRegistry::find( "testDuplicate" ) == &s_lowerCondition );
     SW_EXPECT_TRUE( ConditionRegistry::find( "TestDuplicate" ) == &s_upperCondition );
 }

@@ -15,35 +15,50 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationSlot.h"
+#include "Core/Registry/StaticAutoRegister.h"
 
 namespace sw
 {
     /**
      * @struct DevOnlineExtension
-     * @brief 개발 대체물 하나의 칸(`TValue::getDevOnline()` — 정적 등록 칸 `RegistrationSlot`)을 읽고 거는 창구입니다. 파일 머리말 참고.
-     * @details 칸은 공통 틀(`SW_DEFINE_REGISTRATION_SLOT`)이라 다른 TU 의 등록자가 먼저 와도 서 있고, 등록자가 내려가며 뗀다. 예전에는 값 타입마다 클래스 정적 칸을 두었다.
-     * @tparam TValue `static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const TValue );` 로 선언한 값 타입입니다.
+     * @brief 개발 대체물 하나의 칸(`TValue::getDevOnline()` — 하나만 받는 `Subscription::Target`)을 읽고 거는 창구입니다. 파일 머리말 참고.
+     * @details 칸은 공통 틀(`SW_DEFINE_SUBSCRIPTION_TARGET`)이라 다른 TU 의 등록자가 먼저 와도 서 있고, 등록자가 내려가며 뗀다. 예전에는 값 타입마다 클래스 정적 칸을 두었다.
+     * @tparam TValue `static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const TValue );` 로 선언한 값 타입입니다.
      */
     template <typename TValue>
     struct DevOnlineExtension
     {
+        /**
+         * @struct FakeProviderType
+         * @brief 제공자 파일(`type`)에서 고르는 가짜 제공자 하나의 종류 이름과 공장입니다(경제 영수증 검증기 · 라이브 운영 푸시 제공자). 개발 기능 DLL 이 확장점 값의 `_fake` 로 올립니다.
+         * @tparam TProduct 공장이 만드는 제공자 인터페이스입니다.
+         */
+        template <typename TProduct>
+        struct FakeProviderType
+        {
+            using CreateFunction = unique_ptr<TProduct> ( * )();
+
+            const utf8*    _pType{ nullptr };   ///< 제공자 파일 항목의 `type` 로 쓰는 가짜 제공자 이름("fake")
+            CreateFunction _pCreate{ nullptr }; ///< 그 종류 항목마다 올리는 가짜 제공자를 만든다
+        };
+
         /** @brief 등록된 값입니다. 없으면(배포 · DevOnline 단위가 없는 구성) 대상이 개발 옵션 이름인 오류입니다. */
         [[nodiscard]] static expected<const TValue*> getOrError()
         {
-            const RegistrationSlot<const TValue>& slot   = TValue::getDevOnline();
-            const TValue* const                   pValue = slot.get();
+            const auto&         target = TValue::getDevOnline();
+            const TValue* const pValue = target.get();
             if ( pValue != nullptr )
                 return pValue;
-            return unexpected( Error{ Error::Type::Unsupported, "a development option - this build registers no development substitutes (Shipping)", slot.getListName() } );
+            return unexpected( Error{ Error::Type::Unsupported, "a development option - this build registers no development substitutes (Shipping)", target.getName() } );
         }
         /** @brief 등록된 값입니다. 없으면(배포 · 개발 기능 DLL 이 없는 구성) nullptr 입니다. */
         [[nodiscard]] static const TValue* find() { return TValue::getDevOnline().get(); }
         /** @brief 값이 등록되었는가 — 개발 전용 값이 들어와도 되는 구성인지 묻는 쪽(배포가 거절할 개발 제공자 검사)이 씁니다. */
         static bool isRegistered() { return find() != nullptr; }
         /**
-         * @brief @p type 가 개발 기능 DLL 이 올린 가짜 종류(`TValue::_fake`, `DevFakeProviderType`)이면 그 종류이고, 아니면 nullptr 입니다.
+         * @brief @p type 가 개발 기능 DLL 이 올린 가짜 종류(`TValue::_fake`, `FakeProviderType`)이면 그 종류이고, 아니면 nullptr 입니다.
          * @details 배포는 DLL 이 없어 늘 nullptr 이라 그 종류는 호출자의 "모르는 종류" 오류가 된다. `_fake` 가 없는 값 타입은 부르지 않는다(반환형 추론이라 부를 때만 맞춰 본다).
          */
         [[nodiscard]] static const auto* findFakeType( string_view type )
@@ -53,30 +68,16 @@ namespace sw
             return bFakeType ? &pValue->_fake : nullptr;
         }
         /** @brief 값을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 값이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
-        [[nodiscard]] static Subscription subscribe( const TValue* pValue ) { return TValue::getDevOnline().bind( pValue, "Dev online option" ); }
-    };
-
-    /**
-     * @struct DevFakeProviderType
-     * @brief 제공자 파일(`type`)에서 고르는 가짜 제공자 하나의 종류 이름과 공장입니다(경제 영수증 검증기 · 라이브 운영 푸시 제공자). 개발 기능 DLL 이 확장점 값의 `_fake` 로 올립니다.
-     * @tparam TProduct 공장이 만드는 제공자 인터페이스입니다.
-     */
-    template <typename TProduct>
-    struct DevFakeProviderType
-    {
-        using CreateFunction = unique_ptr<TProduct> ( * )();
-
-        const utf8*    _pType{ nullptr };   ///< 제공자 파일 항목의 `type` 로 쓰는 가짜 제공자 이름("fake")
-        CreateFunction _pCreate{ nullptr }; ///< 그 종류 항목마다 올리는 가짜 제공자를 만든다
+        [[nodiscard]] static Subscription subscribe( const TValue* pValue ) { return RegistrationUtil::bindOrLogError( TValue::getDevOnline(), pValue, "Dev online option" ); }
     };
 } // namespace sw
 
 /**
  * @brief 값 타입 @p Type 의 확장점 칸 `Type::getDevOnline()` 을 정의합니다. 그 타입을 쓰는 기능의 `.cpp`(배포도 짓는 파일)의 `namespace sw` 안에서 한 번 씁니다.
- * @details @p Type 은 `static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const Type );` 로 선언한다.
+ * @details @p Type 은 `static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const Type );` 로 선언한다.
  * @param OptionName 오류 글 · 칸 이름에 나오는 개발 옵션 이름(문자열 리터럴)
  */
-#define SW_DEFINE_DEV_ONLINE_EXTENSION( Type, OptionName ) SW_DEFINE_REGISTRATION_SLOT( Type::getDevOnline, const Type, OptionName )
+#define SW_DEFINE_DEV_ONLINE_EXTENSION( Type, OptionName ) SW_DEFINE_SUBSCRIPTION_TARGET( Type::getDevOnline, const Type, OptionName )
 
 /**
  * @brief 값 @p Value(정적 객체)를 `Type::getDevOnline()` 에 겁니다. `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다. 배포 구성은 걸지 않는다(머리말).

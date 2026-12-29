@@ -5,19 +5,19 @@
 
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ShippingHostDefaults.h"
@@ -890,8 +890,8 @@ SW_TEST_CASE( ConfigManagerTest, BakedSourceTypeDoesNotDependOnThePointer, ._pTa
 /** @brief [ConfigManagerTest] 자식 역할: 빈 기동 설정 칸을 읽는다. 배포 구성에서도 널을 돌려주지 않고 멈춰야 한다. */
 SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
 {
-    RegistrationSlot<const void> slot{ "TestEmptyEngineSettingsSlot" };
-    const void* const            pLoaded = EngineDefaultSettingsAutoRegister::requireLoaded( slot, "empty slot probe" );
+    EngineDefaultSettingsAutoRegister::Target target{ "TestEmptyEngineSettingsSlot" };
+    const void* const                         pLoaded = EngineDefaultSettingsAutoRegister::requireLoaded( target, "empty slot probe" );
     SW_EXPECT_TRUE( pLoaded == nullptr ); // 여기까지 오면 멈추지 않은 것이다
 }
 

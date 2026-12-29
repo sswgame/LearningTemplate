@@ -11,8 +11,8 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_CHAIN( EngineDefaultSettingsAutoRegister::getChain, const EngineDefaultSettingsAutoRegister )
 
-    EngineDefaultSettingsAutoRegister::EngineDefaultSettingsAutoRegister( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept
-        : _slot{ slot }
+    EngineDefaultSettingsAutoRegister::EngineDefaultSettingsAutoRegister( Target& target, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept
+        : _target{ target }
         , _pLoad{ pLoad }
         , _pIsNeeded{ pIsNeeded }
         , _pNext{ getChain().pushFront( this ) }
@@ -34,9 +34,9 @@ namespace sw
         return ProcessRoots::get()._bSourceTree != 0;
     }
 
-    const void* EngineDefaultSettingsAutoRegister::requireLoaded( const RegistrationSlot<const void>& slot, const utf8* pReader )
+    const void* EngineDefaultSettingsAutoRegister::requireLoaded( const Target& target, const utf8* pReader )
     {
-        const void* const pLoaded = slot.get();
+        const void* const pLoaded = target.get();
         if ( pLoaded == nullptr )
             FatalFormat::reportFatalError( "Engine settings are read before EngineDefaultAssets loaded them, or in a process that does not load them (%#)", pReader );
         return pLoaded;

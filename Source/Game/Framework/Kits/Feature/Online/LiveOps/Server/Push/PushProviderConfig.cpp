@@ -105,8 +105,8 @@ namespace sw
 
     expected<unique_ptr<IPushNotificationProvider>> PushProviderConfig::createProvider( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
-        using Internal                                                    = PushProviderConfigInternal;
-        const DevFakeProviderType<IPushNotificationProvider>* const pFake = DevOnlineExtension<LiveOpsDevExtension>::findFakeType( config._type ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
+        using Internal          = PushProviderConfigInternal;
+        const auto* const pFake = DevOnlineExtension<LiveOpsDevExtension>::findFakeType( config._type ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
         if ( pFake != nullptr )
             return expected<unique_ptr<IPushNotificationProvider>>( pFake->_pCreate() );
         const FCMPushEntry* const pFCM = std::get_if<FCMPushEntry>( &config._entry );

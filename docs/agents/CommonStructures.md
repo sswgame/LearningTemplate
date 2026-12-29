@@ -75,7 +75,7 @@
 | 원소 주소가 안 바뀌는 청크 배열 | `PagedArray`(번호로 쓰면 `PagedArrayIndexed`, 끝에 붙이면 `PagedArraySequence`) | Core/Container/PagedArray.h | 손 청크 표 |
 | 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Engine/Rendering/Graphics/Core/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |
 | 주소 재사용에 속지 않는 객체 정체성 | `IdentityToken`(`make`, 원본이 사는 동안만 쓰는 키는 `getKey`) | Core/Container/IdentityToken.h | 정적 원자 번호 발급기, 맨 포인터 키 |
-| 대상이 먼저 사라질 수 있는 빌림 | `WeakRef<T>` + 대상의 `WeakRefSource`(`get` 이 널이면 사라졌다) | Core/Memory/WeakRef.h | 맨 포인터 + "살아 있나" 깃발 |
+| 대상이 먼저 사라질 수 있는 빌림 | `WeakRef<T>` + 대상의 `Subscription::Target<>`(`getSubscriptionTarget`, `get` 이 널이면 사라졌다) | Core/Memory/WeakRef.h | 맨 포인터 + "살아 있나" 깃발 |
 | 비트플래그 열거 | `ENUM( Flags )` + `EnumUtil::hasFlag` · `hasAnyFlag` · `setFlag` · `clearFlag` | Core/Base/EnumUtil.h | 정수로 캐스트한 `&` · `\|`, 열거마다 연산자 |
 | 비트 · 바이트 만들기, 실수 ↔ 비트 | `BitUtil`(`bit` · `packBytes` · `getByte` · `floatToBits`) | Core/Math/BitUtil.h | 손 시프트 · 마스크 |
 | 각 칸의 단위 | `Radians`(`fromDegrees` · `fromRadians`, 꺼낼 때 `radians()` · `degrees()`, 데이터 · 인스펙터는 도) | Core/Math/Radians.h | `float32` 각을 읽은 뒤 `* kDegreeToRadian` |
@@ -209,17 +209,17 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 손 `map<string, …>` |
-| 본 목록 + 거절 목록(막은 쪽이 내려가면 다시 올림) | `LockedRegistrationListWithRejected`, 올리기는 `subscribe` 하나(정의 `SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED`) | Core/Registry/RegistrationList.h | 두 함수 정적 목록(소멸 차례를 맞춰야 한다) |
+| 본 목록 + 거절 목록(막은 쪽이 내려가면 다시 올림) | `AssetTypeRegistryInternal::TypeTable`(한 잠금 · 한 객체, 올리기는 `subscribe` 하나). 둘째 표가 생기면 공용으로 올린다 | Engine/Data/Content/AssetTypeRegistry.cpp | 두 함수 정적 목록(소멸 차례를 맞춰야 한다) |
 | 기능의 정적 등록 줄 | `SW_DEFINE_STATIC_AUTO_REGISTER` · `SW_STATIC_REGISTRATION` | Core/Registry/StaticAutoRegister.h | 손 항목 · 등록자 짝, `source_location` 빠뜨리기, 올리기 · 내리기 함수 쌍을 넘기기(컴파일되지 않는다) |
-| 등록 한 번의 결과(정적 · 실행 중 · 모듈 줄) | `[[nodiscard]] Subscription`(거절이면 빈 구독, 놓으면 내림). `subscribe` · `subscribeEntry` · `RegistrationSlot::bind` · `SubscriptionList<T*>`. 목록은 `RegistrationList` · `LockedRegistrationList`, 등록자는 `StaticAutoRegister` · `ModuleEntryAutoRegister`(구독 함수 하나만) | Core/Delegate/Subscription.h | 올리기 · 내리기 함수 쌍과 `_bRegistered`, `AlreadyPresent` 를 성공으로(둘째가 첫째의 줄을 뺀다), 잠금 목록 손 `remove`(`addOrLogError`) |
-| 까닭마다 구독을 쥐는 멈춤 · 막기 표(잠금 없이 읽음) | `SubscriptionCounter`(주인의 맨 끝 멤버). `issue` · `hasLiveSubscription` | Core/Delegate/SubscriptionList.h | 손 `atomic` 수 · `IDAllocator` · 해제 함수 사본 |
+| 등록 한 번의 결과(정적 · 실행 중 · 모듈 줄) | `[[nodiscard]] Subscription`(거절이면 빈 구독, 놓으면 내림). `subscribe` · `subscribeEntry` · `RegistrationUtil::bindOrLogError`(하나만 받는 창구) · `Subscription::Target<T>::makeSubscription`. 목록은 `RegistrationList` · `LockedRegistrationList`, 등록자는 `StaticAutoRegister` · `ModuleEntryAutoRegister`(구독 함수 하나만) | Core/Delegate/Subscription.h | 올리기 · 내리기 함수 쌍과 `_bRegistered`, `AlreadyPresent` 를 성공으로(둘째가 첫째의 줄을 뺀다), 잠금 목록 손 `remove`(`addOrLogError`) |
+| 까닭마다 구독을 쥐는 멈춤 · 막기 표(잠금 없이 읽음) | `Subscription::Target<>`(주인의 맨 끝 멤버). `makeSubscription` · `hasSubscription` | Core/Delegate/Subscription.h | 손 `atomic` 수 · `IDAllocator` · 해제 함수 사본 |
 | 몸통이 함수 하나를 부르는 서브시스템 | 프로세스 수명 `DelegateSubsystem`, 게임 인스턴스 `DelegateGameInstanceSubsystem`. 목록에만 더한다(`SubsystemCollection::add`) | Core/Subsystem/DelegateSubsystem.h | 짝마다 파생 클래스와 `SW_ENGINE_SUBSYSTEM` 줄 |
 | 모듈 오르내림 알림 | `ModuleRegistrationHostSubsystem::subscribeModulePhase` · `publishModulePhase`(`ModuleRegistrationHostSubsystem::PhasePublishKey`), 단계 `ModulePhase` | Engine/Base/Module/ModuleRegistrationHostSubsystem.h | 단계마다 함수 쌍 |
-| 등록 줄 거절 판정과 사유 로그 | `RegistrationUtil::validate` · `validateUnnamed` | Core/Registry/StaticAutoRegister.h | 손 조건, 로그 없는 `return false`, 손 `isNullOrEmpty` 조건 · `RegistrationUtil::reportRejected` |
+| 등록 줄 거절 판정과 사유 로그 | `RegistrationUtil::validate` · `validateUnnamed` | Core/Registry/RegistrationUtil.h | 손 조건, 로그 없는 `return false`, 손 `isNullOrEmpty` 조건 · `RegistrationUtil::reportRejected` |
 | 다른 스레드가 쓰는 값 한 벌을 찢기지 않게 읽기 | `SeqlockCell<T, SeqlockWriters>`(읽기 `readRetrying`, 처음부터 값이 있는 칸을 기본값 없이 받으면 `readWaiting`, 마지막 값이 남아야 하는 여러 쓰기는 `writeRetrying`, 버려도 되는 캐시만 `tryWrite`) | Core/Concurrency/SeqlockCell.h | 칸마다 원자 읽기, 손 `tryRead` 재시도, 쓰기 결과 버리기(`[[maybe_unused]]`) |
 | 믿을 수 없는 쪽(네트워크 · 파일)이 쌓는 큐 | `LockedSwapQueue<T, 용량>`. `tryPush`(차면 false). 같은 대상의 갱신을 하나로 접을 때는 큐를 훑지 않고 키 → 자리 표를 곁에 둔다(`FractureNetworkSync::queueDriveTarget`) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 |
-| 관찰자 칸 하나 · 구독자 여럿 | `ObserverSlot`(잠금 없이 읽는 층 0) · `Delegate` 멤버(같은 스레드, 주인 하나 — `register…` 가 `isBound` 를 단언하고 `unregister…` 로 뗀다) · `SubscriptionList` | Core/Base/LowLevelObserverUtil.h · Core/Delegate/Delegate.h · Core/Delegate/SubscriptionList.h | 손 콜백 · 구독 목록 |
-| 런타임이 하는 일을 개발 모듈에 알리기(검증 · 계측) | 중립 인터페이스 하나 + `ObserverSlot<build::PresentInDev<T>>`(배포는 빈 칸) | Core/Base/LowLevelObserverUtil.h · 보기 Engine/Rendering/Graphics/RHI/IShaderResourceSink.h | 런타임 안 `#if !SW_SHIPPING`, 런타임에 판정 · 기록 두기, 구현을 겹겹이 감싸기 |
+| 관찰자 하나 · 구독자 여럿 | `Subscription::Target<T, Subscription::Capacity::Single>`(잠금 없이 읽는 층 0, 상수 초기화) · `Delegate` 멤버(같은 스레드, 주인 하나 — `register…` 가 `isBound` 를 단언하고 `unregister…` 로 뗀다) · `MulticastDelegate`(여러 스레드면 `MulticastDelegate<…, mutex>`) · `Subscription::Target<T>` | Core/Delegate/Subscription.h · Core/Delegate/Delegate.h | 손 콜백 · 구독 목록 |
+| 런타임이 하는 일을 개발 모듈에 알리기(검증 · 계측) | 중립 인터페이스 하나 + `Subscription::Target<build::PresentInDev<T>, Subscription::Capacity::Single>`(배포는 빈 형식) | Core/Delegate/Subscription.h · 보기 Engine/Rendering/Graphics/RHI/IShaderResourceSink.h | 런타임 안 `#if !SW_SHIPPING`, 런타임에 판정 · 기록 두기, 구현을 겹겹이 감싸기 |
 | 프로세스 안 주제 발행 · 구독(구독자마다 큐) | `MessageBroker<TMessage>`(잎 잠금). `registerSubscriber` · `deliver` · `takeMessages` | Core/Event/MessageBroker.h | 손 `Inbox` 맵 |
 | 스플래시 창 세움 알림 · 리눅스 그리기 상태 | `SplashStartupHandshake`, 리눅스 `LinuxSplashFrame::capture` · `PaintState::capture`. `markReady` · `markFailed` · `waitUntilReported`, 리눅스 `LinuxSplashChannel::PaintState` | Engine/Platform/Window/SplashStartupHandshake.h · Engine/Platform/Window/Linux/LinuxSplashThread.h | 백엔드마다 조건 변수 · 깃발 |
 | 틱 · 콜백 구간이 미룬 일 | `DeferredDelegateQueue`: `GameObjectManager::deferStructuralChange` · `deferHierarchyChange` · `executeOrDeferPostTickOnScene`, 틱 안 `TickContext::deferPostTickOnScene`. 항목은 `Callback` · `ComponentCallback` · `ObjectCallback` · `SceneCallback` variant | Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h | 람다에 매니저 · 핸들 캡처(인라인 40 B 초과), 값 사본 캡처(`shared_ptr<const T>` 로), `isBound` 사슬 |
@@ -464,7 +464,6 @@
 | 씬 서브시스템 `onSceneCleared` 의 빈 기본값 | 있으면 비우기를 잊어도 컴파일되어 앞 씬 상태가 샌다 |
 | 키트 프로토콜 등록 항목 `kOnlineEntry`(11 개)의 매크로 · 생성 | 정의는 모듈 이미지 하나에만(`DuplicateNamePolicy::Fatal`)이라 매크로는 손 줄 둘을 바꿀 뿐이고 `create_online_kit` 가 이미 만든다 `OnlineProtocolService` · `OnlineProtocolClient` 가 `TProtocol::kOnlineEntry` 로 찾는다 |
 | 구현 하나인 Dev 인터페이스(`IAutomationRuntime` · `IAutomationLogCounter` · `IAutomationStepContext` · `IShaderCookProvider` · `IDevToolsClientSubsystem` · `IDevConsoleView`)의 구체화 | DLL 경계를 넘고 구현이 위쪽이라 아래 층이 위 층을 include 하게 된다 |
-| `ObserverSlot` 과 `SubscriptionList` · `RegistrationSlot` | `ObserverSlot` 은 층 0 상수 초기화 · 잠금 없는 읽기 · `rebind` 우선이고, `RegistrationSlot` 은 둘째 등록을 거절(`getDevRequired`)한다. 합치면 층이나 계약을 잃는다 |
 | 등록 줄의 본문 함수 칸(`DevCommandRegistration::_pBoundFunc` · `AutomationWatchRegistration::_pBoundFunction` + `_pContext`)의 `Delegate` 화 | 줄은 `constexpr` 리터럴 값인데 `Delegate` 는 비리터럴이라 동적 초기화 · 소멸 차례 문제가 생긴다 |
 | 강형 `FileID` · `WideFileID` | 씬 노드 `_fileID` 한 칸에 둘이 함께 들어 형식으로 가를 수 없고 합쳐도 읽는 개념이 줄지 않는다. 상한은 `SceneDocument::kMaxLocalFileID` · `validateFileIDs`. 섞지 말 번호가 생기면 `TypedID` |
 | RHI 필수 · 선택 기능 표(`RHIRequiredFeature`) | 숫자 하한은 `RHIDeviceLimits::findBelowFloor` 하나. 나머지는 API 마다 조회가 달라 표를 둬도 코드가 남는다. 정책은 "경고 + `RHIInitResult::DriverUnsupported`"(`IRHIDevice::getInitResult`) |

@@ -81,7 +81,7 @@ namespace sw
         }
 
         /** @brief @p pHead 의 등록자 가운데 @p stage 차례인 것을 만든 순서(정적 초기화 순서)로 붙이고 @p moduleName 아래 기록합니다. */
-        void attachModuleObjects( string_view moduleName, ModuleObjectAutoRegister* pHead, ModuleObjectAttachStage stage )
+        void attachModuleObjects( string_view moduleName, ModuleObjectAutoRegister* pHead, ModuleObjectAutoRegister::AttachStage stage )
         {
             vector<ModuleObjectAutoRegister*> listAutoRegister;
             for ( ModuleObjectAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
@@ -100,7 +100,7 @@ namespace sw
         }
 
         /** @brief @p moduleName 아래 붙인 등록자 가운데 @p stage 차례인 것을 떼는 차례(`getDetachPass`)대로, 같은 차례 안에서는 붙인 역순으로 뗍니다. */
-        void detachModuleObjects( string_view moduleName, ModuleObjectAttachStage stage )
+        void detachModuleObjects( string_view moduleName, ModuleObjectAutoRegister::AttachStage stage )
         {
             unordered_map<string, vector<ModuleObjectAutoRegister*>>& mapAutoRegister = getRegistrationHost().getAttachedObjects();
             const auto                                                it              = ContainerUtil::find( mapAutoRegister, moduleName );
@@ -221,7 +221,7 @@ namespace sw
             const ScopedMemoryTag memoryScope{ TypeRegistry::kSubsystemMemoryTag };
             // 모듈 이미지의 정적 등록 줄이 가장 먼저 붙는다. 타입 등록이 그 표(편집기 메타데이터)를 읽고, 서브시스템 초기화도 읽을 수 있다. 떼기는 타입을 걷은 뒤다.
             if ( heads._pObject != nullptr )
-                attachModuleObjects( moduleName, heads._pObject, ModuleObjectAttachStage::BeforeTypes );
+                attachModuleObjects( moduleName, heads._pObject, ModuleObjectAutoRegister::AttachStage::BeforeTypes );
             // 전역 변수는 새로 뗀 것만 올린다(아래 캐시에 넣지 않는다) — 각자 찍힌 모듈 이름으로. 모듈이 자기 변수를 읽기 전에 커맨드라인 보류값이 여기서 적용된다.
             if ( heads._pVariable != nullptr )
                 EngineScopeUtil::getSubsystem<GlobalVariableManager>().registerPendingVariables( heads._pVariable );
@@ -261,7 +261,7 @@ namespace sw
 
             // 엔진 밖 레지스트리(편집기 확장 · 키트)의 등록자도 새로 뗀 것만 붙인다. 모듈을 내리기 전에 같은 이름으로 뗀다. 모듈 서브시스템이 선 뒤다 — 그 레지스트리가 모듈 서브시스템일 수 있다(내릴 때는 떼고 나서 서브시스템을 내린다).
             if ( heads._pObject != nullptr )
-                attachModuleObjects( moduleName, heads._pObject, ModuleObjectAttachStage::AfterSubsystems );
+                attachModuleObjects( moduleName, heads._pObject, ModuleObjectAutoRegister::AttachStage::AfterSubsystems );
             // 타입 · 서브시스템 · 등록 줄이 다 올랐다. 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다. 내릴 때의 `ModulePhase::Unloading` 과 짝이다.
             ModulePhasePublisher::publish( ModulePhase::TypesRegistered, moduleName );
             // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다. 이 길은 Reflection 초기화 안에서도 돌아
@@ -297,7 +297,7 @@ namespace sw
             // 모듈 타입의 인스턴스를 든 쪽(UI 화면 · 어빌리티 · 편집기)이 타입의 모듈 이름으로 자기 것을 놓는다 — 타입과 코드가 아직 있을 때다.
             ModulePhasePublisher::publish( ModulePhase::Unloading, moduleName );
             // 그다음 모듈의 등록 줄을 뗀다 — 레지스트리가 그 줄로 만든 인스턴스(패널 · 명령 …)를 이 안에서 거둔다.
-            detachModuleObjects( moduleName, ModuleObjectAttachStage::AfterSubsystems );
+            detachModuleObjects( moduleName, ModuleObjectAutoRegister::AttachStage::AfterSubsystems );
             EngineScopeUtil::getSubsystem<SceneSubsystem>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
             // 씬은 엔진이 소유해 모듈보다 오래 산다. 이 모듈 타입의 인스턴스가 남아 있으면 vtable 이 사라진 객체가 된다.
             // 타입(생성 함수 포함)을 걷기 전에 인스턴스부터 지운다(소멸자가 아직 있는 동안).
@@ -314,7 +314,7 @@ namespace sw
             EngineScopeUtil::getSubsystem<TypeRegistry>().unregisterTypesByModule( moduleName );
             EngineScopeUtil::getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
             // 정적 등록 줄은 마지막에 뗀다 — 위에서 지운 컴포넌트 · 서브시스템의 소멸이 그 표를 읽을 수 있다. 옛 이미지는 언로드를 미뤄도 여기서 표를 비운다.
-            detachModuleObjects( moduleName, ModuleObjectAttachStage::BeforeTypes );
+            detachModuleObjects( moduleName, ModuleObjectAutoRegister::AttachStage::BeforeTypes );
             publishImagesChanged( moduleName );
         }
     } // namespace engine

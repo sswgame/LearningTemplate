@@ -86,11 +86,11 @@ namespace sw
     } // namespace
 
     StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, source_location site ) noexcept
-        : StaticAutoRegisterSite{ pItem, site, ScopedModuleLibraryLoad::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
+        : StaticAutoRegisterSite{ pItem, site, ScopedModuleLibraryLoad::isActive() ? ModuleObjectAutoRegister::AttachTiming::Deferred : ModuleObjectAutoRegister::AttachTiming::Immediate }
     {
     }
 
-    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, source_location site, ModuleObjectAttachTiming attachTiming ) noexcept
+    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, source_location site, ModuleObjectAutoRegister::AttachTiming attachTiming ) noexcept
         : ModuleObjectAutoRegister{ attachTiming }
         , _pItem{ pItem }
         , _site{ site }
@@ -159,12 +159,12 @@ namespace sw
         return listLine;
     }
 
-    void RegistrationListBase::reportDevRegistrationMissing( const utf8* pSlotName )
+    void RegistrationUtil::reportDevRegistrationMissing( const utf8* pTargetName )
     {
-        FatalFormat::reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
+        FatalFormat::reportFatalError( "The registration target '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pTargetName );
     }
 
-    void internal::RegistrationChainFailure::reportDuplicate( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName )
+    void RegistrationUtil::reportSecondSingle( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName )
     {
         FatalFormat::reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pTypes, pFirstName, pSecondName );
     }
