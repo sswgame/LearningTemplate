@@ -4,11 +4,13 @@
  * @note AssetManager 가 아닙니다. 셰이더 바이트코드는 RHI와 컴파일러의 수명을 따르며 팩 에셋 인스턴스와 분리합니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -44,6 +46,55 @@ namespace sw
     using ShaderCompileRetryDelegate = ShaderCompileRetryAction( const ShaderCompileDesc& desc, const string& errorMessage );
     /** @brief 창 등록 토큰입니다. 토큰이 사라지면 창이 떨어지고 실패를 그대로 돌려준다. 캐시보다 먼저 사라져야 한다. */
     using ShaderCompileRetrySubscription = ObserverSlot<build::PresentInDev<ShaderCompileRetryDelegate>>::Subscription;
+
+    /**
+     * @class ShaderCompileRetryPrompt
+     * @brief 컴파일 실패를 묻는 창의 칸 · 창 잠금 · 건너뛴 요청 목록입니다(`ShaderCacheSubsystem`). 창은 개발 도구만 걸어 배포는 셋 다 없다(아래 특수화).
+     * @tparam TDialog 창의 함수 형식입니다. `build::PresentInDev<ShaderCompileRetryDelegate>` 로 씌운다.
+     */
+    template <typename TDialog>
+    class ShaderCompileRetryPrompt
+    {
+    public:
+        ShaderCompileRetryPrompt()
+            : _dialog{}
+            , _mutexDialog{}
+            , _listSkippedKey{}
+        {
+        }
+
+        /** @brief 창 @p pfnDialog 를 겁니다(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). */
+        [[nodiscard]] ShaderCompileRetrySubscription bind( TDialog* pfnDialog ) { return _dialog.bind( pfnDialog ); }
+        /** @brief 걸린 창에 실패를 묻습니다. 창이 없거나 이 실행에서 이미 건너뛴 요청(@p cacheKey)이면 묻지 않고 `Skip` 입니다. */
+        [[nodiscard]] ShaderCompileRetryAction ask( const ShaderCompileDesc& desc, const string& cacheKey, const string& errorMessage )
+        {
+            TDialog* const pfnDialog = _dialog.get();
+            if ( pfnDialog == nullptr )
+                return ShaderCompileRetryAction::Skip;
+            // 잠금은 창에만 건다. 다시 컴파일하는 동안 다른 워커의 실패가 창을 띄워도 된다.
+            scoped_lock<mutex> lock{ _mutexDialog };
+            if ( VectorUtil::contains( _listSkippedKey, cacheKey ) )
+                return ShaderCompileRetryAction::Skip;
+            const ShaderCompileRetryAction action = pfnDialog( desc, errorMessage );
+            if ( action == ShaderCompileRetryAction::Skip )
+                _listSkippedKey.push_back( cacheKey );
+            return action;
+        }
+
+    private:
+        ObserverSlot<TDialog>          _dialog;                       ///< 로드 워커가 잠금 없이 읽는다
+        mutex                          _mutexDialog;                  ///< 창을 한 번에 하나만 띄운다(데우기 워커 여럿이 함께 질 수 있다)
+        vector<string> _listSkippedKey SW_GUARDED_BY( _mutexDialog ); ///< 건너뛴 요청의 캐시 키 — 데우기 뒤 PSO 생성이 같은 요청을 다시 내도 또 묻지 않는다
+    };
+
+    /** @brief 배포의 창 자리입니다. 저장이 없고 실패를 그대로 돌려줍니다. */
+    template <typename TDialog>
+    class ShaderCompileRetryPrompt<build::AbsentInShipping<TDialog>>
+    {
+    public:
+        [[nodiscard]] ShaderCompileRetrySubscription  bind( TDialog* ) noexcept { return {}; }
+        [[nodiscard]] static ShaderCompileRetryAction ask( const ShaderCompileDesc&, const string&, const string& ) noexcept { return ShaderCompileRetryAction::Skip; }
+    };
 
     /**
      * @brief 컴파일 결과 디스크 캐시 매니저입니다.
@@ -190,7 +241,7 @@ namespace sw
          * @details 개발 도구가 사람이 지켜보는 에디터 실행에서만 건다. 무인 실행 · 테스트는 걸지 않아 실패를 그대로 받는다. 마지막 성공 판이 있는 실패(핫 리로드 · 편집하다 깨진 소스)는
          *          묻지 않고 그 판으로 그린다. 창은 한 번에 하나만 뜬다. 언리얼 `r.ShaderDevelopmentMode` 의 글로벌 셰이더 컴파일 오류 "Retry" 창 자리다.
          */
-        [[nodiscard]] ShaderCompileRetrySubscription subscribeCompileRetryDialog( ShaderCompileRetryDelegate* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
+        [[nodiscard]] ShaderCompileRetrySubscription subscribeCompileRetryDialog( ShaderCompileRetryDelegate* pfnDialog ) { return _compileRetryPrompt.bind( pfnDialog ); }
 
     private:
         /// @brief 인메모리 캐시 한 항목입니다(컴파일 요청 + 바이트코드 + 소스 지문).
@@ -287,15 +338,13 @@ namespace sw
         PROPERTY( NoSave )
         DevCounter _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         PROPERTY( NoSave )
-        DevCounter                                                    _providerLoadCount;                 ///< `getProviderLoadCount` — 로드 워커가 함께 센다
-        BusyTimeAccumulator                                           _compileBusy;                       ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
-        ObserverSlot<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryDialog;                ///< `subscribeCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
-        mutex                                                         _mutexRetryDialog;                  ///< 창을 한 번에 하나만 띄운다(데우기 워커 여럿이 함께 질 수 있다)
-        vector<string> _listSkippedRetryKey                           SW_GUARDED_BY( _mutexRetryDialog ); ///< 건너뛴 요청의 캐시 키 — 데우기 뒤 PSO 생성이 같은 요청을 다시 내도 또 묻지 않는다
-        unique_ptr<LoadThread>                                        _pLoadThread;                       ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
-        atomic<uint8>                                                 _bEditCompileAllowed;               ///< `setEditCompileAllowed` — 로드 워커가 읽는다
-        uint8                                                         _bLiveDebugCodegen;                 ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
-        uint8                                                         _bRecordsRequests;                  ///< 소스 정책이라 요청을 적는다 — 기동에서만 쓴다
+        DevCounter                                                                _providerLoadCount;   ///< `getProviderLoadCount` — 로드 워커가 함께 센다
+        BusyTimeAccumulator                                                       _compileBusy;         ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
+        ShaderCompileRetryPrompt<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryPrompt;  ///< `subscribeCompileRetryDialog` 의 창
+        unique_ptr<LoadThread>                                                    _pLoadThread;         ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
+        atomic<uint8>                                                             _bEditCompileAllowed; ///< `setEditCompileAllowed` — 로드 워커가 읽는다
+        uint8                                                                     _bLiveDebugCodegen;   ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
+        uint8                                                                     _bRecordsRequests;    ///< 소스 정책이라 요청을 적는다 — 기동에서만 쓴다
 
         SW_SUBSYSTEM_SLOT( ShaderCacheSubsystem, Required, GameVisible );
     };

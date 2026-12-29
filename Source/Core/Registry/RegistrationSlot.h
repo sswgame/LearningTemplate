@@ -89,17 +89,27 @@ namespace sw
         atomic<uint32>      _generation; ///< `getGeneration`
     };
 
-    /** @brief 배포에 없는 개발 창구(`RegistrationSlot<build::PresentInDev<T>>`)입니다. 저장이 없고 `get` 은 컴파일 때 nullptr 이다(`build::AbsentInShipping`). */
+    /**
+     * @brief 배포에 없는 개발 창구(`RegistrationSlot<build::PresentInDev<T>>`)입니다. 목록 · 원자 사본이 없고 `get` 은 컴파일 때 nullptr 이다(`build::AbsentInShipping`).
+     * @details 이름만 남긴다 — 비었을 때의 거절이 대상으로 적는다(`DevOnlineExtension::getOrError`).
+     */
     template <typename T>
     class RegistrationSlot<build::AbsentInShipping<T>> final
     {
     public:
-        explicit RegistrationSlot( const utf8* ) noexcept {}
+        constexpr explicit RegistrationSlot( const utf8* pSlotName ) noexcept
+            : _pSlotName{ pSlotName }
+        {
+        }
 
         [[nodiscard]] Subscription            bind( T*, const utf8* ) { return {}; }
         [[nodiscard]] static constexpr T*     get() noexcept { return nullptr; }
         [[nodiscard]] static constexpr T*     getDevRequired() noexcept { return nullptr; }
         [[nodiscard]] static constexpr uint32 getGeneration() noexcept { return 0; }
+        [[nodiscard]] constexpr const utf8*   getListName() const noexcept { return _pSlotName; }
+
+    private:
+        const utf8* _pSlotName; ///< 칸 이름
     };
 } // namespace sw
 

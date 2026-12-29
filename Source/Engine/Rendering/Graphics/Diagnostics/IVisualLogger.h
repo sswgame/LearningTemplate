@@ -26,8 +26,6 @@ namespace sw
     {
     public:
         virtual ~IVisualLogger() = default;
-        using DevService         = build::PresentInDev<IVisualLogger>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         /** @brief 기록이 켜져 있는가(`visuallog.on`). */
         [[nodiscard]] virtual bool isEnabled() const = 0;
         // 가상 함수라 기본 인자를 두지 않는다(부르는 쪽의 정적 형식이 값을 정한다) — 메모가 없으면 빈 글을 넘긴다.
@@ -40,6 +38,6 @@ namespace sw
         virtual void endFrame() = 0;
 
     private:
-        SW_SUBSYSTEM_SLOT( IVisualLogger, Optional, GameVisible );
+        SW_DEV_SUBSYSTEM_SLOT( IVisualLogger, GameVisible );
     };
 } // namespace sw

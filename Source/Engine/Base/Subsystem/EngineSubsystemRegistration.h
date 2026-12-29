@@ -338,16 +338,29 @@ namespace sw
         {
             static constexpr SubsystemHostMask kValue = T::kSubsystemHost;
         };
+
+        /**
+         * @brief 칸 등록 줄(`SW_ENGINE_SUBSYSTEM_SLOT`)이 두는 것입니다 — 타입 @p T 의 칸을 목록에 답니다. 배포의 개발 창구(`SW_DEV_SUBSYSTEM_SLOT`)는 아래 특수화라 달지 않는다.
+         */
+        template <class T, bool bAbsent = SubsystemSlotOf<T>::kIsAbsent>
+        struct EngineSubsystemSlotLine
+        {
+            const EngineSubsystemSlotRegistration _registration{ EngineSubsystemSlotRegistration::getChain(), SubsystemSlotOf<T>::kTypeName, Hash::computeTypeKey<T>(),
+                                                                 SubsystemSlotOf<T>::getSlot(), &EngineRegistrationOps<T>::registerBorrowed, SubsystemSlotOf<T>::kRequirement,
+                                                                 SubsystemSlotOf<T>::kVisibility };
+        };
+        template <class T>
+        struct EngineSubsystemSlotLine<T, true>
+        {
+        };
     } // namespace engine
 } // namespace sw
 
 /** @brief 서브시스템 칸을 정의하고 목록에 답니다. 필수 여부 · 노출은 형식의 칸 선언에서 읽는다. namespace `sw` 안에 둔다. */
-#define SW_ENGINE_SUBSYSTEM_SLOT( Type )                                                                                                                                                                 \
-    SubsystemSlot                                              Type::s_subsystemSlot{ nullptr, nullptr }; /* 정의는 namespace `sw` 안이라야 한다(`::sw::SubsystemSlot ::sw::…` 는 한 이름으로 읽힌다) */ \
-    static const ::sw::engine::EngineSubsystemSlotRegistration s_engineSubsystemSlotRegistration_##Type                                                                                                  \
-    {                                                                                                                                                                                                    \
-        ::sw::engine::EngineSubsystemSlotRegistration::getChain(), SubsystemSlotOf<Type>::kTypeName, ::sw::Hash::computeTypeKey<Type>(), SubsystemSlotOf<Type>::getSlot(),                               \
-            &::sw::engine::EngineRegistrationOps<Type>::registerBorrowed, SubsystemSlotOf<Type>::kRequirement, SubsystemSlotOf<Type>::kVisibility                                                        \
+#define SW_ENGINE_SUBSYSTEM_SLOT( Type )                                                                                                                                                              \
+    SubsystemSlotOf<Type>::Storage                                            Type::s_subsystemSlot{}; /* 정의는 namespace `sw` 안이라야 한다(`::sw::SubsystemSlot ::sw::…` 는 한 이름으로 읽힌다) */ \
+    [[maybe_unused]] static const ::sw::engine::EngineSubsystemSlotLine<Type> s_engineSubsystemSlotRegistration_##Type                                                                                \
+    {                                                                                                                                                                                                 \
     }
 
 /**

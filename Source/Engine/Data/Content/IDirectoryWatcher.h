@@ -25,8 +25,6 @@ namespace sw
     {
     public:
         using ChangedDelegate = Delegate<void()>;
-        using DevService      = build::PresentInDev<IDirectoryWatcher>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         /**
          * @brief 에셋 폴더 @p folderID 아래 확장자 @p listExtension 의 파일이 바뀌면 @p onChanged 를 부르게 합니다. 구독이 사라지면 멈춘다.
          * @details 디스크 폴더는 나열과 같은 규칙으로 푼다(`AssetPaths::collectLooseFolders` - 도메인 없는 폴더는 검색 순서의 모든 도메인). 예전에는 부르는 쪽이 필수 파일의
@@ -35,7 +33,7 @@ namespace sw
          */
         [[nodiscard]] virtual Subscription watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IDirectoryWatcher, Optional, GameVisible );
+        SW_DEV_SUBSYSTEM_SLOT( IDirectoryWatcher, GameVisible );
 
     protected:
         ~IDirectoryWatcher() = default;

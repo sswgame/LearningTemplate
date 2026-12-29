@@ -40,6 +40,18 @@ namespace sw::engine_registration_test
         SW_SUBSYSTEM_SLOT( OptionalValue, Optional, HostOnly );
     };
 
+    /** @brief 배포 구성의 개발 창구 모양입니다(칸 저장 형식만 배포의 것). */
+    class ShippingShapedWindow
+    {
+        SW_SUBSYSTEM_SLOT_IMPL( ShippingShapedWindow, ShippingShapedWindow, ::sw::build::AbsentInShipping<::sw::SubsystemSlot>, Optional, HostOnly );
+    };
+
+    // 칸 등록 줄은 빈 것이라 엔진의 사슬에 아무것도 달지 않는다.
+    SW_ENGINE_SUBSYSTEM_SLOT( ShippingShapedWindow );
+    static_assert( kIsAbsentSubsystem<ShippingShapedWindow> );
+    static_assert( std::is_empty_v<engine::EngineSubsystemSlotLine<ShippingShapedWindow>> );
+    static_assert( kIsAbsentSubsystem<RequiredValue> == false );
+
     /** @brief 공장이 받기 판정의 결과를 적는 곳입니다. 앞 범위에 빌려 걸어 공장이 `get` 으로 받는다(등록이 없는 앞 범위의 타입). */
     struct ResolveLog
     {

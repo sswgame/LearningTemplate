@@ -9,7 +9,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/DevOnlineExtension.h"
-#include "Core/Registry/RegistrationSlotFwd.h"
 
 namespace sw
 {
@@ -23,6 +22,6 @@ namespace sw
     {
         DevFakeProviderType<IPushNotificationProvider> _fake{}; ///< 가짜 제공자의 종류 이름("fake")과 발송기에 올리는 제공자 공장
 
-        static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const LiveOpsDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        SW_DECLARE_DEV_ONLINE_EXTENSION( LiveOpsDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
     };
 } // namespace sw

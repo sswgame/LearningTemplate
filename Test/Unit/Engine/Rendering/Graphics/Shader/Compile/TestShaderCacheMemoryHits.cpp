@@ -477,6 +477,16 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     SW_EXPECT_EQUAL( 2u, pProvider->_brokenLoadCount );
 }
 
+/** @brief [ShaderCacheTest] 배포 모양의 창 자리는 저장이 없고, 창을 걸어도 묻지 않고 `Skip` 이다 */
+SW_TEST_CASE( ShaderCacheTest, ShippingShapedRetryPromptNeverAsks )
+{
+    using Prompt = ShaderCompileRetryPrompt<build::AbsentInShipping<ShaderCompileRetryDelegate>>;
+    static_assert( std::is_empty_v<Prompt> );
+    Prompt                               prompt;
+    const ShaderCompileRetrySubscription registration = prompt.bind( +[]( const ShaderCompileDesc&, const string& ) -> ShaderCompileRetryAction { return ShaderCompileRetryAction::Retry; } );
+    SW_EXPECT_TRUE( prompt.ask( makeDesc( "PSMain" ), "key", "error" ) == ShaderCompileRetryAction::Skip );
+}
+
 /** @brief [ShaderCacheTest] 작업 도메인 소스(그래프 창의 미리보기)의 실패는 창이 걸려 있어도 묻지 않는다 — 본문을 치는 글자마다 창이 뜨지 않게 */
 SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
 {

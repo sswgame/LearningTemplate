@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Registry/RegistrationSlotFwd.h"
+#include "Core/Registry/DevOnlineExtension.h"
 
 #include "Foundation/Network/Security/NetSecurityConstant.h"
 
@@ -25,6 +25,6 @@ namespace sw
         NetPasswordHashParams _lightPasswordHashParams{}; ///< `_bLightPasswordHash` 가 쓰는 가벼운 Argon2id(테스트 · 부하 봇)
         uint8                 _devTicketKeyByte{ 0 };     ///< 티켓 키 환경 변수를 비웠을 때의 개발 키(모든 바이트 같은 값)
 
-        static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const AccountDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        SW_DECLARE_DEV_ONLINE_EXTENSION( AccountDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
     };
 } // namespace sw

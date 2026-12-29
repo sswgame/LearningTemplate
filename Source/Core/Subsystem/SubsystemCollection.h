@@ -51,11 +51,13 @@ namespace sw
 
     // 칸의 타입 해시는 `Hash::computeTypeKey<T>()` 다. `T` 와 `const T` 는 해시가 달라 칸의 const 가 곧 그 해시다(`registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
 
-    /** @brief @p T 가 `using DevService = build::PresentInDev<자기 형식>;` 을 선언한(거는 쪽이 개발 도구뿐인) 창구이고 배포 구성이면 true 입니다. 조회는 찾지 않고 컴파일 때 nullptr 입니다. */
+    /** @brief @p T 가 개발 창구(`SW_DEV_SUBSYSTEM_SLOT`)이고 배포 구성이면 true 입니다. 조회는 찾지 않고 컴파일 때 nullptr 입니다. */
     template <typename T, typename = void>
     inline constexpr bool kIsAbsentSubsystem = false;
+    // 칸 선언이 남긴 숨은 friend 를 ADL 로 읽는다 — `SubsystemSlot.h` 를 여기서 포함하지 않는다(칸을 선언한 타입의 헤더가 이미 포함한다).
     template <typename T>
-    inline constexpr bool kIsAbsentSubsystem<T, std::void_t<typename T::DevService>> = build::IsAbsentInShipping<typename T::DevService>::kValue;
+    inline constexpr bool kIsAbsentSubsystem<T, std::void_t<decltype( getSubsystemSlotTraits( static_cast<std::remove_const_t<T>*>( nullptr ) ) )>> =
+        decltype( getSubsystemSlotTraits( static_cast<std::remove_const_t<T>*>( nullptr ) ) )::kIsAbsent;
 
     /**
      * @class ISubsystemLocator

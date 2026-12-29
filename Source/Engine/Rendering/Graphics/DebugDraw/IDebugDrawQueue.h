@@ -27,8 +27,6 @@ namespace sw
     {
     public:
         virtual ~IDebugDrawQueue() = default;
-        using DevService           = build::PresentInDev<IDebugDrawQueue>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         // 가상 함수라 기본 인자를 두지 않는다(부르는 쪽의 정적 형식이 값을 정한다) — 한 프레임은 `Duration::zero()`, 기본 카테고리는 `{}` 를 적는다.
         virtual void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )          = 0;
         virtual void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )        = 0;
@@ -42,6 +40,6 @@ namespace sw
         virtual void applyWorldOffset( const float3& delta ) = 0;
 
     private:
-        SW_SUBSYSTEM_SLOT( IDebugDrawQueue, Optional, GameVisible );
+        SW_DEV_SUBSYSTEM_SLOT( IDebugDrawQueue, GameVisible );
     };
 } // namespace sw

@@ -15,10 +15,18 @@ namespace
     {
         DevFakeProviderType<int32> _fake{};
 
-        static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const DevOnlineTestValue );
+        SW_DECLARE_DEV_ONLINE_EXTENSION( DevOnlineTestValue );
     };
 
     SW_DEFINE_DEV_ONLINE_EXTENSION( DevOnlineTestValue, "DevOnlineTestValue" )
+
+    /** @brief 배포 구성의 칸 모양입니다(칸 형식만 배포의 것). */
+    struct ShippingShapedValue
+    {
+        static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, ::sw::build::AbsentInShipping<const ShippingShapedValue> );
+    };
+
+    SW_DEFINE_REGISTRATION_SLOT( ShippingShapedValue::getDevOnline, ::sw::build::AbsentInShipping<const ShippingShapedValue>, "ShippingShapedValue" )
 } // namespace
 
 /** @brief [DevOnlineExtensionTest] 빈 칸은 폴백 없이 칸 이름이 든 오류이고, 건 동안만 값과 가짜 종류를 준다. 구독을 놓으면 다시 빈 칸이다 */
@@ -50,6 +58,20 @@ SW_TEST_CASE( DevOnlineExtensionTest, ValueIsVisibleOnlyWhileSubscribed )
 
     subscription.reset();
     expectEmpty();
+}
+
+/** @brief [DevOnlineExtensionTest] 배포의 칸은 값을 걸어도 비어 있고, 거절이 대상(옵션 이름)을 적는다 */
+SW_TEST_CASE( DevOnlineExtensionTest, ShippingSlotStaysEmptyAndNamesTheOption )
+{
+    using Extension = DevOnlineExtension<ShippingShapedValue>;
+
+    const ShippingShapedValue value;
+    const Subscription        subscription = Extension::subscribe( &value );
+    SW_EXPECT_NULL( Extension::find() );
+    const expected<const ShippingShapedValue*> missing = Extension::getOrError();
+    SW_REQUIRE_FALSE( missing.has_value() );
+    SW_EXPECT_TRUE( missing.error().type() == Error::Type::Unsupported );
+    SW_EXPECT_TRUE( missing.error().detail() == "ShippingShapedValue" );
 }
 
 SW_TEST_FILE_END()

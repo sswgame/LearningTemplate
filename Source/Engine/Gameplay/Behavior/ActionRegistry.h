@@ -58,12 +58,10 @@ namespace sw
     {
     public:
         virtual ~IActionCallListener() = default;
-        using DevService               = build::PresentInDev<IActionCallListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         /** @brief 호출 하나가 @p result 로 끝났습니다. 부른 스레드에서 불린다. */
         virtual void onActionCalled( const ActionEntry& entry, const ActionContext& context, ActionResult result ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IActionCallListener, Optional, HostOnly );
+        SW_DEV_SUBSYSTEM_SLOT( IActionCallListener, HostOnly );
     };
 
     /** @brief `SW_GAME_ACTION` 이 두는 정적 등록자입니다. */
