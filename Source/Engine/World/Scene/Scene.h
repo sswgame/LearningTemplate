@@ -363,7 +363,7 @@ namespace sw
         static GameObjectManager* findObjectManager( const Scene* pScene ) { return pScene != nullptr ? pScene->getObjectManager() : nullptr; }
         /**
          * @brief 컴포넌트의 에셋 경로 칸이 가리키는 미리 읽을 에셋을 모읍니다(비우고 채운다, `ScenePreloadList::collect`). 쿠커가 굽는 목록과 같은 모음입니다.
-         * @details 쿠킹 목록이 없는 실행(소스 Dev)은 비동기 로드 워커가 지은 씬에서 불러 그 자리를 채운다(`SceneSubsystem::loadSceneAsyncJob`).
+         * @details 쿠킹 목록이 없는 실행(소스 Dev)은 비동기 로드 워커가 지은 씬에서 불러 그 자리를 채운다(`SceneLoadQueue::runJob`).
          */
         void collectPreloadAssetPaths( vector<string>& outListPath ) const;
         /** @brief 만들 때 받은 엔진 서비스 묶음입니다. */
