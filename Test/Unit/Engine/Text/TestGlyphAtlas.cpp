@@ -58,7 +58,7 @@ namespace
 
         GlyphRetainFixture()
             : _rasterizer{}
-            , _face{ _rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" ) }
+            , _face{ _rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" ) }
             , _cache{ _rasterizer, sw::GlyphFieldType::Sdf, kLayout }
         {
             _rasterizer.setSDFSize( kGlyphSize );
@@ -220,7 +220,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheReRasterizesAfterEviction )
 {
     sw::test::FakeFontRasterizer rasterizer;
     rasterizer.setSDFSize( GlyphAtlasTestUtil::kPageFillSize ); // 글리프 하나가 페이지 하나
-    const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
+    const sw::FontFaceID face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache       cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
 
     for ( uint32 index = 0; index < sw::test::kTestGlyphAtlasLayout._maxPageCount; ++index )
@@ -257,7 +257,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheReRasterizesAfterEviction )
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheDefersNewGlyphsOverTheFrameBudget )
 {
     sw::test::FakeFontRasterizer rasterizer;
-    const sw::FontFaceID         face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
+    const sw::FontFaceID         face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
 
     for ( uint32 index = 0; index < 4; ++index ) // 예산 0 = 제한 없음
@@ -287,7 +287,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheDefersNewGlyphsOverTheFrameBudget )
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheFrameClockRevivesTheBudgetEveryFrame )
 {
     sw::test::FakeFontRasterizer rasterizer;
-    const sw::FontFaceID         face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
+    const sw::FontFaceID         face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
     cache.setRasterBudgetNanoseconds( 1 );
     SW_EXPECT_EQUAL( uint64{ 0 }, cache.getFrameIndex() );
@@ -344,7 +344,7 @@ SW_TEST_CASE( GlyphAtlasTest, MSDFAtlasStoresFourBytesPerTexel )
 SW_TEST_CASE( GlyphAtlasTest, MSDFCacheUsesTheMSDFRasterizer )
 {
     sw::test::FakeFontRasterizer rasterizer;
-    const sw::FontFaceID         face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
+    const sw::FontFaceID         face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::MSDF, sw::test::kTestGlyphAtlasLayout );
     SW_EXPECT_TRUE( cache.getFieldType() == sw::GlyphFieldType::MSDF );
     const sw::CachedGlyph* pGlyph = cache.getOrCreateGlyph( face, 'A', 1 )._pGlyph;
@@ -506,7 +506,7 @@ SW_TEST_CASE( GlyphAtlasTest, HangulScrollGlyphsRasterized, ._pTags = "bench" )
 
     sw::test::FakeFontRasterizer rasterizer;
     rasterizer.setSDFSize( kGlyphSizePx );
-    const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
+    const sw::FontFaceID face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache       cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
 
     uint32 missingCount = 0;
@@ -537,7 +537,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemembersFailedGlyph )
     SW_EXPECT_LOG( "GlyphCache.GlyphLargerThanAtlasPage" ); // 첫 조회 한 번
     sw::test::FakeFontRasterizer rasterizer;
     rasterizer.setSDFSize( sw::test::kTestGlyphAtlasLayout._pageSize ); // 여백을 더하면 페이지보다 크다
-    const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "huge" );
+    const sw::FontFaceID face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "huge" );
     sw::GlyphCache       cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
 
     const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'A', 1 );
@@ -560,7 +560,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRefusesOversizedOutlineBeforeRasterizing
     SW_EXPECT_LOG( "GlyphCache.GlyphOutlineLargerThanAtlasPage" ); // 첫 조회 한 번
     sw::test::FakeFontRasterizer rasterizer;
     rasterizer.setGlyphHeight( 1000.0f ); // em 의 1000 배 — 래스터 크기 48 이면 높이 48000 픽셀이다
-    const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "wild" );
+    const sw::FontFaceID face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "wild" );
     sw::GlyphCache       cache( rasterizer, sw::GlyphFieldType::MSDF, sw::test::kTestGlyphAtlasLayout );
 
     const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'A', 1 );
@@ -579,8 +579,8 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRefusesOversizedOutlineBeforeRasterizing
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemoveFaceDropsOnlyThatFace )
 {
     sw::test::FakeFontRasterizer rasterizer;
-    const sw::FontFaceID         closedFace = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "closed" );
-    const sw::FontFaceID         keptFace   = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "kept" );
+    const sw::FontFaceID         closedFace = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "closed" );
+    const sw::FontFaceID         keptFace   = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "kept" );
     SW_REQUIRE_TRUE( closedFace != keptFace );
     sw::GlyphCache cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
 

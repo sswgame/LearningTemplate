@@ -91,8 +91,7 @@ namespace sw
         float32 _right{ 0.0f };
         float32 _bottom{ 0.0f };
 
-        static UIRect makeFromPositionSize( float32 x, float32 y, float32 width, float32 height ) { return UIRect{ x, y, x + width, y + height }; }
-        static UIRect makeFromPositionSize( const float2& position, const float2& size ) { return makeFromPositionSize( position._x, position._y, size._x, size._y ); }
+        static UIRect makeFromPositionSize( const float2& position, const float2& size ) { return UIRect{ position._x, position._y, position._x + size._x, position._y + size._y }; }
         /** @brief 점이 사각형 안이면 true 입니다(왼쪽과 위쪽 변은 포함, 오른쪽과 아래쪽 변은 제외). */
         bool contains( const float2& point ) const { return _left <= point._x && point._x < _right && _top <= point._y && point._y < _bottom; }
         /** @brief 두 구간 [aMin, aMax] 와 [bMin, bMax] 사이의 틈입니다. 겹치면 0 입니다. */

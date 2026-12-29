@@ -61,11 +61,6 @@ namespace sw
          * @return 면 번호입니다. 열지 못하면 `kInvalidFontFaceID` 이며, 이유는 @p debugName 과 함께 로그에 남깁니다.
          */
         [[nodiscard]] virtual FontFaceID loadFace( FontFaceBytes source, string_view debugName ) = 0;
-        /** @brief 읽어 온 바이트 @p fileBytes 의 면 @p faceIndex 를 엽니다. */
-        [[nodiscard]] FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName )
-        {
-            return loadFace( FontFaceBytes{ std::move( fileBytes ), MappedFile{}, faceIndex }, debugName );
-        }
         /** @brief 면을 닫습니다. 없는 번호면 아무것도 하지 않습니다. */
         virtual void unloadFace( FontFaceID face ) = 0;
 

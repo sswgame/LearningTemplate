@@ -3,6 +3,7 @@
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
 
 #include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -75,7 +76,7 @@ namespace sw
         const bool bCannotOpenScreen = _pUISubsystem == nullptr || _documentPath.empty() || getScreen() != nullptr;
         if ( bCannotOpenScreen )
             return;
-        _screen           = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen( _documentPath ) );
+        _screen           = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen<UIScreen>( _documentPath ) );
         UIScreen* pScreen = getScreen();
         if ( pScreen != nullptr )
             pScreen->setViewModel( _pViewModel );

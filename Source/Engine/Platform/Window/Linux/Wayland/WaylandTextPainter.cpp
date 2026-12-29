@@ -60,7 +60,7 @@ namespace sw
             vector<uint8> bytes;
             if ( FileUtil::readFile( path, bytes ).has_value() == false )
                 continue;
-            const FontFaceID face = _pRasterizer->loadFace( std::move( bytes ), 0, fileName );
+            const FontFaceID face = _pRasterizer->loadFace( FontFaceBytes{ std::move( bytes ) }, fileName );
             if ( face != kInvalidFontFaceID )
                 return face;
         }

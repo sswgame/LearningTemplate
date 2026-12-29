@@ -10,6 +10,7 @@
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 
@@ -103,7 +104,7 @@ namespace sw
                 }
                 for ( const DataPath& document : definition._listUI )
                 {
-                    const shared_ptr<UIOwnedScreen> pScreen = sw::make_shared<UIOwnedScreen>( *pUI, pUI->openScreen( document.get() ) );
+                    const shared_ptr<UIOwnedScreen> pScreen = sw::make_shared<UIOwnedScreen>( *pUI, pUI->openScreen<UIScreen>( document.get() ) );
                     if ( pScreen->isHeld() == false )
                     {
                         SW_LOG_ERROR_ID( "GameInstanceClientHook.MinigameUINotOpened", "Minigame '%#': UI document '%#' could not be opened (see the messages above)", definition._name.c_str(),

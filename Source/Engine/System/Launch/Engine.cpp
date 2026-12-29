@@ -551,11 +551,6 @@ namespace sw
         frame.runUpdate();
     }
 
-    void Engine::update( GameSeconds deltaTime, SceneTick sceneTick )
-    {
-        update( deltaTime, FrameViewports{}, ViewCameraProviderDelegate{}, sceneTick );
-    }
-
     void Engine::endFrame()
     {
         Frame frame{ *this };

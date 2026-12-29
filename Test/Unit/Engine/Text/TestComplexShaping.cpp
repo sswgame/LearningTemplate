@@ -89,7 +89,7 @@ namespace
             const sw::unique_ptr<sw::IFontRasterizer> rasterizer = sw::IFontRasterizer::createDefault();
             if ( rasterizer == nullptr )
                 return false;
-            const sw::FontFaceID face = rasterizer->loadFace( std::move( fontBytes ), faceIndex, kFontVirtualPath );
+            const sw::FontFaceID face = rasterizer->loadFace( sw::FontFaceBytes{ std::move( fontBytes ), sw::MappedFile{}, faceIndex }, kFontVirtualPath );
             if ( face == sw::kInvalidFontFaceID )
                 return false;
             const sw::unique_ptr<sw::ITextShaper> shaper = rasterizer->createShaper();
@@ -196,7 +196,7 @@ SW_TEST_CASE( ComplexShapingTest, LayoutPlacesShapedFormsInVisualOrder )
     style._fontSize           = 10.0f;
     style._paragraphDirection = sw::TextDirection::RightToLeft;
     sw::TextLayoutResult result{};
-    layout.layout( "\xD8\xA8\xD8\xA8", style, 0.0f, result );
+    layout.layout( "\xD8\xA8\xD8\xA8", style, layout.openFaces( style, nullptr ), 0.0f, result );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listGlyph.size() ) );
 #if defined( SW_TEXT_COMPLEX_SHAPING )
     SW_EXPECT_EQUAL( Util::kBehFinal, result._listGlyph[0]._glyphIndex );
@@ -254,7 +254,7 @@ SW_TEST_CASE( ComplexShapingTest, SDFSpreadFollowsRasterParams )
 {
     const sw::unique_ptr<sw::IFontRasterizer> rasterizer = sw::IFontRasterizer::createDefault();
     SW_REQUIRE_NOT_NULL( rasterizer.get() );
-    const sw::FontFaceID face = rasterizer->loadFace( ComplexShapingTestUtil::makeFontBytes(), 0, ComplexShapingTestUtil::kFontVirtualPath );
+    const sw::FontFaceID face = rasterizer->loadFace( sw::FontFaceBytes{ ComplexShapingTestUtil::makeFontBytes() }, ComplexShapingTestUtil::kFontVirtualPath );
     SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
     sw::SDFRasterParams params{};
     params._pixelSize = 32;

@@ -11,6 +11,8 @@
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
+#include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Launch/SteppedFrameEvents.h"
 
@@ -85,9 +87,9 @@ SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
 
     Engine frameEngine;
     SW_EXPECT_TRUE( frameEngine.advanceGameStep( GameSeconds{ 0.016f } ) == GameStepFlow::EndFrame );
-    frameEngine.update( GameSeconds{}, SceneTick::Done );
+    frameEngine.update( GameSeconds{}, FrameViewports{}, ViewCameraProviderDelegate{}, SceneTick::Done );
     SW_EXPECT_EQUAL( 0u, completionCount );
-    frameEngine.update( GameSeconds{ 0.016f }, SceneTick::Run ); // 다음 프레임
+    frameEngine.update( GameSeconds{ 0.016f }, FrameViewports{}, ViewCameraProviderDelegate{}, SceneTick::Run ); // 다음 프레임
     SW_EXPECT_EQUAL( 1u, completionCount );
 }
 

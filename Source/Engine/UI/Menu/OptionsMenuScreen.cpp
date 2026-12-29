@@ -369,7 +369,7 @@ namespace sw
         UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr || isPromptOpen() )
             return;
-        _promptScreen     = pUI->openScreen( pUI->getEngineDefaultAssets()._uiSettingsUnsaved.get() );
+        _promptScreen     = pUI->openScreen<UIScreen>( pUI->getEngineDefaultAssets()._uiSettingsUnsaved.get() );
         UIScreen* pPrompt = pUI->findScreen( _promptScreen );
         if ( pPrompt == nullptr )
             return;

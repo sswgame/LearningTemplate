@@ -42,6 +42,12 @@ namespace
             style._fontSize = 10.0f;
             return style;
         }
+
+        /** @brief 스타일 글꼴의 연쇄를 열어 배치합니다. */
+        void layoutText( sw::string_view text, const sw::TextLayoutStyle& style, float32 maxWidth, sw::TextLayoutResult& outResult )
+        {
+            _layout.layout( text, style, _layout.openFaces( style, nullptr ), maxWidth, outResult );
+        }
     };
 } // namespace
 
@@ -51,7 +57,7 @@ SW_TEST_CASE( TextLayoutTest, WrapsAtSpacesAndTrimsTrailingSpace )
     TextLayoutTestFixture fixture;
     SW_REQUIRE_TRUE( fixture._bInitialized );
     sw::TextLayoutResult result{};
-    fixture._layout.layout( "aaaa bbbb", TextLayoutTestFixture::tryMakeStyle(), 30.0f, result );
+    fixture.layoutText( "aaaa bbbb", TextLayoutTestFixture::tryMakeStyle(), 30.0f, result );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listLine.size() ) );
     SW_EXPECT_NEAR( 20.0f, result._listLine[0]._width, 1e-4f );
     SW_EXPECT_NEAR( 20.0f, result._listLine[1]._width, 1e-4f );
@@ -74,14 +80,14 @@ SW_TEST_CASE( TextLayoutTest, KeepAllKeepsHangulWordsWhole )
     sw::TextLayoutStyle  style = TextLayoutTestFixture::tryMakeStyle();
     sw::TextLayoutResult keepAll{};
     style._wordBreak = sw::TextWordBreak::KeepAll;
-    fixture._layout.layout( text, style, 20.0f, keepAll );
+    fixture.layoutText( text, style, 20.0f, keepAll );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( keepAll._listLine.size() ) );
     SW_EXPECT_EQUAL( 7u, keepAll._listLine[0]._byteCount ); // "가나 "
     SW_EXPECT_NEAR( 10.0f, keepAll._listLine[0]._width, 1e-4f );
 
     sw::TextLayoutResult normal{};
     style._wordBreak = sw::TextWordBreak::Normal;
-    fixture._layout.layout( text, style, 20.0f, normal );
+    fixture.layoutText( text, style, 20.0f, normal );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( normal._listLine.size() ) );
     SW_EXPECT_EQUAL( 10u, normal._listLine[0]._byteCount ); // "가나 다"
     SW_EXPECT_NEAR( 17.5f, normal._listLine[0]._width, 1e-4f );
@@ -93,7 +99,7 @@ SW_TEST_CASE( TextLayoutTest, LongWordBreaksAnywhere )
     TextLayoutTestFixture fixture;
     SW_REQUIRE_TRUE( fixture._bInitialized );
     sw::TextLayoutResult result{};
-    fixture._layout.layout( "aaaaaaaaaa", TextLayoutTestFixture::tryMakeStyle(), 20.0f, result );
+    fixture.layoutText( "aaaaaaaaaa", TextLayoutTestFixture::tryMakeStyle(), 20.0f, result );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( result._listLine.size() ) );
     SW_EXPECT_EQUAL( 4u, result._listLine[0]._glyphCount );
     SW_EXPECT_EQUAL( 4u, result._listLine[1]._glyphCount );
@@ -109,14 +115,14 @@ SW_TEST_CASE( TextLayoutTest, NoBreakBeforeClosingPunctuation )
     style._wordBreak          = sw::TextWordBreak::Normal;
     // "가나다、라" 너비 17.5 — 다 뒤(、 앞)는 기회가 아니므로 나 뒤에서 끊는다.
     sw::TextLayoutResult cjk{};
-    fixture._layout.layout( "\xEA\xB0\x80\xEB\x82\x98\xEB\x8B\xA4\xE3\x80\x81\xEB\x9D\xBC", style, 17.5f, cjk );
+    fixture.layoutText( "\xEA\xB0\x80\xEB\x82\x98\xEB\x8B\xA4\xE3\x80\x81\xEB\x9D\xBC", style, 17.5f, cjk );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( cjk._listLine.size() ) );
     SW_EXPECT_EQUAL( 2u, cjk._listLine[0]._glyphCount );
     SW_EXPECT_EQUAL( 6u, cjk._listLine[1]._firstByte );
 
     // "aaa, bbb" 너비 17.5 — 기회가 없어 강제로 끊지만 쉼표 앞이 아니라 한 글자 앞에서.
     sw::TextLayoutResult latin{};
-    fixture._layout.layout( "aaa, bbb", TextLayoutTestFixture::tryMakeStyle(), 17.5f, latin );
+    fixture.layoutText( "aaa, bbb", TextLayoutTestFixture::tryMakeStyle(), 17.5f, latin );
     SW_REQUIRE_TRUE( latin._listLine.size() >= 2 );
     SW_EXPECT_EQUAL( 2u, latin._listLine[0]._glyphCount );
     SW_EXPECT_EQUAL( 2u, latin._listLine[1]._firstByte );
@@ -130,7 +136,7 @@ SW_TEST_CASE( TextLayoutTest, MandatoryNewline )
     sw::TextLayoutStyle style = TextLayoutTestFixture::tryMakeStyle();
     style._bWrap              = false;
     sw::TextLayoutResult result{};
-    fixture._layout.layout( "a\nb", style, 0.0f, result );
+    fixture.layoutText( "a\nb", style, 0.0f, result );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listLine.size() ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( result._listGlyph.size() ) ); // 줄 바꿈 문자는 그리지 않는다
     SW_EXPECT_NEAR( 5.0f, result._listLine[0]._width, 1e-4f );
@@ -147,7 +153,7 @@ SW_TEST_CASE( TextLayoutTest, EllipsisTruncatesLastLine )
     style._maxLines           = 1;
     style._overflow           = sw::TextOverflow::Ellipsis;
     sw::TextLayoutResult result{};
-    fixture._layout.layout( "aaaaaaaa", style, 20.0f, result );
+    fixture.layoutText( "aaaaaaaa", style, 20.0f, result );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listLine.size() ) );
     SW_EXPECT_EQUAL( SW_TRUE, result._bTruncated );
     SW_REQUIRE_TRUE( result._listGlyph.size() <= 4 && result._listGlyph.empty() == false );
@@ -155,7 +161,7 @@ SW_TEST_CASE( TextLayoutTest, EllipsisTruncatesLastLine )
     SW_EXPECT_TRUE( result._listLine[0]._width <= 20.0f + 1e-4f );
 
     style._overflow = sw::TextOverflow::Clip;
-    fixture._layout.layout( "aaaaaaaa", style, 20.0f, result );
+    fixture.layoutText( "aaaaaaaa", style, 20.0f, result );
     SW_EXPECT_EQUAL( SW_TRUE, result._bTruncated );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( result._listGlyph.size() ) );
 }
@@ -168,14 +174,14 @@ SW_TEST_CASE( TextLayoutTest, AlignmentCenterAndEnd )
     sw::TextLayoutStyle  style = TextLayoutTestFixture::tryMakeStyle();
     sw::TextLayoutResult result{};
     style._alignment = sw::TextAlignment::Center;
-    fixture._layout.layout( "aa", style, 40.0f, result );
+    fixture.layoutText( "aa", style, 40.0f, result );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_NEAR( 15.0f, result._listGlyph[0]._origin._x, 1e-4f );
     style._alignment = sw::TextAlignment::End;
-    fixture._layout.layout( "aa", style, 40.0f, result );
+    fixture.layoutText( "aa", style, 40.0f, result );
     SW_EXPECT_NEAR( 30.0f, result._listGlyph[0]._origin._x, 1e-4f );
     style._alignment = sw::TextAlignment::Start;
-    fixture._layout.layout( "aa", style, 40.0f, result );
+    fixture.layoutText( "aa", style, 40.0f, result );
     SW_EXPECT_NEAR( 0.0f, result._listGlyph[0]._origin._x, 1e-4f );
 }
 
@@ -187,16 +193,16 @@ SW_TEST_CASE( TextLayoutTest, MixedFaceLineUsesTallestMetrics )
     sw::TextLayoutStyle style = TextLayoutTestFixture::tryMakeStyle();
     style._font._family       = "Tall"; // 사슬 = [Tall(한글만), Latin]
     sw::TextLayoutResult latinOnly{};
-    fixture._layout.layout( "ab", style, 0.0f, latinOnly );
+    fixture.layoutText( "ab", style, 0.0f, latinOnly );
     sw::TextLayoutResult mixed{};
-    fixture._layout.layout( "a\xEA\xB0\x80", style, 0.0f, mixed ); // "a가"
+    fixture.layoutText( "a\xEA\xB0\x80", style, 0.0f, mixed ); // "a가"
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mixed._listLine.size() ) );
     SW_EXPECT_NEAR( 12.0f, mixed._listLine[0]._height, 1e-4f );
     SW_EXPECT_NEAR( 10.0f, mixed._listLine[0]._baseline, 1e-4f );
     SW_EXPECT_NOT_EQUAL( mixed._listGlyph[0]._face, mixed._listGlyph[1]._face );
 
     style._font._family = "Latin";
-    fixture._layout.layout( "ab", style, 0.0f, latinOnly );
+    fixture.layoutText( "ab", style, 0.0f, latinOnly );
     SW_EXPECT_NEAR( 10.0f, latinOnly._listLine[0]._height, 1e-4f );
 }
 
@@ -211,16 +217,11 @@ SW_TEST_CASE( TextLayoutTest, OpenedChainLayoutDoesNotLookUpTheStyle )
     const sw::FontFallbackChain tallChain = fixture._layout.openFaces( style, nullptr );
     SW_REQUIRE_TRUE( tallChain._faceCount >= 2 );
 
-    sw::TextLayoutResult byStyle{};
-    fixture._layout.layout( pMixed, style, 0.0f, byStyle );
     sw::TextLayoutResult byChain{};
     fixture._layout.layout( pMixed, style, tallChain, 0.0f, byChain );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( byChain._listGlyph.size() ) );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( byStyle._listGlyph.size() ), static_cast<uint32>( byChain._listGlyph.size() ) );
-    SW_EXPECT_EQUAL( byStyle._listGlyph[0]._face, byChain._listGlyph[0]._face );
-    SW_EXPECT_EQUAL( byStyle._listGlyph[1]._face, byChain._listGlyph[1]._face );
-    SW_EXPECT_NEAR( byStyle._listLine[0]._height, byChain._listLine[0]._height, 1e-4f );
-    SW_EXPECT_NEAR( byStyle._size._x, byChain._size._x, 1e-4f );
+    SW_EXPECT_NOT_EQUAL( byChain._listGlyph[0]._face, byChain._listGlyph[1]._face );
+    SW_EXPECT_NEAR( 12.0f, byChain._listLine[0]._height, 1e-4f );
 
     // 스타일은 Latin 인데 받은 연쇄는 Tall 의 것이다 — 스타일로 다시 찾았다면 두 글자 모두 Latin 면이라 줄 높이가 10 이다.
     style._font._family = "Latin";
@@ -242,7 +243,7 @@ SW_TEST_CASE( TextLayoutTest, MeasureMatchesLayoutSize )
     SW_REQUIRE_TRUE( fixture._bInitialized );
     const sw::TextLayoutStyle style = TextLayoutTestFixture::tryMakeStyle();
     sw::TextLayoutResult      result{};
-    fixture._layout.layout( "aaaa bbbb cc", style, 30.0f, result );
+    fixture.layoutText( "aaaa bbbb cc", style, 30.0f, result );
     const sw::float2 first  = fixture._layout.measure( "aaaa bbbb cc", style, 30.0f );
     const sw::float2 cached = fixture._layout.measure( "aaaa bbbb cc", style, 30.0f );
     SW_EXPECT_NEAR( result._size._x, first._x, 1e-4f );
@@ -264,7 +265,7 @@ SW_TEST_CASE( TextLayoutTest, GlyphOriginsFollowThePenAdvance )
     SW_REQUIRE_TRUE( fixture._bInitialized );
     sw::TextLayoutStyle  style = TextLayoutTestFixture::tryMakeStyle();
     sw::TextLayoutResult plain{};
-    fixture._layout.layout( "a b", style, 0.0f, plain );
+    fixture.layoutText( "a b", style, 0.0f, plain );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( plain._listGlyph.size() ) );
     SW_EXPECT_NEAR( 0.0f, plain._listGlyph[0]._origin._x, 1e-4f );
     SW_EXPECT_NEAR( 5.0f, plain._listGlyph[1]._origin._x, 1e-4f );
@@ -272,7 +273,7 @@ SW_TEST_CASE( TextLayoutTest, GlyphOriginsFollowThePenAdvance )
 
     style._letterSpacing = 0.1f;
     sw::TextLayoutResult spaced{};
-    fixture._layout.layout( "a b", style, 0.0f, spaced );
+    fixture.layoutText( "a b", style, 0.0f, spaced );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( spaced._listGlyph.size() ) );
     SW_EXPECT_NEAR( 0.0f, spaced._listGlyph[0]._origin._x, 1e-4f );
     SW_EXPECT_NEAR( 6.0f, spaced._listGlyph[1]._origin._x, 1e-4f );
@@ -280,7 +281,7 @@ SW_TEST_CASE( TextLayoutTest, GlyphOriginsFollowThePenAdvance )
 
     style._letterSpacing = 0.0f;
     sw::TextLayoutResult wrapped{};
-    fixture._layout.layout( "aaaa bbbb", style, 30.0f, wrapped );
+    fixture.layoutText( "aaaa bbbb", style, 30.0f, wrapped );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( wrapped._listLine.size() ) );
     const sw::LaidOutLine& second = wrapped._listLine[1];
     SW_REQUIRE_EQUAL( 4u, second._glyphCount );
@@ -297,7 +298,7 @@ SW_TEST_CASE( TextLayoutTest, ShapedOffsetRaisesGlyphAboveBaseline )
     SW_REQUIRE_TRUE( fixture._bInitialized );
     fixture._fonts._pRasterizer->setShapingOffset( sw::float2{ 0.1f, 0.2f } );
     sw::TextLayoutResult result{};
-    fixture._layout.layout( "a", TextLayoutTestFixture::tryMakeStyle(), 0.0f, result );
+    fixture.layoutText( "a", TextLayoutTestFixture::tryMakeStyle(), 0.0f, result );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_NEAR( 1.0f, result._listGlyph[0]._origin._x, 1e-4f );
     SW_EXPECT_NEAR( 6.0f, result._listGlyph[0]._origin._y, 1e-4f );

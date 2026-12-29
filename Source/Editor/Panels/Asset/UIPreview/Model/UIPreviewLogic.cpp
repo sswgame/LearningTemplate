@@ -510,7 +510,7 @@ namespace sw::editor
     {
         const WidgetGeometry& geometry       = widget.getGeometry();
         const WidgetGeometry& parentGeometry = widget.getParent()->getGeometry();
-        return UIRect::makeFromPositionSize( geometry._position._x - parentGeometry._position._x, geometry._position._y - parentGeometry._position._y, geometry._size._x, geometry._size._y );
+        return UIRect::makeFromPositionSize( geometry._position - parentGeometry._position, geometry._size );
     }
 
     bool UIPreviewLogic::canEditLayoutByHandle( const Widget& widget )

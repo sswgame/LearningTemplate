@@ -92,7 +92,7 @@ namespace sw
     bool ReplayBar::open( UISubsystem& ui, string_view documentPath, ReplaySubsystem& replay )
     {
         close();
-        UIOwnedScreen   screen( ui, ui.openScreen( documentPath ) );
+        UIOwnedScreen   screen( ui, ui.openScreen<UIScreen>( documentPath ) );
         UIScreen* const pScreen = screen.find();
         if ( pScreen == nullptr )
             return false; // 문서 단계가 이유를 남겼다

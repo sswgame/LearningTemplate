@@ -380,11 +380,6 @@ namespace sw
         _paintState.waitPaint();
     }
 
-    UIScreenHandle UISubsystem::openScreen( string_view documentPath )
-    {
-        return openScreen<UIScreen>( documentPath );
-    }
-
     UIScreenHandle UISubsystem::pushScreen( unique_ptr<UIScreen> screen )
     {
         if ( screen == nullptr )
@@ -449,7 +444,7 @@ namespace sw
         listDocument.swap( _listReopenDocument );
         for ( const string& documentPath : listDocument )
         {
-            if ( openScreen( documentPath ) == kInvalidUIScreenHandle )
+            if ( openScreen<UIScreen>( documentPath ) == kInvalidUIScreenHandle )
                 SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCouldNot", "[UI] Screen document could not be reopened after module reload: %#", documentPath );
         }
     }

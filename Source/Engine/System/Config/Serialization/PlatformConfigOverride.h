@@ -34,10 +34,8 @@ namespace sw
      */
     struct SW_API PlatformConfigOverride
     {
-        /** @brief 플랫폼 @p platformName 의 엔진 설정 덮어쓰기 파일(프로젝트 루트 기준 — `Config/Platform/<플랫폼>/EngineConfig.json`)입니다. */
+        /** @brief 플랫폼 @p platformName(이 빌드는 `build::kPlatformName`)의 엔진 설정 덮어쓰기 파일(프로젝트 루트 기준 — `Config/Platform/<플랫폼>/EngineConfig.json`)입니다. */
         [[nodiscard]] static string makeEngineConfigPath( string_view platformName );
-        /** @brief 이 빌드 플랫폼(`build::kPlatformName`)의 덮어쓰기 파일입니다. */
-        [[nodiscard]] static string makeEngineConfigPath();
 
         /**
          * @brief @p baseJSON 위에 @p overrideJSON 을 덮은 글을 @p outJSON 에 씁니다.
