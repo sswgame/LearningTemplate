@@ -7,6 +7,7 @@ Scripts/source_edit/create_kit.py
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -44,20 +45,17 @@ def _make_lower_camel(name: str) -> str:
     return name[0].lower() + name[1:]
 
 
-def _make_manifest(name: str, category: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
-    def make_list(key: str, values: list[str]) -> str:
-        rows = ",\n".join(f'        "{value}"' for value in values)
-        return f'    "{key}": [\n{rows}\n    ]'
-
-    dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
-    return (f'{{\n    "_name": "{name}",\n    "_type": "{category}",\n    "_description": "{description}",\n'
-            f'    "_listDependency": [\n{dependency_rows}\n    ],\n' + make_list("_listConfiguration", configurations) + ",\n" + make_list("_listTarget", targets) + "\n}\n")
+def _make_manifest(description: str, dependencies: list[str]) -> str:
+    """키트 매니페스트 글. 이름 · 종류 · 구성 · 대상과 늘 있는 의존은 폴더가 정해 적지 않는다(`module_manifest.fill_kit_manifest`) — @p dependencies 는 그 밖의 의존이다."""
+    data: dict = {"_description": description}
+    if dependencies:
+        data["_listDependency"] = [{"_name": value} for value in dependencies]
+    return json.dumps(data, indent=4, ensure_ascii=False) + "\n"
 
 
 def make_online_files(name: str, method_range: int) -> dict[str, str]:
     files: dict[str, str] = {}
-    files[f"Runtime/Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
-                                                            ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
+    files[f"Runtime/Game_{name}.module.json"] = _make_manifest(f"{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)", [])
     files[f"Runtime/{name}Protocol.h"] = f'''/**
  * @file {name}Protocol.h
  * @brief {name} 키트의 메서드 표 · 요청/응답 형식 · 등록 항목입니다.
@@ -154,8 +152,7 @@ namespace sw
     }};
 }} // namespace sw
 '''
-    files[f"Server/Game_Server_{name}.module.json"] = _make_manifest(f"Game_Server_{name}", "Kit", f"{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
-                                                                   ["GameFramework", "Game_Server_OnlineCore", f"Game_{name}"], ["Dev", "Shipping"], ["Server"])
+    files[f"Server/Game_Server_{name}.module.json"] = _make_manifest(f"{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)", ["Game_Server_OnlineCore"])
     files[f"Server/{name}Service.h"] = f'''/**
  * @file {name}Service.h
  * @brief {name} 요청 처리기입니다. 서비스 스레드에서 씁니다.
@@ -456,8 +453,7 @@ def make_files(name: str, group: str, base_module: str | None = None) -> dict[st
     lower_camel = name[0].lower() + name[1:]
     category = name.lower()
     files: dict[str, str] = {}
-    list_dependency = ["GameFramework"] + ([base_module] if base_module else [])
-    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", list_dependency, ["Dev", "Shipping"], ["Client", "Server"])
+    files[f"Game_{name}.module.json"] = _make_manifest(f"{name} 키트 — 카탈로그 · 컴포넌트", [base_module] if base_module else [])
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{category}.xml` 에서 읽습니다.
@@ -668,8 +664,7 @@ SW_TEST_CASE( {name}CatalogTest, ReadsEntriesAndRejectsDuplicates )
 
 SW_TEST_FILE_END()
 '''
-    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = _make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
-                                                                        ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])
+    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = _make_manifest(f"{name} 키트의 에디터 확장 — 맵 검사", [])
     files[f"Editor/{name}MapCheck.cpp"] = f'''/**
  * @file {name}MapCheck.cpp
  * @brief 맵 검사 "{name} 항목" — 씬의 `{name}Component` 가 가리키는 항목이 활성 팩의 {name} 카탈로그에 있는지 봅니다(쿠커의 키 검사를 저작 중에 앞당긴다).

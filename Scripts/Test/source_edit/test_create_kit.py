@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, merge_text  # noqa: E402
 from common.include_graph import QUOTED_INCLUDE  # noqa: E402
+from common.module_manifest import fill_kit_manifest, find_kit_manifest_problem  # noqa: E402
 from common.project_constants import CPP_PAIR_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, add_kit_name,
@@ -136,16 +137,31 @@ def _find_naming_problems(map_file: dict[str, str], kit_root: str, tag: str) -> 
 GROUP = "Feature/World"
 
 
+def _list_dependency(text: str) -> list[str]:
+    """뼈대 매니페스트 글 @p text 가 적은 의존(폴더가 채우는 늘 있는 의존은 빠져 있다)."""
+    return [row["_name"] for row in json.loads(text).get("_listDependency", [])]
+
+
+def _find_manifest_problems(files: dict[str, str], kit_path: str) -> list[str]:
+    """뼈대 매니페스트 가운데 자리가 틀렸거나, 채워지는 칸을 적었거나, 파일 이름이 폴더가 정하는 이름과 다른 것."""
+    list_problem: list[str] = []
+    for relative, text in files.items():
+        if relative.endswith(".module.json"):
+            folder = f"{kit_path}/{relative}".removeprefix("Source/").rpartition("/")[0]
+            problem = find_kit_manifest_problem(json.loads(text), folder)
+            if problem is not None or f"{fill_kit_manifest(json.loads(text), folder)['_name']}.module.json" != relative.rpartition("/")[2]:
+                list_problem.append(f"{relative}: {problem}")
+    return list_problem
+
+
 class NewKitTest(unittest.TestCase):
     def setUp(self) -> None:
         self._files = make_files("ZzFishing", GROUP)
 
-    def test_manifests_name_the_kit_and_its_editor_extension(self) -> None:
-        kit = json.loads(self._files["Game_ZzFishing.module.json"])
-        self.assertEqual((kit["_type"], kit["_listTarget"]), ("Kit", ["Client", "Server"]))
-        extension = json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])
-        self.assertEqual(extension["_listConfiguration"], ["Dev"])
-        self.assertEqual([row["_name"] for row in extension["_listDependency"]], ["EditorModule", "Game_ZzFishing"])
+    def test_manifests_write_only_what_the_folder_does_not_decide(self) -> None:
+        self.assertEqual(_find_manifest_problems(self._files, f"{KIT_ROOT}/{GROUP}/ZzFishing"), [])
+        self.assertEqual(list(json.loads(self._files["Game_ZzFishing.module.json"])), ["_description"])
+        self.assertEqual(list(json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])), ["_description"])
         self.assertEqual([relative for relative in self._files if relative.endswith("CMakeLists.txt")], [])   # 타깃은 매니페스트로 만든다(`sw_add_modules_of_type`)
 
     def test_includes_inside_the_kit_point_at_written_files(self) -> None:
@@ -213,9 +229,8 @@ class NewKitTest(unittest.TestCase):
             self.assertIsNone(find_genre_base_module(root, "ActionBase", "Genre/Action"))   # 바탕 키트는 자신에게 기대지 않는다
             self.assertIsNone(find_genre_base_module(root, "ZzParty", "Genre/Casual"))      # 바탕 키트가 없는 장르
             self.assertIsNone(find_genre_base_module(root, "ZzFishing", "Feature/World"))   # 기능 키트는 장르 바탕을 보지 않는다
-        list_name = [row["_name"] for row in json.loads(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"])["_listDependency"]]
-        self.assertEqual(list_name, ["GameFramework", "Game_ActionBase"])
-        self.assertEqual([row["_name"] for row in json.loads(self._files["Game_ZzFishing.module.json"])["_listDependency"]], ["GameFramework"])
+        self.assertEqual(_list_dependency(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"]), ["Game_ActionBase"])
+        self.assertEqual(_list_dependency(self._files["Game_ZzFishing.module.json"]), [])
 
     def test_invalid_requests_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -255,11 +270,9 @@ class NewOnlineKitTest(unittest.TestCase):
             f"Server/{NAME}OnlineServerKit.cpp", f"Server/Tests/Test{NAME}Service.cpp"]))
 
     def test_manifests_split_the_shared_module_from_the_server_module(self) -> None:
-        shared = json.loads(self._files[f"Runtime/Game_{NAME}.module.json"])
-        server = json.loads(self._files[f"Server/Game_Server_{NAME}.module.json"])
-        self.assertEqual((shared["_name"], shared["_type"], shared["_listTarget"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
-        self.assertEqual((server["_name"], server["_type"], server["_listTarget"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
-        self.assertEqual([row["_name"] for row in server["_listDependency"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
+        self.assertEqual(_find_manifest_problems(self._files, f"{ONLINE_KIT_ROOT}/{NAME}"), [])
+        self.assertEqual(_list_dependency(self._files[f"Runtime/Game_{NAME}.module.json"]), [])
+        self.assertEqual(_list_dependency(self._files[f"Server/Game_Server_{NAME}.module.json"]), ["Game_Server_OnlineCore"])
 
     def test_manifest_columns_match_the_existing_online_kit(self) -> None:
         for relative, existing in ((f"Runtime/Game_{NAME}.module.json", "LiveOps/Runtime/Game_LiveOps.module.json"),

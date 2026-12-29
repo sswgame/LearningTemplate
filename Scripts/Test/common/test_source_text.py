@@ -27,7 +27,7 @@ from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common.include_graph import (BUILT_CXX_FOLDERS, IncludeClosure, added_files, changed_files, expand_unity_entries, find_missing_forced_headers, make_include_index,
                                   read_other_platform_folders, rewrite_command)  # noqa: E402
-from common.layer_rules import (GRID_FILE, MODULE_GUARD_GROUP, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards, extract_includes,
+from common.layer_rules import (GRID_FILE, MODULE_GUARD_GROUP, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards, extract_includes,
                                 find_runtime_dev_roots, find_target_problems, is_blocked_by, make_grid, read_guard_rules, read_layer_boundary_rules, read_target_rules)  # noqa: E402
 from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root, list_file_entries_under, list_files_under, list_relative_files_under, scan_file_entries_under  # noqa: E402
@@ -428,6 +428,12 @@ class TargetRuleTest(unittest.TestCase):
         self.require_one(other, f"Source/{folder}/Fake.cpp", other)
         self.require_one(other, f"Source/{folder}/Fake.cpp", RHI_HANDLE, **{f"Source/{RHI_HANDLE}": [other]})   # 연 헤더가 막힌 헤더를 끌어온다
 
+    def test_grid_upper_cells_need_no_guard_row(self) -> None:
+        # 표에 적지 않은 위 칸(높이 · 종류)은 격자에서 가드에 더해진다 — 직접 include 만 보는 격자 갈래가 못 보는 단위 테스트에도 걸린다
+        self.require_one(DEV_TOOLS, "Test/Unit/Engine/Fake.cpp", DEV_TOOLS)
+        self.require_one(ENGINE_DEV, f"Source/{self.find_type_folder('Kit')}/Fake.cpp", ENGINE_DEV)
+        self.assertNotIn("Editor", require_config(get_project_root() / TARGET_LAYERS_FILE)["guard"]["engine"])
+
     def test_folder_without_guard_row_fails(self) -> None:
         list_problem = self.find_problems("Source/Programs/NewTool/Fake.cpp")
         self.assertTrue(len(list_problem) == 1 and "[target]" in list_problem[0], list_problem)
@@ -436,7 +442,7 @@ class TargetRuleTest(unittest.TestCase):
         root = get_project_root()
         rule_file = root / TARGET_LAYERS_FILE
         table = require_config(rule_file)
-        map_rule = read_guard_rules(table, rule_file, root / TARGET_FOLDER_FILE)
+        map_rule = read_guard_rules(table, rule_file, root, self.rules.list_module)
         allow, folder = table["allow"], table["guardFolder"]
         cases = (
             ("Engine/NoSuchMovedFolder", {**map_rule, "engine": [*map_rule["engine"], "Engine/NoSuchMovedFolder"]}, allow, folder),

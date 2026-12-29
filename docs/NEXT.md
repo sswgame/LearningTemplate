@@ -11,6 +11,7 @@
 
 ## 00. 진행 중인 물결
 
+- 이 세션만 작업자 상한 8(병합 · 검증 담당 포함, 사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
 - 병합할 때 갈래 커밋 본문 · 보고의 남긴 것은 고치거나 이 문서의 줄로 옮긴다.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
@@ -50,7 +51,6 @@
 - 구조체 · 클래스 가운데 합칠 수 있는 것은 합치고 .cpp 로 넘길 수 있는 것은 넘긴다(사용자 지시 2026-12-29, 조사 표 `LT-wt/notes/w-types.md`, 작업자 자리가 비면 띄운다).
 - 한 클래스에만 딸린 형식은 그 클래스의 내부 형식으로 바꾼다(사용자 지시 2026-12-29, 조사 표 `LT-wt/notes/w-nested.md`, 형식 정리와 함께). 예외: 헤더에 include 문제(앞 선언 불가 · 순환 · 층)가 생기는 것. `.cpp` 만 달라지는 것은 예외가 아니다. 자기 `.h`/`.cpp` 를 가진 클래스 117 개도 넣는다: 주인 헤더에는 앞 선언만 두고 정의는 따로 둔 헤더와 .cpp 로 나눈다(형식마다 파일을 만들지 않고 주인마다 한 쌍으로 묶는다. 작으면 주인 파일에 그대로 둔다 — 사용자 지시 2026-12-29)(사용자 지적 2026-12-29). include 때문에 뺀 것은 주인만 쓰면 `unique_ptr` 과 앞 선언으로 푼다(값 형식 · 매 프레임 많은 것은 CppStyle pimpl 기준대로 둔다).
 - **일이 많은 클래스는 책임별 내부 형식으로 쪼갠다**(사용자 지시 2026-12-29, 예: GameObject). 함께 바뀌는 상태 · 불변식 단위로 옮기고(줄 수 기준 아님), GameObject 는 컴포넌트 저장 · 틱 관리를 내부 클래스로 옮기되 기존 공개 함수는 넘겨주는 래퍼로 남겨도 된다. 호출처는 바꾸지 않는다(사용자 결정 2026-12-29). 바깥이 알 필요 없는 상태 · 함수는 내부 클래스만 갖고, friend 도 주인 전체가 아니라 해당 내부 클래스에만 연다. 바깥 코드가 실제로 부르는 것만 주인에 남긴다(사용자 지적 2026-12-29). 내부 클래스는 바깥 클래스를 가급적 friend 로 선언하지 않는다. 바깥은 내부 클래스의 public 만 쓰고, 내부도 바깥의 private 을 뒤지지 않고 필요한 값을 인자로 받는다. 피할 수 없는 자리는 이유를 적는다(사용자 결정 2026-12-29). 조사 `LT-wt/notes/w-split.md` 뒤에 위 내부 형식 줄과 같은 파일 규칙으로 옮긴다. GameObject 첫 후보: 틱 장부(`_listTickItem` · `_arrTickIndex` · `_tickPrerequisiteCount` · `_bTickDirty` 와 `ReflectAccess<GameObjectTickAccessTag>`), 컴포넌트 저장소(목록 · 풀 슬롯 · `ScopedComponentIDRestore`). 저장 목록(`_listComponent`)까지 옮긴다 — 저장소를 `REFLECT_CONTAINER` 형식으로 만들고 멤버 이름 `_components` 를 지키면 XML 이 그대로일 수 있다 — 먼저 확인하고, 안 되면 데이터 · `kComponentListKey` 코드 · 세이브를 함께 바꾼다(사용자 의견 2026-12-29). 조사 결과 쪼갤 클래스 24.
-- 설계 5 · 3: `TargetLayers.toml` 에서 층 격자가 이미 막는 guard 줄을 지우고, 키트 `*.module.json` 에서 폴더가 정하는 칸을 지운다(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
 - 설계 1: 카탈로그 참조 표를 C++ `CatalogKey<Tag>` 선언에서 생성한다. `file` · `defaultAttribute` 삭제 줄 뒤(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
 - 설계 2 · 6: 미니게임 등록의 되풀이(`type` 칸 → `hub_portals` → 입력 맵)를 없애고, 시나리오 체인 소속을 시나리오 파일이 적게 한다. 빠진 시나리오 약 11 개가 의도인지 먼저 확인한다(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
 - 설계 4 · 7 은 이름 규칙 방식을 쓰지 않는다(사용자 결정 2026-12-29). 둘 다 보류한다(사용자 결정 2026-12-29). 4 의 검토한 대안: `findSubsystem<T>` 의 `static_assert` 로 View TU 를 컴파일에서 거절(unity 묶음 분리 필요).
@@ -170,6 +170,7 @@
 
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
+- w-devname 합친 뒤 검증: 투사체(`ProjectileSimulation`) · 상점(`ShopManager`) · 게임 플래그(`GameFlags`)의 저장 칸 10 개가 개발 구성과 배포 구성에서 똑같이 저장되는지 실행으로 확인한다(개발 구성에서만 빠지던 결함을 `0e9091fbfa6` 에서 고쳤고 실행 확인은 안 됨).
 - 서비스 창구를 자유 함수에서 정적 함수로 옮긴 뒤(`EngineScopeUtil` · `EngineThreadAccess` · `EditorSubsystem` · `GameInstanceSubsystem`) 처음 빌드 · 링크한다: Engine · GameFramework · Editor · SWGame DLL 의 내보내기가 맞는지와 `linkGameSubsystems` · `linkEditorSubsystems` 를 부르는 모듈 기동을 본다.
 - 서식 몸통이 헤더 템플릿에서 `FormatString.cpp` 로 간 뒤 `StringBenchTest` 가 10 % 넘게 느려지지 않았는지 잰다(`reports/w-freefnowner.md`, 성능 작업이라 사용자가 지시할 때만. 빌드 · 링크 · 단위 테스트는 통과했다).
 - 뜻이 같은 열거를 정본 하나로 합친 뒤(`reports/w-enum.md`) 감시 값 이름이 바뀐 시나리오 가운데 묶음 범위 밖이라 돌지 않은 것을 돌린다: `party_arena` · `party_items_attack` · `paired_warp` · `bow_shoot` · `shooter_3d_ward` · `beast_hunt_board_battle` · `hero_shooter` · `hub_server_rules` · `hub_server_slice` · `nile_city_gamepad_cursor`(단위 테스트와 두 프로세스 시나리오는 통과했다. 주기 검증이 돈다).

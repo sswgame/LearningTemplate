@@ -1,19 +1,4 @@
 {
-    "_name": "Game_SQLStore",
-    "_type": "Kit",
     "_description": "SQL 저장 키트(공유) — 드라이버 등록부 · 마이그레이션 실행기 · SQLite 드라이버. 드라이버 계약 · 연결 풀은 런타임 Base/SQL (서비스 저장 · 로컬 저장)",
-    "_listDependency": [
-        {
-            "_name": "GameFramework"
-        }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client",
-        "Server"
-    ],
     "_bGameDependency": false
 }

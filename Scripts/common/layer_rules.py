@@ -15,7 +15,7 @@ from pathlib import Path
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.cpp_text import strip_code
 from common.include_graph import ANY_INCLUDE_PATTERN
-from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, read_module_manifests
+from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, fill_kit_manifest, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES, DEV_FOLDERS_FILE
 from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
 
@@ -133,6 +133,15 @@ class LayerGrid:
         height, category = self._map_cell[key]
         return height, max([category, *(folder._category for folder in self._list_folder if folder.matches(relative))])
 
+    def collect_upper_prefixes(self, list_folder: Sequence[str]) -> list[str]:
+        """@p list_folder(`Source/` 기준 폴더)가 함께 볼 수 없는 위 칸의 `[cell]` 접두 — 폴더 가운데 가장 낮은 높이 · 종류보다 높거나 위 종류다."""
+        list_cell = [cell for folder in list_folder if (cell := self.find_cell(folder + "/x.h")) is not None]
+        if not list_cell:
+            return []
+        height, category = (min(axis) for axis in zip(*list_cell))
+        # shortcut: 접두로 막으므로 위 칸 접두 안에 더 낮은 칸을 두는 표는 더 막는다. 그런 `[cell]` 줄이 생기면 헤더마다 칸을 본다
+        return [key for key, cell in self._map_cell.items() if cell[0] > height or cell[1] > category]
+
     def describe(self, cell: tuple[int, int]) -> str:
         return f"{self._list_height[cell[0]]}.{self._list_type[cell[1]]}"
 
@@ -155,6 +164,11 @@ def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
     list_folder = tuple(FolderType(value[len(SOURCE_ROOT):], folder, find_index(list_type, folder, section), value.endswith(f"/{folder}/"))
                         for section, folder in FOLDER_SECTIONS for value in dev_folders.get(section, {}))
     return LayerGrid(list_height, list_type, map_cell, list_folder)
+
+
+def read_layer_grid(project_root: Path) -> LayerGrid:
+    path = project_root / GRID_FILE
+    return make_grid(require_config(path), require_config(project_root / DEV_FOLDERS_FILE), path)
 
 
 def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
@@ -325,6 +339,7 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
 # 직접 include 만 봐서는 모자라 include 그래프를 끝까지 따라간다(`find_target_problems`). 타깃 경계는 귀납되지 않는다 — Engine 헤더는 RHI 를 include 해도 되지만
 # 게임 코드는 그 Engine 헤더를 거쳐서도 RHI 를 보면 안 된다.
 #
+# - 층 격자(`LayerGrid.toml`)의 위 칸은 `[guard]` 에 적지 않는다 — 가드를 받는 폴더(`[target]` 줄, 모듈 종류면 그 종류의 모듈 폴더)의 칸보다 위인 `[cell]` 접두를 읽을 때 더한다.
 # - `[guard]` 가드 → 막는 접두어, `[guardFolder]` 가드 → 막는 폴더 이름, `[allow]` 막은 접두어 안에서 여는 헤더, `[devAllow]` 게임 `Dev/` · 테스트 파일에만 여는 접두어.
 # - `[target]` 가드 → 그 가드를 받는 `Source/` 폴더(가장 긴 접두어가 이긴다). 키트 · 에디터 확장 · 게임 · 개발 기능은 적지 않는다 — 매니페스트 종류의 가드와
 #   모듈별 가드(`module/<이름>`, `_listDependency` 전이 폐쇄 밖 모듈의 헤더)를 받는다. `none` 은 막는 것이 없는 폴더다.
@@ -350,9 +365,19 @@ BELOW_ENGINE_ROOT = "Source/Foundation/"   # CMake `sw_add_reflection_step(… B
 REFLECTED_TYPE = re.compile(r"\bREFLECT\s*\(")
 
 
-def read_guard_rules(table: dict, rule_file: Path, target_folder_file: Path) -> dict[str, list[str]]:
-    """`[guard]` 가드 이름 → 막는 접두어. 서버 가드에는 서버가 짓지 않는 엔진 폴더(CMake 가 소스를 빼는 표의 칸)를 더한다. 가드와 빼기가 따로 적은 목록을 읽어 어긋나면 서버가 짓지 않는 헤더를 읽어 링크에서야 드러났다."""
+def read_guard_rules(table: dict, rule_file: Path, project_root: Path, list_module: Sequence[ModuleManifest] = ()) -> dict[str, list[str]]:
+    """`[guard]` 가드 이름 → 막는 접두어. 표의 줄에 격자 위 칸의 접두를 더하고, 서버 가드에는 서버가 짓지 않는 엔진 폴더(CMake 가 소스를 빼는 표의 칸)를 더한다. 가드와 빼기가 따로 적은 목록을 읽어 어긋나면 서버가 짓지 않는 헤더를 읽어 링크에서야 드러났다.
+    @p list_module 은 모듈 종류 가드(`kit` · `game` …)의 칸을 정한다 — `[target]` 가드만 읽는 호출자는 비운다."""
     map_rule: dict[str, list[str]] = dict(require_value(table, "guard", dict, rule_file))
+    map_guard_folder = {guard: list(list_folder) for guard, list_folder in require_value(table, "target", dict, rule_file).items()}
+    for module in list_module:
+        if module.category in MODULE_TYPES:
+            map_guard_folder.setdefault(module.category.lower(), []).append(module.folder)
+    grid = read_layer_grid(project_root)
+    for guard_name, list_folder in map_guard_folder.items():
+        if guard_name in map_rule:
+            map_rule[guard_name] = list(dict.fromkeys([*map_rule[guard_name], *grid.collect_upper_prefixes(list_folder)]))
+    target_folder_file = project_root / TARGET_FOLDER_FILE
     list_server_prefix = require_value(map_rule, "serverbuild", list, rule_file)
     require_value(map_rule, "clientbuild", list, rule_file)
     map_engine_folder = require_value(require_table(target_folder_file), "_serverExcludedEngineFolders", dict, target_folder_file)
@@ -383,15 +408,15 @@ def extract_manifest(path: str, text: str) -> list | None:
     """린트 색인에 둘 매니페스트 사실 `[이름, 종류, 의존 이름들, 대상들, 게임 의존인가]`. 깨진 매니페스트는 None — 읽기 오류는 configure 가 멈춘다.
     커밋 훅은 스테이지 밖 파일을 열지 못해 `read_module_manifests` 대신 색인(`repo_index`)의 요약으로 읽는다."""
     try:
-        data = json.loads(text)
+        data = fill_kit_manifest(json.loads(text), path.removeprefix(SOURCE_ROOT).rpartition("/")[0])
         return [data["_name"], data["_type"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", []), data.get(GAME_DEPENDENCY_KEY, True)]
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
 def make_manifest(path: str, name: str, category: str, list_dependency: Sequence[str], list_target: Sequence[str] = (), game_dependency: bool = True) -> ModuleManifest:
     """include 경계가 쓰는 칸(이름 · 종류 · 폴더 · 의존 · 대상 · 게임 의존)만 채운 매니페스트 — 형식 검사 · 기본값은 configure(`read_module_manifests`)의 몫이다.
-    목록으로 모은 뒤 `add_game_kit_dependencies` 를 지나야 게임 모듈이 키트를 본다."""
+    목록으로 모은 뒤 `add_default_dependencies` 를 지나야 게임 모듈이 키트를, 키트의 짝이 제 공유 모듈을 본다."""
     return ModuleManifest(Path(path), name, category, Path(path).parent.relative_to(SOURCE_ROOT.rstrip("/")).as_posix(), "", (), (), tuple(list_target), True,
                           tuple(list_dependency), (), (), game_dependency=game_dependency)
 
@@ -510,10 +535,10 @@ def read_target_rules(project_root: Path, list_file: Sequence[str], list_module:
     """@p list_file 은 저장소 파일(저장소 기준)이다. 디스크를 걷지 않아 판정이 목록의 지문(`repo_index.get_repo_digest`)으로 정해진다. @p list_module 이 없으면 매니페스트를 디스크에서 읽는다."""
     rule_file = project_root / TARGET_LAYERS_FILE
     table = require_config(rule_file)
-    map_rule = read_guard_rules(table, rule_file, project_root / TARGET_FOLDER_FILE)
-    map_folder = require_value(table, "guardFolder", dict, rule_file)
     if list_module is None:
         list_module = read_module_manifests(project_root / "Source")
+    map_rule = read_guard_rules(table, rule_file, project_root, list_module)
+    map_folder = require_value(table, "guardFolder", dict, rule_file)
     list_source_file = [path[len(SOURCE_ROOT):] for path in list_file if path.startswith(SOURCE_ROOT)]
     set_folder = collect_folders(list_source_file)
     map_guard = collect_guards(list_source_file, map_rule, require_value(table, "allow", dict, rule_file), map_folder, list_module, rule_file)

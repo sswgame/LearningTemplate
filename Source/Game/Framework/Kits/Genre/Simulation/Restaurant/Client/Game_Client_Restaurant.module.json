@@ -1,20 +1,3 @@
 {
-    "_name": "Game_Client_Restaurant",
-    "_type": "Kit",
-    "_description": "식당 경영 키트(클라이언트) — 장보기 · 가격 · 영업 입력을 디렉터 명령으로 바꾸고 자리 · 주방을 그리며 HUD 를 채운다. 규칙 · 디렉터는 Game_Restaurant",
-    "_listDependency": [
-        {
-            "_name": "GameFramework"
-        },
-        {
-            "_name": "Game_Restaurant"
-        }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client"
-    ]
+    "_description": "식당 경영 키트(클라이언트) — 장보기 · 가격 · 영업 입력을 디렉터 명령으로 바꾸고 자리 · 주방을 그리며 HUD 를 채운다. 규칙 · 디렉터는 Game_Restaurant"
 }

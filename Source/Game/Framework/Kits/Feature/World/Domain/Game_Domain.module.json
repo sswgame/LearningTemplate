@@ -1,18 +1,3 @@
 {
-    "_name": "Game_Domain",
-    "_type": "Kit",
-    "_description": "영역 선포 키트 — 참가자를 새 세계(하위 레벨)로 옮기거나 제자리에 경계를 세우는 영역 정의(*.domain.xml) · 영역 트리 · 우선순위 · 닫는 차례(규칙)와 영역 디렉터(Component)",
-    "_listDependency": [
-        {
-            "_name": "GameFramework"
-        }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client",
-        "Server"
-    ]
+    "_description": "영역 선포 키트 — 참가자를 새 세계(하위 레벨)로 옮기거나 제자리에 경계를 세우는 영역 정의(*.domain.xml) · 영역 트리 · 우선순위 · 닫는 차례(규칙)와 영역 디렉터(Component)"
 }

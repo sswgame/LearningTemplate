@@ -347,6 +347,9 @@ class ModuleDependencyTest(unittest.TestCase):
     def test_extract_manifest(self) -> None:
         self.assertEqual(extract_manifest("x", '{"_name": "A", "_type": "Kit", "_listDependency": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
         self.assertIsNone(extract_manifest("x", "{ broken"))
+        # 키트는 적지 않은 칸을 폴더에서 채운다 — 제 공유 모듈 의존은 목록을 모은 뒤(`add_default_dependencies`)
+        path = "Source/Game/Framework/Kits/A/B/Alpha/Client/Game_Client_Alpha.module.json"
+        self.assertEqual(extract_manifest(path, '{"_description": "d"}'), ["Game_Client_Alpha", "Kit", ["GameFramework"], ["Client"], True])
 
     def test_game_includes_kits_it_does_not_list(self) -> None:
         """게임 매니페스트에 적지 않은 키트 공유 모듈은 의존이다. 서버 짝과 `_bGameDependency: false` 인 키트는 아니다."""
