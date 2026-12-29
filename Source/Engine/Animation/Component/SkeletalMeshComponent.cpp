@@ -162,6 +162,94 @@ namespace sw
         _owner.applyAnimationLOD( state );
     }
 
+    BoneLODMasks::BoneLODMasks()
+        : _table{}
+        , _maskSet{}
+        , _tableRevision{}
+        , _skeletonID{}
+        , _meshContentID{}
+        , _listRequirement{}
+        , _listUserBone{}
+        , _requirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &BoneLODMasks::releaseRequirement, this ) }
+        , _requirementIDAllocator{}
+        , _bRequirementDirty{ SW_TRUE }
+        , _reserved{ 0 }
+    {
+    }
+
+    void BoneLODMasks::setTable( shared_ptr<const SkeletonBoneLOD> table )
+    {
+        _table             = SharedAssetRef<SkeletonBoneLOD>{ std::move( table ) };
+        _bRequirementDirty = SW_TRUE;
+    }
+
+    void BoneLODMasks::refresh( const Skeleton& skeleton, bool bDataSkeleton, const Mesh* pMesh, SkeletonBoneLODMaskCache* pCache, string_view sourceLabel )
+    {
+        const IdentityToken tableRevision = _table != nullptr ? _table->getRevision() : IdentityToken{};
+        const IdentityToken meshContentID = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
+        const bool          bSameAssets   = _tableRevision == tableRevision && _skeletonID == skeleton.getContentID() && _meshContentID == meshContentID;
+        if ( _bRequirementDirty == SW_FALSE && bSameAssets )
+            return;
+        // 구독이 바뀐 프레임에만 본을 다시 모은다. 같은 본을 다시 낸 구독(외형 조립은 조립마다 소켓 본을 새로 낸다)은 마스크가 같아 짓지 않는다 —
+        // 차림 교체 200 명에서 교체 프레임마다 200 번 다시 지었다(load/appearance_churn, `Task.Animation.boneLODMasks`).
+        if ( _bRequirementDirty == SW_TRUE )
+        {
+            vector<hashed_string> listUserBone;
+            for ( const Requirement& requirement : _listRequirement )
+            {
+                listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
+            }
+            _bRequirementDirty = SW_FALSE;
+            if ( bSameAssets && listUserBone == _listUserBone )
+                return;
+            _listUserBone = std::move( listUserBone );
+        }
+        SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표 · 핵심 본이 바뀐 때만 온다(외형 교체)
+        _tableRevision = tableRevision;
+        _skeletonID    = skeleton.getContentID();
+        _meshContentID = meshContentID;
+        _maskSet       = nullptr;
+        if ( bDataSkeleton == false )
+            return;
+        _maskSet = pCache != nullptr ? pCache->getOrCreate( skeleton, _table.get(), pMesh, _listUserBone, sourceLabel )
+                                     : SkeletonBoneLODMaskCache::createMask( skeleton, _table.get(), pMesh, _listUserBone, sourceLabel );
+    }
+
+    Subscription BoneLODMasks::requireBones( vector<hashed_string> listBone )
+    {
+        const uint64 id = _requirementIDAllocator.allocate();
+        _listRequirement.push_back( Requirement{ id, std::move( listBone ) } );
+        _bRequirementDirty = SW_TRUE;
+        return _requirementSubscriptions.issue( id );
+    }
+
+    void BoneLODMasks::releaseRequirement( uint64 id )
+    {
+        if ( VectorUtil::removeIf( _listRequirement, [id]( const Requirement& requirement )
+        { return requirement._id == id; } ) > 0 )
+            _bRequirementDirty = SW_TRUE;
+    }
+
+    uint32 BoneLODMasks::getMaskCount() const
+    {
+        return _maskSet != nullptr ? static_cast<uint32>( _maskSet->_listMask.size() ) : 0u;
+    }
+
+    const uint8* BoneLODMasks::findMask( uint32 level, uint32 boneCount, bool bHasDependents ) const
+    {
+        // 자동 마스크는 이 메시만 보고 지었다 — 이 포즈를 읽는 유닛(리더를 따르는 부품 · 리그 대상)이 있으면 그 유닛이 쓰는 본을 모른다.
+        const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > getMaskCount() || ( _maskSet->_bAuto == SW_TRUE && bHasDependents );
+        if ( bOff )
+            return nullptr;
+        const vector<uint8>& mask = _maskSet->_listMask[level - 1];
+        return mask.size() == boneCount ? mask.data() : nullptr;
+    }
+
+    uint32 BoneLODMasks::getEvaluatedBoneCount( uint32 level, uint32 boneCount, bool bHasDependents ) const
+    {
+        return findMask( level, boneCount, bHasDependents ) != nullptr ? _maskSet->_listBoneCount[level - 1u] : boneCount;
+    }
+
     SkeletalMeshComponent::SkeletalMeshComponent( GameObject& owner )
         : MeshComponent{ owner }
         , _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
@@ -183,16 +271,8 @@ namespace sw
         , _frameContext{}
         , _lodClient{ *this }
         , _lodState{}
-        , _boneLOD{}
-        , _boneLODMaskSet{}
-        , _boneLODRevision{}
-        , _boneLODSkeletonID{}
-        , _boneLODMeshContentID{}
-        , _listBoneRequirement{}
-        , _listBoneLODUserBone{}
+        , _boneLODMasks{}
         , _mirrorBoneMap{}
-        , _boneRequirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::releaseBoneRequirement, this ) }
-        , _boneRequirementIDAllocator{}
         , _interpolationFrom{}
         , _interpolationTarget{}
         , _listInterpolationTargetModel{}
@@ -213,7 +293,6 @@ namespace sw
         , _bShareCrowdPose{ SW_FALSE }
         , _bHasDependents{ SW_FALSE }
         , _bRuntimeSkeleton{ SW_FALSE }
-        , _bBoneLODDirty{ SW_TRUE }
         , _bModelSpaceStale{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -388,12 +467,15 @@ namespace sw
         const string path = findSidePath( &SkeletonBoneLOD::makePathForSkeleton );
         if ( path.empty() )
         {
-            setBoneLOD( nullptr ); // 없으면 조용히 본 LOD 없이 간다
+            _boneLODMasks.setTable( nullptr ); // 없으면 조용히 본 LOD 없이 간다
+            refreshBoneLODMasks();
             return;
         }
         shared_ptr<const SkeletonBoneLOD> boneLOD = SharedAssetCache<SkeletonBoneLOD>::load( path ).snapshot();
-        if ( boneLOD.get() != _boneLOD.get() )
-            setBoneLOD( std::move( boneLOD ) );
+        if ( boneLOD.get() == _boneLODMasks.findTable() )
+            return;
+        _boneLODMasks.setTable( std::move( boneLOD ) );
+        refreshBoneLODMasks();
     }
 
     void SkeletalMeshComponent::resolveMirrorTable()
@@ -404,75 +486,20 @@ namespace sw
             _mirrorBoneMap.setTable( std::move( table ) );
     }
 
-    void SkeletalMeshComponent::setBoneLOD( shared_ptr<const SkeletonBoneLOD> boneLOD )
-    {
-        _boneLOD       = SharedAssetRef<SkeletonBoneLOD>{ std::move( boneLOD ) };
-        _bBoneLODDirty = SW_TRUE;
-        refreshBoneLODMasks();
-    }
-
     void SkeletalMeshComponent::refreshBoneLODMasks()
     {
-        const IdentityToken revision      = _boneLOD != nullptr ? _boneLOD->getRevision() : IdentityToken{};
-        const IdentityToken meshContentID = _skinSourceMesh != nullptr ? _skinSourceMesh->getContentID() : IdentityToken{};
-        const bool          bSameAssets   = _boneLODRevision == revision && _boneLODSkeletonID == _skeleton->getContentID() && _boneLODMeshContentID == meshContentID;
-        if ( _bBoneLODDirty == SW_FALSE && bSameAssets )
-            return;
-        // 구독이 바뀐 프레임에만 본을 다시 모은다. 같은 본을 다시 낸 구독(외형 조립은 조립마다 소켓 본을 새로 낸다)은 마스크가 같아 짓지 않는다 —
-        // 차림 교체 200 명에서 교체 프레임마다 200 번 다시 지었다(load/appearance_churn, `Task.Animation.boneLODMasks`).
-        if ( _bBoneLODDirty == SW_TRUE )
-        {
-            vector<hashed_string> listUserBone;
-            for ( const BoneRequirement& requirement : _listBoneRequirement )
-            {
-                listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
-            }
-            _bBoneLODDirty = SW_FALSE;
-            if ( bSameAssets && listUserBone == _listBoneLODUserBone )
-                return;
-            _listBoneLODUserBone = std::move( listUserBone );
-        }
-        SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표 · 핵심 본이 바뀐 때만 온다(외형 교체)
-        _boneLODRevision      = revision;
-        _boneLODSkeletonID    = _skeleton->getContentID();
-        _boneLODMeshContentID = meshContentID;
-        _boneLODMaskSet       = nullptr;
-        // 암묵 스켈레톤(외형을 입기 전 · 전용 서버)은 본이 하나라 뺄 것이 없다.
-        if ( hasDataSkeleton() == false )
-            return;
-        // 매니저에 붙기 전의 유닛은 시스템이 없어 혼자 짓는다.
-        _boneLODMaskSet = _pAnimationSystem != nullptr
-                            ? _pAnimationSystem->getBoneLODMaskCache().getOrCreate( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _listBoneLODUserBone, _skeletonPath )
-                            : SkeletonBoneLODMaskCache::createMask( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _listBoneLODUserBone, _skeletonPath );
-    }
-
-    uint32 SkeletalMeshComponent::getBoneLODMaskCount() const
-    {
-        return _boneLODMaskSet != nullptr ? static_cast<uint32>( _boneLODMaskSet->_listMask.size() ) : 0u;
+        SkeletonBoneLODMaskCache* pCache = _pAnimationSystem != nullptr ? &_pAnimationSystem->getBoneLODMaskCache() : nullptr;
+        _boneLODMasks.refresh( *_skeleton, hasDataSkeleton(), _skinSourceMesh.get(), pCache, _skeletonPath );
     }
 
     const uint8* SkeletalMeshComponent::findBoneLODMask() const
     {
-        const uint32 level = _lodState._boneLODLevel;
-        // 자동 마스크는 이 메시만 보고 지었다 — 이 포즈를 읽는 유닛(리더를 따르는 부품 · 리그 대상)이 있으면 그 유닛이 쓰는 본을 모른다.
-        const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > getBoneLODMaskCount() || ( _boneLODMaskSet->_bAuto == SW_TRUE && _bHasDependents == SW_TRUE );
-        if ( bOff )
-            return nullptr;
-        const vector<uint8>& mask = _boneLODMaskSet->_listMask[level - 1];
-        return mask.size() == _skeleton->getBoneCount() ? mask.data() : nullptr;
+        return _boneLODMasks.findMask( _lodState._boneLODLevel, _skeleton->getBoneCount(), hasAnimationDependents() );
     }
 
     uint32 SkeletalMeshComponent::getEvaluatedBoneCount() const
     {
-        return findBoneLODMask() != nullptr ? _boneLODMaskSet->_listBoneCount[_lodState._boneLODLevel - 1u] : _skeleton->getBoneCount();
-    }
-
-    Subscription SkeletalMeshComponent::requireBones( vector<hashed_string> listBone )
-    {
-        const uint64 id = _boneRequirementIDAllocator.allocate();
-        _listBoneRequirement.push_back( BoneRequirement{ id, std::move( listBone ) } );
-        _bBoneLODDirty = SW_TRUE;
-        return _boneRequirementSubscriptions.issue( id );
+        return _boneLODMasks.getEvaluatedBoneCount( _lodState._boneLODLevel, _skeleton->getBoneCount(), hasAnimationDependents() );
     }
 
     bool SkeletalMeshComponent::validateBonesWhenNotRendered( string_view userName ) const
@@ -484,13 +511,6 @@ namespace sw
                          "'%#': '%#' reads bones for hit detection but the skeletal mesh's _visibilityBasedTickOption is AlwaysTickPose - set it to AlwaysTickPoseAndRefreshBones",
                          getOwnerName().c_str(), userName );
         return false;
-    }
-
-    void SkeletalMeshComponent::releaseBoneRequirement( uint64 id )
-    {
-        if ( VectorUtil::removeIf( _listBoneRequirement, [id]( const BoneRequirement& requirement )
-        { return requirement._id == id; } ) > 0 )
-            _bBoneLODDirty = SW_TRUE;
     }
 
     void SkeletalMeshComponent::applyAnimationLOD( const AnimationLODState& state )
@@ -595,7 +615,7 @@ namespace sw
         _leaderMapSkeletonID.reset();
         _bPoseDirty          = SW_TRUE;
         _bInterpolationReady = SW_FALSE;
-        _boneLODSkeletonID.reset();
+        _boneLODMasks.invalidateSkeleton();
         refreshBoneLODMasks();
     }
 

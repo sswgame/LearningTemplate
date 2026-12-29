@@ -32,6 +32,7 @@ namespace sw
     class SkeletalMeshComponent;
     class Skeleton;
     class SkeletonBoneLOD;
+    class SkeletonBoneLODMaskCache;
     struct SkeletonBoneLODMaskSet;
 
     /**
@@ -54,6 +55,70 @@ namespace sw
 
     private:
         SkeletalMeshComponent& _owner;
+    };
+
+    /**
+     * @class BoneLODMasks
+     * @brief 유닛 하나의 본 LOD 입니다 — 본 LOD 표, 사용처가 알린 핵심 본, 둘로 지은 단계별 마스크. 언리얼 `USkinnedMeshComponent` 의 필수 본 목록 자리입니다.
+     * @details 마스크는 표 · 스켈레톤 · 스킨 원본 메시 · 핵심 본이 바뀐 때만 `refresh` 가 다시 짓는다. 유닛은 모른다 — 짓는 재료와 지금 단계는 부르는 쪽이 넘긴다.
+     *          마스크 찾기가 본 샘플마다 불려 포인터 없이 유닛 안에 값으로 둔다. 핵심 본 구독이 이 객체를 가리키므로 옮기지 않는다.
+     */
+    class SW_API BoneLODMasks
+    {
+    public:
+        BoneLODMasks();
+
+        /** @brief 본 LOD 표입니다(없으면 nullptr). */
+        const SkeletonBoneLOD* findTable() const { return _table.get(); }
+        /** @brief 본 LOD 표를 바꿉니다(nullptr 이면 표 없음). 마스크는 다음 `refresh` 가 짓습니다. */
+        void setTable( shared_ptr<const SkeletonBoneLOD> table );
+        /** @brief 스켈레톤이 바뀌었습니다. 내용 토큰이 같아도 다음 `refresh` 가 다시 짓습니다. */
+        void invalidateSkeleton() { _skeletonID.reset(); }
+        /**
+         * @brief 재료가 바뀌었으면 단계별 마스크를 다시 짓습니다(워커 — 자기 칸과 잠그는 캐시만 쓴다).
+         * @param bDataSkeleton 거짓(암묵 스켈레톤 — 본이 하나라 뺄 것이 없다)이면 마스크를 비웁니다.
+         * @param pMesh 스킨 원본 메시입니다(없으면 nullptr).
+         * @param pCache 재료가 같은 유닛과 마스크를 나누는 캐시입니다. nullptr(매니저에 붙기 전)이면 혼자 짓습니다.
+         */
+        void refresh( const Skeleton& skeleton, bool bDataSkeleton, const Mesh* pMesh, SkeletonBoneLODMaskCache* pCache, string_view sourceLabel );
+        /** @brief 핵심 본을 알리고 구독을 돌려줍니다(`SkeletalMeshComponent::requireBones`). */
+        [[nodiscard]] Subscription requireBones( vector<hashed_string> listBone );
+
+        /** @brief 마스크 단계 수입니다(0 이면 본 LOD 없음). */
+        uint32 getMaskCount() const;
+        /**
+         * @brief 단계 @p level 의 본 마스크(본 수 @p boneCount 크기)입니다. 모든 본을 평가하면 nullptr 입니다.
+         * @param bHasDependents 이 포즈를 읽는 유닛이 있으면 true 입니다. 자동 마스크는 이 메시만 보고 지어 그때는 쓰지 않습니다.
+         */
+        const uint8* findMask( uint32 level, uint32 boneCount, bool bHasDependents ) const;
+        /** @brief 같은 인자의 `findMask` 가 남기는 본 수입니다(마스크가 없으면 @p boneCount). */
+        uint32 getEvaluatedBoneCount( uint32 level, uint32 boneCount, bool bHasDependents ) const;
+
+    private:
+        friend struct BoneLODMasksTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 사용처 하나가 알린 핵심 본입니다. */
+        struct Requirement
+        {
+            uint64                _id{ 0 };
+            vector<hashed_string> _listBone{};
+        };
+
+        /** @brief 핵심 본 구독 @p id 가 풀렸습니다. */
+        void releaseRequirement( uint64 id );
+
+    private:
+        SharedAssetRef<SkeletonBoneLOD>          _table;
+        shared_ptr<const SkeletonBoneLODMaskSet> _maskSet;         ///< 마스크 한 벌(재료가 같은 유닛이 함께 쓴다)
+        IdentityToken                            _tableRevision;   ///< 마스크를 만든 표의 내용 토큰이다
+        IdentityToken                            _skeletonID;      ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
+        IdentityToken                            _meshContentID;   ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
+        vector<Requirement>                      _listRequirement; ///< 사용처가 알린 핵심 본(구독 순서)
+        vector<hashed_string>                    _listUserBone;    ///< 마스크를 만든 사용처 본(구독 순서로 이은 것) — 구독이 바뀌어도 이 목록이 같으면 다시 짓지 않는다
+        SubscriptionList<>                       _requirementSubscriptions;
+        IDAllocator<uint64>                      _requirementIDAllocator;
+        uint8                                    _bRequirementDirty : 1; ///< 핵심 본 구독이나 표가 바뀌었다 — 다음 `refresh` 가 본을 다시 모아 견준다
+        [[maybe_unused]] uint8                   _reserved          : 7;
     };
 
     /**
@@ -190,7 +255,7 @@ namespace sw
         /** @brief 주기 위상을 리플레이 키의 값으로 되돌립니다(`AnimationSubsystem::restoreSimulationState`). 복원 뒤 다시 등록한 차례가 기록과 달라도 포즈를 만드는 프레임이 같다. */
         void restoreUpdatePhase( uint32 phase ) { _updatePhase = phase; }
         /** @brief 본 LOD 테이블을 반환합니다(없으면 nullptr). */
-        const SkeletonBoneLOD* findBoneLOD() const { return _boneLOD.get(); }
+        const SkeletonBoneLOD* findBoneLOD() const { return _boneLODMasks.findTable(); }
         /**
          * @brief 현재 본 LOD 단계의 본 마스크입니다(본 수 크기, 1 이면 그 본을 평가). 모든 본을 평가하면 nullptr 입니다. 애니메이터가 샘플할 때 읽습니다(워커).
          * @details 마스크는 손 파일(`<levels>`)이 있으면 그 표, 없으면 스킨 원본 메시의 LOD 단계마다 가중치가 쓰는 본이다(`SkeletonBoneLOD::computeMeshMasks`). 어느 쪽이든 핵심 본은 남는다.
@@ -198,7 +263,7 @@ namespace sw
          */
         const uint8* findBoneLODMask() const;
         /** @brief 본 LOD 마스크 단계 수입니다(0 이면 본 LOD 없음). 단계 n 은 메시 LOD n 에 맞춰 고릅니다(`AnimationSubsystem::updateLOD`). */
-        uint32 getBoneLODMaskCount() const;
+        uint32 getBoneLODMaskCount() const { return _boneLODMasks.getMaskCount(); }
         /** @brief 이번 단계에서 풀어 내는 본 수입니다(마스크가 없으면 전부). 감시 값 `Animation.EvaluatedBones` 가 더한다. */
         uint32 getEvaluatedBoneCount() const;
         /**
@@ -206,7 +271,7 @@ namespace sw
          * @details 사용처(소켓 · 리그 · 래그돌 · 알림 · 시선 · 방향 보정)가 자기 데이터를 묶을 때 부른다 — 사람이 맞추는 목록이 아니라 그 데이터에서 나온다. 다시 묶으면 새 구독으로 바꾼다.
          *          스켈레톤에 없는 이름은 건너뛴다(사용처가 자기 오류를 낸다). 마스크는 다음 평가 앞에 다시 짓는다.
          */
-        [[nodiscard]] Subscription requireBones( vector<hashed_string> listBone );
+        [[nodiscard]] Subscription requireBones( vector<hashed_string> listBone ) { return _boneLODMasks.requireBones( std::move( listBone ) ); }
         /**
          * @brief 소켓 · 본을 읽어 판정하는 사용처(래그돌 히트 존 · `HitWindow` 칼날 알림)가 묶을 때 부릅니다. 이 유닛이 화면 밖에서 본을 갱신하지 않으면
          *        (`AlwaysTickPose`) 데이터 오류를 남기고 false 입니다 — 화면 밖 판정이 마지막으로 보이던 포즈의 소켓으로 맞히지 않게.
@@ -342,8 +407,6 @@ namespace sw
         void resolveMirrorTable();
         /** @brief 본 LOD 테이블 · 스켈레톤 · 스킨 원본 메시 · 핵심 본이 바뀌었으면 단계별 마스크를 다시 만듭니다. */
         void refreshBoneLODMasks();
-        /** @brief 핵심 본 구독 @p id 가 풀렸습니다(`requireBones`). */
-        void releaseBoneRequirement( uint64 id );
         /** @brief 보간 프레임의 포즈를 만듭니다(직전 표시 포즈에서 마지막 평가 포즈로). 스킨 팔레트 단계에서 부릅니다. */
         void applySkippedFrameInterpolation( bool bEvaluatedThisFrame );
         /**
@@ -380,17 +443,8 @@ namespace sw
         void setVisibleHint( bool bVisible ) { _bVisibleHint = bVisible ? SW_TRUE : SW_FALSE; }
         /** @brief 화면 밖에서도 본을 갱신하는지입니다(`AlwaysTickPoseAndRefreshBones`). */
         bool shouldUpdateBonesWhenNotRendered() const { return _visibilityBasedTickOption == VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones; }
-        /** @brief 본 LOD 테이블을 런타임에 정합니다(테스트용이며, 보통은 스켈레톤 옆 파일에서 읽습니다). */
-        void setBoneLOD( shared_ptr<const SkeletonBoneLOD> boneLOD );
         /** @brief 0 이 아닌 가중치가 있으면 true 입니다. */
         bool hasActiveMorphWeights() const;
-
-        /** @brief 사용처 하나가 알린 핵심 본입니다(`requireBones`). */
-        struct BoneRequirement
-        {
-            uint64                _id{ 0 };
-            vector<hashed_string> _listBone{};
-        };
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Skeleton", Tooltip = "Skeleton asset; empty uses a one-bone implicit skeleton" )
@@ -434,22 +488,11 @@ namespace sw
         SkeletalMeshLODClient _lodClient;
         Subscription          _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         PROPERTY( NoSave )
-        AnimationLODState               _lodState;
-        SharedAssetRef<SkeletonBoneLOD> _boneLOD;
+        AnimationLODState _lodState;
         PROPERTY( NoSave )
-        shared_ptr<const SkeletonBoneLODMaskSet> _boneLODMaskSet;       ///< 본 LOD 마스크 한 벌(입력이 같은 유닛이 함께 쓴다)
-        IdentityToken                            _boneLODRevision;      ///< 마스크를 만든 본 LOD 내용 토큰이다(비면 다시 만든다)
-        IdentityToken                            _boneLODSkeletonID;    ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
-        IdentityToken                            _boneLODMeshContentID; ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
-        PROPERTY( NoSave )
-        vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
-        PROPERTY( NoSave )
-        vector<hashed_string> _listBoneLODUserBone; ///< 마스크를 만든 사용처 본(구독 순서로 이은 것) — 구독이 바뀌어도 이 목록이 같으면 다시 짓지 않는다
+        BoneLODMasks _boneLODMasks; ///< 본 LOD 표 · 핵심 본 · 단계별 마스크
         PROPERTY( NoSave )
         SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`getOrCreateMirroredBones`)
-        SubscriptionList<>    _boneRequirementSubscriptions;
-        PROPERTY( NoSave )
-        IDAllocator<uint64> _boneRequirementIDAllocator;
         PROPERTY( NoSave )
         Pose _interpolationFrom; ///< 마지막 평가 때 표시하던 포즈
         PROPERTY( NoSave )
@@ -492,9 +535,7 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
         PROPERTY( NoSave )
-        uint8 _bBoneLODDirty : 1; ///< 핵심 본 구독이 바뀌었다 — 다음 `refreshBoneLODMasks` 가 본을 다시 모아 견준다
-        PROPERTY( NoSave )
         uint8                  _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
-        [[maybe_unused]] uint8 _reserved         : 6;
+        [[maybe_unused]] uint8 _reserved         : 7;
     };
 } // namespace sw
