@@ -34,6 +34,11 @@ namespace sw
         RegisteredComponent     = 1u << 7, ///< 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트(`SW_REGISTERED_COMPONENT`, 스스로 표시한 것만)
         /** @brief RuntimeState 칸을 상태 바이트로만 싣는 컴포넌트다(`Component::kStateBytesRoot`, 물려받은 것도 센다). 상태 칸 전수 테스트가 이것으로 컴포넌트를 고른다. */
         StateBytesRoot = 1u << 8,
+        /**
+         * @brief `REFLECT( DevReflect )` 형식이다 — 테스트 접근용 개발 구성 반사다. 런타임의 이름 조회 · 순회(`TypeRegistry::findType` · `forEachType` · 칸 형식 풀이)는
+         *        배포처럼 이 형식을 모른다. 그러지 않으면 `serializeState` · 글 처리기로 저장하던 값을 개발 구성만 반사 구조체(저장 칸 0)로 저장한다.
+         */
+        DevReflect = 1u << 9,
     };
 
     struct TypeInfo;

@@ -220,8 +220,9 @@ namespace sw
         /** @brief 이름 · 별칭으로 타입을 찾습니다(읽기 잠금 이상 안). @p bIncludeDead 이면 묘비도 돌려줍니다 — 해제가 내려가는 타입의 자손을 찾을 때 쓴다. */
         TypeInfo* findTypeLocked( const hashed_string& nameOrFullyQualifiedName, bool bIncludeDead ) const SW_REQUIRES_SHARED_LOCK( _mutex );
         /**
-         * @brief 판정(`TypeInfo::computeDerivedFlags`)이 잠금 안에서 칸 타입을 찾는 길(`TypeResolver::_pFind`)입니다. @p pContext 는 이 레지스트리, 살아 있는 타입만 답한다.
-         * @details 함수 포인터로 넘겨 분석이 잠금을 따라가지 못한다 — 부르는 쪽은 독점 잠금을 쥔 `relinkAffectedLocked` 하나다.
+         * @brief 이름으로 답하는 길입니다(읽기 잠금 이상 안). `findType` 과, 판정(`TypeInfo::computeDerivedFlags`)이 칸 타입을 찾는 `TypeResolver::_pFind` 가 쓴다.
+         *        @p pContext 는 이 레지스트리, 살아 있는 타입만 답하고 개발 전용 반사 형식(`TypeDescFlag::DevReflect`)은 답하지 않는다.
+         * @details 함수 포인터로도 넘겨 분석이 잠금을 따라가지 못한다 — 부르는 쪽은 `findType`(읽기 잠금)과 `relinkAffectedLocked`(독점 잠금)이다.
          */
         static const TypeInfo* findAliveTypeLocked( const void* pContext, const hashed_string& name ) SW_NO_THREAD_SAFETY_ANALYSIS;
         /** @brief 자손 찾기의 뿌리 타입 집합입니다. 정의는 TypeRegistry.cpp 다 — 등록 길(차가운 경로)만 쓰므로 헤더가 unordered_set 을 끌지 않게 숨겼다. */

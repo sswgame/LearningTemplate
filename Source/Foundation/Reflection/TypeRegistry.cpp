@@ -185,13 +185,13 @@ namespace sw
                 }
             }
 
-            /** @brief 살아 있는 타입을 모두 @p outListType 에 담습니다(묘비 제외). */
+            /** @brief 살아 있는 타입을 @p outListType 에 담습니다. 묘비와 개발 전용 반사 형식(`TypeDescFlag::DevReflect`)은 뺀다. */
             template <typename TMap, typename TTypePointer>
             static void appendAliveTypes( const TMap& mapType, vector<TTypePointer>& outListType )
             {
                 for ( [[maybe_unused]] const auto& [fullyQualifiedName, pInfo] : mapType )
                 {
-                    if ( pInfo->isAlive() )
+                    if ( pInfo->isAlive() && pInfo->hasFlag( TypeDescFlag::DevReflect ) == false )
                         outListType.push_back( pInfo.get() );
                 }
             }
@@ -306,7 +306,9 @@ namespace sw
             stored._typeID = s_typeIDCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
 
         const hashed_string canonicalName = stored.getCanonicalName();
-        const hashed_string shortName     = stored._name; // 아래에서 `stored` 를 옮긴다
+        // 개발 전용 반사 형식은 짧은 이름 · 와이어 이름을 올리지 않는다(`findType` 도 답하지 않는다) — 같은 이름의 데이터 형식을 개발 구성에서만 가리지 않는다.
+        const bool          bFoundByName = stored.hasFlag( TypeDescFlag::DevReflect ) == false;
+        const hashed_string shortName    = bFoundByName ? stored._name : hashed_string{}; // 아래에서 `stored` 를 옮긴다
 
         // 같은 정규 이름이 있으면(핫 리로드 · 묘비) 새 객체로 판을 바꾼다. 옛 객체를 제자리에서 덮으면(`operator=`) 잠금 없이 든 포인터로 목록을 읽던
         // 스레드가 반쯤 옮겨진 벡터를 본다. 옛 객체는 죽은 채(`isAlive` false) 내용 그대로 레지스트리가 사는 동안 남는다 — 든 포인터의 읽기는 온전한
@@ -325,7 +327,8 @@ namespace sw
             _mapFullyQualifiedNameToClassType.emplace( canonicalKey, make_unique<TypeInfo>( std::move( stored ) ) );
         }
         string wireNameClash;
-        assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeCategory::Class, wireNameClash );
+        if ( bFoundByName )
+            assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeCategory::Class, wireNameClash );
         const TypeInfo* const pRegistered = _mapFullyQualifiedNameToClassType.find( canonicalKey )->second.get();
         hashed_string         shadowedFullyQualifiedName;
         if ( shortName.empty() == false && shortName != canonicalKey )
@@ -630,7 +633,9 @@ namespace sw
 
     const TypeInfo* TypeRegistry::findAliveTypeLocked( const void* pContext, const hashed_string& name )
     {
-        return static_cast<const TypeRegistry*>( pContext )->findTypeLocked( name, false );
+        const TypeInfo* const pType = static_cast<const TypeRegistry*>( pContext )->findTypeLocked( name, false );
+        // 부모 잇기 · 자손 찾기는 `findTypeLocked` 를 직접 써 개발 전용 반사 형식의 사슬도 이어진다.
+        return pType != nullptr && pType->hasFlag( TypeDescFlag::DevReflect ) == false ? pType : nullptr;
     }
 
     void TypeRegistry::rebuildAffected( const vector<TypeInfo*>& listType ) const
@@ -1066,7 +1071,7 @@ namespace sw
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         // 해제된 타입(모듈 해제, 묘비)은 없는 것으로 답한다. 객체는 남아 있어도 이름 조회는 살아 있는 것만 반환한다.
-        return findTypeLocked( nameOrFullyQualifiedName, false );
+        return findAliveTypeLocked( this, nameOrFullyQualifiedName );
     }
 
     const atomic<uint32>& TypeTableGeneration::getCounter()
@@ -1077,6 +1082,16 @@ namespace sw
     const TypeInfo* TypeLookupCache::findSlow( const utf8* pFullyQualifiedName ) const
     {
         return findSlow( hashed_string{ pFullyQualifiedName } );
+    }
+
+    const TypeInfo* TypeLookupCache::findDevReflect( const utf8* pFullyQualifiedName )
+    {
+        const TypeRegistry* const pRegistry = TypeRegistry::findBound();
+        if ( pRegistry == nullptr )
+            return nullptr;
+        const hashed_string            name{ pFullyQualifiedName };
+        ScopedSharedLock<shared_mutex> lock{ pRegistry->_mutex };
+        return pRegistry->findTypeLocked( name, false );
     }
 
     const TypeInfo* TypeLookupCache::findSlow( const hashed_string& fullyQualifiedName ) const

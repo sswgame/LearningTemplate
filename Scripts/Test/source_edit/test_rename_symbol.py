@@ -129,7 +129,10 @@ class RenameRuleTest(unittest.TestCase):
             "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _listClipName{};\n"
             "    PROPERTY( NoSave )\n    uint32 _cacheStamp;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
             "    float32 _plainField;\n};\n"
+            # 실제 사례(38724f6c69d): 테스트 접근용 반사를 데이터 형식으로 읽어 JSON 맵 열쇠 "Mesh" · 손으로 쓴 `<VisemeTrack>` 을 모르는 칸이라 했다
+            "REFLECT( DevReflect )\nclass Probe\n{\n    PROPERTY( NoSave )\n    uint32 _cursor;\n};\n"
             "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
+        assert "Probe" not in schema.types, schema.types.keys()
         shot = schema.types["Shot"]
         assert shot.bases == ["Base", "IStep"], shot
         assert [item.data_names for item in shot.fields] == [("_fileName", "fileName"), ("_bHoldFrame", "holdFrame"), ("clips", "clips", "clip")], shot.fields

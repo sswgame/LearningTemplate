@@ -690,6 +690,8 @@ namespace sw
             listFlag.emplace_back( "Abstract" );
         if ( typeInfo._bStatic )
             listFlag.emplace_back( "Static" );
+        if ( typeInfo._bDevReflect == SW_TRUE )
+            listFlag.emplace_back( "DevReflect" ); // 런타임 이름 조회 · 순회가 이 형식을 건너뛴다(`TypeDescFlag::DevReflect`)
         if ( typeInfo._bInterface == SW_TRUE )
         {
             listFlag.emplace_back( "Interface" );

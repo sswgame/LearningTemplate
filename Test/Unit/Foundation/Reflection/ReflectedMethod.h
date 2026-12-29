@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/DevMethodSignature.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #include <cstddef>
 #include <memory>
 #include <new>
@@ -33,7 +35,7 @@ namespace sw::test
         template <typename TObject>
         static R call( TObject& object, const utf8* pName, P... argument )
         {
-            const DevMethodInfo& method = TObject::StaticType()->requireDevMethod( hashed_string( pName ), DevMethodCall<R, P...>::kKey );
+            const DevMethodInfo& method = ReflectedFieldRead::findTestedType<TObject>()->requireDevMethod( hashed_string( pName ), DevMethodCall<R, P...>::kKey );
             return invoke( method, const_cast<std::remove_const_t<TObject>*>( std::addressof( object ) ), argument... );
         }
 
@@ -41,7 +43,7 @@ namespace sw::test
         template <typename TObject>
         static R callStatic( const utf8* pName, P... argument )
         {
-            const DevMethodInfo& method = TObject::StaticType()->requireDevMethod( hashed_string( pName ), DevMethodCall<R, P...>::kKey );
+            const DevMethodInfo& method = ReflectedFieldRead::findTestedType<TObject>()->requireDevMethod( hashed_string( pName ), DevMethodCall<R, P...>::kKey );
             return invoke( method, nullptr, argument... );
         }
 
