@@ -56,7 +56,7 @@ namespace sw
 
     bool SpriteClipAsset::saveToFile( const AbsolutePath& absPath ) const
     {
-        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
+        return ReflectedXMLFile::saveDesc( absPath, *this );
     }
 
     bool SpriteClipAsset::loadFromDetachedText( string_view xml )
@@ -184,7 +184,7 @@ namespace sw
 
     string SpriteClipAsset::toXML() const
     {
-        return XMLSerializer::serialize( this, *StaticType() );
+        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
     }
 
     bool SpriteClipAsset::usesLibrary() const

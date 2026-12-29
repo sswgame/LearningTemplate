@@ -366,7 +366,7 @@ def _split_source(source: str) -> tuple[str, str] | None:
 
 
 def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_source: str = "", outputs: Outputs = (), remaps: Remaps = ()) -> str:
-    """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 칸을 쓰지 않는다(`SkipIfEmpty`). `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `renameSource`)."""
+    """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 기본값이라 칸을 쓰지 않는다. `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `renameSource`)."""
     def quote_attribute(value: str) -> str:
         return f'"{escape_xml(value, True)}"'   # C++ 처럼 늘 큰따옴표다(`saxutils.quoteattr` 는 값에 `"` 가 있으면 작은따옴표를 써 바이트가 갈렸다)
 

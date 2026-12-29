@@ -85,14 +85,6 @@ namespace sw
         AssetPath   = 1u << 3,
         /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`NoSave`). */
         NoSave = 1u << 4,
-        /**
-         * @brief 값이 비어 있으면 쓸 때 생략합니다(`PROPERTY( SkipIfEmpty )`).
-         * @details 리플렉션 직렬화는 기본적으로 모든 PROPERTY 를 쓴다. 그래야 "파일에 없음"과 "명시적으로 비어 있음"을 구분할 수 있기 때문이다.
-         *          그런데 선택적 필드(쓰지 않는 셰이더 스테이지의 진입점 같은 것)까지 모두 쓰면 파일을 읽기 어려워진다.
-         *          이 플래그를 쓰면 스키마가 생략 여부를 직접 선언한다. 생략해도 된다고 선언한 필드만 생략하므로 모호함이 생기지 않는다.
-         * @note 읽기에는 영향이 없다. 파일에 없으면 멤버 초기값이 그대로 남는다.
-         */
-        SkipIfEmpty = 1u << 6,
         /** @brief 네트워크 복제 대상입니다(`Replicated`, `RepNotify`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
         Replicated = 1u << 7,
         /**

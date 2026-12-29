@@ -160,7 +160,7 @@
     "LatticeFFD3Modifier": "LatticeModifier 등록 id ffd3 — 시작 해상도만 다른 파생 대신 createLatticePreset<3> 등록(2026-12-11)",
     "LatticeFFD4Modifier": "LatticeModifier 등록 id ffd4 — 시작 해상도만 다른 파생 대신 createLatticePreset<4> 등록(2026-12-11)",
     "SW_CODEC_STATE": "PROPERTY( CustomSave ) — 주인의 손 직렬화(serializeState)가 싣는 값 멤버의 상태 선언. 값 멤버 표지를 PROPERTY 하나로 모았다",
-    "SW_TRANSIENT": "PROPERTY( Transient ) — 싣지 않는 값 멤버의 상태 선언. 값 멤버 표지를 PROPERTY 하나로 모았다",
+    "SW_TRANSIENT": "PROPERTY( NoSave ) — 싣지 않는 값 멤버의 상태 선언. 값 멤버 표지를 PROPERTY 하나로 모았다",
     "_flagPrefix": "AdventureRegionDef 의 visitedFlag · beaconFlag · clearedFlag(FlagName) — 지역 깃발은 지역 표가 선언된 플래그로 적는다. 접두로 플래그 이름을 지어 선언과 대조하지 못했다",
     "readTagIDBinary": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
     "readTagIDText": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",

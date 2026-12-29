@@ -236,8 +236,6 @@ namespace sw
         uint8 _bHasMinRange : 1;
         uint8 _bHasMaxRange : 1;
         uint8 _bNoSave      : 1;
-        /** @brief 값이 비어 있으면 직렬화에서 생략합니다(PROPERTY(SkipIfEmpty)). */
-        uint8 _bSkipIfEmpty : 1;
         /** @brief 데이터 파일이 반드시 적어야 하는 칸입니다(PROPERTY(Required)). */
         uint8 _bRequired : 1;
         /** @brief 목록 원소의 열쇠 칸입니다(PROPERTY(InheritKey), DataInheritance). */

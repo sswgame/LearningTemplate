@@ -79,7 +79,7 @@ namespace sw
          * @brief 프레임 그래프의 자원(서브시스템의 버퍼 · 히스토리)입니다. 프레임 패스의 입출력은 이 이름이다(첨부가 아니다).
          * @details `_renderFeatureRefs` 의 자원이 읽을 때 앞에 합쳐진다. 이름은 첨부와 겹칠 수 없다(검증).
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderGraphResourceDesc> _resources;
 
         /**
@@ -87,7 +87,7 @@ namespace sw
          * @details 순서는 `_resources` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
          *          `_renderFeatureRefs` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/features/frame_compute.renderfeature.xml` 한 벌을 쓴다).
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderGraphPassDesc> _framePasses;
 
         /**
@@ -95,7 +95,7 @@ namespace sw
          * @details 읽을 때 적은 순서대로 그 파일의 첨부 · 자원 · 프레임 패스를 이 파이프라인 목록 앞에 합친다(`RenderPipelineAsset::mergeRenderPassRefs`) — 렌더러는 합친 목록만 본다.
          *          읽지 못하면 로드 실패이고, 이름이 겹치면 검증 오류다. 열쇠는 원소의 글이다(`_base` 자식은 하나씩 더하고 `_op="Remove"` 로 지운다).
          */
-        PROPERTY( SkipIfEmpty, InheritKey )
+        PROPERTY( InheritKey )
         vector<DataPath> _renderFeatureRefs;
 
         /**
@@ -103,7 +103,7 @@ namespace sw
          * @details 모듈이 런타임에 고르는 셰이더는 쿠커가 미리 구워 두어야 하므로(Shipping 은 PSO 를 컴파일하지 못한다) 데이터로 선언한다. 쿠커는 각 경로의 VS · PS 를 define 없이
          *          굽고, 런타임은 여기 없는 경로를 요청한 모듈 패스를 오류로 막는다.
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<AssetRef<ShaderSourceAsset>> _extensionShaders;
 
         /**
@@ -112,7 +112,7 @@ namespace sw
          *          그래서 새 효과를 디퍼드에만 넣으면 다른 파일이 모두 답할 때까지 쿠킹이 멈춘다. `_base` 자식은 하나씩 더하고 `_op="Remove"` 로 지운다.
          *          유니티 URP 렌더러 에셋의 Renderer Feature 목록, 언리얼 모바일 렌더러의 기능별 지원 표(r.Mobile.*)를 파일마다 한 칸에 적는 자리다.
          */
-        PROPERTY( SkipIfEmpty, InheritKey )
+        PROPERTY( InheritKey )
         vector<RenderPipelineFeature> _unsupportedFeatures;
 
         /** @brief 이름이 @p name 인 첨부입니다. 없으면 nullptr 입니다. 첨부 번호가 필요하면 `findAttachmentIndex` 를 쓴다. */
@@ -326,13 +326,13 @@ namespace sw
         PROPERTY( Required )
         string _name;
 
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderPassAttachment> _attachments;
 
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderGraphResourceDesc> _resources;
 
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderGraphPassDesc> _framePasses;
     };
 } // namespace sw

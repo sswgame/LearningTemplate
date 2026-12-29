@@ -360,27 +360,27 @@ namespace sw
         hashed_string _type;
 
         /// 입력 · 출력 · 깊이 첨부 이름은 실행 열쇠와 같은 `hashed_string`(대소문자 무시)이다. `string` 이면 검사마다 `==` 와 대소문자 무시가 섞여 검증을 지난 `Foo` · `foo` 가 실행에서 한 첨부가 된다.
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<hashed_string> _inputs;
 
         /** @brief 이 패스에서 입력의 역할을 덮는 목록입니다(`RenderPassInputRoleOverride`). 적지 않은 입력은 첨부 선언의 역할로 걸린다. 역할 바인딩 뷰 패스만 받는다(검증). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderPassInputRoleOverride> _inputRoles;
 
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<hashed_string> _outputs;
 
         /**
          * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::makeFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_resources` 의 버퍼다.
          * @details 간접 인자(그리기 · 디스패치가 읽는 인자 버퍼), 복사 원본, 복사 대상. 한 이름은 한 패스에서 한 접근이다(입출력과 겹치면 로드 오류 — 언리얼 RDG 패스 파라미터의 접근 하나).
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<hashed_string> _indirectArgsList;
 
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<hashed_string> _copySources;
 
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<hashed_string> _copyDestinations;
 
         /**
@@ -392,7 +392,7 @@ namespace sw
          *       입력으로 읽으면서 뎁스로 바인딩한다(테스트만 하고 쓰지 않는다). 그래서 출력에서
          *       유추하지 않고 별도 필드로 둔다.
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         hashed_string _depthAttachment;
 
         /**
@@ -445,31 +445,31 @@ namespace sw
         vector<ResolvedAttachment> _resolvedColorOutputs;
 
         /** @brief HLSL 경로(engine/... 또는 common/...)입니다. 비면 FrameRenderer 가 패스 타입의 기본 셰이더를 씁니다. */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         AssetRef<ShaderSourceAsset> _shaderPath;
 
         /** @brief 정점 셰이더 진입점입니다. 비면 스테이지 기본값을 씁니다(`ShaderStageInfo::resolveEntryPoint`, ShaderStageInfo::find 테이블). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _vertexEntryPoint;
 
         /** @brief 픽셀 셰이더 진입점입니다. 비면 스테이지 기본값입니다. */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _pixelEntryPoint;
 
         /** @brief 컴퓨트 진입점입니다(`Compute` 패스만 적는다). 비면 스테이지 기본값입니다. */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _computeEntryPoint;
 
         /** @brief 지오메트리 진입점입니다. 적으면 이 패스에 그 스테이지가 붙습니다(소스는 패스 셰이더). 머티리얼 셰이더로 그리는 패스 · 컴퓨트 패스는 쓸 수 없습니다(검증). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _geometryEntryPoint;
 
         /** @brief 헐 진입점입니다. 도메인과 함께 적고, 제어점 셋의 패치로 그립니다(검증). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _hullEntryPoint;
 
         /** @brief 도메인 진입점입니다. */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _domainEntryPoint;
 
         /**
@@ -477,18 +477,18 @@ namespace sw
          * @details 열쇠는 원소의 글이다(`_base` 자식은 하나씩 더하고 `<item _op="Remove">NAME=VALUE</item>` 로 지운다 — DataInheritance 글 목록).
          *          값만 바꾸려면 옛 글을 지우고 새 글을 더한다.
          */
-        PROPERTY( SkipIfEmpty, InheritKey )
+        PROPERTY( InheritKey )
         vector<string> _permutations;
 
         /**
          * @brief 이 패스가 그리는 배치의 머티리얼에 있어야 하는 define 입니다(유니티 Pass Tag `LightMode` 자리 — 예: 외곽선 패스의 `MATERIAL_TAG_OUTLINE`). 씬 메시 패스만 적는다(검증).
          * @details 비면 패스 종류 표의 기본값이다(`RenderPassTypeInfo::getDefaultMaterialFilter`). 표 기본값을 지우는 표기는 두지 않는다. 유니티도 `LightMode` 가 없는 패스를 기본 태그로 그리고, 모든 배치를 그릴 패스는 그 종류의 표 기본값을 비운다.
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _requiredMaterialDefine;
 
         /** @brief 이 패스가 빼는 배치의 머티리얼 define 입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`). 비면 표의 기본값이다. 씬 메시 패스만 적는다(검증). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _excludedMaterialDefine;
 
         /** @brief 서술 칸이 표 기본값을 덮은 머티리얼 거르기입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). 드로우 · PSO 변형 · 쿠커가 이 값 하나를 본다. */
@@ -498,11 +498,11 @@ namespace sw
          * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_blendTargets` 과 함께 적을 수 없습니다(검증).
          * @details 셰이더의 출력 규약(알파를 곱했는가)에 맞춰 고른다 — 캔버스 · 안개는 `Premultiplied` 다.
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _blendPreset;
 
         /** @brief 렌더 타깃마다 따로 적는 블렌드입니다. 하나면 모든 타깃에 같은 값이고, 둘 이상이면 컬러 출력 수와 같아야 합니다(검증). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<BlendTargetState> _blendTargets;
 
         /** @brief `FixedRenderState` 칸과 블렌드를 합친 PSO 값입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
@@ -534,7 +534,7 @@ namespace sw
         RenderPassInputBinding _inputBinding{ RenderPassInputBinding::Role };
 
         /** @brief 이름 바인딩 패스의 값입니다 — 컴퓨트는 선언 차례로 입력 번호 뒤의 루트 상수, 풀스크린은 PassCB 칸 `g_<이름>` 이 된다. 이름이 열쇠라 `_base` 자식은 값 하나씩 고친다. 이름 바인딩 패스만 적는다(검증). */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<RenderPassValue> _values;
 
         /**
@@ -542,7 +542,7 @@ namespace sw
          * @details 실행의 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
          *          첫 출력이 기록 첨부(`_history`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
          */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         string _historyRole;
 
         /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(없으면 Invalid)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */

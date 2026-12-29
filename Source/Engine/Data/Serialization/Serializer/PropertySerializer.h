@@ -177,6 +177,16 @@ namespace sw
         }
 
         /**
+         * @brief 기본값을 빼는 쓰기(`SerializeWriteParams::withoutDefaults` · `PrefabOverrides::omitDefaultValues`)도 늘 쓰는 칸이면 true 입니다.
+         * @details 필수 칸은 없으면 읽기 오류이고, 목록 원소의 열쇠 칸(`InheritKey`)은 `_base` 합치기가 글에서 찾는다. 접근자 칸은 다른 칸을 읽는 동안 값이 바뀔 수 있어, 빼면 다시 읽은 값이 기본값이라는 보장이 없다.
+         */
+        static bool isAlwaysWritten( const PropertyInfo& prop )
+        {
+            const bool bListKey = prop._bIsContainer == SW_FALSE && prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey );
+            return bListKey || prop.hasValueAccessor() || prop._metadata->hasFlag( PropertyMetadataFlag::Required );
+        }
+
+        /**
          * @brief 읽는 파일에 이 필드가 있으면 로드 오류인지 판정합니다. 저작 읽기(Authoring)의 `RuntimeState` 필드입니다.
          * @details 조용히 건너뛰면 저작 파일에 섞인 런타임 상태가 다음 저장까지 남아 있는 것처럼 보인다. 옛 데이터는 다시 쓴다(옛 형식 리더를 두지 않는다).
          *          부르는 쪽은 `reportForbiddenProperty` 로 이름을 남기고 읽기를 실패로 끝낸다.

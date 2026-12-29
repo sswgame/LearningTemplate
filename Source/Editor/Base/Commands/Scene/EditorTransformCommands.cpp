@@ -20,6 +20,7 @@
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -214,10 +215,10 @@ namespace sw::editor
         DiskPath fullPath = filePath;
         if ( StringUtil::endsWith( fullPath.str(), kComponentPresetSuffix, TextCase::IgnoreCase ) == false )
             fullPath = fullPath.removeExtension().appendSuffix( kComponentPresetSuffix );
-        // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
+        // 프리셋은 살아 있는 컴포넌트 위에 읽는다(`applyComponentXML`) — 기본값과 같은 칸을 빼면 그 칸이 대상의 값으로 남으므로 모든 칸을 쓴다.
         AssetWriter writer{ AssetWriteBaseline::None };
         return writer.save( fullPath, [pComp]( const AbsolutePath& writable )
-        { return XMLSerializer::saveToFile( writable, pComp, *pComp->getTypeInfo() ); } );
+        { return ReflectedXMLFile::saveCompleteText( writable, XMLSerializer::serialize( pComp, *pComp->getTypeInfo() ) ); } );
     }
 
     bool EditorTransformCommands::loadComponentPreset( EditorTransaction& /*transaction*/, Component* pComp, const DiskPath& presetFilePath )

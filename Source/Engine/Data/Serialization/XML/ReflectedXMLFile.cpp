@@ -87,6 +87,8 @@ namespace sw
             return false;
         }
 
+        if ( pParent == nullptr )
+            return XMLSerializer::saveToFile( absPath, pDesc, *pTypeInfo );
         return AssetComposer::saveDelta( absPath, XMLSerializer::serialize( pDesc, *pTypeInfo ), XMLSerializer::serialize( pParent, *pTypeInfo ), DataInheritanceSchema::makeFromType( *pTypeInfo ), baseID );
     }
 } // namespace sw

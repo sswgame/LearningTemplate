@@ -858,6 +858,39 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutRejectsWhatItCannotHold )
     SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, {}, saveContext ) );
 }
 
+/**
+ * @brief [XMLSerializerPropertyTest] 파일 글은 기본값과 같은 칸을 빼고, 다시 읽으면 모든 칸을 쓴 글과 같은 값이다.
+ * @details 필수 칸 · 열쇠 칸 · 값이 있는 optional 은 기본값과 같아도 남는다. 구조체 칸은 그 칸의 기본값과, 목록 원소는 형식의 기본값과 견준다.
+ */
+SW_TEST_CASE( XMLSerializerPropertyTest, FileTextOmitsDefaultValues )
+{
+    const TypeInfo&            type       = *SerializerSampleDefaults::StaticType();
+    const SerializeWriteParams fileParams = SerializeWriteParams().withoutDefaults();
+
+    const SerializerSampleDefaults defaults;
+    const string                   defaultText = XMLSerializer::serialize( &defaults, type, fileParams );
+    for ( const utf8* pKept : { "_key=", "_needed=\"3\"", "_limit=\"4\"" } )
+    {
+        SW_EXPECT_TRUE_MSG( defaultText.find( pKept ) != string::npos, defaultText.c_str() );
+    }
+    for ( const utf8* pOmitted : { "_plain", "_part", "_partList" } )
+    {
+        SW_EXPECT_TRUE_MSG( defaultText.find( pOmitted ) == string::npos, defaultText.c_str() );
+    }
+    SW_EXPECT_TRUE( XMLSerializer::serialize( &defaults, type ).find( "_plain=\"7\"" ) != string::npos ); // 고르지 않으면 모든 칸을 쓴다
+
+    SerializerSampleDefaults changed;
+    changed._limit       = nullopt;
+    changed._part._count = 0; // 형식의 기본값이지만 이 칸의 기본값(9)과 다르다
+    changed._partList.resize( 2 );
+    changed._partList[1]._name = "second";
+    SerializerSampleDefaults   reread;
+    const string               changedText = XMLSerializer::serialize( &changed, type, fileParams );
+    SW_REQUIRE_TRUE_MSG( XMLSerializer::deserialize( &reread, type, changedText ).isRead(), changedText.c_str() );
+    SW_EXPECT_TRUE( changedText.find( "_extra" ) == string::npos );
+    SW_EXPECT_EQUAL( XMLSerializer::serialize( &changed, type ), XMLSerializer::serialize( &reread, type ) );
+}
+
 /** @brief [XMLSerializerPropertyTest] 되풀이된 원소와 자리가 틀린 칸(속성 값을 원소로, 원소 칸을 속성으로)은 모르는 칸으로 알린다 — 알림 없이 초기값이 되지 않는다 */
 SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReported )
 {

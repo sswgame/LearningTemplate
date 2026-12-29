@@ -357,10 +357,11 @@ SW_TEST_CASE( PrefabOverridesTest, OverrideFollowsComponentWhenAnEarlierSiblingI
 /** @brief [PrefabOverridesTest] 기본값을 뺀 글도 컴포넌트의 지역 id(`_localID`, 정체)를 남긴다. 빼면 다시 읽은 부착 키(#16진)가 컴포넌트를 찾지 못했다 */
 SW_TEST_CASE( PrefabOverridesTest, OmitDefaultValuesKeepsComponentLocalID )
 {
-    const string state = R"(<GameObject _schemaVersion="0" _name="Lamp"><_components><SceneComponent _componentName="SceneComponent" _localID="9027683366464785044"/></_components></GameObject>)";
-    string       trimmed;
-    SW_REQUIRE_TRUE( PrefabOverrides::omitDefaultValues( state, trimmed ) );
-    SW_EXPECT_TRUE( trimmed.find( "_localID=\"9027683366464785044\"" ) != string::npos );
+    const string   kept{ "_localID=\"9027683366464785044\"" };
+    vector<string> stateList{ R"(<GameObject _schemaVersion="0" _name="Lamp"><_components><SceneComponent _componentName="SceneComponent" _localID="9027683366464785044"/></_components></GameObject>)", string{} };
+    PrefabOverrides::omitDefaultValues( stateList );
+    SW_EXPECT_TRUE( stateList[0].find( kept ) != string::npos );
+    SW_EXPECT_TRUE( stateList[1].empty() ); // 상태가 없는 노드(프리팹 인스턴스)는 그대로다
 }
 
 SW_TEST_FILE_END()

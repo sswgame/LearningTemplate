@@ -122,8 +122,6 @@ REGISTER_ANNOTATION_FIELD( Property, WriteTarget, _bWriteTarget, Manual )
 // 어디에도 쓰지 않는 값이다. 인자가 이것 하나뿐이면 상태 선언일 뿐 리플렉션 칸을 만들지 않는다(반사 표에 없는 형식의 캐시 · 핸들도 적는다).
 // 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · Inspector …)를 함께 적는다
 REGISTER_ANNOTATION_FIELD( Property, NoSave, _bNoSave, Runtime )
-// 값이 비어 있으면 쓸 때 생략한다(읽기에는 영향 없음)
-REGISTER_ANNOTATION_FIELD( Property, SkipIfEmpty, _bSkipIfEmpty, Runtime )
 // 데이터 파일이 이 칸을 반드시 적어야 한다(빠지면 로드 오류 — 초기값은 형식일 뿐 기본값이 아니다)
 REGISTER_ANNOTATION_FIELD( Property, Required, _bRequired, Runtime )
 // 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kNameFieldTypes`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.

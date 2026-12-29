@@ -30,7 +30,9 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 객체를 XML 로 씁니다. 루트 이름은 타입 이름이고 스칼라는 속성입니다. 버전 머리는 루트 속성 `_schemaVersion` 입니다.
-         * @details 모르는 칸(`withUnknown`)을 주면 쓰지 않고 오류 로그와 빈 글입니다(바이너리만 싣는다). 들여쓰기 옵션은 보지 않는다(문서 쓰기가 정한 하나).
+         * @details 모든 칸을 씁니다 — 살아 있는 객체 위에 다시 읽는 글(되돌리기 · 붙여넣기)과 부모 · 자식을 견주는 글은 빠진 칸이 "그대로" 로 읽히면 안 된다. 파일에 적는 글만
+         *          `SerializeWriteParams::withoutDefaults` 로 기본값과 같은 칸을 뺀다. 모르는 칸(`withUnknown`)을 주면 쓰지 않고 오류 로그와 빈 글입니다(바이너리만 싣는다).
+         *          들여쓰기 옵션은 보지 않는다(문서 쓰기가 정한 하나).
          */
         static string serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params = {},
                                  const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
@@ -62,7 +64,7 @@ namespace sw
          */
         static void collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outPaths, const string& prefix = string() );
 
-        /** @brief XML 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같습니다. */
+        /** @brief XML 을 절대 경로에 씁니다. 기본값과 같은 칸은 쓰지 않습니다(필수 칸은 씁니다). 옵션은 `serialize` 와 같습니다. */
         [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params = {},
                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         // 에셋 id 로 읽는 입구는 `ReflectedXMLFile`(desc · 데이터 에셋) 한 곳이다. 여기 두면 데이터 에셋 검사와 실패 뒤 되돌리기를 건너뛴다.

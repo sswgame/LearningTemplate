@@ -35,7 +35,7 @@ namespace sw
 
     string SkeletonVariant::toXML() const
     {
-        return XMLSerializer::serialize( this, *StaticType() );
+        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
     }
 
     SkeletonClipRule::SkeletonClipRule()
@@ -437,12 +437,12 @@ namespace sw
 
     string Skeleton::toXML() const
     {
-        return XMLSerializer::serialize( this, *StaticType() );
+        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
     }
 
     bool Skeleton::saveToFile( const AbsolutePath& absPath ) const
     {
-        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
+        return ReflectedXMLFile::saveDesc( absPath, *this );
     }
 
     SW_DATA_INHERITANCE_MERGE( SkeletonVariant, &Skeleton::mergeVariantText );

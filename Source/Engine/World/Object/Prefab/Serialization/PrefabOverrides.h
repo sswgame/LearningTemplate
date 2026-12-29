@@ -92,10 +92,10 @@ namespace sw
 
         /**
          * @brief 오브젝트 상태에서 형식 기본값과 같은 칸을 뺍니다(언리얼 델타 직렬화: CDO 와 다른 칸만 쓴다). 저장이 부릅니다.
-         * @details 기본값은 컴포넌트를 타입 이름으로 새로 만들어 같은 직렬화기로 쓴 글입니다. 필수 칸(`Required`)은 남기고, 만들지 못하는 타입(올라오지 않은 모듈)의 원소는 그대로 둡니다.
-         *          그래서 코드의 기본값을 바꾸면 적지 않은 칸의 값도 바뀝니다(`docs/agents/DataInheritance.md`). 읽지 못하면 false 입니다.
+         * @details 기본값은 컴포넌트를 타입 이름으로 새로 만들어 같은 직렬화기로 쓴 글입니다. 늘 쓰는 칸(`PropertySerializer::isAlwaysWritten`)은 남기고, 만들지 못하는 타입(올라오지 않은 모듈)의 원소는 그대로 둡니다.
+         *          그래서 코드의 기본값을 바꾸면 적지 않은 칸의 값도 바뀝니다(`docs/agents/DataInheritance.md`). 한 파일의 상태를 함께 받아 형식마다의 견본을 나눠 씁니다. 빈 글과 읽지 못한 글은 그대로 둡니다.
          */
-        [[nodiscard]] static bool omitDefaultValues( string_view stateXML, string& outStateXML );
+        static void omitDefaultValues( vector<string>& inoutStateXMLs );
 
         /**
          * @brief @p inoutOverrideXML 에 부품 항목(`<Part>`)들을 더합니다. @p inoutOverrideXML 이 비었으면 루트를 만듭니다. 더할 것이 없으면 그대로입니다.

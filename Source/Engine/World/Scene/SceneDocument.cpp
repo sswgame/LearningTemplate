@@ -22,6 +22,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -585,10 +586,13 @@ namespace sw
 
     bool SceneDocument::writeXMLSource( const AbsolutePath& absPath ) const
     {
-        XMLDocument xmlDoc;
-        if ( writeXMLDocument( xmlDoc ) == false )
+        XMLDocument fileDoc;
+        XMLDocument completeDoc;
+        const bool  bBuilt = writeXMLDocument( fileDoc, AssetFieldWrite::OmitDefaults ) && writeXMLDocument( completeDoc, AssetFieldWrite::WriteAll );
+        if ( bBuilt == false )
             return false;
-        if ( xmlDoc.saveCompleteToFile( absPath ) == false )
+        // 기본값과 같은 칸을 뺐다 — 조건(`_when`)이 정한 칸의 되돌림은 모든 칸을 쓴 짝에서 본다.
+        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( fileDoc.saveToString(), completeDoc.saveToString() ) ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.FailedWrite", "Failed to write: %#", absPath.str() );
             return false;
@@ -602,8 +606,8 @@ namespace sw
     {
         XMLDocument fullDoc;
         XMLDocument parentDoc;
-        const bool  bFullBuilt = _baseScenePath.empty() == false && writeXMLDocument( fullDoc );
-        if ( bFullBuilt == false || parent.writeXMLDocument( parentDoc ) == false )
+        const bool  bFullBuilt = _baseScenePath.empty() == false && writeXMLDocument( fullDoc, AssetFieldWrite::WriteAll );
+        if ( bFullBuilt == false || parent.writeXMLDocument( parentDoc, AssetFieldWrite::WriteAll ) == false )
             return false;
         if ( AssetComposer::saveDelta( absPath, fullDoc.getRoot().toString(), parentDoc.getRoot().toString(), SceneDocumentInternal::makeInheritanceSchema(), _baseScenePath ) == false )
             return false;
@@ -611,7 +615,7 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::writeXMLDocument( XMLDocument& outDoc ) const
+    bool SceneDocument::writeXMLDocument( XMLDocument& outDoc, const AssetFieldWrite fieldWrite ) const
     {
         // 셀로 나눈 문서는 쿠킹본이다. XML 에는 셀이 없으므로 쓰면 셀의 씬 오브젝트가 사라진다.
         if ( _streamingCells.empty() == false )
@@ -624,7 +628,8 @@ namespace sw
         if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
 
-        XMLNode root = outDoc.appendRoot( SceneDocumentInternal::kRoot );
+        const bool bOmitDefaults = fieldWrite == AssetFieldWrite::OmitDefaults;
+        XMLNode    root          = outDoc.appendRoot( SceneDocumentInternal::kRoot );
         AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
         XMLFields::writeProperties( root, SceneRootParams{ _name } );
         {
@@ -632,18 +637,28 @@ namespace sw
             SceneSettings fileSettings = _sceneSettings;
             (void)VectorUtil::removeIf( fileSettings._dataLayers, []( const SceneDataLayerDef& layer )
             { return layer._bInherited; } );
-            XMLDocument sceneSettingsDoc;
-            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false )
+            XMLDocument                sceneSettingsDoc;
+            const SerializeWriteParams settingsParams = bOmitDefaults ? SerializeWriteParams().withoutDefaults() : SerializeWriteParams();
+            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType(), settingsParams ) ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SceneWorldSettingsCould", "Scene '%#' world settings could not be written - the scene is not saved", _name );
                 return false;
             }
             root.appendClone( sceneSettingsDoc.getRoot() );
         }
-        XMLNode gameObjectElements = root.appendChild( SceneDocumentInternal::kGameObjectNodes );
-
+        vector<string> stateList;
+        stateList.reserve( _gameObjectNodes.size() );
         for ( const GameObjectNode& gameObjectNode : _gameObjectNodes )
         {
+            stateList.push_back( gameObjectNode._embeddedXML );
+        }
+        if ( bOmitDefaults )
+            PrefabOverrides::omitDefaultValues( stateList );
+
+        XMLNode gameObjectElements = root.appendChild( SceneDocumentInternal::kGameObjectNodes );
+        for ( size_t nodeIndex = 0; nodeIndex < _gameObjectNodes.size(); ++nodeIndex )
+        {
+            const GameObjectNode& gameObjectNode = _gameObjectNodes[nodeIndex];
             // 읽는 쪽(XML `load`)이 받지 않는 모양은 쓰지 않는다.
             if ( gameObjectNode._fileID == 0 )
             {
@@ -669,10 +684,10 @@ namespace sw
                 else
                     SW_LOG_ERROR_ID( "SceneDocument.GameObjectPrefabOverridesNot", "Entity '%#' has prefab overrides that are not XML - they are not written", gameObjectNode._name );
             }
-            if ( gameObjectNode._embeddedXML.empty() == false )
+            if ( stateList[nodeIndex].empty() == false )
             {
                 XMLDocument goDoc;
-                if ( goDoc.parse( gameObjectNode._embeddedXML ) )
+                if ( goDoc.parse( stateList[nodeIndex] ) )
                 {
                     XMLNode goRoot = goDoc.getRoot();
                     if ( goRoot.isValid() )

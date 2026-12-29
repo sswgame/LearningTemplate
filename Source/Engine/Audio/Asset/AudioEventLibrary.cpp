@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
@@ -21,6 +22,28 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct AudioEventLibraryInternal
+        {
+            /** @brief 라이브러리 글입니다. 프리셋 이벤트는 부모 이벤트와의 차이이고, @p fieldWrite 가 `WriteAll` 면 나머지는 모든 칸을 쓴다(부모 파일과 견주는 글). 차이를 만들지 못하면 빈 글입니다. */
+            static string makeText( const AudioEventLibrary& library, const AssetFieldWrite fieldWrite )
+            {
+                const TypeInfo& type     = *AudioEventLibrary::StaticType();
+                const bool      bOmit    = fieldWrite == AssetFieldWrite::OmitDefaults;
+                string          fileText = XMLSerializer::serialize( &library, type, bOmit ? SerializeWriteParams().withoutDefaults() : SerializeWriteParams() );
+                const bool      bPreset  = ContainerUtil::containsIf( library._events, []( const AudioEventDef& event )
+                { return event._parentEvent.empty() == false; } );
+                if ( bPreset == false )
+                    return fileText;
+                string presetText;
+                if ( AudioEventPresetText::writeDeltas( bOmit ? XMLSerializer::serialize( &library, type ) : fileText, fileText, presetText ) == false )
+                    return {}; // 부모 이벤트가 없는 라이브러리다 — 무엇이 없는지는 위가 알렸다
+                return presetText;
+            }
+        };
+    } // namespace
+
     bool AudioEventLibrary::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadParams{ nullptr, &AudioEventPresetText::flatten } );
@@ -117,15 +140,7 @@ namespace sw
 
     string AudioEventLibrary::saveToString() const
     {
-        string     fullText = XMLSerializer::serialize( this, *StaticType() );
-        const bool bPreset  = ContainerUtil::containsIf( _events, []( const AudioEventDef& event )
-        { return event._parentEvent.empty() == false; } );
-        if ( bPreset == false )
-            return fullText;
-        string presetText;
-        if ( AudioEventPresetText::writeDeltas( fullText, presetText ) == false )
-            return {}; // 부모 이벤트가 없는 라이브러리다 — 무엇이 없는지는 위가 알렸다
-        return presetText;
+        return AudioEventLibraryInternal::makeText( *this, AssetFieldWrite::OmitDefaults );
     }
 
     bool AudioEventLibrary::saveToAsset( const AbsolutePath& absPath ) const
@@ -136,8 +151,8 @@ namespace sw
             return false;
         }
         // 변형은 변형으로 저장한다 — 부모와 다른 칸만 쓴다(`ReflectedXMLFile::saveDescAsChild` 와 같은 규칙).
-        string existingText;
-        string saveText = saveToString();
+        string       existingText;
+        const string saveText = saveToString();
         if ( saveText.empty() )
             return false; // 프리셋 차이를 쓰지 못했다(`saveToString` 가 알렸다)
         const ReadResult existingRead = FileUtil::readOptionalTextFile( absPath, existingText );
@@ -154,12 +169,12 @@ namespace sw
                     DataInheritance::reportBaseNotFound( baseID, absPath.str() );
                     return false;
                 }
-                return AssetComposer::saveDelta( absPath, saveText, parent.saveToString(), DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
+                return AssetComposer::saveDelta( absPath, AudioEventLibraryInternal::makeText( *this, AssetFieldWrite::WriteAll ), AudioEventLibraryInternal::makeText( parent, AssetFieldWrite::WriteAll ),
+                                                 DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
             }
         }
-        // 프리셋 차이는 프리셋과 같은 칸을 뺐다 — 빈 칸까지 모두 쓴 펼친 글이 짝이다.
-        const string completeText = XMLSerializer::serialize( this, *StaticType(), {}, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ).setWriteEmptyValues( true ) );
-        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( saveText, completeText ) ) == false )
+        // 기본값 · 프리셋 부모와 같은 칸을 뺐다 — 모든 칸을 쓴 펼친 글이 짝이다.
+        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( saveText, XMLSerializer::serialize( this, *StaticType() ) ) ) == false )
         {
             SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryCould2", "%#: audio event library could not be written to '%#'", absPath.str(), absPath.str() );
             return false;

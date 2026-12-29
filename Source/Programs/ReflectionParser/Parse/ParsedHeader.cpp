@@ -192,7 +192,6 @@ namespace sw
         , _bHasMinRange{ SW_FALSE }
         , _bHasMaxRange{ SW_FALSE }
         , _bNoSave{ SW_FALSE }
-        , _bSkipIfEmpty{ SW_FALSE }
         , _bRequired{ SW_FALSE }
         , _bInheritKey{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }

@@ -69,7 +69,6 @@ namespace sw
             , _bSkipUnknownProperties{ SW_FALSE }
             , _bSkipUnreadableProperties{ SW_FALSE }
             , _bRestoringValueBeforeRead{ SW_FALSE }
-            , _bWriteEmptyValues{ SW_FALSE }
             , _bSchemaLayout{ SW_FALSE }
             , _reservedFlags{ 0 } {}
 
@@ -142,16 +141,6 @@ namespace sw
         }
 
         /**
-         * @brief 쓰기가 생략을 허락한 빈 칸(`PROPERTY( SkipIfEmpty )`)도 씁니다 — 저장 입구에 넘기는 빼지 않은 짝(`AssetSaveText`)을 만들 때만 켠다.
-         * @details 빈 칸을 빼면 "그대로" 와 "비움" 을 글만으로 가릴 수 없다(조건이 정한 칸을 비운 편집이 조건에 들지 않는다).
-         */
-        SerializeContext& setWriteEmptyValues( bool bWrite )
-        {
-            _bWriteEmptyValues = bWrite ? SW_TRUE : SW_FALSE;
-            return *this;
-        }
-
-        /**
          * @brief 바이너리를 프로퍼티 이름 · 형식 태그 없이 배치 차례로 쓰고(중첩 객체까지), 그 스트림을 받습니다 — 쿠킹 상태의 저작 문맥만 켠다. 켠 읽기는 태그 스트림도 받는다(머리로 가린다).
          *        끈 읽기에 배치 스트림이 오면 모르는 버전으로 거절한다.
          * @details 배치가 다른 빌드는 읽지 못한다(다시 쿠킹한다). 세이브 · 스냅숏 · 메시지처럼 빌드가 바뀌어도 읽어야 하는 데이터는 켜지 않는다
@@ -192,8 +181,6 @@ namespace sw
         bool shouldSkipUnreadableProperties() const { return _bSkipUnreadableProperties == SW_TRUE; }
         /** @brief 읽기 실패 되돌리기 문맥(`setRestoringValueBeforeRead`)이면 true 입니다 — 선언된 범위를 보지 않는다. */
         bool isRestoringValueBeforeRead() const { return _bRestoringValueBeforeRead == SW_TRUE; }
-        /** @brief 생략을 허락한 빈 칸도 쓰는지(`setWriteEmptyValues`) 반환합니다. */
-        bool shouldWriteEmptyValues() const { return _bWriteEmptyValues == SW_TRUE; }
         /** @brief 바이너리를 배치 차례로 쓰고 받는지(`setSchemaLayout`) 반환합니다. */
         bool usesSchemaLayout() const { return _bSchemaLayout == SW_TRUE; }
         /**
@@ -330,9 +317,8 @@ namespace sw
         uint8                       _bSkipUnknownProperties    : 1;
         uint8                       _bSkipUnreadableProperties : 1;
         uint8                       _bRestoringValueBeforeRead : 1;
-        uint8                       _bWriteEmptyValues         : 1;
         uint8                       _bSchemaLayout             : 1;
-        [[maybe_unused]] uint8      _reservedFlags             : 3;
+        [[maybe_unused]] uint8      _reservedFlags             : 4;
     };
 
 } // namespace sw

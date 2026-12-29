@@ -49,7 +49,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 대상 씬입니다. 저장 꼴은 GUID 참조입니다. */
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         AssetRef<SceneDocument> _targetScene;
 
         /** @brief 대상 씬 오브젝트의 파일 id(씬 파일 `<gameObjectNode id>`)입니다. 0 은 비어 있음입니다. */
