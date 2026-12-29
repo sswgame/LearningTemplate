@@ -9,7 +9,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/Ray.h"
@@ -21,14 +20,12 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
@@ -158,7 +155,7 @@ namespace sw
         /** @brief `spawnBodyObject` 로 세운 몸을 외형 부품까지 지웁니다. 이미 없으면 아무 일도 없습니다. */
         static void destroyBodyObject( GameObjectManager& manager, GameObjectHandle body );
         /** @brief 지금 근접 창에서 이미 맞힌 오브젝트입니다. 서버가 주장을 인정할 때 스윕과 같은 목록을 써 창 하나에 한 번만 맞게 합니다. */
-        vector<GameObjectHandle>& getMeleeHitTargets() { return _listMeleeHitTarget; }
+        vector<GameObjectHandle>& getMeleeHitTargets();
         /** @brief 근접이 닿는 거리입니다(자동 플레이 AI 가 휘두를지 정한다). */
         float32 getMeleeReach() const { return _meleeReach; }
         /** @brief 맞힌 발을 하나 셉니다(근접 스윕 · 인정된 맞음 주장). 맞음 표시 · 소리를 냅니다. */
@@ -268,6 +265,10 @@ namespace sw
         bool isOut() const { return _bOut == SW_TRUE; }
 
     private:
+        class FeedbackQueue;
+        class MeleeSweep;
+        class TriggerEffectBinding;
+
         friend struct ShooterPlayerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
@@ -300,14 +301,6 @@ namespace sw
          * @details 상태 없이 마지막 발사 뒤 시간만 읽는다 — 되살린 판도 같은 값을 낸다. 1인칭 시점 총과 몸의 총 쥔 손이 이 값 하나를 따른다. @p fullRecoil · @p recoverTime 이 0 이하면 밀리지 않는다.
          */
         [[nodiscard]] static float32 computeKickAmount( float32 recoil, float32 fullRecoil, float32 timeSinceShot, float32 recoverTime );
-        /** @brief 이번 발의 탄도선 하나입니다. 틱이 끝난 뒤 디렉터의 풀에서 꺼냅니다. */
-        struct TracerRequest
-        {
-            float4  _color{};
-            float3  _from{};
-            float3  _to{};
-            float32 _width{ 0.0f };
-        };
 
         /**
          * @brief 이번 틱에 쏜 광선 하나입니다. 틱 안에서는 막는 상자 · 바닥까지의 거리만 재고, 적 판정(물리 질의)은 틱이 끝난 뒤 게임 스레드에서 합니다.
@@ -329,26 +322,6 @@ namespace sw
             uint32          _volley{ 0 };
             ControlViewTick _viewTick{ ControlViewTick::makePresent() }; ///< 쏜 사람이 보던 시각(서버가 이 시각으로 되감는다)
             bool            _bHasMuzzle{ false };                        ///< 총구를 찾았다. 아니면 판정만 하고 탄도선을 내지 않는다(대신 쓸 자리는 없다)
-        };
-
-        /** @brief 근접 창의 칼날 한 번입니다 — 걸음(네트) · 프레임(혼자)마다 하나다. */
-        struct PendingSwing
-        {
-            ControlViewTick _viewTick{ ControlViewTick::makePresent() };
-            float3          _eye{};
-            float32         _yaw{ 0.0f };
-            float32         _pitch{ 0.0f };
-            float32         _fraction{ 0.0f };
-            uint32          _step{ 0 }; ///< 휘두른 입력 틱(네트가 아니면 0)
-        };
-
-        /** @brief 낼 탄착 효과 하나입니다. 틱이 끝난 뒤 디렉터의 풀에서 꺼냅니다. */
-        struct EffectRequest
-        {
-            float4   _color{};
-            float3   _position{};
-            float32  _size{ 0.1f };
-            Duration _lifetime{ Duration::fromMilliseconds( 100 ) };
         };
 
     private:
@@ -595,25 +568,14 @@ namespace sw
         AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
         PROPERTY( NoSave )
         vector<PendingShot> _listPendingShot;
-        PROPERTY( NoSave )
-        vector<PendingSwing> _listPendingSwing;
         PROPERTY( RuntimeState )
         vector<float3> _listMeleePrevious{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
         PROPERTY( NoSave )
-        vector<float3> _listMeleeCurrent; ///< 이번 프레임의 칼날
-        PROPERTY( NoSave )
-        MeleeSweepScratch _meleeScratch; ///< 근접 스윕의 물리 질의 · 맞음 그릇 — 프레임마다 할당하지 않는다
+        unique_ptr<MeleeSweep> _meleeSweep; ///< 근접 창의 쌓인 칼날과 이미 맞힌 목록
         PROPERTY( NoSave )
         vector<PhysicsCastHit3D> _listDecalCastScratch; ///< 몸에 맞은 탄의 데칼 면 찾기(`HitDecalComponent::findSurface`)의 질의 그릇
-        // 맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
         PROPERTY( NoSave )
-        vector<GameObjectHandle> _listMeleeHitTarget; ///< 이번 근접 창에서 이미 맞힌 오브젝트
-        PROPERTY( NoSave )
-        vector<EffectRequest> _listPendingEffect;
-        PROPERTY( NoSave )
-        vector<TracerRequest> _listPendingTracer;
-        PROPERTY( NoSave )
-        GameSoundQueue _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
+        unique_ptr<FeedbackQueue> _feedbackQueue; ///< 틱 뒤에 낼 탄착 효과 · 탄도선 · 소리
         PROPERTY( NoSave )
         GameObjectHandle _body;
         PROPERTY( CustomSave )
@@ -648,15 +610,8 @@ namespace sw
         float32 _serverHealth; ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         PROPERTY( NoSave )
         unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
-        // 방아쇠 효과는 패드에 남는 값이라 구독으로 든다 — 플레이가 끝나거나 이 컴포넌트가 사라지면 꺼진다. 싣지 않는다(틱 뒤마다 `syncTriggerEffects` 가 다시 맞춘다).
         PROPERTY( NoSave )
-        Subscription _triggerEffects; ///< 든 총의 적응형 방아쇠 효과(`InputSubsystem::claimTriggerEffects`)
-        PROPERTY( NoSave )
-        optional<uint32> _triggerEffectUser; ///< 방아쇠 효과를 건 로컬 사용자. 비었으면 건 것이 없다
-        PROPERTY( NoSave )
-        GamepadTriggerEffect _leftTriggerEffect; ///< 건 왼쪽 효과(`_triggerEffectUser` 가 있을 때만 뜻이 있다, 아래도)
-        PROPERTY( NoSave )
-        GamepadTriggerEffect _rightTriggerEffect; ///< 건 오른쪽 효과
+        unique_ptr<TriggerEffectBinding> _triggerEffectBinding; ///< 패드에 건 든 총의 방아쇠 효과
         // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`ScopedGameFeature::registerCatalog`) — 주소가 다르면 새 판이다.
         PROPERTY( NoSave )
         const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표

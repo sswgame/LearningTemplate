@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -329,25 +330,128 @@ namespace sw
         };
     } // namespace
 
+    // ------------------------------------------------------------------------------
+    // 내부 클래스
+    // ------------------------------------------------------------------------------
+    /**
+     * @class ShooterPlayerComponent::FeedbackQueue
+     * @brief 틱(워커)에서 낸 탄착 효과 · 탄도선 · 소리를 쌓았다가 틱 뒤 게임 스레드에서 한 번에 냅니다. 한 프레임 안에서 비므로 상태에 싣지 않는다.
+     */
+    class ShooterPlayerComponent::FeedbackQueue final
+    {
+    public:
+        /** @brief 낼 탄착 효과 하나입니다. */
+        struct EffectRequest
+        {
+            float4   _color{};
+            float3   _position{};
+            float32  _size{ 0.1f };
+            Duration _lifetime{ Duration::fromMilliseconds( 100 ) };
+        };
+
+        /** @brief 이번 발의 탄도선 하나입니다. */
+        struct TracerRequest
+        {
+            float4  _color{};
+            float3  _from{};
+            float3  _to{};
+            float32 _width{ 0.0f };
+        };
+
+        void addEffect( const EffectRequest& effect ) { _listEffect.push_back( effect ); }
+        void addTracer( const TracerRequest& tracer ) { _listTracer.push_back( tracer ); }
+        /** @brief 낼 소리입니다(오디오는 게임 스레드에서 다룬다). */
+        GameSoundQueue& getSounds() { return _soundQueue; }
+        /** @brief 쌓인 것을 모두 내고 비웁니다(게임 스레드). 효과 · 탄도선은 디렉터 @p pGameMode 의 풀에서 꺼내며, 디렉터가 없으면 버립니다. */
+        void flush( ShooterGameModeComponent* pGameMode, Duration tracerLifetime );
+
+    private:
+        vector<EffectRequest> _listEffect;
+        vector<TracerRequest> _listTracer;
+        GameSoundQueue        _soundQueue;
+    };
+
+    /**
+     * @class ShooterPlayerComponent::MeleeSweep
+     * @brief 근접 창의 칼날을 쌓고 쓸며, 창 하나에 한 번만 맞도록 맞힌 오브젝트를 기억합니다.
+     * @details 창의 진행(열림 · 지난 시간 · 지난 칼날)은 저장하는 상태라 컴포넌트가 들고 인자로 넘긴다.
+     *          맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
+     */
+    class ShooterPlayerComponent::MeleeSweep final
+    {
+    public:
+        /** @brief 근접 창의 칼날 한 번입니다 — 걸음(네트) · 프레임(혼자)마다 하나다. */
+        struct PendingSwing
+        {
+            ControlViewTick _viewTick{ ControlViewTick::makePresent() };
+            float3          _eye{};
+            float32         _yaw{ 0.0f };
+            float32         _pitch{ 0.0f };
+            float32         _fraction{ 0.0f };
+            uint32          _step{ 0 }; ///< 휘두른 입력 틱(네트가 아니면 0)
+        };
+
+        void                        queueSwing( const PendingSwing& swing ) { _listSwing.push_back( swing ); }
+        void                        clearSwings() { _listSwing.clear(); }
+        const vector<PendingSwing>& getSwings() const { return _listSwing; }
+
+        void clearHitTargets() { _listHitTarget.clear(); }
+        /** @brief 이번 근접 창에서 이미 맞힌 오브젝트입니다. */
+        vector<GameObjectHandle>& getHitTargets() { return _listHitTarget; }
+
+        /** @brief @p swing 의 칼날 자리를 잡습니다. 칼날은 눈에서 시선 앞으로 뻗은 선이고, 창 동안 요로 호를 그린다. 시선은 서버 · 클라이언트가 같은 의도에서 온다. */
+        void placeBlade( const PendingSwing& swing, Radians arc, float32 reach );
+        /** @brief `placeBlade` 가 잡은 칼날입니다. */
+        const vector<float3>& getBlade() const { return _listBlade; }
+        /** @brief 이번 칼날을 지난 칼날 @p inoutListPrevious 로 넘깁니다. */
+        void storeBlade( vector<float3>& inoutListPrevious ) { inoutListPrevious.swap( _listBlade ); }
+        /**
+         * @brief 지난 칼날에서 이번 칼날까지 쓸어 적의 히트박스를 맞힙니다. 네트 클라이언트(@p pNetPawn)는 피해를 주지 않고 맞은 것을 서버에 주장합니다.
+         * @return 맞음을 정한 쪽(혼자 · 서버)이 적을 맞혔으면 true 입니다.
+         */
+        bool sweepEnemies( GameObjectManager& manager, GameObject& attacker, const MeleeHitParams& params, const vector<float3>& listPrevious, ShooterNetPawnComponent* pNetPawn );
+
+    private:
+        vector<PendingSwing>     _listSwing;
+        vector<float3>           _listBlade;
+        vector<GameObjectHandle> _listHitTarget;
+        MeleeSweepScratch        _scratch; ///< 물리 질의 · 맞음 그릇 — 프레임마다 할당하지 않는다
+    };
+
+    /**
+     * @class ShooterPlayerComponent::TriggerEffectBinding
+     * @brief 패드에 건 방아쇠 효과의 구독과 그 효과를 건 사용자 · 값입니다. 패드에 남는 값이라 구독으로 든다 — 풀거나 사라지면 꺼진다.
+     * @details 상태에 싣지 않는다. 틱 뒤마다 `syncTriggerEffects` 가 다시 맞춘다.
+     */
+    class ShooterPlayerComponent::TriggerEffectBinding final
+    {
+    public:
+        /** @brief 사용자 @p userIndex 의 패드에 두 효과를 겁니다. 이미 같은 것을 걸었거나 입력이 없으면 아무 일도 없습니다. */
+        void bind( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right );
+        void release();
+
+    private:
+        Subscription         _subscription;
+        optional<uint32>     _userIndex; ///< 비었으면 건 것이 없다
+        GamepadTriggerEffect _left;      ///< `_userIndex` 가 있을 때만 뜻이 있다(아래도)
+        GamepadTriggerEffect _right;
+    };
+
     ShooterPlayerComponent::ShooterPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _bullets{}
         , _listBulletRewind{}
         , _weaponSockets{}
         , _listPendingShot{}
-        , _listPendingSwing{}
-        , _listMeleeCurrent{}
-        , _meleeScratch{}
+        , _meleeSweep{ make_unique<MeleeSweep>() }
         , _listDecalCastScratch{}
-        , _listMeleeHitTarget{}
-        , _listPendingEffect{}
-        , _listPendingTracer{}
-        , _soundQueue{}
+        , _feedbackQueue{ make_unique<FeedbackQueue>() }
         , _body{}
         , _restore{}
         , _bodyMuzzle{ 0.0f, 0.0f, 0.0f }
         , _serverHealth{ 0.0f }
         , _hudViewModel{}
+        , _triggerEffectBinding{ make_unique<TriggerEffectBinding>() }
         , _bWeaponModelDirty{ SW_FALSE }
         , _bViewWeaponSynced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
@@ -438,8 +542,7 @@ namespace sw
     void ShooterPlayerComponent::onEndPlay()
     {
         IHUDViewModelBinder::release( getOwner(), _hudViewModel );
-        _triggerEffects.reset(); // 플레이가 끝나면 패드 방아쇠의 효과를 끈다
-        _triggerEffectUser.reset();
+        _triggerEffectBinding->release(); // 플레이가 끝나면 패드 방아쇠의 효과를 끈다
         despawnViews();
         _restore.close();
         Component::onEndPlay();
@@ -536,13 +639,13 @@ namespace sw
         const bool           bStill = bNetDriven || ( pMovement != nullptr && pMovement->isSuspended() );
         const PawnComponent* pPawn  = bStill ? nullptr : owner.getComponent<PawnComponent>();
         if ( pMovement != nullptr && pMovement->stepMovement( pGameMode->getBoxes(), pGameMode->getFloorSteps(), step ) )
-            _soundQueue.queueEvent( _landSound );
+            _feedbackQueue->getSounds().queueEvent( _landSound );
         if ( pPawn != nullptr )
             runIntent( *pGameMode, *pCamera, *pPawn, pPawn->getIntent(), step, 0u );
 
         _lookYaw = pCamera->getLook().getYaw();
         placeViewCamera( *pCamera );
-        _arrWeapon[_weaponIndex].queueSound( _soundQueue ); // 무기 표의 소리 — 플레이어 자신의 총이라 2D 다
+        _arrWeapon[_weaponIndex].queueSound( _feedbackQueue->getSounds() ); // 무기 표의 소리 — 플레이어 자신의 총이라 2D 다
         // HUD 는 틱이 끝난 뒤 넣는다(위젯은 게임 스레드만 고친다). 탄약, 체력, 맞음 표시가 거의 매 프레임 바뀐다.
         scheduleFlush();
     }
@@ -638,17 +741,18 @@ namespace sw
             _bMeleeActive = SW_TRUE;
             _meleeElapsed = 0.0f;
             _listMeleePrevious.clear();
-            _listMeleeHitTarget.clear();
+            _meleeSweep->clearHitTargets();
         }
         if ( _bMeleeActive == SW_FALSE )
             return;
-        PendingSwing& swing = _listPendingSwing.emplace_back();
-        swing._viewTick     = intent._viewTick;
-        swing._eye          = computeAimOrigin();
-        swing._yaw          = intent._controlYaw;
-        swing._pitch        = intent._controlPitch;
-        swing._fraction     = MathUtil::min( _meleeElapsed / _meleeDuration.toSecondsFloat32(), 1.0f );
-        swing._step         = commandTick;
+        MeleeSweep::PendingSwing swing;
+        swing._viewTick = intent._viewTick;
+        swing._eye      = computeAimOrigin();
+        swing._yaw      = intent._controlYaw;
+        swing._pitch    = intent._controlPitch;
+        swing._fraction = MathUtil::min( _meleeElapsed / _meleeDuration.toSecondsFloat32(), 1.0f );
+        swing._step     = commandTick;
+        _meleeSweep->queueSwing( swing );
         if ( swing._fraction >= 1.0f )
             _bMeleeActive = SW_FALSE;
     }
@@ -663,7 +767,7 @@ namespace sw
 
     void ShooterPlayerComponent::announceInvasion()
     {
-        _soundQueue.queueEvent( _invasionSound );
+        _feedbackQueue->getSounds().queueEvent( _invasionSound );
         scheduleFlush();
     }
 
@@ -767,7 +871,7 @@ namespace sw
     {
         _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
         raiseMarker( kMarkerHit );
-        _soundQueue.queueEvent( _hitEnemySound );
+        _feedbackQueue->getSounds().queueEvent( _hitEnemySound );
     }
 
     void ShooterPlayerComponent::raiseMarker( int32 type )
@@ -1228,12 +1332,12 @@ namespace sw
         if ( impact.has_value() == false )
             return;
         _predictedImpactDistance = ( impact.value() - origin ).getLength();
-        EffectRequest marker;
+        FeedbackQueue::EffectRequest marker;
         marker._position = impact.value();
         marker._size     = MathUtil::max( Internal::kPredictMarkerSize, _predictedImpactDistance * Internal::kPredictMarkerSizePerMeter );
         marker._color    = _predictMarkerColor;
         marker._lifetime = Internal::kPredictMarkerLifetime;
-        _listPendingEffect.push_back( marker );
+        _feedbackQueue->addEffect( marker );
     }
 
     void ShooterPlayerComponent::stepBullets( GameObjectManager& manager, float32 seconds )
@@ -1270,15 +1374,15 @@ namespace sw
                 const float3        direction = float3{ projectile._velocity }.normalized();
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, event._hit._position ) );
                 if ( shot._tracerWidth > 0.0f )
-                    _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );
+                    _feedbackQueue->addTracer( FeedbackQueue::TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );
                 if ( event._hit._type == ProjectileHitType::Surface )
                 {
-                    EffectRequest effect;
+                    FeedbackQueue::EffectRequest effect;
                     effect._position = event._hit._position;
                     effect._color    = shot._tracerColor;
                     effect._lifetime = _hitEffectLifetime;
-                    _listPendingEffect.push_back( effect );
-                    _soundQueue.queueEvent( _hitCoverSound );
+                    _feedbackQueue->addEffect( effect );
+                    _feedbackQueue->getSounds().queueEvent( _hitCoverSound );
                     if ( bPredicted == false )
                         strikeProp( manager, event._hit._objectID, shot.computeDamage( projectile._travelled, false ) );
                     continue;
@@ -1354,7 +1458,7 @@ namespace sw
                 continue;
             const ResolvedShot& shot = _arrWeapon[projectile._payload].getShot();
             if ( shot._tracerWidth > 0.0f )
-                _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, projectile._position, shot._tracerWidth } );
+                _feedbackQueue->addTracer( FeedbackQueue::TracerRequest{ shot._tracerColor, projectile._previousPosition, projectile._position, shot._tracerWidth } );
         }
     }
 
@@ -1363,8 +1467,8 @@ namespace sw
         const ProjectileDef* pDef = findThrowableDef( type );
         if ( pDef == nullptr )
             return;
-        const float32 radius = pDef->_blastRadius;
-        EffectRequest effect;
+        const float32                radius = pDef->_blastRadius;
+        FeedbackQueue::EffectRequest effect;
         effect._position = position;
         effect._color    = pDef->_tracerColor;
         effect._size     = radius;
@@ -1404,7 +1508,7 @@ namespace sw
             if ( selfDistance < radius )
                 takeDamage( pDef->_damage * ShooterPlayerComponentInternal::kSelfBlastScale * GimmickUtil::computeBlastScale( selfDistance, radius, 0.0f ) );
         }
-        _listPendingEffect.push_back( effect );
+        _feedbackQueue->addEffect( effect );
     }
 
     void ShooterPlayerComponent::strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const
@@ -1513,12 +1617,12 @@ namespace sw
             return;
         _fireTick.start( ShooterPlayerComponentInternal::kFireTick );
         (void)hurtEnemies( manager, _firePosition, pDef->_blastRadius, pDef->_damage );
-        EffectRequest fire;
+        FeedbackQueue::EffectRequest fire;
         fire._position = _firePosition;
         fire._color    = pDef->_tracerColor;
         fire._size     = pDef->_blastRadius;
         fire._lifetime = ShooterPlayerComponentInternal::kFireTick;
-        _listPendingEffect.push_back( fire );
+        _feedbackQueue->addEffect( fire );
     }
 
     void ShooterPlayerComponent::applyFlashlight()
@@ -1561,12 +1665,12 @@ namespace sw
         // 총구 섬광은 총구에 잠깐 빛나는 구다. 총구가 없으면(오류를 남겼다) 섬광 · 탄도선 없이 판정만 한다.
         if ( bHasMuzzle )
         {
-            EffectRequest flash;
+            FeedbackQueue::EffectRequest flash;
             flash._position = muzzle;
             flash._size     = _bFirstPerson == SW_TRUE ? ShooterPlayerComponentInternal::kFirstPersonFlashSize : ShooterPlayerComponentInternal::kThirdPersonFlashSize;
             flash._color    = _muzzleFlashColor;
             flash._lifetime = ShooterPlayerComponentInternal::kMuzzleFlashLifetimeSeconds;
-            _listPendingEffect.push_back( flash );
+            _feedbackQueue->addEffect( flash );
         }
         // 판정은 눈에서 한다. 상자 · 바닥까지는 여기서 재고, 적(물리 히트박스)은 틱이 끝난 뒤 그 거리 안에서 묻는다(resolveShots).
         const ResolvedShot&                 loaded    = weapon.getShot();
@@ -1746,7 +1850,7 @@ namespace sw
                 // 탄도선은 총구에서 맞은 위치까지 이은 선이다. 색 · 두께는 탄의 궤적이다. 1인칭이면 시점 총의 총구라 총 앞에서 시작해 화면에 보인다.
                 if ( shot._bHasMuzzle )
                 {
-                    _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, shot._muzzle, end, shot._tracerWidth } );
+                    _feedbackQueue->addTracer( FeedbackQueue::TracerRequest{ shot._tracerColor, shot._muzzle, end, shot._tracerWidth } );
                     _lastTracerWidth      = shot._tracerWidth;
                     _lastTracerStartAhead = ( shot._muzzle - shot._ray._origin ).dot( shot._ray._direction );
                 }
@@ -1763,12 +1867,12 @@ namespace sw
                 }
                 if ( distance < shot._range && pImpact != nullptr )
                 {
-                    EffectRequest effect;
+                    FeedbackQueue::EffectRequest effect;
                     effect._position = end;
                     effect._size     = pImpact->_effectSize;
                     effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
-                    _listPendingEffect.push_back( effect );
+                    _feedbackQueue->addEffect( effect );
                     ++_impactCount;
                     if ( pImpact->_decal.empty() == false )
                         Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch );
@@ -1785,7 +1889,7 @@ namespace sw
             }
             else if ( bHitCover )
             {
-                _soundQueue.queueEvent( _hitCoverSound );
+                _feedbackQueue->getSounds().queueEvent( _hitCoverSound );
             }
         }
         _listPendingShot.clear();
@@ -1807,63 +1911,53 @@ namespace sw
         }
     }
 
+    vector<GameObjectHandle>& ShooterPlayerComponent::getMeleeHitTargets()
+    {
+        return _meleeSweep->getHitTargets();
+    }
+
     void ShooterPlayerComponent::resolveMelee( GameObjectManager& manager )
     {
-        using Internal    = ShooterPlayerComponentInternal;
-        GameObject& owner = getOwner();
-        if ( _listPendingSwing.empty() )
+        if ( _meleeSweep->getSwings().empty() )
             return;
-        const optional<PhysicsLayerMask> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
+        const optional<PhysicsLayerMask> foundHitboxMask = ShooterPlayerComponentInternal::findLayerMask( manager, _hitboxLayer );
         if ( foundHitboxMask.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.MeleeHitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - melee cannot hit enemies", _hitboxLayer.c_str() );
             _bMeleeActive = SW_FALSE;
-            _listPendingSwing.clear();
+            _meleeSweep->clearSwings();
             return;
         }
-        ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
-        const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
-        for ( const PendingSwing& swing : _listPendingSwing )
+        MeleeHitParams params{ *foundHitboxMask };
+        params._type                      = hashed_string( ShooterPlayerComponentInternal::kMeleeButton );
+        params._radius                    = _meleeRadius;
+        params._damage                    = _meleeDamage;
+        params._impulse                   = _meleeImpulse;
+        ShooterNetPawnComponent* pNetPawn = findNetPawn( manager );
+        for ( const MeleeSweep::PendingSwing& swing : _meleeSweep->getSwings() )
         {
-            // 칼날은 눈에서 시선 앞으로 뻗은 선이고, 창 동안 요로 호를 그린다. 시선은 서버 · 클라이언트가 같은 의도에서 온다.
-            const float32 yaw     = swing._yaw + ( swing._fraction - 0.5f ) * _meleeArc.radians();
-            const float3  forward = OrientationUtil::computeLookDirection( yaw, swing._pitch );
-            MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * ShooterPlayerComponentInternal::kMeleeBladeStartRatio ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _listMeleeCurrent );
-
-            MeleeHitParams params{ *foundHitboxMask };
-            params._type          = hashed_string( Internal::kMeleeButton );
-            params._radius        = _meleeRadius;
-            params._damage        = _meleeDamage;
-            params._impulse       = _meleeImpulse;
-            params._step          = swing._step;
-            const uint32 hitCount = MeleeHit::sweep( owner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, _meleeScratch );
-            for ( const MeleeHit& hit : _meleeScratch._listHit )
-            {
-                // 예측이다 — 맞은 것을 서버에 주장하고 표시는 서버가 인정한 뒤에 낸다(`applyServerReport`).
-                const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, hit._target );
-                if ( bPredicted && pEnemy != nullptr )
-                    pNetPawn->queueMeleeClaim( pEnemy->getNetObjectID(), swing._step );
-            }
-            bool bHitLanded = bPredicted == false && hitCount > 0;
+            _meleeSweep->placeBlade( swing, _meleeArc, _meleeReach );
+            params._step    = swing._step;
+            bool bHitLanded = _meleeSweep->sweepEnemies( manager, getOwner(), params, _listMeleePrevious, pNetPawn );
             if ( pNetPawn != nullptr && pNetPawn->isServer() )
             {
                 // 다른 플레이어는 히트박스가 없다 — 사격과 같은 되감은 캡슐로 판정한다. 창 하나에 한 번이다.
                 vector<GameObjectHandle> listPlayer;
-                pNetPawn->collectRewoundMelee( manager, owner, _listMeleePrevious, _listMeleeCurrent, _meleeRadius, swing._viewTick, listPlayer );
+                pNetPawn->collectRewoundMelee( manager, getOwner(), _listMeleePrevious, _meleeSweep->getBlade(), _meleeRadius, swing._viewTick, listPlayer );
                 for ( const GameObjectHandle target : listPlayer )
                 {
                     GameObject*             pTarget = manager.resolveGameObject( target );
                     ShooterPlayerComponent* pVictim = pTarget != nullptr ? pTarget->getComponent<ShooterPlayerComponent>() : nullptr;
-                    if ( pVictim == nullptr || VectorUtil::addUnique( _listMeleeHitTarget, target ) == false )
+                    if ( pVictim == nullptr || VectorUtil::addUnique( _meleeSweep->getHitTargets(), target ) == false )
                         continue;
                     bHitLanded = strikePlayer( *pNetPawn, *pVictim, _meleeDamage ) || bHitLanded;
                 }
             }
             if ( bHitLanded )
                 recordMeleeHit();
-            _listMeleePrevious.swap( _listMeleeCurrent );
+            _meleeSweep->storeBlade( _listMeleePrevious );
         }
-        _listPendingSwing.clear();
+        _meleeSweep->clearSwings();
     }
 
     bool ShooterPlayerComponent::strikePlayer( const ShooterNetPawnComponent& netPawn, ShooterPlayerComponent& inoutVictim, float32 damage )
@@ -2016,26 +2110,11 @@ namespace sw
         const bool                       bCanShoot   = bStanding && bGunInHand; // 방아쇠를 당겨 쏠 수 있는 몸이다
         if ( pPlayer == nullptr || bCanShoot == false )
         {
-            _triggerEffects.reset();
-            _triggerEffectUser.reset();
+            _triggerEffectBinding->release();
             return;
         }
-        const uint32               userIndex   = pPlayer->getPlayerIndex();
-        const WeaponDef&           weapon      = getCurrentWeapon().getDef();
-        const GamepadTriggerEffect left        = weapon.getTriggerEffect( GamepadTrigger::Left );
-        const GamepadTriggerEffect right       = weapon.getTriggerEffect( GamepadTrigger::Right );
-        const bool                 bSameUser   = _triggerEffectUser.has_value() && *_triggerEffectUser == userIndex;
-        const bool                 bSameEffect = _leftTriggerEffect == left && _rightTriggerEffect == right;
-        if ( bSameUser && bSameEffect )
-            return;
-        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
-        if ( pInput == nullptr )
-            return;
-        // 새 효과를 먼저 걸고 앞 구독을 놓는다 — 총을 바꾸는 사이에 방아쇠가 꺼졌다 켜지지 않는다
-        _triggerEffects     = pInput->claimTriggerEffects( userIndex, left, right );
-        _triggerEffectUser  = userIndex;
-        _leftTriggerEffect  = left;
-        _rightTriggerEffect = right;
+        const WeaponDef& weapon = getCurrentWeapon().getDef();
+        _triggerEffectBinding->bind( pPlayer->getPlayerIndex(), weapon.getTriggerEffect( GamepadTrigger::Left ), weapon.getTriggerEffect( GamepadTrigger::Right ) );
     }
 
     void ShooterPlayerComponent::onWorldOriginShifted( const float3& delta )
@@ -2127,7 +2206,7 @@ namespace sw
         _downTimer           = 0.0f;
         _bRoundJustRestarted = SW_TRUE;
         _bMeleeActive        = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
-        _listPendingSwing.clear();
+        _meleeSweep->clearSwings();
         _bullets.clear();
         _listBulletRewind.clear();
         _fireZone.clear();
@@ -2183,20 +2262,7 @@ namespace sw
         showPredictedImpact( *pManager );
         applyFlashlight();
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
-        if ( pGameMode != nullptr )
-        {
-            for ( const EffectRequest& effect : _listPendingEffect )
-            {
-                pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
-            }
-            for ( const TracerRequest& tracer : _listPendingTracer )
-            {
-                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, _tracerLifetime );
-            }
-        }
-        _listPendingEffect.clear();
-        _listPendingTracer.clear();
-        _soundQueue.playAll();
+        _feedbackQueue->flush( pGameMode, _tracerLifetime );
         if ( _bWeaponModelDirty == SW_TRUE )
         {
             _bWeaponModelDirty = SW_FALSE;
@@ -2319,5 +2385,80 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         return pManager != nullptr ? pManager->resolveGameObject( _body ) : nullptr;
+    }
+
+    // ------------------------------------------------------------------------------
+    // FeedbackQueue
+    // ------------------------------------------------------------------------------
+    void ShooterPlayerComponent::FeedbackQueue::flush( ShooterGameModeComponent* pGameMode, Duration tracerLifetime )
+    {
+        if ( pGameMode != nullptr )
+        {
+            for ( const EffectRequest& effect : _listEffect )
+            {
+                pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
+            }
+            for ( const TracerRequest& tracer : _listTracer )
+            {
+                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, tracerLifetime );
+            }
+        }
+        _listEffect.clear();
+        _listTracer.clear();
+        _soundQueue.playAll();
+    }
+
+    // ------------------------------------------------------------------------------
+    // MeleeSweep
+    // ------------------------------------------------------------------------------
+    void ShooterPlayerComponent::MeleeSweep::placeBlade( const PendingSwing& swing, Radians arc, float32 reach )
+    {
+        using Internal        = ShooterPlayerComponentInternal;
+        const float32 yaw     = swing._yaw + ( swing._fraction - 0.5f ) * arc.radians();
+        const float3  forward = OrientationUtil::computeLookDirection( yaw, swing._pitch );
+        MeleeHit::makeBlade( swing._eye + forward * ( reach * Internal::kMeleeBladeStartRatio ), swing._eye + forward * reach, Internal::kMeleeBladeSamples, _listBlade );
+    }
+
+    bool ShooterPlayerComponent::MeleeSweep::sweepEnemies( GameObjectManager& manager, GameObject& attacker, const MeleeHitParams& params, const vector<float3>& listPrevious,
+                                                           ShooterNetPawnComponent* pNetPawn )
+    {
+        const bool              bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
+        const MeleeHitAuthority authority  = bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority;
+        const uint32            hitCount   = MeleeHit::sweep( attacker, listPrevious, _listBlade, params, authority, _listHitTarget, _scratch );
+        if ( bPredicted == false )
+            return hitCount > 0;
+        for ( const MeleeHit& hit : _scratch._listHit )
+        {
+            // 예측이다 — 맞은 것을 서버에 주장하고 표시는 서버가 인정한 뒤에 낸다(`applyServerReport`).
+            const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, hit._target );
+            if ( pEnemy != nullptr )
+                pNetPawn->queueMeleeClaim( pEnemy->getNetObjectID(), params._step );
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------------------
+    // TriggerEffectBinding
+    // ------------------------------------------------------------------------------
+    void ShooterPlayerComponent::TriggerEffectBinding::bind( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right )
+    {
+        const bool bSameUser   = _userIndex.has_value() && *_userIndex == userIndex;
+        const bool bSameEffect = _left == left && _right == right;
+        if ( bSameUser && bSameEffect )
+            return;
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
+        if ( pInput == nullptr )
+            return;
+        // 새 효과를 먼저 걸고 앞 구독을 놓는다 — 총을 바꾸는 사이에 방아쇠가 꺼졌다 켜지지 않는다
+        _subscription = pInput->claimTriggerEffects( userIndex, left, right );
+        _userIndex    = userIndex;
+        _left         = left;
+        _right        = right;
+    }
+
+    void ShooterPlayerComponent::TriggerEffectBinding::release()
+    {
+        _subscription.reset();
+        _userIndex.reset();
     }
 } // namespace sw
