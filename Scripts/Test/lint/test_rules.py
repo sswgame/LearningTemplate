@@ -395,6 +395,13 @@ class BannedNameSearchTest(unittest.TestCase):
             self.assertEqual(names.find_banned_names(code), expected, order)
 
 
+class BannedVerbTest(unittest.TestCase):
+    def test_constructor_field_is_not_a_function(self) -> None:
+        names = NameTable({"_banned": {"startup": "initialize"}, "_keep": {}, "_bannedNames": {}})
+        found = names.classify_code("Source/Core/A.cpp", "A::A() : _startupExtension( extension ) { startupExtension( extension ); }")
+        self.assertEqual([("verb", "startupExtension")], [(row[0], row[1]) for row in found if row[0] == "verb"])
+
+
 class CollectFunctionsTest(unittest.TestCase):
     def test_reads_signatures(self) -> None:
         found = {function.name: function for function in collect_functions(strip_code(HEADER))}

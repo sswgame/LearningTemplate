@@ -45,7 +45,7 @@ def _find_bad_words(name: str, acronyms: set[str]) -> list[str]:
     return list_bad
 
 
-FUNCTION = re.compile(r"\b(_?([a-z][a-z0-9]*)[A-Z]\w*)\s*\(")   # (이름, 앞 단어)
+FUNCTION = re.compile(r"\b(([a-z][a-z0-9]*)[A-Z]\w*)\s*\(")   # (이름, 앞 단어) — `_startupExtension( … )` 처럼 `_` 로 시작하는 것은 칸의 초기화 · 호출이라 함수 이름이 아니다
 BOOL_FUNCTION = re.compile(r"\bbool\s+(?:\w+::)*(_?[a-z][A-Za-z0-9]*)\s*\(")
 BLANK_RUN = re.compile(r"[ \t]{2,}")
 WORD_RUN = re.compile(r"\w+")   # `\b` 사이의 글자 덩어리 — 옛 이름이 맞을 수 있는 자리는 그 이름의 첫 덩어리와 같은 덩어리에서만 시작한다
