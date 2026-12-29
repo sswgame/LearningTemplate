@@ -69,7 +69,7 @@
 	<Tap slot="Key.L" hold="2"/>
 	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="2" timeout="10"/>
 	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="0" timeout="10"/>
-	<!-- 가방 화면: 첫 칸의 버섯을 버린다(하나뿐이라 수량을 묻지 않는다). 동작 메뉴의 차례는 Use · Equip · Split · Drop -->
+	<!-- 가방 화면: 첫 칸의 버섯을 버린다(하나뿐이라 수량을 묻지 않는다). 동작 메뉴의 차례는 Use · Equip · Split · Drop 이고, 하나뿐인 것은 나눌 수 없어 Split 을 건너뛴다 -->
 	<Tap slot="Key.I" hold="2"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeout="10"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeout="5"/> <!-- 열리면 첫 칸에 포커스가 선다 -->
@@ -78,8 +78,6 @@
 	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeout="5"/>
 	<Tap slot="Gamepad.DPadRight" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeout="5"/>
-	<Tap slot="Gamepad.DPadRight" hold="1"/>
-	<WaitUntil watch="UI.FocusedWidget" is="ActSplit" timeout="5"/>
 	<Tap slot="Gamepad.DPadRight" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="ActDrop" timeout="5"/>
 	<Tap slot="Gamepad.A" hold="1"/>

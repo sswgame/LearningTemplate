@@ -58,7 +58,7 @@ _CONNECTED_ID = "Net.ClientConnected"
 _DISCONNECTED_ID = "NetSessionSubsystem.NetSessionClientDisconnected"   # 서버가 나간 연결을 알아챘다
 _WIRE_VERSION_ID = "NetSessionSubsystem.ListenWireVersion"  # 서버의 최종 와이어 버전 — `NET_LISTENING_ID` 줄보다 먼저 나온다
 _HUB_ENTERED_ID = "Hub.Admitted"
-_HUB_SAVED_ID = "Hub.ProfileSaved"
+_HUB_SAVED_ID = "Hub.GroundSaved"  # 바닥에 놓고 줍는 사건은 계정의 진행까지 한 번에 저장한다
 _DOWNED_ID = "ShooterPlayer.YouOverrunWaveAfter"
 _BORN_AGAIN_ID = "ShooterPlayer.BornAgain"
 _MATCH_OVER_ID = "ShooterPlayer.MatchOver"
@@ -172,7 +172,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                 server.stop()
                 return _finish([server], list_client, [], "")
             # 재접속은 앞 진행이 저장된 뒤에 읽는다 — 서버가 나간 연결을 알아챈 사건과 저장한 사건을 기다린다.
-            # 마지막 진행이 이미 저장됐으면 서버가 다시 쓰지 않아(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) 저장 수를 셀 수 없다 — 저장이 있었는지만 본다.
+            # 첫 시나리오가 물건을 놓고 주우며 진행을 저장한다. 그 뒤로 바뀐 것이 없으면 서버가 나갈 때 다시 쓰지 않아(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) `Hub.ProfileSaved` 는 나오지 않는다.
             for log_id, count in ((_DISCONNECTED_ID, index + 1), (_HUB_SAVED_ID, 1)):
                 if not server.wait_for_log(log_id, SESSION_EVENT_SECONDS, count):
                     server.stop()
