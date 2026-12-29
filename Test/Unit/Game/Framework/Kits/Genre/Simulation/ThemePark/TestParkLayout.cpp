@@ -71,10 +71,10 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
     const test::ScopedScratchDomain& domain = pack.getDomain();
     (void)domain.makeDiskFolder( "data" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/coasters.xml" ), kParkCoasters ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), Util::makeLayout( "5" ) ).has_value() );
-    const string layoutID  = test::ScopedScratchDomain::makeID( "data/rides.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.parklayout.xml" ), Util::makeLayout( "5" ) ).has_value() );
+    const string layoutID  = test::ScopedScratchDomain::makeID( "data/rides.parklayout.xml" ).str();
     const string coasterID = test::ScopedScratchDomain::makeID( "data/coasters.xml" ).str();
-    SW_REQUIRE_TRUE( pack.declareData( { { ParkLayout::kDataType, "data/rides.xml" }, { CoasterLayoutCatalog::kDataType, "data/coasters.xml" } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { "data/rides.parklayout.xml", "data/coasters.xml" } ) );
 
     const shared_ptr<const ParkLayout> pHeld  = SharedAssetCache<ParkLayout>::load( layoutID ).snapshot();
     const shared_ptr<const ParkLayout> pAgain = SharedAssetCache<ParkLayout>::load( layoutID ).snapshot();
@@ -86,7 +86,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
     SW_REQUIRE_TRUE( pHeld->getCoasterLayouts() != nullptr );
     SW_EXPECT_TRUE( pHeld->getCoasterLayouts().get() == SharedAssetCache<CoasterLayoutCatalog>::load( coasterID ).snapshot().get() );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), Util::makeLayout( "9" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.parklayout.xml" ), Util::makeLayout( "9" ) ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<ParkLayout>::reloadShared( layoutID ) );
     SW_EXPECT_EQUAL( 5, pHeld->getEntryFee() ); // 쥔 객체는 바뀌지 않는다(A-7)
     const shared_ptr<const ParkLayout> pFresh = SharedAssetCache<ParkLayout>::load( layoutID ).snapshot();

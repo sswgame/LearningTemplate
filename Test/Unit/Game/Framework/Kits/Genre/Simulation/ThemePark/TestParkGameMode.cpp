@@ -84,12 +84,9 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
                              kParkRules );
     (void)domain.makeDiskFolder( "data" ); // 폴더만 만든다
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/coasters.xml" ), kParkCoasters ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), layoutText.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.parklayout.xml" ), layoutText.view() ).has_value() );
     // 로더는 같은 팩의 코스터 레이아웃을 매니페스트 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingTypePath`) — 두 파일을 선언한다.
-    SW_REQUIRE_TRUE( pack.declareData( {
-        {          ParkLayout::kDataType,    "data/rides.xml"},
-        {CoasterLayoutCatalog::kDataType, "data/coasters.xml"}
-    } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { "data/rides.parklayout.xml", "data/coasters.xml" } ) );
 
     GameObjectManager     manager;
     GameObject* const     pDirector = manager.createGameObject( hashed_string( "Director" ) );
@@ -99,7 +96,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     pOrigin->setLocalRotation( float3{ 0.0f, MathUtil::toRadian( 90.0f ), 0.0f } );
     ParkGameModeComponent* const pGameMode = pDirector->addComponent<ParkGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_parkDataPath", test::ScopedScratchDomain::makeID( "data/rides.xml" ).str() ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_parkDataPath", test::ScopedScratchDomain::makeID( "data/rides.parklayout.xml" ).str() ) );
     fillSoundProperty( *pGameMode );
     if ( GameInstanceSubsystem::findSubsystem<ISoundPlayer>() != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 지은 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다

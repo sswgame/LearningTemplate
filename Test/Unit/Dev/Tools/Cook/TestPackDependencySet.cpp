@@ -122,10 +122,10 @@ namespace
             text.appendFormat( "<GameSettings startMap=\"game/x/maps/a.scene.xml\">%#</GameSettings>", requiredData );
             addText( inoutFiles, inoutSource, "game/x/data/gamesettings.xml", text.toString() );
             StringBuilder<constant::buffer::kMax512> gameManifest;
-            gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data type="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
+            gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data asset="%#"/></ContentPack>)", kSettingsGUID );
             addText( inoutFiles, inoutSource, "game/x/x.pack.xml", gameManifest.toString() );
             StringBuilder<constant::buffer::kMax512> commonManifest;
-            commonManifest.appendFormat( R"(<ContentPack><Data type="items" asset="%#"/><Data type="appearance" folder="definitions/appearance"/></ContentPack>)", kItemsGUID );
+            commonManifest.appendFormat( R"(<ContentPack><Data asset="%#"/><Data type="appearance" folder="definitions/appearance"/></ContentPack>)", kItemsGUID );
             addText( inoutFiles, inoutSource, "common/common.pack.xml", commonManifest.toString() );
             inoutSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
             inoutSource._mapGUID.try_emplace( kItemsGUID, "common/definitions/catalogs/common.items.xml" );
@@ -139,7 +139,7 @@ namespace
             inoutFiles._listGameDomain.push_back( "game/y" );
             addText( inoutFiles, inoutSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
             StringBuilder<constant::buffer::kMax512> manifest;
-            manifest.appendFormat( R"(<ContentPack><Data type="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
+            manifest.appendFormat( R"(<ContentPack><Data asset="%#"/></ContentPack>)", kOtherSettingsGUID );
             addText( inoutFiles, inoutSource, "game/y/y.pack.xml", manifest.toString() );
             inoutSource._mapGUID.try_emplace( kOtherSettingsGUID, "game/y/data/gamesettings.xml" );
         }
@@ -430,10 +430,10 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
         files._bIncludeAutomation = bIncludeAutomation;
         Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings startMap=\"game/x/maps/a.scene.xml\" />" );
         Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-        Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data type="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
-        Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data type="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data asset="000000000000000000000000000000a1"/></ContentPack>)" );
+        Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
         Util::addText( files, source, "game/m/data/crops.xml", "<Crops/>" );
-        const string automationPackManifest = R"(<ContentPack automationOnly="true"><Data type="benchscene" asset="000000000000000000000000000000d1"/></ContentPack>)";
+        const string automationPackManifest = R"(<ContentPack automationOnly="true"><Data asset="000000000000000000000000000000d1"/></ContentPack>)";
         if ( bIncludeAutomation )
         {
             Util::addText( files, source, "game/t/t.pack.xml", automationPackManifest );
@@ -470,7 +470,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
         Util::addGame( files, source, "" );
         files._listDomain = { "common", "game/x", "dlc/winter" };
         Util::addText( files, source, "game/x/maps/a.scene.xml", pSceneText );
-        Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data type="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
         Util::addText( files, source, "dlc/winter/data/crops.xml", pDLCText );
         source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
         Util::addBinary( files, "common/models/shared.mesh" );
@@ -515,7 +515,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCFilesFollowTheGameRulesOfTheSameRelativeP
     Util::addGame( files, source, "" );
     files._listDomain = { "common", "game/x", "dlc/winter" };
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data type="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
     Util::addText( files, source, "dlc/winter/data/crops.xml", "<Crops/>" );
     source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
     Util::addText( files, source, "dlc/winter/maps/ice/cave.scene.xml", R"(<Scene><Entity mesh="dlc/winter/models/icicle.mesh"/></Scene>)" );
@@ -550,7 +550,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
     Util::addGame( files, source, "" );
     files._listDomain = { "common", "game/x", "dlc/winter" };
     Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/shared.mesh"/><Entity mesh="common/models/extra.mesh"/></Scene>)" );
-    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data type="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
     Util::addText( files, source, "dlc/winter/data/crops.xml", R"(<Crops><Part mesh="common/models/shared.mesh"/></Crops>)" );
     source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
     Util::addBinary( files, "common/models/shared.mesh" );
@@ -649,9 +649,9 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     PackDependencyFiles     files;
     Util::MemorySource source;
     files._listDomain = { "engine", "common", "game/x" };
-    Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data type="tags" asset="000000000000000000000000000000e1"/></ContentPack>)" );
+    Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data asset="000000000000000000000000000000e1"/></ContentPack>)" );
     Util::addText( files, source, "game/x/x.pack.xml",
-                   R"(<ContentPack><Data type="tags" asset="000000000000000000000000000000e2"/><Data type="flags" asset="000000000000000000000000000000e3"/></ContentPack>)" );
+                   R"(<ContentPack><Data asset="000000000000000000000000000000e2"/><Data asset="000000000000000000000000000000e3"/></ContentPack>)" );
     Util::addText( files, source, "engine/definitions/catalogs/engine.tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/flags.xml", "<FlagTable/>" );
@@ -669,7 +669,7 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/y/data/tags.xml" ) ) );
 
     // 공용 매니페스트가 적은 표가 있지만 제외 규칙이 뺐다
-    Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data type="flags" asset="000000000000000000000000000000e4"/></ContentPack>)" );
+    Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data asset="000000000000000000000000000000e4"/></ContentPack>)" );
     files._uniqueExisting.insert( "common/definitions/catalogs/common.flags.xml" );
     source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/definitions/catalogs/common.flags.xml" );
     SW_EXPECT_LOG( "PackReachability.DeclarationTableExcluded" );

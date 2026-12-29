@@ -245,7 +245,7 @@ def read_pack_paths(path: Path) -> set[str]:
 
 
 # ------------------------------------------------------------------------------
-# 팩 매니페스트(`<도메인>.pack.xml`)의 `<Data>` 줄 읽기와 차례: owner 없는 줄이 먼저, 그다음 owner · type 순. 명령 `sort-pack-manifest` 와 린트 `assets` 의 `packManifest` 갈래가 함께 쓴다.
+# 팩 매니페스트(`<도메인>.pack.xml`)의 `<Data>` 줄 읽기와 차례: owner 없는 줄이 먼저, 그다음 owner · type(폴더 줄만 적는다) · 줄 순. 명령 `sort-pack-manifest` 와 린트 `assets` 의 `packManifest` 갈래가 함께 쓴다.
 # ------------------------------------------------------------------------------
 MANIFEST_SUFFIX = ".pack.xml"   # C++ `ContentPackManifest::kFileSuffix`
 DATA_LINE = re.compile(r"^[ \t]*<Data\b[^\n]*$", re.M)
@@ -258,7 +258,7 @@ def read_data_rows(text: str) -> list[dict[str, str]]:
 
 
 def sort_data_lines(text: str) -> str:
-    """`<Data>` 줄만 owner · type 순으로 다시 놓은 글. 다른 줄(주석 · `<Depends>`)의 자리는 그대로다."""
+    """`<Data>` 줄만 owner · type · 줄(= GUID) 순으로 다시 놓은 글. 파일 줄의 종류는 접미사라 글에 없다 — 차례는 병합 충돌을 줄이려는 것이라 GUID 순이면 된다. 다른 줄(주석 · `<Depends>`)의 자리는 그대로다."""
     def make_key(line: str) -> tuple[str, str, str]:
         row = dict(ATTRIBUTE.findall(line))
         return row.get("owner", ""), row.get("type", ""), line
@@ -272,7 +272,7 @@ def sort_data_lines(text: str) -> str:
 # ------------------------------------------------------------------------------
 class SortPackManifestCommand(Command):
     """
-    팩 매니페스트(`<도메인>.pack.xml`)의 `<Data>` 줄을 owner(없으면 앞) · type 순으로 맞춘다. 차례는 `assets/pack_files.py` 가 정한다.
+    팩 매니페스트(`<도메인>.pack.xml`)의 `<Data>` 줄을 owner(없으면 앞) · GUID 순으로 맞춘다. 차례는 `assets/pack_files.py` 가 정한다.
 
       py -3 -m Scripts sort-pack-manifest     # Content 의 매니페스트 모두를 제자리에서(병합으로 섞인 줄도 이것으로 고친다)
     """

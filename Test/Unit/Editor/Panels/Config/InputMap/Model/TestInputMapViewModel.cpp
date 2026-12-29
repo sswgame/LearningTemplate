@@ -32,7 +32,7 @@ namespace
                                                        R"(</GameSettings>)";
 
         /**
-         * @brief 임시 팩 @p pack 에 묶음의 게임 설정을 쓰고 그 매니페스트에 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
+         * @brief 임시 팩 @p pack 에 묶음의 게임 설정을 쓰고 그 매니페스트에 적습니다(종류는 파일 이름이다). 못 적으면 false 입니다.
          * @details 게임 설정인지는 팩 매니페스트가 답한다(`InputMapSourceList::isSettingsFile`). 픽스처가 사라지면 선언과 색인 줄도 사라진다.
          */
         static bool declareSourceList( const test::ScopedScratchPack& pack )
@@ -41,9 +41,7 @@ namespace
             (void)domain.makeDiskFolder( "data" );
             if ( FileUtil::writeFile( domain.makeDiskPath( kSourceListRelative ), kSourceListText ).has_value() == false )
                 return false;
-            return pack.declareData( {
-                { constant::path::kGameSettingsType, kSourceListRelative }
-            } );
+            return pack.declareData( { kSourceListRelative } );
         }
 
         /** @brief 액션 @p pAction 을 만들고 키 @p key 를 잡아 바인딩 하나를 더합니다. */
@@ -508,9 +506,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     StringBuilder<constant::buffer::kMax512> sourceListText;
     sourceListText.appendFormat( R"(<GameSettings><inputMap path="guid:%#"/><inputMap path="guid:%#"/></GameSettings>)", commonGUID.toString(), diffGUID.toString() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( Util::kSourceListRelative ), sourceListText.view() ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( {
-        { constant::path::kGameSettingsType, Util::kSourceListRelative }
-    } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { Util::kSourceListRelative } ) );
 
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };

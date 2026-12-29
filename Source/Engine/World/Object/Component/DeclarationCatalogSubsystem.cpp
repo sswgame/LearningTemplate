@@ -59,9 +59,12 @@ namespace sw
                 {
                     for ( const ContentPackEntry& entry : pManifest->getEntries() )
                     {
-                        if ( entry._type != file._pType )
+                        const optional<string> guidAssetID = entry._guid.and_then( AssetIndex::resolve );
+                        const string           entryType   = ContentPackManifest::makeEntryType( entry, guidAssetID );
+                        const bool             bBroken     = entryType.empty() && AssetIO::getContentSource() == ContentSource::Source; // 소스의 색인에 없는 GUID 는 끊어진 줄이다 — 표일 수 있어 멈춘다
+                        if ( bBroken == false && entryType != file._pType )
                             continue;
-                        const expected<string> path = ContentPackManifest::makeEntryID( pack, entry, entry._guid.and_then( AssetIndex::resolve ) );
+                        const expected<string> path = ContentPackManifest::makeEntryID( pack, entry, guidAssetID );
                         if ( path.has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pType, path.error() );

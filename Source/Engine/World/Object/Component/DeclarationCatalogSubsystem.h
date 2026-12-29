@@ -15,7 +15,7 @@
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
-// 팩 매니페스트가 적는 선언 표의 목록이다(이름 · 매니페스트의 종류 이름 `<Data type="…">` · 엔진 팩에 없으면 기동과 쿠킹이 멈추는지).
+// 팩 매니페스트가 적는 선언 표의 목록이다(이름 · 데이터 종류 이름 = 파일 접미사 · 엔진 팩에 없으면 기동과 쿠킹이 멈추는지).
 // 표를 더하면 여기 한 줄과 그 표의 코드다 — 카탈로그 `<이름>Catalog`, 더한 이름을 담는 `DeclaredNameSet::_list<이름>` 와 그것을 빼는 `removeNames`.
 #define SW_DECLARATION_TABLE_LIST( X ) \
     X( Tag, "tags", true )             \
@@ -26,7 +26,7 @@ namespace sw
     /** @brief 팩 매니페스트가 적는 선언 표 하나입니다. */
     struct DeclarationCatalogFile
     {
-        const utf8* _pType;                 ///< 매니페스트의 종류 이름(`<Data type="tags">`)
+        const utf8* _pType;                 ///< 데이터 종류 이름(파일 접미사 `.tags.xml`)
         bool        _bRequiredInEnginePack; ///< 엔진 팩에 없으면 기동 · 쿠킹이 멈춘다
     };
 

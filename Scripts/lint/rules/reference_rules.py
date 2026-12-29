@@ -50,7 +50,7 @@ from lint.lint_rule import Baseline, ExceptionTable, LintRule, RulePart, SourceF
 # 3. 이름(`snakeCase`): 낱말을 `_` 없이 붙여 쓴 파일 · 폴더 이름. 낱말은 이름 표(`NamingWords.json`)로 나누고 한 낱말은 `ContentFolders.json` 의 `_singleWords` 에 적는다.
 # 4. 폴더 모양(`structure`): 파일과 하위 폴더의 섞임, 형식 폴더와 겹치는 하위 폴더 이름, `<배포처>/<팩>` 두 단, 배포 도메인의 시험 자료, 미니게임 묶음 · 주제가 아닌 폴더, 없앤 폴더 이름(산출물도 본다). 이름은 `ContentFolders.json` 의 `_layout` 에서 온다.
 #    묶음은 게임마다 모으고(`list_content_layouts`), 그 게임과 DLC 의 배포 · 원본 뿌리가 같은 묶음 이름을 쓰는지 본다.
-# 5. 팩 매니페스트(`packManifest`): `<Data>` 줄의 차례와 `type` = 파일 접미사. 차례는 `py -3 -m Scripts sort-pack-manifest` 가 고친다.
+# 5. 팩 매니페스트(`packManifest`): `<Data>` 줄의 차례와 같은 (종류 = 파일 접미사, owner) 두 줄. 차례는 `py -3 -m Scripts sort-pack-manifest` 가 고친다.
 # 6. 컴포넌트 키(`componentKeys`): 씬 · 프리팹의 컴포넌트 지역 id(`_localID`)와 그것을 가리키는 키(`#<16진>`, C++ `ComponentStableKey`). 한 오브젝트 안의 겹친 id,
 #    같은 부모 아래 중첩 프리팹 노드의 겹친 `localID`, 없는 컴포넌트를 가리키는 부착 키 · 컴포넌트 핸들 · 프리팹 덮어쓰기 키 — 손 · 병합으로 id 하나가 바뀐 파일을 커밋 전에 잡는다.
 #
@@ -296,7 +296,7 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인 폴더>/<종류 폴더>/<형식 폴더>/…`. 도메인 폴더의 첫 층은 종류 폴더뿐이다(도메인 폴더 하나가 서브모듈이 될 수 있게).
     미니게임 이름은 형식 폴더 뒤 상대 경로에 든다. 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
     이중 접미사가 표에 없으면 기본 자리(`_defaultFormatFolder`)다 — 새 접미사가 여러 폴더에 흩어지지 않고, 데이터 종류를 더할 때 표를 고치지 않는다
-    (종류는 팩 매니페스트의 `<Data type>` 가 선언하고 `packManifest` 갈래가 접미사와 맞춘다). 게임 폴더는 @p list_layout 의 게임마다 하나이고 모든 게임 · DLC 뿌리가 같은 표를 따른다.
+    (종류는 팩 매니페스트의 `<Data>` 줄이 가리키는 파일의 접미사다). 게임 폴더는 @p list_layout 의 게임마다 하나이고 모든 게임 · DLC 뿌리가 같은 표를 따른다.
     """
     if path.endswith(META_EXTENSION):
         return None
@@ -698,37 +698,43 @@ def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: A
 
 
 class PackManifestPart(RulePart):
-    """팩 매니페스트의 `<Data>` 줄 — 차례(owner 없는 줄이 먼저, owner · type 순)와, `type` 가 가리키는 파일의 접미사와 같은가."""
+    """팩 매니페스트의 `<Data>` 줄 — 차례(owner 없는 줄이 먼저, owner · GUID 순)와, 같은 (종류, owner)를 두 번 적지 않았는가(종류는 가리키는 파일의 접미사)."""
 
     key = "packManifest"
     roots = (f"{CONTENT_FOLDER}/",)
     suffixes = (MANIFEST_SUFFIX,)
 
     def inspect(self, file: SourceFile) -> dict[str, Any]:
-        return {"sorted": sort_data_lines(file.text) == file.text, "rows": [(row.get("type", ""), row.get("asset", "")) for row in read_data_rows(file.text)]}
+        return {"sorted": sort_data_lines(file.text) == file.text, "rows": [(row.get("owner", ""), row.get("type", ""), row.get("asset", "")) for row in read_data_rows(file.text)]}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
-        list_problem = [f"{path}: <Data> 줄이 owner(없으면 앞) · type 순이 아니다 — `py -3 -m Scripts sort-pack-manifest`" for path, fact in found.items() if not fact["sorted"]]
+        list_problem = [f"{path}: <Data> 줄이 owner(없으면 앞) · GUID 순이 아니다 — `py -3 -m Scripts sort-pack-manifest`" for path, fact in found.items() if not fact["sorted"]]
         if not scope.whole_repo:
             return list_problem   # shortcut: GUID 를 파일로 풀려면 저장소 전체 지도가 필요해 커밋 훅에서는 차례만 본다. 묶음 검증의 `lint --all` 이 본다.
         map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, load_rules(self.root)).map_fact.values() for guid, asset_id in list_row}
-        return list_problem + [problem for path, fact in found.items() for problem in _find_type_problems(path, fact["rows"], map_guid)]
+        return list_problem + [problem for path, fact in found.items() for problem in _find_repeated_types(path, fact["rows"], map_guid)]
 
     def self_check(self) -> None:
-        text = '<ContentPack>\n  <Depends pack="b"/>\n  <Data type="z" owner="a" asset="1"/>\n  <Data type="b" owner="a" asset="2"/>\n  <Data type="y" asset="3"/>\n</ContentPack>\n'
-        assert sort_data_lines(text) == '<ContentPack>\n  <Depends pack="b"/>\n  <Data type="y" asset="3"/>\n  <Data type="b" owner="a" asset="2"/>\n  <Data type="z" owner="a" asset="1"/>\n</ContentPack>\n'
-        map_guid = {"1": "game/definitions/a/a.monsters.xml", "2": "game/definitions/flags.xml"}
-        assert _find_type_problems("p", [("monsters", "1"), ("flags", "2"), ("appearance", "")], map_guid) == []
-        assert len(_find_type_problems("p", [("MonsterCatalog", "1")], map_guid)) == 1
+        text = '<ContentPack>\n  <Depends pack="b"/>\n  <Data owner="a" asset="2"/>\n  <Data owner="a" asset="1"/>\n  <Data type="y" folder="d"/>\n  <Data asset="3"/>\n</ContentPack>\n'
+        assert sort_data_lines(text) == '<ContentPack>\n  <Depends pack="b"/>\n  <Data asset="3"/>\n  <Data type="y" folder="d"/>\n  <Data owner="a" asset="1"/>\n  <Data owner="a" asset="2"/>\n</ContentPack>\n'
+        map_guid = {"1": "game/definitions/a/a.monsters.xml", "2": "game/definitions/b/b.monsters.xml", "3": "game/definitions/flags.xml"}
+        assert _find_repeated_types("p", [("", "", "1"), ("b", "", "2"), ("", "", "3"), ("", "appearance", "")], map_guid) == []
+        assert len(_find_repeated_types("p", [("a", "", "1"), ("a", "", "2")], map_guid)) == 1
+        assert len(_find_repeated_types("p", [("", "", "3"), ("", "flags", "")], map_guid)) == 1
 
 
-def _find_type_problems(path: str, list_row: Iterable[tuple[str, str]], map_guid: Mapping[str, str]) -> list[str]:
-    """`type` 는 가리키는 파일의 접미사(`a.monsters.xml` → `monsters`)다. 폴더 줄 · 끊어진 GUID 는 다른 검사가 본다."""
-    list_problem = []
-    for category, guid in list_row:
+def _find_repeated_types(path: str, list_row: Iterable[tuple[str, str, str]], map_guid: Mapping[str, str]) -> list[str]:
+    """같은 (owner, 종류)를 적은 둘째 줄부터. 종류는 가리키는 파일의 접미사(`a.monsters.xml` → `monsters`), 폴더 줄은 적은 `type` 다. 끊어진 GUID 는 다른 검사가 본다."""
+    list_problem: list[str] = []
+    map_first: dict[tuple[str, str], str] = {}
+    for owner, folder_type, guid in list_row:
         name = map_guid.get(guid, "").rsplit("/", 1)[-1]
-        if name and category != name.split(".")[-2]:
-            list_problem.append(f"{path}: type '{category}' 가 파일 접미사 '{name.split('.')[-2]}'({name})와 다르다 — 종류 이름은 접미사 하나로 쓴다(코드의 kDataType 도 함께)")
+        category = name.split(".")[-2] if name else folder_type
+        if not category:
+            continue
+        if (owner, category) in map_first:
+            list_problem.append(f"{path}: 종류 '{category}'(owner '{owner}')를 두 줄이 적는다({map_first[owner, category]} · {name or '폴더 줄'}) — 어느 것인지 정할 수 없다, 하나만 남긴다")
+        map_first.setdefault((owner, category), name or "폴더 줄")
     return list_problem
 
 
@@ -1069,7 +1075,7 @@ class ComponentKeyPart(RulePart):
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 곁 .meta 가 있는 에셋을 경로로 적은 참조 · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩) · 형식 폴더 안의 모양(섞임 · 묶음 · 주제 · 배포처/팩) · 팩 매니페스트의 <Data> 차례와 type · 씬 · 프리팹의 겹친 컴포넌트 지역 id 와 없는 컴포넌트를 가리키는 부착 · 핸들 · 덮어쓰기 키"
+    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 곁 .meta 가 있는 에셋을 경로로 적은 참조 · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩) · 형식 폴더 안의 모양(섞임 · 묶음 · 주제 · 배포처/팩) · 팩 매니페스트의 <Data> 차례와 겹친 종류 · 씬 · 프리팹의 겹친 컴포넌트 지역 id 와 없는 컴포넌트를 가리키는 부착 · 핸들 · 덮어쓰기 키"
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)

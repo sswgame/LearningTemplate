@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 확장 팩 Tidecaves 의 데이터 선언(ContentPackManifest). 모드 세션이 이 줄로 플래그 표를 찾는다. -->
 <ContentPack>
-  <Data type="flags" asset="49d09359280c47419509ea31ceb158e4"/>
+  <Data asset="49d09359280c47419509ea31ceb158e4"/>
 </ContentPack>

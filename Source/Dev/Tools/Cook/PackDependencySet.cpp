@@ -333,17 +333,21 @@ namespace sw
                         const optional<ContentPackManifest> manifest = loadManifest( domain, bEngine ? Requirement::Required : Requirement::Optional );
                         if ( manifest.has_value() == false )
                             continue;
+                        vector<pair<string, string>> listEntry; // (종류, 에셋 id)
+                        for ( const ContentPackEntry& entry : manifest->getEntries() )
+                        {
+                            string entryID = makeEntryID( domain, entry ); // 풀리지 않는 줄은 종류를 몰라 표일 수 있다 — 여기서 쿠킹 오류다
+                            if ( entryID.empty() == false )
+                                listEntry.emplace_back( ContentPackManifest::makeEntryType( entry, entryID ), std::move( entryID ) );
+                        }
                         for ( const DeclarationCatalogFile& file : DeclarationCatalogSubsystem::kArrTableFile )
                         {
                             bool bListed = false;
-                            for ( const ContentPackEntry& entry : manifest->getEntries() )
+                            for ( const auto& [entryType, tableID] : listEntry )
                             {
-                                if ( entry._type != file._pType )
+                                if ( entryType != file._pType )
                                     continue;
-                                bListed              = true;
-                                const string tableID = makeEntryID( domain, entry );
-                                if ( tableID.empty() )
-                                    continue;
+                                bListed = true;
                                 if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, tableID ) == false )
                                 {
                                     SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
@@ -451,12 +455,23 @@ namespace sw
                 /** @brief 목록의 팩 @p pack 이 이 쿠킹이 담는 팩이면 true 입니다. 자동화 전용 팩은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 담는다. */
                 bool isCookedPack( const ContentPackListEntry& pack ) const { return pack._manifest.isAutomationOnly() == false || _graph.getFiles()._bIncludeAutomation; }
 
-                /** @brief 매니페스트 줄 @p entry 의 에셋 id 입니다. GUID 는 쿠킹 입력(`IPackDependencySource::tryGetAssetID`)에서 푼다. 못 풀면 오류를 남기고 빈 글이다. */
+                /** @brief 에셋 @p guid 의 id 를 쿠킹 입력(`IPackDependencySource::tryGetAssetID`)에서 풉니다. */
+                optional<string> resolveAsset( const AssetGUID& guid ) const
+                {
+                    string assetID;
+                    return _graph.getSource().tryGetAssetID( guid, assetID ) ? optional<string>{ std::move( assetID ) } : nullopt;
+                }
+
+                /** @brief 목록 @p packs 에서 팩 공용 종류 @p type 의 줄을 고릅니다. 줄의 종류는 쿠킹 입력이 푼 에셋의 접미사다. */
+                expected<ContentPackTypeMatch> findSharedType( const ContentPackList& packs, string_view type ) const
+                {
+                    return packs.findType( type, {}, SW_DELEGATE_METHOD( ContentPackList::ResolveAssetDelegate, &ReachTraversal::resolveAsset, this ) );
+                }
+
+                /** @brief 매니페스트 줄 @p entry 의 에셋 id 입니다. 못 풀면 오류를 남기고 빈 글이다. */
                 string makeEntryID( string_view packRoot, const ContentPackEntry& entry )
                 {
-                    string           guidAssetID;
-                    const bool       bFound  = entry._guid.has_value() && _graph.getSource().tryGetAssetID( *entry._guid, guidAssetID );
-                    expected<string> assetID = ContentPackManifest::makeEntryID( packRoot, entry, bFound ? optional<string>{ std::move( guidAssetID ) } : nullopt );
+                    expected<string> assetID = ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.has_value() ? resolveAsset( *entry._guid ) : optional<string>{} );
                     if ( assetID.has_value() )
                         return PathUtil::normalizePath( PathUtil::trimTrailingSlashes( *assetID ) ).str();
                     SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %#", ContentPackManifest::makeAssetID( packRoot ), assetID.error() );
@@ -494,11 +509,11 @@ namespace sw
                                 const string entryID = makeEntryID( pack._packRoot, entry );
                                 if ( entryID.empty() || isExcludedAutomationFile( entryID ) )
                                     continue;
-                                resolve( entryID, ContentPackManifest::makeAssetID( pack._packRoot ), entry._type, PackCatalogDependency::Whole );
+                                resolve( entryID, ContentPackManifest::makeAssetID( pack._packRoot ), ContentPackManifest::makeEntryType( entry, entryID ), PackCatalogDependency::Whole );
                                 ++rootCount;
                             }
                         }
-                        const expected<ContentPackTypeMatch> settingsEntry = packs->findType( constant::path::kGameSettingsType, {} );
+                        const expected<ContentPackTypeMatch> settingsEntry = findSharedType( *packs, constant::path::kGameSettingsType );
                         if ( settingsEntry.has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings - %#", gameDomain, settingsEntry.error() );
@@ -558,7 +573,7 @@ namespace sw
                         _bFailed = SW_TRUE;
                         return 0;
                     }
-                    const expected<ContentPackTypeMatch> entry = packs->findType( type, {} );
+                    const expected<ContentPackTypeMatch> entry = findSharedType( *packs, type );
                     if ( entry.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.RequiredDataTypeUnknown", "Pack cook: %#: <RequiredData type=\"%#\"> - %#", settingsID, type, entry.error() );

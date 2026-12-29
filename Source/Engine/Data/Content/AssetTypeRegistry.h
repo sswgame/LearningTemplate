@@ -162,7 +162,7 @@ namespace sw
         const string_view* _pBuiltinName{ nullptr }; ///< 파일이 아니라 엔진이 만드는 에셋의 이름(내장 도형 `Cube`). 없으면 nullptr
         uint32             _builtinNameCount{ 0 };   ///< `_pBuiltinName` 의 수
         AssetPathRule      _runtimePath{};           ///< 파일이 아니라 실행 중에 만드는 자원의 경로 규칙(렌더 텍스처 `rendertarget/`). 비어 있으면 없다
-        bool               _bPackDeclared{ false };  ///< 팩 매니페스트가 이 종류의 에셋을 선언한다(`<Data type>`). 경로로 가르지 않고 `IAssetTypeSource` 가 답한다
+        bool               _bPackDeclared{ false };  ///< 팩 매니페스트가 이 종류의 에셋을 선언한다(`<Data>` 줄). 경로로 가르지 않고 `IAssetTypeSource` 가 답한다
         /**
          * @brief 합 종류를 이루는 종류들입니다(소리 참조 = 소리 파일 + 소리 그래프). 합 종류는 자기 접미사 없이 이 종류들의 경로를 받는다(`makeUnion`).
          * @details 언리얼 `USoundBase` 칸이 `USoundWave` · `USoundCue` 를 받는 자리다. 접미사를 한 벌 더 적으면 구성 종류에 형식을 더할 때 합 종류가 뒤처진다.
@@ -267,7 +267,7 @@ namespace sw
             def._loader   = loader;
             return def;
         }
-        /** @brief 팩 매니페스트가 선언하는 데이터 파일 종류입니다(카탈로그 · 게임 설정 — 등록 줄). 자리는 매니페스트의 `<Data type>` 줄이다. */
+        /** @brief 팩 매니페스트가 선언하는 데이터 파일 종류입니다(카탈로그 · 게임 설정 — 등록 줄). 자리는 매니페스트의 `<Data>` 줄이다. */
         [[nodiscard]] static constexpr AssetTypeDesc makePackData( string_view name, const AssetTypeLoader& loader )
         {
             AssetTypeDesc def;
@@ -349,7 +349,7 @@ namespace sw
 
 /**
  * @brief 팩 매니페스트가 선언하고 접미사 `.<type>.xml` 로도 가르는 카탈로그의 종류 선언입니다(클래스의 공개 구역에 적는다) — `kDataType` · `kArrAssetSuffix` · `kAssetType` 을 낸다.
- * @details 종류 이름을 한 번만 적는다. 이름과 접미사를 따로 적으면 한쪽만 바뀌고, 어긋남은 매니페스트 줄(`<Data type>` = 파일 접미사)을 보는 린트가 뒤에서야 잡는다.
+ * @details 종류 이름을 한 번만 적는다. 매니페스트도 종류를 파일 접미사로 읽어(`ContentPackManifest::makeAssetType`) 이름과 접미사를 따로 적으면 그 종류를 찾지 못한다.
  *          접미사가 있어 매니페스트가 선언하지 않은 파일(편집 창이 여는 사본 · 모드 층 · 씬이 경로로 가리키는 표)도 이 종류로 가른다. 매니페스트 줄로만 읽는 종류는 `makePackData` 다.
  *          로더는 .cpp 의 등록 줄이 더한다(`SW_MODULE_SHARED_ASSET_CACHE` · `SW_ASSET_TYPE`).
  * @param type 종류 이름(따옴표 없이 — `SW_PACK_CATALOG_TYPE( beasthunt );`)

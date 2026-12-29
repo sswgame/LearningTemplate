@@ -60,7 +60,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 데이터 종류 이름입니다(팩 매니페스트의 `<Data type>` 줄). */
+        /** @brief 데이터 종류 이름입니다(파일 접미사). */
         static constexpr const utf8* kDataType = "autosave";
         /** @brief 이 에셋 종류입니다(등록은 `AutosaveDataRegistration.cpp` 의 줄이 로더를 더한다). 게임 인스턴스가 공유 캐시의 쥐어 둔 한 벌을 받는다 — 다시 설 때 파일이 그대로면 다시 읽지 않는다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );

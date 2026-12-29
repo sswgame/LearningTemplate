@@ -141,9 +141,7 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
     const test::ScopedScratchDomain& domain = pack.getDomain();
     (void)domain.makeDiskFolder( "definitions" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFile ), makeCatalogText( kValidXML ) ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( {
-        { MinigameCatalog::kDataType, kFile }
-    } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { kFile } ) );
     const string catalogID = test::ScopedScratchDomain::makeID( kFile ).str();
 
     const shared_ptr<const MinigameCatalog> pHeld  = SharedAssetCache<MinigameCatalog>::load( catalogID ).snapshot();

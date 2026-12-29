@@ -187,7 +187,7 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
                                           R"(<Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
     SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/tags.xml" ), "40f758a563414b3a84b901ae4e14d56b", R"(<Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
     SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/lantern.pack.xml" ),
-                                          R"(<ContentPack><Data type="tags" asset="40f758a563414b3a84b901ae4e14d56b"/><Data type="flags" asset="3d222b2018984a0da9b8133581c56c1f"/></ContentPack>)" ) );
+                                          R"(<ContentPack><Data asset="40f758a563414b3a84b901ae4e14d56b"/><Data asset="3d222b2018984a0da9b8133581c56c1f"/></ContentPack>)" ) );
     (void)test::TestRunner::declareTestFlag( "modSessionTest.shared" ); // 기본 팩이 선언한 이름의 자리
 
     {
