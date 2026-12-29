@@ -454,8 +454,8 @@ namespace sw::editor
     void AssetHotReloadSubsystem::pollIdentityJob( bool bFlush )
     {
         vector<AssetIndexEntry> records;
-        const EditorJobPoll     poll = bFlush ? _pIdentityJob->waitAndTake( records ) : _pIdentityJob->take( records );
-        if ( poll == EditorJobPoll::Running && bFlush == false )
+        const AsyncLoadState    poll = bFlush ? _pIdentityJob->waitAndTake( records ) : _pIdentityJob->take( records );
+        if ( poll == AsyncLoadState::Pending && bFlush == false )
             return;
         if ( _pIdentityRules != nullptr && _pendingIdentity.empty() == false )
         {
@@ -740,10 +740,10 @@ namespace sw::editor
     void AssetHotReloadSubsystem::pollImportJob()
     {
         EditorAssetImportResult result{};
-        const EditorJobPoll     poll = _pImportJob->take( result );
-        if ( poll == EditorJobPoll::Running )
+        const AsyncLoadState    poll = _pImportJob->take( result );
+        if ( poll == AsyncLoadState::Pending )
             return;
-        if ( poll == EditorJobPoll::Ready )
+        if ( poll == AsyncLoadState::Ready )
         {
             finishImport( result );
         }

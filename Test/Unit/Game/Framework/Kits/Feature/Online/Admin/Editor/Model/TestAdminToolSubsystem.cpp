@@ -231,7 +231,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailabl
  */
 SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
 {
-    AdminToolSubsystem session;
+    AdminToolSubsystem   session;
     const expected<void> failed1 = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
@@ -260,7 +260,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, LoginNeedsCredentials )
 
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "pw" ) ); // 로그인 도우미는 받고 연결 단계(포트 없는 주소)에서 진다
     SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Failed );
-    SW_EXPECT_TRUE( session.getConnection().getLogin().getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_TRUE( session.getConnection().getLogin().getState() == RunState::Idle );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, AccountIDsParseAsHex )

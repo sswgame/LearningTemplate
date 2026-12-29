@@ -250,11 +250,11 @@ namespace sw::editor
         return true;
     }
 
-    ProfilerScopeType ProfilerScopeHistory::classifyScope( ProfileDevice device, bool bCounter )
+    ProfilerScopeType ProfilerScopeHistory::classifyScope( ProcessorType device, bool bCounter )
     {
         if ( bCounter )
             return ProfilerScopeType::Counter;
-        return device == ProfileDevice::GPU ? ProfilerScopeType::GPU : ProfilerScopeType::CPU;
+        return device == ProcessorType::GPU ? ProfilerScopeType::GPU : ProfilerScopeType::CPU;
     }
 
     void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& sortedList, ProfilerScopeRow& outRow ) const

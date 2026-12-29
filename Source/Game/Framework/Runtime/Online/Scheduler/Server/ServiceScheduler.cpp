@@ -133,7 +133,7 @@ namespace sw
         {
             if ( getTable().decode( record, claim ) == false )
                 return attempt; // 깨진 레코드 — 다시 보지 않으면 영영 안 돈다. 운영이 고칠 때까지 다시 해 본다
-            if ( claim._state != ServiceScheduleRunState::Running )
+            if ( claim._state != RunState::Running )
             {
                 attempt._result = ClaimResult::Finished;
                 return attempt;
@@ -182,7 +182,7 @@ namespace sw
             return ServiceStoreResult::Corrupt;
         finished._serverID = serverID;
         finished._end      = now;
-        finished._state    = bSucceeded ? ServiceScheduleRunState::Succeeded : ServiceScheduleRunState::Failed;
+        finished._state    = bSucceeded ? RunState::Succeeded : RunState::Failed;
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, key.view(), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );

@@ -87,7 +87,7 @@ namespace sw
         return MathUtil::saturate( parameter.getValueByName( _weightParameter ) );
     }
 
-    MirrorPoseNode::MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis )
+    MirrorPoseNode::MirrorPoseNode( const IAnimationPlayable& input, CoordinateAxis axis )
         : _pInput{ &input }
         , _axis{ axis }
         , _models{}
@@ -121,7 +121,7 @@ namespace sw
         inoutPose.computeModelSpace( parents, _models );
 
         // 축에 수직인 면으로 비추기 — 두 번 곱해(S M S) 회전 행렬식이 양으로 남는다.
-        const float3 reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
+        const float3 reflectScale{ _axis == CoordinateAxis::X ? -1.0f : 1.0f, _axis == CoordinateAxis::Y ? -1.0f : 1.0f, _axis == CoordinateAxis::Z ? -1.0f : 1.0f };
         // 대각 ±1 행렬 S 를 양쪽에서 곱하는 S M S 는 성분 (i, j) 의 부호를 s_i * s_j 로 곱하는 것과 같다 — 본마다 행렬 곱 둘을 부호 곱 16 개로 줄인다.
         const float32 reflectSigns[4] = { reflectScale._x, reflectScale._y, reflectScale._z, 1.0f };
         const auto    reflectMatrix   = [&reflectSigns]( const float4x4& matrix )
@@ -171,30 +171,26 @@ namespace sw
         BoneTransform delta = source.computeRootMotion( *_pInput, step );
         switch ( _axis )
         {
-            case AnimationMirrorAxis::X:
+            case CoordinateAxis::X:
             {
                 delta._translation._x = -delta._translation._x;
                 delta._rotation._y    = -delta._rotation._y;
                 delta._rotation._z    = -delta._rotation._z;
                 break;
             }
-            case AnimationMirrorAxis::Y:
+            case CoordinateAxis::Y:
             {
                 delta._translation._y = -delta._translation._y;
                 delta._rotation._x    = -delta._rotation._x;
                 delta._rotation._z    = -delta._rotation._z;
                 break;
             }
-            case AnimationMirrorAxis::Z:
+            case CoordinateAxis::Z:
             {
                 delta._translation._z = -delta._translation._z;
                 delta._rotation._x    = -delta._rotation._x;
                 delta._rotation._y    = -delta._rotation._y;
                 break;
-            }
-            case AnimationMirrorAxis::None:
-            {
-                break; // 축 없는 Mirror 는 만들 때 거절된다(`isSatisfiedBy`)
             }
         }
         return delta;
@@ -342,14 +338,14 @@ namespace sw
             /** @brief `Mirror` — 입력 하나를 축 면으로 비춘다. 짝 본은 평가에 받는 스켈레톤 옆 미러 표다. */
             static unique_ptr<IAnimationPoseNode> createMirror( const vector<const IAnimationPlayable*>& inputs, const AnimationGraphPoseNodeDef& def, string_view /*nodeName*/ )
             {
-                return make_unique<MirrorPoseNode>( *inputs[0], def._mirrorAxis );
+                return make_unique<MirrorPoseNode>( *inputs[0], *def._mirrorAxis );
             }
 
-            static void fillMirror( AnimationGraphPoseNodeDef& inoutDef ) { inoutDef._mirrorAxis = AnimationMirrorAxis::X; }
+            static void fillMirror( AnimationGraphPoseNodeDef& inoutDef ) { inoutDef._mirrorAxis = CoordinateAxis::X; }
 
             static bool validateMirror( const AnimationGraphPoseNodeDef& def, string_view nodeName )
             {
-                if ( def._mirrorAxis != AnimationMirrorAxis::None )
+                if ( def._mirrorAxis.has_value() )
                     return true;
                 SW_LOG_ERROR_ID( "AnimationPoseNode.MirrorNeedsAxis", "Pose node '%#' of type Mirror needs 'mirror_axis' (X, Y or Z)", nodeName );
                 return false;

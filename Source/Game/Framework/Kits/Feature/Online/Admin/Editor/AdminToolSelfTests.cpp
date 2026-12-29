@@ -80,7 +80,7 @@ namespace sw::editor
                 const bool bConnected = session.connectWithLogin( "nohost", "editor", "gm", "pw" ).has_value();
                 context.expect( bConnected == false && session.getConnection().getState() == AdminToolConnectionState::Failed,
                                 "an address without a port is refused at the connection step, after the login helper took the credentials" );
-                context.expect( session.getConnection().getLogin().getState() == AccountGMLoginState::Idle, "the login waits for a ready connection" );
+                context.expect( session.getConnection().getLogin().getState() == RunState::Idle, "the login waits for a ready connection" );
                 context.expect( session.getProvider().isLive() == false, "a failed connection falls back to the in-memory provider" );
                 return test::TestStep::Done;
             }

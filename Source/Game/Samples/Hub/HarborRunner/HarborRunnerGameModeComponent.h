@@ -122,7 +122,7 @@ namespace sw
         /** @brief 목표의 대상 이름을 가진 씬 오브젝트입니다. 없으면 nullptr 입니다. */
         const GameObject* findMissionObject( const QuestObjective& objective ) const;
         /** @brief 목표의 대상 오브젝트에 닿았는지 봅니다(`evaluateDrive` · `evaluateReach` 의 몸). */
-        HarborMissionResult evaluateArrival( const QuestObjective& objective, const HarborRunnerSenses& senses, bool bNeedsVehicle ) const;
+        ActionResult evaluateArrival( const QuestObjective& objective, const HarborRunnerSenses& senses, bool bNeedsVehicle ) const;
         /** @brief `Drive` · `Reach` 걸기 — 닿을 오브젝트가 씬에 있는지 봅니다. */
         [[nodiscard]] bool armArrival( const QuestObjective& objective );
         /** @brief `Tail` 걸기 — 걷는 이를 켜고 길의 처음부터 걷게 합니다. */
@@ -130,11 +130,11 @@ namespace sw
         /** @brief `Evade` 걸기 — 대상 지역에 `_alarmCrime` 을 신고합니다(목격 없이 법이 바로 안다). */
         [[nodiscard]] bool armEvade( const QuestObjective& objective );
         /** @brief `Defeat` 걸기 — 대상 태그의 사람들을 켭니다. 목표 수보다 적으면 false 입니다. */
-        [[nodiscard]] bool  armDefeat( const QuestObjective& objective );
-        HarborMissionResult evaluateDrive( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
-        HarborMissionResult evaluateReach( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
-        HarborMissionResult evaluateTail( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
-        HarborMissionResult evaluateEvade( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
+        [[nodiscard]] bool armDefeat( const QuestObjective& objective );
+        ActionResult       evaluateDrive( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
+        ActionResult       evaluateReach( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
+        ActionResult       evaluateTail( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
+        ActionResult       evaluateEvade( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
 
     private:
         PROPERTY( Required, Category = "Data", DisplayName = "Quest Data", Tooltip = "Quest catalog with the mission quest (*.quests.xml)" )

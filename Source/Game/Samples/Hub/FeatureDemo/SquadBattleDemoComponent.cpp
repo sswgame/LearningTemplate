@@ -142,7 +142,7 @@ namespace sw
             _battle.update( _setup, _pElements.get(), bFire, frameTime );
             _elapsed += frameTime.count();
             const bool bTimeOver = _mode == SquadMode::GuildBoss && _elapsed >= _guildTimeLimit.toSecondsFloat32();
-            if ( _battle.getResult() != SquadResult::Ongoing || bTimeOver )
+            if ( _battle.getResult() != MatchResult::Ongoing || bTimeOver )
                 finishRound();
         }
         updateViews( frameTime );
@@ -216,7 +216,7 @@ namespace sw
     void SquadBattleDemoComponent::finishRound()
     {
         _bRunning       = false;
-        const bool bWin = _battle.getResult() == SquadResult::Win;
+        const bool bWin = _battle.getResult() == MatchResult::Win;
         _bCleared       = bWin;
         if ( _mode == SquadMode::Tower && bWin )
         {

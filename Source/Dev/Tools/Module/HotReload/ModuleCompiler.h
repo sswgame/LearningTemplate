@@ -97,7 +97,7 @@ namespace sw
         void cancel() override;
 
         /** @brief 현재 빌드 상태를 반환합니다. */
-        BuildState getBuildState() const override { return _buildState.load( std::memory_order_relaxed ); }
+        RunState getBuildState() const override { return _buildState.load( std::memory_order_relaxed ); }
         /** @brief 지금 컴파일 중인지 반환합니다. */
         bool isCompiling() const override { return _bIsCompiling.load( std::memory_order_relaxed ); }
         /** @brief 현재 진행 중인 빌드의 경과 시간(초)을 반환합니다. */
@@ -129,7 +129,7 @@ namespace sw
         Stopwatch              _buildTimer;
         string _targetName     SW_GUARDED_BY( _mutex );
         mutable mutex          _mutex;
-        atomic<BuildState>     _buildState;
+        atomic<RunState>       _buildState;
         /// @brief 실행 중인 바이너리를 다시 링크하려다 막혔는지 여부입니다(핫 리로드로는 해결할 수 없습니다).
         atomic<uint8>   _bBlockedByLoadedBinary;
         atomic<int32>   _lastExitCode;

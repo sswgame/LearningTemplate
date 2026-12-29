@@ -36,11 +36,11 @@ namespace sw
         _interestGrid._loadingRadius = kHubInterestLoadingRadius;
     }
 
-    HubNetRole HubSimulationComponent::getNetRole() const
+    NetSessionRole HubSimulationComponent::getNetRole() const
     {
         if ( _pServer != nullptr )
-            return HubNetRole::Server;
-        return _client.isActive() ? HubNetRole::Client : HubNetRole::Alone;
+            return NetSessionRole::Server;
+        return _client.isActive() ? NetSessionRole::Client : NetSessionRole::None;
     }
 
     void HubSimulationComponent::onBeginPlay()

@@ -58,7 +58,7 @@ namespace sw
         , _lastResult{ HousingPlaceResult::Ok }
         , _ownerID{ HousingOwnerID::kNone }
         , _replicatedOwner{ HousingPlotOwner::None }
-        , _netRole{ HousingNetRole::Standalone }
+        , _netRole{ NetSessionRole::None }
         , _bGhostShown{ SW_FALSE }
         , _bGhostDirty{ SW_FALSE }
         , _reserved{ 0 }
@@ -89,7 +89,7 @@ namespace sw
             return false;
         // 네트워크 월드면 같은 씬의 세션이 요청 · 방송을 맡는다 — 없으면 클라이언트 편집이 어디에도 가지 않고 서버 편집이 방송되지 않는다(조용히 혼자 돌지 않는다).
         const SceneNetContext* pLink = SceneNetContextSubsystem::findBoundFor( *this );
-        _netRole                     = HousingNetRole::Standalone;
+        _netRole                     = NetSessionRole::None;
         if ( pLink != nullptr )
         {
             const GameObjectManager* pManager = findManager();
@@ -99,7 +99,7 @@ namespace sw
                                  _settings._plotID.c_str() );
                 return false;
             }
-            _netRole = pLink->_role == NetPeerRole::Server ? HousingNetRole::Server : HousingNetRole::Client;
+            _netRole = pLink->_role == NetPeerRole::Server ? NetSessionRole::Server : NetSessionRole::Client;
         }
         _outgoingEditBuffer.clear();
         _pendingRequestCount = 0;
@@ -224,7 +224,7 @@ namespace sw
 
     HousingUseResult HousingPlotComponent::use( uint32 placementID )
     {
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
         const optional<int32> today = findToday();
         if ( today.has_value() == false )
@@ -244,7 +244,7 @@ namespace sw
 
     int32 HousingPlotComponent::claimIdleReward( int64 unixSeconds )
     {
-        if ( _netRole == HousingNetRole::Client || _pCatalog == nullptr )
+        if ( _netRole == NetSessionRole::Client || _pCatalog == nullptr )
             return 0;
         const HousingPartCatalogRootDef& root = _pCatalog->getRoot();
         PeriodicProgressRules            rules;
@@ -272,7 +272,7 @@ namespace sw
 
     HousingUseResult HousingPlotComponent::visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID )
     {
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
         vector<const HousingResidentDef*> residentList;
         computeResidents( residentList );
@@ -323,7 +323,7 @@ namespace sw
 
     HousingUseResult HousingPlotComponent::deposit( uint32 placementID, const hashed_string& itemID, int32 count )
     {
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
         Inventory* const         pBag   = findMaterialBag();
         const ItemCatalog* const pItems = game::findSubsystem<const ItemCatalog>();
@@ -334,7 +334,7 @@ namespace sw
 
     HousingUseResult HousingPlotComponent::withdraw( uint32 placementID, const hashed_string& itemID, int32 count )
     {
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
         Inventory* const pBag = findMaterialBag();
         if ( pBag == nullptr )
@@ -344,7 +344,7 @@ namespace sw
 
     HousingUseResult HousingPlotComponent::craft( uint32 placementID, const hashed_string& recipeID )
     {
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
         const HousingPlacement* pPlacement = _layout.findPlacement( placementID );
         if ( pPlacement == nullptr )
@@ -441,7 +441,7 @@ namespace sw
     HousingPlaceResult HousingPlotComponent::applyEdit( const HousingEditRequest& request, uint32& outPlacementID )
     {
         outPlacementID = 0;
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
         {
             _outgoingEditBuffer.push( request ); // 새 id 는 서버가 정한다 — 방송된 상태로 온다
             ++_pendingRequestCount;
@@ -453,10 +453,10 @@ namespace sw
             return finishEdit( HousingPlaceResult::NotOwner ); // 남의 부지를 찾아가는 것은 네트워크 클라이언트뿐이다
         if ( request._op != HousingEditOp::Claim )
         {
-            const bool bNotBought = _netRole == HousingNetRole::Standalone && isOwnedLocally() == false;
+            const bool bNotBought = _netRole == NetSessionRole::None && isOwnedLocally() == false;
             return finishEdit( bNotBought ? HousingPlaceResult::NotOwner : request.applyTo( _layout, outPlacementID ) );
         }
-        if ( _netRole != HousingNetRole::Standalone )
+        if ( _netRole != NetSessionRole::None )
             return finishEdit( HousingPlaceResult::NotOwner );
         const HousingPlaceResult result = _ownerID == HousingOwnerID::kNone ? _layout.buyPlot() : HousingPlaceResult::Ok;
         if ( result == HousingPlaceResult::Ok )
@@ -484,7 +484,7 @@ namespace sw
 
     HousingPlaceResult HousingPlotComponent::receiveGuest( uint64 guestID )
     {
-        if ( _netRole == HousingNetRole::Client )
+        if ( _netRole == NetSessionRole::Client )
             return finishEdit( HousingPlaceResult::NotOwner ); // 방문은 서버가 센다
         return finishEdit( guestID == _ownerID ? HousingPlaceResult::Ok : _layout.visit( guestID ) );
     }
@@ -545,11 +545,11 @@ namespace sw
     {
         switch ( _netRole )
         {
-            case HousingNetRole::Standalone:
+            case NetSessionRole::None:
                 return _settings._price == 0 || _ownerID != HousingOwnerID::kNone; // 값이 있는 부지는 산 뒤에 짓는다
-            case HousingNetRole::Client:
+            case NetSessionRole::Client:
                 return _replicatedOwner == HousingPlotOwner::Self;
-            case HousingNetRole::Server:
+            case NetSessionRole::Server:
                 return false; // 서버 월드에는 플레이어가 없다 — 주인은 연결이다
         }
         return false;

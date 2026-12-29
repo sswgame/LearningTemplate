@@ -52,7 +52,7 @@ namespace sw::editor
                 inoutProgress._stepIndex = static_cast<uint32>( stepIndex );
                 inoutProgress._stepCount = static_cast<uint32>( stepCount );
                 inoutProgress._stepName  = string{ StringUtil::trim( rest ) };
-                inoutProgress._state     = PackagingState::Running;
+                inoutProgress._state     = RunState::Running;
                 return true;
             }
 
@@ -68,7 +68,7 @@ namespace sw::editor
                 inoutProgress._outputFolder = string{ body.substr( 0, lastSpace ) };
                 inoutProgress._byteCount    = byteCount;
                 inoutProgress._stepIndex    = inoutProgress._stepCount;
-                inoutProgress._state        = PackagingState::Succeeded;
+                inoutProgress._state        = RunState::Succeeded;
                 return true;
             }
 
@@ -78,7 +78,7 @@ namespace sw::editor
                 const size_t space      = body.find( ' ' );
                 inoutProgress._stepName = string{ body.substr( 0, space ) };
                 inoutProgress._failure  = space == string_view::npos ? string{} : string{ body.substr( space + 1 ) };
-                inoutProgress._state    = PackagingState::Failed;
+                inoutProgress._state    = RunState::Failed;
                 return true;
             }
         };
@@ -148,7 +148,7 @@ namespace sw::editor
         // 낱말 "error" 가 든 줄이 아니라 도구가 오류로 찍은 줄만이다(감사 E-15) — "0 errors" · "error_log.cpp" 를 빨갛게 칠하지 않는다.
         // 진입점의 실패 줄(`[package] failed`), ninja 의 `FAILED:`, 컴파일러 · 링커 · 파이썬의 `error:` · `: error ` · `error C1234` · `error LNK1234` · `Error:` 꼴이다.
         PackagingProgress progress{};
-        if ( PackagingProgress::parseLine( line, progress ) && progress._state == PackagingState::Failed )
+        if ( PackagingProgress::parseLine( line, progress ) && progress._state == RunState::Failed )
             return true;
         const string_view trimmed    = StringUtil::trim( line );
         const bool        bErrorLine = StringUtil::startsWith( trimmed, "FAILED:" ) || StringUtil::startsWith( trimmed, "error:" ) || StringUtil::startsWith( trimmed, "Error:" );
@@ -192,7 +192,7 @@ namespace sw::editor
         _lines.clear();
         _liveLineCount   = 0;
         _progress        = PackagingProgress{};
-        _progress._state = PackagingState::Running;
+        _progress._state = RunState::Running;
         SW_LOG_INFO_ID( "PackagingPanel.PackagingStarted", "Packaging started: %#", command.toCommandLine() );
         return true;
     }
@@ -200,10 +200,10 @@ namespace sw::editor
     void PackagingViewModel::update()
     {
         EditorExternalToolResult result{};
-        if ( _pJob->take( result ) != EditorJobPoll::Ready )
+        if ( _pJob->take( result ) != AsyncLoadState::Ready )
         {
             // 도는 동안의 줄을 바로 보인다(감사 E-15) — 단계 줄(`[package] step k/n`)이 오면 진행도도 따라간다. 끝난 결과가 모든 줄과 판정으로 바꾼다.
-            if ( _progress._state != PackagingState::Running )
+            if ( _progress._state != RunState::Running )
                 return;
             const size_t lineCountBefore = _lines.size();
             _pJob->takeLines( _lines );
@@ -212,13 +212,13 @@ namespace sw::editor
             {
                 (void)PackagingProgress::parseLine( _lines[lineIndex], _progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
             }
-            if ( _progress._state != PackagingState::Running )
-                _progress._state = PackagingState::Running; // 판정(성공 · 실패)은 종료 코드와 함께 끝난 결과가 한다
+            if ( _progress._state != RunState::Running )
+                _progress._state = RunState::Running; // 판정(성공 · 실패)은 종료 코드와 함께 끝난 결과가 한다
             return;
         }
         _lines                = std::move( result._lines );
         _progress             = PackagingProgress::parseOutput( _lines, result._exitCode );
-        const bool bSucceeded = _progress._state == PackagingState::Succeeded;
+        const bool bSucceeded = _progress._state == RunState::Succeeded;
         if ( bSucceeded )
             SW_LOG_INFO_ID( "Packaging.Done", "Packaging done: %# (%# bytes)", _progress._outputFolder, _progress._byteCount );
         else
@@ -232,7 +232,7 @@ namespace sw::editor
 
     float32 PackagingProgress::computeFraction() const
     {
-        if ( _state == PackagingState::Succeeded || _state == PackagingState::Failed )
+        if ( _state == RunState::Succeeded || _state == RunState::Failed )
             return 1.0f;
         if ( _stepCount == 0 )
             return 0.0f;
@@ -263,11 +263,11 @@ namespace sw::editor
         {
             (void)parseLine( line, progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
         }
-        const bool bFinishedWithoutResult = progress._state == PackagingState::Idle || progress._state == PackagingState::Running;
-        const bool bSucceededWithError    = progress._state == PackagingState::Succeeded && exitCode != 0;
+        const bool bFinishedWithoutResult = progress._state == RunState::Idle || progress._state == RunState::Running;
+        const bool bSucceededWithError    = progress._state == RunState::Succeeded && exitCode != 0;
         if ( bFinishedWithoutResult || bSucceededWithError )
         {
-            progress._state   = PackagingState::Failed;
+            progress._state   = RunState::Failed;
             progress._failure = lines.empty() ? string{ "the packaging script printed nothing (is Python on PATH?)" } : lines.back();
         }
         return progress;

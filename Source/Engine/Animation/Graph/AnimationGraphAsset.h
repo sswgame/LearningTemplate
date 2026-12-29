@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -118,20 +119,6 @@ namespace sw
     };
 
     /**
-     * @enum AnimationMirrorAxis
-     * @brief `Mirror` 포즈 노드가 모델 공간에서 뒤집는 축입니다(XML "mirror_axis" — 그 축에 수직인 면으로 비춘다). `None` 은 적지 않음이고 `Mirror` 에는 로드 오류입니다.
-     * @details 언리얼 `UMirrorDataTable::CoordinateAxis` 자리다. 축은 스켈레톤의 좌우가 모델 공간의 어느 축인지(임포트 규약)에 달렸다.
-     */
-    ENUM()
-    enum class AnimationMirrorAxis : uint8
-    {
-        None = 0, ///< 적지 않았습니다.
-        X,        ///< YZ 면으로 비춥니다(X 가 좌우인 스켈레톤).
-        Y,        ///< XZ 면으로 비춥니다.
-        Z,        ///< XY 면으로 비춥니다.
-    };
-
-    /**
      * @struct AnimationMontageSection
      * @brief `Montage` 포즈 노드의 섹션 하나입니다(XML `<sections><section name="Loop" start="0.4" next="Loop" branch_param="Release" branch="End" />`).
      * @details 언리얼 AnimMontage 섹션과 같다. 섹션은 시작 시각만 적고 다음 섹션의 시작(마지막은 입력 클립 끝)에서 끝난다. 끝에 닿으면 `next` 로 간다(비면 그 자리에서 멈춘다 — 노드의 끝).
@@ -175,7 +162,7 @@ namespace sw
         PROPERTY( Name = "weight" )
         hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         PROPERTY( Name = "mirror_axis" )
-        AnimationMirrorAxis _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
+        optional<CoordinateAxis> _mirrorAxis{}; /**< `Mirror` 가 모델 공간에서 뒤집는 축입니다(그 축에 수직인 면으로 비춘다 — 스켈레톤의 좌우가 어느 축인지는 임포트 규약이 정한다). 언리얼 `UMirrorDataTable::MirrorAxis` 자리입니다. `Mirror` 가 비워 두면 로드 오류입니다. */
         PROPERTY( ChildElement, ItemElement = "section", Name = "sections" )
         vector<AnimationMontageSection> _sections; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };

@@ -12736,6 +12736,20 @@
     "UserContentMethod": "UserContentProtocol::Table — 메서드는 표의 줄이 선언하는 이름표로 부른다(`UserContent…Method`)",
     "UserContentMethodID": "UserContentProtocol::Table — 번호는 `getIDOf<이름표>()`, 줄 순서다",
     "UserContentPushID": "UserContentProtocol::Table — 번호는 `getPushTypeOf<이름표>()`, 줄 순서다",
+    "HousingNetRole": "NetSessionRole — 같은 망 역할(없음 · 서버 · 클라이언트)을 둘이 적었다",
+    "HubNetRole": "NetSessionRole — 같은 망 역할(없음 · 서버 · 클라이언트)을 둘이 적었다",
+    "ProfileDevice": "ProcessorType — 같은 값 목록(CPU · GPU)을 둘이 적었다",
+    "ProfilerGraphicsAPI": "RHIBackend — 같은 백엔드 목록을 둘이 적고 변환 함수로 옮겼다",
+    "AnimationMirrorAxis": "optional<CoordinateAxis> — 같은 축(X · Y · Z)에 \"없음\" 만 더한 사본이었다",
+    "PublicEventPhase": "RunState — 같은 실행 상태(시작 전 · 도는 중 · 성공 · 실패)를 여럿이 적었다",
+    "ShooterHackState": "RunState — 같은 실행 상태(시작 전 · 도는 중 · 성공 · 실패)를 여럿이 적었다",
+    "ServiceScheduleRunState": "RunState — 같은 실행 상태(시작 전 · 도는 중 · 성공 · 실패)를 여럿이 적었다",
+    "AccountGMLoginState": "RunState — 같은 실행 상태(시작 전 · 도는 중 · 성공 · 실패)를 여럿이 적었다",
+    "SquadResult": "MatchResult — 판의 결과를 여럿이 적었다",
+    "BeastHuntBoardResult": "MatchResult — 판의 결과를 여럿이 적었다",
+    "HarborMissionResult": "ActionResult — 한 걸음의 결과(성공 · 실패 · 진행 중)를 여럿이 적었다",
+    "PathRequestState": "AsyncLoadState — 같은 비동기 단계(요청 전 · 기다림 · 받음 · 실패)를 여럿이 적었다",
+    "EditorJobPoll": "AsyncLoadState — 같은 비동기 단계(요청 전 · 기다림 · 받음 · 실패)를 여럿이 적었다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

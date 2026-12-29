@@ -400,9 +400,9 @@ namespace sw
                                                .addInteger( "victory", pCatalog->getBoard()._victory )
                                                .str();
             const utf8*           pState = SW_LOCKEYREF( "BeastHunt", "BoardHelp" );
-            if ( board.getResult() == BeastHuntBoardResult::Won )
+            if ( board.getResult() == MatchResult::Win )
                 pState = SW_LOCKEYREF( "BeastHunt", "BoardWon" );
-            else if ( board.getResult() == BeastHuntBoardResult::Lost )
+            else if ( board.getResult() == MatchResult::Lose )
                 pState = SW_LOCKEYREF( "BeastHunt", "BoardLost" );
             hud.setLines( string{ SW_LOCKEYREF( "BeastHunt", "BoardTitle" ) }, score, string{ pState } );
             return;

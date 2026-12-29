@@ -2667,12 +2667,12 @@ namespace sw
         const GPUMeshBatchPSO&       headPSO       = inoutState.getBatchPSO( headIndex );
         const RHIPipelineStateHandle batchPSO      = headPSO._pso;
         // 변형을 만드는 중이면 이번 프레임은 빠지거나(PSO 0) 직전 변형으로 그려진다.
-        if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building && batchPSO == nullptr )
+        if ( headPSO._state == AsyncLoadState::Pending && batchPSO == nullptr )
         {
             SW_PROFILE_COUNT( "RT.PSO.pendingBatches", 1 );
             _pendingPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
         }
-        else if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building )
+        else if ( headPSO._state == AsyncLoadState::Pending )
         {
             _fallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
             if ( headPSO._bBaseFallback != SW_FALSE )

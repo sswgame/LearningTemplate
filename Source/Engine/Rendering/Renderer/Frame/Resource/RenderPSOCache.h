@@ -8,6 +8,7 @@
  *          삽입과 조회는 기록 시작 전에만 일어납니다 — 드로우는 기록 전에 푼 표(`FramePSOManager::populateBatchPSOTable`)를 잠금 없이 읽습니다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -19,8 +20,6 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -40,21 +39,6 @@ namespace sw
     {
     public:
         /**
-         * @enum MaterialPSOState
-         * @brief 머티리얼 변형 PSO 하나의 준비 상태입니다.
-         * @details "아직 없음" · "만드는 중" · "됐음" · "실패" 를 핸들 0 이나 항목 없음으로 흉내 내지 않고 데이터로 둔다. 드로우 경로는 `Ready` 의 핸들만 쓰고,
-         *          `Building` 은 그 배치를 직전 변형이나 기본 변형(`GPUShaderPermutation::_basePermutation`)으로 대신 그리고 둘 다 없으면 이번 프레임에 그리지 않으며(`RT.PSO.pendingBatches`), `Failed` 는 만들 때 오류를 한 번 남기고 그리지 않는다.
-         */
-        ENUM()
-        enum class MaterialPSOState : uint8
-        {
-            Absent = 0, ///< 항목이 없다(키를 처음 본다). 저장하지 않는 값이다 — 조회가 항목 없음을 이렇게 돌려준다
-            Building,   ///< 만드는 중이다(`beginMaterialPSO` 가 올렸다). 핸들이 아직 없다
-            Ready,      ///< 만들었고 핸들이 유효하다(`_owned` 가 비면 패스 PSO 그대로)
-            Failed,     ///< 만들지 못했다(오류를 남겼다). 핸들이 없고 다시 만들지 않는다
-        };
-
-        /**
          * @struct MaterialPSOEntry
          * @brief (패스, 머티리얼 퍼뮤테이션, 뷰 모드) 하나에 대응하는 PSO 와 그 준비 상태입니다. 값은 `makeBuilding` · `ready` · `makeFailed` 로만 만듭니다.
          * @details `_owned` 가 비고 `_pso` 만 있으면 패스 PSO 그대로입니다. 퍼뮤테이션이 아무것도 안 바꾸는 흔한 경우라
@@ -62,27 +46,27 @@ namespace sw
          */
         struct MaterialPSOEntry
         {
-            RHIPipelineStateHandle _pso{ 0 }; ///< 그릴 PSO(`_owned` 또는 패스 PSO)
-            RHIPipelineState       _owned{};  ///< 이 변형을 위해 만든 PSO. 패스 PSO 를 그대로 가리키면 비어 있다
-            MaterialPSOState       _state{ MaterialPSOState::Absent };
+            RHIPipelineStateHandle _pso{ 0 };                      ///< 그릴 PSO(`_owned` 또는 패스 PSO)
+            RHIPipelineState       _owned{};                       ///< 이 변형을 위해 만든 PSO. 패스 PSO 를 그대로 가리키면 비어 있다
+            AsyncLoadState         _state{ AsyncLoadState::Idle }; ///< `Pending` 은 `beginMaterialPSO` 가 올린 뒤 만드는 중, `Failed` 는 오류를 한 번 남긴 뒤이고 다시 만들지 않는다. `Idle`(항목 없음)은 저장하지 않는다
             /// @brief `Failed` 면 만들지 못한 새 셰이더의 레이아웃입니다(컴파일이 졌거나 앞단에 닿지 못했으면 nullptr). 옛 변형으로 되돌려도 되는지 견준다
             const ShaderBindingLayout* _pFailedLayout{ nullptr };
 
             /** @brief 만드는 중인 항목입니다. */
-            [[nodiscard]] static MaterialPSOEntry makeBuilding() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Building }; }
+            [[nodiscard]] static MaterialPSOEntry makeBuilding() { return MaterialPSOEntry{ 0, {}, AsyncLoadState::Pending }; }
             /** @brief 만든 항목입니다. @p pso 가 비면 만들지 못한 것이라 `makeFailed( nullptr )` 입니다. */
             [[nodiscard]] static MaterialPSOEntry ready( RHIPipelineState&& pso )
             {
                 const RHIPipelineStateHandle handle = pso._handle;
-                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : makeFailed( nullptr );
+                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), AsyncLoadState::Ready } : makeFailed( nullptr );
             }
             /** @brief 패스 PSO 를 그대로 가리키는 항목입니다(소유하지 않는다). 0 이면 `makeFailed( nullptr )` 입니다. */
             [[nodiscard]] static MaterialPSOEntry makeFromPass( RHIPipelineStateHandle passPSO )
             {
-                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : makeFailed( nullptr );
+                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, AsyncLoadState::Ready } : makeFailed( nullptr );
             }
             /** @brief 만들지 못한 항목입니다. 셰이더가 컴파일됐으면 그 레이아웃을 @p pNewLayout 으로 넘깁니다(빠뜨리지 않게 기본값이 없다). */
-            [[nodiscard]] static MaterialPSOEntry makeFailed( const ShaderBindingLayout* pNewLayout ) { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Failed, pNewLayout }; }
+            [[nodiscard]] static MaterialPSOEntry makeFailed( const ShaderBindingLayout* pNewLayout ) { return MaterialPSOEntry{ 0, {}, AsyncLoadState::Failed, pNewLayout }; }
         };
 
         /**
@@ -196,10 +180,10 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 머티리얼 퍼뮤테이션 변형: 키는 `MaterialPSOKey`(패스 PSO, 퍼뮤테이션 해시, 뷰 모드, 정점 형식, 컬 반전)
         // ------------------------------------------------------------------------------
-        /** @brief 그 키의 항목이 어떤 상태로든(`Building` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
+        /** @brief 그 키의 항목이 어떤 상태로든(`Pending` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
         bool hasMaterialPSO( const MaterialPSOKey& key ) const;
         /**
-         * @brief 그 키가 처음이면 `Building` 항목을 올리고 true 를 반환합니다. 이미 있으면(만드는 중이든 끝났든) 아무것도 하지 않고 false 입니다.
+         * @brief 그 키가 처음이면 `Pending` 항목을 올리고 true 를 반환합니다. 이미 있으면(만드는 중이든 끝났든) 아무것도 하지 않고 false 입니다.
          * @details 만드는 쪽이 "내가 만든다" 를 한 번에 정하는 자리다 — `hasMaterialPSO` 로 묻고 `setMaterialPSO` 로 넣는 두 걸음은 만드는 스레드가 둘이 되면 같은 키를 두 번 만든다.
          *          true 를 받은 쪽은 `setMaterialPSO( pDevice, key, ready/failed )` 로 끝낸다.
          */
@@ -209,17 +193,17 @@ namespace sw
          * @details 셰이더 핫 리로드가 그 키의 옛 변형을 맡아 두었으면(`invalidatePSOsUsingShader`), `Failed` 는 옛 변형을 되돌려 두고(`_pFailedLayout` 과 머티리얼 데이터의 구조가 다르면 되돌리지 않고 `Failed` 를 둔다) `Ready` 는 옛 변형을 @p pDevice 로 놓는다.
          * @return 그 키에 둔 상태입니다. `makeFailed` 를 넘겼는데 `Ready` 면 옛 변형으로 계속 그린다.
          */
-        MaterialPSOState setMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, MaterialPSOEntry&& entry );
+        AsyncLoadState setMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, MaterialPSOEntry&& entry );
         /**
          * @brief 그 키의 준비 상태와 변형 PSO 입니다. 항목이 없으면 `_state` 가 `Absent` 입니다.
          * @details `_pso` 는 `Ready` 일 때만 값이 있고 그 밖(없음 · 만드는 중 · 실패)은 0 이며, 부르는 쪽은 그 배치를 그리지 않습니다(패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다).
-         *          0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `_state` 가 답합니다(`Building` 이면 `RT.PSO.pendingBatches` 로 센다). 상태와 핸들을 한 잠금 · 한 조회로 같이 준다 —
+         *          0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `_state` 가 답합니다(`Pending` 이면 `RT.PSO.pendingBatches` 로 센다). 상태와 핸들을 한 잠금 · 한 조회로 같이 준다 —
          *          배치 표가 칸마다 부르므로 둘을 따로 물으면 공유 잠금과 해시 조회가 둘이고, 그 사이에 상태가 바뀔 수도 있다.
          */
         struct MaterialPSOLookup
         {
-            MaterialPSOState       _state{ MaterialPSOState::Absent };
-            RHIPipelineStateHandle _pso{ 0 };
+            AsyncLoadState         _state{ AsyncLoadState::Idle }; ///< `Idle` 이면 처음 보는 키다(항목이 없다)
+            RHIPipelineStateHandle _pso{ 0 };                      ///< `Ready` 일 때만 유효하다
         };
         [[nodiscard]] MaterialPSOLookup findMaterialPSO( const MaterialPSOKey& key ) const;
         /**
@@ -228,13 +212,13 @@ namespace sw
          */
         [[nodiscard]] uint64 getGeneration() const;
         /**
-         * @brief `Building` 키 하나의 생성을 빌더 줄에 넣습니다(`beginMaterialPSO` 가 true 를 준 쪽이 부릅니다). 렌더 스레드만 부릅니다.
+         * @brief `Pending` 키 하나의 생성을 빌더 줄에 넣습니다(`beginMaterialPSO` 가 true 를 준 쪽이 부릅니다). 렌더 스레드만 부릅니다.
          * @param priority 이번 프레임 배치가 필요한 키면 `High`, 미리 만들기면 `Low` 입니다.
          * @param placement `Worker` 면 빌더 스레드가, `CallingThread` 면 `pollMaterialPSOBuilds` 를 부른 스레드가 만듭니다.
          */
         void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, Priority priority, TaskExecutionThread placement );
         /**
-         * @brief 빌더가 끝낸 결과를 캐시에 합칩니다(`Building` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
+         * @brief 빌더가 끝낸 결과를 캐시에 합칩니다(`Pending` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
          * @details 저장소는 렌더러(주 화면 · 미리보기)가 함께 쓰고 렌더러마다 두 번 부른다 — 예산은 장치 프레임에 하나라 부른 횟수만큼 늘지 않는다(`IRHIDevice::getFrameNumber`).
          * @param placement `CallingThread` 면 먼저 줄의 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
          * @return 이번에 `Ready` 로 합친 항목 수입니다. 저장소를 함께 쓰는 다른 렌더러의 호출이 먼저 합쳤으면 0 일 수 있다.
@@ -260,7 +244,7 @@ namespace sw
          *          맡아 둔 PSO 는 같은 칸에 새 PSO 가 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다(`restore*PSO` · `setMaterialPSO`). 다시 만들지 않는 칸의 것은 `releaseAll` 이 놓는다.
          *          머티리얼 변형은 제 셰이더가 바뀌었거나 제 패스 PSO 를 뺀 것만 맡는다(변형 키에 패스 PSO 핸들이 들어 있다). 패스 PSO 가 새것으로 바뀌면 그 위에 맡아 둔 변형은 새 핸들의 키로 옮긴다 — 뒤에 변형 생성이 져도 되돌릴 것이 남는다.
          *          `Failed` 변형과 실패(0)로 적힌 모듈 프로그램은 지운다 — 고친 셰이더로 다시 만들어 본다.
-         *          만드는 중(`Building`)인 변형도 지우고 빌더의 작업을 무효로 한다(`MaterialPSOBuilder::discardPending`) — 옛 바이트코드로 만든 PSO 를 받지 않는다.
+         *          만드는 중(`Pending`)인 변형도 지우고 빌더의 작업을 무효로 한다(`MaterialPSOBuilder::discardPending`) — 옛 바이트코드로 만든 PSO 를 받지 않는다.
          * @return 칸에서 뺀 PSO 수입니다(패스 PSO 를 그대로 가리키는 변형은 세지 않는다).
          */
         uint32 invalidatePSOsUsingShader( string_view shaderPath );
@@ -281,10 +265,10 @@ namespace sw
      */
     struct GPUMeshBatchPSO
     {
-        RHIPipelineStateHandle           _pso{ 0 };           ///< 그릴 PSO — 0 이면(만드는 중 · 실패 · 없음) 그 배치는 그리지 않는다. `_state` 가 `Building` 인데 0 이 아니면 직전 변형이나 기본 변형이다
-        const ShaderBindingLayout*       _pLayout{ nullptr }; ///< `_pso` 의 바인딩 레이아웃
-        RenderPSOCache::MaterialPSOState _state{ RenderPSOCache::MaterialPSOState::Absent };
-        /// @brief `Building` 인데 기본 변형(`GPUShaderPermutation::_basePermutation`)으로 대신 그리면 1 입니다. 캡처는 이 묶음도 기다린다(`FrameRecorder::getPendingPSOBatchCount`) — 대신 그린 그림이 사진에 들지 않게.
+        RHIPipelineStateHandle     _pso{ 0 };           ///< 그릴 PSO — 0 이면(만드는 중 · 실패 · 없음) 그 배치는 그리지 않는다. `_state` 가 `Pending` 인데 0 이 아니면 직전 변형이나 기본 변형이다
+        const ShaderBindingLayout* _pLayout{ nullptr }; ///< `_pso` 의 바인딩 레이아웃
+        AsyncLoadState             _state{ AsyncLoadState::Idle };
+        /// @brief `Pending` 인데 기본 변형(`GPUShaderPermutation::_basePermutation`)으로 대신 그리면 1 입니다. 캡처는 이 묶음도 기다린다(`FrameRecorder::getPendingPSOBatchCount`) — 대신 그린 그림이 사진에 들지 않게.
         uint8 _bBaseFallback{ SW_FALSE };
     };
 } // namespace sw

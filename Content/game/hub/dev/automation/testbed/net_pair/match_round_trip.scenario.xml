@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.netpair.match_round_trip" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<Expect watch="Hub.NetRole" is="Alone"/>
+	<Expect watch="Hub.NetRole" is="None"/>
 	<!-- ① 허브 접속 -->
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>

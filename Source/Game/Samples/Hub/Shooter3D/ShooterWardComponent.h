@@ -86,8 +86,8 @@ namespace sw
         ShooterWardPower getPower() const { return _power; }
         FUNCTION( Watch = "Ward.Charges", Tooltip = "Power charges left" )
         int32 getCharges() const { return _charges; }
-        FUNCTION( Watch = "Ward.HackState", Tooltip = "ShooterHackState name of the terminal puzzle" )
-        ShooterHackState getHackState() const { return _hack.getState(); }
+        FUNCTION( Watch = "Ward.HackState", Tooltip = "RunState name of the terminal puzzle" )
+        RunState getHackState() const { return _hack.getState(); }
         FUNCTION( Watch = "Ward.DoorOpen", Tooltip = "1 once the hacked door has opened" )
         bool isDoorOpen() const { return _bDoorOpen == SW_TRUE; }
         FUNCTION( Watch = "Ward.Otherworld", Tooltip = "1 while the otherworld is active" )

@@ -1,6 +1,6 @@
 /**
  * @file IProfilerGPUTimeline.h
- * @brief 외부 프로파일러의 GPU 타임라인 쪽 계약입니다. 계측 지점(`ProfileZoneSite`)과 GPU API 종류도 여기 있습니다.
+ * @brief 외부 프로파일러의 GPU 타임라인 쪽 계약입니다. 계측 지점(`ProfileZoneSite`)도 여기 있습니다.
  * @details CPU 구간과 스레드 규칙이 달라 인터페이스를 가른다 — CPU 구간은 어느 스레드에서나 열지만 GPU 함수는 한 스레드(렌더 스레드)가 부른다.
  *          GPU 시각은 이미 끝난 프레임의 타임스탬프를 읽은 뒤에 내므로 begin · end 는 그 자리에서 짝을 맞춘다. 내보내는 쪽(`GPUTimelineExporter`)은 이것만 받는다.
  */
@@ -9,7 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 namespace sw
 {
@@ -29,20 +29,6 @@ namespace sw
         uint32      _color;     ///< 0xRRGGBB, 0 이면 뷰어 기본색
     };
 
-    /**
-     * @enum ProfilerGraphicsAPI
-     * @brief GPU 구간을 낸 그래픽스 API 입니다. 뷰어가 큐 이름 옆에 보여 줍니다.
-     */
-    ENUM()
-    enum class ProfilerGraphicsAPI : uint8
-    {
-        Direct3D11,
-        Direct3D12,
-        Vulkan,
-        OpenGl,
-        WebGPU,
-    };
-
     /** @class IProfilerGPUTimeline @brief GPU 큐의 타임라인을 냅니다. 파일 머리말 참고. */
     class IProfilerGPUTimeline
     {
@@ -53,10 +39,10 @@ namespace sw
         virtual ~IProfilerGPUTimeline() = default;
 
         /**
-         * @brief GPU 큐 하나의 타임라인을 엽니다. @p gpuNanos 는 지금 GPU 시계(타임스탬프와 같은 영역의 나노초)입니다.
+         * @brief GPU 큐 하나의 타임라인을 엽니다. @p gpuNanos 는 지금 GPU 시계(타임스탬프와 같은 영역의 나노초)이고, @p api 는 뷰어가 큐 이름 옆에 보여 준다.
          * @return 컨텍스트 번호. 만들 수 없으면 `kInvalidGPUContext`.
          */
-        virtual uint32 createGPUContext( ProfilerGraphicsAPI api, const utf8* pName, int64 gpuNanos ) = 0;
+        virtual uint32 createGPUContext( RHIBackend api, const utf8* pName, int64 gpuNanos ) = 0;
         /** @brief GPU 시계와 CPU 시계를 다시 맞춥니다. @p gpuNanos 는 지금 GPU 시계입니다(시계가 서로 흐르는 만큼을 지웁니다). */
         virtual void syncGPUClock( uint32 gpuContext, int64 gpuNanos ) = 0;
         /** @brief GPU 구간을 엽니다. 안쪽 구간은 바깥 구간이 닫히기 전에 열고 닫습니다(트리). */

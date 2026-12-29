@@ -44,7 +44,7 @@
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.BoardSelected" equals="0" timeoutFrames="30"/>
 	<WaitUntil watch="BeastHunt.BoardTurns" equals="1" timeoutFrames="30"/>
-	<Expect watch="BeastHunt.BoardResult" is="Playing"/>
+	<Expect watch="BeastHunt.BoardResult" is="Ongoing"/>
 	<!-- 2 차례: 쏘개 (3, 0) → (2, 1) -->
 	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
 	<WaitUntil watch="BeastHunt.BoardCursor" equals="15" timeoutFrames="30"/>
@@ -86,7 +86,7 @@
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.BoardSelected" equals="0" timeoutFrames="30"/>
 	<WaitUntil watch="BeastHunt.BoardTurns" equals="2" timeoutFrames="30"/>
-	<Expect watch="BeastHunt.BoardResult" is="Playing"/>
+	<Expect watch="BeastHunt.BoardResult" is="Ongoing"/>
 	<!-- 3 차례: 쏘개 (2, 1) → (2, 2) -->
 	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
 	<WaitUntil watch="BeastHunt.BoardCursor" equals="27" timeoutFrames="30"/>
@@ -130,13 +130,13 @@
 	<AdvanceSimulation frames="10"/>
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.BoardSelected" equals="0" timeoutFrames="30"/>
-	<WaitUntil watch="BeastHunt.BoardResult" is="Won" timeoutFrames="30"/>
+	<WaitUntil watch="BeastHunt.BoardResult" is="Win" timeoutFrames="30"/>
 	<!-- 끝난 말판을 다시 펴면 새 판이고, 차례를 네 번 넘기면 말을 다 잃는다 -->
 	<Action name="BeastHunt.Potion"/>
 	<WaitUntil watch="BeastHunt.Board" equals="0" timeoutFrames="30"/>
 	<AdvanceSimulation frames="3"/>
 	<Action name="BeastHunt.Potion"/>
-	<WaitUntil watch="BeastHunt.BoardResult" is="Playing" timeoutFrames="30"/>
+	<WaitUntil watch="BeastHunt.BoardResult" is="Ongoing" timeoutFrames="30"/>
 	<AdvanceSimulation frames="3"/>
 	<Action name="BeastHunt.Dodge"/>
 	<WaitUntil watch="BeastHunt.BoardTurns" equals="1" timeoutFrames="30"/>
@@ -148,6 +148,6 @@
 	<WaitUntil watch="BeastHunt.BoardTurns" equals="3" timeoutFrames="30"/>
 	<AdvanceSimulation frames="3"/>
 	<Action name="BeastHunt.Dodge"/>
-	<WaitUntil watch="BeastHunt.BoardResult" is="Lost" timeoutFrames="30"/>
+	<WaitUntil watch="BeastHunt.BoardResult" is="Lose" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

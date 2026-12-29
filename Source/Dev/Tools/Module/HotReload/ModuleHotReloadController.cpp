@@ -272,7 +272,7 @@ namespace sw
         {
             if ( _pState->_rebuildCompiler->isCompiling() )
                 return true;
-            if ( _pState->_rebuildCompiler->getBuildState() != BuildState::Success )
+            if ( _pState->_rebuildCompiler->getBuildState() != RunState::Succeeded )
                 return false; // 다시 짓기가 실패했다(또는 취소) — 교체는 없고 옛 이미지로 돈다
         }
         return pManager->getFinishedReloadCount() < _pState->_reloadTargetCount && pManager->isGraphBroken() == false;

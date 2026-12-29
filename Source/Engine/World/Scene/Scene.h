@@ -27,6 +27,7 @@ namespace sw
     class GameObjectManager;
     class Material;
     class FrameTimeBudget;
+    enum class ActionResult : uint8;
 
     /// `ObjectStateSerializer.h` 의 같은 별칭을 다시 선언한다 — 씬 헤더가 직렬화 헤더 사슬을 끌어오지 않게(형식이 다르면 컴파일이 멈춘다).
     using ObjectSavedIDMap = unordered_map<uint64, uint64>;
@@ -170,14 +171,6 @@ namespace sw
         [[nodiscard]] bool instantiate( const SceneDocument& doc, const StopToken& stopToken );
         /** @brief 여러 프레임에 나눠 짓는 스트리밍 셀 하나의 진행입니다(`beginCellBuild`). 정의는 Scene.cpp — 배치 · 커서 · 셀이 따로 든 등록 줄입니다. 버리면 배치를 연결하지 않고 놓습니다(지은 오브젝트는 부르는 쪽이 `unloadCell` 로 내린다). */
         struct CellBuild;
-        /** @brief `continueCellBuild` 의 결과입니다. */
-        ENUM()
-        enum class CellBuildResult : uint8
-        {
-            InProgress, ///< 예산에 닿아 남았다 — 지은 오브젝트는 드러나지 않은 채다(다음 프레임에 잇는다)
-            Done,       ///< 다 지어 배치를 잇고 한 번에 드러냈다
-            Failed,     ///< 잇지 못했다(오류를 남겼다) — 부르는 쪽이 지은 오브젝트를 내린다
-        };
         /**
          * @brief 스트리밍 셀 하나(@p nodes)를 씬 오브젝트 단위로 나눠 짓기 시작합니다(`SceneStreamingSubsystem` 이 부릅니다 — 언리얼 레벨 스트리밍의 시간 나눈 AddToWorld).
          * @details @p nodes 는 짓기가 끝나거나 버려질 때까지 살아 있어야 합니다(배치가 씬 오브젝트를 가리킨다).
@@ -189,7 +182,7 @@ namespace sw
          *          늘 올라 있는 씬 오브젝트를 파일 id 로 가리키므로 지금 씬의 그 오브젝트를 배치에 기록해 잇고, 숨긴 것을 드러내 한 번에 등록한다 — 반쯤 지은 셀의 참조가 보이지 않는다(언리얼 레벨 가시성 단계).
          *          지은 오브젝트 id(씬 오브젝트마다 하나, 부품 제외)를 @p inoutObjectIDs 에 더한다 — 실패 · 버림에도 남아 부르는 쪽이 `unloadCell` 로 내린다.
          */
-        [[nodiscard]] CellBuildResult continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, bool bForceProgress, vector<uint64>& inoutObjectIDs );
+        [[nodiscard]] ActionResult continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, bool bForceProgress, vector<uint64>& inoutObjectIDs );
         /** @brief 셀 짓기(`continueCellBuild`)가 지은 오브젝트를 함께 내려가는 것(`collectCellGroup` — 중첩 프리팹 부품 · 붙은 자손)까지 지우고 파일 id · 프리팹 기록을 뺍니다. */
         void unloadCell( const vector<uint64>& objectIDs );
         /**

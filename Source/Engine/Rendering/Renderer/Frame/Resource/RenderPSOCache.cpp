@@ -506,14 +506,14 @@ namespace sw
         return _impl->_generation.load( std::memory_order_relaxed );
     }
 
-    RenderPSOCache::MaterialPSOState RenderPSOCache::setMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, MaterialPSOEntry&& entry )
+    AsyncLoadState RenderPSOCache::setMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, MaterialPSOEntry&& entry )
     {
-        SW_ASSERT( entry._state != MaterialPSOState::Absent );
+        SW_ASSERT( entry._state != AsyncLoadState::Idle );
         Impl&                          impl = *_impl;
         vector<RHIPipelineStateHandle> releasedList;
-        MaterialPSOState               storedState{ MaterialPSOState::Absent }; // 되돌리면 맡아 둔 항목의 상태가 된다 — 아래 잠금 안에서 정한다
+        AsyncLoadState                 storedState{ AsyncLoadState::Idle }; // 되돌리면 맡아 둔 항목의 상태가 된다 — 아래 잠금 안에서 정한다
         bool                           bRestore{ false };
-        if ( entry._state == MaterialPSOState::Failed )
+        if ( entry._state == AsyncLoadState::Failed )
         {
             // 되돌려도 되는지는 레이아웃 잠금을 잡아 본다 — 변형 잠금과 겹쳐 잡지 않게 먼저 정한다(맡아 둔 표는 렌더 스레드만 바꾼다).
             RHIPipelineStateHandle previousPSO{ 0 };
@@ -531,7 +531,7 @@ namespace sw
             // 핫 리로드가 맡아 둔 옛 변형: 새 변형을 만들지 못했으면 되돌리고, 만들었으면 놓는다. 만드는 중이거나 되돌리지 않는 실패면 그대로 맡아 둔다.
             const auto itPrevious   = impl._previousMaterialPSOMap.find( key );
             const bool bHasPrevious = itPrevious != impl._previousMaterialPSOMap.end();
-            const bool bResolved    = bRestore || entry._state == MaterialPSOState::Ready;
+            const bool bResolved    = bRestore || entry._state == AsyncLoadState::Ready;
             if ( bHasPrevious && bResolved )
             {
                 if ( bRestore )
@@ -557,7 +557,7 @@ namespace sw
         const MaterialPSOEntry*        pEntry = Impl::findEntry( _impl->_materialPSOMap, key );
         if ( pEntry == nullptr )
             return MaterialPSOLookup{};
-        return MaterialPSOLookup{ pEntry->_state, pEntry->_state == MaterialPSOState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
+        return MaterialPSOLookup{ pEntry->_state, pEntry->_state == AsyncLoadState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
     }
 
     void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const TaskExecutionThread placement )
@@ -593,7 +593,7 @@ namespace sw
             {
                 // 컴파일 실패다. 패스 PSO(다른 셰이더 · 다른 보기 모드)로 그리면 틀린 그림이 통과하므로 이 조합은 그리지 않고 오류를 남긴다.
                 // 핫 리로드가 맡아 둔 옛 변형이 있고 머티리얼 구조가 그대로면 그것으로 계속 그린다(마지막으로 만들어진 판이다).
-                if ( setMaterialPSO( pDevice, result._key, MaterialPSOEntry::makeFailed( result._pLayout ) ) == MaterialPSOState::Ready )
+                if ( setMaterialPSO( pDevice, result._key, MaterialPSOEntry::makeFailed( result._pLayout ) ) == AsyncLoadState::Ready )
                 {
                     SW_LOG_ERROR_ID( "RenderPSOCache.MaterialPSOVariantKept", "머티리얼 PSO 변형 '%#' 을 셰이더 리로드 뒤에 다시 만들지 못했다 - 이 배치들은 앞서 만든 PSO 로 계속 그린다", result._desc._vertexShaderPath );
                     notifyKeptPrevious( result._desc, "material variant" );
@@ -689,7 +689,7 @@ namespace sw
             for ( auto it = impl._materialPSOMap.begin(); it != impl._materialPSOMap.end(); )
             {
                 MaterialPSOEntry& entry      = it->second;
-                const bool        bReady     = entry._state == MaterialPSOState::Ready;
+                const bool        bReady     = entry._state == AsyncLoadState::Ready;
                 const bool        bPassMoved = VectorUtil::contains( movedPasses, it->first._passPSO );
                 const bool        bOwnShader = VectorUtil::contains( affectedList, entry._pso );
                 const bool        bCurrent   = bReady && bPassMoved == false && bOwnShader == false;

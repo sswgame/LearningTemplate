@@ -20,6 +20,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
@@ -39,15 +40,6 @@ namespace sw
 {
     class HousingNetSessionComponent;
     class PrefabAsset;
-
-    /** @brief 부지가 놓인 월드의 역할입니다. 시작할 때 씬 넷 링크로 정한다. */
-    ENUM()
-    enum class HousingNetRole : uint8
-    {
-        Standalone = 0, ///< 네트워크 없음 — 편집을 바로 적용한다
-        Server,         ///< 권위 — 편집을 바로 적용하고 세션이 방송한다
-        Client,         ///< 편집은 요청이고 상태는 서버가 보낸다
-    };
 
     /**
      * @class HousingPlotComponent
@@ -106,7 +98,7 @@ namespace sw
         bool isOwnedLocally() const;
         /** @brief 답을 기다리는 요청 수입니다(클라이언트). */
         uint32         getPendingRequestCount() const { return _pendingRequestCount; }
-        HousingNetRole getNetRole() const { return _netRole; }
+        NetSessionRole getNetRole() const { return _netRole; }
         /** @brief 월드 자리를 부지 기준 XZ 로 바꿉니다. */
         float2 computeLocalPosition( const float3& worldPosition ) const;
         /** @brief 부지 원점(이 오브젝트 루트의 월드 자리)입니다. 루트가 없으면 0 입니다. */
@@ -296,7 +288,7 @@ namespace sw
         PROPERTY( Transient )
         HousingPlotOwner _replicatedOwner; ///< 클라이언트 — 서버가 마지막으로 보낸 주인
         PROPERTY( Transient )
-        HousingNetRole _netRole;
+        NetSessionRole _netRole;
         PROPERTY( Transient )
         uint8 _bGhostShown : 1; ///< 미리보기를 켰다
         PROPERTY( Transient )

@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.testbed.netpair.hub_return" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<AllowLog id="Hub.CallRejected" reason="호출률 상한을 일부러 넘긴다"/>
-	<Expect watch="Hub.NetRole" is="Alone"/>
+	<Expect watch="Hub.NetRole" is="None"/>
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_netpair hub_netpair_pw_1 hub_server {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<Expect watch="Hub.Level" equals="2"/>

@@ -21,6 +21,7 @@
  *          언리얼 `UNavigationSystemV1::FindPathAsync`(배치 · `AbortAsyncFindPathRequest`) · 유니티 `NavMeshQuery` 잡(`JobHandle` 완료 뒤 결과)의 자리입니다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
@@ -34,21 +35,10 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     /** @brief 경로 요청 하나의 칸 번호와 세대입니다(`SlotHandle` 한 벌). 줄 안에서만 쓴다 — 요청자는 `PathRequestQueue::Handle` 을 쥔다. */
     using PathRequestHandle = SlotHandle;
-
-    /** @brief 요청의 지금 상태입니다. */
-    ENUM()
-    enum class PathRequestState : uint8
-    {
-        Unknown = 0, ///< 빈 핸들이거나 이미 받았거나 취소했다(줄을 비웠다)
-        Pending,     ///< 줄에 섰거나 워커가 구하는 중이다 — 다음 수확(`complete`) 뒤에 `Ready`
-        Ready,       ///< 결과가 있다. 받으면(`takeResult`) 핸들이 끝난다
-    };
 
     /** @class PathRequestQueue @brief 파일 머리말 참고. @tparam TSolver 질의를 푸는 타입(머리말의 세 가지). 줄보다 오래 산다. */
     template <typename TSolver>
@@ -156,41 +146,41 @@ namespace sw
         [[nodiscard]] Handle request( Job job )
         {
             ScopedLock<SpinLock>    lock{ _lock };
-            const PathRequestHandle handle = _slotTable.insert( Slot{ std::move( job ), PathRequestState::Pending } );
+            const PathRequestHandle handle = _slotTable.insert( Slot{ std::move( job ), AsyncLoadState::Pending } );
             _pendingList.push_back( handle );
             ++_ticketCount;
             return Handle{ this, handle };
         }
 
         /** @brief 요청의 상태입니다(아무 스레드). 빈 표 · 비운 줄(`clear`)의 표는 `Unknown` 입니다. */
-        PathRequestState getState( const Handle& ticket ) const
+        AsyncLoadState getState( const Handle& ticket ) const
         {
             SW_ASSERT( ticket._pQueue == nullptr || ticket._pQueue == this );
             if ( ticket._pQueue != this )
-                return PathRequestState::Unknown;
+                return AsyncLoadState::Idle;
             ScopedLock<SpinLock> lock{ _lock };
             const Slot*          pSlot = _slotTable.find( ticket._handle );
-            return pSlot != nullptr ? pSlot->_state : PathRequestState::Unknown;
+            return pSlot != nullptr ? pSlot->_state : AsyncLoadState::Idle;
         }
 
         /**
          * @brief 결과가 있으면 @p outJob 으로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending` 이고 표는 그대로, 빈 표 · 비운 줄의 표면 `Unknown` 이고 표를 비웁니다(아무 스레드).
          */
-        [[nodiscard]] PathRequestState takeResult( Handle& inoutTicket, Job& outJob )
+        [[nodiscard]] AsyncLoadState takeResult( Handle& inoutTicket, Job& outJob )
         {
             SW_ASSERT( inoutTicket._pQueue == nullptr || inoutTicket._pQueue == this );
             if ( inoutTicket._pQueue != this )
-                return PathRequestState::Unknown;
-            PathRequestState state = PathRequestState::Unknown;
+                return AsyncLoadState::Idle;
+            AsyncLoadState state = AsyncLoadState::Idle;
             {
                 ScopedLock<SpinLock> lock{ _lock };
                 Slot* const          pSlot = _slotTable.find( inoutTicket._handle );
-                if ( pSlot != nullptr && pSlot->_state == PathRequestState::Pending )
-                    return PathRequestState::Pending;
+                if ( pSlot != nullptr && pSlot->_state == AsyncLoadState::Pending )
+                    return AsyncLoadState::Pending;
                 if ( pSlot != nullptr )
                 {
                     outJob = std::move( pSlot->_job );
-                    state  = PathRequestState::Ready;
+                    state  = AsyncLoadState::Ready;
                 }
             }
             inoutTicket.cancel(); // 칸을 놓고 쥔 표 수를 줄인다(받은 칸 · 비운 줄의 칸 — 지우기 자체는 할 일이 없다)
@@ -272,7 +262,7 @@ namespace sw
                     if ( pSlot == nullptr )
                         continue; // 넘긴 뒤 취소했다 — 결과를 버린다
                     pSlot->_job   = std::move( _inFlightJobs[jobIndex] );
-                    pSlot->_state = PathRequestState::Ready;
+                    pSlot->_state = AsyncLoadState::Ready;
                     ++_completedCount;
                 }
             }
@@ -317,8 +307,8 @@ namespace sw
         /** @brief 칸 하나 — 요청의 질의 · 결과와 상태(`Pending` · `Ready`). 놓인 칸은 표가 가린다(`Unknown`). */
         struct Slot
         {
-            Job              _job{};
-            PathRequestState _state{ PathRequestState::Unknown };
+            Job            _job{};
+            AsyncLoadState _state{ AsyncLoadState::Idle };
         };
 
         /** @brief 워커 태스크 하나가 맡는 비행 줄의 이어진 구간입니다. 비행 줄 · 풀이는 `launch` ~ `complete` 사이에 바뀌지 않는다. */

@@ -8,6 +8,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::engine
@@ -69,7 +71,7 @@ namespace sw::engine
         {
             for ( uint32 recordIndex = 0; recordIndex < static_cast<uint32>( _records.size() ); ++recordIndex )
             {
-                if ( _runs[recordIndex]._state == RunState::Pending )
+                if ( _runs[recordIndex]._state == RunState::Idle )
                     runFactory( recordIndex );
             }
         }
@@ -108,7 +110,7 @@ namespace sw::engine
                 return {}; // 제가 넣은 것을 다시 받는다
             if ( _runs[*targetIndex]._state == RunState::Running )
                 return unexpected( Error{ ErrorType::Cycle, "엔진 서브시스템 공장이 서로를 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
-            if ( _runs[*targetIndex]._state == RunState::Pending )
+            if ( _runs[*targetIndex]._state == RunState::Idle )
                 runFactory( *targetIndex );
             const Subsystem* pOwner = _scope.findOwnerInScope( lookupHash );
             if ( pOwner == nullptr )
@@ -119,18 +121,10 @@ namespace sw::engine
         }
 
     private:
-        ENUM()
-        enum class RunState : uint8
-        {
-            Pending,
-            Running,
-            Done,
-        };
-
         /** @brief 공장 하나의 상태입니다. */
         struct FactoryRun
         {
-            RunState                 _state{ RunState::Pending };
+            RunState                 _state{ RunState::Idle };
             vector<const Subsystem*> _dependencies{}; ///< 받은 서브시스템의 주인(이 공장이 만든 서브시스템이 기댄다)
         };
 
@@ -160,7 +154,7 @@ namespace sw::engine
                         _scope.addDependency( builtSubsystem, *pDependency );
                 }
             }
-            _runs[recordIndex]._state = RunState::Done;
+            _runs[recordIndex]._state = RunState::Succeeded;
         }
 
     private:
@@ -327,5 +321,3 @@ namespace sw::engine
         state.runAll();
     }
 } // namespace sw::engine
-
-#include "EngineSubsystemRegistration.cpp.gen.inl"

@@ -67,7 +67,7 @@ namespace sw
         return _gpuContext != IProfilerGPUTimeline::kInvalidGPUContext && _pDeviceIdentity == pDeviceIdentity && _pBackend == pBackend;
     }
 
-    bool GPUTimelineExporter::openContext( IProfilerGPUTimeline& backend, ProfilerGraphicsAPI api, const utf8* pName, const utf8* pComputeQueueName, const void* pDeviceIdentity,
+    bool GPUTimelineExporter::openContext( IProfilerGPUTimeline& backend, RHIBackend api, const utf8* pName, const utf8* pComputeQueueName, const void* pDeviceIdentity,
                                            int64 gpuNowNanos )
     {
         _gpuContext          = backend.createGPUContext( api, pName, gpuNowNanos );

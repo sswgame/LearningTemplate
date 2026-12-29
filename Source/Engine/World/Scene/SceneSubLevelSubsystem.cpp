@@ -17,6 +17,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -451,13 +452,13 @@ namespace sw
                 continue;
             if ( bProgressed && budget.isExhausted() )
                 break;
-            const Scene::CellBuildResult result = _pScene->continueCellBuild( *subLevel._pBuild, budget, bProgressed == false, subLevel._objectIDs );
-            bProgressed                         = true;
-            if ( result == Scene::CellBuildResult::InProgress )
+            const ActionResult result = _pScene->continueCellBuild( *subLevel._pBuild, budget, bProgressed == false, subLevel._objectIDs );
+            bProgressed               = true;
+            if ( result == ActionResult::Running )
                 break;
             subLevel._pBuild.reset();
             includeAnchorObject( subLevel );
-            if ( result == Scene::CellBuildResult::Done )
+            if ( result == ActionResult::Succeeded )
             {
                 subLevel._state = SubLevelState::Loaded;
                 ++_contentSerial;

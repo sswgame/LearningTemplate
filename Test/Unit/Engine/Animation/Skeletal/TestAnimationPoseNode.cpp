@@ -5,6 +5,7 @@
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
@@ -282,14 +283,14 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     SW_EXPECT_EQUAL( 3u, mirroredList[3] ); // 척추는 자기 자신
 
     const Util::FixedPlayable clip( 1.0f );
-    const MirrorPoseNode      node( clip, AnimationMirrorAxis::X );
+    const MirrorPoseNode      node( clip, CoordinateAxis::X );
     Util::RecordingSampler    sampler;
     AnimationParameterSet     parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams params;
-    params._pSampler      = &sampler;
-    params._pParameter    = &parameter;
-    params._pSkeleton     = &skeleton;
+    params._pSampler       = &sampler;
+    params._pParameter     = &parameter;
+    params._pSkeleton      = &skeleton;
     params._pMirroredBones = &mirroredList;
 
     const quaternion raise = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, 0.5f );
@@ -344,11 +345,11 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     AnimationParameterSet     parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams params;
-    params._pSampler      = &sampler;
-    params._pParameter    = &parameter;
+    params._pSampler       = &sampler;
+    params._pParameter     = &parameter;
     params._pMirroredBones = &mirroredList;
 
-    const MirrorPoseNode reused( clip, AnimationMirrorAxis::X );
+    const MirrorPoseNode reused( clip, CoordinateAxis::X );
     params._pSkeleton = &first;
     sampler._pose.setToReference( first );
     Pose pose;
@@ -359,7 +360,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     sampler._pose.setToReference( second );
     pose.setToReference( second );
     SW_REQUIRE_TRUE( reused.evaluatePose( params, 0.0f, pose ) );
-    const MirrorPoseNode fresh( clip, AnimationMirrorAxis::X );
+    const MirrorPoseNode fresh( clip, CoordinateAxis::X );
     Pose                 expected;
     expected.setToReference( second );
     SW_REQUIRE_TRUE( fresh.evaluatePose( params, 0.0f, expected ) );
@@ -494,9 +495,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     AnimationParameterSet  parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams params;
-    params._pSampler      = &sampler;
-    params._pParameter    = &parameter;
-    params._pSkeleton     = &skeleton;
+    params._pSampler       = &sampler;
+    params._pParameter     = &parameter;
+    params._pSkeleton      = &skeleton;
     params._pMirroredBones = pMirrored;
 
     // 레퍼런스 포즈는 거울상이라 그대로다.
@@ -705,7 +706,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     SW_EXPECT_NEAR( 0.25f, blendSink._entries[1]._weight, 1.0e-5f );
 
     // 비추기(X): 이동의 X 가 뒤집힌다.
-    const MirrorPoseNode mirror( slow, AnimationMirrorAxis::X );
+    const MirrorPoseNode mirror( slow, CoordinateAxis::X );
     SW_EXPECT_NEAR( -0.5f, mirror.computeRootMotion( parameter, step, source )._translation._x, 1.0e-5f );
 }
 

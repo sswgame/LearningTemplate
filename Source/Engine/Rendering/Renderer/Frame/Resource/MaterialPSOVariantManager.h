@@ -93,7 +93,7 @@ namespace sw
         /** @brief 씬 메시를 그리는 패스 PSO 마다 @p fn( passPSO, passType, filter ) 를 부른다(앞 패스와 PSO 를 함께 쓰는 패스는 한 번). */
         template <typename TFunction>
         void forEachSceneMeshPassPSO( TFunction&& fn ) const;
-        /** @brief 변형의 서술을 정해 @p outDeferredDesc 에 담고 `Building` 을 돌려준다. 바꿀 것이 없으면 패스 PSO 그대로, 만들 근거가 없으면 `Failed` 다. */
+        /** @brief 변형의 서술을 정해 @p outDeferredDesc 에 담고 `Pending` 을 돌려준다. 바꿀 것이 없으면 패스 PSO 그대로, 만들 근거가 없으면 `Failed` 다. */
         RenderPSOCache::MaterialPSOEntry createMaterialPSOVariant( RHIPipelineStateHandle passPSO, const hashed_string& passType, const GPUShaderPermutation* pPermutation,
                                                                    RenderViewMode viewMode, bool bReverseCulling, MeshVertexFormat vertexFormat,
                                                                    RHIPipelineStateDesc& outDeferredDesc ) const;

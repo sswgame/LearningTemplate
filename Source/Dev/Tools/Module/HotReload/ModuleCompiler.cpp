@@ -70,7 +70,7 @@ namespace sw
         , _buildTimer{}
         , _targetName{}
         , _mutex{}
-        , _buildState{ BuildState::Idle }
+        , _buildState{ RunState::Idle }
         , _bBlockedByLoadedBinary{ 0 }
         , _lastExitCode{ 0 }
         , _lastDurationSec{ 0.0f }
@@ -122,7 +122,7 @@ namespace sw
 
         _bBlockedByLoadedBinary.store( 0, std::memory_order_relaxed );
         _bIsCompiling.store( true, std::memory_order_relaxed );
-        _buildState.store( BuildState::Compiling, std::memory_order_relaxed );
+        _buildState.store( RunState::Running, std::memory_order_relaxed );
         _buildTimer.restart();
         // 빌드가 쓰는 모듈을 하나씩 올리지 않게 감시를 멈춘다 — 끝나면 `runBuildThread` 가 결과를 넘긴다.
         _buildWatch.notifyBuildStarted();
@@ -181,7 +181,7 @@ namespace sw
 
     void ModuleCompiler::failBeforeBuild( const string& moduleName )
     {
-        _buildState.store( BuildState::Failed, std::memory_order_relaxed );
+        _buildState.store( RunState::Failed, std::memory_order_relaxed );
         _lastExitCode.store( kNoExitCode, std::memory_order_relaxed );
         notifyBuildFinished( false, moduleName );
         _bIsCompiling.store( false, std::memory_order_relaxed );
@@ -225,17 +225,17 @@ namespace sw
 
         if ( stopToken.isStopRequested() )
         {
-            _buildState.store( BuildState::Failed, std::memory_order_relaxed );
+            _buildState.store( RunState::Failed, std::memory_order_relaxed );
             SW_LOG_WARNING_ID( "ModuleCompiler.CompilationCancelledUser", "Compilation was cancelled by user." );
             return false;
         }
         if ( exitCode == 0 )
         {
-            _buildState.store( BuildState::Success, std::memory_order_relaxed );
+            _buildState.store( RunState::Succeeded, std::memory_order_relaxed );
             SW_LOG_INFO_ID( "ModuleCompiler.CompilationSucceededTarget", "Compilation succeeded in %#s (target: %#)!", Fmt( static_cast<float64>( durationSec ), Format().precision( 2 ) ), targetDisplayName.c_str() );
             return true;
         }
-        _buildState.store( BuildState::Failed, std::memory_order_relaxed );
+        _buildState.store( RunState::Failed, std::memory_order_relaxed );
         if ( _bBlockedByLoadedBinary.load( std::memory_order_relaxed ) != 0 )
         {
             SW_LOG_ERROR_ID( "ModuleCompiler.CompilationFailedTargetBinary", "Compilation failed (target: %#): a binary cannot be replaced because it is already running. "

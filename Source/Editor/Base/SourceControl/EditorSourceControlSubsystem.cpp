@@ -384,7 +384,7 @@ namespace sw::editor
     void EditorSourceControlSubsystem::update()
     {
         EditorExternalToolResult result;
-        if ( _running._operation != SourceControlOperation::None && _pJob->take( result ) == EditorJobPoll::Ready )
+        if ( _running._operation != SourceControlOperation::None && _pJob->take( result ) == AsyncLoadState::Ready )
         {
             const PendingOperation finished = std::move( _running );
             _running                        = PendingOperation{};

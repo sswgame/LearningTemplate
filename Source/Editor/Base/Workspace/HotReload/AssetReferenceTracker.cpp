@@ -31,8 +31,8 @@ namespace sw::editor
     void AssetReferenceTracker::update( uint64 contentChangeSerial, AssetHotReloadSubsystem& changeSource )
     {
         EditorAssetIndexData data{};
-        const EditorJobPoll  poll = _job.take( data );
-        if ( poll == EditorJobPoll::Ready )
+        const AsyncLoadState poll = _job.take( data );
+        if ( poll == AsyncLoadState::Ready )
         {
             SW_LOG_INFO_ID( "AssetReferenceTracker.ReferenceIndexReady", "Asset index ready: %# file(s), %# text asset(s), %# referenced target(s) in %# ms", data._entryMap.size(), data._scannedFileCount,
                             data._referrerMap.size(), data._scanTime.toMilliseconds() );
@@ -41,19 +41,19 @@ namespace sw::editor
         }
         // 바뀐 파일은 워커가 읽었다 — 여기서는 읽은 줄을 넣기만 한다(파일을 열지 않는다).
         vector<EditorAssetIndexChange> changes;
-        const EditorJobPoll            changePoll = _changeJob.take( changes );
-        if ( changePoll == EditorJobPoll::Ready && _bDiscardChange == SW_FALSE )
+        const AsyncLoadState           changePoll = _changeJob.take( changes );
+        if ( changePoll == AsyncLoadState::Ready && _bDiscardChange == SW_FALSE )
         {
             _index.applyReadChanges( std::move( changes ) );
             _scanSerial = _changeSerial;
         }
-        if ( changePoll != EditorJobPoll::Running )
+        if ( changePoll != AsyncLoadState::Pending )
         {
             _bChangeInFlight = SW_FALSE; // 결과 없이 끝났으면(Idle) 번호가 앞서 있어 아래에서 전체를 다시 스캔한다
             _bDiscardChange  = SW_FALSE;
         }
         // 스캔하는 동안 바뀐 것은 스캔이 끝난 뒤 번호가 달라지므로 다시 스캔한다. 저장이 몰려도 스캔 · 읽기는 하나씩 실행한다.
-        if ( poll == EditorJobPoll::Running || changePoll == EditorJobPoll::Running )
+        if ( poll == AsyncLoadState::Pending || changePoll == AsyncLoadState::Pending )
             return;
         if ( _bScanRequested == SW_TRUE && contentChangeSerial == _scanSerial )
             return;
@@ -85,7 +85,7 @@ namespace sw::editor
         // 대기 여부를 따로 읽지 않고 꺼내 본다 — 막 끝난 낡은 결과는 여기서 버려지고, 아직 도는 스캔은 새 요청이 그 세대를 버린다.
         // 도는 바뀐 파일 읽기도 이동 앞의 디스크를 읽었을 수 있다 — 같이 버리고 새 스캔이 담는다.
         EditorAssetIndexData staleData{};
-        if ( _job.take( staleData ) != EditorJobPoll::Idle || _bChangeInFlight )
+        if ( _job.take( staleData ) != AsyncLoadState::Idle || _bChangeInFlight )
             requestScan( contentChangeSerial, changeSource );
     }
 

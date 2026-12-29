@@ -372,7 +372,7 @@ namespace sw::editor
     void TestRunnerPanel::pollExternalRun()
     {
         EditorExternalToolResult result;
-        if ( _pJob->take( result ) != EditorJobPoll::Ready )
+        if ( _pJob->take( result ) != AsyncLoadState::Ready )
             return;
         _externalLines      = std::move( result._lines );
         _externalExitCode   = result._exitCode;

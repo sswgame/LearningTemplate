@@ -133,7 +133,7 @@ namespace sw::editor
                 AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return false;
-                outValue = pTool->getConnection().getLogin().getState() == AccountGMLoginState::LoggedIn ? 1.0 : 0.0;
+                outValue = pTool->getConnection().getLogin().getState() == RunState::Succeeded ? 1.0 : 0.0;
                 return true;
             }
 

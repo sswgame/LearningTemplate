@@ -9,21 +9,13 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class Duration;
-
-    /** @brief 해킹 퍼즐의 진행 상태입니다. */
-    ENUM()
-    enum class ShooterHackState : uint8
-    {
-        Idle = 0,
-        Running,
-        Solved,
-        Failed,
-    };
 
     /** @brief 눈금판 해킹 퍼즐입니다. */
     REFLECT()
@@ -43,10 +35,10 @@ namespace sw
         /** @brief 시간을 흘립니다. 이번에 시간이 다했으면 true 입니다(`Failed`). */
         [[nodiscard]] bool update( GameSeconds frameTime );
 
-        ShooterHackState getState() const { return _state; }
-        int32            getSelected() const { return _selected; }
-        int32            getDial( int32 index ) const { return _dials[static_cast<size_t>( index )]; }
-        int32            getDialCount() const { return static_cast<int32>( _dials.size() ); }
+        RunState getState() const { return _state; }
+        int32    getSelected() const { return _selected; }
+        int32    getDial( int32 index ) const { return _dials[static_cast<size_t>( index )]; }
+        int32    getDialCount() const { return static_cast<int32>( _dials.size() ); }
 
     private:
         PROPERTY( RuntimeState )
@@ -58,7 +50,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _selected{ 0 };
         PROPERTY( RuntimeState )
-        ShooterHackState _state{ ShooterHackState::Idle };
+        RunState _state{ RunState::Idle };
     };
 
     /** @brief 병동 판정의 순수 함수입니다. */

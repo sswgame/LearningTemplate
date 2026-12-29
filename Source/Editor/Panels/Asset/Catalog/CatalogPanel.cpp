@@ -57,8 +57,8 @@ namespace sw::editor
     void CatalogPanel::updateCatalog()
     {
         vector<EditorAssetIndexEntry> entries;
-        const EditorJobPoll           poll = _indexJob.take( entries );
-        if ( poll == EditorJobPoll::Ready )
+        const AsyncLoadState          poll = _indexJob.take( entries );
+        if ( poll == AsyncLoadState::Ready )
         {
             rebuildFileList( entries );
             _bIndexLoaded = SW_TRUE;

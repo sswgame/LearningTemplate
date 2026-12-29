@@ -1144,11 +1144,11 @@ namespace sw
         return _pathQueue.request( std::move( job ) );
     }
 
-    PathRequestState SceneNavigationSubsystem::takePathResult( NavPathHandle& inoutTicket, NavPath& outPath )
+    AsyncLoadState SceneNavigationSubsystem::takePathResult( NavPathHandle& inoutTicket, NavPath& outPath )
     {
-        NavPathJob             job;
-        const PathRequestState state = _pathQueue.takeResult( inoutTicket, job );
-        if ( state == PathRequestState::Ready )
+        NavPathJob           job;
+        const AsyncLoadState state = _pathQueue.takeResult( inoutTicket, job );
+        if ( state == AsyncLoadState::Ready )
         {
             outPath = std::move( job._path );
             makePathLocal( outPath );

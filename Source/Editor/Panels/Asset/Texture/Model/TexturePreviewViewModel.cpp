@@ -178,19 +178,19 @@ namespace sw::editor
         }
 
         TexturePreviewDecodeResult result{};
-        const EditorJobPoll        poll = _decodeJob.take( result );
-        if ( poll == EditorJobPoll::Ready )
+        const AsyncLoadState       poll = _decodeJob.take( result );
+        if ( poll == AsyncLoadState::Ready )
         {
             _decodedMip   = std::move( result._mip );
             _bUndecodable = result._bDecoded ? SW_FALSE : SW_TRUE;
             _bImageDirty  = SW_TRUE;
         }
         EditorRenderViewSubsystem* const pRenderView = editor::findSubsystem<EditorRenderViewSubsystem>();
-        if ( poll == EditorJobPoll::Running && pRenderView != nullptr )
+        if ( poll == AsyncLoadState::Pending && pRenderView != nullptr )
             pRenderView->requestAnimationFrame(); // 끝난 결과를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
 
         // 푸는 동안 바꾼 채널은 결과가 올 때 함께 반영된다.
-        if ( _bImageDirty != SW_FALSE && poll != EditorJobPoll::Running )
+        if ( _bImageDirty != SW_FALSE && poll != AsyncLoadState::Pending )
         {
             _bImageDirty = SW_FALSE;
             rebuildImage();

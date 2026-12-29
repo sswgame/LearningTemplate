@@ -4,10 +4,10 @@
 // 먼 경로(`NavStreamRoute`) — 오르지 않은 타일 너머 목적지로 출발해 타일이 오를 때마다 이어 가고, 내려간 구역은 대략 그래프로 가상 이동하며, 관찰자 둘(전용 서버 구성)에서도 닿는다.
 #include "pch.h"
 
+#include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
@@ -207,7 +207,7 @@ namespace
     struct NavStripWorld
     {
         NavMeshSettings               _settings  = Util::makeSettings();
-        vector<Box>                   _strips = Util::makeStrip();
+        vector<Box>                   _strips    = Util::makeStrip();
         uint32                        _tileCount = 0;
         shared_ptr<NavMeshAsset>      _pAsset    = Util::cook( _settings, _strips, true, _tileCount );
         Scene                         _scene{ "NavStream" };
@@ -237,9 +237,9 @@ namespace
 /** @brief [NavTileStreamingTest] 타일을 내리면 그 구역 경로 질의가 "경로 없음" 이 되고, 다시 올리면 원래 경로가 돌아온다(입력이 쿠킹 때와 같아 쿠킹본 타일을 끼운다) */
 SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
 {
-    const NavMeshSettings settings   = Util::makeSettings();
-    const hashed_string   agentName  = settings._agentTypes[0]._name;
-    const vector<Box>     grounds = {
+    const NavMeshSettings settings  = Util::makeSettings();
+    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const vector<Box>     grounds   = {
         Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
     };
     uint32                   tileCount = 0;
@@ -344,9 +344,9 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
 {
     SW_EXPECT_LOG( "RecastNavMesh.TileBytesMalformed" ); // 표가 깨진 바이트는 Detour 에 닿기 전에 걸린다
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavTileStreamFailed" );
-    const NavMeshSettings settings   = Util::makeSettings();
-    const hashed_string   agentName  = settings._agentTypes[0]._name;
-    const vector<Box>     grounds = {
+    const NavMeshSettings settings  = Util::makeSettings();
+    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const vector<Box>     grounds   = {
         Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
     };
     uint32                         tileCount = 0;
@@ -357,7 +357,7 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     // 첫 타일 바이트의 `dtMeshHeader` 표를 깨 끼우기가 실패하게 한다.
     NavMeshAssetEntry entry = *pCookedEntry;
     SW_REQUIRE_TRUE( entry._tiles.empty() == false && entry._tiles[0]._bytes.empty() == false );
-    entry._tiles[0]._bytes[0] = static_cast<uint8>( entry._tiles[0]._bytes[0] ^ 0xFFu );
+    entry._tiles[0]._bytes[0]       = static_cast<uint8>( entry._tiles[0]._bytes[0] ^ 0xFFu );
     shared_ptr<NavMeshAsset> pAsset = make_shared<NavMeshAsset>();
     pAsset->setEntry( entry );
 
@@ -394,7 +394,7 @@ SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
     const hashed_string      agentName = settings._agentTypes[0]._name;
     uint32                   tileCount = 0;
     shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, {
-                                                                Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
+                                                                   Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
     },
                                                      true, tileCount );
     SW_REQUIRE_EQUAL( 4u, tileCount ); // 9.6 m 타일 2 × 2 가 16 m 상자를 덮는다
@@ -534,7 +534,7 @@ SW_TEST_CASE( NavTileStreamingTest, ServerObserversLeaveGapsTheAgentCrossesVirtu
     NavMeshAgentComponent*    pAgent     = Util::spawnAgent( world.getObjects(), "Courier", float3{ 0.0f, 0.5f, 0.0f }, 10.0f );
     SW_REQUIRE_NOT_NULL( pAgent );
     world.getObjects().beginPlay();
-    const float32         radius         = world.getStreaming().getLoadingRadius();
+    const float32         radius       = world.getStreaming().getLoadingRadius();
     const StreamingSource observers[2] = {
         StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal},
         StreamingSource{float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal}
@@ -572,10 +572,10 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
 
     NavStripWorld recorded;
     SW_REQUIRE_TRUE( recorded.prepare() );
-    const float32         radius         = recorded.getStreaming().getLoadingRadius();
+    const float32         radius       = recorded.getStreaming().getLoadingRadius();
     const StreamingSource observers[2] = {
-        StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal },
-        StreamingSource{ float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal }
+        StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal},
+        StreamingSource{float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal}
     };
     SceneNavigationSubsystem& recordedNavigation = recorded.getNavigation();
     NavMeshAgentComponent*    pRecorded          = Util::spawnAgent( recorded.getObjects(), "Courier", start, 10.0f );
@@ -592,8 +592,8 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( recordedNavigation.writeSimulationState( bytes ) );
-    const vector<float3> keyRoutes = pRecorded->getCoarseRoutePoints();
-    const float3         keyPosition  = pRecorded->getOwner().getPrimarySceneComponent()->getWorldPosition();
+    const vector<float3> keyRoutes   = pRecorded->getCoarseRoutePoints();
+    const float3         keyPosition = pRecorded->getOwner().getPrimarySceneComponent()->getWorldPosition();
 
     NavStripWorld restored;
     SW_REQUIRE_TRUE( restored.prepare() );
@@ -682,17 +682,17 @@ SW_TEST_CASE( NavTileStreamingTest, AsyncPathReachesPastStreamedOutTiles )
     Util::setSource( world.getStreaming(), float3{ 0.0f, 0.0f, 0.0f } );
     Util::step( navigation );
 
-    const float3     start{ 0.0f, 0.5f, 0.0f };
-    const float3     end{ 90.0f, 0.5f, 0.0f };
-    NavPathHandle    ticket = navigation.requestPath( agentName, start, end );
-    NavPath          path;
-    PathRequestState state = PathRequestState::Pending;
-    for ( uint32 frame = 0; frame < 4 && state == PathRequestState::Pending; ++frame )
+    const float3   start{ 0.0f, 0.5f, 0.0f };
+    const float3   end{ 90.0f, 0.5f, 0.0f };
+    NavPathHandle  ticket = navigation.requestPath( agentName, start, end );
+    NavPath        path;
+    AsyncLoadState state = AsyncLoadState::Pending;
+    for ( uint32 frame = 0; frame < 4 && state == AsyncLoadState::Pending; ++frame )
     {
         Util::step( navigation ); // 넘기고 → 다음 갱신이 수확한다
         state = navigation.takePathResult( ticket, path );
     }
-    SW_REQUIRE_TRUE( state == PathRequestState::Ready );
+    SW_REQUIRE_TRUE( state == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( path._status == NavPathStatus::Partial );
     SW_EXPECT_TRUE( path.isEndReachable() );
     SW_REQUIRE_TRUE( path._coarsePoints.empty() == false );
@@ -738,14 +738,14 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
     SW_REQUIRE_TRUE( navigation.raycast( agentName, start - shift, end - shift, hit ) );
     SW_EXPECT_NEAR( end._x - shift._x, hit._position._x, 1.0e-3f );
 
-    NavPath          async;
-    PathRequestState state = PathRequestState::Pending;
-    for ( uint32 frame = 0; frame < 4 && state == PathRequestState::Pending; ++frame )
+    NavPath        async;
+    AsyncLoadState state = AsyncLoadState::Pending;
+    for ( uint32 frame = 0; frame < 4 && state == AsyncLoadState::Pending; ++frame )
     {
         Util::step( navigation );
         state = navigation.takePathResult( ticket, async );
     }
-    SW_REQUIRE_TRUE( state == PathRequestState::Ready );
+    SW_REQUIRE_TRUE( state == AsyncLoadState::Ready );
     SW_REQUIRE_TRUE( async._points.empty() == false );
     SW_EXPECT_NEAR( end._x - shift._x, async._points.back()._x, 1.0e-3f );
     SW_EXPECT_EQUAL( loadedTileCount, navigation.findNavMesh( agentName )->getLoadedTileCount() );

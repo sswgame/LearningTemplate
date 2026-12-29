@@ -19,6 +19,8 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -30,15 +32,6 @@ namespace sw
 
     template <typename TRecord>
     class ServiceRecordTable;
-
-    /** @brief 회차 하나의 상태입니다. */
-    ENUM()
-    enum class ServiceScheduleRunState : uint8
-    {
-        Running = 0,
-        Succeeded,
-        Failed,
-    };
 
     /** @brief 회차 하나의 차지 레코드(`service_schedule`, 키 `<작업 id>/<회차 시각 16 진>`)입니다. */
     REFLECT()
@@ -52,7 +45,7 @@ namespace sw
         PROPERTY( Name = "_endMs" )
         UnixMilliseconds _end{};
         PROPERTY()
-        ServiceScheduleRunState _state{ ServiceScheduleRunState::Running };
+        RunState _state{ RunState::Running };
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

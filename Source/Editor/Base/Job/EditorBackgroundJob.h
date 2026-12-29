@@ -12,6 +12,7 @@
  *       따로 검증할 수 있다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -24,8 +25,6 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Editor/Base/EditorSubsystem.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
@@ -78,15 +77,6 @@ namespace sw::editor
         StopSource      _stop{};
     };
 
-    /** @brief `EditorBackgroundJob::take` 가 한 번에 돌려주는 잡 상태입니다. */
-    ENUM()
-    enum class EditorJobPoll : uint8
-    {
-        Idle,    ///< 요청이 없거나 결과를 이미 가져갔습니다.
-        Running, ///< 워커가 아직 실행 중입니다.
-        Ready,   ///< 결과를 꺼냈습니다.
-    };
-
     /**
      * @class EditorBackgroundJob
      * @brief 워커가 만들고 게임 스레드가 가져가는 잡의 공통 뼈대입니다. 락, 세대, 완료 플래그를 담당합니다.
@@ -132,27 +122,27 @@ namespace sw::editor
          *          `Ready` 이면 @p outResult 에 결과가 들어 있고 완료 플래그가 해제된다(같은 결과를 두 번 주지 않는다).
          *          `Running` 이면 워커가 아직 실행 중이고, `Idle` 이면 요청이 없거나 결과를 이미 가져갔다. 이 둘이면 @p outResult 는 그대로다.
          */
-        EditorJobPoll take( TResult& outResult )
+        AsyncLoadState take( TResult& outResult )
         {
             if ( _pState == nullptr )
-                return EditorJobPoll::Idle;
+                return AsyncLoadState::Idle;
 
             ScopedLock<mutex> lock{ _pState->_mutex };
             if ( _pState->_bReady == SW_FALSE )
-                return _pState->_bPending == SW_TRUE ? EditorJobPoll::Running : EditorJobPoll::Idle;
+                return _pState->_bPending == SW_TRUE ? AsyncLoadState::Pending : AsyncLoadState::Idle;
 
             outResult          = std::move( _pState->_result );
             _pState->_result   = TResult{};
             _pState->_bReady   = SW_FALSE;
             _pState->_bPending = SW_FALSE;
-            return EditorJobPoll::Ready;
+            return AsyncLoadState::Ready;
         }
 
         /**
          * @brief 낸 잡이 끝날 때까지 기다린 뒤 `take` 합니다. 종료 · 정지처럼 결과가 나야 다음으로 가는 자리가 씁니다 — 프레임 루프는 `take` 로 묻는다.
          * @details 잡이 결과를 싣지 않고 끝났으면(중단 신호 · 낡은 세대) `Running` 이 그대로 돌아온다 — 다시 기다려도 바뀌지 않으므로 부르는 쪽은 그때 멈춘다.
          */
-        EditorJobPoll waitAndTake( TResult& outResult )
+        AsyncLoadState waitAndTake( TResult& outResult )
         {
             EditorBackgroundJobSubsystem::wait( _jobGroup, "EditorBackgroundJob::waitAndTake" );
             return take( outResult );

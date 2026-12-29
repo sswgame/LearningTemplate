@@ -109,10 +109,10 @@ namespace sw::editor
     {
         // 앞 프로브의 접기(워커)가 끝났으면 쓰고 넘기고, 아직이면 이 프레임은 기다린다 - 잡은 한 번에 하나다.
         EditorReflectionProbeFilterResult result;
-        const EditorJobPoll               poll = _pFilterJob->take( result );
-        if ( poll == EditorJobPoll::Running )
+        const AsyncLoadState              poll = _pFilterJob->take( result );
+        if ( poll == AsyncLoadState::Pending )
             return;
-        if ( poll == EditorJobPoll::Ready )
+        if ( poll == AsyncLoadState::Ready )
             applyResult( result );
         if ( hasNextTarget() == false )
         {

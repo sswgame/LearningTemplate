@@ -92,7 +92,7 @@ namespace sw::editor
 
     void EditorRenderedThumbnailCache::releaseScene()
     {
-        finishJob( EntryState::Pending );
+        finishJob( AsyncLoadState::Pending );
         _viewport.shutdown();
     }
 
@@ -135,7 +135,7 @@ namespace sw::editor
         {
             Entry& entry = _entryMap.valueAt( it );
             if ( subject.has_value() == false || entry._subject == *subject )
-                entry._state = EntryState::Pending;
+                entry._state = AsyncLoadState::Pending;
         }
     }
 
@@ -145,7 +145,7 @@ namespace sw::editor
             return true;
         for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
         {
-            const bool bUnchecked = it->_value._state == EntryState::Pending || it->_value._revision != _sourceRevision; // 번호가 오른 것은 다음 `update` 가 다이제스트를 잰다
+            const bool bUnchecked = it->_value._state == AsyncLoadState::Pending || it->_value._revision != _sourceRevision; // 번호가 오른 것은 다음 `update` 가 다이제스트를 잰다
             if ( bUnchecked && _entryMap.isVisible( it->_value ) )
                 return true;
         }
@@ -173,7 +173,7 @@ namespace sw::editor
             return pTarget->_state._pTextureID;
         // 에디터가 뷰 타깃을 모두 놓았다(시나리오 단계 사이 · 디바이스 교체) — 다시 그린다.
         releaseTarget( *pEntry );
-        pEntry->_state = EntryState::Pending;
+        pEntry->_state = AsyncLoadState::Pending;
         return nullptr;
     }
 
@@ -193,7 +193,7 @@ namespace sw::editor
         {
             const Entry* pEntry = _entryMap.find( _job->_key );
             if ( pEntry == nullptr || _entryMap.isVisible( *pEntry ) == false )
-                finishJob( EntryState::Pending );
+                finishJob( AsyncLoadState::Pending );
         }
         if ( _sourceRevision != 0 )
         {
@@ -215,12 +215,12 @@ namespace sw::editor
         for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
         {
             Entry&     entry      = _entryMap.valueAt( it );
-            const bool bUnchecked = entry._state != EntryState::Pending && entry._revision != _sourceRevision && _entryMap.isVisible( entry );
+            const bool bUnchecked = entry._state != AsyncLoadState::Pending && entry._revision != _sourceRevision && _entryMap.isVisible( entry );
             if ( bUnchecked == false )
                 continue;
             entry._revision = _sourceRevision;
             if ( entry._drawnDigest != index.computeDependencyDigest( entry._assetID ) )
-                entry._state = EntryState::Pending; // 다시 그리는 동안 옛 그림을 보인다
+                entry._state = AsyncLoadState::Pending; // 다시 그리는 동안 옛 그림을 보인다
         }
     }
 
@@ -231,7 +231,7 @@ namespace sw::editor
         for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
         {
             Entry&     entry     = _entryMap.valueAt( it );
-            const bool bWaiting  = entry._state == EntryState::Pending && _entryMap.isVisible( entry );
+            const bool bWaiting  = entry._state == AsyncLoadState::Pending && _entryMap.isVisible( entry );
             const bool bEarliest = pNext == nullptr || entry._attemptOrder < pNext->_attemptOrder;
             if ( bWaiting == false || bEarliest == false )
                 continue;
@@ -247,7 +247,7 @@ namespace sw::editor
         job._subject         = spawnSubject( pNext->_assetID, pNext->_subject );
         _job                 = std::move( job );
         if ( _job->_subject.isValid() == false )
-            finishJob( EntryState::Failed );
+            finishJob( AsyncLoadState::Failed );
     }
 
     GameObjectHandle EditorRenderedThumbnailCache::spawnSubject( const string& assetID, EditorThumbnailSubject subject )
@@ -280,7 +280,7 @@ namespace sw::editor
         const GameObject* pSubject = EditorSceneUtil::findObjectInScene( _viewport.getScene(), _job->_subject );
         if ( pSubject == nullptr )
         {
-            finishJob( EntryState::Failed ); // 프리팹이 스스로 사라졌다
+            finishJob( AsyncLoadState::Failed ); // 프리팹이 스스로 사라졌다
             return;
         }
         if ( _entryMap.find( _job->_key )->_subject == EditorThumbnailSubject::Material )
@@ -293,7 +293,7 @@ namespace sw::editor
                 return;
             if ( state == AsyncLoadState::Failed || pMaterial->getPermutations().hasAlwaysDefine( kMaterialDomainPostProcessDefine ) )
             {
-                finishJob( EntryState::Failed );
+                finishJob( AsyncLoadState::Failed );
                 return;
             }
         }
@@ -307,7 +307,7 @@ namespace sw::editor
             AABB                     bounds;
             if ( bUnloadedMesh == false && MeshComponent::tryComputeVisibleBounds( manager, bounds ) == false )
             {
-                finishJob( EntryState::Failed ); // 그릴 메시가 없다 — 다른 씬의 텍스처 읽기를 기다리지 않는다
+                finishJob( AsyncLoadState::Failed ); // 그릴 메시가 없다 — 다른 씬의 텍스처 읽기를 기다리지 않는다
                 return;
             }
             if ( bUnloadedMesh || CaptureReadiness::countPendingSceneJobs( nullptr ) != 0 )
@@ -323,7 +323,7 @@ namespace sw::editor
         const bool bImageDrawn = _viewport.getRenderTarget() != 0 && _viewport.getSubmittedFrameCount() > 0 && _viewport.isImageReady() && CaptureReadiness::isCompilingShaders( *_viewport.getSceneKey() ) == false;
         if ( _job->_drawnFrames.record( bImageDrawn, CaptureReadiness::countFailedBatches( *_viewport.getSceneKey() ) != 0 ) )
         {
-            finishJob( _job->_drawnFrames._bFailed ? EntryState::Failed : EntryState::Ready ); // 버린 배치의 까닭(셰이더 · PSO)은 렌더러가 오류로 남겼다
+            finishJob( _job->_drawnFrames._bFailed ? AsyncLoadState::Failed : AsyncLoadState::Ready ); // 버린 배치의 까닭(셰이더 · PSO)은 렌더러가 오류로 남겼다
             return;
         }
         _viewport.submitView();
@@ -339,18 +339,18 @@ namespace sw::editor
         const bool bAssetStuck = _job->_bMaterialLoading || EditorRenderedThumbnailCacheInternal::hasUnloadedMesh( *_viewport.getScene()->getObjectManager() );
         if ( bAssetStuck )
             SW_LOG_ERROR_ID( "EditorRenderedThumbnailCache.AssetNotLoaded", "'%#' 의 썸네일을 그리지 못했다 - 에셋 읽기가 %#초 안에 끝나지 않았다", _job->_key, CaptureReadiness::kReadyWait.toSeconds() );
-        finishJob( bAssetStuck ? EntryState::Failed : EntryState::Pending );
+        finishJob( bAssetStuck ? AsyncLoadState::Failed : AsyncLoadState::Pending );
     }
 
-    void EditorRenderedThumbnailCache::finishJob( EntryState state )
+    void EditorRenderedThumbnailCache::finishJob( AsyncLoadState state )
     {
         if ( _job.has_value() == false )
             return;
         Entry* pEntry = _entryMap.find( _job->_key );
-        if ( pEntry != nullptr && state != EntryState::Pending )
+        if ( pEntry != nullptr && state != AsyncLoadState::Pending )
         {
             releaseTarget( *pEntry );
-            if ( state == EntryState::Ready )
+            if ( state == AsyncLoadState::Ready )
                 pEntry->_targetID = _viewport.takeRenderTarget();
             pEntry->_state       = state;
             pEntry->_revision    = _job->_revision;

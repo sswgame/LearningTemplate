@@ -11,22 +11,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw
 {
-    /**
-     * @brief 컴파일러 빌드 상태입니다.
-     */
-    ENUM()
-    enum class BuildState : uint8
-    {
-        Idle = 0,
-        Compiling,
-        Success,
-        Failed,
-    };
-
     /**
      * @class IModuleCompiler
      * @brief 백그라운드 C++ 모듈 컴파일러를 제어하는 인터페이스입니다.
@@ -58,7 +46,7 @@ namespace sw
         virtual void cancel() = 0;
 
         /** @brief 현재 빌드 상태를 반환합니다. */
-        virtual BuildState getBuildState() const = 0;
+        virtual RunState getBuildState() const = 0;
         /** @brief 현재 컴파일 작업이 진행 중인지 여부를 반환합니다. */
         virtual bool isCompiling() const = 0;
         /** @brief 현재 진행 중인 빌드의 경과 시간(초)을 반환합니다. */

@@ -41,7 +41,7 @@ namespace sw
          * @param pComputeQueueName 비동기 컴퓨트 큐 줄의 이름입니다. nullptr 이면 그 줄을 열지 않습니다(컴퓨트 큐 슬롯은 내지 않는다).
          * @return 출력이 컨텍스트를 만들었으면 true 입니다.
          */
-        [[nodiscard]] bool openContext( IProfilerGPUTimeline& backend, ProfilerGraphicsAPI api, const utf8* pName, const utf8* pComputeQueueName, const void* pDeviceIdentity,
+        [[nodiscard]] bool openContext( IProfilerGPUTimeline& backend, RHIBackend api, const utf8* pName, const utf8* pComputeQueueName, const void* pDeviceIdentity,
                                         int64 gpuNowNanos );
         /** @brief 디바이스가 사라졌을 때 잊습니다(출력 쪽 컨텍스트는 Tracy 가 닫지 않습니다. 다음 디바이스는 새 번호를 씁니다). */
         void removeContext();

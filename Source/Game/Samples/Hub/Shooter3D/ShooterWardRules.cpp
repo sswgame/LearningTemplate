@@ -24,34 +24,34 @@ namespace sw
         }
         _timeLeft.start( limit );
         _selected = 0;
-        _state    = ShooterHackState::Running;
+        _state    = RunState::Running;
         return true;
     }
 
     void ShooterHackPuzzle::rotate()
     {
-        if ( _state != ShooterHackState::Running )
+        if ( _state != RunState::Running )
             return;
         int32& dial = _dials[static_cast<size_t>( _selected )];
         dial        = ( dial + 1 ) % kPositionCount;
         if ( _dials == _targets )
-            _state = ShooterHackState::Solved;
+            _state = RunState::Succeeded;
     }
 
     void ShooterHackPuzzle::selectNext()
     {
-        if ( _state == ShooterHackState::Running )
+        if ( _state == RunState::Running )
             _selected = ( _selected + 1 ) % getDialCount();
     }
 
     bool ShooterHackPuzzle::update( GameSeconds frameTime )
     {
-        if ( _state != ShooterHackState::Running )
+        if ( _state != RunState::Running )
             return false;
         (void)_timeLeft.update( frameTime );
         if ( _timeLeft.isActive() )
             return false;
-        _state = ShooterHackState::Failed;
+        _state = RunState::Failed;
         return true;
     }
 

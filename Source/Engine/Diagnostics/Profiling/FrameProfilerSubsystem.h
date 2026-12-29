@@ -206,7 +206,7 @@ namespace sw
         /** @brief 슬롯을 등록할 때 넘긴 그룹입니다. 그룹이 없거나 범위 밖이면 nullptr 입니다. 그룹 상수의 주소와 견주는 데만 쓴다(가리키는 곳을 읽지 않는다). */
         const ProfileStatGroup* findScopeGroup( uint32 slot ) const;
         /** @brief 슬롯의 장치(그룹의 장치)입니다. 그룹이 없거나 범위 밖이면 `CPU` 입니다. */
-        ProfileDevice getScopeDevice( uint32 slot ) const;
+        ProcessorType getScopeDevice( uint32 slot ) const;
         /** @brief 마지막으로 접힌 프레임(`endFrame`)의 구간 시간(나노초)입니다. 그 프레임에 안 불렸으면 0 입니다. */
         uint64 getLastFrameNanos( uint32 slot ) const;
         /** @brief `getLastFrameNanos` 의 밀리초 값입니다(HUD · GPU 시간표 · 감시 값이 보이는 단위). */
@@ -254,7 +254,7 @@ namespace sw
             atomic<bool>        _bCounter{ false }; ///< `addCount` 로 쌓인 적이 있다
             // 아래 두 칸은 슬롯을 잡은 스레드가 `_pName` 을 release 로 싣기 전에 한 번 쓴다(읽는 쪽은 이름을 acquire 로 본 뒤 읽는다).
             const ProfileStatGroup* _pGroup{ nullptr };            ///< 견주기만 한다. 장치는 `_device` 사본을 읽는다
-            ProfileDevice           _device{ ProfileDevice::CPU }; ///< 그룹의 장치 사본
+            ProcessorType           _device{ ProcessorType::CPU }; ///< 그룹의 장치 사본
             uint64                  _totalNanos{ 0 };              ///< 전체 프레임 누적
             uint64                  _totalCalls{ 0 };
             uint64                  _minNanos{ 0 }; ///< 프레임 단위 최소/최대

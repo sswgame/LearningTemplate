@@ -84,7 +84,7 @@ namespace sw
         if ( pAgent == nullptr || _asyncPathTest.hasNavigation() == false )
             return;
         NavPath path;
-        if ( _asyncPathTest.takeResult( path ) == PathRequestState::Ready )
+        if ( _asyncPathTest.takeResult( path ) == AsyncLoadState::Ready )
             ++_asyncPathResultCount;
         const NavMoveStatus status = pAgent->getMoveStatus();
         if ( status == NavMoveStatus::Moving )

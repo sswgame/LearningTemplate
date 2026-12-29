@@ -21,6 +21,7 @@
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -641,7 +642,7 @@ namespace sw
         return pBuild;
     }
 
-    Scene::CellBuildResult Scene::continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, const bool bForceProgress, vector<uint64>& inoutObjectIDs )
+    ActionResult Scene::continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, const bool bForceProgress, vector<uint64>& inoutObjectIDs )
     {
         SW_ASSERT( build._bDone == false && build._pNodes != nullptr );
         const vector<SceneDocument::GameObjectNode>& nodes   = *build._pNodes;
@@ -667,7 +668,7 @@ namespace sw
             manager.swapDeferredRegistration( build._registers, build._postLoads );
             manager.stageGameObjects( span<const uint64>( inoutObjectIDs.data() + firstObjectIndex, inoutObjectIDs.size() - firstObjectIndex ) );
             manager.endDeferredRegistration();
-            return CellBuildResult::InProgress;
+            return ActionResult::Running;
         }
 
         // 다 지었으면 앞 프레임에 숨긴 것을 대기 목록으로 되돌리고 잇는다. 늘 올라 있는 오브젝트는 이을 때 씬에 묻는다. 짓는 사이에 지워진 오브젝트를 배치가 들지 않는다.
@@ -683,7 +684,7 @@ namespace sw
         manager.endDeferredRegistration();
         if ( bFinished )
             restoreComponentStates( nodes, build._context );
-        return bFinished ? CellBuildResult::Done : CellBuildResult::Failed;
+        return bFinished ? ActionResult::Succeeded : ActionResult::Failed;
     }
 
     void Scene::restoreComponentStates( const vector<SceneDocument::GameObjectNode>& nodes, const NodeBuildContext& context ) const

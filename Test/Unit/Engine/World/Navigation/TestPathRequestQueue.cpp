@@ -74,23 +74,23 @@ SW_TEST_CASE( PathRequestQueueTest, ResultIsReadyOnlyAfterComplete )
     DoublingQueue         queue{ solver };
     DoublingQueue::Handle ticket = queue.request( makeJob( 21 ) );
     SW_REQUIRE_TRUE( ticket.isValid() );
-    SW_EXPECT_TRUE( queue.getState( ticket ) == sw::PathRequestState::Pending );
+    SW_EXPECT_TRUE( queue.getState( ticket ) == sw::AsyncLoadState::Pending );
 
     queue.launch( "Test", nullptr, kAll );
     SW_EXPECT_EQUAL( 1u, solver._preparedCount );
-    SW_EXPECT_TRUE( queue.getState( ticket ) == sw::PathRequestState::Pending ); // 그 자리에서 풀었어도 칸에는 아직 들지 않았다
+    SW_EXPECT_TRUE( queue.getState( ticket ) == sw::AsyncLoadState::Pending ); // 그 자리에서 풀었어도 칸에는 아직 들지 않았다
     DoublingJob job;
-    SW_EXPECT_TRUE( queue.takeResult( ticket, job ) == sw::PathRequestState::Pending );
+    SW_EXPECT_TRUE( queue.takeResult( ticket, job ) == sw::AsyncLoadState::Pending );
     SW_EXPECT_TRUE( ticket.isValid() ); // 아직이면 표는 그대로다
 
     (void)queue.complete();
-    SW_EXPECT_TRUE( queue.getState( ticket ) == sw::PathRequestState::Ready );
-    SW_REQUIRE_TRUE( queue.takeResult( ticket, job ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.getState( ticket ) == sw::AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( queue.takeResult( ticket, job ) == sw::AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 42, job._result );
     SW_EXPECT_EQUAL( uint64{ 1 }, queue.getCompletedCount() );
     // 받은 표는 비었다.
     SW_EXPECT_FALSE( ticket.isValid() );
-    SW_EXPECT_TRUE( queue.takeResult( ticket, job ) == sw::PathRequestState::Unknown );
+    SW_EXPECT_TRUE( queue.takeResult( ticket, job ) == sw::AsyncLoadState::Idle );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
 }
 
@@ -111,8 +111,8 @@ SW_TEST_CASE( PathRequestQueueTest, CancelledRequestsNeverDeliver )
     (void)queue.complete();
 
     DoublingJob job;
-    SW_EXPECT_TRUE( queue.takeResult( beforeLaunch, job ) == sw::PathRequestState::Unknown );
-    SW_EXPECT_TRUE( queue.takeResult( afterLaunch, job ) == sw::PathRequestState::Unknown );
+    SW_EXPECT_TRUE( queue.takeResult( beforeLaunch, job ) == sw::AsyncLoadState::Idle );
+    SW_EXPECT_TRUE( queue.takeResult( afterLaunch, job ) == sw::AsyncLoadState::Idle );
     SW_EXPECT_EQUAL( uint64{ 0 }, queue.getCompletedCount() );
     // 버린 표를 다시 버려도 할 일이 없다.
     afterLaunch.cancel();
@@ -142,7 +142,7 @@ SW_TEST_CASE( PathRequestQueueTest, DroppedTicketFreesSlot )
     SW_EXPECT_EQUAL( preparedBefore + 1u, solver._preparedCount ); // 덮인 요청은 넘기지 않았다
     (void)queue.complete();
     DoublingJob job;
-    SW_REQUIRE_TRUE( queue.takeResult( overwritten, job ) == sw::PathRequestState::Ready );
+    SW_REQUIRE_TRUE( queue.takeResult( overwritten, job ) == sw::AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 10, job._result );
 }
 
@@ -164,14 +164,14 @@ SW_TEST_CASE( PathRequestQueueTest, LaunchStopsAtTheBudget )
     queue.launch( "Test", nullptr, 2 );
     SW_EXPECT_EQUAL( 2u, solver._preparedCount );
     (void)queue.complete();
-    SW_EXPECT_TRUE( queue.getState( tickets[1] ) == sw::PathRequestState::Ready );
-    SW_EXPECT_TRUE( queue.getState( tickets[2] ) == sw::PathRequestState::Ready );
-    SW_EXPECT_TRUE( queue.getState( tickets[3] ) == sw::PathRequestState::Pending );
+    SW_EXPECT_TRUE( queue.getState( tickets[1] ) == sw::AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( queue.getState( tickets[2] ) == sw::AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( queue.getState( tickets[3] ) == sw::AsyncLoadState::Pending );
     SW_EXPECT_EQUAL( 2u, queue.getPendingCount() );
 
     queue.launch( "Test", nullptr, 2 );
     (void)queue.complete();
-    SW_EXPECT_TRUE( queue.getState( tickets[4] ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.getState( tickets[4] ) == sw::AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 4u, solver._preparedCount );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
 }
@@ -184,10 +184,10 @@ SW_TEST_CASE( PathRequestQueueTest, RelaunchHarvestsThePreviousBatch )
     queue.launch( "Test", nullptr, kAll );
     DoublingQueue::Handle second = queue.request( makeJob( 6 ) );
     queue.launch( "Test", nullptr, kAll ); // 앞 묶음을 수확한 뒤 둘째를 넘긴다
-    SW_EXPECT_TRUE( queue.getState( first ) == sw::PathRequestState::Ready );
-    SW_EXPECT_TRUE( queue.getState( second ) == sw::PathRequestState::Pending );
+    SW_EXPECT_TRUE( queue.getState( first ) == sw::AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( queue.getState( second ) == sw::AsyncLoadState::Pending );
     (void)queue.complete();
-    SW_EXPECT_TRUE( queue.getState( second ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.getState( second ) == sw::AsyncLoadState::Ready );
 }
 
 /**
@@ -205,17 +205,17 @@ SW_TEST_CASE( PathRequestQueueTest, ClearDropsEveryRequest )
     DoublingQueue::Handle queued = queue.request( makeJob( 9 ) );
 
     (void)queue.clear();
-    SW_EXPECT_TRUE( queue.getState( ready ) == sw::PathRequestState::Unknown );
-    SW_EXPECT_TRUE( queue.getState( inFlight ) == sw::PathRequestState::Unknown );
-    SW_EXPECT_TRUE( queue.getState( queued ) == sw::PathRequestState::Unknown );
+    SW_EXPECT_TRUE( queue.getState( ready ) == sw::AsyncLoadState::Idle );
+    SW_EXPECT_TRUE( queue.getState( inFlight ) == sw::AsyncLoadState::Idle );
+    SW_EXPECT_TRUE( queue.getState( queued ) == sw::AsyncLoadState::Idle );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     // 비운 뒤에도 줄은 다시 쓴다 — 옛 표의 칸을 새 요청이 다시 써도 옛 표는 새 결과를 받지 못한다(세대).
     DoublingQueue::Handle fresh = queue.request( makeJob( 10 ) );
     queue.launch( "Test", nullptr, kAll );
     (void)queue.complete();
     DoublingJob job;
-    SW_EXPECT_TRUE( queue.takeResult( ready, job ) == sw::PathRequestState::Unknown );
-    SW_REQUIRE_TRUE( queue.takeResult( fresh, job ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.takeResult( ready, job ) == sw::AsyncLoadState::Idle );
+    SW_REQUIRE_TRUE( queue.takeResult( fresh, job ) == sw::AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 20, job._result );
 }
 
@@ -237,7 +237,7 @@ SW_TEST_CASE( PathRequestQueueTest, EveryHandleGetsItsOwnResult )
     for ( size_t index = 0; index < tickets.size(); ++index )
     {
         DoublingJob job;
-        SW_REQUIRE_TRUE( queue.takeResult( tickets[index], job ) == sw::PathRequestState::Ready );
+        SW_REQUIRE_TRUE( queue.takeResult( tickets[index], job ) == sw::AsyncLoadState::Ready );
         SW_EXPECT_EQUAL( static_cast<int32>( index ) * 2, job._result );
         SW_EXPECT_TRUE( job._chunkIndex < solver._chunkCount );
     }

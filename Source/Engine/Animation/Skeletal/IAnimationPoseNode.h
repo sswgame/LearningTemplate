@@ -20,9 +20,9 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Animation/Core/IAnimationPlayable.h"
-#include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
 #include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Base/EngineConstants.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -159,7 +159,7 @@ namespace sw
     class SW_API MirrorPoseNode final : public IAnimationPoseNode
     {
     public:
-        MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis );
+        MirrorPoseNode( const IAnimationPlayable& input, CoordinateAxis axis );
 
         float32  getPlayLength() const override { return _pInput->getPlayLength(); }
         LoopMode getDefaultLoopMode() const override { return _pInput->getDefaultLoopMode(); }
@@ -171,7 +171,7 @@ namespace sw
 
     private:
         const IAnimationPlayable* _pInput;
-        AnimationMirrorAxis       _axis;
+        CoordinateAxis            _axis;
         mutable vector<float4x4>  _models;             ///< 입력 포즈의 모델 공간(평가 임시)
         mutable vector<float4x4>  _mirroredModels;     ///< 뒤집은 모델 공간(평가 임시)
         mutable vector<float4x4>  _frameOffsets;       ///< 본마다 "비춘 짝 → 이 본" 레퍼런스 차이다. 아래 둘이 같은 동안 다시 구하지 않는다
