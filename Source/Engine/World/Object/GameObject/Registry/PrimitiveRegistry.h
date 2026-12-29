@@ -24,7 +24,6 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
-#include "Core/Container/SpanAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -40,6 +39,7 @@ namespace sw
     class MeshInstanceBatch;
     class PrimitiveComponent;
     class PrimitiveBatch;
+    class SpanAllocator; // 게임 코드도 이 헤더를 읽는다 — 정의는 게임에 막힌 RHI 폴더에 있어 .cpp 만 include 한다
 
     /**
      * @brief 인스턴스 배치의 항목 하나입니다. 레지스트리의 프리미티브 번호 공간에서 메시 칸 영역 뒤에 이어 붙습니다. 빈 칸(지운 배치의 자리)은 `_pBatch` 가 널입니다.
@@ -99,7 +99,7 @@ namespace sw
          */
         using BatchSlot = TypedSlot<MeshInstanceBatch, PrimitiveBatch>;
         /** @brief 빈 레지스트리를 만듭니다. */
-        PrimitiveRegistry() = default;
+        PrimitiveRegistry();
         /**
          * @brief 레지스트리를 비웁니다. 프리미티브의 수명은 GameObject 가 관리합니다.
          * @details 아직 등록된 인스턴스 배치가 있으면 그 배치의 레지스트리 포인터를 비웁니다. 배치가 나중에 사라져도 여기로 오지 않게 합니다.
@@ -281,7 +281,7 @@ namespace sw
          * @details 비트를 버려도 잃는 것이 없다 — 배치 세대가 오르면 빌더가 모든 칸을 다시 모은다.
          */
         void growMeshRegion() SW_REQUIRES_LOCK( _mutex );
-        /** @brief 항목 @p count 개짜리 구간을 `_entrySpan` 에서 떼어 주고, 맞는 빈 구간이 없으면 목록 끝을 늘립니다. 첫 자리를 반환합니다(`_mutex` 를 쥔 채). */
+        /** @brief 항목 @p count 개짜리 구간을 `_pEntrySpan` 에서 떼어 주고, 맞는 빈 구간이 없으면 목록 끝을 늘립니다. 첫 자리를 반환합니다(`_mutex` 를 쥔 채). */
         [[nodiscard]] uint32 allocateEntrySpan( uint32 count ) SW_REQUIRES_LOCK( _mutex );
 
         /** @brief `_mutex` 를 이미 쥔 채로 더티 표시를 지웁니다. */
@@ -315,7 +315,7 @@ namespace sw
         uint64                                                  _meshChangeGeneration{ issueGenerationBase() };      ///< `getMeshChangeGeneration`
         uint64                                                  _meshChangeGenerationStart{ _meshChangeGeneration }; ///< 이 레지스트리의 첫 변경 세대 — 이보다 작은 세대는 다른 레지스트리의 것이다
         IDAllocator<uint32, IDPolicy::Reuse> _freePrimitiveSlot SW_GUARDED_BY( _mutex );                             ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다
-        SpanAllocator _entrySpan                                SW_GUARDED_BY( _mutex );                             ///< 인스턴스 항목 구간 할당기. 용량은 늘 `_listInstanceEntry` 의 크기다
+        unique_ptr<SpanAllocator> _pEntrySpan                   SW_GUARDED_BY( _mutex );                             ///< 인스턴스 항목 구간 할당기(첫 배치에서 만든다). 용량은 늘 `_listInstanceEntry` 의 크기다
         vector<PrimitiveInstanceEntry>                          _listInstanceEntry;                                  ///< 배치 순서대로 이어 붙은 항목들
         vector<BatchSlot> _listInstanceBatch                    SW_GUARDED_BY( _mutex );                             ///< 등록된 배치(등록 순). 빼기와 자리 당기기에 씁니다
         vector<AssetWaiter>                                     _listAssetWaiter;                                    ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다

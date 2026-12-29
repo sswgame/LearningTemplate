@@ -15,7 +15,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SpanAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -25,6 +24,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/SpanAllocator.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"

@@ -5,10 +5,10 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/RetireList.h"
 #include "Core/Delegate/Delegate.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIFrameCompletion.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RetireList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

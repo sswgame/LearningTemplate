@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/Container/SpanAllocator.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/SpanAllocator.h"
 
 #include "Engine/Rendering/Renderer/Scene/GPUSpanPool.h"
 
