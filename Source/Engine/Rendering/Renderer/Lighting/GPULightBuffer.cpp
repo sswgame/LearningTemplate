@@ -275,7 +275,7 @@ namespace sw
             entry._bUsed = SW_FALSE;
         }
         _elementCountScratch = 0;
-        _ltcTableBaseScratch = constant::invalid_index::kUint32;
+        _ltcTableBaseScratch = constant::InvalidIndex::kUint32;
         _skyLight            = SkyLightConstants{};
     }
 
@@ -319,11 +319,11 @@ namespace sw
 
     uint32 LightProbeElementBuilder::appendLTCTable()
     {
-        if ( _ltcTableBaseScratch != constant::invalid_index::kUint32 )
+        if ( _ltcTableBaseScratch != constant::InvalidIndex::kUint32 )
             return _ltcTableBaseScratch;
         _ltcTableBaseScratch = _elementCountScratch;
         // 표는 컴파일된 상수 하나라 열쇠도 상수다. 컴포넌트 번호가 될 수 없는 값(스카이 라이트 열쇠 바로 아래)으로 다른 원본과 섞이지 않게 한다.
-        appendSource( constant::invalid_index::kUint64 - 1u, 0, Source{ nullptr, nullptr, nullptr, 0, 1 }, computeLTCTableElementCount() );
+        appendSource( constant::InvalidIndex::kUint64 - 1u, 0, Source{ nullptr, nullptr, nullptr, 0, 1 }, computeLTCTableElementCount() );
         return _ltcTableBaseScratch;
     }
 
@@ -364,7 +364,7 @@ namespace sw
         _skyLight._location                    = float4{ static_cast<float32>( reflection._resolution ), static_cast<float32>( reflection._levelCount ), static_cast<float32>( _elementCountScratch ), 0.0f };
         data._ambient.makeGPUElement( _skyLight._arrAmbient );
         // 컴포넌트 번호가 될 수 없는 값이 스카이 라이트의 열쇠다 — 다른 원본과 섞이지 않는다.
-        appendSource( constant::invalid_index::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) );
+        appendSource( constant::InvalidIndex::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) );
     }
 
     void LightProbeElementBuilder::appendSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount )
@@ -578,7 +578,7 @@ namespace sw
 
     void GPULightBuffer::update( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount )
     {
-        _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
+        _listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
         _gpuGridViewCount  = 0;
         _gridProducer      = LightGridProducer::None;
         _probeElementCount = 0;
@@ -711,7 +711,7 @@ namespace sw
         }
 
         // 남은 단위를 원래 순서로 앞으로 당긴다(종류별 순서인 빛 · 프로브 · 가림막을 셰이더가 그대로 본다).
-        outListSourceToKept.assign( sourceCount, constant::invalid_index::kUint32 );
+        outListSourceToKept.assign( sourceCount, constant::InvalidIndex::kUint32 );
         uint32 writeIndex = 0;
         for ( uint32 unitIndex = 0; unitIndex < static_cast<uint32>( listUnit.size() ); ++unitIndex )
         {
@@ -737,7 +737,7 @@ namespace sw
         // 표가 비었으면 이번 목록은 상한 안이다(또는 아직 update 전이다) — 번호가 그대로다.
         if ( _listSourceToUploaded.empty() )
             return sourceIndex;
-        return sourceIndex < _listSourceToUploaded.size() ? _listSourceToUploaded[sourceIndex] : constant::invalid_index::kUint32;
+        return sourceIndex < _listSourceToUploaded.size() ? _listSourceToUploaded[sourceIndex] : constant::InvalidIndex::kUint32;
     }
 
     bool GPULightBuffer::uploadLightList( const RHIUploadPhase& phase, uint32 cpuCount )
@@ -890,7 +890,7 @@ namespace sw
         if ( _cpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), wordCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             GPULightBufferInternal::reportGridFailure( "could not allocate the CPU grid buffer", 0 );
-            _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
+            _listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
             return;
         }
         (void)_cpuGridBuffer.upload( phase, _listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
@@ -937,7 +937,7 @@ namespace sw
         if ( bViewReady == false || bGridReady == false )
         {
             GPULightBufferInternal::reportGridFailure( "could not allocate the GPU grid buffers (UAV)", 0 );
-            _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
+            _listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
             return;
         }
         (void)_gpuGridViewBuffer.upload( phase, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다

@@ -38,7 +38,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 점이 이미 모델 공간인 충돌체입니다 — 리그 목표(다른 유닛의 본)에 붙은 충돌체를 노드가 이번 프레임에 모델 공간으로 옮겨 넘긴다. */
-        static constexpr uint32 kModelSpaceBone = constant::invalid_index::kUint32;
+        static constexpr uint32 kModelSpaceBone = constant::InvalidIndex::kUint32;
 
         PROPERTY( Name = "a", Units = m )
         float3 _pointA{};

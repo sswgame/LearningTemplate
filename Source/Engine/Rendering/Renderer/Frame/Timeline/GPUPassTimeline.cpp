@@ -122,7 +122,7 @@ namespace sw
             float32 overlapMicro = 0.0f;
             auto    addSlotPair  = [&]( uint32 slot )
             {
-                const bool bNoPair = slot == constant::invalid_index::kUint32 || slot + 1u >= listGPUTimestampMicro.size() || frame._computeQueueMask.test( slot );
+                const bool bNoPair = slot == constant::InvalidIndex::kUint32 || slot + 1u >= listGPUTimestampMicro.size() || frame._computeQueueMask.test( slot );
                 if ( bNoPair )
                     return;
                 const float32 otherBegin = listGPUTimestampMicro[slot];
@@ -145,7 +145,7 @@ namespace sw
         for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findPassSlot( passIndex );
-            if ( beginSlot == constant::invalid_index::kUint32 )
+            if ( beginSlot == constant::InvalidIndex::kUint32 )
                 break;
             // 줄 번호는 패스 번호다.
             const uint32  slot     = getOrCreateSlot( _listPassScope, passIndex, listPass[passIndex]._name, "GPU pass", static_cast<uint32>( passIndex ) );
@@ -156,7 +156,7 @@ namespace sw
         for ( size_t framePassIndex = 0; framePassIndex < listFramePass.size(); ++framePassIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findFramePassSlot( framePassIndex );
-            if ( beginSlot == constant::invalid_index::kUint32 )
+            if ( beginSlot == constant::InvalidIndex::kUint32 )
                 break;
             // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
             const uint32  slot     = getOrCreateSlot( _listFramePassScope, framePassIndex, listFramePass[framePassIndex]._name, "GPU frame pass",

@@ -193,7 +193,7 @@ namespace sw
         UIScreenDef desc{};
         desc._layer                            = UILayer::Modal; // 메뉴 위에 놓되 입력은 막지 않는다(밖 클릭은 루트가 받아 닫는다)
         desc._bModal                           = false;
-        desc._defaultFocus                     = Internal::makeOptionName( getSelectedIndex() != constant::invalid_index::kUint32 ? getSelectedIndex() : 0 );
+        desc._defaultFocus                     = Internal::makeOptionName( getSelectedIndex() != constant::InvalidIndex::kUint32 ? getSelectedIndex() : 0 );
         unique_ptr<ComboBoxPopupScreen> popup  = sw::make_unique<ComboBoxPopupScreen>( desc, std::move( root ), pScreen->getHandle(), getID() );
         ComboBoxPopupScreen* const      pPopup = popup.get();
         for ( uint32 index = 0; index < static_cast<uint32>( listButton.size() ); ++index )

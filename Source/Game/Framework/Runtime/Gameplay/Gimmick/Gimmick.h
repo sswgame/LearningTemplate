@@ -65,7 +65,7 @@ namespace sw
     {
     public:
         GimmickParamSlot() = default;
-        bool isBound() const { return _index != constant::invalid_index::kUint32; }
+        bool isBound() const { return _index != constant::InvalidIndex::kUint32; }
 
     private:
         friend class Gimmick;
@@ -75,7 +75,7 @@ namespace sw
         }
 
     private:
-        uint32 _index{ constant::invalid_index::kUint32 };
+        uint32 _index{ constant::InvalidIndex::kUint32 };
     };
 
     /**

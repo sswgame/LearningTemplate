@@ -88,7 +88,7 @@ namespace sw
             if ( index.has_value() == false )
                 SW_LOG_ERROR_ID( "NileCityPlanner.UnknownTerrain", "[Nile] the map paints terrain '%#', which the city catalog does not have", id.c_str() );
             bKnown = bKnown && index.has_value();
-            listRow.push_back( index.value_or( constant::invalid_index::kInt32 ) );
+            listRow.push_back( index.value_or( constant::InvalidIndex::kInt32 ) );
         }
         const vector<int32>& listValue = tileMap._listDataLayer[*layer]._listValue;
         for ( size_t cell = 0; cell < listValue.size(); ++cell )

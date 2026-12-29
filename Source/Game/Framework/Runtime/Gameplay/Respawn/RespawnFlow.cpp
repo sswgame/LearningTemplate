@@ -68,7 +68,7 @@ namespace sw
         _delay.clear();
         _choice.clear();
         _cursor      = 0;
-        _choiceEntry = constant::invalid_index::kInt32;
+        _choiceEntry = constant::InvalidIndex::kInt32;
         clearPending();
         _phase = RespawnPhase::Alive;
     }
@@ -82,7 +82,7 @@ namespace sw
         _delay.start( _rules._delay );
         _choice.clear();
         _cursor      = 0;
-        _choiceEntry = constant::invalid_index::kInt32;
+        _choiceEntry = constant::InvalidIndex::kInt32;
         clearPending();
         _phase = RespawnPhase::Waiting;
         return true;
@@ -290,7 +290,7 @@ namespace sw
 
     void RespawnFlow::clearPending()
     {
-        _pendingEntry    = constant::invalid_index::kInt32;
+        _pendingEntry    = constant::InvalidIndex::kInt32;
         _pendingPointID  = hashed_string{};
         _pendingPosition = float3{};
         _pendingYaw      = 0.0f;
@@ -341,7 +341,7 @@ namespace sw
         _delay.clear();
         _choice.clear();
         _cursor      = 0;
-        _choiceEntry = constant::invalid_index::kInt32;
+        _choiceEntry = constant::InvalidIndex::kInt32;
         clearPending();
         _phase = RespawnPhase::Alive;
         return result;

@@ -24,7 +24,7 @@ namespace sw
 
         static int32 getTreeHeight( const BVHTree3D& self )
         {
-            if ( self._rootIndex == constant::invalid_index::kInt32 )
+            if ( self._rootIndex == constant::InvalidIndex::kInt32 )
                 return 0;
             return self._listNode[static_cast<size_t>( self._rootIndex )]._height;
         }

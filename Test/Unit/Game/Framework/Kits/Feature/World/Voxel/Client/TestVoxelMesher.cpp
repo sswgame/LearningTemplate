@@ -218,7 +218,7 @@ namespace
                 if ( bSameNormal )
                     return face;
             }
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         }
 
         /**

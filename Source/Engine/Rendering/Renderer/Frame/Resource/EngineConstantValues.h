@@ -71,7 +71,7 @@ namespace sw
     private:
         /** @brief 이름 @p name 의 칸이 드는 엔진 상수 버퍼입니다. 표(`shaderslot::kArrEngineConstant`)에 없는 이름은 PassCB 다. */
         static EngineConstantBuffer findBuffer( const hashed_string& name );
-        /** @brief @p name 의 항목 번호입니다(없으면 `constant::invalid_index::kUint32`). */
+        /** @brief @p name 의 항목 번호입니다(없으면 `constant::InvalidIndex::kUint32`). */
         uint32 findIndex( const hashed_string& name ) const;
         /** @brief 표에 항목 하나를 넣습니다. 표가 절반 넘게 차면 먼저 두 배로 늘린다. */
         void insertIndex( uint32 entryIndex );

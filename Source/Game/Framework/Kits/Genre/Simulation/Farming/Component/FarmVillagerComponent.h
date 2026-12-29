@@ -47,7 +47,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Villager", DisplayName = "NPC Index", Tooltip = "Index of the schedule NPC this body follows" )
-        int32 _npcIndex{ constant::invalid_index::kInt32 };
+        int32 _npcIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Category = "Villager", DisplayName = "Height Offset", Tooltip = "Lift above the ground point", Units = m )
         float32 _heightOffset{ 0.5f };
 

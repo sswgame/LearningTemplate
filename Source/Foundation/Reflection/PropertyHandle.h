@@ -19,9 +19,9 @@ namespace sw
     /** @struct PropertyHandle @brief (선언 타입, 색인, 세대) 프로퍼티 참조입니다. 파일 머리말 참고. */
     struct SW_API PropertyHandle
     {
-        const TypeInfo* _pType{ nullptr };                          ///< 선언 타입(`TypeInfo` 의 주소는 레지스트리 수명 동안 고정)
-        uint32          _index{ constant::invalid_index::kUint32 }; ///< 선언 타입 `_listProperty` 의 색인
-        uint32          _generation{ 0 };                           ///< 만들 때의 `TypeInfo::_contentGeneration`
+        const TypeInfo* _pType{ nullptr };                         ///< 선언 타입(`TypeInfo` 의 주소는 레지스트리 수명 동안 고정)
+        uint32          _index{ constant::InvalidIndex::kUint32 }; ///< 선언 타입 `_listProperty` 의 색인
+        uint32          _generation{ 0 };                          ///< 만들 때의 `TypeInfo::_contentGeneration`
 
         /**
          * @brief @p type 이나 그 기반이 선언한 @p property 의 핸들입니다(`getProperties` · `findProperty` 가 준 원소).

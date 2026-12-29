@@ -86,7 +86,7 @@ namespace sw::editor
 
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시입니다. */
-        static constexpr uint32 kNotSynced = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotSynced = constant::InvalidIndex::kUint32;
         /** @brief 타입별 확장 목록을 버리고 그 기준 세대를 @p typeGeneration 으로 둡니다. `_listEntry` 를 바꾸는 곳은 모두 바꾸기 전에 부른다. */
         void resetTypeCache( uint32 typeGeneration );
 

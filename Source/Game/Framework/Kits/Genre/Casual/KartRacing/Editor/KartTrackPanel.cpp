@@ -256,7 +256,7 @@ namespace sw::editor
         optional<uint32>       _selectedMarker;  ///< 고른 표지(고른 트랙 안). 없으면 비어 있다
         optional<uint32>       _selectedSurface; ///< 고른 노면 구간(고른 트랙 안). 표지와 함께 고르지 않는다
         float64                _previewAt;       ///< 시간축의 재생 머리(보기 상태)
-        int32                  _selectedTrack;   ///< 고른 트랙 번호. 없으면 `constant::invalid_index::kInt32`
+        int32                  _selectedTrack;   ///< 고른 트랙 번호. 없으면 `constant::InvalidIndex::kInt32`
         uint32                 _selectedPoint;   ///< 고른 조절점 번호(고른 트랙 안)
     };
 
@@ -304,7 +304,7 @@ namespace sw::editor
         , _selectedMarker{}
         , _selectedSurface{}
         , _previewAt{ 0.0 }
-        , _selectedTrack{ constant::invalid_index::kInt32 }
+        , _selectedTrack{ constant::InvalidIndex::kInt32 }
         , _selectedPoint{ 0 }
     {
     }
@@ -405,7 +405,7 @@ namespace sw::editor
 
     void KartTrackPanel::onDomainDocumentLoaded()
     {
-        _selectedTrack = _model.getTrackCount() == 0 ? constant::invalid_index::kInt32 : 0;
+        _selectedTrack = _model.getTrackCount() == 0 ? constant::InvalidIndex::kInt32 : 0;
         _selectedPoint = 0;
         _previewAt     = 0.0;
         _selectedMarker.reset();

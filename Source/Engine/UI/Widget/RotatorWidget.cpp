@@ -44,7 +44,7 @@ namespace sw
         if ( count < 2 || step == 0 )
             return false;
         const uint32 selected = getSelectedIndex();
-        const int32  current  = selected == constant::invalid_index::kUint32 ? ( step > 0 ? -1 : 0 ) : static_cast<int32>( selected );
+        const int32  current  = selected == constant::InvalidIndex::kUint32 ? ( step > 0 ? -1 : 0 ) : static_cast<int32>( selected );
         const int32  next     = MathUtil::wrapIndex( current + step, count );
         return selectByUser( static_cast<uint32>( next ) );
     }

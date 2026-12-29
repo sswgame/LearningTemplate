@@ -21,12 +21,12 @@ namespace sw::editor
     MeshModifiersViewModel::MeshModifiersViewModel()
         : _listNestedPath{}
         , _nestedRootID{}
-        , _nestedSelectedIndex{ constant::invalid_index::kInt32 }
-        , _enterRequest{ constant::invalid_index::kInt32 }
+        , _nestedSelectedIndex{ constant::InvalidIndex::kInt32 }
+        , _enterRequest{ constant::InvalidIndex::kInt32 }
         , _bLeaveRequested{ SW_FALSE }
         , _curveModifierID{}
         , _curveParamIndex{ 0 }
-        , _curveItemIndex{ constant::invalid_index::kInt32 }
+        , _curveItemIndex{ constant::InvalidIndex::kInt32 }
         , _descriptionID{}
         , _description{}
         , _warpExportPath{}
@@ -36,12 +36,12 @@ namespace sw::editor
     void MeshModifiersViewModel::resetNestedPath()
     {
         _listNestedPath.clear();
-        _nestedSelectedIndex = constant::invalid_index::kInt32;
+        _nestedSelectedIndex = constant::InvalidIndex::kInt32;
     }
 
     void MeshModifiersViewModel::clearNestedRequest()
     {
-        _enterRequest    = constant::invalid_index::kInt32;
+        _enterRequest    = constant::InvalidIndex::kInt32;
         _bLeaveRequested = SW_FALSE;
     }
 
@@ -70,7 +70,7 @@ namespace sw::editor
         if ( _enterRequest >= 0 )
         {
             _listNestedPath.push_back( _enterRequest );
-            _nestedSelectedIndex = constant::invalid_index::kInt32;
+            _nestedSelectedIndex = constant::InvalidIndex::kInt32;
         }
         else if ( _bLeaveRequested && _listNestedPath.empty() == false )
         {

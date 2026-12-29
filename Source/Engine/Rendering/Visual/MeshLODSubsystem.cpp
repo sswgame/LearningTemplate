@@ -69,7 +69,7 @@ namespace sw
             /** @brief 이 사본이 변형 풀 예산에 드는 스킨 칸이면 true 입니다. */
             static bool usesSkinBudget( const MeshLODSubsystem::MeshSlotCopy& copy )
             {
-                return copy._skinSlot != constant::invalid_index::kUint32 && copy._bSkinned == SW_TRUE;
+                return copy._skinSlot != constant::InvalidIndex::kUint32 && copy._bSkinned == SW_TRUE;
             }
         };
     } // namespace
@@ -123,7 +123,7 @@ namespace sw
                 continue;
             const Mesh* const         pMesh        = pComponent->getRawMesh();
             const bool                bHasImpostor = pImpostor->isActiveInHierarchy() && pMesh != nullptr && pMesh->hasImpostor();
-            const bool                bWholeStatic = pComponent->getSkinSlot() == constant::invalid_index::kUint32 && pComponent->getSectionName().empty();
+            const bool                bWholeStatic = pComponent->getSkinSlot() == constant::InvalidIndex::kUint32 && pComponent->getSectionName().empty();
             const bool                bShow        = bHasImpostor && bWholeStatic &&
                                                      MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), refineHysteresis );
             const ImpostorDraw* const pDraw        = bShow ? getOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
@@ -196,7 +196,7 @@ namespace sw
 
     bool MeshLODSubsystem::isGPUSelectable( uint32 skinSlot, bool bHasSections )
     {
-        return skinSlot == constant::invalid_index::kUint32 && bHasSections == false;
+        return skinSlot == constant::InvalidIndex::kUint32 && bHasSections == false;
     }
 
     bool MeshLODSubsystem::needsCPUSelection() const

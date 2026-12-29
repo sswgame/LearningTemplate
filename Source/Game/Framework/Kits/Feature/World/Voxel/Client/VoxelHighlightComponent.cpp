@@ -96,7 +96,7 @@ namespace sw
         , _arrLevelLook{}
         , _outlineViews{}
         , _targetCenter{}
-        , _level{ constant::invalid_index::kInt32 }
+        , _level{ constant::InvalidIndex::kInt32 }
         , _bTargeted{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -119,7 +119,7 @@ namespace sw
             if ( _arrLevelLook[level] != nullptr )
                 _arrLevelLook[level]->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
         }
-        _level = constant::invalid_index::kInt32;
+        _level = constant::InvalidIndex::kInt32;
         pMesh->setVisible( false );
     }
 

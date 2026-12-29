@@ -213,7 +213,7 @@ namespace sw
     optional<int32> MechArenaGameModeComponent::findPlayerLockTarget() const
     {
         return _simulation.transform( []( const MechArenaSimulation& world )
-        { return world.findLockedPilot( kPlayer ).value_or( constant::invalid_index::kInt32 ); } );
+        { return world.findLockedPilot( kPlayer ).value_or( constant::InvalidIndex::kInt32 ); } );
     }
 
     optional<float32> MechArenaGameModeComponent::findPlayerBoostHeat() const
@@ -233,7 +233,7 @@ namespace sw
         const bool bPilotFound = isAcceptingInput() && requireSimulation().findPilot( pilot ) != nullptr;
         if ( bPilotFound == false || damage <= 0.0f )
             return false;
-        requireSimulation().applyDamage( constant::invalid_index::kInt32, pilot, damage, 0.0f, Duration::zero() );
+        requireSimulation().applyDamage( constant::InvalidIndex::kInt32, pilot, damage, 0.0f, Duration::zero() );
         return true;
     }
 
@@ -408,7 +408,7 @@ namespace sw
                     _hangar.earn( result == MatchResult::Win ? _developPointsWin : _developPointsLoss );
                     saveHangar();
                 }
-                SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", requireSimulation().getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
+                SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", requireSimulation().getMatch().getWinningTeam().value_or( constant::InvalidIndex::kInt32 ) );
             }
         }
     }

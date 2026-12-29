@@ -45,7 +45,7 @@ namespace sw
 
     void ChoiceButtonWidget::setSelectedIndex( uint32 index )
     {
-        _selectedIndex = index < _listChoice.size() ? index : constant::invalid_index::kUint32;
+        _selectedIndex = index < _listChoice.size() ? index : constant::InvalidIndex::kUint32;
         refreshLabel();
     }
 
@@ -67,7 +67,7 @@ namespace sw
 
     void ChoiceButtonWidget::refreshLabel()
     {
-        _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _listChoice[_selectedIndex] } : string_view{} );
+        _pLabel->setText( _selectedIndex != constant::InvalidIndex::kUint32 ? string_view{ _listChoice[_selectedIndex] } : string_view{} );
         invalidate( WidgetDirty::Paint );
     }
 

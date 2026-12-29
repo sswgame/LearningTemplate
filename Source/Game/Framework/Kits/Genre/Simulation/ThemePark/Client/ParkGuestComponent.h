@@ -40,7 +40,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Guest", DisplayName = "Guest Index", Tooltip = "Slot in the simulation's guest list" )
-        int32 _guestIndex{ constant::invalid_index::kInt32 };
+        int32 _guestIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Category = "Guest", DisplayName = "Height Offset", Tooltip = "Lift above the walking point", Units = m )
         float32 _heightOffset{ 0.45f };
         PROPERTY( NoSave )

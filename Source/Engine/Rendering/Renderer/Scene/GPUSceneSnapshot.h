@@ -39,11 +39,11 @@ namespace sw
     struct MeshDynamicVertices; // Engine/Rendering/Graphics/Mesh/Mesh.h
 
     /// @brief 배치에 머티리얼 데이터 그룹이 없음을 나타냅니다(GPUMeshBatch::_materialGroup).
-    inline constexpr uint32 kInvalidMaterialGroup = constant::invalid_index::kUint32;
+    inline constexpr uint32 kInvalidMaterialGroup = constant::InvalidIndex::kUint32;
     /// @brief 인스턴스가 받을 머티리얼 원소가 없음을 나타냅니다(`GPUMaterialRegistry::assignMaterialElement`). 그 인스턴스는 그리지 않습니다(구멍으로 싣는다).
-    inline constexpr uint32 kInvalidMaterialElement = constant::invalid_index::kUint32;
+    inline constexpr uint32 kInvalidMaterialElement = constant::InvalidIndex::kUint32;
     /// @brief 배치에 셰이더 퍼뮤테이션이 없음을 나타냅니다. 이 경우 패스가 자기 PSO 로 그립니다(GPUMeshBatch::_shaderPermutation).
-    inline constexpr uint32 kInvalidShaderPermutation = constant::invalid_index::kUint32;
+    inline constexpr uint32 kInvalidShaderPermutation = constant::InvalidIndex::kUint32;
 
     /**
      * @brief GPU 인스턴스 하나를 나타냅니다. 월드 행렬, 바운드, 배치 인덱스, 머티리얼 원소 인덱스, 블렌드, 회전 시드, 스프라이트 프레임과 색을 가집니다.
@@ -354,7 +354,7 @@ namespace sw
         shared_ptr<Mesh>           _mesh{};     ///< 스키닝할 메시(원본 — 칸마다 사본을 두지 않는다). RT 의 모프 풀이 원본 데이터 · 정점 수를 읽는다
         AnimationSkinAllocationKey _skinSlot{}; ///< 이 팔레트의 스킨 칸(번호는 인스턴스의 `GPUInstance::_skinSlot` 과 같다, 세대는 같은 번호의 새 주인을 가른다)
         /// @brief 변형할 LOD 단계(`MeshComponent::getLODIndex` — 그 칸이 그리는 단계 하나만 스키닝한다, 언리얼 스킨 캐시와 같다). 무효면 모든 단계(멤버마다 단계가 다른 군중 묶음)입니다.
-        uint32 _lodIndex{ constant::invalid_index::kUint32 };
+        uint32 _lodIndex{ constant::InvalidIndex::kUint32 };
         uint32 _firstRow{ 0 };
         uint32 _boneCount{ 0 };
         uint32 _firstMorphWeight{ 0 }; ///< `GPUSceneSnapshot::_pListMorphWeight` 안에서 이 메시의 모프 가중치가 시작하는 위치
@@ -440,7 +440,7 @@ namespace sw
     struct GPUVFXMeshEmitter
     {
         VFXGPUEmitterRequest             _request;            ///< 시뮬레이션 요청(`GPUParticleBatch` 의 GPU 출처와 같은 뜻)
-        shared_ptr<const vector<uint32>> _pListInstanceSlot;  ///< 풀 자리마다 인스턴스 칸(`constant::invalid_index::kUint32` 면 이번 프레임에 실리지 않았다)
+        shared_ptr<const vector<uint32>> _pListInstanceSlot;  ///< 풀 자리마다 인스턴스 칸(`constant::InvalidIndex::kUint32` 면 이번 프레임에 실리지 않았다)
         float4x4                         _world{};            ///< 입자를 월드로 옮기는 행렬(행벡터 규약)
         float32                          _meshRadius{ 0.0f }; ///< 메시 원점에서 가장 먼 바운드 모서리(크기 1)
         float32                          _sizeScale{ 1.0f };  ///< 그 행렬의 최대 축 배율

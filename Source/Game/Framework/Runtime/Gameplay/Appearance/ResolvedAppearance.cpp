@@ -751,7 +751,7 @@ namespace sw
                 if ( pRequest != nullptr && pSchema != nullptr )
                     applyCustomization( *pSchema, normalizeValues( *pSchema, pRequest->_customization, inoutEntry._owner, outValue ), inoutEntry._owner, entryIndex, database, inoutListEntry, listExtraVisual, outValue );
                 const Entry entry      = inoutListEntry[static_cast<size_t>( entryIndex )];
-                int32       stageIndex = constant::invalid_index::kInt32;
+                int32       stageIndex = constant::InvalidIndex::kInt32;
                 if ( pRequest != nullptr )
                 {
                     stageIndex = visual.computeDamageStageIndex( ResolvedAppearance::snapDamage( pRequest->_damage ) );
@@ -763,7 +763,7 @@ namespace sw
                 {
                     Entry extra  = entry;
                     extra._state = pExtraVisual->_defaultState;
-                    emitParts( *pExtraVisual, extra, constant::invalid_index::kInt32, listDecision, outValue );
+                    emitParts( *pExtraVisual, extra, constant::InvalidIndex::kInt32, listDecision, outValue );
                 }
             }
 

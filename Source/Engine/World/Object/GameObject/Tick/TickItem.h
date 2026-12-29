@@ -22,7 +22,7 @@ namespace sw
     struct TickItem
     {
         /** @brief 파도의 일괄 목록에 없다는 표시입니다(`_batchKey`). */
-        static constexpr uint64 kNotInBatch = constant::invalid_index::kUint64;
+        static constexpr uint64 kNotInBatch = constant::InvalidIndex::kUint64;
 
         Component* _pComponent{ nullptr };
         Duration   _interval{}; ///< 주기. 0 이면 매 프레임(`TickSchedule.h`)

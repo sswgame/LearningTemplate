@@ -188,7 +188,7 @@ namespace sw
             _field->releaseLand();
             *_field = std::move( *next );
         }
-        _selectedUnit = constant::invalid_index::kInt32;
+        _selectedUnit = constant::InvalidIndex::kInt32;
         _field->startBattle();
         if ( bFirstMission && _field->makeEventPoller().claim( _eventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
@@ -253,8 +253,8 @@ namespace sw
         if ( isMatchInProgress() == false )
             return false;
         _bAutoBattle  = _bAutoBattle == SW_TRUE ? SW_FALSE : SW_TRUE;
-        _selectedUnit = constant::invalid_index::kInt32; // 고르던 유닛은 놓는다. 자동이면 AI 가 고른다
-        _aiStepTimer.start( _aiStepInterval );           // 켠 뒤 첫 AI 걸음은 한 간격 뒤다(켜자마자 움직이지 않는다)
+        _selectedUnit = constant::InvalidIndex::kInt32; // 고르던 유닛은 놓는다. 자동이면 AI 가 고른다
+        _aiStepTimer.start( _aiStepInterval );          // 켠 뒤 첫 AI 걸음은 한 간격 뒤다(켜자마자 움직이지 않는다)
         SW_LOG_INFO_ID( "SRPG.AutoBattle", "[SRPG] 자동 전투 %#", _bAutoBattle == SW_TRUE ? "켬" : "끔" );
         return true;
     }
@@ -310,7 +310,7 @@ namespace sw
             requireField().endUnitAction( _selectedUnit );
             // 격파로 추가 행동을 얻은 유닛은 고른 채 둔다. 그 밖에는 행동이 끝나 놓는다.
             if ( requireField().canAct( _selectedUnit ) == false )
-                _selectedUnit = constant::invalid_index::kInt32;
+                _selectedUnit = constant::InvalidIndex::kInt32;
             return true;
         }
         return false;
@@ -344,7 +344,7 @@ namespace sw
         {
             // 제자리에서 다시 고르면 대기 — 행동을 끝낸다.
             requireField().endUnitAction( _selectedUnit );
-            _selectedUnit = constant::invalid_index::kInt32;
+            _selectedUnit = constant::InvalidIndex::kInt32;
             bChanged      = true;
         }
         else if ( bBothUnits && TeamAttitudeInfo::isHostileTeam( pSelected->_team, pTarget->_team ) )
@@ -367,7 +367,7 @@ namespace sw
     {
         if ( isAwaitingCommand() == false )
             return false;
-        _selectedUnit = constant::invalid_index::kInt32;
+        _selectedUnit = constant::InvalidIndex::kInt32;
         requireField().endPhase();
         settle();
         return true;

@@ -34,7 +34,7 @@ namespace sw
         {
             _gridCellCount = cellCount;
             _listCostSoFar.assign( static_cast<size_t>( cellCount ), 0.0f );
-            _listParent.assign( static_cast<size_t>( cellCount ), int32{ constant::invalid_index::kInt32 } );
+            _listParent.assign( static_cast<size_t>( cellCount ), int32{ constant::InvalidIndex::kInt32 } );
             _listGeneration.assign( static_cast<size_t>( cellCount ), 0u );
             _generation = 0;
         }
@@ -82,10 +82,10 @@ namespace sw
         const int32 width       = grid.getWidth();
         const int32 startIndex  = grid.computeIndex( query._start );
         const bool  bGoalInside = grid.isInside( query._goal );
-        const int32 goalIndex   = bGoalInside ? grid.computeIndex( query._goal ) : int32{ constant::invalid_index::kInt32 };
+        const int32 goalIndex   = bGoalInside ? grid.computeIndex( query._goal ) : int32{ constant::InvalidIndex::kInt32 };
 
         _listCostSoFar[static_cast<size_t>( startIndex )]  = 0.0f;
-        _listParent[static_cast<size_t>( startIndex )]     = constant::invalid_index::kInt32;
+        _listParent[static_cast<size_t>( startIndex )]     = constant::InvalidIndex::kInt32;
         _listGeneration[static_cast<size_t>( startIndex )] = _generation;
         _listOpen.push_back( OpenEntry{ computeHeuristic( query._start, query._goal ), startIndex } );
 

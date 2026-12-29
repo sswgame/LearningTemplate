@@ -560,8 +560,8 @@ namespace sw::editor
         const RHISurfaceRotation target = pCmd->getOpenPassSurfaceRotation();
         root._quarterTurns              = target.getQuarterTurns();
 
-        RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };              // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다
-        uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
+        RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };             // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다
+        uint32             textureIndex{ constant::InvalidIndex::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
         for ( const ImDrawList* pList : drawData.CmdLists )
         {
             const auto it = impl._mapListBase.find( pList );

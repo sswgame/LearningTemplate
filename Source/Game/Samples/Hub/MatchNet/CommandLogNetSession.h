@@ -122,7 +122,7 @@ namespace sw
 
         bool isServer() const { return _pNetSession != nullptr && _pNetSession->getPeers().isServer(); }
         bool isClient() const { return _pNetSession != nullptr && _pNetSession->getPeers().isServer() == false; }
-        /** @brief 클라이언트 — 서버가 정한 내 자리입니다. 아직 못 받았으면 `constant::invalid_index::kInt32` 입니다. */
+        /** @brief 클라이언트 — 서버가 정한 내 자리입니다. 아직 못 받았으면 `constant::InvalidIndex::kInt32` 입니다. */
         int32 getSeatSlot() const { return _seatSlot; }
 
         /**
@@ -214,7 +214,7 @@ namespace sw
                 if ( seat._connection == context._connectionID )
                     return NetHandleResult::Handled; // 다시 온 요청이다
             }
-            for ( int32 order = 0; TTraits::findSeat( *_pCatalog, order ) != constant::invalid_index::kInt32; ++order )
+            for ( int32 order = 0; TTraits::findSeat( *_pCatalog, order ) != constant::InvalidIndex::kInt32; ++order )
             {
                 const int32 slot = TTraits::findSeat( *_pCatalog, order );
                 if ( isSeated( slot ) )
@@ -316,7 +316,7 @@ namespace sw
             _listReceived.clear();
             _listSeat.clear();
             _serverStep    = 0;
-            _seatSlot      = constant::invalid_index::kInt32;
+            _seatSlot      = constant::InvalidIndex::kInt32;
             _sinceJoin     = kJoinInterval.toSecondsFloat32();
             _bStepReceived = SW_FALSE;
         }
@@ -340,7 +340,7 @@ namespace sw
         vector<Command>      _listReceived{}; ///< 서버는 원격의 요청, 클라이언트는 서버가 받아들인 명령
         vector<RemoteSeat>   _listSeat{};
         uint32               _serverStep{ 0 };
-        int32                _seatSlot{ constant::invalid_index::kInt32 };
+        int32                _seatSlot{ constant::InvalidIndex::kInt32 };
         float32              _sinceJoin{ kJoinInterval.toSecondsFloat32() };
         uint8                _bStepReceived{ SW_FALSE };
     };

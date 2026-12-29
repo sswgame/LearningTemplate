@@ -9,7 +9,7 @@ namespace sw
         struct NetMessageWriterInternal
         {
             /** @brief 오류 글에 실을 종류 바이트입니다. 아직 쓴 것이 없으면 무효 값이다. */
-            static int32 findTypeForLog( const BitWriter& writer ) { return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::invalid_index::kInt32; }
+            static int32 findTypeForLog( const BitWriter& writer ) { return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::InvalidIndex::kInt32; }
         };
     } // namespace
 

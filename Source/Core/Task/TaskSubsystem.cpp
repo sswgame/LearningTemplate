@@ -37,19 +37,19 @@ namespace sw
     {
         constexpr uint32 kSpinCountPerClockCheck = 32; ///< 시계를 매번 보면 그것이 스핀 비용이다
 
-        thread_local int32 t_currentWorkerIndex = constant::invalid_index::kInt32; ///< 현재 워커 스레드의 인덱스. 워커가 아니면 -1
+        thread_local int32 t_currentWorkerIndex = constant::InvalidIndex::kInt32; ///< 현재 워커 스레드의 인덱스. 워커가 아니면 -1
         /**
          * @brief 스레드마다 하나인 태스크 관리 상태입니다. 정적 칸을 늘리지 않으려고 한 구조체로 모았습니다.
          */
         struct ThreadTaskState
         {
-            int32                                     _helperScratchSlot = constant::invalid_index::kInt32; ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
-            uint32                                    _helperSlotOwnerID = 0;                               ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
-            uint32                                    _parallelBodyDepth = 0;                               ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ScopedParallelTask`)의 겹침 깊이. 0 이면 병렬 본문 밖
-            uint32                                    _helpDepth         = 0;                               ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`ScopedHelpDepth`). 0 이면 돕는 중이 아님
-            Priority                                  _runningPriority   = Priority::Normal;                ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
-            ParallelForHook                           _pParallelForHook  = nullptr;                         ///< 이 스레드가 부르는 `parallelFor` 를 받는 훅(`ScopedParallelForHook`)
-            shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                                     ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
+            int32                                     _helperScratchSlot = constant::InvalidIndex::kInt32; ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
+            uint32                                    _helperSlotOwnerID = 0;                              ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
+            uint32                                    _parallelBodyDepth = 0;                              ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ScopedParallelTask`)의 겹침 깊이. 0 이면 병렬 본문 밖
+            uint32                                    _helpDepth         = 0;                              ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`ScopedHelpDepth`). 0 이면 돕는 중이 아님
+            Priority                                  _runningPriority   = Priority::Normal;               ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
+            ParallelForHook                           _pParallelForHook  = nullptr;                        ///< 이 스레드가 부르는 `parallelFor` 를 받는 훅(`ScopedParallelForHook`)
+            shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                                    ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
             ThreadTaskState()                                    = default;
             ThreadTaskState( const ThreadTaskState& )            = delete;
@@ -65,7 +65,7 @@ namespace sw
                     SW_ASSERT( _helperScratchSlot < static_cast<int32>( TaskSubsystem::kMaxHelperThreadCount ) );
                     _pHelperSlotPool->_freeMask.fetch_or( 1u << static_cast<uint32>( _helperScratchSlot ), std::memory_order_acq_rel );
                 }
-                _helperScratchSlot = constant::invalid_index::kInt32;
+                _helperScratchSlot = constant::InvalidIndex::kInt32;
                 _helperSlotOwnerID = 0;
                 _pHelperSlotPool.reset();
             }
@@ -282,7 +282,7 @@ namespace sw
         , _jobEpoch{ 0 }
         , _completionBroadcast{}
         , _broadcastParkedWorkerCount{ 0 }
-        , _mainThreadParkedSlot{ constant::invalid_index::kInt32 }
+        , _mainThreadParkedSlot{ constant::InvalidIndex::kInt32 }
         , _globalHighQueue{}
         , _globalWorkerQueue{}
         , _globalLowQueue{}
@@ -330,7 +330,7 @@ namespace sw
         ThreadUtil::setSimulationFloatingPointMode(); // 메인 스레드도 일을 나눠 돈다 — 워커(`thread` 시작)와 같은 반올림 · 비정규 수 모드로 맞춘다
         _bStop = false;
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
-        _mainThreadParkedSlot.store( constant::invalid_index::kInt32, std::memory_order_relaxed );
+        _mainThreadParkedSlot.store( constant::InvalidIndex::kInt32, std::memory_order_relaxed );
         // 슬롯을 모두 만든 뒤에 스레드를 시작한다. 워커는 서로의 데크를 훔치므로, 도는 동안 목록의 크기가 바뀌면 안 된다.
         _listWorkerSlot.reserve( threadCount );
         for ( uint32 workerIndex = 0; workerIndex < threadCount; ++workerIndex )
@@ -1281,7 +1281,7 @@ namespace sw
             std::atomic_thread_fence( std::memory_order_seq_cst );
             if ( _queueMainThread.empty() == false )
             {
-                _mainThreadParkedSlot.store( constant::invalid_index::kInt32, std::memory_order_seq_cst );
+                _mainThreadParkedSlot.store( constant::InvalidIndex::kInt32, std::memory_order_seq_cst );
                 return;
             }
         }
@@ -1312,7 +1312,7 @@ namespace sw
         if ( idleBit != 0 )
             _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst ); // 합류가 끝나 깨었으면 비트가 아직 켜져 있다
         if ( bMainThread )
-            _mainThreadParkedSlot.store( constant::invalid_index::kInt32, std::memory_order_seq_cst );
+            _mainThreadParkedSlot.store( constant::InvalidIndex::kInt32, std::memory_order_seq_cst );
     }
 
     void TaskSubsystem::wakeParkedMainThread()
@@ -1720,7 +1720,7 @@ namespace sw
             _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
         }
 
-        t_currentWorkerIndex = constant::invalid_index::kInt32;
+        t_currentWorkerIndex = constant::InvalidIndex::kInt32;
     }
 
     SubsystemInitResult TaskSubsystem::initializeSubsystem()

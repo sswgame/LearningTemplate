@@ -663,7 +663,7 @@ namespace sw
         const optional<int32> playerVehicle = self._team == kPlayerSquad ? findVehicleOf( kPlayer ) : nullopt;
         const optional<int32> ownVehicle    = findVehicleOf( person );
         // 운전석에서는 쏘지 못하고 컴퓨터는 몰지 않는다. 빈 운전석의 차에 타면 플레이어의 자리를 뺏는다.
-        const bool bDriven   = playerVehicle.has_value() && _listVehicle[static_cast<size_t>( *playerVehicle )]._driver != constant::invalid_index::kInt32;
+        const bool bDriven   = playerVehicle.has_value() && _listVehicle[static_cast<size_t>( *playerVehicle )]._driver != constant::InvalidIndex::kInt32;
         const bool bCanBoard = ownVehicle.has_value() == false && bDriven;
         if ( ownVehicle.has_value() && ownVehicle != playerVehicle )
             (void)_listVehicle[static_cast<size_t>( *ownVehicle )].leave( person );
@@ -742,7 +742,7 @@ namespace sw
         recordSeason( bWon );
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
         SW_LOG_INFO_ID( "BattleRoyale.Ended", "[BattleRoyale] the match ends for squad %# - winning team %# (-1 = still fought or draw), %# people left", kPlayerSquad,
-                        requireMatch().getMatchState().getWinningTeam().value_or( constant::invalid_index::kInt32 ), requireMatch().countRemainingPlayers() );
+                        requireMatch().getMatchState().getWinningTeam().value_or( constant::InvalidIndex::kInt32 ), requireMatch().countRemainingPlayers() );
     }
 
     void BattleRoyaleGameModeComponent::queuePersonSound( const hashed_string& eventName, int32 person )
@@ -771,7 +771,7 @@ namespace sw
                 dropCrate( event._player.value() );
                 if ( event._player == kPlayer )
                 {
-                    _killer = event._other.value_or( constant::invalid_index::kInt32 );
+                    _killer = event._other.value_or( constant::InvalidIndex::kInt32 );
                     _deathcam.start( _deathcamTime );
                 }
             }
@@ -899,7 +899,7 @@ namespace sw
         _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
         _bombingIndex = 0;
         applyViewPolicy();
-        _killer     = constant::invalid_index::kInt32;
+        _killer     = constant::InvalidIndex::kInt32;
         _deathcam   = Countdown{};
         _heardHold  = Countdown{};
         _shotsHeard = 0;

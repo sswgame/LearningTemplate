@@ -82,10 +82,10 @@ namespace sw
 
     private:
         uint32                 _userIndex;             /**< 패드 칸 번호입니다(/dev/input/jsN 의 N). */
-        int32                  _fdJoystick;            /**< /dev/input/jsN 파일 디스크립터입니다. 연결 전이면 constant::invalid_index::kInt32(POSIX open() 실패 규약과 같은 -1)입니다. 열려 있는 동안이 연결된 패드다. */
-        int32                  _fdForceFeedback;       /**< 대응하는 /dev/input/eventN 파일 디스크립터입니다(럼블용). 없으면 constant::invalid_index::kInt32 입니다. */
-        int32                  _fdMotion;              /**< 모션 센서 /dev/input/eventN 파일 디스크립터입니다. 없으면 constant::invalid_index::kInt32 입니다. */
-        int16                  _ffEffectID;            /**< ioctl( EVIOCSFF ) 로 업로드한 FF_RUMBLE 이펙트 ID 입니다. 없으면 constant::invalid_index::kInt16 입니다. */
+        int32                  _fdJoystick;            /**< /dev/input/jsN 파일 디스크립터입니다. 연결 전이면 constant::InvalidIndex::kInt32(POSIX open() 실패 규약과 같은 -1)입니다. 열려 있는 동안이 연결된 패드다. */
+        int32                  _fdForceFeedback;       /**< 대응하는 /dev/input/eventN 파일 디스크립터입니다(럼블용). 없으면 constant::InvalidIndex::kInt32 입니다. */
+        int32                  _fdMotion;              /**< 모션 센서 /dev/input/eventN 파일 디스크립터입니다. 없으면 constant::InvalidIndex::kInt32 입니다. */
+        int16                  _ffEffectID;            /**< ioctl( EVIOCSFF ) 로 업로드한 FF_RUMBLE 이펙트 ID 입니다. 없으면 constant::InvalidIndex::kInt16 입니다. */
         uint16                 _ffStrongMagnitude;     /**< 마지막으로 업로드한 강모터 세기입니다. 같은 값이면 다시 업로드하지 않습니다. */
         uint16                 _ffWeakMagnitude;       /**< 마지막으로 업로드한 약모터 세기입니다. */
         RealCountdown          _reconnectTimer;        /**< 연결되지 않은 상태에서 다시 열기까지 남은 시간입니다. XInput 과 같이 폴링 남발을 막습니다. */

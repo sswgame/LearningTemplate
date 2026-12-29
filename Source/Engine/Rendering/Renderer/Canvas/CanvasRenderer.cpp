@@ -106,7 +106,7 @@ namespace sw
                     srv = findTextureSRV( batch._arrTexture[slot], pImage );
                 if ( srv == kInvalidDescriptorIndex )
                 {
-                    root._textures[slot] = constant::invalid_index::kUint32;
+                    root._textures[slot] = constant::InvalidIndex::kUint32;
                     continue;
                 }
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
@@ -184,7 +184,7 @@ namespace sw
                 else if ( texture._texturePath.empty() == false )
                     bArrived = _textures.isPathTexturePending( texture._texturePath ) == false && TextureCache::isRenderTargetPath( texture._texturePath.view() ) == false;
                 else
-                    bArrived = texture._atlasPage == constant::invalid_index::kUint16 || _atlas.isPagePending( texture._atlasPage ) == false;
+                    bArrived = texture._atlasPage == constant::InvalidIndex::kUint16 || _atlas.isPagePending( texture._atlasPage ) == false;
                 if ( bArrived == false )
                     return false;
             }

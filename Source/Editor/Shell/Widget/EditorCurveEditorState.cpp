@@ -193,7 +193,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "DeleteKey" ) } ) )
                     {
                         VectorUtil::removeAt( curve._listKey, state._menuKey );
-                        state.selectKey( constant::invalid_index::kUint32 );
+                        state.selectKey( constant::InvalidIndex::kUint32 );
                         bEdited = true;
                     }
                     const EnumInfo* pInterpolationInfo = EnumNameCache::findEnumInfo<CurveInterpolation>();
@@ -275,7 +275,7 @@ namespace sw::editor
                     if ( state._drag == EditorCurveDrag::None )
                     {
                         state.selectKey( view.findKeyAt( curve, mouse, pickRadius ) );
-                        if ( state.getSelectedKey() != constant::invalid_index::kUint32 )
+                        if ( state.getSelectedKey() != constant::InvalidIndex::kUint32 )
                             state._drag = EditorCurveDrag::Key;
                     }
                 }

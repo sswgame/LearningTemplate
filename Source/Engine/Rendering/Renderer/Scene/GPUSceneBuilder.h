@@ -273,7 +273,7 @@ namespace sw
             /// @brief 강조(`GPUInstanceHighlight::pack`)입니다. MeshComponent 가 주고 GPUInstance::_highlight 로 전달됩니다(배치 키가 아니라 내용).
             uint32 _highlight{ 0 };
             /// @brief 스킨 칸(`MeshComponent::getSkinSlot`)입니다. GPUInstance::_skinSlot 으로 전달됩니다(배치 키가 아니라 내용 — 같은 메시의 캐릭터들이 한 배치다).
-            uint32 _skinSlot{ constant::invalid_index::kUint32 };
+            uint32 _skinSlot{ constant::InvalidIndex::kUint32 };
             /**
              * @brief 등장 비율(0 ~ 1)입니다. MeshComponent 가 주고 `GPUInstance::_appearance` 로 전달됩니다(내용). 1 보다 작으면 디더 변형이라 퍼뮤테이션 해시가 달라진다.
              * @details 배치 키에는 따로 넣지 않는다 — 디더인지는 퍼뮤테이션 해시에 들어 있다(`usesFadeDither`, `assignPermutationHash`).
@@ -413,7 +413,7 @@ namespace sw
         };
 
         /** @brief 후보 배열에 실리지 않은 프리미티브의 표시입니다. */
-        static constexpr uint32 kInvalidCandidateIndex = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidCandidateIndex = constant::InvalidIndex::kUint32;
 
         struct SortKey
         {
@@ -514,11 +514,11 @@ namespace sw
                     _mapKeyToBatch.emplace( key, static_cast<uint32>( _listKey.size() ) );
                 _listKey.push_back( key );
             }
-            /** @brief 키 @p key 의 배치 번호입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
+            /** @brief 키 @p key 의 배치 번호입니다. 없으면 `constant::InvalidIndex::kUint32` 입니다. */
             uint32 find( const SortKey& key ) const
             {
                 const auto it = _mapKeyToBatch.find( key );
-                return it != _mapKeyToBatch.end() ? it->second : constant::invalid_index::kUint32;
+                return it != _mapKeyToBatch.end() ? it->second : constant::InvalidIndex::kUint32;
             }
             /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. */
             void replaceMesh( uint32 batchIndex, Mesh* pMesh )

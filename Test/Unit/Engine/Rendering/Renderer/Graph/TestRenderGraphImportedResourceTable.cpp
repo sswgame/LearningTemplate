@@ -93,7 +93,7 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, RegisteredHandlesAreFoundByN
     const vector<uint32>* pListSlot = table.findSlots( hzb );
     SW_REQUIRE_NOT_NULL( pListSlot );
     SW_REQUIRE_EQUAL( size_t{ 3 }, pListSlot->size() );
-    SW_EXPECT_EQUAL( constant::invalid_index::kUint32, ( *pListSlot )[1] );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kUint32, ( *pListSlot )[1] );
     SW_EXPECT_NULL( table.findSlots( hashed_string( "LightGrid" ) ) );
 
     // 프레임마다 비운다 — 지난 프레임의 핸들이 남지 않는다.

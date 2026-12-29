@@ -287,7 +287,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<SRPGEvent> _listEvent;
         PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
-        int32 _selectedUnit{ constant::invalid_index::kInt32 };
+        int32 _selectedUnit{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         GameSpeedControl _speed{}; ///< AI 걸음 간격에 곱하는 배속과 일시정지. 읽은 배속의 범위는 그 형식의 읽기 검사가 본다
         PROPERTY( RuntimeState )

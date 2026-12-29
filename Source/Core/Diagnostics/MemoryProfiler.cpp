@@ -98,8 +98,8 @@ namespace sw
 
             /** @brief 다음 스레드에 줄 슬롯 차례입니다. 슬롯 수로 접어 쓰므로 넘쳐도 된다. */
             static inline atomic<uint32> s_nextThreadShard{ 0 };
-            /** @brief 이 스레드의 슬롯 번호입니다. 아직 받지 않았으면 `constant::invalid_index::kUint32` 입니다. */
-            static inline thread_local uint32 t_threadShard = constant::invalid_index::kUint32;
+            /** @brief 이 스레드의 슬롯 번호입니다. 아직 받지 않았으면 `constant::InvalidIndex::kUint32` 입니다. */
+            static inline thread_local uint32 t_threadShard = constant::InvalidIndex::kUint32;
 
             /**
              * @brief 지금 스레드의 슬롯 번호(0 ~ `kMemoryProfilerShardCount` - 1)입니다.
@@ -108,7 +108,7 @@ namespace sw
              */
             static uint32 getCurrentShardIndex()
             {
-                if ( t_threadShard == constant::invalid_index::kUint32 )
+                if ( t_threadShard == constant::InvalidIndex::kUint32 )
                     t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kMemoryProfilerShardMask;
                 return t_threadShard;
             }

@@ -49,7 +49,7 @@ namespace sw
     void CheckpointState::reset()
     {
         _listActivated.clear();
-        _currentIndex = constant::invalid_index::kInt32;
+        _currentIndex = constant::InvalidIndex::kInt32;
     }
 
     const CheckpointRecord* CheckpointState::getCurrent() const
@@ -61,7 +61,7 @@ namespace sw
     {
         const int32 count = static_cast<int32>( _listActivated.size() );
         // 켜면 늘 부활 지점이 생기므로 목록이 있는데 지금 자리가 없는 상태는 만들어지지 않는다.
-        const bool bIndexInRange = constant::invalid_index::kInt32 <= _currentIndex && _currentIndex < count;
+        const bool bIndexInRange = constant::InvalidIndex::kInt32 <= _currentIndex && _currentIndex < count;
         if ( bIndexInRange == false || ( count > 0 ) != ( _currentIndex >= 0 ) )
             return false;
         for ( int32 index = 0; index < count; ++index )

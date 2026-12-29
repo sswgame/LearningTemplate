@@ -74,7 +74,7 @@ namespace sw
     public:
         REFLECT_BODY();
         /** @brief 씬 물리의 콜라이더 목록에 없다는 표시입니다. */
-        static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotRegistered = constant::InvalidIndex::kUint32;
 
         explicit BoxCollider2DComponent( GameObject& owner );
         ~BoxCollider2DComponent() override = default;

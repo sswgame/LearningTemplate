@@ -21,8 +21,8 @@ namespace sw
      */
     struct AnimationSkinAllocationKey
     {
-        uint32 _slot{ constant::invalid_index::kUint32 }; ///< 칸 번호(`GPUInstance::_skinSlot` 과 같은 번호 — 표의 자리다)
-        uint32 _generation{ 0 };                          ///< 이 번호를 몇 번째 주인이 쓰는지
+        uint32 _slot{ constant::InvalidIndex::kUint32 }; ///< 칸 번호(`GPUInstance::_skinSlot` 과 같은 번호 — 표의 자리다)
+        uint32 _generation{ 0 };                         ///< 이 번호를 몇 번째 주인이 쓰는지
 
         bool operator==( const AnimationSkinAllocationKey& other ) const { return _slot == other._slot && _generation == other._generation; }
         bool operator!=( const AnimationSkinAllocationKey& other ) const { return ( *this == other ) == false; }
@@ -37,7 +37,7 @@ namespace sw
     {
     public:
         /** @brief 칸이 없음을 나타냅니다(`GPUInstance::_skinSlot` 의 무효 값과 같다). */
-        static constexpr uint32 kNone = constant::invalid_index::kUint32;
+        static constexpr uint32 kNone = constant::InvalidIndex::kUint32;
 
         AnimationSkinAllocation();
         ~AnimationSkinAllocation();

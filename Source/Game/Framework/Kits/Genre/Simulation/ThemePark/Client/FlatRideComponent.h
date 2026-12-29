@@ -39,7 +39,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Ride", DisplayName = "Ride Index", Tooltip = "Ride slot in the simulation" )
-        int32 _rideIndex{ constant::invalid_index::kInt32 };
+        int32 _rideIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Category = "Ride", DisplayName = "Spin", Tooltip = "Turn rate while riders are on", Units = "rad/s" )
         float32 _spin{ 0.0f };
 

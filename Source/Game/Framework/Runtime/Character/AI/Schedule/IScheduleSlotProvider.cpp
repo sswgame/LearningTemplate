@@ -131,7 +131,7 @@ namespace sw
             return true;
         }
 
-        int32   bestIndex    = constant::invalid_index::kInt32;
+        int32   bestIndex    = constant::InvalidIndex::kInt32;
         bool    bBestInArea  = false;
         float32 bestDistance = 0.0f;
         for ( int32 spotIndex = 0; spotIndex < static_cast<int32>( listSpot.size() ); ++spotIndex )

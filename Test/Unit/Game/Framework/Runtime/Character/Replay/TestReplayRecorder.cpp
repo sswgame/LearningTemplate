@@ -153,7 +153,7 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
 SW_TEST_CASE( ReplayRecorderTest, LastTickDoesNotWrapAndIsRefusedInFiles )
 {
     using Util            = ReplayRecorderTestUtil;
-    constexpr uint32 kEnd = constant::invalid_index::kUint32;
+    constexpr uint32 kEnd = constant::InvalidIndex::kUint32;
     GameObjectManager                     manager;
     const TComponentHandle<PawnComponent> hero( manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() );
     ControlIntentHistory                  history;

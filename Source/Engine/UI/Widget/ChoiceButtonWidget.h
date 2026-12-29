@@ -42,7 +42,7 @@ namespace sw
 
         /** @brief 항목들을 바꿉니다(고른 인덱스가 범위 밖이면 없음). */
         void setChoices( const vector<string>& listChoice );
-        /** @brief 고른 인덱스를 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). 범위 밖이면 없음(`constant::invalid_index::kUint32`). */
+        /** @brief 고른 인덱스를 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). 범위 밖이면 없음(`constant::InvalidIndex::kUint32`). */
         void setSelectedIndex( uint32 index );
         /** @brief 설정 바인딩이 고른 인덱스 칸과 선택지 칸을 찾는 이름입니다. */
         static const PropertyName& getSelectedIndexPropertyName();
@@ -74,6 +74,6 @@ namespace sw
         PROPERTY( DisplayName = "Options" )
         vector<string> _listChoice{};
         PROPERTY( DisplayName = "Selected Index" )
-        uint32 _selectedIndex{ constant::invalid_index::kUint32 };
+        uint32 _selectedIndex{ constant::InvalidIndex::kUint32 };
     };
 } // namespace sw

@@ -47,7 +47,7 @@ namespace sw
         static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
 
         /** @brief `populateSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
-        static constexpr uint32 kAbsent = constant::invalid_index::kUint32;
+        static constexpr uint32 kAbsent = constant::InvalidIndex::kUint32;
 
         /**
          * @brief 메시 · 머티리얼 하나를 쓰는 후보를 칸마다 싣고 한 빌드를 돌립니다.

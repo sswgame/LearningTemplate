@@ -173,7 +173,7 @@ namespace sw
         /** @brief 이 스레드가(물려받은 상태면 부른 스레드가) 지금까지 시작한 병렬 for 의 수입니다. 병렬 for 앞뒤로 넣은 일의 선후를 가린다. 되감지 않는다. */
         uint64 _parallelForOrdinal{ 0 };
         /** @brief `_parallelBlockStart` 의 "병렬 for 본문 밖" 값입니다. 가장 큰 값이라, 병렬 for 가 끝난 뒤 넣은 일이 그 블록들 뒤에 선다. */
-        static constexpr uint32 kNoParallelBlock = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoParallelBlock = constant::InvalidIndex::kUint32;
         /** @brief 지금 도는 병렬 for 블록의 시작 번호입니다. */
         uint32 _parallelBlockStart{ kNoParallelBlock };
         /** @brief `_parallelTickGroup` 의 "병렬 틱 밖" 값입니다. */

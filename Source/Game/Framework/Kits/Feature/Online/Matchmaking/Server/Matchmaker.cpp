@@ -240,7 +240,7 @@ namespace sw
                 const int64        ratingGap    = MatchmakerInternal::computeRatingDistance( _listTicket[ticketIndex]._averageRating, request._averageRating );
                 const bool         bRegionRelax = now - ticket._enqueued >= _definition._regionRelax;
                 const bool         bRegionOk    = bRegionRelax || ticket._region == request._region;
-                int32              team         = constant::invalid_index::kInt32;
+                int32              team         = constant::InvalidIndex::kInt32;
                 for ( size_t teamIndex = 0; teamIndex < request._listOpenSlot.size() && team < 0; ++teamIndex )
                 {
                     if ( request._listOpenSlot[teamIndex] >= memberCount )
@@ -472,7 +472,7 @@ namespace sw
         {
             const MatchTicket& ticket   = _listTicket[static_cast<size_t>( ticketIndex )]._ticket;
             const int32        size     = static_cast<int32>( ticket._listMember.size() );
-            int32              bestTeam = constant::invalid_index::kInt32;
+            int32              bestTeam = constant::InvalidIndex::kInt32;
             for ( int32 team = 0; team < _definition._teamCount; ++team )
             {
                 const bool bRoom  = static_cast<int32>( outMatch._listTeam[static_cast<size_t>( team )]._listMember.size() ) + size <= _definition._teamSize;

@@ -188,7 +188,7 @@ namespace sw
         PROPERTY( Required, Category = "Simulation", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{};
         PROPERTY( Category = "LOD", Tooltip = "Highest animation LOD grade of the ancestor skeletal mesh that still simulates the cloth (-1: every grade). Above it the cloth shows its rest grid" )
-        int32 _maxLOD{ constant::invalid_index::kInt32 };
+        int32 _maxLOD{ constant::InvalidIndex::kInt32 };
         PROPERTY( Category = "LOD", Tooltip = "Solver iterations from LOD grade 1 upward (grade 0 uses Iteration Count; past the end the last entry holds; empty: Iteration Count at every grade)" )
         vector<uint32> _listLODIterationCount{};
 

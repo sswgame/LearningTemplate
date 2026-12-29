@@ -376,7 +376,7 @@ namespace sw
         else
             requireSession().applyDamage( requireSession().getHealth() ); // 쓰러졌다
         SW_LOG_INFO_ID( "SurvivalHorror.FightEnded", "[SurvivalHorror] fight %# in %# turns", bVictory ? "won" : "lost", _encounter.getTurnCount() );
-        _encounterSpot = constant::invalid_index::kInt32;
+        _encounterSpot = constant::InvalidIndex::kInt32;
         _bArmed        = SW_FALSE;
     }
 

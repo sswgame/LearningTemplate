@@ -303,7 +303,7 @@ namespace sw::editor
         , _cpuPreviewMesh{}
         , _originalMesh{}
         , _listGPUProgram{}
-        , _gpuBlockingIndex{ constant::invalid_index::kInt32 }
+        , _gpuBlockingIndex{ constant::InvalidIndex::kInt32 }
         , _previewMesh{}
         , _stagePreviewMesh{}
         , _prefixMesh{}
@@ -318,7 +318,7 @@ namespace sw::editor
         , _prefixKey{}
         , _prefixMeshToWorld{}
         , _prefixTime{ 0.0f }
-        , _prefixEnd{ constant::invalid_index::kInt32 }
+        , _prefixEnd{ constant::InvalidIndex::kInt32 }
         , _sourceData{}
         , _listSourcePosition{}
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
@@ -333,7 +333,7 @@ namespace sw::editor
         , _previewTime{ 0.0f }
         , _selectedIndex{}
         , _inputBounds{ AABB::empty() }
-        , _stagePreviewIndex{ constant::invalid_index::kInt32 }
+        , _stagePreviewIndex{ constant::InvalidIndex::kInt32 }
         , _selectedControlPoint{}
         , _pointOwnerID{}
         , _mirrorAxis{ 0 }
@@ -472,7 +472,7 @@ namespace sw::editor
     {
         restoreOriginalMesh(); // 옛 대상이 살아 있으면 원래 메시로 - 대상이 바뀌면 미리보기 메시도 새로 만든다
         _gpuPreviewMesh   = nullptr;
-        _gpuBlockingIndex = constant::invalid_index::kInt32;
+        _gpuBlockingIndex = constant::InvalidIndex::kInt32;
         _stack.clear();
         _previewMesh          = MeshModifierMesh{};
         _stagePreviewMesh     = MeshModifierMesh{};
@@ -482,14 +482,14 @@ namespace sw::editor
         _listPrefixInputBounds.clear();
         _listPrefixInputWeight.clear();
         _prefixKey.clear();
-        _prefixEnd  = constant::invalid_index::kInt32; // 다음 refreshPreview 가 앞부분 캐시를 새로 건다
+        _prefixEnd  = constant::InvalidIndex::kInt32; // 다음 refreshPreview 가 앞부분 캐시를 새로 건다
         _sourceData = MeshAssetData{};
         _listSourcePosition.clear();
         _meshPath.clear();
         _sourceBounds = AABB::empty();
         _target       = GameObjectHandle{};
         _selectedIndex.clear();
-        _stagePreviewIndex = constant::invalid_index::kInt32;
+        _stagePreviewIndex = constant::InvalidIndex::kInt32;
         _inputBounds       = AABB::empty();
         _selectedControlPoint.clear();
         _history.clear();

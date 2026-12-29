@@ -179,7 +179,7 @@ namespace sw::editor
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ModuleTypeFilter", pTypePreview ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleTypeAll" ), typeFilter < 0 } ) )
-                _model.setTypeFilter( constant::invalid_index::kInt32 );
+                _model.setTypeFilter( constant::InvalidIndex::kInt32 );
             for ( const ModuleType type : ModulesViewModel::kArrTypeOrder )
             {
                 if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( type ), typeFilter == static_cast<int32>( type ) } ) )

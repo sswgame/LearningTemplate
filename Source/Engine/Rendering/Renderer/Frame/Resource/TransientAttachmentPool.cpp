@@ -131,7 +131,7 @@ namespace sw
         if ( bCanShare && _pSharedPool != nullptr )
         {
             const uint32 sharedIndex = _pSharedPool->allocate( *pDevice, desc, this, name.c_str() );
-            if ( sharedIndex == constant::invalid_index::kUint32 )
+            if ( sharedIndex == constant::InvalidIndex::kUint32 )
             {
                 if ( pDevice->isDeviceLost() == false ) // 잃은 장치에서 못 만든 것은 손실의 결과다(손실은 RHI 가 한 번 알렸다)
                     SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
@@ -290,7 +290,7 @@ namespace sw
             for ( auto& [name, attachment] : _mapAttachment )
             {
                 releaseAttachment( pDevice, attachment );
-                attachment._sharedIndex = constant::invalid_index::kUint32; // 돌려줬다 — 아래 clear 가 다시 돌려주지 않는다
+                attachment._sharedIndex = constant::InvalidIndex::kUint32; // 돌려줬다 — 아래 clear 가 다시 돌려주지 않는다
             }
             // 놓인 텍스처가 각자 힙을 붙든다(미룬 파괴가 끝날 때까지) — 핸들은 텍스처 뒤에 바로 놓아도 된다.
             if ( _heap != nullptr )
@@ -304,7 +304,7 @@ namespace sw
         // 별칭은 주인의 텍스처 · SRV 를 빌렸다 — 주인이 한 번만 놓는다.
         if ( attachment._aliasOwner.empty() == false )
             return;
-        if ( attachment._sharedIndex != constant::invalid_index::kUint32 )
+        if ( attachment._sharedIndex != constant::InvalidIndex::kUint32 )
         {
             _pSharedPool->release( pDevice, attachment._sharedIndex, this );
             return;
@@ -326,7 +326,7 @@ namespace sw
         // 디바이스 없이 잊는 길이다 — 빌린 텍스처도 풀에서 잊어야 다음 디바이스에서 옛 핸들을 빌려 주지 않는다.
         for ( const auto& [name, attachment] : _mapAttachment )
         {
-            if ( attachment._aliasOwner.empty() && attachment._sharedIndex != constant::invalid_index::kUint32 )
+            if ( attachment._aliasOwner.empty() && attachment._sharedIndex != constant::InvalidIndex::kUint32 )
                 _pSharedPool->release( nullptr, attachment._sharedIndex, this );
         }
         _mapAttachment.clear();

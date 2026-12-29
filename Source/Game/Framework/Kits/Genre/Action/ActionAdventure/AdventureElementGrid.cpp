@@ -36,7 +36,7 @@ namespace sw
                 return *found;
             SW_LOG_ERROR_ID( "AdventureElementGrid.TableMissesName", "원소 규칙 테이블에 <%# id=\"%#\"> 가 없다 - 화학 격자를 만들지 않는다", pElement, pName );
             bAllFound = false;
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         };
         RuleIndices indices;
         for ( const AdventureMaterial material : EnumRange<AdventureMaterial>{} )

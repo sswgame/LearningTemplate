@@ -280,14 +280,14 @@ namespace sw
         int32                    _spinBoostCount{ 0 };  ///< 반중력 구간에서 맞닿아 부스트를 받은 횟수
         float32                  _coinScale{ 1.0f };    ///< 코인이 올린 최고 속도 배율
         int32                    _coinCount{ 0 };
-        int32                    _lastCoin{ constant::invalid_index::kInt32 };
+        int32                    _lastCoin{ constant::InvalidIndex::kInt32 };
         int32                    _guardCount{ 0 };     ///< 끌던 아이템으로 맞음을 막은 횟수
         int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
         int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
         int32                    _place{ 0 };
         int32                    _finishPlace{ 0 };  ///< 확정 순위이다(0 은 아직 정해지지 않음)
         int32                    _balloonCount{ 0 }; ///< 배틀에서 남은 풍선(레이스는 0)
-        int32                    _lastBoostPad{ constant::invalid_index::kInt32 };
+        int32                    _lastBoostPad{ constant::InvalidIndex::kInt32 };
         uint8                    _bAI{ SW_FALSE };
         uint8                    _bFinished{ SW_FALSE };
         uint8                    _bWrongWay{ SW_FALSE };

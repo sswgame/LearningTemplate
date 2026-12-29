@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Tooltip = "Facing (radians)" )
         float32 _yaw{ 0.0f };
         PROPERTY( Min = -1, Tooltip = "Team that uses the point; -1 = every team" )
-        int32 _team{ constant::invalid_index::kInt32 };
+        int32 _team{ constant::InvalidIndex::kInt32 };
     };
 
     /**
@@ -74,7 +74,7 @@ namespace sw
         const IRespawnWorld*             _pWorld{ nullptr };  ///< 없으면 `InPlace` 를 건너뛰고 자리 준비는 늘 됐다고 본다
         HealthStateMachine*              _pHealth{ nullptr }; ///< 있으면 스폰 때 `respawn` · 무적을 건다
         Wallet*                          _pWallet{ nullptr }; ///< 있으면 비용 · 통화 벌칙을 뺀다. 없으면 비용 있는 정책을 건너뛴다
-        int32                            _team{ constant::invalid_index::kInt32 };
+        int32                            _team{ constant::InvalidIndex::kInt32 };
     };
 
     /** @brief 흐름의 단계입니다. 리플렉션 열거(상태 칸)입니다. */
@@ -203,9 +203,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cursor{ 0 }; ///< 다음에 시도할 정책 항목 자리
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _choiceEntry{ constant::invalid_index::kInt32 }; ///< 고르기 단계를 연 `PlayerChoice` 항목(−1 이면 없음)
+        int32 _choiceEntry{ constant::InvalidIndex::kInt32 }; ///< 고르기 단계를 연 `PlayerChoice` 항목(−1 이면 없음)
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _pendingEntry{ constant::invalid_index::kInt32 }; ///< 고른 자리를 낸 정책 항목(−1 이면 아직 고르지 않음)
+        int32 _pendingEntry{ constant::InvalidIndex::kInt32 }; ///< 고른 자리를 낸 정책 항목(−1 이면 아직 고르지 않음)
         PROPERTY( RuntimeState )
         RespawnPhase _phase{ RespawnPhase::Alive };
     };

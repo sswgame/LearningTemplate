@@ -69,7 +69,7 @@ namespace sw
         PROPERTY( DisplayName = "Status Line" )
         string _status{};
         PROPERTY( DisplayName = "Killer" )
-        int32 _killer{ constant::invalid_index::kInt32 };
+        int32 _killer{ constant::InvalidIndex::kInt32 };
         PROPERTY( DisplayName = "Deathcam Visibility" )
         WidgetVisibility _deathcamVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Blind Visibility" )
@@ -383,7 +383,7 @@ namespace sw
         hud.set( hud._heard, heard.view() );
         hud.set( hud._status, status.view() );
         const bool  bBlind = director.computeBlindRatio( BattleRoyaleGameModeComponent::kPlayer ) > kBlindThreshold;
-        const int32 killer = director.findDeathcamTarget().value_or( constant::invalid_index::kInt32 );
+        const int32 killer = director.findDeathcamTarget().value_or( constant::InvalidIndex::kInt32 );
         hud.set( hud._killer, killer );
         hud.setShown( hud._deathcamVisibility, killer >= 0 );
         hud.setShown( hud._blindVisibility, bBlind );

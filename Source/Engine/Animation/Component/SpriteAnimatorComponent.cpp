@@ -335,7 +335,7 @@ namespace sw
         _currentAnimation = state.c_str();
         _loopMode         = _graphPlayer.getPlayer().getCurrentLoopMode();
         _bRootWarned      = SW_FALSE;
-        _currentFrame     = constant::invalid_index::kInt32; // 새 구간의 첫 프레임을 스프라이트에 넘기게 한다
+        _currentFrame     = constant::InvalidIndex::kInt32; // 새 구간의 첫 프레임을 스프라이트에 넘기게 한다
     }
 
     SpriteComponent* SpriteAnimatorComponent::findSprite() const

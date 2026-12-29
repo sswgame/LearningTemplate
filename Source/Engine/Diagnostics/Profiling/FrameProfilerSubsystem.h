@@ -115,7 +115,7 @@ namespace sw
          */
         static constexpr uint32 kMaxScope = kMaxScopePage * kScopePageSize;
         /** @brief 슬롯을 받지 못했을 때의 값입니다. */
-        static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidSlot = constant::InvalidIndex::kUint32;
         /** @brief 분포 히스토그램에서 옥타브(2배 구간) 하나를 나누는 비트 수입니다. 3 이면 옥타브당 8 칸, 해상도는 약 9% 입니다. */
         static constexpr uint32 kSubBucketBit = 3;
         /** @brief 옥타브당 칸 수입니다. */

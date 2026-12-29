@@ -482,7 +482,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewWithoutFramesShowsNothing )
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     model.selectFrame( 0 );
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
-    SW_EXPECT_EQUAL( constant::invalid_index::kInt32, model.getPreviewFrame() );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kInt32, model.getPreviewFrame() );
     model.togglePreview();
     model.advancePreview( 1.0f );
     SW_EXPECT_FALSE( model.isPreviewPlaying() );

@@ -32,7 +32,7 @@ namespace sw
      */
     struct ProfileScopeID
     {
-        uint32 _slot{ constant::invalid_index::kUint32 }; ///< `FrameProfilerSubsystem` 슬롯(없으면 `kInvalidSlot`)
+        uint32 _slot{ constant::InvalidIndex::kUint32 }; ///< `FrameProfilerSubsystem` 슬롯(없으면 `kInvalidSlot`)
 #if SW_PROFILER_BACKEND_COMPILED
         const ProfileZoneSite* _pSite{ nullptr }; ///< 외부 출력 지점(프로세스 수명, 없으면 nullptr)
 #endif

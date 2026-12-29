@@ -344,7 +344,7 @@ SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
     SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     const int32   a = circuit.findNode( hashed_string( "a" ) ).value();
     const int32   b = circuit.findNode( hashed_string( "b" ) ).value();
-    vector<int32> listPort( static_cast<size_t>( circuit.getNodeCount() ), constant::invalid_index::kInt32 );
+    vector<int32> listPort( static_cast<size_t>( circuit.getNodeCount() ), constant::InvalidIndex::kInt32 );
     listPort[static_cast<size_t>( a )] = circuit.resolveOutput( a, hashed_string( "Out" ) ).value();
     listPort[static_cast<size_t>( b )] = circuit.resolveOutput( b, hashed_string( "Out" ) ).value();
 

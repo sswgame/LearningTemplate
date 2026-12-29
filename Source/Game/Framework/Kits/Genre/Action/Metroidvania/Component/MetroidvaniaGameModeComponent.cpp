@@ -507,7 +507,7 @@ namespace sw
         attack._bCounter    = enemy._startup.isActive() && StrikeState::isCounter( rules, enemy._startup.getRemaining(), attack._bBack == SW_FALSE ) ? SW_TRUE : SW_FALSE;
 
         const StrikeResult          strike = enemy._strike.plan( rules, health, attack );
-        const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( strike._damage, strike._poiseDamage, constant::invalid_index::kInt32, attack._bBack == SW_TRUE ? -1.0f : 1.0f );
+        const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( strike._damage, strike._poiseDamage, constant::InvalidIndex::kInt32, attack._bBack == SW_TRUE ? -1.0f : 1.0f );
         // 가드가 깨진 적은 피해를 다 받는다 — 큐의 히트스톱 · 흔들림은 두고 소리는 적 피격음이다(큐 소리는 플레이어 몫이다).
         const DefenseType type = hit._defense._type;
         if ( type == DefenseType::Hit )
@@ -767,7 +767,7 @@ namespace sw
                 const float32               facing    = static_cast<float32>( _motor.getFacing() );
                 const float32               facingDot = ( enemy._position._x - _motor.getPosition()._x ) * facing >= 0.0f ? 1.0f : -1.0f;
                 const MetroidvaniaHitResult hit =
-                    run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f, constant::invalid_index::kInt32, facingDot );
+                    run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f, constant::InvalidIndex::kInt32, facingDot );
                 const DefenseType type = hit._defense._type;
                 presentDefense( type, _motor.getPosition(), nullptr );
                 if ( hit._healthDamage > 0.0f )
@@ -1008,7 +1008,7 @@ namespace sw
             if ( isFighting( enemy ) == false )
                 continue; // 같은 걸음의 앞 도구가 쓰러뜨렸다
             const float32               facingDot = enemy._facing * event._projectile._velocity._x <= 0.0f ? 1.0f : -1.0f;
-            const MetroidvaniaHitResult hit       = enemy._duelist.receiveAttack( event._projectile._damage, 0.0f, constant::invalid_index::kInt32, facingDot );
+            const MetroidvaniaHitResult hit       = enemy._duelist.receiveAttack( event._projectile._damage, 0.0f, constant::InvalidIndex::kInt32, facingDot );
             if ( hit._healthDamage <= 0.0f )
                 continue;
             ++_toolHitCount;

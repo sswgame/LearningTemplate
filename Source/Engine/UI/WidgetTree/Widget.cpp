@@ -53,7 +53,7 @@ namespace sw
         , _id{ IdentityToken::make() } // 번호 발급기 대신 정체성 토큰(`WidgetID`)
         , _dirtyFlags{ WidgetDirty::Layout | WidgetDirty::Paint | WidgetDirty::Style }
         , _layoutSerial{ 0 }
-        , _paintAnchor{ constant::invalid_index::kUint32 }
+        , _paintAnchor{ constant::InvalidIndex::kUint32 }
         , _resolvedFlowDirection{ TextDirection::LeftToRight }
         , _bHovered{ SW_FALSE }
         , _bOverrideFlowDirection{ SW_FALSE }

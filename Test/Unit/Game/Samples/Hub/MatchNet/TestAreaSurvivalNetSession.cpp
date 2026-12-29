@@ -92,8 +92,8 @@ SW_TEST_CASE( AreaSurvivalNetTest, SeatsSpreadOverTeams )
     SW_EXPECT_EQUAL( 4, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 1, 4, 2 ) );
     SW_EXPECT_EQUAL( 1, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 3, 4, 2 ) );
     SW_EXPECT_EQUAL( 7, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 6, 4, 2 ) );
-    SW_EXPECT_EQUAL( sw::constant::invalid_index::kInt32, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 7, 4, 2 ) );
-    SW_EXPECT_EQUAL( sw::constant::invalid_index::kInt32, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( -1, 4, 2 ) );
+    SW_EXPECT_EQUAL( sw::constant::InvalidIndex::kInt32, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 7, 4, 2 ) );
+    SW_EXPECT_EQUAL( sw::constant::InvalidIndex::kInt32, AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( -1, 4, 2 ) );
 }
 
 SW_TEST_FILE_END()

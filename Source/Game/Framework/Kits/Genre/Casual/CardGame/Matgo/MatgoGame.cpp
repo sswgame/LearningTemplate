@@ -296,7 +296,7 @@ namespace sw
         _floor         = layout._floor;
         _drawPile      = layout._drawPile;
         _currentPlayer = layout._firstPlayer;
-        _winner        = constant::invalid_index::kInt32;
+        _winner        = constant::InvalidIndex::kInt32;
         _phase         = MatgoPhase::Play;
         _listSettlement.clear();
         _listSettlement.resize( _listPlayer.size(), 0 );
@@ -420,7 +420,7 @@ namespace sw
             if ( other == player )
                 continue;
             CardPile& captured  = _listPlayer[static_cast<size_t>( other )]._captured;
-            int32     bestIndex = constant::invalid_index::kInt32;
+            int32     bestIndex = constant::InvalidIndex::kInt32;
             // 홑피를 먼저 뺏고, 없으면 쌍피를 뺏는다.
             for ( int32 index = 0; index < captured.getCount(); ++index )
             {
@@ -472,7 +472,7 @@ namespace sw
         if ( isEveryHandEmpty() )
         {
             _phase  = MatgoPhase::Finished;
-            _winner = constant::invalid_index::kInt32;
+            _winner = constant::InvalidIndex::kInt32;
             _eventBuffer.push( MatgoEvent{ nullopt, 0, Card::kNoCard, MatgoEvent::Type::Nagari } );
             return;
         }

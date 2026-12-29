@@ -31,7 +31,7 @@ namespace sw
             static void collectOverlapping( const vector<BVHNode3D>& listNode, int32 rootIndex, OverlapFn&& overlaps,
                                             vector<SlotHandle>& outListHandle )
             {
-                if ( rootIndex == constant::invalid_index::kInt32 )
+                if ( rootIndex == constant::InvalidIndex::kInt32 )
                     return;
 
                 int32 arrStack[kTraversalStackCapacity];
@@ -48,9 +48,9 @@ namespace sw
                         continue;
                     }
                     SW_ASSERT( stackCount + 2 <= kTraversalStackCapacity );
-                    if ( node._leftChild != constant::invalid_index::kInt32 && stackCount < kTraversalStackCapacity )
+                    if ( node._leftChild != constant::InvalidIndex::kInt32 && stackCount < kTraversalStackCapacity )
                         arrStack[stackCount++] = node._leftChild;
-                    if ( node._rightChild != constant::invalid_index::kInt32 && stackCount < kTraversalStackCapacity )
+                    if ( node._rightChild != constant::InvalidIndex::kInt32 && stackCount < kTraversalStackCapacity )
                         arrStack[stackCount++] = node._rightChild;
                 }
             }
@@ -61,7 +61,7 @@ namespace sw
         : _listNode{}
         , _freeNode{}
         , _mapHandleToNode{}
-        , _rootIndex{ constant::invalid_index::kInt32 }
+        , _rootIndex{ constant::InvalidIndex::kInt32 }
         , _bHandleMapPending{ SW_FALSE }
     {
     }
@@ -127,7 +127,7 @@ namespace sw
 
     void BVHTree3D::clear()
     {
-        _rootIndex = constant::invalid_index::kInt32;
+        _rootIndex = constant::InvalidIndex::kInt32;
         _listNode.clear();
         _freeNode.clear();
         _mapHandleToNode.clear();
@@ -159,7 +159,7 @@ namespace sw
         // 핸들 → 잎 표는 `insert` · `remove` 만 읽는다. 질의만 하는 트리(피팅 표면 · 소켓)가 잎마다 해시 표에 넣지 않게 첫 고침까지 미룬다.
         _bHandleMapPending                                   = SW_TRUE;
         _rootIndex                                           = buildRange( listItem, 0, listItem.size() );
-        _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
+        _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::InvalidIndex::kInt32;
     }
 
     void BVHTree3D::ensureHandleMap()
@@ -264,7 +264,7 @@ namespace sw
     void BVHTree3D::refitUpward( int32 startIndex )
     {
         int32 index = startIndex;
-        while ( index != constant::invalid_index::kInt32 )
+        while ( index != constant::InvalidIndex::kInt32 )
         {
             index = balance( index );
 
@@ -280,10 +280,10 @@ namespace sw
 
     void BVHTree3D::insertLeaf( int32 leafIndex )
     {
-        if ( _rootIndex == constant::invalid_index::kInt32 )
+        if ( _rootIndex == constant::InvalidIndex::kInt32 )
         {
             _rootIndex                                           = leafIndex;
-            _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
+            _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::InvalidIndex::kInt32;
             return;
         }
 
@@ -303,7 +303,7 @@ namespace sw
         _listNode[static_cast<size_t>( sibling )]._parent   = newParent;
         _listNode[static_cast<size_t>( leafIndex )]._parent = newParent;
 
-        if ( oldParent != constant::invalid_index::kInt32 )
+        if ( oldParent != constant::InvalidIndex::kInt32 )
         {
             if ( _listNode[static_cast<size_t>( oldParent )]._leftChild == sibling )
                 _listNode[static_cast<size_t>( oldParent )]._leftChild = newParent;
@@ -323,7 +323,7 @@ namespace sw
     {
         if ( leafIndex == _rootIndex )
         {
-            _rootIndex = constant::invalid_index::kInt32;
+            _rootIndex = constant::InvalidIndex::kInt32;
             return;
         }
 
@@ -333,7 +333,7 @@ namespace sw
                                     ? _listNode[static_cast<size_t>( parent )]._rightChild
                                     : _listNode[static_cast<size_t>( parent )]._leftChild;
 
-        if ( grandParent != constant::invalid_index::kInt32 )
+        if ( grandParent != constant::InvalidIndex::kInt32 )
         {
             if ( _listNode[static_cast<size_t>( grandParent )]._leftChild == parent )
                 _listNode[static_cast<size_t>( grandParent )]._leftChild = sibling;
@@ -347,7 +347,7 @@ namespace sw
         else
         {
             _rootIndex                                        = sibling;
-            _listNode[static_cast<size_t>( sibling )]._parent = constant::invalid_index::kInt32;
+            _listNode[static_cast<size_t>( sibling )]._parent = constant::InvalidIndex::kInt32;
             freeNode( parent );
         }
     }
@@ -366,7 +366,7 @@ namespace sw
         U._parent    = A._parent;
         A._parent    = upIndex;
 
-        if ( U._parent != constant::invalid_index::kInt32 )
+        if ( U._parent != constant::InvalidIndex::kInt32 )
         {
             if ( _listNode[static_cast<size_t>( U._parent )]._leftChild == nodeIndex )
                 _listNode[static_cast<size_t>( U._parent )]._leftChild = upIndex;

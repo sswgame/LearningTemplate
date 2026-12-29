@@ -280,7 +280,7 @@ namespace sw
         const MonsterMoveDef* pMove = catalog.findMove( moveID );
         if ( pMove == nullptr || inoutMonster.findMoveSlot( moveID ).has_value() )
             return false;
-        int32 targetSlot = constant::invalid_index::kInt32;
+        int32 targetSlot = constant::InvalidIndex::kInt32;
         for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
         {
             if ( inoutMonster._arrMove[slot].isEmpty() )

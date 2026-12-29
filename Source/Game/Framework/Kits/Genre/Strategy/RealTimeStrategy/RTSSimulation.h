@@ -51,15 +51,15 @@ namespace sw
         {
             _bucketSize = bucketSize;
             _topology   = GridTopology{ ( gridWidth + bucketSize - 1 ) / bucketSize, ( gridHeight + bucketSize - 1 ) / bucketSize };
-            _listHead.assign( static_cast<size_t>( _topology.getCellCount() ), constant::invalid_index::kInt32 );
+            _listHead.assign( static_cast<size_t>( _topology.getCellCount() ), constant::InvalidIndex::kInt32 );
             _listNext.clear();
         }
 
         /** @brief 비우고 슬롯 @p slotCount 개를 받을 준비를 합니다. 이어서 살아 있는 슬롯마다 `insert` 를 부릅니다. */
         void beginRebuild( size_t slotCount )
         {
-            std::fill( _listHead.begin(), _listHead.end(), constant::invalid_index::kInt32 );
-            _listNext.assign( slotCount, constant::invalid_index::kInt32 );
+            std::fill( _listHead.begin(), _listHead.end(), constant::InvalidIndex::kInt32 );
+            _listNext.assign( slotCount, constant::InvalidIndex::kInt32 );
         }
         /** @brief 슬롯 @p slot 을 @p cell(격자 셀)이 속한 버킷에 넣습니다. 격자 밖 셀은 가장자리 버킷에 넣습니다. */
         void insert( int32 slot, const int2& cell )
@@ -138,7 +138,7 @@ namespace sw
     {
         hashed_string    _buildID{};
         float3           _target{};
-        int2             _buildCell{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
+        int2             _buildCell{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 };
         RTSUnitID        _targetUnit{};
         const FlowField* _pFlowField{ nullptr }; ///< 무리 이동에 쓴다. 월드가 빌려 준 흐름장이며 명령이 끝나면 돌려준다
         float32          _arriveRadius{ 0.0f };  ///< 무리 이동에 쓴다. 목표에서 이 거리 안이면 도착한 것으로 본다(모두가 한 점에 설 수는 없다)
@@ -191,8 +191,8 @@ namespace sw
         const RTSUnitDef*                        _pDef{ nullptr };
         float3                                   _position{};
         float3                                   _rallyPoint{};
-        float3                                   _moveGoal{};                                                               ///< 지금 다가가는 위치(경로를 다시 구할지 판단하는 기준)
-        int2                                     _cell{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 건물과 자원이 쓴다. 왼쪽 아래 셀이다
+        float3                                   _moveGoal{};                                                             ///< 지금 다가가는 위치(경로를 다시 구할지 판단하는 기준)
+        int2                                     _cell{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 }; ///< 건물과 자원이 쓴다. 왼쪽 아래 셀이다
         RTSUnitID                                _id{};
         RTSUnitID                                _attackTarget{};   ///< 지금 공격하는 유닛(명령이나 자동 선택)
         RTSUnitID                                _harvester{};      ///< 자원과 정제소가 쓴다. 지금 캐고 있는 일꾼
@@ -205,7 +205,7 @@ namespace sw
         float32                                  _productionTimer{ 0.0f };
         float32                                  _gatherTimer{ 0.0f };
         Countdown                                _repathTimer{};
-        int32                                    _owner{ constant::invalid_index::kInt32 }; ///< -1 이면 주인이 없다(자원)
+        int32                                    _owner{ constant::InvalidIndex::kInt32 }; ///< -1 이면 주인이 없다(자원)
         int32                                    _resourceLeft{ 0 };
         int32                                    _cargoAmount{ 0 };
         int32                                    _supplyReserved{ 0 }; ///< 건물이 쓴다. 생산 중인 유닛이 쓸 보급
@@ -311,7 +311,7 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
 
-        static constexpr int32 kNoOwner = constant::invalid_index::kInt32;
+        static constexpr int32 kNoOwner = constant::InvalidIndex::kInt32;
 
         /**
          * @brief 카탈로그와 격자 크기로 빈 판을 엽니다. 규칙은 카탈로그의 `<Rules>`(`RTSCatalog::getRules`)이다 — 게임이 C++ 값으로 주는 길은 없다(감사 K-4).

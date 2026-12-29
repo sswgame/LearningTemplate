@@ -24,13 +24,13 @@ namespace sw
         , _playerCount{ 0 }
         , _localPlayer{ 0 }
         , _frame{ 0 }
-        , _pendingRollbackFrame{ constant::invalid_index::kInt32 }
+        , _pendingRollbackFrame{ constant::InvalidIndex::kInt32 }
         , _rollbackCount{}
         , _stallCount{ 0 }
         , _messageWriter{}
         , _stateHashChannel{ *this }
         , _listHostState{}
-        , _hostStateFrame{ constant::invalid_index::kInt32 }
+        , _hostStateFrame{ constant::InvalidIndex::kInt32 }
         , _sentStateFrame{ 0 }
         , _correctionCount{}
         , _bStateTooLargeReported{ SW_FALSE }
@@ -68,12 +68,12 @@ namespace sw
         peer._ackedLocalFrame = _settings._inputDelay - 1;
         _listPeer.assign( static_cast<size_t>( _playerCount ), peer );
         _frame                = 0;
-        _pendingRollbackFrame = constant::invalid_index::kInt32;
+        _pendingRollbackFrame = constant::InvalidIndex::kInt32;
         _rollbackCount.reset();
         _correctionCount.reset();
         _stallCount = 0;
         _listHostState.clear();
-        _hostStateFrame         = constant::invalid_index::kInt32;
+        _hostStateFrame         = constant::InvalidIndex::kInt32;
         _sentStateFrame         = 0;
         _bStateTooLargeReported = SW_FALSE;
         moveReceiveWindows();
@@ -199,7 +199,7 @@ namespace sw
         {
             // 확정됐지만 아직 되감지 않은 프레임이 있다 — 먼저 고쳐야 갈라놓은 상태를 그 되감기가 지우지 않는다.
             rollbackTo( _pendingRollbackFrame );
-            _pendingRollbackFrame = constant::invalid_index::kInt32;
+            _pendingRollbackFrame = constant::InvalidIndex::kInt32;
         }
         // 갈라놓을 상태는 그다음 프레임의 시작 상태다 — 그 기록이 있어야(지금 프레임보다 앞) 견줄 수 있다.
         const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 2 );
@@ -292,7 +292,7 @@ namespace sw
             _correctionCount.add();
             rollbackTo( _hostStateFrame );
         }
-        _hostStateFrame = constant::invalid_index::kInt32;
+        _hostStateFrame = constant::InvalidIndex::kInt32;
     }
 
     NetHandleResult RollbackSession::receive( NetMessageKey<NetLockstepRollbackStateMessage>, const NetMessageContext& /*context*/, const RollbackStateBody& body )
@@ -319,7 +319,7 @@ namespace sw
         if ( _pendingRollbackFrame >= 0 )
         {
             rollbackTo( _pendingRollbackFrame );
-            _pendingRollbackFrame = constant::invalid_index::kInt32;
+            _pendingRollbackFrame = constant::InvalidIndex::kInt32;
         }
         if ( _pHost != nullptr && _pHost->isServer() )
             sendHostState();

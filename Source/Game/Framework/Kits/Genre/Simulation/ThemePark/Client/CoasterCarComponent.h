@@ -39,7 +39,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Car", DisplayName = "Coaster Index", Tooltip = "Which built coaster" )
-        int32 _coasterIndex{ constant::invalid_index::kInt32 };
+        int32 _coasterIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Category = "Car", DisplayName = "Car Index", Tooltip = "0 is the front car" )
         int32 _carIndex{ 0 };
         PROPERTY( Category = "Car", DisplayName = "Car Spacing", Tooltip = "Track distance between cars", Min = 0.1, Units = m )

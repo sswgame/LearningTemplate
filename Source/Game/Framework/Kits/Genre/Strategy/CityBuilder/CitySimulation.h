@@ -57,8 +57,8 @@ namespace sw
     /** @brief 타일 하나입니다. */
     struct CityTile
     {
-        int32 _buildingIndex{ constant::invalid_index::kInt32 };
-        int32 _roadComponent{ constant::invalid_index::kInt32 }; ///< 이어진 도로끼리 같은 번호를 가진다(도로가 아니면 -1)
+        int32 _buildingIndex{ constant::InvalidIndex::kInt32 };
+        int32 _roadComponent{ constant::InvalidIndex::kInt32 }; ///< 이어진 도로끼리 같은 번호를 가진다(도로가 아니면 -1)
         int16 _desirability{ 0 };
         uint8 _terrain{ 0 }; ///< 땅의 행 번호(`CityCatalog::getTerrainRows`)
         uint8 _bRoad{ SW_FALSE };
@@ -75,9 +75,9 @@ namespace sw
         ItemStackList                   _stock{};
         const CityBuildingDef*          _pDef{ nullptr };
         int2                            _origin{};
-        int2                            _accessTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
-        float32                         _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
-        Countdown                       _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
+        int2                            _accessTile{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
+        float32                         _efficiency{ 0.0f };                                                           ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
+        Countdown                       _walkerTimer{};                                                                ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
         float32                         _productionProgress{ 0.0f };
         vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
         float32                         _evolveTimer{ 0.0f };
@@ -101,15 +101,15 @@ namespace sw
         vector<int2>   _listVisited{}; ///< 돌아다니며 지난 타일이다(되도록 새 길로 가게 하려는 용도)
         hashed_string  _cargoGood{};
         int2           _tile{};
-        int2           _previousTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
+        int2           _previousTile{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 };
         int2           _nextTile{};
         float32        _progress{ 0.0f };
-        int32          _homeBuilding{ constant::invalid_index::kInt32 };
-        int32          _targetBuilding{ constant::invalid_index::kInt32 };
+        int32          _homeBuilding{ constant::InvalidIndex::kInt32 };
+        int32          _targetBuilding{ constant::InvalidIndex::kInt32 };
         int32          _stepsLeft{ 0 };
         int32          _cargoAmount{ 0 };
         CityWalkerType _type{ CityWalkerType::Service };
-        int32          _service{ constant::invalid_index::kInt32 }; ///< 서비스의 행 번호(없으면 -1)
+        int32          _service{ constant::InvalidIndex::kInt32 }; ///< 서비스의 행 번호(없으면 -1)
         uint8          _bReturning{ SW_FALSE };
         uint8          _bAlive{ SW_TRUE };
     };

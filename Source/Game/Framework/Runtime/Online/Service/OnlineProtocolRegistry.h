@@ -164,7 +164,7 @@ namespace sw
         static constexpr int32 toIndex( uint16 methodID )
         {
             const int32 index = static_cast<int32>( methodID ) - ( static_cast<int32>( RangeBase ) + 1 );
-            return 0 <= index && index < kCount ? index : constant::invalid_index::kInt32;
+            return 0 <= index && index < kCount ? index : constant::InvalidIndex::kInt32;
         }
 
         /** @brief 번호가 @p methodID 인 메서드의 이름(`MailboxClaimMethod` 의 `Claim`)입니다. 표에 없으면 비어 있습니다. */

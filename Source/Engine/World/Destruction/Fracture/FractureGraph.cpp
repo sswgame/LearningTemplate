@@ -26,7 +26,7 @@ namespace sw
                 vector<uint32> _listChild;
                 float3         _centroid{};
                 float32        _volume{ 0.0f };
-                uint32         _leaf{ constant::invalid_index::kUint32 };
+                uint32         _leaf{ constant::InvalidIndex::kUint32 };
             };
 
             /** @brief 자식들을 묶는 노드를 추가하고 그 번호를 반환합니다(부피 가중 중심). */
@@ -153,8 +153,8 @@ namespace sw
             static void splitDisconnected( const vector<BuildNode>& listBuild, const vector<FractureLink>& listLink, uint32 leafCount, vector<vector<uint32>>& inoutListGroup )
             {
                 // 이전 잎에서 지금 노드 번호로 가는 매핑이다(current 안의 인덱스 대신 빌드 노드 번호를 쓴다).
-                vector<uint32> listOwner( leafCount, constant::invalid_index::kUint32 );
-                vector<uint32> listGroupIndex( listBuild.size(), constant::invalid_index::kUint32 );
+                vector<uint32> listOwner( leafCount, constant::InvalidIndex::kUint32 );
+                vector<uint32> listGroupIndex( listBuild.size(), constant::InvalidIndex::kUint32 );
                 vector<uint32> listLeaf;
                 for ( uint32 group = 0; group < static_cast<uint32>( inoutListGroup.size() ); ++group )
                 {
@@ -174,7 +174,7 @@ namespace sw
                 {
                     const uint32 ownerA          = listOwner[link._leafA];
                     const uint32 ownerB          = listOwner[link._leafB];
-                    const bool   bSkipLinkOwners = ownerA == constant::invalid_index::kUint32 || ownerB == constant::invalid_index::kUint32 || ownerA == ownerB;
+                    const bool   bSkipLinkOwners = ownerA == constant::InvalidIndex::kUint32 || ownerB == constant::InvalidIndex::kUint32 || ownerA == ownerB;
                     if ( bSkipLinkOwners )
                         continue;
                     if ( listGroupIndex[ownerA] == listGroupIndex[ownerB] )
@@ -253,7 +253,7 @@ namespace sw
                     uint32 _node;
                     uint32 _nextChild;
                 };
-                outOrder._listFinalOf.assign( listBuild.size(), constant::invalid_index::kUint32 );
+                outOrder._listFinalOf.assign( listBuild.size(), constant::InvalidIndex::kUint32 );
                 outOrder._listClusterOrder.clear();
                 vector<Frame> listStack;
                 listStack.push_back( Frame{ buildRoot, 0 } );

@@ -188,18 +188,18 @@ namespace sw
     namespace constant
     {
         template <typename T>
-        struct InvalidIndex; // Core/Base/Constants.h
+        struct InvalidIndexValue; // Core/Base/Constants.h
     } // namespace constant
 
     namespace internal
     {
-        /** @brief 무효 인덱스 표지(`constant::invalid_index::k*`)인지 봅니다 — `expected` 는 그것을 값으로 받지 않는다(없음은 `nullopt` · `unexpected`). */
+        /** @brief 무효 인덱스 표지(`constant::InvalidIndex::k*`)인지 봅니다 — `expected` 는 그것을 값으로 받지 않는다(없음은 `nullopt` · `unexpected`). */
         template <typename T>
         struct InvalidIndexTraits : std::false_type
         {
         };
         template <typename T>
-        struct InvalidIndexTraits<constant::InvalidIndex<T>> : std::true_type
+        struct InvalidIndexTraits<constant::InvalidIndexValue<T>> : std::true_type
         {
         };
 
@@ -438,7 +438,7 @@ namespace sw
 
         /** @brief 무효 인덱스 표지를 값으로 넣지 못한다 — "없음" 은 `nullopt`(optional) · `unexpected`(expected) 다. -1 이 값으로 들어가 `_list[-1]` 로 죽던 결함을 컴파일에서 막는다. */
         template <typename U>
-        expected( const constant::InvalidIndex<U>& ) = delete;
+        expected( const constant::InvalidIndexValue<U>& ) = delete;
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, const G&>, int32> = 0>
         expected( const unexpected<G>& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
@@ -471,7 +471,7 @@ namespace sw
         }
 
         template <typename U>
-        expected& operator=( const constant::InvalidIndex<U>& ) = delete;
+        expected& operator=( const constant::InvalidIndexValue<U>& ) = delete;
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, G&&>, int32> = 0>
         expected& operator=( unexpected<G>&& failure )
@@ -503,7 +503,7 @@ namespace sw
         template <typename... Args>
         T& emplace( Args&&... args )
         {
-            static_assert( ( internal::InvalidIndexTraits<std::decay_t<Args>>::value || ... ) == false, "expected::emplace: an invalid_index marker is not a value - use reset() / nullopt" );
+            static_assert( ( internal::InvalidIndexTraits<std::decay_t<Args>>::value || ... ) == false, "expected::emplace: an InvalidIndex marker is not a value - use reset() / nullopt" );
             destroy();
             ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<Args>( args )... );
             _bHasValue = SW_TRUE;

@@ -21,8 +21,8 @@ struct DecalData
     float4 _surface        SW_SHADER_SHARED_VALUE_INIT; // x 거칠기, y 금속도, z 노멀 세기, w 각도 페이드 시작(cos)
     uint _channels         SW_SHADER_SHARED_VALUE_INIT; // 1 알베도 · 2 노멀 · 4 머티리얼(C++ DecalChannels)
     // 알베도 · 노멀 텍스처 번호(없으면 kInvalidIndex — 흰색, C++ kInvalidDescriptorIndex)
-    uint _albedoTexture SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
-    uint _normalTexture SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _albedoTexture SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
+    uint _normalTexture SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
     uint _padding       SW_SHADER_SHARED_VALUE_INIT;
 };
 

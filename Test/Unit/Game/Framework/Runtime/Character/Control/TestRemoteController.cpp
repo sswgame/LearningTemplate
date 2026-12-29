@@ -86,7 +86,7 @@ SW_TEST_CASE( RemoteControllerTest, HoldsTheLastIntentAndTriggersOnce )
 SW_TEST_CASE( RemoteControllerTest, ReadingUpToTheLastTickEnds )
 {
     RemoteControllerTestFixture fixture;
-    constexpr uint32        kEnd = constant::invalid_index::kUint32;
+    constexpr uint32        kEnd = constant::InvalidIndex::kUint32;
     fixture._pRemote->setNextInputTick( kEnd - 1u );
     fixture._pRemote->receiveIntent( kEnd - 1u, RemoteControllerTestFixture::makeIntent( 1.0f, 2, false ) );
     fixture._pRemote->receiveIntent( kEnd, RemoteControllerTestFixture::makeIntent( -1.0f, 3, false ) );

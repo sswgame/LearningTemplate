@@ -179,7 +179,7 @@ namespace sw::editor
         EditorTimelineState    _timelineState;  ///< 프레임 막대의 끌기 · 입력 칸 상태
         EditorPlaneCanvasState _canvasState;    ///< 히트박스 캔버스의 끄는 손잡이
         float64                _previewFrame;   ///< 프레임 막대의 재생 머리(보기 상태)
-        int32                  _selectedMove;   ///< 고른 기술 번호. 없으면 `constant::invalid_index::kInt32`
+        int32                  _selectedMove;   ///< 고른 기술 번호. 없으면 `constant::InvalidIndex::kInt32`
         int32                  _selectedHitbox; ///< 고른 히트박스 번호(고른 기술 안)
     };
 
@@ -199,7 +199,7 @@ namespace sw::editor
         , _timelineState{}
         , _canvasState{}
         , _previewFrame{ 0.0 }
-        , _selectedMove{ constant::invalid_index::kInt32 }
+        , _selectedMove{ constant::InvalidIndex::kInt32 }
         , _selectedHitbox{ 0 }
     {
     }
@@ -225,7 +225,7 @@ namespace sw::editor
 
     void MoveCatalogPanel::onDomainDocumentLoaded()
     {
-        _selectedMove   = _model.getMoveCount() == 0 ? constant::invalid_index::kInt32 : 0;
+        _selectedMove   = _model.getMoveCount() == 0 ? constant::InvalidIndex::kInt32 : 0;
         _selectedHitbox = 0;
         _previewFrame   = 0.0;
     }

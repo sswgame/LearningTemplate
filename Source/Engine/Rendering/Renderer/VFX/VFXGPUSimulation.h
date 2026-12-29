@@ -103,8 +103,8 @@ namespace sw
         /** @brief 이번 프레임 GPU 메시 방출기 하나의 되읽기 출처입니다(`VFXGPUMeshReadback` — 자동화 감시 값). */
         struct MeshProbeSource
         {
-            RHIBufferHandle _argsBuffer{ 0 };                                  ///< 인자 버퍼(살아 있는 수 `SW_VFX_ARGS_WORD_ALIVE`)
-            uint32          _instanceSlot{ constant::invalid_index::kUint32 }; ///< 방출기 배치에 실린 첫 GPUScene 칸 — 그 칸의 배치 번호가 간접 인자 행이다
+            RHIBufferHandle _argsBuffer{ 0 };                                 ///< 인자 버퍼(살아 있는 수 `SW_VFX_ARGS_WORD_ALIVE`)
+            uint32          _instanceSlot{ constant::InvalidIndex::kUint32 }; ///< 방출기 배치에 실린 첫 GPUScene 칸 — 그 칸의 배치 번호가 간접 인자 행이다
         };
 
         VFXGPUSimulation();
@@ -227,7 +227,7 @@ namespace sw
             const EmitterState* _pState{ nullptr }; ///< 이번 프레임 안에서만 빌린다
             uint32              _paramRow{ 0 };
             uint32              _groupCount{ 0 };
-            uint32              _firstInstanceSlot{ constant::invalid_index::kUint32 }; ///< 실린 첫 GPUScene 칸(`collectMeshProbeSources`)
+            uint32              _firstInstanceSlot{ constant::InvalidIndex::kUint32 }; ///< 실린 첫 GPUScene 칸(`collectMeshProbeSources`)
         };
 
         /** @brief 다중 그룹 경로가 한 패스에 거는 그룹 수입니다(풀 / 스레드 수 올림). */

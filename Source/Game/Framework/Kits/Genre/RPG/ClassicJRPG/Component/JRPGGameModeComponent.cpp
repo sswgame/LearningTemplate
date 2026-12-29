@@ -139,7 +139,7 @@ namespace sw
     int32 JRPGGameModeComponent::getPlaceIndex() const
     {
         const JRPGPlaceDef* const pPlace = findPlace();
-        return pPlace != nullptr ? static_cast<int32>( pPlace - _listPlace.data() ) : constant::invalid_index::kInt32;
+        return pPlace != nullptr ? static_cast<int32>( pPlace - _listPlace.data() ) : constant::InvalidIndex::kInt32;
     }
 
     bool JRPGGameModeComponent::isNearGate() const
@@ -287,7 +287,7 @@ namespace sw
     int32 JRPGGameModeComponent::getStoryHeroIndex() const
     {
         const StoryCharacterDef* pCharacter = _storyRules.findCharacter( _progress._roster.getCurrent() );
-        return pCharacter != nullptr ? static_cast<int32>( pCharacter - _storyRules._listCharacter.data() ) : constant::invalid_index::kInt32;
+        return pCharacter != nullptr ? static_cast<int32>( pCharacter - _storyRules._listCharacter.data() ) : constant::InvalidIndex::kInt32;
     }
 
     int32 JRPGGameModeComponent::getDungeonEntries() const
@@ -657,7 +657,7 @@ namespace sw
 
     int32 JRPGGameModeComponent::getCommandMember() const
     {
-        return findCommandMember().value_or( constant::invalid_index::kInt32 );
+        return findCommandMember().value_or( constant::InvalidIndex::kInt32 );
     }
 
     int32 JRPGGameModeComponent::getEnemiesAlive() const
@@ -786,7 +786,7 @@ namespace sw
 
     int32 JRPGGameModeComponent::getTimingStep() const
     {
-        return _phase == JRPGGamePhase::Timing ? _timingStep : constant::invalid_index::kInt32;
+        return _phase == JRPGGamePhase::Timing ? _timingStep : constant::InvalidIndex::kInt32;
     }
 
     float32 JRPGGameModeComponent::computeTimingRatio() const

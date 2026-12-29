@@ -63,7 +63,7 @@ namespace sw
         uint32 _seed{ 1 };
 
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _currentCombatant{ constant::invalid_index::kInt32 }; ///< 지금 차례(-1 은 아직 없음)
+        int32 _currentCombatant{ constant::InvalidIndex::kInt32 }; ///< 지금 차례(-1 은 아직 없음)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _round{ 0 };
         PROPERTY( RuntimeState )

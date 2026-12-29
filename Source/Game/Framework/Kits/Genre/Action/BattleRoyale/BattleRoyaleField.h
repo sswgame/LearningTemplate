@@ -26,7 +26,7 @@ namespace sw
         float32                _radius{ 0.0f };
         float32                _damage{ 0.0f };
         Duration               _duration{}; ///< 섬광의 가장 긴 실명 시간
-        int32                  _owner{ constant::invalid_index::kInt32 };
+        int32                  _owner{ constant::InvalidIndex::kInt32 };
         BattleRoyaleHazardType _type{ BattleRoyaleHazardType::Frag };
     };
 
@@ -53,7 +53,7 @@ namespace sw
         PROPERTY()
         float32 _blastRadius{ 0.0f }; ///< 폭격 포탄 하나의 반지름
         PROPERTY()
-        int32 _owner{ constant::invalid_index::kInt32 }; ///< 던진 사람(환경이면 −1)
+        int32 _owner{ constant::InvalidIndex::kInt32 }; ///< 던진 사람(환경이면 −1)
         PROPERTY()
         BattleRoyaleHazardType _type{ BattleRoyaleHazardType::Frag };
 

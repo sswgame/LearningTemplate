@@ -225,7 +225,7 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "ModelImporter.GlTFParentJointMissing", "glTF '%#': the parent joint of '%#' has no bone yet", sourcePath, ModelImportUtil::makeNodeName( data, *pNode ).c_str() );
                             return false;
                         }
-                        const int32   parentBone = pParentJoint != nullptr ? itParent->second : int32{ constant::invalid_index::kInt32 };
+                        const int32   parentBone = pParentJoint != nullptr ? itParent->second : int32{ constant::InvalidIndex::kInt32 };
                         BoneTransform local      = ModelImportUtil::convertTransformToEngineSpace( ModelImportAnimation::readNodeLocal( *pNode ) );
                         // 부모 본까지(루트는 장면까지)의 관절 아닌 노드 변환을 합친다 — 관절 사이에 관절 아닌 노드를 둘 수 있다(glTF 명세). 빼면 그 본부터 자리가 어긋난다.
                         float4x4 parentOffset = float4x4::Identity;
@@ -282,7 +282,7 @@ namespace sw::editor
                     const cgltf_skin&             skin    = data.skins[skinIndex];
                     ModelImportUtil::SkinBinding& binding = outListBinding[skinIndex];
                     binding._pSkin                        = &skin;
-                    binding._listJointToBone.resize( skin.joints_count, constant::invalid_index::kInt32 );
+                    binding._listJointToBone.resize( skin.joints_count, constant::InvalidIndex::kInt32 );
                     for ( cgltf_size jointIndex = 0; jointIndex < skin.joints_count; ++jointIndex )
                     {
                         const auto itBone = mapJointBone.find( skin.joints[jointIndex] );
@@ -468,7 +468,7 @@ namespace sw::editor
                     return false;
 
                 const Skeleton& skeleton       = inoutResult._skeleton;
-                int32           rootMotionBone = constant::invalid_index::kInt32; // 클립의 루트 모션 트랙 칸 규약(-1 = 루트 모션 없음)
+                int32           rootMotionBone = constant::InvalidIndex::kInt32; // 클립의 루트 모션 트랙 칸 규약(-1 = 루트 모션 없음)
                 if ( rule._rootMotionBone.empty() == false )
                 {
                     const optional<uint32> foundBone = skeleton.findBoneIndex( hashed_string( rule._rootMotionBone ) );

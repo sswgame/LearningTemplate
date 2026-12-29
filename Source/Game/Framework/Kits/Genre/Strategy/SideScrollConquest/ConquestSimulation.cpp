@@ -19,8 +19,8 @@ namespace sw
     struct ConquestSimulation::Target
     {
         float32 _x{ 0.0f };
-        int32   _unitIndex{ constant::invalid_index::kInt32 };
-        int32   _siteIndex{ constant::invalid_index::kInt32 };
+        int32   _unitIndex{ constant::InvalidIndex::kInt32 };
+        int32   _siteIndex{ constant::InvalidIndex::kInt32 };
         uint8   _bCommander{ SW_FALSE };
 
         bool isValid() const { return _unitIndex >= 0 || _siteIndex >= 0 || _bCommander == SW_TRUE; }
@@ -152,7 +152,7 @@ namespace sw
         const ConquestBuildingDef* pDef = _pCatalog->findBuilding( buildingID );
         if ( pDef == nullptr )
             return ConquestActionResult::UnknownDef;
-        int32 siteIndex = constant::invalid_index::kInt32;
+        int32 siteIndex = constant::InvalidIndex::kInt32;
         for ( size_t index = 0; index < _listSite.size(); ++index )
         {
             if ( _listSite[index]._pDef->_id == siteID )
@@ -227,7 +227,7 @@ namespace sw
         unit._unitID    = _nextUnitID++;
         unit._team      = team;
         unit._order     = order;
-        unit._squadSlot = team == kPlayerTeam ? getSquadSize() : constant::invalid_index::kInt32;
+        unit._squadSlot = team == kPlayerTeam ? getSquadSize() : constant::InvalidIndex::kInt32;
         _listUnit.push_back( unit );
         return unit._unitID;
     }
@@ -283,7 +283,7 @@ namespace sw
             { return current._pDef->_id == siteID; } );
             if ( pCurrent == nullptr )
             {
-                listSiteMap.push_back( constant::invalid_index::kInt32 );
+                listSiteMap.push_back( constant::InvalidIndex::kInt32 );
                 continue;
             }
             const int32            currentIndex  = static_cast<int32>( pCurrent - _listSite.data() );
@@ -330,7 +330,7 @@ namespace sw
             {
                 // 저장 번호 → 지금 번호. 빠진 거점 위의 건물은 놓을 자리가 없어 거절한다(건물을 조용히 버리지 않는다).
                 building._siteIndex = listSiteMap[static_cast<size_t>( building._siteIndex )];
-                io.validate( building._siteIndex != constant::invalid_index::kInt32 );
+                io.validate( building._siteIndex != constant::InvalidIndex::kInt32 );
             }
         } );
         // 병사마다 이름(4) + 위치, 체력, 쿨다운, 대기 위치, 준 피해(20) + 번호, 부대 슬롯(8) + 편, 명령, 생존, 사다리(4)
@@ -355,7 +355,7 @@ namespace sw
             if ( io.isWriting() || io.validate( bKnownAndAlive ) == false )
                 return;
             // 걸음 끝에 죽은 병사를 지우므로 상태에 든 병사는 살아 있다.
-            const bool bSquadValid   = unit._squadSlot >= constant::invalid_index::kInt32 && ( unit._team == kPlayerTeam || unit._squadSlot == constant::invalid_index::kInt32 );
+            const bool bSquadValid   = unit._squadSlot >= constant::InvalidIndex::kInt32 && ( unit._team == kPlayerTeam || unit._squadSlot == constant::InvalidIndex::kInt32 );
             const bool bPlantedValid = unit._bPlanted == SW_FALSE || unit._pDef->_siegeRole == ConquestSiegeRole::Ladder;
             io.validate( 0 <= unit._team && unit._team < kConquestTeamCount && 0.0f < unit._health && unit._health <= unit._pDef->_health && unit._unitID != ConquestUnit::kNoUnit && bSquadValid && bPlantedValid );
         } );
@@ -963,7 +963,7 @@ namespace sw
     {
         _listOrderX.clear();
         _listLadder.clear();
-        _listOrderSlot.assign( _listUnit.size(), constant::invalid_index::kInt32 );
+        _listOrderSlot.assign( _listUnit.size(), constant::InvalidIndex::kInt32 );
         for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _listUnit.size() ); ++unitIndex )
         {
             const ConquestUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];

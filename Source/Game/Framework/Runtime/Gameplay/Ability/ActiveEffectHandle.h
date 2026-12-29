@@ -34,7 +34,7 @@ namespace sw
     struct AbilitySpecHandle
     {
         /** @brief 입력에 묶이지 않은 스펙의 입력 번호입니다(컴포넌트의 부여 · 세트 데이터의 `input` 칸이 함께 쓴다). */
-        static constexpr int32 kNoInputID = constant::invalid_index::kInt32;
+        static constexpr int32 kNoInputID = constant::InvalidIndex::kInt32;
 
         uint64 _id{ 0 };
 

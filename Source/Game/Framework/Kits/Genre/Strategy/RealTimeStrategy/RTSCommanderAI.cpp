@@ -30,7 +30,7 @@ namespace sw
         , _settings{}
         , _units{}
         , _pWorld{ nullptr }
-        , _player{ constant::invalid_index::kInt32 }
+        , _player{ constant::InvalidIndex::kInt32 }
     {
         _blackboard.declare( RTSCommanderAIInternal::kThreatKey );
     }

@@ -46,7 +46,7 @@ namespace sw
         static constexpr uint32    kSlotCount = 1u << kSlotShift;
         static constexpr uint32    kSlotMask  = kSlotCount - 1u;
         /** @brief 칸에 렌더 프리미티브가 없음을 나타냅니다(`_arrPrimitiveIndex`). */
-        static constexpr uint32 kNoPrimitive = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoPrimitive = constant::InvalidIndex::kUint32;
 
         /** @brief `_arrFlag` 비트입니다. 게임 스레드가 구조를 바꿀 때(붙이기, 떼기, 등록)만 씁니다. */
         ENUM( Flags )

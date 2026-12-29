@@ -47,11 +47,11 @@ namespace sw
         BattleRoyaleLoadout _loadout;
         Inventory           _inventory; ///< 슬롯 수와 무게 한도가 장비(`_loadout`)에서 나오므로 장비 뒤에 선언한다
         float2              _position{};
-        int32               _team{ constant::invalid_index::kInt32 };
+        int32               _team{ constant::InvalidIndex::kInt32 };
         int32               _kills{ 0 };
-        int32               _knocks{ 0 };                                       ///< 기절시킨 수
-        int32               _downedBy{ constant::invalid_index::kInt32 };       ///< 기절시킨 사람(출혈사와 전멸 처치의 귀속 대상). 상태 바이트 칸이라 없으면 -1 이다
-        int32               _revivingTarget{ constant::invalid_index::kInt32 }; ///< 지금 살리고 있는 팀원
+        int32               _knocks{ 0 };                                      ///< 기절시킨 수
+        int32               _downedBy{ constant::InvalidIndex::kInt32 };       ///< 기절시킨 사람(출혈사와 전멸 처치의 귀속 대상). 상태 바이트 칸이라 없으면 -1 이다
+        int32               _revivingTarget{ constant::InvalidIndex::kInt32 }; ///< 지금 살리고 있는 팀원
 
         BattleRoyalePlayer( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog );
 
@@ -156,7 +156,7 @@ namespace sw
         int32 countRemainingPlayers() const;
         /**
          * @brief 죽은 @p viewer 가 볼 다음 사람입니다. @p after 다음 번호부터 돌며 살아 있는(기절 포함) 팀원을 고르고, 팀원이 없으면 살아 있는 아무나입니다.
-         * @param after 지금 보는 사람입니다. 처음이면 `constant::invalid_index::kInt32` 입니다.
+         * @param after 지금 보는 사람입니다. 처음이면 `constant::InvalidIndex::kInt32` 입니다.
          */
         optional<int32>                       findSpectatorTarget( int32 viewer, int32 after ) const;
         const BattleRoyaleZone&               getZone() const { return _zone; }

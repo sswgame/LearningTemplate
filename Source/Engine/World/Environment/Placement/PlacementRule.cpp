@@ -69,7 +69,7 @@ namespace sw
                     _cellCountU             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( width / _cellSize ) ) );
                     _cellCountV             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( height / _cellSize ) ) );
                     _reach                  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minDistance / _cellSize ) );
-                    _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), int32{ constant::invalid_index::kInt32 } );
+                    _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), int32{ constant::InvalidIndex::kInt32 } );
                 }
 
                 [[nodiscard]] int32 cellU( float32 x ) const { return MathUtil::floorToIntClamped<int32>( ( x - _origin._x ) / _cellSize, 0, _cellCountU - 1 ); }

@@ -207,7 +207,7 @@ namespace sw
         , _argsBuffer{}
         , _drawSource{}
         , _pRunToken{}
-        , _frameSlot{ constant::invalid_index::kUint32 }
+        , _frameSlot{ constant::InvalidIndex::kUint32 }
         , _bNeedsReset{ SW_TRUE }
         , _bSeen{ SW_FALSE }
         , _bSimulated{ SW_FALSE }
@@ -313,7 +313,7 @@ namespace sw
         {
             pState->_bSeen      = SW_FALSE;
             pState->_bSimulated = SW_FALSE;
-            pState->_frameSlot  = constant::invalid_index::kUint32;
+            pState->_frameSlot  = constant::InvalidIndex::kUint32;
         }
 
         bool bAnyGPUBatch = listMeshEmitter.empty() == false;
@@ -745,7 +745,7 @@ namespace sw
     void VFXGPUSimulation::assignReadSlot( EmitterState& state )
     {
         // 시뮬레이션한 방출기는 디스패치 칸을 그대로 읽는다. 한 방출기를 여러 정렬 일(뷰마다)과 메시 쓰기가 읽어도 칸은 하나다.
-        if ( state._frameSlot != constant::invalid_index::kUint32 )
+        if ( state._frameSlot != constant::InvalidIndex::kUint32 )
             return;
         state._frameSlot = _readSlotCount;
         ++_readSlotCount;

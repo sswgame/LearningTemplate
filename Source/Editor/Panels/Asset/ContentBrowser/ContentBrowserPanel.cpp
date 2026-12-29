@@ -461,7 +461,7 @@ namespace sw::editor
     int32 ContentBrowserPanel::getActiveCollectionItemCount() const
     {
         const ContentBrowserCollection* pCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
-        return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetCount() ) : int32{ constant::invalid_index::kInt32 };
+        return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetCount() ) : int32{ constant::InvalidIndex::kInt32 };
     }
 
     void ContentBrowserPanel::saveCollections( bool bShared )

@@ -32,7 +32,7 @@ namespace sw
         PROPERTY()
         int32 _startMinute{ 0 };
         PROPERTY()
-        int32 _expireMinute{ constant::invalid_index::kInt32 }; ///< -1 이면 게임이 끝낼 때까지
+        int32 _expireMinute{ constant::InvalidIndex::kInt32 }; ///< -1 이면 게임이 끝낼 때까지
     };
 
     /** @brief NPC 하나의 상태입니다. 오늘 계획을 세운 시각과 위치, 끼어들기, 태그를 담습니다. */

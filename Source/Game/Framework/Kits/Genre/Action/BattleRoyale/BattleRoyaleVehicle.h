@@ -33,7 +33,7 @@ namespace sw
         PROPERTY()
         vector<float32> _listTireDamage{};
         PROPERTY()
-        int32 _driver{ constant::invalid_index::kInt32 };
+        int32 _driver{ constant::InvalidIndex::kInt32 };
         PROPERTY()
         vector<int32> _listPassenger{};
 

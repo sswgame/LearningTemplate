@@ -31,7 +31,7 @@ namespace
     class CounterReplayWorld final : public IIntentRewindTarget
     {
     public:
-        explicit CounterReplayWorld( uint32 corruptTick = constant::invalid_index::kUint32 )
+        explicit CounterReplayWorld( uint32 corruptTick = constant::InvalidIndex::kUint32 )
             : _corruptTick{ corruptTick }
         {
         }
@@ -109,7 +109,7 @@ namespace
      * @details `ControlSystem` 이 틱 안의 같은 자리에서 해시를 적고, 호스트가 프레임마다 `captureKeyIfDue` 를 부르는 것과 같다.
      *          @p corruptTick 을 주면 그 틱을 돌 때 상태를 흐트린 세계로 기록한다(다음 틱부터 해시가 다른 기록).
      */
-    ReplayFile recordCounter( uint32 tickCount, uint32 startTick = 0, uint32 corruptTick = constant::invalid_index::kUint32 )
+    ReplayFile recordCounter( uint32 tickCount, uint32 startTick = 0, uint32 corruptTick = constant::InvalidIndex::kUint32 )
     {
         CounterReplayWorld world{ corruptTick };
         for ( uint32 tick = 0; tick < startTick; ++tick )

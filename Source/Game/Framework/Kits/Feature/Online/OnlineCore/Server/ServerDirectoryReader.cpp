@@ -171,7 +171,7 @@ namespace sw
 
     bool ServerDirectoryReader::pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus )
     {
-        int32 index = constant::invalid_index::kInt32;
+        int32 index = constant::InvalidIndex::kInt32;
         if ( ServerSelectionQuery::pickServer( _listSnapshot, query, now, index ) == false )
             return false;
         ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
@@ -198,7 +198,7 @@ namespace sw
 
     bool ServerSelectionQuery::pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex )
     {
-        int32 bestIndex       = constant::invalid_index::kInt32;
+        int32 bestIndex       = constant::InvalidIndex::kInt32;
         bool  bBestSameRegion = false;
         int64 bestFill        = 0;
         for ( int32 index = 0; index < static_cast<int32>( listStatus.size() ); ++index )

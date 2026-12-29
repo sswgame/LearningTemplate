@@ -191,7 +191,7 @@ namespace sw
         , _shopPosition{}
         , _autoPlay{}
         , _staminaCatalog{}
-        , _lastLoggedHour{ constant::invalid_index::kInt32 }
+        , _lastLoggedHour{ constant::InvalidIndex::kInt32 }
         , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
         , _toolUseCount{ 0 }
@@ -295,7 +295,7 @@ namespace sw
 
     void FarmGameModeComponent::onStateRestored( bool /*bRestored*/ )
     {
-        _lastLoggedHour = constant::invalid_index::kInt32; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
+        _lastLoggedHour = constant::InvalidIndex::kInt32; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
     bool FarmGameModeComponent::tryGetTargetTile( int32& outX, int32& outY ) const
@@ -475,7 +475,7 @@ namespace sw
             }
         }
         if ( wasTriggered( &FarmButtons::_pSeedPrevious ) )
-            selectSeed( constant::invalid_index::kInt32 );
+            selectSeed( constant::InvalidIndex::kInt32 );
         if ( wasTriggered( &FarmButtons::_pSeedNext ) )
             selectSeed( 1 );
         if ( wasTriggered( &FarmButtons::_pUse ) )
@@ -695,7 +695,7 @@ namespace sw
         SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason(),
                         clock.getYear(), earned, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), bRaining ? "rain" : "sunny",
                         bSeasonChange ? " · a new season - out-of-season crops withered" : "" );
-        _lastLoggedHour = constant::invalid_index::kInt32;
+        _lastLoggedHour = constant::InvalidIndex::kInt32;
     }
 
     void FarmGameModeComponent::selectSeed( int32 offset )

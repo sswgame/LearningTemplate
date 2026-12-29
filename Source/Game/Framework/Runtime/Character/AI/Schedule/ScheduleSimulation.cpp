@@ -32,8 +32,8 @@ namespace sw
         int32                   _endMinute{ 0 };
         int32                   _priority{ 0 };
         int32                   _order{ 0 };
-        int32                   _ownerIndex{ constant::invalid_index::kInt32 };
-        int32                   _blockIndex{ constant::invalid_index::kInt32 };
+        int32                   _ownerIndex{ constant::InvalidIndex::kInt32 };
+        int32                   _blockIndex{ constant::InvalidIndex::kInt32 };
         ScheduleSegmentSource   _source{ ScheduleSegmentSource::Routine };
     };
 
@@ -387,7 +387,7 @@ namespace sw
             return false;
         }
         NPCState&           npc          = _listNPC[static_cast<size_t>( npcIndex )];
-        const int32         expireMinute = pDef->_timeoutMinutes > 0 ? _minute + pDef->_timeoutMinutes : int32{ constant::invalid_index::kInt32 };
+        const int32         expireMinute = pDef->_timeoutMinutes > 0 ? _minute + pDef->_timeoutMinutes : int32{ constant::InvalidIndex::kInt32 };
         Interruption* const pHeld        = VectorUtil::findBy<&Interruption::_id>( npc._listInterruption, interruptID );
         if ( pHeld != nullptr )
         {
@@ -633,7 +633,7 @@ namespace sw
         {
             const int32 pieceStart = listBoundary[boundaryIndex];
             const int32 pieceEnd   = listBoundary[boundaryIndex + 1];
-            int32       winner     = constant::invalid_index::kInt32;
+            int32       winner     = constant::InvalidIndex::kInt32;
             for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listCandidate.size() ); ++candidateIndex )
             {
                 const BlockCandidate& candidate = listCandidate[static_cast<size_t>( candidateIndex )];
@@ -1344,7 +1344,7 @@ namespace sw
             const ScheduleLocation location    = computeLogicLocation( npcIndex, _minute );
             builder.add( location._position );
             builder.add( location._area );
-            builder.add( active.value_or( constant::invalid_index::kInt32 ) );
+            builder.add( active.value_or( constant::InvalidIndex::kInt32 ) );
             if ( active.has_value() )
             {
                 float32 fraction = 1.0f;

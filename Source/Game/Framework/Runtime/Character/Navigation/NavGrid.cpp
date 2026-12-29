@@ -135,7 +135,7 @@ namespace sw
         // 고리로 넓혀 간다 — 같은 고리 안에서는 실제 거리(제곱)가 가장 짧은 칸.
         for ( int32 radius = 1; radius <= maxRadius; ++radius )
         {
-            int32 bestDistance = constant::invalid_index::kInt32;
+            int32 bestDistance = constant::InvalidIndex::kInt32;
             for ( int32 dy = -radius; dy <= radius; ++dy )
             {
                 for ( int32 dx = -radius; dx <= radius; ++dx )

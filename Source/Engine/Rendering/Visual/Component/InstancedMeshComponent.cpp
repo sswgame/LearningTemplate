@@ -233,14 +233,14 @@ namespace sw
         const bool     bMirrored    = part._scale._x * part._scale._y * part._scale._z < 0.0f;
 
         // 쓰는 정점만 한 번씩 옮긴다(낮은 단계 · 구간 하나면 나머지는 쓰지 않는다).
-        vector<uint32> listRemap( static_cast<size_t>( baseVertexCount ) + listLODVertex.size(), constant::invalid_index::kUint32 );
+        vector<uint32> listRemap( static_cast<size_t>( baseVertexCount ) + listLODVertex.size(), constant::InvalidIndex::kUint32 );
         const size_t   firstOut = inoutListIndex.size();
         for ( uint32 offset = 0; offset < indexCount; ++offset )
         {
             const uint32 streamIndex = firstIndex + offset;
             const uint32 sourceIndex = streamIndex < baseIndexCount ? mesh.getIndices()[streamIndex] : mesh.getLODIndices()[streamIndex - baseIndexCount];
             uint32&      remapped    = listRemap[sourceIndex];
-            if ( remapped == constant::invalid_index::kUint32 )
+            if ( remapped == constant::InvalidIndex::kUint32 )
             {
                 MeshVertex   vertex   = sourceIndex < baseVertexCount ? listVertex[sourceIndex] : listLODVertex[sourceIndex - baseVertexCount];
                 const float3 position = float3::transform( vertex.getPosition(), matrix );

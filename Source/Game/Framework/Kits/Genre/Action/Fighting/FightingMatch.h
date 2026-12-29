@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _framesLeft{ 0 };
         PROPERTY( Min = -1 )
-        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 쏜 기술(`FighterDef::_listMove` 인덱스)
+        int32 _moveIndex{ constant::InvalidIndex::kInt32 }; ///< 쏜 기술(`FighterDef::_listMove` 인덱스)
 
         bool isActive() const { return _framesLeft > 0; }
     };
@@ -234,13 +234,13 @@ namespace sw
         PROPERTY()
         FighterProjectile _projectile{}; ///< 쏜 투사체. 주인이 멈추거나 맞아도 날아간다
         PROPERTY( Min = -1 )
-        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_listMove` 인덱스)
+        int32 _moveIndex{ constant::InvalidIndex::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_listMove` 인덱스)
         PROPERTY( Min = -1 )
-        int32 _bufferedMove{ constant::invalid_index::kInt32 };
+        int32 _bufferedMove{ constant::InvalidIndex::kInt32 };
         PROPERTY( Min = 0 )
         int32 _bufferedAge{ 0 };
         PROPERTY( Min = -1 )
-        int32 _stanceIndex{ constant::invalid_index::kInt32 };
+        int32 _stanceIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Min = 0 )
         int32 _stanceFrames{ 0 };
         PROPERTY( Min = 0 )
@@ -480,6 +480,6 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _frame{ 0 };
         PROPERTY( Min = -1, Max = kDraw )
-        int32 _lastRoundWinner{ constant::invalid_index::kInt32 }; ///< 0, 1, `kDraw`(2), 아직 없으면 −1
+        int32 _lastRoundWinner{ constant::InvalidIndex::kInt32 }; ///< 0, 1, `kDraw`(2), 아직 없으면 −1
     };
 } // namespace sw

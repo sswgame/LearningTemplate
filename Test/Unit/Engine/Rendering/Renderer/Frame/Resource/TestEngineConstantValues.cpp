@@ -57,7 +57,7 @@ namespace
             uint32       size{ 0 };
             const uint8* pBytes = values.find( makeName( index ), size );
             if ( pBytes == nullptr || size != sizeof( uint32 ) )
-                return constant::invalid_index::kUint32;
+                return constant::InvalidIndex::kUint32;
             uint32 value{ 0 };
             Memory::copy( &value, pBytes, sizeof( value ) );
             return value;
@@ -89,7 +89,7 @@ SW_TEST_CASE( EngineConstantValuesTest, FindsEveryNameAcrossGrowthAndRemoval )
     SW_EXPECT_EQUAL( versionBefore, values.getVersion() );
 
     values.remove( EngineConstantTestUtil::makeName( 100 ) );
-    SW_EXPECT_EQUAL( constant::invalid_index::kUint32, EngineConstantTestUtil::read( values, 100 ) );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kUint32, EngineConstantTestUtil::read( values, 100 ) );
     bool bRestFound = true;
     for ( uint32 index = 101; index < kCount; ++index )
     {
@@ -97,7 +97,7 @@ SW_TEST_CASE( EngineConstantValuesTest, FindsEveryNameAcrossGrowthAndRemoval )
     }
     SW_EXPECT_TRUE( bRestFound );
     EngineConstantValuesTestAccess::clear( values );
-    SW_EXPECT_EQUAL( constant::invalid_index::kUint32, EngineConstantTestUtil::read( values, 1 ) );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kUint32, EngineConstantTestUtil::read( values, 1 ) );
 }
 
 /**

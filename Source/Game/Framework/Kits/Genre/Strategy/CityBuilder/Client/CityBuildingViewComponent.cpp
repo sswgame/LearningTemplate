@@ -21,7 +21,7 @@ namespace sw
 {
     CityBuildingViewComponent::CityBuildingViewComponent( GameObject& owner )
         : GameComponent{ owner }
-        , _shownKey{ constant::invalid_index::kInt32 }
+        , _shownKey{ constant::InvalidIndex::kInt32 }
     {
     }
 
@@ -29,7 +29,7 @@ namespace sw
     {
         linkGameMode( gameMode );
         _buildingIndex = buildingIndex;
-        _shownKey      = constant::invalid_index::kInt32;
+        _shownKey      = constant::InvalidIndex::kInt32;
     }
 
     const RuleViewDef* CityBuildingViewComponent::findView( const RuleViewCatalog& views, const CityBuildingDef& def, int32 level, bool bInhabited )

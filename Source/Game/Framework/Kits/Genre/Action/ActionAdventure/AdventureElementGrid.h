@@ -134,12 +134,12 @@ namespace sw
         struct RuleIndices
         {
             EnumArray<AdventureMaterial, int32> _arrMaterial{};
-            int32                               _burningStatus{ constant::invalid_index::kInt32 };
-            int32                               _chargedStatus{ constant::invalid_index::kInt32 };
-            int32                               _updraftFlag{ constant::invalid_index::kInt32 };
-            int32                               _fireStimulus{ constant::invalid_index::kInt32 };
-            int32                               _iceStimulus{ constant::invalid_index::kInt32 };
-            int32                               _electricStimulus{ constant::invalid_index::kInt32 };
+            int32                               _burningStatus{ constant::InvalidIndex::kInt32 };
+            int32                               _chargedStatus{ constant::InvalidIndex::kInt32 };
+            int32                               _updraftFlag{ constant::InvalidIndex::kInt32 };
+            int32                               _fireStimulus{ constant::InvalidIndex::kInt32 };
+            int32                               _iceStimulus{ constant::InvalidIndex::kInt32 };
+            int32                               _electricStimulus{ constant::InvalidIndex::kInt32 };
 
             /** @brief 표의 재질 번호 @p material 이 뜻하는 이 키트의 재질입니다. 표에만 있는 재질(`Torch` 등)이면 비어 있습니다. */
             optional<AdventureMaterial> findMaterial( int32 material ) const;

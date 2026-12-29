@@ -48,7 +48,7 @@ namespace sw
     class SW_API NavClusterGraph
     {
     public:
-        static constexpr uint32 kNoCluster = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoCluster = constant::InvalidIndex::kUint32;
 
         void clear();
         bool isEmpty() const { return _listCluster.empty(); }

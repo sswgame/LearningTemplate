@@ -437,7 +437,7 @@ namespace sw
             }
             else if ( event._type == KartRaceEvent::Type::Hit && event._racer.has_value() )
             {
-                SW_LOG_INFO_ID( "KartRacing.Hit", "[KartRacing] kart %# was hit by kart %# with '%#'", *event._racer, event._other.value_or( constant::invalid_index::kInt32 ), event._itemID.c_str() );
+                SW_LOG_INFO_ID( "KartRacing.Hit", "[KartRacing] kart %# was hit by kart %# with '%#'", *event._racer, event._other.value_or( constant::InvalidIndex::kInt32 ), event._itemID.c_str() );
             }
             else if ( event._type == KartRaceEvent::Type::RaceEnded )
             {

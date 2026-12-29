@@ -426,7 +426,7 @@ namespace sw
             if ( entry.second == accountID )
                 return entry.first;
         }
-        return constant::invalid_index::kInt32;
+        return constant::InvalidIndex::kInt32;
     }
 
     void HubServerLink::rejectAdmission( int32 connectionID, uint64 accountID )

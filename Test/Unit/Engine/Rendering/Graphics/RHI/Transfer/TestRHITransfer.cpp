@@ -193,7 +193,7 @@ SW_TEST_CASE( RHITextureRegionUploadTest, ValidationAcceptsInsideAndRejectsTheRe
     SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad        = good;
     bad._x     = 1;
-    bad._width = constant::invalid_index::kUint32; // x + width 가 넘친다
+    bad._width = constant::InvalidIndex::kUint32; // x + width 가 넘친다
     SW_EXPECT_TRUE( check( RHIFormat::R8_UNORM, bad ).isEmpty() );
     bad      = good;
     bad._mip = 2;

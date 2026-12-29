@@ -129,10 +129,10 @@ namespace sw
     int32 MetroidvaniaRespawnState::recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, DeterministicRandom32& random, ItemStackList& outDrops )
     {
         if ( isSpawnAlive( spawnID ) == false )
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         const MetroidvaniaEnemyDef* pEnemy = _pCatalog->findEnemy( enemyID );
         if ( pEnemy == nullptr )
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         MetroidvaniaKillRecord record;
         record._spawnID = spawnID;
         record._bBoss   = pEnemy->_bBoss ? SW_TRUE : SW_FALSE;

@@ -276,8 +276,8 @@ namespace sw::editor
                 , _startVector{ 0.0f, 0.0f, 0.0f }
                 , _appliedDelta{ 0.0f, 0.0f, 0.0f }
                 , _startParameter{ 0.0f }
-                , _modifierIndex{ constant::invalid_index::kInt32 }
-                , _pointIndex{ constant::invalid_index::kInt32 }
+                , _modifierIndex{ constant::InvalidIndex::kInt32 }
+                , _pointIndex{ constant::InvalidIndex::kInt32 }
                 , _bDragging{ SW_FALSE }
             {
             }

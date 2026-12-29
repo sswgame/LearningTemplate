@@ -71,7 +71,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        int32 _attacker{ constant::invalid_index::kInt32 };
+        int32 _attacker{ constant::InvalidIndex::kInt32 };
         PROPERTY()
         float32 _time{ 0.0f };
     };
@@ -91,7 +91,7 @@ namespace sw
         PROPERTY()
         float32 _damageDealt{ 0.0f };
         PROPERTY()
-        int32 _team{ constant::invalid_index::kInt32 };
+        int32 _team{ constant::InvalidIndex::kInt32 };
         PROPERTY()
         int32 _kills{ 0 };
         PROPERTY()

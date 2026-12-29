@@ -112,7 +112,7 @@ namespace sw
     {
     public:
         /// @brief 타임스탬프를 쓰지 않는 구간의 슬롯 값입니다.
-        static constexpr uint32 kNoTimestamp = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoTimestamp = constant::InvalidIndex::kUint32;
 
         ScopedGPUPass( IRHIPassCommandList& commands, string_view passName );
         /**

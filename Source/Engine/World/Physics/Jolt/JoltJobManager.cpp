@@ -23,7 +23,7 @@ namespace sw
             /** @brief `CreateJobs` 가 한 번에 큐에 넣는 잡 수입니다(스택 배열 크기). */
             static constexpr JPH::uint32 kQueueBatchCount = 64;
         };
-        thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::invalid_index::kInt32 };
+        thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::InvalidIndex::kInt32 };
     } // namespace
 
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )

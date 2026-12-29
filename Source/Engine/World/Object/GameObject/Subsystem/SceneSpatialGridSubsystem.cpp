@@ -374,7 +374,7 @@ namespace sw
             const auto it = _mapSourceEntry.find( pSource );
             if ( it == _mapSourceEntry.end() )
                 continue;
-            for ( uint32 entryIndex = it->second; entryIndex != constant::invalid_index::kUint32; entryIndex = _listEntry[entryIndex]._nextOfSource )
+            for ( uint32 entryIndex = it->second; entryIndex != constant::InvalidIndex::kUint32; entryIndex = _listEntry[entryIndex]._nextOfSource )
             {
                 queueEntry( entryIndex );
             }
@@ -386,7 +386,7 @@ namespace sw
         Entry&     entry = _listEntry[entryIndex];
         const auto it    = _mapSourceEntry.find( entry._pSource );
         _moves.track( *entry._pSource ); // 이미 듣고 있으면 그대로다 — 옛 소스가 사라진 주소를 새 소스가 받았어도 듣는다
-        entry._nextOfSource = it != _mapSourceEntry.end() ? it->second : constant::invalid_index::kUint32;
+        entry._nextOfSource = it != _mapSourceEntry.end() ? it->second : constant::InvalidIndex::kUint32;
         if ( it != _mapSourceEntry.end() )
             it->second = entryIndex;
         else
@@ -404,8 +404,8 @@ namespace sw
             pLink = &_listEntry[*pLink]._nextOfSource;
         }
         *pLink              = entry._nextOfSource;
-        entry._nextOfSource = constant::invalid_index::kUint32;
-        if ( it->second != constant::invalid_index::kUint32 )
+        entry._nextOfSource = constant::InvalidIndex::kUint32;
+        if ( it->second != constant::InvalidIndex::kUint32 )
             return;
         _moves.untrack( entry._sourceSlot, entry._pSource );
         _mapSourceEntry.erase( it );

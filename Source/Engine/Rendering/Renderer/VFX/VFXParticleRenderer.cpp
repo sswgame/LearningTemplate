@@ -46,7 +46,7 @@ namespace sw
             static constexpr uint32 kMaxOrderFirst = ( 0xFFFFFFFFu >> VFXParticleRenderer::kRootFlagOrderShift ) - 1u;
 
             /** @brief GPU 방출기의 버퍼 안 시작 위치 자리표입니다 — 자기 렌더 입력 버퍼를 0 부터 읽는다. */
-            static constexpr uint32 kNoSharedBase = constant::invalid_index::kUint32;
+            static constexpr uint32 kNoSharedBase = constant::InvalidIndex::kUint32;
 
             /** @brief 방출기 하나의 그리기 기록입니다. 입자 구간은 부르는 쪽이 정했다. */
             static DrawData makeDrawData( const GPUParticleBatch& batch, uint32 particleBase, uint32 particleCount )
@@ -233,7 +233,7 @@ namespace sw
                               ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
             // 정렬하는 방출기는 이 뷰의 순서 구간을 싣는다(첫 칸 + 1, 0 = 순서 없음). CPU 방출기는 게임 스레드가 정렬한 목록, GPU 방출기는 컴퓨트가 이번 프레임에 쓴 버퍼다
             // (정렬 일이 기록되지 않은 GPU 방출기는 옛 칸을 읽지 않게 순서 없이 그린다).
-            const bool              bHasOrder = slot._order._first != constant::invalid_index::kUint32;
+            const bool              bHasOrder = slot._order._first != constant::InvalidIndex::kUint32;
             const bool              bOrdered  = bHasOrder && ( bGPUBatch == false || _gpuSimulation.isBatchSorted( batchIndex ) );
             const RHIBufferSRVIndex orderSRV  = bGPUBatch ? _gpuSimulation.getOrderSRV() : _orderBuffer._srv;
             if ( bOrdered && orderSRV != boundOrder )

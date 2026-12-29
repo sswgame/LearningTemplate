@@ -581,7 +581,7 @@ namespace sw::editor
                     _panel._statusText = SW_LOCKEY( "EdPlugin", "BTreeSelectParentFirst" );
                     return;
                 }
-                _panel.attachPastedSubtree( _panel._model.pasteSubtree( parentID, fragment._text, constant::invalid_index::kInt32 ) );
+                _panel.attachPastedSubtree( _panel._model.pasteSubtree( parentID, fragment._text, constant::InvalidIndex::kInt32 ) );
             }
         };
         ClipboardPolicy policy{ *this };

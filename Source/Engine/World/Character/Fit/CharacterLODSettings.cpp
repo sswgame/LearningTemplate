@@ -142,8 +142,8 @@ namespace sw
                 // 단순화와 같은 비교(`minv > v` · `maxv < v`, 처음 값은 ±FLT_MAX)로 고른다 — 같은 값(-0 과 +0)이 여럿이면 처음 정점의 비트가 오프셋이 된다.
                 float32 arrMin[3] = { MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat };
                 float32 arrMax[3] = { MathUtil::kMinFloat, MathUtil::kMinFloat, MathUtil::kMinFloat };
-                uint32  arrMinVertex[3]{ constant::invalid_index::kUint32, constant::invalid_index::kUint32, constant::invalid_index::kUint32 };
-                uint32  arrMaxVertex[3]{ constant::invalid_index::kUint32, constant::invalid_index::kUint32, constant::invalid_index::kUint32 };
+                uint32  arrMinVertex[3]{ constant::InvalidIndex::kUint32, constant::InvalidIndex::kUint32, constant::InvalidIndex::kUint32 };
+                uint32  arrMaxVertex[3]{ constant::InvalidIndex::kUint32, constant::InvalidIndex::kUint32, constant::InvalidIndex::kUint32 };
                 for ( size_t vertex = 0; vertex < vertexCount; ++vertex )
                 {
                     for ( size_t axis = 0; axis < 3u; ++axis )
@@ -164,9 +164,9 @@ namespace sw
                 outClasses._listExtreme.clear();
                 for ( size_t axis = 0; axis < 3u; ++axis )
                 {
-                    if ( arrMinVertex[axis] != constant::invalid_index::kUint32 )
+                    if ( arrMinVertex[axis] != constant::InvalidIndex::kUint32 )
                         outClasses._listExtreme.push_back( arrMinVertex[axis] );
-                    if ( arrMaxVertex[axis] != constant::invalid_index::kUint32 )
+                    if ( arrMaxVertex[axis] != constant::InvalidIndex::kUint32 )
                         outClasses._listExtreme.push_back( arrMaxVertex[axis] );
                 }
             }
@@ -227,7 +227,7 @@ namespace sw
                 }
                 if ( keptCount == vertexCount )
                     return;
-                vector<uint32> listLocal( vertexCount, constant::invalid_index::kUint32 );
+                vector<uint32> listLocal( vertexCount, constant::InvalidIndex::kUint32 );
                 view._listGlobalVertex.reserve( keptCount );
                 view._listPacked.reserve( keptCount * kPackedFloatCount );
                 for ( size_t vertex = 0; vertex < vertexCount; ++vertex )
@@ -394,10 +394,10 @@ namespace sw
                 return false;
             }
             // 이 단계가 쓰는 정점만 처음 쓰인 순서로 모은다 — 고른 단계 하나만 스키닝하므로 정점이 적을수록 싸다.
-            listNewIndex.assign( listVertex.size(), constant::invalid_index::kUint32 );
+            listNewIndex.assign( listVertex.size(), constant::InvalidIndex::kUint32 );
             for ( uint32& index : listLevelIndex )
             {
-                if ( listNewIndex[index] == constant::invalid_index::kUint32 )
+                if ( listNewIndex[index] == constant::InvalidIndex::kUint32 )
                 {
                     listNewIndex[index] = static_cast<uint32>( level._listVertex.size() );
                     level._listVertex.push_back( listVertex[index] );

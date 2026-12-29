@@ -27,7 +27,7 @@ namespace sw
         , _retainFrameCount{ atlasLayout._retainFrameCount }
         , _rasterBudgetNanoseconds{ 0 }
         , _rasterBudget{}
-        , _budgetFrameIndex{ constant::invalid_index::kUint64 }
+        , _budgetFrameIndex{ constant::InvalidIndex::kUint64 }
         , _frameIndex{ 0 }
         , _bCompactRequested{ SW_FALSE }
         , _bAtlasFullWarned{ SW_FALSE }

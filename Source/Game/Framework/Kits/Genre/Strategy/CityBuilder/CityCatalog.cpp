@@ -103,7 +103,7 @@ namespace sw
         {
             const optional<int32> service   = _serviceCatalog.findIndex( disaster._preventedBy );
             bValid                          = service.has_value();
-            disaster._preventedServiceIndex = service.value_or( constant::invalid_index::kInt32 );
+            disaster._preventedServiceIndex = service.value_or( constant::InvalidIndex::kInt32 );
         }
         return bValid && GameDataXML::addUnique( disaster, context, _disasterCatalog );
     }
@@ -116,19 +116,19 @@ namespace sw
         {
             const optional<int32> terrain = _terrainCatalog.findIndex( building._requiredTerrain );
             bValid                        = bValid && terrain.has_value();
-            building._terrainIndex        = terrain.value_or( constant::invalid_index::kInt32 );
+            building._terrainIndex        = terrain.value_or( constant::InvalidIndex::kInt32 );
         }
         if ( building._service.empty() == false )
         {
             const optional<int32> service = _serviceCatalog.findIndex( building._service );
             bValid                        = bValid && service.has_value();
-            building._serviceIndex        = service.value_or( constant::invalid_index::kInt32 );
+            building._serviceIndex        = service.value_or( constant::InvalidIndex::kInt32 );
         }
         if ( building._utility.empty() == false )
         {
             const optional<int32> utility = _utilityCatalog.findIndex( building._utility );
             bValid                        = bValid && utility.has_value();
-            building._utilityIndex        = utility.value_or( constant::invalid_index::kInt32 );
+            building._utilityIndex        = utility.value_or( constant::InvalidIndex::kInt32 );
         }
         const bool bServiceWithoutService = building._type == CityBuildingType::Service && building._service.empty();
         if ( bServiceWithoutService )

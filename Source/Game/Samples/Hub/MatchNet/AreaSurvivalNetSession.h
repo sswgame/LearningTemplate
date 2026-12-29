@@ -66,7 +66,7 @@ namespace sw
         static void            reportDesync( uint32 step );
 
     private:
-        /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 생존자 번호입니다. 자리가 없으면 `constant::invalid_index::kInt32` 입니다. */
+        /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 생존자 번호입니다. 자리가 없으면 `constant::InvalidIndex::kInt32` 입니다. */
         FUNCTION( TestCallable )
         static int32 findSeatSurvivor( int32 order, int32 teamCount, int32 teamSize );
     };

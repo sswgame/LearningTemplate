@@ -563,7 +563,7 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         _listBinding.assign( static_cast<size_t>( _circuit.getNodeCount() ), nullptr );
         _listNodeTag.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
-        _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
+        _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::InvalidIndex::kInt32 );
         _listRestPose.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
         _listPlateWeight.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
         if ( pManager == nullptr )

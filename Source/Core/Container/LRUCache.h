@@ -41,8 +41,8 @@ namespace sw
                 , _value{ std::move( value ) }
                 , _next{ next }
                 , _tag{ tag }
-                , _older{ constant::invalid_index::kUint32 }
-                , _newer{ constant::invalid_index::kUint32 }
+                , _older{ constant::InvalidIndex::kUint32 }
+                , _newer{ constant::InvalidIndex::kUint32 }
             {
             }
 
@@ -267,7 +267,7 @@ namespace sw
         }
 
     private:
-        static constexpr uint32 kNoEntry = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoEntry = constant::InvalidIndex::kUint32;
 
         /** @brief 키가 든 엔트리 번호입니다. 없으면 `kNoEntry` 입니다. */
         uint32 findIndex( const Key& key ) const

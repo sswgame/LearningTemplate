@@ -38,7 +38,7 @@ namespace sw
         [[nodiscard]] constexpr uint64 computeHash() const noexcept { return _value; }
 
     private:
-        uint32 _value{ constant::invalid_index::kUint32 };
+        uint32 _value{ constant::InvalidIndex::kUint32 };
     };
 
     /**

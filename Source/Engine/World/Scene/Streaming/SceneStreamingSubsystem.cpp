@@ -317,7 +317,7 @@ namespace sw
         if ( slot._hlodFileID != 0 && bWasLoaded != ( state == CellState::Loaded ) )
             _listHLODDirty.push_back( slot._slotIndex );
         const bool bActive = state != CellState::Unloaded && state != CellState::Failed;
-        if ( bActive == ( slot._activeIndex != constant::invalid_index::kUint32 ) )
+        if ( bActive == ( slot._activeIndex != constant::InvalidIndex::kUint32 ) )
             return;
         if ( bActive )
         {
@@ -328,7 +328,7 @@ namespace sw
         const uint32 movedIndex            = _listActive.back();
         _listActive[slot._activeIndex]     = movedIndex;
         getSlot( movedIndex )._activeIndex = slot._activeIndex;
-        slot._activeIndex                  = constant::invalid_index::kUint32;
+        slot._activeIndex                  = constant::InvalidIndex::kUint32;
         _listActive.pop_back();
     }
 

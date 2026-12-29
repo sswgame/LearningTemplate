@@ -60,7 +60,7 @@ namespace sw
             {
                 const bool bBound    = srv != kInvalidDescriptorIndex;
                 arrNamedSRV[ordinal] = srv;
-                context._passValues.setUint( indexConstant, bBound ? RHITextureParameter::makeMaterialSlot( ordinal ).getShaderIndex( bNativeBindless, srv ) : constant::invalid_index::kUint32 );
+                context._passValues.setUint( indexConstant, bBound ? RHITextureParameter::makeMaterialSlot( ordinal ).getShaderIndex( bNativeBindless, srv ) : constant::InvalidIndex::kUint32 );
                 ++ordinal;
             };
             for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )

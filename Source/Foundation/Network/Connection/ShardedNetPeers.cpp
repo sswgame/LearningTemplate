@@ -63,7 +63,7 @@ namespace sw
 
     NetEndpoint* ShardedNetPeers::findShard( int32 connectionID, int32& outLocalConnectionID ) const
     {
-        outLocalConnectionID             = constant::invalid_index::kInt32;
+        outLocalConnectionID             = constant::InvalidIndex::kInt32;
         const optional<int32> shardIndex = findShardIndex( connectionID );
         if ( shardIndex.has_value() == false )
             return nullptr;
@@ -74,14 +74,14 @@ namespace sw
     template <typename TResult, typename TMethod, typename... TArgs>
     TResult ShardedNetPeers::callShard( int32 connectionID, TResult fallback, TMethod pMethod, TArgs&&... args ) const
     {
-        int32              localConnectionID = constant::invalid_index::kInt32;
+        int32              localConnectionID = constant::InvalidIndex::kInt32;
         const NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         return pShard != nullptr ? ( pShard->*pMethod )( localConnectionID, std::forward<TArgs>( args )... ) : fallback;
     }
 
     int32 ShardedNetPeers::sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
     {
-        int32        localConnectionID = constant::invalid_index::kInt32;
+        int32        localConnectionID = constant::InvalidIndex::kInt32;
         NetEndpoint* pTargetShard      = findShard( target._connectionID, localConnectionID );
         if ( target._type == NetSendTarget::Type::Connection )
             return pTargetShard != nullptr ? pTargetShard->send( NetSendTarget::connection( localConnectionID ), channel, pData, size, mode ) : 0;
@@ -90,14 +90,14 @@ namespace sw
         {
             // 샤드는 null 이 아니다(`initialize` 가 거절한다). 빠진 대상(null)과 바로 견주면 분석기가 샤드도 null 일 수 있다고 본다.
             const bool bExceptShard = pTargetShard != nullptr && pShard == pTargetShard;
-            sentCount += pShard->send( NetSendTarget::all( bExceptShard ? localConnectionID : constant::invalid_index::kInt32 ), channel, pData, size, mode );
+            sentCount += pShard->send( NetSendTarget::all( bExceptShard ? localConnectionID : constant::InvalidIndex::kInt32 ), channel, pData, size, mode );
         }
         return sentCount;
     }
 
     void ShardedNetPeers::disconnect( int32 connectionID, NetLinger linger )
     {
-        int32        localConnectionID = constant::invalid_index::kInt32;
+        int32        localConnectionID = constant::InvalidIndex::kInt32;
         NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         if ( pShard != nullptr )
             pShard->disconnect( localConnectionID, linger );

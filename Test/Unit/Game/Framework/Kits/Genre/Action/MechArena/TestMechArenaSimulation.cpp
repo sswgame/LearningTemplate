@@ -1166,7 +1166,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, WorldDeterminism )
         input0.setDown( MechButton::LockOn, stepIndex % 50 == 1 );
         MechInput input1;
         input1._moveZ      = stepIndex % 20 < 10 ? 0.7f : -0.7f;
-        input1._skillSlot  = stepIndex % 60 == 7 ? 0 : constant::invalid_index::kInt32;
+        input1._skillSlot  = stepIndex % 60 == 7 ? 0 : constant::InvalidIndex::kInt32;
         input1.setDown( MechButton::Fire, stepIndex % 4 == 0 );
         input1.setDown( MechButton::Special, stepIndex % 4 == 2 );
         input1.setDown( MechButton::Transform, stepIndex % 45 == 30 );

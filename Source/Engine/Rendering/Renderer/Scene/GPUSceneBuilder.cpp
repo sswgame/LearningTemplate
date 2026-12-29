@@ -269,7 +269,7 @@ namespace sw
             if ( bucket->getReferenceCount() > 0 && bucket->getMesh() != nullptr )
             {
                 // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
-                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::invalid_index::kUint32,
+                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::InvalidIndex::kUint32,
                                                       bucket->getSkinningMethod() } );
             }
         }
@@ -856,9 +856,9 @@ namespace sw
         candidate._spinSeed                  = item._spinSeed;
         candidate._sprite                    = GPUSpriteInstanceData::make( item._sprite );
         candidate._customData                = item._customData;
-        candidate._highlight                 = 0;                                // 인스턴스 배치 항목(데미지 숫자 · HP 바)은 강조하지 않는다
-        candidate._skinSlot                  = constant::invalid_index::kUint32; // 인스턴스 배치 항목은 스키닝하지 않는다
-        candidate._motionKey                 = 0;                                // 항목은 기록이 없다 — 정지 식생 · UI 라 속도는 카메라 움직임뿐(GPU 가 쓰는 메시 입자도 같다)
+        candidate._highlight                 = 0;                               // 인스턴스 배치 항목(데미지 숫자 · HP 바)은 강조하지 않는다
+        candidate._skinSlot                  = constant::InvalidIndex::kUint32; // 인스턴스 배치 항목은 스키닝하지 않는다
+        candidate._motionKey                 = 0;                               // 항목은 기록이 없다 — 정지 식생 · UI 라 속도는 카메라 움직임뿐(GPU 가 쓰는 메시 입자도 같다)
         candidate._vertexAnimationPhase      = 0.0f;
         candidate._appearance                = 1.0f; // 인스턴스 배치(식생 · UI)는 등장하지 않는다
         candidate._cameraFade                = 0u;   // 카메라 가림은 오브젝트의 메시 컴포넌트에 준다(묶은 인스턴스 하나만 흐릴 수 없다)
@@ -1948,7 +1948,7 @@ namespace sw
             }
             // 나이 순서는 뷰와 무관하다 — 방출기마다 한 번 만들고 뷰들이 같은 구간을 쓴다.
             VFXParticleOrder& ageOrder = _listScratchAgeOrder[batchIndex];
-            if ( ageOrder._first == constant::invalid_index::kUint32 )
+            if ( ageOrder._first == constant::InvalidIndex::kUint32 )
                 ageOrder = VFXParticleOrder::appendByAge( vector_reference<const GPUParticle>( *pListParticle ), batch._sortMode == VFXSortMode::OldestFirst, _particleSortScratch, listOrder );
             slot._order = ageOrder;
         }
@@ -1964,7 +1964,7 @@ namespace sw
         const uint32               meshCount = static_cast<uint32>( primitives.getAll().size() );
         const uint32               firstSlot = meshCount + batch.getFirstEntrySlot();
         shared_ptr<vector<uint32>> pListSlot = _vfxInstanceSlotPool.allocate();
-        pListSlot->assign( batch.getCount(), constant::invalid_index::kUint32 );
+        pListSlot->assign( batch.getCount(), constant::InvalidIndex::kUint32 );
         for ( uint32 entryIndex = 0; entryIndex < batch.getCount(); ++entryIndex )
         {
             const uint32 primitiveSlot  = firstSlot + entryIndex;
@@ -2061,7 +2061,7 @@ namespace sw
             return;
         // 나이 순서는 뷰와 무관하다. 방출기마다 일 하나를 뷰들이 함께 쓴다(CPU 나이 구간과 같은 칸에 기억한다. 한 방출기는 CPU 나 GPU 하나다).
         const bool bAgeOrder = batch._sortMode != VFXSortMode::ViewDepth;
-        if ( bAgeOrder && _listScratchAgeOrder[batchIndex]._first != constant::invalid_index::kUint32 )
+        if ( bAgeOrder && _listScratchAgeOrder[batchIndex]._first != constant::InvalidIndex::kUint32 )
         {
             slot._order = _listScratchAgeOrder[batchIndex];
             return;

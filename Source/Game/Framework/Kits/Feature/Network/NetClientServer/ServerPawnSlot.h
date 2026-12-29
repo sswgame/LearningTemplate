@@ -32,7 +32,7 @@ namespace sw
         GameObjectHandle         _object{};           ///< 몸. 세우기 전이거나 거뒀으면 비었다
         GameObjectHandle         _remoteController{}; ///< 폰을 쥔 원격 조종자 오브젝트(언리얼 서버가 접속마다 세우는 PlayerController 자리)
         int64                    _floorTick{ 0 };     ///< 마지막으로 꺼낸 명령의 바닥 틱(바닥 기준 자리를 이 자세로 잰다)
-        int32                    _connectionID{ constant::invalid_index::kInt32 };
+        int32                    _connectionID{ constant::InvalidIndex::kInt32 };
         MovingPlatformTickOffset _floorTickOffset{}; ///< 서버가 정해 소유자 상태로 보낸다
 
         bool hasConnection() const { return _connectionID >= 0; }

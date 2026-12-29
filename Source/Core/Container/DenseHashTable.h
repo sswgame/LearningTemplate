@@ -145,7 +145,7 @@ namespace sw
             }
 
         private:
-            static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;
+            static constexpr uint32 kEmptySlot = constant::InvalidIndex::kUint32;
 
             /** @brief 버킷 수의 최솟값입니다. 버킷 수는 항상 2의 거듭제곱입니다(`computeBucketIndex` 가 마스크로 자르기 때문입니다). */
             static constexpr size_t kMinBucketCount = 16;
@@ -442,7 +442,7 @@ namespace sw
             friend struct ::sw::ContainerUtil;
 
             /** @brief 빈 자리를 나타내는 센티넬 값(모든 비트 1)입니다. */
-            static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;
+            static constexpr uint32 kEmptySlot = constant::InvalidIndex::kUint32;
 
             const hasher&    get_hasher() const noexcept { return _traits.first(); }
             const key_equal& get_equal() const noexcept { return _traits.second(); }

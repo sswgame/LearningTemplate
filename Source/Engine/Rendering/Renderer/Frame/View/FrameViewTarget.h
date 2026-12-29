@@ -187,10 +187,10 @@ namespace sw
         uint32     _cascadeTileView{ 0 };                 ///< 그림자 타일 표(`FrameRenderState::_shadowTileViewBuffer`)에서 이 뷰의 캐스케이드 0 이 든 원소. 표를 올릴 때 정한다
         uint32     _outputWidth{ 0 };                     ///< 출력 크기(렌더 텍스처, 화면 사각형)
         uint32     _outputHeight{ 0 };
-        uint32     _shadowMapResolution{ 0 };                           ///< 풀이 가진 그림자 맵 한 변(0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.
-        uint32     _skyCloudResolutionDivisor{ 0 };                     ///< 풀이 가진 볼륨 구름 첨부의 나눗수(`SkyCloudSettings::_resolutionDivisor`, 0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.
-        uint32     _transientAliasGeneration{ 0 };                      ///< 풀을 만들 때 따른 앨리어싱 계획의 세대(`FrameRenderState::_transientAliasGeneration`). 다르면 풀을 다시 만든다.
-        uint32     _lightGridIndex{ constant::invalid_index::kUint32 }; ///< 이번 프레임 이 뷰의 라이트 그리드 번호(`GPULightBuffer::getGridBase`). 없으면 셰이더는 목록 전체를 돈다
+        uint32     _shadowMapResolution{ 0 };                          ///< 풀이 가진 그림자 맵 한 변(0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.
+        uint32     _skyCloudResolutionDivisor{ 0 };                    ///< 풀이 가진 볼륨 구름 첨부의 나눗수(`SkyCloudSettings::_resolutionDivisor`, 0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.
+        uint32     _transientAliasGeneration{ 0 };                     ///< 풀을 만들 때 따른 앨리어싱 계획의 세대(`FrameRenderState::_transientAliasGeneration`). 다르면 풀을 다시 만든다.
+        uint32     _lightGridIndex{ constant::InvalidIndex::kUint32 }; ///< 이번 프레임 이 뷰의 라이트 그리드 번호(`GPULightBuffer::getGridBase`). 없으면 셰이더는 목록 전체를 돈다
         /// @brief 지난번 이 뷰를 그린 뷰-투영입니다(모션 블러의 `g_PreviousViewProj`). 지터 없는 것이다. 기록을 버리는 프레임(`_bHistoryReset`)은 이번 것으로 둔다(속도 0).
         float4x4 _previousViewProj{};
         /// @brief 지난번 이 뷰를 그린 눈의 월드 위치입니다(`g_PreviousViewPosition`). `_previousViewProj` 와 같은 때 바뀐다.

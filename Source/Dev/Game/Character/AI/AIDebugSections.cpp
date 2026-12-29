@@ -35,7 +35,7 @@ namespace sw
                 vector<const ScheduleSimulation*> listSystem;
                 ScheduleSimulation::collectLiveSystems( listSystem );
                 const ScheduleSimulation*      pFound   = nullptr;
-                int32                          npcIndex = constant::invalid_index::kInt32;
+                int32                          npcIndex = constant::InvalidIndex::kInt32;
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const GameObject* const        pTarget  = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
                 for ( const ScheduleSimulation* pSystem : listSystem )

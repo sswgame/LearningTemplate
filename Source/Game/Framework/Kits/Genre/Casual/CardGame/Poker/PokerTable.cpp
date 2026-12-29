@@ -207,7 +207,7 @@ namespace sw
             _listSeat[seat]._stack = listStack[seat];
         }
         _button        = static_cast<int32>( listStack.size() ) - 1;
-        _currentSeat   = constant::invalid_index::kInt32;
+        _currentSeat   = constant::InvalidIndex::kInt32;
         _currentBet    = 0;
         _lastRaiseSize = 0;
         _street        = PokerStreet::HandOver;
@@ -350,7 +350,7 @@ namespace sw
             }
         }
         _street      = PokerStreet::Preflop;
-        _currentSeat = constant::invalid_index::kInt32;
+        _currentSeat = constant::InvalidIndex::kInt32;
         afterAction( bigBlindSeat );
         return true;
     }
@@ -362,7 +362,7 @@ namespace sw
             return false;
         PokerSeat&  pokerSeat = _listSeat[static_cast<size_t>( seat )];
         const int32 toCall    = _currentBet - pokerSeat._committed;
-        int32       raiseTo   = constant::invalid_index::kInt32;
+        int32       raiseTo   = constant::InvalidIndex::kInt32;
         switch ( type )
         {
             case PokerActionType::Fold:
@@ -453,7 +453,7 @@ namespace sw
     void PokerTable::afterAction( int32 seat )
     {
         int32 liveCount = 0;
-        int32 liveSeat  = constant::invalid_index::kInt32;
+        int32 liveSeat  = constant::InvalidIndex::kInt32;
         for ( int32 index = 0; index < getSeatCount(); ++index )
         {
             const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( index )];
@@ -567,7 +567,7 @@ namespace sw
                 _eventBuffer.push( PokerEvent{ seat, pokerSeat._won, PokerEvent::Type::Win } );
         }
         _street      = PokerStreet::HandOver;
-        _currentSeat = constant::invalid_index::kInt32;
+        _currentSeat = constant::InvalidIndex::kInt32;
     }
 
     void PokerTable::finishUncontested( int32 winnerSeat )
@@ -585,7 +585,7 @@ namespace sw
         winner._stack += winner._won;
         _eventBuffer.push( PokerEvent{ winnerSeat, winner._won, PokerEvent::Type::Win } );
         _street      = PokerStreet::HandOver;
-        _currentSeat = constant::invalid_index::kInt32;
+        _currentSeat = constant::InvalidIndex::kInt32;
     }
 
     void PokerTable::serializeState( StateIO& io )
@@ -616,7 +616,7 @@ namespace sw
         io.validate( static_cast<int64>( _listLastPot.size() ) <= seatCount );
         if ( io.isOk() == false )
             return;
-        io.validate( constant::invalid_index::kInt32 <= _button && _button < seatCount && constant::invalid_index::kInt32 <= _currentSeat && _currentSeat < seatCount );
+        io.validate( constant::InvalidIndex::kInt32 <= _button && _button < seatCount && constant::InvalidIndex::kInt32 <= _currentSeat && _currentSeat < seatCount );
         // 모자란 블라인드뿐인 판은 맞춰야 할 값(빅 블라인드)이 판의 칩보다 클 수 있다.
         io.validate( 0 <= _currentBet && _currentBet <= MathUtil::max( chipTotal, static_cast<int64>( _settings._bigBlind ) ) && 0 <= _lastRaiseSize && static_cast<int64>( _currentBet ) + _lastRaiseSize <= std::numeric_limits<int32>::max() );
         // 쇼다운은 홀 둘과 보드를 고정 크기 배열에 담는다(`finishShowdown`) — 보드가 다섯을 넘으면 스택을 넘어 쓴다.

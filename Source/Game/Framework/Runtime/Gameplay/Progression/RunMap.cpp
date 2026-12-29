@@ -185,11 +185,11 @@ namespace sw
         _columnCount = settings._columnCount;
         _current     = kStart;
         _listNode.clear();
-        _listCell.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
+        _listCell.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::InvalidIndex::kInt32 );
 
         // 길을 아래에서 위로 긋는다. 마지막 층 바로 아래까지 긋는다. 첫 두 길은 서로 다른 열에서 시작한다.
         const int32 lastFloor  = _floorCount - 1;
-        int32       firstStart = constant::invalid_index::kInt32;
+        int32       firstStart = constant::InvalidIndex::kInt32;
         for ( int32 pathIndex = 0; pathIndex < settings._pathCount; ++pathIndex )
         {
             int32      column               = random.nextInt( 0, _columnCount - 1 );
@@ -257,7 +257,7 @@ namespace sw
         {
             for ( int32 column = 0; column < _columnCount; ++column )
             {
-                const int32 index = _listCell.empty() ? constant::invalid_index::kInt32 : _listCell[static_cast<size_t>( column )];
+                const int32 index = _listCell.empty() ? constant::InvalidIndex::kInt32 : _listCell[static_cast<size_t>( column )];
                 if ( index >= 0 )
                     outListNode.push_back( index );
             }

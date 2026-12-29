@@ -39,7 +39,7 @@ namespace sw
             static shared_ptr<const Skeleton> createImplicitSkeleton()
             {
                 shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
-                (void)skeleton->addBone( hashed_string( "root" ), constant::invalid_index::kInt32, BoneTransform{} );
+                (void)skeleton->addBone( hashed_string( "root" ), constant::InvalidIndex::kInt32, BoneTransform{} );
                 skeleton->setPartial( true ); // 외형을 입기 전 · 전용 서버의 자리다 — 클립과 리더의 본이 없는 것이 정상이다
                 return skeleton;
             }

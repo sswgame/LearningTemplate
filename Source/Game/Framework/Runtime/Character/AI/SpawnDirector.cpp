@@ -97,7 +97,7 @@ namespace sw
         _budget       = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
         _budgetScale  = 1.0f;
         _time         = 0.0f;
-        _pendingIndex = constant::invalid_index::kInt32;
+        _pendingIndex = constant::InvalidIndex::kInt32;
         _intervalTimer.start( pTable != nullptr ? pTable->getMinInterval() : Duration::zero() ); // 첫 것은 최소 간격 뒤에 나온다
         _spawnIDAllocator.restore( 1 );
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
@@ -107,7 +107,7 @@ namespace sw
     {
         _listAllowedTag = listTag;
         if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
-            _pendingIndex = constant::invalid_index::kInt32;
+            _pendingIndex = constant::InvalidIndex::kInt32;
     }
 
     bool SpawnDirector::isEligible( int32 entryIndex ) const
@@ -125,7 +125,7 @@ namespace sw
         const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
         const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
         { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
-        _pendingIndex                          = index.has_value() ? *index : int32{ constant::invalid_index::kInt32 };
+        _pendingIndex                          = index.has_value() ? *index : int32{ constant::InvalidIndex::kInt32 };
     }
 
     bool SpawnDirector::preparePending()
@@ -133,7 +133,7 @@ namespace sw
         if ( _pTable->canSpawnMore( getTotalAliveCount() ) == false )
             return false;
         if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
-            _pendingIndex = constant::invalid_index::kInt32;
+            _pendingIndex = constant::InvalidIndex::kInt32;
         if ( _pendingIndex < 0 )
             pickPending();
         return _pendingIndex >= 0;
@@ -155,7 +155,7 @@ namespace sw
         event._cost    = cost;
         event._spawnID = alive._spawnID;
         _eventBuffer.push( event );
-        _pendingIndex = constant::invalid_index::kInt32;
+        _pendingIndex = constant::InvalidIndex::kInt32;
     }
 
     Duration SpawnDirector::rollInterval()

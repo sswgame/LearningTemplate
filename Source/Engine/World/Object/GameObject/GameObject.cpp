@@ -109,7 +109,7 @@ namespace sw
         , _bIsActiveInHierarchy{ true }
         , _bIsPendingDestroy{ false }
         , _bRenderHidden{ false }
-        , _managerIndex{ constant::invalid_index::kUint32 }
+        , _managerIndex{ constant::InvalidIndex::kUint32 }
         , _componentStore{}
         , _pEvents{}
         , _tickState{}

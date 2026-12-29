@@ -37,7 +37,7 @@ SW_TEST_CASE( GPUPassTimelineTest, SlotLayoutDoesNotOverlap )
     SW_EXPECT_TRUE( firstFrame > lastViewSlot );
     SW_EXPECT_TRUE( lastFrame <= GPUTimestampSlotLayout::kReservedSlotBegin );
     SW_EXPECT_EQUAL( GPUTimestampSlotLayout::findFramePassSlot( 1 ), firstFrame + 2u );
-    SW_EXPECT_EQUAL( GPUTimestampSlotLayout::findFramePassSlot( GPUTimestampSlotLayout::kTimedFramePassCapacity ), constant::invalid_index::kUint32 );
+    SW_EXPECT_EQUAL( GPUTimestampSlotLayout::findFramePassSlot( GPUTimestampSlotLayout::kTimedFramePassCapacity ), constant::InvalidIndex::kUint32 );
     SW_EXPECT_TRUE( GPUTimestampSlotLayout::kFrameBegin < constant::render::kMaxGPUTimestampSlot );
 }
 

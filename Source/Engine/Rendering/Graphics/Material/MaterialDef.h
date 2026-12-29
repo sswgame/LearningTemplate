@@ -251,7 +251,7 @@ namespace sw
      */
     struct MaterialParameterHandle
     {
-        uint32 _index{ constant::invalid_index::kUint32 }; ///< 프로퍼티 번호. 그 이름이 없으면 무효다(없음도 한 번만 찾는다)
-        uint32 _layoutGeneration{ 0 };                     ///< 찾을 때의 배치 세대(0 은 찾지 않음)
+        uint32 _index{ constant::InvalidIndex::kUint32 }; ///< 프로퍼티 번호. 그 이름이 없으면 무효다(없음도 한 번만 찾는다)
+        uint32 _layoutGeneration{ 0 };                    ///< 찾을 때의 배치 세대(0 은 찾지 않음)
     };
 } // namespace sw

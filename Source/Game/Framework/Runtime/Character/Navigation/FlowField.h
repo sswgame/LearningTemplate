@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 방향이 없는 셀(목적지 · 닿지 못함)입니다. */
-        static constexpr int8 kNoDirection = constant::invalid_index::kInt8;
+        static constexpr int8 kNoDirection = constant::InvalidIndex::kInt8;
 
         FlowField();
 

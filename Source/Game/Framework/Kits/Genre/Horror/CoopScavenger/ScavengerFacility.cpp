@@ -112,13 +112,13 @@ namespace sw
         // 코드로 짓는 그래프다(`AreaGraph::addArea` · `addLink`, 절차 생성 용). 길은 지역을 가리키므로 지역을 먼저 넣는다.
         _graph.clear();
         (void)_graph.addArea( Internal::makeArea( outside, "Outside", 0, 0 ) ); // 빈 그래프라 겹치지 않는다
-        (void)_graph.addArea( Internal::makeArea( ship, "Ship", constant::invalid_index::kInt32, 0 ) );
+        (void)_graph.addArea( Internal::makeArea( ship, "Ship", constant::InvalidIndex::kInt32, 0 ) );
         bool bLinksValid = Internal::addLink( _graph, outside, ship, "Ship", nullptr );
         if ( moon._bCompany == false )
         {
             _roomCount = random.nextInt( settings._minRooms, settings._maxRooms );
             vector<int32> listDepth( static_cast<size_t>( _roomCount ), 0 );
-            vector<int32> listParent( static_cast<size_t>( _roomCount ), constant::invalid_index::kInt32 );
+            vector<int32> listParent( static_cast<size_t>( _roomCount ), constant::InvalidIndex::kInt32 );
             for ( int32 room = 1; room < _roomCount; ++room )
             {
                 listParent[static_cast<size_t>( room )] = random.nextInt( 0, room - 1 );

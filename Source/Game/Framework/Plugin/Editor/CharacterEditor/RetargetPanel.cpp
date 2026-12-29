@@ -524,7 +524,7 @@ namespace sw::editor
     {
         const vector<RetargetChain>&    listShown = _model.getProfile().getChains();
         RetargetListEdit<RetargetChain> list{ listShown }; // 모든 사슬의 본 목록을 그리기마다 복사하지 않는다
-        uint32                          removeIndex = constant::invalid_index::kUint32;
+        uint32                          removeIndex = constant::InvalidIndex::kUint32;
         bool                            bChanged    = false;
         for ( uint32 chainIndex = 0; chainIndex < static_cast<uint32>( listShown.size() ) && chainIndex < _listChainText.size(); ++chainIndex )
         {
@@ -571,7 +571,7 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
         }
-        if ( removeIndex != constant::invalid_index::kUint32 )
+        if ( removeIndex != constant::InvalidIndex::kUint32 )
         {
             VectorUtil::removeAt( list.edit(), removeIndex );
             bChanged = true;
@@ -611,7 +611,7 @@ namespace sw::editor
     {
         const vector<RetargetPoseBone>&    listShown = _model.getProfile().getTargetPose();
         RetargetListEdit<RetargetPoseBone> list{ listShown };
-        uint32                             removeIndex      = constant::invalid_index::kUint32;
+        uint32                             removeIndex      = constant::InvalidIndex::kUint32;
         bool                               bChanged         = false;
         bool                               bDragged         = false;
         constexpr float32                  kFieldColumns    = 31.0f; ///< 각도 칸의 글자 칸 수
@@ -637,7 +637,7 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
         }
-        if ( removeIndex != constant::invalid_index::kUint32 )
+        if ( removeIndex != constant::InvalidIndex::kUint32 )
         {
             VectorUtil::removeAt( list.edit(), removeIndex );
             bChanged = true;
@@ -672,7 +672,7 @@ namespace sw::editor
     {
         const vector<RetargetBonePair>&    listShown = _model.getProfile().getBonePairs(); // 본 수만큼 길 수 있다
         RetargetListEdit<RetargetBonePair> list{ listShown };
-        uint32                             removeIndex = constant::invalid_index::kUint32;
+        uint32                             removeIndex = constant::InvalidIndex::kUint32;
         EditorVirtualList                  virtualList( static_cast<int32>( listShown.size() ) ); // 본 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
@@ -686,7 +686,7 @@ namespace sw::editor
             }
         }
         bool bChanged = false;
-        if ( removeIndex != constant::invalid_index::kUint32 )
+        if ( removeIndex != constant::InvalidIndex::kUint32 )
         {
             VectorUtil::removeAt( list.edit(), removeIndex );
             bChanged = true;

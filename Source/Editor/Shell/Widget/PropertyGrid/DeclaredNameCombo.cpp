@@ -40,7 +40,7 @@ namespace sw::editor
         if ( combo.isOpen() == false )
         {
             if ( _openID == comboID )
-                _openID = constant::invalid_index::kUint32;
+                _openID = constant::InvalidIndex::kUint32;
             return false;
         }
         const bool bOpenedNow = _openID != comboID;
@@ -143,7 +143,7 @@ namespace sw::editor
         if constexpr ( std::is_same_v<TName, TagID> )
         {
             const optional<TName>        currentName = bRevealCurrent ? TName::Registry::find( current ) : nullopt;
-            constexpr uint32             kNoSkip     = constant::invalid_index::kUint32;
+            constexpr uint32             kNoSkip     = constant::InvalidIndex::kUint32;
             vector<ScopedEditorTreeNode> listOpenNode;        // 연 노드(깊이만큼). 빼면 그 노드가 닫힌다
             uint32                       skipDepth = kNoSkip; // 접힌 노드의 깊이 — 그보다 깊은 줄은 건너뛴다
             for ( const TreeRow& row : _listTreeRow )

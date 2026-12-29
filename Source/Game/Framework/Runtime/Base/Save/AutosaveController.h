@@ -99,7 +99,7 @@ namespace sw
         hashed_string   _label{};       ///< 지역, 체크포인트, 보스 이름
         uint64          _sequence{ 0 }; ///< 저장 순번. 클수록 새것이다
         float64         _playTime{ 0.0 };
-        int32           _slot{ constant::invalid_index::kInt32 };
+        int32           _slot{ constant::InvalidIndex::kInt32 };
         AutosaveTrigger _trigger{ AutosaveTrigger::Manual };
     };
 

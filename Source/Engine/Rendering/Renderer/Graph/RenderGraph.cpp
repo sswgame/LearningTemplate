@@ -420,7 +420,7 @@ namespace sw
             Slot* pReuse = nullptr;
             for ( Slot& slot : _listSlot )
             {
-                const bool bUnused        = slot._lastLevel == constant::invalid_index::kUint32;
+                const bool bUnused        = slot._lastLevel == constant::InvalidIndex::kUint32;
                 const bool bFree          = bUnused || slot._lastLevel < request._firstLevel;
                 const bool bFits          = slot._buffer._capacityElements >= request._desc._elementCount;
                 const bool bSameShape     = slot._usage == request._desc._usage && slot._elementSize == request._desc._elementSize;
@@ -434,7 +434,7 @@ namespace sw
             }
             if ( pReuse == nullptr )
             {
-                _listSlot.push_back( Slot{ RHIStructuredBuffer{}, request._desc._usage, request._desc._elementSize, constant::invalid_index::kUint32, 0 } );
+                _listSlot.push_back( Slot{ RHIStructuredBuffer{}, request._desc._usage, request._desc._elementSize, constant::InvalidIndex::kUint32, 0 } );
                 pReuse = &_listSlot.back();
             }
             pReuse->_lastLevel = request._lastLevel;
@@ -674,7 +674,7 @@ namespace sw
         }
         for ( BufferPool::Slot& slot : pool._listSlot )
         {
-            slot._lastLevel = constant::invalid_index::kUint32;
+            slot._lastLevel = constant::InvalidIndex::kUint32;
             ++slot._idleRuns;
         }
         // 먼저 시작하는 것부터 — 앞에서 끝난 칸을 뒤의 것이 다시 쓴다.

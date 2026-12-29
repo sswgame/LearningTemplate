@@ -1119,7 +1119,7 @@ namespace sw
         }
 
         // 음악 레이어와 스팅어는 음악 시계의 정해진 프레임에 샘플 단위로 시작한다. 아직 이르면 그만큼 늦추고, 클립이 늦게 왔으면 그만큼 건너뛰어 박을 지킨다.
-        const bool bScheduled = slot._musicSegment != constant::invalid_index::kInt32;
+        const bool bScheduled = slot._musicSegment != constant::InvalidIndex::kInt32;
         uint32     delay      = 0;
         float64    skipFrames = 0.0;
         if ( bScheduled )

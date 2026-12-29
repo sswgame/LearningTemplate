@@ -32,8 +32,8 @@ namespace sw
      */
     struct NetDeliveryNotification
     {
-        uint32            _tag{ 0 };                                        ///< 보낼 때 단 값(키트가 정한다 — MMO 는 서버 틱).
-        int32             _connectionID{ constant::invalid_index::kInt32 }; ///< 보낸 연결. 연결 하나(`NetConnection`)는 모르므로 엔드포인트가 채운다.
+        uint32            _tag{ 0 };                                       ///< 보낼 때 단 값(키트가 정한다 — MMO 는 서버 틱).
+        int32             _connectionID{ constant::InvalidIndex::kInt32 }; ///< 보낸 연결. 연결 하나(`NetConnection`)는 모르므로 엔드포인트가 채운다.
         uint8             _type{ 0 };
         NetDeliveryResult _result{ NetDeliveryResult::Delivered };
     };
@@ -91,7 +91,7 @@ namespace sw
     {
         const uint8*   _pMessage{ nullptr }; ///< 처리기 호출 동안만 유효하다.
         int32          _messageSize{ 0 };
-        int32          _connectionID{ constant::invalid_index::kInt32 };
+        int32          _connectionID{ constant::InvalidIndex::kInt32 };
         NetChannelType _channel{ NetChannelType::ReliableOrdered };
         uint8          _type{ 0 };
     };

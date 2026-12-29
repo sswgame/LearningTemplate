@@ -111,7 +111,7 @@ namespace sw
         PROPERTY()
         uint32 _habitat{ HabitatInstance::kNoHabitat }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 `kNoHabitat`)
         PROPERTY()
-        int32 _house{ constant::invalid_index::kInt32 }; ///< 사는 집의 index 이다(없으면 -1 — 집과의 짝은 마을의 `isEveryLinkValid` 가 본다)
+        int32 _house{ constant::InvalidIndex::kInt32 }; ///< 사는 집의 index 이다(없으면 -1 — 집과의 짝은 마을의 `isEveryLinkValid` 가 본다)
         PROPERTY( Min = 0 )
         int32 _arrivalDay{ 0 };
     };
@@ -305,7 +305,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 1 )
         uint32 _nextHabitatID{ 1 }; ///< 다음 서식지 번호. 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _lastAttractKey{ constant::invalid_index::kInt32 }; ///< 마지막으로 방문을 굴린 날 x 24 + 시
+        int32 _lastAttractKey{ constant::InvalidIndex::kInt32 }; ///< 마지막으로 방문을 굴린 날 x 24 + 시
         PROPERTY( NoSave )
         int32 _appealTier;
     };

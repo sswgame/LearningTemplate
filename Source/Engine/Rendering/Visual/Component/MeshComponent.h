@@ -136,7 +136,7 @@ namespace sw
          * @brief 이 컴포넌트가 그리는 GPU 스킨 결과의 칸(`AnimationSkinAllocation`)입니다. 빌더가 `GPUInstance::_skinSlot` 으로 옮깁니다. 스킨 결과를 그리지 않으면 무효입니다.
          * @details 스킨 결과는 메시가 아니라 칸마다 하나다 — 유닛(`SkeletalMeshComponent`)과 군중 묶음이 칸을 갖고, 구간 컴포넌트는 따르는 주 메시의 칸을 그린다.
          */
-        virtual uint32 getSkinSlot() const { return constant::invalid_index::kUint32; }
+        virtual uint32 getSkinSlot() const { return constant::InvalidIndex::kUint32; }
         /**
          * @brief 화면 속도의 움직임 기록 열쇠입니다(컴포넌트 일련번호 << 16 | 순간이동 차례). 빌더가 `GPUInstance::_motionKey` 로 옮기고 렌더 쪽 기록이 지난 월드 행렬을 이 열쇠로 찾는다.
          * @details 순간이동이 차례(`getTeleportSerial`)를 올려 열쇠가 바뀌면 그 프레임은 기록이 없어 속도가 카메라 움직임뿐이다 — 언리얼 `ETeleportType` 이 이전 변환을 버리는 것과 같다.

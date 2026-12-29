@@ -71,8 +71,8 @@ namespace sw::editor
         , _previewFramesLeft{ 0 }
         , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
         , _selectedNode{}
-        , _pendingPlacedNode{ constant::invalid_index::kInt32 }
-        , _placingNode{ constant::invalid_index::kInt32 }
+        , _pendingPlacedNode{ constant::InvalidIndex::kInt32 }
+        , _placingNode{ constant::InvalidIndex::kInt32 }
         , _bCompileDirty{ SW_TRUE }
         , _bPreviewDirty{ SW_TRUE }
         , _bSubgraph{ SW_FALSE }
@@ -129,8 +129,8 @@ namespace sw::editor
     void MaterialGraphViewModel::resetCanvasState()
     {
         _selectedNode.clear();
-        _pendingPlacedNode = constant::invalid_index::kInt32;
-        _placingNode       = constant::invalid_index::kInt32;
+        _pendingPlacedNode = constant::InvalidIndex::kInt32;
+        _placingNode       = constant::InvalidIndex::kInt32;
     }
 
     bool MaterialGraphViewModel::restore( string_view xmlText )
@@ -379,7 +379,7 @@ namespace sw::editor
     void MaterialGraphViewModel::beginCanvasFrame()
     {
         _placingNode       = _pendingPlacedNode;
-        _pendingPlacedNode = constant::invalid_index::kInt32;
+        _pendingPlacedNode = constant::InvalidIndex::kInt32;
         if ( _bLinksDirty == SW_TRUE )
             rebuildCanvasLinks();
     }

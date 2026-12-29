@@ -57,7 +57,7 @@ namespace sw
 
     public:
         /** @brief 검색 실패 등을 나타내는 무효 인덱스(-1)입니다. */
-        static constexpr uint32 npos = constant::invalid_index::kUint32;
+        static constexpr uint32 npos = constant::InvalidIndex::kUint32;
 
         using value_type      = T;
         using size_type       = uint32;

@@ -1027,7 +1027,7 @@ namespace sw::editor
     int2 TileMapViewModel::findCellAt( float32 localX, float32 localY, float32 cellSize )
     {
         if ( cellSize <= 0.0f )
-            return int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
+            return int2{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 };
         return int2{ GridTopology::floorToCoordinate( localX / cellSize ), GridTopology::floorToCoordinate( localY / cellSize ) };
     }
 

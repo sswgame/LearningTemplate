@@ -39,16 +39,16 @@ namespace sw
         /// @brief GPU 시간을 측정할 수 있는 프레임 패스 수입니다(프레임 패스 종류는 열셋 — `RenderPassTypeInfo::isFramePass`). 위 예약 슬롯과 겹치지 않게 합니다.
         static constexpr uint32 kTimedFramePassCapacity = ( kReservedSlotBegin - kFramePassSlotBegin ) / 2u;
 
-        /** @brief 뷰 패스 @p passIndex 의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::invalid_index::kUint32` 입니다. */
+        /** @brief 뷰 패스 @p passIndex 의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::InvalidIndex::kUint32` 입니다. */
         static constexpr uint32 findPassSlot( size_t passIndex )
         {
-            return passIndex < kTimedPassCapacity ? static_cast<uint32>( passIndex ) * 2u : constant::invalid_index::kUint32;
+            return passIndex < kTimedPassCapacity ? static_cast<uint32>( passIndex ) * 2u : constant::InvalidIndex::kUint32;
         }
 
-        /** @brief 프레임 패스 @p framePassIndex(`_listFramePass` 의 번호)의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::invalid_index::kUint32` 입니다. */
+        /** @brief 프레임 패스 @p framePassIndex(`_listFramePass` 의 번호)의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::InvalidIndex::kUint32` 입니다. */
         static constexpr uint32 findFramePassSlot( size_t framePassIndex )
         {
-            return framePassIndex < kTimedFramePassCapacity ? kFramePassSlotBegin + static_cast<uint32>( framePassIndex ) * 2u : constant::invalid_index::kUint32;
+            return framePassIndex < kTimedFramePassCapacity ? kFramePassSlotBegin + static_cast<uint32>( framePassIndex ) * 2u : constant::InvalidIndex::kUint32;
         }
 
         /** @brief 패스가 `passCount` 개인 파이프라인에서 GPU 시간이 기록되지 않는 패스 수입니다. 앞에서부터 `kTimedPassCapacity` 개만 측정합니다. */

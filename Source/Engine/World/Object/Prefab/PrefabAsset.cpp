@@ -485,7 +485,7 @@ namespace sw
         ValidationContext          context( sourceName );
         vector<PrefabInstanceNode> listNode;
         auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context );
-        const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
+        const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::InvalidIndex::kInt32, listNode, context ) &&
                                        PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )

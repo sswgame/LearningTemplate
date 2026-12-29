@@ -71,7 +71,7 @@ namespace sw
         if ( _session.isClient() == false )
             return LaneBattleGameModeComponent::getLocalPlayer();
         const int32 seat = _session.getSeatSlot();
-        if ( seat != constant::invalid_index::kInt32 )
+        if ( seat != constant::InvalidIndex::kInt32 )
             return seat;
         // 자리를 받기 전에는 첫 원격 자리를 보여 준다(명령은 `submitPlayerCommand` 가 막는다).
         const LaneBattleCatalog* const pCatalog = getMatch().getCatalog();
@@ -82,7 +82,7 @@ namespace sw
     {
         if ( _session.isClient() == false )
             return LaneBattleGameModeComponent::submitPlayerCommand( command );
-        const bool bSeated = _session.getSeatSlot() != constant::invalid_index::kInt32;
+        const bool bSeated = _session.getSeatSlot() != constant::InvalidIndex::kInt32;
         return bSeated && isAcceptingInput() && _session.sendCommand( getMatch(), command ); // 판에는 서버가 받아들인 뒤에 들어온다
     }
 

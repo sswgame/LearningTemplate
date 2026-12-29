@@ -491,7 +491,7 @@ namespace sw::editor
                 const EditorViewTargetState& view         = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
                 const ImTextureID            textureID    = reinterpret_cast<ImTextureID>( view._pTextureID );
                 const ImGuiContext&          imguiContext = *ImGui::GetCurrentContext();
-                int32                        imageCommandIndex{ constant::invalid_index::kInt32 };
+                int32                        imageCommandIndex{ constant::InvalidIndex::kInt32 };
                 ImVec4                       canvasRect{};
                 const ImDrawList*            pCanvasDrawList{ nullptr };
                 const ImGuiWindow*           pSceneViewWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( kSceneViewTitle ).c_str() );

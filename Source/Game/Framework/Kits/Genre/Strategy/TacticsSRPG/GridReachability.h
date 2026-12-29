@@ -28,7 +28,7 @@ namespace sw
     class SW_KIT_API GridReachability
     {
     public:
-        static constexpr int32 kUnreached = constant::invalid_index::kInt32;
+        static constexpr int32 kUnreached = constant::InvalidIndex::kInt32;
 
         /**
          * @param stepCost `int32( const int2& from, const int2& to )` 는 들어가는 비용이다. 음수면 들어가지 못한다
@@ -40,7 +40,7 @@ namespace sw
             _topology              = GridTopology( width, height );
             const size_t cellCount = static_cast<size_t>( _topology.getCellCount() );
             _listCost.assign( cellCount, kUnreached );
-            _listParent.assign( cellCount, int32{ constant::invalid_index::kInt32 } );
+            _listParent.assign( cellCount, int32{ constant::InvalidIndex::kInt32 } );
             _listStoppable.assign( cellCount, SW_FALSE );
             _listOpen.clear();
             const optional<int32> foundStart = _topology.findIndex( start );

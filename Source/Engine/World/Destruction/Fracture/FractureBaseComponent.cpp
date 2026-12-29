@@ -1117,7 +1117,7 @@ namespace sw
 
     void FractureBaseComponent::rebuildLeafRuntimeMap()
     {
-        _listRuntimeOfLeaf.assign( _asset->getPieceCount(), constant::invalid_index::kUint32 );
+        _listRuntimeOfLeaf.assign( _asset->getPieceCount(), constant::InvalidIndex::kUint32 );
         for ( uint32 index = 0; index < static_cast<uint32>( _listRuntime.size() ); ++index )
         {
             const DestructionGroup* pGroup = _state.findGroup( _listRuntime[index]._groupID );
@@ -1272,7 +1272,7 @@ namespace sw
         }
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( _listPiecePose.size() ); ++leaf )
         {
-            const uint32 runtimeIndex = leaf < _listRuntimeOfLeaf.size() ? _listRuntimeOfLeaf[leaf] : constant::invalid_index::kUint32;
+            const uint32 runtimeIndex = leaf < _listRuntimeOfLeaf.size() ? _listRuntimeOfLeaf[leaf] : constant::InvalidIndex::kUint32;
             if ( runtimeIndex >= _listRuntime.size() )
                 continue;
             const FractureGroupState& runtime = _listRuntime[runtimeIndex];

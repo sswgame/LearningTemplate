@@ -201,7 +201,7 @@ namespace sw
             return;
         BattleRoyalePlayer& helper = _listPlayer[static_cast<size_t>( reviver )];
         const int32         target = helper._revivingTarget;
-        helper._revivingTarget     = constant::invalid_index::kInt32;
+        helper._revivingTarget     = constant::InvalidIndex::kInt32;
         if ( VectorUtil::isValidIndex( _listPlayer, target ) == false )
             return;
         BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
@@ -337,7 +337,7 @@ namespace sw
     void BattleRoyaleMatch::handleDowned( int32 player, const optional<int32>& instigator )
     {
         BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
-        target._downedBy           = instigator.value_or( constant::invalid_index::kInt32 ); // 상태 바이트 칸이라 없으면 -1
+        target._downedBy           = instigator.value_or( constant::InvalidIndex::kInt32 ); // 상태 바이트 칸이라 없으면 -1
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
@@ -376,11 +376,11 @@ namespace sw
         BattleRoyalePlayer&   downed  = _listPlayer[static_cast<size_t>( target )];
         const optional<int32> reviver = releaseRevivers( target );
         // 진행이 다 찼다. 멈춰 둔 HealthStateMachine 의 부활 시계를 한 번에 끝까지 돌린다.
-        (void)downed._healthStateMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
+        (void)downed._healthStateMachine.startRevive( reviver.value_or( constant::InvalidIndex::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
         downed._healthStateMachine.update( GameSeconds{ downed._healthStateMachine.getSettings()._reviveTime.toSecondsFloat32() } );
         downed._healthStateMachine.discardEvents();
         downed._revive.reset();
-        downed._downedBy = constant::invalid_index::kInt32;
+        downed._downedBy = constant::InvalidIndex::kInt32;
         pushEvent( BattleRoyaleEvent::Type::PlayerRevived, target, reviver, downed._team, 0 );
     }
 
@@ -393,7 +393,7 @@ namespace sw
                 continue;
             if ( first.has_value() == false )
                 first = static_cast<int32>( index );
-            _listPlayer[index]._revivingTarget = constant::invalid_index::kInt32;
+            _listPlayer[index]._revivingTarget = constant::InvalidIndex::kInt32;
         }
         return first;
     }
@@ -435,7 +435,7 @@ namespace sw
             return false;
         BattleRoyaleSupplyDrop drop;
         drop._position = position;
-        (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._listItem );
+        (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::InvalidIndex::kInt32, 1, _random, drop._listItem );
         _listSupplyDrop.push_back( drop );
         BattleRoyaleEvent event;
         event._type     = BattleRoyaleEvent::Type::SupplyDropLanded;
@@ -525,8 +525,8 @@ namespace sw
             io.value( player._downedBy );
             io.value( player._revivingTarget );
             const bool bCountsValid   = 0 <= player._kills && 0 <= player._knocks;
-            const bool bDownedByValid = constant::invalid_index::kInt32 <= player._downedBy && player._downedBy < playerLimit;
-            const bool bRevivingValid = constant::invalid_index::kInt32 <= player._revivingTarget && player._revivingTarget < playerLimit;
+            const bool bDownedByValid = constant::InvalidIndex::kInt32 <= player._downedBy && player._downedBy < playerLimit;
+            const bool bRevivingValid = constant::InvalidIndex::kInt32 <= player._revivingTarget && player._revivingTarget < playerLimit;
             const bool bPlayerValid   = bCountsValid && bDownedByValid && bRevivingValid;
             if ( io.validate( bPlayerValid ) == false )
                 return;

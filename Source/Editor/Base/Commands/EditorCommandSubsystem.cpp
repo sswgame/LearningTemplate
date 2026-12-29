@@ -321,7 +321,7 @@ namespace sw::editor
     void EditorCommandSubsystem::resetToFreshEditor()
     {
         _requestedQueue.clear(); // 앞 단계가 넘긴 편집이 다음 단계의 씬에 돌지 않게 한다
-        markSynced( constant::invalid_index::kUint32, constant::invalid_index::kUint32 );
+        markSynced( constant::InvalidIndex::kUint32, constant::InvalidIndex::kUint32 );
     }
 
     void EditorCommandSubsystem::markSynced( uint32 generation, uint32 textRevision )

@@ -96,7 +96,7 @@ namespace sw
         , _listTransform{}
         , _listClip{}
         , _uiScale{ uiScale }
-        , _anchor{ constant::invalid_index::kUint32 }
+        , _anchor{ constant::InvalidIndex::kUint32 }
         , _deferredGlyphCount{ 0 }
         , _bGlyphLookupOnly{ SW_FALSE }
     {

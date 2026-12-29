@@ -187,12 +187,12 @@ namespace sw
     {
         const bool bClaimLand = _pLand != nullptr && _landOwner != LandRegistry::kNoOwner && ride._footprintSize._x > 0.0f && ride._footprintSize._z > 0.0f;
         if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, LandTraversal::Blocking ) == false )
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         if ( _pWallet->trySpend( _settings._currency, MathUtil::max( 0, buildCost ) ) == false )
         {
             if ( bClaimLand )
                 _pLand->releaseWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize );
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         }
         ParkRide built = ride;
         built._listQueue.clear();
@@ -431,7 +431,7 @@ namespace sw
                     continue;
                 if ( pGuest->_cash < ride._price )
                 {
-                    pGuest->_targetRideIndex = constant::invalid_index::kInt32; // 이미 줄에서 뺐다
+                    pGuest->_targetRideIndex = constant::InvalidIndex::kInt32; // 이미 줄에서 뺐다
                     sendHome( *pGuest, ParkGuestThought::OutOfCash );
                     continue;
                 }
@@ -567,7 +567,7 @@ namespace sw
         }
 
         const int32      previousRide = guest._targetRideIndex;
-        int32            bestRide     = constant::invalid_index::kInt32;
+        int32            bestRide     = constant::InvalidIndex::kInt32;
         float32          bestScore    = std::numeric_limits<float32>::lowest();
         ParkGuestThought lastReject   = _listRide.empty() ? ParkGuestThought::NothingToRide : ParkGuestThought::None;
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
@@ -619,7 +619,7 @@ namespace sw
             // 탈 것이 없으면 기분이 조금 상하고 둘러본다.
             (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._nothingToRideUnhappiness );
             guest._thought         = lastReject == ParkGuestThought::None ? ParkGuestThought::NothingToRide : lastReject;
-            guest._targetRideIndex = constant::invalid_index::kInt32;
+            guest._targetRideIndex = constant::InvalidIndex::kInt32;
             if ( lastReject == ParkGuestThought::OutOfCash )
             {
                 sendHome( guest, ParkGuestThought::OutOfCash );
@@ -697,7 +697,7 @@ namespace sw
         if ( guest._state == ParkGuestState::Queuing )
             leaveQueue( guest );
         guest._thought         = thought;
-        guest._targetRideIndex = constant::invalid_index::kInt32;
+        guest._targetRideIndex = constant::InvalidIndex::kInt32;
         startWalking( guest, _settings._gatePosition );
         guest._state = ParkGuestState::Leaving;
     }
@@ -877,7 +877,7 @@ namespace sw
             ParkGuest* pGuest = findGuest( guestID );
             if ( pGuest != nullptr )
             {
-                pGuest->_targetRideIndex = constant::invalid_index::kInt32;
+                pGuest->_targetRideIndex = constant::InvalidIndex::kInt32;
                 chooseNextRide( *pGuest );
             }
         }
@@ -986,7 +986,7 @@ namespace sw
     void ThemeParkSimulation::cleanLitter( ParkStaff& inoutStaff, float32 deltaTime )
     {
         // 겹침은 자리가 아니라 번호로 본다 — 쓰레기는 놀이기구 입구 한 점에 쌓인다.
-        int32   litterIndex = constant::invalid_index::kInt32;
+        int32   litterIndex = constant::InvalidIndex::kInt32;
         float32 best        = std::numeric_limits<float32>::max();
         for ( size_t index = 0; index < _listLitter.size(); ++index )
         {

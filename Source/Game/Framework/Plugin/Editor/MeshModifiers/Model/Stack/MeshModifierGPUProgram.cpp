@@ -132,7 +132,7 @@ namespace sw::editor
     bool MeshModifierGPUProgram::canMake( const MeshModifierStack& stack, int32* pOutBlockingIndex )
     {
         if ( pOutBlockingIndex != nullptr )
-            *pOutBlockingIndex = constant::invalid_index::kInt32;
+            *pOutBlockingIndex = constant::InvalidIndex::kInt32;
         return MeshModifierGPUProgramInternal::canMakeStack( stack, pOutBlockingIndex, 0 );
     }
 

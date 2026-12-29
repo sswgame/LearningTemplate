@@ -330,7 +330,7 @@ namespace sw
     void SRPGBattlefield::startBattle()
     {
         _turn       = 0;
-        _activeUnit = constant::invalid_index::kInt32;
+        _activeUnit = constant::InvalidIndex::kInt32;
         if ( _settings._turnMode == SRPGTurnMode::Individual )
         {
             _turnOrder.initialize( TurnOrderMode::Rounds, _random.nextUint() );
@@ -491,7 +491,7 @@ namespace sw
     {
         if ( isBattleDecided() )
             return; // 페이즈 진행과 같은 규칙 — 승부가 난 뒤로는 차례 · 턴이 넘어가지 않는다
-        _activeUnit = constant::invalid_index::kInt32;
+        _activeUnit = constant::InvalidIndex::kInt32;
         while ( _turnOrder.getCombatantCount() > 0 )
         {
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
@@ -571,7 +571,7 @@ namespace sw
         const SRPGUnit* pUnit = findUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
         {
-            outReach.compute( _topology._width, _topology._height, int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }, 0, []( const int2&, const int2& )
+            outReach.compute( _topology._width, _topology._height, int2{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 }, 0, []( const int2&, const int2& )
             { return kSRPGBlockedCost; }, []( const int2& )
             { return false; } );
             return;
@@ -581,7 +581,7 @@ namespace sw
         const bool      bZoc  = _settings._bZoneOfControl;
         // 범위 계산은 칸과 이웃마다 "누가 섰나 · 적 옆인가" 를 묻는다. 그때마다 유닛 목록을 훑으면 칸 × 유닛이라, 칸 표를 한 번 만들어 읽는다.
         const size_t  cellCount = static_cast<size_t>( _topology.getCellCount() );
-        vector<int32> listOccupant( cellCount, constant::invalid_index::kInt32 );
+        vector<int32> listOccupant( cellCount, constant::InvalidIndex::kInt32 );
         vector<uint8> enemyZones( bZoc ? cellCount : 0, SW_FALSE );
         for ( size_t index = 0; index < _listUnit.size(); ++index )
         {
@@ -589,7 +589,7 @@ namespace sw
             const optional<size_t> offset = other._bAlive == SW_TRUE ? _topology.findOffset( other._cell ) : nullopt;
             if ( offset.has_value() == false )
                 continue;
-            if ( listOccupant[*offset] == constant::invalid_index::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
+            if ( listOccupant[*offset] == constant::InvalidIndex::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
                 listOccupant[*offset] = static_cast<int32>( index );
             if ( bZoc == false || TeamAttitudeInfo::isHostileTeam( other._team, unit._team ) == false )
                 continue;
@@ -603,7 +603,7 @@ namespace sw
         const auto findOccupant = [this, &listOccupant]( const int2& cell ) -> optional<int32>
         {
             const optional<size_t> offset    = _topology.findOffset( cell );
-            const bool             bOccupied = offset.has_value() && listOccupant[*offset] != constant::invalid_index::kInt32;
+            const bool             bOccupied = offset.has_value() && listOccupant[*offset] != constant::InvalidIndex::kInt32;
             return bOccupied ? optional<int32>{ listOccupant[*offset] } : nullopt;
         };
         outReach.compute(
@@ -775,7 +775,7 @@ namespace sw
                 GridReachability::collectRangeCells( stand, weapon._minRange, weapon._maxRange, _topology, listRange );
                 for ( const int2& cell : listRange )
                 {
-                    if ( _cellMarks.visit( _topology.toIndex( cell ), constant::invalid_index::kInt32 ) )
+                    if ( _cellMarks.visit( _topology.toIndex( cell ), constant::InvalidIndex::kInt32 ) )
                         outListCell.push_back( cell );
                 }
             }
@@ -964,7 +964,7 @@ namespace sw
             io.flag( unit._bShoveUsed );
             io.valueAs<uint8>( unit._extraActions );
             io.flag( unit._bExtraActionReady );
-            io.validate( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
+            io.validate( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::InvalidIndex::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
         io.validate( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
         if ( io.isReading() )
@@ -1047,7 +1047,7 @@ namespace sw
 
     int32 SRPGBattlefield::computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const
     {
-        int32 nearest = constant::invalid_index::kInt32;
+        int32 nearest = constant::InvalidIndex::kInt32;
         for ( const SRPGUnit& other : getUnits() )
         {
             if ( other._bAlive == SW_FALSE || TeamAttitudeInfo::isHostileTeam( unit._team, other._team ) == false )
@@ -1168,7 +1168,7 @@ namespace sw
         if ( pDefender == nullptr || pDefender->_bAlive == SW_FALSE )
             return nullopt;
         optional<int32> bestWeapon;
-        int32           bestExpected = constant::invalid_index::kInt32;
+        int32           bestExpected = constant::InvalidIndex::kInt32;
         for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pDefender->_listWeapon.size() ); ++weaponIndex )
         {
             const SRPGWeaponDef& weapon  = *pDefender->_listWeapon[static_cast<size_t>( weaponIndex )];

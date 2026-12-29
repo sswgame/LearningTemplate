@@ -166,7 +166,7 @@ namespace sw
         float32                       _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
         float32                       _knockbackDealt{ 1.0f };
         int32                         _combo{ 0 };
-        int32                         _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
+        int32                         _lastHitter{ constant::InvalidIndex::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
         uint8                         _bPounding{ SW_FALSE };
         uint8                         _bSuperBounce{ SW_FALSE };
         uint8                         _bShield{ SW_FALSE };
@@ -199,7 +199,7 @@ namespace sw
         using Type = TrampolineEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `TrampolineEventType` 이다
         hashed_string   _grade{};
         hashed_string   _itemID{};
-        int32           _player{ constant::invalid_index::kInt32 };
+        int32           _player{ constant::InvalidIndex::kInt32 };
         optional<int32> _other{};
         int32           _value{ 0 };
         Type            _type{ Type::Bounced };

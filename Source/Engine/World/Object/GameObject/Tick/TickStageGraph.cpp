@@ -154,7 +154,7 @@ namespace sw
             }
 
             /** @brief 순환에 든 항목이 모이는 스테이지의 레벨입니다(어느 정상 레벨보다 뒤이고, 오류 로그와 함께 마지막에 돈다). */
-            static constexpr uint32 kCycleLevel = constant::invalid_index::kUint32;
+            static constexpr uint32 kCycleLevel = constant::InvalidIndex::kUint32;
 
             /**
              * @brief 후보들 사이의 선행 조건 그래프를 짓습니다. 후보에 없는 선행 조건은 여기서 보지 않습니다(보통 길 — `findExternalGroup`).

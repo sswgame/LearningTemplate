@@ -94,9 +94,9 @@ namespace sw::editor
         int32                          _countX{ 0 };
         int32                          _countY{ 0 };
         int32                          _countZ{ 0 };
-        int32                          _modifierIndex{ constant::invalid_index::kInt32 };     ///< 고른 모디파이어
-        int32                          _dragModifierIndex{ constant::invalid_index::kInt32 }; ///< 끄는 손잡이의 모디파이어(`_bDragging` 일 때만)
-        int32                          _selectedPoint{ constant::invalid_index::kInt32 };     ///< 고른 제어점(없으면 음수)
+        int32                          _modifierIndex{ constant::InvalidIndex::kInt32 };     ///< 고른 모디파이어
+        int32                          _dragModifierIndex{ constant::InvalidIndex::kInt32 }; ///< 끄는 손잡이의 모디파이어(`_bDragging` 일 때만)
+        int32                          _selectedPoint{ constant::InvalidIndex::kInt32 };     ///< 고른 제어점(없으면 음수)
         bool                           _bAvailable{ false };
         bool                           _bDragging{ false };
         bool                           _bPointSet{ false };
@@ -119,8 +119,8 @@ namespace sw::editor
         EditorDragCommandType _type{ EditorDragCommandType::End }; ///< `Capture` 는 시작 값을 찍고 뷰포트 마우스를 가져가며(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다), `Drag` 는 끌기 한 번이 세션의 끄는 구간 하나다(레이가 있으면 옮긴다)
         MeshModifierHandle    _handle{};
         Ray                   _ray{};
-        int32                 _modifierIndex{ constant::invalid_index::kInt32 };
-        int32                 _pointIndex{ constant::invalid_index::kInt32 };
+        int32                 _modifierIndex{ constant::InvalidIndex::kInt32 };
+        int32                 _pointIndex{ constant::InvalidIndex::kInt32 };
         bool                  _bHasRay{ false };
         bool                  _bSelectPoint{ false };
 

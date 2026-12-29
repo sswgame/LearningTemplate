@@ -29,7 +29,7 @@ namespace sw
             static constexpr uint32 kMarkerRowCount    = SW_CANVAS_MARKER_ROW_COUNT;
             static constexpr uint32 kMarkerFlagActive  = SW_CANVAS_MARKER_FLAG_ACTIVE;
             /** @brief 셰이더 행에 쓰는 "인스턴스 칸 없음" 비트입니다(canvas_marker.hlsl 이 이 값이면 월드 점을 쓴다). */
-            static constexpr uint32 kNoInstanceSlot = constant::invalid_index::kUint32;
+            static constexpr uint32 kNoInstanceSlot = constant::InvalidIndex::kUint32;
         };
     } // namespace
 

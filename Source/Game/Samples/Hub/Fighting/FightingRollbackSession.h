@@ -65,7 +65,7 @@ namespace sw
         bool advance( FightingMatch& match, FightingMatchSetup& setup, float32 stepSeconds, uint8 localByte );
         /** @brief 진단용 — 다음 `advance` 부터 이 프로세스의 판을 상대와 한 번 갈라놓습니다(`RollbackSession::corruptConfirmedFrame`). 상태가 실제로 달라질 때까지 프레임마다 다시 합니다. */
         void requestCorrupt() { _bCorruptRequested = SW_TRUE; }
-        /** @brief 후보 번호 @p choice 를 고르는 입력 바이트입니다. 번호가 없으면(`constant::invalid_index::kInt32`) 아무것도 고르지 않습니다. */
+        /** @brief 후보 번호 @p choice 를 고르는 입력 바이트입니다. 번호가 없으면(`constant::InvalidIndex::kInt32`) 아무것도 고르지 않습니다. */
         static uint8 makeDraftByte( int32 choice ) { return static_cast<uint8>( kDraftMark | ( ( choice + 1 ) & kDraftChoiceMask ) ); }
         /** @brief 모든 입력이 확인된 프레임의 알림을 @p outListEvent 에 더하고 들고 있던 것에서 뺍니다. 열려 있지 않으면 할 일이 없습니다. */
         void collectConfirmedEvents( vector<FightingEvent>& outListEvent );
@@ -89,7 +89,7 @@ namespace sw
         struct SetupSnapshot
         {
             optional<FightingMatchSetup> _setup{};
-            int32                        _frame{ constant::invalid_index::kInt32 };
+            int32                        _frame{ constant::InvalidIndex::kInt32 };
         };
 
         /** @brief 프레임 번호를 붙여 들고 있는 알림입니다. */

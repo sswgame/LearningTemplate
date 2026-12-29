@@ -74,7 +74,7 @@ namespace sw
     PairedAnimationDef::PairedAnimationDef()
         : _content{}
         , _sourcePath{}
-        , _anchorRoleIndex{ constant::invalid_index::kUint32 }
+        , _anchorRoleIndex{ constant::InvalidIndex::kUint32 }
     {
     }
 

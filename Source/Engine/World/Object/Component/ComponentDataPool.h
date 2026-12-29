@@ -47,7 +47,7 @@ namespace sw
         static_assert( TPage::kMemoryTag != MemoryTag::Unknown, "a component data page names the memory tag of its storage (kMemoryTag)" );
 
         /** @brief 칸이 없음을 나타냅니다. */
-        static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidSlot = constant::InvalidIndex::kUint32;
         /** @brief 페이지 표의 칸 수입니다. 칸 상한은 이 수 × `TPage::kSlotCount` 입니다. */
         static constexpr uint32 kMaxPageCount = TMaxPageCount;
 

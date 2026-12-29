@@ -17,12 +17,12 @@ namespace sw
     {
         AABB       _bounds{};
         SlotHandle _handle{};
-        int32      _parent{ constant::invalid_index::kInt32 };
-        int32      _leftChild{ constant::invalid_index::kInt32 };
-        int32      _rightChild{ constant::invalid_index::kInt32 };
+        int32      _parent{ constant::InvalidIndex::kInt32 };
+        int32      _leftChild{ constant::InvalidIndex::kInt32 };
+        int32      _rightChild{ constant::InvalidIndex::kInt32 };
         int32      _height{ 0 };
 
-        bool isLeaf() const { return _leftChild == constant::invalid_index::kInt32; }
+        bool isLeaf() const { return _leftChild == constant::InvalidIndex::kInt32; }
     };
 
     /** @brief `BVHTree3D::build` 에 넘기는 잎 하나(핸들과 경계)입니다. */

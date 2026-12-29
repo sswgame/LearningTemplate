@@ -15,7 +15,7 @@ namespace sw
 
             static constexpr utf8  kStandardAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
             static constexpr utf8  kURLAlphabet[]      = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-            static constexpr int32 kInvalidDigit       = constant::invalid_index::kInt32;
+            static constexpr int32 kInvalidDigit       = constant::InvalidIndex::kInt32;
 
             static constexpr int32 kFirstLowerDigit   = 26;
             static constexpr int32 kFirstDecimalDigit = 52;

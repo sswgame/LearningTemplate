@@ -135,7 +135,7 @@ namespace sw
         for ( KitchenOrder& order : _listOrder )
         {
             if ( order._cook == staffIndex )
-                order._cook = constant::invalid_index::kInt32; // 남은 시간은 다음 요리사가 이어받는다
+                order._cook = constant::InvalidIndex::kInt32; // 남은 시간은 다음 요리사가 이어받는다
         }
         const optional<int32> customerIndex = findCustomerIndex( staff._taskCustomer );
         if ( customerIndex.has_value() && staff._role != StaffRole::Cook )
@@ -238,7 +238,7 @@ namespace sw
             else if ( customer._state == CustomerState::Queued || customer._state == CustomerState::WaitingFood )
             {
                 customer._state = CustomerState::Left;
-                customer._seat  = constant::invalid_index::kInt32;
+                customer._seat  = constant::InvalidIndex::kInt32;
                 ++_today._unservedAtClose;
             }
         }
@@ -544,7 +544,7 @@ namespace sw
             cook._taskCustomer = RestaurantCustomer::kNoCustomer;
             _eventBuffer.push( RestaurantEvent{ order._dishID, order._quality, order._customerID, RestaurantEvent::Type::DishCooked } );
             addXP( cook, _settings._cookXP );
-            order._cook = constant::invalid_index::kInt32;
+            order._cook = constant::InvalidIndex::kInt32;
         }
 
         // 손님이 먹는다.
@@ -646,7 +646,7 @@ namespace sw
                         _listSeatTaken[static_cast<size_t>( other._seat )] = 1;
                 }
             }
-            int32 freeSeat = constant::invalid_index::kInt32;
+            int32 freeSeat = constant::InvalidIndex::kInt32;
             for ( int32 seat = 0; seat < _settings._seatCount && freeSeat < 0; ++seat )
             {
                 if ( _listSeatTaken[static_cast<size_t>( seat )] == 0 )
@@ -788,7 +788,7 @@ namespace sw
         ++_today._served;
         _pWallet->add( getCurrency(), customer._price + tip );
         customer._state = CustomerState::Paid;
-        customer._seat  = constant::invalid_index::kInt32;
+        customer._seat  = constant::InvalidIndex::kInt32;
         pushSatisfaction( satisfaction );
         const int32 reputationDelta = MathUtil::roundToInt<int32>( ( satisfaction * 2.0f - 1.0f ) * static_cast<float32>( _settings._reputationPerServe ) );
         if ( reputationDelta != 0 )
@@ -820,7 +820,7 @@ namespace sw
             ++_today._noChoice;
         }
         customer._state = CustomerState::Left;
-        customer._seat  = constant::invalid_index::kInt32;
+        customer._seat  = constant::InvalidIndex::kInt32;
         _eventBuffer.push( RestaurantEvent{ customer._typeID, bWalkout ? 1 : 0, customer._id, RestaurantEvent::Type::CustomerLeft } );
     }
 

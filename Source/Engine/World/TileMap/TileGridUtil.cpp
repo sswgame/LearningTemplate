@@ -100,7 +100,7 @@ namespace sw
             {
                 const int32 neighborY = ( side == 0 ) ? y - 1 : y + 1;
                 const int32 lineY     = ( side == 0 ) ? y : y + 1;
-                int32       runStart  = constant::invalid_index::kInt32;
+                int32       runStart  = constant::InvalidIndex::kInt32;
                 for ( int32 x = 0; x <= width; ++x )
                 {
                     const bool bEdge = Internal::isSolid( listSolid, grid, x, y ) && Internal::isSolid( listSolid, grid, x, neighborY ) == false;
@@ -113,7 +113,7 @@ namespace sw
                             int2{       x,              lineY},
                             int2{       0, side == 0 ? -1 : 1}
                         } );
-                        runStart = constant::invalid_index::kInt32;
+                        runStart = constant::InvalidIndex::kInt32;
                     }
                 }
             }
@@ -125,7 +125,7 @@ namespace sw
             {
                 const int32 neighborX = ( side == 0 ) ? x - 1 : x + 1;
                 const int32 lineX     = ( side == 0 ) ? x : x + 1;
-                int32       runStart  = constant::invalid_index::kInt32;
+                int32       runStart  = constant::InvalidIndex::kInt32;
                 for ( int32 y = 0; y <= height; ++y )
                 {
                     const bool bEdge = Internal::isSolid( listSolid, grid, x, y ) && Internal::isSolid( listSolid, grid, neighborX, y ) == false;
@@ -138,7 +138,7 @@ namespace sw
                             int2{             lineX,        y},
                             int2{side == 0 ? -1 : 1,        0}
                         } );
-                        runStart = constant::invalid_index::kInt32;
+                        runStart = constant::InvalidIndex::kInt32;
                     }
                 }
             }

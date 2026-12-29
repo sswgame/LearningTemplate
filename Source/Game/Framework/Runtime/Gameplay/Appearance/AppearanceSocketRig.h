@@ -88,7 +88,7 @@ namespace sw
         /** @brief 몸 유닛의 번호입니다. */
         static constexpr uint32 kBodyUnit = 0;
         /** @brief `tryComputePlacement` 가 채우기 전의 유닛 번호입니다(나가는 칸의 초기값). */
-        static constexpr uint32 kNoUnit = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoUnit = constant::InvalidIndex::kUint32;
 
         AppearanceSocketRig();
 

@@ -202,7 +202,7 @@ SW_TEST_CASE( UIDocumentTest, SelectedOptionShowsItsText )
     SW_REQUIRE_TRUE( pComboLabel != nullptr && pRotatorLabel != nullptr );
     SW_EXPECT_EQUAL( string( "High" ), pComboLabel->getText() );
     SW_EXPECT_EQUAL( string( "Near" ), pRotatorLabel->getText() );
-    SW_EXPECT_EQUAL( constant::invalid_index::kUint32, ChoiceButtonWidgetTestAccess::getSelectedIndex( *pOutOfRange ) );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kUint32, ChoiceButtonWidgetTestAccess::getSelectedIndex( *pOutOfRange ) );
 }
 
 /** @brief [UIDocumentTest] 문서에 적은 슬라이더 값은 세터와 같은 범위로 제한되고, 칸이 선언한 범위 밖의 값(음수 걸음 · 1 넘는 진행 비율 · 불투명도 · 0 줄 높이)은 읽기가 거절한다 */

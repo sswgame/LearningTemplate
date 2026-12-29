@@ -168,7 +168,7 @@ namespace sw
             }
         };
 
-        constexpr uint32          kNoRebind  = constant::invalid_index::kUint32; // 표 칸의 없음 — 밖으로는 `BindingTypes::findRebindSlotIndex` 가 optional 로 낸다
+        constexpr uint32          kNoRebind  = constant::InvalidIndex::kUint32; // 표 칸의 없음 — 밖으로는 `BindingTypes::findRebindSlotIndex` 가 optional 로 낸다
         constexpr InputDeviceType kAnyDevice = InputDeviceType::Count;
         constexpr InputDeviceType kSlot0     = InputDeviceType::Count; // 읽는 장치 = 첫 슬롯의 장치
 

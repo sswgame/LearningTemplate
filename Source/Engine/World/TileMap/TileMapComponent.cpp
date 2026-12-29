@@ -67,7 +67,7 @@ namespace sw
         , _colliderScale{ 1.0f, 1.0f }
         , _listChunkBatch{}
         , _lastOwnerWorld{ float4x4::Identity }
-        , _lastOwnerVersion{ constant::invalid_index::kUint32 }
+        , _lastOwnerVersion{ constant::InvalidIndex::kUint32 }
         , _tileSetReload{}
         , _animationElapsed{}
         , _bLoaded{ SW_FALSE }

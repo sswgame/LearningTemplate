@@ -72,7 +72,7 @@ namespace sw::editor
         static void selectOnly( uint64 objectID );
 
     private:
-        /** @brief 화면 점 @p point 에서 배지 반지름 안의 가장 가까운 배지 위치입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
+        /** @brief 화면 점 @p point 에서 배지 반지름 안의 가장 가까운 배지 위치입니다. 없으면 `constant::InvalidIndex::kUint32` 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static uint32 findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point );
     };

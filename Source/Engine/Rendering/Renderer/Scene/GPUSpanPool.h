@@ -79,7 +79,7 @@ namespace sw
     };
 
     /** @brief 구간 풀(정점 · 모프 · 스킨 · VAT)에서 자리를 받지 못한 항목의 시작 값입니다. 셰이더의 kInvalidIndex 와 같아 그 배치는 변형 · 풀 없이 다룬다. */
-    inline constexpr uint32 kInvalidPoolBase = constant::invalid_index::kUint32;
+    inline constexpr uint32 kInvalidPoolBase = constant::InvalidIndex::kUint32;
 
     /**
      * @class GPUSpanPool

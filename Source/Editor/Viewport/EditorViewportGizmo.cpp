@@ -67,7 +67,7 @@ namespace sw::editor
         : _listCommand{}
         , _listDragTarget{}
         , _arrGroupMatrix{}
-        , _lastDrawFrame{ constant::invalid_index::kInt32 }
+        , _lastDrawFrame{ constant::InvalidIndex::kInt32 }
         , _lastObjectCount{ 0 }
         , _tracker{}
         , _bHovered{ SW_FALSE }

@@ -108,8 +108,8 @@ namespace sw
         Countdown           _noiseRemaining{};
         float3              _vaultExit{};
         int32               _hookStage{ 0 }; ///< 걸린 횟수이다(이번 걸림의 단계)
-        int32               _activityTarget{ constant::invalid_index::kInt32 };
-        int32               _participant{ constant::invalid_index::kInt32 };
+        int32               _activityTarget{ constant::InvalidIndex::kInt32 };
+        int32               _participant{ constant::InvalidIndex::kInt32 };
         SurvivorState       _state{ SurvivorState::Healthy };
         SurvivorActivity    _activity{ SurvivorActivity::None };
         uint8               _bStruggling{ SW_FALSE };
@@ -122,7 +122,7 @@ namespace sw
         void clearActivity()
         {
             _activity       = SurvivorActivity::None;
-            _activityTarget = constant::invalid_index::kInt32;
+            _activityTarget = constant::InvalidIndex::kInt32;
         }
     };
 
@@ -151,11 +151,11 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _abilityRemaining{}; ///< 능력의 효과가 남은 시간이다
         PROPERTY( RuntimeState )
-        int32 _carrying{ constant::invalid_index::kInt32 };
+        int32 _carrying{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
-        int32 _breakingPallet{ constant::invalid_index::kInt32 };
+        int32 _breakingPallet{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
-        int32 _participant{ constant::invalid_index::kInt32 };
+        int32 _participant{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bVaulting{ SW_FALSE };
 
@@ -197,7 +197,7 @@ namespace sw
     struct AsymmetricHorrorLocker
     {
         float3 _position{};
-        int32  _occupant{ constant::invalid_index::kInt32 }; ///< 숨은 생존자(없으면 음수)
+        int32  _occupant{ constant::InvalidIndex::kInt32 }; ///< 숨은 생존자(없으면 음수)
     };
 
     /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -463,9 +463,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _completedGeneratorCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _survivorTeam{ constant::invalid_index::kInt32 };
+        int32 _survivorTeam{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
-        int32 _killerTeam{ constant::invalid_index::kInt32 };
+        int32 _killerTeam{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         uint32 _tick{ 0 };
         PROPERTY( CustomSave )

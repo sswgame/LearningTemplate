@@ -84,7 +84,7 @@ namespace sw::editor
     private:
         struct WorldView
         {
-            int32                             _worldIndex{ constant::invalid_index::kInt32 };
+            int32                             _worldIndex{ constant::InvalidIndex::kInt32 };
             unique_ptr<EditorPreviewViewport> _pViewport{};
         };
 

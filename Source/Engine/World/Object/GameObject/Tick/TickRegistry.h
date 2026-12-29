@@ -97,7 +97,7 @@ namespace sw
 
         Component*  _pComponent{ nullptr };
         GameObject* _pObject{ nullptr };
-        uint16      _clock{ constant::invalid_index::kUint16 }; ///< `SceneTimeClocks` 번호. 범위 밖이면 세계 시간(`TickBatchCall::computeSchedule`)
+        uint16      _clock{ constant::InvalidIndex::kUint16 }; ///< `SceneTimeClocks` 번호. 범위 밖이면 세계 시간(`TickBatchCall::computeSchedule`)
     };
 
     /**
@@ -140,10 +140,10 @@ namespace sw
      */
     struct TickObjectEntry
     {
-        GameObject*     _pObject{ nullptr };                        ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
-        const TickItem* _pItem{ nullptr };                          ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
-        uint32          _itemCount{ 0 };                            ///< 이 그룹 항목 수(1 이상)
-        uint16          _clock{ constant::invalid_index::kUint16 }; ///< 오브젝트의 시계(`TickBatchElement::_clock` 과 같다)
+        GameObject*     _pObject{ nullptr };                       ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
+        const TickItem* _pItem{ nullptr };                         ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
+        uint32          _itemCount{ 0 };                           ///< 이 그룹 항목 수(1 이상)
+        uint16          _clock{ constant::InvalidIndex::kUint16 }; ///< 오브젝트의 시계(`TickBatchElement::_clock` 과 같다)
     };
 
     /** @struct PendingTickElement @brief 이번 `refresh` 가 파도 목록에 더하려고 모은 원소와 그 정렬 키입니다. */
@@ -250,7 +250,7 @@ namespace sw
         /** @brief `TickGroup` 의 수입니다. */
         static constexpr uint32 kGroupCount = 4;
         /** @brief 목록에 없다는 표시입니다. */
-        static constexpr uint32 kNotInList = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotInList = constant::InvalidIndex::kUint32;
 
         /** @brief 빈 레지스트리를 만듭니다. 첫 `refresh` 가 씬 전체를 한 번 훑습니다. */
         TickRegistry();

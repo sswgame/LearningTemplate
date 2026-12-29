@@ -136,13 +136,13 @@ namespace sw::editor
         , _pendingEdit{ PendingRowEdit::None }
         , _pendingEditRowID{ 0 }
         , _pendingEditIndex{ 0 }
-        , _measureRowID{ constant::invalid_index::kUint32 }
+        , _measureRowID{ constant::InvalidIndex::kUint32 }
         , _measureStartY{ 0.0f }
         , _openAllRequest{ OpenAllRequest::None }
         , _bFavoritesOnly{ SW_FALSE }
         , _bShowAllMethods{ SW_FALSE }
         , _bShowModifiedOnly{ SW_FALSE }
-        , _countFrame{ constant::invalid_index::kInt32 }
+        , _countFrame{ constant::InvalidIndex::kInt32 }
         , _methodRowCount{ 0 }
         , _hiddenMethodCount{ 0 }
         , _favoriteMethodRowCount{ 0 }
@@ -345,7 +345,7 @@ namespace sw::editor
     void EditorPropertyGrid::drawRows()
     {
         _listOpenScope.clear();
-        _measureRowID = constant::invalid_index::kUint32;
+        _measureRowID = constant::InvalidIndex::kUint32;
         ScopedEditorTable categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
         uint32            index = 0;
         while ( index < _viewState._rowCount )
@@ -431,17 +431,17 @@ namespace sw::editor
         ImGui::TableNextRow( ImGuiTableRowFlags_None, minHeight );
         ImGui::TableNextColumn();
         // 앞 깊이 0 행의 높이는 행 시작에서 다음 행 시작까지다(자식 행 · 칸 여백 포함). 모델이 다음 gather 에 화면 밖 판정으로 쓴다.
-        if ( _measureRowID != constant::invalid_index::kUint32 )
+        if ( _measureRowID != constant::InvalidIndex::kUint32 )
             _model.setRowHeight( _measureRowID, ImGui::GetCursorScreenPos().y - _measureStartY );
-        _measureRowID = constant::invalid_index::kUint32;
+        _measureRowID = constant::InvalidIndex::kUint32;
     }
 
     void EditorPropertyGrid::endTable( ScopedEditorTable& table )
     {
         table = ScopedEditorTable{}; // 표를 닫는다 — 아래 높이는 닫은 표의 사각형으로 잰다
-        if ( _measureRowID != constant::invalid_index::kUint32 )
+        if ( _measureRowID != constant::InvalidIndex::kUint32 )
             _model.setRowHeight( _measureRowID, ImGui::GetItemRectMax().y - _measureStartY + ImGui::GetStyle().CellPadding.y );
-        _measureRowID = constant::invalid_index::kUint32;
+        _measureRowID = constant::InvalidIndex::kUint32;
     }
 
     uint32 EditorPropertyGrid::drawSkippedRows( uint32 firstIndex )

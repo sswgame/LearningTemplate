@@ -80,7 +80,7 @@ namespace sw
         , _pClock{ &clock }
         , _topology{ width, height }
         , _land{}
-        , _appealTier{ constant::invalid_index::kInt32 }
+        , _appealTier{ constant::InvalidIndex::kInt32 }
     {
         _listObject.assign( static_cast<size_t>( _topology.getCellCount() ), hashed_string{} );
         updateAppealTier();
@@ -366,7 +366,7 @@ namespace sw
             if ( creature._house >= 0 )
                 continue;
             const int2 anchor       = computeCreatureAnchor( creature );
-            int32      bestHouse    = constant::invalid_index::kInt32;
+            int32      bestHouse    = constant::InvalidIndex::kInt32;
             int32      bestDistance = 0;
             for ( int32 houseIndex = 0; houseIndex < static_cast<int32>( _listHouse.size() ); ++houseIndex )
             {
@@ -661,7 +661,7 @@ namespace sw
     {
         const vector<TownAppealTier>& listTier = _pCatalog->getAppeal()._listTier;
         const float32                 score    = computeAppealScore();
-        int32                         tier     = constant::invalid_index::kInt32;
+        int32                         tier     = constant::InvalidIndex::kInt32;
         for ( int32 tierIndex = 0; tierIndex < static_cast<int32>( listTier.size() ); ++tierIndex )
         {
             if ( score >= listTier[static_cast<size_t>( tierIndex )]._minScore )
@@ -769,7 +769,7 @@ namespace sw
                     return false;
             }
             const bool bHabitatValid = creature._habitat == HabitatInstance::kNoHabitat || findHabitat( creature._habitat ) != nullptr;
-            const bool bHouseValid   = constant::invalid_index::kInt32 <= creature._house && creature._house < houseCount;
+            const bool bHouseValid   = constant::InvalidIndex::kInt32 <= creature._house && creature._house < houseCount;
             if ( bHabitatValid == false || bHouseValid == false )
                 return false;
             if ( creature._house >= 0 && VectorUtil::contains( _listHouse[static_cast<size_t>( creature._house )]._listResident, creature._speciesID ) == false )

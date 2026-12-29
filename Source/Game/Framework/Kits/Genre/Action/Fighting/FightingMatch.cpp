@@ -142,7 +142,7 @@ namespace sw
         _settings = settings;
         _eventBuffer.clear();
         _frame                                 = 0;
-        _lastRoundWinner                       = constant::invalid_index::kInt32;
+        _lastRoundWinner                       = constant::InvalidIndex::kInt32;
         const FighterDef* arrDef[kPlayerCount] = { &fighter0, &fighter1 };
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
@@ -183,10 +183,10 @@ namespace sw
         fighter._stateFrames       = 0;
         fighter._hitStop.clear();
         fighter._projectile   = FighterProjectile{};
-        fighter._moveIndex    = constant::invalid_index::kInt32;
-        fighter._bufferedMove = constant::invalid_index::kInt32;
+        fighter._moveIndex    = constant::InvalidIndex::kInt32;
+        fighter._bufferedMove = constant::InvalidIndex::kInt32;
         fighter._bufferedAge  = 0;
-        fighter._stanceIndex  = constant::invalid_index::kInt32;
+        fighter._stanceIndex  = constant::InvalidIndex::kInt32;
         fighter._stanceFrames = 0;
         fighter._heatFrames   = 0;
         if ( fighter._pDef == nullptr || fighter._pDef->isStyleFighter() == false )
@@ -264,7 +264,7 @@ namespace sw
         if ( state != FighterState::Attacking )
         {
             fighter._timeline.cancel();
-            fighter._moveIndex = constant::invalid_index::kInt32;
+            fighter._moveIndex = constant::InvalidIndex::kInt32;
         }
         if ( state != FighterState::Neutral && state != FighterState::Blockstun )
             fighter._guard = DefenseStance::None;
@@ -306,7 +306,7 @@ namespace sw
                     --fighter._stanceFrames;
                     if ( fighter._stanceFrames <= 0 )
                     {
-                        fighter._stanceIndex  = constant::invalid_index::kInt32;
+                        fighter._stanceIndex  = constant::InvalidIndex::kInt32;
                         fighter._stanceFrames = 0; // `_stanceFrames` 설정이 0 이면 여기서 −1 이 되어 저장이 범위 밖으로 실패한다
                         fighter._posture      = FighterPosture::Standing;
                     }
@@ -553,7 +553,7 @@ namespace sw
         FighterInstance&   fighter = _arrFighter[player];
         const FighterMove* pMove   = fighter.findCurrentMove();
         // 들어갈 자세는 읽기 때 자세 목록에 넣었다(`FighterCatalogInternal::addStance`) — 없으면 결함으로 멈춘다.
-        const int32 stanceIndex = pMove != nullptr && pMove->_enterStance.empty() == false ? fighter._pDef->findStanceIndex( pMove->_enterStance ).value() : constant::invalid_index::kInt32;
+        const int32 stanceIndex = pMove != nullptr && pMove->_enterStance.empty() == false ? fighter._pDef->findStanceIndex( pMove->_enterStance ).value() : constant::InvalidIndex::kInt32;
         enterState( player, fighter._bAirborne == SW_TRUE ? FighterState::Jump : FighterState::Neutral, 0 );
         fighter._stanceIndex  = stanceIndex;
         fighter._stanceFrames = stanceIndex >= 0 ? _settings._stanceFrames : 0;
@@ -668,9 +668,9 @@ namespace sw
         fighter._state        = FighterState::Attacking;
         fighter._stateFrames  = 0;
         fighter._guard        = DefenseStance::None;
-        fighter._bufferedMove = constant::invalid_index::kInt32;
+        fighter._bufferedMove = constant::InvalidIndex::kInt32;
         fighter._bufferedAge  = 0;
-        fighter._stanceIndex  = constant::invalid_index::kInt32;
+        fighter._stanceIndex  = constant::InvalidIndex::kInt32;
         fighter._stanceFrames = 0;
         if ( fighter._bAirborne == SW_FALSE )
         {
@@ -721,7 +721,7 @@ namespace sw
             {
                 ++fighter._bufferedAge;
                 if ( fighter._bufferedAge > _settings._inputBufferFrames )
-                    fighter._bufferedMove = constant::invalid_index::kInt32;
+                    fighter._bufferedMove = constant::InvalidIndex::kInt32;
                 else if ( isMoveAllowed( player, fighter._bufferedMove ) )
                     moveIndex = fighter._bufferedMove;
             }
@@ -749,7 +749,7 @@ namespace sw
         {
             enterState( player, FighterState::Sidestep, fighter._pDef->_sidestepFrames );
             fighter._sidestepSign = bSidestepUp ? 1 : -1;
-            fighter._stanceIndex  = constant::invalid_index::kInt32;
+            fighter._stanceIndex  = constant::InvalidIndex::kInt32;
             fighter._posture      = FighterPosture::Standing;
             pushEvent( FightingEvent::Type::Sidestep, player, fighter._sidestepSign ); // 값은 옆걸음 방향(-1 · 1)이다
             return;
@@ -760,7 +760,7 @@ namespace sw
             enterState( player, FighterState::Jump, 0 );
             fighter._bAirborne     = SW_TRUE;
             fighter._posture       = FighterPosture::Airborne;
-            fighter._stanceIndex   = constant::invalid_index::kInt32;
+            fighter._stanceIndex   = constant::InvalidIndex::kInt32;
             fighter._airJumpsUsed  = 0;
             fighter._airDashesUsed = 0;
             startJump( player, *jumpStep );
@@ -771,7 +771,7 @@ namespace sw
         if ( FightingMatchInternal::isCrouchDirection( relative ) )
         {
             fighter._posture     = FighterPosture::Crouching;
-            fighter._stanceIndex = constant::invalid_index::kInt32;
+            fighter._stanceIndex = constant::InvalidIndex::kInt32;
             fighter._guard       = relative == 3 ? DefenseStance::None : DefenseStance::Crouching;
         }
         else
@@ -1184,7 +1184,7 @@ namespace sw
         finishContact( attacker, pProjectile, false );
         gainHitMeter( attacker, move );
         (void)other._hitStop.request( frameData._hitstop );
-        other._bufferedMove = constant::invalid_index::kInt32;
+        other._bufferedMove = constant::InvalidIndex::kInt32;
         ++other._comboHits;
 
         const bool bWallSplat = frameData._bWallSplat == SW_TRUE && isNearWall( defender ) && other._bWallSplatUsed == SW_FALSE;
@@ -1240,7 +1240,7 @@ namespace sw
         enterState( defender, FighterState::ThrowBreak, _settings._throwBreakFrames );
         other._breakButtons    = move._breakButtons;
         other._bThrowAttempted = SW_FALSE;
-        other._bufferedMove    = constant::invalid_index::kInt32;
+        other._bufferedMove    = constant::InvalidIndex::kInt32;
         fighter._timeline.registerContact( false );
         fighter._state       = FighterState::Throwing;
         fighter._stateFrames = MathUtil::max( 1, frameData._recovery );
@@ -1359,7 +1359,7 @@ namespace sw
     int32 FightingMatch::getMatchWinner() const
     {
         if ( _series.isFinished() == false )
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         return _series.getWinner() == RoundSeries::kNoWinner ? kDraw : _series.getWinner();
     }
 

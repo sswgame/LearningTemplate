@@ -266,7 +266,7 @@ namespace sw::editor
 
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시값입니다. */
-        static constexpr uint32 kNotSynced = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotSynced = constant::InvalidIndex::kUint32;
         /** @brief `resetOptionalPanels` · `resetAllPanels` 의 몸통입니다. @p bIncludeCore 면 핵심 패널도 다시 만든다. */
         uint32 resetPanels( bool bIncludeCore );
 

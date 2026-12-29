@@ -75,7 +75,7 @@ namespace sw
          * @param poiseDamage 강인도 피해
          * @param facingDot 바라보는 방향과 공격자 쪽의 내적(`DefenseAttack::_facingDot`)
          */
-        MetroidvaniaHitResult receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID = constant::invalid_index::kInt32, float32 facingDot = 1.0f );
+        MetroidvaniaHitResult receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID = constant::InvalidIndex::kInt32, float32 facingDot = 1.0f );
         /**
          * @brief 내가 @p target 을 칠 때의 피해를 계산합니다. 패리 직후(반격 창)이거나 상대 강인도가 무너졌으면 반격 배율을 곱하고, 반격 창은 그 한 번으로 닫힙니다.
          */

@@ -66,6 +66,6 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Flashbang", DisplayName = "Exploded" )
         uint8 _bExploded{ SW_FALSE };
         PROPERTY( RuntimeState )
-        int32 _fuseStepsLeft{ constant::invalid_index::kInt32 };
+        int32 _fuseStepsLeft{ constant::InvalidIndex::kInt32 };
     };
 } // namespace sw

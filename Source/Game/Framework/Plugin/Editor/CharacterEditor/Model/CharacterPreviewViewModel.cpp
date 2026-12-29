@@ -244,8 +244,8 @@ namespace sw::editor
         , _previewDatabaseRevision{ 0 }
         , _seenFitRevision{ 0 }
         , _pickCount{ 0 }
-        , _bodyHighlightDrive{ constant::invalid_index::kUint32 }
-        , _bodyPickLayer{ constant::invalid_index::kUint32 }
+        , _bodyHighlightDrive{ constant::InvalidIndex::kUint32 }
+        , _bodyPickLayer{ constant::InvalidIndex::kUint32 }
         , _bodySelectedSection{}
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
@@ -300,7 +300,7 @@ namespace sw::editor
     {
         _bBodyPicking    = SW_FALSE;
         _bBodyPickDrag   = SW_FALSE; // 끄는 중에 Esc 로 끄면 단추를 놓는 것을 받을 그리기가 없다
-        _bodyPickLayer   = constant::invalid_index::kUint32;
+        _bodyPickLayer   = constant::InvalidIndex::kUint32;
         _bodyPickLayerID = hashed_string{};
     }
 
@@ -674,7 +674,7 @@ namespace sw::editor
                 break;
             }
         }
-        uint32 drive = constant::invalid_index::kUint32;
+        uint32 drive = constant::InvalidIndex::kUint32;
         for ( uint32 row = 0; bHadDrive && row < static_cast<uint32>( _bodyState._listDrive.size() ); ++row )
         {
             if ( _bodyState._listDrive[row]._parameter == driveKey._parameter && _bodyState._listDrive[row]._drive == driveKey._drive )

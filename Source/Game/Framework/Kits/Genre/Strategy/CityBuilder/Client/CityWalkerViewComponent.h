@@ -39,7 +39,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Walker", DisplayName = "Walker Index", Tooltip = "Slot in the simulation walker list" )
-        int32 _walkerIndex{ constant::invalid_index::kInt32 };
+        int32 _walkerIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Category = "Walker", DisplayName = "Height", Tooltip = "Capsule centre above the ground", Units = m )
         float32 _height{ 0.35f };
     };

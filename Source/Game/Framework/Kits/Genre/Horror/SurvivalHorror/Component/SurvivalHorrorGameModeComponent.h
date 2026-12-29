@@ -242,7 +242,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _encounterSpot{ constant::invalid_index::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
+        int32 _encounterSpot{ constant::InvalidIndex::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bArmed{ SW_FALSE }; ///< 이 전투에 탄약을 썼다
         PROPERTY( RuntimeState, Min = 0 )

@@ -399,7 +399,7 @@ namespace sw
          * @details 해제할 때 이 위치로 O(1) swap-remove 를 한다(선형으로 찾으면 8000 개를 지울 때 3200만 번 비교한다).
          *          위치는 플러시가 비운다.
          */
-        static constexpr uint32 kNotInList = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotInList = constant::InvalidIndex::kUint32;
         PROPERTY( NoSave )
         uint32 _dirtyRootIndex;
         /**

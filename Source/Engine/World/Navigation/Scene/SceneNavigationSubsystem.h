@@ -173,7 +173,7 @@ namespace sw
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 레지스트리에 없는 자리입니다. */
-        static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotRegistered = constant::InvalidIndex::kUint32;
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "SceneNavigationSubsystem", MemoryTag::Navigation );
 

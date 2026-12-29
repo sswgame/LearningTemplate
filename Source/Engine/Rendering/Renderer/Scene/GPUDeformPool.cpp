@@ -830,7 +830,7 @@ namespace sw
         for ( size_t slot = 0; slot < _listPoolMorph.size() && bSame; ++slot )
         {
             const Mesh*  pMesh      = _listPoolMorph[slot];
-            const uint64 generation = ( pMesh != nullptr ) ? pMesh->getGPUDeformProgramGeneration() : constant::invalid_index::kUint64;
+            const uint64 generation = ( pMesh != nullptr ) ? pMesh->getGPUDeformProgramGeneration() : constant::InvalidIndex::kUint64;
             bSame                   = _listDeformProgramGeneration[slot] == generation;
         }
         if ( bSame )
@@ -843,7 +843,7 @@ namespace sw
             const Mesh* pMesh = _listPoolMorph[slot];
             if ( pMesh == nullptr )
             {
-                _listDeformProgramGeneration[slot] = constant::invalid_index::kUint64;
+                _listDeformProgramGeneration[slot] = constant::InvalidIndex::kUint64;
                 continue;
             }
             _listDeformProgramGeneration[slot]             = pMesh->getGPUDeformProgramGeneration(); // 사본보다 먼저 읽는다 - 사이에 바뀌면 다음 프레임에 다시 올린다

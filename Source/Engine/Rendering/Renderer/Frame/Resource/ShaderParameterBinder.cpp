@@ -33,7 +33,7 @@ namespace sw
         // 값이 실제로 달라질 때만 버전을 올린다. 같은 값을 다시 넣는 호출이 흔한데(패스마다 같은 플래그 · 텍셀을 다시 넣는다),
         // 그때마다 버전을 올리면 상수버퍼를 드로우마다 새로 만들게 된다.
         const uint32 found = findIndex( name );
-        if ( found != constant::invalid_index::kUint32 )
+        if ( found != constant::InvalidIndex::kUint32 )
         {
             Entry& entry = _listEntry[found];
             if ( entry._size == byteSize && Memory::compare( entry._data.data(), pData, byteSize ) == 0 )
@@ -85,7 +85,7 @@ namespace sw
     const uint8* EngineConstantValues::find( const hashed_string& name, uint32& outSize ) const
     {
         const uint32 found = findIndex( name );
-        if ( found == constant::invalid_index::kUint32 )
+        if ( found == constant::InvalidIndex::kUint32 )
         {
             outSize = 0;
             return nullptr;
@@ -97,7 +97,7 @@ namespace sw
     void EngineConstantValues::remove( const hashed_string& name )
     {
         const uint32 found = findIndex( name );
-        if ( found == constant::invalid_index::kUint32 )
+        if ( found == constant::InvalidIndex::kUint32 )
             return;
         ++_arrBufferVersion[_listEntry[found]._buffer];
         VectorUtil::removeAt( _listEntry, static_cast<size_t>( found ) );
@@ -108,7 +108,7 @@ namespace sw
     uint32 EngineConstantValues::findIndex( const hashed_string& name ) const
     {
         if ( _listIndex.empty() )
-            return constant::invalid_index::kUint32;
+            return constant::InvalidIndex::kUint32;
         const size_t mask = _listIndex.size() - 1;
         for ( size_t slot = name.getIndex() & mask; _listIndex[slot] != 0; slot = ( slot + 1 ) & mask )
         {
@@ -116,7 +116,7 @@ namespace sw
             if ( _listEntry[entryIndex]._name == name )
                 return entryIndex;
         }
-        return constant::invalid_index::kUint32;
+        return constant::InvalidIndex::kUint32;
     }
 
     void EngineConstantValues::insertIndex( uint32 entryIndex )
