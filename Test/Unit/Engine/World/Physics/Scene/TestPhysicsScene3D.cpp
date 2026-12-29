@@ -1040,7 +1040,7 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
 
 /**
  * @brief [PhysicsCharacterTest] 서 있는 캐릭터는 Jolt 이동을 건너뛰어도 상태가 그대로이고, 둘레가 바뀌면 다시 돈다 — 디딘 정적 바닥을 옮기면 떨어지고, 순간이동한 스텝에 바로 움직이고, 깨어 있는 바디가 겹치면 밀어낸다
- * @details 서 있는 캐릭터도 스텝마다 스윕을 돌았다(load/character_move 에서 캐릭터 하나에 20 ~ 24 µs). 건너뛰는 조건(`JoltPhysicsScene::isCharacterResting`)에서
+ * @details 서 있는 캐릭터도 스텝마다 스윕을 돌았다(load/character_move 에서 캐릭터 하나에 20 ~ 24 µs). 건너뛰는 조건(`JoltCharacterManager::isResting`)에서
  *          바닥 대조 · 자리 대조 · 깨어 있는 바디 찾기 가운데 하나가 빠지면 여기서 진다. 속 바디를 꺼 두어 상자와 닿는 것은 캐릭터 이동뿐이다.
  */
 SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChange )
