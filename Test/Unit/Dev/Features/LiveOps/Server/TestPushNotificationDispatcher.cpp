@@ -146,7 +146,7 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
 {
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::NoSave, 100, sw::Duration::fromMilliseconds( 1 ) ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
+    fixture._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
     fixture.notify();
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
 
@@ -346,7 +346,7 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._topicClaimedCount );
     SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._topicSkippedCount );
 
-    fixture._provider.scriptResult( "again", PushDeliveryStatus::NoSave );
+    fixture._provider.scriptResult( "again", PushDeliveryStatus::Transient );
     SW_EXPECT_EQUAL( 1, fixture._dispatcher.notifyTopic( "again", message, UnixMilliseconds{ fixture._now } ) );
     fixture.poll();
     fixture._now += Duration::fromMilliseconds( 1000 );
@@ -402,7 +402,7 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionDropsPendingRetries
 {
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::NoSave, 100, sw::Duration::fromMilliseconds( 1 ) );
+    fixture._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) );
     fixture.notify();
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
     SW_REQUIRE_EQUAL( 1, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) ); // 재시도를 기다린다
