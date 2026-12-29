@@ -523,23 +523,15 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<node id="65" name="CurbCar">
-			<GameObject _schemaVersion="0" _name="CurbCar" _bActive="true">
-				<_listComponent>
-					<SceneComponent _localID="72623859790382856" _localPosition="-1,0,-8" _localRotation="0,-1.5708,0" />
-					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-						<_listButton>
-							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
-					</PawnComponent>
-					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:b8546a27fed1e3e2fdc4610a0fde9b94" _driftButton="None" _boostButton="None" _jumpButton="None" _bUsePhysicsGround="true" />
-					<TrafficVehicleComponent _localID="6148914691236517205" _lane="64" _distance="3" _desiredSpeed="6" _nearDistance="60" />
-					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _bDriverSeat="true" />
-					<VehicleExitComponent _localID="14315915080128068609" _exitButton="Interact" />
-				</_listComponent>
-			</GameObject>
+		<node id="65" name="CurbCar" prefab="guid:53f1dcc6b4ec4c6088b7b1bf95ee707e">
+			<PrefabOverrides>
+				<Override key="#0102030405060708">
+					<SceneComponent _localPosition="-1,0,-8" _localRotation="0,-1.5708,0" />
+				</Override>
+				<Override key="#5555555555555555">
+					<TrafficVehicleComponent _lane="64" _distance="3" />
+				</Override>
+			</PrefabOverrides>
 		</node>
 		<node id="66" name="NavigationSurface">
 			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">

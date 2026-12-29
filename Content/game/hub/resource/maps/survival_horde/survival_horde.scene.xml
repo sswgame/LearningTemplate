@@ -118,40 +118,32 @@
 			</GameObject>
 		</node>
 		<!-- 앞에 선 감염체(다가오지 않는다) — 공격과 절단 모습을 익힌다. -->
-		<node id="6" name="Shambler">
-			<GameObject _schemaVersion="0" _name="Shambler" _bActive="true">
-				<_listComponent>
-					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,1.6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
-					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Walking_A" _bPlayOnBegin="true" />
-					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-					<SkeletalDismembermentComponent _localID="12034596935017574515" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
-						<_listSeverableRegion>
-							<item>Head</item>
-							<item>Leg_L</item>
-						</_listSeverableRegion>
-					</SkeletalDismembermentComponent>
-					<InfectedComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
-				</_listComponent>
-			</GameObject>
+		<node id="6" name="Shambler" prefab="guid:d2ebe47cdae04232843a339d03f606b7">
+			<PrefabOverrides>
+				<Override key="#ae80bcb72e918025">
+					<SceneComponent _localPosition="0,0.8,1.6" _localRotation="0,3.14159,0" />
+				</Override>
+				<Override key="#7a277f6564e42309">
+					<InfectedComponent _moveSpeed="0" _spacing="0" />
+				</Override>
+			</PrefabOverrides>
 		</node>
 		<!-- 뒤에 주저앉은 감염체 — 다가오지 않는다. -->
-		<node id="7" name="Straggler">
-			<GameObject _schemaVersion="0" _name="Straggler" _bActive="true">
-				<_listComponent>
-					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-1.7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
-					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
-					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-					<SkeletalDismembermentComponent _localID="12034596935017574515" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
-						<_listSeverableRegion>
-							<item>Head</item>
-							<item>Leg_L</item>
-						</_listSeverableRegion>
-					</SkeletalDismembermentComponent>
-					<InfectedComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
-				</_listComponent>
-			</GameObject>
+		<node id="7" name="Straggler" prefab="guid:d2ebe47cdae04232843a339d03f606b7">
+			<PrefabOverrides>
+				<Override key="#ae80bcb72e918025">
+					<SceneComponent _localPosition="0,0.8,-1.7" />
+				</Override>
+				<Override key="#55727fc07d545151">
+					<SkeletalAnimatorComponent _initialState="Idle_Combat" />
+				</Override>
+				<Override key="#bfe4aa906b270582">
+					<CharacterAppearanceComponent _seed="1" />
+				</Override>
+				<Override key="#7a277f6564e42309">
+					<InfectedComponent _moveSpeed="0" _spacing="0" />
+				</Override>
+			</PrefabOverrides>
 		</node>
 		<!-- 나무를 줍고(E) 옆의 자리에 벽을 세운다(E). 상한 벽도 같은 키로 고친다. -->
 		<node id="8" name="WoodPile">
