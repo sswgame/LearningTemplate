@@ -12,9 +12,8 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -23,17 +22,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 오버레이가 그리는 페이스 버튼(다이아몬드 차례)입니다. `ViewportInputOverlayState::_faceButtonDownMask` 의 비트 자리다. */
-    ENUM()
-    enum class ViewportOverlayFaceButton : uint8
-    {
-        A = 0,
-        B,
-        X,
-        Y,
-        Count,
-    };
-
     /**
      * @struct ViewportInputOverlayState
      * @brief 오버레이가 이번 프레임에 그릴 입력 값입니다. 메인 스레드의 모델이 입력 관리자를 읽어 채우고(`gather`), 그리는 쪽은 이 값만 본다 — 입력 관리자 · 입력 맵 포인터를 받지 않는다.
@@ -45,11 +33,11 @@ namespace sw::editor
         float2         _rightStick{};
         float32        _leftTrigger{ 0.0f };
         float32        _rightTrigger{ 0.0f };
-        uint8          _faceButtonDownMask{ 0 }; ///< 눌린 페이스 버튼(비트 = `ViewportOverlayFaceButton`)
+        uint8          _faceButtonDownMask{ 0 }; ///< 눌린 페이스 버튼 A · B · X · Y(비트 = `GamepadButton`)
         vector<string> _activeActions;           ///< 지금 눌린 입력 맵 액션의 표시 글("글리프 액션 이름"), 입력 맵 차례
 
-        /** @brief 페이스 버튼 @p button 이 눌렸으면 true 입니다. */
-        bool isFaceButtonDown( ViewportOverlayFaceButton button ) const { return ( _faceButtonDownMask & EnumUtil::bit<uint32>( button ) ) != 0; }
+        /** @brief 페이스 버튼 @p button(A · B · X · Y)이 눌렸으면 true 입니다. */
+        bool isFaceButtonDown( GamepadButton button ) const { return ( _faceButtonDownMask & EnumUtil::bit<uint32>( button ) ) != 0; }
         /**
          * @brief @p input 의 첫 패드와 입력 맵을 읽어 @p outState 를 채웁니다.
          * @param bWithActions 눌린 액션 목록까지 모으면 true 입니다(오버레이의 커맨드 기록이 켜졌을 때).

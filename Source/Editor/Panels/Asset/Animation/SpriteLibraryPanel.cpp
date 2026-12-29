@@ -251,7 +251,7 @@ namespace sw::editor
         pDrawList->AddRect( ImVec2( left, top ), ImVec2( right, bottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ), 0.0f, 0, kFrameThickness );
 
         const EditorPointerState& pointer = EditorInputGUI::getPointerState();
-        if ( bHovered && pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) )
+        if ( bHovered && pointer.wasClickedWithoutDrag( MouseButton::Left ) )
             reportEdit( _model.pickCell( _selectedRow, ( pointer._position._x - imageMin.x ) / side, ( pointer._position._y - imageMin.y ) / side, _sliceColumns, _sliceRows ) );
     }
 

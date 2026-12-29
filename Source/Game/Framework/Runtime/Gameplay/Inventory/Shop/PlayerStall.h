@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/MarketResult.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -21,21 +22,6 @@ namespace sw
 {
     class ItemCatalog;
     class Wallet;
-
-    /** @brief 노점 조작의 결과입니다. */
-    ENUM()
-    enum class StallResult : uint8
-    {
-        Ok = 0,
-        NotOwned,
-        InvalidPrice,
-        Full, ///< 올릴 칸이 없다
-        UnknownListing,
-        NoRoom,
-        Nothing, ///< 받을 돈 · 물건이 없다
-        Bound,   ///< 귀속 아이템이다
-        Count,
-    };
 
     /** @brief 노점의 규칙입니다. */
     struct StallRules
@@ -69,13 +55,13 @@ namespace sw
 
         PlayerStall( const ItemCatalog& catalog, const StallRules& desc );
 
-        StallResult list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID = nullptr );
+        MarketResult list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID = nullptr );
         /** @brief 올린 것을 가방으로 되돌립니다. */
-        StallResult cancel( int32 listingID, Inventory& bag );
+        MarketResult cancel( int32 listingID, Inventory& bag );
         /** @brief 쌓인 판매금을 지갑에 받습니다. */
-        StallResult collect( Wallet& wallet );
+        MarketResult collect( Wallet& wallet );
         /** @brief 기한이 지난 물건을 가방으로 돌려받습니다. 전부 들어가지 않으면 아무것도 옮기지 않습니다. */
-        StallResult reclaim( Inventory& bag );
+        MarketResult reclaim( Inventory& bag );
         /** @brief 하루를 넘깁니다. 손님이 사고, 기한이 지난 것은 돌려받을 목록으로 옮깁니다. */
         void advanceDay();
 

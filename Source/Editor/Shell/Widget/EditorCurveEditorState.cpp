@@ -259,7 +259,7 @@ namespace sw::editor
                 const float2             mouse        = pointer._position;
                 const float32            handleLength = kTangentLength.toScreen();
 
-                if ( bHovered && pointer.wasPressed( EditorMouseButton::Left ) )
+                if ( bHovered && pointer.wasPressed( MouseButton::Left ) )
                 {
                     state._drag       = EditorCurveDrag::None;
                     state._bDragMoved = false;
@@ -279,10 +279,10 @@ namespace sw::editor
                             state._drag = EditorCurveDrag::Key;
                     }
                 }
-                if ( bHovered && pointer.wasPressed( EditorMouseButton::Middle ) )
+                if ( bHovered && pointer.wasPressed( MouseButton::Middle ) )
                     state._drag = EditorCurveDrag::Pan;
                 // 메뉴는 오른쪽 단추를 끌기 문턱 안에서 뗀 순간 연다(R1 — 누르는 순간 열면 끌기와 구분되지 않는다).
-                if ( bHovered && pointer.wasClickedWithoutDrag( EditorMouseButton::Right ) )
+                if ( bHovered && pointer.wasClickedWithoutDrag( MouseButton::Right ) )
                 {
                     state._menuKey = view.findKeyAt( curve, mouse, pickRadius );
                     view.toCurve( mouse, state._menuTime, state._menuValue );

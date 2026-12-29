@@ -34,17 +34,17 @@ namespace sw
     {
     }
 
-    StallResult PlayerStall::list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID )
+    MarketResult PlayerStall::list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID )
     {
         const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
         if ( pSlot == nullptr )
-            return StallResult::NotOwned;
+            return MarketResult::NotOwned;
         if ( _pCatalog->isBound( pSlot->_itemID ) || pSlot->isServerItem() ) // 서버 개체는 서버 거래로만 넘긴다
-            return StallResult::Bound;
+            return MarketResult::Bound;
         if ( askPrice <= 0 || askPrice > kMaxAskPrice )
-            return StallResult::InvalidPrice;
+            return MarketResult::InvalidPrice;
         if ( static_cast<int32>( _listings.size() ) >= _desc._maxListings )
-            return StallResult::Full;
+            return MarketResult::Full;
         StallListing listing;
         listing._piece    = bag.takeFromSlot( bagSlot, count );
         listing._askPrice = askPrice;
@@ -52,38 +52,38 @@ namespace sw
         if ( pOutListingID != nullptr )
             *pOutListingID = listing._id;
         _listings.push_back( std::move( listing ) );
-        return StallResult::Ok;
+        return MarketResult::Ok;
     }
 
-    StallResult PlayerStall::cancel( int32 listingID, Inventory& bag )
+    MarketResult PlayerStall::cancel( int32 listingID, Inventory& bag )
     {
         const optional<int32> index = VectorUtil::findIndexBy<&StallListing::_id, int32>( _listings, listingID );
         if ( index.has_value() == false )
-            return StallResult::UnknownListing;
+            return MarketResult::UnknownListing;
         if ( bag.addStack( _listings[static_cast<size_t>( *index )]._piece ) == false )
-            return StallResult::NoRoom;
+            return MarketResult::NoRoom;
         VectorUtil::removeAt( _listings, static_cast<size_t>( *index ) );
-        return StallResult::Ok;
+        return MarketResult::Ok;
     }
 
-    StallResult PlayerStall::collect( Wallet& wallet )
+    MarketResult PlayerStall::collect( Wallet& wallet )
     {
         if ( _earnings <= 0 )
-            return StallResult::Nothing;
+            return MarketResult::Nothing;
         if ( wallet.canAdd( _desc._currency, _earnings ) == false || wallet.add( _desc._currency, _earnings ) == false )
-            return StallResult::NoRoom;
+            return MarketResult::NoRoom;
         _earnings = 0;
-        return StallResult::Ok;
+        return MarketResult::Ok;
     }
 
-    StallResult PlayerStall::reclaim( Inventory& bag )
+    MarketResult PlayerStall::reclaim( Inventory& bag )
     {
         if ( _expiredList.empty() )
-            return StallResult::Nothing;
+            return MarketResult::Nothing;
         if ( bag.addStacks( _expiredList ) == false )
-            return StallResult::NoRoom;
+            return MarketResult::NoRoom;
         _expiredList.clear();
-        return StallResult::Ok;
+        return MarketResult::Ok;
     }
 
     float32 PlayerStall::computeSaleChance( const InventorySlot& piece, int64 askPrice ) const

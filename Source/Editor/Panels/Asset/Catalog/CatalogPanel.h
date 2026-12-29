@@ -68,8 +68,8 @@ namespace sw::editor
         void restorePreviousFile();
 
     private:
-        /** @brief 기반이 고른 경로 @p path 의 글을 세션에 읽습니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 라 저장이 막히고 앞 파일이 그대로다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 기반이 고른 경로 @p path 의 글을 세션에 읽습니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Invalid` 라 저장이 막히고 앞 파일이 그대로다. */
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         fixed_string<constant::buffer::kMax128> _filter;

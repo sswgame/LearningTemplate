@@ -389,7 +389,7 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
     fixture.poll();
     ServiceScheduleRunRecord finished;
     SW_REQUIRE_TRUE( ServiceScheduler::getTable().read( fixture._database, records[0]._key, finished ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( finished._state == ServiceScheduleRunState::Succeeded );
+    SW_EXPECT_TRUE( finished._state == RunState::Succeeded );
     SW_EXPECT_EQUAL( kNow.count(), finished._start.count() );
     SW_EXPECT_EQUAL( ( kNow + Duration::fromSeconds( 30 ) ).count(), finished._end.count() );
     SW_EXPECT_EQUAL( size_t( 1 ), finished._unknownProperties._values.size() );

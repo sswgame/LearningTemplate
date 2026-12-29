@@ -316,23 +316,15 @@ namespace sw
             /** @brief 닫기를 요청합니다(잠금 안). 끊기 · 연결 중이면 바로 닫고, 열려 있으면 큐를 비운 뒤 FIN 을 주고받는 우아한 종료로 간다. */
             void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
-                switch ( StreamConnectionState::requestCloseLocked( handle, mode, closeLinger ) )
+                const optional<StreamCloseMode> request = StreamConnectionState::requestCloseLocked( handle, mode, closeLinger );
+                if ( request == StreamCloseMode::Abort )
                 {
-                    case CloseRequest::Abort:
-                    {
-                        closeSocketLocked( StreamCloseReason::LocalClose, true, completionPort );
-                        break;
-                    }
-                    case CloseRequest::Graceful:
-                    {
-                        postReceiveLocked( completionPort );
-                        postSendLocked( completionPort );
-                        break;
-                    }
-                    case CloseRequest::Ignore:
-                    {
-                        break;
-                    }
+                    closeSocketLocked( StreamCloseReason::LocalClose, true, completionPort );
+                }
+                else if ( request == StreamCloseMode::Graceful )
+                {
+                    postReceiveLocked( completionPort );
+                    postSendLocked( completionPort );
                 }
             }
 

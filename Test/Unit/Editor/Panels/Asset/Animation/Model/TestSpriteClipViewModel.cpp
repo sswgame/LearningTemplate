@@ -134,7 +134,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, MissingFileStartsANewClip )
     Util::fillFrames( model, 3 );
     SW_REQUIRE_TRUE( model.addAnimation() );
     const AbsolutePath missingPath = test::makeScratchPath( "SwSpriteClipViewModelMissing.sprite.xml" );
-    SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ReadResult::Missing );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getFrames().size() );
     SW_EXPECT_TRUE( model.getAnimations().empty() );
     SW_EXPECT_EQUAL( -1, model.getSelectedAnimation() );
@@ -156,7 +156,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, SaveAndLoadRoundTrip )
     }
     SpriteClipViewModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_EXPECT_TRUE( model.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_TRUE( model.loadDocument( path.str() ) == ReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 2 }, model.getFrames().size() );
     SW_EXPECT_EQUAL( 0, model.getSelectedAnimation() );
     SW_EXPECT_NEAR( 64.0f, model.editAtlasPixelSize()._x, 1e-3f );

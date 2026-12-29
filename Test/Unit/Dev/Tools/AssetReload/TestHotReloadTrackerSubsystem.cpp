@@ -1,9 +1,9 @@
 // 리로드 결과 집계 — 경로마다 마지막 상태, 낡음(실패 뒤 이전 값), 고정 용량, 표 글.
 #include "pch.h"
 
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 
@@ -84,9 +84,9 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
 {
     HotReloadTrackerSubsystem tracker;
     tracker.recordBatch( HotReloadType::Shader, {
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "PSMain: undeclared\nmore",    ReloadBatchResultType::Failed},
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",                         {}, ReloadBatchResultType::Unchanged},
-                                                    ReloadBatchResult{  "engine/shaders/other.hlsl",                         {}, ReloadBatchResultType::Unchanged}
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "PSMain: undeclared\nmore",    ChangeResult::Failed},
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",                         {}, ChangeResult::Unchanged},
+                                                    ReloadBatchResult{  "engine/shaders/other.hlsl",                         {}, ChangeResult::Unchanged}
     } );
     SW_EXPECT_TRUE( tracker.isStale( HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
@@ -98,15 +98,15 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
 
     // 되돌리면 변형이 모두 이전 바이트와 같다 — 낡음이 풀린다.
     tracker.recordBatch( HotReloadType::Shader, {
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ReloadBatchResultType::Unchanged},
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ReloadBatchResultType::Unchanged}
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ChangeResult::Unchanged},
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ChangeResult::Unchanged}
     } );
     SW_EXPECT_EQUAL( uint32( 0 ), tracker.countStale() );
 
     // 바뀐 변형과 실패한 변형이 섞이면 실패다.
     tracker.recordBatch( HotReloadType::Shader, {
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",            {}, ReloadBatchResultType::Reloaded},
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "VSMain: bad",   ReloadBatchResultType::Failed}
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",            {}, ChangeResult::Changed},
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "VSMain: bad",  ChangeResult::Failed}
     } );
     SW_EXPECT_TRUE( tracker.isStale( HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
 }

@@ -133,7 +133,7 @@ namespace sw
                     existing._access = access;
                 return;
             }
-            inoutAccesses.push_back( RenderGraphResourceAccess{ name, access, RenderGraphViewableType::Texture } );
+            inoutAccesses.push_back( RenderGraphResourceAccess{ name, access, RHIViewableType::Texture } );
         }
 
         struct FrameRecorderInternal
@@ -1364,7 +1364,7 @@ namespace sw
                     continue;
                 const RenderGraphImportedResourceTable::Entry& entry = table.getEntries()[entryIndex];
                 bRegistered                                          = true;
-                if ( barrier._viewable == RenderGraphViewableType::Buffer )
+                if ( barrier._viewable == RHIViewableType::Buffer )
                 {
                     if ( barrier._bUAVBarrier != 0 )
                     {
@@ -1394,7 +1394,7 @@ namespace sw
                 }
             }
             // 등록하지 않은 버퍼는 이 프레임 · 뷰에 일하지 않는다(등록 조건이 실행 조건) — 전이를 내지 않는다.
-            if ( bRegistered || barrier._viewable != RenderGraphViewableType::Texture )
+            if ( bRegistered || barrier._viewable != RHIViewableType::Texture )
                 continue;
             // 컴퓨트로 쓰고 읽는 첨부(UAV · UAV 읽기) — 앞 레벨의 UAV 쓰기 뒤면(`_bUAVBarrier`) 상태는 그대로이고 텍스처 UAV 배리어로 기다린다.
             if ( barrier._access == RenderGraphAccess::UnorderedAccess || barrier._access == RenderGraphAccess::UnorderedAccessRead )
@@ -2667,12 +2667,12 @@ namespace sw
         const GPUMeshBatchPSO&       headPSO       = inoutState.getBatchPSO( headIndex );
         const RHIPipelineStateHandle batchPSO      = headPSO._pso;
         // 변형을 만드는 중이면 이번 프레임은 빠지거나(PSO 0) 직전 변형으로 그려진다.
-        if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building && batchPSO == nullptr )
+        if ( headPSO._state == AsyncLoadState::Pending && batchPSO == nullptr )
         {
             SW_PROFILE_COUNT( "RT.PSO.pendingBatches", 1 );
             _pendingPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
         }
-        else if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building )
+        else if ( headPSO._state == AsyncLoadState::Pending )
         {
             _fallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
             if ( headPSO._bBaseFallback != SW_FALSE )

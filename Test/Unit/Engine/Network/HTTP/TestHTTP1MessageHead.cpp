@@ -143,17 +143,17 @@ SW_TEST_CASE( HTTP1MessageHeadTest, RequestHostIsRequiredOnceAndWellFormed )
         SW_EXPECT_TRUE_MSG( parseRequest( good, head ), string( good ).c_str() );
     }
     for ( const string_view bad : {
-              string_view{ "GET / HTTP/1.1" },                                    // 없다
-              string_view{ "GET / HTTP/1.1\r\nX-Host: a.test" },                  // 다른 이름
-              string_view{ "GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test" },    // 두 줄
-              string_view{ "GET / HTTP/1.1\r\nHost: a.test\r\nhost: a.test" },    // 같은 값이어도 두 줄
-              string_view{ "GET / HTTP/1.1\r\nHost:" },                           // 빈 값
-              string_view{ "GET / HTTP/1.1\r\nHost: user@a.test" },               // 사용자 정보
-              string_view{ "GET / HTTP/1.1\r\nHost: a.test:99999" },              // 포트 범위 밖
-              string_view{ "GET / HTTP/1.1\r\nHost: a.test:x" },                  // 포트가 숫자가 아니다
-              string_view{ "GET / HTTP/1.1\r\nHost: a test" },                    // 이름 글자가 아니다
-              string_view{ "GET / HTTP/1.1\r\nHost: ::1" },                       // 대괄호 없는 IPv6
-              string_view{ "GET / HTTP/1.0\r\nHost: a.test\r\nHost: b.test" },    // HTTP/1.0 도 두 줄은 거절
+              string_view{ "GET / HTTP/1.1" },                                 // 없다
+              string_view{ "GET / HTTP/1.1\r\nX-Host: a.test" },               // 다른 이름
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test" }, // 두 줄
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test\r\nhost: a.test" }, // 같은 값이어도 두 줄
+              string_view{ "GET / HTTP/1.1\r\nHost:" },                        // 빈 값
+              string_view{ "GET / HTTP/1.1\r\nHost: user@a.test" },            // 사용자 정보
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test:99999" },           // 포트 범위 밖
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test:x" },               // 포트가 숫자가 아니다
+              string_view{ "GET / HTTP/1.1\r\nHost: a test" },                 // 이름 글자가 아니다
+              string_view{ "GET / HTTP/1.1\r\nHost: ::1" },                    // 대괄호 없는 IPv6
+              string_view{ "GET / HTTP/1.0\r\nHost: a.test\r\nHost: b.test" }, // HTTP/1.0 도 두 줄은 거절
           } )
     {
         SW_EXPECT_TRUE_MSG( parseRequest( bad, head ) == false, string( bad ).c_str() );
@@ -168,13 +168,13 @@ SW_TEST_CASE( HTTP1MessageHeadTest, RequestHostIsRequiredOnceAndWellFormed )
 SW_TEST_CASE( HTTP1MessageHeadTest, HeadLimitIsCheckedBeforeAndAfterTheEnd )
 {
     size_t headBytes = 0;
-    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\nHost: a", 64, headBytes ) == HTTPHeadScan::NeedMore );
-    SW_REQUIRE_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\n\r\nbody", 64, headBytes ) == HTTPHeadScan::Found );
+    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\nHost: a", 64, headBytes ) == StreamParseResult::NeedMore );
+    SW_REQUIRE_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\n\r\nbody", 64, headBytes ) == StreamParseResult::Complete );
     SW_EXPECT_EQUAL( size_t( 14 ), headBytes );
-    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\n\r\n", 18, headBytes ) == HTTPHeadScan::Found );
-    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\n\r\n", 17, headBytes ) == HTTPHeadScan::TooLarge ); // 한 번에 다 와도
+    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\n\r\n", 18, headBytes ) == StreamParseResult::Complete );
+    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( "GET / HTTP/1.1\r\n\r\n", 17, headBytes ) == StreamParseResult::Failed ); // 한 번에 다 와도
     const string fill( 65, 'a' );
-    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( fill, 64, headBytes ) == HTTPHeadScan::TooLarge ); // 빈 줄 없이 넘쳤다
+    SW_EXPECT_TRUE( HTTP1MessageHead::findEnd( fill, 64, headBytes ) == StreamParseResult::Failed ); // 빈 줄 없이 넘쳤다
 }
 
 /**

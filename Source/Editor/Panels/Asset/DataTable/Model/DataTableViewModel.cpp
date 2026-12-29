@@ -243,7 +243,7 @@ namespace sw::editor
     void DataTableViewModel::collectLocalizationToolResult()
     {
         EditorExternalToolResult result{};
-        if ( _pLocalizationToolJob->take( result ) != EditorJobPoll::Ready )
+        if ( _pLocalizationToolJob->take( result ) != AsyncLoadState::Ready )
             return;
         const bool bSucceeded = result._exitCode.has_value() && *result._exitCode == 0;
         string     lastLine;
@@ -291,13 +291,13 @@ namespace sw::editor
     void DataTableViewModel::pollBackgroundJobs( AssetWriter& writer )
     {
         collectLocalizationToolResult();
-        LocalizationSheet   loadedSheet;
-        const EditorJobPoll localizationPoll = _localizationJob.take( loadedSheet );
-        if ( localizationPoll == EditorJobPoll::Ready )
+        LocalizationSheet    loadedSheet;
+        const AsyncLoadState localizationPoll = _localizationJob.take( loadedSheet );
+        if ( localizationPoll == AsyncLoadState::Ready )
         {
             (void)acceptLoadedSheet( _requestedProjectIndex, std::move( loadedSheet ) ); // 버렸으면 아직 읽지 않은 상태라 다음 그리기가 고른 프로젝트를 다시 읽는다
         }
-        else if ( _bLocalizationLoaded == false && localizationPoll == EditorJobPoll::Idle )
+        else if ( _bLocalizationLoaded == false && localizationPoll == AsyncLoadState::Idle )
         {
             vector<string> projects;
             LocalizationTools::collectProjectPaths( projects ); // 현지화 도구와 같은 목록(엔진 · 에디터 UI · 활성 게임)
@@ -316,10 +316,10 @@ namespace sw::editor
         }
 
         vector<GameDataFileEntry> gameDataList;
-        const EditorJobPoll       gameDataPoll = _gameDataJob.take( gameDataList );
-        if ( gameDataPoll == EditorJobPoll::Ready )
+        const AsyncLoadState      gameDataPoll = _gameDataJob.take( gameDataList );
+        if ( gameDataPoll == AsyncLoadState::Ready )
             setGameDataFiles( std::move( gameDataList ) );
-        else if ( _bGameDataLoaded == false && gameDataPoll == EditorJobPoll::Idle )
+        else if ( _bGameDataLoaded == false && gameDataPoll == AsyncLoadState::Idle )
             reloadGameDataFiles();
     }
 
@@ -504,20 +504,19 @@ namespace sw::editor
         return editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( absolutePath );
     }
 
-    ToolAssetLoadResult DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const
+    expected<ReadResult, string> DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& /*outStatus*/ ) const
     {
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", path );
-            outStatus = SW_LOCKEY( "EdStatus", "GameDataTableReadFailed" );
-            return ToolAssetLoadResult::Malformed;
+            return unexpected( SW_LOCKEY( "EdStatus", "GameDataTableReadFailed" ) );
         }
         outStaged._diskPath = *diskPath;
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void DataTableViewModel::applyDocument( string_view /*path*/, DataTableGameDataFile&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void DataTableViewModel::applyDocument( string_view /*path*/, DataTableGameDataFile&& staged, ReadResult /*result*/ ) noexcept
     {
         // 경로와 글을 함께 넘겨받아 저장이 다른 파일에 쓰지 않는다
         _gameDataPath = std::move( staged._diskPath );

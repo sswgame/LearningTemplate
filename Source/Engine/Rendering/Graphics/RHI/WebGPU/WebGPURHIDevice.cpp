@@ -1020,7 +1020,7 @@ namespace sw
         return toTextureFormat( format ) != WGPUTextureFormat_Undefined;
     }
 
-    bool WebGPURHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
+    bool WebGPURHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
         return _bindless.isLive( space, index );
     }

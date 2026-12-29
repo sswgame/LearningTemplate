@@ -6,6 +6,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Network/StreamParseResult.h"
 
 namespace sw
 {
@@ -236,10 +237,10 @@ namespace sw
         while ( true )
         {
             StreamFrameView         frame;
-            const FrameDecodeResult result = peer->_decoder.next( frame );
-            if ( result == FrameDecodeResult::NeedMore )
+            const StreamParseResult result = peer->_decoder.next( frame );
+            if ( result == StreamParseResult::NeedMore )
                 break;
-            const bool bDatagram = result == FrameDecodeResult::Frame && frame._type == StreamFrameType::Message && frame._flags == 0 && frame._bodySize > 0;
+            const bool bDatagram = result == StreamParseResult::Complete && frame._type == StreamFrameType::Message && frame._flags == 0 && frame._bodySize > 0;
             if ( bDatagram == false )
             {
                 peer->_bRejected = SW_TRUE;

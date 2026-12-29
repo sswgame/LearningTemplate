@@ -375,21 +375,21 @@ namespace sw::editor
         (void)resize( kNewMapSide, kNewMapSide ); // 상한 안이다
     }
 
-    ToolAssetLoadResult TileMapViewModel::readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const
+    expected<ReadResult, string> TileMapViewModel::readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const
     {
         // 경로가 없으면 새 맵(기본 8x8)이다. 패널은 연 문서의 경로를 넘긴다(Load 단추는 경로 칸을 열기 길로 넘긴다).
         if ( path.empty() )
         {
             outStaged = makeNewMap();
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         }
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus );
-        if ( result == ToolAssetLoadResult::Missing )
+        const ReadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus );
+        if ( result == ReadResult::Missing )
             outStaged = makeNewMap(); // 새 문서다. 앞 문서의 내용으로 시작하면 저장할 때 그 내용이 새 파일에 쓰인다
         return result;
     }
 
-    void TileMapViewModel::applyDocument( string_view path, TileMapData&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void TileMapViewModel::applyDocument( string_view path, TileMapData&& staged, ReadResult /*result*/ ) noexcept
     {
         applyMapData( std::move( staged ) );
         _pathBuffer = path; // 없는 파일(`Missing`)도 그 자리가 새 맵의 저장 자리다. 빈 경로의 새 맵은 저장 자리가 없다

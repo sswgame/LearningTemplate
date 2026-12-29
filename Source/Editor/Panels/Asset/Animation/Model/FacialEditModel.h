@@ -178,8 +178,8 @@ namespace sw::editor
         const utf8* getTrackVisemeName() const;
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, FacialDocument& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, FacialDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, FacialDocument& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, FacialDocument&& staged, ReadResult result ) noexcept override;
 
         /** @brief 편집 중인 리그 인스턴스입니다. 사본이 열려 있지 않으면 nullptr 입니다. */
         [[nodiscard]] const FacialRig* findRig() const;

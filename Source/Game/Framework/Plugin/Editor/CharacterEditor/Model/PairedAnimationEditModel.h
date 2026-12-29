@@ -42,7 +42,7 @@ namespace sw::editor
     /**
      * @class PairedAnimationEditModel
      * @brief 페어드 애니메이션 파일 하나와 그 편집 기록 · 미리보기 시각입니다. 파일 머리말 참고.
-     * @details 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없거나 규칙에 어긋나면 `Malformed` 이고 현재 내용 · 기록 · 시각은 그대로다(이유는 로그 · 상태 줄).
+     * @details 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없거나 규칙에 어긋나면 `Invalid` 이고 현재 내용 · 기록 · 시각은 그대로다(이유는 로그 · 상태 줄).
      *          읽으면 기록을 지우고 "저장된 상태" 로 맞춘다.
      */
     class PairedAnimationEditModel final : public EditorDocumentModel<PairedAnimationContentDef>
@@ -122,8 +122,8 @@ namespace sw::editor
         void computeRoleTarget( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, float3& outPosition, float32& outYaw ) const;
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, PairedAnimationContentDef&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, PairedAnimationContentDef&& staged, ReadResult result ) noexcept override;
         /** @brief 역할 인덱스가 범위 밖이면 오류입니다. */
         [[nodiscard]] expected<void> validateRoleIndex( uint32 roleIndex ) const;
         [[nodiscard]] expected<void> validateNotifyIndex( uint32 notifyIndex ) const;

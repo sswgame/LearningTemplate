@@ -5,9 +5,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -57,15 +59,6 @@ namespace sw::editor
             RolledBack, ///< 시작 전 상태로 다 되돌렸다
             Incomplete, ///< 되돌리지 못한 파일이 남았다. 경로는 `EditorFileTransaction.RollbackIncomplete` 가 남겼고 저널이 남아 다음 기동이 다시 되돌린다
         };
-        /** @brief 결과 경로를 덮는 자취를 어디서 찾았는지입니다(`findStemMatch`). */
-        ENUM()
-        enum class StemMatch : uint8
-        {
-            None,   ///< 어느 자취의 것도 아니다
-            File,   ///< 경로 자신의 자취가 집합에 있다(`<자취>.<확장자>`)
-            Folder, ///< 조상 폴더가 자취다(`<자취>/` 아래)
-        };
-
         /** @brief 파일 세션 폴더 안의 저널 폴더 이름입니다. */
         static constexpr const utf8* kJournalFolderName = "FileJournal";
 
@@ -87,11 +80,11 @@ namespace sw::editor
          */
         [[nodiscard]] static string makeStemKey( string_view path );
         /**
-         * @brief 결과 경로 @p path 를 덮는 자취를 @p stemKeySet(`makeStemKey` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
+         * @brief 결과 경로 @p path 를 덮는 자취를 @p stemKeySet(`makeStemKey` 글의 집합)에서 찾습니다. 조상 폴더가 자취면 `Folder`(`<자취>/` 아래), 경로 자신의 자취면 `File`(`<자취>.<확장자>`), 없으면 nullopt 입니다. 옆 폴더(`Folder`)를 먼저 본다.
          *        그래서 결과 파일 일치를 일부 종류에만 받는 쪽(모델 임포터의 `.mesh`)도 폴더 안의 파일은 놓치지 않는다.
          * @details 접은 경로를 한 번만 만들고 조상 폴더와 자취는 그 뷰로 찾는다. Fill 되돌리기와 커밋 전 내리기가 폴더의 파일마다 부르는 자리다.
          */
-        [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& stemKeySet );
+        [[nodiscard]] static optional<FileEntryType> findStemMatch( string_view path, const unordered_set<string>& stemKeySet );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
         EditorFileTransaction( AbsolutePath journalRoot, string_view label );

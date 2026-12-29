@@ -227,7 +227,7 @@ namespace sw
                 { return failure._path == desc._source.str(); } );
                 if ( bPathListed == false )
                     failures.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
-                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultType::Failed } );
+                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ChangeResult::Failed } );
                 SW_LOG_ERROR_ID( "ShaderRecompiler.ShaderReloadFailedEntry", "Shader reload failed for %# (Entry: %#):\n%#",
                                  desc._source.c_str(), desc._entryPoint.c_str(), newResult._errorMessage.c_str() );
                 continue;
@@ -239,7 +239,7 @@ namespace sw
             const bool    bBytesChanged = shaderCache.tryGetCachedBytecode( desc, previousBytecode ) == false || previousBytecode != newResult._bytecode;
             if ( bBytesChanged == false )
             {
-                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Unchanged } );
+                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ChangeResult::Unchanged } );
                 continue;
             }
 
@@ -247,11 +247,11 @@ namespace sw
             if ( shaderCache.replaceCompiled( desc, newResult ) == false )
             {
                 ++failed;
-                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ReloadBatchResultType::Failed } );
+                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ChangeResult::Failed } );
                 continue;
             }
             ++changed;
-            reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Reloaded } );
+            reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ChangeResult::Changed } );
             changedPaths.emplace_back( desc._source.str() );
         }
 

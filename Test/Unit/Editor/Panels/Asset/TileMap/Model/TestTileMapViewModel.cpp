@@ -624,7 +624,7 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
 
     const AbsolutePath missingPath = test::makeScratchPath( "SwTileMapDocumentMissing.tilemap.xml" );
-    SW_EXPECT_TRUE( document.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( document.loadDocument( missingPath.str() ) == ReadResult::Missing );
     SW_EXPECT_EQUAL( TileMapViewModel::kNewMapSide, document.getMap()._width );
     SW_EXPECT_TRUE( document.getMap()._dataLayers.empty() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
@@ -645,7 +645,7 @@ SW_TEST_CASE( TileMapViewModelTest, LongDocumentPathIsKeptWhole )
     relative += "SwTileMapLongPath.tilemap.xml";
     const AbsolutePath longPath = test::makeScratchPath( relative );
     SW_REQUIRE_TRUE( longPath.str().size() > 300 );
-    SW_EXPECT_TRUE( document.loadDocument( longPath.str() ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( document.loadDocument( longPath.str() ) == ReadResult::Missing );
     SW_EXPECT_TRUE( string_view( document.getPath() ) == string_view( longPath.str() ) );
 }
 
@@ -664,7 +664,7 @@ SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
     }
     TileMapViewModel document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_EXPECT_TRUE( document.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_TRUE( document.loadDocument( path.str() ) == ReadResult::Read );
     SW_EXPECT_FALSE( Util::isWalkable( document, 1, 1 ) );
     (void)FileUtil::removeFile( path );
 }

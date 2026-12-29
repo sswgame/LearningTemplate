@@ -143,7 +143,7 @@ namespace sw
              */
             [[nodiscard]] static expected<void> collectMigrationFiles( string_view folder, vector<AssetID>& outFiles )
             {
-                if ( AssetIO::collectAssets( AssetID{ folder }, ".sql", outFiles ) == AssetFolderListing::Failed )
+                if ( AssetIO::collectAssets( AssetID{ folder }, ".sql", outFiles ) == ReadResult::Invalid )
                     return unexpected( Error{ ErrorType::InvalidArgument, "cannot read the migration folder", folder } );
                 return {};
             }

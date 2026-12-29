@@ -77,18 +77,18 @@ namespace sw
         : _fade{}
         , _pendingAction{}
         , _pendingFadeInDuration{ kDefaultFadeDuration }
-        , _phase{ Phase::None }
+        , _phase{ FadePhase::Idle }
         , _reservedArray{ 0 }
     {
     }
 
     expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration, Duration fadeInDuration )
     {
-        if ( _phase == Phase::FadeOut )
+        if ( _phase == FadePhase::FadingOut )
             return unexpected( Error{ ErrorType::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
         _pendingAction         = std::move( onExecute );
         _pendingFadeInDuration = fadeInDuration;
-        _phase                 = Phase::FadeOut;
+        _phase                 = FadePhase::FadingOut;
         _fade.beginFadeOut( fadeOutDuration );
         SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", fadeOutDuration.toSecondsFloat32() );
         return {};
@@ -98,11 +98,11 @@ namespace sw
     {
         _fade.update( deltaTime );
 
-        if ( _phase == Phase::FadeOut )
+        if ( _phase == FadePhase::FadingOut )
         {
             if ( _fade.getPhase() == FadePhase::HoldBlack )
             {
-                _phase = Phase::Loading;
+                _phase = FadePhase::HoldBlack;
                 SW_LOG_TRACE_ID( "ScreenTransition.ScreenTransitionFadeOutCompleteExecuting", "ScreenTransition: FadeOut complete, executing transition action." );
 
                 if ( _pendingAction.isBound() == true )
@@ -117,30 +117,30 @@ namespace sw
                 // 액션이 그 안에서 새 전환을 시작했을 수 있다. 그러면 이 아래 두 줄이
                 // 그 전환을 통째로 덮어써서, 새로 건 페이드 아웃이 곧바로 페이드 인으로
                 // 바뀌고 그쪽 액션은 영영 안 불린다. 내가 두고 간 상태 그대로일 때만 잇는다.
-                if ( _phase != Phase::Loading )
+                if ( _phase != FadePhase::HoldBlack )
                     return;
 
-                _phase = Phase::FadeIn;
+                _phase = FadePhase::FadingIn;
                 _fade.beginFadeIn( _pendingFadeInDuration );
             }
         }
-        else if ( _phase == Phase::FadeIn && _fade.getPhase() == FadePhase::Idle )
+        else if ( _phase == FadePhase::FadingIn && _fade.getPhase() == FadePhase::Idle )
         {
-            _phase = Phase::None;
+            _phase = FadePhase::Idle;
             SW_LOG_INFO_ID( "ScreenTransition.ScreenTransitionTransitionCompleteRestoring", "ScreenTransition: Transition complete." );
         }
     }
 
     void ScreenTransitionSubsystem::fadeInFromBlack( Duration duration )
     {
-        if ( _phase == Phase::FadeOut )
+        if ( _phase == FadePhase::FadingOut )
             return;
         _fade.beginFadeIn( duration );
     }
 
     void ScreenTransitionSubsystem::reset()
     {
-        _phase         = Phase::None;
+        _phase         = FadePhase::Idle;
         _pendingAction = nullptr;
         _fade          = ScreenFade{};
     }

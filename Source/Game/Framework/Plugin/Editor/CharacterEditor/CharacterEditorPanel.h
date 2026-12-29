@@ -122,7 +122,7 @@ namespace sw::editor
          */
         EditInteraction readEditInteraction() const;
         /** @brief 문서(소켓 파일 @p path)를 읽습니다. 경로는 기반이 정한다(포커스 · 열린 문서 · `getDefaultDocumentPath`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 처음 열 문서입니다. 팩 데이터가 채운 경로 칸의 소켓 파일입니다. */
         string getDefaultDocumentPath() const override;
         /** @brief 미리보기 탭(뷰포트)을 그립니다. 외형 데이터를 읽기 전이면 안내 글입니다. */

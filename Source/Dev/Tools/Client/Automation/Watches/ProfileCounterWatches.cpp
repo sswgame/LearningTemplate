@@ -29,7 +29,7 @@ namespace sw
                 const uint32 scopeCount = profiler.getScopeCount();
                 for ( uint32 slot = 0; slot < scopeCount; ++slot )
                 {
-                    if ( profiler.getScopeDevice( slot ) == ProfileDevice::GPU && profiler.getLastFrameCount( slot ) > 0 )
+                    if ( profiler.getScopeDevice( slot ) == ProcessorType::GPU && profiler.getLastFrameCount( slot ) > 0 )
                         return true;
                 }
                 return false;
@@ -57,7 +57,7 @@ namespace sw
                     if ( pProfiler->isCounterScope( slot ) != bCounter )
                         continue;
                     // GPU 프레임이 읽히지 않은 창의 0 은 "패스가 돌지 않았다" 가 아니다. 0 으로 내면 `equals="0"` 이 그 창에서 통과하고 `atLeast` 는 돈 패스를 두고 진다.
-                    if ( pProfiler->getScopeDevice( slot ) == ProfileDevice::GPU && wasGPUFrameReadBack( *pProfiler ) == false )
+                    if ( pProfiler->getScopeDevice( slot ) == ProcessorType::GPU && wasGPUFrameReadBack( *pProfiler ) == false )
                     {
                         outValue.setText( "no GPU frame was read back in the last profile window - wait for one with <WaitUntil>" );
                         return false;

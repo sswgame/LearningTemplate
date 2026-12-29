@@ -181,9 +181,9 @@ namespace sw::editor
 
     private:
         /** @brief 이미지는 그 아틀라스의 빈 클립, 없는 파일은 기본 아틀라스의 빈 클립으로 채운다. 앞 문서의 내용이 남지 않는다. */
-        ToolAssetLoadResult readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const override;
+        expected<ReadResult, string> readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const override;
         /** @brief 읽은 클립을 받고 맨 앞 항목을 고릅니다(범위는 `applyClip` 이 묶는다). */
-        void applyDocument( string_view path, SpriteClipAsset&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, SpriteClipAsset&& staged, ReadResult result ) noexcept override;
         /** @brief 빈 프레임을 끝에 더하고 고릅니다(알리지 않는다 — 프레임을 더하는 연산들이 함께 쓴다). */
         void appendFrame();
         /** @brief 파일과 같은 내용의 새 클립입니다. 아틀라스는 @p atlasPath, 빈 프레임 하나입니다. */

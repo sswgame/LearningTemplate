@@ -148,14 +148,19 @@ namespace sw::editor
                 { return morphs[index]; } );
             }
 
-            [[nodiscard]] static bool parseFirstPersonMode( const string& text, VrmFirstPersonMode& outMode )
+            [[nodiscard]] static bool parseFirstPersonMode( const string& text, optional<MeshViewVisibility>& outMode )
             {
-                static constexpr string_view kNames[] = { "auto", "both", "thirdPersonOnly", "firstPersonOnly" };
+                if ( StringUtil::equals( text, "auto", TextCase::IgnoreCase ) )
+                {
+                    outMode = nullopt;
+                    return true;
+                }
+                static constexpr string_view kNames[] = { "both", "thirdPersonOnly", "firstPersonOnly" }; // 차례는 `MeshViewVisibility` 다
                 for ( size_t index = 0; index < sizeof( kNames ) / sizeof( kNames[0] ); ++index )
                 {
                     if ( StringUtil::equals( text, kNames[index], TextCase::IgnoreCase ) )
                     {
-                        outMode = static_cast<VrmFirstPersonMode>( index );
+                        outMode = static_cast<MeshViewVisibility>( index );
                         return true;
                     }
                 }

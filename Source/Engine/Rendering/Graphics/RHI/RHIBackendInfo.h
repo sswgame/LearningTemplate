@@ -1,8 +1,8 @@
 /**
  * @file RHIBackendInfo.h
- * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
+ * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 모듈, 플랫폼, 능력)과 그 테이블을 읽는 가용성 조회입니다.
  * @details 줄은 쿠킹 테이블(`Config/Build/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
- *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `toProfilerAPI` 의 갈래를 더한다.
+ *          손으로 정하는 것은 백엔드마다의 능력(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 를 더한다.
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
@@ -14,7 +14,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 
-#include "Engine/Diagnostics/Profiling/IProfilerGPUTimeline.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/System/Config/RHIBackend.h"
@@ -26,13 +25,12 @@ namespace sw
     /** @brief 백엔드 하나의 기술자입니다. 테이블(`RHIBackendInfoTable`)의 항목 하나입니다. */
     struct RHIBackendInfo
     {
-        RHIBackend          _backend{};
-        const utf8*         _pName{};            ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
-        const utf8*         _pModuleName{};      ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
-        const utf8*         _pCommandLineName{}; ///< 명령줄 플래그 철자(`dx12` · `vk` · `wgpu`, 앞의 `-` 없이). 기동 · 쿠커 인자, 골든 꼬리 · 재현 명령이 모두 이것을 읽는다
-        const utf8*         _pShaderFolder{};    ///< 쿠킹한 셰이더 바이너리의 하위 폴더 이름
-        ProfilerGraphicsAPI _profilerAPI{};      ///< 외부 프로파일러에 알리는 GPU API 종류
-        RHICapabilities     _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
+        RHIBackend      _backend{};
+        const utf8*     _pName{};            ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
+        const utf8*     _pModuleName{};      ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
+        const utf8*     _pCommandLineName{}; ///< 명령줄 플래그 철자(`dx12` · `vk` · `wgpu`, 앞의 `-` 없이). 기동 · 쿠커 인자, 골든 꼬리 · 재현 명령이 모두 이것을 읽는다
+        const utf8*     _pShaderFolder{};    ///< 쿠킹한 셰이더 바이너리의 하위 폴더 이름
+        RHICapabilities _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
     };
 
     /**
@@ -214,27 +212,6 @@ namespace sw
             caps._limits                      = makeOpenGLLimits();
             return caps;
         }
-
-        /** @brief 외부 프로파일러에 알리는 GPU API 종류입니다. `default` 를 두지 않아 새 백엔드가 갈래를 빠뜨리면 컴파일러가 경고한다. */
-        static constexpr ProfilerGraphicsAPI toProfilerAPI( RHIBackend backend )
-        {
-            switch ( backend )
-            {
-                case RHIBackend::DirectX11:
-                    return ProfilerGraphicsAPI::Direct3D11;
-                case RHIBackend::DirectX12:
-                    return ProfilerGraphicsAPI::Direct3D12;
-                case RHIBackend::Vulkan:
-                    return ProfilerGraphicsAPI::Vulkan;
-                case RHIBackend::OpenGL:
-                    return ProfilerGraphicsAPI::OpenGl;
-                case RHIBackend::WebGPU:
-                    return ProfilerGraphicsAPI::WebGPU;
-                case RHIBackend::Count:
-                    break;
-            }
-            return ProfilerGraphicsAPI::Vulkan;
-        }
     };
 
     /**
@@ -244,9 +221,8 @@ namespace sw
     struct RHIBackendInfoTable
     {
         static constexpr RHIBackendInfo kInfos[] = {
-#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                              \
-    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::toProfilerAPI( RHIBackend::Backend ), \
-      RHIStaticCapabilities::make##Backend##Capabilities() },
+#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module ) \
+    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::make##Backend##Capabilities() },
             SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
 #undef SW_RHI_BACKEND_INFO_ROW
         };
@@ -296,7 +272,8 @@ namespace sw
         }
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
-        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kInfos ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kInfos, &RHIBackendInfo::_backend ); }
+        static constexpr bool isOrderedByBackend()
+        { return SW_COUNT_OF( kInfos ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kInfos, &RHIBackendInfo::_backend ); }
 
         /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
         static constexpr bool isEveryLimitAboveFloor()

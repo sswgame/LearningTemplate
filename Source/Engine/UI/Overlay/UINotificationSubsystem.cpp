@@ -80,16 +80,14 @@ namespace sw
         return kDependencies;
     }
 
-    void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const PlayerNotificationType type )
+    void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const UINotificationType type )
     {
         UINotificationDef notification{};
         notification._text     = text;
         notification._duration = duration;
-        if ( type == PlayerNotificationType::Hint )
-        {
-            notification._type     = UINotificationType::Hint;
+        notification._type     = type;
+        if ( type == UINotificationType::Hint )
             notification._priority = 1; // 힌트는 지금 할 일이라 쌓인 알림보다 먼저
-        }
         post( notification );
     }
 

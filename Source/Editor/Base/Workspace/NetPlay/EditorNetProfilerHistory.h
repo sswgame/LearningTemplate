@@ -81,7 +81,7 @@ namespace sw::editor
         /** @brief 모든 프로세스 가운데 한 필드의 가장 큰 값입니다. */
         float32 computePeak( EditorNetProfilerChannel channel ) const;
         /** @brief 모든 프로세스의 마지막 보고에서 한 방향(받은 · 보낸)의 종류별 셈을 @p outEntries 뒤에 붙입니다(`computeTypeShares` 의 입력). */
-        void collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outEntries ) const;
+        void collectTypeEntries( NetFlowDirection direction, vector<NetStatsTypeEntry>& outEntries ) const;
 
     private:
         vector<EditorNetProfilerTrack> _tracks;

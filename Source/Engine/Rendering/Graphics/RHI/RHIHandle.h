@@ -9,12 +9,25 @@
 
 #include "Engine/Base/RHIDescriptorIndex.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <cstddef>
 #include <type_traits>
 
 namespace sw
 {
     class SlotHandle;
+
+    /**
+     * @brief 셰이더가 보는 자원이 텍스처인지 버퍼인지입니다 — 렌더 그래프 자원의 종류이자 bindless 번호가 속한 공간이다. 파이프라인 XML 의 `_resources` 가 `_viewable` 로 적는다.
+     * @details DX12 는 두 공간이 힙 하나를 나눠 쓰고, 나머지 백엔드는 공간마다 번호가 따로다. 언리얼 RDG 의 `FRDGViewableResource` 자리다.
+     */
+    ENUM()
+    enum class RHIViewableType : uint8
+    {
+        Texture = 0, ///< 텍스처(bindless 는 `registerBindlessTexture` 가 준 SRV 번호)
+        Buffer,      ///< 버퍼(bindless 는 `registerBindlessBufferSRV` 가 준 구조 버퍼 SRV · 상수 버퍼 번호)
+    };
 
     /**
      * @class RHIHandle

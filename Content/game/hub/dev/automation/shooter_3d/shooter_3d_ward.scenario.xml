@@ -44,7 +44,7 @@
 	<AdvanceSimulation frames="2"/>
 	<Expect watch="Ward.HackState" is="Running"/>
 	<Action name="WardUse"/>
-	<WaitUntil watch="Ward.HackState" is="Solved" timeoutFrames="10"/>
+	<WaitUntil watch="Ward.HackState" is="Succeeded" timeoutFrames="10"/>
 	<Expect watch="Ward.DoorOpen" equals="1"/>
 	<WaitUntil watch="Object.Y" target="Door" near="-8.5" tolerance="0.01" timeoutFrames="10"/>
 	<Expect watch="VoiceLog.PlayCount" target="Terminal" equals="1"/>

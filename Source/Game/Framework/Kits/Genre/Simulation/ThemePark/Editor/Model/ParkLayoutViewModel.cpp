@@ -106,11 +106,11 @@ namespace sw::editor
         , _selectedRide{}
         , _startingCash{ 0 }
         , _entryFee{ 0 }
-        , _state{ ParkLayoutLoadState::Unread }
+        , _state{ nullopt }
     {
     }
 
-    void ParkLayoutViewModel::clearPreview( ParkLayoutLoadState state )
+    void ParkLayoutViewModel::clearPreview( optional<ReadResult> state )
     {
         _state = state;
         _rides.clear();
@@ -120,18 +120,18 @@ namespace sw::editor
 
     void ParkLayoutViewModel::setMissing()
     {
-        clearPreview( ParkLayoutLoadState::Missing );
+        clearPreview( ReadResult::Missing );
     }
 
     void ParkLayoutViewModel::setFailed()
     {
-        clearPreview( ParkLayoutLoadState::Failed );
+        clearPreview( ReadResult::Invalid );
     }
 
     bool ParkLayoutViewModel::applyTexts( string_view layoutText, string_view coasterText, string_view layoutPath, string_view coasterPath, bool bForce )
     {
         const uint64 contentHash       = Hasher{}.add( layoutText, TextCase::Exact ).add( coasterText, TextCase::Exact ).finish();
-        const bool   bAlreadyRead      = _state == ParkLayoutLoadState::Loaded || ( _state == ParkLayoutLoadState::Failed && _contentHash != 0 );
+        const bool   bAlreadyRead      = _state == ReadResult::Read || ( _state == ReadResult::Invalid && _contentHash != 0 );
         const bool   bUnchangedContent = bForce == false && bAlreadyRead && contentHash == _contentHash;
         if ( bUnchangedContent )
             return false;
@@ -141,20 +141,20 @@ namespace sw::editor
         if ( catalog.loadFromDetachedText( coasterText, coasterPath ) == false )
         {
             SW_LOG_WARNING_ID( "ParkLayoutViewModel.CoasterCatalogCouldNot", "The coaster catalog '%#' could not be loaded - the park layout preview is empty", coasterPath );
-            clearPreview( ParkLayoutLoadState::Failed );
+            clearPreview( ReadResult::Invalid );
             _contentHash = contentHash;
             return true;
         }
         if ( layout.loadFromDetachedText( layoutText, catalog, layoutPath ) == false )
         {
             SW_LOG_WARNING_ID( "ParkLayoutViewModel.DidNotLoadThrough", "%# did not load through the ThemePark kit - the park layout preview is empty", layoutPath );
-            clearPreview( ParkLayoutLoadState::Failed );
+            clearPreview( ReadResult::Invalid );
             _contentHash = contentHash;
             return true;
         }
         rebuild( layout, catalog );
         _contentHash = contentHash;
-        _state       = ParkLayoutLoadState::Loaded;
+        _state       = ReadResult::Read;
         SW_LOG_INFO_ID( "ParkLayoutViewModel.ParkLayoutPreviewLoaded", "Park layout preview loaded %# rides from %#", static_cast<uint32>( _rides.size() ), layoutPath );
         return true;
     }

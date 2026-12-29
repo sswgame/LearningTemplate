@@ -779,7 +779,7 @@ namespace sw::editor
             case StopPhase::Merging:
             {
                 EditorNetPlayStopResult result;
-                if ( _pStopJob->take( result ) == EditorJobPoll::Ready )
+                if ( _pStopJob->take( result ) == AsyncLoadState::Ready )
                     finishStop( result._mergedTracePath );
                 return;
             }
@@ -809,7 +809,7 @@ namespace sw::editor
         {
             // 합치기 잡의 완료를 기다린다(돕는다) — 결과를 주기적으로 묻고 잠들지 않는다.
             EditorNetPlayStopResult result;
-            if ( _pStopJob->waitAndTake( result ) == EditorJobPoll::Ready )
+            if ( _pStopJob->waitAndTake( result ) == AsyncLoadState::Ready )
                 finishStop( result._mergedTracePath );
         }
     }

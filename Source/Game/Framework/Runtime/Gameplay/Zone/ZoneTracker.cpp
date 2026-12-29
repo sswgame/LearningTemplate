@@ -130,7 +130,7 @@ namespace sw
                 continue;
             if ( occupancy._bEntered == SW_TRUE )
                 updateModuleTargets( manager, profile, source, occupancy, false, 0.0f );
-            appendLog( source, occupancy, ZoneLogEvent::Exit );
+            appendLog( source, occupancy, ZoneEvent::Exit );
         }
         // 나감을 다 알린 뒤 한 번에 뺀다(알리는 동안 목록은 그대로다).
         VectorUtil::removeIf( _occupancies, [this]( const OccupantRecord& occupancy )
@@ -141,7 +141,7 @@ namespace sw
             if ( occupancy._bEntered == SW_FALSE )
             {
                 occupancy._bEntered = SW_TRUE;
-                appendLog( source, occupancy, ZoneLogEvent::Enter );
+                appendLog( source, occupancy, ZoneEvent::Enter );
             }
             updateModuleTargets( manager, profile, source, occupancy, true, deltaTime );
         }
@@ -175,7 +175,7 @@ namespace sw
         }
     }
 
-    void ZoneTracker::appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneLogEvent event )
+    void ZoneTracker::appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneEvent event )
     {
         ZoneLogEntry entry;
         entry._source     = source._name;
@@ -227,7 +227,7 @@ namespace sw
                 GameObject* const pTarget = manager.resolveGameObject( held._target );
                 // 되감기가 꺼 둔 대상(`isDestroyed`)에도 이탈은 부른다 — 되살아났을 때 지역이 건 효과가 남지 않게.
                 if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
-                    dispatch( manager, module, source, occupancy, *pTarget, held._memory, Event::Exit, 0.0f );
+                    dispatch( manager, module, source, occupancy, *pTarget, held._memory, ZoneEvent::Exit, 0.0f );
             }
             for ( GameObject* pTarget : targets )
             {
@@ -242,7 +242,7 @@ namespace sw
                 entered._target = target;
                 entered._module = static_cast<uint32>( moduleIndex );
                 heldList.push_back( entered );
-                dispatch( manager, module, source, occupancy, *pTarget, heldList.back()._memory, Event::Enter, 0.0f );
+                dispatch( manager, module, source, occupancy, *pTarget, heldList.back()._memory, ZoneEvent::Enter, 0.0f );
             }
         }
         if ( bInside == false )
@@ -261,12 +261,12 @@ namespace sw
                     continue;
                 GameObject* const pTarget = manager.resolveGameObject( heldList[heldIndex]._target );
                 if ( pTarget != nullptr && pTarget->isDestroyed() == false )
-                    dispatch( manager, modules[moduleIndex], source, occupancy, *pTarget, heldList[heldIndex]._memory, Event::Stay, deltaTime );
+                    dispatch( manager, modules[moduleIndex], source, occupancy, *pTarget, heldList[heldIndex]._memory, ZoneEvent::Stay, deltaTime );
             }
         }
     }
 
-    void ZoneTracker::dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, Event event,
+    void ZoneTracker::dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, ZoneEvent event,
                                 float32 deltaTime )
     {
         GameStateComponent* const pSession = GameStateComponent::findOpen( &manager );
@@ -300,13 +300,13 @@ namespace sw
         context._bConditionTrue = module._condition.evaluate( context._world ) ? SW_TRUE : SW_FALSE;
         switch ( event )
         {
-            case Event::Enter:
+            case ZoneEvent::Enter:
                 module._pProcessor->onEnter( context );
                 break;
-            case Event::Stay:
+            case ZoneEvent::Stay:
                 module._pProcessor->onStay( context, deltaTime );
                 break;
-            case Event::Exit:
+            case ZoneEvent::Exit:
                 module._pProcessor->onExit( context );
                 break;
         }

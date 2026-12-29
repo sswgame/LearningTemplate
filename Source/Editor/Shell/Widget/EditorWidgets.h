@@ -37,6 +37,8 @@ namespace sw
 {
     struct float3;
     struct float4;
+
+    enum class ConfirmDialogResult : uint8;
 } // namespace sw
 
 namespace sw::editor
@@ -884,14 +886,6 @@ namespace sw::editor
          */
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
 
-        /** @brief 모달 아래 확인 · 취소 줄에서 고른 것입니다. */
-        ENUM()
-        enum class ConfirmChoice : uint8
-        {
-            None,
-            Confirm,
-            Cancel,
-        };
         /** @brief 확인 · 취소 줄 하나의 글과 자동화 표지입니다. */
         struct ConfirmCancelDesc
         {
@@ -902,10 +896,10 @@ namespace sw::editor
             bool        _bConfirmByKey   = false;   ///< 부르는 쪽이 읽은 확인 키(입력 칸의 Enter)
         };
         /**
-         * @brief 열린 모달 안에 확인 단추 · 취소 단추를 그리고 ESC 를 취소로 받습니다. 고른 것이 있으면 팝업을 닫습니다.
+         * @brief 열린 모달 안에 확인 단추 · 취소 단추를 그리고 ESC 를 취소로 받습니다. 아직 고르지 않았으면 빈 값입니다. 고른 것이 있으면 팝업을 닫습니다.
          * @details 모달마다 단추 · 표지 · ESC · 닫기를 손으로 맞추면 ESC 를 받는 창과 안 받는 창이 갈린다(유니티 · 언리얼 대화 상자는 ESC 가 늘 취소다).
          */
-        static ConfirmChoice drawConfirmCancel( const ConfirmCancelDesc& desc );
+        static optional<ConfirmDialogResult> drawConfirmCancel( const ConfirmCancelDesc& desc );
 
         /**
          * @brief 직전에 그린 UI 항목 위에 포인터가 머물면(짧은 지연) 툴팁을 그립니다. 막힌 항목에도 뜹니다.

@@ -77,10 +77,10 @@ namespace sw::editor
         return getDocument().isParsed();
     }
 
-    ToolAssetLoadResult AbilityCatalogEditModel::loadDocument( string_view path )
+    ReadResult AbilityCatalogEditModel::loadDocument( string_view path )
     {
-        const ToolAssetLoadResult result = _session.loadDocument( path );
-        if ( result == ToolAssetLoadResult::Malformed )
+        const ReadResult result = _session.loadDocument( path );
+        if ( result == ReadResult::Invalid )
         {
             _session.setStatus( SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogReadFailed", TextArgumentList().addText( "path", path ) ) );
             return result;

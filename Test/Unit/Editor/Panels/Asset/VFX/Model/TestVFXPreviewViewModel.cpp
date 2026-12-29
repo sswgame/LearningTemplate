@@ -44,10 +44,10 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
 
     VFXPreviewViewModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, kBroken ).has_value() );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     SW_EXPECT_FALSE( model.isEditable() );
 
     AssetWriter writer{ AssetWriteBaseline::Captured };

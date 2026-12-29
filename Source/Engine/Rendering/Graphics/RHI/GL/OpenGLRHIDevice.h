@@ -230,7 +230,7 @@ namespace sw
          * @brief 텍스처 · 버퍼 등록 표의 그 자리에 핸들이 있으면 true 입니다(GL 은 인덱스를 텍스처 유닛 · 버퍼 바인딩으로 흉내 낸다).
          * @note 등록표는 `_bindless._mutex` 가 지킨다 — 진단(`BindlessIndexValidator`)은 GL 컨텍스트 없이 어느 스레드에서나 묻는다.
          */
-        bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
+        bool isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const override;
 
         /** @brief RHI 텍스처 핸들에 대응하는 GL 텍스처 이름을 반환합니다. 없으면 0 입니다. */
         uint32 getGlTextureName( RHITextureHandle texture ) const;

@@ -5,8 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Content/Pack/PackReader.h"
 
@@ -41,7 +41,7 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
     for ( const sw::string& entryPath : paths )
     {
         sw::vector<uint8> bytes;
-        (void)reader.readFile( entryPath, ByteRange::whole(), bytes ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
+        (void)reader.readFile( entryPath, sw::ByteRange::whole(), bytes ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
     }
     return 0;
 }

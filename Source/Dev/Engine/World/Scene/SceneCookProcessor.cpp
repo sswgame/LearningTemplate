@@ -148,7 +148,7 @@ namespace sw
             const string outputID = pTransform->makeOutputID( cookedPath );
             for ( const SceneCookObject& object : objects )
             {
-                if ( pTransform->_pTransform( *object._pObject, object._key, outputID ) == SceneCookProcessorResult::Failed )
+                if ( pTransform->_pTransform( *object._pObject, object._key, outputID ) == ChangeResult::Failed )
                     return false; // 까닭은 변환이 남겼다
             }
         }

@@ -4,9 +4,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -28,11 +28,11 @@ namespace
 {
     struct EditorPreviewViewportTestInternal
     {
-        static EditorPointerState makeDrag( EditorMouseButton button, const float2& delta )
+        static EditorPointerState makeDrag( MouseButton button, const float2& delta )
         {
             EditorPointerState pointer{};
             pointer._downArray[static_cast<size_t>( button )] = true;
-            pointer._delta                                  = delta;
+            pointer._delta                                    = delta;
             return pointer;
         }
         static EditorPointerState makeWheel( float32 wheel )
@@ -80,11 +80,11 @@ SW_TEST_CASE( EditorPreviewViewportTest, LeftDragOrbitsAndClampsPitch )
     EditorPreviewViewport viewport;
     viewport.setOrbit( float3{ 0.0f, 0.0f, 0.0f }, 3.0f, 0.0f, 0.0f );
     const float3 before = Internal::computeForward( viewport );
-    viewport.processPointerInput( Internal::makeDrag( EditorMouseButton::Left, float2{ 40.0f, 0.0f } ) );
+    viewport.processPointerInput( Internal::makeDrag( MouseButton::Left, float2{ 40.0f, 0.0f } ) );
     SW_EXPECT_TRUE( MathUtil::abs( Internal::computeForward( viewport )._x - before._x ) > 0.1f );
     SW_EXPECT_NEAR( viewport.getOrbitDistance(), 3.0f, 0.0001f );
 
-    viewport.processPointerInput( Internal::makeDrag( EditorMouseButton::Left, float2{ 0.0f, 100000.0f } ) );
+    viewport.processPointerInput( Internal::makeDrag( MouseButton::Left, float2{ 0.0f, 100000.0f } ) );
     SW_EXPECT_NEAR( Internal::computeForward( viewport )._y, -MathUtil::sin( EditorPreviewViewport::kMaxPitch ), 0.0001f );
 }
 

@@ -7,7 +7,7 @@
 -->
 <InputMap>
 	<layers>
-		<layer name="Nile" enabled="0" blockLower="0" virtualCursor="LeftStick"/>
+		<layer name="Nile" enabled="0" blockLower="0" virtualCursor="Left"/>
 	</layers>
 
 	<!-- 놓기: 고른 도구로 커서 칸에 짓는다(길 도구는 누르는 동안 끌어 잇는다). -->

@@ -78,7 +78,7 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 미리보기 메시가 지금 문서를 그리게 하고 읽힌 뒤 한 번 카메라를 맞춥니다. */
         void syncPreviewSubject();
         void drawLODTable();
@@ -236,7 +236,7 @@ namespace sw::editor
         return MeshAssetFormat::isMeshAssetPath( assetPath ) || MeshPreviewViewModel::isGroomPath( assetPath );
     }
 
-    ToolAssetLoadResult MeshPreviewPanel::loadDocument( string_view path )
+    ReadResult MeshPreviewPanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

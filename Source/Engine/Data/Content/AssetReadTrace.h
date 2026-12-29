@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    enum class AssetFolderListing : uint8;
+    enum class ReadResult : uint8;
 
     /** @brief 기록 한 줄이 무엇을 봤는가입니다(`AssetReadDigest`). */
     ENUM()
@@ -96,7 +96,7 @@ namespace sw
         /** @brief 에셋 @p id 가 있는지 봤습니다(못 찾은 읽기도 이것이다). */
         static void recordPresence( const AssetID& id, bool bFound );
         /** @brief 폴더 @p folderID 를 @p extension 으로 걸러 나열했습니다. */
-        static void recordListing( const AssetID& folderID, string_view extension, AssetFolderListing listing, const vector<AssetID>& ids );
+        static void recordListing( const AssetID& folderID, string_view extension, ReadResult listing, const vector<AssetID>& ids );
         /** @brief 되짚을 수 없는 읽기(구간 · 비동기 · 크기만 · 디스크 경로)가 있었습니다. 이 기록의 지문은 늘 낡은 것으로 답한다. */
         static void                  recordUntracked();
         static constexpr const utf8* kLayerListKey = "*layers"; ///< 덮어쓰기 층 목록. 태그(`축.값`)와 겹치지 않는 모양이다
@@ -107,7 +107,7 @@ namespace sw
         static void replay( const AssetReadDigest& digest );
 
         /** @brief 나열 결과의 해시입니다(기록과 대조가 같은 함수를 쓴다). */
-        [[nodiscard]] static uint64 computeListingHash( AssetFolderListing listing, const vector<AssetID>& ids );
+        [[nodiscard]] static uint64 computeListingHash( ReadResult listing, const vector<AssetID>& ids );
 
     private:
         /** @brief 줄 하나를 이 기록과 바깥 기록에 적습니다. 같은 것을 다르게 본 줄이 겹치면(읽는 사이 바뀌었다) 대조할 수 없는 기록이 된다. */

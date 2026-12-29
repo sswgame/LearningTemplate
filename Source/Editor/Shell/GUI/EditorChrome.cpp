@@ -200,25 +200,25 @@ namespace sw::editor
 
     EditorWidth EditorWidth::px( const EditorPx& width )
     {
-        return EditorWidth{ Mode::Screen, width.toScreen() };
+        return EditorWidth{ EditorExtentMode::Screen, width.toScreen() };
     }
 
     EditorWidth EditorWidth::em( float32 em )
     {
-        return EditorWidth{ Mode::Screen, EditorChrome::measureEm( em ) };
+        return EditorWidth{ EditorExtentMode::Screen, EditorChrome::measureEm( em ) };
     }
 
     float32 EditorWidth::toImGui() const
     {
         switch ( _mode )
         {
-            case Mode::Inherit:
+            case EditorExtentMode::Inherit:
                 return 0.0f;
-            case Mode::FillLeaving:
+            case EditorExtentMode::FillLeaving:
                 return _value > 0.0f ? -_value : -FLT_MIN; // ImGui 의 음수 크기는 끝에서 그만큼 남긴다(-FLT_MIN 은 끝까지)
-            case Mode::Columns:
+            case EditorExtentMode::Text:
                 return EditorChrome::measureColumns( _value );
-            case Mode::Screen:
+            case EditorExtentMode::Screen:
                 return _value;
         }
         return 0.0f;
@@ -232,26 +232,26 @@ namespace sw::editor
 
     void EditorWidth::applyToNextItem() const
     {
-        if ( _mode != Mode::Inherit )
+        if ( _mode != EditorExtentMode::Inherit )
             ImGui::SetNextItemWidth( toImGui() );
     }
 
     EditorHeight EditorHeight::px( const EditorPx& height )
     {
-        return EditorHeight{ Mode::Screen, height.toScreen() };
+        return EditorHeight{ EditorExtentMode::Screen, height.toScreen() };
     }
 
     float32 EditorHeight::toImGui() const
     {
         switch ( _mode )
         {
-            case Mode::Inherit:
+            case EditorExtentMode::Inherit:
                 return 0.0f;
-            case Mode::FillLeaving:
+            case EditorExtentMode::FillLeaving:
                 return _value > 0.0f ? -_value : -FLT_MIN;
-            case Mode::Lines:
+            case EditorExtentMode::Text:
                 return _value * ImGui::GetTextLineHeightWithSpacing();
-            case Mode::Screen:
+            case EditorExtentMode::Screen:
                 return _value;
         }
         return 0.0f;

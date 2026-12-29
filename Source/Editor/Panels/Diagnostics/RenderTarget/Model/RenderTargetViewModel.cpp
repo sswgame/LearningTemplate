@@ -335,12 +335,12 @@ namespace sw::editor
     void RenderTargetViewModel::syncHistogram()
     {
         RenderTargetHistogramResult result{};
-        EditorJobPoll               poll = _histogramJob.take( result );
-        if ( poll == EditorJobPoll::Ready )
+        AsyncLoadState              poll = _histogramJob.take( result );
+        if ( poll == AsyncLoadState::Ready )
             _histogramResult = result;
         // 도는 잡이 있으면 새로 내지 않는다 — 새 요청은 앞 결과를 버리므로, 세는 것보다 자주 갱신하면 분포가 영영 안 나온다.
         const RenderTargetInfo* pSelected  = findSelected();
-        const bool              bCanStart  = poll != EditorJobPoll::Running && _bHistogramDirty != SW_FALSE;
+        const bool              bCanStart  = poll != AsyncLoadState::Pending && _bHistogramDirty != SW_FALSE;
         const bool              bHasTarget = pSelected != nullptr && hasSnapshot();
         if ( bCanStart && bHasTarget )
         {
@@ -352,10 +352,10 @@ namespace sw::editor
             input._format     = pSelected->_format;
             input._bDepth     = pSelected->_bDepth != SW_FALSE;
             _histogramJob.start<&RenderTargetViewModel::countHistogram>( "renderTargets.histogram", std::move( input ) );
-            poll = EditorJobPoll::Running;
+            poll = AsyncLoadState::Pending;
         }
         EditorRenderViewSubsystem* const pRenderView = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
-        if ( poll == EditorJobPoll::Running && pRenderView != nullptr )
+        if ( poll == AsyncLoadState::Pending && pRenderView != nullptr )
             pRenderView->requestAnimationFrame(); // 끝난 분포를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
     }
 

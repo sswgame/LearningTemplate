@@ -139,15 +139,15 @@ namespace sw
         Count,
     };
 
-    /// @brief 마우스 버튼 종류를 정의하는 열거형입니다.
+    /// @brief 마우스 버튼입니다. 차례는 ImGui 단추 번호와 같습니다(에디터 입력이 그대로 넘긴다).
     ENUM()
     enum class MouseButton : uint8
     {
         Left = 0,
         Right,
         Middle,
-        X1,
-        X2,
+        X1, ///< 뒤로 단추
+        X2, ///< 앞으로 단추
         Count,
     };
 

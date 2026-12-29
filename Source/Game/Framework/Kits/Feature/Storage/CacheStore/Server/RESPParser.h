@@ -14,8 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Engine/Network/HTTP/StreamParseResult.h"
-
+#include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

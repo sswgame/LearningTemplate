@@ -100,7 +100,7 @@ namespace sw::editor
             static void handlePanDrag( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
             {
                 const EditorPointerState pointer = EditorInputGUI::getPointerState();
-                if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
+                if ( ImGui::IsItemActive() && pointer.isDragging( MouseButton::Left ) )
                     result._scrollDelta -= static_cast<float64>( pointer._delta._x / strip._width ) * computeSpan( desc );
             }
 
@@ -525,8 +525,8 @@ namespace sw::editor
                     Internal::handlePanDrag( *this, strip, result );
                 if ( state._dragItemID == itemID )
                 {
-                    if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
-                        state._dragDelta = MathUtil::snapToStep( static_cast<float64>( pointer._dragDeltas[static_cast<size_t>( EditorMouseButton::Left )]._x / strip._width ) * span, _snap );
+                    if ( ImGui::IsItemActive() && pointer.isDragging( MouseButton::Left ) )
+                        state._dragDelta = MathUtil::snapToStep( static_cast<float64>( pointer._dragDeltas[static_cast<size_t>( MouseButton::Left )]._x / strip._width ) * span, _snap );
                     if ( ImGui::IsItemDeactivated() )
                     {
                         // 놓을 때 한 번 옮긴다(되돌리기 한 단계)
@@ -561,7 +561,7 @@ namespace sw::editor
                 Internal::drawCurrentTimeLine( *pDrawList, *this, strip, groupOrigin.y, groupBottom );
                 pDrawList->PopClipRect();
             }
-            state.finishOrphanedDrag( EditorInputGUI::getPointerState().isDown( EditorMouseButton::Left ) );
+            state.finishOrphanedDrag( EditorInputGUI::getPointerState().isDown( MouseButton::Left ) );
         }
         return result;
     }

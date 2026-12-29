@@ -3,8 +3,8 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
+#include "Foundation/Network/StreamParseResult.h"
 #include "Framework/TestCaseRegistration.h"
-
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <initializer_list>
@@ -42,7 +42,7 @@ SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
     for ( const uint8 byte : wire )
     {
         decoder.append( &byte, 1 );
-        while ( decoder.next( frame ) == FrameDecodeResult::Frame )
+        while ( decoder.next( frame ) == StreamParseResult::Complete )
         {
             if ( frameCount == 0 )
                 SW_EXPECT_TRUE( frame._type == StreamFrameType::Message && frame._bodySize == 3 && frame._pBody[2] == 9 );
@@ -72,20 +72,20 @@ SW_TEST_CASE( StreamFrameTest, TruncatedFrameAfterALargeFrameWaitsThenDecodes )
     StreamFrameDecoder decoder;
     StreamFrameView    frame;
     decoder.append( large.data(), static_cast<int32>( large.size() ) );
-    SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+    SW_REQUIRE_TRUE( decoder.next( frame ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( frame._bodySize == kLargeBodySize && frame._pBody[kLargeBodySize - 1] == 0x33 );
-    SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+    SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::NeedMore );
 
     // 작은 프레임을 모든 자리에서 잘라 본다 — 앞 조각만 온 동안은 프레임이 아니고, 나머지가 오면 같은 프레임이다.
     for ( size_t cut = 1; cut < small.size(); ++cut )
     {
         decoder.append( small.data(), static_cast<int32>( cut ) );
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::NeedMore );
         decoder.append( small.data() + cut, static_cast<int32>( small.size() - cut ) );
-        SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+        SW_REQUIRE_TRUE( decoder.next( frame ) == StreamParseResult::Complete );
         SW_EXPECT_TRUE( frame._type == StreamFrameType::Request && frame._bodySize == 5 );
         SW_EXPECT_TRUE( Memory::compare( frame._pBody, bodies, 5 ) == 0 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::NeedMore );
     }
     SW_EXPECT_EQUAL( 0, StreamFrameDecoderTestAccess::getBufferedBytes( decoder ) );
 }
@@ -96,12 +96,12 @@ SW_TEST_CASE( StreamFrameTest, OversizeLengthIsRejectedBeforeTheBodyArrives )
     const uint8        headers[4] = { 0x03, 0x04, 0x00, 0x00 }; // 길이 1027 = 몸 1025 > 1024 — 몸은 한 바이트도 오지 않았다
     decoder.append( headers, 4 );
     StreamFrameView frame;
-    SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
+    SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::Failed );
 
     StreamFrameDecoder exact( 1024 );
     const uint8        exactArray[4] = { 0x02, 0x04, 0x00, 0x00 }; // 몸 1024 — 상한과 같으면 기다린다
     exact.append( exactArray, 4 );
-    SW_EXPECT_TRUE( exact.next( frame ) == FrameDecodeResult::NeedMore );
+    SW_EXPECT_TRUE( exact.next( frame ) == StreamParseResult::NeedMore );
 
     vector<uint8> wire;
     SW_EXPECT_FALSE( StreamFrameView::appendFrame( wire, StreamFrameType::Message, 0, wire.data(), 1025, 1024 ) ); // 쓰는 쪽도 같은 상한
@@ -112,13 +112,13 @@ SW_TEST_CASE( StreamFrameTest, UnknownTypeFlagOrShortLengthIsMalformed )
 {
     const uint8 unknownTypes[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
     const uint8 unknownFlags[6] = { 0x02, 0x00, 0x00, 0x00, 0x00, 0x80 };
-    const uint8 shortArray[6]       = { 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 }; // 종류 · 깃발도 못 담는 길이
+    const uint8 shortArray[6]   = { 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 }; // 종류 · 깃발도 못 담는 길이
     for ( const uint8* pWire : { unknownTypes, unknownFlags, shortArray } )
     {
         StreamFrameDecoder decoder( 1024 );
         decoder.append( pWire, 6 );
         StreamFrameView frame;
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::Failed );
     }
 }
 

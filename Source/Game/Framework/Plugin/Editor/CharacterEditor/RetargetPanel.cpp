@@ -176,7 +176,7 @@ namespace sw::editor
             string _target{};
         };
 
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
         void drawNewDocumentRow();
         void drawSkeletonRows();
@@ -312,10 +312,10 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, RetargetProfile::kAssetType );
     }
 
-    ToolAssetLoadResult RetargetPanel::loadDocument( string_view path )
+    ReadResult RetargetPanel::loadDocument( string_view path )
     {
-        const ToolAssetLoadResult result = _model.loadDocument( path );
-        if ( result == ToolAssetLoadResult::Malformed )
+        const ReadResult result = _model.loadDocument( path );
+        if ( result == ReadResult::Invalid )
         {
             _status = SW_LOCKEY( "EdPlugin", "RetargetUnreadable" ); // 열린 프로필 · 칸 · 미리보기는 그대로다
             return result;
@@ -323,7 +323,7 @@ namespace sw::editor
         // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 칸도 새 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
         _preview.reloadSkeletons( _model.getProfile() );
         syncFromProfile();
-        _status = result == ToolAssetLoadResult::Missing ? SW_LOCKEY( "EdPlugin", "RetargetNewProfile" ) : SW_LOCKEY( "EdPlugin", "RetargetLoaded" );
+        _status = result == ReadResult::Missing ? SW_LOCKEY( "EdPlugin", "RetargetNewProfile" ) : SW_LOCKEY( "EdPlugin", "RetargetLoaded" );
         return result;
     }
 

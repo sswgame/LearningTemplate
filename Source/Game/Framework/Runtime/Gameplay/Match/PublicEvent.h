@@ -11,6 +11,8 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -29,16 +31,6 @@ namespace sw
         int32 _bonusGoal{ 0 };
         PROPERTY( Tooltip = "Contribution needed for reward tier 1, 2, 3 (ascending)" )
         vector<int32> _tierContributions{};
-    };
-
-    /** @brief 이벤트의 단계입니다. */
-    ENUM()
-    enum class PublicEventPhase : uint8
-    {
-        Idle      ENUMERATOR( Text = "idle" ) = 0,
-        Running   ENUMERATOR( Text = "running" ),
-        Succeeded ENUMERATOR( Text = "succeeded" ),
-        Failed    ENUMERATOR( Text = "failed" ),
     };
 
     /** @brief 참가자 한 명의 기여입니다. */
@@ -69,11 +61,11 @@ namespace sw
         /** @brief 숨은 조건에 @p amount 를 더합니다. */
         void advanceBonus( const PublicEventRules& rules, int32 amount );
 
-        PublicEventPhase getPhase() const { return _phase; }
-        int32            getProgress() const { return _progress; }
-        bool             isBonusEarned() const { return _bBonus; }
-        float32          getRemainingSeconds() const { return _timeLeft.getRemaining(); }
-        int32            getContribution( int32 participant ) const;
+        RunState getPhase() const { return _phase; }
+        int32    getProgress() const { return _progress; }
+        bool     isBonusEarned() const { return _bBonus; }
+        float32  getRemainingSeconds() const { return _timeLeft.getRemaining(); }
+        int32    getContribution( int32 participant ) const;
         /** @brief 성공한 이벤트에서 참가자의 보상 등급(0 = 없음)입니다. 숨은 조건을 채웠으면 하나 오릅니다. */
         int32 computeRewardTier( const PublicEventRules& rules, int32 participant ) const;
 
@@ -87,7 +79,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _bonusProgress{ 0 };
         PROPERTY( RuntimeState )
-        PublicEventPhase _phase{ PublicEventPhase::Idle };
+        RunState _phase{ RunState::Idle };
         PROPERTY( RuntimeState )
         bool _bBonus{ false };
     };

@@ -277,8 +277,8 @@ namespace sw::editor
     void MemoryViewModel::gather( MemoryViewState& outState )
     {
         MemoryPanelExportResult jobResult;
-        const EditorJobPoll     poll = _exportJob.take( jobResult );
-        if ( poll == EditorJobPoll::Ready )
+        const AsyncLoadState    poll = _exportJob.take( jobResult );
+        if ( poll == AsyncLoadState::Ready )
         {
             ++_finishedExportCount;
             if ( jobResult._error.empty() )
@@ -292,7 +292,7 @@ namespace sw::editor
                 _statusLine = SW_LOCKEYFORMAT( "EditorMemory", "ExportFailedStatus", TextArgumentList().addText( "reason", jobResult._error ) );
             }
         }
-        outState._bExportPending = poll == EditorJobPoll::Running ? SW_TRUE : SW_FALSE;
+        outState._bExportPending = poll == AsyncLoadState::Pending ? SW_TRUE : SW_FALSE;
 
         outState._statusLine       = _statusLine;
         outState._bRemoteAvailable = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector().isConnected() ? SW_TRUE : SW_FALSE;

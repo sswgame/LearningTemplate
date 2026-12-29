@@ -145,7 +145,7 @@ namespace sw::editor
             session.disconnectServer();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "GMConnection", TextArgumentList().addText( "stateText", session.getConnection().getStateText() ) ).c_str() );
         const AccountGMLogin& login = session.getConnection().getLogin();
-        if ( login.getState() == AccountGMLoginState::Failed )
+        if ( login.getState() == RunState::Failed )
             ImGui::TextDisabled( "%s", login.getFailureText().c_str() ); // 서버가 거절한 로그인 — 서버가 준 이유 글을 그대로 보인다
     }
 

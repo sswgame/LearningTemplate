@@ -55,7 +55,7 @@ namespace sw::editor
         const float2&            imagePosition  = viewport.getImagePosition();
         const float2&            mouse          = pointer._position;
         const bool               bInsideImage   = UIRect::makeFromPositionSize( imagePosition, imageSize ).contains( mouse );
-        const bool               bClickToPick   = pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) && hasMouse() == false; // 끌었으면 오빗이었다(입력 맵의 끌기 문턱)
+        const bool               bClickToPick   = pointer.wasClickedWithoutDrag( MouseButton::Left ) && hasMouse() == false; // 끌었으면 오빗이었다(입력 맵의 끌기 문턱)
         const bool               bPickThisClick = bClickToPick && bInsideImage && ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
         if ( bPickThisClick == false )
             return;

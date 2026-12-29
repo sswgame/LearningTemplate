@@ -35,7 +35,6 @@
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -331,7 +330,7 @@ namespace sw
                         if ( isSkippedRoot( domain ) )
                             continue;
                         const bool                          bEngine  = domain == constant::path::kEnginePack;
-                        const optional<ContentPackManifest> manifest = loadManifest( domain, bEngine ? ManifestNeed::Required : ManifestNeed::Optional );
+                        const optional<ContentPackManifest> manifest = loadManifest( domain, bEngine ? Requirement::Required : Requirement::Optional );
                         if ( manifest.has_value() == false )
                             continue;
                         for ( const DeclarationCatalogFile& file : DeclarationCatalogSubsystem::kTableFiles )
@@ -387,14 +386,6 @@ namespace sw
                     return rootCount;
                 }
 
-                /** @brief 매니페스트가 꼭 있어야 하는 팩인지입니다. 게임 팩 · 의존 팩 · 엔진 팩은 있어야 하고, 그 밖의 도메인은 없으면 선언한 데이터가 없다. */
-                ENUM()
-                enum class ManifestNeed : uint8
-                {
-                    Required,
-                    Optional,
-                };
-
                 /** @brief 팩 @p packRoot 의 매니페스트 에셋 id 입니다(쿠킹 입력의 정규화한 id). */
                 static string makeManifestID( string_view packRoot ) { return PathUtil::normalizePath( ContentPackManifest::makeAssetID( packRoot ) ).str(); }
 
@@ -422,10 +413,10 @@ namespace sw
                 }
 
                 /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽어 담습니다. 틀렸거나, 꼭 있어야 하는데 없으면 오류를 남기고 없음이다. */
-                optional<ContentPackManifest> loadManifest( string_view packRoot, ManifestNeed need = ManifestNeed::Required )
+                optional<ContentPackManifest> loadManifest( string_view packRoot, Requirement need = Requirement::Required )
                 {
                     const string manifestID = makeManifestID( packRoot );
-                    if ( need == ManifestNeed::Optional && ContainerUtil::contains( _graph.getFiles()._existingSet, manifestID ) == false )
+                    if ( need == Requirement::Optional && ContainerUtil::contains( _graph.getFiles()._existingSet, manifestID ) == false )
                         return nullopt;
                     expected<ContentPackManifest> manifest = readManifest( packRoot );
                     if ( manifest.has_value() == false )
@@ -1055,5 +1046,3 @@ namespace sw
         return itSource == _sourceStemMap.end() || itSource->second;
     }
 } // namespace sw
-
-#include "PackDependencySet.cpp.gen.inl"

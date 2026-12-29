@@ -105,8 +105,8 @@ namespace sw::editor
         void setGroomWidth( Scene* pScene, float32 width ) const;
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, string& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, string&& staged, ReadResult result ) noexcept override;
         /** @brief @p pScene 의 대상 오브젝트에 붙인 가닥 컴포넌트입니다. 씬이 없거나 그룸을 걸지 않았으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] StrandHairComponent* findGroomSubject( Scene* pScene ) const;
         /** @brief 대상 메시 @p mesh 의 오브젝트가 문서 @p assetPath 를 그리게 바꿉니다 — 그룸이면 가닥 컴포넌트를 붙여 걸고 메시를 감추고, 메시면 가닥 컴포넌트를 떼고 메시를 건다. */

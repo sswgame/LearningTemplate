@@ -132,26 +132,20 @@ namespace sw::editor
         return _pDocument->isEditable();
     }
 
-    ToolAssetLoadResult FacialEditModel::readDocument( string_view path, FacialDocument& outStaged, string& outStatus ) const
+    expected<ReadResult, string> FacialEditModel::readDocument( string_view path, FacialDocument& outStaged, string& /*outStatus*/ ) const
     {
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() == false )
-        {
-            outStatus = SW_LOCTEXT( "EdFacial", "ReadFailed", "The facial rig file could not be read" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCTEXT( "EdFacial", "ReadFailed", "The facial rig file could not be read" ) );
         // 런타임 로더로 한 번 읽어 본다(모르는 칸 · 겹친 포즈 이름 · 깜빡임 간격). 못 읽는 리그는 열지 않는다 — 까닭은 로더가 로그에 남긴다.
         FacialRig probe;
         if ( probe.loadFromDetachedText( outStaged._text, path ) == false )
-        {
-            outStatus = SW_LOCTEXT( "EdFacial", "RigInvalid", "The facial rig breaks a rule - see the log" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCTEXT( "EdFacial", "RigInvalid", "The facial rig breaks a rule - see the log" ) );
         outStaged._diskPath = *diskPath;
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void FacialEditModel::applyDocument( string_view path, FacialDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void FacialEditModel::applyDocument( string_view path, FacialDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         _loadedDiskPath = std::move( staged._diskPath );
         // 편집 사본을 열지 못하면 비운다 — 앞 리그의 사본이 새 경로에 저장되지 않게 한다.

@@ -59,7 +59,7 @@ namespace sw::editor
                 return setup;
             }
 
-            static bool wasGizmoPressed() { return ImGuizmo::IsOver() && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ); }
+            static bool wasGizmoPressed() { return ImGuizmo::IsOver() && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ); }
         };
     } // namespace
 

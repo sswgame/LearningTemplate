@@ -16,6 +16,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -1106,12 +1107,12 @@ namespace sw
             slot._pBuild = _pScene->beginCellBuild( slot._nodes );
             setSlotState( slot, CellState::Building );
         }
-        const Scene::CellBuildResult result = _pScene->continueCellBuild( *slot._pBuild, budget, bForceProgress, slot._objectIDs );
-        if ( result == Scene::CellBuildResult::InProgress )
+        const ActionResult result = _pScene->continueCellBuild( *slot._pBuild, budget, bForceProgress, slot._objectIDs );
+        if ( result == ActionResult::Running )
             return false;
         slot._pBuild.reset();
         slot.releaseFileContent(); // 파일에서 읽은 내용은 지은 뒤 버린다
-        if ( result == Scene::CellBuildResult::Failed )
+        if ( result == ActionResult::Failed )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.SceneCouldNotLoad", "Scene '%#' could not load cell (%#, %#) - it stays unloaded", _pScene->getName(), slot._cell._x, slot._cell._z );
             // 반쯤 지은 것을 남기지 않는다.

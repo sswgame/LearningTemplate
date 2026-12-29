@@ -200,11 +200,11 @@ namespace sw::editor
                 inoutDesc._emissiveStrength = strengthParams._emissiveStrength;
                 const string& alphaMode     = materialParams._alphaMode;
                 if ( alphaMode == "OPAQUE" )
-                    inoutDesc._alphaMode = ToonAlphaMode::Opaque;
+                    inoutDesc._alphaMode = MaterialAlphaMode::Opaque;
                 else if ( alphaMode == "MASK" )
-                    inoutDesc._alphaMode = ToonAlphaMode::Cutout;
+                    inoutDesc._alphaMode = MaterialAlphaMode::Mask;
                 else if ( alphaMode == "BLEND" )
-                    inoutDesc._alphaMode = ToonAlphaMode::Transparent;
+                    inoutDesc._alphaMode = MaterialAlphaMode::Blend;
                 else
                     return unexpected( Error{ ErrorType::InvalidArgument, "unknown alphaMode", alphaMode } );
                 return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._textures[ToonTextureSlot::BaseColor], pOutIgnoredList )
@@ -276,11 +276,11 @@ namespace sw::editor
             {
                 const int32 blendMode = MathUtil::roundToInt<int32>( floats._blendMode );
                 if ( blendMode == 0 )
-                    inoutDesc._alphaMode = ToonAlphaMode::Opaque;
+                    inoutDesc._alphaMode = MaterialAlphaMode::Opaque;
                 else if ( blendMode == 1 )
-                    inoutDesc._alphaMode = ToonAlphaMode::Cutout;
+                    inoutDesc._alphaMode = MaterialAlphaMode::Mask;
                 else if ( blendMode == 2 || blendMode == 3 ) // 3 은 깊이를 쓰는 반투명이다. 엔진의 반투명 패스는 깊이를 쓰지 않는다
-                    inoutDesc._alphaMode = ToonAlphaMode::Transparent;
+                    inoutDesc._alphaMode = MaterialAlphaMode::Blend;
                 else
                     return unexpected( Error{ ErrorType::Unsupported, "unknown _BlendMode", to_string( blendMode ) } );
                 inoutDesc._alphaCutoff = floats._cutoff;
@@ -540,12 +540,7 @@ namespace sw::editor
             return {};
         const XMLNode root = editor._root;
         MaterialXML::writeName( root, desc._name.empty() ? string_view{ "Toon" } : string_view{ desc._name } );
-        MaterialAlphaMode alphaMode = MaterialAlphaMode::Opaque;
-        if ( desc._alphaMode == ToonAlphaMode::Transparent )
-            alphaMode = MaterialAlphaMode::Blend;
-        else if ( desc._alphaMode == ToonAlphaMode::Cutout )
-            alphaMode = MaterialAlphaMode::Mask;
-        editor.setRenderState( alphaMode, desc._bTwoSided == SW_TRUE );
+        editor.setRenderState( desc._alphaMode, desc._bTwoSided == SW_TRUE );
 
         auto setValue = [&]( string_view name, const string& value )
         { editor.setDefaultValue( name, value ); };
@@ -598,12 +593,12 @@ namespace sw::editor
             const string_view name     = item.getAttributeText( nameAttribute.c_str() );
             bool              bEnabled = false;
             if ( name == "Outline" )
-                bEnabled = desc._outlineMode != ToonOutlineMode::None && desc._outlineWidth > 0.0f && desc._alphaMode != ToonAlphaMode::Transparent;
+                bEnabled = desc._outlineMode != ToonOutlineMode::None && desc._outlineWidth > 0.0f && desc._alphaMode != MaterialAlphaMode::Blend;
             item.setAttribute( enabledAttribute.c_str(), bEnabled ? "1" : "0" );
             // 임포트한 머티리얼의 스위치는 에셋이 정한 값이다. 템플릿(engine toon)이 런타임 스위치로 둔 것도 그 상태만 쿠킹한다.
             item.setAttribute( shaderFeatureAttribute.c_str(), "1" );
         }
-        if ( desc._alphaMode == ToonAlphaMode::Transparent )
+        if ( desc._alphaMode == MaterialAlphaMode::Blend )
             XMLFields::findFieldChild( permutations, permutationShape, permutationShape._alwaysDefines ).appendChild( kXMLItemTag ).setValue( kMaterialTranslucentDefine );
         return document.saveToString();
     }

@@ -11,7 +11,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 
-#include "Foundation/Network/Message/StreamFrameDecoder.h"
+#include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -65,7 +65,7 @@ namespace sw
 
     /**
      * @class WebSocketFrameDecoder
-     * @brief 클라이언트 → 서버 프레임을 읽습니다. 클라이언트 프레임은 반드시 가려져 있다(RFC 6455 5.1 — 아니면 Malformed).
+     * @brief 클라이언트 → 서버 프레임을 읽습니다. 클라이언트 프레임은 반드시 가려져 있다(RFC 6455 5.1 — 아니면 Failed).
      * @details 한 연결의 받기 콜백은 순서대로 하나씩 오므로(IStreamHandler 약속) 잠금이 없다. 몸의 상한은 받기 전에 검사한다 — 머리만 와도 큰 버퍼를 잡지 않는다.
      *          몸은 위 층의 `StreamFrame`(로그인 비밀번호 · 세션 토큰)이라 `StreamFrameDecoder` 와 같은 지우는 버퍼에 든다. 가리개는 그 버퍼 안에서 벗긴다.
      */
@@ -75,7 +75,7 @@ namespace sw
         explicit WebSocketFrameDecoder( int32 maxPayloadBytes = StreamLimit::kDefaultMaxPendingReceiveBytes );
 
         void                            append( const uint8* pData, int32 size );
-        [[nodiscard]] FrameDecodeResult next( WebSocketFrameView& outFrame );
+        [[nodiscard]] StreamParseResult next( WebSocketFrameView& outFrame );
 
     private:
         SecretReceiveBuffer _buffer;

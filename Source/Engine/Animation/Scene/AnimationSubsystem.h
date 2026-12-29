@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -814,17 +815,9 @@ namespace sw
         void updateCrowd();
         /** @brief LOD 클라이언트 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
         void releaseLODClient( IAnimationLODClient* pClient );
-        /** @brief 엔진 필수 표(LOD · 군중)의 상태입니다. 처음 쓸 때 한 번 읽고, 못 읽었으면 다시 읽지 않는다. */
-        ENUM()
-        enum class RequiredTableState : uint8
-        {
-            NotLoaded = 0, ///< 정하지도 읽지도 않았다
-            Ready,         ///< 정했거나 읽었다
-            Failed,        ///< 파일을 못 읽었다 — 그 기능을 끈다(코드 기본 표로 대신하지 않는다)
-        };
         /** @brief 필수 표 @p outSettings 를 @p assetPath 에서 읽습니다. 못 읽으면 단언하고 `Failed` 입니다(@p pWhat 은 로그에 찍는 표 이름). */
         template <typename TSettings>
-        static RequiredTableState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat );
+        static AsyncLoadState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat );
 
     private:
         AnimationMeshList                           _skeletalMeshList;
@@ -865,8 +858,8 @@ namespace sw
         uint32                                      _crowdModeCounts[4];     ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
         uint8                                       _bOrderDirty;
         uint8                                       _bLODViewsSet;        ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        RequiredTableState                          _lodSettingsState;    ///< 못 읽었으면 LOD 를 판정하지 않는다
-        RequiredTableState                          _crowdSettingsState;  ///< 못 읽었으면 군중을 묶지 않는다
+        AsyncLoadState                              _lodSettingsState;    ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
+        AsyncLoadState                              _crowdSettingsState;  ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
         uint8                                       _bLODApplied;         ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
         uint8                                       _bHasLODViewPosition; ///< 거리 LOD 기준점을 정했다
         uint8                                       _bCrowdInUse;         ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)

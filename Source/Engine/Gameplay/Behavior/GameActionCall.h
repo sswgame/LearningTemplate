@@ -22,7 +22,7 @@ namespace sw
 {
     struct ActionEntry;
 
-    /** @brief 동작의 결과입니다. 즉시 끝나는 동작은 `Succeeded` · `Failed` 를 돌려줍니다. `Running` 은 다시 불러 달라는 뜻이고 기다릴 수 없는 실행기(대화 · 스케줄 · 보상)는 끝난 것으로 봅니다. */
+    /** @brief 동작 한 걸음의 결과입니다. 이어 부르는 규칙 · 작업(목표 판정 · 걷기 · 셀 짓기)도 이 값을 돌려줍니다. 즉시 끝나는 동작은 `Succeeded` · `Failed` 를 돌려줍니다. `Running` 은 다시 불러 달라는 뜻이고 기다릴 수 없는 실행기(대화 · 스케줄 · 보상)는 끝난 것으로 봅니다. */
     ENUM()
     enum class ActionResult : uint8
     {

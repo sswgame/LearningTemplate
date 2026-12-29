@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/SQLServiceStore.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Registry/RegistrationList.h"
@@ -12,8 +13,6 @@
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 #include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -58,20 +57,11 @@ namespace sw
 
             static SQLValue makeBytesValue( const SecretBytes& bytes ) { return SQLValue::makeBlob( bytes.reveal().data(), bytes.size() ); }
 
-            /** @brief 연결이 일 하나 동안 무엇을 하는지입니다(`ServiceStoreJob::isSnapshotRead`). */
-            ENUM()
-            enum class ConnectionMode : uint8
-            {
-                ReadWrite = 0, ///< 호출마다 그때를 읽고, 커밋은 쓰기 트랜잭션이다
-                SnapshotRead,  ///< 연 읽기 전용 트랜잭션 안에서 읽는다 — 커밋은 Invalid
-                Unusable,      ///< 스냅샷 트랜잭션을 열지 못했다 — 모든 호출이 Unavailable(시점이 섞인 읽기로 대신하지 않는다)
-            };
-
             /** @brief 워커의 SQL 연결을 일 하나가 도는 동안 `IServiceStoreConnection` 으로 보이게 합니다. */
             class SQLServiceStoreConnection final : public IServiceStoreConnection
             {
             public:
-                SQLServiceStoreConnection( ISQLConnection& connection, ConnectionMode mode )
+                SQLServiceStoreConnection( ISQLConnection& connection, optional<ServiceStoreJobMode> mode )
                     : _rowSet{}
                     , _connection{ connection }
                     , _mode{ mode }
@@ -81,7 +71,7 @@ namespace sw
                 ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
                 {
                     outRecord = ServiceRecord{};
-                    if ( _mode == ConnectionMode::Unusable )
+                    if ( _mode == nullopt )
                         return ServiceStoreResult::Unavailable;
                     if ( table.empty() || ServiceTransaction::isValidKey( key ) == false )
                         return ServiceStoreResult::Invalid;
@@ -99,7 +89,7 @@ namespace sw
             protected:
                 ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
                 {
-                    if ( _mode == ConnectionMode::Unusable )
+                    if ( _mode == nullopt )
                         return ServiceStoreResult::Unavailable;
                     if ( table.empty() || query.isWellFormed() == false )
                         return ServiceStoreResult::Invalid;
@@ -110,9 +100,9 @@ namespace sw
                 ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
                 {
                     ServiceCommitResult info;
-                    if ( _mode == ConnectionMode::Unusable )
+                    if ( _mode == nullopt )
                         return ServiceStoreResult::Unavailable;
-                    if ( _mode == ConnectionMode::SnapshotRead || transaction.isWellFormed() == false )
+                    if ( _mode == ServiceStoreJobMode::SnapshotRead || transaction.isWellFormed() == false )
                         return ServiceStoreResult::Invalid; // 스냅샷 읽기 일은 읽기 전용이다 — 열린 읽기 트랜잭션 안에서 쓰기 트랜잭션을 열지 않는다
                     const SQLResult beginResult = _connection.executeScript( _connection.getDialect()._pBeginWrite );
                     if ( beginResult != SQLResult::Ok )
@@ -276,9 +266,9 @@ namespace sw
                 }
 
             private:
-                SQLRowSet       _rowSet;
-                ISQLConnection& _connection;
-                ConnectionMode  _mode;
+                SQLRowSet                     _rowSet;
+                ISQLConnection&               _connection;
+                optional<ServiceStoreJobMode> _mode; ///< 비면 스냅샷 트랜잭션을 열지 못했다 — 모든 호출이 Unavailable 이다(시점이 섞인 읽기로 대신하지 않는다)
             };
 
             /** @brief `ServiceStoreJob` 를 풀의 일로 감쌉니다. 맡긴 스레드의 로그 컨텍스트를 저장해 두었다가 워커의 `run` 과 서비스 스레드의 `complete` 에서 다시 적용합니다. */
@@ -297,14 +287,14 @@ namespace sw
                     ScopedLogContext scope( _job->getLogContext() );
                     if ( _job->isSnapshotRead() == false )
                     {
-                        SQLServiceStoreConnection adapter{ connection, ConnectionMode::ReadWrite };
+                        SQLServiceStoreConnection adapter{ connection, ServiceStoreJobMode::ReadWrite };
                         _job->execute( adapter, *_pStats );
                         return;
                     }
                     // 스냅샷 읽기 — 읽기 전용 트랜잭션 하나 안에서 돌리고 닫는다. 열지 못하면 모든 읽기가 Unavailable 이다(시점이 섞인 읽기로 대신하지 않는다)
                     const utf8* const         pBegin  = connection.getDialect()._pBeginSnapshotRead;
                     const bool                bOpened = pBegin[0] != '\0' && connection.executeScript( pBegin ) == SQLResult::Ok;
-                    SQLServiceStoreConnection adapter{ connection, bOpened ? ConnectionMode::SnapshotRead : ConnectionMode::Unusable };
+                    SQLServiceStoreConnection adapter{ connection, bOpened ? optional<ServiceStoreJobMode>{ ServiceStoreJobMode::SnapshotRead } : nullopt };
                     _job->execute( adapter, *_pStats );
                     if ( bOpened )
                         (void)connection.executeScript( "ROLLBACK" ); // 읽기만 했다 — 끝내기만 한다(실패해도 다음 BEGIN 이 연결 상태를 드러낸다)
@@ -353,5 +343,3 @@ namespace sw
         _pool.submit( sw::make_unique<SQLServiceStoreInternal::SQLServiceStoreJob>( std::move( job ), _commitStats ) );
     }
 } // namespace sw
-
-#include "SQLServiceStore.cpp.gen.inl"

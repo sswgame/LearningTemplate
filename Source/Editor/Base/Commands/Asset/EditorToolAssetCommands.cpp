@@ -147,7 +147,7 @@ namespace sw::editor
              *          있으면 패널 상태 문구(`EdStatus` 의 `ToolDocumentNoFile` · `ToolDocumentNoFileAt` · `ToolDocumentReadFailed` · `LoadedPath`)를 쓴다.
              */
             template <typename TAsset>
-            static ToolAssetLoadResult loadToolDocument( const ToolDocumentDef& desc, TAsset& outData, string_view path, string* pOutStatus )
+            static ReadResult loadToolDocument( const ToolDocumentDef& desc, TAsset& outData, string_view path, string* pOutStatus )
             {
                 const DiskPath resolved = resolveDocumentPath( desc, path, DocumentUse::Read );
                 if ( resolved.empty() || FileUtil::isRegularFile( resolved ) == false )
@@ -157,18 +157,18 @@ namespace sw::editor
                         *pOutStatus = resolved.empty() ? SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFile", TextArgumentList().addText( "type", desc._pLabel ) )
                                                        : SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFileAt", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
                     }
-                    return ToolAssetLoadResult::Missing;
+                    return ReadResult::Missing;
                 }
                 if ( readDocument( outData, resolved ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorToolAssetCommands.CouldNotReadMalformed", "Could not read the %# '%#' (malformed or a newer format)", desc._pLabel, resolved.str() );
                     if ( pOutStatus != nullptr )
                         *pOutStatus = SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentReadFailed", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
-                    return ToolAssetLoadResult::Malformed;
+                    return ReadResult::Invalid;
                 }
                 if ( pOutStatus != nullptr )
                     *pOutStatus = SW_LOCKEYFORMAT( "EdStatus", "LoadedPath", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
-                return ToolAssetLoadResult::Loaded;
+                return ReadResult::Read;
             }
 
             /** @brief 도구 문서를 씁니다. 경로 없음과 쓰기 실패를 모두 오류 한 줄로 알리므로, 호출부가 반환값을 버려도 조용히 넘어가지 않습니다. */
@@ -227,7 +227,7 @@ namespace sw::editor
     } // namespace
 
     template <typename TDocument>
-    ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TDocument& outData, string_view path, string* pOutStatus )
+    ReadResult EditorToolAssetCommands::loadToolDocument( TDocument& outData, string_view path, string* pOutStatus )
     {
         if constexpr ( std::is_same_v<TDocument, SpriteClipAsset> )
         {
@@ -238,7 +238,7 @@ namespace sw::editor
                 outData._atlasPath = string{ path };
                 if ( pOutStatus != nullptr )
                     *pOutStatus = SW_LOCKEY( "EdStatus", "SpriteClipAtlasFromTexture" );
-                return ToolAssetLoadResult::Loaded;
+                return ReadResult::Read;
             }
         }
         return EditorToolAssetCommandsInternal::loadToolDocument( EditorToolAssetCommandsInternal::getDocumentDef( outData ), outData, path, pOutStatus );
@@ -251,18 +251,18 @@ namespace sw::editor
     }
 
     // 헤더에는 선언만 있어 문서 형식 여섯을 여기서 실체화한다(`getDocumentDef` 표와 같은 목록).
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( AnimationGraphAsset&, string_view, string* );
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( DialogueGraphAsset&, string_view, string* );
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileMapData&, string_view, string* );
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileSetContent&, string_view, string* );
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( SpriteClipAsset&, string_view, string* );
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( SequenceAsset&, string_view, string* );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const AnimationGraphAsset&, string_view );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const DialogueGraphAsset&, string_view );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileMapData&, string_view );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileSetContent&, string_view );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SpriteClipAsset&, string_view );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SequenceAsset&, string_view );
+    template ReadResult EditorToolAssetCommands::loadToolDocument( AnimationGraphAsset&, string_view, string* );
+    template ReadResult EditorToolAssetCommands::loadToolDocument( DialogueGraphAsset&, string_view, string* );
+    template ReadResult EditorToolAssetCommands::loadToolDocument( TileMapData&, string_view, string* );
+    template ReadResult EditorToolAssetCommands::loadToolDocument( TileSetContent&, string_view, string* );
+    template ReadResult EditorToolAssetCommands::loadToolDocument( SpriteClipAsset&, string_view, string* );
+    template ReadResult EditorToolAssetCommands::loadToolDocument( SequenceAsset&, string_view, string* );
+    template bool       EditorToolAssetCommands::saveToolDocument( AssetWriter&, const AnimationGraphAsset&, string_view );
+    template bool       EditorToolAssetCommands::saveToolDocument( AssetWriter&, const DialogueGraphAsset&, string_view );
+    template bool       EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileMapData&, string_view );
+    template bool       EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileSetContent&, string_view );
+    template bool       EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SpriteClipAsset&, string_view );
+    template bool       EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SequenceAsset&, string_view );
 
     bool EditorToolAssetCommands::hasToolDocument( string_view path )
     {

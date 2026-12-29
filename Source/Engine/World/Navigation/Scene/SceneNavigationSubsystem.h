@@ -283,7 +283,7 @@ namespace sw
         /** @brief 비동기 경로 요청 — 거름을 줍니다(이 요청의 사본으로 든다). */
         [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter );
         /** @brief 결과가 있으면 @p outPath 로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending`, 빈 표 · 비운 씬의 표면 `Unknown` 입니다(아무 스레드). 버리려면 표의 `cancel`. */
-        [[nodiscard]] PathRequestState takePathResult( NavPathHandle& inoutTicket, NavPath& outPath );
+        [[nodiscard]] AsyncLoadState takePathResult( NavPathHandle& inoutTicket, NavPath& outPath );
         /** @brief 줄에 선 · 구하는 중인 경로 요청 수입니다(게임 스레드 — 진단 · 감시 값). */
         uint32 getPendingPathRequestCount() const { return _pathQueue.getPendingCount(); }
         /** @brief 수확한 경로 요청 수(누적, 진단)입니다. */

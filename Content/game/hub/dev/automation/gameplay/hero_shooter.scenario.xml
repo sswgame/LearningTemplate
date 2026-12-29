@@ -35,7 +35,7 @@
 	<DevCommand line="hero.shooter HeroDemo contribute 0 7"/>
 	<DevCommand line="hero.shooter HeroDemo bonus 2"/>
 	<DevCommand line="hero.shooter HeroDemo contribute 1 3"/>
-	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._eventText" is="succeeded 10 tier 3"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._eventText" is="Succeeded 10 tier 3"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="0"/>
 	<DevCommand line="hero.shooter HeroDemo claim"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._seasonText" is="rank 3 banner"/>

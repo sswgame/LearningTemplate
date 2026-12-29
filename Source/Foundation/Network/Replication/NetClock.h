@@ -3,8 +3,8 @@
  * @brief 월드 하나의 서버 시계(`NetClock`)와, 기능마다 그 시계를 보간 지연만큼 뒤에서 따라가는 화면 시계(`NetRenderClock`)입니다.
  * @details 서버 틱은 월드에 수열 하나다 — `NetClock::kTickStep` 간격이고 월드를 열 때 0 에서 시작한다. 주기가 긴 기능(30 Hz 이동 복제)은 자기 번호를 만들지 않고
  *          이 수열의 배수(`computeStride`)에서 돈다. 예전에는 사격장 · 허브 · 파괴가 저마다 다른 간격으로 처음부터 세고 클라이언트도 저마다 추정해, 같은 순간이 기능마다 다른 시각이었다.
- *          - 서버(`Authority`): 흐른 게임 시간이 곧 시각이다.
- *          - 클라이언트(`Replica`): 받은 틱을 하한으로 둔다. 받은 틱은 서버가 적어도 거기까지 왔다는 뜻이므로, 추정이 그보다 작으면 끌어올리고 그 사이에는 흐른 시간만큼 흐른다.
+ *          - 서버(`NetPeerRole::Server`): 흐른 게임 시간이 곧 시각이다.
+ *          - 클라이언트(`NetPeerRole::Client`): 받은 틱을 하한으로 둔다. 받은 틱은 서버가 적어도 거기까지 왔다는 뜻이므로, 추정이 그보다 작으면 끌어올리고 그 사이에는 흐른 시간만큼 흐른다.
  *            그래서 표본이 오지 않는 동안(멈춘 덩어리)에도 서버 시각을 따라간다. 받은 가장 새 틱 + `kMaxLeadSeconds` 를 넘지 않는다 — 로컬 시계가 빨라도 끝없이 앞서지 않는다.
  *          - 시계는 라우터가 월드 세대와 함께 든다(`NetMessageRouter::getWorldClock`) — 새 월드 · 새 연결이면 처음부터다. 서버가 주기적으로 알리고, 틱을 실은 메시지를 받은 키트도 알린다.
  *          - 흔들림 필터링(시간 척도를 조금씩 기울이기, 유니티 `NetworkTimeSystem` 의 AdjustmentRatio)은 하지 않는다. 받은 틱이 추정보다 앞서면 그만큼 한 번에 앞으로 간다.
@@ -19,18 +19,10 @@
 #include "Core/Base/expected.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Network/NetConnectionState.h"
 
 namespace sw
 {
-    /** @brief 시계가 서버의 것인지 클라이언트의 추정인지입니다. */
-    ENUM()
-    enum class NetClockSide : uint8
-    {
-        Authority = 0, ///< 서버 — 흐른 시간이 시각이다
-        Replica,       ///< 클라이언트 — 받은 틱에서 추정한다
-    };
-
     /**
      * @class NetClock
      * @brief 월드 하나의 서버 시각입니다. 단위는 서버 틱(소수)이고 규칙은 파일 머리말을 참고하세요.
@@ -48,7 +40,7 @@ namespace sw
         static optional<uint32> computeStride( Duration interval );
 
         /** @brief 시각을 처음으로 되돌립니다(새 월드 · 새 연결). */
-        void reset( NetClockSide side );
+        void reset( NetPeerRole role );
         /** @brief 시간을 흘립니다. 프레임에 한 번입니다. */
         void advance( GameSeconds frameTime );
         /** @brief 클라이언트 — 서버 틱이 든 메시지를 받았습니다. 추정보다 앞이면 추정을 끌어올립니다. 서버의 시계에는 아무 일도 하지 않습니다. */
@@ -67,14 +59,14 @@ namespace sw
         /** @brief 간격이 @p stride 틱인 기능의 지난 틱 번호입니다. */
         uint32 getWholeTick( uint32 stride ) const { return getWholeTick() / stride; }
         /** @brief 시각을 아는지입니다 — 서버는 늘, 클라이언트는 틱을 하나라도 받았으면 참입니다. */
-        bool hasServerTick() const { return _side == NetClockSide::Authority || _bObserved == SW_TRUE; }
+        bool hasServerTick() const { return _role == NetPeerRole::Server || _bObserved == SW_TRUE; }
 
     private:
-        float64      _serverTick; ///< float64 — float32 틱은 60 Hz 로 약 19 시간(2^22 틱)에서 한 프레임 걸음을 잃어 보간이 멈춘다
-        float64      _newestAge;  ///< 클라이언트 — 받은 가장 새 틱 뒤 흐른 시간(틱)
-        uint32       _newestTick; ///< 클라이언트 — 받은 가장 새 틱
-        NetClockSide _side;
-        uint8        _bObserved;
+        float64     _serverTick; ///< float64 — float32 틱은 60 Hz 로 약 19 시간(2^22 틱)에서 한 프레임 걸음을 잃어 보간이 멈춘다
+        float64     _newestAge;  ///< 클라이언트 — 받은 가장 새 틱 뒤 흐른 시간(틱)
+        uint32      _newestTick; ///< 클라이언트 — 받은 가장 새 틱
+        NetPeerRole _role;
+        uint8       _bObserved;
     };
 
     /** @brief 화면 시계 설정입니다. */

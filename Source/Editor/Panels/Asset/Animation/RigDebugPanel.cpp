@@ -258,17 +258,17 @@ namespace sw::editor
             ImGui::TextUnformatted( field._key.c_str() );
             ImGui::TableNextColumn();
             // 본 · 대상을 가리키는 칸은 목록에서 고르고(없는 이름을 적지 못한다) 그 밖의 값은 글로 고쳐 칸을 떠날 때 확정한다. 확정마다 되돌리기 한 단계다.
-            bool bEdited = false;
-            if ( field._editor == RigDebugAttributeEditor::Text )
+            const vector<string>* const pNames  = _viewState.findAttributeNames( field );
+            bool                        bEdited = false;
+            if ( pNames == nullptr )
             {
                 bEdited = EditorWidgets::drawCommittedText( "##value", _attributeDraft, field._value, _pickedValue );
                 EditorAutomationTags::recordFormat( "rigdebug.field.%#", field._key.c_str() );
             }
             else
             {
-                const vector<string>& names = field._editor == RigDebugAttributeEditor::BoneCombo ? _viewState._boneNames : _viewState._targetNames;
                 EditorWidth::fill().applyToNextItem();
-                bEdited = drawNameCombo( "##value", "rigdebug.field", field._key.c_str(), "", names, field._value, _pickedValue );
+                bEdited = drawNameCombo( "##value", "rigdebug.field", field._key.c_str(), "", *pNames, field._value, _pickedValue );
             }
             if ( bEdited )
                 _viewModel.setNodeAttribute( nodeIndex, field._key, _pickedValue );

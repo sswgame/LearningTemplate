@@ -441,7 +441,7 @@ namespace sw
         return D3D11RHIDeviceInternal::queryDXGIMemoryBudget( _memoryAdapter.Get(), outBudget );
     }
 
-    bool D3D11RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
+    bool D3D11RHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
         return _bindless.isLive( space, index );
     }

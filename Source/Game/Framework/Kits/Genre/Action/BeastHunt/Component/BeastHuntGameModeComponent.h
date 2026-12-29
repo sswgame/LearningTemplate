@@ -187,8 +187,8 @@ namespace sw
         optional<float32> findSlowRemaining() const;
         FUNCTION( Watch = "BeastHunt.Season", Tooltip = "Season index of the next hunt" )
         optional<int32> findSeason() const;
-        FUNCTION( Watch = "BeastHunt.BoardResult", Tooltip = "BeastHuntBoardResult name of the open board" )
-        optional<BeastHuntBoardResult> findBoardResult() const;
+        FUNCTION( Watch = "BeastHunt.BoardResult", Tooltip = "MatchResult name of the open board" )
+        optional<MatchResult> findBoardResult() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

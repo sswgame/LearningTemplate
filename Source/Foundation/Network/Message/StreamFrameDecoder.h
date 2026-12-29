@@ -16,6 +16,8 @@
 
 namespace sw
 {
+    enum class StreamParseResult : uint8;
+
     /** @brief 프레임 종류입니다. 끊는 까닭은 프레임 종류가 아니라 키트 메시지로 보낸다(중복 로그인 등) — 그 뒤 우아하게 닫는다. */
     ENUM()
     enum class StreamFrameType : uint8
@@ -71,15 +73,6 @@ namespace sw
         }
     };
 
-    /** @brief 바이트 흐름에서 프레임 하나를 읽은 결과입니다. 길이 접두 프레임(`StreamFrameDecoder`)과 WebSocket 프레임(`WebSocketFrameDecoder`)이 함께 쓴다. */
-    ENUM()
-    enum class [[nodiscard]] FrameDecodeResult : uint8
-    {
-        Frame = 0, ///< `outFrame` 에 하나
-        NeedMore,  ///< 더 받아야 한다
-        Malformed, ///< 형식을 어겼다(상한 초과 · 모르는 종류 · 깃발 · opcode, WebSocket 은 가리지 않은 프레임 · RSV 비트 · 조각난 제어 프레임). 연결을 닫는다
-    };
-
     /**
      * @brief 받은 바이트를 붙여 프레임을 하나씩 꺼냅니다(연결마다 하나, I/O 스레드).
      * @details 서비스 메시지(로그인 비밀번호 · 티켓 · 세션 토큰)가 이 버퍼를 지나므로 지우며 늘고 주는 `SecretReceiveBuffer` 에 든다.
@@ -92,7 +85,7 @@ namespace sw
         explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize );
 
         void                            append( const uint8* pData, int32 size );
-        [[nodiscard]] FrameDecodeResult next( StreamFrameView& outFrame );
+        [[nodiscard]] StreamParseResult next( StreamFrameView& outFrame );
 
     private:
         PROPERTY( Transient )

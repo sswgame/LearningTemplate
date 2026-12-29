@@ -290,7 +290,7 @@ namespace sw::editor
     private:
         /**
          * @brief 문서 읽기를 `EditorDocumentModel` 의 두 단계에 잇는 연결입니다. 읽기는 패널의 const `readGraph`, 넘겨받기는 noexcept `applyLoadedGraph` 다.
-         * @details 패널이 그 기반까지 상속하면 다중 상속이라 멤버로 둔다. 읽지 못한 파일(`Malformed`)이면 넘겨받기를 부르지 않아 그래프 · 미리보기 · 고름이 그대로다.
+         * @details 패널이 그 기반까지 상속하면 다중 상속이라 멤버로 둔다. 읽지 못한 파일(`Invalid`)이면 넘겨받기를 부르지 않아 그래프 · 미리보기 · 고름이 그대로다.
          */
         class GraphDocumentLoader final : public EditorDocumentModel<AssetType>
         {
@@ -301,11 +301,11 @@ namespace sw::editor
             }
 
         private:
-            ToolAssetLoadResult readDocument( string_view path, AssetType& outStaged, string& /*outStatus*/ ) const override
+            expected<ReadResult, string> readDocument( string_view path, AssetType& outStaged, string& /*outStatus*/ ) const override
             {
                 return static_cast<const EditorGraphDocumentPanel&>( _owner ).readGraph( path, outStaged );
             }
-            void applyDocument( string_view path, AssetType&& staged, ToolAssetLoadResult /*result*/ ) noexcept override
+            void applyDocument( string_view path, AssetType&& staged, ReadResult /*result*/ ) noexcept override
             {
                 _owner.applyLoadedGraph( path, std::move( staged ) );
             }
@@ -315,13 +315,13 @@ namespace sw::editor
         };
 
         /** @brief 문서 입구입니다. 두 단계의 차례는 `GraphDocumentLoader` 가 쥔다. */
-        ToolAssetLoadResult loadDocument( string_view path ) final { return _documentLoader.loadDocument( path ); }
+        ReadResult loadDocument( string_view path ) final { return _documentLoader.loadDocument( path ); }
 
         /**
          * @brief @p path 의 그래프를 @p outStaged 에 읽습니다. 열린 그래프는 볼 수만 있습니다.
-         * @return `Loaded` · `Missing`(없는 파일, @p outStaged 는 빈 그래프로 두고 기본 노드는 넘겨받기가 채운다) · `Malformed` 중 하나입니다.
+         * @return `Read` · `Missing`(없는 파일, @p outStaged 는 빈 그래프로 두고 기본 노드는 넘겨받기가 채운다) · `Invalid` 중 하나입니다.
          */
-        virtual ToolAssetLoadResult readGraph( string_view path, AssetType& outStaged ) const = 0;
+        virtual ReadResult readGraph( string_view path, AssetType& outStaged ) const = 0;
         /** @brief 그래프를 넘겨받은 뒤 패널 상태(미리보기 · 고른 노드)를 새 문서에 맞춥니다. */
         virtual void onGraphApplied( string_view path ) noexcept = 0;
 

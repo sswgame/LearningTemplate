@@ -12,12 +12,12 @@ namespace sw
 {
     void RenderGraphImportedResourceTable::registerBuffer( const hashed_string& name, uint32 slot, const RHIStructuredBuffer& buffer, RenderGraphAccess initialAccess )
     {
-        registerBufferEntry( Entry{ name, slot, buffer._buffer.getPacked(), RenderGraphViewableType::Buffer, initialAccess }, buffer );
+        registerBufferEntry( Entry{ name, slot, buffer._buffer.getPacked(), RHIViewableType::Buffer, initialAccess }, buffer );
     }
 
     void RenderGraphImportedResourceTable::registerGraphBuffer( const hashed_string& name, const RHIStructuredBuffer& buffer )
     {
-        Entry entry{ name, 0, buffer._buffer.getPacked(), RenderGraphViewableType::Buffer };
+        Entry entry{ name, 0, buffer._buffer.getPacked(), RHIViewableType::Buffer };
         entry._bGraphOwned = true;
         registerBufferEntry( entry, buffer );
     }
@@ -41,12 +41,12 @@ namespace sw
 
     void RenderGraphImportedResourceTable::registerTexture( const hashed_string& name, uint32 slot, RHITextureHandle texture, RenderGraphAccess initialAccess )
     {
-        registerEntry( Entry{ name, slot, texture.getPacked(), RenderGraphViewableType::Texture, initialAccess } );
+        registerEntry( Entry{ name, slot, texture.getPacked(), RHIViewableType::Texture, initialAccess } );
     }
 
     void RenderGraphImportedResourceTable::registerAttachment( const hashed_string& name, RHITextureHandle texture )
     {
-        Entry entry{ name, 0, texture.getPacked(), RenderGraphViewableType::Texture };
+        Entry entry{ name, 0, texture.getPacked(), RHIViewableType::Texture };
         entry._bGraphOwned = true;
         registerEntry( entry );
     }
@@ -113,7 +113,7 @@ namespace sw
         return &_entries[( *pSlots )[slot]];
     }
 
-    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot, RenderGraphViewableType viewable ) const
+    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot, RHIViewableType viewable ) const
     {
         const Entry* pEntry = findEntry( name, slot );
         return pEntry != nullptr && pEntry->_viewable == viewable ? pEntry : nullptr;

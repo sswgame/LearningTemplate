@@ -30,7 +30,8 @@ namespace
     constexpr int32   kMaxPartyFrames = 60 * 60; ///< 라운드 상한까지 하고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
 
     /** @brief 우승자 번호입니다(`_winner` 는 `PROPERTY( RuntimeState )` 칸). */
-    int32 getWinner( const PartyGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, "_winner" ); }
+    int32 getWinner( const PartyGameModeComponent& gameMode )
+    { return test::ReflectedFieldRead::read<int32>( gameMode, "_winner" ); }
 
     constexpr const utf8* kPartyRoundXML = R"(<PartySeries winScore="100" placementPoints="3,2,1"><Round id="trampoline" timeLimit="3"/></PartySeries>)";
 
@@ -141,12 +142,12 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     TrampolineInput input;
     input._moveX = 1.0f;
-    for ( int32 frame = 0; frame < kMaxPartyFrames && _pGameMode->getPhase() != PartyGamePhase::Finished; ++frame )
+    for ( int32 frame = 0; frame < kMaxPartyFrames && _pGameMode->getPhase() != RoundSeriesPhase::Finished; ++frame )
     {
         (void)_pGameMode->submitPlayerInput( input ); // 쉬는 시간에는 받지 않는다
         advance( 1 );
     }
-    SW_REQUIRE_TRUE( _pGameMode->getPhase() == PartyGamePhase::Finished );
+    SW_REQUIRE_TRUE( _pGameMode->getPhase() == RoundSeriesPhase::Finished );
     SW_EXPECT_TRUE( _pGameMode->getPlayerRingOutCount() > 0 );
     SW_EXPECT_TRUE( _pGameMode->getPlayerTotal() > 0 ); // 순위 점수는 꼴찌도 받는다
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() );

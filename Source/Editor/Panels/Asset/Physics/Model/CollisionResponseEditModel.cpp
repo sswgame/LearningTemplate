@@ -59,31 +59,25 @@ namespace sw::editor
     {
     }
 
-    ToolAssetLoadResult CollisionResponseEditModel::readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const
+    expected<ReadResult, string> CollisionResponseEditModel::readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const
     {
         const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {
             outStatus = SW_LOCKEY( "EdStatus", "PhysicsSettingsMissing" );
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         }
         string text;
         if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false )
-        {
-            outStatus = SW_LOCKEY( "EdStatus", "PhysicsSettingsReadFailed" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCKEY( "EdStatus", "PhysicsSettingsReadFailed" ) );
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
-        {
-            outStatus = SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) ) );
         outStaged = std::move( *parsed );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void CollisionResponseEditModel::applyDocument( string_view /*path*/, CollisionResponseDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void CollisionResponseEditModel::applyDocument( string_view /*path*/, CollisionResponseDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         _text            = std::move( staged._text );
         _physicsSettings = std::move( staged._physicsSettings );
@@ -239,7 +233,7 @@ namespace sw::editor
             _status = SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) );
             return false;
         }
-        applyDocument( {}, std::move( *parsed ), ToolAssetLoadResult::Loaded );
+        applyDocument( {}, std::move( *parsed ), ReadResult::Read );
         return true;
     }
 } // namespace sw::editor

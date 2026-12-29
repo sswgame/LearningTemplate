@@ -8,8 +8,8 @@
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
-#include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 #include "Editor/Panels/Asset/Texture/Model/TexturePreviewViewModel.h"
+#include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
@@ -151,7 +151,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, ReimportClampsTheChosenMip )
 
     TexturePreviewViewModel model;
     TexturePreviewViewState state;
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     model.setMip( 2 );
     model.setChannel( RenderTargetChannel::Red );
     SW_REQUIRE_TRUE( Util::gatherDecoded( model, state ) );
@@ -167,7 +167,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, ReimportClampsTheChosenMip )
     SW_EXPECT_EQUAL( 3u, state._mip );
 
     SW_REQUIRE_TRUE( Util::bake( path, TextureImportFormat::BC1, false ) );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     SW_REQUIRE_TRUE( Util::gatherDecoded( model, state ) );
     SW_EXPECT_EQUAL( 1u, state._mipCount );
     SW_EXPECT_EQUAL( 0u, state._mip );
@@ -191,15 +191,15 @@ SW_TEST_CASE( TexturePreviewViewModelTest, MissingOpensEmptyAndBrokenKeepsTheLas
     const test::EditorScratchDomain domain;
     TexturePreviewViewModel         model;
     TexturePreviewViewState         state;
-    SW_EXPECT_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "absent.dds" ) ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "absent.dds" ) ) == ReadResult::Missing );
     model.gather( state );
     SW_EXPECT_EQUAL( 0u, state._mipCount );
     SW_EXPECT_FALSE( model.getStatus().empty() );
 
     SW_REQUIRE_TRUE( Util::bake( domain.makeDiskPath( "good.dds" ), TextureImportFormat::BC1, false ) );
-    SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "good.dds" ) ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "good.dds" ) ) == ReadResult::Read );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "broken.dds" ), string_view{ "DDS " } ).has_value() );
-    SW_EXPECT_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "broken.dds" ) ) == ToolAssetLoadResult::Malformed );
+    SW_EXPECT_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "broken.dds" ) ) == ReadResult::Invalid );
     model.gather( state );
     SW_EXPECT_EQUAL( 1u, state._mipCount );
     SW_EXPECT_TRUE( StringUtil::endsWith( state._importedPath, "good.dds" ) );

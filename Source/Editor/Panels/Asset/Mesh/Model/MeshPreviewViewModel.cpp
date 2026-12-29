@@ -67,14 +67,14 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, StrandGroomAsset::kAssetType );
     }
 
-    ToolAssetLoadResult MeshPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
+    expected<ReadResult, string> MeshPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
         // 메시는 미리보기 메시 컴포넌트가 읽는다(비동기) — 읽기 실패는 컴포넌트가 로그로 남기고 상태 줄 · 표가 알린다(`syncSubject`).
         outStatus = SW_LOCKEY( "EdStatus", "Loaded" );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void MeshPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept
+    void MeshPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ReadResult /*result*/ ) noexcept
     {
         _previewMeshPath.clear(); // 다음 `syncSubject` 가 새 문서의 메시를 걸고 카메라를 다시 맞춘다
         _bFramed   = SW_FALSE;

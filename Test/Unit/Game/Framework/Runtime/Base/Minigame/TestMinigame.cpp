@@ -108,8 +108,8 @@ namespace
     /** @brief 저장을 막는 정의의 씬 전환 칸을 쌓습니다(`MinigameSubsystem::enter` 의 쌓기). */
     void pushBlockingFrame( MinigameStack& stack, SaveBlockList& saveBlockList, string_view name, string_view scenePath )
     {
-        MinigameDef definition = makeMinigame( name, MinigameEntry::SceneSwitch );
-        definition._bSaveAllowed      = false;
+        MinigameDef definition   = makeMinigame( name, MinigameEntry::SceneSwitch );
+        definition._bSaveAllowed = false;
         stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) }, saveBlockList );
     }
 } // namespace
@@ -141,7 +141,9 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
     const test::ScopedScratchDomain& domain = pack.getDomain();
     (void)domain.makeDiskFolder( "definitions" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFile ), makeCatalogText( kValidXML ) ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( { { MinigameCatalog::kDataType, kFile } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( {
+        { MinigameCatalog::kDataType, kFile }
+    } ) );
     const string catalogID = test::ScopedScratchDomain::makeID( kFile ).str();
 
     const shared_ptr<const MinigameCatalog> pHeld  = SharedAssetCache<MinigameCatalog>::load( catalogID ).snapshot();
@@ -218,7 +220,7 @@ SW_TEST_CASE( MinigameTest, PortalSlotsAreOrdered )
     SW_EXPECT_TRUE( portals[0]._name == hashed_string( "a" ) );
 
     // 자리: 열(기본 8)을 넘으면 다음 줄(Z)이다.
-    GameObject spawnerOwner;
+    GameObject                           spawnerOwner;
     const MinigamePortalSpawnerComponent spawner{ spawnerOwner };
     const float3                         firstPosition  = spawner.computeSlotPosition( portals[0]._portalSlot );
     const float3                         secondPosition = spawner.computeSlotPosition( portals[1]._portalSlot );
@@ -276,7 +278,7 @@ SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
 {
     InputMap inputMap;
     SW_REQUIRE_TRUE( inputMap.loadFromDetachedText( R"(<InputMap>
-  <layers><layer name="Movement" enabled="1"/><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
+  <layers><layer name="Movement" enabled="1"/><layer name="Command" enabled="0" virtualCursor="Left"/></layers>
   <action name="Walk" layer="Movement"><stick stick="Left" deadzone="0.15"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
@@ -293,7 +295,7 @@ SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
 /** @brief [MinigameTest] 쌓기: 맨 위가 켜진 미니게임이고 그 아래가 덮인 미니게임이다. 꺼내면 위부터 나오고, 빈 스택에서 꺼내기는 거절된다 */
 SW_TEST_CASE( MinigameTest, StackPushesAndPopsFromTheTop )
 {
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     MinigameFrame popped;
     SW_EXPECT_TRUE( stack.isEmpty() );
@@ -357,7 +359,7 @@ SW_TEST_CASE( MinigameTest, MatchScoreLeavesTheRewardValues )
     SW_REQUIRE_TRUE( values.size() == 1 );
     SW_EXPECT_TRUE( values[0]._name == hashed_string( "gold" ) );
 
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     SW_EXPECT_EQUAL( uint64{ 0 }, stack.findMatchID() );
     stack.push( std::move( frame ), saveBlockList );
@@ -367,7 +369,7 @@ SW_TEST_CASE( MinigameTest, MatchScoreLeavesTheRewardValues )
 /** @brief [MinigameTest] 깊이 한도: 한도까지만 쌓을 수 있고, 한도가 없으면(0 — 설정 빠짐) 하나도 쌓지 않는다(기본값으로 메우지 않는다) */
 SW_TEST_CASE( MinigameTest, StackDepthLimitIsEnforced )
 {
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     SW_EXPECT_FALSE( stack.canPush( 0 ) );
     SW_EXPECT_TRUE( stack.canPush( 2 ) );
@@ -380,7 +382,7 @@ SW_TEST_CASE( MinigameTest, StackDepthLimitIsEnforced )
 /** @brief [MinigameTest] 교체(마리오 파티식): 맨 위 칸의 미니게임만 바뀌고 돌아올 자리(찍은 씬 · 저장 막기)는 그대로다 */
 SW_TEST_CASE( MinigameTest, SwitchKeepsTheReturnPoint )
 {
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     pushBlockingFrame( stack, saveBlockList, "round1", "game/maps/test/board.scene.xml" );
     MinigameFrame* const pTop = stack.findTop();
@@ -398,7 +400,7 @@ SW_TEST_CASE( MinigameTest, SwitchKeepsTheReturnPoint )
 /** @brief [MinigameTest] 저장 막기: 저장을 막는 정의의 칸이 있는 동안만 막히고, 그 칸을 꺼내 돌아올 자리를 다 쓰면(복원 끝) 풀린다. 허락하는 정의의 칸은 막지 않는다 */
 SW_TEST_CASE( MinigameTest, SaveLockIsHeldWhileABlockingFrameExists )
 {
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/town.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
     SW_EXPECT_FALSE( saveBlockList.isBlocked() );
@@ -419,7 +421,7 @@ SW_TEST_CASE( MinigameTest, SaveLockIsHeldWhileABlockingFrameExists )
 /** @brief [MinigameTest] 장치 밖 씬 이동(세이브 불러오기 · 타이틀로)은 칸을 모두 비우고 저장 막기를 푼다 */
 SW_TEST_CASE( MinigameTest, OutsideTravelClearsTheStack )
 {
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     pushBlockingFrame( stack, saveBlockList, "arcade", "game/maps/test/town.scene.xml" );
     pushBlockingFrame( stack, saveBlockList, "pinball", "game/maps/test/arcade.scene.xml" );
@@ -432,7 +434,7 @@ SW_TEST_CASE( MinigameTest, OutsideTravelClearsTheStack )
 /** @brief [MinigameTest] 세이브: 칸마다 미니게임 이름 · 돌아올 자리가 왕복하고(찍은 씬은 세이브 봉투만), 같은 미니게임 안인지 견주며, 깨진 바이트는 읽지 않는다 */
 SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
 {
-    SaveBlockList      saveBlockList;
+    SaveBlockList saveBlockList;
     MinigameStack stack;
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
@@ -497,8 +499,8 @@ SW_TEST_CASE( MinigameTest, ResultReachesSubscribers )
     MinigameSubsystem::FinishedDelegate finished;
     vector<MinigameResult>              receivedList;
     Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&receivedList]( const MinigameResult& result )
-                           { receivedList.push_back( result ); } ) );
-    SaveBlockList                            saveBlockList;
+    { receivedList.push_back( result ); } ) );
+    SaveBlockList                       saveBlockList;
     MinigameStack                       stack;
     stack.push( MinigameFrame{ makeMinigame( "fishing", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
     MinigameFrame popped;
@@ -535,7 +537,7 @@ SW_TEST_CASE( MinigameTest, PendingResultWaitsForItsScene )
 /** @brief [MinigameTest] 결과 값 목록: 디렉터가 쥔 한 판 임시 상태가 결과의 값으로만 실려 받는 쪽에 닿는다(디렉터 계약 ③) */
 SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
 {
-    GameObject directorOwner;
+    GameObject                    directorOwner;
     MinigameDirectorTestComponent director{ directorOwner };
     director._roundMoney = 120;
     vector<MinigameResultValue> values;
@@ -543,7 +545,7 @@ SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
     MinigameSubsystem::FinishedDelegate finished;
     vector<MinigameResult>              receivedList;
     Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&receivedList]( const MinigameResult& result )
-                           { receivedList.push_back( result ); } ) );
+    { receivedList.push_back( result ); } ) );
     finished.broadcast( MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), std::move( values ) } );
     SW_REQUIRE_TRUE( receivedList.size() == 1 );
     SW_REQUIRE_TRUE( receivedList[0]._values.size() == 1 );
@@ -567,7 +569,7 @@ SW_TEST_CASE( MinigameTest, MoneyResultSkipsLoss )
 /** @brief [MinigameTest] 디렉터 계약 ③: 켜진 미니게임이 없는 판(허브 · 미니게임 흐름 없음)에서 끝내기는 오류로 거절된다(조용히 무시하지 않는다) */
 SW_TEST_CASE( MinigameTest, FinishWithoutActiveMinigameIsRefused )
 {
-    GameObject directorOwner;
+    GameObject                    directorOwner;
     MinigameDirectorTestComponent director{ directorOwner };
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
     director.finishMatchForTest();
@@ -581,7 +583,10 @@ SW_TEST_CASE( MinigameTest, BaseGameObjectIsOutsideTheSubLevelMinigame )
     const GameObject* pDirector = scene.getObjectManager()->createGameObject( hashed_string( "Director" ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_EXPECT_TRUE( MinigameSubsystem::isInMinigame( MinigameReturnPoint{ MinigameEntranceReturn{} }, *pDirector ) );
-    SW_EXPECT_FALSE( MinigameSubsystem::isInMinigame( MinigameReturnPoint{ MinigameSubLevelReturn{ string( "game/maps/test/hub.scene.xml" ), hashed_string( "cardtable" ) } }, *pDirector ) );
+    SW_EXPECT_FALSE( MinigameSubsystem::isInMinigame( MinigameReturnPoint{
+                                                          MinigameSubLevelReturn{ string( "game/maps/test/hub.scene.xml" ), hashed_string( "cardtable" ) }
+    },
+                                                      *pDirector ) );
 }
 
 /** @brief [MinigameTest] 넷 세션이 열린 인스턴스에서 씬 전환 진입은 오류로 거절되고(폴백 없음), 하위 레벨 진입과 혼자 하는 게임의 씬 전환은 받는다 */

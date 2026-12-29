@@ -622,12 +622,12 @@ namespace sw::editor
     void EditorDocumentAutosaveScheduler::update( const vector<EditorPanelEntry>& panels )
     {
         vector<EditorDocumentAutosaveEntry> writtenList;
-        const EditorJobPoll                 poll = _writeJob.take( writtenList ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다 — 확정이 아래 꺼내기보다 먼저다
-        if ( poll == EditorJobPoll::Ready )
+        const AsyncLoadState                poll = _writeJob.take( writtenList ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다 — 확정이 아래 꺼내기보다 먼저다
+        if ( poll == AsyncLoadState::Ready )
             confirmWrittenCopies( panels, writtenList );
         if ( _bForceNext == false && _sinceCopy.getElapsed() < editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._documentAutosave )
             return;
-        if ( poll == EditorJobPoll::Running )
+        if ( poll == AsyncLoadState::Pending )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다
         const AbsolutePath sessionFolder = EditorAutosaveCommands::getSessionFolder();
         if ( sessionFolder.empty() )

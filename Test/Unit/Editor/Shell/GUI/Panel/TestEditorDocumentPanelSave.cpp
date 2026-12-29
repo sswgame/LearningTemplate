@@ -5,11 +5,11 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -45,16 +45,16 @@ namespace
             _text = string{ text };
             getDocumentEditRecorder().notifyEdited( "Probe Edit" );
         }
-        void          setFailsToWrite( bool bFails ) { _bFailsToWrite = bFails ? SW_TRUE : SW_FALSE; }
+        void setFailsToWrite( bool bFails ) { _bFailsToWrite = bFails ? SW_TRUE : SW_FALSE; }
         /** @brief 다음 열기가 파일을 읽은 직후 다른 프로그램이 @p text 를 쓴 것으로 합니다. */
         void          setOutsideWriteAfterRead( string_view text ) { _outsideTextAfterRead = string{ text }; }
         uint32        getSavedCount() const { return _savedCount; }
         const string& getText() const { return _text; }
-        void collectFilesToSave( vector<DiskPath>& outPaths ) const override { outPaths.push_back( _file ); }
+        void          collectFilesToSave( vector<DiskPath>& outPaths ) const override { outPaths.push_back( _file ); }
 
     protected:
-        void                drawDocumentContent() override {}
-        [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
+        void               drawDocumentContent() override {}
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override
         {
             return writer.save( _file, [this]( const AbsolutePath& writable )
             { return _bFailsToWrite == SW_FALSE && FileUtil::writeFile( writable, _text ).has_value(); } ) == AssetWriteResult::Written;
@@ -72,13 +72,13 @@ namespace
         }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
+        ReadResult loadDocument( string_view /*path*/ ) override
         {
             const bool bRead = FileUtil::readTextFile( _file, _text ).has_value();
             if ( _outsideTextAfterRead.empty() == false )
                 SW_EXPECT_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _file.str() ), _outsideTextAfterRead ).has_value() );
             _outsideTextAfterRead.clear();
-            return bRead ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+            return bRead ? ReadResult::Read : ReadResult::Invalid;
         }
         string getDefaultDocumentPath() const override { return string{ _file.str() }; }
 
@@ -105,7 +105,7 @@ namespace
             _text = string{ text };
             markDocumentDirty();
         }
-        void                           collectFilesToSave( vector<DiskPath>& outPaths ) const override { outPaths.push_back( _file ); }
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override { outPaths.push_back( _file ); }
 
     protected:
         void                           drawContent() override {}
@@ -253,7 +253,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AStateDocumentCopiesTheTextItWouldSav
 {
     const test::ScopedScratchDomain     domain;
     const AbsolutePath                  file = domain.makeDiskPath( "state.txt" );
-    StateTestPanel                     panel{ file };
+    StateTestPanel                      panel{ file };
     vector<EditorDocumentAutosaveEntry> copies;
     SW_EXPECT_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Nothing );
 
@@ -276,7 +276,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AStateDocumentCopiesTheTextItWouldSav
 SW_TEST_CASE( EditorDocumentPanelSaveTest, AnUnconfirmedCopyIsTakenAgain )
 {
     const test::ScopedScratchDomain     domain;
-    StateTestPanel                     panel{ domain.makeDiskPath( "state.txt" ) };
+    StateTestPanel                      panel{ domain.makeDiskPath( "state.txt" ) };
     vector<EditorDocumentAutosaveEntry> copies;
     panel.edit( "state" );
     SW_REQUIRE_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Ready );

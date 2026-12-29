@@ -401,28 +401,26 @@ namespace sw::editor
         ++_generation; // `next` 의 세대는 받지 않는다 — 이 모델의 번호만 늘어야 지난 캐시와 겹치지 않는다
     }
 
-    ToolAssetLoadResult BehaviorTreeEditModel::readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const
+    expected<ReadResult, string> BehaviorTreeEditModel::readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing; // 연 문서가 없다 — 빈 트리
+            return ReadResult::Missing; // 연 문서가 없다 — 빈 트리
         const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
         string                   text;
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
         {
-            outStatus = SW_LOCKEY( "EdPlugin", "BTreeReadFailed" );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path );
-            return ToolAssetLoadResult::Malformed;
+            return unexpected( SW_LOCKEY( "EdPlugin", "BTreeReadFailed" ) );
         }
         const expected<void> parsed = outStaged.parse( text );
         if ( parsed.has_value() == false )
         {
-            // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
-            outStatus = toString( parsed.error() );
+            // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(`Invalid`).
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %#", path, parsed.error() );
-            return ToolAssetLoadResult::Malformed;
+            return unexpected( toString( parsed.error() ) );
         }
         outStatus = SW_LOCKEY( "EdPlugin", "BTreeLoaded" );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
     expected<string> BehaviorTreeEditModel::makeSaveText() const

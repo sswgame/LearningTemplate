@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    bool LocalPlayerNotificationUtil::post( const GameObject& target, const string& text, Duration duration, PlayerNotificationType type )
+    bool LocalPlayerNotificationUtil::post( const GameObject& target, const string& text, Duration duration, UINotificationType type )
     {
         const PawnComponent*     pPawn     = target.getComponent<PawnComponent>();
         const GameObjectManager* pManager  = target.getManager();

@@ -58,15 +58,15 @@ namespace sw::editor
         return bChanged;
     }
 
-    ToolAssetLoadResult TileSetEditModel::readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const
+    expected<ReadResult, string> TileSetEditModel::readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const
     {
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus );
-        if ( result == ToolAssetLoadResult::Missing )
+        const ReadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus );
+        if ( result == ReadResult::Missing )
             outStaged = TileSetContent{}; // 새 타일셋
         return result;
     }
 
-    void TileSetEditModel::applyDocument( string_view /*path*/, TileSetContent&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void TileSetEditModel::applyDocument( string_view /*path*/, TileSetContent&& staged, ReadResult /*result*/ ) noexcept
     {
         _content      = std::move( staged );
         _bIssuesStale = SW_TRUE;

@@ -82,7 +82,7 @@ namespace sw
         const PairedAnimationComponent* pPaired = _bStarts == SW_TRUE ? getOwner().getComponent<PairedAnimationComponent>() : nullptr;
         if ( pPaired == nullptr )
             return;
-        if ( pPaired->getSessionState() == PairedAnimationSessionState::Playing )
+        if ( pPaired->getSessionState() == RunState::Running )
         {
             _endedElapsed = 0.0f;
             return;

@@ -168,8 +168,8 @@ namespace sw::editor
 
     private:
         /** @brief 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다). */
-        ToolAssetLoadResult readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, VFXPreviewDocument&& staged, ReadResult result ) noexcept override;
         /** @brief @p pScene 의 효과입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] VFXComponent* findSubject( Scene* pScene ) const;
         /** @brief 편집 중인 인스턴스에서 방출기 표를 다시 채웁니다(고칠 수 없는 효과는 공유 캐시의 표 그대로다). */

@@ -8,7 +8,7 @@
 <Scenario name="game.party_arena.party_arena" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="partyarena"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="PartyArena.Phase" is="Round" timeoutFrames="120"/>
+	<WaitUntil watch="PartyArena.Phase" is="RoundActive" timeoutFrames="120"/>
 	<Expect watch="PartyArena.PlayerRingOuts" equals="0"/>
 	<Press slot="Key.D"/>
 	<WaitUntil watch="PartyArena.PlayerRingOuts" atLeast="1" timeoutFrames="900"/>

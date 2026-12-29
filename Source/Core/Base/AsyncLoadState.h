@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    /** @brief 비동기 로드 하나의 단계입니다. */
+    /** @brief 결과를 나중에 받는 요청 하나(에셋 로드 · 머티리얼 PSO · 길찾기 · 썸네일 · 에디터 잡 · 필수 표 · 서비스 연결)의 단계입니다. */
     enum class AsyncLoadState : uint8
     {
         Idle = 0, ///< 아직 요청하지 않았다(내리거나 묻기 전)

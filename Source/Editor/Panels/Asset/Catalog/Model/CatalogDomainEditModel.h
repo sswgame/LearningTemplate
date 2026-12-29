@@ -86,8 +86,8 @@ namespace sw::editor
         CatalogDomainEditModel( const CatalogDomainEditModel& )            = delete;
         CatalogDomainEditModel& operator=( const CatalogDomainEditModel& ) = delete;
 
-        /** @brief 에셋 @p path 의 파일을 읽어 엽니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 이고 열린 파일 · 행은 그대로입니다. */
-        [[nodiscard]] ToolAssetLoadResult loadDocument( string_view path );
+        /** @brief 에셋 @p path 의 파일을 읽어 엽니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Invalid` 이고 열린 파일 · 행은 그대로입니다. */
+        [[nodiscard]] ReadResult loadDocument( string_view path );
         /** @brief 글 @p text 를 엽니다(테스트 · 파일 없는 사본). 런타임 로더가 읽으면 true 입니다. */
         [[nodiscard]] bool load( string_view text );
         /** @brief 원문이 통째로 바뀐 뒤(되돌리기 · 저장한 글로 되돌리기) 런타임 사본과 행을 다시 짓습니다. 편집 명령은 스스로 맞춘다. */

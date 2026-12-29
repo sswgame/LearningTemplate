@@ -341,7 +341,7 @@ namespace sw
         return _gpuTextures.find( handle );
     }
 
-    bool OpenGLRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
+    bool OpenGLRHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
         return _bindless.isLive( space, index );
     }

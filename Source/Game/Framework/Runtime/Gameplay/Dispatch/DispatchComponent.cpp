@@ -7,6 +7,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
@@ -28,8 +29,6 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficVehicleComponent.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     namespace
@@ -40,41 +39,33 @@ namespace sw
             static constexpr float32 kCrewSpacing       = 1.2f; ///< 거점에서 나란히 나오는 간격(m)
             static constexpr int32   kBlockAttemptCount = 4;    ///< 막힌 봉쇄 자리에서 앞으로 물려 보는 횟수
 
-            ENUM()
-            enum class WalkResult : uint8
-            {
-                Walking = 0,
-                Reached,
-                Lost, ///< 쓰러졌거나 길이 없다
-            };
-
             /** @brief 쓰러져 더 일하지 못하면 true 입니다(`LawWitnessComponent::collect` 와 같은 판정). */
             static bool isFallen( const GameObject& unit ) { return unit.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ); }
 
-            /** @brief 사람 @p handle 을 @p goal 로 걷게 합니다. @p arriveDistance 안이면 세웁니다. */
-            static WalkResult walkTo( GameObjectManager& manager, GameObjectHandle handle, const float3& goal, float32 arriveDistance )
+            /** @brief 사람 @p handle 을 @p goal 로 걷게 합니다. @p arriveDistance 안이면 세웁니다. 쓰러졌거나 길이 없으면 `Failed` 입니다. */
+            static ActionResult walkTo( GameObjectManager& manager, GameObjectHandle handle, const float3& goal, float32 arriveDistance )
             {
                 GameObject*            pUnit   = manager.resolveGameObject( handle );
                 NavMeshAgentComponent* pAgent  = pUnit != nullptr ? pUnit->getComponent<NavMeshAgentComponent>() : nullptr;
                 const SceneComponent*  pRoot   = pUnit != nullptr ? pUnit->getPrimarySceneComponent() : nullptr;
                 const bool             bUsable = pAgent != nullptr && pRoot != nullptr;
                 if ( bUsable == false || isFallen( *pUnit ) )
-                    return WalkResult::Lost;
+                    return ActionResult::Failed;
                 if ( float3::getHorizontalDistance( pRoot->getWorldPosition(), goal ) <= arriveDistance )
                 {
                     if ( pAgent->hasDestination() )
                         pAgent->stop();
-                    return WalkResult::Reached;
+                    return ActionResult::Succeeded;
                 }
                 const bool bSameGoal = pAgent->getMoveStatus() != NavMoveStatus::Idle && float3::getHorizontalDistance( pAgent->getDestination(), goal ) <= kRepathDistance;
                 if ( bSameGoal == false )
                 {
                     pAgent->setDestination( goal );
-                    return WalkResult::Walking;
+                    return ActionResult::Running;
                 }
                 if ( pAgent->getMoveStatus() == NavMoveStatus::Failed )
-                    return WalkResult::Lost;
-                return pAgent->getMoveStatus() == NavMoveStatus::Arrived ? WalkResult::Reached : WalkResult::Walking; // 내비메시 끝까지 갔다 — 더 다가갈 수 없다
+                    return ActionResult::Failed;
+                return pAgent->getMoveStatus() == NavMoveStatus::Arrived ? ActionResult::Succeeded : ActionResult::Running; // 내비메시 끝까지 갔다 — 더 다가갈 수 없다
             }
 
             /** @brief @p position 에 가장 가까운, @p serviceID 를 맡는 거점의 자리입니다. 거리가 같으면 오브젝트 id 가 작은 쪽입니다. */
@@ -287,10 +278,10 @@ namespace sw
         int32        arrivedCount = 0;
         for ( const DispatchResponder& responder : inoutIncident._responders )
         {
-            const Internal::WalkResult result = Internal::walkTo( manager, responder._unit, target, pService->_arriveDistance );
-            if ( result != Internal::WalkResult::Lost )
+            const ActionResult result = Internal::walkTo( manager, responder._unit, target, pService->_arriveDistance );
+            if ( result != ActionResult::Failed )
                 ++activeCount;
-            if ( result == Internal::WalkResult::Reached )
+            if ( result == ActionResult::Succeeded )
                 ++arrivedCount;
         }
         _onSceneCount += arrivedCount;
@@ -317,9 +308,9 @@ namespace sw
         vector<DispatchResponder>       walkingList;
         for ( const DispatchResponder& responder : inoutIncident._responders )
         {
-            const float3               home   = manager.getWorldOrigin().toLocal( responder._home );
-            const Internal::WalkResult result = pService != nullptr ? Internal::walkTo( manager, responder._unit, home, pService->_arriveDistance ) : Internal::WalkResult::Lost;
-            if ( result == Internal::WalkResult::Walking )
+            const float3       home   = manager.getWorldOrigin().toLocal( responder._home );
+            const ActionResult result = pService != nullptr ? Internal::walkTo( manager, responder._unit, home, pService->_arriveDistance ) : ActionResult::Failed;
+            if ( result == ActionResult::Running )
                 walkingList.push_back( responder );
             else
                 _leavingList.push_back( responder._unit );
@@ -478,5 +469,3 @@ namespace sw
             (void)pSubtitles->postSubtitle( pLine->_speaker.c_str(), pLine->_lineID.c_str(), pLine->_length ); // 읽기 시간 안에 사라져 내릴 일이 없다
     }
 } // namespace sw
-
-#include "DispatchComponent.cpp.gen.inl"

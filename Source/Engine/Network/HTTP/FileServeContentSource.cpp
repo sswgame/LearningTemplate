@@ -105,9 +105,9 @@ namespace sw
             const bool                bFileLine   = tokens.size() == 3 && tokens[0] == "file";
             const bool                bFileParsed = bFileLine && StringUtil::parseUint64( tokens[1], stat._sizeBytes ) && StringUtil::parseUint64( tokens[2], stat._modifiedNanos );
             if ( bFolder )
-                stat._type = RemoteType::Folder;
+                stat._type = FileEntryType::Folder;
             else if ( bFileParsed && stat._sizeBytes <= kMaxFileBytes )
-                stat._type = RemoteType::File;
+                stat._type = FileEntryType::File;
             else
                 SW_LOG_WARNING_ID( "FileServe.BadStat", "Fileserve answered '%#' for '%#' - treated as missing", FileServeContentSourceInternal::toText( body ), relative );
         }
@@ -162,7 +162,7 @@ namespace sw
     bool FileServeContentSource::refreshMirror( const string& relative, const AbsolutePath& mirrorPath ) const
     {
         const RemoteStat stat = requestRemoteStat( relative );
-        if ( stat._type != RemoteType::File )
+        if ( stat._type != FileEntryType::File )
             return false;
         const AbsolutePath statPath = mirrorPath.appendSuffix( kStatExtension );
         string             statText;
@@ -190,13 +190,13 @@ namespace sw
     bool FileServeContentSource::isFile( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path.str(), relative ) && relative.empty() == false && requestRemoteStat( relative )._type == RemoteType::File;
+        return tryMapToRelative( path.str(), relative ) && relative.empty() == false && requestRemoteStat( relative )._type == FileEntryType::File;
     }
 
     bool FileServeContentSource::isFolder( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._type == RemoteType::Folder;
+        return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._type == FileEntryType::Folder;
     }
 
     bool FileServeContentSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const

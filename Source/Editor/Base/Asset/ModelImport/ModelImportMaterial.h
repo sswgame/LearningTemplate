@@ -60,7 +60,7 @@ namespace sw::editor
         [[nodiscard]] static bool populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& materialNames, string_view sourcePath, ModelImportResult& inoutResult );
 
         /** @brief glTF 메시의 VRM 1인칭 가시성을 찾습니다. 적지 않은 메시(와 nullptr)는 Auto 입니다. 이름은 `ModelImportUtil::makeMeshName` 입니다. */
-        [[nodiscard]] static VrmFirstPersonMode findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh );
+        [[nodiscard]] static optional<MeshViewVisibility> findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh );
 
         /** @brief 삼각형의 꼭짓점 중 머리 아래 본(`headBones[본] == SW_TRUE`)에 가중치가 있는 것이 하나라도 있는지 알려 줍니다. */
         [[nodiscard]] static bool triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& headBones, size_t triangle );

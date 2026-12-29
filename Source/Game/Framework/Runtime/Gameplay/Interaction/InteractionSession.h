@@ -12,6 +12,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"
@@ -26,17 +28,6 @@ namespace sw
     {
         Started = 0,
         StepCompleted, ///< 마지막이 아닌 단계를 끝냈다
-        Completed,
-        Cancelled,
-        Count,
-    };
-
-    /** @brief 진행 상태입니다. */
-    ENUM()
-    enum class InteractionSessionState : uint8
-    {
-        Idle = 0,
-        Active,
         Completed,
         Cancelled,
         Count,
@@ -64,10 +55,10 @@ namespace sw
         /** @brief 취소합니다. 범위를 벗어나거나, 대상이 사라지거나, 맞았을 때 씁니다. 진행 중이 아니면 아무것도 하지 않습니다. */
         void cancel();
 
-        InteractionSessionState getState() const { return _state; }
-        bool                    isActive() const { return _state == InteractionSessionState::Active; }
-        int32                   getStepIndex() const { return _stepIndex; }
-        int32                   getStepCount() const { return _pDef != nullptr ? static_cast<int32>( _pDef->_steps.size() ) : 0; }
+        RunState getState() const { return _state; }
+        bool     isActive() const { return _state == RunState::Running; }
+        int32    getStepIndex() const { return _stepIndex; }
+        int32    getStepCount() const { return _pDef != nullptr ? static_cast<int32>( _pDef->_steps.size() ) : 0; }
         /** @brief 지금 단계의 진행량(0..1)입니다. */
         float32 getStepProgress() const;
         /** @brief 반응 단계가 지금 열려 있으면 true 입니다(이때 누르면 그 단계를 끝낸다 — 입질). */
@@ -99,6 +90,6 @@ namespace sw
         int32                                       _stepIndex;
         float32                                     _mashProgress;
         TimedReaction                               _reaction; ///< 반응 단계의 판정
-        InteractionSessionState                     _state;
+        RunState                                    _state;
     };
 } // namespace sw

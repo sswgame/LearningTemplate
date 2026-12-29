@@ -5,6 +5,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Platform/Window/GenericWindow.h"
+
 namespace sw
 {
     MouseDevice::MouseDevice()
@@ -24,7 +26,7 @@ namespace sw
         , _clipSubRectTop{ 0 }
         , _clipSubRectRight{ 0 }
         , _clipSubRectBottom{ 0 }
-        , _lockMode{ MouseLockMode::None }
+        , _lockMode{ WindowPointerLock::Released }
         , _bCursorVisible{ SW_TRUE }
         , _bPointerInside{ SW_FALSE }
         , _bPointerEntered{ SW_FALSE }

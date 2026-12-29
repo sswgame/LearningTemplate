@@ -291,7 +291,7 @@ namespace sw::editor
     void QuickSearchPopup::pollFileIndex()
     {
         vector<EditorAssetIndexEntry> fileEntries;
-        if ( _fileIndexJob.take( fileEntries ) != EditorJobPoll::Ready )
+        if ( _fileIndexJob.take( fileEntries ) != AsyncLoadState::Ready )
             return;
         EditorSearchItem::appendAssets( fileEntries, _items ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`updateWidestBadgeWidth`)
         ++_itemGeneration;                                     // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다

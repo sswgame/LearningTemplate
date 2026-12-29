@@ -7,6 +7,7 @@
  *          같은 모으기로 같은 오브젝트를 받는다. 두 함수는 출력 id 와 오브젝트 키로만 만난다(HLOD 메시 쿠커와 같은 꼴). 언리얼 쿠커의 `PreSave` 에서 에디터 전용 액터를 런타임 형으로 바꾸는 자리다.
  */
 #pragma once
+#include "Core/Base/ChangeResult.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -16,8 +17,6 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Data/Content/CookJob.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -29,15 +28,6 @@ namespace sw
     struct SceneDocument;
 
     enum class RenderPipelineFeature : uint8;
-
-    /** @brief 오브젝트 고치기의 결과입니다. */
-    ENUM()
-    enum class SceneCookProcessorResult : uint8
-    {
-        Unchanged, ///< 이 오브젝트에는 바꿀 것이 없다
-        Changed,   ///< 바꿨다(프리팹 부품은 바뀐 것만 상태 글을 다시 쓴다)
-        Failed,    ///< 바꾸지 못했다(이유는 변환이 오류로 남긴다). 쿠킹이 실패한다
-    };
 
     /** @brief 쿠킹이 상태를 굽는 산 오브젝트 하나와 그 키입니다. 씬은 씬 오브젝트 파일 id, 프리팹은 부품 번호(루트 0, 펼친 노드 i 는 i + 1)다. */
     struct SceneCookObject
@@ -53,7 +43,7 @@ namespace sw
     struct SW_DEV_ENGINE_API SceneCookProcessor
     {
         /** @brief 오브젝트 @p object(키 @p key)를 고칩니다. 곁 출력을 가리킬 때는 @p outputID(쿠킹 폴더 기준)를 적는다. */
-        using TransformFunction = SceneCookProcessorResult ( * )( GameObject& object, uint64 key, string_view outputID );
+        using TransformFunction = ChangeResult ( * )( GameObject& object, uint64 key, string_view outputID );
         /** @brief 쿠킹본 하나의 대상 오브젝트 @p objects 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
         using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& objects, const AbsolutePath& outputPath );
 

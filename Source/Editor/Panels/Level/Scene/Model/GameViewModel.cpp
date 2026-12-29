@@ -25,17 +25,8 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 보조 창에서 게임으로 넘기는 단추입니다(에디터 단추와 게임 단추의 짝). 순서가 `_forwardedButtonMask` 의 비트다. */
-        struct ForwardedButton
-        {
-            EditorMouseButton _editorButton;
-            MouseButton       _button;
-        };
-        constexpr ForwardedButton kForwardedButtons[] = {
-            {  EditorMouseButton::Left,   MouseButton::Left},
-            { EditorMouseButton::Right,  MouseButton::Right},
-            {EditorMouseButton::Middle, MouseButton::Middle}
-        };
+        /** @brief 보조 창에서 게임으로 넘기는 단추입니다. 순서가 `_forwardedButtonMask` 의 비트다. */
+        constexpr MouseButton kForwardedButtons[] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
     } // namespace
 
     GameViewModel::GameViewModel()
@@ -75,14 +66,14 @@ namespace sw::editor
             (void)input.postRawEvent( RawInputEvent::makeMouseMove( x, y ) ); // 큐가 차면 이 프레임의 이동만 잃는다 — 다음 이동이 위치를 다시 준다
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kForwardedButtons ) ); ++index )
         {
-            const ForwardedButton& button       = kForwardedButtons[index];
-            const uint8            bit          = static_cast<uint8>( 1u << index );
-            const bool             bPressedHere = bForward && pointer.wasPressed( button._editorButton );
-            if ( bPressedHere && input.postRawEvent( RawInputEvent::makeMouseButtonDown( button._button, x, y ) ) )
+            const MouseButton button       = kForwardedButtons[index];
+            const uint8       bit          = static_cast<uint8>( 1u << index );
+            const bool        bPressedHere = bForward && pointer.wasPressed( button );
+            if ( bPressedHere && input.postRawEvent( RawInputEvent::makeMouseButtonDown( button, x, y ) ) )
                 _forwardedButtonMask = static_cast<uint8>( _forwardedButtonMask | bit );
             // 뗌은 넣은 누름의 짝이면 패널 밖이어도 넣는다 — 안 넣으면 게임에서 단추가 눌린 채 남는다.
-            const bool bReleasedForwarded = ( _forwardedButtonMask & bit ) != 0 && pointer.wasReleased( button._editorButton );
-            if ( bReleasedForwarded && input.postRawEvent( RawInputEvent::makeMouseButtonUp( button._button, x, y ) ) )
+            const bool bReleasedForwarded = ( _forwardedButtonMask & bit ) != 0 && pointer.wasReleased( button );
+            if ( bReleasedForwarded && input.postRawEvent( RawInputEvent::makeMouseButtonUp( button, x, y ) ) )
                 _forwardedButtonMask = static_cast<uint8>( _forwardedButtonMask & ~bit );
         }
         if ( bForward && pointer._wheel != 0.0f )

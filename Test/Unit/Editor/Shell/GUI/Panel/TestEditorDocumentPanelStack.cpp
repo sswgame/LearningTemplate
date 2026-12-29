@@ -6,13 +6,13 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
-#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
@@ -62,7 +62,7 @@ namespace
         void setRejectApply( bool bReject ) { _bRejectApply = bReject ? SW_TRUE : SW_FALSE; }
 
     protected:
-        void                drawDocumentContent() override {}
+        void               drawDocumentContent() override {}
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
         string             captureDocumentText() const override { return _text; }
         bool               applyDocumentText( string_view text ) override
@@ -74,10 +74,10 @@ namespace
         }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
+        ReadResult loadDocument( string_view /*path*/ ) override
         {
             _text = _diskText;
-            return ToolAssetLoadResult::Loaded;
+            return ReadResult::Read;
         }
 
     private:
@@ -106,7 +106,7 @@ namespace
         const string& getText() const { return _text; }
 
     protected:
-        void                drawDocumentContent() override {}
+        void               drawDocumentContent() override {}
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
         string             captureDocumentText() const override { return _text; }
         bool               applyDocumentText( string_view text ) override
@@ -116,12 +116,12 @@ namespace
         }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override
+        ReadResult loadDocument( string_view path ) override
         {
             if ( StringUtil::endsWith( path, "broken.png" ) )
-                return ToolAssetLoadResult::Malformed;
+                return ReadResult::Invalid;
             _text = string{ path };
-            return ToolAssetLoadResult::Loaded;
+            return ReadResult::Read;
         }
 
     private:
@@ -146,7 +146,7 @@ namespace
         bool canAcceptDocumentPath( string_view assetPath ) const override { return StringUtil::endsWith( assetPath, _pSuffix ); }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return ToolAssetLoadResult::Loaded; }
+        ReadResult loadDocument( string_view /*path*/ ) override { return ReadResult::Read; }
 
     private:
         const utf8*         _pSuffix;
@@ -185,14 +185,14 @@ namespace
         }
 
     private:
-        ToolAssetLoadResult readGraph( string_view /*path*/, DialogueGraphAsset& outStaged ) const override
+        ReadResult readGraph( string_view /*path*/, DialogueGraphAsset& outStaged ) const override
         {
             if ( _bDiskMalformed == SW_TRUE )
-                return ToolAssetLoadResult::Malformed;
+                return ReadResult::Invalid;
             NodeType node{};
             node._id = _diskNodeID;
             outStaged._nodes.push_back( node );
-            return ToolAssetLoadResult::Loaded;
+            return ReadResult::Read;
         }
         void onGraphApplied( string_view /*path*/ ) noexcept override { ++_appliedCount; }
     };
@@ -221,9 +221,9 @@ namespace
         void setFailsToWrite( bool bFails ) { _bFailsToWrite = bFails ? SW_TRUE : SW_FALSE; }
 
     protected:
-        void                drawDocumentContent() override {}
-        string              getSaveAssetPath() const override { return _saveAsPath.empty() ? EditorDocumentPanel::getSaveAssetPath() : _saveAsPath; }
-        [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
+        void               drawDocumentContent() override {}
+        string             getSaveAssetPath() const override { return _saveAsPath.empty() ? EditorDocumentPanel::getSaveAssetPath() : _saveAsPath; }
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override
         {
             vector<DiskPath> paths;
             appendFileToSave( getSaveAssetPath(), paths ); // 시험 경로는 절대 경로다
@@ -237,10 +237,10 @@ namespace
         }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return ToolAssetLoadResult::Missing; }
+        ReadResult loadDocument( string_view /*path*/ ) override { return ReadResult::Missing; }
 
     private:
-        string              getDefaultDocumentPath() const override { return _openPath; }
+        string getDefaultDocumentPath() const override { return _openPath; }
 
     private:
         string _openPath;
@@ -328,7 +328,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     EditorWorkspaceSubsystem& workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
     const string              focusBefore = workspace.getFocusedAssetPath();
     const string              good        = "raw/common/textures/good.png";
-    FocusTestPanel           panel;
+    FocusTestPanel            panel;
 
     workspace.setFocusedAssetPath( good.c_str() );
     panel.updateFocusedDocument();
@@ -356,9 +356,9 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
 /** @brief [EditorDocumentPanelStackTest] 한 파일을 여러 창이 받으면 전용 창 → 열린 범용 창 → 좁은 범용 창 차례로 연다. 등록 차례와 무관하고, 받는 창이 없으면 고르지 않는다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, TheNarrowestPanelOpensADataFile )
 {
-    ScopeTestPanel            table{ ".xml", EditorDocumentScope::AnyData };
-    ScopeTestPanel            catalog{ "s.xml", EditorDocumentScope::Catalog };
-    ScopeTestPanel            dedicated{ ".boards.xml", EditorDocumentScope::Dedicated };
+    ScopeTestPanel             table{ ".xml", EditorDocumentScope::AnyData };
+    ScopeTestPanel             catalog{ "s.xml", EditorDocumentScope::Catalog };
+    ScopeTestPanel             dedicated{ ".boards.xml", EditorDocumentScope::Dedicated };
     const vector<EditorPanel*> panelList{ &table, &catalog, &dedicated };
 
     const auto choose = [&panelList]( string_view path )

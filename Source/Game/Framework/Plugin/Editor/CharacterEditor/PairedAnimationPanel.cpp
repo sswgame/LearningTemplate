@@ -226,15 +226,15 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, PairedAnimationDef::kAssetType );
     }
 
-    ToolAssetLoadResult PairedAnimationPanel::loadDocument( string_view path )
+    ReadResult PairedAnimationPanel::loadDocument( string_view path )
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
 
         // 읽지 못하면 모델 · 미리보기 · 기록은 앞 문서 그대로다. 상태 줄만 까닭으로 바꾼다.
-        const ToolAssetLoadResult result = _model.loadDocument( path );
-        _status                          = _model.getStatus();
-        if ( result == ToolAssetLoadResult::Malformed )
+        const ReadResult result = _model.loadDocument( path );
+        _status                 = _model.getStatus();
+        if ( result == ReadResult::Invalid )
             return result;
         // 역할 수가 바뀌었을 수 있다 — 미리보기 오브젝트를 새로 놓는다(프리팹 경로는 같은 인덱스면 남긴다).
         _previewController.destroySpawned( getPreviewScene() );

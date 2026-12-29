@@ -87,8 +87,8 @@ namespace sw::editor
         void drawGameDataTab();
 
     private:
-        /** @brief 받아들인 게임 데이터 파일을 디스크 자리(`getDocumentDiskPath`)에서 읽습니다. 읽지 못하면 `Malformed` 라 저장이 막힌다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 받아들인 게임 데이터 파일을 디스크 자리(`getDocumentDiskPath`)에서 읽습니다. 읽지 못하면 `Invalid` 라 저장이 막힌다. */
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         DataTableViewModel                      _model;

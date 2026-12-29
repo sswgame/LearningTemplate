@@ -40,11 +40,11 @@ namespace sw
          * @brief 지난 프레임에 낸 버릴 질의를 구하는 중에 버리고, 기다리는 질의의 결과를 꺼냅니다. 프레임마다 한 번 부릅니다.
          * @return 기다리는 질의가 없으면 `Unknown` 입니다.
          */
-        PathRequestState takeResult( NavPath& outPath )
+        AsyncLoadState takeResult( NavPath& outPath )
         {
             _cancelled.cancel();
             if ( _pending.isValid() == false )
-                return PathRequestState::Unknown;
+                return AsyncLoadState::Idle;
             return _pNavigation->takePathResult( _pending, outPath );
         }
 

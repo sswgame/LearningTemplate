@@ -2155,10 +2155,10 @@ namespace sw
         {
             if ( unit._pathRequest.isValid() == false )
                 continue;
-            GridPathJob            job;
-            const PathRequestState state = _pathQueue.takeResult( unit._pathRequest, job );
+            GridPathJob          job;
+            const AsyncLoadState state = _pathQueue.takeResult( unit._pathRequest, job );
             unit._pathRequest.cancel(); // 걸음을 넘겨 남지 않는다(받았으면 이미 비었다)
-            if ( state != PathRequestState::Ready || unit._bAlive == SW_FALSE )
+            if ( state != AsyncLoadState::Ready || unit._bAlive == SW_FALSE )
                 continue;
             if ( job._result == GridPathResult::Found || job._result == GridPathResult::Partial )
             {

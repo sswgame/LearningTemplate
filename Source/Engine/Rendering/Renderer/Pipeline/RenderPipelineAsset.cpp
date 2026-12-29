@@ -770,7 +770,7 @@ namespace sw
                                 SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAccessNotResource", "[%#] frame graph '%#': indirect-args or copy name '%#' is not in _resources", sourcePath, pass._name, name );
                                 ++issueCount;
                             }
-                            else if ( pNames == &pass._indirectArgsList && pResource->_viewable != RenderGraphViewableType::Buffer )
+                            else if ( pNames == &pass._indirectArgsList && pResource->_viewable != RHIViewableType::Buffer )
                             {
                                 SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassIndirectArgsNotBuffer", "[%#] frame graph '%#': _indirectArgsList names a texture - indirect arguments are a buffer", sourcePath, pass._name );
                                 ++issueCount;
@@ -2332,8 +2332,8 @@ namespace sw
         {
             // 로드 검증이 선언한 자원만 받고 같은 이름 자원을 거절한다 — 여기 닿는 이름은 늘 하나를 찾는다
             const RenderGraphResourceDesc* const pResource = VectorUtil::findBy<&RenderGraphResourceDesc::_name>( _desc._resources, name );
-            const RenderGraphViewableType        viewable  = pResource != nullptr ? pResource->_viewable : RenderGraphViewableType::Buffer;
-            const RenderGraphAccess              access    = viewable == RenderGraphViewableType::Texture ? textureAccess : bufferAccess;
+            const RHIViewableType                viewable  = pResource != nullptr ? pResource->_viewable : RHIViewableType::Buffer;
+            const RenderGraphAccess              access    = viewable == RHIViewableType::Texture ? textureAccess : bufferAccess;
             accesses.push_back( RenderGraphResourceAccess{ name, access, viewable } );
         };
         const auto appendNames = [&appendOne]( const vector<hashed_string>& names, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )

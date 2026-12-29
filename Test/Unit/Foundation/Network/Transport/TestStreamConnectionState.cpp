@@ -74,12 +74,12 @@ SW_TEST_CASE( StreamConnectionStateTest, LocalCloseWaitsForRemoteFinish )
     const uint8                  byteArray[4]{ 1, 2, 3, 4 };
     SW_REQUIRE_TRUE( connection.getSendQueue().append( byteArray, 4 ) != StreamSendResult::QueueFull );
 
-    SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamConnectionState::CloseRequest::Graceful );
+    SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamCloseMode::Graceful );
     SW_EXPECT_TRUE( connection.takeSendFlushedStepLocked() == StreamConnectionState::SendFlushedStep::None ); // 큐가 아직 있다
     (void)connection.getSendQueue().consume( 4 );                                                             // 보냈다(쓰기 가능 알림 여부는 이 테스트의 대상이 아니다)
     SW_EXPECT_TRUE( connection.takeSendFlushedStepLocked() == StreamConnectionState::SendFlushedStep::ShutdownSend );
     SW_EXPECT_TRUE( connection.takeSendFlushedStepLocked() == StreamConnectionState::SendFlushedStep::None ); // 상대 FIN 을 기다린다
-    SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamConnectionState::CloseRequest::Ignore );
+    SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == nullopt );
     SW_EXPECT_FALSE( connection.setReceivePausedLocked( handle, true ) ); // 종료는 상대 FIN 을 읽어야 끝난다
 }
 
@@ -91,7 +91,7 @@ SW_TEST_CASE( StreamConnectionStateTest, ConnectingClosesAbortivelyAndExpires )
     connection.open( StreamConnectionPhase::Connecting );
     const StreamConnectionHandle handle = connection.makeHandle( 0 );
     SW_EXPECT_TRUE( connection.canQueueSendLocked( handle ) );
-    SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamConnectionState::CloseRequest::Abort );
+    SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamCloseMode::Abort );
 
     const optional<StreamCloseReason> expired = connection.findExpiredCloseLocked( MonotonicNanoseconds{ std::numeric_limits<int64>::max() }, Duration::zero() );
     SW_REQUIRE_TRUE( expired.has_value() );
@@ -266,7 +266,7 @@ SW_TEST_CASE( StreamConnectionStateTest, IdleSendQueueReleasesSpareChunksOnTheSe
     connection.open( StreamConnectionPhase::Open );
     StreamSendQueue& queue = connection.getSendQueue();
     const uint8      byteArray[16]{};
-    int32            closeCount = 0;
+    int32            closeCount      = 0;
     const auto       sweepConnection = [&closeCount]( StateOnlyConnection& target ) SW_REQUIRES_LOCK( target.getMutex() )
     {
         if ( target.sweepLocked( MonotonicClock::now(), Duration::zero() ).has_value() )

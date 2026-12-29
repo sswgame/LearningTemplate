@@ -3,6 +3,7 @@
  * @brief 머티리얼 · 메시 · 프리팹을 미리보기 씬에서 렌더한 그림을 콘텐츠 브라우저 썸네일로 보관하는 LRU 캐시입니다(ImGui 없음).
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -13,7 +14,6 @@
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
@@ -81,15 +81,6 @@ namespace sw::editor
         void clear();
 
     private:
-        /** @brief 썸네일 하나의 단계입니다. */
-        ENUM()
-        enum class EntryState : uint8
-        {
-            Pending, ///< 렌더를 기다리거나 그리는 중이다(옛 그림이 있으면 그것을 보인다)
-            Ready,   ///< 그렸다
-            Failed,  ///< 그릴 것이 없거나 읽지 못했거나 그리지 못한 배치가 있다
-        };
-
         /** @brief 썸네일 하나입니다. */
         struct Entry
         {
@@ -100,7 +91,7 @@ namespace sw::editor
             uint64                 _attemptOrder{ 0 }; ///< 마지막으로 그리기 시작한 차례(0 이면 해 본 적이 없다)
             uint32                 _targetID{ 0 };     ///< 그림이 든 미리보기 타깃(0 이면 그림이 없다)
             EditorThumbnailSubject _subject{};
-            EntryState             _state{ EntryState::Pending };
+            AsyncLoadState         _state{ AsyncLoadState::Pending };
         };
 
         /** @brief 지금 그리는 에셋입니다. */
@@ -127,7 +118,7 @@ namespace sw::editor
         /** @brief @p assetID 를 미리보기 씬에 놓고 그 핸들을 돌려줍니다. 놓지 못했으면 빈 핸들입니다. */
         GameObjectHandle spawnSubject( const string& assetID, EditorThumbnailSubject subject );
         /** @brief 그리던 것을 끝냅니다. 그림을 @p state 로 정하고 대상을 지웁니다. `Pending` 이면 그만둔 것이라 그림을 두고 다시 예약합니다. */
-        void finishJob( EntryState state );
+        void finishJob( AsyncLoadState state );
         /** @brief 그림의 렌더 타깃을 놓습니다. */
         static void releaseTarget( Entry& entry );
         /** @brief 종류가 @p subject 인 그림(없으면 모두)을 다시 예약합니다. 그리던 것은 옛 코드 · 셰이더로 그렸으므로 씬째 놓는다. */

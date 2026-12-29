@@ -295,19 +295,19 @@ namespace sw
         _buffer.append( pData, static_cast<size_t>( size ) );
     }
 
-    FrameDecodeResult WebSocketFrameDecoder::next( WebSocketFrameView& outFrame )
+    StreamParseResult WebSocketFrameDecoder::next( WebSocketFrameView& outFrame )
     {
         using Internal         = WebSocketProtocolInternal;
         const size_t available = _buffer.getUnreadSize();
         if ( available < Internal::kShortHeader )
-            return FrameDecodeResult::NeedMore;
+            return StreamParseResult::NeedMore;
         uint8* const pHead        = _buffer.getUnreadData();
         const bool   bFinal       = ( pHead[0] & Internal::kFinBit ) != 0;
         const uint8  type         = pHead[0] & Internal::kTypeBits;
         const bool   bMasked      = ( pHead[1] & Internal::kMaskedBit ) != 0;
         const bool   bClientFrame = bMasked && ( pHead[0] & Internal::kReservedBits ) == 0;
         if ( bClientFrame == false || Internal::isKnownType( type ) == false )
-            return FrameDecodeResult::Malformed;
+            return StreamParseResult::Failed;
         const bool bControl = ( type & Internal::kControlTypeBit ) != 0;
         uint64     length   = pHead[1] & Internal::kLengthBits;
         size_t     header   = Internal::kShortHeader;
@@ -315,18 +315,18 @@ namespace sw
         {
             const size_t extended = length == Internal::kLength16 ? sizeof( uint16 ) : sizeof( uint64 );
             if ( available < header + extended )
-                return FrameDecodeResult::NeedMore;
+                return StreamParseResult::NeedMore;
             ByteReader extendedReader( pHead + header, extended );
             length = extended == sizeof( uint16 ) ? extendedReader.readUint16<ByteOrder::Big>() : extendedReader.readUint64<ByteOrder::Big>();
             header += extended;
         }
         const bool bFitsControlFrame = bFinal && length <= static_cast<uint64>( WebSocketProtocol::kMaxControlPayload );
         if ( bControl && bFitsControlFrame == false )
-            return FrameDecodeResult::Malformed;
+            return StreamParseResult::Failed;
         if ( length > static_cast<uint64>( _maxPayloadBytes ) )
-            return FrameDecodeResult::Malformed; // 몸을 받기 전에 본다 — 머리만 와도 큰 버퍼를 잡지 않는다
+            return StreamParseResult::Failed; // 몸을 받기 전에 본다 — 머리만 와도 큰 버퍼를 잡지 않는다
         if ( available < header + Internal::kMaskSize + length )
-            return FrameDecodeResult::NeedMore;
+            return StreamParseResult::NeedMore;
         const uint8* pMask    = pHead + header;
         uint8*       pPayload = pHead + header + Internal::kMaskSize;
         for ( size_t index = 0; index < length; ++index )
@@ -337,6 +337,6 @@ namespace sw
         outFrame._payloadSize = static_cast<int32>( length );
         outFrame._type        = static_cast<WebSocketFrameType>( type );
         _buffer.consume( header + Internal::kMaskSize + static_cast<size_t>( length ) );
-        return FrameDecodeResult::Frame;
+        return StreamParseResult::Complete;
     }
 } // namespace sw

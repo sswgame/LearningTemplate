@@ -72,7 +72,7 @@ SW_TEST_CASE( InteractionSessionTest, MashDecayStopsAtZero )
     {
         session.update( GameSeconds{ 0.0f }, true, true );
     }
-    SW_EXPECT_TRUE( session.getState() == InteractionSessionState::Completed );
+    SW_EXPECT_TRUE( session.getState() == RunState::Succeeded );
 }
 
 /** @brief [InteractionSessionTest] 반응 단계는 범위 안의 때에 열리고(같은 하는 쪽 · 같은 차례면 같은 때), 열린 동안 누르면 끝난다 */
@@ -89,7 +89,7 @@ SW_TEST_CASE( InteractionSessionTest, ReactionOpensAtADeterministicTime )
     SW_REQUIRE_TRUE( secondFrame.has_value() );
     SW_EXPECT_EQUAL( *frame, *secondFrame );
     first.update( GameSeconds{ 1.0f / 60.0f }, true, true );
-    SW_EXPECT_TRUE( first.getState() == InteractionSessionState::Completed );
+    SW_EXPECT_TRUE( first.getState() == RunState::Succeeded );
 }
 
 /** @brief [InteractionSessionTest] 열리기 전에 누르거나 열린 동안 누르지 않으면 취소다 */
@@ -98,7 +98,7 @@ SW_TEST_CASE( InteractionSessionTest, ReactionTooEarlyOrTooLateCancels )
     InteractionSession early;
     SW_REQUIRE_TRUE( early.begin( Util::makeReactionDef(), 1u ) );
     early.update( GameSeconds{ 1.0f / 60.0f }, true, true );
-    SW_EXPECT_TRUE( early.getState() == InteractionSessionState::Cancelled );
+    SW_EXPECT_TRUE( early.getState() == RunState::Failed );
 
     InteractionSession late;
     SW_REQUIRE_TRUE( late.begin( Util::makeReactionDef(), 1u ) );
@@ -107,7 +107,7 @@ SW_TEST_CASE( InteractionSessionTest, ReactionTooEarlyOrTooLateCancels )
     {
         late.update( GameSeconds{ 1.0f / 60.0f }, false, false );
     }
-    SW_EXPECT_TRUE( late.getState() == InteractionSessionState::Cancelled );
+    SW_EXPECT_TRUE( late.getState() == RunState::Failed );
 }
 
 SW_TEST_FILE_END()

@@ -25,7 +25,7 @@ namespace sw
         , _backoff{ ExponentialBackoff::createWithRandomSeed( kRESPFirstBackoff ) }
         , _nextConnectTime{ 0 }
         , _maxBackoff{}
-        , _state{ RESPConnectionState::Closed }
+        , _state{ NetConnectionState::Disconnected }
         , _bAnswered{ SW_FALSE }
         , _bPushMode{ static_cast<uint8>( bPushMode ? SW_TRUE : SW_FALSE ) }
         , _bAuthRejected{ SW_FALSE }
@@ -42,7 +42,7 @@ namespace sw
         _awaitTags.clear();
         _pendingSendBytes.secureZero();
         _peer.reset();
-        _state                              = RESPConnectionState::Closed;
+        _state                              = NetConnectionState::Disconnected;
         const StreamConnectionHandle handle = transport.connect( address );
         // 열림 콜백은 소유자의 잠금을 지나므로 피어가 선 뒤에 온다. 세션을 만들지 못하면 평문으로 물러서지 않고 끊는다.
         _peer = StreamPeer::open( handle, pTLSContext );
@@ -58,16 +58,16 @@ namespace sw
             pAuthCommand->appendTo( _pendingSendBytes );
             _awaitTags.push_back( RESPCommandTag{ 0, kAuthStep } );
         }
-        _state = RESPConnectionState::Connecting;
+        _state = NetConnectionState::Connecting;
         return true;
     }
 
     bool RESPConnection::sendCommand( IStreamTransport& transport, const RESPCommand& command, const RESPCommandTag& tag )
     {
-        if ( _state == RESPConnectionState::Closed )
+        if ( _state == NetConnectionState::Disconnected )
             return false;
         _awaitTags.push_back( tag );
-        if ( _state == RESPConnectionState::Connecting )
+        if ( _state == NetConnectionState::Connecting )
         {
             command.appendTo( _pendingSendBytes );
             return true;
@@ -86,7 +86,7 @@ namespace sw
 
     void RESPConnection::abort( IStreamTransport& transport, const utf8* pReason )
     {
-        if ( _state == RESPConnectionState::Closed )
+        if ( _state == NetConnectionState::Disconnected )
             return;
         SW_LOG_WARNING_ID( "RespConnection.RESPConnectionAborted", "RESP connection %# aborted: %#", static_cast<uint32>( getHandle().index() ), pReason );
         closeForShutdown( transport );
@@ -94,10 +94,10 @@ namespace sw
 
     void RESPConnection::closeForShutdown( IStreamTransport& transport )
     {
-        if ( _state == RESPConnectionState::Closed )
+        if ( _state == NetConnectionState::Disconnected )
             return;
         const StreamConnectionHandle handle = getHandle();
-        _state                              = RESPConnectionState::Closed;
+        _state                              = NetConnectionState::Disconnected;
         failAwaitingTags(); // 피어를 버린다. 이 핸들의 늦은 콜백은 짝이 없다
         holdReconnect();
         transport.close( handle, StreamCloseMode::Abort );
@@ -105,9 +105,9 @@ namespace sw
 
     bool RESPConnection::handleOpened( IStreamTransport& transport, StreamConnectionHandle handle )
     {
-        if ( handle != getHandle() || _state != RESPConnectionState::Connecting )
+        if ( handle != getHandle() || _state != NetConnectionState::Connecting )
             return false;
-        _state = RESPConnectionState::Open;
+        _state = NetConnectionState::Connected;
         // TLS 세션은 핸드셰이크 전의 평문을 모았다가 핸드셰이크가 끝나면 보낸다. 클라이언트 Hello 와 함께 지금 넘긴다.
         const SecretBuffer pendingBytes = std::move( _pendingSendBytes ); // 옮기면 원본은 빈다 — 이 함수를 벗어날 때 지운다
         const bool         bWritten     = pendingBytes.empty() ? _peer->flushHandshake( transport ) : isQueued( _peer->writePlain( transport, pendingBytes.data(), pendingBytes.size() ) );
@@ -118,7 +118,7 @@ namespace sw
 
     bool RESPConnection::handleReceived( IStreamTransport& transport, StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        if ( handle != getHandle() || _state != RESPConnectionState::Open )
+        if ( handle != getHandle() || _state != NetConnectionState::Connected )
             return handle == getHandle();
         _receivedPlainBytes.secureZero();
         if ( _peer->readReceived( transport, pData, size, _receivedPlainBytes ) == false )
@@ -139,9 +139,9 @@ namespace sw
     {
         if ( handle.isValid() == false || handle != getHandle() )
             return false;
-        if ( _state != RESPConnectionState::Closed )
+        if ( _state != NetConnectionState::Disconnected )
             SW_LOG_WARNING_ID( "RespConnection.RESPConnectionClosed", "RESP connection %# closed: %#", static_cast<uint32>( handle.index() ), getEnumName( reason ) );
-        _state = RESPConnectionState::Closed;
+        _state = NetConnectionState::Disconnected;
         failAwaitingTags();
         holdReconnect();
         return true;

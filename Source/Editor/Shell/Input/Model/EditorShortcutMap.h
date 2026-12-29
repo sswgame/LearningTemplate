@@ -23,8 +23,6 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     class InputSubsystem;
@@ -32,18 +30,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 포인터 단추입니다(ImGui 단추 번호와 같은 순서). */
-    ENUM()
-    enum class EditorMouseButton : uint8
-    {
-        Left = 0,
-        Right,
-        Middle,
-        Back,    ///< 뒤로 단추(X1)
-        Forward, ///< 앞으로 단추(X2)
-        Count,
-    };
-
     /**
      * @struct EditorPointerState
      * @brief 이번 프레임의 포인터 · 수정 키 상태입니다(캔버스 · 뷰포트 도구가 읽는다). 어댑터(`EditorInputGUI::getPointerState`)가 한 곳에서 채워 패널이 `ImGuiIO` 를 직접 읽지 않는다.
@@ -52,7 +38,7 @@ namespace sw::editor
      */
     struct EditorPointerState
     {
-        static constexpr size_t kButtonCount = kEnumCount<EditorMouseButton>;
+        static constexpr size_t kButtonCount = kEnumCount<MouseButton>;
 
         float2      _position{};                        ///< 화면 좌표(ImGui 주 뷰포트 기준)
         float2      _delta{};                           ///< 이번 프레임 이동
@@ -67,12 +53,12 @@ namespace sw::editor
         bool        _clickedWithoutDrags[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
         float2      _dragDeltas[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
 
-        bool isDown( EditorMouseButton button ) const { return _downArray[static_cast<size_t>( button )]; }
-        bool wasPressed( EditorMouseButton button ) const { return _pressedArray[static_cast<size_t>( button )]; }
-        bool wasReleased( EditorMouseButton button ) const { return _releasedArray[static_cast<size_t>( button )]; }
-        bool wasDoubleClicked( EditorMouseButton button ) const { return _doubleClickedArray[static_cast<size_t>( button )]; }
-        bool isDragging( EditorMouseButton button ) const { return _draggingArray[static_cast<size_t>( button )]; }
-        bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _clickedWithoutDrags[static_cast<size_t>( button )]; }
+        bool isDown( MouseButton button ) const { return _downArray[static_cast<size_t>( button )]; }
+        bool wasPressed( MouseButton button ) const { return _pressedArray[static_cast<size_t>( button )]; }
+        bool wasReleased( MouseButton button ) const { return _releasedArray[static_cast<size_t>( button )]; }
+        bool wasDoubleClicked( MouseButton button ) const { return _doubleClickedArray[static_cast<size_t>( button )]; }
+        bool isDragging( MouseButton button ) const { return _draggingArray[static_cast<size_t>( button )]; }
+        bool wasClickedWithoutDrag( MouseButton button ) const { return _clickedWithoutDrags[static_cast<size_t>( button )]; }
         bool hasModifier( ModifierKey modifierBit ) const { return EnumUtil::hasAnyFlag( _modifierMask, modifierBit ); }
     };
 

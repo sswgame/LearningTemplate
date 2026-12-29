@@ -104,16 +104,16 @@ namespace sw::editor
         (void)MaterialGraphCooker::refreshForChangedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
     }
 
-    ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
+    expected<ReadResult, string> MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
     {
         string text;
         if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || outStaged._graph.loadFromDetachedText( text, path ) == false )
-            return ToolAssetLoadResult::Malformed; // 읽기가 오류를 남긴다
+            return ReadResult::Invalid; // 읽기가 오류를 남긴다
         outStaged._basePath = DataInheritance::findBasePath( text );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void MaterialGraphViewModel::applyDocument( string_view /*path*/, MaterialGraphDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void MaterialGraphViewModel::applyDocument( string_view /*path*/, MaterialGraphDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         _graph    = std::move( staged._graph );
         _basePath = std::move( staged._basePath );

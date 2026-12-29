@@ -10,7 +10,7 @@
 namespace sw
 {
     // 검사하지 않는 바탕이라 인자를 이름 없이 받는다(쓰지 않는 인자마다 `(void)` 를 적지 않는다).
-    bool BindlessIndexValidatorBase::validateIndex( const IRHIDevice&, RHIBindlessIndexSpace, RHIDescriptorIndex, const hashed_string&, const hashed_string&, uint32 )
+    bool BindlessIndexValidatorBase::validateIndex( const IRHIDevice&, RHIViewableType, RHIDescriptorIndex, const hashed_string&, const hashed_string&, uint32 )
     {
         return true;
     }
@@ -38,13 +38,13 @@ namespace sw
     bool BindlessIndexCheckSite::validate( RHITextureSRVIndex index, const hashed_string& fieldName, uint32 element ) const
     {
         IBindlessIndexValidator* const pValidator = findValidator();
-        return pValidator == nullptr || pValidator->validateIndex( *_pDevice, RHIBindlessIndexSpace::Texture, index, _passName, fieldName, element );
+        return pValidator == nullptr || pValidator->validateIndex( *_pDevice, RHIViewableType::Texture, index, _passName, fieldName, element );
     }
 
     bool BindlessIndexCheckSite::validate( RHIBufferSRVIndex index, const hashed_string& fieldName, uint32 element ) const
     {
         IBindlessIndexValidator* const pValidator = findValidator();
-        return pValidator == nullptr || pValidator->validateIndex( *_pDevice, RHIBindlessIndexSpace::Buffer, index, _passName, fieldName, element );
+        return pValidator == nullptr || pValidator->validateIndex( *_pDevice, RHIViewableType::Buffer, index, _passName, fieldName, element );
     }
 
     bool BindlessIndexCheckSite::validateStride( const hashed_string& fieldName, uint32 shaderStride, RHIBufferSRVIndex buffer ) const

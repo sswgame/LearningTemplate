@@ -22,7 +22,7 @@ namespace
 
         WeaponCatalog     _weapons{};
         ProjectileCatalog _projectiles{};
-        SquadBattleDef        _setup{};
+        SquadBattleDef    _setup{};
         SquadBattle       _battle{};
 
         /** @brief 소총 한 종류와 분대원 @p memberCount 명(버스트 단계 1, 2, 3 …), 팔 하나와 코어를 가진 보스입니다. */
@@ -88,11 +88,11 @@ SW_TEST_CASE( SquadBattleTest, BreakingPartsWeakensBossAndCoreWins )
     SW_EXPECT_EQUAL( 0, fight._battle.getPartHP( 0 ) );
     SW_EXPECT_EQUAL( 10, fight._battle.computeBossAttack( fight._setup ) );
 
-    for ( int32 stepIndex = 0; stepIndex < SquadBattleTestUtil::kMaxSteps && fight._battle.getResult() == SquadResult::Ongoing; ++stepIndex )
+    for ( int32 stepIndex = 0; stepIndex < SquadBattleTestUtil::kMaxSteps && fight._battle.getResult() == MatchResult::Ongoing; ++stepIndex )
     {
         fight.step( false );
     }
-    SW_EXPECT_TRUE( fight._battle.getResult() == SquadResult::Win );
+    SW_EXPECT_TRUE( fight._battle.getResult() == MatchResult::Win );
 }
 
 /**
@@ -145,11 +145,11 @@ SW_TEST_CASE( SquadBattleTest, SquadWipeLoses )
     fight._setup._bossAttack         = 1000;
     fight._setup._bossAttackInterval = sw::Duration::fromSeconds( 0.5 );
     SW_REQUIRE_TRUE( fight.start() );
-    for ( int32 stepIndex = 0; stepIndex < SquadBattleTestUtil::kMaxSteps && fight._battle.getResult() == SquadResult::Ongoing; ++stepIndex )
+    for ( int32 stepIndex = 0; stepIndex < SquadBattleTestUtil::kMaxSteps && fight._battle.getResult() == MatchResult::Ongoing; ++stepIndex )
     {
         fight.step( false );
     }
-    SW_EXPECT_TRUE( fight._battle.getResult() == SquadResult::Lose );
+    SW_EXPECT_TRUE( fight._battle.getResult() == MatchResult::Lose );
 }
 
 /**

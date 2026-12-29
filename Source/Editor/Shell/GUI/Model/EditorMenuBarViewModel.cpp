@@ -75,34 +75,34 @@ namespace sw::editor
 
     void EditorMenuBarViewModel::notifyLiveCodingResult( EditorMenuBarUIState& uiState, IModuleCompiler& compiler )
     {
-        BuildState& lastObservedState = uiState._lastObservedBuildState;
+        RunState& lastObservedState = uiState._lastObservedBuildState;
 
-        const bool       bCompiling = compiler.isCompiling();
-        const BuildState state      = compiler.getBuildState();
+        const bool     bCompiling = compiler.isCompiling();
+        const RunState state      = compiler.getBuildState();
 
         // 컴파일이 끝나는 순간을 잡는다(Compiling -> Success / Failed)
-        if ( lastObservedState == BuildState::Compiling && bCompiling == false )
+        if ( lastObservedState == RunState::Running && bCompiling == false )
         {
             const string                 targetName    = compiler.getTargetName();
             const string                 displayName   = targetName.empty() ? string{ SW_LOCKEY( "EdCommon", "LiveCodingAllModules" ) } : targetName;
             const float32                duration      = compiler.getLastElapsedSeconds();
             EditorNotificationSubsystem& notifications = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
 
-            if ( state == BuildState::Success )
+            if ( state == RunState::Succeeded )
             {
                 fixed_string<constant::buffer::kMax32> secondsBuffer;
                 formatstring( secondsBuffer, "%#", Fmt( static_cast<float64>( duration ), Format().precision( 2 ) ) );
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuffer.c_str() ) );
                 notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success, EditorMenuBarViewModelInternal::kSucceededToast } );
             }
-            else if ( state == BuildState::Failed )
+            else if ( state == RunState::Failed )
             {
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingFailed", TextArgumentList().addText( "target", displayName ).addInteger( "code", compiler.getLastExitCode() ) );
                 notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationType::Error, EditorMenuBarViewModelInternal::kFailedToast } );
             }
         }
 
-        lastObservedState = bCompiling ? BuildState::Compiling : state;
+        lastObservedState = bCompiling ? RunState::Running : state;
     }
 
     const utf8* EditorMenuBarViewModel::getRHIBackendName()

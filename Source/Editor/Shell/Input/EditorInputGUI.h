@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -15,7 +16,7 @@
 
 #include "Editor/Base/Commands/EditorCommandTarget.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
-#include "Editor/Shell/Input/Model/EditorShortcutMap.h" // EditorMouseButton · EditorPointerState(ImGui 없는 값이라 Model 이 든다)
+#include "Editor/Shell/Input/Model/EditorShortcutMap.h" // EditorPointerState(ImGui 없는 값이라 Model 이 든다)
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -73,14 +74,6 @@ namespace sw::editor
         float2      _rectMax{};
     };
 
-    /** @brief 끌기 원본이 항목 id 를 갖는지입니다(ImGui `SourceAllowNullID`). id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `AllowNull` 로 연다. */
-    ENUM()
-    enum class EditorDragItemIDPolicy : uint8
-    {
-        Required,
-        AllowNull,
-    };
-
     /**
      * @struct EditorDragSourceDesc
      * @brief 끌기 원본 하나입니다. 실을 페이로드, 미리보기 글, 항목 id 정책을 칸으로 받는다(놓을 자리 `EditorDropTargetDesc` 와 같은 꼴).
@@ -89,12 +82,12 @@ namespace sw::editor
     struct SW_EDITOR_API EditorDragSourceDesc
     {
         /** @brief 에셋 끌기 원본입니다. 페이로드는 `{Asset, 에셋 id 의 id}` 이고 미리보기 글은 경로다. 빈 경로면 끌기가 시작되지 않는다. */
-        [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, EditorDragItemIDPolicy itemID = EditorDragItemIDPolicy::Required );
+        [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, Requirement itemID = Requirement::Required );
 
-        EditorDragPayload      _payload{};
-        const utf8*            _pPreviewLabel{ nullptr }; ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
-        EditorDragItemIDPolicy _itemID{ EditorDragItemIDPolicy::Required };
-        bool                   _bEnabled{ true }; ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
+        EditorDragPayload _payload{};
+        const utf8*       _pPreviewLabel{ nullptr };        ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
+        Requirement       _itemID{ Requirement::Required }; ///< 원본 항목이 ImGui id 를 가져야 하는가. id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `Optional`(ImGui `SourceAllowNullID`)로 연다
+        bool              _bEnabled{ true };                ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
     };
 
     /** @brief `EditorInputGUI::acceptDrop` 이 받은 것입니다. */
@@ -174,7 +167,7 @@ namespace sw::editor
          * @brief 칸을 기본값으로 되돌리는 단추입니다(R10 — 휠클릭). 맥락 메뉴의 오른쪽 단추처럼 코드의 한 값이다.
          * @details 에디터 창 위의 마우스는 ImGui 가 먹어 입력 맵(`editor.input.xml`)이 보지 못한다 — 키 단축키만 재배치 대상이다(언리얼 · 유니티도 마우스 몸짓은 고정이다).
          */
-        static constexpr EditorMouseButton kResetToDefaultButton = EditorMouseButton::Middle;
+        static constexpr MouseButton kResetToDefaultButton = MouseButton::Middle;
 
         // ------------------------------------------------------------------------------
         // 1) 맥락 메뉴(R1 · R2 · R3 · R6)
@@ -226,14 +219,14 @@ namespace sw::editor
         // 3) 항목 클릭 · 포인터 · 수정 키 — 캔버스 · 목록 위젯용. 문턱은 엔진 입력 설정(`InputSettings`)의 값이다
         // ------------------------------------------------------------------------------
         /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 눌렀으면 true 입니다(선택 · 펼치기). */
-        static bool wasItemClicked( EditorMouseButton button = EditorMouseButton::Left );
+        static bool wasItemClicked( MouseButton button = MouseButton::Left );
         /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 더블클릭했으면 true 입니다(열기). 간격 · 거리는 엔진 입력 설정(`InputSettings::_doubleClick` · `_doubleClickMaxDistance`)입니다. */
-        static bool wasItemDoubleClicked( EditorMouseButton button = EditorMouseButton::Left );
+        static bool wasItemDoubleClicked( MouseButton button = MouseButton::Left );
         /**
          * @brief 직전 항목 위에서 @p button 을 끌기 문턱 안에서 이번 프레임에 뗐으면 true 입니다(R12 — 끌 수 있는 목록 행의 선택).
          * @details 누를 때 고르면 다른 패널의 칸으로 끄는 동안 그 패널의 대상이 바뀐다(인스펙터가 끄는 오브젝트로 넘어가 놓을 칸이 사라진다). 유니티 Hierarchy · 언리얼 Outliner 도 뗄 때 고른다.
          */
-        static bool wasItemClickedWithoutDrag( EditorMouseButton button = EditorMouseButton::Left );
+        static bool wasItemClickedWithoutDrag( MouseButton button = MouseButton::Left );
         /**
          * @brief 직전 항목(묶음이면 `ImGui::EndGroup` 뒤) 위에서 기본값 단추(`kResetToDefaultButton`)를 끌기 문턱 안에서 뗐으면 true 입니다(R10).
          * @details 가운데 단추 끌기(캔버스 화면 이동)와 겹치지 않게 뗀 순간 · 문턱 안만 센다. 기본값과 다른 칸인지는 부른 쪽이 본다(`ScopedEditorChrome::finishResetToDefaultGroup`).

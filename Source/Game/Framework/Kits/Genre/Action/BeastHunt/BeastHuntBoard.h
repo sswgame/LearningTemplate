@@ -13,6 +13,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -23,15 +25,6 @@ namespace sw
     {
         Hunter = 0, ///< 플레이어
         Beast,
-    };
-
-    /** @brief 판의 결과입니다(플레이어 기준). */
-    ENUM()
-    enum class BeastHuntBoardResult : uint8
-    {
-        Playing = 0,
-        Won,
-        Lost,
     };
 
     /** @brief 말 종류 하나입니다(`<Piece/>`). */
@@ -137,7 +130,7 @@ namespace sw
 
         const vector<BeastHuntBoardPiece>& getPieces() const { return _pieces; }
         const BeastHuntBoardDef*           findDef() const { return _pDef; }
-        BeastHuntBoardResult               getResult() const { return _result; }
+        MatchResult                        getResult() const { return _result; }
         int32                              getCursorX() const { return _cursorX; }
         int32                              getCursorY() const { return _cursorY; }
         int32                              getTurnCount() const { return _turnCount; }
@@ -182,6 +175,6 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _beastPoints{ 0 };
         PROPERTY( RuntimeState )
-        BeastHuntBoardResult _result{ BeastHuntBoardResult::Playing };
+        MatchResult _result{ MatchResult::Ongoing };
     };
 } // namespace sw

@@ -145,10 +145,10 @@ namespace sw
         NavMeshAgentComponent* pAgent    = getOwner().getComponent<NavMeshAgentComponent>();
         const hashed_string    agentType = pAgent != nullptr ? pAgent->getAgentType() : hashed_string{};
         NavPath                path;
-        const PathRequestState state = _asyncPathTest.takeResult( path );
-        if ( state == PathRequestState::Pending )
+        const AsyncLoadState   state = _asyncPathTest.takeResult( path );
+        if ( state == AsyncLoadState::Pending )
             return;
-        if ( state == PathRequestState::Ready )
+        if ( state == AsyncLoadState::Ready )
         {
             ++_resultCount;
             _lastPathLength = path._status == NavPathStatus::Failed ? -1.0f : path.computeLength();

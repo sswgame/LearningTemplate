@@ -76,7 +76,7 @@ namespace sw
         }
     };
 
-    /** @brief 셰이더 슬롯의 종류(레지스터 글자)입니다. */
+    /** @brief 셰이더 슬롯의 종류(레지스터 글자)입니다. 컴퓨트 셰이더 매개변수(`ComputeShaderParameter`)의 종류이기도 하다. */
     ENUM()
     enum class RHIShaderSlotType : uint8
     {

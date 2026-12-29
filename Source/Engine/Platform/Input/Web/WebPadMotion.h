@@ -3,6 +3,7 @@
  * @brief 웹 패드 칸 하나의 자체 자이로입니다. WebHID 보고(WebPadMotion.js)를 `SonyPadProtocol` · `SwitchPadProtocol` 로 읽어 `GamepadDevice::setSensorGyro` 로 넣습니다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Platform/Input/Core/SonyPadProtocol.h"
@@ -29,14 +30,6 @@ namespace sw
         void release( GamepadDevice& pad );
 
     private:
-        enum class Stage : uint8
-        {
-            Idle = 0,    ///< 묶인 장치가 없다
-            Calibrating, ///< Sony 보정 보고를 기다린다
-            Ready,       ///< 보고를 읽는다(Switch 는 초기화 명령도 여기서 주고받는다)
-            Failed,      ///< 모르는 모델이거나, 보정 보고를 읽지 못했거나, Switch 패드가 초기화에 답하지 않았다
-        };
-
         /** @param deviceID `swWebPadMotionAcquire` 가 준 (vendor << 16 | product) */
         void startProtocol( uint32 deviceID );
         void finishCalibration();
@@ -47,7 +40,7 @@ namespace sw
         SonyPadProtocol   _sony;
         SwitchPadProtocol _switch;
         uint32            _padIndex;
-        Stage             _stage;
+        AsyncLoadState    _stage;
         uint8             _bSwitch : 1; ///< 묶인 장치가 Switch 패드다(아니면 Sony)
     };
 } // namespace sw

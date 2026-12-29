@@ -35,12 +35,12 @@ SW_TEST_CASE( EditorBackgroundJobTest, ResultIsTakenOnce )
 {
     ProtocolJob task;
     int32       result = -1;
-    SW_EXPECT_TRUE( task.take( result ) == EditorJobPoll::Idle );
+    SW_EXPECT_TRUE( task.take( result ) == AsyncLoadState::Idle );
     SW_EXPECT_FALSE( task.isPending() );
 
     const uint32 generation = task.begin( 7 );
     SW_EXPECT_TRUE( task.isPending() );
-    SW_EXPECT_TRUE( task.take( result ) == EditorJobPoll::Running );
+    SW_EXPECT_TRUE( task.take( result ) == AsyncLoadState::Pending );
     SW_EXPECT_EQUAL( -1, result ); // 끝나기 전에는 그대로다
     int32 input = 0;
     SW_REQUIRE_TRUE( task.read( generation, input ) );
@@ -48,9 +48,9 @@ SW_TEST_CASE( EditorBackgroundJobTest, ResultIsTakenOnce )
 
     task.finish( generation, 70 );
     SW_EXPECT_FALSE( task.isPending() );
-    SW_EXPECT_TRUE( task.take( result ) == EditorJobPoll::Ready );
+    SW_EXPECT_TRUE( task.take( result ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 70, result );
-    SW_EXPECT_TRUE( task.take( result ) == EditorJobPoll::Idle );
+    SW_EXPECT_TRUE( task.take( result ) == AsyncLoadState::Idle );
 }
 
 /** @brief [EditorBackgroundJobTest] 새 요청 뒤의 옛 세대는 입력을 읽지도 결과를 싣지도 못하고, 새 요청은 가져가지 않은 옛 결과를 버린다 */
@@ -62,13 +62,13 @@ SW_TEST_CASE( EditorBackgroundJobTest, StaleGenerationIsIgnored )
     int32        value   = 0;
     SW_EXPECT_FALSE( task.read( stale, value ) );
     task.finish( stale, 10 );
-    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Running );
+    SW_EXPECT_TRUE( task.take( value ) == AsyncLoadState::Pending );
     task.finish( current, 20 );
 
     const uint32 next = task.begin( 3 ); // 20 은 가져가지 않았다
-    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Running );
+    SW_EXPECT_TRUE( task.take( value ) == AsyncLoadState::Pending );
     task.finish( next, 30 );
-    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Ready );
+    SW_EXPECT_TRUE( task.take( value ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 30, value );
 }
 
@@ -83,14 +83,14 @@ SW_TEST_CASE( EditorBackgroundJobTest, DiscardedRequestNeverYieldsAResult )
     task.finish( finished, 10 );
     task.discard(); // 끝났지만 가져가지 않은 결과
     int32 value = 0;
-    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Idle );
+    SW_EXPECT_TRUE( task.take( value ) == AsyncLoadState::Idle );
     SW_EXPECT_FALSE( task.isPending() );
 
     const uint32 running = task.begin( 2 );
     task.discard(); // 아직 도는 워커
     SW_EXPECT_FALSE( task.read( running, value ) );
     task.finish( running, 20 );
-    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Idle );
+    SW_EXPECT_TRUE( task.take( value ) == AsyncLoadState::Idle );
     SW_EXPECT_EQUAL( 0, value );
 }
 
@@ -103,12 +103,12 @@ SW_TEST_CASE( EditorBackgroundJobTest, StartPublishesJobResult )
     EditorBackgroundJob<int32, int32> job;
     job.start<&StartJobs::doubleInput>( "TestEditorBackgroundJob.Double", 21 );
     int32 result = 0;
-    SW_EXPECT_TRUE( job.waitAndTake( result ) == EditorJobPoll::Ready );
+    SW_EXPECT_TRUE( job.waitAndTake( result ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 42, result );
 
     job.start<&StartJobs::publishNothing>( "TestEditorBackgroundJob.Nothing", 5 );
     result = -1;
-    SW_EXPECT_TRUE( job.waitAndTake( result ) == EditorJobPoll::Running );
+    SW_EXPECT_TRUE( job.waitAndTake( result ) == AsyncLoadState::Pending );
     SW_EXPECT_EQUAL( -1, result );
 }
 
@@ -128,7 +128,7 @@ SW_TEST_CASE( EditorExternalToolJobTest, ScriptCommandAndIdleJob )
     vector<string>           lines;
     job.takeLines( lines );
     SW_EXPECT_TRUE( lines.empty() );
-    SW_EXPECT_TRUE( job.take( result ) == EditorJobPoll::Idle );
+    SW_EXPECT_TRUE( job.take( result ) == AsyncLoadState::Idle );
     job.cancelAndWait(); // 도는 것이 없어도 부를 수 있다
     SW_EXPECT_FALSE( job.isPending() );
 }

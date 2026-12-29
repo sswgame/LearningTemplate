@@ -207,7 +207,7 @@ namespace sw::editor
         input._hit        = state._hit;
         input._bHit       = state._bHit;
         input._bStillDown = ImGui::IsMouseDown( ImGuiMouseButton_Left ) && state._bEditable && state._bStrokeTargetAlive;
-        input._bPressed   = bClaim && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
+        input._bPressed   = bClaim && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left );
         TerrainBrushViewModel::stepStroke( input, commands );
 
         TerrainBrushToolInternal::drawParamsWindow( args, state, commands );

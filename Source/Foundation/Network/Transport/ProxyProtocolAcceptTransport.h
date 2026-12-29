@@ -22,20 +22,11 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
-    /** @brief 머리 읽기의 결과입니다. */
-    ENUM()
-    enum class [[nodiscard]] ProxyProtocolHeaderResult : uint8
-    {
-        NeedMore = 0, ///< 아직 머리가 다 오지 않았다(지금까지는 맞다)
-        Parsed,       ///< 머리를 읽었다 — `ProxyProtocolHeader::_headerSize` 바이트 뒤가 실제 스트림이다
-        Invalid,      ///< 서명 · 판 · 명령 · 주소족 · 길이가 틀렸다 — 연결을 닫는다
-    };
-
     /** @brief PROXY protocol v2 머리 하나입니다. 해석(`parse`)과 쓰기(`appendIpv4`)가 이 형식의 일입니다. */
     struct SW_API ProxyProtocolHeader
     {
@@ -48,8 +39,8 @@ namespace sw
         int32      _headerSize{ 0 }; ///< 서명부터 TLV 끝까지의 바이트 수
         uint8      _bLocal{ SW_FALSE };
 
-        /** @brief @p pData 의 앞 @p size 바이트에서 머리를 읽어 @p outHeader 에 둡니다. 부족하면 NeedMore, 틀리면 Invalid 입니다. */
-        [[nodiscard]] static ProxyProtocolHeaderResult parse( const uint8* pData, int32 size, ProxyProtocolHeader& outHeader );
+        /** @brief @p pData 의 앞 @p size 바이트에서 머리를 읽어 @p outHeader 에 둡니다. 부족하면 NeedMore, 틀리면 Failed 입니다. */
+        [[nodiscard]] static StreamParseResult parse( const uint8* pData, int32 size, ProxyProtocolHeader& outHeader );
         /** @brief TCP over IPv4 PROXY 머리를 @p outBytes 뒤에 씁니다(테스트 · 프록시 흉내). */
         static void appendIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination );
     };

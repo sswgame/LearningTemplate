@@ -319,7 +319,7 @@ namespace sw
             sendRequest( command, *pDirector );
         const string notification = _replyState->takeNotification();
         if ( notification.empty() == false ) // 알림 화면이 없는 구성(서버)은 띄우지 않는다
-            (void)LocalPlayerNotificationUtil::post( getOwner(), notification, HubIslandShareComponentInternal::kNotificationDuration, PlayerNotificationType::Info );
+            (void)LocalPlayerNotificationUtil::post( getOwner(), notification, HubIslandShareComponentInternal::kNotificationDuration, UINotificationType::Info );
     }
 
     VoxelGameModeComponent* HubIslandShareComponent::findDirector( GameObjectManager& manager ) const

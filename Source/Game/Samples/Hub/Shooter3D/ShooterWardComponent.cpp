@@ -166,7 +166,7 @@ namespace sw
         if ( pTerminal == nullptr )
             return;
         const bool bNear       = float3::getHorizontalDistance( eye, pTerminal->getWorldPosition() ) <= _reach;
-        const bool bRunning    = _hack.getState() == ShooterHackState::Running;
+        const bool bRunning    = _hack.getState() == RunState::Running;
         const bool bReviving   = _allyHealth.isDowned() && _allyHealth.isReviving();
         const bool bSelectDial = bNear && bRunning;
         if ( bSelectDial && _command._bCycle )
@@ -194,7 +194,7 @@ namespace sw
             position._y     = Internal::kDialBase + Internal::kDialStep * static_cast<float32>( _hack.getDial( index ) );
             pDial->setWorldPosition( position );
         }
-        if ( _hack.getState() == ShooterHackState::Solved && _bDoorOpen == SW_FALSE )
+        if ( _hack.getState() == RunState::Succeeded && _bDoorOpen == SW_FALSE )
         {
             _bDoorOpen = SW_TRUE;
             moveBlocker( _door, -Internal::kHiddenDepth );

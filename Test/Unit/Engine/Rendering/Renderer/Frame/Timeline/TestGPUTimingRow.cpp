@@ -1,13 +1,12 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
-
-#include "Core/Registry/RegistrationList.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -88,8 +87,8 @@ SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
     SW_EXPECT_TRUE( slotSame != slotPass );
     SW_EXPECT_TRUE( pProfiler->findScopeGroup( slotPass ) == &ProfileStatGroup::kGPUPass );
     SW_EXPECT_TRUE( pProfiler->findScopeGroup( slotCPU ) == nullptr );
-    SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotPass ) == ProfileDevice::GPU );
-    SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotCPU ) == ProfileDevice::CPU );
+    SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotPass ) == ProcessorType::GPU );
+    SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotCPU ) == ProcessorType::CPU );
     SW_EXPECT_TRUE( NamedEntryRegistry<ProfileStatGroup>::isRegistered( &ProfileStatGroup::kGPUPass ) ); // 엔진 그룹은 등록 표에 오른다
     pProfiler->addSample( slotPass, 1'000'000 );
     pProfiler->addSample( slotCPU, 3'000'000 );

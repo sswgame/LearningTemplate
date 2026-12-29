@@ -63,8 +63,8 @@ SW_TEST_CASE( HeroShooterRulesTest, SwapsHeroesWithinRoleLimits )
 SW_TEST_CASE( HeroShooterRulesTest, RewardsPublicEventByContribution )
 {
     sw::PublicEventRules rules;
-    rules._goal                 = 10;
-    rules._bonusGoal            = 2;
+    rules._goal              = 10;
+    rules._bonusGoal         = 2;
     rules._tierContributions = { 1, 5 };
 
     sw::PublicEvent publicEvent;
@@ -72,14 +72,14 @@ SW_TEST_CASE( HeroShooterRulesTest, RewardsPublicEventByContribution )
     publicEvent.contribute( rules, 0, 7 );
     publicEvent.advanceBonus( rules, 2 );
     publicEvent.contribute( rules, 1, 3 );
-    SW_EXPECT_TRUE( publicEvent.getPhase() == sw::PublicEventPhase::Succeeded );
+    SW_EXPECT_TRUE( publicEvent.getPhase() == sw::RunState::Succeeded );
     SW_EXPECT_EQUAL( 3, publicEvent.computeRewardTier( rules, 0 ) );
     SW_EXPECT_EQUAL( 2, publicEvent.computeRewardTier( rules, 1 ) );
     SW_EXPECT_EQUAL( 0, publicEvent.computeRewardTier( rules, 2 ) );
 
     publicEvent.start( rules );
     publicEvent.update( sw::GameSeconds{ 1000.0f } );
-    SW_EXPECT_TRUE( publicEvent.getPhase() == sw::PublicEventPhase::Failed );
+    SW_EXPECT_TRUE( publicEvent.getPhase() == sw::RunState::Failed );
 }
 
 /**
@@ -88,8 +88,11 @@ SW_TEST_CASE( HeroShooterRulesTest, RewardsPublicEventByContribution )
 SW_TEST_CASE( HeroShooterRulesTest, SharesEnergyWithStrangerAndKeepsLastOrder )
 {
     const sw::StrangerBondRules  rules;
-    const sw::vector<sw::float3> positions{ sw::float3{ 20.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } };
-    const sw::optional<int32>    partner = sw::StrangerBond::findPartner( rules, sw::float3{}, positions );
+    const sw::vector<sw::float3> positions{
+        sw::float3{20.0f, 0.0f, 0.0f},
+        sw::float3{ 2.0f, 0.0f, 0.0f}
+    };
+    const sw::optional<int32> partner = sw::StrangerBond::findPartner( rules, sw::float3{}, positions );
     SW_REQUIRE_TRUE( partner.has_value() );
     SW_EXPECT_EQUAL( 1, *partner );
 
@@ -118,13 +121,18 @@ SW_TEST_CASE( HeroShooterRulesTest, SharesEnergyWithStrangerAndKeepsLastOrder )
  */
 SW_TEST_CASE( HeroShooterRulesTest, PairsConnectedStrangersAndDropsThePairWhenOneLeaves )
 {
-    const sw::StrangerBondRules              rules;
-    sw::StrangerPairSet                      pairSet;
-    sw::vector<sw::StrangerCandidate>        candidates{ sw::StrangerCandidate{ sw::float3{}, 4 } };
+    const sw::StrangerBondRules       rules;
+    sw::StrangerPairSet               pairSet;
+    sw::vector<sw::StrangerCandidate> candidates{
+        sw::StrangerCandidate{ sw::float3{}, 4 }
+    };
     pairSet.update( rules, candidates, sw::GameSeconds{ 1.0f } );
     SW_EXPECT_FALSE( pairSet.describe( 4 )._bPaired ); // 자기 자신과는 맺지 않는다
 
-    candidates.push_back( sw::StrangerCandidate{ sw::float3{ 100.0f, 0.0f, 0.0f }, 7 } );
+    candidates.push_back( sw::StrangerCandidate{
+        sw::float3{ 100.0f, 0.0f, 0.0f },
+        7
+    } );
     pairSet.update( rules, candidates, sw::GameSeconds{ 1.0f } );
     SW_EXPECT_FALSE( pairSet.describe( 4 )._bPaired ); // 짝 거리 밖
     SW_EXPECT_FALSE( pairSet.ping( rules, 4 ) );
@@ -158,7 +166,7 @@ SW_TEST_CASE( HeroShooterRulesTest, ResetsSeasonRankWithTheSeason )
     sw::PeriodicProgressRules rules;
     rules._seasonDays          = 10;
     rules._seasonPointsPerRank = 100;
-    rules._seasonRewards    = { sw::hashed_string( "banner" ), sw::hashed_string( "emote" ) };
+    rules._seasonRewards       = { sw::hashed_string( "banner" ), sw::hashed_string( "emote" ) };
 
     sw::PeriodicProgress progress;
     progress.advanceDay( rules, 3 );

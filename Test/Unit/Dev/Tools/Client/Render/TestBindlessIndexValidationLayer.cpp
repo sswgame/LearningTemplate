@@ -69,9 +69,9 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, OnlyDeadIndicesFail )
     device._liveBufferIndices.push_back( RHIDescriptorIndex{ 7 } );
 
     DecoratorChain<IBindlessIndexValidator> slot{ _base };
-    BindlessIndexValidationLayer*          pLayer       = nullptr;
-    const Subscription                     subscription = slot.add( SW_DELEGATE_LAMBDA( DecoratorChain<IBindlessIndexValidator>::FactoryDelegate, [&pLayer]( IBindlessIndexValidator& inner )
-                        {
+    BindlessIndexValidationLayer*           pLayer       = nullptr;
+    const Subscription                      subscription = slot.add( SW_DELEGATE_LAMBDA( DecoratorChain<IBindlessIndexValidator>::FactoryDelegate, [&pLayer]( IBindlessIndexValidator& inner )
+    {
         unique_ptr<BindlessIndexValidationLayer> pMade = make_unique<BindlessIndexValidationLayer>( inner );
         pLayer                                         = pMade.get();
         return unique_ptr<IBindlessIndexValidator>{ std::move( pMade ) };
@@ -105,7 +105,7 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, OffLevelSkipsTheCheck )
     setLevel( BindlessIndexCheck::Off );
     test::FakeRHIDevice device;
     SW_EXPECT_FALSE( _layer.isEnabled() );
-    SW_EXPECT_TRUE( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 9 }, hashed_string( "ForwardOpaque" ), hashed_string( "MaterialTexture" ), 0 ) );
+    SW_EXPECT_TRUE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, hashed_string( "ForwardOpaque" ), hashed_string( "MaterialTexture" ), 0 ) );
     SW_EXPECT_EQUAL( 0u, _layer.getReportCount() );
 }
 
@@ -121,13 +121,13 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ReportsEachSiteOnce )
     const hashed_string otherPass{ "ForwardOpaque" };
     const hashed_string field{ "MaterialTexture" };
 
-    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 9 }, passName, field, 0 ) );
-    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 9 }, passName, field, 0 ) );
+    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, passName, field, 0 ) );
+    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, passName, field, 0 ) );
     SW_EXPECT_EQUAL( 1u, _layer.getReportCount() );
-    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 10 }, passName, field, 0 ) );
+    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 10 }, passName, field, 0 ) );
     SW_EXPECT_TRUE_MSG( _layer.getReportCount() == 1u, "a different value at the same site must not log again" );
-    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 9 }, passName, field, 1 ) );
-    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 9 }, otherPass, field, 0 ) );
+    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, passName, field, 1 ) );
+    SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, otherPass, field, 0 ) );
     SW_EXPECT_EQUAL( 3u, _layer.getReportCount() );
 }
 
@@ -184,14 +184,14 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
     const hashed_string passName{ "ShadowAtlas" };
     const hashed_string field{ "g_ShadowMapIndex" };
     atomic<uint32>      failCount{ 0 };
-    vector<thread> threads;
+    vector<thread>      threads;
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
         threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [this, &device, &failCount, &passName, &field]()
         {
             for ( uint32 repeat = 0; repeat < 64; ++repeat )
             {
-                if ( _layer.validateIndex( device, RHIBindlessIndexSpace::Texture, RHIDescriptorIndex{ 42 }, passName, field, 0 ) == false )
+                if ( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 42 }, passName, field, 0 ) == false )
                     failCount.fetch_add( 1 );
             }
         } );

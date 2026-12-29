@@ -412,7 +412,7 @@ namespace sw
             const ModuleRecord* const pRecord    = findRecord( name );
             const bool                bScheduled = pRecord != nullptr && ( pRecord->_bPendingReload || pRecord->_bMtimeDebouncing || pRecord->_bForceReload );
             if ( bScheduled == false )
-                results.push_back( ReloadBatchResult{ std::move( name ), string{}, ReloadBatchResultType::Unchanged } );
+                results.push_back( ReloadBatchResult{ std::move( name ), string{}, ChangeResult::Unchanged } );
         }
         if ( pTracker != nullptr )
             pTracker->recordBatch( HotReloadType::Module, results ); // `Unchanged` 는 낡은 이름만 풀고 갱신으로 세지 않는다

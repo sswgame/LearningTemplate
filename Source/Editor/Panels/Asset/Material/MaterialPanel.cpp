@@ -218,7 +218,7 @@ namespace sw::editor
 
     private:
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 편집 사본을 선택 오브젝트와 캐시 사본에 바로 보입니다. */
         void applyLivePreview();
         /** @brief 머티리얼 값으로 셰이딩한 구 미리보기를 그립니다(`MaterialPreviewInputs`). */
@@ -486,7 +486,7 @@ namespace sw::editor
         return _model.saveDocument( writer, getLoadedAssetPath() );
     }
 
-    ToolAssetLoadResult MaterialPanel::loadDocument( string_view path )
+    ReadResult MaterialPanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

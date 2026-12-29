@@ -64,10 +64,10 @@ namespace sw::editor
     void ProfilerPerformanceViewModel::pollCatalog()
     {
         EditorAssetTypeCounts counts{};
-        const EditorJobPoll   typeCountPoll = _typeCountJob.take( counts );
-        if ( typeCountPoll == EditorJobPoll::Ready )
+        const AsyncLoadState  typeCountPoll = _typeCountJob.take( counts );
+        if ( typeCountPoll == AsyncLoadState::Ready )
             _typeCounts = std::move( counts );
-        if ( _bCatalogDirty == SW_TRUE && typeCountPoll != EditorJobPoll::Running )
+        if ( _bCatalogDirty == SW_TRUE && typeCountPoll != AsyncLoadState::Pending )
         {
             _typeCountJob.request();
             _bCatalogDirty = SW_FALSE;

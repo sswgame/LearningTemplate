@@ -47,7 +47,7 @@ namespace sw
     {
         const utf8* _pType; ///< 퀘스트 데이터의 `<Objective type>`
         bool ( HarborRunnerGameModeComponent::*_arm )( const QuestObjective& );
-        HarborMissionResult ( HarborRunnerGameModeComponent::*_evaluate )( const QuestObjective&, const HarborRunnerSenses&, GameSeconds );
+        ActionResult ( HarborRunnerGameModeComponent::*_evaluate )( const QuestObjective&, const HarborRunnerSenses&, GameSeconds );
     };
 
     namespace
@@ -216,7 +216,7 @@ namespace sw
         updateLaw( senses, frameTime );
         updateOffers( log, senses );
         // 붙잡힘 · 쓰러짐은 심부름을 맡았든 아니든 같은 판정이다 — 맡았으면 그 단계를 다시 하고, 아니면 유치장 앞에서 다시 선다.
-        const bool bArrested = _rules.evaluateEscape( getWantedLevel(), findLawmanDistance( senses ) ) == HarborMissionResult::Failed;
+        const bool bArrested = _rules.evaluateEscape( getWantedLevel(), findLawmanDistance( senses ) ) == ActionResult::Failed;
         const bool bOut      = bArrested || TargetFilter::isSelectable( *pRunner ) == false;
         if ( _respawn.isDead() )
             updateRetry( *pRunner, frameTime );
@@ -406,10 +406,10 @@ namespace sw
             const bool                     bJudged = pType != nullptr && pType->_evaluate != nullptr;
             if ( bJudged == false || log.isObjectiveOpen( _activeQuest, objective._type, objective.getTargetName() ) == false )
                 continue;
-            const HarborMissionResult result = ( this->*pType->_evaluate )( objective, senses, frameTime );
-            if ( result == HarborMissionResult::Ongoing )
+            const ActionResult result = ( this->*pType->_evaluate )( objective, senses, frameTime );
+            if ( result == ActionResult::Running )
                 continue;
-            if ( result == HarborMissionResult::Done )
+            if ( result == ActionResult::Succeeded )
                 (void)log.notifyQuest( _activeQuest, objective._type, objective.getTargetName() ); // 열린 목표임을 위에서 봤다 — 센 수는 쓰지 않는다
             else
                 failMission( log, senses );
@@ -483,12 +483,12 @@ namespace sw
         return pManager != nullptr ? pManager->findGameObjectByName( objective.getTargetName() ) : nullptr;
     }
 
-    HarborMissionResult HarborRunnerGameModeComponent::evaluateArrival( const QuestObjective& objective, const HarborRunnerSenses& senses, bool bNeedsVehicle ) const
+    ActionResult HarborRunnerGameModeComponent::evaluateArrival( const QuestObjective& objective, const HarborRunnerSenses& senses, bool bNeedsVehicle ) const
     {
         const GameObject* const pSpot    = findMissionObject( objective );
         const optional<float3>  position = pSpot != nullptr ? pSpot->findWorldPosition() : nullopt;
         if ( position.has_value() == false )
-            return HarborMissionResult::Ongoing; // 걸기가 본 지점이 사라졌다 — 제한 시간이 판을 끝낸다
+            return ActionResult::Running; // 걸기가 본 지점이 사라졌다 — 제한 시간이 판을 끝낸다
         return _rules.evaluateArrival( float3::getHorizontalDistance( senses._position, *position ), senses._bDriving, bNeedsVehicle );
     }
 
@@ -542,27 +542,27 @@ namespace sw
         return static_cast<int32>( foes.size() );
     }
 
-    HarborMissionResult HarborRunnerGameModeComponent::evaluateDrive( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds /*frameTime*/ )
+    ActionResult HarborRunnerGameModeComponent::evaluateDrive( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds /*frameTime*/ )
     {
         return evaluateArrival( objective, senses, true );
     }
 
-    HarborMissionResult HarborRunnerGameModeComponent::evaluateReach( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds /*frameTime*/ )
+    ActionResult HarborRunnerGameModeComponent::evaluateReach( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds /*frameTime*/ )
     {
         return evaluateArrival( objective, senses, false );
     }
 
-    HarborMissionResult HarborRunnerGameModeComponent::evaluateTail( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime )
+    ActionResult HarborRunnerGameModeComponent::evaluateTail( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime )
     {
         const GameObject* const           pWalkerObject = findMissionObject( objective );
         const WalkAndTalkComponent* const pWalker       = pWalkerObject != nullptr ? pWalkerObject->getComponent<WalkAndTalkComponent>() : nullptr;
         const optional<float3>            position      = pWalkerObject != nullptr ? pWalkerObject->findWorldPosition() : nullopt;
         if ( pWalker == nullptr || position.has_value() == false )
-            return HarborMissionResult::Ongoing; // 걸기가 본 대상이 사라졌다 — 제한 시간이 판을 끝낸다
+            return ActionResult::Running; // 걸기가 본 대상이 사라졌다 — 제한 시간이 판을 끝낸다
         return _rules.evaluateTail( _tailTimer, float3::getHorizontalDistance( senses._position, *position ), pWalker->hasArrived(), frameTime );
     }
 
-    HarborMissionResult HarborRunnerGameModeComponent::evaluateEvade( const QuestObjective& /*objective*/, const HarborRunnerSenses& /*senses*/, GameSeconds /*frameTime*/ )
+    ActionResult HarborRunnerGameModeComponent::evaluateEvade( const QuestObjective& /*objective*/, const HarborRunnerSenses& /*senses*/, GameSeconds /*frameTime*/ )
     {
         return _rules.evaluateEscape( getWantedLevel(), nullopt ); // 붙잡힘은 심부름과 무관하게 `updateMatch` 가 먼저 본다
     }

@@ -4,9 +4,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Base/EngineConstants.h"
 
@@ -41,7 +41,9 @@ namespace
             (void)domain.makeDiskFolder( "data" );
             if ( FileUtil::writeFile( domain.makeDiskPath( kSourceListRelative ), kSourceListText ).has_value() == false )
                 return false;
-            return pack.declareData( { { constant::path::kGameSettingsType, kSourceListRelative } } );
+            return pack.declareData( {
+                { constant::path::kGameSettingsType, kSourceListRelative }
+            } );
         }
 
         /** @brief 액션 @p pAction 을 만들고 키 @p key 를 잡아 바인딩 하나를 더합니다. */
@@ -86,7 +88,7 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_TRUE( InputMapViewModel::isDocumentPath( "engine/input/Default.INPUT.xml" ) );
     SW_EXPECT_TRUE( InputMapViewModel::isDocumentPath( sourceListPath ) );
     SW_EXPECT_FALSE( InputMapViewModel::isDocumentPath( "engine/input/default.xml" ) );
-    SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ReadResult::Read );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
     SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
@@ -209,7 +211,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     const hashed_string           action( "Save" );
-    const ModifierKey                   ctrl = ModifierKey::Ctrl;
+    const ModifierKey             ctrl = ModifierKey::Ctrl;
     Util::addKeyBinding( document, "Save", Key::S, ctrl );
 
     document.beginKeyCapture( 0 );
@@ -285,7 +287,7 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     const hashed_string           action( "Run" );
-    const InputKey               button = InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 );
+    const InputKey                button = InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 );
     Util::addKeyBinding( document, "Run", Key::A, ModifierKey::Ctrl );
 
     document.beginKeyCapture( 0 );
@@ -396,7 +398,7 @@ SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
 {
     InputMap                 map;
     vector<InputMapConflict> conflicts;
-    const ModifierKey              ctrl = ModifierKey::Ctrl;
+    const ModifierKey        ctrl = ModifierKey::Ctrl;
     map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );
@@ -456,7 +458,7 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
     const string_view             path = "engine/input/actions/default.input.xml";
-    SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( document.loadDocument( path ) == ReadResult::Read );
     const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
 
@@ -476,7 +478,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
     const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
-    SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( document.loadDocument( path ) == ReadResult::Read );
     const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
 
@@ -491,7 +493,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
 SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside )
 {
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    const test::ScopedScratchPack  pack;
+    const test::ScopedScratchPack    pack;
     const test::ScopedScratchDomain& domain = pack.getDomain();
     (void)domain.makeDiskFolder( "data" );
     (void)domain.makeDiskFolder( "input" );
@@ -506,13 +508,15 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     StringBuilder<constant::buffer::kMax512> sourceListText;
     sourceListText.appendFormat( R"(<GameSettings><inputMap path="guid:%#"/><inputMap path="guid:%#"/></GameSettings>)", commonGUID.toString(), diffGUID.toString() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( Util::kSourceListRelative ), sourceListText.view() ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( { { constant::path::kGameSettingsType, Util::kSourceListRelative } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( {
+        { constant::path::kGameSettingsType, Util::kSourceListRelative }
+    } ) );
 
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
     AssetWriter                   writer{ AssetWriteBaseline::Captured };
     const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
-    SW_REQUIRE_TRUE( document.openDocument( writer, path ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( document.openDocument( writer, path ) == ReadResult::Read );
     string commonBefore;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonBefore ).has_value() );
 

@@ -88,7 +88,7 @@ namespace sw
 
     bool PartyGameModeComponent::isAcceptingInput() const
     {
-        return isStarted() && _phase == PartyGamePhase::Round && isAutoPlayOn() == false;
+        return isStarted() && _phase == RoundSeriesPhase::RoundActive && isAutoPlayOn() == false;
     }
 
     bool PartyGameModeComponent::submitPlayerInput( const TrampolineInput& input )
@@ -218,7 +218,7 @@ namespace sw
     void PartyGameModeComponent::finishSeries( int32 winner )
     {
         _winner = winner;
-        _phase  = PartyGamePhase::Finished;
+        _phase  = RoundSeriesPhase::Finished;
         finishMatch( _winner == kLocalPlayer ? MatchResult::Win : MatchResult::Lose );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }
@@ -245,7 +245,7 @@ namespace sw
             finishSeries( findLeader() );
             return;
         }
-        _phase = PartyGamePhase::Intermission;
+        _phase = RoundSeriesPhase::Intermission;
         _phaseTimer.start( _intermission );
     }
 
@@ -253,7 +253,7 @@ namespace sw
     {
         switch ( _phase )
         {
-            case PartyGamePhase::Round:
+            case RoundSeriesPhase::RoundActive:
             {
                 for ( int32 player = isAutoPlayOn() ? kLocalPlayer : kLocalPlayer + 1; player < _arena.getPlayerCount(); ++player )
                 {
@@ -265,7 +265,7 @@ namespace sw
                     settleRound();
                 return;
             }
-            case PartyGamePhase::Intermission:
+            case RoundSeriesPhase::Intermission:
             {
                 if ( _phaseTimer.update( frameTime ) == false )
                     return;
@@ -277,13 +277,14 @@ namespace sw
                 }
                 _arena = std::move( arena );
                 _arena.start();
-                _phase = PartyGamePhase::Round;
+                _phase = RoundSeriesPhase::RoundActive;
                 reportEvents();
                 return;
             }
-            case PartyGamePhase::Finished:
+            case RoundSeriesPhase::Waiting:
+            case RoundSeriesPhase::Finished:
             {
-                return; // 끝난 판에는 걸음이 오지 않는다(`finishMatch`)
+                return; // 열린 판은 라운드에서 시작하고, 끝난 판에는 걸음이 오지 않는다(`finishMatch`)
             }
         }
     }

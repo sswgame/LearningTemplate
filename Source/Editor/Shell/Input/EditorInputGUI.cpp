@@ -159,7 +159,7 @@ namespace sw::editor
         return true;
     }
 
-    EditorDragSourceDesc EditorDragSourceDesc::ofAsset( const utf8* pAssetPath, EditorDragItemIDPolicy itemID )
+    EditorDragSourceDesc EditorDragSourceDesc::ofAsset( const utf8* pAssetPath, Requirement itemID )
     {
         EditorDragSourceDesc desc{};
         desc._bEnabled = StringUtil::isNullOrEmpty( pAssetPath ) == false;
@@ -176,7 +176,7 @@ namespace sw::editor
     {
         if ( desc._bEnabled == false )
             return;
-        const ImGuiDragDropFlags flags = desc._itemID == EditorDragItemIDPolicy::AllowNull ? ImGuiDragDropFlags_SourceAllowNullID : ImGuiDragDropFlags_None;
+        const ImGuiDragDropFlags flags = desc._itemID == Requirement::Optional ? ImGuiDragDropFlags_SourceAllowNullID : ImGuiDragDropFlags_None;
         const ScopedEditorPopup  source( ImGui::BeginDragDropSource( flags ), ScopedEditorPopup::Type::DragSource );
         if ( source.isOpen() == false )
             return;
@@ -294,17 +294,17 @@ namespace sw::editor
         return ScopedEditorPopup( ImGui::BeginPopupModal( pPopupID, pOpen, windowFlags ), ScopedEditorPopup::Type::Popup );
     }
 
-    bool EditorInputGUI::wasItemClicked( EditorMouseButton button )
+    bool EditorInputGUI::wasItemClicked( MouseButton button )
     {
         return ImGui::IsItemClicked( static_cast<ImGuiMouseButton>( button ) );
     }
 
-    bool EditorInputGUI::wasItemDoubleClicked( EditorMouseButton button )
+    bool EditorInputGUI::wasItemDoubleClicked( MouseButton button )
     {
         return ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked( static_cast<ImGuiMouseButton>( button ) );
     }
 
-    bool EditorInputGUI::wasItemClickedWithoutDrag( EditorMouseButton button )
+    bool EditorInputGUI::wasItemClickedWithoutDrag( MouseButton button )
     {
         // 누른 항목은 뗀 프레임까지 활성일 수 있다 — 활성 항목에 막힌 호버도 센다.
         return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem ) && EditorInputGUIInternal::wasClickedWithoutDrag( static_cast<ImGuiMouseButton>( button ) );

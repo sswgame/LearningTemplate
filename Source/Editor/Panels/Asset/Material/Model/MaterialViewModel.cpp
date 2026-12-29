@@ -33,18 +33,15 @@ namespace sw::editor
     {
     }
 
-    ToolAssetLoadResult MaterialViewModel::readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const
+    expected<ReadResult, string> MaterialViewModel::readDocument( string_view path, shared_ptr<Material>& outStaged, string& /*outStatus*/ ) const
     {
         outStaged = Material::create();
         if ( outStaged->loadFromAsset( AssetID{ path } ) == false )
-        {
-            outStatus = SW_LOCKEY( "EditorMaterial", "LoadFailedStatus" );
-            return ToolAssetLoadResult::Malformed;
-        }
-        return ToolAssetLoadResult::Loaded;
+            return unexpected( SW_LOCKEY( "EditorMaterial", "LoadFailedStatus" ) );
+        return ReadResult::Read;
     }
 
-    void MaterialViewModel::applyDocument( string_view /*path*/, shared_ptr<Material>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void MaterialViewModel::applyDocument( string_view /*path*/, shared_ptr<Material>&& staged, ReadResult /*result*/ ) noexcept
     {
         _material = std::move( staged );
         syncNameBuffers();

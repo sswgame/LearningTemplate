@@ -29,14 +29,14 @@ namespace sw::editor
     {
     }
 
-    ToolAssetLoadResult AnimationClipPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
+    expected<ReadResult, string> AnimationClipPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
         // 클립은 몸의 애니메이터가 읽는다 — 읽기 실패는 playClip 이 상태 줄로 알린다.
         outStatus = SW_LOCKEY( "EdStatus", "Loaded" );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void AnimationClipPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept
+    void AnimationClipPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ReadResult /*result*/ ) noexcept
     {
         _playedClipPath.clear(); // 다른 클립을 열었으니 몸에 다시 걸게 한다
         _clipLength = Duration::zero();

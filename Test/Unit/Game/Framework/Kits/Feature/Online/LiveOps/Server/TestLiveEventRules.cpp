@@ -46,7 +46,7 @@ SW_TEST_CASE( LiveEventRulesTest, OnceEventIsOpenInsideItsHalfOpenRange )
 SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
 {
     LiveEventDef definition       = makeOnce( kEpoch, kEpoch + 10 * kDay );
-    definition._recurrence        = LiveEventRecurrence::Daily;
+    definition._recurrence        = ResetPeriod::Daily;
     definition._activeMinuteOfDay = 60; // 01:00 UTC
     definition._activeDuration    = 30 * kMinute;
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
@@ -66,7 +66,7 @@ SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
 SW_TEST_CASE( LiveEventRulesTest, AudienceMatchesRegionBuildAndRollout )
 {
     LiveEventDef definition     = makeOnce( kEpoch, kEpoch + kDay );
-    definition._regions      = { "eu" };
+    definition._regions         = { "eu" };
     definition._minBuildVersion = 5;
     SW_EXPECT_TRUE( LiveEventRules::isAudienceMatch( definition, 42, "eu", 5 ) );
     SW_EXPECT_FALSE( LiveEventRules::isAudienceMatch( definition, 42, "us", 5 ) );
@@ -94,7 +94,7 @@ SW_TEST_CASE( LiveEventRulesTest, InvalidDefinitionsAreRejected )
     badID._eventID     = "Spring Sale";
     SW_EXPECT_FALSE( LiveEventRules::isValid( badID ) );
     LiveEventDef noDuration = makeOnce( kEpoch, kEpoch + kDay );
-    noDuration._recurrence  = LiveEventRecurrence::Daily;
+    noDuration._recurrence  = ResetPeriod::Daily;
     SW_EXPECT_FALSE( LiveEventRules::isValid( noDuration ) );
     LiveEventDef overRollout        = makeOnce( UnixMilliseconds{ 0 }, UnixMilliseconds{ 1 } );
     overRollout._rolloutBasisPoints = 10001;

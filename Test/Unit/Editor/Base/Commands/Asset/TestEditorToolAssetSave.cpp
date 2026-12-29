@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
@@ -29,7 +29,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, GoodDocumentIsSaved )
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;
-    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ReadResult::Read );
     SW_EXPECT_EQUAL( read._note, string( "written" ) );
 }
 
@@ -54,7 +54,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;
-    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ReadResult::Read );
     SW_EXPECT_EQUAL( read._note, string( "kept" ) );
 }
 

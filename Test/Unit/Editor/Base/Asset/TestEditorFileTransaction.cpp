@@ -250,12 +250,11 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
 /** @brief [EditorFileTransactionTest] 자취 찾기는 `makeFootprint` 와 같은 글로 견준다 — 결과 파일(구분자 · 대소문자가 달라도), 옆 폴더 아래, 이름만 겹치는 이웃을 가른다 */
 SW_TEST_CASE( EditorFileTransactionTest, FootprintHitMatchesMakeFootprint )
 {
-    using Hit                                   = EditorFileTransaction::StemMatch;
     const unordered_set<string> stemKeySet = { EditorFileTransaction::makeStemKey( "C:/Content/Models/Sword.glb" ) };
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:\\Content\\models\\SWORD.mesh", stemKeySet ) == Hit::File );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword/parts/steel.material", stemKeySet ) == Hit::Folder );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/swordfish.mesh", stemKeySet ) == Hit::None );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword", stemKeySet ) == Hit::File ); // 확장자 없는 같은 이름
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:\\Content\\models\\SWORD.mesh", stemKeySet ) == FileEntryType::File );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword/parts/steel.material", stemKeySet ) == FileEntryType::Folder );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/swordfish.mesh", stemKeySet ) == nullopt );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword", stemKeySet ) == FileEntryType::File ); // 확장자 없는 같은 이름
 }
 
 /**

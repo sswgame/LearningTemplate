@@ -12,6 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // 패키징 진입점(`Scripts/packaging/build_package.py`)의 출력 줄을 읽어 진행과 결과로 바꿉니다(ImGui 없음).
@@ -22,26 +24,16 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 패키징 한 번의 상태입니다. 감시 값 `Editor.PackagingState` 의 값이기도 하다. */
-    ENUM()
-    enum class PackagingState : uint8
-    {
-        Idle = 0,
-        Running,
-        Succeeded,
-        Failed,
-    };
-
     /** @brief 출력에서 읽은 진행입니다. */
     struct PackagingProgress
     {
-        string         _stepName;     ///< 마지막으로 시작한 단계(`build` · `cook` · `stage` · `verify`)
-        string         _outputFolder; ///< 끝 줄의 패키지 폴더
-        string         _failure;      ///< 실패 줄의 이유
-        uint64         _byteCount{ 0 };
-        uint32         _stepIndex{ 0 }; ///< 시작한 단계(1 부터, 아직 없으면 0)
-        uint32         _stepCount{ 0 };
-        PackagingState _state{ PackagingState::Idle };
+        string   _stepName;     ///< 마지막으로 시작한 단계(`build` · `cook` · `stage` · `verify`)
+        string   _outputFolder; ///< 끝 줄의 패키지 폴더
+        string   _failure;      ///< 실패 줄의 이유
+        uint64   _byteCount{ 0 };
+        uint32   _stepIndex{ 0 }; ///< 시작한 단계(1 부터, 아직 없으면 0)
+        uint32   _stepCount{ 0 };
+        RunState _state{ RunState::Idle };
 
         /** @brief 진행 막대 값(0..1)입니다. 끝났으면 1 입니다. */
         float32 computeFraction() const;
@@ -117,7 +109,7 @@ namespace sw::editor
         // 진행
         // ------------------------------------------------------------------------------
         const PackagingProgress& getProgress() const { return _progress; }
-        PackagingState           getState() const { return _progress._state; }
+        RunState                 getState() const { return _progress._state; }
         const vector<string>&    getLines() const { return _lines; }
         /** @brief 이번 실행에서 패키징이 끝나기 전에(잡이 결과를 내기 전에) 받은 줄 수입니다 — 출력이 도는 동안 오는지 상태 시점과 무관하게 본다(감사 E-15, 감시 값 `Editor.PackagingLiveLineCount`). */
         uint32 getLiveLineCount() const { return _liveLineCount; }

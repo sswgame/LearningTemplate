@@ -15,6 +15,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -33,16 +35,6 @@ namespace sw::editor
         None,
         Block, ///< 이 표정이 켜지면 그쪽을 끈다
         Blend, ///< 이 표정의 가중치만큼 그쪽을 줄인다
-    };
-
-    /** @brief 1인칭 카메라에서 메시를 보일지입니다. VRM 의 firstPersonFlag(0.x) · meshAnnotations.type(1.0) 입니다. */
-    ENUM()
-    enum class VrmFirstPersonMode : uint8
-    {
-        Auto,            ///< 머리에 묶인 부분만 1인칭에서 숨긴다
-        Both,            ///< 두 시점 모두 보인다
-        ThirdPersonOnly, ///< 3인칭에서만 보인다(머리카락, 얼굴)
-        FirstPersonOnly, ///< 1인칭에서만 보인다
     };
 
     /** @brief humanoid 본 하나입니다. VRM 1.0 의 본 이름(`hips`, `leftUpperArm`)에서 스켈레톤 본 이름으로의 대응입니다. */
@@ -114,8 +106,8 @@ namespace sw::editor
     /** @brief 1인칭에서 보일지를 정한 glTF 메시 하나입니다. 메시 이름은 원본의 것입니다(본 메시는 메시들을 합치므로 런타임이 구간으로 다시 찾아야 한다). */
     struct VrmFirstPersonMesh
     {
-        string             _mesh;
-        VrmFirstPersonMode _mode{ VrmFirstPersonMode::Auto };
+        string                       _mesh;
+        optional<MeshViewVisibility> _mode{}; ///< VRM firstPersonFlag(0.x) · meshAnnotations.type(1.0). 비면 자동이다 — 머리에 묶인 부분만 1인칭에서 숨긴다
     };
 
     // VRM 확장 객체의 값 키를 읽는 리플렉션 구조체입니다(`ModelImportJSON::overlayExternal`). 키 이름이 칸 이름이고(`_bIsBinary` → `isBinary`), 노드 · 메시 번호와

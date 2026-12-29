@@ -12,22 +12,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
+#include "Engine/Base/EngineConstants.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 
 namespace sw
 {
-    /** @brief 로그인 도우미의 상태입니다. */
-    ENUM()
-    enum class AccountGMLoginState : uint8
-    {
-        Idle = 0, ///< 아직 로그인을 보내지 않았다(연결이 Ready 가 되기 전이거나 `attach` 전)
-        LoggingIn,
-        LoggedIn,
-        Failed, ///< 서버가 거절했거나 전송 오류다. `getFailureText` 가 이유를 적는다. 다시 시도하려면 `setCredentials` 부터
-    };
-
     /**
      * @class AccountGMLogin
      * @brief 계정 이름 · 비밀번호 로그인 한 번을 맡습니다.
@@ -51,17 +41,17 @@ namespace sw
         /** @brief 응답을 꺼내 상태를 갱신합니다. 프레임마다 부릅니다. */
         void update();
 
-        AccountGMLoginState getState() const { return _state; }
+        RunState getState() const { return _state; }
         /** @brief 실패 이유를 글로 적습니다(실패가 아니면 빈 글). */
         const string& getFailureText() const { return _failureText; }
 
     private:
         PROPERTY( Transient )
-        AccountClient       _account;
-        string              _loginName;
-        SecretText          _password;
-        string              _failureText;
-        AccountGMLoginState _state;
-        uint8               _bAttached : 1;
+        AccountClient _account;
+        string        _loginName;
+        SecretText    _password;
+        string        _failureText;
+        RunState      _state;
+        uint8         _bAttached : 1;
     };
 } // namespace sw

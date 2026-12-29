@@ -527,7 +527,7 @@ namespace sw
 
         // 가운데 고정 잠금: 이번 프레임의 델타를 측정한 뒤에 커서를 되돌린다. 잠금이 쉬는 동안(포커스 밖, Alt, 콘솔)은 되돌리지 않는다.
         // 되돌리면 잠금이 풀린 커서도 프레임마다 가운데로 끌려와서 제목 표시줄이나 X 에 닿지 못한다.
-        const bool bRecenterLockedCursor = _pMouse != nullptr && _pMouse->getLockMode() == MouseLockMode::LockedInCenter && isMouseLockActive();
+        const bool bRecenterLockedCursor = _pMouse != nullptr && _pMouse->getLockMode() == WindowPointerLock::Locked && isMouseLockActive();
         if ( bRecenterLockedCursor )
             recenterLockedCursorPlatform();
 
@@ -714,14 +714,14 @@ namespace sw
 
     void InputSubsystem::syncVirtualCursorToMap()
     {
-        const InputMapVirtualCursor stick   = _pInputMap != nullptr ? _pInputMap->getVirtualCursorStick() : InputMapVirtualCursor::Off;
-        const bool                  bWanted = stick != InputMapVirtualCursor::Off;
+        const optional<GamepadStick> stick   = _pInputMap != nullptr ? _pInputMap->getVirtualCursorStick() : nullopt;
+        const bool                   bWanted = stick != nullopt;
         if ( bWanted != _virtualCursor.isEnabled() )
             _virtualCursor.setEnabled( bWanted );
         if ( bWanted == false )
             return;
         VirtualCursorSettings settings = _virtualCursor.getSettings();
-        settings._bRightStick          = stick == InputMapVirtualCursor::RightStick;
+        settings._bRightStick          = stick == GamepadStick::Right;
         _virtualCursor.setSettings( settings );
     }
 
@@ -1257,32 +1257,18 @@ namespace sw
         const bool bInputWindowInactive = _bWindowFocused == SW_FALSE || _bAltHeld == SW_TRUE || _keyboardFocus != InputKeyboardFocus::Game;
         if ( bInputWindowInactive )
             return false;
-        return _pMouse == nullptr || _pMouse->getLockMode() == MouseLockMode::None || _bMouseLockEngaged == SW_TRUE;
+        return _pMouse == nullptr || _pMouse->getLockMode() == WindowPointerLock::Released || _bMouseLockEngaged == SW_TRUE;
     }
 
     bool InputSubsystem::isMouseLockActive() const
     {
-        return _pMouse != nullptr && _pMouse->getLockMode() != MouseLockMode::None && isPointerOwnedByGame();
+        return _pMouse != nullptr && _pMouse->getLockMode() != WindowPointerLock::Released && isPointerOwnedByGame();
     }
 
     bool InputSubsystem::markUnsupportedReported( UnsupportedWindowFeature feature )
     {
         const uint32 featureBit = EnumUtil::bit<uint32>( feature );
         return ( _unsupportedReportedMask.fetch_or( featureBit ) & featureBit ) == 0;
-    }
-
-    WindowPointerLock InputSubsystem::toWindowPointerLock( MouseLockMode mode )
-    {
-        switch ( mode )
-        {
-            case MouseLockMode::LockedInCenter:
-                return WindowPointerLock::Locked;
-            case MouseLockMode::ConfinedToWindow:
-                return WindowPointerLock::Confined;
-            case MouseLockMode::None:
-                return WindowPointerLock::Released;
-        }
-        return WindowPointerLock::Released;
     }
 
     void InputSubsystem::syncMouseLock()
@@ -1436,7 +1422,7 @@ namespace sw
         }
     }
 
-    Subscription InputSubsystem::claimMouseLock( MouseLockMode mode )
+    Subscription InputSubsystem::claimMouseLock( WindowPointerLock mode )
     {
         _mouseLockClaims.push_back( MouseLockClaim{ ++_lastMouseLockID, mode } );
         syncMouseLockClaims();
@@ -1514,12 +1500,12 @@ namespace sw
     {
         if ( _pMouse == nullptr )
             return;
-        const MouseLockMode mode       = _mouseLockClaims.empty() ? MouseLockMode::None : _mouseLockClaims.back()._mode;
-        const bool          bWasLocked = _pMouse->getLockMode() != MouseLockMode::None;
+        const WindowPointerLock mode       = _mouseLockClaims.empty() ? WindowPointerLock::Released : _mouseLockClaims.back()._mode;
+        const bool              bWasLocked = _pMouse->getLockMode() != WindowPointerLock::Released;
         _pMouse->setLockMode( mode );
-        _pMouse->setCursorVisible( mode == MouseLockMode::None );
+        _pMouse->setCursorVisible( mode == WindowPointerLock::Released );
         // 잠금을 새로 켤 때 창이 지금 전경이면 바로 잡는다(시작 직후나 Esc 로 다시 잠글 때). 아니면 클라이언트를 눌러야 잡는다.
-        if ( mode != MouseLockMode::None && bWasLocked == false )
+        if ( mode != WindowPointerLock::Released && bWasLocked == false )
         {
             const bool bFocused = isWindowFocusedPlatform();
             _bWindowFocused     = bFocused ? SW_TRUE : SW_FALSE;

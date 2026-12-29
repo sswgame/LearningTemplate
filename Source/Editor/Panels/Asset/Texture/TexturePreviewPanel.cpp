@@ -54,7 +54,7 @@ namespace sw::editor
         bool               canAcceptDocumentPath( string_view assetPath ) const override { return TexturePreviewViewModel::isTextureDocument( assetPath ); }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override { return loadModelDocument( _model, path ); }
+        ReadResult loadDocument( string_view path ) override { return loadModelDocument( _model, path ); }
         /** @brief 형식 · 크기 · 밉 수 · 바이트 줄입니다. */
         void drawInfo() const;
         /** @brief 채널 라디오와 밉 슬라이더입니다. 보기만 바꾸므로 되돌리기에 남기지 않는다. */

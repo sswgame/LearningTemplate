@@ -182,8 +182,8 @@ namespace sw::editor
         [[nodiscard]] static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed );
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, string& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, string&& staged, ReadResult result ) noexcept override;
         /** @brief 편집 사본의 깊이별 임계값을 원문의 `<Strain>` 에 쓰고 @p pLabel 로 알립니다(`commitSection` 과 같은 검사). */
         void commitStrainThresholdList( const utf8* pLabel );
         /** @brief 고친 원문 @p text 가 프로필로 읽히면 원문으로 삼고 @p pLabel 로 알립니다. 아니면 편집 사본을 지금 원문으로 되돌리고 상태 줄에 남깁니다. */

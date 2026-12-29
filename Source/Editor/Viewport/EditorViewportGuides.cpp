@@ -302,13 +302,13 @@ namespace sw::editor
         if ( EditorViewportProjectionUtil::tryMakeMouseRay( viewProj.inverse(), canvasPosition, canvasSize, mouseRay ) &&
              EditorViewportRayPick::rayHitsGround( mouseRay, dimension, groundPt ) )
         {
-            if ( EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
+            if ( EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) )
             {
                 _rulerStartWorld = groundPt;
                 _rulerEndWorld   = groundPt;
                 _bRulerActive    = SW_TRUE;
             }
-            else if ( EditorInputGUI::getPointerState().isDown( EditorMouseButton::Left ) && _bRulerActive == SW_TRUE )
+            else if ( EditorInputGUI::getPointerState().isDown( MouseButton::Left ) && _bRulerActive == SW_TRUE )
             {
                 _rulerEndWorld = groundPt;
             }

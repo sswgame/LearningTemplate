@@ -12,12 +12,14 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
@@ -65,21 +67,12 @@ namespace sw
         const DevCounter& getReceivedChunkCount() const { return _receivedChunkCount; }
 
     private:
-        /** @brief 서버가 답한 자원의 종류입니다. */
-        ENUM()
-        enum class RemoteType : uint8
-        {
-            Missing,
-            File,
-            Folder,
-        };
-
         /** @brief `/stat` 의 답입니다. */
         struct RemoteStat
         {
-            uint64     _sizeBytes{ 0 };
-            uint64     _modifiedNanos{ 0 };
-            RemoteType _type{ RemoteType::Missing };
+            uint64                  _sizeBytes{ 0 };
+            uint64                  _modifiedNanos{ 0 };
+            optional<FileEntryType> _type{ nullopt };
 
             bool operator==( const RemoteStat& other ) const { return _sizeBytes == other._sizeBytes && _modifiedNanos == other._modifiedNanos && _type == other._type; }
         };

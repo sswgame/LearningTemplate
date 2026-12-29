@@ -189,11 +189,11 @@ namespace sw::editor
         drawDocumentOpenBar( _pMarkPrefix );
     }
 
-    ToolAssetLoadResult CatalogDomainPanel::loadDocument( string_view path )
+    ReadResult CatalogDomainPanel::loadDocument( string_view path )
     {
-        // 읽지 못하면 저장을 막는다(`Malformed`). 열린 문서 · 행 · 고름은 앞 문서 그대로다.
-        const ToolAssetLoadResult result = editDomainModel().loadDocument( path );
-        if ( result != ToolAssetLoadResult::Malformed )
+        // 읽지 못하면 저장을 막는다(`Invalid`). 열린 문서 · 행 · 고름은 앞 문서 그대로다.
+        const ReadResult result = editDomainModel().loadDocument( path );
+        if ( result != ReadResult::Invalid )
             onDomainDocumentLoaded();
         return result;
     }

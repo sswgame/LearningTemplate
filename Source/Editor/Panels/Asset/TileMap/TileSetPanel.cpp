@@ -79,7 +79,7 @@ namespace sw::editor
         [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
         /** @brief 저장 · 다시 읽기 단추와 아틀라스 경로 · 격자 · 타일 크기 칸입니다. */
         void drawAtlasRows();
@@ -169,10 +169,10 @@ namespace sw::editor
         _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
-    ToolAssetLoadResult TileSetPanel::loadDocument( string_view path )
+    ReadResult TileSetPanel::loadDocument( string_view path )
     {
-        const ToolAssetLoadResult result = _model.loadDocument( path );
-        if ( result != ToolAssetLoadResult::Malformed )
+        const ReadResult result = _model.loadDocument( path );
+        if ( result != ReadResult::Invalid )
             _nameBrush = constant::invalid_index::kInt32; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
         return result;
     }
@@ -483,7 +483,7 @@ namespace sw::editor
                     pDrawList->AddRect( ImVec2{ x, y }, ImVec2{ x + cellSide, y + cellSide }, accent, 0.0f, 0, frameIndex == 0 ? 2.0f : 1.0f );
                 }
             }
-            if ( bHovered && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
+            if ( bHovered && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) )
             {
                 const ImVec2 mouse   = ImGui::GetMousePos();
                 const int32  column  = static_cast<int32>( ( mouse.x - imageMin.x ) / cellSide );

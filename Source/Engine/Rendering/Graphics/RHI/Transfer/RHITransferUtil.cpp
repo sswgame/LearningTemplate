@@ -74,9 +74,9 @@ namespace sw
             SW_LOG_ERROR_ID( "RHITransferUtil.WaitForTransferTicketInvalidSubmit", "waitForTransfer: the ticket is invalid (the submit was not accepted)." );
             return false;
         }
-        const RHITransferWaitResult result = waitWhilePending( [&device, ticket]
+        const RHIWaitResult result = waitWhilePending( [&device, ticket]
         { return device.pollTransfer( ticket ); } );
-        return result == RHITransferWaitResult::Complete;
+        return result == RHIWaitResult::Completed;
     }
 
     template <typename SubmitFn>

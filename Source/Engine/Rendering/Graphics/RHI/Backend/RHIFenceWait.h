@@ -25,13 +25,13 @@ namespace sw
         DeviceLost, ///< 장치를 잃었다(VK_ERROR_DEVICE_LOST · GetDeviceRemovedReason 실패 · 쿼리 실패 · WebGPU 장치 소실)
     };
 
-    /** @brief 대기 전체의 결과입니다. */
+    /** @brief CPU 가 GPU 를 기다린 결과입니다(펜스 `RHIFenceWait` · 전송 `RHITransferUtil`). `AsyncLoadState` 에 "시한 넘김" 을 끼워 넣지 않으려고 따로 둔다. */
     ENUM()
-    enum class RHIFenceWaitResult : uint8
+    enum class RHIWaitResult : uint8
     {
-        Reached,
-        DeviceLost,
-        TimedOut, ///< 제한 시간을 넘겼고 장치는 아직 살아 있다고 답한다(드라이버 행)
+        Completed, ///< GPU 가 그 지점을 지났다(전송이 끝났다)
+        Failed,    ///< 장치를 잃었거나 백엔드가 전송을 실패로 답했다(티켓이 잘못됐다)
+        TimedOut,  ///< 제한 시간을 넘겼고 장치는 아직 살아 있다고 답한다(드라이버 행). 읽기 티켓이면 부른 쪽이 버린다
     };
 
     /**
@@ -49,7 +49,7 @@ namespace sw
          * @details 조각 시간은 남은 시간을 넘지 않는다(시한이 지났으면 0 — 기다리지 않고 한 번 묻는다). 폴링 백엔드(DX11 이벤트 쿼리)는 조각 시간을 무시하고 바로 돌아와도 된다.
          */
         template <typename FnWaitSlice>
-        [[nodiscard]] static RHIFenceWaitResult run( const IClock& clock, Duration timeout, FnWaitSlice&& waitSliceFunction )
+        [[nodiscard]] static RHIWaitResult run( const IClock& clock, Duration timeout, FnWaitSlice&& waitSliceFunction )
         {
             const Deadline deadline = Deadline::after( clock, timeout );
             for ( ;; )
@@ -57,11 +57,11 @@ namespace sw
                 const Duration         remaining = deadline.getRemaining();
                 const RHIFenceWaitStep step      = waitSliceFunction( remaining < kSlice ? remaining : kSlice );
                 if ( step == RHIFenceWaitStep::Reached )
-                    return RHIFenceWaitResult::Reached;
+                    return RHIWaitResult::Completed;
                 if ( step == RHIFenceWaitStep::DeviceLost )
-                    return RHIFenceWaitResult::DeviceLost;
+                    return RHIWaitResult::Failed;
                 if ( deadline.isExpired() )
-                    return RHIFenceWaitResult::TimedOut;
+                    return RHIWaitResult::TimedOut;
             }
         }
     };

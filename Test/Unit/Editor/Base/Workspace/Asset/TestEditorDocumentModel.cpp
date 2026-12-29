@@ -22,21 +22,18 @@ namespace
         void          select( int32 index ) { _selected = index; }
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override
+        expected<ReadResult, string> readDocument( string_view path, string& outStaged, string& outStatus ) const override
         {
             if ( StringUtil::startsWith( path, "bad" ) )
-            {
-                outStatus = "Failed";
-                return ToolAssetLoadResult::Malformed;
-            }
+                return sw::unexpected( "Failed" );
             outStatus = "Loaded";
             if ( path == "new" )
-                return ToolAssetLoadResult::Missing; // 새 문서는 빈 글이다
+                return ReadResult::Missing; // 새 문서는 빈 글이다
             outStaged = string{ path };
-            return ToolAssetLoadResult::Loaded;
+            return ReadResult::Read;
         }
 
-        void applyDocument( string_view /*path*/, string&& staged, ToolAssetLoadResult /*result*/ ) noexcept override
+        void applyDocument( string_view /*path*/, string&& staged, ReadResult /*result*/ ) noexcept override
         {
             _text     = std::move( staged );
             _selected = -1;
@@ -52,15 +49,15 @@ namespace
 SW_TEST_CASE( EditorDocumentModelTest, FailedReadKeepsOpenDocument )
 {
     TextDocumentModel model;
-    SW_REQUIRE_TRUE( model.loadDocument( "first" ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( "first" ) == ReadResult::Read );
     model.select( 2 );
 
-    SW_EXPECT_TRUE( model.loadDocument( "bad.xml" ) == ToolAssetLoadResult::Malformed );
+    SW_EXPECT_TRUE( model.loadDocument( "bad.xml" ) == ReadResult::Invalid );
     SW_EXPECT_EQUAL( string( "first" ), model.getText() );
     SW_EXPECT_EQUAL( 2, model.getSelected() );
     SW_EXPECT_EQUAL( string( "Failed" ), model.getStatus() );
 
-    SW_EXPECT_TRUE( model.loadDocument( "new" ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( model.loadDocument( "new" ) == ReadResult::Missing );
     SW_EXPECT_TRUE( model.getText().empty() );
     SW_EXPECT_EQUAL( -1, model.getSelected() );
 }

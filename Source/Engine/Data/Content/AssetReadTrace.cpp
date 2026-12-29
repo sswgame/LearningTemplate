@@ -77,8 +77,8 @@ namespace sw
                 }
                 case AssetReadType::Listing:
                 {
-                    vector<AssetID>          ids;
-                    const AssetFolderListing listing = AssetIO::collectAssets( id, entry._extension, ids );
+                    vector<AssetID>  ids;
+                    const ReadResult listing = AssetIO::collectAssets( id, entry._extension, ids );
                     if ( AssetReadTrace::computeListingHash( listing, ids ) != entry._hash )
                         return false;
                     break;
@@ -134,7 +134,7 @@ namespace sw
         pTrace->addEntry( entry );
     }
 
-    void AssetReadTrace::recordListing( const AssetID& folderID, string_view extension, AssetFolderListing listing, const vector<AssetID>& ids )
+    void AssetReadTrace::recordListing( const AssetID& folderID, string_view extension, ReadResult listing, const vector<AssetID>& ids )
     {
         AssetReadTrace* const pTrace = AssetReadTraceInternal::t_pCurrent;
         if ( pTrace == nullptr )
@@ -180,7 +180,7 @@ namespace sw
         }
     }
 
-    uint64 AssetReadTrace::computeListingHash( AssetFolderListing listing, const vector<AssetID>& ids )
+    uint64 AssetReadTrace::computeListingHash( ReadResult listing, const vector<AssetID>& ids )
     {
         Hasher hasher;
         hasher.add( listing ).add( static_cast<uint32>( ids.size() ) );

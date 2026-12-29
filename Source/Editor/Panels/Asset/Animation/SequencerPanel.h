@@ -85,10 +85,10 @@ namespace sw::editor
 
     private:
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        void                applyAsset( const SequenceAsset& asset );
-        SequenceAsset       captureAsset() const;
-        void                syncPreviewPlayer();
+        ReadResult    loadDocument( string_view path ) override;
+        void          applyAsset( const SequenceAsset& asset );
+        SequenceAsset captureAsset() const;
+        void          syncPreviewPlayer();
         /** @brief 미리보기를 지금 프레임부터 @p direction 으로 반복 재생합니다(재생 · 거꾸로 재생 단추). */
         void playPreview( PlayDirection direction );
         void updatePreview( float32 deltaSeconds );

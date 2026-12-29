@@ -416,8 +416,8 @@ namespace sw
         , _crowdModeCounts{}
         , _bOrderDirty{ SW_FALSE }
         , _bLODViewsSet{ SW_FALSE }
-        , _lodSettingsState{ RequiredTableState::NotLoaded }
-        , _crowdSettingsState{ RequiredTableState::NotLoaded }
+        , _lodSettingsState{ AsyncLoadState::Idle }
+        , _crowdSettingsState{ AsyncLoadState::Idle }
         , _bLODApplied{ SW_FALSE }
         , _bHasLODViewPosition{ SW_FALSE }
         , _bCrowdInUse{ SW_FALSE }
@@ -443,15 +443,15 @@ namespace sw
     void AnimationSubsystem::setCrowdSettings( const AnimationCrowdSettings& settings )
     {
         _crowd.setSettings( settings );
-        _crowdSettingsState = RequiredTableState::Ready;
+        _crowdSettingsState = AsyncLoadState::Ready;
     }
 
     template <typename TSettings>
-    AnimationSubsystem::RequiredTableState AnimationSubsystem::loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
+    AsyncLoadState AnimationSubsystem::loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
     {
         const bool bLoaded = outSettings.loadFromAsset( AssetID{ assetPath } );
         SW_LOG_ASSERT( bLoaded, "Animation %# settings '%#' could not be loaded", pWhat, assetPath );
-        return bLoaded ? RequiredTableState::Ready : RequiredTableState::Failed;
+        return bLoaded ? AsyncLoadState::Ready : AsyncLoadState::Failed;
     }
 
     void AnimationSubsystem::updateCrowd()
@@ -466,14 +466,14 @@ namespace sw
         // 성분 순서(성분 안은 위 유닛이 먼저)로 돈다 — 리더를 따르는 부품은 리더가 먼저 묶음에 가입해 있어야 같은 묶음에 든다(`joinLeaderCrowdBucket`).
         const vector<SkeletalMeshComponent*>& activeList = _componentActive.getSkeletalMeshes();
         SW_PROFILE_SCOPE( "GT.Animation.crowd" );
-        if ( _crowdSettingsState == RequiredTableState::NotLoaded )
+        if ( _crowdSettingsState == AsyncLoadState::Idle )
         {
             AnimationCrowdSettings settings;
             _crowdSettingsState = loadRequiredTable( settings, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get(), "crowd" );
-            if ( _crowdSettingsState == RequiredTableState::Ready )
+            if ( _crowdSettingsState == AsyncLoadState::Ready )
                 _crowd.setSettings( settings );
         }
-        if ( _crowdSettingsState == RequiredTableState::Failed )
+        if ( _crowdSettingsState == AsyncLoadState::Failed )
             return;
         // 묶음 · 사본 · VAT 를 정한다(게임 스레드 — 메시를 갈아 끼운다). 나눈 유닛은 이번 프레임 포즈 단계를 돌지 않는다.
         for ( SkeletalMeshComponent* pSkeletalMesh : activeList )
@@ -530,7 +530,7 @@ namespace sw
     void AnimationSubsystem::setLODSettings( const AnimationLODSettings& settings )
     {
         _lodSettings      = settings;
-        _lodSettingsState = RequiredTableState::Ready;
+        _lodSettingsState = AsyncLoadState::Ready;
     }
 
     void AnimationSubsystem::collectShadowLights()
@@ -585,9 +585,9 @@ namespace sw
         if ( _lodViews.hasViewToMeasure() == false )
             return;
         // 못 읽으면 모든 유닛이 매 프레임 돈다(LOD 를 판정하지 않는다).
-        if ( _lodSettingsState == RequiredTableState::NotLoaded )
+        if ( _lodSettingsState == AsyncLoadState::Idle )
             _lodSettingsState = loadRequiredTable( _lodSettings, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get(), "LOD" );
-        if ( _lodSettingsState == RequiredTableState::Failed )
+        if ( _lodSettingsState == AsyncLoadState::Failed )
             return;
         _bLODApplied = SW_TRUE;
 

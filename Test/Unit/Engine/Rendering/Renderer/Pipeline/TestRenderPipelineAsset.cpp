@@ -6,20 +6,20 @@
 #include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/World/Environment/Sky/SkyGradient.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
@@ -29,14 +29,14 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
-#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
+#include "Engine/World/Environment/Sky/SkyGradient.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPipelineAsset )
 
@@ -51,9 +51,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
     RHIPipelineStateDesc desc{};
     FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._passes[0] );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthWrite ) );                // 표는 깊이를 쓴다
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthWrite ) );              // 표는 깊이를 쓴다
     SW_EXPECT_TRUE( desc._renderState._blendTargets[0] == BlendTargetState::makeStraightAlpha() ); // 표는 섞지 않는다
-    SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );                                 // 표는 뒷면 컬링이다
+    SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );                               // 표는 뒷면 컬링이다
     SW_EXPECT_TRUE( desc._depthStencilFormat != RHIFormat::Unknown );
 
     RenderPipelineAsset noDepth;
@@ -598,7 +598,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
         RenderPassCapability _geometry;     ///< 지오메트리 스테이지 파이프라인에서 빠진 능력
         RenderPassCapability _tessellation; ///< 헐 · 도메인 스테이지 파이프라인에서 빠진 능력
     };
-    constexpr RenderPassCapability kNone      = RenderPassCapability::None;
+    constexpr RenderPassCapability kNone    = RenderPassCapability::None;
     constexpr BackendCase          kCases[] = {
         {RHIBackend::DirectX11,                               kNone,                                    kNone},
         {RHIBackend::DirectX12,                               kNone,                                    kNone},
@@ -905,7 +905,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassDescriptionOverridesTheMaterialFilter
     const vector<string> plains{ string( "MATERIAL_PLAIN" ) };
     SW_EXPECT_TRUE( filter.shouldDraw( &distortions ) );
     SW_EXPECT_FALSE( filter.shouldDraw( &plains ) );
-    SW_EXPECT_FALSE( filter.shouldDraw( nullptr ) );                                                                  // 머티리얼 없는 배치는 필수 define 이 없다
+    SW_EXPECT_FALSE( filter.shouldDraw( nullptr ) );                                                    // 머티리얼 없는 배치는 필수 define 이 없다
     SW_EXPECT_TRUE( RenderPassTypeInfo::find( "ForwardOpaque" ).getDefaultMaterialFilter().isEmpty() ); // 표는 그대로다
 
     // 비운 칸은 표의 기본값 — 디퍼드 G버퍼는 포워드 전용 머티리얼을 뺀다
@@ -969,11 +969,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
 
     RenderPipelineRequest::Choice choice{};
     choice._familyPaths = { "engine/pipelines/forward/forward_prepass_pipeline.xml", "engine/pipelines/forward/forward_pipeline.xml" };
-    choice._defaultPath    = "engine/pipelines/forward/forward_pipeline.xml";
+    choice._defaultPath = "engine/pipelines/forward/forward_pipeline.xml";
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 요구가 없으면 목록 차례가 아니라 기본 칸
     choice._requiredFeatures = decals;
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_prepass_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path );
-    choice._familyPaths             = { "engine/pipelines/forward/forward_mobile_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" };
+    choice._familyPaths                = { "engine/pipelines/forward/forward_mobile_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" };
     choice._defaultPath                = "engine/pipelines/forward/forward_mobile_pipeline.xml";
     const RenderPipelineRequest mobile = RenderPipelineRequest::choose( choice );
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" ), mobile._path );
@@ -1013,8 +1013,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceWithoutTheFeaturesIsAnError
     SW_EXPECT_LOG( "FrameRenderer.NoPipelineSupportsFeatures" );
     const RenderPipelineFeature   decals[] = { RenderPipelineFeature::DBufferDecal };
     RenderPipelineRequest::Choice choice{};
-    choice._familyPaths              = { "engine/pipelines/forward/forward_2d_pipeline.xml" };
-    choice._requiredFeatures         = decals;
+    choice._familyPaths                 = { "engine/pipelines/forward/forward_2d_pipeline.xml" };
+    choice._requiredFeatures            = decals;
     const RenderPipelineRequest missing = RenderPipelineRequest::choose( choice );
     SW_EXPECT_TRUE( missing._asset == nullptr );
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_2d_pipeline.xml" ), missing._path );
@@ -1032,12 +1032,12 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesSupportTheirFeatures )
         bool        _bDecal;
     };
     for ( const FeatureCase& expectation : {
-              FeatureCase{             "engine/pipelines/forward/forward_pipeline.xml", false},
-              FeatureCase{      "engine/pipelines/forward/forward_prepass_pipeline.xml",  true},
-              FeatureCase{       "engine/pipelines/forward/forward_mobile_pipeline.xml", false},
+              FeatureCase{               "engine/pipelines/forward/forward_pipeline.xml", false},
+              FeatureCase{       "engine/pipelines/forward/forward_prepass_pipeline.xml",  true},
+              FeatureCase{        "engine/pipelines/forward/forward_mobile_pipeline.xml", false},
               FeatureCase{"engine/pipelines/forward/forward_mobile_prepass_pipeline.xml",  true},
-              FeatureCase{            "engine/pipelines/deferred/deferred_pipeline.xml",  true},
-              FeatureCase{           "engine/pipelines/forward/forward_2d_pipeline.xml", false}
+              FeatureCase{             "engine/pipelines/deferred/deferred_pipeline.xml",  true},
+              FeatureCase{            "engine/pipelines/forward/forward_2d_pipeline.xml", false}
     } )
     {
         RenderPipelineAsset asset;
@@ -1535,8 +1535,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheTypeTable )
     RenderGraphPassDesc&        pass = passList[0];
     pass._type                       = "BloomDownsample";
     pass._implementation             = RenderPassExecutionMode::Compute;
-    pass._inputs                  = { "Source" };
-    pass._outputs                 = { "Bright" };
+    pass._inputs                     = { "Source" };
+    pass._outputs                    = { "Bright" };
     SW_EXPECT_TRUE( RenderGraphPassDesc::isUnorderedAccessAttachment( passList, "Bright", true ) );
     SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( passList, "Bright", false ) ); // 에뮬 백엔드는 픽셀 구현이 돈다
     SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( passList, "Source", true ) );
@@ -1827,11 +1827,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         bool        _bWritesVelocity;
     };
     for ( const PipelineCase& expectation : {
-              PipelineCase{            "engine/pipelines/deferred/deferred_pipeline.xml",  true},
-              PipelineCase{             "engine/pipelines/forward/forward_pipeline.xml",  true},
-              PipelineCase{         "engine/pipelines/forward/forward_toon_pipeline.xml",  true},
-              PipelineCase{           "engine/pipelines/forward/forward_2d_pipeline.xml", false},
-              PipelineCase{       "engine/pipelines/forward/forward_mobile_pipeline.xml", false},
+              PipelineCase{             "engine/pipelines/deferred/deferred_pipeline.xml",  true},
+              PipelineCase{               "engine/pipelines/forward/forward_pipeline.xml",  true},
+              PipelineCase{          "engine/pipelines/forward/forward_toon_pipeline.xml",  true},
+              PipelineCase{            "engine/pipelines/forward/forward_2d_pipeline.xml", false},
+              PipelineCase{        "engine/pipelines/forward/forward_mobile_pipeline.xml", false},
               PipelineCase{"engine/pipelines/forward/forward_mobile_prepass_pipeline.xml", false}
     } )
     {
@@ -1861,7 +1861,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     RenderPipelineAsset mobile;
     SW_REQUIRE_TRUE( mobile.load( AssetID{ "engine/pipelines/forward/forward_mobile_pipeline.xml" }, SerializeFormat::XML ) );
     for ( const hashed_string type : std::initializer_list<hashed_string>{ "VolumetricClouds", "CloudShadow", "CloudFarBake", "VolumetricFog", "VolumetricFogIntegrate",
-                                        "DepthOfField", "MotionBlur", "DepthPrepass", "TAA" } )
+                                                                           "DepthOfField", "MotionBlur", "DepthPrepass", "TAA" } )
     {
         SW_EXPECT_FALSE( mobile.hasPass( type ) );
     }
@@ -1871,7 +1871,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     }
     const vector<RenderGraphPassDesc>& passList = mobile.getDesc()._passes;
     const RenderGraphPassDesc*         pPresent = VectorUtil::findIf( passList, []( const RenderGraphPassDesc& pass )
-            { return pass._type == "Present"; } );
+    { return pass._type == "Present"; } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
     const size_t presentIndex = static_cast<size_t>( pPresent - passList.data() );
     SW_REQUIRE_TRUE( presentIndex + 1 < passList.size() );
@@ -2063,7 +2063,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, OrderIndependentPipelinesDrawTheMaterialO
         for ( uint32 targetIndex = 0; targetIndex < 2u; ++targetIndex )
         {
             const BlendTargetState& target = pAccumulate->_resolvedRenderState._blendTargets[targetIndex];
-            SW_EXPECT_TRUE( target._sourceColor == BlendFactor::One && target._destinationColor == BlendFactor::One );              // 색 · 무게는 더한다
+            SW_EXPECT_TRUE( target._sourceColor == BlendFactor::One && target._destinationColor == BlendFactor::One );             // 색 · 무게는 더한다
             SW_EXPECT_TRUE( target._sourceAlpha == BlendFactor::Zero && target._destinationAlpha == BlendFactor::InvSourceAlpha ); // 투과율은 곱한다
         }
         SW_REQUIRE_EQUAL( size_t{ 1 }, pResolve->_resolvedColorOutputs.size() );
@@ -2422,7 +2422,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, xml ) );
 
     const hashed_string basePasses[] = { "GBuffer", "ForwardOpaque", "ForwardOpaque" };
-    const string_view    paths[]     = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" };
+    const string_view   paths[]      = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" };
     for ( size_t pipelineIndex = 0; pipelineIndex < SW_COUNT_OF( paths ); ++pipelineIndex )
     {
         RenderPipelineAsset engine;
@@ -2544,7 +2544,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, LateOcclusionSitsBetweenDepthPrepassAndBa
     SW_EXPECT_TRUE( RenderPassTypeInfo::find( "LateOcclusion" ).isViewPass() );
     SW_EXPECT_FALSE( RenderPassTypeInfo::find( "LateOcclusion" ).isFramePass() );
     const hashed_string basePasses[] = { "GBuffer", "ForwardOpaque" };
-    const string_view    paths[]     = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" };
+    const string_view   paths[]      = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" };
     for ( size_t pipelineIndex = 0; pipelineIndex < SW_COUNT_OF( paths ); ++pipelineIndex )
     {
         RenderPipelineAsset engine;
@@ -2657,11 +2657,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
                                   "<_outputs><item>CullResults</item></_outputs><_indirectArgsList><item>CullArgs</item></_indirectArgsList>"
                                   "<_copySources><item>HZB</item></_copySources><_copyDestinations><item>Readback</item></_copyDestinations></RenderGraphPassDesc>";
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, FrameGraphTestUtil::makeXML( resources, passes ) ) );
-    SW_EXPECT_TRUE( asset.getDesc()._resources[0]._viewable == RenderGraphViewableType::Buffer ); // 기본은 버퍼
+    SW_EXPECT_TRUE( asset.getDesc()._resources[0]._viewable == RHIViewableType::Buffer ); // 기본은 버퍼
 
     const vector<RenderGraphResourceAccess> histories = asset.makeFramePassAccesses( asset.getDesc()._framePasses[0] );
     SW_REQUIRE_EQUAL( size_t( 1 ), histories.size() );
-    SW_EXPECT_TRUE( histories[0]._access == RenderGraphAccess::RenderTarget && histories[0]._viewable == RenderGraphViewableType::Texture );
+    SW_EXPECT_TRUE( histories[0]._access == RenderGraphAccess::RenderTarget && histories[0]._viewable == RHIViewableType::Texture );
 
     const vector<RenderGraphResourceAccess> culls = asset.makeFramePassAccesses( asset.getDesc()._framePasses[1] );
     SW_REQUIRE_EQUAL( size_t( 6 ), culls.size() );
@@ -2674,9 +2674,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
         }
         return RenderGraphResourceAccess{};
     };
-    SW_EXPECT_TRUE( findAccess( "InstanceBuffer" )._access == RenderGraphAccess::ShaderRead && findAccess( "InstanceBuffer" )._viewable == RenderGraphViewableType::Buffer );
+    SW_EXPECT_TRUE( findAccess( "InstanceBuffer" )._access == RenderGraphAccess::ShaderRead && findAccess( "InstanceBuffer" )._viewable == RHIViewableType::Buffer );
     // 컴퓨트 종류의 텍스처 입력은 RW 텍스처 읽기(UAV 읽기)다 — 에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못한다.
-    SW_EXPECT_TRUE( findAccess( "DepthHistory" )._access == RenderGraphAccess::UnorderedAccessRead && findAccess( "DepthHistory" )._viewable == RenderGraphViewableType::Texture );
+    SW_EXPECT_TRUE( findAccess( "DepthHistory" )._access == RenderGraphAccess::UnorderedAccessRead && findAccess( "DepthHistory" )._viewable == RHIViewableType::Texture );
     SW_EXPECT_TRUE( findAccess( "CullResults" )._access == RenderGraphAccess::UnorderedAccess );
     SW_EXPECT_TRUE( findAccess( "CullArgs" )._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( findAccess( "HZB" )._access == RenderGraphAccess::CopySource );
@@ -2729,8 +2729,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
         for ( const hashed_string type : std::initializer_list<hashed_string>{ "DepthHistory", "HZBBuild", "VFXSimulation", "VFXParticleSort", "VFXMeshInstance",
-                                            "InstanceAnimation", "MeshMorph", "MeshSkin", "GPUCull", "LightGrid",
-                                            "SceneVoxelize", "ProbeUpdate", "CanvasMarker" } )
+                                                                               "InstanceAnimation", "MeshMorph", "MeshSkin", "GPUCull", "LightGrid",
+                                                                               "SceneVoxelize", "ProbeUpdate", "CanvasMarker" } )
         {
             SW_EXPECT_TRUE_MSG( asset.hasFramePass( type ), pPath );
         }
@@ -2843,7 +2843,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ScreenBufferViewModesNeedTheirPassAndInpu
     };
     const Expectation expectations[] = {
         {   "engine/pipelines/deferred/deferred_pipeline.xml",  true,  true, true,  true},
-        {    "engine/pipelines/forward/forward_pipeline.xml", false,  true, true,  true},
+        {     "engine/pipelines/forward/forward_pipeline.xml", false,  true, true,  true},
         {  "engine/pipelines/forward/forward_2d_pipeline.xml", false, false, true, false},
         {"engine/pipelines/forward/forward_toon_pipeline.xml", false,  true, true, false},
     };

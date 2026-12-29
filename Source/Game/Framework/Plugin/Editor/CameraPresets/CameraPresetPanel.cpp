@@ -92,7 +92,7 @@ namespace sw::editor
         void populatePreviewScene( Scene& scene ) override;
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 모델이 카메라 자리를 내면 뷰포트 카메라를 그 자리에 놓습니다. */
         void applySelectedPresetToViewport();
         /** @brief 고른 프리셋의 시점 수 칸(거리 · 피치 · 요 · 피벗 높이)입니다. Enter 로 확정한다 — 치는 동안의 값(빈 칸)을 로더에 넘기지 않는다. */
@@ -260,11 +260,11 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, _model.getType() );
     }
 
-    ToolAssetLoadResult CameraPresetPanel::loadDocument( string_view path )
+    ReadResult CameraPresetPanel::loadDocument( string_view path )
     {
-        // 읽지 못하면 저장을 막는다(`Malformed`). 열린 문서 · 고름은 앞 문서 그대로다.
-        const ToolAssetLoadResult result = loadModelDocument( _model, path );
-        if ( result == ToolAssetLoadResult::Loaded )
+        // 읽지 못하면 저장을 막는다(`Invalid`). 열린 문서 · 고름은 앞 문서 그대로다.
+        const ReadResult result = loadModelDocument( _model, path );
+        if ( result == ReadResult::Read )
             _model.selectPreset( 0 ); // 새 문서는 첫 프리셋부터 본다
         return result;
     }

@@ -14,6 +14,7 @@
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -33,15 +34,6 @@ namespace sw::editor
         None,
         World,  ///< 두께가 미터 단위다
         Screen, ///< 두께가 화면 높이에 대한 비율이다. 거리와 무관하다
-    };
-
-    /** @brief 알파를 쓰는 방식입니다. glTF 의 alphaMode 와 0.x 의 _BlendMode 에 해당합니다. */
-    ENUM()
-    enum class ToonAlphaMode : uint8
-    {
-        Opaque,
-        Cutout,      ///< 알파 컷오프(alphaMode Mask)
-        Transparent, ///< 반투명(alphaMode Blend + MATERIAL_BLEND_TRANSLUCENT)
     };
 
     /**
@@ -88,33 +80,33 @@ namespace sw::editor
      */
     struct ToonMaterialDef
     {
-        string          _name;
-        float4          _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float4          _shadeColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float4          _emissiveColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float4          _rimColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float4          _matcapColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float4          _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float32         _shadingShift{ 0.0f };
-        float32         _shadingToony{ 0.9f };
-        float32         _shadowReceive{ 1.0f };
-        float32         _emissiveStrength{ 1.0f };
-        float32         _rimFresnelPower{ 5.0f };
-        float32         _rimLift{ 0.0f };
-        float32         _rimLightingMix{ 1.0f };
-        float32         _outlineWidth{ 0.0f };
-        float32         _outlineLightingMix{ 1.0f };
-        float32         _outlineMaxDistance{ 1000.0f };
-        float32         _alphaCutoff{ 0.5f };
-        float32         _normalScale{ 1.0f };              ///< glTF normalTexture.scale · 0.x _BumpScale
-        float32         _shadingShiftTextureScale{ 1.0f }; ///< MToon shadingShiftTexture.scale
-        float32         _uvAnimationScrollXSpeed{ 0.0f };  ///< MToon uvAnimationScrollXSpeedFactor(glTF UV / 초)
-        float32         _uvAnimationScrollYSpeed{ 0.0f };  ///< MToon uvAnimationScrollYSpeedFactor(glTF UV / 초, v 는 아래가 +)
-        float32         _uvAnimationRotationSpeed{ 0.0f }; ///< MToon uvAnimationRotationSpeedFactor(라디안 / 초, UV 중심 (0.5, 0.5) 기준)
-        ToonOutlineMode _outlineMode{ ToonOutlineMode::None };
-        ToonAlphaMode   _alphaMode{ ToonAlphaMode::Opaque };
-        uint8           _bTwoSided{ SW_FALSE };
-        uint8           _bMaskInRed{ SW_FALSE }; ///< 마스크 원본을 모두 r 채널에서 읽는다(0.x). 거짓이면 1.0 의 r · g · b 배치다
+        string            _name;
+        float4            _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float4            _shadeColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float4            _emissiveColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float4            _rimColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float4            _matcapColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float4            _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float32           _shadingShift{ 0.0f };
+        float32           _shadingToony{ 0.9f };
+        float32           _shadowReceive{ 1.0f };
+        float32           _emissiveStrength{ 1.0f };
+        float32           _rimFresnelPower{ 5.0f };
+        float32           _rimLift{ 0.0f };
+        float32           _rimLightingMix{ 1.0f };
+        float32           _outlineWidth{ 0.0f };
+        float32           _outlineLightingMix{ 1.0f };
+        float32           _outlineMaxDistance{ 1000.0f };
+        float32           _alphaCutoff{ 0.5f };
+        float32           _normalScale{ 1.0f };              ///< glTF normalTexture.scale · 0.x _BumpScale
+        float32           _shadingShiftTextureScale{ 1.0f }; ///< MToon shadingShiftTexture.scale
+        float32           _uvAnimationScrollXSpeed{ 0.0f };  ///< MToon uvAnimationScrollXSpeedFactor(glTF UV / 초)
+        float32           _uvAnimationScrollYSpeed{ 0.0f };  ///< MToon uvAnimationScrollYSpeedFactor(glTF UV / 초, v 는 아래가 +)
+        float32           _uvAnimationRotationSpeed{ 0.0f }; ///< MToon uvAnimationRotationSpeedFactor(라디안 / 초, UV 중심 (0.5, 0.5) 기준)
+        ToonOutlineMode   _outlineMode{ ToonOutlineMode::None };
+        MaterialAlphaMode _alphaMode{ MaterialAlphaMode::Opaque };
+        uint8             _bTwoSided{ SW_FALSE };
+        uint8             _bMaskInRed{ SW_FALSE }; ///< 마스크 원본을 모두 r 채널에서 읽는다(0.x). 거짓이면 1.0 의 r · g · b 배치다
         /** @brief 칸마다의 glTF 텍스처 번호입니다. */
         EnumArray<ToonTextureSlot, optional<uint32>> _textures;
 

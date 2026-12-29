@@ -105,20 +105,20 @@ SW_TEST_CASE( AccountGMLoginTest, LogsInOnceOnReady )
     GMLoginFixture fixture;
     SW_EXPECT_TRUE( fixture._login.attach( fixture.getClient(), AccountClientInfo{} ) ); // 두 번 붙여도 한 번이다
     SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Idle );
 
     fixture._login.onReady( fixture.getClient() );
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggingIn );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Running );
     fixture.poll();
     fixture._login.update();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Succeeded );
     SW_EXPECT_TRUE( fixture._login.getFailureText().empty() );
     SW_EXPECT_EQUAL( kAccountID, test::ReflectedFieldRead::readReference<AccountClient>( fixture._login, kAccountField ).getIdentity()._accountID );
     SW_EXPECT_EQUAL( 1, fixture._service.countLogins() );
 
     fixture.readyAndSettle();
     SW_EXPECT_EQUAL( 1, fixture._service.countLogins() );
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Succeeded );
 }
 
 /** @brief [AccountGMLoginTest] 거절되면 Failed 와 이유이고, 계정을 다시 정할 때까지 Ready 가 와도 보내지 않는다 */
@@ -128,7 +128,7 @@ SW_TEST_CASE( AccountGMLoginTest, RefusedLoginWaitsForNewCredentials )
     fixture._service._result = LoginResult::WrongCredentials;
     SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "wrong-password" ) );
     fixture.readyAndSettle();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Failed );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Failed );
     SW_EXPECT_FALSE( fixture._login.getFailureText().empty() );
 
     fixture.readyAndSettle();
@@ -138,7 +138,7 @@ SW_TEST_CASE( AccountGMLoginTest, RefusedLoginWaitsForNewCredentials )
     SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
     SW_EXPECT_TRUE( fixture._login.getFailureText().empty() );
     fixture.readyAndSettle();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Succeeded );
     SW_EXPECT_EQUAL( 2, fixture._service.countLogins() );
 }
 
@@ -157,9 +157,9 @@ SW_TEST_CASE( AccountGMLoginTest, LateReplyDoesNotFailTheNextLogin )
     fixture._service._result = LoginResult::Ok;
     SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
     fixture._login.update();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Idle );
     fixture.readyAndSettle();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Succeeded );
     SW_EXPECT_EQUAL( 2, fixture._service.countLogins() );
 }
 
@@ -169,11 +169,11 @@ SW_TEST_CASE( AccountGMLoginTest, NewCredentialsDropThePreviousToken )
     GMLoginFixture fixture;
     SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
     fixture.readyAndSettle();
-    SW_REQUIRE_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_REQUIRE_TRUE( fixture._login.getState() == RunState::Succeeded );
 
     SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_lee", "other-password" ) );
     fixture.readyAndSettle();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Succeeded );
     SW_EXPECT_EQUAL( 2, fixture._service.countLogins() );
 }
 
@@ -185,14 +185,14 @@ SW_TEST_CASE( AccountGMLoginTest, MissingCredentialsOrAttachSendNothing )
     SW_EXPECT_FALSE( fixture._login.setCredentials( "", "secret-password" ) );
     SW_EXPECT_FALSE( fixture._login.setCredentials( "gm_kim", "" ) );
     fixture.readyAndSettle();
-    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_TRUE( fixture._login.getState() == RunState::Idle );
     SW_EXPECT_EQUAL( 0, fixture._service.countLogins() );
 
     AccountGMLogin detached;
     SW_REQUIRE_TRUE( detached.setCredentials( "gm_kim", "secret-password" ) );
     detached.onReady( fixture.getClient() );
     detached.update();
-    SW_EXPECT_TRUE( detached.getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_TRUE( detached.getState() == RunState::Idle );
 }
 
 SW_TEST_FILE_END()

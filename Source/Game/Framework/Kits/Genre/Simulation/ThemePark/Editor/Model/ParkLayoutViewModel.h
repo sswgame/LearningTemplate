@@ -4,7 +4,9 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -52,16 +54,6 @@ namespace sw::editor
         Capacity,
         Time,
         Price,
-    };
-
-    /** @brief 배치 파일을 읽은 결과입니다. */
-    ENUM()
-    enum class ParkLayoutLoadState : uint8
-    {
-        Unread = 0, ///< 아직 읽지 않았다
-        Loaded,     ///< 놀이기구가 읽혔다
-        Missing,    ///< 활성 팩에 배치 파일이 없다(이 게임은 공원 배치 데이터가 없다)
-        Failed,     ///< 파일이 있지만 읽지 못했거나 틀렸다
     };
 
     /** @brief 겹쳐 그릴 선분의 색입니다. 부르는 쪽이 테마 토큰에서 풀어 넘깁니다. */
@@ -130,7 +122,7 @@ namespace sw::editor
         /** @brief 미리보기를 비우고 읽지 못한 상태로 둡니다. */
         void setFailed();
 
-        ParkLayoutLoadState            getState() const { return _state; }
+        optional<ReadResult>           getState() const { return _state; }
         const vector<ParkRidePreview>& getRides() const { return _rides; }
         const float3&                  getGatePosition() const { return _gatePosition; }
         int32                          getStartingCash() const { return _startingCash; }
@@ -158,7 +150,7 @@ namespace sw::editor
         void rebuild( const ParkLayout& layout, const CoasterLayoutCatalog& catalog );
         /** @brief 놀이기구마다 배치 문제를 다시 찾습니다. */
         void rebuildIssues();
-        void clearPreview( ParkLayoutLoadState state );
+        void clearPreview( optional<ReadResult> state );
 
     private:
         vector<ParkRidePreview> _rides;
@@ -167,6 +159,6 @@ namespace sw::editor
         ListSelection           _selectedRide; ///< 고른 놀이기구 번호
         int32                   _startingCash;
         int32                   _entryFee;
-        ParkLayoutLoadState     _state;
+        optional<ReadResult>    _state;
     };
 } // namespace sw::editor

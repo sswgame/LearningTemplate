@@ -28,7 +28,7 @@ namespace sw
         BindlessIndexValidationLayer& operator=( const BindlessIndexValidationLayer& ) = delete;
 
         bool isEnabled() const override;
-        bool validateIndex( const IRHIDevice& device, RHIBindlessIndexSpace space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
+        bool validateIndex( const IRHIDevice& device, RHIViewableType space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
         void recordAbsent( const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
         bool validateStride( const IRHIDevice& device, const hashed_string& passName, const hashed_string& fieldName, uint32 shaderStride, RHIBufferSRVIndex buffer ) override;
 

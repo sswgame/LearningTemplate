@@ -182,7 +182,7 @@ namespace sw::editor
         /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
         void setGameDataFiles( vector<GameDataFileEntry> files );
         // 게임 데이터 파일 열기 · 다시 읽기는 기반의 `loadDocument( 에셋 id 또는 절대 경로 )` 다. 고친 글은 버린다(바꾸기 전 확인은 문서 패널이 한다).
-        // 읽지 못하면 `Malformed` 이고 열린 파일의 경로 · 글이 그대로다. 앞 파일의 글을 새 경로로 옮겨 들면 저장이 앞 내용을 그 파일에 쓴다.
+        // 읽지 못하면 `Invalid` 이고 열린 파일의 경로 · 글이 그대로다. 앞 파일의 글을 새 경로로 옮겨 들면 저장이 앞 내용을 그 파일에 쓴다.
         /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
         static string makeGameDataAssetID( const DiskPath& absolutePath );
         /** @brief 열린 게임 데이터 파일의 디스크 경로입니다. 비면 열린 파일이 없다. */
@@ -214,8 +214,8 @@ namespace sw::editor
         uint32 getGameDataLoadCount() const { return _gameDataLoadCount; }
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, DataTableGameDataFile&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, DataTableGameDataFile&& staged, ReadResult result ) noexcept override;
         /** @brief 원문 @p text 를 열린 파일의 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
         void openGameDataText( string&& text );
 

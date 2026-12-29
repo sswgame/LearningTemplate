@@ -19,15 +19,15 @@ SW_TEST_CASE( ShooterWardRulesTest, HackSolvesWhenDialsMatchAndFailsOnTime )
     puzzle.rotate();
     puzzle.selectNext();
     puzzle.rotate();
-    SW_EXPECT_TRUE( puzzle.getState() == ShooterHackState::Running );
+    SW_EXPECT_TRUE( puzzle.getState() == RunState::Running );
     puzzle.rotate();
-    SW_EXPECT_TRUE( puzzle.getState() == ShooterHackState::Solved );
+    SW_EXPECT_TRUE( puzzle.getState() == RunState::Succeeded );
     SW_EXPECT_FALSE( puzzle.update( GameSeconds{ 10.0f } ) );
 
     SW_EXPECT_TRUE( puzzle.start( { 3 }, Duration::fromSeconds( 1 ) ) );
     SW_EXPECT_FALSE( puzzle.update( GameSeconds{ 0.5f } ) );
     SW_EXPECT_TRUE( puzzle.update( GameSeconds{ 0.6f } ) );
-    SW_EXPECT_TRUE( puzzle.getState() == ShooterHackState::Failed );
+    SW_EXPECT_TRUE( puzzle.getState() == RunState::Failed );
 }
 
 SW_TEST_CASE( ShooterWardRulesTest, GuardianAggroAndBodyGauge )

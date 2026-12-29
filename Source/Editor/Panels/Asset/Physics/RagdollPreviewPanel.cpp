@@ -109,7 +109,7 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 바디 편집 칸(고른 바디의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 에셋이면 까닭을 보인다. */
         void drawBodyEditor();
         /** @brief 고른 바디의 셰이프 크기 손잡이를 뷰포트 이미지 위에 그리고 끌기를 명령으로 냅니다. 손잡이가 마우스를 가져가면 다음 그리기의 궤도 카메라가 물러난다. */
@@ -237,7 +237,7 @@ namespace sw::editor
             ImGui::GetWindowDrawList()->AddRect( min, max, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "HandleOutline" ) ) );
         }
         _bHandleCapturing = _handleTracker.isDragging() || pHovered != nullptr ? SW_TRUE : SW_FALSE;
-        if ( pHovered != nullptr && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
+        if ( pHovered != nullptr && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) )
             _handleTracker.press( GameObjectHandle{}, *pHovered, _handleCommands );
     }
 
@@ -450,7 +450,7 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, PhysicsAsset::kAssetType );
     }
 
-    ToolAssetLoadResult RagdollPreviewPanel::loadDocument( string_view path )
+    ReadResult RagdollPreviewPanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

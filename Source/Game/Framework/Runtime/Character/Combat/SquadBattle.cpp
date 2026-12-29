@@ -50,20 +50,20 @@ namespace sw
         _nextTarget  = 0;
         _totalDamage = 0;
         _bManualAim  = false;
-        _result      = SquadResult::Ongoing;
+        _result      = MatchResult::Ongoing;
         return true;
     }
 
     void SquadBattle::update( const SquadBattleDef& setup, const ElementChart* pChart, bool bFire, GameSeconds frameTime )
     {
-        if ( _result != SquadResult::Ongoing || _members.size() != setup._members.size() )
+        if ( _result != MatchResult::Ongoing || _members.size() != setup._members.size() )
             return;
         _burst.update( frameTime );
-        for ( int32 member = 0; member < getMemberCount() && _result == SquadResult::Ongoing; ++member )
+        for ( int32 member = 0; member < getMemberCount() && _result == MatchResult::Ongoing; ++member )
         {
             updateMember( setup, pChart, member, member == _controlled ? bFire : true, frameTime );
         }
-        if ( _result != SquadResult::Ongoing )
+        if ( _result != MatchResult::Ongoing )
             return;
         if ( _attack.updateRepeat( frameTime, setup._bossAttackInterval, true ) )
             attackSquad( setup );
@@ -155,7 +155,7 @@ namespace sw
     void SquadBattle::damagePart( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp )
     {
         int32& hp = _partHPs[static_cast<size_t>( part )];
-        if ( hp <= 0 || _result != SquadResult::Ongoing )
+        if ( hp <= 0 || _result != MatchResult::Ongoing )
             return;
         const SquadMemberDef& def     = setup._members[static_cast<size_t>( member )];
         const SquadPartDef&   partDef = setup._parts[static_cast<size_t>( part )];
@@ -181,7 +181,7 @@ namespace sw
             return;
         if ( partDef._bCore )
         {
-            _result = SquadResult::Win;
+            _result = MatchResult::Win;
             return;
         }
         if ( bAllowFollowUp == false )
@@ -207,7 +207,7 @@ namespace sw
         _nextTarget = ( *target + 1 ) % getMemberCount();
         if ( findAliveMember( 0 ).has_value() == false )
         {
-            _result = SquadResult::Lose;
+            _result = MatchResult::Lose;
             return;
         }
         if ( isMemberAlive( _controlled ) == false )
@@ -282,7 +282,7 @@ namespace sw
 
     bool SquadBattle::burst( const SquadBattleDef& setup )
     {
-        if ( _result != SquadResult::Ongoing || _members.size() != setup._members.size() )
+        if ( _result != MatchResult::Ongoing || _members.size() != setup._members.size() )
             return false;
         const int32 nextStage = _burst.getStage() + 1;
         for ( int32 member = 0; member < getMemberCount(); ++member )

@@ -28,48 +28,48 @@ namespace sw
         };
     } // namespace
 
-    ProxyProtocolHeaderResult ProxyProtocolHeader::parse( const uint8* pData, int32 size, ProxyProtocolHeader& outHeader )
+    StreamParseResult ProxyProtocolHeader::parse( const uint8* pData, int32 size, ProxyProtocolHeader& outHeader )
     {
         using Internal = ProxyProtocolAcceptTransportInternal;
         outHeader      = ProxyProtocolHeader{};
         if ( pData == nullptr || size < 0 )
-            return ProxyProtocolHeaderResult::Invalid;
+            return StreamParseResult::Failed;
         // 서명은 받은 만큼만 먼저 본다 — 머리가 아닌 스트림을 끝까지 기다리지 않고 바로 거절한다
         const int32 signatureSeen = MathUtil::min<int32>( size, kSignatureSize );
         for ( int32 index = 0; index < signatureSeen; ++index )
         {
             if ( pData[index] != static_cast<uint8>( Internal::kSignature[static_cast<size_t>( index )] ) )
-                return ProxyProtocolHeaderResult::Invalid;
+                return StreamParseResult::Failed;
         }
         if ( size < kFixedSize )
-            return ProxyProtocolHeaderResult::NeedMore;
+            return StreamParseResult::NeedMore;
         const uint8 versionCommand = pData[Internal::kVersionOffset];
         const uint8 command        = versionCommand & Internal::kLowNibbleMask;
         const bool  bKnownCommand  = command == Internal::kCommandLocal || command == Internal::kCommandProxy;
         if ( ( versionCommand & Internal::kHighNibbleMask ) != Internal::kVersion2 || bKnownCommand == false )
-            return ProxyProtocolHeaderResult::Invalid;
+            return StreamParseResult::Failed;
         const int32 addressSize = static_cast<int32>( ByteReader( pData + Internal::kLengthOffset, sizeof( uint16 ) ).readUint16<ByteOrder::Big>() );
         const int32 headerSize  = kFixedSize + addressSize;
         if ( headerSize > kMaxHeaderSize )
-            return ProxyProtocolHeaderResult::Invalid; // 거짓 길이 — 받기 버퍼를 묶지 못하게 바로 닫는다
+            return StreamParseResult::Failed; // 거짓 길이 — 받기 버퍼를 묶지 못하게 바로 닫는다
         const uint8 family      = pData[Internal::kFamilyOffset];
         const bool  bIpv4Stream = family == Internal::kFamilyStreamIpv4 && addressSize >= kIpv4AddressSize;
         if ( command == Internal::kCommandProxy && bIpv4Stream == false )
-            return ProxyProtocolHeaderResult::Invalid; // IPv6 · UDP · UNIX 는 받지 않는다. 주소보다 짧은 길이는 주소 밖을 읽게 한다
+            return StreamParseResult::Failed; // IPv6 · UDP · UNIX 는 받지 않는다. 주소보다 짧은 길이는 주소 밖을 읽게 한다
         if ( size < headerSize )
-            return ProxyProtocolHeaderResult::NeedMore;
+            return StreamParseResult::NeedMore;
         outHeader._headerSize = headerSize;
         if ( command == Internal::kCommandLocal )
         {
             outHeader._bLocal = SW_TRUE; // 프록시 자신의 연결이다(건강 검사) — 주소 블록은 무시한다(명세 2.2)
-            return ProxyProtocolHeaderResult::Parsed;
+            return StreamParseResult::Complete;
         }
         ByteReader addressReader( pData + kFixedSize, sizeof( uint32 ) );
         ByteReader portReader( pData + kFixedSize + Internal::kSourcePortStart, sizeof( uint16 ) );
         outHeader._source = NetAddress::makeIpv4( addressReader.readUint32<ByteOrder::Big>(), portReader.readUint16<ByteOrder::Big>() );
         if ( outHeader._source.getIpv4() == 0 || outHeader._source._port == 0 )
-            return ProxyProtocolHeaderResult::Invalid; // 쓸 수 없는 출처다
-        return ProxyProtocolHeaderResult::Parsed;
+            return StreamParseResult::Failed; // 쓸 수 없는 출처다
+        return StreamParseResult::Complete;
     }
 
     void ProxyProtocolHeader::appendIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination )
@@ -187,11 +187,11 @@ namespace sw
         }
         // 머리를 모은다 — 상한을 넘게 모으지 않는다(해석기가 거짓 길이를 거절한다)
         connection->_header.append( pData, static_cast<size_t>( size ) );
-        ProxyProtocolHeader             header;
-        const ProxyProtocolHeaderResult parsed = ProxyProtocolHeader::parse( connection->_header.data(), static_cast<int32>( connection->_header.size() ), header );
-        if ( parsed == ProxyProtocolHeaderResult::NeedMore )
+        ProxyProtocolHeader     header;
+        const StreamParseResult parsed = ProxyProtocolHeader::parse( connection->_header.data(), static_cast<int32>( connection->_header.size() ), header );
+        if ( parsed == StreamParseResult::NeedMore )
             return;
-        if ( parsed == ProxyProtocolHeaderResult::Invalid )
+        if ( parsed == StreamParseResult::Failed )
         {
             connection->_bRejected = SW_TRUE;
             SW_LOG_WARNING_ONCE_ID( "ProxyProtocolAcceptTransport.InvalidHeader", "Trusted proxy %# sent an invalid PROXY v2 header - closed", connection->_proxy.toMaskedString() );

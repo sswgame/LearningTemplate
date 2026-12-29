@@ -351,7 +351,7 @@ namespace sw
             [[nodiscard]] static bool loadFromFile( HousingPlotComponent& plot, const AbsolutePath& absolutePath )
             {
                 const utf8* const pPlotID = plot.getSettings()._plotID.c_str();
-                if ( plot.getNetRole() == HousingNetRole::Client )
+                if ( plot.getNetRole() == NetSessionRole::Client )
                 {
                     SW_LOG_ERROR_ID( "HousingPlot.LoadOnClient", "Housing plot '%#': a network client cannot load a layout - the server owns the plot state", pPlotID );
                     return false;

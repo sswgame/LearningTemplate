@@ -130,7 +130,7 @@ namespace sw::editor
                     return;
                 }
                 args._pTools->getMouseCapture().acquire( &session ); // 손잡이 위에서는 클릭 선택 · 변환 기즈모가 물러난다
-                if ( EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) == false )
+                if ( EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) == false )
                     return;
                 session._commands.clear();
                 tracker.press( session._state._object, *pHovered, session._commands );

@@ -159,8 +159,8 @@ namespace sw::editor
     {
         if ( pCompiler != nullptr )
         {
-            const bool       bCompiling = pCompiler->isCompiling();
-            const BuildState state      = pCompiler->getBuildState();
+            const bool     bCompiling = pCompiler->isCompiling();
+            const RunState state      = pCompiler->getBuildState();
 
             if ( bCompiling )
             {
@@ -184,12 +184,12 @@ namespace sw::editor
             }
 
             ImGui::SameLine();
-            if ( state == BuildState::Compiling )
+            if ( state == RunState::Running )
             {
                 EditorThemeUtil::textWarning( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Spinner" ), SW_LOCKEY( "EdButton", "Compiling" ) ) );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildCompiling" ) );
             }
-            else if ( state == BuildState::Success )
+            else if ( state == RunState::Succeeded )
             {
                 {
                     const ScopedEditorStyle textColor{
@@ -202,7 +202,7 @@ namespace sw::editor
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildSucceeded" ) );
             }
-            else if ( state == BuildState::Failed )
+            else if ( state == RunState::Failed )
             {
                 EditorThemeUtil::textError( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Error" ), SW_LOCKEY( "EdButton", "BuildFailed" ) ) );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildFailed" ) );

@@ -62,7 +62,7 @@ namespace sw::editor
         void onAssetMoved( string_view oldPath, string_view newPath ) override { _viewModel.remapPath( oldPath, newPath ); }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
         /** @brief 문서가 바뀌었으면 문서 루트를 다시 세웁니다. */
         void syncDocumentRoot();

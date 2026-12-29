@@ -67,10 +67,10 @@ namespace sw::editor
         const EditorPointerState pointer = EditorInputGUI::getPointerState();
         const float2             minPosition{ MathUtil::min( _marqueeStart._x, pointer._position._x ), MathUtil::min( _marqueeStart._y, pointer._position._y ) };
         const float2             maxPosition{ MathUtil::max( _marqueeStart._x, pointer._position._x ), MathUtil::max( _marqueeStart._y, pointer._position._y ) };
-        if ( pointer.isDown( EditorMouseButton::Left ) )
+        if ( pointer.isDown( MouseButton::Left ) )
         {
             // 끌기 문턱 안이면 아직 클릭이다 — 상자를 보이지 않는다(누를 때의 손떨림이 상자로 보이지 않게).
-            if ( pointer.isDragging( EditorMouseButton::Left ) )
+            if ( pointer.isDragging( MouseButton::Left ) )
             {
                 const Color accent = SW_THEME_COLOR( "Base", "Accent" ); // 선택을 나타내는 상자라 강조색이다(앱 화면 규칙 — 강조색은 선택에)
                 pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, EditorViewportPickerInternal::kMarqueeFillAlpha } ) );
@@ -79,7 +79,7 @@ namespace sw::editor
             return;
         }
         _bMarqueeArmed         = SW_FALSE;
-        const bool bWasDragged = pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) == false;
+        const bool bWasDragged = pointer.wasClickedWithoutDrag( MouseButton::Left ) == false;
         if ( bWasDragged )
             EditorViewportPickViewModel::selectInRect( input, minPosition, maxPosition, _marqueeMode );
     }
@@ -88,7 +88,7 @@ namespace sw::editor
     {
         // 호버는 마우스가 씬 뷰 위에만 있고(다른 패널이나 팝업이 마우스를 가지고 있지 않고) 드래그, 비행, 궤도, 기즈모 위가 아닐 때만 처리한다(언리얼과 유니티의 호버 강조).
         const EditorPointerState pointer     = EditorInputGUI::getPointerState();
-        const bool               bAnyButton  = pointer.isDown( EditorMouseButton::Left ) || pointer.isDown( EditorMouseButton::Right ) || pointer.isDown( EditorMouseButton::Middle );
+        const bool               bAnyButton  = pointer.isDown( MouseButton::Left ) || pointer.isDown( MouseButton::Right ) || pointer.isDown( MouseButton::Middle );
         const bool               bNavigating = pointer.hasModifier( ModifierKey::Alt ) || bAnyButton;
         const bool               bBlocked    = bCanvasHovered == false || bNavigating || ImGui::IsAnyItemActive() || bGizmoBusy;
         if ( bBlocked )

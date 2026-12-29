@@ -6,11 +6,11 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
@@ -178,7 +178,7 @@ SW_TEST_CASE( InteractorPairedStateTest, FinishedInteractionWithAGoneTargetResto
 
     pInteractor->setInput( true );
     manager.update( GameSeconds{ InteractorPairedStateTestUtil::kDeltaSeconds } );
-    SW_REQUIRE_TRUE( pInteractor->getSession().getState() == InteractionSessionState::Completed );
+    SW_REQUIRE_TRUE( pInteractor->getSession().getState() == RunState::Succeeded );
     pInteractor->setInput( false );
     manager.destroyGameObject( pPickup );
     manager.update( GameSeconds{ InteractorPairedStateTestUtil::kDeltaSeconds } );
@@ -189,7 +189,7 @@ SW_TEST_CASE( InteractorPairedStateTest, FinishedInteractionWithAGoneTargetResto
     vector<uint8> bytes;
     archive.writeData( bytes );
     ComponentStateCodec::restoreComponent( *pInteractor, std::move( bytes ) ); // 경고가 나면 선언 안 된 로그로 테스트가 진다
-    SW_EXPECT_TRUE( pInteractor->getSession().getState() == InteractionSessionState::Completed );
+    SW_EXPECT_TRUE( pInteractor->getSession().getState() == RunState::Succeeded );
     SW_EXPECT_TRUE( pInteractor->getSession().getDefinition() == nullptr );
     manager.endPlay();
 }

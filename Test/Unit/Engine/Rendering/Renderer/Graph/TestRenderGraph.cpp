@@ -620,7 +620,7 @@ SW_TEST_CASE( RenderGraphTest, LoweredAsyncPassLowersItsAsyncProducers )
     SW_REQUIRE_TRUE( graph.compile() );
 
     const vector<hashed_string>& orderList = graph.getExecutionOrder();
-    const vector<RHIQueueType>   queues = collectPlannedQueues( graph );
+    const vector<RHIQueueType>   queues    = collectPlannedQueues( graph );
     SW_REQUIRE_EQUAL( size_t( 4 ), orderList.size() );
     SW_REQUIRE_EQUAL( size_t( 4 ), queues.size() );
     const hashed_string probe( "Probe" );
@@ -737,8 +737,8 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesForksOnceAfterTheLastPass )
  */
 SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
 {
-    RenderGraph   graph;
-    atomic<int32> callCount{ 0 };
+    RenderGraph         graph;
+    atomic<int32>       callCount{ 0 };
     const hashed_string names[] = { hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ) };
     for ( const hashed_string& name : names )
     {
@@ -751,11 +751,11 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
     SW_REQUIRE_TRUE( graph.compile() );
 
     test::FakeRHIDevice device;
-    device._bAsyncCompute                 = SW_TRUE;
-    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
-    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    device._bAsyncCompute                      = SW_TRUE;
+    unique_ptr<IRHICommandList>      pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList>      pAsync    = device.createAsyncComputeCommandList();
     RenderGraphImportedResourceTable table;
-    RHIStructuredBuffer buffer{};
+    RHIStructuredBuffer              buffer{};
     buffer._buffer           = RHIBufferHandle{ 1 };
     buffer._elementSize      = 8;
     buffer._capacityElements = 16;
@@ -794,7 +794,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     const hashed_string lightGrid( "LightGrid" );
     atomic<int32>       callCount{ 0 };
     RenderGraph         frame;
-    frame.importResource( lightGrid, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    frame.importResource( lightGrid, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
     frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
     frame.setAsyncComputeSupported( true );
     vector<RenderGraphAccess> lightGridAccesses;
@@ -898,11 +898,11 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     SW_REQUIRE_TRUE( graph.compile() );
 
     test::FakeRHIDevice device;
-    device._bAsyncCompute                 = SW_TRUE;
-    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
-    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    device._bAsyncCompute                      = SW_TRUE;
+    unique_ptr<IRHICommandList>      pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList>      pAsync    = device.createAsyncComputeCommandList();
     RenderGraphImportedResourceTable table;
-    RHIStructuredBuffer buffer{};
+    RHIStructuredBuffer              buffer{};
     buffer._buffer           = RHIBufferHandle{ 1 };
     buffer._elementSize      = 8;
     buffer._capacityElements = 16;
@@ -949,7 +949,7 @@ SW_TEST_CASE( RenderGraphTest, AccessHandlesInferBufferTransitions )
     const vector<RenderGraphBarrier> culledList = findBarriersFor( barriers, culled );
     SW_REQUIRE_EQUAL( size_t{ 2 }, culledList.size() );
     SW_EXPECT_TRUE( culledList[0]._access == RenderGraphAccess::UnorderedAccess );
-    SW_EXPECT_TRUE( culledList[0]._viewable == RenderGraphViewableType::Buffer );
+    SW_EXPECT_TRUE( culledList[0]._viewable == RHIViewableType::Buffer );
     SW_EXPECT_TRUE( culledList[1]._access == RenderGraphAccess::ShaderRead );
     SW_EXPECT_TRUE( culledList[1]._before == RenderGraphAccess::UnorderedAccess );
     const vector<RenderGraphBarrier> argsList = findBarriersFor( barriers, args );
@@ -990,8 +990,8 @@ SW_TEST_CASE( RenderGraphTest, ImportedResourceStartsInItsInitialAccess )
     RenderGraph         graph;
     const hashed_string grid( "LightGrid" );
     const hashed_string args( "CullArgs" );
-    graph.importResource( grid, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
-    graph.importResource( args, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    graph.importResource( grid, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    graph.importResource( args, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
     SW_EXPECT_TRUE( graph.getResourceType( grid ) == RenderGraphResourceType::External );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphBufferSRV{ grid }, RenderGraphIndirectArgs{ args } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
@@ -1025,8 +1025,8 @@ SW_TEST_CASE( RenderGraphTest, ImportedTextureAlwaysTransitionsAndBufferChainsUA
     RenderGraph         graph;
     const hashed_string history( "AutoExposureHistory" );
     const hashed_string orders( "OccludedOrders" );
-    graph.importResource( history, RenderGraphViewableType::Texture, RenderGraphAccess::ShaderRead );
-    graph.importResource( orders, RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
+    graph.importResource( history, RHIViewableType::Texture, RenderGraphAccess::ShaderRead );
+    graph.importResource( orders, RHIViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ history }, RenderGraphBufferUAV{ orders } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -1057,9 +1057,9 @@ SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
 
     for ( const bool bParallel : { false, true } )
     {
-        RenderGraph graph;
+        RenderGraph                          graph;
         const RenderGraphPassExecuteFunction buildAndRead = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&table, &hzb]( const RenderGraphPassContext& context )
-         {
+        {
             RenderGraphPassContext passContext = context;
             passContext._pResourceTable        = &table;
             passContext.transition( RenderGraphBufferUAV{ hzb }, RenderGraphAccess::ShaderRead );
@@ -1254,12 +1254,12 @@ SW_TEST_CASE( RenderGraphTest, AsyncAttachmentAndDuplicateAccessAreRefused )
  */
 SW_TEST_CASE( RenderGraphTest, SerialExecuteCarriesCommandListAndPayload )
 {
-    RenderGraph              graph;
-    test::FakeRHICommandList cmd( 0 );
-    vector<uint32>           payloads;
-    uint32                   listMismatchCount = 0;
+    RenderGraph                          graph;
+    test::FakeRHICommandList             cmd( 0 );
+    vector<uint32>                       payloads;
+    uint32                               listMismatchCount = 0;
     const RenderGraphPassExecuteFunction record            = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&]( const RenderGraphPassContext& context )
-                             {
+    {
         payloads.push_back( context._payload );
         listMismatchCount += context.getCommandList() == &cmd ? 0u : 1u;
     } );
@@ -1324,8 +1324,8 @@ SW_TEST_CASE( RenderGraphTest, DisabledReflectionLeftoverStateIsRetransitionedBy
 
     // 다음 프레임의 프레임 그래프 — 등록 접근을 새로 심는다(남은 UAV · 렌더 타깃을 믿지 않는다). 깊이 사본 패스 · 짓기 · 컴퓨트 읽기가 각자 전이를 받는다.
     RenderGraph frameGraph;
-    frameGraph.importResource( hzb, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
-    frameGraph.importResource( history, RenderGraphViewableType::Texture, RenderGraphAccess::UnorderedAccess );
+    frameGraph.importResource( hzb, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    frameGraph.importResource( history, RHIViewableType::Texture, RenderGraphAccess::UnorderedAccess );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "DepthHistory" ), { RenderGraphRenderTarget{ history } } ) );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "HZBBuild" ), { RenderGraphTextureUAVRead{ history }, RenderGraphBufferUAV{ hzb } } ) );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "GPUCull" ), { RenderGraphBufferSRV{ hzb } } ) );
@@ -1370,8 +1370,8 @@ SW_TEST_CASE( RenderGraphTest, PlanOmitsDisabledPassesAndReadsTheForwardedSource
     SW_EXPECT_TRUE( graph.selectPlan( { 0, 0, 0 } ) ); // 전체 계획은 컴파일이 만든다
     SW_REQUIRE_FALSE( graph.selectPlan( states ) );
     graph.addPlan( states, {
-                                  {bloom,           color},
-                                  {   ao, hashed_string{}}
+                               {bloom,           color},
+                               {   ao, hashed_string{}}
     } );
     SW_EXPECT_TRUE( graph.selectPlan( states ) ); // 두 번째부터 다시 쓴다
 

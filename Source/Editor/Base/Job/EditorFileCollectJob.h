@@ -61,11 +61,11 @@ namespace sw::editor
         template <typename TMakeInput>
         bool poll( TMakeInput&& makeInput )
         {
-            vector<DiskPath>    newFiles;
-            const EditorJobPoll state = _job.take( newFiles );
-            if ( state == EditorJobPoll::Ready )
+            vector<DiskPath>     newFiles;
+            const AsyncLoadState state = _job.take( newFiles );
+            if ( state == AsyncLoadState::Ready )
                 _files = std::move( newFiles );
-            if ( state == EditorJobPoll::Running )
+            if ( state == AsyncLoadState::Pending )
                 return true;
             if ( _bStale == SW_FALSE )
                 return false;

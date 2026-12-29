@@ -18,7 +18,7 @@
 
 namespace sw::editor
 {
-    ToolAssetLoadResult AnimationGraphEditModel::loadGraph( AnimationGraphAsset& outGraph, const string_view path )
+    ReadResult AnimationGraphEditModel::loadGraph( AnimationGraphAsset& outGraph, const string_view path )
     {
         return EditorToolAssetCommands::loadToolDocument( outGraph, path );
     }

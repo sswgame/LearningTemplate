@@ -444,19 +444,19 @@ namespace sw
         return hashed_string( builder.view() );
     }
 
-    SceneCookProcessorResult SplineRoadBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
+    ChangeResult SplineRoadBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
     {
         using Internal                   = SplineRoadBuilderInternal;
         SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
         if ( pRoad == nullptr )
-            return SceneCookProcessorResult::Unchanged;
+            return ChangeResult::Unchanged;
         SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
         const hashed_string    section  = makeBakedSectionName( key );
         const bool             bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
-            return SceneCookProcessorResult::Failed;
+            return ChangeResult::Failed;
         }
 
         // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
@@ -473,14 +473,14 @@ namespace sw
         if ( bOtherBody )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionBodyExists", "Spline road cook: '%#' already has a RigidBodyComponent - the road collision would be a second body on the object", object.getName().c_str() );
-            return SceneCookProcessorResult::Failed;
+            return ChangeResult::Failed;
         }
         if ( pBody == nullptr )
             pBody = object.addComponent<RigidBodyComponent>();
         if ( pBody == nullptr )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAdded", "Spline road cook: the road collision could not be added to '%#'", object.getName().c_str() );
-            return SceneCookProcessorResult::Failed;
+            return ChangeResult::Failed;
         }
         pBody->setComponentName( hashed_string( Internal::kCollisionComponentName ) );
         pBody->setBodyType( PhysicsBodyType::Static );
@@ -492,9 +492,9 @@ namespace sw
         if ( pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAttached", "Spline road cook: the road collision of '%#' could not be attached to its spline", object.getName().c_str() );
-            return SceneCookProcessorResult::Failed;
+            return ChangeResult::Failed;
         }
-        return SceneCookProcessorResult::Changed;
+        return ChangeResult::Changed;
     }
 
     CookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& objectList, const AbsolutePath& outputPath )
@@ -528,20 +528,20 @@ namespace sw
         return CookOutputResult::Written;
     }
 
-    SceneCookProcessorResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 /*key*/, string_view outputID )
+    ChangeResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 /*key*/, string_view outputID )
     {
         using Internal = SplineRoadBuilderInternal;
         // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
         const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
         TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
         if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
-            return SceneCookProcessorResult::Unchanged;
+            return ChangeResult::Unchanged;
         if ( PropertySerializer::applyPropertyText( *pTerrain, hashed_string( "_heightfieldPath" ), outputID ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainNotTransformed", "Terrain layer cook: the terrain under the road on '%#' could not be pointed at '%#'", object.getName().c_str(), outputID );
-            return SceneCookProcessorResult::Failed;
+            return ChangeResult::Failed;
         }
-        return SceneCookProcessorResult::Changed;
+        return ChangeResult::Changed;
     }
 
     CookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& objectList, const AbsolutePath& outputPath )

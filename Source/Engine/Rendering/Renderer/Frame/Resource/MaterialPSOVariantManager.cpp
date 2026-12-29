@@ -272,7 +272,7 @@ namespace sw
         if ( bChanged == false )
             return RenderPSOCache::MaterialPSOEntry::makeFromPass( passPSO );
 
-        // 셰이더 컴파일 · 드라이버 생성은 호출자가 desc 를 받아 빌더 줄에 넣는다(`Building` 으로 돌려준다). 합치는 쪽이 같은 규칙으로 `Ready` · `Failed` 를 정한다.
+        // 셰이더 컴파일 · 드라이버 생성은 호출자가 desc 를 받아 빌더 줄에 넣는다(`Pending` 으로 돌려준다). 합치는 쪽이 같은 규칙으로 `Ready` · `Failed` 를 정한다.
         // 동기로 만드는 길은 빌더의 `createOnCaller` 하나다.
         outDeferredDesc = std::move( desc );
         return RenderPSOCache::MaterialPSOEntry::makeBuilding();
@@ -429,8 +429,8 @@ namespace sw
                                                               uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority, bool bBaseVariant,
                                                               const MaterialPassFilter* pBaseFilter )
     {
-        // 키를 `Building` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
-        // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
+        // 키를 `Pending` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
+        // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Pending` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
         const MaterialPSOKey key{ passPSO, permutationHash, viewMode, vertexFormat, static_cast<uint8>( bReverseCulling ? SW_TRUE : SW_FALSE ) };
         SW_PROFILE_COUNT( "RT.PSO.beginMaterialCalls", 1 ); // 키를 묻는 횟수(이미 있는 키는 읽기 잠금만 건다)
         if ( _pCache->beginMaterialPSO( key ) == false )
@@ -445,7 +445,7 @@ namespace sw
             ensureBaseMaterialPSOVariant( passPSO, passType, *pBaseFilter, *pPermutation, bReverseCulling, viewMode, vertexFormat );
         RHIPipelineStateDesc             deferredDesc{};
         RenderPSOCache::MaterialPSOEntry entry = createMaterialPSOVariant( passPSO, passType, pPermutation, viewMode, bReverseCulling, vertexFormat, deferredDesc );
-        if ( entry._state == RenderPSOCache::MaterialPSOState::Building )
+        if ( entry._state == AsyncLoadState::Pending )
         {
             requestShaders( deferredDesc );
             // 개발 장치(`-gv_psoVariantDelayFrames`)는 기본 변형이 아닌 변형의 생성을 몇 프레임 늦춘다 — 결정적 실행에서도 대신 그리기가 일어나는지 시나리오가 본다.
@@ -492,7 +492,7 @@ namespace sw
         for ( HeldMaterialPSORequest& request : dueList )
         {
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
-            if ( _pCache->findMaterialPSO( request._key )._state == RenderPSOCache::MaterialPSOState::Building )
+            if ( _pCache->findMaterialPSO( request._key )._state == AsyncLoadState::Pending )
                 _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._priority, getMaterialPSOBuildPlacement() );
         }
     }
@@ -506,24 +506,24 @@ namespace sw
 
     GPUMeshBatchPSO MaterialPSOVariantManager::resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const
     {
-        const auto makeBatchPSO = [this]( RHIPipelineStateHandle pso, RenderPSOCache::MaterialPSOState state )
+        const auto makeBatchPSO = [this]( RHIPipelineStateHandle pso, AsyncLoadState state )
         {
             return GPUMeshBatchPSO{ pso, pso != nullptr ? _pCache->findLayout( pso ) : nullptr, state };
         };
         const GPUShaderPermutation* pPermutation = nullptr;
         if ( tryGetRequestPermutation( request, pPermutation ) == false )
-            return makeBatchPSO( nullptr, RenderPSOCache::MaterialPSOState::Failed ); // 목록 밖 번호 — 만드는 쪽이 오류를 남겼다
+            return makeBatchPSO( nullptr, AsyncLoadState::Failed ); // 목록 밖 번호 — 만드는 쪽이 오류를 남겼다
         // 적용할 것이 하나도 없는 조합이다. 만드는 쪽도 이 키를 만들지 않는다.
         if ( usesPassPSOAsIs( request, viewMode ) )
-            return makeBatchPSO( passPSO, RenderPSOCache::MaterialPSOState::Ready );
+            return makeBatchPSO( passPSO, AsyncLoadState::Ready );
         const uint64 permutationHash = pPermutation != nullptr ? pPermutation->_psoHash : 0;
         const uint64 fallbackHash    = pPermutation != nullptr ? pPermutation->_fallbackPSOHash : 0;
 
         // `Ready` 가 아닌 변형(만드는 중 · 실패 · 없음)은 그리지 않는다 — 패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다. ensureMaterialPSOs 가 기록 전에
-        // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Building` 은 빌더 스레드(U12)가 아직 못 끝낸 배치다.
+        // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Pending` 은 빌더 스레드(U12)가 아직 못 끝낸 배치다.
         MaterialPSOKey                          key{ passPSO, permutationHash, viewMode, request._vertexFormat, request._bReverseCulling };
         const RenderPSOCache::MaterialPSOLookup found = _pCache->findMaterialPSO( key );
-        if ( found._state != RenderPSOCache::MaterialPSOState::Building )
+        if ( found._state != AsyncLoadState::Pending )
             return makeBatchPSO( found._pso, found._state );
         // 런타임 스위치로 새 변형이 막 생긴 배치는 빌더가 끝낼 때까지 직전 변형으로 그린다(사라짐 대신 늦은 전환). 직전 변형도 `Ready` 가 아니면 그리지 않는다.
         key._permutationHash                     = fallbackHash;
@@ -531,14 +531,14 @@ namespace sw
         if ( fallbackPSO != nullptr )
         {
             SW_PROFILE_COUNT( "RT.PSO.fallbackVariants", 1 );
-            // 상태는 `Building` 그대로다 — 그려지지만 이 변형의 그림이 아니다(그림자 캐시가 이 그림을 굳히지 않게).
-            return makeBatchPSO( fallbackPSO, RenderPSOCache::MaterialPSOState::Building );
+            // 상태는 `Pending` 그대로다 — 그려지지만 이 변형의 그림이 아니다(그림자 캐시가 이 그림을 굳히지 않게).
+            return makeBatchPSO( fallbackPSO, AsyncLoadState::Pending );
         }
         // 직전 변형이 없으면(첫 기동 · 새 머티리얼) 기본 변형으로 그린다. 기본 변형도 준비 전이면 이번 프레임은 건너뛴다.
         const GPUShaderPermutation* pBase    = pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
         key._permutationHash                 = pBase != nullptr ? pBase->_psoHash : 0;
         const RHIPipelineStateHandle basePSO = pBase != nullptr ? _pCache->findMaterialPSO( key )._pso : RHIPipelineStateHandle{ 0 };
-        GPUMeshBatchPSO              result  = makeBatchPSO( basePSO, RenderPSOCache::MaterialPSOState::Building );
+        GPUMeshBatchPSO              result  = makeBatchPSO( basePSO, AsyncLoadState::Pending );
         result._bBaseFallback                = basePSO != nullptr ? SW_TRUE : SW_FALSE;
         return result;
     }

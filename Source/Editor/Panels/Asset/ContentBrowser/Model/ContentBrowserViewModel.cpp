@@ -258,7 +258,7 @@ namespace sw::editor
         if ( _bFolderDirty )
             refreshCurrentFolder();
         vector<EditorFolderListingEntry> newEntries;
-        if ( _folderJob.take( newEntries ) == EditorJobPoll::Ready )
+        if ( _folderJob.take( newEntries ) == AsyncLoadState::Ready )
             applyFolderListing( newEntries );
     }
 

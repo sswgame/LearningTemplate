@@ -120,7 +120,7 @@ namespace sw::editor
         using DialogueLink = LinkType;
 
         /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
-        ToolAssetLoadResult readGraph( string_view path, DialogueGraphAsset& outStaged ) const override;
+        ReadResult readGraph( string_view path, DialogueGraphAsset& outStaged ) const override;
         /** @brief 새 문서의 미리보기와 고른 노드를 비웁니다. */
         void onGraphApplied( string_view path ) noexcept override;
 
@@ -397,7 +397,7 @@ namespace sw::editor
         DialogueGraphEditModel::makeDefaultGraph( _graph );
     }
 
-    ToolAssetLoadResult DialogueGraphPanel::readGraph( string_view path, DialogueGraphAsset& outStaged ) const
+    ReadResult DialogueGraphPanel::readGraph( string_view path, DialogueGraphAsset& outStaged ) const
     {
         return DialogueGraphEditModel::loadGraph( outStaged, path );
     }

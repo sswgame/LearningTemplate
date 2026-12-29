@@ -150,10 +150,10 @@ namespace sw::editor
         void validateSavedFile( string_view assetPath );
 
     private:
-        /** @brief 에셋 id @p path 의 글을 읽고 종류를 찾습니다. 읽지 못하면 `Malformed` 이고 열린 파일은 그대로다(앞 파일의 글을 이 파일에 저장하지 않는다). */
-        ToolAssetLoadResult readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const override;
+        /** @brief 에셋 id @p path 의 글을 읽고 종류를 찾습니다. 읽지 못하면 `Invalid` 이고 열린 파일은 그대로다(앞 파일의 글을 이 파일에 저장하지 않는다). */
+        expected<ReadResult, string> readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const override;
         /** @brief 읽은 파일을 엽니다(`open`). */
-        void applyDocument( string_view path, CatalogFileText&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, CatalogFileText&& staged, ReadResult result ) noexcept override;
 
     private:
         CatalogDocument        _document;

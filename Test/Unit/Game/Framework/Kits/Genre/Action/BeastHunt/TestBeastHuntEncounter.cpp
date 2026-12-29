@@ -356,8 +356,8 @@ SW_TEST_CASE( BeastHuntEncounterTest, SeveredPartDropsAWeaponThatRunsOut )
 
 SW_TEST_CASE( BeastHuntEncounterTest, ElementRoundsBuildUpAndTripwiresCatchTheBeast )
 {
-    Hunt            hunt;
-    BeastHuntBuild  build;
+    Hunt           hunt;
+    BeastHuntBuild build;
     build._weapon = 1;
     SW_REQUIRE_TRUE( hunt.open( build ) );
     BeastHuntEncounter& encounter = hunt._encounter;
@@ -390,7 +390,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, ElementRoundsBuildUpAndTripwiresCatchTheBe
 SW_TEST_CASE( BeastHuntEncounterTest, ShockLastsLongerOnAWetBeast )
 {
     constexpr const utf8* kDry = R"(<Element id="shock" effect="Stun" threshold="30" gaugePerHit="30" ammo="2" duration="1" wetScale="3"/>)";
-    constexpr const utf8* kWet   = R"(<Element id="shock" effect="Stun" threshold="30" gaugePerHit="30" ammo="2" duration="1" wetScale="3"/>
+    constexpr const utf8* kWet = R"(<Element id="shock" effect="Stun" threshold="30" gaugePerHit="30" ammo="2" duration="1" wetScale="3"/>
         <Water id="puddle" x="8" z="0" radius="2"/>)";
     for ( const bool bWet : { false, true } )
     {
@@ -521,7 +521,7 @@ SW_TEST_CASE( BeastHuntBoardTest, PiecesMoveStrikeAndScore )
     board.confirm();
     board.confirm(); // 제자리에서 친다: 2 + 1 = 3, 남은 체력 3 을 부순다
     SW_EXPECT_EQUAL( 1, board.getPoints( BeastHuntBoardSide::Hunter ) );
-    SW_EXPECT_TRUE( board.getResult() == BeastHuntBoardResult::Won );
+    SW_EXPECT_TRUE( board.getResult() == MatchResult::Win );
 }
 
 SW_TEST_CASE( BeastHuntEncounterTest, FocusStrikeBurstsTheWoundAndYieldsItsMaterial )

@@ -90,7 +90,7 @@ namespace sw::editor
         float32 layoutNode( uint32 id, uint32 depth, float32& inoutNextRow );
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         BehaviorTreeEditModel        _model;

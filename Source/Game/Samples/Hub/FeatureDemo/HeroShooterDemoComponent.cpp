@@ -292,7 +292,7 @@ namespace sw
 
     void HeroShooterDemoComponent::grantEventReward()
     {
-        if ( _bRewardGranted == SW_TRUE || _publicEvent.getPhase() != PublicEventPhase::Succeeded )
+        if ( _bRewardGranted == SW_TRUE || _publicEvent.getPhase() != RunState::Succeeded )
             return;
         _bRewardGranted = SW_TRUE;
         _progress.addSeasonPoints( _liveRules, _publicEvent.computeRewardTier( _eventRules, 0 ) * Internal::kPointsPerTier );
@@ -310,7 +310,7 @@ namespace sw
         _heroText = seats.toString();
 
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%# %# tier %#", getEnumText( _publicEvent.getPhase() ), _publicEvent.getProgress(),
+        text.appendFormat( "%# %# tier %#", getEnumName( _publicEvent.getPhase() ), _publicEvent.getProgress(),
                            _publicEvent.computeRewardTier( _eventRules, 0 ) );
         _eventText = text.toString();
 
@@ -348,7 +348,7 @@ namespace sw
         _lifeText = lives.toString();
 
         // 이벤트가 도는 동안과 누가 쓰러져 있는 동안은 강도의 바닥이 올라간다. 타격 · 일격 처치는 한 번에 올렸다가 식는다(신호는 시작할 때 확인했다)
-        (void)_combat.setSignal( hashed_string( Internal::kEventSignal ), _publicEvent.getPhase() == PublicEventPhase::Running ? 1.0f : 0.0f );
+        (void)_combat.setSignal( hashed_string( Internal::kEventSignal ), _publicEvent.getPhase() == RunState::Running ? 1.0f : 0.0f );
         (void)_combat.setSignal( hashed_string( Internal::kDownedSignal ), bAnyDowned ? 1.0f : 0.0f );
         // 둠의 겹 음악 갈래: 탐색 0 · 산발 1 · 중간 2 · 격전 3. 음악은 단계가 바뀔 때만 파라미터를 받는다
         const int32 intensity = MathUtil::clamp( static_cast<int32>( _combat.getIntensity() + MathUtil::kLooseEpsilon ), 0, Internal::kMaxMusicIntensity );

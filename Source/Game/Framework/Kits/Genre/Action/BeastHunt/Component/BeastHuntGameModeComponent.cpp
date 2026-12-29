@@ -99,7 +99,7 @@ namespace sw
     {
         if ( isPreparing() == false )
             return;
-        const bool bResume = _board.findDef() != nullptr && _board.getResult() == BeastHuntBoardResult::Playing;
+        const bool bResume = _board.findDef() != nullptr && _board.getResult() == MatchResult::Ongoing;
         if ( bResume == false && _board.start( _pCatalog->getBoard() ) == false )
             return; // 이 사냥터에는 말판이 없다
         _bBoard = SW_TRUE;
@@ -259,9 +259,9 @@ namespace sw
         return isStarted() ? optional<int32>{ _camp.findSeasonIndex( *_pCatalog ) } : nullopt;
     }
 
-    optional<BeastHuntBoardResult> BeastHuntGameModeComponent::findBoardResult() const
+    optional<MatchResult> BeastHuntGameModeComponent::findBoardResult() const
     {
-        return isBoardOpen() ? optional<BeastHuntBoardResult>{ _board.getResult() } : nullopt;
+        return isBoardOpen() ? optional<MatchResult>{ _board.getResult() } : nullopt;
     }
 
     optional<BeastHuntPhase> BeastHuntGameModeComponent::findStage() const

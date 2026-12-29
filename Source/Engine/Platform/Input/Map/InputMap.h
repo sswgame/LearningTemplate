@@ -480,8 +480,8 @@ namespace sw
         void setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
         bool isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
         /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
-        InputMapVirtualCursor getVirtualCursorStick() const;
-        void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _def._virtualCursorStick = stick; }
+        optional<GamepadStick> getVirtualCursorStick() const;
+        void                   setVirtualCursorStick( optional<GamepadStick> stick ) { _def._virtualCursorStick = stick; }
         /** @brief 붙은 입력 서비스입니다. 판정 문턱은 맵이 아니라 그 서비스의 것이다(`InputSubsystem::getTriggerRules`). */
         InputSubsystem* getInputSubsystem() const { return _pInput; }
 
@@ -858,9 +858,9 @@ namespace sw
          */
         [[nodiscard]] bool reportVirtualCursorConflict( string_view sourceName, const hashed_string& action, const ActionBinding& binding ) const;
         /** @brief @p cursor 가 켜져 있을 때 바인딩 하나가 한 입력을 두 입력으로 만드는지 보고, 그러면 알리고 true 를 반환합니다. @p cursor 가 끔이면 false 입니다. */
-        [[nodiscard]] static bool reportCursorBinding( InputMapVirtualCursor cursor, string_view sourceName, const hashed_string& action, const ActionBinding& binding );
+        [[nodiscard]] static bool reportCursorBinding( optional<GamepadStick> cursor, string_view sourceName, const hashed_string& action, const ActionBinding& binding );
         /** @brief 바인딩 하나와 함께 켜질 수 있는 가상 커서입니다 — 맵 전체 값이 없으면 그 바인딩의 레이어와 함께 발화하는 레이어(`canLayersFireTogether`)의 값입니다. */
-        InputMapVirtualCursor findConflictingVirtualCursor( const hashed_string& layer ) const;
+        optional<GamepadStick> findConflictingVirtualCursor( const hashed_string& layer ) const;
         /**
          * @brief @p source 에 읽은 사용자 바인딩으로 액션마다 현재 바인딩을 통째로 바꿉니다. 기본 바인딩은 그대로라 `resetActionToDefault` 가 되돌린다.
          * @details 이 맵에 없는 액션, 값 종류나 바인딩 수가 다른 액션, 이 맵에 없는 레이어나 가상 커서와 겹치는 바인딩을 가진 액션은 알리고 건너뛴다.
@@ -917,9 +917,9 @@ namespace sw
             vector<LayerDef>                            _layerEntries{};  /**< 레이어를 소유하는 저장소입니다. 안정된 인덱스로만 접근하고, `ActionBinding::_cachedLayerIndex` 가 이 인덱스를 참조합니다. */
             vector<hashed_string>                       _actionNames{};
             vector<hashed_string>                       _layerNames{};
-            vector<SourceRecord>                        _sources{};                                        /**< 읽은 파일(묶음 순서). */
-            uint32                                      _currentSourceIndex{ 0 };                          /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
-            InputMapVirtualCursor                       _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
+            vector<SourceRecord>                        _sources{};                     /**< 읽은 파일(묶음 순서). */
+            uint32                                      _currentSourceIndex{ 0 };       /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
+            optional<GamepadStick>                      _virtualCursorStick{ nullopt }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
 
             /**
              * @brief 정의 · 바인딩 · 파일 기록의 사본입니다. 콜백 구독과 액션의 프레임 상태(`ActionEntry::_state`)는 옮기지 않는다 — 구독은 건 쪽의 것이고 사본은 빈 칸으로 선다.

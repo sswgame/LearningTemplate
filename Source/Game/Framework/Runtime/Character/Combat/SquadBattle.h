@@ -14,6 +14,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
@@ -112,15 +113,6 @@ namespace sw
         float32 _bossHPScale{ 1.0f };
     };
 
-    /** @brief 분대전의 결과입니다. */
-    ENUM()
-    enum class SquadResult : uint8
-    {
-        Ongoing = 0,
-        Win,
-        Lose,
-    };
-
     /** @brief 분대원 하나의 상태입니다. */
     REFLECT()
     struct SW_GAME_API SquadMemberState
@@ -164,7 +156,7 @@ namespace sw
         /** @brief 조종 분대원이 재장전합니다. */
         void reload();
 
-        SquadResult getResult() const { return _result; }
+        MatchResult getResult() const { return _result; }
         int32       getControlled() const { return _controlled; }
         bool        isManualAim() const { return _bManualAim; }
         bool        isFullBurst() const { return _burst.isFullBurst(); }
@@ -222,6 +214,6 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bManualAim{ false };
         PROPERTY( RuntimeState )
-        SquadResult _result{ SquadResult::Ongoing };
+        MatchResult _result{ MatchResult::Ongoing };
     };
 } // namespace sw

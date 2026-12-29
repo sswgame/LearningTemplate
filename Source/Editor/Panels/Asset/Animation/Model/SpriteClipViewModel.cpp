@@ -70,17 +70,17 @@ namespace sw::editor
         return clip;
     }
 
-    ToolAssetLoadResult SpriteClipViewModel::readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const
+    expected<ReadResult, string> SpriteClipViewModel::readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const
     {
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 이미지는 그 아틀라스의 빈 클립으로 온다
-        if ( result == ToolAssetLoadResult::Missing )
+        const ReadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 이미지는 그 아틀라스의 빈 클립으로 온다
+        if ( result == ReadResult::Missing )
             outStaged = makeNewClip( SpriteClipViewModelInternal::findDefaultAtlas() );
-        else if ( result == ToolAssetLoadResult::Loaded && SpriteClipViewModelInternal::isImagePath( path ) )
+        else if ( result == ReadResult::Read && SpriteClipViewModelInternal::isImagePath( path ) )
             outStaged = makeNewClip( string{ outStaged._atlasPath } );
-        return result; // `Malformed` 면 저장은 문서 패널 기반이 막는다
+        return result; // `Invalid` 면 저장은 문서 패널 기반이 막는다
     }
 
-    void SpriteClipViewModel::applyDocument( string_view /*path*/, SpriteClipAsset&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void SpriteClipViewModel::applyDocument( string_view /*path*/, SpriteClipAsset&& staged, ReadResult /*result*/ ) noexcept
     {
         _frameSelection.select( 0 );
         _keySelection.select( 0 );

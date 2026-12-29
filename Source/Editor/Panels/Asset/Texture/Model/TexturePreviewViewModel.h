@@ -95,8 +95,8 @@ namespace sw::editor
         void releaseTexture();
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, TexturePreviewDocument& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, TexturePreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, TexturePreviewDocument& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, TexturePreviewDocument&& staged, ReadResult result ) noexcept override;
 
         /** @brief 연 DDS 의 내용이 디스크에서 바뀌었으면(다시 임포트 · 되돌리기) 다시 읽습니다. */
         void reloadIfFileChanged();

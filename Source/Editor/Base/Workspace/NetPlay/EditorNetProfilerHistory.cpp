@@ -221,7 +221,7 @@ namespace sw::editor
         return peak;
     }
 
-    void EditorNetProfilerHistory::collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outEntries ) const
+    void EditorNetProfilerHistory::collectTypeEntries( NetFlowDirection direction, vector<NetStatsTypeEntry>& outEntries ) const
     {
         for ( const EditorNetProfilerTrack& track : _tracks )
         {

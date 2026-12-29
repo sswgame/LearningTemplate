@@ -202,7 +202,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
                                                          "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._nodes.size() );
-    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode );                                          // 루트 entry 도 물려받음
+    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode );                                       // 루트 entry 도 물려받음
     SW_EXPECT_TRUE( graph._nodes[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
     SW_EXPECT_EQUAL( uint32{ 2 }, graph._nodes[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
     SW_EXPECT_TRUE( graph._nodes[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
@@ -407,7 +407,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
     sw::AnimationGraphAsset   graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kText ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._nodes.size() );
-    SW_EXPECT_TRUE( graph._nodes[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
+    SW_EXPECT_TRUE( graph._nodes[0]._poseNode._mirrorAxis == sw::CoordinateAxis::X );
     const sw::vector<sw::AnimationMontageSection>& sections = graph._nodes[1]._poseNode._sections;
     SW_REQUIRE_EQUAL( size_t{ 3 }, sections.size() );
     SW_EXPECT_EQUAL( 0.5f, sections[1]._startSeconds );
@@ -419,7 +419,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
     sw::AnimationGraphAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
-    SW_EXPECT_TRUE( reread._nodes[0]._poseNode._mirrorAxis == sw::AnimationMirrorAxis::X );
+    SW_EXPECT_TRUE( reread._nodes[0]._poseNode._mirrorAxis == sw::CoordinateAxis::X );
     SW_EXPECT_EQUAL( size_t{ 3 }, reread._nodes[1]._poseNode._sections.size() );
 }
 

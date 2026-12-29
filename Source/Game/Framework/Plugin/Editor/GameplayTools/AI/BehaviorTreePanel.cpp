@@ -122,12 +122,12 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, BehaviorTreeAsset::kAssetType );
     }
 
-    ToolAssetLoadResult BehaviorTreePanel::loadDocument( string_view path )
+    ReadResult BehaviorTreePanel::loadDocument( string_view path )
     {
         // 읽지 못하면 열린 트리 · 고름이 그대로다(모델이 새 값에 읽고 다 읽었을 때만 넘겨받는다).
-        const ToolAssetLoadResult result = _model.loadDocument( path );
-        _statusText                      = _model.getStatus();
-        if ( result == ToolAssetLoadResult::Malformed )
+        const ReadResult result = _model.loadDocument( path );
+        _statusText             = _model.getStatus();
+        if ( result == ReadResult::Invalid )
             return result;
         _selectedID     = BehaviorTreeEditModel::kNoNode;
         _bLayoutPending = SW_TRUE;

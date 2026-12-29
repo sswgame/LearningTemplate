@@ -91,7 +91,7 @@ namespace sw::editor
             string          _entered{};
         };
 
-        ToolAssetLoadResult loadDocument( string_view path ) final;
+        ReadResult loadDocument( string_view path ) final;
         /** @brief 칸 @p row 의 위젯을 그립니다. 값을 확정한 프레임이면 @p outEntered 에 문서에 적을 글을 넣고 true 입니다. */
         [[nodiscard]] bool drawFieldValue( const CatalogFieldRow& row, string& outEntered );
 

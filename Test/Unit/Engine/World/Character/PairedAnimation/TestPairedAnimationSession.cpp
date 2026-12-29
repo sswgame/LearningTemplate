@@ -6,11 +6,11 @@
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationComponent.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
@@ -83,7 +83,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
     fixture.getVictim().getOwner().setActive( false );
     fixture.update();
     SW_EXPECT_FALSE( fixture.getSession().isPlaying() );
-    SW_EXPECT_TRUE( fixture.getSession().getState() == PairedAnimationSessionState::Aborted );
+    SW_EXPECT_TRUE( fixture.getSession().getState() == RunState::Failed );
     SW_EXPECT_TRUE( fixture.getSession().getAbortReason() == PairedAnimationAbortReason::ParticipantDeactivated );
 }
 
@@ -93,8 +93,8 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
 SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSlot )
 {
     test::PairedAnimationTestFixture fixture;
-    const Duration               exitBlend  = Duration::fromMilliseconds( 200 );
-    const Duration               enterBlend = Duration::fromMilliseconds( 100 );
+    const Duration                   exitBlend  = Duration::fromMilliseconds( 200 );
+    const Duration                   enterBlend = Duration::fromMilliseconds( 100 );
     // 앞 세션의 끝(0.9 초) → 종료 상태로 넘어가는 중 → 새 세션의 같은 클립: 현재 슬롯에 옛 클립이, 다음 슬롯에 새 클립이 있다
     SW_REQUIRE_TRUE( fixture.getAttacker().seekCurrentTime( 0.9f ) );
     SW_REQUIRE_TRUE( fixture.getAttacker().crossfade( hashed_string( "idle" ), LoopMode::Loop, exitBlend ) );
@@ -108,7 +108,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSl
 SW_TEST_CASE( PairedAnimationSessionTest, SnapshotWithoutUsableSessionIDIsRefused )
 {
     SW_EXPECT_LOG( "PairedAnimation.PairedAnimationSnapshotNo" );
-    test::PairedAnimationTestFixture fixture;
+    test::PairedAnimationTestFixture           fixture;
     PairedAnimationSystem&                     system = PairedAnimationSystem::getOrCreate( fixture.getManager() );
     const shared_ptr<const PairedAnimationDef> def    = make_shared<PairedAnimationDef>();
     for ( const uint32 sessionID : { 0u, UINT32_MAX } )
@@ -140,7 +140,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, RequestedAbortHasItsOwnReason )
     test::PairedAnimationTestFixture fixture;
     fixture.update();
     fixture.getSession().abort( fixture.getManager() );
-    SW_EXPECT_TRUE( fixture.getSession().getState() == PairedAnimationSessionState::Aborted );
+    SW_EXPECT_TRUE( fixture.getSession().getState() == RunState::Failed );
     SW_EXPECT_TRUE( fixture.getSession().getAbortReason() == PairedAnimationAbortReason::Requested );
 }
 
@@ -205,10 +205,10 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
         Util::stepFrame( manager, *pAttacker, *pVictim );
         recordedList.push_back( Util::readFrame( *pPaired, *pAttacker, *pVictim ) );
     }
-    SW_REQUIRE_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
+    SW_REQUIRE_TRUE( pPaired->getSessionState() == RunState::Running );
 
     ComponentStateCodec::restoreComponent( *pPaired, std::move( bytes ) );
-    SW_REQUIRE_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
+    SW_REQUIRE_TRUE( pPaired->getSessionState() == RunState::Running );
     SW_EXPECT_TRUE( pPaired->getDeferredStateRestore().hasHeldBytes() == false );
     SW_EXPECT_NEAR( 0.3f, pAttacker->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f ); // 뜬 시각(평가 뒤)으로 되감겼다
     SW_EXPECT_NEAR( 0.3f, pVictim->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f );
@@ -220,7 +220,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
         SW_EXPECT_NEAR( recorded._victimTime, resumed._victimTime, 1e-5f );
         SW_EXPECT_NEAR( recorded._anchorTime, resumed._anchorTime, 1e-5f );
     }
-    SW_EXPECT_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
+    SW_EXPECT_TRUE( pPaired->getSessionState() == RunState::Running );
     manager.endPlay();
 }
 
@@ -229,8 +229,8 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
 {
     SW_EXPECT_LOG( "MotionWarping.WindowNotOnPlayedClip" );
     test::PairedAnimationTestFixture fixture;
-    SkeletalAnimatorComponent&   attacker = fixture.getAttacker();
-    MotionWarpingComponent*      pWarping = attacker.getOwner().addComponent<MotionWarpingComponent>();
+    SkeletalAnimatorComponent&       attacker = fixture.getAttacker();
+    MotionWarpingComponent*          pWarping = attacker.getOwner().addComponent<MotionWarpingComponent>();
     SW_REQUIRE_NOT_NULL( pWarping );
     fixture.getManager().mergePendingAdds();
     const AnimationPlayer&    player   = attacker.getGraphPlayer().getPlayer();
@@ -278,7 +278,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, ReplacingAClipFileDropsTheTrackMaps )
     SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_NOT_NULL( pAnimator );
     SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
-    TrackMap& trackToBone = test::ReflectedFieldRead::edit<TrackMap>( *pAnimator, PairedAnimationStateTestUtil::kTrackMapField );
+    TrackMap& trackToBone                                          = test::ReflectedFieldRead::edit<TrackMap>( *pAnimator, PairedAnimationStateTestUtil::kTrackMapField );
     trackToBone[pAnimator->findClip( hashed_string( "preview" ) )] = {};
     SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/victim.animclip" ) ) );
     SW_EXPECT_TRUE( trackToBone.empty() );

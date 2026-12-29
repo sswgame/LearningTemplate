@@ -4,7 +4,7 @@
  * @details 백엔드가 아니라 Engine 코드라 vtable 에 없다. 백엔드에 "기다리는 두 번째 경로"가 생기지 않는 것이 핵심이다.
  *          사용처는 테스트, 도구, 스크린샷, 에디터 캡처, 동기 텍스처 `acquire` 이다. RT 프레임 셋업 구간에서는 쓰지 않는다(그 자리는 제출 → 다음 프레임 폴링).
  *          셋업 구간은 `ScopedForbidBlockingTransfer` 로 표시하고, 그 안에서 `...AndWait` 를 부르면 Debug 에서 단언이 걸린다.
- *          기다리는 상한은 DX11 `waitIdle` 의 상한과 같은 10 초이고, 넘으면 오류를 남기고 실패를 돌려준다(시간 초과는 `RHITransferWaitResult::TimedOut` 이라 어떤
+ *          기다리는 상한은 DX11 `waitIdle` 의 상한과 같은 10 초이고, 넘으면 오류를 남기고 실패를 돌려준다(시간 초과는 `RHIWaitResult::TimedOut` 이라 어떤
  *          `AsyncLoadState` 와도 섞이지 않는다). 기다리는 동안은 몇 번 `yield` 한 뒤 짧게 잔다.
  */
 #pragma once
@@ -13,27 +13,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Rendering/Graphics/RHI/Backend/RHIFenceWait.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     struct RHITextureMipSpan;
     struct RHITextureRegionUploadDesc;
     struct RHITextureUploadDesc;
-
-    /**
-     * @enum RHITransferWaitResult
-     * @brief `RHITransferUtil` 의 대기가 끝난 이유입니다. 백엔드가 돌려주는 `AsyncLoadState` 에 "시간 초과" 를 끼워 넣지 않으려고 따로 둡니다.
-     */
-    ENUM()
-    enum class RHITransferWaitResult : uint8
-    {
-        Complete = 0, ///< 전송이 끝났다.
-        Failed   = 1, ///< 백엔드가 `Failed` 를 돌려줬다(장치 손실, 잘못된 티켓). 오류는 백엔드가 남겼다.
-        TimedOut = 2, ///< 상한 안에 끝나지 않았다. 오류는 대기 쪽이 남겼다. 읽기 티켓이면 호출자가 버려야 한다.
-    };
 
     /**
      * @class RHITransferUtil
@@ -55,20 +42,20 @@ namespace sw
          * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
         template <typename PollFunction>
-        [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
+        [[nodiscard]] static RHIWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
         {
             const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
             for ( uint32 iteration = 0;; ++iteration )
             {
                 const AsyncLoadState status = poll();
                 if ( status == AsyncLoadState::Ready )
-                    return RHITransferWaitResult::Complete;
+                    return RHIWaitResult::Completed;
                 if ( status == AsyncLoadState::Failed )
-                    return RHITransferWaitResult::Failed;
+                    return RHIWaitResult::Failed;
                 if ( deadline.isExpired() )
                 {
                     reportTimeout( timeout );
-                    return RHITransferWaitResult::TimedOut;
+                    return RHIWaitResult::TimedOut;
                 }
                 backoff( iteration );
             }
@@ -83,14 +70,14 @@ namespace sw
         template <typename SubmitFn>
         [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, Duration timeout = kWaitTimeout )
         {
-            const RHITransferWaitResult waited = waitWhilePending(
+            const RHIWaitResult waited = waitWhilePending(
                 [&]
             {
                 outSubmit = submit();
                 return outSubmit._result == RHISubmitResult::Busy ? AsyncLoadState::Pending : AsyncLoadState::Ready;
             },
                 timeout );
-            return waited != RHITransferWaitResult::TimedOut;
+            return waited != RHIWaitResult::TimedOut;
         }
 
         /** @brief 티켓이 `Ready` 가 될 때까지 기다립니다. `Failed` 이거나 시간이 다 되면 false 입니다. 무효 티켓도 false 입니다. */

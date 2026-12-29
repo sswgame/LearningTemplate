@@ -98,7 +98,7 @@ namespace sw::editor
         using PaintTool  = TileMapViewModel::PaintTool;
 
         /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
+        ReadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
         /** @brief 데이터 레이어 값 · 새 데이터 레이어 만들기 컨트롤을 그립니다. */
         void drawDataLayerControls();
         /** @brief Tile 레이어 셀을 그립니다. 아틀라스 이미지의 해당 셀을 그리고, 이미지가 없으면 브러시 색과 규칙이 고른 셀 번호를 그립니다. */
@@ -266,7 +266,7 @@ namespace sw::editor
         if ( bHovered && pointer._wheel != 0.0f )
             _canvasView.applyWheel( pointer._wheel, float2{ pointer._position._x - canvasMin.x, pointer._position._y - canvasMin.y } );
         // 화면 이동은 끌기 문턱(입력 맵의 `dragThreshold`)을 넘은 뒤부터다 — 문턱 0 이면 오른쪽 클릭(메뉴)도 한 픽셀 끌기가 됐다(R1).
-        const bool bViewDragged = bActive && ( pointer.isDragging( EditorMouseButton::Middle ) || pointer.isDragging( EditorMouseButton::Right ) );
+        const bool bViewDragged = bActive && ( pointer.isDragging( MouseButton::Middle ) || pointer.isDragging( MouseButton::Right ) );
         if ( bViewDragged )
             _canvasView.applyDrag( float2{ pointer._delta._x, pointer._delta._y } );
     }
@@ -341,7 +341,7 @@ namespace sw::editor
     {
         TileMapToolInput input{};
         input._hoverCell   = hoverCell;
-        input._bClicked    = bHovered && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
+        input._bClicked    = bHovered && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left );
         input._bButtonDown = ImGui::IsMouseDown( ImGuiMouseButton_Left );
         input._bPainting   = ImGui::IsItemActive() && input._bButtonDown;
         // 획 하나(캔버스를 누른 동안)는 상호작용 구간 하나라 되돌리기 한 단계다 — 다음 획은 새 구간이다(감사 P0-1).

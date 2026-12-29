@@ -18,25 +18,27 @@
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
-    /** @brief `MixedBuildCodec::decode` 의 결과입니다. */
-    enum class [[nodiscard]] MixedBuildReadResult : uint8
+    /** @brief 섞인 빌드의 값(버스 주제 정의의 `read` · `MixedBuildCodec::decode`)을 읽은 결과입니다. `OtherTopic` 은 주제 정의만 돌려줍니다. */
+    ENUM()
+    enum class [[nodiscard]] ServerBusReadResult : uint8
     {
-        Read,
-        VersionMismatch,
-        Unreadable,
-        OutOfRange,
-        Count,
+        Read            ENUMERATOR( Text = "read" ),                                                                                       ///< 읽었습니다
+        OtherTopic      ENUMERATOR( Text = "other topic" ),                                                                                ///< 이 주제의 메시지가 아닙니다(로그 없음)
+        VersionMismatch ENUMERATOR( Text = "semantic version differs" ),                                                                   ///< 의미 버전이 다릅니다(섞인 빌드)
+        Unreadable      ENUMERATOR( Text = "a known field could not be read (unknown enumerator, changed type) or the bytes are broken" ), ///< 아는 필드를 읽지 못했거나(모르는 열거자, 바뀐 타입) 바이트가 깨졌습니다
+        OutOfRange      ENUMERATOR( Text = "a value is outside its declared range" ),                                                      ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
     };
 
     /** @brief `MixedBuildCodec::decode` 가 읽은 결과와 버전 머리입니다. */
     struct [[nodiscard]] MixedBuildRead
     {
-        MixedBuildReadResult _result{ MixedBuildReadResult::Unreadable };
-        uint32               _readVersion{ 0 }; ///< 받은 바이트의 버전 머리입니다. 머리가 없으면 0 입니다
+        ServerBusReadResult _result{ ServerBusReadResult::Unreadable };
+        uint32              _readVersion{ 0 }; ///< 받은 바이트의 버전 머리입니다. 머리가 없으면 0 입니다
     };
 
     /** @struct MixedBuildCodec @brief 혼합 빌드 사이의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 와 레이아웃 스키마를 가진 타입입니다. */
@@ -71,16 +73,16 @@ namespace sw
                 case SerializeReadResult::Read:
                     break;
                 case SerializeReadResult::VersionMismatch:
-                    return { MixedBuildReadResult::VersionMismatch, read._readVersion };
+                    return { ServerBusReadResult::VersionMismatch, read._readVersion };
                 case SerializeReadResult::NotParsed:
                 case SerializeReadResult::Rejected:
-                    return { MixedBuildReadResult::Unreadable, read._readVersion };
+                    return { ServerBusReadResult::Unreadable, read._readVersion };
             }
             BitWriter scratch;
             if ( LayoutSerializer::write( decoded, scratch ) == false )
-                return { MixedBuildReadResult::OutOfRange, read._readVersion };
+                return { ServerBusReadResult::OutOfRange, read._readVersion };
             outValue = std::move( decoded );
-            return { MixedBuildReadResult::Read, read._readVersion };
+            return { ServerBusReadResult::Read, read._readVersion };
         }
 
     private:

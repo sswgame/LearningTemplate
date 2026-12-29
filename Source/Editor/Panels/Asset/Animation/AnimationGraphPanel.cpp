@@ -422,7 +422,7 @@ namespace sw::editor
         AnimationGraphEditModel::fitEntryNode( inoutGraph );
     }
 
-    ToolAssetLoadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
+    ReadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
     {
         return AnimationGraphEditModel::loadGraph( outStaged, path );
     }
@@ -746,13 +746,13 @@ namespace sw::editor
             }
         }
 
-        if ( shown._mirrorAxis != AnimationMirrorAxis::None )
+        if ( shown._mirrorAxis.has_value() )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
             EditorWidth::fill().applyToNextItem();
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( shown._mirrorAxis ) ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( *shown._mirrorAxis ) ) )
             {
-                for ( const AnimationMirrorAxis axis : { AnimationMirrorAxis::X, AnimationMirrorAxis::Y, AnimationMirrorAxis::Z } )
+                for ( const CoordinateAxis axis : { CoordinateAxis::X, CoordinateAxis::Y, CoordinateAxis::Z } )
                 {
                     if ( EditorWidgets::drawSelectable( { getEnumName( axis ), axis == shown._mirrorAxis } ) && axis != shown._mirrorAxis )
                     {

@@ -112,7 +112,7 @@ namespace sw
         const hashed_string stableName{ string_view( pName ) };
         ScopedProfile&      scope = requireScope( slot );
         scope._pGroup             = pGroup;
-        scope._device             = pGroup != nullptr ? pGroup->_device : ProfileDevice::CPU;
+        scope._device             = pGroup != nullptr ? pGroup->_device : ProcessorType::CPU;
         scope._pName.store( stableName.c_str(), std::memory_order_release );
         return slot;
     }
@@ -202,10 +202,10 @@ namespace sw
         return findScope( slot )->_pGroup; // 이름이 실렸으면 쪽이 올라와 있다
     }
 
-    ProfileDevice FrameProfilerSubsystem::getScopeDevice( uint32 slot ) const
+    ProcessorType FrameProfilerSubsystem::getScopeDevice( uint32 slot ) const
     {
         if ( findScopeName( slot ) == nullptr )
-            return ProfileDevice::CPU;
+            return ProcessorType::CPU;
         return findScope( slot )->_device;
     }
 

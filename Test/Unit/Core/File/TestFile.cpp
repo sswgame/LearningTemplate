@@ -11,9 +11,9 @@
 #include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Process/Process.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/ScopedEnvironmentVariable.h"
@@ -1044,7 +1044,7 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 없는 파일은 만든다
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
-    const uint8 bytes[] = { 'c', '\n' };                                                                                      // 바이트 판도 같은 덧붙이기다
+    const uint8 bytes[] = { 'c', '\n' };                                                                                 // 바이트 판도 같은 덧붙이기다
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteParams{ sw::FileWriteMode::Append, sw::FileSyncMode::Durable } ).has_value() );
 
     sw::string text;
@@ -1203,7 +1203,7 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
 #endif
 
 /**
- * @brief [FileTest] 로그 없는 원자적 쓰기(`FileFailureLog::Quiet`)는 쓴 것 · 읽기 전용 대상 거절을 오류 종류로 돌려준다
+ * @brief [FileTest] 로그 없는 원자적 쓰기(`FailureLog::Quiet`)는 쓴 것 · 읽기 전용 대상 거절을 오류 종류로 돌려준다
  * @details DDC 처럼 같은 자리를 다투는 것이 정상인 캐시가 쓴다 — 교체에 진 것을 오류 로그 없이 받아 그 자리를 다시 본다.
  */
 SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
@@ -1211,7 +1211,7 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     using namespace sw;
     const sw::AbsolutePath path = test::makeScratchPath( "TryWrite" ).join( "entry.bin" );
     const vector<uint8>    bytes{ 1, 2, 3 };
-    const FileWriteParams  quiet{ FileFailureLog::Quiet };
+    const FileWriteParams  quiet{ FailureLog::Quiet };
     SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size(), quiet ).has_value() );
     vector<uint8> read;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );

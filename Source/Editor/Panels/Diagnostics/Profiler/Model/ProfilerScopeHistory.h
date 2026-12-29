@@ -17,7 +17,7 @@
 namespace sw
 {
     class FrameProfilerSubsystem;
-    enum class ProfileDevice : uint8; // 정의는 `Engine/Diagnostics/Profiling/ProfileScopeID.h`
+    enum class ProcessorType : uint8; // 정의는 `Engine/Base/EngineConstants.h`
 } // namespace sw
 
 namespace sw::editor
@@ -30,7 +30,7 @@ namespace sw::editor
     enum class ProfilerScopeType : uint8
     {
         CPU,     ///< 시간 구간(`SW_PROFILE_SCOPE`). 값의 단위는 마이크로초
-        GPU,     ///< GPU 타임스탬프 구간(`ProfileDevice::GPU`). 값의 단위는 마이크로초
+        GPU,     ///< GPU 타임스탬프 구간(`ProcessorType::GPU`). 값의 단위는 마이크로초
         Counter, ///< 카운터(`SW_PROFILE_COUNT`). 값은 프레임당 합계
         Count,
     };
@@ -132,7 +132,7 @@ namespace sw::editor
 
     private:
         /** @brief 표를 고릅니다. 카운터 표시를 먼저 보고, 나머지는 슬롯의 장치를 따릅니다(그룹은 보지 않아 새 그룹이 늘어도 이 함수는 그대로다). */
-        static ProfilerScopeType classifyScope( ProfileDevice device, bool bCounter );
+        static ProfilerScopeType classifyScope( ProcessorType device, bool bCounter );
         /** @brief 트랙 하나의 창 안 통계를 행에 채웁니다. "Last" 는 @p frameOffset 프레임 전의 값입니다. @p sortedList 는 부르는 쪽이 트랙마다 다시 쓰는 정렬 저장 공간입니다. */
         void fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& sortedList, ProfilerScopeRow& outRow ) const;
 

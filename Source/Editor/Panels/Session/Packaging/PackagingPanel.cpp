@@ -63,7 +63,7 @@ namespace sw::editor
         void shutdown() override;
 
         /** @brief 지금 패키징 상태입니다(감시 값 `Editor.PackagingState`). */
-        PackagingState getState() const { return _model.getState(); }
+        RunState getState() const { return _model.getState(); }
         /** @brief 이번 실행에서 끝나기 전에 받은 출력 줄 수입니다(감시 값 `Editor.PackagingLiveLineCount`). */
         uint32 getLiveLineCount() const { return _model.getLiveLineCount(); }
 
@@ -89,7 +89,7 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, Packaging );
     // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`readGetter` 의 bOpenOnly = false).
-    SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "PackagingState name of the Packaging window",
+    SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "RunState name of the Packaging window",
                               (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getState, false>), &PackagingPanel::getPackagingActivity, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorPackagingLiveLineCount, "Editor.PackagingLiveLineCount", "Packaging window: output lines received this run before the packaging finished",
                               (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getLiveLineCount, false>), &PackagingPanel::getPackagingActivity, Simulation );
@@ -174,7 +174,7 @@ namespace sw::editor
             (void)_model.startPackaging(); // 이미 돌면 단추가 꺼져 있다
         ImGui::SameLine();
         const PackagingProgress& progress   = _model.getProgress();
-        const bool               bHasFolder = progress._state == PackagingState::Succeeded && progress._outputFolder.empty() == false;
+        const bool               bHasFolder = progress._state == RunState::Succeeded && progress._outputFolder.empty() == false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasFolder == false );
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EdButton", "OpenFolder" ), "Open Folder" ) } ) )
@@ -191,32 +191,36 @@ namespace sw::editor
         float32                                 fraction = progress.computeFraction();
         switch ( progress._state )
         {
-            case PackagingState::Idle:
+            case RunState::Idle:
             {
                 formatstring( overlay, "Idle" );
                 break;
             }
-            case PackagingState::Running:
+            case RunState::Running:
             {
                 fraction = static_cast<float32>( -ImGui::GetTime() );
                 formatstring( overlay, "Packaging..." );
                 break;
             }
-            case PackagingState::Succeeded:
+            case RunState::Succeeded:
             {
                 formatTruncated( overlay, "Done - %#", StringUtil::formatByteSize( progress._byteCount ) );
                 break;
             }
-            case PackagingState::Failed:
+            case RunState::Failed:
             {
                 formatTruncated( overlay, "Failed at %#", progress._stepName.c_str() );
                 break;
             }
+            case RunState::Count:
+            {
+                break;
+            }
         }
         EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
-        if ( progress._state == PackagingState::Failed && progress._failure.empty() == false )
+        if ( progress._state == RunState::Failed && progress._failure.empty() == false )
             EditorThemeUtil::textError( progress._failure.c_str() );
-        else if ( progress._state == PackagingState::Succeeded )
+        else if ( progress._state == RunState::Succeeded )
             ImGui::TextDisabled( "%s", progress._outputFolder.c_str() );
     }
 
@@ -224,12 +228,12 @@ namespace sw::editor
     {
         // 첫 패키징 · 실패 뒤의 다음 행동 — 진행 줄이 없는 빈 로그 상자만 두지 않는다.
         const PackagingProgress& progress = _model.getProgress();
-        if ( progress._state == PackagingState::Failed )
+        if ( progress._state == RunState::Failed )
         {
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorPackaging", "NextActionFailed" ) );
             return;
         }
-        if ( progress._state != PackagingState::Idle || _model.getLines().empty() == false )
+        if ( progress._state != RunState::Idle || _model.getLines().empty() == false )
             return;
         EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorPackaging", "FirstPackage" ) );
     }

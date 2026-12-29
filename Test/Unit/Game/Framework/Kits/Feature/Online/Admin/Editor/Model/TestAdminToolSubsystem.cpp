@@ -231,21 +231,21 @@ SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailabl
  */
 SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
 {
-    AdminToolSubsystem session;
+    AdminToolSubsystem   session;
     const expected<void> failed1 = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.empty() == false );
-    SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Failed );
+    SW_EXPECT_TRUE( session.getConnection().getState() == AsyncLoadState::Failed );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
     SW_EXPECT_FALSE( session.getProvider().isLive() );
     SW_EXPECT_EQUAL( SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", error1 ) ), session.getStatusLine() );
     SW_EXPECT_NULL( session.getConnection().findAdminClient() );
 
     session.disconnectServer();
-    SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Disconnected );
+    SW_EXPECT_TRUE( session.getConnection().getState() == AsyncLoadState::Idle );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
 }
 
@@ -255,12 +255,12 @@ SW_TEST_CASE( AdminToolSubsystemTest, LoginNeedsCredentials )
     AdminToolSubsystem session;
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "", "pw" ) );
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "" ) );
-    SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Disconnected );
+    SW_EXPECT_TRUE( session.getConnection().getState() == AsyncLoadState::Idle );
     SW_EXPECT_EQUAL( SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) ), session.getStatusLine() );
 
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "pw" ) ); // 로그인 도우미는 받고 연결 단계(포트 없는 주소)에서 진다
-    SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Failed );
-    SW_EXPECT_TRUE( session.getConnection().getLogin().getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_TRUE( session.getConnection().getState() == AsyncLoadState::Failed );
+    SW_EXPECT_TRUE( session.getConnection().getLogin().getState() == RunState::Idle );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, AccountIDsParseAsHex )

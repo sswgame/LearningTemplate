@@ -280,8 +280,8 @@ namespace sw::editor
         [[nodiscard]] static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, SequenceAsset&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, SequenceAsset&& staged, ReadResult result ) noexcept override;
 
         /** @brief 키의 프레임(가장 가까운 정수)입니다. 타임라인 밖이면 비어 있습니다. */
         [[nodiscard]] optional<int32> findTimelineFrame( float32 keyFrame ) const;

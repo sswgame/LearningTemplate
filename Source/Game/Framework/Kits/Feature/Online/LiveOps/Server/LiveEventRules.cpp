@@ -19,7 +19,7 @@ namespace sw
         ScheduleDef makeSchedule( const LiveEventDef& definition )
         {
             ScheduleDef schedule;
-            schedule._type        = definition._recurrence == LiveEventRecurrence::Daily ? ScheduleType::Daily : ScheduleType::Weekly;
+            schedule._type        = definition._recurrence == ResetPeriod::Daily ? ScheduleType::Daily : ScheduleType::Weekly;
             schedule._minuteOfDay = definition._activeMinuteOfDay;
             schedule._dayOfWeek   = definition._activeDayOfWeek;
             return schedule;
@@ -38,7 +38,7 @@ namespace sw
     {
         if ( now < definition._start || now >= definition._end )
             return false;
-        if ( definition._recurrence == LiveEventRecurrence::Once )
+        if ( definition._recurrence == ResetPeriod::Once )
         {
             outWindowStart = definition._start;
             outWindowEnd   = definition._end;
@@ -71,13 +71,13 @@ namespace sw
     {
         const bool bIDOk         = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._type.size() <= static_cast<size_t>( LiveOpsLimit::kMaxTypeSize );
         const bool bTimeOk       = definition._end > definition._start;
-        const bool bRepeatOk     = definition._recurrence == LiveEventRecurrence::Once ||
+        const bool bRepeatOk     = definition._recurrence == ResetPeriod::Once ||
                                    ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );
         const bool bRolloutOk    = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
         const bool bCountOk      = static_cast<int32>( definition._parameters.size() ) <= LiveOpsLimit::kMaxParameterCount &&
                                    static_cast<int32>( definition._regions.size() ) <= LiveOpsLimit::kMaxRegionCount;
         const bool bInvalidEvent = bIDOk == false || bTimeOk == false || bRepeatOk == false || bRolloutOk == false || bCountOk == false ||
-                                   definition._recurrence >= LiveEventRecurrence::Count;
+                                   definition._recurrence >= ResetPeriod::Count;
         if ( bInvalidEvent )
             return false;
         for ( const LiveEventParameter& parameter : definition._parameters )

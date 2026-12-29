@@ -104,19 +104,19 @@ namespace sw
         return true;
     }
 
-    const ComputeShaderBindings::ParameterTypeInfo& ComputeShaderBindings::getParameterTypeInfo( ComputeShaderParameterType type )
+    const ComputeShaderBindings::ParameterTypeInfo& ComputeShaderBindings::getParameterTypeInfo( RHIShaderSlotType type )
     {
         // 줄 순서가 열거자 순서다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 번호 걸기는 비공개라 표가 이 클래스의 멤버 안에 있다.
-        static constexpr EnumArray<ComputeShaderParameterType, ParameterTypeInfo> kParameterTypes = EnumArray<ComputeShaderParameterType, ParameterTypeInfo>::makeKeyed( {
-            {ComputeShaderParameterType::ConstantBuffer,
+        static constexpr EnumArray<RHIShaderSlotType, ParameterTypeInfo> kParameterTypes = EnumArray<RHIShaderSlotType, ParameterTypeInfo>::makeKeyed( {
+            { RHIShaderSlotType::ConstantBuffer,
              { []( IRHIPassCommandList& commands, uint32 value, uint8 slot )
              { commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot ); },
              EnumUtil::bit<uint32>( ShaderBindingType::ConstantBuffer ) }                                                            },
-            {        ComputeShaderParameterType::Buffer,
+            { RHIShaderSlotType::ShaderResource,
              { []( IRHIPassCommandList& commands, uint32 value, uint8 slot )
              { commands.bindComputeStructuredBuffer( RHIBufferSRVIndex{ value }, slot ); },
              EnumUtil::bit<uint32>( ShaderBindingType::StructuredBuffer ) }                                                          },
-            {           ComputeShaderParameterType::UAV,
+            {RHIShaderSlotType::UnorderedAccess,
              { []( IRHIPassCommandList& commands, uint32 value, uint8 slot )
              { commands.bindComputeUAV( RHIUnorderedAccessIndex{ value }, slot ); },
              EnumUtil::bit<uint32>( ShaderBindingType::RwStructuredBuffer ) | EnumUtil::bit<uint32>( ShaderBindingType::RwTexture ) }},

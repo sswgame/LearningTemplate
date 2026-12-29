@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/MarketResult.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -21,26 +22,6 @@ namespace sw
 {
     class ItemCatalog;
     class Wallet;
-
-    /** @brief 거래소 조작의 결과입니다. */
-    ENUM()
-    enum class AuctionResult : uint8
-    {
-        Ok = 0,
-        NotOwned,
-        Bound, ///< 귀속 아이템이다
-        InvalidPrice,
-        Full, ///< 한 사람이 올릴 수 있는 수를 다 썼다
-        UnknownListing,
-        OwnListing, ///< 자기 물건에는 입찰하지 않는다
-        BidTooLow,
-        NotEnoughMoney,
-        HasBids, ///< 입찰이 붙은 물건은 거두지 못한다
-        NotSeller,
-        NoRoom,
-        Nothing, ///< 받을 우편이 없다
-        Count,
-    };
 
     /** @brief 거래소의 규칙입니다. */
     struct AuctionRules
@@ -97,15 +78,15 @@ namespace sw
         AuctionHouse( const ItemCatalog& catalog, const AuctionRules& rules );
 
         /** @brief 가방의 물건을 올립니다. 보증금은 @p wallet 에서 냅니다. */
-        AuctionResult list( const hashed_string& seller, Inventory& bag, Wallet& wallet, int32 bagSlot, int32 count, int64 startPrice, int64 buyoutPrice, int32* pOutListingID = nullptr );
+        MarketResult list( const hashed_string& seller, Inventory& bag, Wallet& wallet, int32 bagSlot, int32 count, int64 startPrice, int64 buyoutPrice, int32* pOutListingID = nullptr );
         /** @brief 입찰합니다. 즉시 구매가 이상이면 그 값에 바로 체결합니다. 밀린 입찰금은 우편으로 돌려줍니다. */
-        AuctionResult bid( const hashed_string& bidder, Wallet& wallet, int32 listingID, int64 amount );
+        MarketResult bid( const hashed_string& bidder, Wallet& wallet, int32 listingID, int64 amount );
         /** @brief 입찰이 없는 자기 물건을 거둡니다. 보증금은 돌려주지 않습니다. */
-        AuctionResult cancel( const hashed_string& seller, int32 listingID );
+        MarketResult cancel( const hashed_string& seller, int32 listingID );
         /** @brief 하루를 넘깁니다. 기한이 다 된 것은 최고 입찰자에게 체결하고, 입찰이 없으면 판매자에게 돌려보냅니다. */
         void advanceDay();
         /** @brief @p owner 의 우편을 받습니다. 가방에 안 들어가는 우편부터는 남기고 `NoRoom` 입니다. */
-        AuctionResult claim( const hashed_string& owner, Wallet& wallet, Inventory& bag );
+        MarketResult claim( const hashed_string& owner, Wallet& wallet, Inventory& bag );
 
         const vector<AuctionListing>& getListings() const { return _listings; }
         const vector<AuctionSale>&    getHistory() const { return _sales; }

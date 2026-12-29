@@ -67,8 +67,8 @@ namespace sw
         /** @brief 이 컴포넌트가 시작한 세션을 중단합니다. */
         void abortSession();
         /** @brief 마지막으로 시작한 세션의 상태입니다. 시작하지 않았거나, 끝나 목록에서 빠졌으면 `Idle` 입니다. */
-        FUNCTION( Watch = "PairedAnimation.SessionState", Tooltip = "PairedAnimationSessionState name of the last session the target's PairedAnimationComponent started" )
-        PairedAnimationSessionState getSessionState() const;
+        FUNCTION( Watch = "PairedAnimation.SessionState", Tooltip = "RunState name of the last session the target's PairedAnimationComponent started" )
+        RunState getSessionState() const;
 
         /**
          * @brief 이 컴포넌트가 시작한 세션의 진행(`PairedAnimationSession::captureResumeSnapshot`)을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 세션 도중에 걸려도

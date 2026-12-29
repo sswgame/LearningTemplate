@@ -69,12 +69,12 @@ SW_TEST_CASE( ComputeShaderParametersTest, StructMembersAreTheTableRows )
     SW_EXPECT_EQUAL( string_view( "g_Extra" ), string_view( declaration._pParameter[1]._pName ) );
     SW_EXPECT_EQUAL( string_view( "g_OutputRW" ), string_view( declaration._pParameter[2]._pName ) );
     SW_EXPECT_EQUAL( string_view( "g_NotInThisVariant" ), string_view( declaration._pParameter[3]._pName ) );
-    SW_EXPECT_TRUE( declaration._pParameter[1]._type == ComputeShaderParameterType::Buffer );
-    SW_EXPECT_TRUE( declaration._pParameter[2]._type == ComputeShaderParameterType::UAV );
+    SW_EXPECT_TRUE( declaration._pParameter[1]._type == RHIShaderSlotType::ShaderResource );
+    SW_EXPECT_TRUE( declaration._pParameter[2]._type == RHIShaderSlotType::UnorderedAccess );
     SW_EXPECT_EQUAL( static_cast<uint32>( kInvalidDescriptorIndex ), declaration._pParameter[2]._value ); // 선언은 값을 채우지 않는다
 
     ComputeShaderParameters<TestComputeShader> parameters;
-    parameters._output = RHIUnorderedAccessIndex{ 7 };
+    parameters._output                       = RHIUnorderedAccessIndex{ 7 };
     const TestComputeShader&          values = parameters;
     const ComputeShaderParameterTable filled = ComputeShaderParameterTable::of( values );
     SW_EXPECT_EQUAL( 7u, filled._pParameter[2]._value );

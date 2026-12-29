@@ -79,7 +79,7 @@ SW_TEST_CASE( FacialEditModelTest, TargetWeightEditFollowsTheUndoText )
 
     FacialEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getPoseRows().size() );
     SW_EXPECT_TRUE( model.getPoseRows()[0]._type == FacialPoseType::Expression );
@@ -119,7 +119,7 @@ SW_TEST_CASE( FacialEditModelTest, DuplicateAndRemoveKeepOnePosePerList )
 
     FacialEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     model.togglePose( 0 ); // Happy — 표정은 하나뿐이다
     SW_EXPECT_FALSE( model.canRemoveSelectedPose() );
     model.removeSelectedPose();
@@ -152,7 +152,7 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
     AssetWriter     writer{ AssetWriteBaseline::Captured };
     FacialEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     model.togglePose( 2 ); // 비즘 AA
     model.setTargetWeight( 0, 0.5f );
     SW_REQUIRE_TRUE( model.saveDocument( writer ) );
@@ -168,7 +168,7 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
 
     FacialEditModel reopened;
     reopened.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ReadResult::Read );
     SW_REQUIRE_TRUE( reopened.saveDocument( writer ) );
     SW_EXPECT_TRUE( Internal::readDisk( domain, "saved.facial.xml" ) == saved );
     (void)FileUtil::removeFile( domain.makeDiskPath( "saved.facial.xml" ) );
@@ -186,8 +186,8 @@ SW_TEST_CASE( FacialEditModelTest, RigBreakingARuleIsNotOpened )
 
     FacialEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( validID ) == ToolAssetLoadResult::Loaded );
-    SW_EXPECT_TRUE( model.loadDocument( sameNamesID ) == ToolAssetLoadResult::Malformed );
+    SW_REQUIRE_TRUE( model.loadDocument( validID ) == ReadResult::Read );
+    SW_EXPECT_TRUE( model.loadDocument( sameNamesID ) == ReadResult::Invalid );
     SW_EXPECT_TRUE( model.isEditable() );
     SW_EXPECT_EQUAL( size_t{ 3 }, model.getPoseRows().size() ); // 앞 문서 그대로
     (void)FileUtil::removeFile( domain.makeDiskPath( "valid.facial.xml" ) );
@@ -204,7 +204,7 @@ SW_TEST_CASE( FacialEditModelTest, RuleBreakingEditIsNotSaved )
 
     FacialEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     model.togglePose( 0 );
     model.duplicateSelectedPose();
     FacialPose* const pCopy = static_cast<FacialPose*>( model.editSelectedPose() );
@@ -273,7 +273,7 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
     {
         FacialEditModel model;
         model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-        SW_EXPECT_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+        SW_EXPECT_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
         model.editBodyPrefabPath() = test::EditorScratchDomain::makeID( "head.prefab.xml" );
         model.commitBodyPrefabPath();
         model.togglePose( 0 );
@@ -319,7 +319,7 @@ SW_TEST_CASE( FacialEditModelTest, InheritedPoseEditReachesTheFile )
 
     FacialEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.loadDocument( childID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( childID ) == ReadResult::Read );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getPoseRows().size() );
     SW_EXPECT_TRUE( model.getBaseID() == parentID );

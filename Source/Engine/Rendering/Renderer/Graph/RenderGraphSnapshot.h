@@ -40,7 +40,7 @@ namespace sw
         uint32                  _firstPass{ 0 }; ///< 처음 쓰이는 패스(실행 순서 번호)
         uint32                  _lastPass{ 0 };  ///< 마지막으로 쓰이는 패스
         RenderGraphResourceType _type{ RenderGraphResourceType::Transient };
-        RenderGraphViewableType _viewable{ RenderGraphViewableType::Texture };
+        RHIViewableType         _viewable{ RHIViewableType::Texture };
         uint8                   _bImported{ SW_FALSE }; ///< 그래프 밖에서 들인 자원이다(`RenderGraph::importResource`)
     };
 

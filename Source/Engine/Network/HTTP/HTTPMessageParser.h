@@ -21,8 +21,8 @@
 
 #include "Engine/Network/HTTP/HTTP1MessageHead.h"
 #include "Engine/Network/HTTP/SecureURL.h"
-#include "Engine/Network/HTTP/StreamParseResult.h"
 
+#include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

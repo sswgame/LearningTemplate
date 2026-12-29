@@ -252,7 +252,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "VFXPreview.TargetAttached", "VFX Preview attached the effect to target '%#'", _target.getActivePath() );
     }
 
-    ToolAssetLoadResult VFXPreviewViewModel::readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const
+    expected<ReadResult, string> VFXPreviewViewModel::readDocument( string_view path, VFXPreviewDocument& outStaged, string& /*outStatus*/ ) const
     {
         // 자동 갱신이 볼 내용 해시다. 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
@@ -262,15 +262,12 @@ namespace sw::editor
             (void)AssetHotReloadSubsystem::updateContentHash( outStaged._diskPath, outStaged._contentHash );
         outStaged._pEffect = SharedAssetCache<VFXEffectDef>::load( path ).snapshot();
         if ( outStaged._pEffect == nullptr )
-        {
-            outStatus = SW_LOCKEY( "EdStatus", "VFXReadFailed" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCKEY( "EdStatus", "VFXReadFailed" ) );
         outStaged._bTextRead = outStaged._diskPath.empty() == false && FileUtil::readTextFile( outStaged._diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void VFXPreviewViewModel::applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void VFXPreviewViewModel::applyDocument( string_view path, VFXPreviewDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         _loadedDiskPath    = std::move( staged._diskPath );
         _loadedContentHash = staged._contentHash;

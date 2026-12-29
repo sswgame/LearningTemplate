@@ -127,7 +127,7 @@ namespace sw
 
     void BeastHuntBoard::confirm()
     {
-        if ( _pDef == nullptr || _result != BeastHuntBoardResult::Playing )
+        if ( _pDef == nullptr || _result != MatchResult::Ongoing )
             return;
         const optional<int32> here    = findPieceAt( _cursorX, _cursorY );
         bool                  bPicked = false;
@@ -150,13 +150,13 @@ namespace sw
         act( index, _cursorX, _cursorY );
         --_movesLeft;
         const bool bSpent = _movesLeft <= 0 || hasReadyPiece( BeastHuntBoardSide::Hunter ) == false;
-        if ( bSpent && _result == BeastHuntBoardResult::Playing )
+        if ( bSpent && _result == MatchResult::Ongoing )
             endTurn();
     }
 
     void BeastHuntBoard::endTurn()
     {
-        if ( _pDef == nullptr || _result != BeastHuntBoardResult::Playing )
+        if ( _pDef == nullptr || _result != MatchResult::Ongoing )
             return;
         _selected = 0;
         refresh( BeastHuntBoardSide::Beast );
@@ -233,7 +233,7 @@ namespace sw
     {
         using Internal = BeastHuntBoardInternal;
 
-        for ( int32 move = 0; move < _pDef->_movesPerTurn && _result == BeastHuntBoardResult::Playing; ++move )
+        for ( int32 move = 0; move < _pDef->_movesPerTurn && _result == MatchResult::Ongoing; ++move )
         {
             optional<int32> bestScore;
             size_t          bestPiece = 0;
@@ -319,8 +319,8 @@ namespace sw
         const bool bWon  = _hunterPoints >= _pDef->_victory || bBeastLeft == false;
         const bool bLost = _beastPoints >= _pDef->_victory || bHunterLeft == false;
         if ( bWon )
-            _result = BeastHuntBoardResult::Won;
+            _result = MatchResult::Win;
         else if ( bLost )
-            _result = BeastHuntBoardResult::Lost;
+            _result = MatchResult::Lose;
     }
 } // namespace sw

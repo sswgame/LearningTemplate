@@ -303,26 +303,18 @@ namespace sw
             return isLiveLocked( handle ) && ( _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Connecting );
         }
 
-        /** @brief 닫기 요청의 결정입니다. */
-        ENUM()
-        enum class CloseRequest : uint8
-        {
-            Ignore,   ///< 살아 있는 연결이 아니거나 이미 닫는 중 · 닫혔다
-            Abort,    ///< 바로 끊는다(끊기 요청이거나 아직 연결 중)
-            Graceful, ///< 우아한 종료로 들어갔다 — 받기 쉼을 풀었으니 플랫폼은 상대 FIN 을 읽고 큐를 비운다
-        };
-        /** @brief 닫기를 요청합니다. 끊기 · 연결 중이면 Abort, 열려 있으면 우아한 종료로 바꾸고 Graceful 입니다. */
-        CloseRequest requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger ) SW_REQUIRES_LOCK( _mutex )
+        /** @brief 닫기를 요청합니다. 플랫폼이 할 닫기를 돌려줍니다 — 끊기 요청이거나 연결 중이면 Abort(바로 끊는다), 열려 있으면 우아한 종료로 바꾸고 Graceful(받기 쉼을 풀었으니 상대 FIN 을 읽고 큐를 비운다), 살아 있는 연결이 아니거나 이미 닫는 중이면 nullopt 입니다. */
+        optional<StreamCloseMode> requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger ) SW_REQUIRES_LOCK( _mutex )
         {
             if ( isLiveLocked( handle ) == false || _phase == StreamConnectionPhase::Closed )
-                return CloseRequest::Ignore;
+                return nullopt;
             if ( mode == StreamCloseMode::Abort || _phase == StreamConnectionPhase::Connecting )
-                return CloseRequest::Abort;
+                return StreamCloseMode::Abort;
             if ( _phase != StreamConnectionPhase::Open )
-                return CloseRequest::Ignore;
+                return nullopt;
             beginGracefulCloseLocked( StreamCloseReason::LocalClose, closeLinger );
             _bReceivePaused = SW_FALSE; // 상대의 FIN 을 받아야 끝난다.
-            return CloseRequest::Graceful;
+            return StreamCloseMode::Graceful;
         }
 
         /** @brief 받기 쉼을 바꿉니다. 살아 있는 연결이 아니거나 우아한 종료 중이면 받아들이지 않고 false 입니다(종료는 상대 FIN 을 읽어야 끝난다). */

@@ -17,6 +17,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 
 #include <imgui.h>
 
@@ -161,10 +162,10 @@ namespace sw::editor
             }
         }
         ImGui::Spacing();
-        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Apply" ), "modules.apply", "modules.cancel" } );
-        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
+        const optional<ConfirmDialogResult> choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Apply" ), "modules.apply", "modules.cancel" } );
+        if ( choice == ConfirmDialogResult::Accepted )
             _model.applyPending();
-        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
+        else if ( choice == ConfirmDialogResult::Cancelled )
             _model.cancelPending();
     }
 

@@ -550,7 +550,7 @@ namespace sw
         const uint64 handle = findDeclaredHandle( declared, slot );
         if ( handle == 0 || _pCommandList == nullptr )
             return;
-        const bool                      bBuffer      = declared._viewable == RenderGraphViewableType::Buffer;
+        const bool                      bBuffer      = declared._viewable == RHIViewableType::Buffer;
         const optional<RHIBufferState>  bufferState  = bBuffer ? findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
         const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : findRenderGraphTextureState( target );
         if ( bufferState.has_value() )
@@ -601,11 +601,11 @@ namespace sw
         node._accesses.reserve( inputs.size() + outputs.size() );
         for ( const hashed_string& input : inputs )
         {
-            node._accesses.push_back( RenderGraphResourceAccess{ input, RenderGraphAccess::ShaderRead, RenderGraphViewableType::Texture } );
+            node._accesses.push_back( RenderGraphResourceAccess{ input, RenderGraphAccess::ShaderRead, RHIViewableType::Texture } );
         }
         for ( const hashed_string& output : outputs )
         {
-            node._accesses.push_back( RenderGraphResourceAccess{ output, RenderGraphAccess::RenderTarget, RenderGraphViewableType::Texture } );
+            node._accesses.push_back( RenderGraphResourceAccess{ output, RenderGraphAccess::RenderTarget, RHIViewableType::Texture } );
         }
         node._inputs  = std::move( inputs );
         node._outputs = std::move( outputs );
@@ -649,7 +649,7 @@ namespace sw
         return true;
     }
 
-    void RenderGraph::importResource( const hashed_string& name, RenderGraphViewableType type, RenderGraphAccess initialAccess )
+    void RenderGraph::importResource( const hashed_string& name, RHIViewableType type, RenderGraphAccess initialAccess )
     {
         // 파이프라인이 Persistent 로 선언한 자원(HZB · 입자 상태)은 그 종류를 지킨다 — 들이기는 처음 접근만 정한다.
         if ( getResourceType( name ) == RenderGraphResourceType::Transient )
@@ -725,7 +725,7 @@ namespace sw
         for ( const RenderGraphResourceAccess& imported : _importedResources )
         {
             // 텍스처의 실제 레이아웃은 백엔드가 안다(새로 만든 텍스처) — 심지 않아 첫 사용이 늘 전이를 요구한다(`importResource`).
-            if ( imported._viewable == RenderGraphViewableType::Buffer )
+            if ( imported._viewable == RHIViewableType::Buffer )
                 context.seedAccess( imported._resource, imported._access );
         }
     }
@@ -786,14 +786,14 @@ namespace sw
                 pass._accesses.reserve( source._accesses.size() );
                 for ( const RenderGraphResourceAccess& access : source._accesses )
                 {
-                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
+                    const bool bTextureRead = access._viewable == RHIViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
                     if ( bTextureRead == false || ContainerUtil::contains( forwardMap, access._resource ) == false )
                         pass._accesses.push_back( access );
                 }
                 // 가리키는 이름으로 바뀐 읽기는 그 뒤에 — 같은 이름의 선언(쓰기 · 같은 읽기)이 이미 있으면 그것 하나다.
                 for ( const RenderGraphResourceAccess& access : source._accesses )
                 {
-                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
+                    const bool bTextureRead = access._viewable == RHIViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
                     const auto forwardIt    = forwardMap.find( access._resource );
                     const bool bNoForward   = forwardIt == forwardMap.end() || forwardIt->second.empty();
                     if ( bTextureRead == false || bNoForward )

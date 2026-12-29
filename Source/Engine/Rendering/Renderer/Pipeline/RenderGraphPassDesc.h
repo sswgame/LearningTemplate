@@ -319,7 +319,7 @@ namespace sw
         RenderGraphResourceType _type{ RenderGraphResourceType::External };
 
         PROPERTY()
-        RenderGraphViewableType _viewable{ RenderGraphViewableType::Buffer };
+        RHIViewableType _viewable{ RHIViewableType::Buffer };
     };
 
     /** @brief 첨부 나눗수의 상한입니다. 가장 큰 쓰임은 블룸 피라미드의 여섯째 단계(1/64, 언리얼 블룸 6 단계 · Godot Glow 깊이)다. */

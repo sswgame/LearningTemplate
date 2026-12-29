@@ -13,8 +13,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestHubSimulationComponent )
 
@@ -54,12 +54,12 @@ namespace
     };
 
     /** @brief 서버 링크를 올린 월드에서 허브 오브젝트를 시작하고, 시작한 뒤의 역할 값(`Hub.NetRole`)을 돌려줍니다. @p bCloseSession 이면 시작한 뒤 세션을 닫고 한 프레임 더 돈 값입니다. */
-    HubNetRole startHubAndReadRole( bool bTicketRequired, CountingHubServerFactory& factory, bool bCloseSession = false )
+    NetSessionRole startHubAndReadRole( bool bTicketRequired, CountingHubServerFactory& factory, bool bCloseSession = false )
     {
         HubRules rules;
         rules._levelExperiences = { 100 };
-        rules._moveSpeed           = 6.0f;
-        rules._rideSpeed           = 12.0f;
+        rules._moveSpeed        = 6.0f;
+        rules._rideSpeed        = 12.0f;
         rules._avatarStarts.push_back( RespawnSpawnPoint{} );
         rules._remoteCallBurstCount = 20;
         rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
@@ -71,7 +71,7 @@ namespace
         game::ScopedGameScope   scopedScope( scope );
         GameObjectManager       manager;
         SceneNetLinkTestBinding link( manager, NetPeerRole::Server, bTicketRequired );
-        HubSimulationComponent* pHub                                                                       = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
+        HubSimulationComponent* pHub                                    = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
         sw::test::ReflectedFieldRead::edit<HubRules>( *pHub, "_rules" ) = rules;
         manager.beginPlay();
         manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -89,7 +89,7 @@ namespace
 SW_TEST_CASE( HubSimulationComponentTest, TicketSessionStartsTheHubServer )
 {
     CountingHubServerFactory factory;
-    SW_EXPECT_EQUAL( HubNetRole::Server, startHubAndReadRole( true, factory ) );
+    SW_EXPECT_EQUAL( NetSessionRole::Server, startHubAndReadRole( true, factory ) );
     SW_EXPECT_EQUAL( 1, factory._createCount );
 }
 
@@ -97,7 +97,7 @@ SW_TEST_CASE( HubSimulationComponentTest, TicketSessionStartsTheHubServer )
 SW_TEST_CASE( HubSimulationComponentTest, ClosedSessionShutsDownTheHubServer )
 {
     CountingHubServerFactory factory;
-    SW_EXPECT_EQUAL( HubNetRole::Alone, startHubAndReadRole( true, factory, true ) );
+    SW_EXPECT_EQUAL( NetSessionRole::None, startHubAndReadRole( true, factory, true ) );
     SW_EXPECT_EQUAL( 1, factory._createCount );
     SW_EXPECT_EQUAL( 1, factory._shutdownCount );
 }
@@ -106,7 +106,7 @@ SW_TEST_CASE( HubSimulationComponentTest, ClosedSessionShutsDownTheHubServer )
 SW_TEST_CASE( HubSimulationComponentTest, SessionWithoutTicketsHasNoHubServer )
 {
     CountingHubServerFactory factory;
-    SW_EXPECT_EQUAL( HubNetRole::Alone, startHubAndReadRole( false, factory ) );
+    SW_EXPECT_EQUAL( NetSessionRole::None, startHubAndReadRole( false, factory ) );
     SW_EXPECT_EQUAL( 0, factory._createCount );
 }
 

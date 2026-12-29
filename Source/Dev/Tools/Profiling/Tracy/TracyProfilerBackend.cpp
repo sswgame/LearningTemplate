@@ -59,20 +59,22 @@ namespace sw
             static_assert( offsetof( ProfileZoneSite, _color ) == offsetof( ___tracy_source_location_data, color ), "color offset" );
 
             /** @brief Tracy 의 GPU 컨텍스트 종류 번호입니다(서버 `GpuContextType` — OpenGl 1 · Vulkan 2 · Direct3D12 4 · Direct3D11 5 · Custom 7, 기억). WebGPU 는 Tracy 에 종류가 없어 Custom 이다. */
-            static uint8 toTracyGPUType( ProfilerGraphicsAPI api )
+            static uint8 toTracyGPUType( RHIBackend api )
             {
                 switch ( api )
                 {
-                    case ProfilerGraphicsAPI::OpenGl:
+                    case RHIBackend::OpenGL:
                         return 1;
-                    case ProfilerGraphicsAPI::Vulkan:
+                    case RHIBackend::Vulkan:
                         return 2;
-                    case ProfilerGraphicsAPI::Direct3D12:
+                    case RHIBackend::DirectX12:
                         return 4;
-                    case ProfilerGraphicsAPI::Direct3D11:
+                    case RHIBackend::DirectX11:
                         return 5;
-                    case ProfilerGraphicsAPI::WebGPU:
+                    case RHIBackend::WebGPU:
                         return 7;
+                    case RHIBackend::Count:
+                        break;
                 }
                 return 1;
             }
@@ -312,7 +314,7 @@ namespace sw
 #endif
     }
 
-    uint32 TracyProfilerBackend::createGPUContext( [[maybe_unused]] ProfilerGraphicsAPI api, [[maybe_unused]] const utf8* pName,
+    uint32 TracyProfilerBackend::createGPUContext( [[maybe_unused]] RHIBackend api, [[maybe_unused]] const utf8* pName,
                                                    [[maybe_unused]] int64 gpuNanos )
     {
 #if defined( SW_PROFILER_TRACY )

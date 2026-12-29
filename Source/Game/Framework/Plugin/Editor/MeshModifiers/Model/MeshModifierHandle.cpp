@@ -525,14 +525,14 @@ namespace sw::editor
                 for ( const MeshModifierHandleCommand& command : commands )
                 {
                     const bool bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
-                    if ( command._type == MeshModifierHandleCommandType::End || bCannotApply )
+                    if ( command._type == EditorDragCommandType::End || bCannotApply )
                     {
                         _drag.end( mouseCapture );
                         if ( pSession != nullptr )
                             pSession->flushEdit(); // 끌기 동안 쥔 구간을 한 단계로 올린다(패널이 닫혀 있어도)
                         continue;
                     }
-                    if ( command._type == MeshModifierHandleCommandType::Drag )
+                    if ( command._type == EditorDragCommandType::Drag )
                     {
                         _drag.renewClaim( mouseCapture );
                         if ( command._bHasRay )
@@ -599,7 +599,7 @@ namespace sw::editor
         // 대상이 없어졌거나 끄는 중에 다른 모디파이어로 바뀌었거나 단추를 놓았다
         const bool                bEnd = state._bAvailable == false || state._dragModifierIndex != state._modifierIndex || bMouseDown == false;
         MeshModifierHandleCommand command{};
-        command._type = bEnd ? MeshModifierHandleCommandType::End : MeshModifierHandleCommandType::Drag;
+        command._type = bEnd ? EditorDragCommandType::End : EditorDragCommandType::Drag;
         if ( bEnd == false && pRay != nullptr )
         {
             command._ray     = *pRay;
@@ -613,7 +613,7 @@ namespace sw::editor
                                            vector<MeshModifierHandleCommand>& outCommands )
     {
         MeshModifierHandleCommand command{};
-        command._type          = MeshModifierHandleCommandType::Begin;
+        command._type          = EditorDragCommandType::Capture;
         command._ray           = ray;
         command._bHasRay       = true;
         command._modifierIndex = state._modifierIndex;

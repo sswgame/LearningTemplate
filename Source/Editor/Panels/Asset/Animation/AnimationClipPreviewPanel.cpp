@@ -118,8 +118,8 @@ namespace sw::editor
     private:
         struct TrackRows;
 
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        void                drawClipInfo();
+        ReadResult loadDocument( string_view path ) override;
+        void       drawClipInfo();
         /** @brief 모델이 끄는 구간을 쥘지 읽는 함수입니다(생성자로 넘긴다). */
         EditInteraction readEditInteraction() const { return EditorWidgets::getEditInteraction(); }
         /** @brief 알림 · 커브 트랙(상태 줄 · 도구 줄 · 시간축 · 고른 것의 값 칸)을 그립니다. 고칠 수 없는 클립은 까닭 한 줄만 보인다. */
@@ -715,10 +715,10 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, AnimationClip::kAssetType );
     }
 
-    ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument( string_view path )
+    ReadResult AnimationClipPreviewPanel::loadDocument( string_view path )
     {
-        const ToolAssetLoadResult result = loadModelDocument( _model, path );
-        if ( result == ToolAssetLoadResult::Loaded )
+        const ReadResult result = loadModelDocument( _model, path );
+        if ( result == ReadResult::Read )
         {
             // 트랙은 클립이 나온 원본의 곁 데이터다 — 원본을 찾지 못해도 클립은 보인다(고칠 수 없을 뿐이다).
             _tracks.openClip( getAssetWriter(), path );

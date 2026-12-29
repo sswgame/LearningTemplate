@@ -162,10 +162,10 @@ namespace sw
             return _texture.reserveIndex();
         }
         /** @brief @p space 의 @p index 가 산 칸인지 봅니다(`IRHIDevice::isBindlessIndexLive`). */
-        bool isLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
+        bool isLive( RHIViewableType space, RHIDescriptorIndex index ) const
         {
             ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
-            return space == RHIBindlessIndexSpace::Texture ? _texture.isLive( index ) : _buffer.isLive( index );
+            return space == RHIViewableType::Texture ? _texture.isLive( index ) : _buffer.isLive( index );
         }
         /**
          * @brief 번호가 가리키는 것이 바뀌었을 수 있으면 달라지는 값입니다(공유 잠금). 표 셋의 변경 시리얼과 자원 놓기(`releaseOwnedBy`) 횟수의 합이고, 넷 다 오르기만 한다.

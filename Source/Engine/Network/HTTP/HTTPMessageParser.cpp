@@ -383,7 +383,7 @@ namespace sw
         {
             if ( head._statusCode < HTTPConstant::kStatusOk ) // 요청에 `Expect` 를 싣지 않으니 서버가 1xx 를 보낼 까닭이 없다
             {
-                fail( "interim (1xx) responses are not supported" );
+                (void)fail( "interim (1xx) responses are not supported" );
                 return false;
             }
             _statusCode = head._statusCode;
@@ -400,12 +400,12 @@ namespace sw
             }
             else
             {
-                fail( "unsupported method", HTTPConstant::kStatusMethodNotAllowed );
+                (void)fail( "unsupported method", HTTPConstant::kStatusMethodNotAllowed );
                 return false;
             }
             if ( static_cast<int32>( head._target.size() ) > HTTPMessageParserInternal::kMaxTargetBytes )
             {
-                fail( "request target is too long" );
+                (void)fail( "request target is too long" );
                 return false;
             }
             _target = string( head._target );
@@ -437,7 +437,7 @@ namespace sw
             {
                 if ( head._contentLength > static_cast<uint64>( _maxBodyBytes ) )
                 {
-                    fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
+                    (void)fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
                     return false;
                 }
                 _remainingBytes = static_cast<int64>( head._contentLength );
@@ -450,21 +450,21 @@ namespace sw
 
     bool HTTPMessageParser::advanceHead()
     {
-        size_t             headEnd = 0;
-        const string_view  bytes   = _buffer.view();
-        const HTTPHeadScan scan    = HTTP1MessageHead::findEnd( bytes, static_cast<size_t>( _maxHeadBytes ), headEnd );
-        if ( scan == HTTPHeadScan::TooLarge )
+        size_t                  headEnd = 0;
+        const string_view       bytes   = _buffer.view();
+        const StreamParseResult scan    = HTTP1MessageHead::findEnd( bytes, static_cast<size_t>( _maxHeadBytes ), headEnd );
+        if ( scan == StreamParseResult::Failed )
         {
-            fail( "header is too large", HTTPConstant::kStatusHeaderTooLarge );
+            (void)fail( "header is too large", HTTPConstant::kStatusHeaderTooLarge );
             return false;
         }
-        if ( scan == HTTPHeadScan::NeedMore )
+        if ( scan == StreamParseResult::NeedMore )
             return false;
         // 머리 줄 글은 _buffer 를 가리킨다. 칸으로 옮긴 뒤에 앞을 던다.
         HTTP1MessageHead head;
         if ( HTTP1MessageHead::parse( bytes.substr( 0, headEnd ), _type, head ) == false )
         {
-            fail( head._pError );
+            (void)fail( head._pError );
             return false;
         }
         if ( takeHead( head ) == false )
@@ -492,7 +492,7 @@ namespace sw
         if ( lineEnd == string::npos )
         {
             if ( static_cast<int32>( _buffer.size() ) > Internal::kMaxChunkLine )
-                fail( "malformed chunk size" );
+                (void)fail( "malformed chunk size" );
             return false;
         }
         uint64     chunkSize    = 0;
@@ -500,14 +500,14 @@ namespace sw
         const bool bSizeParsed  = bLineTooLong == false && HTTP1MessageHead::parseChunkSize( _buffer.view().substr( 0, lineEnd ), chunkSize );
         if ( bSizeParsed == false || chunkSize > static_cast<uint64>( Internal::kMaxChunkSize ) )
         {
-            fail( "malformed chunk size" );
+            (void)fail( "malformed chunk size" );
             return false;
         }
         _remainingBytes = static_cast<int64>( chunkSize );
         _buffer.consumeFront( lineEnd + 2 );
         if ( static_cast<int64>( _bodyBytes.size() ) + _remainingBytes > _maxBodyBytes )
         {
-            fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
+            (void)fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
             return false;
         }
         _phase = _remainingBytes == 0 ? Phase::Trailer : Phase::ChunkData;

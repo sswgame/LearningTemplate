@@ -269,14 +269,14 @@ namespace sw
         uint64 _psoHash{ 0 };
         /**
          * @brief 이 변형을 처음 낸 머티리얼이 스위치를 바꾸기 직전에 쓰던 변형의 `_psoHash` 입니다(없으면 0). 배치 키가 아니다.
-         * @details 새 변형의 PSO 가 빌더에서 `Building` 인 동안 드로우가 직전 변형의 `Ready` PSO 로 그린다(`FramePSOManager::resolveBatchPSO`) — 물체가 사라지지 않고 한두 프레임 늦게 바뀐다
+         * @details 새 변형의 PSO 가 빌더에서 `Pending` 인 동안 드로우가 직전 변형의 `Ready` PSO 로 그린다(`FramePSOManager::resolveBatchPSO`) — 물체가 사라지지 않고 한두 프레임 늦게 바뀐다
          *          (언리얼 PSO 프리캐시의 "준비 안 된 PSO 는 기본 머티리얼로" 보다 덜 튄다). 같은 변형을 다른 머티리얼이 함께 쓰면 처음 낸 쪽의 직전 변형이다 — 경로가 같아
          *          셰이더는 같고 define 만 다르며, 그 몇 프레임의 차이만 남는다.
          */
         uint64 _fallbackPSOHash{ 0 };
         /**
          * @brief 기본 변형(런타임 스위치를 모두 끄고 등장 디더를 뺀 것, `Material::computeBaseShaderDefines`)의 퍼뮤테이션 번호입니다. 이 변형이 곧 기본이면 `kInvalidShaderPermutation` 입니다.
-         * @details 변형 PSO 가 `Building` 이고 직전 변형도 없으면 이 변형으로 대신 그린다(`FramePSOManager::resolveBatchPSO`). 기본 변형은 그보다 먼저 급한 줄에 들어간다.
+         * @details 변형 PSO 가 `Pending` 이고 직전 변형도 없으면 이 변형으로 대신 그린다(`FramePSOManager::resolveBatchPSO`). 기본 변형은 그보다 먼저 급한 줄에 들어간다.
          *          Godot 4.4 의 우버 셰이더 폴백(특수화 전에 일반 파이프라인으로 그림)과 같은 자리이고, 언리얼 PSO 프리캐시가 준비 안 된 PSO 를 건너뛰는 것보다 빈 화면이 없다.
          *          우버 셰이더(런타임 분기)를 따로 두지 않는다 — 쿠커가 이미 굽는 0 번 조합이 같은 일을 한다.
          *          같은 변형을 여러 머티리얼이 함께 쓰면 기본 변형을 아는 쪽(런타임 스위치를 켠 머티리얼)이 채운다(`GPUMaterialRegistry::getOrCreateShaderPermutation`). 처음 낸 쪽이 스위치 없는 머티리얼이어도 비지 않는다.

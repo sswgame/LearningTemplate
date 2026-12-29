@@ -18,7 +18,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) ScreenFade: 화면 페이드 아웃/인 알파 보간 서비스
     // ------------------------------------------------------------------------------
-    /** @brief 화면 페이드 아웃 · 인 단계입니다. */
+    /** @brief 화면 페이드 아웃 · 인 단계입니다. 화면 전환(`ScreenTransitionSubsystem`)의 단계이기도 하다 — 어두워지고, 검은 동안 액션을 부르고, 밝아진다. */
     ENUM()
     enum class FadePhase : uint8
     {
@@ -74,23 +74,13 @@ namespace sw
         /** @brief 게임 인스턴스가 내려갈 때 전환 상태를 지웁니다. */
         void shutdownSubsystem() override { reset(); }
 
-        /** @brief 전환 단계입니다(None → FadeOut → Loading → FadeIn → None). */
-        ENUM()
-        enum class Phase : uint8
-        {
-            None = 0,
-            FadeOut,
-            Loading,
-            FadeIn,
-        };
-
         /** @brief 초기 상태로 만듭니다. */
         ScreenTransitionSubsystem();
 
         /**
          * @brief 범용 전환 시퀀스(FadeOut → onExecute 콜백 실행 → FadeIn)를 시작합니다.
-         * @details 어두워지는 중(`Phase::FadeOut`)이면 `AlreadyExists` 로 거절한다 — 받으면 아직 안 부른 앞 액션을 덮어 잃는다(G-13, 언리얼 `SeamlessTravel` 도 진행 중 새 이동을 거절한다).
-         *          액션 안(`Phase::Loading`, "다음 맵이 또 전환을 건다")과 밝아지는 중에는 받는다 — 앞 액션은 이미 불렸다.
+         * @details 어두워지는 중(`FadePhase::FadingOut`)이면 `AlreadyExists` 로 거절한다 — 받으면 아직 안 부른 앞 액션을 덮어 잃는다(G-13, 언리얼 `SeamlessTravel` 도 진행 중 새 이동을 거절한다).
+         *          액션 안(`FadePhase::HoldBlack`, "다음 맵이 또 전환을 건다")과 밝아지는 중에는 받는다 — 앞 액션은 이미 불렸다.
          */
         [[nodiscard]] expected<void> beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration = kDefaultFadeDuration, Duration fadeInDuration = kDefaultFadeDuration );
 
@@ -100,9 +90,9 @@ namespace sw
         void reset();
 
         /** @brief 전환 또는 페이드가 진행 중인지 반환합니다. */
-        bool isBusy() const { return _phase != Phase::None || _fade.isBusy(); }
+        bool isBusy() const { return _phase != FadePhase::Idle || _fade.isBusy(); }
         /** @brief 현재 전환 단계를 반환합니다. */
-        Phase getPhase() const { return _phase; }
+        FadePhase getPhase() const { return _phase; }
         /**
          * @brief 전환 밖에서(로딩 화면이 닫혔다) 검은 화면에서 밝힙니다. 전환이 어두워지는 중이면 아무것도 하지 않습니다 — 그 전환이 액션을 부른 뒤 스스로 밝힌다.
          * @details 페이드를 직접 밝히면 어두워지기가 끝나지 않아 전환의 액션이 영영 불리지 않고 다음 전환도 모두 거절된다 — 그래서 고치는 페이드를 내주지 않는다.
@@ -118,7 +108,7 @@ namespace sw
         ScreenFade             _fade;
         Delegate<void()>       _pendingAction;
         Duration               _pendingFadeInDuration;
-        Phase                  _phase;
+        FadePhase              _phase;
         [[maybe_unused]] uint8 _reservedArray[7];
     };
 } // namespace sw

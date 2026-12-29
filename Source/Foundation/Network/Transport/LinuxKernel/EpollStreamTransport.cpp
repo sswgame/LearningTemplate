@@ -360,13 +360,13 @@ namespace sw
             /** @brief 닫기를 요청합니다(잠금 안). 루프에 맡길 일이 생겼으면 true 다 — 끊기는 루프가, 우아한 종료는 큐를 비운 뒤 상대의 FIN 을 읽어 끝낸다. */
             bool requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger ) SW_REQUIRES_LOCK( _mutex )
             {
-                const CloseRequest request = StreamConnectionState::requestCloseLocked( handle, mode, closeLinger );
-                if ( request == CloseRequest::Abort )
+                const optional<StreamCloseMode> request = StreamConnectionState::requestCloseLocked( handle, mode, closeLinger );
+                if ( request == StreamCloseMode::Abort )
                     _bAbortRequested = SW_TRUE;
-                else if ( request == CloseRequest::Graceful )
+                else if ( request == StreamCloseMode::Graceful )
                     _bReadPending = SW_TRUE; // 상대의 FIN 을 읽어야 끝난다.
                 // 이미 우아한 종료 중이면 할 일은 없지만 루프가 큐를 한 번 더 비운다.
-                return request != CloseRequest::Ignore || ( isLiveLocked( handle ) && getPhaseLocked() == StreamConnectionPhase::Closing );
+                return request.has_value() || ( isLiveLocked( handle ) && getPhaseLocked() == StreamConnectionPhase::Closing );
             }
 
         private:

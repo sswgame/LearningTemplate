@@ -14,7 +14,7 @@
 
 namespace sw::editor
 {
-    /** @brief glTF `material` 의 값 키입니다. `alphaMode` 는 글을 읽은 뒤 `ToonAlphaMode` 로 바꾼다. */
+    /** @brief glTF `material` 의 값 키입니다. `alphaMode` 는 글을 읽은 뒤 `MaterialAlphaMode` 로 바꾼다. */
     REFLECT()
     struct GltfMaterialParams
     {

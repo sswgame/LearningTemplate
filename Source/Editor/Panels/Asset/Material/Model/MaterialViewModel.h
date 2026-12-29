@@ -47,7 +47,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
-        // 문서 읽기는 기반의 `loadDocument` 다(새 사본에 읽고 입력란을 맞춘다. 읽지 못하면 상태 줄에 알리고 `Malformed` 다).
+        // 문서 읽기는 기반의 `loadDocument` 다(새 사본에 읽고 입력란을 맞춘다. 읽지 못하면 상태 줄에 알리고 `Invalid` 다).
         /** @brief 입력란을 사본에 옮겨 @p path 에 쓰고, 엔진 캐시를 다시 읽혀 바로 보이게 합니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         string             captureText() const;
@@ -95,8 +95,8 @@ namespace sw::editor
         [[nodiscard]] bool tryGetPreviewRedMinusBlue( float32& outValue ) const;
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, shared_ptr<Material>&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, shared_ptr<Material>&& staged, ReadResult result ) noexcept override;
         /** @brief 사본의 이름 · 셰이더를 입력란에 옮깁니다. */
         void syncNameBuffers();
         /** @brief @p pScene 에 `populateScene` 이 놓은 구입니다. 씬이나 구가 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */

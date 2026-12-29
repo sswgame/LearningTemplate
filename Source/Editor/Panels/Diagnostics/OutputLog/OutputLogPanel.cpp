@@ -517,12 +517,12 @@ namespace sw::editor
         if ( bListHovered && ImGui::IsMouseHoveringRect( rowMin, rowMax, false ) )
         {
             const EditorPointerState pointer = EditorInputGUI::getPointerState();
-            if ( pointer.wasPressed( EditorMouseButton::Left ) )
+            if ( pointer.wasPressed( MouseButton::Left ) )
             {
                 _selection.select( rowIndex, SelectionModeInfo::fromModifiers( pointer._modifierMask ) );
                 _bSelectDragging = SW_TRUE;
             }
-            else if ( pointer.wasPressed( EditorMouseButton::Right ) && _selection.isSelected( rowIndex ) == false )
+            else if ( pointer.wasPressed( MouseButton::Right ) && _selection.isSelected( rowIndex ) == false )
             {
                 _selection.select( rowIndex );
                 _bSelectDragging = SW_FALSE;

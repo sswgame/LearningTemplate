@@ -107,7 +107,7 @@ SW_TEST_CASE( AssetReadTraceTest, FolderListingIsAnInput )
     {
         AssetReadTrace  trace;
         vector<AssetID> ids;
-        SW_EXPECT_TRUE( AssetIO::collectAssets( test::ScopedScratchDomain::makeID( "presets" ), ".preset.xml", ids ) == AssetFolderListing::Listed );
+        SW_EXPECT_TRUE( AssetIO::collectAssets( test::ScopedScratchDomain::makeID( "presets" ), ".preset.xml", ids ) == ReadResult::Read );
         SW_EXPECT_EQUAL( size_t{ 1 }, ids.size() );
         digest = trace.makeDigest();
     }
@@ -200,7 +200,7 @@ SW_TEST_CASE( AssetReadTraceTest, TagChangeStalesOnlyDigestsThatReadTheTags )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data.xml" ), "<A/>" ).has_value() );
     AssetTags& tags = engine::EngineScopeUtil::getSubsystem<AssetTags>();
 
-    const AssetReadDigest rawDigest   = Util::readText( "data.xml" );
+    const AssetReadDigest rawDigest        = Util::readText( "data.xml" );
     const auto            readWithTagQuery = [&tags]( string_view tag )
     {
         AssetReadTrace trace;
@@ -211,7 +211,7 @@ SW_TEST_CASE( AssetReadTraceTest, TagChangeStalesOnlyDigestsThatReadTheTags )
     };
     const AssetReadDigest taggedDigest   = readWithTagQuery( "locale.readtrace" );
     const AssetReadDigest otherTagDigest = readWithTagQuery( "quality.readtrace" );
-    AssetReadDigest replayedDigest;
+    AssetReadDigest       replayedDigest;
     {
         AssetReadTrace outer;
         AssetReadTrace::replay( taggedDigest );

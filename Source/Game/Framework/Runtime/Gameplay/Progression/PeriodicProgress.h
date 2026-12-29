@@ -31,13 +31,14 @@ namespace sw
         static int32& edit( vector<NamedCount>& list, const hashed_string& id );
     };
 
-    /** @brief 횟수와 임무가 처음으로 돌아가는 주기입니다. */
+    /** @brief 횟수 · 임무가 처음으로 돌아가거나 라이브 운영 이벤트가 다시 열리는 주기입니다. 와이어 값이라 뒤에만 더한다. */
     ENUM()
     enum class ResetPeriod : uint8
     {
-        Once = 0, ///< 돌아가지 않는다(칭호 · 업적)
+        Once = 0, ///< 돌아가지 않는다(칭호 · 업적 · 한 번 여는 이벤트)
         Daily,
         Weekly,
+        Count,
     };
 
     /** @brief 주기마다 다시 차는 횟수 하나입니다. */

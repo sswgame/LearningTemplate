@@ -41,7 +41,6 @@
 #include "sw/config/ScriptReadMembers/ShaderCompiler.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -213,18 +212,10 @@ namespace sw
                 return sw::make_shared<const ShaderSourceResolver>( std::move( *resolver ) );
             }
 
-            /** @brief `makeCompileSetup` 가 풀지 못한 까닭을 로그로 남길지입니다. 조용한 쪽은 DDC 적중만 보는 빠른 길이 쓴다 — 못 풀면 느린 길이 같은 까닭을 한 번 남긴다. */
-            ENUM()
-            enum class SetupLog : uint8
+            /** @brief 요청 @p requestDesc 를 풉니다. 풀지 못하면 까닭이 오류이고 @p log 가 `FailureLog::Log` 면 로그도 남깁니다. @p pSession 은 묶음의 표다(없으면 디스크를 본다). */
+            [[nodiscard]] static expected<CompileSetup> makeCompileSetup( const ShaderCompileDesc& requestDesc, ShaderCompileSession* pSession, FailureLog log )
             {
-                Report,
-                Quiet,
-            };
-
-            /** @brief 요청 @p requestDesc 를 풉니다. 풀지 못하면 까닭이 오류이고 @p log 가 Report 면 로그도 남깁니다. @p pSession 은 묶음의 표다(없으면 디스크를 본다). */
-            [[nodiscard]] static expected<CompileSetup> makeCompileSetup( const ShaderCompileDesc& requestDesc, ShaderCompileSession* pSession, SetupLog log )
-            {
-                const bool bReport = log == SetupLog::Report;
+                const bool bReport = log == FailureLog::Log;
                 // 엔진 설정 값은 요청이 실어 온 사본만 쓴다 — 컴파일 워커에서 불려 설정을 직접 읽으면 제자리 덮기와 겹친다.
                 if ( requestDesc._enginePolicy.has_value() == false )
                 {
@@ -807,7 +798,7 @@ namespace sw
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        expected<CompileSetup> opened = makeCompileSetup( _descs[_slotRequests[index]], &_session, SetupLog::Report );
+                        expected<CompileSetup> opened = makeCompileSetup( _descs[_slotRequests[index]], &_session, FailureLog::Log );
                         if ( opened.has_value() )
                         {
                             opened->_bWriteRecord  = _recordScope == ShaderRecordScope::Request;
@@ -1222,7 +1213,7 @@ namespace sw
     {
         using Internal = ShaderCompilerInternal;
         ShaderCompileResult              result{};
-        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, &session, Internal::SetupLog::Report );
+        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, &session, FailureLog::Log );
         if ( opened.has_value() == false )
         {
             Internal::setError( opened.error(), result );
@@ -1258,7 +1249,7 @@ namespace sw
         // 못 풀거나 빗나가면 아래 느린 길이 디스크를 새로 보고 컴파일한다 — 컴파일 결과의 기록은 세션이 든 낡은 include 글이 아니라 지금 파일로 쓴다.
         if ( pSession != nullptr )
         {
-            expected<Internal::CompileSetup> quick = Internal::makeCompileSetup( requestDesc, pSession, Internal::SetupLog::Quiet );
+            expected<Internal::CompileSetup> quick = Internal::makeCompileSetup( requestDesc, pSession, FailureLog::Quiet );
             if ( quick.has_value() && Internal::tryLoadCached( *quick, pSession, result ) )
             {
                 result._bSuccess = true;
@@ -1266,7 +1257,7 @@ namespace sw
             }
             result = ShaderCompileResult{};
         }
-        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, nullptr, Internal::SetupLog::Report );
+        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, nullptr, FailureLog::Log );
         if ( opened.has_value() == false )
         {
             Internal::setError( opened.error(), result );
@@ -1327,5 +1318,3 @@ namespace sw
 #endif
     }
 } // namespace sw
-
-#include "ShaderCompiler.cpp.gen.inl"

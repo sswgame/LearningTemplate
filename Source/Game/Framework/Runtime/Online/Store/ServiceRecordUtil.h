@@ -134,7 +134,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] static bool readCache( const uint8* pBytes, size_t size, T& outRecord )
         {
-            return MixedBuildCodec::decode( pBytes, size, getVersion<T>(), outRecord )._result == MixedBuildReadResult::Read;
+            return MixedBuildCodec::decode( pBytes, size, getVersion<T>(), outRecord )._result == ServerBusReadResult::Read;
         }
 
         /**
