@@ -63,9 +63,6 @@ namespace sw
          *          입력 맵이 여럿이어도(UI 맵, 게임 맵) 슬롯으로 비교하므로 같은 집합을 공유한다. 게임 스레드에서만 쓴다.
          */
         REFLECT( DevReflect )
-        /**
-         * @brief UI 가 소비한 물리 입력(키, 버튼, 마우스 버튼, 스틱)을 보관합니다. 뗄 때까지 게임 쪽 액션이 그 입력으로 발화하지 않습니다.
-         */
         class SW_API Consumption
         {
         public:

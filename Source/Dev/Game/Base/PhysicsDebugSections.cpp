@@ -63,7 +63,7 @@ namespace sw
                 }
                 const GameObject* pTarget = GameplayDebugTarget::findTargetObject( *pManager );
                 writer.addLine( "target", pTarget != nullptr ? pTarget->getName().view() : string_view( "all objects" ) );
-                vector<ScenePhysicsSubsystem::ContactLogEntry> listEntry;
+                vector<PhysicsContactEvents::LogEntry> listEntry;
                 pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( listEntry );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 bool bAnyContact = false;

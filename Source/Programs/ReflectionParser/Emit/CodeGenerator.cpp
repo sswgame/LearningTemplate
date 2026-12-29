@@ -181,7 +181,7 @@ namespace sw
                     return false;
                 const string id = CodeGenerator::sanitizeIdentifier( fullyQualifiedName );
                 emit.linef( "// ── %#", fullyQualifiedName );
-                emit.linef( "static constexpr ::sw::EditorMetadataRow kArrRow_%#[] =", id );
+                emit.linef( "static constexpr ::sw::EditorMetadataRowTable::Row kArrRow_%#[] =", id );
                 emit.line( "{" );
                 emit.push();
                 for ( const string& row : listRow )
@@ -576,7 +576,7 @@ namespace sw
         // 서명은 선언 한 곳에서 읽는다(`decltype( &Self::이름 )`, 계산하지 않는 식). 함수 주소를 상수 식에 쓰지 않고 캡처 없는 람다로 부른다 — 내보낸 클래스의 멤버 주소는 가져오는 DLL 에서 상수가 아닐 수 있다.
         // 비공개여도 이 등록기가 `REFLECT_BODY()` 의 friend 라 닿고, 람다 본문은 그 접근을 물려받는다.
         emit.line( emitdirective::kIfNotShipping );
-        emit.line( "static constexpr DevMethodDesc kArrDevMethod[] =" );
+        emit.line( "static constexpr TypeDesc::DevMethodDesc kArrDevMethod[] =" );
         emit.line( "{" );
         emit.push();
         for ( const ParsedFunctionInfo& method : typeInfo._listDevMethod )
@@ -742,7 +742,7 @@ namespace sw
                 emit.linef( "static_assert( std::is_base_of_v<::%#, decltype( Self::%# )>, \"port %# must derive from %#\" );", entry._interfaceFullyQualifiedName, entry._portMember,
                             entry._portMember, entry._interfaceSpelling );
             }
-            emit.line( "static constexpr TypeInterfaceDesc kArrInterface[] =" );
+            emit.line( "static constexpr TypeDesc::InterfaceDesc kArrInterface[] =" );
             emit.line( "{" );
             emit.push();
             for ( const ParsedTypeInfo::InterfaceExport& entry : typeInfo._listInterfaceExport )
@@ -1015,7 +1015,7 @@ namespace sw
             emit.linef( "enum class %# : %#;", enumName, underlyingType );
         else
             emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, underlyingType );
-        emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", fullyQualifiedName );
+        emit.linef( "template <> struct sw::EnumUtil::IsBitFlagEnum<%#> : std::true_type {};", fullyQualifiedName );
     }
 
     string CodeGenerator::makeCtorLookupName( const ParsedFunctionInfo& method, const ParserSession& session )
@@ -1067,11 +1067,14 @@ namespace sw
         CodeEmitBuffer                                       out;
         out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, sw::config::kFileReflectBuiltins );
         out.append( "#include \"pch.h\"\n"
+                    "#include \"Core/Container/SlotHandle.h\"\n"
                     "#include \"Core/Time/Duration.h\"\n"
                     "#include \"Core/Math/Color.h\"\n"
                     "#include \"Core/Math/PackedValues.h\"\n"
                     "#include \"Core/String/Name/TagID.h\"\n"
-                    "#include \"Core/Time/TimePoint.h\"\n" );
+                    "#include \"Core/Time/TimePoint.h\"\n"
+                    "#include \"Foundation/Base/ComponentHandle.h\"\n"
+                    "#include \"Foundation/Base/GameObjectHandle.h\"\n" );
         out.append( CodeGeneratorInternal::kFoundationIncludeLine );
         out.append( CodeGeneratorInternal::kEngineIncludeLine );
         out.append( "\nnamespace sw::generated\n"
@@ -1120,8 +1123,8 @@ namespace sw
                        "#include \"Foundation/Reflection/PropertyEditorMetadata.h\"\n\n"
                        "namespace sw::generated::editormetadata\n"
                        "{\n"
-                       "using Target = ::sw::EditorMetadataTarget;\n"
-                       "using Field  = ::sw::EditorMetadataField;\n\n" );
+                       "using Target = ::sw::EditorMetadataRowTable::Row::Target;\n"
+                       "using Field  = ::sw::EditorMetadataRowTable::Row::Field;\n\n" );
         CodeEmit emit( buffer );
         bool     bAny = false;
         for ( const ParsedTypeInfo& typeInfo : _header._listType )
@@ -1213,7 +1216,7 @@ namespace sw
             {
                 rows.appendFormat( "{ &PropertyMetadata::%#, %# }, ", member, CodeEmit::quoted( text ) );
             }
-            emit.linef( "static constexpr PropertyMetadataText %#[] = { %#};", tableName.view(), rows.view() );
+            emit.linef( "static constexpr PropertyDesc::MetadataDesc::Text %#[] = { %#};", tableName.view(), rows.view() );
             textTable = tableName.toString();
         }
 
@@ -1256,7 +1259,7 @@ namespace sw
         } );
         if ( cells.empty() )
             return string( "nullptr" ); // 적은 것이 없는 프로퍼티는 공유 기본값을 쓴다(힙 없음, `ReflectMetadataBox`)
-        emit.linef( "static constexpr PropertyMetadataDesc kMeta%#{ %# };", propIndex, cells );
+        emit.linef( "static constexpr PropertyDesc::MetadataDesc kMeta%#{ %# };", propIndex, cells );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kMeta%#", propIndex );
         return address.toString();
@@ -1404,7 +1407,7 @@ namespace sw
         } );
         if ( cells.empty() )
             return string( "nullptr" );
-        emit.linef( "static constexpr PropertyBindingDesc kBinding%#{ %# };", propIndex, cells );
+        emit.linef( "static constexpr PropertyDesc::BindingDesc kBinding%#{ %# };", propIndex, cells );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kBinding%#", propIndex );
         return address.toString();

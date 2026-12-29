@@ -34,7 +34,6 @@ namespace sw
     struct SW_API FontFaceDef
     {
         REFLECT_BODY();
-        PROPERTY( Tooltip = "Weight this face draws" )
         /** @brief 글꼴 파일을 가리키는 참조(`AssetRef<FileAsset>`)의 대상 종류입니다. 글꼴은 공유 캐시에 올리지 않아(`FontSubsystem` 가 연다) 표에 올리지 않고 참조의 검사에만 쓴다. */
         struct FileAsset
         {
@@ -46,6 +45,7 @@ namespace sw
             static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         };
 
+        PROPERTY( Tooltip = "Weight this face draws" )
         FontWeight _weight{ FontWeight::Regular };
         PROPERTY( Tooltip = "Slant this face draws" )
         FontSlant _slant{ FontSlant::Upright };

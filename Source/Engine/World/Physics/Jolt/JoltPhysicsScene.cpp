@@ -167,7 +167,7 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
             /**
-             * @brief 서 있는 캐릭터가 둘레의 깨어 있는 바디 · 옮겨진 캐릭터를 살피는 여유(m)입니다(`JoltCharacterManager::isResting`). 여기에 계단 높이를 더한다.
+             * @brief 서 있는 캐릭터가 둘레의 깨어 있는 바디 · 옮겨진 캐릭터를 살피는 여유(m)입니다(`JoltPhysicsScene::CharacterManager::isResting`). 여기에 계단 높이를 더한다.
              *        Jolt 가 접촉을 미리 잡는 거리(`CharacterVirtualSettings::mPredictiveContactDistance` 0.1)와 패딩(`mCharacterPadding` 0.02)의 합보다 넉넉히 둔다(Jolt 5.7.0 `CharacterVirtual.h`).
              */
             static constexpr float32 kCharacterRestReach = 0.25f;
@@ -2246,12 +2246,12 @@ namespace sw
     {
         using ContactTracker = PhysicsContactTracker<PhysicsDimension3D>;
 
-        vector<SavedSimulationBody>                  _listBody;
-        vector<ContactTracker::SavedPair>            _listPair;
-        vector<SavedSimulationConstraint>            _listConstraint;
-        vector<JoltCharacterManager::SavedCharacter> _listCharacter;
-        vector<SavedSimulationSoftBody>              _listSoftBody;
-        vector<uint8>                                _systemBytes; ///< Jolt `PhysicsSystem::SaveState`(`kSimulationStateParts`)
+        vector<SavedSimulationBody>                                _listBody;
+        vector<ContactTracker::SavedPair>                          _listPair;
+        vector<SavedSimulationConstraint>                          _listConstraint;
+        vector<JoltPhysicsScene::CharacterManager::SavedCharacter> _listCharacter;
+        vector<SavedSimulationSoftBody>                            _listSoftBody;
+        vector<uint8>                                              _systemBytes; ///< Jolt `PhysicsSystem::SaveState`(`kSimulationStateParts`)
 
         SW_DECLARE_STATE_IO();
     };
@@ -2293,7 +2293,7 @@ namespace sw
             entryIO.value( constraint._solveOrder );
             entryIO.value( constraint._bytes );
         } );
-        io.list( _listCharacter, []( StateIO& entryIO, JoltCharacterManager::SavedCharacter& character )
+        io.list( _listCharacter, []( StateIO& entryIO, JoltPhysicsScene::CharacterManager::SavedCharacter& character )
         {
             entryIO.value( character._userData );
             entryIO.value( character._ordinal );
@@ -2352,9 +2352,9 @@ namespace sw
         state._listCharacter.reserve( listCharacter.size() );
         for ( const SimulationCharacter& character : listCharacter )
         {
-            JoltCharacterManager::SavedCharacter& saved = state._listCharacter.emplace_back();
-            saved._userData                             = character._userData;
-            saved._ordinal                              = character._ordinal;
+            JoltPhysicsScene::CharacterManager::SavedCharacter& saved = state._listCharacter.emplace_back();
+            saved._userData                                           = character._userData;
+            saved._ordinal                                            = character._ordinal;
             _characters.saveState( character._character, saved );
         }
         vector<SimulationSoftBody> listSoftBody;
@@ -2505,8 +2505,8 @@ namespace sw
             return false;
         vector<SimulationCharacter> listCharacter;
         collectSimulationCharacters( listCharacter );
-        vector<JoltCharacterManager::SavedCharacter>& listSavedCharacter = state._listCharacter;
-        vector<uint32>                                listCharacterLive; // 캐릭터 칸 자리 → 산 캐릭터 자리
+        vector<JoltPhysicsScene::CharacterManager::SavedCharacter>& listSavedCharacter = state._listCharacter;
+        vector<uint32>                                              listCharacterLive; // 캐릭터 칸 자리 → 산 캐릭터 자리
         if ( readSimulationCharacters( mapUserData, listCharacter, listSavedCharacter, listCharacterLive ) == false )
             return false;
         vector<SimulationSoftBody> listSoftBody;
@@ -2716,7 +2716,7 @@ namespace sw
             constraint._pConstraint->SaveState( constraintRecorder );
             listConstraintRollback.push_back( constraintRecorder.GetData() );
         }
-        vector<JoltCharacterManager::Checkpoint> listCharacterRollback;
+        vector<JoltPhysicsScene::CharacterManager::Checkpoint> listCharacterRollback;
         listCharacterRollback.reserve( listCharacterLive.size() );
         for ( const uint32 liveIndex : listCharacterLive )
         {
@@ -2731,7 +2731,7 @@ namespace sw
             {
                 bRolledBack = JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, listConstraintRollback[index] ) && bRolledBack;
             }
-            for ( const JoltCharacterManager::Checkpoint& checkpoint : listCharacterRollback )
+            for ( const JoltPhysicsScene::CharacterManager::Checkpoint& checkpoint : listCharacterRollback )
             {
                 bRolledBack = _characters.rollBack( checkpoint ) && bRolledBack;
             }
@@ -2770,7 +2770,7 @@ namespace sw
         }
         for ( size_t index = 0; index < listSavedCharacter.size(); ++index )
         {
-            const JoltCharacterManager::SavedCharacter& saved = listSavedCharacter[index];
+            const JoltPhysicsScene::CharacterManager::SavedCharacter& saved = listSavedCharacter[index];
             if ( _characters.restoreState( listCharacter[listCharacterLive[index]]._character, saved ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateCharacterNotRestored", "restoreSimulationState: Jolt could not read the state of the character of user data %#", saved._userData );
@@ -2886,7 +2886,7 @@ namespace sw
     }
 
     bool JoltPhysicsScene::readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter,
-                                                     vector<JoltCharacterManager::SavedCharacter>& inoutListSaved, vector<uint32>& outListLiveIndex )
+                                                     vector<JoltPhysicsScene::CharacterManager::SavedCharacter>& inoutListSaved, vector<uint32>& outListLiveIndex )
     {
         if ( inoutListSaved.size() > listCharacter.size() )
         {
@@ -3140,8 +3140,8 @@ namespace sw
 
     // --- 캐릭터 -----------------------------------------------------------------------------------------------------------
 
-    JoltCharacterManager::JoltCharacterManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator, const PhysicsSettings& settings,
-                                                const JoltPhysicsScene::ObjectLayerPairFilter& layerFilter, const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles )
+    JoltPhysicsScene::CharacterManager::CharacterManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator, const PhysicsSettings& settings,
+                                                          const JoltPhysicsScene::ObjectLayerPairFilter& layerFilter, const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles )
         : _system{ system }
         , _tempAllocator{ tempAllocator }
         , _settings{ settings }
@@ -3158,7 +3158,7 @@ namespace sw
     {
     }
 
-    PhysicsShapeDesc3D JoltCharacterManager::makeShapeDesc( float32 radius, float32 halfHeight )
+    PhysicsShapeDesc3D JoltPhysicsScene::CharacterManager::makeShapeDesc( float32 radius, float32 halfHeight )
     {
         PhysicsShapeDesc3D capsuleDesc;
         capsuleDesc._type          = PhysicsShapeType3D::Capsule;
@@ -3168,7 +3168,7 @@ namespace sw
         return capsuleDesc;
     }
 
-    PhysicsCharacterHandle JoltCharacterManager::create( const PhysicsCharacterDesc3D& desc )
+    PhysicsCharacterHandle JoltPhysicsScene::CharacterManager::create( const PhysicsCharacterDesc3D& desc )
     {
         const JPH::RefConst<JPH::Shape> pShape = JoltPhysicsSceneInternal::createCharacterShape( desc._radius, desc._halfHeight );
         if ( pShape == nullptr )
@@ -3210,7 +3210,7 @@ namespace sw
         return PhysicsCharacterHandle::fromSlot( _records.insert( std::move( record ) ) );
     }
 
-    void JoltCharacterManager::destroy( PhysicsCharacterHandle character )
+    void JoltPhysicsScene::CharacterManager::destroy( PhysicsCharacterHandle character )
     {
         Record record;
         if ( _records.take( character.getSlot(), record ) )
@@ -3218,42 +3218,42 @@ namespace sw
         // `record` 가 여기서 소멸하며 Jolt 가 속 바디를 지운다.
     }
 
-    void JoltCharacterManager::clear()
+    void JoltPhysicsScene::CharacterManager::clear()
     {
         _snapshot.clear();
         _records.clear();
     }
 
-    JoltCharacterManager::Record* JoltCharacterManager::findRecord( PhysicsCharacterHandle character )
+    JoltPhysicsScene::CharacterManager::Record* JoltPhysicsScene::CharacterManager::findRecord( PhysicsCharacterHandle character )
     {
         return _records.find( character.getSlot() );
     }
 
-    const JoltCharacterManager::Record* JoltCharacterManager::findRecord( PhysicsCharacterHandle character ) const
+    const JoltPhysicsScene::CharacterManager::Record* JoltPhysicsScene::CharacterManager::findRecord( PhysicsCharacterHandle character ) const
     {
         return _records.find( character.getSlot() );
     }
 
-    JPH::BodyID JoltCharacterManager::findInnerBodyID( PhysicsCharacterHandle character ) const
+    JPH::BodyID JoltPhysicsScene::CharacterManager::findInnerBodyID( PhysicsCharacterHandle character ) const
     {
         const Record* const pRecord = findRecord( character );
         return pRecord != nullptr ? pRecord->_pCharacter->GetInnerBodyID() : JPH::BodyID{};
     }
 
-    PhysicsBodyHandle JoltCharacterManager::findInnerBody( PhysicsCharacterHandle character ) const
+    PhysicsBodyHandle JoltPhysicsScene::CharacterManager::findInnerBody( PhysicsCharacterHandle character ) const
     {
         const Record* const pRecord = findRecord( character );
         return pRecord != nullptr ? pRecord->_innerBody : PhysicsBodyHandle{};
     }
 
-    void JoltCharacterManager::setInnerBody( PhysicsCharacterHandle character, PhysicsBodyHandle innerBody )
+    void JoltPhysicsScene::CharacterManager::setInnerBody( PhysicsCharacterHandle character, PhysicsBodyHandle innerBody )
     {
         Record* const pRecord = findRecord( character );
         SW_ASSERT( pRecord != nullptr );
         pRecord->_innerBody = innerBody;
     }
 
-    PhysicsCharacterState3D JoltCharacterManager::move( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime, bool bPushBodies )
+    PhysicsCharacterState3D JoltPhysicsScene::CharacterManager::move( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime, bool bPushBodies )
     {
         Record* const pRecord = findRecord( character );
         if ( pRecord == nullptr )
@@ -3264,7 +3264,7 @@ namespace sw
         return pRecord->_state;
     }
 
-    void JoltCharacterManager::runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const
+    void JoltPhysicsScene::CharacterManager::runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const
     {
         JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
         // 결정: 움직이는 바닥의 속도는 호출하는 쪽이 아니라 여기서 더한다 — 호출 쪽이 빠뜨릴 수 없다. 직전 스텝에 디딘 바닥(`OnGround`)의 선속도와
@@ -3312,7 +3312,7 @@ namespace sw
                                          _system.GetDefaultLayerFilter( objectLayer ), bodyFilter, shapeFilter, allocator );
     }
 
-    bool JoltCharacterManager::isResting( const Record& record, JPH::Vec3Arg velocity, float32 deltaTime ) const
+    bool JoltPhysicsScene::CharacterManager::isResting( const Record& record, JPH::Vec3Arg velocity, float32 deltaTime ) const
     {
         const Rest&                  rest             = record._rest;
         const JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
@@ -3348,7 +3348,7 @@ namespace sw
         return _snapshot.hasMovedNeighbor( virtualCharacter, bounds ) == false;
     }
 
-    void JoltCharacterManager::commitMove( Record& record, float32 deltaTime, bool bPushBodies )
+    void JoltPhysicsScene::CharacterManager::commitMove( Record& record, float32 deltaTime, bool bPushBodies )
     {
         JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
         if ( bPushBodies && deltaTime > 0.0f )
@@ -3431,7 +3431,7 @@ namespace sw
         rest._bStill            = true;
     }
 
-    void JoltCharacterManager::moveBatch( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime )
+    void JoltPhysicsScene::CharacterManager::moveBatch( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime )
     {
         // 결정(감사 S-8, 유니티 DOTS Character Controller 잡 · Jolt CharacterVirtual 병렬 갱신의 모양): 청크로 나눠 Jolt 이동(질의 · 제 상태만 쓴다)을 돌리고,
         // 바디 쓰기(미는 · 누르는 충격량)와 사본 옮기기는 모두 끝난 뒤 게임 스레드가 목록 차례로 한다. 캐릭터는 단계 앞 사본만 보므로 결과는 청크 수와 관계없다.
@@ -3465,7 +3465,7 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
             EngineThreadAccess::parallelFor( _moveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
-                                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltCharacterManager::runChunks, this ) );
+                                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::CharacterManager::runChunks, this ) );
         }
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.commit" ); // 직렬 몫(충격량 · 상태 · 사본 옮기기)
@@ -3480,7 +3480,7 @@ namespace sw
         _listMoveJob.clear();
     }
 
-    void JoltCharacterManager::runChunks( uint32 chunkStart, uint32 chunkEnd )
+    void JoltPhysicsScene::CharacterManager::runChunks( uint32 chunkStart, uint32 chunkEnd )
     {
         // 병렬 구간 — 목록은 const 로만 읽는다(청크마다 자기 할당자 · 자기 캐릭터만 쓴다, 컨테이너 자체는 단계 앞에서 다 지었다).
         const vector<MoveJob>&                                     listJob       = _listMoveJob;
@@ -3500,7 +3500,7 @@ namespace sw
         }
     }
 
-    bool JoltCharacterManager::setSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
+    bool JoltPhysicsScene::CharacterManager::setSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
         Record* const pRecord = findRecord( character );
         if ( pRecord == nullptr )
@@ -3527,7 +3527,7 @@ namespace sw
         return true;
     }
 
-    void JoltCharacterManager::setPosition( PhysicsCharacterHandle character, const float3& position )
+    void JoltPhysicsScene::CharacterManager::setPosition( PhysicsCharacterHandle character, const float3& position )
     {
         Record* const pRecord = findRecord( character );
         if ( pRecord == nullptr )
@@ -3538,7 +3538,7 @@ namespace sw
         pRecord->_state._groundBody = PhysicsBodyHandle{};
     }
 
-    void JoltCharacterManager::setUp( PhysicsCharacterHandle character, const float3& up )
+    void JoltPhysicsScene::CharacterManager::setUp( PhysicsCharacterHandle character, const float3& up )
     {
         Record* const pRecord = findRecord( character );
         if ( pRecord == nullptr )
@@ -3551,7 +3551,7 @@ namespace sw
         virtualCharacter.SetRotation( JPH::Quat::sFromTo( JPH::Vec3::sAxisY(), joltUp ) ); // 캡슐은 발(원점) 둘레로 눕는다. 다른 캐릭터가 보는 사본은 확정 때 따라간다
     }
 
-    void JoltCharacterManager::refreshContacts( PhysicsCharacterHandle character )
+    void JoltPhysicsScene::CharacterManager::refreshContacts( PhysicsCharacterHandle character )
     {
         Record* const pRecord = findRecord( character );
         if ( pRecord == nullptr )
@@ -3569,7 +3569,7 @@ namespace sw
         commitMove( *pRecord, 0.0f, false );
     }
 
-    void JoltCharacterManager::applyWorldOffset( const float3& delta )
+    void JoltPhysicsScene::CharacterManager::applyWorldOffset( const float3& delta )
     {
         // CharacterVirtual 은 시스템 밖이라 씬이 바디를 옮길 때 따라오지 않는다. 속 바디만 옮기면 캐릭터와 어긋나므로 캐릭터 · 다른 캐릭터가 보는 사본 · 상태 자리를 함께 옮긴다.
         const JPH::Vec3 offset = JoltUtil::toJolt( delta );
@@ -3582,19 +3582,19 @@ namespace sw
         } );
     }
 
-    void JoltCharacterManager::wakeResting()
+    void JoltPhysicsScene::CharacterManager::wakeResting()
     {
         _records.forEach( []( Record& record )
         { record._rest._bStill = false; } );
     }
 
-    const PhysicsCharacterState3D* JoltCharacterManager::findState( PhysicsCharacterHandle character ) const
+    const PhysicsCharacterState3D* JoltPhysicsScene::CharacterManager::findState( PhysicsCharacterHandle character ) const
     {
         const Record* const pRecord = findRecord( character );
         return pRecord != nullptr ? &pRecord->_state : nullptr;
     }
 
-    void JoltCharacterManager::drawDebug( IPhysicsDebugRenderer& renderer ) const
+    void JoltPhysicsScene::CharacterManager::drawDebug( IPhysicsDebugRenderer& renderer ) const
     {
         _records.forEachHandle( [&renderer]( SlotHandle /*slot*/, const Record& record )
         {
@@ -3603,7 +3603,7 @@ namespace sw
         } );
     }
 
-    void JoltCharacterManager::consumeChunkUsage( size_t& outPeakBytes, uint32& outFallbackCount )
+    void JoltPhysicsScene::CharacterManager::consumeChunkUsage( size_t& outPeakBytes, uint32& outFallbackCount )
     {
         outPeakBytes     = 0;
         outFallbackCount = 0;
@@ -3614,7 +3614,7 @@ namespace sw
         }
     }
 
-    void JoltCharacterManager::saveState( PhysicsCharacterHandle character, SavedCharacter& outSaved ) const
+    void JoltPhysicsScene::CharacterManager::saveState( PhysicsCharacterHandle character, SavedCharacter& outSaved ) const
     {
         const Record&          record = *findRecord( character );
         JPH::StateRecorderImpl recorder;
@@ -3626,7 +3626,7 @@ namespace sw
         outSaved._bytes           = JoltPhysicsSceneInternal::copyRecorded( recorder );
     }
 
-    bool JoltCharacterManager::restoreState( PhysicsCharacterHandle character, const SavedCharacter& saved )
+    bool JoltPhysicsScene::CharacterManager::restoreState( PhysicsCharacterHandle character, const SavedCharacter& saved )
     {
         Record&                record           = *findRecord( character );
         JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
@@ -3642,7 +3642,7 @@ namespace sw
         return true;
     }
 
-    JoltCharacterManager::Checkpoint JoltCharacterManager::takeCheckpoint( PhysicsCharacterHandle character ) const
+    JoltPhysicsScene::CharacterManager::Checkpoint JoltPhysicsScene::CharacterManager::takeCheckpoint( PhysicsCharacterHandle character ) const
     {
         const Record&          record = *findRecord( character );
         JPH::StateRecorderImpl recorder;
@@ -3650,7 +3650,7 @@ namespace sw
         return Checkpoint{ character, JoltPhysicsSceneInternal::copyRecorded( recorder ), record._state, record._carriedVelocity, record._groundYawRate };
     }
 
-    bool JoltCharacterManager::rollBack( const Checkpoint& checkpoint )
+    bool JoltPhysicsScene::CharacterManager::rollBack( const Checkpoint& checkpoint )
     {
         Record&    record = *findRecord( checkpoint._character );
         const bool bRead  = JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, checkpoint._bytes );
@@ -3670,7 +3670,7 @@ namespace sw
         // 속 바디도 엔진 바디 표에 올린다 — Jolt 는 속 바디의 사용자 값으로 캐릭터의 것(오브젝트 id)을 넣는데, 접촉 알림 · 질의 거르기는 Jolt 사용자 값을
         // 엔진 핸들로 읽는다. 핸들을 넣어야 닿음 · 이벤트가 캐릭터 오브젝트로 풀리고 `_ignoreUserData` 가 제 속 바디를 거른다.
         JoltBodyRecord inner;
-        inner._pListShape                 = make_shared<const ShapeDescList>( ShapeDescList{ JoltCharacterManager::makeShapeDesc( desc._radius, desc._halfHeight ) } );
+        inner._pListShape                 = make_shared<const ShapeDescList>( ShapeDescList{ JoltPhysicsScene::CharacterManager::makeShapeDesc( desc._radius, desc._halfHeight ) } );
         inner._userData                   = desc._userData;
         inner._bodyID                     = _characters.findInnerBodyID( character );
         inner._type                       = PhysicsBodyType::Kinematic;
@@ -3715,7 +3715,7 @@ namespace sw
         // 속 바디는 같은 바디에 셰이프만 간다 — 핸들이 그대로라 접촉 쌍도 이어진다(`setBodyShape` 와 같다).
         JoltBodyRecord* const pInner = findBody( _characters.findInnerBody( character ) );
         if ( pInner != nullptr )
-            pInner->_pListShape = make_shared<const ShapeDescList>( ShapeDescList{ JoltCharacterManager::makeShapeDesc( radius, halfHeight ) } );
+            pInner->_pListShape = make_shared<const ShapeDescList>( ShapeDescList{ JoltPhysicsScene::CharacterManager::makeShapeDesc( radius, halfHeight ) } );
         return true;
     }
 

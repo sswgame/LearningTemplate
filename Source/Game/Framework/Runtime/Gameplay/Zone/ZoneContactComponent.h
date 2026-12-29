@@ -90,7 +90,7 @@ namespace sw
         static void mergeContact( vector<ContactRecord>& inoutList, const ContactRecord& contact );
         /** @brief 종류의 지역을 찾거나 처음이면 프로필을 읽어 컴파일합니다. */
         SurfaceZone& getOrCreateSurfaceZone( const SurfaceTypeCatalog& table, const hashed_string& type );
-        /** @brief 올린 접촉 유지(`ContactStayListener`)를 받습니다 — 시작과 같이 접촉으로 적는다. */
+        /** @brief 올린 접촉 유지(`PhysicsContactEvents::StayListener`)를 받습니다 — 시작과 같이 접촉으로 적는다. */
         static void receiveCollisionStay( Component& self, const CollisionInfo& collision );
         /** @brief 강체 접촉 하나(시작 사건 `GameObjectEvents::_collisionBegin` · 유지)를 다음 갱신에 넘길 접촉으로 적습니다. */
         void recordCollision( const CollisionInfo& collision );

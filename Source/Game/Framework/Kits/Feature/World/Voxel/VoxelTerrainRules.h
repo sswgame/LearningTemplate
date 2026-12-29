@@ -46,7 +46,6 @@ namespace sw
     struct SW_KIT_API VoxelTerrainRules
     {
         REFLECT_BODY();
-        PROPERTY( Required, Tooltip = "Same seed, same island" )
         /** @brief 지형 설정이 부르는 블록의 카탈로그 번호입니다(`VoxelTerrainRules::resolvePalette`). 광석은 `_listOreLayer` 와 같은 차례다. */
         struct Palette
         {
@@ -64,6 +63,7 @@ namespace sw
             vector<VoxelBlockIndex> _listOre{};
         };
 
+        PROPERTY( Required, Tooltip = "Same seed, same island" )
         uint32 _seed{ 0 };
         PROPERTY( Required )
         int32 _baseHeight{ 0 }; ///< 노이즈가 0일 때의 높이

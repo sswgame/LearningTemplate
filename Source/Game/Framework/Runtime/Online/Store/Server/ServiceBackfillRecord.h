@@ -40,9 +40,9 @@ namespace sw
     struct SW_GAME_API ServiceBackfillRecord
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = 256 )
         class IStep;
 
+        PROPERTY( MaxCount = 256 )
         string _cursor{};
         PROPERTY( Name = "activatedMs" )
         UnixMilliseconds _activated{}; ///< 이 판을 처음 본 시각. 배포 창을 잰다

@@ -73,7 +73,7 @@ namespace sw
     {
     }
 
-    void VulkanBreadcrumbs::initialize( VkDevice device, VulkanRHIDevice::MemoryAllocator& allocator )
+    void VulkanBreadcrumbs::initialize( VkDevice device, VulkanMemoryAllocator& allocator )
     {
         switch ( _mode )
         {
@@ -110,7 +110,7 @@ namespace sw
         }
     }
 
-    void VulkanBreadcrumbs::destroyBuffer( VulkanRHIDevice::MemoryAllocator& allocator )
+    void VulkanBreadcrumbs::destroyBuffer( VulkanMemoryAllocator& allocator )
     {
         _pMapped = nullptr;
         allocator.destroyBuffer( _buffer, _memory );
@@ -184,7 +184,7 @@ namespace sw
         return filled;
     }
 
-    bool VulkanBreadcrumbs::createBuffer( VulkanRHIDevice::MemoryAllocator& allocator )
+    bool VulkanBreadcrumbs::createBuffer( VulkanMemoryAllocator& allocator )
     {
         VkBufferCreateInfo bufferInfo{};
         bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
@@ -204,7 +204,7 @@ namespace sw
         return true;
     }
 
-    VulkanStagedUploads::VulkanStagedUploads( VulkanRHIDevice::MemoryAllocator& allocator, RHIMemoryTracker& memoryTracker )
+    VulkanStagedUploads::VulkanStagedUploads( VulkanMemoryAllocator& allocator, RHIMemoryTracker& memoryTracker )
         : _allocator{ allocator }
         , _memoryTracker{ memoryTracker }
         , _mutex{}

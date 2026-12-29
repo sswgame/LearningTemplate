@@ -99,169 +99,6 @@ namespace sw
         vector<Entry> _listEntry; ///< 자리는 Jolt 바디 색인이다
     };
 
-    /**
-     * @class JoltCharacterManager
-     * @brief 한 Jolt 씬의 캐릭터(`CharacterVirtual`)들입니다 — 만들기 · 이동(하나씩 · 일괄 청크) · 확정 · 다른 캐릭터가 보는 사본을 맡습니다. 게임 스레드에서만 부릅니다.
-     * @details 씬의 바디 표와 번호 색인은 읽기만 한다. 속 바디를 바디 표에 올리고 빼는 일은 씬이 한다(`JoltPhysicsScene::createCharacterImpl` · `destroyCharacter`).
-     */
-    class JoltCharacterManager
-    {
-    public:
-        /** @brief 상태 바이트의 캐릭터 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationCharacters`). */
-        struct SavedCharacter
-        {
-            uint64        _userData{ 0 };
-            uint32        _ordinal{ 0 };
-            float3        _velocity{};
-            float3        _carriedVelocity{};
-            float32       _groundYawRate{ 0.0f };
-            vector<uint8> _bytes{}; ///< Jolt `CharacterVirtual::SaveState`
-        };
-        /** @brief 되돌리기가 질 때 되돌아갈 캐릭터 하나의 값입니다(`takeCheckpoint`). */
-        struct Checkpoint
-        {
-            PhysicsCharacterHandle  _character{};
-            vector<uint8>           _bytes{}; ///< Jolt `CharacterVirtual::SaveState`
-            PhysicsCharacterState3D _state{};
-            float3                  _carriedVelocity{};
-            float32                 _groundYawRate{ 0.0f };
-        };
-
-        /** @brief 인자는 모두 씬이 쥐고 이것보다 오래 산다. */
-        JoltCharacterManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator, const PhysicsSettings& settings, const JoltPhysicsScene::ObjectLayerPairFilter& layerFilter,
-                              const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles );
-        ~JoltCharacterManager() { clear(); }
-        JoltCharacterManager( const JoltCharacterManager& )            = delete;
-        JoltCharacterManager& operator=( const JoltCharacterManager& ) = delete;
-
-        /** @brief 캐릭터와 그 사본을 만듭니다. 셰이프를 지을 수 없거나 속 바디 자리가 없으면 오류를 남기고 무효 핸들입니다. */
-        [[nodiscard]] PhysicsCharacterHandle create( const PhysicsCharacterDesc3D& desc );
-        /** @brief 캐릭터를 지웁니다. 속 바디는 Jolt 가 함께 지우므로 씬은 먼저 바디 표에서 뺀다(`findInnerBody`). */
-        void destroy( PhysicsCharacterHandle character );
-        /** @brief 캐릭터를 모두 지웁니다(씬이 바디를 지우기 전에 부른다). */
-        void clear();
-        /** @brief 속 바디의 Jolt 번호입니다. 속 바디가 없으면 무효 번호입니다. */
-        JPH::BodyID findInnerBodyID( PhysicsCharacterHandle character ) const;
-        /** @brief 씬이 바디 표에 올린 속 바디의 핸들입니다. 없으면 무효입니다. */
-        PhysicsBodyHandle findInnerBody( PhysicsCharacterHandle character ) const;
-        /** @brief 씬이 속 바디를 바디 표에 올린 뒤 그 핸들을 적습니다. */
-        void setInnerBody( PhysicsCharacterHandle character, PhysicsBodyHandle innerBody );
-        /** @brief 캡슐 크기의 엔진 서술자입니다(속 바디 기록 · 디버그 선). */
-        static PhysicsShapeDesc3D makeShapeDesc( float32 radius, float32 halfHeight );
-
-        /** @brief 캐릭터 하나를 옮기고 바로 확정합니다. @p bPushBodies 가 거짓이면 닿은 바디에 힘을 주지 않습니다(되감아 다시 돌리는 이동). */
-        PhysicsCharacterState3D move( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime, bool bPushBodies );
-        /** @brief `IPhysicsScene3D::moveCharacters` 입니다. 청크로 나눠 옮기고 목록 차례로 확정합니다. */
-        void moveBatch( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime );
-        /** @brief 캡슐 크기를 바꿉니다(속 바디의 Jolt 셰이프까지). 낡은 핸들이거나 셰이프를 지을 수 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool setSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight );
-        void               setPosition( PhysicsCharacterHandle character, const float3& position );
-        void               setUp( PhysicsCharacterHandle character, const float3& up );
-        void               refreshContacts( PhysicsCharacterHandle character );
-        /** @brief 캐릭터 · 사본 · 상태 자리를 모두 @p delta 만큼 옮깁니다(`IPhysicsScene::applyWorldOffset`). */
-        void applyWorldOffset( const float3& delta );
-        /** @brief 서 있는 캐릭터도 다음 이동에는 Jolt 를 돌게 합니다(레이어 표가 바뀌었다 — `isResting` 의 대조는 표를 보지 못한다). */
-        void wakeResting();
-
-        const PhysicsCharacterState3D* findState( PhysicsCharacterHandle character ) const;
-        void                           drawDebug( IPhysicsDebugRenderer& renderer ) const;
-        /** @brief 지난 호출 뒤 청크 임시 블록의 최고 사용량(가장 큰 블록)과 힙으로 간 할당 수(합)를 내고 비웁니다. */
-        void consumeChunkUsage( size_t& outPeakBytes, uint32& outFallbackCount );
-        /** @brief 캐릭터마다 핸들 차례로 @p visitor( 사용자 값, 핸들 ) 을 부릅니다. */
-        template <typename TVisitor>
-        void forEachCharacter( TVisitor&& visitor ) const
-        {
-            _records.forEachHandle( [&visitor]( SlotHandle slot, const Record& record )
-            { visitor( record._desc._userData, PhysicsCharacterHandle::fromSlot( slot ) ); } );
-        }
-
-        // 시뮬레이션 상태 — 산 캐릭터의 핸들만 넘긴다. 짝짓기 열쇠(사용자 값 · 차례)는 씬이 정한다.
-        /** @brief 캐릭터의 상태를 @p outSaved 에 채웁니다(열쇠 칸은 건드리지 않는다). */
-        void saveState( PhysicsCharacterHandle character, SavedCharacter& outSaved ) const;
-        /** @brief 캐릭터를 @p saved 의 상태로 되돌립니다. Jolt 바이트를 읽지 못하면 false 이고, 부른 쪽이 `rollBack` 한다. */
-        [[nodiscard]] bool       restoreState( PhysicsCharacterHandle character, const SavedCharacter& saved );
-        [[nodiscard]] Checkpoint takeCheckpoint( PhysicsCharacterHandle character ) const;
-        [[nodiscard]] bool       rollBack( const Checkpoint& checkpoint );
-
-    private:
-        /**
-         * @brief 서 있는 캐릭터가 Jolt 이동을 건너뛸 수 있는지 가르는 값입니다(`isResting`). 마지막으로 Jolt 로 옮긴 이동의 입력과 그 끝의 바닥을 적어 둔다.
-         * @details 깃발을 지우는 약속 대신 값으로 견준다 — 순간이동 · 크기 · 위 방향 · 바닥의 자리 · 셰이프 · 레이어 가운데 하나라도 달라지면 다음 이동은 Jolt 가 돈다.
-         */
-        struct Rest
-        {
-            JPH::RefConst<JPH::Shape> _pShape{};          ///< 캐릭터 셰이프(쥐고 있어 주소가 다시 쓰이지 않는다)
-            JPH::RefConst<JPH::Shape> _pGroundShape{};    ///< 디딘 정적 바디의 셰이프
-            JPH::RVec3                _position{};        ///< 그 이동을 시작한 발 자리(끝 자리와 같아야 쉰다)
-            JPH::RVec3                _groundPosition{};  ///< 디딘 바디의 자리
-            JPH::Quat                 _groundRotation{};  ///< 디딘 바디의 회전
-            JPH::Vec3                 _up{};              ///< 캐릭터의 위 방향
-            JPH::Vec3                 _velocity{};        ///< 그 이동의 요청 속도
-            float32                   _deltaTime{ 0.0f }; ///< 그 이동의 스텝 길이
-            JPH::ObjectLayer          _groundLayer{ 0 };  ///< 디딘 바디의 레이어
-            bool                      _bStill{ false };   ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`commitMove`)
-            bool                      _bRested{ false };  ///< 이번 이동이 Jolt 를 건너뛰었다(`runMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
-        };
-
-        struct Record
-        {
-            JPH::Ref<JPH::CharacterVirtual> _pCharacter;
-            PhysicsCharacterDesc3D          _desc{};
-            PhysicsCharacterState3D         _state{};
-            Rest                            _rest{};
-            PhysicsBodyHandle               _innerBody{};       ///< 속 바디의 엔진 핸들이다(없으면 무효). 사용자 값은 캐릭터의 것이다.
-            float3                          _movedVelocity{};   ///< 이번 이동에 Jolt 에 준 속도(요청 + 바닥) — 미는 충격량을 셈한다
-            float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
-            float3                          _moveStart{};       ///< 이번 이동을 시작한 발 자리 — 실제로 난 속도를 셈한다
-            float32                         _groundYawRate{ 0.0f };
-            uint32                          _moveSequence{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_batchSequence`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
-        };
-
-        /** @brief 일괄 이동의 한 칸입니다(핸들을 게임 스레드에서 푼 기록). 이동 동안 `_records` 에 넣고 빼지 않으므로 포인터가 산다. */
-        struct MoveJob
-        {
-            Record* _pRecord{ nullptr };
-            float3  _velocity{};
-        };
-
-        /** @brief 캐릭터의 기록입니다. 없는 캐릭터면 nullptr 입니다. */
-        Record*       findRecord( PhysicsCharacterHandle character );
-        const Record* findRecord( PhysicsCharacterHandle character ) const;
-        /**
-         * @brief 캐릭터 하나를 Jolt 로 옮기기만 합니다 — 청크에서 돈다. 이 캐릭터의 기록 · Jolt 객체만 쓰고, 월드 · 사본은 읽기만 한다.
-         * @details 중력은 넘기지 않는다(Jolt 는 그것으로 디딘 바디를 누른다 — 바디 쓰기다). 누르기와 미는 충격량은 `commitMove` 가 준다.
-         */
-        void runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
-        /**
-         * @brief 이번 이동에 Jolt 를 돌리지 않아도 답이 지난 이동과 같으면 true 입니다 — 청크에서 돈다(읽기만 한다).
-         * @details 조건은 모두다: 지난 이동이 같은 정적 바닥 위 제자리에서 끝났고(`Rest::_bStill`), 요청(수평 0 · 같은 속도 · 같은 스텝 길이)과 캐릭터(자리 · 위 · 셰이프)와
-         *          그 바닥(자리 · 회전 · 셰이프 · 레이어)이 그대로이며, 닿을 거리 안에 깨어 있는 바디도 지난 확정에 자리를 옮긴 다른 캐릭터도 없다.
-         *          잠든 바디와 정적 바디는 스스로 움직이지 않고, 옮긴 동적 · 키네마틱 바디는 깨어난다(`setBodyTransform`). 캐릭터 안에 새로 놓이거나 옮겨 온 정적 바디(디딘 바닥이 아닌 것)는
-         *          캐릭터가 다음에 움직일 때 밀어낸다(언리얼 캐릭터 이동과 같은 한계).
-         */
-        bool isResting( const Record& record, JPH::Vec3Arg velocity, float32 deltaTime ) const;
-        /** @brief 옮긴 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 엔진 상태, 사본 옮기기. */
-        void commitMove( Record& record, float32 deltaTime, bool bPushBodies );
-        /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`EngineThreadAccess::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */
-        void runChunks( uint32 chunkStart, uint32 chunkEnd );
-
-    private:
-        JPH::PhysicsSystem&                    _system;
-        JPH::TempAllocator&                    _tempAllocator; ///< 하나씩 옮길 때 씬과 나눠 쓴다(청크는 제 블록을 쓴다)
-        const PhysicsSettings&                 _settings;
-        const SlotHandleTable<JoltBodyRecord>& _bodies;
-        const JoltBodyHandleIndex&             _bodyHandles;
-        /// 캐릭터끼리 막는다(사본을 본다 — 청크가 함께 읽는다). 아래 둘은 `_records` 보다 먼저 선언해 나중에 사라진다.
-        JoltPhysicsScene::CharacterSnapshotCollision        _snapshot;
-        JoltPhysicsScene::CharacterContactListener          _contactListener;
-        SlotHandleTable<Record>                             _records;
-        vector<unique_ptr<JoltPhysicsScene::TempAllocator>> _listChunkAllocator; ///< 청크마다 하나(`PhysicsSettings::_characterChunkTempBytes`, 처음 쓰는 청크 수까지 늘린다)
-        vector<MoveJob>                                     _listMoveJob;        ///< 지금 일괄 이동의 칸(`moveBatch` 동안만 뜻이 있다 — 청크가 읽기만 한다)
-        float32                                             _moveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
-        uint32                                              _moveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
-        uint32                                              _batchSequence;      ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
-    };
-
     class JoltJobManager;
 
     /** @brief 바디 핸들(`PhysicsBodyHandle::packed`) → 면 속도 표입니다(씬의 것). 스텝 사이에만 쓰이고 스텝 중에는 잡 스레드가 읽기만 합니다. */
@@ -394,7 +231,7 @@ namespace sw
          * @class CharacterSnapshotCollision
          * @brief 캐릭터끼리 막기를 캐릭터마다 둔 사본(속 바디 없는 `CharacterVirtual`)으로 봅니다 — 일괄 이동이 캐릭터를 청크로 나눠 돌게 하는 자리입니다(감사 S-8).
          * @details Jolt 의 `CharacterVsCharacterCollisionSimple` 은 다른 캐릭터의 자리 · 속도를 살아 있는 객체에서 읽어 한 번에 한 캐릭터만 돌 수 있다(그쪽 주석).
-         *          사본은 씬이 캐릭터의 이동을 확정할 때(`JoltCharacterManager::commitMove`)만 옮겨, 이동 중에는 얼어 있다 — 여러 청크가 함께 읽어도 된다.
+         *          사본은 씬이 캐릭터의 이동을 확정할 때(`CharacterManager::commitMove`)만 옮겨, 이동 중에는 얼어 있다 — 여러 청크가 함께 읽어도 된다.
          *          일괄 이동은 모든 캐릭터가 단계 앞 사본을 보고(유니티 DOTS Character Controller 가 앞 스텝 충돌 월드를 읽는 것과 같다), 하나씩 옮기면 앞에 옮긴 캐릭터의 새 자리를 본다.
          *          셈은 Jolt 5.6.0 의 것을 그대로 옮겼다(경계 상자로 거른 뒤 좁은 단계). 두 캐릭터의 레이어가 씬의 레이어 표에서 막지 않으면 서로 통과한다
          *          (바디와 같은 표 — Jolt 의 `ObjectLayerPairFilter`, 언리얼 Pawn 채널 응답과 같다).
@@ -421,7 +258,7 @@ namespace sw
                               const JPH::BodyFilter& bodyFilter, const JPH::ShapeFilter& shapeFilter, JPH::TempAllocator& allocator );
             /**
              * @brief 월드 상자 @p bounds 에 수평으로 걸친 다른 캐릭터 가운데 마지막 확정에 사본이 옮겨진 것이 있으면 true 입니다(레이어는 가리지 않는다). 일괄 이동 중에 청크가 함께 읽는다.
-             *        서 있는 캐릭터가 걸어온 캐릭터에 밀리는지 알려면 Jolt 이동을 돌려야 한다(`JoltCharacterManager::isResting`).
+             *        서 있는 캐릭터가 걸어온 캐릭터에 밀리는지 알려면 Jolt 이동을 돌려야 한다(`CharacterManager::isResting`).
              */
             bool hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds ) const;
 
@@ -477,6 +314,169 @@ namespace sw
         public:
             void OnContactAdded( const JPH::CharacterVirtual* pCharacter, const JPH::CharacterContact& contact, JPH::CharacterContactSettings& ioSettings ) override;
             void OnContactPersisted( const JPH::CharacterVirtual* pCharacter, const JPH::CharacterContact& contact, JPH::CharacterContactSettings& ioSettings ) override;
+        };
+
+        /**
+         * @class CharacterManager
+         * @brief 한 Jolt 씬의 캐릭터(`CharacterVirtual`)들입니다 — 만들기 · 이동(하나씩 · 일괄 청크) · 확정 · 다른 캐릭터가 보는 사본을 맡습니다. 게임 스레드에서만 부릅니다.
+         * @details 씬의 바디 표와 번호 색인은 읽기만 한다. 속 바디를 바디 표에 올리고 빼는 일은 씬이 한다(`createCharacterImpl` · `destroyCharacter`).
+         */
+        class CharacterManager
+        {
+        public:
+            /** @brief 상태 바이트의 캐릭터 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationCharacters`). */
+            struct SavedCharacter
+            {
+                uint64        _userData{ 0 };
+                uint32        _ordinal{ 0 };
+                float3        _velocity{};
+                float3        _carriedVelocity{};
+                float32       _groundYawRate{ 0.0f };
+                vector<uint8> _bytes{}; ///< Jolt `CharacterVirtual::SaveState`
+            };
+            /** @brief 되돌리기가 질 때 되돌아갈 캐릭터 하나의 값입니다(`takeCheckpoint`). */
+            struct Checkpoint
+            {
+                PhysicsCharacterHandle  _character{};
+                vector<uint8>           _bytes{}; ///< Jolt `CharacterVirtual::SaveState`
+                PhysicsCharacterState3D _state{};
+                float3                  _carriedVelocity{};
+                float32                 _groundYawRate{ 0.0f };
+            };
+
+            /** @brief 인자는 모두 씬이 쥐고 이것보다 오래 산다. */
+            CharacterManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator, const PhysicsSettings& settings, const ObjectLayerPairFilter& layerFilter,
+                              const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles );
+            ~CharacterManager() { clear(); }
+            CharacterManager( const CharacterManager& )            = delete;
+            CharacterManager& operator=( const CharacterManager& ) = delete;
+
+            /** @brief 캐릭터와 그 사본을 만듭니다. 셰이프를 지을 수 없거나 속 바디 자리가 없으면 오류를 남기고 무효 핸들입니다. */
+            [[nodiscard]] PhysicsCharacterHandle create( const PhysicsCharacterDesc3D& desc );
+            /** @brief 캐릭터를 지웁니다. 속 바디는 Jolt 가 함께 지우므로 씬은 먼저 바디 표에서 뺀다(`findInnerBody`). */
+            void destroy( PhysicsCharacterHandle character );
+            /** @brief 캐릭터를 모두 지웁니다(씬이 바디를 지우기 전에 부른다). */
+            void clear();
+            /** @brief 속 바디의 Jolt 번호입니다. 속 바디가 없으면 무효 번호입니다. */
+            JPH::BodyID findInnerBodyID( PhysicsCharacterHandle character ) const;
+            /** @brief 씬이 바디 표에 올린 속 바디의 핸들입니다. 없으면 무효입니다. */
+            PhysicsBodyHandle findInnerBody( PhysicsCharacterHandle character ) const;
+            /** @brief 씬이 속 바디를 바디 표에 올린 뒤 그 핸들을 적습니다. */
+            void setInnerBody( PhysicsCharacterHandle character, PhysicsBodyHandle innerBody );
+            /** @brief 캡슐 크기의 엔진 서술자입니다(속 바디 기록 · 디버그 선). */
+            static PhysicsShapeDesc3D makeShapeDesc( float32 radius, float32 halfHeight );
+
+            /** @brief 캐릭터 하나를 옮기고 바로 확정합니다. @p bPushBodies 가 거짓이면 닿은 바디에 힘을 주지 않습니다(되감아 다시 돌리는 이동). */
+            PhysicsCharacterState3D move( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime, bool bPushBodies );
+            /** @brief `IPhysicsScene3D::moveCharacters` 입니다. 청크로 나눠 옮기고 목록 차례로 확정합니다. */
+            void moveBatch( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime );
+            /** @brief 캡슐 크기를 바꿉니다(속 바디의 Jolt 셰이프까지). 낡은 핸들이거나 셰이프를 지을 수 없으면 오류를 남기고 false 입니다. */
+            [[nodiscard]] bool setSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight );
+            void               setPosition( PhysicsCharacterHandle character, const float3& position );
+            void               setUp( PhysicsCharacterHandle character, const float3& up );
+            void               refreshContacts( PhysicsCharacterHandle character );
+            /** @brief 캐릭터 · 사본 · 상태 자리를 모두 @p delta 만큼 옮깁니다(`IPhysicsScene::applyWorldOffset`). */
+            void applyWorldOffset( const float3& delta );
+            /** @brief 서 있는 캐릭터도 다음 이동에는 Jolt 를 돌게 합니다(레이어 표가 바뀌었다 — `isResting` 의 대조는 표를 보지 못한다). */
+            void wakeResting();
+
+            const PhysicsCharacterState3D* findState( PhysicsCharacterHandle character ) const;
+            void                           drawDebug( IPhysicsDebugRenderer& renderer ) const;
+            /** @brief 지난 호출 뒤 청크 임시 블록의 최고 사용량(가장 큰 블록)과 힙으로 간 할당 수(합)를 내고 비웁니다. */
+            void consumeChunkUsage( size_t& outPeakBytes, uint32& outFallbackCount );
+            /** @brief 캐릭터마다 핸들 차례로 @p visitor( 사용자 값, 핸들 ) 을 부릅니다. */
+            template <typename TVisitor>
+            void forEachCharacter( TVisitor&& visitor ) const
+            {
+                _records.forEachHandle( [&visitor]( SlotHandle slot, const Record& record )
+                { visitor( record._desc._userData, PhysicsCharacterHandle::fromSlot( slot ) ); } );
+            }
+
+            // 시뮬레이션 상태 — 산 캐릭터의 핸들만 넘긴다. 짝짓기 열쇠(사용자 값 · 차례)는 씬이 정한다.
+            /** @brief 캐릭터의 상태를 @p outSaved 에 채웁니다(열쇠 칸은 건드리지 않는다). */
+            void saveState( PhysicsCharacterHandle character, SavedCharacter& outSaved ) const;
+            /** @brief 캐릭터를 @p saved 의 상태로 되돌립니다. Jolt 바이트를 읽지 못하면 false 이고, 부른 쪽이 `rollBack` 한다. */
+            [[nodiscard]] bool       restoreState( PhysicsCharacterHandle character, const SavedCharacter& saved );
+            [[nodiscard]] Checkpoint takeCheckpoint( PhysicsCharacterHandle character ) const;
+            [[nodiscard]] bool       rollBack( const Checkpoint& checkpoint );
+
+        private:
+            /**
+             * @brief 서 있는 캐릭터가 Jolt 이동을 건너뛸 수 있는지 가르는 값입니다(`isResting`). 마지막으로 Jolt 로 옮긴 이동의 입력과 그 끝의 바닥을 적어 둔다.
+             * @details 깃발을 지우는 약속 대신 값으로 견준다 — 순간이동 · 크기 · 위 방향 · 바닥의 자리 · 셰이프 · 레이어 가운데 하나라도 달라지면 다음 이동은 Jolt 가 돈다.
+             */
+            struct Rest
+            {
+                JPH::RefConst<JPH::Shape> _pShape{};          ///< 캐릭터 셰이프(쥐고 있어 주소가 다시 쓰이지 않는다)
+                JPH::RefConst<JPH::Shape> _pGroundShape{};    ///< 디딘 정적 바디의 셰이프
+                JPH::RVec3                _position{};        ///< 그 이동을 시작한 발 자리(끝 자리와 같아야 쉰다)
+                JPH::RVec3                _groundPosition{};  ///< 디딘 바디의 자리
+                JPH::Quat                 _groundRotation{};  ///< 디딘 바디의 회전
+                JPH::Vec3                 _up{};              ///< 캐릭터의 위 방향
+                JPH::Vec3                 _velocity{};        ///< 그 이동의 요청 속도
+                float32                   _deltaTime{ 0.0f }; ///< 그 이동의 스텝 길이
+                JPH::ObjectLayer          _groundLayer{ 0 };  ///< 디딘 바디의 레이어
+                bool                      _bStill{ false };   ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`commitMove`)
+                bool                      _bRested{ false };  ///< 이번 이동이 Jolt 를 건너뛰었다(`runMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
+            };
+
+            struct Record
+            {
+                JPH::Ref<JPH::CharacterVirtual> _pCharacter;
+                PhysicsCharacterDesc3D          _desc{};
+                PhysicsCharacterState3D         _state{};
+                Rest                            _rest{};
+                PhysicsBodyHandle               _innerBody{};       ///< 속 바디의 엔진 핸들이다(없으면 무효). 사용자 값은 캐릭터의 것이다.
+                float3                          _movedVelocity{};   ///< 이번 이동에 Jolt 에 준 속도(요청 + 바닥) — 미는 충격량을 셈한다
+                float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
+                float3                          _moveStart{};       ///< 이번 이동을 시작한 발 자리 — 실제로 난 속도를 셈한다
+                float32                         _groundYawRate{ 0.0f };
+                uint32                          _moveSequence{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_batchSequence`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
+            };
+
+            /** @brief 일괄 이동의 한 칸입니다(핸들을 게임 스레드에서 푼 기록). 이동 동안 `_records` 에 넣고 빼지 않으므로 포인터가 산다. */
+            struct MoveJob
+            {
+                Record* _pRecord{ nullptr };
+                float3  _velocity{};
+            };
+
+            /** @brief 캐릭터의 기록입니다. 없는 캐릭터면 nullptr 입니다. */
+            Record*       findRecord( PhysicsCharacterHandle character );
+            const Record* findRecord( PhysicsCharacterHandle character ) const;
+            /**
+             * @brief 캐릭터 하나를 Jolt 로 옮기기만 합니다 — 청크에서 돈다. 이 캐릭터의 기록 · Jolt 객체만 쓰고, 월드 · 사본은 읽기만 한다.
+             * @details 중력은 넘기지 않는다(Jolt 는 그것으로 디딘 바디를 누른다 — 바디 쓰기다). 누르기와 미는 충격량은 `commitMove` 가 준다.
+             */
+            void runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
+            /**
+             * @brief 이번 이동에 Jolt 를 돌리지 않아도 답이 지난 이동과 같으면 true 입니다 — 청크에서 돈다(읽기만 한다).
+             * @details 조건은 모두다: 지난 이동이 같은 정적 바닥 위 제자리에서 끝났고(`Rest::_bStill`), 요청(수평 0 · 같은 속도 · 같은 스텝 길이)과 캐릭터(자리 · 위 · 셰이프)와
+             *          그 바닥(자리 · 회전 · 셰이프 · 레이어)이 그대로이며, 닿을 거리 안에 깨어 있는 바디도 지난 확정에 자리를 옮긴 다른 캐릭터도 없다.
+             *          잠든 바디와 정적 바디는 스스로 움직이지 않고, 옮긴 동적 · 키네마틱 바디는 깨어난다(`setBodyTransform`). 캐릭터 안에 새로 놓이거나 옮겨 온 정적 바디(디딘 바닥이 아닌 것)는
+             *          캐릭터가 다음에 움직일 때 밀어낸다(언리얼 캐릭터 이동과 같은 한계).
+             */
+            bool isResting( const Record& record, JPH::Vec3Arg velocity, float32 deltaTime ) const;
+            /** @brief 옮긴 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 엔진 상태, 사본 옮기기. */
+            void commitMove( Record& record, float32 deltaTime, bool bPushBodies );
+            /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`EngineThreadAccess::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */
+            void runChunks( uint32 chunkStart, uint32 chunkEnd );
+
+        private:
+            JPH::PhysicsSystem&                    _system;
+            JPH::TempAllocator&                    _tempAllocator; ///< 하나씩 옮길 때 씬과 나눠 쓴다(청크는 제 블록을 쓴다)
+            const PhysicsSettings&                 _settings;
+            const SlotHandleTable<JoltBodyRecord>& _bodies;
+            const JoltBodyHandleIndex&             _bodyHandles;
+            /// 캐릭터끼리 막는다(사본을 본다 — 청크가 함께 읽는다). 아래 둘은 `_records` 보다 먼저 선언해 나중에 사라진다.
+            CharacterSnapshotCollision        _snapshot;
+            CharacterContactListener          _contactListener;
+            SlotHandleTable<Record>           _records;
+            vector<unique_ptr<TempAllocator>> _listChunkAllocator; ///< 청크마다 하나(`PhysicsSettings::_characterChunkTempBytes`, 처음 쓰는 청크 수까지 늘린다)
+            vector<MoveJob>                   _listMoveJob;        ///< 지금 일괄 이동의 칸(`moveBatch` 동안만 뜻이 있다 — 청크가 읽기만 한다)
+            float32                           _moveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
+            uint32                            _moveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
+            uint32                            _batchSequence;      ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
         };
 
         JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem );
@@ -877,7 +877,7 @@ namespace sw
          * @brief 캐릭터 칸 @p inoutListSaved 의 사용자 값을 @p mapUserData 로 옮겨 다시 정렬하고, @p listCharacter 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
          *        짝 없는 칸이 있거나 칸이 산 수보다 많으면 오류를 남기고 false 입니다. 짝 없는 산 캐릭터(뜬 뒤에 선 것)는 그대로 둡니다.
          */
-        static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<JoltCharacterManager::SavedCharacter>& inoutListSaved,
+        static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<CharacterManager::SavedCharacter>& inoutListSaved,
                                               vector<uint32>& outListLiveIndex );
         /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outUniqueBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
         void collectJointedBodies( unordered_set<uint64>& outUniqueBody ) const;
@@ -922,7 +922,7 @@ namespace sw
         SlotHandleTable<JoltBodyRecord>           _bodies;
         JoltBodyHandleIndex                       _bodyHandles; ///< Jolt 번호 → `_bodies` 의 핸들
         SlotHandleTable<JointRecord>              _joints;
-        JoltCharacterManager                      _characters; ///< 캐릭터(`_system` · `_tempAllocator` · 바디 표 뒤에 선언 — 먼저 사라진다)
+        CharacterManager                          _characters; ///< 캐릭터(`_system` · `_tempAllocator` · 바디 표 뒤에 선언 — 먼저 사라진다)
         VehicleManager                            _vehicles;   ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
         SoftBodyManager                           _softBodies; ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
         SlotHandleTable<ShapeRecord>              _shapes;

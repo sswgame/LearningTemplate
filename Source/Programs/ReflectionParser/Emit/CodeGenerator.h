@@ -49,7 +49,7 @@ namespace sw
          */
         [[nodiscard]] bool collectFlagEnums( vector<string>& outListFlagEnum ) const;
 
-        /** @brief `collectFlagEnums` 의 줄 하나를 전방 선언과 `sw::IsBitFlagEnum` 특수화로 냅니다(`FlagOps.gen.h` 우산). */
+        /** @brief `collectFlagEnums` 의 줄 하나를 전방 선언과 `sw::EnumUtil::IsBitFlagEnum` 특수화로 냅니다(`FlagOps.gen.h` 우산). */
         static void emitFlagTrait( CodeEmit& emit, string_view flagEnum );
 
         /**

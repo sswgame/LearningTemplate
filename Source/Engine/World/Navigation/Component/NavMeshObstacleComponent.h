@@ -85,7 +85,6 @@ namespace sw
         PROPERTY( NoSave )
         float32 _carvedYaw;
         PROPERTY( NoSave )
-        PROPERTY( NoSave )
         uint32 _seenTransformVersion; ///< `_volume` 을 만든 때의 월드 변경 번호(`SceneComponent::getWorldTransformVersion`)
         PROPERTY( NoSave )
         uint8 _bCarved : 1; ///< 내비메시가 이 장애물을 품고 있다

@@ -14,7 +14,7 @@
 
 // VMA 의 구현은 이 파일 하나가 짓는다(헤더는 SYSTEM include 라 그 안의 경고는 나지 않는다).
 // 함수는 로더에 링크한 것을 그대로 쓴다(엔진의 다른 Vulkan 호출과 같다). 판은 장치가 요구하는 1.2 로 묶는다 — 더 높은 판은 Android libvulkan 이 내보내지 않는 함수를 링크한다.
-// https://gpuopen-librariesandsdks.github.io/VulkanRHIDevice::MemoryAllocator/html/quick_start.html
+// https://gpuopen-librariesandsdks.github.io/MemoryAllocator/html/quick_start.html
 #define VMA_STATIC_VULKAN_FUNCTIONS  1
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 0
 #define VMA_VULKAN_VERSION           1002000
@@ -62,7 +62,7 @@ namespace sw
         };
     } // namespace
 
-    bool VulkanRHIDevice::MemoryAllocator::initialize( VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, bool bMemoryBudget )
+    bool VulkanMemoryAllocator::initialize( VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, bool bMemoryBudget )
     {
         static_assert( constant::render::kVulkanRequiredMajor == 1u && constant::render::kVulkanRequiredMinor == 2u, "VMA_VULKAN_VERSION must follow the required Vulkan version" );
         VmaAllocatorCreateInfo createInfo{};
@@ -82,7 +82,7 @@ namespace sw
         return true;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::shutdown()
+    void VulkanMemoryAllocator::shutdown()
     {
         if ( _allocator == nullptr )
             return;
@@ -100,14 +100,14 @@ namespace sw
         _device    = nullptr;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::onFrameBegin( uint64 frameSerial )
+    void VulkanMemoryAllocator::onFrameBegin( uint64 frameSerial )
     {
         if ( _allocator != nullptr )
             vmaSetCurrentFrameIndex( _allocator, static_cast<uint32>( frameSerial ) );
         _placementLog.onFrameBegin( frameSerial );
     }
 
-    bool VulkanRHIDevice::MemoryAllocator::createBuffer( const VkBufferCreateInfo& info, VulkanBufferMemory placement, const utf8* pName, VkBuffer& outBuffer, VulkanAllocation& outAllocation )
+    bool VulkanMemoryAllocator::createBuffer( const VkBufferCreateInfo& info, VulkanBufferMemory placement, const utf8* pName, VkBuffer& outBuffer, VulkanAllocation& outAllocation )
     {
         outBuffer     = nullptr;
         outAllocation = VulkanAllocation{};
@@ -159,7 +159,7 @@ namespace sw
         return true;
     }
 
-    bool VulkanRHIDevice::MemoryAllocator::createImage( const VkImageCreateInfo& info, const utf8* pName, VkImage& outImage, VulkanAllocation& outAllocation )
+    bool VulkanMemoryAllocator::createImage( const VkImageCreateInfo& info, const utf8* pName, VkImage& outImage, VulkanAllocation& outAllocation )
     {
         outImage      = nullptr;
         outAllocation = VulkanAllocation{};
@@ -181,7 +181,7 @@ namespace sw
         return true;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::destroyBuffer( VkBuffer buffer, const VulkanAllocation& allocation )
+    void VulkanMemoryAllocator::destroyBuffer( VkBuffer buffer, const VulkanAllocation& allocation )
     {
         if ( _allocator == nullptr )
             return;
@@ -189,7 +189,7 @@ namespace sw
         vmaDestroyBuffer( _allocator, buffer, allocation._allocation );
     }
 
-    void VulkanRHIDevice::MemoryAllocator::destroyImage( VkImage image, const VulkanAllocation& allocation )
+    void VulkanMemoryAllocator::destroyImage( VkImage image, const VulkanAllocation& allocation )
     {
         if ( _allocator == nullptr )
             return;
@@ -197,7 +197,7 @@ namespace sw
         vmaDestroyImage( _allocator, image, allocation._allocation );
     }
 
-    bool VulkanRHIDevice::MemoryAllocator::allocateHeap( const VkMemoryRequirements& requirements, const utf8* pName, VulkanAllocation& outAllocation )
+    bool VulkanMemoryAllocator::allocateHeap( const VkMemoryRequirements& requirements, const utf8* pName, VulkanAllocation& outAllocation )
     {
         outAllocation = VulkanAllocation{};
         VmaAllocationCreateInfo allocationInfo{};
@@ -216,13 +216,13 @@ namespace sw
         return true;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::freeHeap( const VulkanAllocation& allocation )
+    void VulkanMemoryAllocator::freeHeap( const VulkanAllocation& allocation )
     {
         if ( _allocator != nullptr && allocation.isValid() )
             vmaFreeMemory( _allocator, allocation._allocation );
     }
 
-    bool VulkanRHIDevice::MemoryAllocator::createAliasingImage( const VulkanAllocation& heap, uint64 offsetBytes, const VkImageCreateInfo& info, VkImage& outImage, uint64& outBytes )
+    bool VulkanMemoryAllocator::createAliasingImage( const VulkanAllocation& heap, uint64 offsetBytes, const VkImageCreateInfo& info, VkImage& outImage, uint64& outBytes )
     {
         outImage = nullptr;
         outBytes = 0;
@@ -256,7 +256,7 @@ namespace sw
         return true;
     }
 
-    optional<VkMemoryRequirements> VulkanRHIDevice::MemoryAllocator::queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere ) const
+    optional<VkMemoryRequirements> VulkanMemoryAllocator::queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere ) const
     {
         if ( _allocator == nullptr )
             return nullopt;
@@ -270,25 +270,25 @@ namespace sw
         return requirements;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::setName( const VulkanAllocation& allocation, const utf8* pName )
+    void VulkanMemoryAllocator::setName( const VulkanAllocation& allocation, const utf8* pName )
     {
         if ( _allocator != nullptr && allocation.isValid() )
             vmaSetAllocationName( _allocator, allocation._allocation, pName );
     }
 
-    void VulkanRHIDevice::MemoryAllocator::flush( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes )
+    void VulkanMemoryAllocator::flush( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes )
     {
         if ( allocation.isValid() )
             (void)VulkanRHIUtil::isVkSuccess( vmaFlushAllocation( _allocator, allocation._allocation, offsetBytes, sizeBytes ), "vmaFlushAllocation" ); // 실패는 안에서 로그로 남는다
     }
 
-    void VulkanRHIDevice::MemoryAllocator::invalidate( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes )
+    void VulkanMemoryAllocator::invalidate( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes )
     {
         if ( allocation.isValid() )
             (void)VulkanRHIUtil::isVkSuccess( vmaInvalidateAllocation( _allocator, allocation._allocation, offsetBytes, sizeBytes ), "vmaInvalidateAllocation" ); // 실패는 안에서 로그로 남는다
     }
 
-    bool VulkanRHIDevice::MemoryAllocator::queryBudget( RHIMemoryBudget& outBudget ) const
+    bool VulkanMemoryAllocator::queryBudget( RHIMemoryBudget& outBudget ) const
     {
         if ( _allocator == nullptr || _bMemoryBudget == SW_FALSE )
             return false;
@@ -313,7 +313,7 @@ namespace sw
         return true;
     }
 
-    optional<vector<RHIMemoryHeapStats>> VulkanRHIDevice::MemoryAllocator::queryHeaps() const
+    optional<vector<RHIMemoryHeapStats>> VulkanMemoryAllocator::queryHeaps() const
     {
         if ( _allocator == nullptr )
             return nullopt;
@@ -341,7 +341,7 @@ namespace sw
         return listHeap;
     }
 
-    uint32 VulkanRHIDevice::MemoryAllocator::computeBlockCount() const
+    uint32 VulkanMemoryAllocator::computeBlockCount() const
     {
         if ( _allocator == nullptr )
             return 0;
@@ -358,13 +358,13 @@ namespace sw
     // 할당 구간 기록은 배포 구성에서 짓지 않는다(헤더의 입구가 `if constexpr` 라 배포는 이 정의를 참조하지 않는다).
     // VMA 할당 정보를 읽는 백엔드 내부라 같은 파일에 둔다. 언리얼 VulkanRHI 도 개발 기능을 같은 모듈 안 `#if !UE_BUILD_SHIPPING` 으로 둔다.
 #if !defined( SW_SHIPPING )
-    void VulkanRHIDevice::MemoryAllocator::PlacementLog::onFrameBeginInternal( uint64 frameSerial )
+    void VulkanMemoryAllocator::PlacementLog::onFrameBeginInternal( uint64 frameSerial )
     {
         scoped_lock<mutex> lock{ _mutex };
         _currentFrame = frameSerial;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::PlacementLog::recordPlacementInternal( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName )
+    void VulkanMemoryAllocator::PlacementLog::recordPlacementInternal( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName )
     {
         VmaAllocationInfo info{};
         vmaGetAllocationInfo( allocator, allocation._allocation, &info );
@@ -386,7 +386,7 @@ namespace sw
         block.try_emplace( added._offset, added );
     }
 
-    void VulkanRHIDevice::MemoryAllocator::PlacementLog::reportOverlap( const Placement& added, const Placement& live )
+    void VulkanMemoryAllocator::PlacementLog::reportOverlap( const Placement& added, const Placement& live )
     {
         if ( live.overlaps( added ) == false )
             return;
@@ -394,7 +394,7 @@ namespace sw
                          live._offset, live._size, live._createdFrame );
     }
 
-    void VulkanRHIDevice::MemoryAllocator::PlacementLog::recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation )
+    void VulkanMemoryAllocator::PlacementLog::recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation )
     {
         if ( allocation.isValid() == false )
             return;
@@ -420,7 +420,7 @@ namespace sw
         _freedCursor = ( _freedCursor + 1u ) % kFreedPlacementCount;
     }
 
-    void VulkanRHIDevice::MemoryAllocator::PlacementLog::reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const
+    void VulkanMemoryAllocator::PlacementLog::reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const
     {
         if ( allocation.isValid() == false )
             return;
@@ -446,7 +446,7 @@ namespace sw
         }
     }
 
-    void VulkanRHIDevice::MemoryAllocator::PlacementLog::reportUse( const Placement& own, const Placement& other, uint64 currentFrame )
+    void VulkanMemoryAllocator::PlacementLog::reportUse( const Placement& own, const Placement& other, uint64 currentFrame )
     {
         if ( other.overlaps( own ) == false )
             return;

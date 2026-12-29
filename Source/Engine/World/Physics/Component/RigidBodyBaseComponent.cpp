@@ -731,7 +731,7 @@ namespace sw
         if ( pPhysics == nullptr || _bNotifyContactStay == SW_FALSE )
             return;
         // 유지 사건을 켜는 몫만 한다. 끌림 · 구름은 표면 반응 시스템이 같은 프레임 사건 목록에서 모든 몸을 한 차례로 판정한다(몸마다 부르지 않는다).
-        ScenePhysicsSubsystem::ContactStayListener listener;
+        PhysicsContactEvents::StayListener listener;
         listener._pOnCollisionStay = []( Component& /*self*/, const CollisionInfo& /*collision*/ ) {};
         _contactStaySubscription   = pPhysics->registerContactStayListener( *this, listener );
     }

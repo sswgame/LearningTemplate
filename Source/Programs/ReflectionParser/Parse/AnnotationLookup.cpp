@@ -601,7 +601,7 @@ namespace sw
 
         constexpr AnnotationValue kArrPropertyRuntimeType[] = { AnnotationValue::Bool, AnnotationValue::String };
         constexpr AnnotationValue kArrFunctionRuntimeType[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
-        static_assert( hasOnlyRuntimeTypes( kArrPropertyRow, kArrPropertyRuntimeType ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
+        static_assert( hasOnlyRuntimeTypes( kArrPropertyRow, kArrPropertyRuntimeType ), "PropertyDesc::MetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
         static_assert( hasOnlyRuntimeTypes( kArrFunctionRow, kArrFunctionRuntimeType ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
         static_assert( hasNoRuntimeField( kArrReflectRow ) && hasNoRuntimeField( kArrEnumRow ) && hasNoRuntimeField( kArrEnumeratorRow ),
                        "REFLECT, ENUM and ENUMERATOR rows are Display, Editor or Manual - the type and enum descriptors have no runtime annotation column" );

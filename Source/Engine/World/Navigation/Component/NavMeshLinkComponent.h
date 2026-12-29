@@ -83,7 +83,6 @@ namespace sw
         PROPERTY( NoSave )
         AABB _reportedBounds; ///< 마지막으로 다시 베이크하게 한 영역(로컬 월드 — 원점을 옮기면 `SceneNavigationSubsystem` 이 함께 옮긴다)
         PROPERTY( NoSave )
-        PROPERTY( NoSave )
         uint8 _bEnabledDirty : 1; ///< 막기 · 풀기를 아직 내비메시에 넣지 않았다
         PROPERTY( Category = "Link", Tooltip = "Agents can also cross from the end to the start" )
         uint8 _bBidirectional : 1;

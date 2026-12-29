@@ -14,6 +14,8 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class ValidationContext;

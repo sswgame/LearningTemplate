@@ -218,7 +218,7 @@ namespace sw
             static string makeFieldBound( const LayoutSchemaBound& bound )
             {
                 StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "::sw::LayoutBound::field( %#u, offsetof( ::%#, %# ), ::sw::LayoutFieldDesc::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFullyQualifiedName,
+                text.appendFormat( "::sw::LayoutFieldDesc::Bound::field( %#u, offsetof( ::%#, %# ), ::sw::LayoutFieldDesc::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFullyQualifiedName,
                                    bound._fieldName, bound._ownerFullyQualifiedName, bound._fieldName, bound._bNegate == SW_TRUE ? "true" : "false" );
                 return text.toString();
             }
@@ -227,11 +227,11 @@ namespace sw
             static string makeIntegerBound( const LayoutSchemaBound& bound )
             {
                 if ( bound._bPresent == SW_FALSE )
-                    return "::sw::LayoutBound::none()";
+                    return "::sw::LayoutFieldDesc::Bound::none()";
                 if ( bound._bLiteral == SW_FALSE )
                     return makeFieldBound( bound );
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "::sw::LayoutBound::integer( %# )", static_cast<int64>( bound._value ) );
+                text.appendFormat( "::sw::LayoutFieldDesc::Bound::integer( %# )", static_cast<int64>( bound._value ) );
                 return text.toString();
             }
 
@@ -239,15 +239,15 @@ namespace sw
             static string makeFloatBound( const LayoutSchemaBound& bound, const bool bFloat32 )
             {
                 if ( bound._bPresent == SW_FALSE )
-                    return "::sw::LayoutBound::none()";
+                    return "::sw::LayoutFieldDesc::Bound::none()";
                 if ( bound._bLiteral == SW_FALSE )
                     return makeFieldBound( bound );
                 // 숫자는 적힌 글을 C++ 리터럴로 그대로 내 컴파일러가 값을 정한다. `Step` 자리는 float32 로 바꾼 값이고, 넓혀 실어도 되돌리면 같다.
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( bFloat32 )
-                    text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( static_cast<float32>( %# ) ) )", bound._text );
+                    text.appendFormat( "::sw::LayoutFieldDesc::Bound::real( static_cast<float64>( static_cast<float32>( %# ) ) )", bound._text );
                 else
-                    text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( %# ) )", bound._text );
+                    text.appendFormat( "::sw::LayoutFieldDesc::Bound::real( static_cast<float64>( %# ) )", bound._text );
                 return text.toString();
             }
 

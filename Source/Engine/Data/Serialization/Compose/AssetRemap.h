@@ -15,6 +15,8 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**

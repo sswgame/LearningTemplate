@@ -38,7 +38,7 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
-            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ScenePhysicsSubsystem::ContactStayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
+            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, PhysicsContactEvents::StayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
         }
 
         void onUnregister( GameObjectManager& manager ) override
@@ -121,7 +121,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     SW_REQUIRE_NOT_NULL( pHeard );
     SW_REQUIRE_NOT_NULL( pQuiet );
     ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
-    Subscription           stay    = physics.registerContactStayListener( *pHeard, ScenePhysicsSubsystem::ContactStayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
+    Subscription           stay    = physics.registerContactStayListener( *pHeard, PhysicsContactEvents::StayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
     SW_EXPECT_EQUAL( 1u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner().getObjectID() ) );
     manager.beginPlay();
 

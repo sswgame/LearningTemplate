@@ -218,7 +218,6 @@ namespace sw
         PROPERTY( NoSave )
         NavCrowdAgentID _pendingCrowdSlot; ///< 키 복원이 준 기록 쪽 군중 슬롯. 다음 갱신이 이 슬롯에 다시 넣는다(`NavAgentCrowdSync::syncAgentIntoCrowd`)
         PROPERTY( NoSave )
-        PROPERTY( NoSave )
         uint32 _crowdIndex; ///< 든 군중(에이전트 종류) 자리
         PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)

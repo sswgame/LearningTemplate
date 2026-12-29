@@ -90,12 +90,12 @@ namespace sw
         }
         if ( _microphone.open() == false )
             return;
-        const bool bSpeech = _microphone.pollLevel( &_listSample ) >= kSpeechLevel;
+        const bool bSpeech = _microphone.pollLevel( &_listSample ) >= Internal::kSpeechLevel;
         size_t     start   = 0;
         for ( ; _listSample.size() - start >= VoiceChatFormat::kFrameSamples; start += VoiceChatFormat::kFrameSamples )
         {
             if ( bSpeech )
-                _holdFrameLeft = kHoldFrameCount;
+                _holdFrameLeft = Internal::kHoldFrameCount;
             else if ( _holdFrameLeft == 0 )
                 continue;
             else
