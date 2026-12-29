@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common.config_file import ConfigError  # noqa: E402
 from common.file_store import FileDigestCache  # noqa: E402
 from common.key_tables import CookContractConfig, GeneratedFileKey  # noqa: E402
-from common.module_manifest import (DEFAULT_VERSION, ModuleManifest, add_game_kit_dependencies, find_folder_problem, find_genre_dependency_problem, is_game_kit, read_module_manifest,
+from common.module_manifest import (DEFAULT_VERSION, ModuleManifest, add_default_dependencies, add_game_kit_dependencies, find_folder_problem, find_genre_dependency_problem, is_game_kit, read_module_manifest,
                                     read_module_manifests)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
@@ -368,9 +368,9 @@ class ThirdPartyNoticesTest(unittest.TestCase):
 # 빌드 쪽 모듈 해석(`Scripts/generators/resolve_modules.py`) 회귀 검사.
 #
 # - 정적 모듈 구성은 고른 RHI 백엔드 하나만 켠다. 동적 구성은 모두 켠다. `auto` 는 쿠킹 표의 플랫폼 기본으로 풀리고, 표에 없는 이름 · 플랫폼은 멈춘다.
-# - 키트의 클라이언트 모듈(`Game_Client_<X>`)은 전용 서버 구성에서 꺼지고 공유 키트(`Game_<X>`)는 켜진다. 실제 매니페스트의 `_listTarget` 으로 본다.
+# - 키트의 클라이언트 모듈(`Game_Client_<X>`)은 전용 서버 구성에서 꺼지고 공유 키트(`Game_<X>`)는 켜진다. 실제 매니페스트를 읽은 대상으로 본다.
 # - 게임이 공유 키트 `Game_<X>` 만 의존해도 짝(`Game_Client_<X>` · `Game_Server_<X>`)은 쓰는 키트다(정적 구성이 짝을 빼던 회귀).
-# - 키트 · 게임의 모듈 폴더(`<키트>/` · Runtime · Client · Server · Editor)가 모듈 이름 · 종류를 정하고, 다르면 구성을 세운다.
+# - 키트의 모듈 폴더(`<키트>/` · Runtime · Client · Server · Editor)가 이름 · 종류 · 구성 · 대상 · 늘 있는 의존을 정하고, 매니페스트가 그것을 적으면 구성을 세운다. 키트 밖은 폴더와 다른 이름이 선다.
 # - 쓰지 않아 뺀 키트의 에디터 확장도 빠지고, 뺀 키트에 기대는 매니페스트는 모듈 표에서 빠진다.
 # - 켜짐의 까닭(기본 · 프로젝트 · 플랫폼 · 구성 · 대상)과 따라 꺼지는 확장, 모듈 표의 글, 미리 보기의 켜기 / 끄기를 본다.
 # - 빠진 · 꺼진 의존과 순환은 구성을 세운다. 저장소의 실제 매니페스트도 한 번 해석한다.
@@ -425,24 +425,10 @@ class StaticRHIActivationTest(unittest.TestCase):
 
 
 class ClientKitModuleTest(unittest.TestCase):
-    KITS = get_project_root() / "Source/Game/Framework/Kits"
-    KIT = KITS / "Genre/Strategy/TacticsSRPG"
-
-    @staticmethod
-    def targets(path: Path) -> tuple[str, ...]:
-        return tuple(json.loads(path.read_text(encoding="utf-8"))["_listTarget"])
-
-    def test_every_client_kit_targets_only_the_client(self) -> None:
-        list_manifest = sorted(self.KITS.rglob("Client/*.module.json"))   # 폴더가 대상을 정한다(`find_folder_problem`)
-        self.assertTrue(list_manifest)
-        for manifest in list_manifest:
-            with self.subTest(manifest=manifest.name):
-                self.assertEqual(self.targets(manifest), ("Client",))
-
     def test_dedicated_server_skips_the_tactics_client_module(self) -> None:
-        targets = self.targets
-        list_manifest = [_project(), _make("Game_Shared", "Kit", targets=targets(self.KIT / "Game_TacticsSRPG.module.json")),
-                         _make("Game_Client_Shared", "Kit", targets=targets(self.KIT / "Client/Game_Client_TacticsSRPG.module.json"))]
+        map_target = {manifest.name: manifest.list_target for manifest in read_module_manifests(get_project_root() / "Source")}
+        list_manifest = [_project(), _make("Game_Shared", "Kit", targets=map_target["Game_TacticsSRPG"]),
+                         _make("Game_Client_Shared", "Kit", targets=map_target["Game_Client_TacticsSRPG"])]
         server = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Server", "Hub"))
         self.assertEqual((server.map_reason.get("Game_Shared"), server.map_reason.get("Game_Client_Shared")), (None, "not built for the Server target"))
         self.assertLessEqual({"Game_Shared", "Game_Client_Shared"}, set(resolve_build_modules(list_manifest, DEV_CLIENT).list_active))
@@ -581,9 +567,9 @@ class ModuleFolderRuleTest(unittest.TestCase):
                                    ("EditorModule", "Editor", "Editor")):
             with self.subTest(folder=folder):
                 self.assertIsNone(find_folder_problem(name, category, folder))
-        # 양성: 표 밖 하위 폴더 · 폴더와 다른 이름 · 종류 · 다른 접두 · 키트 밖 Kit · 게임 폴더 밖 Game
-        for name, category, folder in (("Game_Rhythm", "Kit", f"{kit}/Shared"), ("Game_Rhythm", "Kit", f"{kit}/Client"), ("Kit_Rhythm", "Kit", kit),
-                                   ("Game_EditorPlugin_Rhythm", "Kit", f"{kit}/Editor"), ("Game_Rhythm", "Kit", "Game/Framework/Kits/Genre/Rhythm"),
+        # 양성: 표 밖 하위 폴더 · 플러그인의 폴더와 다른 이름 · 키트 밖 Kit · 게임 폴더 밖 Game
+        for name, category, folder in (("Game_Rhythm", "Kit", f"{kit}/Shared"), ("Game_Tools", "EditorExtension", "Game/Framework/Plugin/Editor/Tools"),
+                                   ("Game_Rhythm", "Kit", "Game/Framework/Kits/Genre/Rhythm"),
                                    ("Game_Rhythm", "Kit", "Game/Framework/Runtime/Rhythm"), ("SWGame", "Game", "Game/Samples/Hub/Online")):
             with self.subTest(folder=folder, name=name):
                 self.assertIsNotNone(find_folder_problem(name, category, folder))
@@ -605,12 +591,12 @@ class ModuleFolderRuleTest(unittest.TestCase):
 
 class ManifestDefaultTest(unittest.TestCase):
     def test_version_and_enabled_are_optional_and_still_checked(self) -> None:
-        words = {"TYPES": ["Kit"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev"]}
+        words = {"TYPES": ["Kit"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev", "Shipping"]}
         with tempfile.TemporaryDirectory() as folder:
             source_dir = Path(folder)
             path = source_dir / "Game/Framework/Kits/Genre/Casual/Rhythm/Game_Rhythm.module.json"
             path.parent.mkdir(parents=True)
-            data = {"_name": "Game_Rhythm", "_type": "Kit", "_listConfiguration": ["Dev"], "_listTarget": ["Client"]}
+            data: dict = {}
             path.write_text(json.dumps(data), encoding="utf-8")
             manifest = read_module_manifest(path, source_dir, words)
             self.assertEqual((manifest.version, manifest.enabled_by_default), (DEFAULT_VERSION, True))
@@ -626,9 +612,56 @@ class ManifestDefaultTest(unittest.TestCase):
             self.assertFalse(read_module_manifest(path, source_dir, words).game_dependency)
             client = path.parent / "Client/Game_Client_Rhythm.module.json"
             client.parent.mkdir()
-            client.write_text(json.dumps(data | {"_name": "Game_Client_Rhythm", "_bGameDependency": False}), encoding="utf-8")
+            client.write_text(json.dumps({"_bGameDependency": False}), encoding="utf-8")
             with self.assertRaisesRegex(ConfigError, "_bGameDependency"):
                 read_module_manifest(client, source_dir, words)
+
+
+class KitFolderDefaultTest(unittest.TestCase):
+    WORDS = {"TYPES": ["Kit", "EditorExtension"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev", "Shipping"]}
+    KIT = "Game/Framework/Kits/Feature/World/Fishing"
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.source_dir = Path(folder.name)
+
+    def read(self, folder: str, name: str, data: dict) -> ModuleManifest:
+        path = self.source_dir / folder / f"{name}.module.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return read_module_manifest(path, self.source_dir, self.WORDS)
+
+    def test_folder_fills_name_type_configuration_target_and_default_dependencies(self) -> None:
+        extra = {"_listDependency": [{"_name": "Game_Extra"}]}
+        list_manifest = add_default_dependencies([
+            self.read(self.KIT, "Game_Fishing", {}), self.read(f"{self.KIT}/Client", "Game_Client_Fishing", extra),
+            self.read(f"{self.KIT}/Server", "Game_Server_Fishing", {}), self.read(f"{self.KIT}/Editor", "Game_EditorPlugin_Fishing", {}),
+            self.read("Game/Framework/Kits/Feature/Online/Alone/Server", "Game_Server_Alone", {})])   # 공유 모듈이 없는 키트
+        columns = [(manifest.name, manifest.category, manifest.list_configuration, manifest.list_target, manifest.list_dependency) for manifest in list_manifest]
+        both = ("Dev", "Shipping")
+        self.assertEqual(columns, [
+            ("Game_Fishing", "Kit", both, ("Client", "Server"), ("GameFramework",)),
+            ("Game_Client_Fishing", "Kit", both, ("Client",), ("GameFramework", "Game_Extra", "Game_Fishing")),
+            ("Game_Server_Fishing", "Kit", both, ("Server",), ("GameFramework", "Game_Fishing")),
+            ("Game_EditorPlugin_Fishing", "EditorExtension", ("Dev",), ("Client",), ("EditorModule", "Game_Fishing")),
+            ("Game_Server_Alone", "Kit", both, ("Server",), ("GameFramework",))])
+
+    def test_writing_a_filled_value_stops(self) -> None:
+        folder = f"{self.KIT}/Client"
+        for data in ({"_name": "Game_Client_Fishing"}, {"_type": "Kit"}, {"_listConfiguration": ["Dev"]}, {"_listTarget": ["Client"]},
+                     {"_listDependency": [{"_name": "GameFramework"}]}, {"_listDependency": [{"_name": "Game_Fishing"}]}):
+            with self.subTest(data=data), self.assertRaisesRegex(ConfigError, "적지 않는다"):
+                self.read(folder, "Game_Client_Fishing", data)
+        # 판을 물을 때만 늘 있는 의존을 적는다 — 채운 것과 겹치지 않는다
+        manifest = self.read(folder, "Game_Client_Fishing", {"_listDependency": [{"_name": "GameFramework", "_minVersion": "2.0.0"}]})
+        self.assertEqual((manifest.list_dependency, manifest.list_dependency_min_version), (("GameFramework",), ("2.0.0",)))
+
+    def test_wrong_folder_or_file_name_stops(self) -> None:
+        with self.assertRaisesRegex(ConfigError, "키트 모듈 폴더는"):
+            self.read(f"{self.KIT}/Shared", "Game_Fishing", {})
+        with self.assertRaisesRegex(ConfigError, "Game_Client_Fishing.module.json"):
+            self.read(f"{self.KIT}/Client", "Game_Fishing", {})
 
 
 class RepositoryManifestTest(unittest.TestCase):

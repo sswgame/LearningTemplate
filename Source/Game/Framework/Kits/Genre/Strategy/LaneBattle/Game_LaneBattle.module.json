@@ -1,21 +1,8 @@
 {
-    "_name": "Game_LaneBattle",
-    "_type": "Kit",
     "_description": "공격로 대전 키트(MOBA 장르) — 밴픽 · 챔피언 어빌리티 4칸과 소환 주문 · 레벨 · 상점과 조합 · 처치/보조/막타 보상 · 시야(안개 · 수풀 · 와드) · 부활 · 귀환 · 봇 · 웨이브 · 포탑 · 정글 · 본진 · 명령 기록 리플레이",
     "_listDependency": [
         {
-            "_name": "GameFramework"
-        },
-        {
             "_name": "Game_StrategyBase"
         }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client",
-        "Server"
     ]
 }

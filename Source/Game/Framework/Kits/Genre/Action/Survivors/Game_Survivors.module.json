@@ -1,18 +1,3 @@
 {
-    "_name": "Game_Survivors",
-    "_type": "Kit",
-    "_description": "서바이버 로그라이트 키트 — 자동 공격 · 무기 진화 · 수천 적 · 경험치 흡수 · 갈림길 · 저주 축복 · 난이도 조건 · 영구 강화 · 죽음 대사",
-    "_listDependency": [
-        {
-            "_name": "GameFramework"
-        }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client",
-        "Server"
-    ]
+    "_description": "서바이버 로그라이트 키트 — 자동 공격 · 무기 진화 · 수천 적 · 경험치 흡수 · 갈림길 · 저주 축복 · 난이도 조건 · 영구 강화 · 죽음 대사"
 }

@@ -1,20 +1,3 @@
 {
-    "_name": "Game_Client_BeastHunt",
-    "_type": "Kit",
-    "_description": "수렵 액션 키트(클라이언트) — 입력을 디렉터 명령으로 바꾸고 사냥꾼 · 동행 · 괴물 · 함정 · 둥지 · HUD 를 보인다. 규칙 · 디렉터는 Game_BeastHunt",
-    "_listDependency": [
-        {
-            "_name": "GameFramework"
-        },
-        {
-            "_name": "Game_BeastHunt"
-        }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client"
-    ]
+    "_description": "수렵 액션 키트(클라이언트) — 입력을 디렉터 명령으로 바꾸고 사냥꾼 · 동행 · 괴물 · 함정 · 둥지 · HUD 를 보인다. 규칙 · 디렉터는 Game_BeastHunt"
 }

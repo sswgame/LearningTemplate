@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from common import layer_rules
+from common import layer_rules, module_manifest
 from common.config_file import require_config, require_value
 from common.cpp_text import NAMESPACE_OPEN, get_line_of, strip_code
 from common.git import run_git
@@ -23,7 +23,7 @@ from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_
                                 extract_manifest, find_layer_key, find_runtime_dev_roots, find_target_problems, get_layer_table_path, make_grid, make_manifest,
                                 read_guard_rules, read_layer_boundary_rules, read_layer_grid, read_layer_table,
                                 read_target_rules)
-from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_game_kit_dependencies
+from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_default_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, make_whole_scope, open_facts, read_staged_renames
@@ -173,10 +173,10 @@ class TargetIncludePart(RulePart):
         list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
         includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace", contribute=fold_facts)
         list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
-        manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest, contribute=fold_facts)
+        manifests = open_facts(self.root, "layers-target-manifests", [__file__, layer_rules.__file__, module_manifest.__file__], list_manifest, extract_manifest, contribute=fold_facts)
 
         def find_problems() -> list[str]:
-            list_module = add_game_kit_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
+            list_module = add_default_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
             layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.category == "EditorExtension"])
             return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
 
@@ -443,8 +443,9 @@ class ModuleDependencyRule(LintRule):
         if not found:
             return []
         list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
-        facts = open_facts(self.root, "module-dependency", [__file__], list_path, extract_manifest, contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
-        return find_dependency_problems(found, add_game_kit_dependencies([make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)]))
+        facts = open_facts(self.root, "module-dependency", [__file__, layer_rules.__file__, module_manifest.__file__], list_path, extract_manifest,
+                           contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
+        return find_dependency_problems(found, add_default_dependencies([make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)]))
 
     def self_check(self) -> None:
         list_module = [make_manifest("Source/Game/Framework/Kits/A/B/Alpha/Runtime/Game_Alpha.module.json", "Game_Alpha", "Kit", ["Game_Beta"]),

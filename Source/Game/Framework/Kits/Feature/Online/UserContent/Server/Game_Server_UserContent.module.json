@@ -1,23 +1,8 @@
 {
-    "_name": "Game_Server_UserContent",
-    "_type": "Kit",
     "_description": "사용자 제작 콘텐츠 공유 키트(서버) — 종류 · 크기 · 계정 상한 검사, 올리기 · 신고 속도 제한, 저장(머리 · 바이트 · 계정 색인), 신고 큐, 탈퇴 정리 · 서버 조립 (온라인 게임)",
     "_listDependency": [
         {
-            "_name": "GameFramework"
-        },
-        {
             "_name": "Game_Server_OnlineCore"
-        },
-        {
-            "_name": "Game_UserContent"
         }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Server"
     ]
 }

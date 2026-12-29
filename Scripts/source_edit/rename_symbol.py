@@ -441,7 +441,7 @@ def _find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
 
 
 def _find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[Path]:
-    """파일 줄기가 @p stem 인 코드 뿌리(`CODE_ROOTS`) 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 와 모듈 매니페스트 `<stem>.module.json`(파일 이름이 `_name` 과 같아야 한다)도."""
+    """파일 줄기가 @p stem 인 코드 뿌리(`CODE_ROOTS`) 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 와 모듈 매니페스트 `<stem>.module.json`(파일 이름이 모듈 이름과 같아야 한다 — 키트의 이름은 폴더가 정한다)도."""
     return [path for path in list_file if path.relative_to(root).as_posix().startswith(CODE_ROOTS) and (path.stem in (stem, f"Test{stem}") or path.name == f"{stem}{MANIFEST_SUFFIX}")]
 
 

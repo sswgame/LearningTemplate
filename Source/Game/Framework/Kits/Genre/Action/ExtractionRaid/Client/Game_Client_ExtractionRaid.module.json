@@ -1,20 +1,3 @@
 {
-    "_name": "Game_Client_ExtractionRaid",
-    "_type": "Kit",
-    "_description": "출격 · 탈출 키트(클라이언트) — 입력을 디렉터 명령으로 바꾸고 플레이어 · 시야 안의 봇 · 상자 · 탈출구 · 기지 · HUD 를 보인다. 규칙 · 디렉터는 Game_ExtractionRaid",
-    "_listDependency": [
-        {
-            "_name": "GameFramework"
-        },
-        {
-            "_name": "Game_ExtractionRaid"
-        }
-    ],
-    "_listConfiguration": [
-        "Dev",
-        "Shipping"
-    ],
-    "_listTarget": [
-        "Client"
-    ]
+    "_description": "출격 · 탈출 키트(클라이언트) — 입력을 디렉터 명령으로 바꾸고 플레이어 · 시야 안의 봇 · 상자 · 탈출구 · 기지 · HUD 를 보인다. 규칙 · 디렉터는 Game_ExtractionRaid"
 }
