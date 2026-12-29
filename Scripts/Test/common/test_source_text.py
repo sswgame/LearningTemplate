@@ -495,6 +495,16 @@ class LayerBoundaryTest(unittest.TestCase):
         self.require_denied("CoreLayers.layer11", "Source/Core/Base/Fake.cpp", header, "Core/CoreMinimal.h", **through)
         self.require_passed("Source/Core/Base/Fake.cpp", "pch.h", **through)
 
+    def test_foundation_layers_point_down_and_skip_unit_tests(self) -> None:
+        """전송이 연결 · 메시지를, 연결이 메시지를 보지 못한다. 테스트는 부분 하나가 지어 층이 없다."""
+        router, endpoint = "Foundation/Network/Message/NetMessageRouter.h", "Foundation/Network/Connection/NetEndpoint.h"
+        message = f"FoundationLayers.layer{self.layers.find_module_layer(f'Source/{router}')[2]}"
+        self.require_denied(message, "Source/Foundation/Network/Connection/Fake.h", router)
+        self.require_denied("FoundationLayers.layer", "Source/Foundation/Network/Transport/Datagram/Fake.cpp", endpoint)
+        self.require_denied("FoundationLayers.layer", "Source/Foundation/Network/Transport/Stream/Fake.cpp", "Foundation/Network/Transport/Datagram/INetTransport.h")
+        self.require_passed("Source/Foundation/Network/Message/Fake.cpp", router, endpoint)
+        self.require_passed("Test/Unit/Foundation/Network/Connection/Fake.cpp", router)
+
     def test_editor_leaf_header_is_open_to_every_layer(self) -> None:
         self.require_passed("Source/Editor/Base/Fake.cpp", "Editor/Base/Workspace/EditorSubsystems.h")
 

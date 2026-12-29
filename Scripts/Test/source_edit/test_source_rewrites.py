@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.cpp_text import find_gap_list, merge_text  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from common.layer_rules import GRID_FILE, TARGET_LAYERS_FILE, get_layer_table_path  # noqa: E402
+from common.layer_rules import GRID_FILE, MODULE_ROOT_FOLDER, TARGET_LAYERS_FILE, get_layer_table_path  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
 from source_edit.cpp_rewrites import rewrite_text  # noqa: E402
@@ -129,7 +129,7 @@ class TableRuleTest(unittest.TestCase):
 
     def test_layer_table_keys_follow_each_base_folder(self) -> None:
         layers = "Config/Build/Layers/"
-        root = self.make_root({f"{layers}{name}.toml": "" for name in ("CoreLayers", "GameFrameworkLayers", "EditorLayers")} | {
+        root = self.make_root({f"{layers}{name}.toml": "" for name in ("CoreLayers", "FoundationLayers", "GameFrameworkLayers", "EditorLayers")} | {
             f"{layers}EngineLayers.toml": ('[layer]\nReflection = 1\n"Reflection/ReflectionEnumMacros.h" = 1   # Reflection/ReflectionEnumMacros.h 는 주석이라 둔다\n'
                                            'Audio = 2\n[folderGuard]\nPhysics = ["Physics/X.h"]\n'),
             f"{layers}TargetLayers.toml": '[guard]\ncore = ["App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n',
@@ -150,7 +150,7 @@ class TableRuleTest(unittest.TestCase):
         """층 표 파일을 옮기는 실행도 끝까지 간다(표를 옮긴 뒤 옛 자리에서 읽어 반쯤 옮긴 채 멈췄다)."""
         root = self.make_root({"Scripts/common/layer_rules.py": "MODULE_ROOT_FOLDER = {}\n", "Scripts/lint/rules/layers.py": "NAME_GUARDS = {}\n",
                                ".clang-format": "", "Source/Engine/A.txt": ""})
-        list_table = [*(get_layer_table_path(module, root) for module in ("Core", "Engine", "GameFramework", "Editor")), root / TARGET_LAYERS_FILE, root / GRID_FILE]
+        list_table = [*(get_layer_table_path(module, root) for module in MODULE_ROOT_FOLDER), root / TARGET_LAYERS_FILE, root / GRID_FILE]
         for path in list_table:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("", encoding="utf-8")
