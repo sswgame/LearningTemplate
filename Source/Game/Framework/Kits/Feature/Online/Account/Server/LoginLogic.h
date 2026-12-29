@@ -364,14 +364,14 @@ namespace sw
         EventBuffer<LoginCompletion> _completionBuffer;
         LoginTicketAuthority         _ticketAuthority;
         Secret32                     _limitSalt; ///< 시도 키의 주소 · 이름을 가리는 소금(티켓 주 키에서 뽑는다, `initialize`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LoginLogicDesc                                                     _settings;
         RegistrationList<IPlatformLoginProvider>                           _registeredPlatformProvider; ///< 이름은 제공자 이름이다. 빈 이름 · 겹치는 이름은 이 형식이 거절한다
         PendingRequestTable<ProviderRequestKey, PlatformLoginVerification> _verifications;              ///< 제공자의 확인을 기다리는 요청(완료가 `finishVerification` 으로 잇는다)
         vector<PlatformLoginVerification>                                  _verificationScratchList;
         vector<PlatformLoginRevocation>                                    _revocationScratchList;
         PendingRequestTable<ProviderRequestKey, PlatformLoginRevocation>   _revocations; ///< 제공자에 맡긴 연동 철회(완료가 대기열 항목을 지운다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<uint64, uint64>                        _accountToSession;  ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
         unordered_map<uint64, AccountIdentity>               _accountToIdentity; ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
         unordered_map<string, uint64>                        _nameKeyToAccount;  ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다

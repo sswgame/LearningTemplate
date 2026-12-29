@@ -28,10 +28,10 @@ namespace sw
 
         /**
          * @brief 뜻이 모순인 프로퍼티 플래그 조합을 멈춥니다.
-         * @details 기본값은 컨테이너에 둘 수 없고, 기반이 없는 타입의 `EditCondition` 은 그 타입의 프로퍼티를 가리켜야 한다.
-         *          `RuntimeState` 는 저작 저장만 빼고 스냅샷 · 세이브에는 쓰는 필드다. `Transient`(어디에도 쓰지 않는다)와 함께면 어느 쪽이 이기는지
+         * @details 기반이 없는 타입의 `EditCondition` · `VisibleCondition` 은 그 타입의 프로퍼티를 가리켜야 한다.
+         *          `RuntimeState` 는 저작 저장만 빼고 스냅샷 · 세이브에는 쓰는 필드다. `NoSave`(어디에도 쓰지 않는다)와 함께면 어느 쪽이 이기는지
          *          선언만 보고 알 수 없고, `Required`(데이터 파일이 반드시 적는다)와 함께면 저작 파일이 쓰지 않는 칸을 필수로 요구한다.
-         *          이름 · 경로 칸의 헤더 C++ 문자열 기본값은 `Required` · `Transient` · `DefaultName` 중 하나가 있어야 하고, `DefaultName` 은 그 기본값이 있는 칸에만 단다.
+         *          이름 · 경로 칸의 헤더 C++ 문자열 기본값은 `Required` · `NoSave` · `DefaultName` 중 하나가 있어야 하고, `DefaultName` 은 그 기본값이 있는 칸에만 단다.
          *          생성자 초기화 목록(.cpp)의 기본값은 파서가 보지 못한다 — 엔진 기본값은 헤더 초기값에 둔다.
          */
         [[nodiscard]] static bool validatePropertyFlags( const ParsedTypeInfo& type );
@@ -44,9 +44,9 @@ namespace sw
         [[nodiscard]] static bool validatePropertyRedirects( const ParsedTypeInfo& type );
 
         /**
-         * @brief 열거자 리다이렉트(`ValueAlias` · `Removed`)를 검사합니다. 틀리면 오류를 남기고 false 입니다.
+         * @brief 열거자 리다이렉트(`ValueAlias`)를 검사합니다. 틀리면 오류를 남기고 false 입니다.
          * @details 항목마다 `옛 이름:대상` 꼴이어야 하고, 대상은 지금 열거자여야 하며(대소문자까지 같게 적는다. 생성 코드가 그 이름으로 값을 읽는다),
-         *          옛 이름은 지금 열거자가 아니어야 하고, 두 목록을 합쳐 한 번만 적는다. 대상이 없는 리다이렉트를 버리면 선언한 이름 변경이 말없이 사라진다.
+         *          옛 이름은 지금 열거자가 아니어야 하고, 한 번만 적는다. 대상이 없는 리다이렉트를 버리면 선언한 이름 변경이 말없이 사라진다.
          */
         [[nodiscard]] static bool validateEnumeratorRedirects( const ParsedEnumInfo& enumInfo );
 
@@ -58,10 +58,16 @@ namespace sw
 
         /**
          * @brief 표시 메타를 검사하고 정리합니다 — `Units` 는 단위 표에 있어야 하고(커스텀 메타 `Units` 로 싣는다), 표에 있는 단위를 `Meta = "Units=…"` 로
-         *        적으면 거절하고, `EditCondition` 은 네 꼴 중 하나여야 하며, C 고정 배열의 원소는 컨테이너일 수 없습니다.
+         *        적으면 거절하고, `EditCondition` · `VisibleCondition` 은 하나만 적고 네 꼴 중 하나여야 하며, C 고정 배열의 원소는 컨테이너일 수 없습니다.
          * @details 여기서는 꼴만 본다. 이름은 `validatePropertyFlags`(기반이 없는 타입)와 생성된 판정 `PropertyMetadata::_pEditCondition` 의 컴파일이 본다.
          */
         [[nodiscard]] static bool applyDisplayMeta( ParsedPropertyInfo& prop, CXType fieldType, string_view site, string_view owner );
+
+        /** @brief `Inspector` 의 낱말이 `Hidden` · `Custom` 인지 봅니다(@p bEvent 면 `Hidden` 만). 아니면 알리고 false 입니다. */
+        static bool isInspectorModeAllowed( const ParsedPropertyInfo& prop, bool bEvent, string_view site, string_view owner );
+
+        /** @brief `NonEmpty` 칸을 필수 칸(`_bRequired`)으로도 만듭니다. `Required` 를 함께 적었으면 알리고 false 입니다. 필수를 보는 다른 검사보다 먼저 부릅니다. */
+        static bool applyNonEmpty( ParsedPropertyInfo& prop, string_view site, string_view owner );
 
         /** @brief `Interp` 는 `ReflectBuiltins.xxx` 에서 Interp 역할인 내장 타입 값 하나에만 — 컨테이너 · 비트필드 · 그 밖의 타입은 그 헤더를 멈춥니다. */
         static bool isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, string_view site, string_view owner );

@@ -261,7 +261,7 @@ namespace sw
         string _draftTurns{};
         PROPERTY( Category = "Match", DisplayName = "Draft Time", Tooltip = "Time limit of one ban or pick", Min = 1.0, Units = s )
         Duration _draftTime{ Duration::fromSeconds( 10 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FightingMatchSetup _setup{}; ///< 무대 투표 · 밴픽 · 스타일 고르기와 고른 것. 고른 것은 `serializeGameState` 가 싣고, 진행 중에는 상태를 저장하지 않는다
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (frames are 1/60 s)" )
         FightingRules _rules{};
@@ -275,7 +275,7 @@ namespace sw
         EnumArray<FightingEventType, hashed_string> _eventSounds;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`optionalValue`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
@@ -283,15 +283,15 @@ namespace sw
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         FightingAIState _aiStates[FightingMatch::kPlayerCount]{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<FightingEvent> _events;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _queuedButtons; ///< 다음 걸음이 쓸 버튼 누름 — 클라이언트 입력이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _heldOpponentButtons; ///< 개발 명령 `fighting.dummy` 가 다음 걸음에 누를 버튼
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _commandDirection; ///< 마지막 입력 명령의 방향(넘패드) — 클라이언트 입력이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _heldOpponentDirection; ///< 개발 명령 `fighting.dummy` 가 상대에게 쥐인 방향. 0 이면 컴퓨터가 쥔다
     };
 } // namespace sw

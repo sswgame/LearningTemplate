@@ -68,7 +68,7 @@ namespace sw
         CacheStoreRouter*             _pRouter;
         uint64                        _serverID;
         IDAllocator<uint64>           _sequenceAllocator;
-        PROPERTY( Transient ) ///< 버린 봉투(깨진 것, 버전이 다른 것)의 수. 테스트가 읽는다(개발 구성 칸)
+        PROPERTY( NoSave ) ///< 버린 봉투(깨진 것, 버전이 다른 것)의 수. 테스트가 읽는다(개발 구성 칸)
         uint64 _droppedCount;
     };
 } // namespace sw

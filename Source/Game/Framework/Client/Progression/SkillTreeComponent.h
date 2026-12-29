@@ -73,7 +73,7 @@ namespace sw
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "UI", DisplayName = "Open Button", Tooltip = "Pawn button that opens the skill tree (empty: opened by code only)" )
         hashed_string _openButton{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

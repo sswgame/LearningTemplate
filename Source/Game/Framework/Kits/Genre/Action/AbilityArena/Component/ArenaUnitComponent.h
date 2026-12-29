@@ -122,11 +122,11 @@ namespace sw
         uint32 _previousButtonDown{ 0 }; ///< 지난 틱에 누르고 있던 폰 버튼(뗌을 알아챈다)
         PROPERTY( RuntimeState )
         hashed_string _selectedMember{}; ///< 명령 · 보내기가 따를 일원(비면 모두). 플레이어 몸만 쓴다
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         int32 _aimingInputID{ 0 }; ///< 범위를 보이고 있는 어빌리티 입력 번호(0 = 없음). 버튼 상태에서 매 틱 다시 정한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<optional<int32>> _buttonIndices; ///< `_abilityButtons` 마다 폰 버튼의 인덱스(없으면 비어 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bButtonsResolved : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
     };

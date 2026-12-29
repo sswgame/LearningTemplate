@@ -71,7 +71,7 @@ namespace sw
         PROPERTY( Category = "Minigame", DisplayName = "Slot Spacing", Tooltip = "Distance between slots along X and Z", Units = m )
         float2 _slotSpacing{ 7.0f, 7.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _portals; ///< 세운 입구와 미리 읽기 볼륨
     };
 } // namespace sw

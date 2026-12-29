@@ -59,24 +59,24 @@ namespace sw
         PROPERTY( Category = "Live Link Face", DisplayName = "Packet Timeout", Min = 0.0, Units = s, Tooltip = "Without packets for this long the live expressions return to 0 (0 keeps the last face)" )
         Duration _packetTimeout{ Duration::fromSeconds( 1 ) }; ///< 앱은 60 Hz 로 보낸다 — 1 초면 망이 흔들린 것이 아니라 끊긴 것이다
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LiveLinkFaceLayout _layout;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LiveLinkFaceSource _source;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LiveLinkFaceFrame _frame;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretBuffer _receives;
-        PROPERTY( Transient, Units = ms )
+        PROPERTY( NoSave, Units = ms )
         Duration _sincePacket{}; ///< 마지막 유효 패킷 뒤로 흐른 게임 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<UDPNetTransport> _transport;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetAddress   _sender;           ///< 처음으로 유효한 패킷을 보낸 주소(이번 재생). 아직 없으면 포트 0
         Subscription _faceRegistration; ///< 얼굴에 건 입력의 구독(`onBeginPlay` 가 받고 `onEndPlay` 가 놓는다)
         PROPERTY( Category = "Live Link Face", DisplayName = "Loopback Only", Tooltip = "Accept packets from this machine only (local sender, tests)" )
         uint8 _bLoopbackOnly : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bReportedError : 1; ///< 이번 재생에서 깨진 패킷을 알렸다(재생마다 한 번)
         [[maybe_unused]] uint8 _reserved       : 6;
     };

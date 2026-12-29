@@ -77,7 +77,7 @@ class DevRegistrationTest(unittest.TestCase):
         self.assertEqual(find_dev_registrations('SW_DEV_COMMAND( c, "a.cut", "usage (open'), [])                               # 닫히지 않았다
 
     def test_reflected_entries(self) -> None:
-        text = ('PROPERTY( Transient, Tooltip = "count (of things)", Watch = "A.Field" )\nuint32 _count;\n'
+        text = ('PROPERTY( NoSave, Tooltip = "count (of things)", Watch = "A.Field" )\nuint32 _count;\n'
                 'FUNCTION( DevCommand = "a.run", Tooltip = "t" )\nvoid run();\n')
         self.assertEqual(find_reflected_dev_entries(text, "Watch"), ["A.Field"])
         self.assertEqual(find_reflected_dev_entries(text, "DevCommand"), ["a.run"])

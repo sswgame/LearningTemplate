@@ -56,7 +56,7 @@ namespace sw
         float32 _zoomPerMeter{ 0.15f };
         PROPERTY( Category = "Camera", DisplayName = "Max Zoom", Tooltip = "Largest distance scale", Min = 1.0 )
         float32 _maxZoom{ 2.5f };
-        PROPERTY( Transient, ReadOnly, Category = "Camera", DisplayName = "Zoom", Tooltip = "Current distance scale" )
+        PROPERTY( NoSave, ReadOnly, Category = "Camera", DisplayName = "Zoom", Tooltip = "Current distance scale" )
         float32 _zoom{ 1.0f };
     };
 } // namespace sw

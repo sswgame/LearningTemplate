@@ -201,11 +201,11 @@ namespace sw
         vector<MatchTeam> _teams{};
         PROPERTY( RuntimeState )
         vector<MatchParticipant> _participants{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<MatchEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MatchRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         StepSeconds _step{}; ///< 한 걸음 길이. 설정처럼 `initialize` 가 받으므로 싣지 않는다
         PROPERTY( RuntimeState )
         MatchStepCount _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수

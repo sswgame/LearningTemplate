@@ -287,7 +287,7 @@ namespace sw
         void releaseSessionTarget( uint64 registrationID );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RemoteCallTargets                                       _targets;
         unordered_map<int32, RemoteCallTargets::Target>         _sessionMap;            ///< 연결마다 세션 대상(id 0)
         unordered_map<int32, CallBucket>                        _callBucketMap;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
@@ -295,7 +295,7 @@ namespace sw
         unordered_map<int32, unordered_map<uint64, CallBucket>> _functionCallBucketMap; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
         unordered_map<uint32, uint32>                           _functionRateMap;       ///< 함수 번호 → 데이터에 적은 초당 상한
         RemoteCallServerDesc                                    _config;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RemoteCallStats         _stats;
         NetMessageWriter        _messageWriter;
         INetPeers*              _pPeers;

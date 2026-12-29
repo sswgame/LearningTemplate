@@ -234,7 +234,7 @@ namespace sw
         string _attribute;
         PROPERTY()
         string _context;
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "elements" )
+        PROPERTY( ChildElement, NonEmpty, Name = "elements" )
         vector<string> _elements;
         PROPERTY( Required )
         LocalizationAssetValueType _type{ LocalizationAssetValueType::Text };
@@ -271,7 +271,7 @@ namespace sw
         vector<string> _cultures;
         PROPERTY( ChildElement, Name = "stagedCultures" )
         vector<string> _stagedCultures;
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "stringTables" )
+        PROPERTY( ChildElement, NonEmpty, Name = "stringTables" )
         vector<string> _stringTables;
         PROPERTY( ChildElement, Name = "codeRoots" )
         vector<string> _codeRoots;

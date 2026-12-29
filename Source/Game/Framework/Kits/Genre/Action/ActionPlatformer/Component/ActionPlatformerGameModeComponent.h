@@ -430,17 +430,17 @@ namespace sw
         BoundAssetRef<MoveCatalog>             _pMoves;
         BoundAssetRef<WeaponCatalog>           _pWeapons;
         BoundAssetRef<ProjectileCatalog>       _pProjectiles;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlatformTileMap _map;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionTerrainGrid _terrain;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ActionPlatformerMotor _body;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ActionStageRun> _run; ///< 열린 판의 진행(카탈로그와 함께만 만든다). 열리지 않았으면 비어 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         RespawnFlow _respawn; ///< 규칙은 스테이지의 `<Respawn>`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RespawnSpawnPoint> _spawnPoints; ///< 시작 지점 하나(`start`)
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
         int32 _respawnCount{ 0 };
@@ -448,13 +448,13 @@ namespace sw
         optional<RespawnPolicyType> _lastRespawnPolicy{}; ///< 마지막 부활의 정책. 아직 부활하지 않았으면 비어 있다
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.LastRespawnShift", Tooltip = "Distance between where the player died and where it stood up last time (m)" )
         float32 _lastRespawnShift{ 0.0f }; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ActionPlatformerCombatSimulation> _combat; ///< 싸움을 쓰는 판(`_comboID`)에서만 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ActionPlatformerEnemy> _enemies; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         FixedStepTimer _combatTimer{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ActionPlatformerCombatEvent> _combatEvents;
         PROPERTY( RuntimeState )
         int32 _playerFacing{ 1 };
@@ -464,11 +464,11 @@ namespace sw
         hashed_string _cutsceneID{}; ///< 방에 들어서며 보는 컷신(비면 없음)
         PROPERTY( RuntimeState )
         float32 _cutsceneTime{ 0.0f };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ActionRogueRun _rogue{}; ///< 갈림길 판(`_rogueID`)에서만 쓴다. 읽는 쪽이 방을 다시 열기 전에 필요해 손 본문이 싣는다
-        PROPERTY( Transient, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
         float32 _timeScale{ 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionPlatformerPlayerCommand _command{}; ///< 마지막 입력 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         uint8 _bJumpHeldLastFrame : 1;

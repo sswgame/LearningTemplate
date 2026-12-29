@@ -29,7 +29,7 @@ namespace sw::editor
     {
         Enabled,  ///< 고칠 수 있다(조건이 없거나 참)
         Disabled, ///< 보이되 막는다(조건이 거짓)
-        Hidden,   ///< 숨긴다(조건이 거짓이고 `EditConditionHides`)
+        Hidden,   ///< 숨긴다(`VisibleCondition` 이 거짓이다)
     };
 
     /**

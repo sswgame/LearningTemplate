@@ -43,7 +43,7 @@ namespace sw
 
         PROPERTY( Name = "max_screen_size", Required, Min = 0.0 )
         float32 _maxScreenSize{ 0.0f };
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "remove" )
+        PROPERTY( ChildElement, NonEmpty, Name = "remove" )
         vector<hashed_string> _removedBones;
     };
 

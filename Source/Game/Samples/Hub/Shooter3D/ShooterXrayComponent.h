@@ -83,16 +83,16 @@ namespace sw
         vector<ShooterXrayOrgan> _organs{};
 
         // 아래는 연출 상태라 `RuntimeState` 가 아니다 — 킬캠 연출은 리플레이에 실리지 않는 명령 · 사용자 설정(`gv_gore`)을 따라 달라져, 해시에 접으면 재생이 갈린다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _hiddenBody{};
         /** @brief 보일 명중이 없다는 `_wantedHit` 값입니다. */
         static constexpr int32 kNoHit = -1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _wantedHit{ kNoHit }; ///< 보여야 하는 명중 번호
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _boneCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _brokenCount{ 0 };
     };
 } // namespace sw

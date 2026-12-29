@@ -110,13 +110,13 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Green Color" )
         SRGBColor _greenColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _partyViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _blockViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _rowEdge;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _valueEdge;
     };
 

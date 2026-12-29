@@ -31,10 +31,10 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 지난 프레임에 엔진에 넣은 자리입니다(속도 = 차이 / 시간). 아직 넣은 적이 없으면 비어 있습니다. `SceneAudioSubsystem` 만 씁니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<float3> _lastAudioPosition;
         /** @brief `_lastAudioPosition` 을 낸 때의 월드 변경 번호입니다(`getWorldTransformVersion`). `SceneAudioSubsystem` 만 씁니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _seenTransformVersion;
 
         /** @brief 기본 값으로 만듭니다. */
@@ -96,7 +96,7 @@ namespace sw
         uint8 _bStopOnEndPlay : 1;
         PROPERTY( Category = "Audio", DisplayName = "Occlusion", Tooltip = "Raycast between listener and emitter to muffle sound behind walls" )
         uint8 _bOcclusion : 1;
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         uint8 _bHeardThroughLink : 1;
         /** @brief 씬 오디오 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다 — 놓으면 엔진의 에미터도 지운다). */
         Subscription _sceneAudioSubscription;

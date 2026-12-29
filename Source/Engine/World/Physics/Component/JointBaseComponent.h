@@ -77,11 +77,11 @@ namespace sw
         float32 _motorTarget{ 0.0f };
         PROPERTY( Category = "Motor", Min = 0.0, Tooltip = "Largest force / torque the motor applies" )
         float32 _motorMaxForce{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsJointHandle _joint;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsBodyHandle _jointBodyA; ///< 관절을 만들 때의 바디(바뀌면 다시 짓는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsBodyHandle _jointBodyB;
         PROPERTY( Category = "Joint", Tooltip = "Hinge / slider / distance limits are applied" )
         uint8 _bLimitsEnabled : 1;
@@ -89,7 +89,7 @@ namespace sw
         uint8 _bCollideConnectedBodies : 1;
         PROPERTY( Category = "Joint", Tooltip = "Connect to the world instead of the parent's body" )
         uint8 _bConnectToWorld : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bJointRejected : 1; ///< 백엔드가 이 값을 거절했다(오류를 냈다) — 값 · 바디가 바뀔 때까지 다시 짓지 않는다
     };
 } // namespace sw

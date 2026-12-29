@@ -97,7 +97,7 @@ namespace sw
         PROPERTY( Category = "Tween", Tooltip = "Tweens of this object" )
         vector<TweenDesc> _tweens{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ActiveTween>                         _activeList{};
         MulticastDelegate<void( const TweenDesc& )> _finishedMulticast;
     };

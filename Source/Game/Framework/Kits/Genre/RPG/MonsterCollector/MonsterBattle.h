@@ -293,7 +293,7 @@ namespace sw
         PositionState _positions[kPositionCount]{};
         PROPERTY( RuntimeState, Min = 1, Max = MonsterBattle::kMaxSlotCount )
         int32 _slotCount{ 1 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<MonsterBattleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};

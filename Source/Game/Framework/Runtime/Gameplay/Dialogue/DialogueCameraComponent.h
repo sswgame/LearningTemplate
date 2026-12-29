@@ -70,7 +70,7 @@ namespace sw
         GameObjectHandle _currentSpeaker{}; ///< 지금 줄의 화자
         PROPERTY( RuntimeState )
         GameObjectHandle _previousSpeaker{}; ///< 앞 화자(다음 줄의 상대)
-        PROPERTY( Transient, ReadOnly, Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
+        PROPERTY( NoSave, ReadOnly, Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
         uint32 _framedSpeaker{ 0 };
     };
 } // namespace sw

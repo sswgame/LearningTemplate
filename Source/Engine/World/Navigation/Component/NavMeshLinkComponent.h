@@ -93,12 +93,12 @@ namespace sw
         PROPERTY( Category = "Link", DisplayName = "Link Type", Tooltip = "Name agents report while crossing (Ladder, Jump, Door) - the animation picks its move from it" )
         hashed_string _linkType{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AABB _reportedBounds; ///< 마지막으로 다시 베이크하게 한 영역(로컬 월드 — 원점을 옮기면 `SceneNavigationSubsystem` 이 함께 옮긴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32       _navIndex;
         Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bEnabledDirty : 1; ///< 막기 · 풀기를 아직 내비메시에 넣지 않았다
         PROPERTY( Category = "Link", Tooltip = "Agents can also cross from the end to the start" )
         uint8 _bBidirectional : 1;

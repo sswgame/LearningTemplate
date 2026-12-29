@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Target Marker Color" )
         SRGBColor _targetMarkerColor{ 1.0f, 0.95f, 0.3f, 1.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPoolSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
     };
 

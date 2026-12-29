@@ -213,21 +213,21 @@ namespace sw
         BoundAssetRef<AreaGraph>    _pGraphAsset;
         BoundAssetRef<LootCatalog>  _pLoot;
         BoundAssetRef<ItemCatalog>  _pItemCatalog; ///< 가방 · 상자의 겹침 수(게임 범위의 아이템 카탈로그)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AreaGraph _graph; ///< 방문 상태를 가진 이 판의 사본(저택이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GameFlags _flags; ///< 한 판의 불 · 문(저택이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _bag; ///< 한 판의 열쇠 가방(저택이 빌린다). 판을 열 때 만든다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         Wallet _wallet; ///< 한 판의 동전(저택이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<GhostMansion> _mansion; ///< 판이 열렸을 때만 있다(위 넷을 빌린다)
         PROPERTY( RuntimeState )
         GhostHuntCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GhostEvent> _ghostEvents; ///< 걸음마다 비워 다시 쓰는 알림 그릇
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GhostMansionEvent> _mansionEvents;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };

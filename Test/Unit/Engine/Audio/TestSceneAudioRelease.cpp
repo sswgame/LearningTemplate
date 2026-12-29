@@ -30,7 +30,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 오디오 엔진의 칸을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    /** @brief 오디오 엔진의 칸을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     struct AudioEngineTestAccess
     {
         static constexpr const utf8* kEmitterMapField    = "_emitterMap";

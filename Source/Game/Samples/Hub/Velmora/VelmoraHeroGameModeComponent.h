@@ -234,27 +234,27 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _bodyFoundCount{ 0 };
 
-        // `Transient` 칸은 저장하지 않는다 — `startGame` 이 처음 값으로 둔다.
+        // `NoSave` 칸은 저장하지 않는다 — `startGame` 이 처음 값으로 둔다.
         // shortcut: 날던 무기 · 장치 연료 · 대사 대기는 싣지 않아 전투 중 키 복원 뒤 무기는 손에, 연료는 가득이다. 던지기 중 리플레이 키가 어긋나면 `ReturningWeapon` · `GadgetSlot` 에 상태 칸을 단다.
         BoundAssetRef<RecipeCatalog>   _pRecipes;
         BoundAssetRef<HapticEffectDef> _pHitHaptic;
         BoundAssetRef<HapticEffectDef> _pMetalHaptic;
         BoundAssetRef<HapticEffectDef> _pWoodHaptic;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<Crafter> _pCrafter;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ReturningWeapon _weapon;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BarkState _barkState;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ListenMode _listenMode;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GadgetSlot _gadget;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VelmoraHeroCommand _command;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ActionCombatRoomEnemy> _enemies; ///< 걸음마다 다시 채우는 룸의 적
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float2> _heardPositions;
         PROPERTY( RuntimeState )
         vector<uint32> _newlyAwakeList{}; ///< 다음 걸음에 외칠 적
@@ -262,9 +262,9 @@ namespace sw
         Countdown _finisherShot{};
         PROPERTY( RuntimeState )
         Countdown _upgrading{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _lineID;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _awakeCount;
         PROPERTY( RuntimeState )
         uint8 _bFightSeen : 1; ///< 이 싸움의 적을 이미 처음 상태로 두었다

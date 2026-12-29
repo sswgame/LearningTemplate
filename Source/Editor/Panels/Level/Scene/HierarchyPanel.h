@@ -84,7 +84,7 @@ namespace sw::editor
         string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
         uint32                                  _drawnRootCount;        ///< 마지막 프레임에 실제로 그린 루트 수(`getDrawnRootCount`)
         uint8                                   _bFocusRenameInput : 1; ///< 이름 바꾸기 칸에 다음 그리기에서 초점을 둔다(한 번)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSkipOffscreenRows : 1; ///< 화면 밖의 행을 빈 공간으로 둔다(기본 켬, 테스트가 개발 구성 칸으로 끈다)
     };
 } // namespace sw::editor

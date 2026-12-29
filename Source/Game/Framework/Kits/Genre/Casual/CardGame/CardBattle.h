@@ -294,13 +294,13 @@ namespace sw
 
     private:
         /// 카드 번호에서 카탈로그 index 로 가는 매핑이다. 손 본문이 정의 id 로 싣고 읽을 때 지금 카탈로그의 index 로 다시 찾는다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<int32> _defIndices;
         PROPERTY( RuntimeState )
         CardBattleEnemy _enemy{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CardBattleRules _settings; ///< 만들 때 받는 설정이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CardBattleImprint> _imprints; ///< 만들 때 받는 각인이라 싣지 않는다
         const CardBattleCatalog*  _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )

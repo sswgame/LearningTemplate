@@ -401,16 +401,16 @@ namespace sw
         bool advanceFade( GameSeconds deltaTime );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _mesh;
         MeshHandle       _meshLoad; ///< 읽는 중인 메시 에셋 로드다(저장하지 않는다). 끝나면 `applyMeshLoad` 가 놓는다
         Material*        _pMaterial;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _materialInstance;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _proxyMesh; ///< 대리 그림(`setDrawProxy`). 비면 원래 메시를 그린다
         Material*        _pProxyMaterial;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _proxyInstance;
         /** @brief 저장되는 메시 id 입니다(`.mesh` 경로나 내장 도형 이름 — 메시 종류의 `MeshAssetFormat::kBuiltinNames`). */
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
@@ -422,9 +422,9 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Material", Tooltip = "Material asset; empty uses the scene default" )
         AssetRef<Material>    _materialPath;
         MaterialCache::Handle _materialHandle; ///< 캐시에서 빌린 머티리얼이다. 인스펙터가 `_materialPath` 를 먼저 고쳐 써도 빌린 경로로 반납한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _requestedMaterialPath; ///< 마지막으로 해석한 요청 경로다(저장하지 않는다). 누락 머티리얼로 대체한 뒤에도 같은 요청을 다시 시도하거나 경고하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _resolvedMeshID; ///< `_mesh` 가 어느 메시 id 의 것인지 나타낸다(저장하지 않는다). 현재 id 와 다르면 다시 잡는다
         PROPERTY( Category = "Rendering", DisplayName = "Bounds Radius", Tooltip = "Bounding sphere radius", Min = 0.0, Units = m )
         float32 _boundsRadius{ 0.866f };
@@ -433,37 +433,37 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Section", Tooltip = "Mesh section to draw (material section of an imported model); empty draws the whole mesh" )
         hashed_string _sectionName{};
         /** @brief GPU 인스턴스의 스프라이트 슬롯 값입니다(담기 전). 저장하지 않으며, 파생 타입의 저장되는 값(프레임, 색)에서 만듭니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InstanceSpriteFrame _spriteFrame;
         PROPERTY( Category = "Rendering", DisplayName = "Custom Data 0", Tooltip = "Per-instance value the material shader reads; does not split the batch" )
         float4 _customData0{};
         PROPERTY( Category = "Rendering", DisplayName = "Custom Data 1", Tooltip = "Per-instance value the material shader reads; does not split the batch" )
         float4 _customData1{};
         /** @brief 정점 애니메이션 시각 오프셋(초)입니다. 저장하지 않습니다(setVertexAnimationPhase). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _vertexAnimationPhase;
         /** @brief 투명 큐의 정렬 키입니다(0 = 기본). 저장하지 않습니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _sortKey;
         /** @brief 잠깐 거는 강조(방식 None = 없음)입니다. 저장하지 않습니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InstanceHighlight _highlight;
         /** @brief 실루엣 강조(`setSilhouette`)입니다. `_highlight` 가 None 일 때 그린다. 저장하지 않습니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InstanceHighlight _silhouette;
         PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginFadeOut); 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
         Duration _appear{ Duration::fromMilliseconds( 400 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _appearance; ///< 등장 비율(0 ~ 1, 저장하지 않음). `getFadeAlpha`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _appearanceRate; ///< 등장 비율의 초당 변화(양수 등장 · 음수 사라지기 · 0 멈춤, 저장하지 않음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InstanceCameraFade _cameraFade; ///< 카메라 가림 값(저장하지 않음, `setCameraFade`)
         /** @brief 순간이동이 표시한 등장 요청입니다(`onTeleported`, 워커가 쓴다). 도착 단계가 꺼내 `beginFadeIn` 한다. 비트필드에 두면 이웃 비트와 레이스다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<bool> _bTeleportAppearPending;
         /** @brief 그리는 LOD 단계입니다(0 = 원본, `setLODIndex`). 저장하지 않습니다. 게임 스레드만 쓴다(렌더 수집은 그 프레임의 더티 뒤에 읽는다). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _lodIndex;
         /** @brief 등록할 때 받은 레지스트리입니다. 더티 표시는 소유자를 거치지 않고 여기로 바로 갑니다. */
         PrimitiveRegistry* _pPrimitiveRegistry;
@@ -472,15 +472,15 @@ namespace sw
         /** @brief 그리는지 여부입니다. 저장됩니다(PROPERTY). 숨긴 메시가 Stop, 되돌리기, 씬 다시 열기 뒤에도 숨은 채로 남습니다. */
         PROPERTY( Category = "Rendering", DisplayName = "Visible", Tooltip = "Draw this mesh" )
         uint8 _bVisible : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFirstPersonView : 1; ///< 1인칭 시점인지(저장하지 않음, `setFirstPersonView`) — 게임 스레드만 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHiddenFromMainView : 1; ///< `setHiddenFromMainView`(저장하지 않음) — 게임 스레드만 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bCastHiddenShadow : 1; ///< 감춘 동안 그림자를 남긴다(`setHiddenFromMainView`, 저장하지 않음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdFadeUntilReady`, 저장하지 않음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSkinResultOptional : 1; ///< `setSkinResultOptional`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )
         uint8 _bAppearOnTeleport : 1;

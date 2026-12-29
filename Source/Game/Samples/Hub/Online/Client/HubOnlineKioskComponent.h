@@ -182,19 +182,19 @@ namespace sw
         int32 _lobbyCapacity{ 2 };
         PROPERTY( Category = "Counter", DisplayName = "Lobby Minigame", Tooltip = "Match minigame a room of the Lobby counter goes to" )
         string _lobbyMinigame{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PanelRow> _rows; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MailView> _shownParcels; ///< 줄의 `_argument` 가 가리키는 소포
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string> _shownRecipients; ///< 줄의 `_argument` 가 가리키는 받는 이
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _shownIDs; ///< 길드 · 방 줄의 `_argument` 가 가리키는 길드 · 계정 · 로비
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string> _shownNames; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<HubReplyState> _replyState;       ///< 채널 요청의 답이 약한 참조로 잡는다
         Subscription              _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
     };

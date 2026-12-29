@@ -184,7 +184,7 @@ namespace sw
         vector<uint8>           _glyphLevelScratchBytes; ///< 글리프마다의 양방향 수준입니다.
         vector<uint8>           _lineLevelScratchBytes;  ///< 한 줄의 수준입니다(줄 끝 공백은 문단 수준이고 줄임표도 포함합니다).
         vector<uint32>          _visualScratchList;      ///< 한 줄의 눈에 보이는 순서(줄 안 논리 번호)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string           _shapingLanguage; ///< 지금 배치의 셰이핑 언어(스타일이 비웠으면 면 연쇄의 문화권). 런이 이 글을 가리킨다. 테스트만 개발 구성 칸으로 읽는다
         TextMeasureCache _measureCache;    ///< 측정 캐시입니다(LRU, 파일 `TextMeasureCache.h`).
         TextLayoutResult _measureScratch;  ///< 측정이 쓰는 배치 결과(재사용)

@@ -92,11 +92,11 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _macroName;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _selectedStep;
     };
 } // namespace sw

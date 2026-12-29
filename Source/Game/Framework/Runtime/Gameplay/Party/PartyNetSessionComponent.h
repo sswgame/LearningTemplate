@@ -231,9 +231,9 @@ namespace sw
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PartyReplicationServer _server; ///< 접속을 다시 열면 새로 선다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PartyReplicationClient _client;
     };
 } // namespace sw

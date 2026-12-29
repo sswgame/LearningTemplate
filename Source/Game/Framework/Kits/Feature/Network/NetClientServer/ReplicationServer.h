@@ -261,7 +261,7 @@ namespace sw
 
     private:
         NetConnectionTable<ClientState> _clientTable;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSnapshot                         _world;             ///< 확정한 월드(id 순, 판 번호 포함)
         vector<NetObjectState>              _pendingNetObjects; ///< 이번 틱에 `setNetObject` 로 받는 복제 객체. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
         ReplicationServerDesc               _settings;

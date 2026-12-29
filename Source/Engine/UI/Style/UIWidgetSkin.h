@@ -170,7 +170,7 @@ namespace sw
 
     private:
         UITextAssetCache _cache; ///< 시트에서 푼 겉모습의 캐시(레지스트리에 오르는 에셋 캐시)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const UIWidgetSkin> _skin; ///< 테스트는 개발 구성 칸으로 다른 시트의 겉모습을 잠깐 건다
         MulticastDelegate<void()>      _onSkinChanged;
         Subscription                   _sheetReloadedSubscription;

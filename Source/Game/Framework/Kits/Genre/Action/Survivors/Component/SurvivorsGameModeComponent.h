@@ -134,9 +134,9 @@ namespace sw
         hashed_string _refusedSound;
 
         BoundAssetRef<RunUpgradeCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SurvivorsRun _run;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _move;
     };
 } // namespace sw

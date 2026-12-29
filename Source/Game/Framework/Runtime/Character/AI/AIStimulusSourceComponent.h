@@ -81,12 +81,12 @@ namespace sw
         uint8 _team{ 0 };
         PROPERTY( Category = "AI", DisplayName = "Visible", Tooltip = "Registers the body for sight; turn off for sources that are only heard" )
         uint8 _bVisible : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bClearPending : 1; ///< 미룬 거두기가 아직 유효한지
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _noiseRadius;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _entries[kEnumCount<AIStimulusType>];
     };
 } // namespace sw

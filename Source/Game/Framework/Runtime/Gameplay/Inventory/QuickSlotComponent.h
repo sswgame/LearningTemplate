@@ -89,9 +89,9 @@ namespace sw
         vector<QuickSlotEntry> _defaultList{};
         PROPERTY( RuntimeState )
         QuickSlotBar _bar{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         QuickSlotResult _lastResult;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫힌다
     };
 } // namespace sw

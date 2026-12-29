@@ -117,7 +117,7 @@ namespace sw::editor
         ProcessLink* findLink( int32 targetIndex );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ProcessLink>     _links;
         NetEmulationPresetTable _presetTable;
         uint16                  _sessionPort;               ///< `_links` 가 맞춰진 세션(포트) — 바뀌면 지운다

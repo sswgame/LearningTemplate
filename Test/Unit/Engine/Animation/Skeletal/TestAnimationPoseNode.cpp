@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 몽타주 노드가 지금 선 섹션 · 클립 시각을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 몽타주 노드가 지금 선 섹션 · 클립 시각을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct MontagePoseNodeTestAccess
     {
         static constexpr const utf8* kCurrentSectionField = "_currentSection";
@@ -32,7 +32,7 @@ namespace
         static float32 getClipTime( const MontagePoseNode& node ) { return test::ReflectedFieldRead::read<float32>( node, kClipTimeField ); }
     };
 
-    /** @brief 유닛의 미러 짝 번호 표 칸(`PROPERTY( Transient )`)에 미러 표를 겁니다. */
+    /** @brief 유닛의 미러 짝 번호 표 칸(`PROPERTY( NoSave )`)에 미러 표를 겁니다. */
     struct SkeletalMeshMirrorTestAccess
     {
         static constexpr const utf8* kMirrorBoneMapField = "_mirrorBoneMap";

@@ -218,7 +218,7 @@ namespace sw
         const IRigCurveSource*      _pCurveSource;
         float3                      _worldGravity; ///< 마지막 준비 단계가 받은 월드 중력이다.
         float32                     _pendingDeltaSeconds;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _evaluationCount;
     };
 } // namespace sw

@@ -75,16 +75,16 @@ namespace sw
         PROPERTY( Category = "Killcam", DisplayName = "Shot Capacity", Min = 1, Max = 64, Tooltip = "Recent shots kept; older shots are overwritten" )
         uint32 _shotCapacity{ 8 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<KillcamShot> _shots; ///< 기록(가장 오래된 것이 앞)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KillcamShot _playing; ///< 재생 중인 발(사본 — 기록이 덮여도 끝까지 간다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KillcamPose _pose; ///< 지금 순간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32      _elapsed;   ///< 재생한 시간(초)
         Subscription _cameraCut; ///< 재생 동안 쥔 컷 자리(`CameraRegistry::setCutCamera`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bPlaying : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

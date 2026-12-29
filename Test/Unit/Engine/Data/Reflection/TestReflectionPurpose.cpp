@@ -12,7 +12,7 @@
 
 SW_TEST_FILE_BEGIN( TestReflectionPurpose )
 
-// ReflectionPurposeTest — 저장 목적(Authoring · Snapshot · SaveGame) × 필드 플래그(없음 · Transient · RuntimeState · SaveGame) × 형식(XML · JSON · 바이너리)의 표가
+// ReflectionPurposeTest — 저장 목적(Authoring · Snapshot · SaveGame) × 필드 플래그(없음 · NoSave · RuntimeState · SaveGame) × 형식(XML · JSON · 바이너리)의 표가
 // `PropertySerializer::shouldSerializeProperty` 한 곳에서 같게 나오는지 본다. 읽는 쪽은 목적이 다루지 않는 필드를 지금 값 그대로 둔다.
 
 namespace
@@ -93,7 +93,7 @@ namespace
 
 /**
  * @brief [ReflectionPurposeTest] 옵트인 세이브 타입(SaveGame 필드가 있음)의 네 행 × 세 목적 × 세 형식
- * @details Authoring 은 RuntimeState(SaveGame 과 함께여도)를 빼고, Snapshot 은 Transient 만 빼며, SaveGame 은 SaveGame 필드만 쓴다.
+ * @details Authoring 은 RuntimeState(SaveGame 과 함께여도)를 빼고, Snapshot 은 NoSave 만 빼며, SaveGame 은 SaveGame 필드만 쓴다.
  */
 SW_TEST_CASE( ReflectionPurposeTest, OptInTypeFollowsThePurposeTable )
 {
@@ -127,7 +127,7 @@ SW_TEST_CASE( ReflectionPurposeTest, OptInTypeFollowsThePurposeTable )
 }
 
 /**
- * @brief [ReflectionPurposeTest] SaveGame 필드가 없는 타입은 세이브가 Transient 밖을 모두 쓴다(RuntimeState 포함). 저작은 RuntimeState 를 뺀다
+ * @brief [ReflectionPurposeTest] SaveGame 필드가 없는 타입은 세이브가 NoSave 밖을 모두 쓴다(RuntimeState 포함). 저작은 RuntimeState 를 뺀다
  */
 SW_TEST_CASE( ReflectionPurposeTest, PlainTypeSavesEverythingButTransient )
 {

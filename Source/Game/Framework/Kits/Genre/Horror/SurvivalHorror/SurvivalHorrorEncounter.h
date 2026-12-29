@@ -100,11 +100,11 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorInvestigator> _investigators{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SurvivalHorrorMonsterDef _monster; ///< `initialize` 가 넣고 손 본문은 id 만 `expect` 로 견준다
         PROPERTY( RuntimeState )
         int32 _monsterToughness{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _successFace;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turnCount{ 0 };

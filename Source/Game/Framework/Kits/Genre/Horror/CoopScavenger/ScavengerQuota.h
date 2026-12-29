@@ -64,7 +64,7 @@ namespace sw
         MatchResult getResult() const { return _result; }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ScavengerQuotaDef _settings;
         PROPERTY( RuntimeState, Min = 1 )
         int32 _quota{ 0 };

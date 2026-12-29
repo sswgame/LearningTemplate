@@ -80,15 +80,15 @@ namespace sw
         PROPERTY( Category = "Collision", Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
         hashed_string _material{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PhysicsBodyHandle> _bodies; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _builtGenerations; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _triangleCounts; ///< 청크 바디의 삼각형 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _triangleCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _chunkBuildCount; ///< 바디를 만든(다시 만든) 청크 수의 누계(테스트가 개발 구성 칸으로 읽어 높이 쓰기가 닿은 청크만 다시 만드는지 본다)
     };
 } // namespace sw

@@ -85,7 +85,7 @@ namespace sw
         InventoryRules _rules{};
         PROPERTY( RuntimeState )
         int32 _bonusSlots{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _tier;
     };
 } // namespace sw

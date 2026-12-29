@@ -38,7 +38,7 @@ namespace sw
         float32 _guardRadius{ 4.0f };
         PROPERTY( Category = "Perception", DisplayName = "Senses" )
         AIPerceptionSettings _perceptionSettings{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AIPerception _perception;
     };
 } // namespace sw

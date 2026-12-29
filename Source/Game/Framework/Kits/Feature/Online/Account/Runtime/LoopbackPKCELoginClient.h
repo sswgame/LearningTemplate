@@ -93,7 +93,7 @@ namespace sw
         string makeRedirectURI() const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HTTPServer                                      _redirectServer;
         HTTPClient                                      _httpClient;
         vector<PKCELoginProviderDesc>                   _providerSettingsList;

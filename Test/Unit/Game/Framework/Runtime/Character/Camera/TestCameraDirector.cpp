@@ -16,7 +16,7 @@ SW_TEST_FILE_BEGIN( TestCameraDirector )
 
 using namespace sw;
 
-/** @brief 후처리 덧칠 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
+/** @brief 후처리 덧칠 목록을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
 struct CameraDirectorTestAccess
 {
     static constexpr const utf8* kOverlayListField = "_postProcessOverlays";

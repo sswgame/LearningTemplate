@@ -159,13 +159,14 @@ namespace sw
         , _category{}
         , _displayName{}
         , _tooltip{}
-        , _defaultValue{}
+        , _inspector{}
         , _assetType{}
         , _catalogKeyTag{}
         , _repNotify{}
         , _nameSource{}
         , _itemElement{}
         , _editCondition{}
+        , _visibleCondition{}
         , _fileFilter{}
         , _watch{}
         , _interfaceName{}
@@ -186,17 +187,14 @@ namespace sw
         , _line{ 0 }
         , _bIsBitField{ SW_FALSE }
         , _bReadOnly{ SW_FALSE }
-        , _bXMLAttribute{ SW_FALSE }
         , _bAssetPath{ SW_FALSE }
         , _bWriteTarget{ SW_FALSE }
         , _bHasMinRange{ SW_FALSE }
         , _bHasMaxRange{ SW_FALSE }
-        , _bTransient{ SW_FALSE }
+        , _bNoSave{ SW_FALSE }
         , _bSkipIfEmpty{ SW_FALSE }
         , _bRequired{ SW_FALSE }
         , _bInheritKey{ SW_FALSE }
-        , _bRequiredAtRoot{ SW_FALSE }
-        , _bInheritParent{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }
         , _bExtraAttributes{ SW_FALSE }
         , _bChildElement{ SW_FALSE }
@@ -204,8 +202,6 @@ namespace sw
         , _bNonEmpty{ SW_FALSE }
         , _bElementText{ SW_FALSE }
         , _bRawJSON{ SW_FALSE }
-        , _bHideInInspector{ SW_FALSE }
-        , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }
         , _bReplicated{ SW_FALSE }
         , _bSaveGame{ SW_FALSE }
@@ -213,7 +209,6 @@ namespace sw
         , _bRepNotifyTakesOldValue{ SW_FALSE }
         , _bHasUIMinRange{ SW_FALSE }
         , _bHasUIMaxRange{ SW_FALSE }
-        , _bEditConditionHides{ SW_FALSE }
         , _bColorHDR{ SW_FALSE }
         , _bMultiline{ SW_FALSE }
         , _bHasStep{ SW_FALSE }
@@ -221,7 +216,7 @@ namespace sw
         , _bPublic{ SW_FALSE }
         , _bRuntimeState{ SW_FALSE }
         , _bDefaultName{ SW_FALSE }
-        , _bCustomState{ SW_FALSE }
+        , _bCustomSave{ SW_FALSE }
         , _bHasNameLiteralDefault{ SW_FALSE }
         , _padding{ 0 }
     {
@@ -238,7 +233,7 @@ namespace sw
         , _editorPreview{}
         , _devCommand{}
         , _watch{}
-        , _clock{}
+        , _wallWatch{}
         , _maxCallsPerSecondName{}
         , _customMetas{}
         , _maxCallsPerSecond{ 0 }
@@ -316,7 +311,6 @@ namespace sw
         , _fullyQualifiedName{}
         , _aliases{}
         , _valueAliases{}
-        , _removedEnumerators{}
         , _customMetas{}
         , _enumerators{}
         , _invalidEnumerator{}

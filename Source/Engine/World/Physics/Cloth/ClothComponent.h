@@ -190,26 +190,26 @@ namespace sw
         PROPERTY( Category = "LOD", Tooltip = "Solver iterations from LOD grade 1 upward (grade 0 uses Iteration Count; past the end the last entry holds; empty: Iteration Count at every grade)" )
         vector<uint32> _lodIterationCounts{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _vertices; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _renderPositions; ///< `tryMakeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _renderNormals; ///< `tryMakeRenderVertices` 작업 버퍼(정점 노멀)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _pinBoneWorlds; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _renderMesh; ///< 메시 컴포넌트에 건 동적 메시(`updateRenderMesh`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsSoftBodyHandle _softBody;
         // 지금 소프트 바디에 준 반복 수다(천이 없으면 0). 감시 값만 읽어 getter 없이 올린다.
-        PROPERTY( Transient, ReadOnly, Watch = "Cloth.IterationCount", Tooltip = "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Cloth.IterationCount", Tooltip = "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)" )
         uint32 _appliedIterationCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPinBoneErrorReported : 1; ///< 고정 본 없음 오류를 이미 냈다(본이 다시 다 있으면 내린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSkeletalMeshErrorReported : 1; ///< 스켈레탈 메시 덮어쓰기 오류를 이미 냈다(메시 컴포넌트가 바뀌면 내린다)
-        PROPERTY( Transient, ReadOnly, Watch = "Cloth.LODSuspended", Tooltip = "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Cloth.LODSuspended", Tooltip = "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid" )
         uint8                  _bLODSuspended : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다(쉬는 격자를 그린다)
         [[maybe_unused]] uint8 _reserved      : 5;
     };

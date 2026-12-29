@@ -48,9 +48,9 @@ namespace sw
 
         PROPERTY( Name = "name", Required )
         hashed_string _name{};
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "source" )
+        PROPERTY( ChildElement, NonEmpty, Name = "source" )
         vector<hashed_string> _sourceBones{};
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "target" )
+        PROPERTY( ChildElement, NonEmpty, Name = "target" )
         vector<hashed_string> _targetBones{};
         PROPERTY( Name = "ik_goal" )
         bool _bIKGoal{ false };

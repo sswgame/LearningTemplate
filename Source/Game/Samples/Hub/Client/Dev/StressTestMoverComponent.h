@@ -42,21 +42,21 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTransformSlotRef _target;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _basePosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _phase;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _elapsed;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _waveHeight;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _waveScaleMin;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _waveScaleRange;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bWritesTransform : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
     };

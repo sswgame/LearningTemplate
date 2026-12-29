@@ -120,15 +120,15 @@ namespace sw
         PROPERTY( Category = "Horse", DisplayName = "Resume Gallop Ratio", Min = 0.0, Max = 1.0, Tooltip = "Stamina ratio at which a horse that ran out may gallop again" )
         float32 _resumeGallopRatio{ 0.25f };
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<WesternHorse> _horse; ///< 말을 열었으면 값이 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 말을 열기 전에 받은 상태
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<VehicleSeatComponent> _driverSeat{}; ///< 찾아 둔 운전석(`pollRidden` 이 등록부 훑기를 매 틱 하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingGameHours{ 0.0f }; ///< 디렉터가 넘긴 게임 시간(`addGameHours`)으로 다음 틱이 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bFailed  : 1; ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)
         [[maybe_unused]] uint8 _reserved : 7;
     };

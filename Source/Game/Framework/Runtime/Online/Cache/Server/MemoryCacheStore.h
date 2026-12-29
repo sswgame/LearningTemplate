@@ -86,11 +86,11 @@ namespace sw
 
     private:
         const IClock& _clock;
-        PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 키 수를 읽는다(개발 구성 칸)
+        PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 키 수를 읽는다(개발 구성 칸)
         mutable mutex _mutex;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<string, ValueEntry> _valueMap SW_GUARDED_BY( _mutex );
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<string, ScoreSetEntry> _scoreSetMap SW_GUARDED_BY( _mutex );
         size_t _sweepThreshold                            SW_GUARDED_BY( _mutex ); ///< 값 · 정렬 집합 키 수가 이 수에 닿으면 만료된 키를 청소한다
         MessageBroker<CacheMessage>                       _messageBroker;          ///< 채널 구독자와 그 메시지 큐. 제 잎 잠금을 든다(맨 끝 멤버라 구독을 먼저 무효화한다)

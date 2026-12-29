@@ -1,7 +1,7 @@
 /**
  * @file CacheStoreTestAccess.h
  * @brief 테스트가 값 형식을 거치지 않고 휘발 저장소의 바이트를 쓰고 읽는 길입니다(저장소 구현 · 깨진 값 · 옛 빌드의 바이트를 본다). 배포 코드에는 이 형식이 없다.
- * @details 값 · 요청 · 답 · 메시지의 바이트 칸은 개발 구성 칸(`PROPERTY( Transient )`)으로 읽고 쓴다. 공개 접근자 · friend 는 없다.
+ * @details 값 · 요청 · 답 · 메시지의 바이트 칸은 개발 구성 칸(`PROPERTY( NoSave )`)으로 읽고 쓴다. 공개 접근자 · friend 는 없다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

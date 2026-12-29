@@ -168,17 +168,17 @@ namespace sw
         uint64 pollRevision();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _menu;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CaseViewPage _page{ CaseViewPage::Actions };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _baseOrthoHeight{ 0.0f }; ///< 확대 전 카메라 높이(0: 확대 아님)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         bool _bMenuFailed{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 메뉴 문서를 못 열었다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _witnessBaseRotation{}; ///< 움찔거리기 전 증인의 회전
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         bool _bTwitching{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 증인이 지금 기울어 있다
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CaseViewComponent> _commandReceiverPort{ *this };

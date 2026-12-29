@@ -432,27 +432,27 @@ namespace sw
         void               pushEvent( AsymmetricHorrorEvent::Type type, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AsymmetricHorrorMatchRules _settings;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AsymmetricHorrorSurvivor> _survivors;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AsymmetricHorrorGenerator> _generators;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AsymmetricHorrorGate> _gates;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AsymmetricHorrorWindow> _windows;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<float3> _hooks;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AsymmetricHorrorPallet> _pallets;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AsymmetricHorrorLocker> _lockers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<InteractionEvent> _interactionScratchList;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         MatchState _match;
         PROPERTY( RuntimeState )
         float3                              _hatchPosition{};
@@ -465,7 +465,7 @@ namespace sw
         int32 _killerTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
         uint32 _tick{ 0 };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bStarted; ///< `addSurvivor` 가 시작한 판을 거절하므로 손 본문이 생존자를 다시 세운 뒤에 옮긴다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGatesPowered{ SW_FALSE };

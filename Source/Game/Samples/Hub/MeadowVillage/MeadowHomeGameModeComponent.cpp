@@ -75,15 +75,15 @@ namespace sw
         PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps", Units = s )
         Duration _stepInterval;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _stepTimer; ///< 다음 단계까지 남은 시간
         PROPERTY( RuntimeState, Min = 0 )
         int32 _nextStep{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bClaimSent : 1; ///< 네트워크 클라이언트 — 차지 요청을 보냈다(실행 동안만)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bGaveUp : 1; ///< 차지가 거절됐다 — 짓지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bVisitSent : 1; ///< 방문 열기(주인) · 방문(손님)을 보냈다(실행 동안만)
         [[maybe_unused]] uint8 _reserved   : 5;
     };

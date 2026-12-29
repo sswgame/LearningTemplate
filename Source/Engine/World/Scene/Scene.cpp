@@ -848,7 +848,7 @@ namespace sw
             if ( bPartsRead && loadedParts.empty() == false )
                 inputs._partOverrideMap[objectID] = std::move( loadedParts );
         }
-        // 런타임 칸(`RuntimeState`: 볼륨 발동 수 · AI 블랙보드)까지 뜬다. 저작 목적이면 내렸다 올린 셀이 처음 상태로 돌아간다. 파생 칸(`Transient`)은 뜨지 않는다.
+        // 런타임 칸(`RuntimeState`: 볼륨 발동 수 · AI 블랙보드)까지 뜬다. 저작 목적이면 내렸다 올린 셀이 처음 상태로 돌아간다. 파생 칸(`NoSave`)은 뜨지 않는다.
         ObjectSaveParams saveParams{ SerializePurpose::Snapshot };
         saveParams._pSavedIDMap = &_fileIDTable.getFileIDs();
 

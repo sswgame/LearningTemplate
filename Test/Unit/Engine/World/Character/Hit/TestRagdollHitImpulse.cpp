@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 래그돌의 충격 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
+    /** @brief 래그돌의 충격 대기 목록을 `PROPERTY( NoSave )` 칸으로 읽습니다. */
     struct RagdollTestAccess
     {
         static constexpr const utf8* kPendingImpulseField = "_pendingImpulses";

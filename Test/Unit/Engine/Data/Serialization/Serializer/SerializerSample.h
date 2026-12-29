@@ -89,8 +89,8 @@ namespace sw
         PROPERTY()
         uint8 _bSecond : 1;
 
-        PROPERTY( Default = "7" )
-        int32 _withDefault = 0;
+        PROPERTY()
+        optional<int32> _limit{};
 
         PROPERTY()
         DataPath _path;

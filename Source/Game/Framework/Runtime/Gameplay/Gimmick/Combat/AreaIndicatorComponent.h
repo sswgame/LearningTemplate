@@ -149,17 +149,17 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Area", DisplayName = "Hit Count", Watch = "AreaIndicator.HitCount", Tooltip = "Runtime: objects hit so far" )
         uint32 _hitCount{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _points;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _baseObject;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _fillObject;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _previewOrigin{}; ///< 미리보기 바닥 점을 찾은 때의 자리와 앞 점
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _previewAhead{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
     };
 } // namespace sw

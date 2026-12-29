@@ -125,25 +125,25 @@ namespace sw
         PROPERTY( Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops (needed while the tuning's air control module is on)" )
         hashed_string _jumpButton{};
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         KinematicVehicleMotor _motor;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 튜닝을 읽기 전에 받은 복원 바이트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsGround _ground;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 바깥의 순간이동을 모터에 옮긴다(모터가 자리를 쥔다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<KinematicVehicleEvent> _frameEvents; ///< 이번 틱에 모터가 낸 일
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KinematicVehicleInput _lastInput;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<KinematicVehicleInput> _autoInput; ///< 통행 AI 의 입력(있으면 의도 대신)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VehicleDriveModifier _driveModifier; ///< 손상 컴포넌트가 복원 때 다시 넣는다
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
         uint8 _bUsePhysicsGround : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReady : 1; ///< 튜닝 · 땅 · 레일을 갖춰 달리는 중이다(시작이 오류였으면 꺼짐). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
 
         PROPERTY( Interface = IBoostable )

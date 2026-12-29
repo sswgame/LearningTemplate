@@ -59,7 +59,7 @@ namespace sw
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Input", DisplayName = "Open Button", Tooltip = "Pawn button that opens the screen (empty: none)" )
         hashed_string _openButton{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

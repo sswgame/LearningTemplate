@@ -68,15 +68,15 @@ namespace sw
         PROPERTY( Category = "Unit", DisplayName = "Unit Fill", Tooltip = "A unit model is scaled to this many times its collision diameter (a bit larger reads as a ship from above)", Min = 0.0 )
         float32 _unitFill{ 1.6f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastPosition; ///< 지난 프레임 자리(움직인 쪽으로 돌린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RTSUnitID _unitID;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _modelWidth;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _yaw;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         [[maybe_unused]] uint8 _reserved : 7;
     };

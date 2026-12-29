@@ -178,30 +178,30 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         HiddenRoleRound _round;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _move;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float2> _remoteMoves{}; ///< 자리마다 접속한 사람의 걸음
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HiddenRoleCommandEntry> _pendingCommands{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _remoteMask{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetPoseTrack _hostTrack{}; ///< 클라이언트: 서버가 보낸 사람 자리(칸 = 플레이어 번호)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<NetInputAck> _inputAcks{}; ///< 서버: 자리마다 접속한 사람의 입력을 어디까지 치렀는가
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내 예측 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetInputTickLog _sentInputTicks{}; ///< 클라이언트: 보낸 입력의 차례를 쓰기 앞의 예측 틱
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _predictedMove;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _predictedFromTick; ///< 클라이언트: `_predictedMove` 를 쓰기 앞의 예측 틱
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bInputServed; ///< 클라이언트: 서버가 내 입력으로 내 자리를 몰고, 그 입력의 예측 틱을 안다. 아니면 견줄 것이 없어 표본을 따른다
     };
 } // namespace sw

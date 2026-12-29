@@ -124,9 +124,9 @@ namespace sw
         uint8 _bHasTarget : 1;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _targetDistance{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫힌다
     };
 } // namespace sw

@@ -136,17 +136,17 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Range Preview", Tooltip = "Object with an Area Indicator that shows the range of the held ability" )
         GameObjectHandle _previewObject{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _aimPoint{}; ///< 마지막 입력의 겨눔 지점(판 좌표)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _aimSlot{ kNoSlot };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _bCursorAim{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _bPreviewShown{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _bShopOpen{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shopItem{ 0 };
     };
 

@@ -137,25 +137,25 @@ namespace sw
         float32 _talkRadius{ 3.0f };
         PROPERTY( DefaultName, Category = "Friendship", DisplayName = "Talk Interrupt", Tooltip = "Interruption of the schedule data that stops a villager while talking" )
         hashed_string _talkInterrupt{ "Talk" };
-        PROPERTY( Transient, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
         int32 _talkCount{ 0 };
 
         BoundAssetRef<ScheduleCatalog> _pCatalog;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavGrid _navGrid;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GridPathfinder _pathfinder;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavGridSchedulePathing _finePathing; ///< 화면 안 경로(`_navGrid` · `_pathfinder` 를 빌린다 — 위 두 멤버보다 뒤에 선언한다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ScheduleSimulation _schedule;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ScheduleSaveState _pendingSave; ///< 일정이 서기 전에 읽은 저장 상태(`startGame` 이 건다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bHasPendingSave : 1; ///< `_pendingSave` 를 아직 걸지 않았다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _positions; ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _bodySpeeds;         ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
         Subscription    _significancePolicy; ///< 맨 끝에 둔다 — 디렉터가 사라질 때 먼저 풀려 점수 함수가 산 멤버만 본다
     };

@@ -273,17 +273,17 @@ namespace sw
         void recordSelectionInputChanged() const;
 
     private:
-        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( Inspector = Custom, Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fovY{ Radians::fromRadians( kDefaultFOVY ) };
-        PROPERTY( InspectorExtension, Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
+        PROPERTY( Inspector = Custom, Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
         float32 _nearZ{ kDefaultNearZ };
-        PROPERTY( InspectorExtension, Category = "Clipping", DisplayName = "Far Plane", Tooltip = "Far clipping distance", Min = 1.0, Max = 100000.0, Units = m )
+        PROPERTY( Inspector = Custom, Category = "Clipping", DisplayName = "Far Plane", Tooltip = "Far clipping distance", Min = 1.0, Max = 100000.0, Units = m )
         float32 _farZ{ kDefaultFarZ };
-        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Ortho Height", Tooltip = "Orthographic view height", Min = 0.1, Max = 1000.0 )
+        PROPERTY( Inspector = Custom, Category = "Projection", DisplayName = "Ortho Height", Tooltip = "Orthographic view height", Min = 0.1, Max = 1000.0 )
         float32 _orthoHeight{ kDefaultOrthoHeight };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _viewOffset; ///< 그리기 전용 눈 위치 오프셋(월드). 저장하지 않습니다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _drawnAspect; ///< 마지막으로 그린 뷰의 가로세로 비(0 은 그린 적 없음). 저장하지 않습니다
         PROPERTY( Category = "General", DisplayName = "Priority", Tooltip = "Camera selection priority" )
         int32 _priority{ 0 };
@@ -297,15 +297,15 @@ namespace sw
         DepthOfFieldSettings _depthOfField{};
         PROPERTY( Category = "Lens", DisplayName = "Lens Shift", Tooltip = "Projection centre shift as a fraction of the screen; +x moves the view right, +y up" )
         float2 _lensShift{ 0.0f, 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4 _occlusionHole; ///< 카메라 가림 구멍(저장하지 않는다, `setOcclusionHole`)
-        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
+        PROPERTY( Inspector = Custom, Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
         uint8 _bOrthographic : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _cutFrame; ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _cutSequence; ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EnumArray<CameraCutReader, uint32> _cutSeenSequences; ///< 읽는 쪽마다 마지막으로 본 차례입니다
     };
 } // namespace sw

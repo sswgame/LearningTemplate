@@ -1,7 +1,7 @@
 /**
  * @file ReflectedFieldRead.h
  * @brief 테스트가 런타임 형식의 private 칸을 getter · friend 없이 읽는 도우미입니다(`TypeInfo::requireCodeProperty`, Testing.md 의 friend 규칙).
- * @details 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 의 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_devProperties`). 평범한 값은 `read`, 그 밖의 형식은
+ * @details 혼자 적은 `PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 의 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_devProperties`). 평범한 값은 `read`, 그 밖의 형식은
  *          `readReference` 로 읽는다. 테스트는 배포 구성에서 돌지 않는다.
  */
 #pragma once

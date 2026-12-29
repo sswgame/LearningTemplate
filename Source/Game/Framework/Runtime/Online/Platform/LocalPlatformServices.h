@@ -82,7 +82,7 @@ namespace sw
     private:
         unique_ptr<ILocalStore> _store;
         vector<string>          _unlockedList;
-        PROPERTY( Transient ) ///< 통계 이름 → 값. 테스트만 개발 구성 칸으로 읽는다
+        PROPERTY( NoSave ) ///< 통계 이름 → 값. 테스트만 개발 구성 칸으로 읽는다
         map<string, int64>     _statMap;
         uint8                  _bAchievementsDirty : 1;
         uint8                  _bStatsDirty        : 1;

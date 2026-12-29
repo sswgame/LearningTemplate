@@ -39,13 +39,13 @@ namespace sw
         PROPERTY( ReadOnly, Category = "Missing", DisplayName = "Missing Type", Tooltip = "The type this component had when it was saved" )
         string _originalTypeName{};
         /** @brief 원문 형식(`SerializeFormat` 의 값)입니다. */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         uint8 _originalFormat{ 0 };
         /** @brief XML · JSON 원문입니다. */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         string _originalText{};
         /** @brief 바이너리 본문입니다. */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         vector<uint8> _originalBytes{};
     };
 } // namespace sw

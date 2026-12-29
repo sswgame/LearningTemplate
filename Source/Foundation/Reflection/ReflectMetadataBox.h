@@ -21,9 +21,7 @@ namespace sw
     using ReflectValidateFunction = void ( * )( const void* pInstance, ValidationContext& context );
     /** @brief 필드 이름 꼴 범위 경계(`PROPERTY( Min = "-_halfSize" )`)를 인스턴스에서 읽는 함수 타입입니다. 생성 코드가 이 함수를 만듭니다(`PropertyMetadata::_pReadMinRange`). */
     using PropertyRangeReadFunction = float64 ( * )( const void* pInstance );
-    /** @brief `PROPERTY( Default = … )` 을 인스턴스의 필드에 넣는 함수 타입입니다. 생성 코드가 칸 타입의 리터럴로 만들어 철자가 틀리면 컴파일 오류입니다(`PropertyMetadata::_pApplyDefault`). */
-    using PropertyDefaultApplyFunction = void ( * )( void* pInstance );
-    /** @brief `PROPERTY( EditCondition = "…" )` 을 인스턴스 값으로 판정하는 함수 타입입니다. 생성 코드가 컴파일된 식으로 만듭니다(`PropertyMetadata::_pEditCondition`). */
+    /** @brief `PROPERTY( EditCondition | VisibleCondition = "…" )` 을 인스턴스 값으로 판정하는 함수 타입입니다. 생성 코드가 컴파일된 식으로 만듭니다(`PropertyMetadata::_pEditCondition`). */
     using PropertyEditConditionFunction = bool ( * )( const void* pInstance );
 
     struct FunctionMetadata;
@@ -36,8 +34,8 @@ namespace sw
      *          복사와 소멸은 만들 때 적은 함수 표로 하므로 메타데이터 정의가 필요한 것은 기본 생성뿐이다. 기본 생성은 `TypeInfo.cpp` · `PropertyInfo.cpp` · `FunctionInfo.cpp` 의
      *          `TypeInfo` · `PropertyInfo` · `FunctionInfo` · `EventInfo` 생성자만 한다(함수 표 · 기본값이 엔진 모듈에 있어 게임 모듈을 내려도 남는다).
      *          쓰기 때 복사다 — 처음에는 공유 기본값(`T` 의 정적 `const` 객체)을 가리키고, `edit()` 가 처음 불릴 때만 제 것을 힙에 짓는다.
-     *          적은 것이 없는 프로퍼티(대부분)는 등록에서 힙을 쓰지 않는다(등록 할당 타입당 3 이하). 읽기는 `->`(`prop._metadata->_defaultValue`),
-     *          쓰기는 `edit()`(`prop._metadata.edit()._flags |= PropertyMetadataFlag::Transient`)라 쓰는 자리가 형식으로 드러난다. 값 의미다 — 복사는 깊은 복사(공유 기본값이면 공유)다.
+     *          적은 것이 없는 프로퍼티(대부분)는 등록에서 힙을 쓰지 않는다(등록 할당 타입당 3 이하). 읽기는 `->`(`prop._metadata->_minRange`),
+     *          쓰기는 `edit()`(`prop._metadata.edit()._flags |= PropertyMetadataFlag::NoSave`)라 쓰는 자리가 형식으로 드러난다. 값 의미다 — 복사는 깊은 복사(공유 기본값이면 공유)다.
      *          이동한 뒤의 원본은 소멸과 대입만 할 수 있다. 칸을 읽는 TU 는 `PropertyMetadata.h` 를 include 한다.
      */
     template <typename T>

@@ -337,17 +337,17 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Fell Sound" )
         hashed_string _enemyFellSound;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ArenaUnit> _units; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ArenaUnitSnapshot> _unitViews; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ProjectilePayload> _projectilePayloads; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RestoredUnit> _restoredUnits; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _playerObject; ///< 이번 프레임 스냅샷의 플레이어. 복원하면 다시 세운 플레이어 몸이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AutoPlayPossession _autoPlay; ///< 자동 전투 AI 조종자(켜 있는 동안 산다)와 플레이어 폰의 빙의
         PROPERTY( RuntimeState )
         optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
@@ -371,16 +371,16 @@ namespace sw
             uint32 _targetUnitID{ IDAllocator<uint32>::kInvalid };
             uint32 _attackerUnitID{ IDAllocator<uint32>::kInvalid };
         };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         LinkAttackTracker _linkTracker;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<PendingLinkAttack> _pendingLinkAttacks; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
         Subscription              _damageSubscription;
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_restoredUnits` 을 다시 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bApplyingLink : 1; ///< 연계 효과를 거는 중이다
         [[maybe_unused]] uint8 _reserved      : 5;
 

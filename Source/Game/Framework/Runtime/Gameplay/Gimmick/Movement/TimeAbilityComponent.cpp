@@ -73,17 +73,17 @@ namespace sw
         PROPERTY( Category = "Time", Min = 0.0, Tooltip = "Largest impulse a frozen body can store (N s)" )
         float32 _maxStoredImpulse{ 200.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TransformHistory _history{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         StasisCharge _charge{};
-        PROPERTY( Transient, Units = s )
+        PROPERTY( NoSave, Units = s )
         Duration _remainingDuration{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsBodyType _savedBodyType{ PhysicsBodyType::Dynamic };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TimeAbilityMode _mode{ TimeAbilityMode::Idle };
     };
 

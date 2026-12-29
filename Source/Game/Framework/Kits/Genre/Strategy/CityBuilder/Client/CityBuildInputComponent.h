@@ -115,15 +115,15 @@ namespace sw
 
         PROPERTY( Interface = IGroundBoxSource )
         GroundBoxPort<CityBuildInputComponent> _cursorBoxPort{ *this }; ///< 짓기 커서 표시(`GroundBoxViewComponent`)가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int2 _cursorTile;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _cursorSize; ///< 고른 것의 크기(타일 수)
         PROPERTY( RuntimeState, Watch = "City.Tool", Tooltip = "Selected build tool (0 road, then the catalog buildings in order)" )
         int32 _selectedTool{ 0 }; ///< 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bActionsValid : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bCursorValid : 1;
         [[maybe_unused]] uint8 _reserved     : 6;
     };

@@ -1,6 +1,6 @@
 /**
  * @file ScenePhysicsTestAccess.h
- * @brief 테스트가 물리 씬 서브시스템의 private 장부를 읽는 곳입니다(`PROPERTY( Transient )` 칸). 테스트(`Test/`)만 include 한다.
+ * @brief 테스트가 물리 씬 서브시스템의 private 장부를 읽는 곳입니다(`PROPERTY( NoSave )` 칸). 테스트(`Test/`)만 include 한다.
  * @details 접촉 유지 듣는 쪽 표와 열린 읽기 구간 수는 운영 코드가 묻지 않아 공개 API 에 없다. 두 테스트 TU 가 함께 쓰므로 한 헤더에 둔다(TU 마다 따로 정의하면 같은 이름의 다른 정의가 된다).
  */
 #pragma once

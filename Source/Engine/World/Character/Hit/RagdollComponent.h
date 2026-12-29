@@ -225,7 +225,7 @@ namespace sw
         PROPERTY( Category = "Ragdoll", DisplayName = "Powered Max Torque", Min = 0.0, Units = "N*m",
                   Tooltip = "Joint motors pull the ragdoll toward the animation pose with at most this torque (0: limp ragdoll)" )
         float32 _poweredMaxTorque{ 0.0f };
-        PROPERTY( Category = "Ragdoll", DisplayName = "State", ReadOnly, Transient )
+        PROPERTY( Category = "Ragdoll", DisplayName = "State", ReadOnly, NoSave )
         RagdollState _state{ RagdollState::Animated };
 
         Subscription                 _boneRequirement;      ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)
@@ -233,71 +233,71 @@ namespace sw
         Subscription                 _hitSubscription;      ///< 맞음 사건 구독(`handleHit`)
         Subscription                 _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
         SharedAssetRef<PhysicsAsset> _asset;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsRagdoll _ragdoll;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _boneNames;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _bodyWeights; ///< 바디마다 물리 섞임 가중치다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<Countdown> _reactionTimes; ///< 바디마다 남은 맞음 반응 시간이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _bodyDynamicList; ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _appliedDynamicList; ///< 바디에 실제로 적용된 종류다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<uint8> _partialMasks; ///< 부분 래그돌에 속한 바디다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<float32> _blendStartWeights; ///< 돌아가기를 시작할 때의 바디 가중치다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _boneWeights; ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _physicsModels; ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _animationModels; ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _kinematicStartPositions;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _kinematicTargetPositions;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<quaternion> _kinematicStartRotations;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<quaternion> _kinematicTargetRotations;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PendingImpulse> _pendingImpulses;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _detachedBones; ///< 떼어 낸 뼈(절단) — 바디를 다시 지어도 떼어 둔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose                   _physicsPose;        ///< 후처리용 스크래치 버퍼다.
         IdentityToken          _boneNameSkeletonID; ///< `_boneNames` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         AnimationPhaseTaskLink _phaseTaskLink;      ///< 같은 오브젝트의 유닛에 건 단계 작업
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<PhysicsAsset> _assetReload;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<uint32> _flinchLayer; ///< 움찔 레이어 — 첫 맞음에 더한다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float32 _partialWeight;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float32 _sleepElapsed;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float32 _blendBackElapsed;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float32 _flinchElapsed;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _lastDeltaSeconds;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasPhysicsPose : 1;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bAsleep : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRebuild : 1;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bGettingUp : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
         PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
         uint8 _bRagdollOnFatalHit : 1;
         PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
         uint8 _bAutoGetUp : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMotorsDriven : 1; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
     };
 } // namespace sw

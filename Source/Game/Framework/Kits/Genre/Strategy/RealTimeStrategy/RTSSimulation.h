@@ -640,7 +640,7 @@ namespace sw
         const RTSCatalog*                       _pCatalog;
         RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RTSStepCount _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
         LandBinding  _land;         ///< 빌린 공유 땅(없으면 단독 동작)
         int32        _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)

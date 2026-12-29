@@ -62,9 +62,9 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Required )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _choices; ///< 러너의 선택지 알림. 걸려 있는 동안 러너는 고를 화면이 있다고 답한다(`hasChoiceView`). 문서를 못 열면 놓고 다시 열지 않는다
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<DialogueChoicePanelComponent> _commandReceiverPort{ *this };

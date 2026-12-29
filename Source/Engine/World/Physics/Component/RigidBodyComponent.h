@@ -145,13 +145,13 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
         vector<PhysicsShapeDesc3D> _shapes{ PhysicsShapeDesc3D{} };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RigidBodyMotion<PhysicsDimension3D> _motion; ///< 바디 몸통(강체 칸 · 키네마틱 목표 · 읽어 둔 월드 자세)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RigidBodySocketPhysics _socketPhysics;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsFieldSample _pendingField; ///< 이번 게임 프레임에 모인 물리 필드 — 명령과 같은 칸 잠금(`RigidBodyMotion::getCommandLock`) 아래다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsFieldSample _frameField; ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)
     };
 } // namespace sw

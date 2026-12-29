@@ -84,13 +84,13 @@ namespace sw
         float32 _manualMoveThreshold{ 0.2f };
         PROPERTY( RuntimeState )
         AutoHuntStopReason _stopReason{ AutoHuntStopReason::None };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _anchor{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _refusedPickup{};
         PROPERTY( RuntimeState )
         uint8 _bOn : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bAnchored : 1;
         [[maybe_unused]] uint8 _reserved  : 6;
     };

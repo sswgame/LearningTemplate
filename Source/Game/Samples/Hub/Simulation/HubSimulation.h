@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( SaveGame, MaxCount = kMaxBagBytes, Min = 0, Max = 255 )
         vector<uint8> _bag{}; ///< 폰의 장비 칸 · 가방(`CharacterEquipmentComponent` 의 상태 바이트). 비면 아직 가방이 선 적이 없다
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ServiceRecordUnknownFields _unknownProperties{}; ///< 게임 상태 복원 대상이 아니다. ServiceRecordTable 이 읽고 다시 쓸 때 따로 든다
     };
 

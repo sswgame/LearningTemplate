@@ -104,13 +104,13 @@ namespace sw
         PROPERTY( Category = "Search", DisplayName = "Alarm Radius", Min = 0.0, Units = m )
         float32 _alarmRadius{ 15.0f };
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AwarenessState _awareness{}; ///< 마지막 자리가 있어 손으로 절대 자리를 싣는다(`serializeState`)
         PROPERTY( RuntimeState, DefaultName )
         hashed_string _stageName{ "Unaware" }; ///< 감시 · 시나리오가 읽는 단계 이름
         PROPERTY( RuntimeState )
         hashed_string _targetName{}; ///< 지금 보는 대상(없으면 빈 이름)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float3 _homePosition{}; ///< 순찰의 시작점(처음 감지한 자리)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _patrolIndex{ 0 };
@@ -125,11 +125,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1, Category = "Stealth", DisplayName = "Disabled" )
         uint8 _bDisabled{ SW_FALSE };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AIPerception _perception;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameTime{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AwarenessLevel _shownStage{ AwarenessLevel::Unaware }; ///< 외곽선에 마지막으로 옮긴 단계
         Subscription   _usedSubscription{};
     };

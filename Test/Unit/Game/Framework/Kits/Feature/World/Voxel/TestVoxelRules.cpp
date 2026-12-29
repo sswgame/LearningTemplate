@@ -35,8 +35,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kBodyVelocityField = "_velocity"; ///< `VoxelBody` 의 `PROPERTY( Transient )` 칸
-    constexpr const utf8* kBodySettingsField = "_settings"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kBodyVelocityField = "_velocity"; ///< `VoxelBody` 의 `PROPERTY( NoSave )` 칸
+    constexpr const utf8* kBodySettingsField = "_settings"; ///< 같은 형식의 `PROPERTY( NoSave )` 칸
 
     const float3& getVelocity( const VoxelBody& body )
     {

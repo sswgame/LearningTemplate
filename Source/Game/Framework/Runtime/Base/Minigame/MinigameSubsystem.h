@@ -357,9 +357,9 @@ namespace sw
         uint32                        _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)
         uint8                         _bRequestingScene : 1; ///< 이 흐름이 씬 로드를 요청하는 동안 1(받아들임 알림이 동기로 온다)
         // 끈 범위들이 남긴 것(해제 검사)의 합과 씬 전환 미니게임에서 나와 돌아올 자리를 복원한 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다.
-        PROPERTY( Transient, ReadOnly, Watch = "Minigame.LeakCount", Tooltip = "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Minigame.LeakCount", Tooltip = "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)" )
         uint32 _leakCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Minigame.RestoreCount", Tooltip = "Times the scene captured before a scene-switch minigame was restored on leaving" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Minigame.RestoreCount", Tooltip = "Times the scene captured before a scene-switch minigame was restored on leaving" )
         uint32 _restoreCount{ 0 };
     };
 } // namespace sw

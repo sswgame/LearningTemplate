@@ -73,7 +73,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
         uint8 _bClimbing : 1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다(3D 이동기와 같다)
     };
 } // namespace sw

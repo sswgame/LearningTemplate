@@ -134,7 +134,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     SW_EXPECT_EQUAL( 50, loaded._gold );
     SW_EXPECT_EQUAL( sw::string( "Aria" ), loaded._heroName );
     SW_EXPECT_EQUAL( 100, loaded._health );     // 쓰지 않았다
-    SW_EXPECT_EQUAL( 5, loaded._sessionScore ); // 덮지도, Default="7" 로 되돌리지도 않는다
+    SW_EXPECT_EQUAL( 5, loaded._sessionScore ); // 덮지도, 헤더 초기값 7 로 되돌리지도 않는다
 
     // 스냅샷 문맥은 전부 쓴다
     const sw::SerializeContext& snapshotContext = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );

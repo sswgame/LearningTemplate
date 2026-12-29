@@ -219,21 +219,21 @@ namespace sw
         BoundAssetRef<AreaGraph>             _pGraphAsset;
         BoundAssetRef<ItemCatalog>           _pItemCatalog; ///< 가방 · 상자의 겹침 수(게임 범위의 아이템 카탈로그)
         // 아래 여섯은 손 본문이 `initializeSession`(전투는 같은 괴물로 `initialize`)으로 다시 연 뒤에 읽는다. 반사 칸은 그보다 먼저 읽혀 다시 열기가 지운다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AreaGraph _graph; ///< 방문 상태를 가진 이 판의 사본(세션이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GameFlags _flags; ///< 한 판의 문 · 퍼즐(세션이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GridInventory _bag; ///< 한 판의 격자 가방(세션이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _itemBox; ///< 한 판의 아이템 상자(세션이 빌린다). 판을 열 때 만든다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<SurvivalHorrorSession> _session; ///< 판이 열렸을 때만 있다(위 다섯을 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SurvivalHorrorEncounter _encounter; ///< `_encounterSpot` 이 있을 때만 뜻이 있다
         PROPERTY( RuntimeState )
         SurvivalHorrorCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SurvivalHorrorEvent> _events; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };

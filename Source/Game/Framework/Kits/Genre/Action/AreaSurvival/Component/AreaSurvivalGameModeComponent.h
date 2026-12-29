@@ -92,7 +92,7 @@ namespace sw
         BoundAssetRef<AreaSurvivalCatalog> _pCatalog{};
         BoundAssetRef<RecipeCatalog>       _pRecipes{};
         BoundAssetRef<LootCatalog>         _pLoot{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AreaSurvivalMatch _match{};
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{ AreaSurvivalMatch::kStep, 0.5f };

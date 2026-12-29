@@ -94,7 +94,7 @@ namespace sw
 
     private:
         Subscription _routerSubscription{}; ///< 라우터에 단 처리기의 등록
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bServer{ SW_FALSE }; ///< 이 월드의 링크 역할이 서버다(`onBeginPlay` 가 매번 다시 정한다)
     };
 } // namespace sw

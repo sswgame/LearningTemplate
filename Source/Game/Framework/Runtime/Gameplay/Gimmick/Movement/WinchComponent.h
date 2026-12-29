@@ -70,9 +70,9 @@ namespace sw
 
         PROPERTY( RuntimeState )
         float32 _paidOut{ 0.0f };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint64 _hookedObjectID{ 0 }; ///< 갈고리에 걸린 오브젝트(0 은 없음). 손 본문이 지금 id 로 옮겨 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds;
     };
 } // namespace sw

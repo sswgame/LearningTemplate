@@ -52,7 +52,7 @@ namespace sw
         INetSecurityProvider* _pProvider          SW_GUARDED_BY( _mutex );
         INetConnectAuthenticator* _pAuthenticator SW_GUARDED_BY( _mutex );
         Subscription                              _providerRetiring; ///< 제공자가 내려가기 전에 칸을 비운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint64> _refusedWhileUnbound; ///< 인증기가 묶이기 전에 와서 거절한 접속 수(테스트가 개발 구성 칸으로 읽는다)
     };
 } // namespace sw

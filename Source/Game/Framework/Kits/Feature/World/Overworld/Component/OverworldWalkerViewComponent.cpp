@@ -48,10 +48,10 @@ namespace sw
         PROPERTY( Category = "Walker", DisplayName = "Depth Per Unit Y", Tooltip = "Z per world unit of feet Y; positive draws higher characters behind lower ones" )
         float32 _depthPerUnitY{ 0.01f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _playingKey; ///< 마지막으로 튼 애니메이션의 `방향 * 2 + 걷는 중`(같으면 다시 틀지 않는다). `kNoPlayingKey` 면 아직 튼 것이 없다
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTransformSlotRef _transform; ///< 자기 루트
     };
 

@@ -90,9 +90,9 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Opponent Projectile", Tooltip = "Object (with a mesh) shown as the projectile of player 1 while it flies" )
         GameObjectHandle _opponentProjectile{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _draftChoice{ 0 }; ///< 밴픽에서 가리키는 후보
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _draftEdge{};
     };
 

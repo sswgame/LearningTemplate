@@ -100,17 +100,17 @@ namespace sw
         PROPERTY( Category = "Dispatch", DisplayName = "Dispatch Data", Tooltip = "Dispatch catalog (*.dispatch.xml)" )
         AssetRef<DispatchCatalog> _dispatchDataPath{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<DispatchIncident> _incidents{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _leavingList{}; ///< 일을 마친 사람 · 풀린 봉쇄 차 · 쓰러진 몸. 보이지 않을 때 지운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _untilInterval{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BarkState _radio{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _onSceneCount{ 0 };
 
         SharedAssetRef<DispatchCatalog> _pCatalog;

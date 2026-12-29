@@ -128,17 +128,17 @@ namespace sw
         float32 _reloads[kBroadsideCount]{}; ///< 남은 재장전(0..1)
         PROPERTY( RuntimeState )
         vector<SeaFighter> _crews{}; ///< 선원(쓰러지면 뺀다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeaCrewTasks _tasks{}; ///< 걸음의 첫머리(`stepShip`)가 다시 나눈다
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         float32 _rudder{ 0.0f }; ///< 조타 AI 가 낸 키(-1..1)
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         float32 _throttle{ 0.0f }; ///< 조타 AI 가 낸 추력(-1..1). 다음 걸음이 여울에서 빼던 중인지 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _damageBonus{ 0.0f }; ///< 항구에서 산 함포 강화(포탄 피해에 더한다). 아래 둘과 함께 산 강화 수에서 나온다(`applyUpgrades`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _leakScale{ 1.0f }; ///< 항구에서 산 선체 강화(새는 속도의 배율)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _crewBonus{ 0 }; ///< 항구에서 고용한 선원
 
         float32 computeFlood() const;
@@ -272,13 +272,13 @@ namespace sw
         vector<SeaBall> _balls{};
         PROPERTY( RuntimeState )
         vector<SeaFighter> _boarders{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SeaSiteDef> _sites{}; ///< 카탈로그의 것(`initialize`). 아래 섬 · 강화 목록도 같다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _chartedList{}; ///< 지점 순서(0 · 1). 수는 `acceptReadState` 가 본다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _lootedList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SeaIslandDef> _islands{};
         PROPERTY( RuntimeState )
         SeaFighter _player{};
@@ -298,9 +298,9 @@ namespace sw
         float32 _diveDepth{ 0.0f };
         PROPERTY( RuntimeState )
         Wallet _wallet{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _currency{}; ///< 카탈로그의 통화(`initialize`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SeaUpgradeDef> _upgrades{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _upgradeCount{ 0 };

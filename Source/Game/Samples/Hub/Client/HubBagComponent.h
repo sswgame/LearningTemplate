@@ -60,7 +60,7 @@ namespace sw
         hashed_string _openAction{};
         PROPERTY( Category = "Input", DisplayName = "Pick Up Action", Tooltip = "Input action that picks up the nearest world item (empty: none)" )
         hashed_string _pickUpAction{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

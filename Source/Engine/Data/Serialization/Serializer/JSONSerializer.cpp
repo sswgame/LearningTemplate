@@ -755,7 +755,7 @@ namespace sw
             const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( props, keyRaw );
             const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &props[*matchedIndex] : nullptr;
 
-            if ( pMatched == nullptr || pMatched->_metadata->hasFlag( PropertyMetadataFlag::Transient ) )
+            if ( pMatched == nullptr || pMatched->_metadata->hasFlag( PropertyMetadataFlag::NoSave ) )
             {
                 if ( pOutOrphans == nullptr )
                 {

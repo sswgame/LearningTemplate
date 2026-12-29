@@ -601,121 +601,121 @@ namespace sw
         Subscription _socketTaskRegistration;     ///< 소켓 작업의 유닛 등록 구독
         Subscription _proportionTaskRegistration; ///< 비율 작업의 유닛 등록 구독
         Subscription _socketBoneRequirement;      ///< 몸 소켓의 부모 본을 몸 유닛 본 LOD 의 핵심 본으로 지키는 구독(장비가 바뀌면 다시 낸다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoneProportion _bodyProportion; ///< 체형 축이 정한 본 비율(`applyBodyShapes`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BodyMorphWeight>      _shapeMorphs;  ///< 체형 축이 정한 몸 모프 가중치 — 구울 때 해석의 모프에 더한다
         SharedAssetRef<BodyShapeSet> _bodyShapeSet; ///< 쥐고 있는 체형 축 데이터(핫 리로드 판정)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _footLift; ///< 발 들림 축 값(m, `applyBodyShapes`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _dynamicsBodyMesh; ///< 부품 리그가 지난 조립에 붙은 몸 메시(바뀌면 남긴 부품의 시뮬레이션을 다시 시작한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BoneProportionEntry> _dynamicsProportions; ///< 부품 리그가 지난 조립에 붙은 몸의 본 비율
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<BodyShapeSet> _shapeReload; ///< `applyBodyShapes` 가 본 `SharedAssetCache<BodyShapeSet>` 의 다시 읽은 횟수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AppearanceSocketRig _rig;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AppearanceSocketSetCache _socketCache;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CharacterAppearanceState _state;      ///< 펼친 프리셋과 해석 결과. 장비 · 데이터 · 입력의 버전으로 다시 해석할지 정한다
         const Equipment*         _pEquipment; ///< 빌린 장비(`setEquipment`). 없으면 프리셋의 장비 구성 그대로
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CharacterBoneArray _bodyBindBones;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CharacterBoneArray _bodyBones; ///< 지난 포즈(모델 공간). 소켓 질의가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CharacterBoneArray _bodyBonesCapture; ///< 이번 평가의 포즈(`captureSocketPose`). 마무리가 `_bodyBones` 와 맞바꾼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SpawnedPart> _spawnedParts;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ReleasedPart> _releasedParts; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<AppearanceSlotItem> _slotOverrides;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _hiddenSlots; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BodyShapeValue> _runtimeChannels; ///< 플레이 중 상태가 더하는 체형 축 값(`setRuntimeBodyChannel`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _rigUnits; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _appliedMaterialNames; ///< 지난 조립이 머티리얼 인스턴스에 건 이름(`applyMaterialValues` 가 지우고 다시 건다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<SkeletalMeshComponent> _taskUnit; ///< 단계 작업을 등록한 몸 유닛
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AppearanceSelection       _selection;        ///< 선택 입히기의 선택(`applySelection` · `previewSelection` — `_bSelectionSet` 일 때만 쓴다)
         const AppearanceDatabase* _pPreviewDatabase; ///< 미리보기 입히기의 데이터(빌린 것). 있으면 게임 서비스를 보지 않고 구운 메시 캐시를 건너뛴다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore;                 ///< 시작 전에 받은 세이브 상태
         Subscription         _reloadSubscription;      ///< 외형 데이터 다시 읽기의 구독(플레이 중에만). 데이터 서비스가 먼저 사라지면 무효가 된다
         Subscription         _firstPersonSubscription; ///< 오브젝트의 1인칭 전환 사건(등록 중에만)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MeshAssemblyLoad>     _meshAssemblyLoads; ///< 베이크한 메시의 부품 로드(몸이 먼저)
         SharedAssetHandle<FitTables> _fitTablesLoad;     ///< 몸의 피팅 표 로드. 표가 없으면 요청이 없다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<CharacterAppearanceMeshBuild> _meshBuild; ///< 워커에서 짓는(또는 다 지어 걸기를 기다리는) 조립. 새 요청이 버린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<FitResult> _lastFitResult; ///< 지난 미리보기 조립이 푼 피팅 결과(`getLastFitResult`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _fitResultRevision;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _assembleCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<FitTables> _fitTablesReload; ///< 마지막으로 구울 때 본 피팅 표 캐시의 다시 읽기(굽기 키에 든다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<FitPartDef> _fitPartReload; ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _checkedReloadEpoch; ///< 낡지 않다고 확인한 다시 읽기 판 — 판이 그대로면 대조하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _bodyPart;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPartsVisible : 1;
         PROPERTY( Category = "Appearance", DisplayName = "Merge Parts",
                   Tooltip = "Merge the body and the skinned parts that follow it into one sectioned mesh: one skinning unit and one pose, each part still drawn with its own material" )
         uint8 _bMergeParts : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAssembleScheduled : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStarted : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMeshAssemblyPending : 1; ///< 요청한 것을 아직 걸지 않았다(씬의 에셋 대기 목록에 걸려 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMeshAssembled : 1; ///< 유닛이 베이크한 메시를 그린다 — 구울 것이 없어져도 원본으로 되돌려야 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bProportionTask : 1; ///< 본 비율 단계 작업을 몸 유닛에 등록했다(비율이 있을 때만 등록해 군중 공유를 막지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMeshMerged : 1; ///< 몸 유닛이 합친 메시를 그리고 구간 이름을 가졌다 — 합치지 않게 되면 되돌려야 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMeshApplyQueued : 1; ///< 다 읽은 조립의 걸기를 틱 뒤로 미뤄 두었다 — 그동안 원본 내용 id 가 아직 없어 낡음 판정을 하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPartsStripped : 1; ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
         [[maybe_unused]] uint8 _reservedFlags      : 3;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TComponentHandle<MeshSectionComponent>> _bodySections; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CharacterSurfaceState _surface; ///< 표면 상태(`_surfaceChannelsPath` 가 있을 때만 채널을 가진다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CharacterSurfaceBinding _surfaceBinding; ///< 표면 상태를 부품 머티리얼에 올리고 마스크 텍스처를 쥔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _loadedSurfaceChannels; ///< 지금 상태가 읽은 채널 파일 경로(바뀌었는지 가른다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _surfaceAppliedRevision; ///< 머티리얼에 마지막으로 올린 상태 번호(같은 번호는 다시 올리지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _socketPoseRevision; ///< `_bodyBones` 에 뜬 몸 포즈의 번호(`SkeletalMeshComponent::getModelSpaceRevision`). 같은 번호면 다시 뜨지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _surfaceRegionCount; ///< 상태가 가진 영역 수(피팅 표의 영역 수)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkinLayerBakeBinding _skinBake; ///< 피부 층 굽기와 몸 머티리얼 걸기(번짐 텍스처 · 결과 핸들을 쥔다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<uint64> _syncedPartsKey; ///< `syncParts` 가 부품 목록을 마지막으로 맞춘 입력(해석 해시 · 몸 부품 번호 · 병합 여부)의 해시. 부품을 걷었거나 스폰하지 못한 부품이 있으면 비어 다음 조립이 다시 맞춘다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _partSyncCount; ///< 부품 목록을 해석과 다시 맞춘 횟수 — 같은 차림을 다시 조립한 것은 세지 않는다(회귀 테스트가 읽는다)
     };
 } // namespace sw

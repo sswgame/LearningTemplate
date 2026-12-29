@@ -72,15 +72,15 @@ namespace sw
         PROPERTY( Category = "Population", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the spots, prefabs and walks" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _crowds{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _trafficList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DeterministicRandom32 _random{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _elapsed{ 0.0f }; ///< 지난 주기 뒤로 흐른 시간(초)
-        PROPERTY( Transient, ReadOnly, Watch = "Population.Removed", Tooltip = "Pedestrians and cars the Population component on target has removed so far" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Population.Removed", Tooltip = "Pedestrians and cars the Population component on target has removed so far" )
         int32 _removedCount{ 0 };
 
         SharedAssetRef<PopulationCatalog> _pCatalog;

@@ -98,10 +98,10 @@ namespace sw
 
     private:
         UISubsystem* _pUISubsystem; ///< 화면을 연 UI 시스템(없으면 nullptr)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
         UIViewModel*  _pViewModel; ///< HUD 문서의 바인딩 소스. 게임이 소유하고 이 컴포넌트와 화면은 빌려 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ViewModelWatch _viewModelWatch;
         Subscription   _viewModelSubscription; ///< 뷰모델의 관찰자 등록(뷰모델이 지워지면 `_viewModelWatch` 가 뗀다)
         PROPERTY( DisplayName = "Document", Tooltip = "HUD document (*.ui.xml) opened on the HUD layer" )

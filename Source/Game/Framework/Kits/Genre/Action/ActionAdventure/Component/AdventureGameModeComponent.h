@@ -401,17 +401,17 @@ namespace sw
         BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
         BoundAssetRef<ScheduleCatalog>         _pVillagerCatalog;
         BoundAssetRef<ElementRuleCatalog>      _pElementTable;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ScheduleSimulation _villagers; ///< `_pVillagerCatalog` 를 빌린다 — 그 뒤에 선언한다. 상태는 유물 시각에서 다시 세우므로 저장하지 않는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AreaGraph _graph; ///< 이 판의 방문 · 발견. 공유 에셋의 사본이라 `resetState` 로 비우고 `serializeGameState` 가 방문 · 발견 방을 싣는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<AdventureWorldMap> _worldMap; ///< `serializeGameState` 가 싣는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<AdventureDungeonState> _dungeonState; ///< `_pDungeonCatalog` 를 빌린다 — 그 뒤에 선언한다(먼저 소멸한다). `serializeGameState` 가 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<Crafter> _crafter; ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<AdventureElementGrid> _elements; ///< 풀밭 격자. 칸 · 바람은 `serializeGameState` 가 싣고 설정에서 짓는다
         shared_ptr<const QuestCatalog> _pQuests;  ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         PROPERTY( RuntimeState )
@@ -436,19 +436,19 @@ namespace sw
         hashed_string _pendingEncounter{}; ///< 지금 지역에 들어서며 기다리게 된 전투(열리면 비운다)
         PROPERTY( RuntimeState )
         hashed_string _encounterRegion{}; ///< 전투가 열린 지역(탐험 중이면 비었다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _pendingArea; ///< 게임 스레드에서 자동 저장에 알릴 지역 이동 — 아래 둘과 함께 같은 프레임의 `onFlush` 가 비우는 알림이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _pendingBoss; ///< 보스 앞
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _pendingCheckpoint; ///< 체크포인트(야영지)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AdventureElementEvent> _elementEvents; ///< 이 아래 넷은 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AdventureDungeonEvent> _dungeonEvents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<WalletEvent> _walletEvents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HealthEvent> _healthEvents;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fallCount{ 0 };

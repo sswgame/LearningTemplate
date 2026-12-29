@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    /** @struct FixedStepTickListTestAccess @brief 고정 스텝 목록의 칸을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    /** @struct FixedStepTickListTestAccess @brief 고정 스텝 목록의 칸을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     struct FixedStepTickListTestAccess
     {
         static constexpr const utf8* kLocationMapField = "_locationMap";

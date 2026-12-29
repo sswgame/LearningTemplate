@@ -172,7 +172,7 @@ namespace sw::editor
          * @brief 묶은 대상의 값 행을 모읍니다(@p outState 를 비우고 채운다). 대상 하나를 그리기 전에 한 번 — View 와 모델의 동기화 지점이다.
          * @details 카테고리 머리와 깊이 0 행은 지난 프레임에 잰 높이로 이번 프레임의 자리를 셈해, 보이는 영역(@p params `_window`) 밖이면 값을 채우지 않고 `Skipped` 로 낸다
          *          (`HierarchyViewModel` 과 같은 화면 밖 건너뛰기 — 언리얼 `STreeView` 가상화). 보이는 행은 펼친 자식(구조체 필드 · 컨테이너 원소)까지 값을 채운다.
-         *          숨김(`EditConditionHides`) · 검색 · 즐겨찾기 · 바뀐 것만 보기 거르기는 화면 밖 행에도 적용한다(자리 셈이 맞게).
+         *          숨김(`VisibleCondition`) · 검색 · 즐겨찾기 · 바뀐 것만 보기 거르기는 화면 밖 행에도 적용한다(자리 셈이 맞게).
          */
         void gather( const PropertyGridGatherParams& params, PropertyGridViewState& outState );
         /**
@@ -377,7 +377,7 @@ namespace sw::editor
         /**
          * @brief @p pInstance 의 기본값 비교 대상입니다. 기본값을 고르는 한 함수입니다(표시 · 바뀐 것만 보기 · 되돌리기).
          * @details 묶은 컴포넌트 자신이면 그 오브젝트가 프리팹 인스턴스일 때 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO)입니다.
-         *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(메타 기본값 텍스트를 쓴다).
+         *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(되돌릴 기본값이 없다).
          */
         ObjectAddress findDefaultInstance( const void* pInstance, const TypeInfo& type ) const;
         /** @brief @p sources 에서 즐겨찾기한 프로퍼티만 타입 표시 이름 머리 하나로 모아 @p outGroups 에 둡니다(저장 공간을 다시 쓴다). 하나도 없으면 비웁니다. */

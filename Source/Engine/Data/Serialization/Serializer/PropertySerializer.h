@@ -25,9 +25,7 @@ namespace sw
         [[nodiscard]] SW_API static PropertyFieldCategory classifyProperty( const PropertyInfo& prop );
 
         /**
-         * @brief 프로퍼티에 선언된 기본값(PROPERTY `Default=`)이 있으면 적용합니다. 없으면 아무것도 하지 않습니다.
-         * @details 값은 생성된 타입 있는 대입(`PropertyMetadata::_pApplyDefault`)이 넣는다 — 기본값의 철자 · 타입 결함은 컴파일 오류라 여기서 실패할 길이 없다.
-         *          비트필드도 멤버 대입이라 그 비트만 바뀐다. optional 칸은 비운다(글 형식에서 적지 않은 칸은 빈 값이다).
+         * @brief 글 형식이 적지 않은 칸을 맞춥니다. optional 칸은 비우고(적지 않은 칸은 빈 값이다) 나머지는 지금 값 그대로 둡니다.
          */
         static void applyPropertyDefault( const PropertyInfo& prop, MutableObjectAddress instance );
 
@@ -47,7 +45,7 @@ namespace sw
         /** @brief 한 인스턴스의 프로퍼티 값을 다른 인스턴스로 옮깁니다(같은 타입). 비트필드는 그 비트만, 컨테이너는 원소째 옮깁니다. 두 주소는 프로퍼티를 가진 객체의 주소입니다. */
         [[nodiscard]] SW_API static bool copyPropertyValue( const PropertyInfo& prop, ObjectAddress sourceInstance, MutableObjectAddress destinationInstance, const SerializeContext& context );
         /**
-         * @brief @p type 이 선언한 저작 칸(`PropertyMetadata::isAuthored` — Transient · RuntimeState 가 아닌 칸)을 같은 타입의 @p sourceInstance 에서 @p destinationInstance 로 옮깁니다. 기반 타입의 칸은 옮기지 않습니다.
+         * @brief @p type 이 선언한 저작 칸(`PropertyMetadata::isAuthored` — NoSave · RuntimeState 가 아닌 칸)을 같은 타입의 @p sourceInstance 에서 @p destinationInstance 로 옮깁니다. 기반 타입의 칸은 옮기지 않습니다.
          * @details 실행 중에 세운 사본(서버가 접속마다 세운 몸)이 씬의 원본 설정을 받는 자리다(언리얼 `UEngine::CopyPropertiesForUnrelatedObjects` 의 같은 클래스 판).
          *          설정 칸을 손으로 하나씩 적으면 새 설정이 컴파일 검사 없이 사본에서 빠진다.
          * @return 옮기지 못한 칸이 있으면 false 입니다(나머지는 옮긴다).
@@ -152,7 +150,7 @@ namespace sw
 
         /**
          * @brief 이 문맥의 저장 목적에서 이 타입의 프로퍼티를 쓰고 읽는지 판정합니다. 세 형식(XML · JSON · 바이너리)과 diff 가 모두 이 함수를 지납니다.
-         * @details 표는 `SerializePurpose` 설명에 있다. `Transient` 는 어느 목적도 쓰지 않고, `RuntimeState` 는 저작(Authoring)만 쓰지 않으며,
+         * @details 표는 `SerializePurpose` 설명에 있다. `NoSave` 는 어느 목적도 쓰지 않고, `RuntimeState` 는 저작(Authoring)만 쓰지 않으며,
          *          세이브(SaveGame)는 `SaveGame` 필드가 하나라도 있는 타입(옵트인)이면 그 필드만 쓴다. 읽을 때 이 함수가 false 인 필드는 지금 값 그대로 둔다.
          *          핸들은 대상의 고정 지역 id · 키 해시로 적혀(감사 A-2) 다른 실행의 세이브에서도 같은 대상을 찾는다 — 세이브에서 빼지 않는다.
          *          상태 바이트 뿌리 컴포넌트(`TypeDescFlag::StateBytesRoot`)의 `RuntimeState` 칸은 상태 바이트만 싣는다. 오브젝트 상태도 실으면 한 값을 두 곳이 읽고,
@@ -161,7 +159,7 @@ namespace sw
          */
         static bool shouldSerializeProperty( const TypeInfo& owner, const PropertyInfo& prop, const SerializeContext& context )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::Transient ) )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) )
                 return false;
             const bool bStateBytesOnly = prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState ) && owner.hasFlag( TypeDescFlag::StateBytesRoot );
             switch ( context.getPurpose() )
@@ -185,7 +183,7 @@ namespace sw
          */
         static bool isForbiddenInFile( const PropertyInfo& prop, const SerializeContext& context )
         {
-            return context.getPurpose() == SerializePurpose::Authoring && prop._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false && prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState );
+            return context.getPurpose() == SerializePurpose::Authoring && prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) == false && prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState );
         }
 
         /** @brief 저작 파일에 있으면 안 되는 필드(`isForbiddenInFile`)를 타입과 필드 이름으로 오류 로그에 남깁니다. */

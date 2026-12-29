@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( Category = "Volume", DisplayName = "On Enter", Meta = "GameActionList",
                   Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Scare)); wrap text arguments holding ',' or ';' in double quotes" )
         string _onEnter{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameActionCall> _enterCalls; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
         PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)", Units = s )
         Duration _cooldown{};
@@ -203,13 +203,13 @@ namespace sw
         int32 _fireCount{ 0 };
         PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
         FlagName _progressFlag{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TriggerSpawnInterval _spawnInterval; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameplayAuthority _authority; ///< 판정 자리(파생이 정한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bActivatorInside : 1; ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bWasActiveSelf : 1; ///< 마지막으로 본 컴포넌트 활성. 값이 그대로인 알림(상태를 다시 읽음)에 겹침을 다시 내지 않게 한다
         PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
         uint8 _bOnce : 1;
@@ -217,7 +217,7 @@ namespace sw
         // 언리얼은 `GetGameTimeSinceCreation` 을 보는 블루프린트, 유니티는 스폰 프레임을 거르는 스크립트로 게임마다 적는 일을 데이터 칸으로 둔다.
         PROPERTY( Category = "Volume", DisplayName = "Ignore Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on) does not count as entering until it leaves and comes back (off: it enters)" )
         uint8 _bIgnoreSpawnInside : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bEnterActionsBroken : 1; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
     };
 } // namespace sw

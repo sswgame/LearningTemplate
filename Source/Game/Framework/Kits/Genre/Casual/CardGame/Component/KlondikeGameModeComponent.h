@@ -112,7 +112,7 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<KlondikeGame> _game; ///< 판이 열렸을 때만 있다. 상태는 같은 설정으로 새로 만든 판에 읽는다
         PROPERTY( RuntimeState )
         int32 _idleDrawCount{ 0 }; ///< 자동 플레이가 올리기 · 놓기 없이 연달아 뽑은 수

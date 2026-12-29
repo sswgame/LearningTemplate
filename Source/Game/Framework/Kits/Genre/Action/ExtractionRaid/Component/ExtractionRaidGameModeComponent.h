@@ -143,9 +143,9 @@ namespace sw
         BoundAssetRef<ShopCatalog>           _pShopCatalog;
         BoundAssetRef<RecipeCatalog>         _pRecipeCatalog;
         BoundAssetRef<QuestCatalog>          _pQuestCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ExtractionRaidRun> _run; ///< 비어 있으면 열리지 않은 판이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ExtractionRaidCommand _command;
     };
 } // namespace sw

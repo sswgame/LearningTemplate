@@ -142,7 +142,7 @@ namespace sw
         map<string, Entry> _entryMap;
         map<string, Entry> _setDuringReloadMap; ///< 다시 읽기를 맡긴 뒤 끝난 바꾸기. 늦게 끝난 다시 읽기가 이 서버의 새 값을 옛 값으로 덮지 않게 키마다 버전이 높은 쪽을 남긴다
         uint64             _snapshotHash;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ServiceStoreTracker    _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소). 테스트만 개발 구성 칸으로 읽는다
         ServiceStoreResult     _lastReloadResult;
         ServiceStoreResult     _lastSetResult;

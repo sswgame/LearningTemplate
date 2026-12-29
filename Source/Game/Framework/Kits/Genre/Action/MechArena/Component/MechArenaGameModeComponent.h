@@ -215,11 +215,11 @@ namespace sw
         BoundAssetRef<ProjectileCatalog>   _pProjectiles;
         BoundAssetRef<MoveCatalog>         _pMoves;
         shared_ptr<const SkillTreeCatalog> _pHangarCatalog; ///< `_hangar` 가 가리키는 트리의 주인
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MechHangar _hangar; ///< 판 상태가 아니라 플랫폼 클라우드 저장에 남는 소유
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _sorties; ///< 판을 열 때 정한 출격 덱. 판 상태는 덱을 기체 id 로 따로 싣는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<MechArenaSimulation> _simulation; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`optionalValue`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
@@ -227,7 +227,7 @@ namespace sw
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         vector<MechArenaAIState> _aiStates{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MechArenaEvent> _events;
         PROPERTY( RuntimeState )
         MechInput _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다

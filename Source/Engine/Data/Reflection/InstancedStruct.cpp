@@ -193,7 +193,7 @@ namespace sw
                 PropertyConstraints::collectPropertyRangeErrors( properties[index], ObjectAddress{ pInstance }, string(), rangeErrors );
             // 판정은 직렬화기 · XMLFields 와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
             const string_view writtenText = writtenTexts[index];
-            if ( PropertyConstraints::isRequiredValueMissing( properties[index], writtenList[index] != 0, writtenList[index] != 0 ? &writtenText : nullptr, RequiredScope::Root ) )
+            if ( PropertyConstraints::isRequiredValueMissing( properties[index], writtenList[index] != 0, writtenList[index] != 0 ? &writtenText : nullptr ) )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a required field is missing", typeInfo._name.c_str() }.appendDetail( "." ).appendDetail( XMLFields::getAttributeName( properties[index] ).c_str() ) );
         }
         if ( rangeErrors.empty() == false )

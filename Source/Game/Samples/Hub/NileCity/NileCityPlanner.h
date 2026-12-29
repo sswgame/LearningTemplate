@@ -135,7 +135,7 @@ namespace sw
         void addBuilding( const utf8* pBuildingID, int32 x, int32 y, int32 minPopulation );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PlanStep> _steps; ///< 계획표다. 상태에는 싣지 않고 `reset` 이 데이터로 다시 짓는다(디렉터의 `valueInitialized`)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _nextStep{ 0 };

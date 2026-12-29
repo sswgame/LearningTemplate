@@ -52,13 +52,13 @@ namespace sw
         PROPERTY( Category = "Projectile", DisplayName = "Visual Lift", Tooltip = "Drawn this high above the hit point (chest height)", Units = m )
         float32 _visualLift{ 0.9f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _projectileID; ///< 디렉터 시뮬레이션의 탄 id(0 = 아직 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _indexHint; ///< 탄 목록에서 지난번 찾은 번호(`findProjectile` 의 힌트)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTransformSlotRef _transform; ///< 자기 메시
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bFinished : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
     };

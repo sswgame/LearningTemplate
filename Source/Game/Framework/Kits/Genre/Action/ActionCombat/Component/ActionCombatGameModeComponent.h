@@ -139,7 +139,7 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
         int32 _victoryHeal{ 25 };
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ActionCombatRoom _room; ///< 손 본문이 싣는다. 설정 · 배치를 먼저 넣고 읽어야 하고, 종 정의를 지금 카탈로그에서 다시 찾는다
         PROPERTY( RuntimeState )
         Countdown _bossDelay{};
@@ -158,17 +158,17 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "ActionCombat.Weapon", Tooltip = "Index of the held weapon (Weapon Damage Scales)" )
         int32                      _weaponIndex{ 0 };
         BoundAssetRef<MoveCatalog> _pMoves{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CommandMoveRunner _moveRunner{}; ///< shortcut: 복원(되감기)하면 입력 버퍼 · 진행 기술이 빈다. 리플레이 판이 커맨드를 쓰면 상태 칸으로 올린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FixedStepTimer _moveTimer{}; ///< 커맨드 걸음(60 Hz)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _pendingButtons{ 0 }; ///< 아직 커맨드 걸음에 싣지 않은 누름(비트 0 공격, 1 대시, 2 무기 교체)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bDashQueued : 1; ///< 다음 걸음이 쓸 대시 누름
         [[maybe_unused]] uint8 _reserved    : 6;
     };

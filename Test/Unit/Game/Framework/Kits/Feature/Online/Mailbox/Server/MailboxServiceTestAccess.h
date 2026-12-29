@@ -1,6 +1,6 @@
 /**
  * @file MailboxServiceTestAccess.h
- * @brief 우편함 서비스 안을 보는 테스트 창구입니다. `_sweepJob` 을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다.
+ * @brief 우편함 서비스 안을 보는 테스트 창구입니다. `_sweepJob` 을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다.
  */
 #pragma once
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"

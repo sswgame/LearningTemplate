@@ -78,7 +78,7 @@ namespace sw
         template <typename TRecord>
         friend class CacheRecordTable;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretBytes _bytes{}; ///< 세션 자료가 실린다. 값은 복사되므로 복사본도 사라질 때 지운다. 테스트만 개발 구성 칸으로 읽는다
     };
 
@@ -171,7 +171,7 @@ namespace sw
 
         static CacheRequest makePublish( string_view channel, vector<uint8> messageBytes );
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretBytes _value{}; ///< `CacheValue::_bytes` 와 같다. 테스트만 개발 구성 칸으로 쓴다
         SecretBytes _expected{};
     };
@@ -210,7 +210,7 @@ namespace sw
         template <typename TRecord>
         friend class CacheRecordTable;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretBuffer _value{}; ///< Get 의 값(세션 자료가 실린다). 값 형식이 읽는다. 복사가 막혀 답은 옮기기만 한다. 테스트만 개발 구성 칸으로 읽고 쓴다
     };
 
@@ -226,7 +226,7 @@ namespace sw
         friend class MemoryCacheDatabase; // 메모리 저장소의 표 — 앞(`MemoryCacheStore`)이 아닌 별 형식이다
         friend class CacheServerBus;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretBuffer _bytes{}; ///< 버스 메시지가 실린다. 답과 같이 옮기기만 한다. 테스트만 개발 구성 칸으로 읽는다
     };
 

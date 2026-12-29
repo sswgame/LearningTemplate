@@ -16,7 +16,7 @@ namespace sw
     /**
      * @struct GroundWalkSettings
      * @brief 빠르기 · 몸 반지름 · 걸을 수 있는 네모입니다.
-     * @details 설정만 든다. 자리(RuntimeState)와 입력 축(Transient)은 싣는 역할이 달라 디렉터(`GroundWalkGameModeComponent`)가 쥔다 — 한 구조체에 섞으면 설정이 세이브에 실리거나 자리가 빠진다.
+     * @details 설정만 든다. 자리(RuntimeState)와 입력 축(NoSave)은 싣는 역할이 달라 디렉터(`GroundWalkGameModeComponent`)가 쥔다 — 한 구조체에 섞으면 설정이 세이브에 실리거나 자리가 빠진다.
      */
     REFLECT()
     struct SW_KIT_BASE_API GroundWalkSettings

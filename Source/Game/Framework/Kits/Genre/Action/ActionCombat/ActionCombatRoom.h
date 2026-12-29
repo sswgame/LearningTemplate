@@ -385,27 +385,27 @@ namespace sw
         AABB playerAttackBox( float32 x, float32 y, FacingDirection facing ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionCombatRoomSite _site;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionCombatRoomRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionCombatRoomLayout _layout;
         PROPERTY( RuntimeState )
         ActionCombatRoomType _type{ ActionCombatRoomType::None };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CollisionLayers _layers;
         PROPERTY( RuntimeState )
         vector<Combatant> _combatants{};
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<MonsterDef> _monsterDefs; ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<ResolvedShot>> _monsterShots; ///< `_monsterDefs` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const GameCatalog<AIPatternDef>> _pPatternTable; ///< 이번 싸움의 패턴 표 사본. 두뇌가 빌리므로 힙에 둔다(룸을 옮기거나 복사해도 주소가 그대로다). 패턴 종이 없는 싸움은 비었다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<optional<AIPatternBrain>> _brains; ///< `_combatants` 와 같은 순서. 패턴이 없는 종의 자리는 비었다. 손 본문이 패턴이 있는 적만 싣는다
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};

@@ -27,7 +27,7 @@ namespace
 
     constexpr float32 kTolerance = 1.0e-5f;
 
-    // RhythmChart 의 PROPERTY( Transient ) 칸 이름
+    // RhythmChart 의 PROPERTY( NoSave ) 칸 이름
     constexpr const char* kFieldTimingPoint = "_timingPoints";
     constexpr const char* kFieldBaseBpm     = "_baseBpm";
 } // namespace

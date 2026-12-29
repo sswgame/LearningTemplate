@@ -382,36 +382,36 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Status Log Interval", Tooltip = "Time between two status log lines of this game mode; 0 keeps the status log off", Min = 0.0, Units = s )
         Duration _statusLogInterval{};
         // 상태 칸(`RuntimeState`)이 아니라 `serializeState` 가 손으로 싣는다 — 베이스에 상태 칸을 두면 상태 칸이 없던 디렉터까지 판을 열 때마다 기본값 사본을 만든다(`resetRuntimeState`).
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수까지 남은 시간(`consumeAutoPlayStep`). 판을 열 때마다 한 간격으로 다시 건다
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _spawnedList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PrefabPool> _pools; ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_spawnedList` 밖이라 `despawnViews` 가 풀째 지운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<shared_ptr<BoundAsset>> _followedAssets; ///< 이 판을 열며 받은 에셋(`followAsset`)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 복원 바이트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameSoundQueue _soundQueue; ///< 낼 소리. 오디오는 게임 스레드에서 다루므로 틱 뒤에 낸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _compactThreshold; ///< 이 수를 넘으면 사라진 핸들을 덜어 낸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _viewRevision; ///< 뷰가 맞춘 번호와 견주는 판 번호(0 은 열린 적 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameSeconds _pendingRuleDeltaTime; ///< 틱이 쌓고 틱 뒤 `runPendingRules` 가 쓰는 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStarted : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bViewsSpawned : 1; ///< 지금 상태의 뷰 오브젝트가 스폰돼 있다(정리하면 다음 틱이 다시 스폰한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFlushScheduled : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRuleOnSubTick : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8 _bAutoPlay : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bBotsHeld : 1; ///< 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽을 세워 두었다(판 상태가 아니라 다시 열어도 남는다)
         [[maybe_unused]] uint8 _reserved  : 2;
     };

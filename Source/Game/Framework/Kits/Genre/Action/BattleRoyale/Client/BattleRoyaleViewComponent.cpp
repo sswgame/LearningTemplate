@@ -141,11 +141,11 @@ namespace sw
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Item Pool Size", Tooltip = "Item views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _itemPoolSize{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabPool _itemPool;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _shownItemRevision; ///< 세운 무더기 목록의 번호(0 이면 세운 것이 없다 — 디렉터의 번호는 1 부터다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bKillcamTried : 1;
         [[maybe_unused]] uint8 _reserved      : 7;
     };

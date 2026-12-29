@@ -166,10 +166,10 @@ namespace sw
         vector<HLODMeshPart> _parts{};
 
         MaterialCache::Handle _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                    _meshLoad; ///< 읽는 중인 메시(`.mesh` 경로일 때)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MeshHandle> _partLoads;          ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
         PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 동안의 레지스트리(빌림)
     };

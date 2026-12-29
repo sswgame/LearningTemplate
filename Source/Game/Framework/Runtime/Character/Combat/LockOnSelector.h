@@ -103,7 +103,7 @@ namespace sw
         /** @brief @p rules 의 거리 · 각 안이면 true 입니다. 각이 180 이상이면 각은 보지 않습니다(정확히 뒤의 후보가 반올림으로 빠지지 않게). */
         static bool isInReach( const LockOnRules& rules, const float3& eye, const float3& forward, const float3& position );
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LockOnRules _settings{};
         PROPERTY( RuntimeState )
         uint64 _target{ 0 };

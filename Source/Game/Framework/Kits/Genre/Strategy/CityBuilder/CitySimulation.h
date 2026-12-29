@@ -291,19 +291,19 @@ namespace sw
         int32 getRoadComponent( const int2& tile ) const;
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<CityTile> _tiles;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<CityBuilding> _buildings;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<CityWalker> _walkers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<CityEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable GridSearchScratch _roadSearch; ///< 일꾼 길 찾기(`tryGetRoadPath`)가 호출마다 재사용하는 스크래치이다
         const CityCatalog*        _pCatalog;
         Wallet*                   _pWallet; ///< 빌린 지갑
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CityRules _settings;
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{};
@@ -315,9 +315,9 @@ namespace sw
         float32 _floodFertility{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _wageDebt{ 0.0f };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GridTopology _topology;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
         int32 _monthIncome{ 0 };
@@ -331,17 +331,17 @@ namespace sw
         int32 _disasterCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _casualtyCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _utilityOkList{}; ///< 도로 조각 × 공급망. 걸음마다 다시 센다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _utilitySupplies{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _utilityDemands{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _openStorages{}; ///< 이번 걸음에 일하는 창고의 건물 번호(오름차순, `assignLabor` 가 채운다). 걸음 안에서만 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _roadComponentCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _utilityShortageCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _workforce{ 0 };

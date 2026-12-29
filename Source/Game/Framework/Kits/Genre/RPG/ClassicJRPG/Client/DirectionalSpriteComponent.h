@@ -66,7 +66,7 @@ namespace sw
         float32 _facingYaw{ 0.0f }; ///< 몸이 월드에서 보는 쪽. 틱 뒤에 적히고 다음 틱이 읽어 싣는다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bMoving{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _playingKey; ///< 마지막으로 튼 애니메이션의 `방향 * 2 + 걷는 중`(같으면 다시 틀지 않는다)
     };
 } // namespace sw

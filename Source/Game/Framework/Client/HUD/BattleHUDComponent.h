@@ -39,9 +39,9 @@ namespace sw
         void markFoundEnemies( GameObjectManager& manager, const BattleCommandComponent& command );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<BattleHUDViewModel> _viewModel;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _seenSpotCount{ 0 };
     };
 } // namespace sw

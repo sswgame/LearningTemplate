@@ -84,7 +84,7 @@ namespace sw
 
     private:
         const PartyItemSpawner* _pCatalog; ///< 만들 때 빌린 정의
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SpawnDirector                      _director; ///< 카탈로그의 표를 빌려 읽는다
         vector<PartyItemInstance>          _instances;
         NotificationBuffer<PartyItemEvent> _eventBuffer;

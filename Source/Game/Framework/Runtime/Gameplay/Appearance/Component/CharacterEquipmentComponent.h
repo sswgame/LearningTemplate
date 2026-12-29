@@ -343,16 +343,16 @@ namespace sw
         [[nodiscard]] bool setEquippedValue( const hashed_string& slot, const CustomizationValue& value );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EquipmentCharacterContext _character; ///< 장착 조건이 보는 캐릭터 정보(장비가 빌린다 — 장비보다 먼저 선언)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TagContainer _specTags; ///< 외형 전개(프리셋)가 준 태그. 오브젝트 태그와 합쳐 `_character` 가 된다
         Subscription _tagSubscription;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Equipment> _equipment; ///< 시작에서 카탈로그와 함께 만든다(외형이 주소를 빌리므로 다시 만들어도 자리는 그대로다). 비어 있으면 한 번도 시작하지 않은 것이다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _bag; ///< 시작에서 카탈로그와 함께 만든다. 비어 있으면 한 번도 시작하지 않은 것이다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1, Max = 256, Tooltip = "Item instances the character carries besides what it wears" )
         int32 _bagSlotCount{ 16 };
@@ -364,30 +364,30 @@ namespace sw
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Reach", Min = 0.0, Units = m, Tooltip = "Farthest world item the pick up command takes (keep it above the PickUpItem interaction distance)" )
         float32 _pickupReach{ 3.0f }; ///< 상호작용 `PickUpItem` 의 2.5 m 에, 요청이 오는 동안 걸은 몫 0.5 m 를 더한 값이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStarted;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                                                        _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
         Subscription                                                 _effectRemovedSubscription;
         Subscription                                                 _ratingSubscription;
         Subscription                                                 _remoteTarget; ///< 서버의 원격 대상 등록(`holdRemoteTarget`)
         Delegate<bool( string_view, const vector<ReflectedValue>& )> _remoteSender; ///< 명령을 서버로 보내는 길(`setRemoteSender`). 비면 여기서 적용한다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeterministicRandom32 _enhanceRandom{}; ///< 강화 · 부옵션 재설정 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )
         uint32 _enhanceSeed{ 1 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EnhanceResult _lastEnhance{ EnhanceResult::None };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InventoryCommandReport _lastReport{};
         PROPERTY( Interface = IItemCollector )
         ItemReceiverPort<CharacterEquipmentComponent> _itemReceiverPort{ *this };
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CharacterEquipmentComponent> _commandReceiverPort{ *this };
         // 컴포넌트 핸들(`TComponentHandle`)은 오브젝트 관리자마다의 id 공간이라 관리자가 새로 서면 같은 id 가 다른 컴포넌트를 가리킬 수 있다 — 관리자보다 오래 사는 빌림은 약한 참조다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다
     };
 } // namespace sw

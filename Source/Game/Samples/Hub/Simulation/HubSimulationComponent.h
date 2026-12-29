@@ -110,15 +110,15 @@ namespace sw
         HubRules _rules{};
         PROPERTY( Category = "Hub", DisplayName = "Interest Grid", Tooltip = "Cells the MMO replication uses to find what each player sees" )
         StreamingCellGridDef _interestGrid{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<IHubServer> _pServer; ///< 서버 역할일 때 세운 서버 링크(공장 `IHubServerFactory` — 서버 구성에만 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubClientLink _client;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _linkSessionSerial; ///< 링크를 세운 세션의 번호(`SceneNetContext::_sessionSerial`). 달라졌으면 그 세션은 닫혔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRulesValid;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLinkTried; ///< 걸린 넷 링크로 링크를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
     };
 } // namespace sw

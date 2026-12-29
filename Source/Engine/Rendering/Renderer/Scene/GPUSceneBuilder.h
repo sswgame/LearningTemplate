@@ -988,7 +988,7 @@ namespace sw
          * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), 부분 수집이 끝나면 `_transformDirtyPrimitives` 를
          *          뒤에 이어 붙인다. 채우기와 제자리 갱신은 둘을 구분하지 않는다.
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _dirtyPrimitives;
         /**
          * @brief 이번 프레임에 월드 행렬만 바뀐 프리미티브의 레지스트리 인덱스입니다(`PrimitiveRegistry::markTransformDirty`).
@@ -999,9 +999,9 @@ namespace sw
         /** @brief 이번 부분 수집에서 메시만 바뀐 불투명 후보의 인덱스입니다(`swapSingleInstanceBatchMeshes`). 수집마다 비웁니다. */
         vector<uint32> _meshSwapCandidates;
         /** @brief 이번 부분 수집에서 배치에 들어가는 · 빠지는 후보입니다(키가 바뀐 후보는 둘 다). 수집마다 비웁니다(`patchBatchMembership`). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _membershipEnters;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _membershipLeaves;
         /** @brief 배치마다의 나누기 키와 키 → 배치 맵입니다(불투명 배치 번호와 나란하다 — LOD 단계 배치는 메시가 널인 키). 전체 방출이 채우고 구성원 고치기가 배치를 찾고 새 배치를 붙인다. */
         OpaqueBatchKeyIndex _opaqueBatchKey;
@@ -1021,7 +1021,7 @@ namespace sw
          *          부분 수집이 그 칸 하나만 고친다(언리얼 `FScene` 의 영속 프리미티브 칸, 유니티 GPU Resident Drawer 의 인스턴스 칸). 전체 수집은 처음과 배치 세대
          *          변경(영역 늘리기) · 퍼뮤테이션 세대 · 캐시 무효화(장치 잃음 · 합치기 토글) 때만 한다.
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _primitiveToCandidate;
         /// @brief 전체 수집이 칸 위치에 남긴 `CollectFlag` 입니다. 칸 표를 새로 쓸 때 읽습니다.
         vector<CollectFlag> _collectFlags;
@@ -1044,7 +1044,7 @@ namespace sw
         /** @brief 부분 수집이 프리미티브 하나를 채워 볼 임시 후보입니다. 프레임마다 할당하지 않습니다. */
         DrawCandidate _candidateProbe;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<DrawCandidate> _scratchCandidates;
         /** @brief 마지막으로 반영한 후보 집합입니다. 다음 프레임의 변경 판단 기준이며 scratch 버퍼를 재활용하는 곳이기도 합니다. */
         vector<DrawCandidate> _builtCandidates;
@@ -1052,7 +1052,7 @@ namespace sw
 
         vector<SortEntry> _scratchOpaqueEntries;
         /// @brief 정렬된 불투명 항목의 후보 인덱스만 뽑은 배열입니다. `emitBatch` 가 투명 쪽과 같은 형태로 받습니다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _scratchOpaqueIndices;
         vector<uint32> _scratchTransparentIndices;
         /// @brief 입자 그리기의 정렬 키(`populateParticleBatches`)입니다. 후보 번호는 정렬 전 `_particleBatches` 의 자리입니다.
@@ -1118,7 +1118,7 @@ namespace sw
         /// @brief 분할 테이블(`_scratchOpaqueEntries` · `_scratchOpaqueIndices`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };
         /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 다시 나누기 · 강조 있는 칸이 드나든 구성원 고치기가 세운다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBatchHighlightStale{ SW_TRUE };
         /// @brief 배치 강조 비트의 스크래치입니다(`computeBatchHighlightMasks`).
         vector<uint8> _scratchHighlightMasks;

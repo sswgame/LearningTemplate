@@ -242,36 +242,36 @@ namespace sw
 
     private:
         ScenePhysicsSubsystem* _pScenePhysics;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _physicsIndex; ///< `ScenePhysicsSubsystem` 의 단계 목록 자리. 없으면 `kNotRegistered`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _floorMissingIndex; ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_missingList`)의 자리. 없으면 `kNotRegistered`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _syncedTransformVersion; ///< 마지막으로 맞춘 월드 변경 번호(`consumeTransformChange`). 처음 0 — 칸의 번호는 받을 때 1 이상이라 첫 비교는 "바뀜"
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _syncedLocalPosition; ///< 마지막으로 맞춘 때의 로컬 자리(`consumeTransformChange` 가 바깥이 바꾼 몫을 가른다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _syncedLocalRotation; ///< 마지막으로 맞춘 때의 로컬 회전
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _shapeScale; ///< 백엔드 셰이프를 지은 월드 배율(`isShapeScaleStale`). 바디 · 캐릭터가 없으면 뜻이 없다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsComponentPhase _phase;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRebuildPending : 1; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
         /**
          * @brief 밑의 스트리밍 셀이 올라 있지 않고 몸 아래 받쳐 줄 충돌도 없어 시뮬레이션에서 뺐다. 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞).
          * @details 쥔 동안은 시뮬레이션 밖이라(`isSimulated`) 다음 물리 프레임에 바디를 놓고, 풀면 지금 트랜스폼에서 다시 만든다 — 운동은 0 에서 다시 시작한다.
          *          런타임은 `isSimulated` 로만 읽어 getter 가 없다. 감시 값 · 테스트는 개발 구성 반사 칸으로 읽는다(`TypeInfo::requireCodeProperty`).
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStreamingHeld : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSyncedParented : 1; ///< 마지막으로 맞춘 때 부모가 있었다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBodyCreated : 1; ///< 등록 뒤 백엔드 객체를 한 번이라도 만들었다(`markBodyCreated` — 첫 바디만 나타남이다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<bool> _bTeleportPending; ///< 틱 중 다른 워커가 세울 수 있어 원자값이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _spatialEntry; ///< 씬 공간 색인 항목(3D 캐릭터 · 강체만, 등록 ~ 해제)
     };
 } // namespace sw

@@ -376,7 +376,7 @@ namespace sw
         ServicePeriodicJob                        _deliveryJob;         ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
         ServiceTTLDuePass                         _listingExpiryPass;   ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
         ServicePeriodicJob                        _listingExpiryJob;    ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                          _bLastAuditBalanced;
         uint8                          _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
         UnixMilliseconds               _now;

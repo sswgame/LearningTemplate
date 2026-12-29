@@ -68,7 +68,6 @@ namespace sw::reflect::attr
 #define REGISTER_FUNCTION_NET_ROLE( Name ) static constexpr AnnotationKey Name{};
 #include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 #undef REGISTER_FUNCTION_NET_ROLE
-        static constexpr AnnotationKey Wall{}; // `Clock = Wall` 의 값 철자
     };
 #undef SW_ATTR_IN_Function
 

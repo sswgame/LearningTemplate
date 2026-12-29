@@ -45,17 +45,17 @@ namespace sw
         void recordPrediction( const GameObject& body, uint32 sequence );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ClientPrediction<float3, float3> _prediction{}; ///< 키는 입력 차례, 입력 칸은 그 프레임의 걸음
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetPoseTrack _remoteTrack{}; ///< 남의 몸의 받은 자세. 칸은 자리 번호다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _predictedPosition{ 0.0f, 0.0f, 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _predictedSequence{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _inputTick{ 0 }; ///< 행동을 보낸 마지막 조종 틱
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         bool _bNewSample{ false }; ///< 마지막 `observeState` 가 처음 받은 틱이었다
     };
 } // namespace sw

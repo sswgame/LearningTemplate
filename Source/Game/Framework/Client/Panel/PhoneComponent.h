@@ -79,11 +79,11 @@ namespace sw
         hashed_string _openButton{};
         PROPERTY( Category = "Phone", DisplayName = "Contacts" )
         vector<PhoneContact> _contacts{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<GameActionCall>> _calls; ///< `_contacts` 의 `_actions` 를 읽은 것
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _callCount{ 0 };
     };
 } // namespace sw

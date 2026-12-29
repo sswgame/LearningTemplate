@@ -248,9 +248,9 @@ namespace sw
         vector<Section>           _sections;
         float32                   _playLength;
         mutable float32           _lastTime; ///< 마지막으로 커서를 정한 플레이어 시각(음수 = 아직 정하지 않음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable float32 _clipTime; ///< 입력 클립 시각
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable uint32           _currentSection; ///< 지금 섹션 번호
         mutable vector<ClipSpan> _scratchSpans;   ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
     };

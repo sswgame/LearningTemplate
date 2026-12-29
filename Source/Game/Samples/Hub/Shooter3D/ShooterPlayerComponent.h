@@ -540,19 +540,19 @@ namespace sw
         PROPERTY( Category = "Throwables", DisplayName = "Smoke Prefab", Tooltip = "Spawned where a smoke grenade bursts (SmokeCloudComponent)" )
         AssetRef<PrefabAsset> _smokePrefab;
         // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _thrownObjects;
         PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m, Tooltip = "Hearing radius of the last shot" )
         float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.ShotRecoil", Tooltip = "Upward camera kick of the last shot (radians)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.ShotRecoil", Tooltip = "Upward camera kick of the last shot (radians)" )
         float32 _lastShotRecoil{ 0.0f };
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.ImpactCount", Tooltip = "Shots that struck a surface or body and raised an impact reaction" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.ImpactCount", Tooltip = "Shots that struck a surface or body and raised an impact reaction" )
         uint32 _impactCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m, Tooltip = "Range finder distance to the aimed point, 0 when not aiming" )
         float32 _aimDistance{ 0.0f }; ///< 정조준한 곳까지의 거리(거리 측정기). 조준하지 않거나 닿는 것이 없으면 0
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.PredictedImpact", Tooltip = "Distance to where a flying bullet would land while holding breath, 0 when not shown" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.PredictedImpact", Tooltip = "Distance to where a flying bullet would land while holding breath, 0 when not shown" )
         float32 _predictedImpactDistance{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _predictAimDirection{}; ///< 이번 걸음에 숨을 참고 겨눈 쪽(0 = 표시 없음)
         PROPERTY( Category = "Ballistics", DisplayName = "Impact Marker Color", Tooltip = "Color of the predicted impact point shown while holding breath" )
         float4 _predictMarkerColor{ 1.0f, 0.1f, 0.05f, 1.0f };
@@ -572,11 +572,11 @@ namespace sw
         HealthStateMachine _healthStateMachine{};
         PROPERTY( RuntimeState )
         WeaponHandling _handling{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ProjectileSimulation _bullets; ///< 낙차 · 바람을 타는 탄과 투척물. 상태 바이트는 `serializeState` 가 함께 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ShooterBulletRewind> _bulletRewinds; ///< 서버의 날아가는 탄만. 상태를 읽은 뒤의 탄은 지금의 몸을 본다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _throwType{ 0 };
@@ -590,32 +590,32 @@ namespace sw
         Countdown _fireTick{};
         PROPERTY( RuntimeState, Watch = "Shooter.HitMarkerType", Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
         int32 _markerType{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PendingShot> _pendingShots;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PendingSwing> _pendingSwings;
         PROPERTY( RuntimeState )
         vector<float3> _meleePreviousList{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _meleeCurrentList; ///< 이번 프레임의 칼날
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MeleeSweepScratch _meleeScratch; ///< 근접 스윕의 물리 질의 · 맞음 그릇 — 프레임마다 할당하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PhysicsCastHit3D> _decalCastScratchList; ///< 몸에 맞은 탄의 데칼 면 찾기(`HitDecalComponent::findSurface`)의 질의 그릇
         // 맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _meleeHitTargets; ///< 이번 근접 창에서 이미 맞힌 오브젝트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<EffectRequest> _pendingEffects;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TracerRequest> _pendingTracers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameSoundQueue _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _body;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( RuntimeState )
         Countdown _hitMarkerTimer{};
@@ -630,36 +630,36 @@ namespace sw
         float32 _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
         PROPERTY( RuntimeState )
         float32 _bodyArmRatio{ 1.0f }; ///< 체형의 팔 길이 비(`ShooterViewComponent::findArmLengthRatio`) — 짧으면 시점 총을 그만큼 당긴다(눈높이처럼 되살린 첫 틱부터)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _bodyMuzzle; ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
         PROPERTY( RuntimeState )
         float32 _lookYaw{ 0.0f }; ///< 몸이 다음 틱까지 읽는 요
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _aimAssistStep{ 0.0f }; ///< 틱 뒤 조준 보조가 쓰는 이번 틱의 게임 시간
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 탄도선이 다시 쓴다). 쏜 적이 없으면 0 이다.
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerWidth", Tooltip = "Width of the last tracer the first shooter player drew (the projectile's trail)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.TracerWidth", Tooltip = "Width of the last tracer the first shooter player drew (the projectile's trail)" )
         float32 _lastTracerWidth{ 0.0f };
         // 1인칭이면 시점 총의 총구라 총 앞이다.
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerStartAhead", Units = m,
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.TracerStartAhead", Units = m,
                   Tooltip = "How far ahead of the eye along the aim the last tracer started (m; in first person the muzzle of the view gun, in front of the gun)" )
         float32 _lastTracerStartAhead{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _serverHealth; ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
         // 방아쇠 효과는 패드에 남는 값이라 구독으로 든다 — 플레이가 끝나거나 이 컴포넌트가 사라지면 꺼진다. 싣지 않는다(틱 뒤마다 `syncTriggerEffects` 가 다시 맞춘다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _triggerEffects; ///< 든 총의 적응형 방아쇠 효과(`InputSubsystem::claimTriggerEffects`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<uint32> _triggerEffectUser; ///< 방아쇠 효과를 건 로컬 사용자. 비었으면 건 것이 없다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GamepadTriggerEffect _leftTriggerEffect; ///< 건 왼쪽 효과(`_triggerEffectUser` 가 있을 때만 뜻이 있다, 아래도)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GamepadTriggerEffect _rightTriggerEffect; ///< 건 오른쪽 효과
         // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`ScopedGameFeature::registerCatalog`) — 주소가 다르면 새 판이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const ProjectileCatalog* _pBoundProjectiles{ nullptr }; ///< 든 총들의 탄을 가져온 탄 표
         PROPERTY( RuntimeState, Min = 0 )
         float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
@@ -678,34 +678,34 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _downCount{ 0 }; ///< 매치에서 쓰러진 횟수(서버)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. `_bServerHealth` 일 때만 뜻이 있다(접속한 매치의 결과, 접속하지 않았으면 0).
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.ServerKillCount", Tooltip = "Kills the match server last reported to the first shooter player (0 without a server)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.ServerKillCount", Tooltip = "Kills the match server last reported to the first shooter player (0 without a server)" )
         uint32 _serverKillCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bWeaponModelDirty : 1; ///< 틱이 끝난 뒤 몸의 무기(MainHand 칸)를 바꾼다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bViewWeaponSynced : 1; ///< 1인칭 총이 몸의 MainHand 부품을 따랐다. 아니면 틱이 끝날 때마다 다시 본다(몸 조립은 틱 뒤에 미뤄진다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFlushScheduled : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRoundJustRestarted : 1; ///< 쓰러져 다시 시작한 프레임. 같은 틱이 끝난 뒤에 남은 공격은 무시한다(다음 틱 첫머리가 지운다).
         // 되살린 직후 몸을 세울 때부터 기록과 같은 시점(1인칭 여부)이어야 해서 싣는다. 틱마다 시점 카메라에서 다시 묻는다.
         PROPERTY( RuntimeState )
         uint8 _bFirstPerson : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bViewModeDirty : 1; ///< 틱이 끝난 뒤 1인칭 여부에 따른 가시성을 맞춘다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBodyRequested : 1; ///< 틱이 끝난 뒤 몸을 스폰한다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bServerHealth : 1; ///< 네트 클라이언트 — 체력은 서버의 값이다
         PROPERTY( RuntimeState )
         uint8 _bMeleeActive : 1; ///< 근접 창이 열려 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBodyMuzzleFound : 1; ///< 지난 틱 뒤에 몸 외형의 총구 소켓을 찾았다(`refreshBodySnapshot`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bServerOut : 1; ///< 네트 클라이언트 — 매치 서버가 이 사람의 판을 끝냈다
         PROPERTY( RuntimeState )
         uint8 _bOut : 1; ///< 서버 — 매치에서 정해진 횟수만큼 쓰러졌다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRemoteBody : 1; ///< 서버가 접속에 세운 몸이다 — 이 화면의 플레이어가 아니다(1인칭 · HUD · 총구 연출이 없다)
         PROPERTY( RuntimeState )
         uint8 _bFlashlight : 1; ///< 총 대신 손전등을 들었다(둠 3 — 쏘거나 비추거나 하나)

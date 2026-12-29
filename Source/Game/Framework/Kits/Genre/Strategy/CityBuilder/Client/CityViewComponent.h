@@ -134,28 +134,28 @@ namespace sw
                   Tooltip = "Colour per walker type; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
         EnumArray<CityWalkerType, SRGBColor> _walkerColors{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RuleViewBinding _buildingModels; ///< 세운 모습이 쓴 모델 표와 그 모델 — 표가 다시 읽히면 모습을 새 판으로 다시 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache; ///< 땅, 도로, 건물, 일꾼 색(같은 색은 나눠 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<BuildingView> _buildingViews; ///< 건물 번호 → 지금 건물(허물렸으면 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<uint8> _roadViews; ///< 타일 번호(y × 너비 + x) → 도로(1)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<uint8> _zoneViews; ///< 타일 번호 → 보일 구역(`CityTile::_zone`, 0 이면 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _groundObjects;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _walkerObjects;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintTable             _walkerLooks;  ///< 일꾼 종류 × `_walkerLookStride` + 서비스 행 번호 + 1
         shared_ptr<const CityCatalog> _shownCatalog; ///< 세운 모습이 색을 읽은 카탈로그의 판 — 도시가 새 판에 묶이면 모습을 다시 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _walkerLookStride; ///< 서비스 행 수 + 1(서비스 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bViewsValid : 1; ///< 모델 표가 맞다 — 아니면 아무것도 세우지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bTerrainSpawned : 1;
         [[maybe_unused]] uint8 _reserved        : 6;
     };

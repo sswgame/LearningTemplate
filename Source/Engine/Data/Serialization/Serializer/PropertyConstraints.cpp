@@ -218,10 +218,9 @@ namespace sw
         return VectorUtil::contains( kNameTypes, typeName );
     }
 
-    bool PropertyConstraints::isRequiredValueMissing( const PropertyInfo& prop, const bool bWritten, const string_view* pWrittenText, const RequiredScope scope )
+    bool PropertyConstraints::isRequiredValueMissing( const PropertyInfo& prop, const bool bWritten, const string_view* pWrittenText )
     {
-        const bool bRequiredHere = prop._metadata->hasFlag( PropertyMetadataFlag::Required ) || ( prop._metadata->hasFlag( PropertyMetadataFlag::RequiredAtRoot ) && scope == RequiredScope::Root );
-        if ( bRequiredHere == false )
+        if ( prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false )
             return false;
         if ( bWritten == false )
             return true;
@@ -242,9 +241,8 @@ namespace sw
 
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
     {
-        const bool bRequired    = prop._metadata->hasFlag( PropertyMetadataFlag::Required ) || prop._metadata->hasFlag( PropertyMetadataFlag::RequiredAtRoot );
         const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._container._pWrapper == nullptr;
-        if ( bRequired == false || bNoContainer )
+        if ( prop._metadata->hasFlag( PropertyMetadataFlag::Required ) == false || bNoContainer )
             return false;
         const IMapContainerWrapper* const pMap = prop._container._pWrapper->asMap();
         return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다

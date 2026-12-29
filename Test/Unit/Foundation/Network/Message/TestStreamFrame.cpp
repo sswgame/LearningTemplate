@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 해독기의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
+    /** @brief 해독기의 개발 구성 칸(`PROPERTY( NoSave )`)을 읽는 테스트 창구입니다. */
     struct StreamFrameDecoderTestAccess
     {
         static constexpr const utf8* kBytesField = "_bytes";

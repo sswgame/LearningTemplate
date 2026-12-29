@@ -72,7 +72,7 @@ namespace sw
         float32 _maxY{ 0.0f };
         PROPERTY()
         AnimationBlendSpaceNotifyMode _notify{ AnimationBlendSpaceNotifyMode::All };
-        PROPERTY( ChildElement, Required, NonEmpty, ItemElement = "sample", Name = "samples" )
+        PROPERTY( ChildElement, NonEmpty, ItemElement = "sample", Name = "samples" )
         vector<AnimationGraphSampleParams> _samples{};
     };
 

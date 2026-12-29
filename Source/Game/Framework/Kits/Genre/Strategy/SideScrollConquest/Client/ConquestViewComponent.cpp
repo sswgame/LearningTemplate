@@ -97,11 +97,11 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Enemy Color", Tooltip = "Colour of enemy sites and soldiers" )
         SRGBColor _enemyColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _siteViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _soldierViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _commanderViews;
     };
 

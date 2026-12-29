@@ -176,11 +176,11 @@ namespace sw
         bool        hasColor( int32 player, SheddingCardColor color, uint16 exceptCardID ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<SheddingCardEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SheddingCardRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<SipHashKey> _shuffleKey; ///< 있으면 다시 섞을 때 난수 대신 이 키를 쓴다(`initializeSecret`)
         PROPERTY( RuntimeState )
         uint64 _dealID{ 0 }; ///< 비밀 섞기의 판 번호

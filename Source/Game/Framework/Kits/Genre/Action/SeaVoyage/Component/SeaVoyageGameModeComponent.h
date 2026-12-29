@@ -178,33 +178,33 @@ namespace sw
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( RuntimeState )
         SeaVoyageSimulation _simulation{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 · 사람 자세
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _walk{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _helm{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeaVoyageCommand _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeaCrewRoster _crewRoster{}; ///< 호스트: 조작을 보낸 원격 선원
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내가 걷는 플레이어의 예측 자리(갑판 로컬)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeaFighter _predictedPlayer{}; ///< 클라이언트: 예측하는 동안의 속도 · 방향. 자리는 `_selfPose` 가 든다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _predictedDeck{ SeaVoyageSimulation::kPlayerShip }; ///< 클라이언트: `_selfPose` 의 좌표가 놓인 갑판
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAnchorToggled : 1;
         PROPERTY( RuntimeState )
         uint8 _bAnchored : 1; ///< 닻을 내렸다. 걸음마다 규칙에 넘기므로 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bInputServed : 1; ///< 클라이언트: 호스트가 내 조작을 받았다(마지막 표본)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bOtherWalking : 1; ///< 클라이언트: 남의 걷기가 플레이어를 움직인다(마지막 표본). 예측할 수 없어 표본을 따른다
     };
 } // namespace sw

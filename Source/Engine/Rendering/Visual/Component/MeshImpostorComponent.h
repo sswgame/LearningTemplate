@@ -49,9 +49,9 @@ namespace sw
     private:
         PROPERTY( Category = "Impostor", DisplayName = "Screen Size", Tooltip = "Switch to the impostor below this screen size (bounding radius in NDC); 0 disables it", Min = 0.0, Max = 1.0 )
         float32 _screenSize{ 0.03f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4 _tint{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bShowingImpostor : 1;
     };
 } // namespace sw

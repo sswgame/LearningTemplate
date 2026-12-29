@@ -239,10 +239,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( NoSave )` 칸
 
     constexpr uint32      kAvatarID           = 11;
-    constexpr const utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( NoSave )` 칸
 
     /** @brief 서버에 그 번호의 대상이 등록돼 있으면 true 입니다. */
     bool hasServerTarget( const RemoteCallServer& server, uint32 targetID )
@@ -250,7 +250,7 @@ namespace
         return test::ReflectedFieldRead::readReference<RemoteCallTargets>( server, kServerTargetsField ).findTarget( targetID ) != nullptr;
     }
 
-    /** @brief 서버가 센 호출 결과입니다(`PROPERTY( Transient )` 칸). */
+    /** @brief 서버가 센 호출 결과입니다(`PROPERTY( NoSave )` 칸). */
     const RemoteCallStats& readServerStats( const RemoteCallServer& server )
     {
         return test::ReflectedFieldRead::readReference<RemoteCallStats>( server, "_stats" );

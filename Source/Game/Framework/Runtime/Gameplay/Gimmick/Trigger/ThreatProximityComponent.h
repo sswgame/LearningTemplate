@@ -61,7 +61,7 @@ namespace sw
         float32 _soundCharge{ 0.0f };
         PROPERTY( RuntimeState, Category = "Proximity Static", DisplayName = "Burst Count", Tooltip = "Runtime, static bursts played" )
         int32 _burstCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _taggedList{};
     };
 } // namespace sw

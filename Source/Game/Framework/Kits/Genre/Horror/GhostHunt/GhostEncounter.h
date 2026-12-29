@@ -157,9 +157,9 @@ namespace sw
 
     private:
         const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(생성 때 정해져 늘 있다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<GhostInstance> _ghosts; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<GhostEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _strobeCharge{ 0.0f };

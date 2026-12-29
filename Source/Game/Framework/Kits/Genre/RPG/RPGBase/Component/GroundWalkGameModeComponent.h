@@ -66,7 +66,7 @@ namespace sw
         GroundWalkSettings _walkSettings{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _commandMove{ 0.0f, 0.0f }; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
 
     private:

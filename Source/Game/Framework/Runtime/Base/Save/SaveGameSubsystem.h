@@ -98,15 +98,15 @@ namespace sw
          * @brief 세이브 막기 문(`SaveBlockList`)이 들렸으면 true 입니다(씬 로드 · 깨진 복원 · 연출).
          * @details 막기는 씬 로드(워커)와 세이브 읽기(저장소)의 끝을 따라 풀리므로 벽시계 감시 값이다. 활동 수는 없다(셀 수 있는 일의 양이 아니라 게임 상태가 푸는 문이다).
          */
-        FUNCTION( Watch = "Save.Blocked", Clock = Wall, Tooltip = "1 while the running game's save gate refuses saving (scene loading, broken restore, cutscene)" )
+        FUNCTION( WallWatch = "Save.Blocked", Tooltip = "1 while the running game's save gate refuses saving (scene loading, broken restore, cutscene)" )
         bool isSaveBlocked() const;
         /**
          * @brief 성공한 슬롯 쓰기 수 · 읽기(복원까지) 수입니다. 로컬 저장소의 완료(디스크 워커)와 씬 로드의 끝을 따라 오르므로 벽시계 감시 값이다 — 프레임 · 게임 초 시한의 대기는 시나리오 읽기 오류다.
          * @details 필드의 `PROPERTY( Watch )` 는 시계를 적지 못해(`Clock` 은 FUNCTION 의 키다) 함수로 올린다. 활동 수는 없다(요청 하나가 곧 끝이다).
          */
-        FUNCTION( Watch = "Save.Written", Clock = Wall, Tooltip = "Game state save slots written successfully by the running game" )
+        FUNCTION( WallWatch = "Save.Written", Tooltip = "Game state save slots written successfully by the running game" )
         uint32 getWrittenSlotCount() const { return _writtenSlotCount; }
-        FUNCTION( Watch = "Save.Loaded", Clock = Wall, Tooltip = "Game state save slots read and restored successfully by the running game" )
+        FUNCTION( WallWatch = "Save.Loaded", Tooltip = "Game state save slots read and restored successfully by the running game" )
         uint32 getLoadedSlotCount() const { return _loadedSlotCount; }
 
     private:

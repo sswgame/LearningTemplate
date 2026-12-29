@@ -195,9 +195,9 @@ namespace sw
         uint8 _bDoorOpen : 1;
         PROPERTY( RuntimeState )
         uint8 _bOtherworld : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ShooterWardCommand _command{}; ///< 이번 프레임의 입력 — 틱이 적고 같은 프레임의 틱 뒤가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _step{ 0.0f };
     };
 } // namespace sw

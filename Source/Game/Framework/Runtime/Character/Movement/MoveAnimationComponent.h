@@ -59,13 +59,13 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Teleport Distance", Tooltip = "A step longer than this is a teleport and not counted as speed", Min = 0.0, Units = m )
         float32 _teleportDistance{ 2.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastPosition; ///< 지난 틱의 주 메시 월드 위치(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _speed; ///< 고르게 한 수평 속도(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasLast; ///< `_lastPosition` 이 유효한지(저장하지 않는다)
     };
 } // namespace sw

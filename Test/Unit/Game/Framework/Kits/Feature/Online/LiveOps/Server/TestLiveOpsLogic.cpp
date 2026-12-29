@@ -26,7 +26,7 @@ namespace
     constexpr Duration         kReloadPeriod = Duration::fromSeconds( 20 ); ///< 서버 설정 `_eventReloadPeriod`. 로직이 받은 값을 쓰는지 보려고 운영 값(30 초)과 다르게 둔다
     constexpr Duration         kStartGrace   = Duration::fromSeconds( 90 ); ///< 서버 설정 `_eventStartGrace`. 운영 값(600 초)과 다르게 둔다
 
-    constexpr const utf8* kRevisionField = "_revision"; ///< `LiveOpsClient::_revision` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kRevisionField = "_revision"; ///< `LiveOpsClient::_revision` 의 `PROPERTY( NoSave )` 칸
 
     uint64 getRevision( const LiveOpsClient& client ) { return test::ReflectedFieldRead::read<uint64>( client, kRevisionField ); }
 

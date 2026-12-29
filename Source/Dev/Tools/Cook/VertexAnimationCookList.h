@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Name = "animation_set", Required )
         AssetRef<AnimationSet> _animationSetPath;
         /** @brief 굽는 클립 이름입니다(`<clips><item>` 자식). */
-        PROPERTY( Name = "clips", Required, ChildElement, NonEmpty )
+        PROPERTY( Name = "clips", ChildElement, NonEmpty )
         vector<hashed_string> _clips;
         AnimationSet          _animationSet; ///< 읽기가 채운다(칸이 아니다)
 

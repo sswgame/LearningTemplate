@@ -99,7 +99,7 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         ClueBoard _clueBoard{}; ///< 지금 단계에서 찾은 단서(공용 단서 보드)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<MonsterHuntInvestigationEvent> _eventBuffer;
         const MonsterHuntCatalog*                         _pCatalog; ///< 상태 바이트의 계약 id 로 찾는 카탈로그
         const MonsterHuntContractDef*                     _pContract;

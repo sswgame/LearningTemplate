@@ -274,7 +274,7 @@ namespace sw
         [[nodiscard]] bool trySpendResetCost( int64 cost );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         CharacterGrowthState _state{};
 
         PROPERTY()
@@ -304,13 +304,13 @@ namespace sw
         PROPERTY()
         vector<GrowthLinkDef> _links{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SharedAssetRef<SkillTreeCatalog> _pSkillTreeShared{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const SkillTreeCatalog* _pCatalogOverride{ nullptr };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _abilityEndedSubscription{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlayerStats* _pStatsOverride{ nullptr };
     };
 

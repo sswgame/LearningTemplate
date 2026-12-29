@@ -242,8 +242,8 @@ namespace sw
         string _heroName = "nobody";
 
         /** @brief 세이브 대상이 아니다 — 세이브 읽기는 이 값을 덮지도 기본값으로 되돌리지도 않는다. */
-        PROPERTY( Default = "7" )
-        int32 _sessionScore = 0;
+        PROPERTY()
+        int32 _sessionScore = 7;
 
         PROPERTY( Interp )
         float32 _opacity = 1.0f;
@@ -252,7 +252,7 @@ namespace sw
         float3 _offset{};
 
         /** @brief 직렬화기는 quaternion 을 싣지 않는다 — 런타임에 섞기만 하는 값이다. */
-        PROPERTY( Interp, Transient )
+        PROPERTY( Interp, NoSave )
         quaternion _rotation = quaternion::Identity;
 
         PROPERTY( Interp )
@@ -272,8 +272,8 @@ namespace sw
     };
 
     /**
-     * @brief 저장 목적 표의 네 행(플래그 없음 · Transient · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`).
-     * @details `Transient` 하나만 적으면 리플렉션 칸이 되지 않아 직렬화기가 건너뛰는 길을 지나지 않는다 — 칸으로 남게 `HideInInspector` 를 함께 적는다.
+     * @brief 저장 목적 표의 네 행(플래그 없음 · NoSave · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`).
+     * @details `NoSave` 하나만 적으면 리플렉션 칸이 되지 않아 직렬화기가 건너뛰는 길을 지나지 않는다 — 칸으로 남게 `Inspector = Hidden` 을 함께 적는다.
      */
     REFLECT()
     struct PurposeOptInSample
@@ -283,7 +283,7 @@ namespace sw
         PROPERTY()
         int32 _plain = 0;
 
-        PROPERTY( Transient, HideInInspector )
+        PROPERTY( NoSave, Inspector = Hidden )
         int32 _transient = 0;
 
         PROPERTY( RuntimeState )
@@ -296,7 +296,7 @@ namespace sw
         int32 _savedRuntime = 0;
     };
 
-    /** @brief `SaveGame` 필드가 없는(옵트인이 아닌) 저장 목적 샘플입니다 — 세이브는 Transient 밖을 모두 씁니다(`ReflectionPurposeTest`). */
+    /** @brief `SaveGame` 필드가 없는(옵트인이 아닌) 저장 목적 샘플입니다 — 세이브는 NoSave 밖을 모두 씁니다(`ReflectionPurposeTest`). */
     REFLECT()
     struct PurposePlainSample
     {
@@ -305,7 +305,7 @@ namespace sw
         PROPERTY()
         int32 _plain = 0;
 
-        PROPERTY( Transient, HideInInspector )
+        PROPERTY( NoSave, Inspector = Hidden )
         int32 _transient = 0;
 
         PROPERTY( RuntimeState )
@@ -352,7 +352,7 @@ namespace sw
         PROPERTY( EditCondition = "_bEnabled" )
         float32 _speed = 1.0f;
 
-        PROPERTY( EditCondition = "!_bEnabled", EditConditionHides )
+        PROPERTY( VisibleCondition = "!_bEnabled" )
         int32 _fallback = 0;
 
         PROPERTY( EditCondition = "_mode == Orbit" )
@@ -609,20 +609,6 @@ namespace sw
         int32 _hp = 100;
     };
 
-    /** @brief 파일에 없는 필드는 `Default` 를 쓴다(클래스 초기값이 아니라) — 샘플입니다. */
-    REFLECT()
-    struct DefaultValueTestSubject
-    {
-        REFLECT_BODY();
-
-        /** @brief 에셋에 _mana 가 없으면 Default 를 적용합니다(클래스 초기값 0이 아님). */
-        PROPERTY( Default = "75" )
-        int32 _mana{ 0 };
-
-        PROPERTY( Default = "Apprentice", XMLAttribute )
-        string _title = "unset";
-    };
-
     /** @brief 중첩 컨테이너의 원소 구조체입니다. */
     REFLECT()
     struct NestedInner
@@ -759,14 +745,14 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 플래그 키는 대입 꼴(`ReadOnly = true`)도 받아야 합니다 — 단독 토큰으로만 받으면 이 꼴이 버려집니다. */
         PROPERTY( ReadOnly = true )
         string _albedo;
 
-        PROPERTY( Transient = true )
+        PROPERTY( NoSave = true )
         ReflectedAny _payload;
 
-        /** @brief 플래그 키는 대입 꼴(`XMLAttribute = true`)도 받아야 합니다 — 단독 토큰으로만 받으면 이 꼴이 버려집니다. */
-        PROPERTY( XMLAttribute = true )
+        PROPERTY()
         int32 _tag{ 0 };
 
         /** @brief 플래그만 보는 RPC 표본입니다. */
@@ -1010,7 +996,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Category = "Stats", DisplayName = "Health Points", Tooltip = "Current health", Transient, HideInInspector, Meta = "Units=HP, Clamp=True" )
+        PROPERTY( Category = "Stats", DisplayName = "Health Points", Tooltip = "Current health", NoSave, Inspector = Hidden, Meta = "Units=HP, Clamp=True" )
         int32 _health = 100;
 
         PROPERTY( Category = "Stats", DisplayName = "Armor", Tooltip = "Armor rating" )

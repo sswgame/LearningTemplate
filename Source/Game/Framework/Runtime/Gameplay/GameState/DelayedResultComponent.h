@@ -72,7 +72,7 @@ namespace sw
     private:
         PROPERTY( Category = "Result", DisplayName = "Results" )
         vector<DelayedResultEntry> _results{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<GameActionCall>> _calls; ///< `_results` 의 `_actions` 를 읽은 것
     };
 } // namespace sw

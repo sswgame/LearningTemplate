@@ -184,7 +184,7 @@ namespace sw
         vector<Layer>                 _layers; ///< [0] 이 가장 아래(가장 오래된) 층, 끝이 지금 프리셋
         CameraImpulseListener         _impulseListener;
         CameraFieldOfViewKickListener _fieldOfViewKickListener;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PostProcessOverlay>   _postProcessOverlays; ///< 섞인 포즈 위에 정한 순서로 섞는 후처리 덧칠(출처마다 하나)
         CameraModeState              _emptyState;          ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
         CameraPose                   _outputPose;

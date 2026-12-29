@@ -54,17 +54,17 @@ namespace sw
     private:
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HubSeaCrewInput> _crewInputs; ///< 서버: 이번 걸음에 꺼낸 선원 조작
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _connections; ///< 서버: 이번 상태를 받을 연결
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeaCrewInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _sendTick; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
     };
 

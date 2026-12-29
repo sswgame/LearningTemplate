@@ -82,7 +82,7 @@ namespace sw
 
     private:
         PlatformLoginProviderConfig _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         JWKSKeyCache                           _keyCache;
         vector<PendingTicket>                  _pendingList;
         EventBuffer<PlatformLoginVerification> _verificationBuffer;
@@ -92,7 +92,7 @@ namespace sw
         uint64                                 _jwksRequestID;
         UnixMilliseconds                       _lastFetchStart;
         uint32                                 _fetchGeneration; ///< 끝난 받기의 횟수이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _jwksFetchCount;
         uint8 _bLastFetchFailed;
     };

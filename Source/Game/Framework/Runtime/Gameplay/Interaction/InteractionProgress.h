@@ -136,11 +136,11 @@ namespace sw
         void pushEvent( InteractionEvent::Type type, uint32 participantID, float32 value = 0.0f );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InteractionRules _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState )
         vector<uint32> _participants{}; ///< 붙은 순서
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<InteractionEvent> _eventBuffer;
         const TimingJudge*                   _pJudge;
         PROPERTY( RuntimeState )

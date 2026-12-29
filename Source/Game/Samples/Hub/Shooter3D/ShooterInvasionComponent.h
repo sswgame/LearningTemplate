@@ -158,7 +158,7 @@ namespace sw
         int32 _shotCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _warningCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _stepSeconds{ 0.0f };
     };
 } // namespace sw

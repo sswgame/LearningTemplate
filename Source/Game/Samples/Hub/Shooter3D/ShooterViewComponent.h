@@ -182,52 +182,52 @@ namespace sw
         PROPERTY( DefaultName, Category = "Avatar", DisplayName = "Weapon Slot", Tooltip = "Appearance slot of the weapon this body holds" )
         hashed_string _weaponSlot{ "MainHand" };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LocomotionDirectionFilter _locomotion;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<const AnimationClip*, float32> _clipFootSpeedMap; ///< 클립마다 한 번 측정한 본 비율 없는 몸의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _aimWeight;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _shootWeight;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _hitTimer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _bodyYaw; ///< 몸이 보는 요 — 시점을 각속도 상한으로 따라간다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _lastStrideScale;
         // 리그가 준비돼 보폭 워핑 값을 실제로 넣은 프레임 수다. 0 이면 리그가 메시에 아직 묶이지 않았다(`isRigReady` 전 프레임은 넣지 않는다).
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.StrideAppliedCount", Tooltip = "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.StrideAppliedCount", Tooltip = "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)" )
         uint32 _strideAppliedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _lastHitReaction;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _gunPrevious; ///< 지난 표본의 몸 무기 위치(몸 공간)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _gunBeforePrevious; ///< 그 앞 표본
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _gunSampleCount; ///< 이번 걸음의 표본 수(2 차 차분은 셋째부터)
         // 이번 걸음 동안(서면 비운다) 몸 무기(외형 `_weaponSlot` 부품)의 몸 공간 위치 2 차 차분 |p(t) - 2p(t-1) + p(t-2)| 의 최댓값(m)이다. 감시 값만 읽어 getter 없이 올린다.
         // 걷기 클립 · 리그가 주는 매끄러운 흔들림은 프레임당 수 mm 아래이고, 프레임마다 오가는 떨림은 진폭의 4 배로 드러난다. 몸 공간이라 몸이 걷는 속도는 들지 않는다.
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunJerkMax", Units = m,
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.GunJerkMax", Units = m,
                   Tooltip = "Largest frame-to-frame second difference of the first shooter body's weapon position in body space during the current walk (m; 0 while standing)" )
         float32 _gunJerkMax{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _gunRest; ///< 반동이 없던 마지막 프레임의 몸 무기 위치(몸 공간)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _appliedGunKick; ///< 지난 틱에 리그 슬롯에 넣은 반동 — 지금 읽는 몸 무기 위치는 그 값으로 푼 포즈의 것이다
         // 몸 무기는 총을 쥔 손의 소켓에 붙어 있어 이 거리가 곧 반동으로 손이 간 거리다(1인칭은 손이 시점 총을 따라가므로 시점 총이 밀린 거리). 감시 값만 읽어 getter 없이 올린다.
-        PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunKickTravel", Units = m,
+        PROPERTY( NoSave, ReadOnly, Watch = "Shooter.GunKickTravel", Units = m,
                   Tooltip = "How far recoil has moved the first shooter body's weapon (the hand holding it) from where it rested before the shot, in body space (m; 0 without a kick)" )
         float32 _gunKickTravel{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<uint32> _remoteNetObjectID; ///< 남의 몸이면 따르는 복제 객체(`setRemoteSource`). 없으면 자기 몸이라 플레이어의 상태를 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bYawReady : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStrideErrorShown : 1; ///< 노드가 없다는 오류를 한 번만 남긴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bFirstPerson : 1; ///< 마지막 `setFirstPerson` 값(틱 뒤로 미룬 알림이 읽는다)
         [[maybe_unused]] uint8 _reserved     : 5;
     };

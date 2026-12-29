@@ -165,15 +165,15 @@ namespace sw
         PROPERTY( Category = "Propulsion", DisplayName = "Manual Sail Trim", Tooltip = "The boom angle (setSailTrim) scales the sail force; off: the crew keeps it trimmed" )
         uint8 _bManualSailTrim : 1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoatHelmInput _input;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoatState _state;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _rollPeaks[2]; ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pitchPeaks[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _peakSpan; ///< 지금 창이 끝날 때까지 남은 시간
     };
 } // namespace sw

@@ -23,7 +23,7 @@ SW_TEST_FILE_BEGIN( TestRTSSimulation )
 
 namespace
 {
-    // RTSSimulation 의 PROPERTY( Transient ) 칸 이름
+    // RTSSimulation 의 PROPERTY( NoSave ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
     sw::RTSStepCount getStepCount( const sw::RTSSimulation& world )

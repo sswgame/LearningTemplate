@@ -59,7 +59,7 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

@@ -291,22 +291,22 @@ namespace sw
         bool isPhaseFinished() const;
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<const SRPGTerrainDef*> _terrains; ///< 셀마다의 지형이다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<SRPGUnit> _units;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<SRPGEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable GridSearchScratch _cellMarks; ///< `collectThreatCells` 가 "한 셀은 한 번만" 처리하려고 쓰는 표시이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SRPGRules          _settings;
         const SRPGCatalog* _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ElementGrid> _surfaces; ///< 표면 원소 격자. 원소 표가 없는 카탈로그는 비어 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GridTopology _topology; ///< 설정 값 — 읽기는 같은 크기인지만 본다(io.expect)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LandBinding _land; ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
@@ -318,7 +318,7 @@ namespace sw
         int32 _phaseTeam{ kPlayerTeam };
         PROPERTY( RuntimeState )
         TurnOrder _turnOrder{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _revision{ 0 }; ///< `getRevision`. 저장하지 않는다(읽은 뒤에도 올라 캐시가 다시 구한다)
     };
 } // namespace sw

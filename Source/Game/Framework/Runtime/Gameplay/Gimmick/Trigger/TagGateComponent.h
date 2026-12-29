@@ -50,7 +50,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Gate", DisplayName = "Open", Tooltip = "Runtime / progress" )
         uint8 _bOpen : 1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _taggedList; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
     };
 } // namespace sw

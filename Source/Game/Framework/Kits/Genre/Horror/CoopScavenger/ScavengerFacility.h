@@ -138,9 +138,9 @@ namespace sw
             FlagName      _unlockFlag{};
         };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AreaGraph _graph; ///< 싣지 않고 읽은 뒤 위성 · 시드로 다시 만든다(`rebuildLayoutAfterRead`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LockedDoor> _lockedDoors{};
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _groundScraps{};

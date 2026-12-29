@@ -63,7 +63,7 @@ namespace sw
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Raising", DisplayName = "Subject", Tooltip = "Name of the raised object (empty: this object)" )
         hashed_string _subject{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
     };

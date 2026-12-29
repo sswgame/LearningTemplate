@@ -46,7 +46,7 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ComponentHandle> _scratchList;
         PROPERTY( Category = "Vision", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 20.0f };
@@ -54,7 +54,7 @@ namespace sw
         Radians _halfAngle{ Radians::fromDegrees( 70.0f ) };
         PROPERTY( Category = "Vision", DisplayName = "Near Radius", Min = 0.0, Units = m, Tooltip = "Heard or felt even behind the back" )
         float32 _nearRadius{ 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _hiddenCount{ 0 };
     };
 } // namespace sw

@@ -198,7 +198,7 @@ namespace sw
         int32 _explodeCount{ 0 };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Recovered Count", Tooltip = "Runtime" )
         int32 _recoveredCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SharedAssetRef<SurfaceTypeCatalog> _surfaceTableRef{}; ///< 탄 맞음의 반응 줄을 찾는 기본 표면 표
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Target", Tooltip = "Runtime" )
         GameObjectHandle _target{};
@@ -209,21 +209,21 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Hit Count", Tooltip = "Runtime" )
         int32 _hitCount{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<InteractionCandidate> _candidates; ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _taggedList; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TurretShotTarget> _shotTargets; ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ProjectileSimulation _projectiles; ///< 날아가는 탄
         PROPERTY( RuntimeState )
         GameObjectHandle _previousTarget{}; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동하면 그 스텝의 속도를 세지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<bool> _restoredTeleport{}; ///< 상태가 실어 온 "안 읽은 순간이동" — 되돌린 뒤 첫 스텝이 커서 대신 읽는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float3 _previousTargetPosition; ///< 지난 스텝의 대상 자리(상태는 `serializeState` 가 절대 자리로 싣는다)
     };
 } // namespace sw

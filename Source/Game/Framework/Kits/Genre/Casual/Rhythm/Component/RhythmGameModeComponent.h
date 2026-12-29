@@ -113,9 +113,9 @@ namespace sw
         hashed_string _emptyPressSound;
 
         BoundAssetRef<RhythmChart> _pChart;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RhythmEvent> _events;
         PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.MusicTime", Tooltip = "Music time the song is judged at (s)" )
         float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)

@@ -109,9 +109,9 @@ namespace sw
         uint32                       _snapshotRevision;
         uint32                       _startedReadCount;   ///< 시작한 읽기 수다. 읽기는 한 번에 하나라 지금 읽는 것의 번호이기도 하다
         uint32                       _snapshotReadNumber; ///< 지금 스냅숏을 만든 읽기의 번호(`_startedReadCount` 의 그때 값)다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _refreshCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _outstandingCount;
         uint8 _bRefreshRequested;
     };

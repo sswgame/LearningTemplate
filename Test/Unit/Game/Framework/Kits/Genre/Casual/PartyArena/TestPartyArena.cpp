@@ -33,7 +33,7 @@ namespace
     constexpr float32 kPartyStep      = 0.02f;
     constexpr float32 kPartyTolerance = MathUtil::kCoarseEpsilon;
 
-    // PartyItemSpawnState 의 PROPERTY( Transient ) 칸 이름
+    // PartyItemSpawnState 의 PROPERTY( NoSave ) 칸 이름
     constexpr const char* kFieldDirector = "_director";
 
     // TrampolineArena 의 PROPERTY( RuntimeState ) 칸 이름

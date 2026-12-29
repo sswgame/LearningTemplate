@@ -28,9 +28,9 @@ namespace sw::fixture
         }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _stamina{ 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<int32> _pScratch{};
     };
 } // namespace sw::fixture

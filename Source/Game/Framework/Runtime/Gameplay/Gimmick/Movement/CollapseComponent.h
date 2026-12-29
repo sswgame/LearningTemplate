@@ -93,9 +93,9 @@ namespace sw
         int32 _caughtCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Collapse.Escaped", Tooltip = "Runners that reached the escape distance" )
         int32 _escapedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _foundList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pendingStepCount{ 0 };
         PROPERTY( RuntimeState )
         uint8 _bStarted : 1;

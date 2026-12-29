@@ -56,15 +56,15 @@ namespace sw
         PROPERTY( Category = "River", DisplayName = "Sample Spacing", Min = 0.1, Units = m, Tooltip = "Distance between river points taken from the spline" )
         float32 _sampleSpacing{ 2.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _lastRevision; ///< 마지막으로 샘플한 스플라인 곡선 번호(실패한 시도 포함)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastWaterPosition; ///< 마지막으로 샘플할 때의 물 월드 위치
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasPushed : 1; ///< 한 번이라도 샘플했다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReportedSourceMissing : 1; ///< 물 · 스플라인이 없다는 오류를 남겼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReportedCurveUnusable : 1; ///< 곡선을 쓸 수 없다는 오류를 남겼다(까닭마다 깃발을 따로 두어 한 까닭이 다른 까닭을 묻지 않는다)
     };
 

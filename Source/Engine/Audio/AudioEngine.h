@@ -530,15 +530,15 @@ namespace sw
         vector<EventInstance>       _instances;    /**< 이벤트 인스턴스 슬롯입니다. */
         AudioBlockBuffer            _blockOutput;  /**< 마지막 블록의 출력입니다(평면). */
         vector<AudioAttenuationDef> _attenuations; /**< 감쇠 테이블입니다. 그래프 프리셋과 라이브러리 프리셋을 합쳤습니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AudioSnapshotMixer _snapshotMixer; /**< 켜 둔 스냅샷과 버스 사용자 상태입니다(그래프를 바꿔도 이름으로 남는다). */
         AudioMusicPlayer   _musicPlayer;   /**< 적응형 음악의 재생 위치 · 전환 예약 · 레이어 게인입니다. */
         LibraryMap         _libraryMap;    /**< 로드한 라이브러리입니다. */
         EventMap           _eventStateMap; /**< 이벤트 이름에서 상태로 가는 맵입니다. */
         ParameterMap       _parameterMap;  /**< 파라미터 이름에서 상태로 가는 맵입니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<AudioEmitterID, EmitterRecord> _emitterMap; /**< 에미터 id 에서 상태로 가는 맵입니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         array<AudioListenerState, kMaxListenerCount> _listeners;              /**< 리스너입니다(C 배열은 개발 구성 칸이 없어 `array`). */
         bool                                         _bGamePaused{ false };   /**< 게임이 일시정지했습니다(오디오 스레드, `setGamePaused`). NOLINT(sw-bool-flag): 홀로 선 칸이다 */
         DeterministicRandom64                        _random;                 /**< 컨테이너와 범위가 쓰는 난수입니다(시드는 `setRandomSeed`). */

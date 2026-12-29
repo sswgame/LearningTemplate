@@ -79,11 +79,11 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
         SRGBColor _itemColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _floorViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _playerViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _itemViews;
     };
 

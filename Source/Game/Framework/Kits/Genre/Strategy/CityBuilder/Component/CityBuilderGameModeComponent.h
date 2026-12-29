@@ -142,10 +142,10 @@ namespace sw
         hashed_string _evolvedSound{};
 
         BoundAssetRef<CityCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<CitySimulation> _city;           ///< 열린 판에만 있다. 파생의 상태 본문(`serializeGameState`)이 싣는다
         ConsumerToken            _cityEventToken; ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CityEvent> _stepEvents; ///< `getStepEvents`
         PROPERTY( RuntimeState )
         GameSpeedControl _speed{};       ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다

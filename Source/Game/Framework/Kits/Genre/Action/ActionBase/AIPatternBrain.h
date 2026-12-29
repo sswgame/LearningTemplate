@@ -83,7 +83,7 @@ namespace sw
     private:
         const AIPatternDef*              _pPattern;
         const GameCatalog<AIPatternDef>* _pCatalog; ///< `readState` 가 패턴을 찾는 카탈로그(빌려 온 것)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<int32> _stateIndex; ///< 패턴의 지금 상태(비면 상태가 없다). 상태는 id 로 저장한다(`serializeState`)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _phaseCount{ 0 }; ///< 들어선 보스 단계 수

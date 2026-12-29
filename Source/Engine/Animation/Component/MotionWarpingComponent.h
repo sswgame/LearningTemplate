@@ -101,11 +101,11 @@ namespace sw
         void unlinkFromAnimator();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MotionWarpingRootMotionModifier _binding;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MotionWarpTarget> _targets;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MotionWarpWindow> _windows;
         Subscription             _animatorRegistration; ///< 애니메이터의 루트 모션 수정자 등록 구독(놓으면 빠진다)
     };

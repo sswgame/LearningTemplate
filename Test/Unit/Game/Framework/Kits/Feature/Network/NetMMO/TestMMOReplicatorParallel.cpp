@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kSentUpdateCountField = "_sentUpdateCount"; ///< `MMOReplicator` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kSentUpdateCountField = "_sentUpdateCount"; ///< `MMOReplicator` 의 `PROPERTY( NoSave )` 칸
 
     struct MMOReplicatorParallelTestInternal
     {

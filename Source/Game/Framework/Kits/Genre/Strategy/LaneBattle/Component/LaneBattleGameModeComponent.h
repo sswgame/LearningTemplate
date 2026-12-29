@@ -118,7 +118,7 @@ namespace sw
         uint8 _bPlayerBot{ 0 };
 
         BoundAssetRef<LaneBattleCatalog> _pCatalog{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LaneBattleMatch _match{};
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{ LaneBattleMatch::kStep, 0.5f };

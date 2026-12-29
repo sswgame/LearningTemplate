@@ -144,7 +144,7 @@ namespace sw
         const MetroidvaniaCatalog* _pCatalog;
         PROPERTY( RuntimeState )
         vector<MetroidvaniaKillRecord> _kills{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<MetroidvaniaDeathRestEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         DeathDrop _corpse{};

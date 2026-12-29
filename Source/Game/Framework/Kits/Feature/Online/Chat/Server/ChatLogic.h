@@ -269,7 +269,7 @@ namespace sw
     private:
         unordered_map<AccountID, Member>                _accountToMember;
         unordered_map<string, unordered_set<AccountID>> _channelToMember; ///< 채널 → 이 서버의 멤버. 집합이라 큰 채널에서 많은 계정이 함께 떠나도 한 명마다 멤버를 훑지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         deque<ChatMessage>                 _historyQueues; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
         EventBuffer<ChatCompletion>        _completionBuffer;
         EventBuffer<ChatDelivery>          _deliveryBuffer;

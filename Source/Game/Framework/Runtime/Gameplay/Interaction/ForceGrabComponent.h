@@ -61,7 +61,7 @@ namespace sw
         hashed_string _useButton{};
         PROPERTY( RuntimeState, Category = "Gravity Gun", DisplayName = "Pulled", Tooltip = "Runtime" )
         GameObjectHandle _pullTarget{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _stepSeconds; ///< 이번 틱의 걸음(틱 뒤 `pull` 이 읽는다)
     };
 } // namespace sw

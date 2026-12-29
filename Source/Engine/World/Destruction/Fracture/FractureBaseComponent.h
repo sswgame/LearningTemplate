@@ -369,65 +369,65 @@ namespace sw
         uint8 _bAuthority : 1;
 
         shared_ptr<const FractureAsset> _asset;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<IFracturePhysics>       _physics;
         FractureLeafShapeCacheSubsystem*   _pLeafShapeTable; ///< 등록된 씬의 잎 셰이프 표(등록되지 않았으면 nullptr)
         SharedAssetRef<DestructionProfile> _pProfile;        ///< 상태를 시작할 때 받은 프로필(공유 캐시의 한 벌). 구조 상태는 그때의 값을 따로 든다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DestructionState _state;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DestructionEventLog _eventLog;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<optional<FractureGroupPose>> _eventGroupPoses; ///< `_eventLog` 와 같은 인덱스다. 맞은 떨어진 그룹의 적용 직전 자세다(없으면 비어 있다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FractureNetworkSync _networkSync; ///< 최근 상태 해시, `driveGroup` 의 자세 목표, 스냅샷 형식이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _restoredSnapshotBytes; ///< 읽었지만 아직 적용하지 않은 부서진 상태(`serializeState`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoundedLockedSwapQueue<FracturePendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PhysicsBodyHandle> _leafStaticBodies; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<FractureGroupState> _runtimes; ///< 그룹 번호 오름차순이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BoneTransform> _piecePoses; ///< 잎마다 본 로컬 변환이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _runtimesOfLeaf; ///< 잎에서 `_runtimes` 인덱스로 가는 테이블이다(그때마다 다시 만든다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FractureRenderUnits _renderUnits; ///< 스킨드 메시 둘과 베이크한 정적 메시 둘이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<MeshComponent> _intactMesh;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ComponentHandle _intactBody; ///< 3D 는 `RigidBodyComponent`, 2D 는 `RigidBody2DComponent` 라 타입 없는 핸들로 둔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _objectPosition; ///< 쪼갤 때의 오브젝트 자세(메시 공간 → 월드)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         quaternion _objectRotation;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _intactLinearVelocity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _intactAngularVelocity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _objectScale; ///< 고른 배율(축 배율의 평균)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _leafShapeScale; ///< 쥔 잎 셰이프 묶음의 배율이다(0 = 아직 받지 않았다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameSimulatedTime; ///< 이번 물리 프레임에 진행한 고정 스텝 시간이다(수명과 페이드에 쓰며 결정적이다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _nextSpawnOrder;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DebrisOwnerID _debrisOwner; ///< 씬 파편 장부의 주인 번호(첫 바디를 올릴 때 받는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _stillFrameCount; ///< 움직인 것이 없었던 연속 프레임 수다(베이크 판정).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<DestructionProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bStateReady;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFractured;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPoseDirty; ///< 그룹이 바뀌어 모든 잎의 자세를 다시 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFractureMissing; ///< 데이터(파쇄 에셋 · 프로필)를 받지 못했다. 캐시 세대가 바뀔 때까지 다시 묻지 않는다.
     };
 } // namespace sw

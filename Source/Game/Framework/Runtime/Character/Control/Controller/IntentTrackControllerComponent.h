@@ -67,15 +67,15 @@ namespace sw
         PROPERTY( Category = "Track", DisplayName = "Track Name", Tooltip = "Pawn name of the track to play; empty: the possessed pawn's object name" )
         hashed_string _trackName{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ControlIntent> _intents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<ControllerComponent> _returnController; ///< 끝나면 폰을 돌려줄 조종자(무효면 놓기만)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         size_t _cursor; ///< 다음에 낼 의도
         PROPERTY( Category = "Track", DisplayName = "Release When Done", Tooltip = "Give the pawn back to its previous controller when the track ends" )
         uint8 _bReleaseWhenDone : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReturnPending : 1; ///< 목록이 끝나면 폰 돌려주기를 한 번 요청해야 한다
     };
 } // namespace sw

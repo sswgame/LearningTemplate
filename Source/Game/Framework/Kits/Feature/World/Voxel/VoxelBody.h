@@ -101,10 +101,10 @@ namespace sw
         [[nodiscard]] bool moveAxis( const VoxelWorld& world, int32 axis, float32 delta );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoxelBodySettings _settings;
         float3            _position;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3          _velocity;
         VoxelBlockIndex _waterBlock;
         uint8           _bOnGround;

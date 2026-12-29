@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( Category = "Effect", DisplayName = "Current Alpha", Tooltip = "Fade multiplied into the sprites' alpha (1 to 0)", Min = 0.0, Max = 1.0 )
         float32 _currentAlpha{ 0.0f };
         /** @brief 시작할 때 스프라이트마다의 색 알파입니다. 컴포넌트 순서대로 담으며, 페이드 중에 다시 읽은 상태가 같은 기준으로 이어 가도록 저장합니다. */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         vector<float32> _baseAlphaList{};
     };
 } // namespace sw

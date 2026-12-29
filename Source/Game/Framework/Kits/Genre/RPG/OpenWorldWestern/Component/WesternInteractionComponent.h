@@ -98,19 +98,19 @@ namespace sw
     private:
         PROPERTY( Category = "Deed", DisplayName = "Type", Tooltip = "What the player does here" )
         WesternInteractionType _type{ WesternInteractionType::HonorAction };
-        PROPERTY( Category = "Deed", DisplayName = "Crime", Tooltip = "Crime: <Crime id> in the western catalog", EditCondition = "_type == Crime", EditConditionHides )
+        PROPERTY( Category = "Deed", DisplayName = "Crime", Tooltip = "Crime: <Crime id> in the western catalog", VisibleCondition = "_type == Crime" )
         CatalogKey<LawCrimeDef> _crime{};
         PROPERTY( Category = "Deed", DisplayName = "Honor Action", Tooltip = "Honor action (HonorAction, and the price of SilenceWitness): <Honor><Action id> in the western catalog" )
         CatalogKey<WesternHonorActionDef> _honorAction{};
-        PROPERTY( Category = "Hunt", DisplayName = "Animal", Tooltip = "Hunt: <Animal id> in the western catalog", EditCondition = "_type == Hunt", EditConditionHides )
+        PROPERTY( Category = "Hunt", DisplayName = "Animal", Tooltip = "Hunt: <Animal id> in the western catalog", VisibleCondition = "_type == Hunt" )
         CatalogKey<WesternAnimalDef> _animal{};
-        PROPERTY( Category = "Deed", DisplayName = "Food", Tooltip = "Eat: <Item id> with a WesternFood fragment in the item catalog", EditCondition = "_type == Eat", EditConditionHides )
+        PROPERTY( Category = "Deed", DisplayName = "Food", Tooltip = "Eat: <Item id> with a WesternFood fragment in the item catalog", VisibleCondition = "_type == Eat" )
         CatalogKey<ItemDef> _food{};
-        PROPERTY( Category = "Deed", DisplayName = "Clothing", Tooltip = "Change clothes: <Item id> with a WesternClothing fragment in the item catalog", EditCondition = "_type == ChangeClothes", EditConditionHides )
+        PROPERTY( Category = "Deed", DisplayName = "Clothing", Tooltip = "Change clothes: <Item id> with a WesternClothing fragment in the item catalog", VisibleCondition = "_type == ChangeClothes" )
         CatalogKey<ItemDef> _clothing{};
-        PROPERTY( Category = "Deed", DisplayName = "Goods", Tooltip = "Pick goods: <Item id> the store of the director stocks", EditCondition = "_type == PickGoods", EditConditionHides )
+        PROPERTY( Category = "Deed", DisplayName = "Goods", Tooltip = "Pick goods: <Item id> the store of the director stocks", VisibleCondition = "_type == PickGoods" )
         CatalogKey<ItemDef> _goods{};
-        PROPERTY( Category = "Deed", DisplayName = "Business", Tooltip = "Buy property: <Business id> in the western catalog", EditCondition = "_type == BuyProperty", EditConditionHides )
+        PROPERTY( Category = "Deed", DisplayName = "Business", Tooltip = "Buy property: <Business id> in the western catalog", VisibleCondition = "_type == BuyProperty" )
         CatalogKey<WesternBusinessDef> _business{};
         PROPERTY( Category = "Hunt", DisplayName = "Weapon", Tooltip = "Hunt: <Item id> of the killing shot (its WesternHuntWeapon fragment)" )
         CatalogKey<ItemDef> _weapon{};

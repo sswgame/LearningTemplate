@@ -738,17 +738,17 @@ namespace sw
 
     protected:
         GameObject& _owner; ///< 소유자 GameObject
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _componentID; ///< 컴포넌트 고유 일련번호
         /** @brief 이름입니다(기본은 타입 이름). 저장되며 컴포넌트 키(`ComponentStableKey`)가 이 이름으로 만들어집니다. 타입이 아닙니다. 타입은 `getTypeName` 을 씁니다. */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         hashed_string _componentName{};
         /**
          * @brief 오브젝트 안에서 이 컴포넌트를 가리키는 고정 지역 id 입니다(감사 A-2). 저장되고, 형제를 지우거나 끼우거나 순서를 바꿔도 그대로다.
          * @details 유니티 fileID · 언리얼 SCS 노드의 변수 GUID 자리다. 덮어쓰기 · 부착 대상 · 세이브 핸들의 키(`ComponentStableKey`)가 이 값이다.
          *          0 은 "아직 정하지 않음"(코드가 막 붙인 컴포넌트)이고 그동안의 값은 이름과 순번에서 정해진다 — 형제 구조를 바꾸기 전에 굳힌다(`ComponentStableKey::freezeLocalIDs`).
          */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         uint64          _localID{ 0 };
         const TypeInfo* _pTypeInfo; ///< 만들 때 받은 타입이다. `GameObject::attachCreatedComponent` 가 한 번 기록하며, 공개 전이라 원자값이 아니다
         /**
@@ -759,42 +759,42 @@ namespace sw
          */
         ComponentPoolEntry* _pPoolEntry;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint64> _subTickActiveMask; ///< 서브틱 1~63 의 활성 상태(원자 비트마스크, O(1))
         /**
          * @brief 컴포넌트 자기 활성 비트입니다. 저장됩니다(PROPERTY).
          * @details 스냅샷이 이 값을 실어야 끈 컴포넌트가 Stop, 되돌리기, 씬 다시 열기 뒤에도 꺼진 채로 남고 토글이 되돌리기 기록에 남는다.
          *          인스펙터는 컴포넌트 머리의 체크박스로 그린다.
          */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         reflected_atomic<bool> _bActive{ SW_TRUE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<bool> _bIsPendingDestroy; ///< 삭제 예정 표시
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TickGroup _tickGroup; ///< 주 틱의 그룹이다. 붙을 때 형식의 `kTickGroup` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bCanEverTick : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bIsSceneComponent : 1; ///< SceneComponent 생성자가 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasBegunPlay : 1; ///< onBeginPlay 가 불렸고 onEndPlay 는 아직 불리지 않았다. `dispatchBeginPlay` 와 `dispatchEndPlay` 만 바꾼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRegistered : 1; ///< onRegister 가 불렸고 onUnregister 는 아직 불리지 않았다. `dispatchRegister` 와 `dispatchUnregister` 만 바꾼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPostLoadPending : 1; ///< 상태를 읽었고 `onPostLoad` 가 배치 끝에 온다. `markPostLoadPending` 과 `dispatchPostLoad` 만 바꾼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStaged : 1; ///< 나눠 짓는 셀에 들어 아직 드러나지 않았다. 저장소 잠금 아래에서 `stageGameObjects` · `releaseStagedGameObjects` 만 바꾼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bTransient : 1; ///< 실행 중에 붙은 파생 컴포넌트다 — 저장 · 상태 해시가 건너뛴다(`setTransient`)
         /**
          * @brief `_pPoolEntry` 의 버킷 안 위치입니다. 버킷에 없으면 `kNotInPoolEntry` 입니다. 제거를 O(1) 로 하려고 둡니다.
          * @details 플래그(4 B) 뒤, `_subTicks` 앞의 정렬 패딩에 들어간다. 앞쪽으로 옮기면 객체가 커진다. 저장소의 `_mutex` 아래에서만 바뀐다.
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _poolEntrySlot;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SubTickRecord> _subTicks; ///< 등록된 서브틱 목록. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다(`addTickPrerequisite`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
 
     public:

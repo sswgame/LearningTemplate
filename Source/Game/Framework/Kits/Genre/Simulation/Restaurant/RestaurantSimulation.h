@@ -390,23 +390,23 @@ namespace sw
         vector<RestaurantCustomer> _customers{};
         PROPERTY( RuntimeState )
         deque<KitchenOrder> _orders{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<MenuEntry> _menus; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<StationSlot> _stations{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<float32> _satisfactions{}; ///< 최근 N 손님이며 오래된 것이 앞이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<RestaurantEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<IngredientSpoilage> _spoilageScratchList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _seatTakenList; ///< `seatCustomers` 가 걸음마다 채우는 자리별 앉음 표(손님 목록을 자리마다 훑지 않는다)
         PROPERTY( RuntimeState )
         Crafter _crafter; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )
         ShopManager _market; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — 생성자가 카탈로그로 세운 가게 목록에 짝지어 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RestaurantRules _settings; ///< 생성자가 받는 설정이라 싣지 않는다
         PROPERTY( RuntimeState )
         RestaurantDaySummary _today{};

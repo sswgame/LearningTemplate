@@ -159,7 +159,7 @@ namespace sw
     private:
         shared_ptr<const ElementRuleCatalog> _pTable; ///< `_grid` 가 가리키는 공유 표(쥔 동안 산다)
         RuleIndices                          _indices;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ElementGrid                               _grid;       ///< 바람 · 스텝 수는 테스트가 이 반사 칸으로 읽는다
         vector<ElementEvent>                      _gridEvents; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)
         NotificationBuffer<AdventureElementEvent> _eventBuffer;

@@ -106,17 +106,17 @@ namespace sw
         hashed_string _spotButton{};
         PROPERTY( Category = "Mark", DisplayName = "Spot Magnification", Min = 1.0, Tooltip = "Magnification of the first-person view while the spot button is held" )
         float32 _spotMagnification{ 4.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PingBoard _board;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PingBoard _sentBoard; ///< 협동 클라이언트가 서버에 청한 표식. 그리지 않는다 — 서버 보드를 같은 규칙으로 미리 돌려 다시 청해 거두지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _markers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _outlinedList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CoopPing> _teamMarks; ///< 지금 그린 팀 표식
         PROPERTY( RuntimeState )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다

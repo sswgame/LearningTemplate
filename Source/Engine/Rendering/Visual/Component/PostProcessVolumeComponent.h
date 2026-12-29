@@ -60,9 +60,9 @@ namespace sw
         PostProcessSettings _values{};
         PROPERTY( Category = "Post Process", DisplayName = "Overrides", Tooltip = "Which value fields this volume overrides" )
         PostProcessOverrides _overrides{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _gainScale{ 1.0f, 1.0f, 1.0f }; ///< 색 보정 게인의 실행 중 배율(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _saturationScale{ 1.0f }; ///< 채도의 실행 중 배율(저장하지 않는다)
     };
 } // namespace sw

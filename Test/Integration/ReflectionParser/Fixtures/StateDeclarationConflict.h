@@ -1,4 +1,4 @@
-// EXPECT-ERROR: PROPERTY( CustomState, ... ) 'sw::fixture::StateDeclarationConflictType::
+// EXPECT-ERROR: PROPERTY( CustomSave, ... ) 'sw::fixture::StateDeclarationConflictType::
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
@@ -18,7 +18,7 @@ namespace sw::fixture
         REFLECT_BODY();
         void serializeState( ::sw::StateIO& io );
 
-        PROPERTY( CustomState, RuntimeState )
+        PROPERTY( CustomSave, RuntimeState )
         int32 _count{ 0 };
     };
 } // namespace sw::fixture

@@ -51,15 +51,15 @@ namespace sw
         PROPERTY( Category = "Villager", DisplayName = "Height Offset", Tooltip = "Lift above the ground point", Units = m )
         float32 _heightOffset{ 0.5f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavAgent _agent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _goals; ///< 목표 한 점(`NavAgent::followPath` 가 받는 모양)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _neighbors; ///< 이번 틱 떨어질 이웃(다른 마을 사람의 일정상 위치)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTransformSlotRef _transform; ///< 자기 메시
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPlaced : 1; ///< 몸을 한 번이라도 일정상 위치에 놓았다
     };
 } // namespace sw

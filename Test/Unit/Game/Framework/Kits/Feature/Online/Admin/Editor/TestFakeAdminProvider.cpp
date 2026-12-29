@@ -33,8 +33,8 @@ namespace
 
     struct FakeAdminProviderTestUtil
     {
-        static constexpr const utf8* kAuditField    = "_audits";    ///< `FakeAdminProvider` 의 `PROPERTY( Transient )` 칸
-        static constexpr const utf8* kRecordedField = "_recordedList"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kAuditField    = "_audits";    ///< `FakeAdminProvider` 의 `PROPERTY( NoSave )` 칸
+        static constexpr const utf8* kRecordedField = "_recordedList"; ///< 같은 형식의 `PROPERTY( NoSave )` 칸
 
         static const vector<ServiceAuditEntry>& getAuditLog( const FakeAdminProvider& provider ) { return test::ReflectedFieldRead::readReference<vector<ServiceAuditEntry>>( provider, kAuditField ); }
         /** @brief 멱등 키로 이미 처리한 응답의 수입니다. */

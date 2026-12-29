@@ -70,7 +70,6 @@ namespace sw
         uint32                        _maxCount{ 0 };
         const PropertyMetadataText*   _pText{ nullptr };
         uint32                        _textCount{ 0 };
-        PropertyDefaultApplyFunction  _pApplyDefault{ nullptr };
         PropertyRangeReadFunction     _pReadMinRange{ nullptr };
         PropertyRangeReadFunction     _pReadMaxRange{ nullptr };
         PropertyEditConditionFunction _pEditCondition{ nullptr };
@@ -319,7 +318,7 @@ namespace sw
             return copy;
         }
         /**
-         * @brief 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 의 개발 구성 칸 표입니다. 병합 목록에 들지 않고 `TypeInfo::requireCodeProperty` 만 찾는다.
+         * @brief 혼자 적은 `PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 의 개발 구성 칸 표입니다. 병합 목록에 들지 않고 `TypeInfo::requireCodeProperty` 만 찾는다.
          * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
          */
         template <size_t N>

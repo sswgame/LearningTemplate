@@ -73,14 +73,14 @@ namespace sw
         const DevCounter& getMissingTickCount() const { return _missingTickCount; }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KeyedRingBuffer<ControlIntent> _received; ///< 받은 의도(사본). 읽은 틱은 지운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ControlIntent _lastIntent; ///< 마지막으로 받은 의도(발동 비트는 지운 채)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32     _nextInputTick; ///< 다음에 읽을 상대 틱. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         DevCounter _missingTickCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasLastIntent : 1;
     };
 } // namespace sw

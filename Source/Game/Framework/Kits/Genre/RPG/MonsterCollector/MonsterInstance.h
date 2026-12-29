@@ -250,7 +250,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string>          _caughtList{}; ///< 도감 — 가진 적 있는 종
         const MonsterCollectorCatalog* _pCatalog;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _boxCapacity; ///< 만들 때 받은 설정이다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
     };
 } // namespace sw

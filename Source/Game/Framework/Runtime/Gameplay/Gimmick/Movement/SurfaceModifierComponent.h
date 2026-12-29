@@ -68,7 +68,7 @@ namespace sw
         int32 _applyCount{ 0 };
         PROPERTY( RuntimeState, Category = "Gel", DisplayName = "Exit Speed", Tooltip = "Runtime, speed given to the last body" )
         float32 _exitSpeed{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _riders; ///< 가속 젤 안에 있는 캐릭터
     };
 } // namespace sw

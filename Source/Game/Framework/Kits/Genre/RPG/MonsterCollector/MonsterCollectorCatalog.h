@@ -450,7 +450,7 @@ namespace sw
 
     private:
         XMLCatalogFieldList<MonsterCollectorCatalog> _elementRows{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameCatalog<MonsterSpeciesDef>   _speciesCatalog;
         GameCatalog<MonsterMoveDef>      _moveCatalog;
         GameCatalog<MonsterNatureDef>    _natureCatalog{ _elementRows.add<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ) }; ///< up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다

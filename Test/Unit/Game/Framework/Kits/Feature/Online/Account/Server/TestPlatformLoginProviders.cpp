@@ -33,8 +33,8 @@ namespace
     constexpr const utf8*      kIssuer   = "https://issuer.test";
     constexpr const utf8*      kClientID = "game-client";
 
-    constexpr const utf8* kKeyCacheField      = "_keyCache";      ///< `OIDCLoginProvider` 의 `PROPERTY( Transient )` 칸
-    constexpr const utf8* kJWKSFetchCountField = "_jwksFetchCount"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kKeyCacheField      = "_keyCache";      ///< `OIDCLoginProvider` 의 `PROPERTY( NoSave )` 칸
+    constexpr const utf8* kJWKSFetchCountField = "_jwksFetchCount"; ///< 같은 형식의 `PROPERTY( NoSave )` 칸
 
     /** @brief 가짜 제공자 서버 하나(경로마다 상태 · 몸)와 HTTP 클라이언트 둘(JWKS 용, 애플 교환 · 철회 용)입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
     struct ProviderHTTPFixture

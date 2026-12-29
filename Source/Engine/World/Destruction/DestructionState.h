@@ -187,7 +187,7 @@ namespace sw
         vector<uint32>       _leafGroups;
         vector<uint8>        _leafAnchoredList;
         vector<float32>      _linkStrains;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32>          _linkLoads;
         vector<uint8>            _linkBrokenList;
         vector<uint32>           _leafLinkStarts; ///< 잎마다 `_leafLinkIndices` 의 시작 위치다(잎 수 + 1).

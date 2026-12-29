@@ -175,18 +175,18 @@ namespace sw
         void                       sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds now );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<uint64, Delivery>    _deliveryMap;
         vector<IPushNotificationProvider*> _providers;
         vector<PushDeliveryResult>         _resultScratchList;
         EventBuffer<LiveOpsCompletion>     _completionBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SharedWindowCounter _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)
         LiveOpsKitConfig    _settings;      ///< `initialize` 가 받은 운영 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PushDispatcherStats _stats;
         IDAllocator<uint64> _deliveryIDAllocator;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다
         mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 배달을 버릴 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithDeliveries`)가 쌓고 서비스 스레드(`update`)가 비운다
     };

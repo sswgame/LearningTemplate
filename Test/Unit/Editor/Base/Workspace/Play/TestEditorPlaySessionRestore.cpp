@@ -33,7 +33,7 @@ using namespace sw::editor;
 
 namespace
 {
-    /** @brief 스냅샷 저장 함수를 칸으로 갈아 끼웁니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 스냅샷 저장 함수를 칸으로 갈아 끼웁니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct PlaySessionDataTestAccess
     {
         static constexpr const utf8* kSnapshotSaveField = "_pfnSnapshotSaveForTest";

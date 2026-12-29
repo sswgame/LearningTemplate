@@ -222,15 +222,15 @@ namespace sw
 
         BoundAssetRef<BeastHuntCatalog> _pCatalog;
         BoundAssetRef<LootCatalog>      _pLoot;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         BeastHuntEncounter _encounter;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         BeastHuntBuild _build;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         BeastHuntBoard _board;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BeastHuntCamp _camp; ///< 플랫폼 저장 파일이 정본이라 판 상태 바이트에 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BeastHuntCommand _command;
         PROPERTY( RuntimeState )
         uint8                  _bBoard   : 1;

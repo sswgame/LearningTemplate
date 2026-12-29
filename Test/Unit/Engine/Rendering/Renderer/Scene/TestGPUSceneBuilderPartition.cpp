@@ -36,7 +36,7 @@ SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
 
 using namespace sw;
 
-/** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
+/** @brief 안을 보는 테스트 창구입니다(`PROPERTY( NoSave )` 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
 struct GPUSceneBuilderTestAccess
 {
     static constexpr const utf8* kScratchCandidateField   = "_scratchCandidates";

@@ -63,9 +63,9 @@ namespace sw
         float32 _reveal{ 0.0f };
         PROPERTY( RuntimeState )
         float3 _fullScale{ 1.0f, 1.0f, 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _foundList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pendingStepCount{ 0 };
         PROPERTY( RuntimeState )
         uint8 _bCaptured : 1;

@@ -176,47 +176,47 @@ namespace sw
         PROPERTY( Category = "Flush", DisplayName = "Run Flush Speed", Min = 0.0, Tooltip = "Moving faster than this (m/s) builds up an exercise flush" )
         float32 _runFlushSpeed{ 3.5f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<FluidStream> _fluids;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ManualTrigger> _manualTriggers;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<SkinLayerSmearState> _smears; ///< 해석의 피부 층 순서
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 프로필을 적용하기 전에 받은 상태
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _smearResistances;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PendingHit> _pendingHits;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<float3> _lastPosition; ///< 지난 갱신의 자리(운동 홍조의 속력)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32      _runFlush;           ///< 0..1, 빠르게 움직이면 오르고 쉬면 내린다
         Subscription _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
         Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _luminanceHold; ///< 켜져 있는 동안은 눈 밝기를 다시 재지 않는다(`updatePupil`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _pendingImpulse;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _appliedHash;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _appliedRevision; ///< 프로필을 건 때의 외형 데이터 판(`AppearanceDatabase::getRevision`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds;
-        PROPERTY( Transient, ReadOnly, Watch = "Body.FootLift", Tooltip = "Heel foot lift (m) the target's body dynamics hands to foot IK" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Body.FootLift", Tooltip = "Heel foot lift (m) the target's body dynamics hands to foot IK" )
         float32 _footLift{ 0.0f };
-        PROPERTY( Transient, ReadOnly, Watch = "Body.PupilSize", Tooltip = "Pupil size (0..1) after light adaptation and emotion" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Body.PupilSize", Tooltip = "Pupil size (0..1) after light adaptation and emotion" )
         float32 _pupilSize{ 0.5f };
-        PROPERTY( Transient, ReadOnly, Watch = "Body.EyeLuminance", Tooltip = "Light measured at the eye (sun when unoccluded, ambient, point lights)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Body.EyeLuminance", Tooltip = "Light measured at the eye (sun when unoccluded, ambient, point lights)" )
         float32 _eyeLuminance{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _motionScale;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingWipe;
         PROPERTY( Category = "Damage", DisplayName = "Clothing Damage", Tooltip = "Hits also tear the clothing. Enable only on adult characters" )
         uint8 _bClothingDamage : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bJiggleApplied : 1;
     };
 } // namespace sw

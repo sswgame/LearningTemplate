@@ -29,7 +29,7 @@ namespace
 
     const hashed_string kGold{ "gold" };
 
-    /** @brief 서버가 센 호출 결과입니다(`PROPERTY( Transient )` 칸). */
+    /** @brief 서버가 센 호출 결과입니다(`PROPERTY( NoSave )` 칸). */
     const RemoteCallStats& readServerStats( const RemoteCallServer& server )
     {
         return test::ReflectedFieldRead::readReference<RemoteCallStats>( server, "_stats" );

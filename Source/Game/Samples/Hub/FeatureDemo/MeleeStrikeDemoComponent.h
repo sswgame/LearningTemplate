@@ -41,7 +41,7 @@ namespace sw
         float32 _damage{ 10.0f };
         PROPERTY( Category = "Strike", DisplayName = "Cooldown", Min = 0.0, Units = s )
         Duration _cooldown{ Duration::fromMilliseconds( 800 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _remainingSeconds{ 0.0f };
     };
 } // namespace sw

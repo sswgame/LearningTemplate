@@ -144,15 +144,15 @@ namespace sw
         const ActionPlatformerCatalog* _pCatalog;
         const MoveCatalog*             _pMoves;
         const MoveComboDef*            _pCombo;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         MoveTimeline _timeline; ///< 손 본문이 싣는다 — 기술을 `initialize` 의 기술 표에서 id 로 다시 찾는다
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{}; ///< 값 코덱(탄 수치 · id 검사)이 싣고, 편 · 화면 평면은 손 본문이 읽은 뒤 본다
         PROPERTY( RuntimeState )
         WeaponState _gun{}; ///< `equipGun` 이 세운 무기 정의와 id 를 견주는 검사는 WeaponState 의 읽기 검사가 한다(읽기 전에 장비한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ProjectileState> _endedShots; ///< 이번 프레임에 벽 · 사거리에서 끝난 탄. 끝나기 전에 지난 몸을 `takeProjectileHits` 가 마저 본다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )
         int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중이거나 전환 진입 공격 중)
@@ -166,7 +166,7 @@ namespace sw
         DefenseState _defense{};
         PROPERTY( RuntimeState )
         HitStopClock _hitStop{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bGunEquipped; ///< 손 본문이 지금 값과 같은지만 본다(`equipGun` 이 정한다 — 읽어 덮지 않는다)
     };
 } // namespace sw

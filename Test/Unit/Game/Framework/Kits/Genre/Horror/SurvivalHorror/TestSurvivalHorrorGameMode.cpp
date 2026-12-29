@@ -329,7 +329,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     const hashed_string herbID( "herb" );
     const hashed_string ammoID( "ammo" );
-    // `_bag` 은 `PROPERTY( CustomState )` 라 개발 구성 칸이다. 배포 칸만 찾는 `PropertyTestUtil::findValue` 에는 없다
+    // `_bag` 은 `PROPERTY( CustomSave )` 라 개발 구성 칸이다. 배포 칸만 찾는 `PropertyTestUtil::findValue` 에는 없다
     GridInventory* const pBag = &test::ReflectedFieldRead::edit<GridInventory>( *pDirector, "_bag" );
 
     SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 약초를 줍는다

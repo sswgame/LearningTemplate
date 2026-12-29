@@ -248,9 +248,9 @@ namespace sw
         vector<PokerSeat> _seats{};
         PROPERTY( RuntimeState )
         vector<PokerPot> _lastPots{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<PokerEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PokerRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = -1 )
         int32 _button{ constant::invalid_index::kInt32 };

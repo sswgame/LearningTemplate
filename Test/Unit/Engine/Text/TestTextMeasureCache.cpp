@@ -17,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestTextMeasureCache )
 
 namespace
 {
-    /** @brief 해시를 직접 정한 키를 만듭니다 — 부딪힘을 일부러 만드는 케이스의 자리입니다(`_hash` 의 `PROPERTY( Transient )` 개발 구성 칸에 씁니다). */
+    /** @brief 해시를 직접 정한 키를 만듭니다 — 부딪힘을 일부러 만드는 케이스의 자리입니다(`_hash` 의 `PROPERTY( NoSave )` 개발 구성 칸에 씁니다). */
     struct TextMeasureKeyTestAccess
     {
         static constexpr const utf8* kHashField = "_hash";

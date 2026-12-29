@@ -99,13 +99,13 @@ namespace sw
         hashed_string _escortCell{}; ///< 압송해 가는 감옥(압송 중이 아니면 빈 이름)
 
         BoundAssetRef<LawCatalog> _pLawCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         unique_ptr<LawState> _pLaw; ///< 판을 열 때 카탈로그로 만든다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         unique_ptr<CustodyState> _pCustody; ///< 판을 열 때 카탈로그로 만든다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         Wallet _wallet;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LawWitness> _witnesses; ///< 프레임마다 쓰는 목격 후보 버퍼(저장하지 않는다)
     };
 } // namespace sw

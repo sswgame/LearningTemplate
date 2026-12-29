@@ -222,33 +222,33 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
         hashed_string _selectSound{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _viewObjects; ///< 세운 모습(걷을 목록)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _rideShownList; ///< 배치 번호 → 모습을 세웠으면 SW_TRUE
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache; ///< 손님 · 평지 놀이기구 색(같은 색은 나눠 쓴다. 배치 키가 인스턴스다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _guestLooks[3];
-        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.RidingPlacement", Tooltip = "Placement index being ridden, -1 for none" )
+        PROPERTY( NoSave, ReadOnly, Watch = "ThemePark.RidingPlacement", Tooltip = "Placement index being ridden, -1 for none" )
         int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
-        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )
+        PROPERTY( NoSave, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )
         uint32 _selectedGuest{ 0 }; ///< 고른 손님 id(0 은 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ParkGuestThought _selectedThought{ ParkGuestThought::None }; ///< HUD 에 적은 생각
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bTiltShift : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _staffViews{};
-        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.StaffModelCount", Tooltip = "Staff drawn with a person mesh" )
+        PROPERTY( NoSave, ReadOnly, Watch = "ThemePark.StaffModelCount", Tooltip = "Staff drawn with a person mesh" )
         uint32 _staffModelCount{ 0 }; ///< 사람 메시로 그리는 직원 수(자리 표시 캡슐이면 0)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _litterViews{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _animalViews{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _markerPositions{}; ///< `syncMarkers` 가 프레임마다 다시 채우는 그릇(할당을 되쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _guestPoolCount{ 0 }; ///< 지금까지 스폰한 손님 뷰 수
     };
 } // namespace sw

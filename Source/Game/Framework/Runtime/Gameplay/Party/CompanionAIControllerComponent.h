@@ -59,11 +59,11 @@ namespace sw
         float32 _fetchRadius{ 8.0f };
         PROPERTY( Category = "Pet", DisplayName = "Pickup Reach", Tooltip = "Distance at which the pet takes the pickup", Min = 0.1, Units = m )
         float32 _pickupReach{ 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _party{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _memberID{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _refusedPickup{}; ///< 가방이 받지 않은 것(매 프레임 다시 시도하지 않는다)
     };
 } // namespace sw

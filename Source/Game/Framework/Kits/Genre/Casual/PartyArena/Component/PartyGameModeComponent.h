@@ -145,15 +145,15 @@ namespace sw
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
         BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<PartySeriesState> _series; ///< 판이 열렸을 때만 있다. 상태는 같은 카탈로그 · 사람 수로 새로 만든 시리즈에 읽는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         TrampolineArena _arena; ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TrampolineEvent> _arenaEvents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PartyItemEvent> _itemEvents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PartySeriesEvent> _seriesEvents;
         PROPERTY( RuntimeState )
         Countdown _phaseTimer{}; ///< 쉬는 시간
@@ -163,9 +163,9 @@ namespace sw
         int32 _winner{ kNoWinner };
         PROPERTY( RuntimeState, Min = 0, Watch = "PartyArena.PlayerRingOuts", Tooltip = "Times the local player fell off the arena" )
         int32 _playerRingOutCount{ 0 }; ///< 사람이 떨어진 수(모든 라운드)
-        PROPERTY( Transient, ReadOnly, Watch = "PartyArena.PlayerHits", Tooltip = "Rivals the local player knocked back with a dash" )
+        PROPERTY( NoSave, ReadOnly, Watch = "PartyArena.PlayerHits", Tooltip = "Rivals the local player knocked back with a dash" )
         int32 _playerHitCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EnumArray<TrampolineEventType, int32> _playerEventCounts{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
     };
 } // namespace sw

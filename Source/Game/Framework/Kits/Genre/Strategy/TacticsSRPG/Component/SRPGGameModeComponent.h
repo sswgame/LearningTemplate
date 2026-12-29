@@ -277,14 +277,14 @@ namespace sw
         EnumArray<SRPGEventType, hashed_string> _eventSounds;
 
         BoundAssetRef<SRPGCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SRPGCampaign _campaign; ///< 지도 · 명단 · 판 결과. 상태는 전장과 함께 쓴다(`serializeGameState`)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<SRPGBattlefield> _field; ///< 열린 판의 전장(열리지 않았으면 비어 있다). 카탈로그 없는 전장이 형식으로 없다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SRPGCommanderAI _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)
         ConsumerToken   _eventToken;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SRPGEvent> _events;
         PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
         int32 _selectedUnit{ constant::invalid_index::kInt32 };
@@ -294,7 +294,7 @@ namespace sw
         Countdown _aiStepTimer{}; ///< 다음 AI 유닛이 움직이기까지 남은 시간(`_aiStepInterval` 이 0 이면 쓰지 않는다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bAutoBattle{ SW_FALSE }; ///< 플레이어가 켠 자동 전투
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };
 } // namespace sw

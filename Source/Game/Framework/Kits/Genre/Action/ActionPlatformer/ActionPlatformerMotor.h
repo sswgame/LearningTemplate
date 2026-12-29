@@ -57,11 +57,11 @@ namespace sw
 
     private:
         vector<uint8> _dirts; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float2> _grapplePoints;
         float2         _origin;
         float32        _tileSize;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GridTopology _topology;
     };
 
@@ -156,9 +156,9 @@ namespace sw
         void returnToMotor( const float2& velocity );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlatformerSettings _motorSettings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionMotorDef _settings;
         PROPERTY( RuntimeState )
         float2 _position{}; ///< 갈고리와 드릴 모드의 위치
@@ -174,7 +174,7 @@ namespace sw
         Countdown _wallRunTimer{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bWallRunSpent{ SW_FALSE }; ///< 이번에 뜬 동안 이미 벽을 달렸다(땅에 닿으면 풀린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ActionMotorEvent _events; ///< 이번 틱의 `ActionMotorEvent` 비트. 테스트가 반사 칸으로 읽는다
         PROPERTY( RuntimeState )
         ActionMoveMode _mode{ ActionMoveMode::Normal };

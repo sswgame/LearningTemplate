@@ -85,17 +85,17 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Task Color" )
         SRGBColor _taskColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _playerViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _blockViews;
-        PROPERTY( Transient, ReadOnly, Watch = "HiddenRole.SelectedSlot", Tooltip = "Picked slot" )
+        PROPERTY( NoSave, ReadOnly, Watch = "HiddenRole.SelectedSlot", Tooltip = "Picked slot" )
         int32 _selectedSlot{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HiddenRolePhase _shownPhase{ HiddenRolePhase::Lobby };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _pickEdge;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatVoiceChat _voice;
     };
 

@@ -17,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestComponentInspectorSubsystem )
 using namespace sw;
 using namespace sw::editor;
 
-/** @brief [InspectorComponentSubsystemTest] 확장이 그리는 칸은 `PROPERTY( InspectorExtension )` 선언에서 온다 — 파생(카메라)은 기반(씬 컴포넌트)의 칸까지 갖고, 확장이 없는 형식은 비어 있다 */
+/** @brief [InspectorComponentSubsystemTest] 확장이 그리는 칸은 `PROPERTY( Inspector = Custom )` 선언에서 온다 — 파생(카메라)은 기반(씬 컴포넌트)의 칸까지 갖고, 확장이 없는 형식은 비어 있다 */
 SW_TEST_CASE( InspectorComponentSubsystemTest, DrawnPropertiesComeFromDeclaration )
 {
     ComponentInspectorSubsystem subsystem;

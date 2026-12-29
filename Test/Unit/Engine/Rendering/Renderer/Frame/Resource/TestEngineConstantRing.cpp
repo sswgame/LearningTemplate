@@ -185,7 +185,7 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
     }
     SW_EXPECT_TRUE( bAllDistinct );
     SW_EXPECT_TRUE( ring.getSlotCount() >= requestCount );
-    const auto readHighWater = [&ring]() // `PROPERTY( Transient )` 개발 구성 칸
+    const auto readHighWater = [&ring]() // `PROPERTY( NoSave )` 개발 구성 칸
     { return test::ReflectedFieldRead::readReference<atomic<uint32>>( ring, "_highWater" ).load(); };
     SW_EXPECT_EQUAL( requestCount, readHighWater() );
 

@@ -127,7 +127,7 @@ class RenameRuleTest(unittest.TestCase):
             "    PROPERTY( Required )\n    string _fileName;\n"
             "    PROPERTY( Min = min( 0, 1 ) )\n    bool32 _bHoldFrame : 1;\n"
             "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _clipNames{};\n"
-            "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
+            "    PROPERTY( NoSave )\n    uint32 _cacheStamp;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
             "    float32 _plainField;\n};\n"
             "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
         shot = schema.types["Shot"]

@@ -370,10 +370,10 @@ namespace sw
         IMMOInterestPolicy                  _defaultPolicy;
         INetPeers*                          _pHost;
         const IMMOInterestPolicy*           _pPolicy;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _sentUpdateCount;
         uint64 _oversizedNetObjectCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64                              _outOfRangeNetObjectCount; ///< 자리가 선언 범위(`MMONetObjectUpdateEntry`) 밖이라(NaN · 무한대 포함) 받지 않은 `setNetObject` 호출 수
         BitWriter                           _rangeScratch;             ///< `setNetObject` 가 갱신 항목을 써 보는 자리(부를 때마다 다시 쓴다)
         NetParallelFor                      _parallel;
@@ -529,10 +529,10 @@ namespace sw
         vector<uint32>                         _scratchHeldList{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
         MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32                              _heldCount{ 0 }; ///< `_netObjectMap` 가운데 `Held`(셀을 기다리며 보류 중인) 수
         NotificationBuffer<MMOClientEvent> _eventBuffer{};  ///< 갱신마다 객체당 하나씩 쌓이므로 꺼내지 않는 게임에도 상한이 있어야 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter       _staleUpdateCount; ///< 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수
         NetObjectTypeSet _acceptedTypes;    ///< 새로 보임이 받는 타입 번호(와이어 경계)
     };

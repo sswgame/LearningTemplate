@@ -188,17 +188,17 @@ namespace sw
         void finishIfDone();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RhythmPlayRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<LaneQueue> _lanes; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _gradeCounts{}; ///< 설정의 창 순서(좁은 것부터)를 따른다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<RhythmEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<RhythmInputRecord> _inputRecords{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TimingJudge        _judge; ///< 설정의 창으로 `initialize` 가 세운다. 창 순서가 `_settings._windows` 와 같다
         const RhythmChart* _pChart;
         PROPERTY( RuntimeState )
@@ -219,7 +219,7 @@ namespace sw
         int32 _judgedCount{ 0 };
         PROPERTY( RuntimeState )
         MatchResult _state{ MatchResult::Ongoing };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAutoPlay; ///< 판정 시각에 정확히 누르고 롱노트는 끝까지 누른다(자동 플레이)
     };
 } // namespace sw

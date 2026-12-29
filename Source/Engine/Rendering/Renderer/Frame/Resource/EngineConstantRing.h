@@ -222,7 +222,7 @@ namespace sw
         uint32         _currentFrameSlots;  ///< 이번 프레임의 묶음
         uint8          _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
         atomic<uint32> _cursor;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint32>            _highWater; ///< 지금까지 한 프레임에서 쓴 슬롯 수의 최댓값. 다음 프레임 용량 산정의 바닥값이다(단조 증가. 테스트가 개발 구성 칸으로 읽는다)
         SharedConstantBufferTable _viewTable;
         SharedConstantBufferTable _frameTable;

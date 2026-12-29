@@ -96,22 +96,22 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity kept in the air" )
         float32 _airVelocity{ 0.0f }; ///< 발사 · 떠난 바닥이 실어 나르던 수평 속도 — 땅에 다시 닿으면 0
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsCharacterState2D                _state;
         PhysicsCommandSlot<CharacterCommand2D> _commandSlot; ///< 입력 칸 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _previousPosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _worldPosition; ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         quaternion _worldRotation; ///< 마지막으로 읽은 월드 회전(캐릭터는 회전을 바꾸지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _worldScale; ///< 마지막으로 읽은 월드 배율
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameSurfaceVelocity; ///< 이번 물리 프레임의 수평 면 속도
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFrameClimb : 1; ///< 이번 물리 프레임에 오르기 요청이 있다
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
         uint8 _bInnerBody : 1;

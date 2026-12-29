@@ -69,7 +69,7 @@ namespace sw
 
         PROPERTY( RuntimeState, Category = "Power", DisplayName = "Glide Power", Tooltip = "Runtime" )
         uint8 _bGlide : 1;
-        PROPERTY( Transient )      // 상태로 실으면 능력 전으로 되돌릴 때 함께 꺼져 `onStateApplied` 가 활강을 걷지 못한다
+        PROPERTY( NoSave )         // 상태로 실으면 능력 전으로 되돌릴 때 함께 꺼져 `onStateApplied` 가 활강을 걷지 못한다
         uint8 _bTuningChanged : 1; ///< 이 인스턴스가 이동 조절 값을 바꾼 적이 있다(저작한 활강은 건드리지 않는다)
         PROPERTY( RuntimeState, Category = "Power", DisplayName = "Glide Count", Tooltip = "Runtime" )
         int32 _glideCount{ 0 };

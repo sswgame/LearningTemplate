@@ -54,9 +54,9 @@ namespace sw
         PROPERTY( Category = "Load", DisplayName = "Trail", Tooltip = "Surface deform band every walker leaves" )
         SurfaceStampDef _trail{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _walkedDistance{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _markedDistance{ 0.0f };
     };
 

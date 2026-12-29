@@ -103,7 +103,7 @@ namespace sw
         vector<AudioGraphParameterDef> _parameters{};
         PROPERTY( Tooltip = "Source clip of a Granular node (in memory: shorter than the streaming threshold, not a graph)" )
         DataPath _clip;
-        PROPERTY( HideInInspector, Tooltip = "Position of the node on the editor canvas; the sound does not read it" ) // 캔버스에서 끌어 옮긴다
+        PROPERTY( Inspector = Hidden, Tooltip = "Position of the node on the editor canvas; the sound does not read it" ) // 캔버스에서 끌어 옮긴다
         float2 _editorPosition{ 0.0f, 0.0f };
         PROPERTY( Tooltip = "Node type" )
         AudioGraphNodeType _type{ AudioGraphNodeType::Sine };
@@ -127,7 +127,7 @@ namespace sw
         /** @brief 길이의 상한(초)입니다. 프레임 수가 32 비트에 들어가야 한다. */
         static constexpr Duration kMaxDurationSeconds = Duration::fromSeconds( 3600 );
 
-        PROPERTY( HideInInspector, Tooltip = "Nodes; inputs must name nodes of this graph and must not form a cycle" ) // 그래프 창의 캔버스가 고친다
+        PROPERTY( Inspector = Hidden, Tooltip = "Nodes; inputs must name nodes of this graph and must not form a cycle" ) // 그래프 창의 캔버스가 고친다
         vector<AudioGraphNodeDef> _nodes{};
         PROPERTY( Tooltip = "Node whose signal is the sound (mono)" )
         hashed_string _output{};

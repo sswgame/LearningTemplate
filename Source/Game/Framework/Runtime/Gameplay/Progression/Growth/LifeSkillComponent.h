@@ -84,7 +84,7 @@ namespace sw
         vector<int64> _xpList{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _spentEnergy{ 0 };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore;
         PROPERTY( Min = 1, Tooltip = "Maximum production energy" )
         int32 _maxEnergy{ 100 };

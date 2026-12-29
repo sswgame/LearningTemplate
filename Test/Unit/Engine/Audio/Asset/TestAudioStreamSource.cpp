@@ -18,7 +18,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 스트림 창의 개발 카운터(되감은 횟수 · 푼 프레임 수)를 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 스트림 창의 개발 카운터(되감은 횟수 · 푼 프레임 수)를 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct AudioStreamWindowTestAccess
     {
         static constexpr const utf8* kSeekCountField         = "_seekCount";

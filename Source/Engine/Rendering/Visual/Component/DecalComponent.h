@@ -139,9 +139,9 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Opacity fraction rain washes away per second at full rain (blood, mud); 0 = rain leaves it (paint, scorch)" )
         float32 _rainWashPerSecond{ 0.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _ageSeconds; ///< 등록 뒤 흐른 플레이 시간(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _washedRatio; ///< 비가 씻은 몫(0..1, 저장하지 않는다)
     };
 } // namespace sw

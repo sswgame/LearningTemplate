@@ -51,9 +51,9 @@ namespace sw
         hashed_string _wheelButton{};
         PROPERTY( Category = "Input", DisplayName = "Page Analog", Tooltip = "Pawn analog that cycles the quick slot page (empty: none)" )
         hashed_string _pageAnalog{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _pageIndex;
     };
 } // namespace sw

@@ -88,7 +88,7 @@ namespace sw
         hashed_string _openButton{};
         PROPERTY( Category = "Scene", DisplayName = "Game Mode", Tooltip = "Object with the EstateGameModeComponent" )
         GameObjectHandle _gameMode{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

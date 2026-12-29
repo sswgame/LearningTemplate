@@ -104,25 +104,25 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Note Color" )
         SRGBColor _noteColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _laneViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _noteViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _laneHeldList; ///< 레인마다 지난 프레임에 눌려 있었는가
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _barBeats; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _firstBarIndex; ///< `_barBeats` 에서 판정선 아래로 지나지 않은 첫 마디선 — 지난 선을 프레임마다 다시 계산하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _firstNoteIndex; ///< 채보 노트에서 판정선 아래로 모두 지나지 않은 첫 노트(`_firstBarIndex` 와 같은 까닭)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _lastShownTime; ///< 지난 프레임에 보인 곡 시각 — 시각이 뒤로 가면(되살림) 두 위치를 처음으로 되돌린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _musicStart; ///< 음악을 튼 때의 곡 시각(초) — 되살린 판은 그 자리부터 흐른다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MusicPhase _musicPhase; ///< 음악의 단계
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bMusicPaused : 1; ///< 게임이 멈춰 음악을 멈춰 두었다
         [[maybe_unused]] uint8 _reserved     : 7;
     };

@@ -46,7 +46,7 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Audio", DisplayName = "Parameter", Tooltip = "Sound parameter (RTPC) that receives the turbulence, 0 calm .. 1 white water" )
         hashed_string _parameter{};
-        PROPERTY( Transient, ReadOnly, Category = "Audio", Watch = "Water.Turbulence", Tooltip = "Water turbulence at this spot, 0..1" )
+        PROPERTY( NoSave, ReadOnly, Category = "Audio", Watch = "Water.Turbulence", Tooltip = "Water turbulence at this spot, 0..1" )
         float32 _turbulence{ 0.0f };
     };
 } // namespace sw

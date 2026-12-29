@@ -225,56 +225,56 @@ namespace sw
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<GameObjectHandle> _reservedRider{}; ///< 비어 있으면 누구나. 값은 좌석을 내준 쪽이 다시 세운다(세이브에 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         PROPERTY( RuntimeState )
         GameObjectHandle _indexedOccupant{}; ///< 색인에 지금 적혀 있는 탑승자(`_occupant` 는 상태 복원이 직접 덮으므로 따로 든다. 색인은 컴포넌트 밖이라 모듈을 다시 읽어도 남으니 되돌려받는다)
         PROPERTY( RuntimeState )
         GameObjectHandle _occupant{}; ///< 앉은 탑승자의 오브젝트. 저장 · 스냅샷(미니게임에서 돌아오기 · 되감기 · 핫 리로드)에 실리고 되살아난 뒤 다시 앉힌다(`restoreRider`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<ControllerComponent> _occupantController; ///< 탈 때 탑승자를 쥐고 있던 조종자. 운전석에서 쓰며 내릴 때 탑승자에게 돌려준다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<ControllerComponent> _previousVehicleController; ///< 탈 때 탈것에 빙의해 있던 조종자. 주인을 따라오던 말 AI 가 해당하며, 내리면 다시 빙의한다
         Subscription                          _unloadSubscription;        ///< 탈것이 셀 · 레이어와 함께 내려가는 알림(`handleUnloading`)
         Subscription                          _riderUnloadSubscription;   ///< 앉은 탑승자가 내려가는 알림(`handleUnloading`)
         Subscription                          _riderSuspension;           ///< 앉은 동안 탑승자의 걷기를 멈춘다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4x4 _seatInVehicle; ///< 탈 때 붙인 소켓 변환(탈것 기준). 기울임은 이 위에 얹는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastSeatPosition; ///< 지난 틱의 좌석 월드 위치
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastSeatVelocity; ///< 지난 틱의 좌석 월드 속도
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastWakePosition; ///< 연막에 마지막으로 구멍을 낸 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _rideAcceleration; ///< 매끄럽게 한 좌석 가속도(탈것 기준)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _riderLean; ///< 지금 탑승자 기울임
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingFieldOfViewKick; ///< 틱 뒤 카메라에 걸 시야각 킥(0 이면 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingBumpShake; ///< 틱 뒤 카메라에 걸 충격 크기(0 이면 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingFeedbackSpeed; ///< 틱 뒤 소리에 넘길 탈것 속력(m/s)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingFeedbackSlip; ///< 틱 뒤 소리에 넘길 옆 미끄럼 가속(m/s²)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 탈것이 순간이동하면 잰 걸음을 버린다(가속이 아니다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _rideSampleCount; ///< 잰 걸음 수(0..2). 위치 · 속도가 모두 있어야 가속도를 낸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFieldOfViewKickArmed : 1; ///< 앞 가속이 문턱 아래로 내려가야 다음 킥을 건다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBumpArmed : 1; ///< 수직 가속이 문턱 아래로 내려가야 다음 충격을 건다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRidePending : 1; ///< 틱이 반응을 쟀고 `VehicleSeatSystem` 이 아직 걸지 않았다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRestorePending : 1; ///< 되살아난 탑승이다 — 조종자가 자기 폰을 쥔 뒤(첫 틱) 다시 앉힌다
         PROPERTY( Category = "Seat", DisplayName = "Driver Seat", Tooltip = "The rider here controls the vehicle" )
         uint8 _bDriverSeat : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bPoseSeat         : 1; ///< 좌석 소켓을 지금 포즈에서 풀었다 — 탑승자가 프레임마다 그 자리를 따라간다
         [[maybe_unused]] uint8 _reservedRideFlags : 2;
     };

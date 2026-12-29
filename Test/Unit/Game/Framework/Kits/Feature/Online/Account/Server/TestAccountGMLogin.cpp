@@ -20,7 +20,7 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr AccountID        kAccountID = 9;
 
-    constexpr const utf8* kAccountField = "_account"; ///< `AccountGMLogin` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kAccountField = "_account"; ///< `AccountGMLogin` 의 `PROPERTY( NoSave )` 칸
 
     /** @brief 로그인에만 답하는 가짜 계정 서버입니다. `_result` 로 답한다. */
     class FakeGMAccountService final : public IOnlineServerService

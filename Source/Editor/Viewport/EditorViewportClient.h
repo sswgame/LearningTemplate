@@ -101,7 +101,7 @@ namespace sw::editor
         float32                        _orientationCubeTopInset; ///< 지난 `draw` 에서 방향 큐브를 놓은 위 여백(HUD 높이) — 클릭 선택 전에 손잡이를 맞출 때 쓴다
         EditorViewportCamera           _camera;                  ///< 씬 뷰 카메라 값과 비행 · 궤도 · 북마크 입력
         EditorViewportPicker           _picker;                  ///< 클릭 선택과 호버
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EditorViewportGizmo                     _gizmo;                    ///< 트랜스폼 기즈모(View — 스냅샷을 그리고 명령을 낸다. 자체 테스트가 개발 구성 칸으로 읽는다)
         EditorGizmoViewModel                    _gizmoViewModel;           ///< 기즈모 명령의 적용과 그 되돌리기(Model)
         EditorGizmoViewState                    _gizmoState;               ///< 기즈모가 이번 프레임에 그릴 대상 스냅샷

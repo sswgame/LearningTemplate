@@ -95,11 +95,11 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Finisher Preset" )
         hashed_string _finisherPreset{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPoolSet _sphereViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _spin{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFinisherShown : 1;
     };
 

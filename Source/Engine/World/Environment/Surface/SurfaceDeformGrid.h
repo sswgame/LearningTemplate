@@ -260,7 +260,7 @@ namespace sw
         TexelRect computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Texel> _texels;
         uint32        _resolution;
         float32       _extent;
@@ -269,7 +269,7 @@ namespace sw
         int32         _originCellZ;
         float32       _offsetRemainderX; ///< 원점 이동에서 칸으로 옮기지 못한 나머지(칸 단위, ±0.5)
         float32       _offsetRemainderZ;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8>      _activeTiles; ///< 타일마다 자국(높이 · 젖음)이 남은 칸이 있을 수 있는지(행은 z). 자국을 두는 곳이 켜고 메우기가 다 메워진 타일을 끈다 — 꺼진 타일에는 자국이 없다
         vector<uint8>      _dirtyTiles;  ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
         vector<StoredTile> _storedTiles;

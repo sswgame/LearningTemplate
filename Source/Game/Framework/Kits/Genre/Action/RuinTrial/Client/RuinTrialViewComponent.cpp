@@ -141,11 +141,11 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Wind Color" )
         SRGBColor _windColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _fighterViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _blockViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bMonochromeShown : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
     };

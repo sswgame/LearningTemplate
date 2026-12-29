@@ -261,45 +261,45 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Place Sound" )
         hashed_string _placeSound;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelBody _body;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelSurvivalState _survival;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const ItemCatalog> _pItems;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const RecipeCatalog> _pRecipes;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const NeedCatalog> _pNeeds;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _attackWait; ///< 누르고 있을 때의 때리기 간격
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CartRequest _cartRequest{ CartRequest::None };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _cartDrive; ///< 타고 있을 때 미는 방향. 디렉터가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pendingHit{ 0 }; ///< 틱 뒤에 때릴 몹 번호(0 이면 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _pendingHitDamage{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _seenMobDamage{ kResyncDamage }; ///< 마지막으로 본 몹 피해 합. 읽기 · 창작 모드 뒤에는 다시 맞춘다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoxelRayHit _target;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BlockEdit> _pendingEdits;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoxelBlueprint _blueprint; ///< 떠 둔 설계도. 클립보드라 저장하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameSoundQueue _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IntentSlots _intentSlots;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AbsolutePosition _startPosition; ///< 몸을 처음 놓은 절대 자리(복셀 월드 좌표)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _breakProgress;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
         PROPERTY( RuntimeState )
         uint32 _brokenCount{ 0 };
@@ -309,15 +309,15 @@ namespace sw
         uint32 _craftedCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Voxel.Creative", Tooltip = "1 in creative mode" )
         bool _bCreative{ false }; // NOLINT(sw-bool-flag): 리플렉션 상태 칸 · 감시 값이 주소를 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSleepRequested : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasTarget : 1;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bBodyPlaced : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFlushScheduled : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bRespawnLift : 1; ///< 처음 자리로 돌아온 몸을, 그 청크가 올라오면 블록 위로 올린다
         [[maybe_unused]] uint8 _reserved     : 3;
     };

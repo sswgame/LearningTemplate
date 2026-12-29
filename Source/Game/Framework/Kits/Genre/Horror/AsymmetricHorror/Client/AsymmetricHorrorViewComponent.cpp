@@ -98,7 +98,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Ability Color" )
         SRGBColor _abilityColor{}; ///< 능력을 쓰는 살인마
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
     };
 

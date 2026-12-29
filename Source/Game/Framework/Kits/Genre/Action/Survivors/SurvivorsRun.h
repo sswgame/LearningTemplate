@@ -321,7 +321,7 @@ namespace sw
         int32 _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
         PROPERTY( RuntimeState )
         SurvivorsPhase _phase{ SurvivorsPhase::Prepare };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _collectedGemCount{ 0 }; ///< 주운 보석 수(누적). 규칙이 읽지 않는 그림용 값이라 상태에 싣지 않는다
     };
 } // namespace sw

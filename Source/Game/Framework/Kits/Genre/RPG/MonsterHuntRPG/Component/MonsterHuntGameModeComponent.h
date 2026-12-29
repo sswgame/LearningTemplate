@@ -384,7 +384,7 @@ namespace sw
         float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Contract", DisplayName = "Fatigue Rules", Tooltip = "Daily allowance 'hunt_fatigue' the contracts spend; needed when the contract costs fatigue" )
         PeriodicProgressRules _fatigueRules{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MonsterHuntProgress _progress{};
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventType Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventType; an empty value is silent (every key must be written)" )
         EnumArray<MonsterHuntInvestigationEventType, hashed_string> _investigationSounds;
@@ -416,23 +416,23 @@ namespace sw
         BoundAssetRef<RecipeCatalog>      _pRecipes;
         BoundAssetRef<ItemCatalog>        _pItemCatalog;
         BoundAssetRef<QuestCatalog>       _pQuests; ///< 퀘스트를 적지 않은 계약이면 비었다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<QuestLog>              _questLog;          ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다. 의뢰가 열린 동안만 있다(`startQuest`)
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkillTreeState _skills; ///< 배운 차례(`_learnedSkills`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _signIntensity{ 0 }; ///< `getSignIntensity` 의 값(상태에서 다시 구하므로 싣지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bWeaknessKnown : 1; ///< `isWeaknessKnown` 의 값(도감이 바뀔 때 `refreshWeaknessKnown` 이 다시 구한다)
         [[maybe_unused]] uint8 _reserved       : 7;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _bag; ///< 의뢰를 열 때 만든다(`initializeBag`) — 의뢰가 있으면 가방도 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<MonsterHuntGameState> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MonsterHuntInvestigationEvent> _investigationEvents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MonsterHuntBestiaryEvent> _bestiaryEvents;
         PROPERTY( RuntimeState )
         float2 _monsterPosition{ 0.0f, 0.0f };

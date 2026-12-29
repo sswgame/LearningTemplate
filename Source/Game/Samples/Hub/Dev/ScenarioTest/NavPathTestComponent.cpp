@@ -58,15 +58,15 @@ namespace sw
         PROPERTY( Category = "Probe", DisplayName = "Target", Tooltip = "Name of the object the probe asks a path to" )
         hashed_string _target{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _origin; ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버릴 질의
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _lastPathLength;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _resultCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bAgentSent : 1; ///< 첫 완전 경로로 에이전트를 대상에 보냈다
         [[maybe_unused]] uint8 _reserved   : 7;
     };

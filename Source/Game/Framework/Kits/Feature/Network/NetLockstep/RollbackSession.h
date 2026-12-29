@@ -200,16 +200,16 @@ namespace sw
         int32                         _localPlayer;
         int32                         _frame;
         int32                         _pendingRollbackFrame; ///< 예측이 틀린 가장 이른 프레임. 없으면 -1이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _rollbackCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32            _stallCount;
         NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
         StateHashChannel _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
         vector<uint8>    _hostStates;       ///< 클라이언트 - 서버가 보낸, 아직 견주지 않은 확정 상태
         int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
         int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter             _correctionCount;
         uint8                  _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
         [[maybe_unused]] uint8 _reserved               : 7;

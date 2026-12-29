@@ -25,7 +25,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 격자의 칸 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    /** @brief 격자의 칸 목록을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     struct SurfaceDeformGridTestAccess
     {
         static constexpr const utf8* kTexelListField      = "_texels";

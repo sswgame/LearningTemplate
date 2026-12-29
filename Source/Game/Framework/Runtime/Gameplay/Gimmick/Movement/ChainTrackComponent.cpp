@@ -57,7 +57,7 @@ namespace sw
 
         PROPERTY( RuntimeState )
         float32 _travel{ 0.0f }; ///< 흐른 거리(m)를 링크 간격으로 감은 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds;
 
         /** @brief 링크 수 상한(데이터 실수로 간격이 아주 작을 때 메모리를 지킨다). */

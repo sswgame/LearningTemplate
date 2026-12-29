@@ -254,28 +254,28 @@ namespace sw
         PROPERTY( Category = "Rig", DisplayName = "Physics Asset", Tooltip = "Sphere / capsule bodies used as spring bone colliders" )
         AssetRef<PhysicsAsset> _physicsAssetPath;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseModifierCurveSource _curveSource; ///< 리그의 커브 출처다(`_instance` 가 빌린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseModifierSocketResolver _socketResolver;  ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
         Subscription               _boneRequirement; ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RigInstance               _instance;
         SharedAssetRef<RigAsset>  _asset;
         SharedAssetRef<SocketSet> _ownSockets;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ExternalTarget> _externalList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SkeletalMeshBinding> _unitBindings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ObjectBinding> _objectBindings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TComponentHandle<SkeletalMeshComponent>> _dependencies; ///< 이 컴포넌트가 등록한 의존이다(해제할 때 쓴다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TComponentHandle<SkeletalMeshComponent>> _tableUnits; ///< 소켓 테이블의 유닛 번호에서 유닛으로 가는 목록이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<IRigGroundQuery> _groundQuery; ///< 씬 물리를 감싼 땅 질의다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4x4                         _worldFromModel;
         const ResolvedSocketTable*       _pSocketTable;
         const IRigGroundQuery*           _pGroundQueryOverride;

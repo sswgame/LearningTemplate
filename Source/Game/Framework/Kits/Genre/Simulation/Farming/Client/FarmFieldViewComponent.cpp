@@ -173,25 +173,25 @@ namespace sw
         PROPERTY( Category = "Crop Models", DisplayName = "Soil Top", Tooltip = "Height of the soil block's top the crop stands on", Min = 0.0, Units = m )
         float32 _soilTop{ 0.08f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _tileObjects; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TileView> _tileViews; ///< 칸 번호(`GridTopology::toIndex`) 차례
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache; ///< 흙과 작물 색(같은 색은 나눠 쓴다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CropVisual> _cropVisualList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MeshHandle> _cropMeshes; ///< 작물 모델 로드를 계속 쥔다(준비되면 메시를 참조한다 — 단계가 바뀔 때 뷰가 다시 읽지 않게 한다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _soilLooks[static_cast<size_t>( FarmSoilState::Count )];
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _plainCropLook;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _witheredCropLook;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSpawned : 1; ///< 칸 오브젝트가 서 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bRejected : 1; ///< 작물 모델 표가 틀려 세우지 않는다(`validateModels`)
         [[maybe_unused]] uint8 _reserved  : 6;
     };

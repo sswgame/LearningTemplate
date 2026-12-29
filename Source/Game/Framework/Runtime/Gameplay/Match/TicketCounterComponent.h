@@ -63,7 +63,7 @@ namespace sw
         RateAccumulator _secondDrain{};
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ComponentHandle> _pointScratchList{};
     };
 } // namespace sw

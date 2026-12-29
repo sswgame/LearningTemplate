@@ -92,7 +92,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
     };
 

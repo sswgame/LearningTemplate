@@ -29,7 +29,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kHeldCountField        = "_heldCount";        ///< `MMOClientView` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kHeldCountField        = "_heldCount";        ///< `MMOClientView` 의 `PROPERTY( NoSave )` 칸
     constexpr const utf8* kStaleUpdateCountField = "_staleUpdateCount"; ///< 같은 클래스의 `DevCounter` 칸
 
     /** @brief 셀을 기다리며 보류 중인 복제 객체 수입니다. */

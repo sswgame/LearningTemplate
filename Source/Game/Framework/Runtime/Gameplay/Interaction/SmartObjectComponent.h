@@ -85,12 +85,12 @@ namespace sw
         PROPERTY( Category = "Smart Object", DisplayName = "Claimants", Tooltip = "Who holds each slot (runtime)" )
         vector<GameObjectHandle> _claimants SW_GUARDED_BY( _mutex );
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SmartObjectDef _def SW_GUARDED_BY( _mutex ); ///< 지금 정의(테이블에서 베꼈거나 `setDefinition` 으로 넣은 것)
         mutable mutex       _mutex;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<InteractionCatalog> _catalogReload; ///< 정의를 찾았을 때의 `SharedAssetCache<InteractionCatalog>::getReloadCount` 값. 달라지면 다시 찾는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasOverride;
     };
 } // namespace sw

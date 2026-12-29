@@ -18,7 +18,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 리그 인스턴스의 평가 횟수를 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 리그 인스턴스의 평가 횟수를 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct RigInstanceTestAccess
     {
         static constexpr const utf8* kEvaluationCountField = "_evaluationCount";

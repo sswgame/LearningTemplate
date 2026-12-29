@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 다른 겉모습을 걸고 사라질 때 되돌립니다(`_skin` 의 `PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 다른 겉모습을 걸고 사라질 때 되돌립니다(`_skin` 의 `PROPERTY( NoSave )` 개발 구성 칸). */
     struct UIWidgetSkinTestAccess
     {
         static constexpr const utf8* kSkinField = "_skin";

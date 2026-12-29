@@ -236,7 +236,7 @@ namespace sw
         vector<RegionRecord> _records{};
         PROPERTY( RuntimeState )
         vector<PendingReport> _pendingList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<LawEvent> _eventBuffer;
         const LawCatalog*            _pCatalog;
         PROPERTY( RuntimeState )

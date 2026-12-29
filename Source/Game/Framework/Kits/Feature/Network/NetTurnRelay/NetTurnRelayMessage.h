@@ -479,7 +479,7 @@ namespace sw
         INetPeers*                         _pHost;
         uint32                             _roomID;
         uint32                             _generation; ///< 앉은 방의 세대. 0 이면 앉지 않았다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64              _token;
         int32               _seat;
         int32               _wantedSeat; ///< 입장 요청이 바라는 자리(-1 이면 어디든)

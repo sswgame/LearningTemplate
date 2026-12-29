@@ -139,13 +139,13 @@ namespace sw
         Radians _maxLeanAngle{ Radians::fromRadians( 0.0f ) };
 
         PhysicsCommandSlot<VehicleDriverInput> _inputSlot; ///< 운전 입력 칸(`PhysicsPoseStorageSubsystem::getCommandPool`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsVehicleState _state; ///< 마지막 물리 프레임의 끝(게임 스레드가 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsVehicleHandle _vehicle;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsBodyHandle _vehicleChassis; ///< 차를 지은 차체 바디(다시 지어졌는지 본다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VehicleDriveModifier _driveModifier; ///< 손상 컴포넌트가 복원 때 다시 넣는다
     };
 } // namespace sw

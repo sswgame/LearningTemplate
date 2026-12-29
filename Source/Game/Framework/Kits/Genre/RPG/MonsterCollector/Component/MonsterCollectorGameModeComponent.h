@@ -353,11 +353,11 @@ namespace sw
 
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<MonsterCollectorGameState> _run; ///< 비어 있으면 열리지 않은 판이다
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MonsterBattleEvent> _battleEvents;
         PROPERTY( RuntimeState )
         MonsterInstance _fieldMonster{}; ///< 들판에 보이는 야생(종 id 가 비면 없음)

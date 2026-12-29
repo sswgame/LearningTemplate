@@ -18,7 +18,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( Transient )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
+    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( NoSave )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
     struct RemoteConfigTestAccess
     {
         static constexpr const utf8* kStoreField = "_store";

@@ -115,7 +115,7 @@ namespace sw
         vector<hashed_string> _clothingList{};
         PROPERTY( RuntimeState )
         vector<uint64> _marks{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NeedCatalog _coreNeeds; ///< 코어 세 개의 욕구 표(시간 단위는 게임 시간). 생존 수치로 짓고 싣지 않는다
         PROPERTY( RuntimeState )
         NeedSet               _needs{}; ///< 코어 값

@@ -135,20 +135,20 @@ namespace sw
         void      collectArmy( vector<RTSUnitID>& outUnits ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BehaviorTree _tree;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BehaviorTreeRunner _runner;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Blackboard _blackboard;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RTSCommanderAIRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RTSCommanderUnits _units;
         RTSSimulation*    _pWorld;
         PROPERTY( RuntimeState )
         Countdown _thinkTimer{}; ///< 무한대 타이머는 AI 를 영영 세우는데, 아카이브의 실수 읽기가 유한만 받는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _player; ///< 맡은 플레이어(`initialize` 전에는 무효 번호). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackWaveCount{ 0 };

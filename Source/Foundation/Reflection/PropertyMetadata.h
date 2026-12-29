@@ -82,11 +82,9 @@ namespace sw
         HasMinRange = 1u << 0,
         HasMaxRange = 1u << 1,
         ReadOnly    = 1u << 2,
-        /** @brief 부모 엘리먼트의 XML attribute 로 직렬화합니다(`PROPERTY( XMLAttribute )`). */
-        XMLAttribute = 1u << 3,
-        AssetPath    = 1u << 4,
-        /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`Transient`, `NonSerialized`). */
-        Transient = 1u << 5,
+        AssetPath   = 1u << 3,
+        /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`NoSave`). */
+        NoSave = 1u << 4,
         /**
          * @brief 값이 비어 있으면 쓸 때 생략합니다(`PROPERTY( SkipIfEmpty )`).
          * @details 리플렉션 직렬화는 기본적으로 모든 PROPERTY 를 쓴다. 그래야 "파일에 없음"과 "명시적으로 비어 있음"을 구분할 수 있기 때문이다.
@@ -118,16 +116,9 @@ namespace sw
         /**
          * @brief 플레이 중에만 의미가 있는 상태입니다(`RuntimeState`). 저작 저장(`SerializePurpose::Authoring`)은 쓰지 않고, 스냅샷과 세이브는 씁니다.
          * @details 판정 표는 `PropertySerializer::shouldSerializeProperty` 한 곳이다. 저작 파일을 읽을 때 이 칸이 있으면 로드 오류다(옛 데이터를 다시 쓴다).
-         *          `Transient` · `Required` 와 함께 붙이면 파서가 멈춘다.
+         *          `NoSave` · `Required` 와 함께 붙이면 파서가 멈춘다.
          */
         RuntimeState = 1u << 12,
-        /**
-         * @brief 부모가 없는 원소만 반드시 적는 칸입니다(`PROPERTY( RequiredAtRoot )`). 부모를 가리키는 칸(`InheritParent`)이 적힌 원소는 물려받은 값을 쓴다.
-         * @details 판정은 `PropertyConstraints::isRequiredValueMissing` 한 곳이다 — 손 읽기가 "부모가 없으면 이 칸 필수" 를 따로 적지 않는다(문화권 표의 `digits`).
-         */
-        RequiredAtRoot = 1u << 13,
-        /** @brief 이 칸이 같은 표의 부모 원소를 가리킵니다(`PROPERTY( InheritParent )`). 비어 있지 않게 적히면 그 원소는 상속한다. */
-        InheritParent = 1u << 14,
         /**
          * @brief 바깥 문서(`JSONFields::readExternal` · `overlayExternal`)가 글 칸에 정수를, 수 칸에 숫자 글을 적어도 받습니다(`PROPERTY( LooseNumber )`).
          * @details 바깥 문서는 칸 형식과 JSON 형식이 맞아야 읽는다(글 칸은 글, 정수 칸은 정수, 불리언 칸은 true · false). 같은 키를 숫자로도 글로도 보내는 공급자(스팀 주문 번호 · 구글 int64)만 그 칸에 단다.
@@ -143,7 +134,7 @@ namespace sw
         ChildElement = 1u << 17,
         /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( RepeatedElement )`). 원소 이름은 칸 이름이다. */
         RepeatedElement = 1u << 18,
-        /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`). 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
+        /** @brief 반드시 적고 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`, `Required` 가 함께 켜진다). 빈 목록은 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
         NonEmpty = 1u << 19,
         /**
          * @brief XML 원소의 본문 글이 값인 칸입니다(`PROPERTY( ElementText )`, `<layer name="cost">1 2 3</layer>`). 형식마다 하나다.
@@ -157,21 +148,11 @@ namespace sw
         RawJSON = 1u << 21,
     };
 
-    /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
+    /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
     struct SW_API PropertyMetadata
     {
         /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
         const PropertyEditorMetadata* _pEditor;
-        /**
-         * @brief `PROPERTY( Default = "..." )` 에 적은 글입니다. 문서 · 덤프용이고, 적용은 `_pApplyDefault` 가 합니다.
-         */
-        string _defaultValue;
-        /**
-         * @brief 에셋이 이 프로퍼티를 생략할 때 기본값을 넣는 함수입니다. `Default` 가 없으면 nullptr 입니다.
-         * @details 생성기가 칸 타입의 리터럴(문자열은 따옴표, 열거는 `Enum::이름`, 나머지는 적은 식)로 내므로 오타 · 타입이 맞지 않는 기본값은
-         *          런타임 경고가 아니라 컴파일 오류다(언리얼 메타 `DefaultValue` 는 글이라 로드 때에야 드러난다). C++ 멤버 초기화자와는 별개다.
-         */
-        PropertyDefaultApplyFunction _pApplyDefault;
         /** @brief 에셋 칸의 대상 종류입니다(파서가 `AssetRef<T>` 칸에 적는다). */
         string _assetType;
         /** @brief `CatalogKey<T>` 칸의 항목 종류 이름 `T` 입니다(파서가 적는다). 참조 표(`DataCatalogReferenceRules`)의 `<CatalogKey tag>` 로 카탈로그를 찾는다. 아니면 빈 글이다. */
@@ -195,7 +176,7 @@ namespace sw
         PropertyRangeReadFunction _pReadMinRange;
         PropertyRangeReadFunction _pReadMaxRange;
         /**
-         * @brief `EditCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition`)은 문서 · 덤프용입니다.
+         * @brief `EditCondition` · `VisibleCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition` · `_visibleCondition`)은 거짓일 때 막을지 숨길지를 정한다.
          * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `DescProvider<T>` 안에서 나가야 해서
          *          에디터 메타데이터 단위가 아니라 등록 단위에 있다(포인터 하나).
          */
@@ -252,7 +233,7 @@ namespace sw
         }
 
         /** @brief 저작 저장(`SerializePurpose::Authoring`)이 쓰는 칸이면 true 입니다. 저장 목적 판정과 쿠킹 배치 해시(`TypeInfo::getSchemaLayoutHash`)가 같은 칸을 보게 여기 하나다. */
-        bool isAuthored() const noexcept { return hasFlag( EnumUtil::setFlag( PropertyMetadataFlag::Transient, PropertyMetadataFlag::RuntimeState ) ) == false; }
+        bool isAuthored() const noexcept { return hasFlag( EnumUtil::setFlag( PropertyMetadataFlag::NoSave, PropertyMetadataFlag::RuntimeState ) ) == false; }
 
         /** @brief 에디터 메타데이터입니다. 붙지 않았으면 기본값(`PropertyEditorMetadata::getDefault`)입니다. */
         const PropertyEditorMetadata& getEditor() const noexcept;

@@ -116,9 +116,9 @@ namespace sw
         void recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat );
 
     private:
-        PROPERTY( Transient )                         ///< 테스트가 쓰임 기록의 판정을 직접 본다(개발 구성 칸)
+        PROPERTY( NoSave )                            ///< 테스트가 쓰임 기록의 판정을 직접 본다(개발 구성 칸)
         RHIUploadLog<RHIBufferHandle> _bufferUploads; ///< 지금 기록하는 프레임이 쓰는 버퍼
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RHIUploadLog<RHITextureHandle>                             _textureUploads;                       ///< 지금 기록하는 프레임이 쓰는 텍스처(쓰임은 배포 구성도 적는다)
         unordered_set<RHIBufferOffsetKey> _constantBufferWritesSet SW_GUARDED_BY( _constantBufferMutex ); ///< 이번 프레임에 쓴 상수 버퍼 구간(병렬 기록 워커가 함께 적는다)
         mutex                                                      _constantBufferMutex;

@@ -154,19 +154,19 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Cone Color" )
         SRGBColor _coneColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _fighterViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _blockViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HUDKey _hudKey; ///< 아래 세 줄을 만든 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _statusLine; ///< 마지막으로 푼 글(뷰모델이 새로 생겨도 이 글을 다시 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _choiceLine;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _promptLine;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHUDCached : 1;
     };
 

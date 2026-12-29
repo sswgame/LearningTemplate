@@ -186,7 +186,7 @@ namespace sw
         ServerDirectoryLogicDesc                        _settings;
         ServerDirectoryDependencies                     _dependencies;
         uint64                                          _lastVisibleHash;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64                      _statusRevision; ///< 보이는 상태가 바뀔 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)
         ServicePeriodicJob          _reloadJob;      ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
         ServiceStoreTracker         _store;          ///< 저장소에 맡긴 일의 앞이다

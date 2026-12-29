@@ -123,31 +123,31 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Height Step", Tooltip = "Drawn height of one terrain height level", Units = m, Min = 0.0 )
         float32 _heightStep{ 0.4f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _cubeViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _unitViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int2 _cursor;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int2> _threats; ///< 커서 밑 유닛의 위협 범위(전장 개정 · 커서 밑 유닛이 바뀔 때만 `showField` 가 다시 모은다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _threatMarks; ///< 칸마다 위협 범위 안인지(`_threats` 와 함께 다시 칠한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _threatUnit; ///<`_threats` 를 모은 유닛
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _threatRevision{ 0 }; ///< `_threats` 를 모은 때의 `SRPGBattlefield::getRevision`
-        PROPERTY( Transient, ReadOnly, Watch = "SRPG.DevelopBranches", Tooltip = "Develop branches the develop tree screen lists for the shown unit" )
+        PROPERTY( NoSave, ReadOnly, Watch = "SRPG.DevelopBranches", Tooltip = "Develop branches the develop tree screen lists for the shown unit" )
         int32 _developBranchCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SRPGBattleHUDScreen _screen{ SRPGBattleHUDScreen::None }; ///< 열린 HUD 화면(화면 액션이 넘긴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _cursorEdgeY;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bCursorPlaced : 1; ///< 판이 열린 뒤 커서를 첫 아군 칸에 놓았다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bThreatFresh : 1; ///< `_threats` 가 `_threatUnit` · `_threatRevision` 의 결과다(판이 열리면 꺼진다)
         [[maybe_unused]] uint8 _reserved     : 6;
     };

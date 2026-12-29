@@ -56,7 +56,7 @@ namespace
 
     constexpr Duration kHashWait = Duration::fromSeconds( 10 ); ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
 
-    /** @brief 로그인 서비스의 `PROPERTY( Transient )` 개발 구성 칸을 읽습니다. */
+    /** @brief 로그인 서비스의 `PROPERTY( NoSave )` 개발 구성 칸을 읽습니다. */
     struct LoginLogicTestAccess
     {
         static constexpr const utf8* kSettingsField         = "_settings";

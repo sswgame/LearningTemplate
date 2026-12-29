@@ -357,57 +357,57 @@ namespace sw
         PROPERTY( Category = "Box", DisplayName = "Seed", Min = 1 )
         int32 _boxSeed{ 1 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoundAssetRef<LootCatalog> _pBoxLoot;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         int32 _boxesToday{ 0 };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         int32 _boxesOpened{ 0 }; ///< 난수 회차
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoundAssetRef<ShopCatalog> _pShops;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoundAssetRef<ItemCatalog> _pItemCatalog; ///< 게임 범위의 아이템 카탈로그. 가게 · 창고 · 노점 · 거래소가 빌린다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ShopManager> _shop;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<BankAccount> _bank;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<BankAccount> _partnerBank; ///< 송금받는 상대 계좌
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<StorageVault> _vault;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ParcelTracker> _board;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<PlayerStall> _stall;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<AuctionHouse> _auction;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<NPCGuild> _guild;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeliveryContract _contract;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ShoppingBasket> _basket; ///< 재고는 계산할 때만 바뀌므로 집은 것은 여기에만 있다
         PROPERTY( RuntimeState )
         Wallet _wallet{};
         PROPERTY( RuntimeState )
         Wallet _npcWallet{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _currency;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _lastResult;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CommerceKioskRow> _counterRows; ///< 마지막에 만든 창구 줄
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _counterType;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _counterPlace; ///< 마지막에 연 창구가 선 곳
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Inventory* _pCommandBag{ nullptr }; ///< 명령을 적용하는 동안만 캐릭터 가방을 가리킨다(`run`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bShelvesDirty : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bApplying : 1; ///< 입구를 지난 명령의 함수를 부르는 중이다(`run`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameplayContext _conditionContext{}; ///< 가게를 읽기 전마다 다시 채운다(안의 포인터는 그때의 것이다)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CommerceDemoComponent> _commandReceiverPort{ *this };

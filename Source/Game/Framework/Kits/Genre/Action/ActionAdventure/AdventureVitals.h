@@ -164,7 +164,7 @@ namespace sw
         void finishStateRead();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AdventureVitalsRules _settings; ///< 규칙이다. `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState, Min = 1 )
         int32 _heartCount{ 0 };
@@ -174,7 +174,7 @@ namespace sw
         uint8 _bMagicUpgraded{ SW_FALSE };
         PROPERTY( RuntimeState )
         HealthStateMachine _health{}; ///< 최대값은 읽은 하트 수로 읽은 뒤 처리가 다시 세운다(`finishStateRead`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NeedCatalog _needCatalog; ///< 설정에서 만든 마력 · 지구력 표다(`initialize`)
         PROPERTY( RuntimeState )
         NeedSet _needs{};

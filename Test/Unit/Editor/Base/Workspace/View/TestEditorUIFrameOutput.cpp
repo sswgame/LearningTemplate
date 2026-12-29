@@ -22,7 +22,7 @@ SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )
 using namespace sw;
 using namespace sw::editor;
 
-/** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
+/** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`PROPERTY( NoSave )` 칸을 읽는다). */
 struct TextureCacheTestAccess
 {
     static constexpr const utf8* kRenderTargetDeclarationField = "_renderTargetDeclarationMap";

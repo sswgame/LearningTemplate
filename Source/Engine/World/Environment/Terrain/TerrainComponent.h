@@ -416,54 +416,54 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         TerrainHeightfield _heightfield; ///< 원본에 덮개를 덮은 높이(그려진 땅 · 충돌 · 질의)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _baseHeights; ///< 덮개가 있는 동안의 원본 높이 사본(`getBaseHeights`). 덮개가 없으면 비어 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<TerrainHeightOverlay> _heightOverlay; ///< 높이 덮개(`setHeightOverlay`, 개발 구성만 넣는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TerrainChunkLayout _layout;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Chunk> _chunks;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _wantedLODs; ///< updateLODs 의 스크래치(청크마다 고른 LOD)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _chunkGenerations; ///< 청크마다 높이를 마지막으로 바꾼 세대(`getChunkGenerations`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _chunkSplatRevisions; ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`tryGetEditedArea`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _staleChunks; ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EnvironmentMaterial _material;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string             _cpuSplatPaths[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(평면 0 은 레이어 0..3, 1 은 4..7)
         PrimitiveRegistry* _pPrimitiveRegistry;                              ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _heightfieldGeneration; ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint32 _splatRevision; ///< `writeLayerWeights` 마다 오른다(`getSplatRevision`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<bool> _bOriginDirty; ///< 오너가 움직여 지형 원점이 낡았다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bHeightsWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHeights` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bHolesWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _loadedHeightfieldPath; ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
         /**
          * @brief 지금 높이 · 구멍이 나온 높이장 파일의 내용 해시입니다(`HeightfieldAsset::_sourceHash`). 읽은 것이 없으면 0 입니다.
          * @details 저장하지 않은 편집은 제가 나온 파일의 해시를 상태에 함께 싣는다. 다시 읽은 뒤 편집을 되돌려 쓰면 디스크가 그 사이 바뀌었어도 값은 옛 파일에서 나온 것이다.
          */
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint64 _heightfieldSourceHash;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint64 _layerWeightsSourceHash; ///< 지금 스플랫이 나온 가중치 파일의 내용 해시(`LayerWeightsAsset::_sourceHash`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findTerrainAt`, 등록 ~ 해제)
     };
 } // namespace sw

@@ -146,19 +146,19 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Crew Color" )
         SRGBColor _crewColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _terminalIndex; ///< 터미널에서 고른 칸(진열한 물건, 이어서 행선지 — 화면의 상태라 싣지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _turnEdge; ///< 1인칭에서 좌우로 눌린 동안 한 번만 돈다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _selectedCrew; ///< 보기 액션으로 고른 승무원(화면의 상태라 싣지 않는다)
-        PROPERTY( Transient, ReadOnly, Watch = "Scavenger.ViewCrew", Tooltip = "Index of the crew member on screen" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Scavenger.ViewCrew", Tooltip = "Index of the crew member on screen" )
         int32 _viewCrew{ 0 }; ///< 이번 프레임에 화면이 보이는 승무원
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatVoiceChat _voice;
     };
 

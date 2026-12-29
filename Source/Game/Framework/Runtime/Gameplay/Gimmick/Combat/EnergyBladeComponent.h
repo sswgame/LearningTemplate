@@ -101,11 +101,11 @@ namespace sw
         int32 _clashCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _taggedList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ComponentHandle> _turretScratchList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ProjectileState> _caughtList{};
 
         PROPERTY( Interface = IHittable )

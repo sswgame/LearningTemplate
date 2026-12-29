@@ -55,25 +55,33 @@ namespace sw
         static const TypeEditorMetadata& getDefault() noexcept;
     };
 
+    /** @brief 인스펙터가 칸을 반사 칸으로 그리는지입니다(`PROPERTY( Inspector = … )`). 열거자 이름이 그 키의 낱말이다. */
+    enum class InspectorMode : uint8
+    {
+        Default, ///< 적지 않았다. 반사 칸으로 그린다
+        Hidden,  ///< 늘 숨긴다
+        Custom,  ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다
+    };
+
     /** @brief `PROPERTY()` 에 적은 에디터 메타데이터입니다. 이벤트(멀티캐스트 델리게이트 PROPERTY)도 같은 형식의 표시 칸을 쓴다. */
     struct SW_API PropertyEditorMetadata : EditorCategoryMetadata
     {
         /** @brief `EditCondition = "…"` 에 적은 글입니다(문서 · 덤프). 판정은 생성된 `PropertyMetadata::_pEditCondition` 이 합니다. */
         string _editCondition;
+        /** @brief `VisibleCondition = "…"` 에 적은 글입니다. 비어 있지 않으면 `_pEditCondition` 이 거짓일 때 막지 않고 숨긴다. */
+        string _visibleCondition;
         /** @brief `FileFilter = "*.png;*.dds"` 로 적은, 경로 필드가 받는 파일 형식입니다. */
         string _fileFilter;
         string _watch; ///< `PROPERTY( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
         /** @brief `UIMin` 과 `UIMax` 로 정한 인스펙터 슬라이더와 드래그 범위입니다. 허용 범위(`PropertyMetadata::_minRange`)와는 별개입니다. */
         float32                _uiMinRange;
         float32                _uiMaxRange;
-        uint8                  _bHasUIMinRange      : 1;
-        uint8                  _bHasUIMaxRange      : 1;
-        uint8                  _bEditConditionHides : 1; ///< 조건이 거짓이면 막지 않고 숨긴다
-        uint8                  _bColorHDR           : 1; ///< 색을 HDR 로 편집한다. 1 을 넘는 값을 허용한다
-        uint8                  _bMultiline          : 1; ///< 여러 줄 텍스트 필드
-        uint8                  _bHideInInspector    : 1; ///< 에디터 인스펙터에서 숨긴다(`HideInInspector`)
-        uint8                  _bInspectorExtension : 1; ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다(`InspectorExtension`)
-        [[maybe_unused]] uint8 _reservedDisplay     : 1;
+        InspectorMode          _inspector;
+        uint8                  _bHasUIMinRange  : 1;
+        uint8                  _bHasUIMaxRange  : 1;
+        uint8                  _bColorHDR       : 1; ///< 색을 HDR 로 편집한다. 1 을 넘는 값을 허용한다
+        uint8                  _bMultiline      : 1; ///< 여러 줄 텍스트 필드
+        [[maybe_unused]] uint8 _reservedDisplay : 4;
 
         PropertyEditorMetadata() noexcept;
 
@@ -88,10 +96,10 @@ namespace sw
     {
         string                 _editorPreview;     ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
         string                 _devCommand;        ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`)
-        string                 _watch;             ///< `FUNCTION( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
+        string                 _watch;             ///< `FUNCTION( Watch | WallWatch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
         uint8                  _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
         uint8                  _bExec         : 1; ///< 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
-        uint8                  _bWallClock    : 1; ///< `FUNCTION( Watch, Clock = Wall )` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
+        uint8                  _bWallClock    : 1; ///< `WallWatch` 로 적었다 — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
         [[maybe_unused]] uint8 _reserved      : 5;
 
         FunctionEditorMetadata() noexcept;
@@ -144,19 +152,18 @@ namespace sw
         Tooltip,
         CustomMeta, ///< 글이 값이고 열쇠 칸이 키다
         EditCondition,
+        VisibleCondition,
         FileFilter,
         EditorPreview,
         HideInMenu,
-        HideInInspector,
-        InspectorExtension,
-        EditConditionHides,
+        Inspector, ///< 글은 `InspectorMode` 의 열거자 이름이다
         ColorHDR,
         Multiline,
         CallInEditor,
         Exec,
         DevCommand,
         Watch,
-        Clock, ///< 글 칸이지만 `Wall` 하나만 오고 `FunctionEditorMetadata::_bWallClock` 을 켠다
+        WallWatch, ///< `_watch` 에 넣고 `FunctionEditorMetadata::_bWallClock` 을 켠다
         Hidden,
         Color,
         Unit,

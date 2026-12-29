@@ -111,9 +111,9 @@ namespace sw::editor
 
     private:
         vector<FakeAdminAccount> _accounts;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ServiceAuditEntry> _audits;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RecordedReply>  _recordedList;
         UnixMilliseconds       _now;
         AdminRole              _actingRole;

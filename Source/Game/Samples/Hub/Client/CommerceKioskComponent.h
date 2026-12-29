@@ -62,7 +62,7 @@ namespace sw
         PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Panel opened when a character uses this object (empty: dev command only)" )
         hashed_string _type{};
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

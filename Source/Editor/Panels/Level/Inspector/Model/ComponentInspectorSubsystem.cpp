@@ -47,7 +47,7 @@ namespace sw::editor
             inspectorSet._inspectors.push_back( pInspector );
             for ( const PropertyInfo& prop : pType->getProperties( TypeScope::Own ) )
             {
-                if ( prop._metadata->getEditor()._bInspectorExtension == SW_TRUE )
+                if ( prop._metadata->getEditor()._inspector == InspectorMode::Custom )
                     inspectorSet._drawnProperties.push_back( prop._name );
             }
         }

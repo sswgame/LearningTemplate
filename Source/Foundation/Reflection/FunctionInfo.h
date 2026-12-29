@@ -83,7 +83,7 @@ namespace sw
     {
         hashed_string                        _name;
         vector<FunctionParameterInfo>        _parameters; ///< 이름은 선언에서 가져오고, 변환 테이블은 `setOps` 가 템플릿 인자에서 채운다
-        ReflectMetadataBox<PropertyMetadata> _metadata;   ///< 표시용 메타(Category, DisplayName, Tooltip, Meta, HideInInspector)만 쓴다
+        ReflectMetadataBox<PropertyMetadata> _metadata;   ///< 표시용 메타(Category, DisplayName, Tooltip, Meta, Inspector)만 쓴다
         /** @brief 바인딩, 해제, 호출, 인자 변환을 담은 테이블입니다(`ReflectEventOpsOf<필드 타입>::kOps`). */
         const ReflectEventOps* _pOps;
         size_t                 _offset; ///< 인스턴스 안에서 델리게이트 필드가 있는 오프셋이다

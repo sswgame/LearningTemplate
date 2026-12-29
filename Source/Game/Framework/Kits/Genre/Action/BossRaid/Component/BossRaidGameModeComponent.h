@@ -209,33 +209,33 @@ namespace sw
 
         BoundAssetRef<BossRaidCatalog>     _pCatalog;
         shared_ptr<const SkillTreeCatalog> _pTrees;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         BossRaidEncounter _encounter;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         BossRaidBuild _build;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BossRaidProgress _progress{}; ///< 판 상태가 아니라 저장 파일에 남는 누적 진행
         PROPERTY( RuntimeState )
         int32 _refusalCount{ 0 };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         int32 _row;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         int32 _gateIndex;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BossRaidCommand _command;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 공격대 · 보스 자세
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내 공격대원의 예측 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         array<NetInputAck, BossRaidEncounter::kPartySize> _inputAcks{}; ///< 호스트: 원격 공격대원의 입력을 어디까지 치렀는가
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _localMember; ///< `getLocalMember`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bInputServed : 1; ///< 클라이언트: 마지막 표본에서 호스트가 내 입력으로 내 공격대원을 몰았다. 아니면 동료 판단이 몬다
         [[maybe_unused]] uint8 _reserved     : 5;
     };

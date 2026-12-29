@@ -58,7 +58,7 @@ namespace sw
 
         PROPERTY( RuntimeState, Watch = "Force.Moved", Tooltip = "Bodies moved so far" )
         int32 _movedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _taggedList{};
     };
 } // namespace sw

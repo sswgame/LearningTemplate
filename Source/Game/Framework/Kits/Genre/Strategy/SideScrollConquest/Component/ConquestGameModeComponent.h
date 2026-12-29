@@ -154,10 +154,10 @@ namespace sw
         hashed_string _siteLostSound;
 
         BoundAssetRef<ConquestCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ConquestSimulation> _simulation; ///< 열린 판(열리지 않았으면 비어 있다). 카탈로그 없는 판이 형식으로 없다
         ConsumerToken                _eventToken;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ConquestEvent> _events;
 
     private:

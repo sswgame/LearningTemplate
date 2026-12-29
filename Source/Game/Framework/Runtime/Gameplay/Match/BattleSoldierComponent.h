@@ -186,11 +186,11 @@ namespace sw
         vector<int32> _pendingRewards{}; ///< 놓을 보상의 첨자. 처치가 이 병사의 틱 뒤 처리보다 늦으면 다음 틱이 놓는다
         PROPERTY( RuntimeState )
         vector<float3> _pendingRewardPositions{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ComponentHandle> _soldierScratchList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Component*> _nearScratchList{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _spatialEntry{}; ///< 씬 공간 색인의 항목
 
         PROPERTY( Interface = IHittable )

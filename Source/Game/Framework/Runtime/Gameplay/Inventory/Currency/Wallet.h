@@ -127,9 +127,9 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<WalletBalance> _balances{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<WalletEvent> _eventBuffer{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _revision{ 0 };
     };
 } // namespace sw

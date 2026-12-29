@@ -99,8 +99,8 @@ namespace sw
                 string                  text;
                 if ( meta.hasFlag( PropertyMetadataFlag::ReadOnly ) )
                     appendFlag( text, "ReadOnly" );
-                if ( meta.hasFlag( PropertyMetadataFlag::Transient ) )
-                    appendFlag( text, "Transient" );
+                if ( meta.hasFlag( PropertyMetadataFlag::NoSave ) )
+                    appendFlag( text, "NoSave" );
                 if ( meta.hasFlag( PropertyMetadataFlag::Replicated ) )
                 {
                     if ( meta._repNotify.empty() )
@@ -126,6 +126,8 @@ namespace sw
                 const PropertyEditorMetadata& editor = meta.getEditor(); // 에디터 메타데이터가 붙지 않은 구성(배포)은 기본값이라 빈 칸이다
                 if ( editor._editCondition.empty() == false )
                     appendFlag( text, "EditCondition=`%#`", editor._editCondition );
+                if ( editor._visibleCondition.empty() == false )
+                    appendFlag( text, "VisibleCondition=`%#`", editor._visibleCondition );
                 if ( const ReflectUnit* pUnit = ReflectUnit::findUnit( meta._unit ) )
                     appendFlag( text, "Units=%#", pUnit->_pName );
                 else if ( const string* pUnits = editor.findCustomMeta( hashed_string( "Units" ) ) )
@@ -184,7 +186,7 @@ namespace sw
 
         if ( type._properties.empty() == false )
         {
-            out.append( "\n| 프로퍼티 | 타입 | 기본값 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|---|\n" );
+            out.append( "\n| 프로퍼티 | 타입 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|\n" );
             // 타입마다 절이 따로라 선언한 칸만 적는다(기반 칸은 기반 타입의 절) — 걷기 한 곳(`ReflectPropertyVisitor`)의 선언 칸 걷기다.
             ReflectVisitParams params;
             params._bWithBase = SW_FALSE;
@@ -193,9 +195,9 @@ namespace sw
             {
                 const PropertyInfo& prop    = field._property;
                 const string&       tooltip = prop._metadata->getEditor()._tooltip;
-                out.appendFormat( "| `%#` | `%#` | %# | %# | %# | %# |\n", prop._name.c_str(), ReflectionDocWriterInternal::escapeCell( prop._typeName.view() ),
-                                  ReflectionDocWriterInternal::escapeCell( prop._metadata->_defaultValue ), ReflectionDocWriterInternal::makeRange( *prop._metadata ),
-                                  ReflectionDocWriterInternal::makePropertyFlags( prop ), ReflectionDocWriterInternal::escapeCell( tooltip ) );
+                out.appendFormat( "| `%#` | `%#` | %# | %# | %# |\n", prop._name.c_str(), ReflectionDocWriterInternal::escapeCell( prop._typeName.view() ),
+                                  ReflectionDocWriterInternal::makeRange( *prop._metadata ), ReflectionDocWriterInternal::makePropertyFlags( prop ),
+                                  ReflectionDocWriterInternal::escapeCell( tooltip ) );
                 return ReflectVisitFlow::Continue;
             } );
         }

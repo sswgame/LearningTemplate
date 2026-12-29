@@ -92,7 +92,7 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
         vector<PhysicsShapeDesc2D> _shapes{ PhysicsShapeDesc2D{} };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RigidBodyMotion<PhysicsDimension2D> _motion; ///< 바디 몸통(강체 칸 · 키네마틱 목표 · 읽어 둔 월드 자세)
     };
 } // namespace sw

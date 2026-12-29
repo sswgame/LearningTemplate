@@ -151,33 +151,21 @@ namespace sw
             }
 
             /**
-             * @brief `Old:Target` 목록을 (옛 이름, 대상 열거자) 쌍으로 붙입니다. 꼴이 틀린 항목도 빈 칸을 남겨 그대로 붙입니다.
+             * @brief 이름을 바꾸거나 지운 열거자(`ValueAlias = "OldIdle:Idle"`)를 (옛 이름, 대상 열거자) 쌍으로 붙입니다. 꼴이 틀린 항목도 빈 칸을 남겨 그대로 붙입니다.
              * @details 여기서 버리면 선언한 리다이렉트가 말없이 사라집니다. 꼴과 대상은 `DeclarationValidator` 가 열거자 목록과 함께 검사해 그 헤더를 실패로 끝냅니다.
              */
-            static void appendEnumeratorRedirect( vector<pair<string, string>>& outRedirects, const string_view value )
+            static void appendValueAlias( ParsedEnumInfo& target, const string_view value )
             {
                 for ( const string_view token : splitList( value ) )
                 {
                     const size_t colon = token.find( ':' );
                     if ( colon == string_view::npos )
                     {
-                        outRedirects.emplace_back( string( token ), string() );
+                        target._valueAliases.emplace_back( string( token ), string() );
                         continue;
                     }
-                    outRedirects.emplace_back( string( StringUtil::trim( token.substr( 0, colon ) ) ), string( StringUtil::trim( token.substr( colon + 1 ) ) ) );
+                    target._valueAliases.emplace_back( string( StringUtil::trim( token.substr( 0, colon ) ) ), string( StringUtil::trim( token.substr( colon + 1 ) ) ) );
                 }
-            }
-
-            /** @brief 이름을 바꾼 열거자입니다. `ValueAlias = "OldIdle:Idle"`. */
-            static void appendValueAlias( ParsedEnumInfo& target, const string_view value )
-            {
-                appendEnumeratorRedirect( target._valueAliases, value );
-            }
-
-            /** @brief 지운 열거자와 대신 읽을 열거자입니다. `Removed = "OldRunning:Moving"`. */
-            static void appendRemovedEnumerator( ParsedEnumInfo& target, const string_view value )
-            {
-                appendEnumeratorRedirect( target._removedEnumerators, value );
             }
 
             /** @brief 받은 값의 알림 함수를 적으면 복제 대상이기도 합니다. */

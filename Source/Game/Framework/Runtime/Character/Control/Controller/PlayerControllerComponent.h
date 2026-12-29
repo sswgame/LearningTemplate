@@ -99,14 +99,14 @@ namespace sw
         PROPERTY( Category = "Player", DisplayName = "Mouse Lock Action", Tooltip = "InputMap action that releases and re-locks the cursor of a pawn that wants mouse lock (Esc)" )
         hashed_string _mouseLockAction{ CommonInputActions::kToggleMouseLock };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Subscription> _pawnLayers; ///< 빙의한 폰의 입력 레이어(`InputMap::pushLayer`)
         Subscription         _mouseLock;  ///< 이 조종자가 쥔 마우스 잠금(`InputSubsystem::claimMouseLock`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _previousPawn; ///< 마지막으로 놓은 폰의 오브젝트(이벤트의 앞 폰)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<PawnComponent> _warnedPawn; ///< 빠진 액션을 이미 경고한 폰
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMouseLockRequested : 1; ///< 빙의한 폰을 위해 잠금을 유지하려 한다(토글 액션이 뒤집는다)
         PROPERTY( Category = "Player", DisplayName = "Manage View Target", Tooltip = "Move this player's camera manager view target to the possessed pawn" )
         uint8                  _bManageViewTarget : 1;

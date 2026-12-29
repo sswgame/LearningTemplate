@@ -264,7 +264,7 @@ namespace sw
         vector<const TypeInfo*> collectDerivedTypes( const TypeInfo* pBaseType ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable shared_mutex _mutex;
         /**
          * @brief 정규 이름 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_aliasToFullyQualifiedName`
@@ -272,7 +272,7 @@ namespace sw
          *        이름을 무엇으로 조회했느냐에 따라 다른 포인터를 받으면 안 됩니다. 값은 커져도 옮기지 않고, 모듈을 해제해도 지우지 않고
          *        `_castHeader._bAlive` 를 내립니다(묘비). 같은 정규 이름을 다시 등록하면 새 객체로 바꾸고 옛 것은 `_retiredClassTypes` 으로 물린다.
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<hashed_string, unique_ptr<TypeInfo>> _fullyQualifiedNameToClassType SW_GUARDED_BY( _mutex );
         /**
          * @brief 다시 등록되어 물러난 옛 판입니다(죽은 채 내용 그대로). 잠금 없이 든 포인터로 읽던 스레드가 끝까지 온전한 내용을 보도록 레지스트리가 사는 동안 지우지 않는다.

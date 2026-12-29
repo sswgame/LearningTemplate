@@ -85,6 +85,11 @@ namespace sw
                         outMetadata._editCondition = row._pText;
                         break;
                     }
+                    case EditorMetadataField::VisibleCondition:
+                    {
+                        outMetadata._visibleCondition = row._pText;
+                        break;
+                    }
                     case EditorMetadataField::FileFilter:
                     {
                         outMetadata._fileFilter = row._pText;
@@ -95,19 +100,9 @@ namespace sw
                         outMetadata._watch = row._pText;
                         break;
                     }
-                    case EditorMetadataField::HideInInspector:
+                    case EditorMetadataField::Inspector: // 낱말은 파서가 확인했다(`DeclarationValidator::isInspectorModeAllowed`)
                     {
-                        outMetadata._bHideInInspector = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataField::InspectorExtension:
-                    {
-                        outMetadata._bInspectorExtension = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataField::EditConditionHides:
-                    {
-                        outMetadata._bEditConditionHides = SW_TRUE;
+                        outMetadata._inspector = string_view{ row._pText } == "Custom" ? InspectorMode::Custom : InspectorMode::Hidden;
                         break;
                     }
                     case EditorMetadataField::ColorHDR:
@@ -145,26 +140,41 @@ namespace sw
                 switch ( row._field )
                 {
                     case EditorMetadataField::EditorPreview:
+                    {
                         outMetadata._editorPreview = row._pText;
                         break;
+                    }
                     case EditorMetadataField::CallInEditor:
+                    {
                         outMetadata._bCallInEditor = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::Exec:
+                    {
                         outMetadata._bExec = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::DevCommand:
+                    {
                         outMetadata._devCommand = row._pText;
                         break;
+                    }
                     case EditorMetadataField::Watch:
+                    {
                         outMetadata._watch = row._pText;
                         break;
-                    case EditorMetadataField::Clock: // 값은 `Wall` 하나다(다른 값은 생성 코드의 static_assert 가 막는다)
+                    }
+                    case EditorMetadataField::WallWatch:
+                    {
+                        outMetadata._watch      = row._pText;
                         outMetadata._bWallClock = SW_TRUE;
                         break;
+                    }
                     default:
+                    {
                         if ( applyDisplayRow( outMetadata, row ) == false )
                             failUnknownField( row );
+                    }
                 }
             }
 
@@ -214,17 +224,16 @@ namespace sw
 
     PropertyEditorMetadata::PropertyEditorMetadata() noexcept
         : _editCondition{}
+        , _visibleCondition{}
         , _fileFilter{}
         , _watch{}
         , _uiMinRange{ 0.0f }
         , _uiMaxRange{ 1.0f }
+        , _inspector{ InspectorMode::Default }
         , _bHasUIMinRange{ SW_FALSE }
         , _bHasUIMaxRange{ SW_FALSE }
-        , _bEditConditionHides{ SW_FALSE }
         , _bColorHDR{ SW_FALSE }
         , _bMultiline{ SW_FALSE }
-        , _bHideInInspector{ SW_FALSE }
-        , _bInspectorExtension{ SW_FALSE }
         , _reservedDisplay{ 0 }
     {
     }

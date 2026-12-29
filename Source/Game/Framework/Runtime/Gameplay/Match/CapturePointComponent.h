@@ -68,7 +68,7 @@ namespace sw
         int32 _secondCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _taggedList{};
     };
 } // namespace sw

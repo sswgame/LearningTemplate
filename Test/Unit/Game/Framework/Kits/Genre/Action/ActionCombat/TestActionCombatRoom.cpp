@@ -31,7 +31,7 @@ namespace
     bool isCleared( const sw::ActionCombatRoom& room )
     { return sw::test::ReflectedFieldRead::read<bool>( room, "_bCleared" ); }
 
-    /** @brief 룸이 쓰는 배치입니다. `_layout` 은 `PROPERTY( Transient )` 칸이다. */
+    /** @brief 룸이 쓰는 배치입니다. `_layout` 은 `PROPERTY( NoSave )` 칸이다. */
     const sw::ActionCombatRoomLayout& getLayout( const sw::ActionCombatRoom& room )
     { return sw::test::ReflectedFieldRead::readReference<sw::ActionCombatRoomLayout>( room, "_layout" ); }
 

@@ -25,8 +25,8 @@ namespace
         static constexpr AccountID kPlayer = FakeAdminProvider::kSeedPlayerID;
         static constexpr AccountID kOther  = FakeAdminProvider::kSeedOtherID;
 
-        static constexpr const utf8* kLookupAccountIDField = "_lookupAccountID"; ///< `AdminToolSubsystem` 의 `PROPERTY( Transient )` 칸
-        static constexpr const utf8* kLastMethodField      = "_lastMethod";      ///< 같은 형식의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kLookupAccountIDField = "_lookupAccountID"; ///< `AdminToolSubsystem` 의 `PROPERTY( NoSave )` 칸
+        static constexpr const utf8* kLastMethodField      = "_lastMethod";      ///< 같은 형식의 `PROPERTY( NoSave )` 칸
         static constexpr const utf8* kCompletedCountField  = "_completedCount";
         static constexpr const utf8* kPendingCountField    = "_pendingCount";
 

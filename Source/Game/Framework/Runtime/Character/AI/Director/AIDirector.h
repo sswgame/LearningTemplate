@@ -227,7 +227,7 @@ namespace sw
         uint32          computeChanceKey( int32 poolIndex, int32 encounterIndex ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AIDirectorContext _context;
         PROPERTY( RuntimeState )
         AIDirectorIntensityModel _builtinModel{};
@@ -235,9 +235,9 @@ namespace sw
         SpawnDirector _spawnDirector{};
         PROPERTY( RuntimeState )
         vector<PoolState> _poolStates{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<AIDirectorEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32>            _scratchWeights;
         const AIDirectorProfile*   _pProfile;
         const SpawnTable*          _pSpawnTable;
@@ -250,7 +250,7 @@ namespace sw
         float32 _phaseTime{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _intensity{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _seed;
         PROPERTY( RuntimeState )
         uint32 _pickSerial{ 0 }; ///< 고른 횟수. 확률 절의 해시 키로 쓴다

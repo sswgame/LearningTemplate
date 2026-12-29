@@ -55,7 +55,7 @@ namespace sw
 
     private:
         /// 해시 부딪힘(64 비트라 실제 글로는 만들 수 없다)을 일부러 만드는 테스트가 개발 구성 칸으로 `_hash` 를 덮어쓴다(`ReflectedFieldRead::write`, 배포에는 칸이 없다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64      _hash;
         string_view _text;
         uint64      _contextHash;

@@ -42,9 +42,9 @@ namespace sw
         PROPERTY( Category = "Match Goal", DisplayName = "Lose When", Tooltip = "Condition that loses the match (date(fromSeason=..., fromDay=n)); empty never loses", Meta = "NotLocalizable" )
         string _loseWhen{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ConditionExpr _winCondition{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ConditionExpr _loseCondition{};
     };
 } // namespace sw

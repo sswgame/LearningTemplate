@@ -281,7 +281,7 @@ SW_TEST_CASE( PropertySerializerTest, AuthoredPropertiesCopyEverySetting )
     SW_EXPECT_EQUAL( 0, static_cast<int32>( target._bFirst ) ); // 원본의 비트도 설정이다 — 꺼진 값이 옮겨진다
     SW_EXPECT_EQUAL( 1, static_cast<int32>( target._bSecond ) );
 
-    // 실행 중 값(Transient · RuntimeState)은 설정이 아니라 사본의 것으로 남는다.
+    // 실행 중 값(NoSave · RuntimeState)은 설정이 아니라 사본의 것으로 남는다.
     PurposePlainSample stateSource;
     stateSource._plain     = 3;
     stateSource._transient = 4;
@@ -392,14 +392,15 @@ SW_TEST_CASE( PropertyConstraintsTest, DeclaredRangeIsInclusiveAndViolationsAreL
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( getSampleType(), ObjectAddress{ &sample } ) );
 }
 
-/** @brief [PropertySerializerTest] 선언된 기본값(`Default=`)은 읽기가 그 칸을 채우지 않을 때 들어가고, 기본값이 없는 칸은 건드리지 않는다 */
-SW_TEST_CASE( PropertySerializerTest, DeclaredDefaultIsAppliedOnlyWhereDeclared )
+/** @brief [PropertySerializerTest] 글 형식이 적지 않은 칸은 optional 만 비우고 나머지는 지금 값 그대로다 */
+SW_TEST_CASE( PropertySerializerTest, MissingFieldClearsOnlyOptional )
 {
     SerializerSample sample;
     sample._count = 5;
-    PropertySerializer::applyPropertyDefault( getSampleProperty( "_withDefault" ), MutableObjectAddress{ &sample } );
+    sample._limit = 7;
+    PropertySerializer::applyPropertyDefault( getSampleProperty( "_limit" ), MutableObjectAddress{ &sample } );
     PropertySerializer::applyPropertyDefault( getSampleProperty( "_count" ), MutableObjectAddress{ &sample } );
-    SW_EXPECT_EQUAL( 7, sample._withDefault );
+    SW_EXPECT_FALSE( sample._limit.has_value() );
     SW_EXPECT_EQUAL( 5, sample._count );
 }
 

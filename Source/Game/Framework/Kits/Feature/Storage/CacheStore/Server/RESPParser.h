@@ -72,7 +72,7 @@ namespace sw
 
     private:
         SecretBuffer _argumentBytes; ///< `AUTH` 의 비밀번호 · 캐시 값이 실린다. 명령이 사라질 때 지운다(명령은 옮기기만 한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _argumentCount;
     };
 

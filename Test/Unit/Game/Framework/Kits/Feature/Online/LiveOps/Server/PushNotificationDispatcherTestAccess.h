@@ -1,6 +1,6 @@
 /**
  * @file PushNotificationDispatcherTestAccess.h
- * @brief 푸시 발송기 안을 보는 테스트 창구입니다. `PROPERTY( Transient )` 개발 구성 칸(`_stats` · `_deliveryMap` · `_store` · `_accountWindow`)을 읽습니다.
+ * @brief 푸시 발송기 안을 보는 테스트 창구입니다. `PROPERTY( NoSave )` 개발 구성 칸(`_stats` · `_deliveryMap` · `_store` · `_accountWindow`)을 읽습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

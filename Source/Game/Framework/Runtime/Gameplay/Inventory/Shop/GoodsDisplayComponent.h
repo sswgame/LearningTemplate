@@ -56,7 +56,7 @@ namespace sw
         void apply();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ItemStackList _items;
     };
 } // namespace sw

@@ -14,7 +14,7 @@ namespace sw::fixture
         PROPERTY( RuntimeState )
         int32                  _count{ 0 };
         int32                  _reservedSlots{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bDirty : 1;
         [[maybe_unused]] uint8 _spare  : 7;
     };

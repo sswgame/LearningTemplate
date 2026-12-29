@@ -187,7 +187,7 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<Entry> _entries{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<ReputationEvent> _eventBuffer;
         const ReputationCatalog*            _pCatalog; ///< 빌린 카탈로그(늘 있다 — 생성자가 받는다)
     };

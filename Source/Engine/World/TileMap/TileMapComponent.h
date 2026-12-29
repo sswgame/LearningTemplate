@@ -170,44 +170,44 @@ namespace sw
         PROPERTY( Category = "Physics", DisplayName = "Generate Colliders", Tooltip = "Turn solid tiles into merged rectangle bodies" )
         uint8 _bGenerateColliders : 1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TileMapData                    _map;      ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
         shared_ptr<const TileSetAsset> _pTileSet; ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TileChunkGrid _chunkGrid; ///< 칸 → 청크 배치
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<uint8> _paintedFlags; ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint16> _brushIndices; ///< 칸마다 타일셋 브러시 번호 + 1 (0 = 빈 칸)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _animatedFlags; ///< 칸마다 `_animatedCells` 에 들었는지(찾기를 선형 탐색으로 하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _animatedCells; ///< 애니메이션 모습을 보이는 칸 번호
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TileRect> _solidRects; ///< 병합한 충돌 사각형
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TileEdge> _outlineEdges; ///< 외곽선 토막
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PhysicsBodyHandle> _chunkBodies; ///< 청크마다 2D 물리 정적 바디 하나(셰이프 여럿, 빈 청크는 무효 핸들) — 맵 원점에 놓아 오브젝트를 따라 옮긴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _chunkDirtyList; ///< 칠해서 바디를 다시 만들 청크(`flushCollision`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _colliderScale; ///< 바디 셰이프를 만든 배율 — 바뀌면 다시 만든다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<unique_ptr<SpriteInstanceBatch>> _chunkBatches; ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4x4 _lastOwnerWorld; ///< 마지막으로 칸을 놓은 월드 행렬
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _lastOwnerVersion; ///< 그때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<TileSetAsset> _tileSetReload; ///< 타일셋을 받을 때의 타일셋 캐시 다시 읽기 횟수(바뀌면 새 객체를 받아 다시 짓는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _animationElapsed; ///< 애니메이션 재생 시각. 정수 나노초라 오래 돌아도 프레임 경계가 밀리지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLoaded; ///< 맵 · 타일셋을 읽었는가
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bChunkBuildQueued; ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bCollisionDirty; ///< 표시된 청크가 있는가(`flushCollision`)
     };
 } // namespace sw

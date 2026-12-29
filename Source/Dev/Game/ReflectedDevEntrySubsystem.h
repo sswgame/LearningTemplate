@@ -51,7 +51,7 @@ namespace sw
             uint8                  _bComponent : 1; ///< 컴포넌트 형식이다(대상은 이름 붙은 오브젝트)
             uint8                  _bWatch     : 1; ///< 감시 값 줄이다(아니면 명령 줄)
             uint8                  _bProperty  : 1; ///< 필드 감시 값이다(`PROPERTY( Watch )`, 아니면 메서드)
-            uint8                  _bWallClock : 1; ///< 벽시계 감시 값이다(`FUNCTION( Watch, Clock = Wall )`)
+            uint8                  _bWallClock : 1; ///< 벽시계 감시 값이다(`FUNCTION( WallWatch )`)
             uint8                  _bTakesKey  : 1; ///< 감시 함수가 인자 하나를 받는다 — 단계의 `key` 글을 넘긴다
             [[maybe_unused]] uint8 _reserved   : 3;
 

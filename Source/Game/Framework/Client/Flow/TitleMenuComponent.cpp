@@ -31,7 +31,7 @@ namespace sw
         void onEndPlay() override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _menu;
     };
 

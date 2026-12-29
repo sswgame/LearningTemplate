@@ -227,52 +227,52 @@ namespace sw
         hashed_string _surfaceName{}; ///< 마지막으로 진동을 낸 재질
 
         BoundAssetRef<RecipeCatalog> _pRecipes;
-        // 아래 Transient 칸은 `startGame` 이 다시 세우고 저장하지 않는다(`serializeGameState` 의 shortcut)
-        PROPERTY( Transient )
+        // 아래 NoSave 칸은 `startGame` 이 다시 세우고 저장하지 않는다(`serializeGameState` 의 shortcut)
+        PROPERTY( NoSave )
         vector<BoundAssetRef<HapticEffectDef>> _haptics; ///< `_surfaceHaptics` 와 같은 순서
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<Crafter> _pCrafter;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ReturningWeapon _weapon;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BarkState _barkState;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ListenMode _listenMode;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GadgetSlot _gadget;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MicrophoneDevice _microphone;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BreathDetector _breathDetector;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _breathPosition{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _fedBreath{ 0.0f };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<float32> _healthList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _alertedList; ///< 경보를 이미 외친 적
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _bodySeenList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _staggeredList; ///< 동행이 비틀거리게 한 적
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _finisherShot;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _upgrading;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _upgradeRecipeID;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _groundHeight{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bGroundRead : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBagFilled : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bListenHeld : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bJetHeld : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPuzzleOrdered : 1;
     };
 } // namespace sw

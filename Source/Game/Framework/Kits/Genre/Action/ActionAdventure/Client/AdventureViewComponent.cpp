@@ -172,25 +172,25 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Burn Fill", Tooltip = "Share of a cell's side the burning box covers", Min = 0.1, Max = 1.0 )
         float32 _burnFill{ 0.8f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _cubeViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _sphereViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _transformedViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IdentityToken _burningRevision; ///< `_burningCells` 를 모은 때의 `AdventureElementGrid::getRevision` — 같으면 격자를 다시 훑지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int2> _burningCells;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int2> _updraftCells; ///< 상승 기류가 있는 칸(`_burningRevision` 과 함께 모은다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownWallCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownPortalCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownLampCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownTrailMarkCount{ 0 };
     };
 

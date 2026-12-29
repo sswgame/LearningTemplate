@@ -210,9 +210,9 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<JRPGMember> _members{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<JRPGPartyEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string             _equipLayout;
         const JRPGCatalog* _pCatalog;
         const ItemCatalog* _pItemCatalog;

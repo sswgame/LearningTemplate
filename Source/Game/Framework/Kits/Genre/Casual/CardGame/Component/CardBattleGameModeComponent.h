@@ -128,7 +128,7 @@ namespace sw
         hashed_string _refusedSound;
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<CardBattle> _battle; ///< 판이 열렸을 때만 있다. 상태는 같은 카탈로그 · 덱으로 새로 만든 전투에 읽는다
     };
 } // namespace sw

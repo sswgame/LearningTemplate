@@ -207,34 +207,34 @@ namespace sw
         void updateHUD();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TurnRelayServer _server;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TurnRelayClient _client;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubCardTurnPolicy _policy;
         Subscription      _routerSubscription; ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TurnRelayEvent> _eventScratchList;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubCardSeatView _view; ///< 클라이언트 — 서버가 마지막으로 보낸 내 자리의 모습
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<HubCardHUDViewModel> _hudViewModel;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _roomID;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubCardGameType _gameType; ///< 앉으려는 종류 — 방이 찼을 때 다음 방을 이 종류의 구간에서 찾는다
-        PROPERTY( Transient, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
         int32 _rejectedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSessionRole _role;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStartTried; ///< 걸린 링크로 세워 봤다(실패해도 다시 하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHUDShown; ///< HUD 에 뷰모델이 걸렸고 탁자가 보인다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bActionPending; ///< 보낸 행동의 답(새 모습 · 거절)이 아직 오지 않았다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAutoPlay; ///< 이 판을 끝까지 스스로 둔다(`requestAutoPlay`)
     };
 } // namespace sw
