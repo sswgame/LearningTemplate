@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -110,6 +111,17 @@ namespace sw
             if ( find( moveID ) != nullptr )
                 continue;
             context.addError( "FrameData.ComboUnknownMove", "<Combo id=\"%#\"> names move '%#' that no <Move> declares", combo._id.c_str(), moveID.c_str() );
+            return false;
+        }
+        // 다음 단은 앞 단의 캔슬 창으로만 나간다. 묶음(group)을 빠뜨린 기술은 조용히 끊기므로 여기서 막는다.
+        for ( size_t step = 1; step < combo._listMove.size(); ++step )
+        {
+            const MoveFrameData& next       = *find( combo._listMove[step] );
+            const auto&          listWindow = find( combo._listMove[step - 1] )->_listCancel;
+            if ( ContainerUtil::containsIf( listWindow, [&next]( const MoveCancelWindow& window )
+            { return window.canCancelInto( next ); } ) )
+                continue;
+            context.addError( "FrameData.ComboUnreachableStep", "<Combo id=\"%#\"> cannot reach move '%#' - no <Cancel> of the move before it names it", combo._id.c_str(), next._id.c_str() );
             return false;
         }
         return GameDataXML::addUnique( combo, context, _comboCatalog );

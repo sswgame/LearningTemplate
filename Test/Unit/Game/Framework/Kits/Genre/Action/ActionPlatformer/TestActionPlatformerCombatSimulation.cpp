@@ -230,6 +230,20 @@ SW_TEST_CASE( ActionCombatSimulationTest, AttackBufferExpires )
 }
 
 /**
+ * @brief [ActionCombatSimulationTest] 콤보의 다음 단은 앞 단의 캔슬 창(이름이나 묶음)이 가리켜야 한다. 묶음을 빠뜨린 기술이 있는 콤보는 그 단에서 말없이 끊기므로 읽기가 거절한다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, ComboStepOutsideTheCancelGroupIsRejected )
+{
+    SW_EXPECT_LOG( "FrameData.ComboUnreachableStep" );
+    sw::MoveCatalog grouped;
+    SW_EXPECT_TRUE( grouped.loadFromDetachedText(
+        R"(<MoveCatalog><Move id="a" group="sword"><Cancel groups="sword"/></Move><Move id="b" group="sword"/><Combo id="sword" moves="a,b"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+    sw::MoveCatalog ungrouped;
+    SW_EXPECT_FALSE( ungrouped.loadFromDetachedText(
+        R"(<MoveCatalog><Move id="a" group="sword"><Cancel groups="sword"/></Move><Move id="b"/><Combo id="sword" moves="a,b"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+}
+
+/**
  * @brief [ActionCombatSimulationTest] 결함: 기술 표에 없는 기술을 든 콤보를 받아, 그 차례의 공격이 말없이 사라졌다. 그런 콤보는 기술 표 읽기가 거절하고, 모르는 콤보는 초기화가 거절하며 총과 패리는 그대로 쓴다
  */
 SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )

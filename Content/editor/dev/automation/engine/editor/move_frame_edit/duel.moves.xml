@@ -7,9 +7,9 @@
 	<!-- 지르기 — 맞으면 훅으로 캔슬한다 -->
 	<Move id="straight" startup="10" active="2" recovery="14" damage="14" hitstun="20" blockstun="12">
 		<Hitbox x="0.6" y="1.4" w="1.4" h="0.5"/>
-		<Cancel moves="hook" from="12" to="22" onHit="true"/>
+		<Cancel groups="Heavy" from="12" to="22" onHit="true"/>
 	</Move>
-	<Move id="hook" startup="15" active="3" recovery="20" damage="22" hitstun="26" blockstun="14">
+	<Move id="hook" group="Heavy" startup="15" active="3" recovery="20" damage="22" hitstun="26" blockstun="14">
 		<Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/>
 	</Move>
 </MoveCatalog>
