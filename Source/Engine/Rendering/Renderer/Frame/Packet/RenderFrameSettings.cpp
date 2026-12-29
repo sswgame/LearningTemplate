@@ -92,7 +92,7 @@ namespace sw
                                   DisplayOutputDesc::kMinMaxLuminanceNits, DisplayOutputDesc::kMaxMaxLuminanceNits );
 
         /** @brief 붙은 덮는 함수입니다(이미지에 하나 — 둘째는 거절). 걸기 · 떼기는 정적 초기화 · 종료 때, 부르기는 게임 스레드(`capture`)만. */
-        SW_DEFINE_REGISTRATION_SLOT( getOverrideSlot, void( RenderFrameSettings& ), "RenderFrameSettingsOverride" )
+        SW_DEFINE_REGISTRATION_SLOT( getOverrideSlot, build::PresentInDev<void( RenderFrameSettings& )>, "RenderFrameSettingsOverride" )
     } // namespace
 
     RenderFrameSettings RenderFrameSettings::capture()
@@ -134,13 +134,10 @@ namespace sw
             settings._bDepthOfField            = renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false ? SW_TRUE : SW_FALSE;
             settings._bMotionBlur              = gv_motionBlur && renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) == false ? SW_TRUE : SW_FALSE;
         }
-        // 배포에는 덮는 쪽이 없다 — 진단 값은 늘 기본값(배포 동작)이다.
-        if constexpr ( build::kShipping == false )
-        {
-            const RenderFrameSettingsOverride settingsOverride = getOverrideSlot().get();
-            if ( settingsOverride != nullptr )
-                settingsOverride( settings );
-        }
+        // 배포에는 덮는 쪽이 없다(칸이 컴파일 때 nullptr) — 진단 값은 늘 기본값(배포 동작)이다.
+        const RenderFrameSettingsOverride settingsOverride = getOverrideSlot().get();
+        if ( settingsOverride != nullptr )
+            settingsOverride( settings );
         return settings;
     }
 

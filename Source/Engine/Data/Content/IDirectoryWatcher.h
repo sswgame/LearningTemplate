@@ -3,6 +3,7 @@
  * @brief 디스크의 콘텐츠 폴더가 바뀌면 알리는 확장점(`IDirectoryWatcher`)입니다. 개발 도구가 호스트 범위에 건다 — 배포 빌드에는 없다(찾으면 nullptr).
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -24,6 +25,7 @@ namespace sw
     {
     public:
         using ChangedDelegate = Delegate<void()>;
+        using DevService      = build::PresentInDev<IDirectoryWatcher>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /**
          * @brief 에셋 폴더 @p folderID 아래 확장자 @p listExtension 의 파일이 바뀌면 @p onChanged 를 부르게 합니다. 구독이 사라지면 멈춘다.

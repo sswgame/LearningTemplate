@@ -44,7 +44,7 @@ namespace sw
         struct WaterBodyComponentInternal
         {
             /** @brief 걸린 미리보기입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getPreviewSlot, IWaterSurfacePreview, "WaterSurfacePreview" )
+            static SW_DEFINE_REGISTRATION_SLOT( getPreviewSlot, build::PresentInDev<IWaterSurfacePreview>, "WaterSurfacePreview" )
 
                 /** @brief 틱마다 쓰는 머티리얼 값 이름입니다. 틱은 워커라 프레임마다 intern 하면 샤드 뮤텍스를 지난다. */
                 struct MaterialNames

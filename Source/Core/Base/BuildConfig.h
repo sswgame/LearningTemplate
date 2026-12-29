@@ -40,6 +40,44 @@
 
 namespace sw::build
 {
+    /**
+     * @struct AbsentInShipping
+     * @brief 배포에 없는 것의 자리입니다(`PresentInDev` 가 배포에서 고릅니다). 상태가 없고 무엇으로든 지어진다.
+     * @details 개발 도구만 거는 칸 · 목록 · 대리자 · 값은 호출처에 조건 갈래를 두지 않고 형식으로 뺀다. 칸 · 목록 · 대리자(`ObserverSlot` · `RegistrationSlot` · `RegistrationList` ·
+     *          `Delegate`)는 원소 형식에 씌우고(`ObserverSlot<build::PresentInDev<T>>`), 값 멤버는 통째로 씌운다(`build::PresentInDev<T*>`). 각 틀은 이 표지를 받는 특수화를 자기 헤더에 두어
+     *          저장 없는 빈 것이 되고, `get` · `isBound` 가 컴파일 때 nullptr · false 라 부르는 갈래가 사라진다(언리얼 `ENABLE_RHI_VALIDATION` 자리).
+     */
+    template <typename T>
+    struct AbsentInShipping
+    {
+        constexpr AbsentInShipping() noexcept = default;
+        template <typename... TArgs>
+        constexpr explicit AbsentInShipping( TArgs&&... ) noexcept {}
+    };
+
+    /** @brief 배포에 없는 포인터입니다. 무슨 주소를 넣어도 컴파일 때 nullptr 로 읽힌다. */
+    template <typename T>
+    struct AbsentInShipping<T*>
+    {
+        constexpr AbsentInShipping() noexcept = default;
+        constexpr AbsentInShipping( decltype( nullptr ) ) noexcept {}
+        template <typename TOther>
+        constexpr AbsentInShipping( TOther* ) noexcept {}
+        constexpr operator T*() const noexcept { return nullptr; }
+    };
+
+    /** @brief @p T 가 배포에 없는 것(`AbsentInShipping`)인지입니다. */
+    template <typename T>
+    struct IsAbsentInShipping
+    {
+        static constexpr bool kValue = false;
+    };
+    template <typename T>
+    struct IsAbsentInShipping<AbsentInShipping<T>>
+    {
+        static constexpr bool kValue = true;
+    };
+
 #if defined( SW_SHIPPING )
     /**
      * @brief 배포 구성이면 true 입니다. 개발 · 배포 차이가 값뿐이면 이 상수를 `if` · `if constexpr` 로 읽는다 — 두 갈래가 모든 구성에서 컴파일된다.
@@ -47,8 +85,13 @@ namespace sw::build
      *          (빈 구현 파일 없이 기능이 스스로 등록). 규칙은 `docs/agents/CppStyle.md "Build configuration switches"`.
      */
     inline constexpr bool kShipping = true;
+    /** @brief 개발 도구만 쓰는 형식입니다 — 배포는 빈 자리(`AbsentInShipping`), 그 밖의 구성은 @p T 그대로입니다. */
+    template <typename T>
+    using PresentInDev = AbsentInShipping<T>;
 #else
     inline constexpr bool kShipping = false;
+    template <typename T>
+    using PresentInDev = T;
 #endif
 #if defined( SW_DO_CHECKS )
     /**

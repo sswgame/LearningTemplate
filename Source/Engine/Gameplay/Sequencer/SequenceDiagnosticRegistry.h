@@ -91,7 +91,7 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pDescribe != nullptr; }
         /** @brief 등록 목록입니다(등록 순서). 게임 스레드와 정적 초기화에서만 만진다. */
-        SW_API static RegistrationList<const SequenceDiagnosticRegistration>& getEntries();
+        SW_API static RegistrationList<build::PresentInDev<const SequenceDiagnosticRegistration>>& getEntries();
     };
 
     /** @brief 진단 제공자 목록입니다(정적 등록자가 올리고 내린다). */
@@ -100,8 +100,12 @@ namespace sw
         /** @brief 올라 있는 제공자를 등록 순서로 채웁니다. */
         static void collectProviders( vector<const SequenceDiagnosticRegistration*>& outListProvider )
         {
-            const vector<const SequenceDiagnosticRegistration*>& listItem = SequenceDiagnosticRegistration::getEntries().getItems();
-            outListProvider.assign( listItem.begin(), listItem.end() );
+            const auto& registrations = SequenceDiagnosticRegistration::getEntries();
+            outListProvider.clear();
+            for ( uint32 index = 0; index < registrations.getCount(); ++index )
+            {
+                outListProvider.push_back( registrations.getAt( index ) );
+            }
         }
     };
 

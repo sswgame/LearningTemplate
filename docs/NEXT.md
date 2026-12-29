@@ -45,12 +45,12 @@
 - 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
 - 허브 글 원문의 남은 몫(`reports/w-hublang.md`): (1) 개발 도메인의 한글 화면 글 12 줄(`city.dispatch.xml` 9 · `walk_talk.scene.xml` 2 · `voice_log.scene.xml` 1). 이 도메인은 글을 수집하지 않아 영어로만 바꾸면 한국어 표시가 사라진다. (2) 원문 언어가 `en` 인 현지화 프로젝트에 한글 원문이 들어오면 수집기가 오류로 거절하게 한다.
 - 아래 일곱은 지금 합치는 갈래의 통합 빌드가 통과한 뒤 한다(사용자 승인 2026-12-30).
-  - `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). 차례는 0 단계(새 형식) → 다섯 갈래로 호출처 옮기기 → 옛 이름 삭제이고, 목록을 넘겨 등록하는 방식은 재검토 결과를 반영한다. 이름은 구독 용어를 쓴다(사용자 결정 2026-12-30): 설계안의 `Subscription::Source` 는 `Subscription::Target`(중첩 유지, 멤버는 `_subscriptionTarget`)으로, 구독 객체는 `Subscription` 그대로, 구독을 만들어 주는 함수 `issue` 는 `makeSubscription` 으로 한다. `DelegateSlot` 은 지웠고 `DecoratorChain` 은 `w-devhook` 이 지운다.
+  - `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). 차례는 0 단계(새 형식) → 다섯 갈래로 호출처 옮기기 → 옛 이름 삭제이고, 목록을 넘겨 등록하는 방식은 재검토 결과를 반영한다. 이름은 구독 용어를 쓴다(사용자 결정 2026-12-30): 설계안의 `Subscription::Source` 는 `Subscription::Target`(중첩 유지, 멤버는 `_subscriptionTarget`)으로, 구독 객체는 `Subscription` 그대로, 구독을 만들어 주는 함수 `issue` 는 `makeSubscription` 으로 한다. `DelegateSlot` · `DecoratorChain` 은 지웠다.
   - `Core/Registry` 의 형식을 30 에서 14 로 줄인다. `ObserverSlot` · `RegistrationSlot` 은 새 형식을 만들지 않고 `Subscription::Target` 에 합친다: 하나만 받는지 여럿 받는지는 형식 인자로 받는다(사용자 결정 2026-12-30). 첫 구독 때 제어 블록을 할당해도 된다. 조건: 읽기(`get`)는 잠금과 할당이 없는 원자 읽기이고, 대상은 상수 초기화되며(할당기와 단언이 `main` 전에 읽는다), `Subscription` 을 가장 아래 층에서 쓸 수 있어야 한다. 전역 대상의 제어 블록이 누수 검사에 잡히지 않는지 구현할 때 본다. `NamingCpp.md` 의 `ObserverSlot` 예시도 새 이름으로 고친다(규칙은 바꾸지 않는다).
    - `sw::mutex` · `sw::condition_variable` 을 구성 스위치로 std 구현과 바꿀 수 있게 한다(사용자 결정 2026-12-30). 속은 이미 Futex 이고 멤버가 std 와 같다. std 로 바꾼 구성에서는 `sw::mutex` · `sw::unique_lock` · `sw::condition_variable` 셋이 함께 std 별칭이 된다(`std::condition_variable` 은 `std::unique_lock<std::mutex>` 만 받는다).
    - 공유 잠금을 `spin_lock` 으로 옮기면서 옛 `shared_mutex` 독점 구간에서 "잠금을 쥔 채 로그" 단언이 사라졌다. `spin_lock` 독점 구간에서도 같은 단언이 서게 한다.
   - `Core/Container` 의 형식을 27 에서 17 로 줄인다(계획 승인 2026-12-30, `reports/w-container-reduce.md`). 자체 구현(`array` · `pair` · `map` · `set` · `DynamicBitset` 등)은 std 로 바꿔 없애지 않는다. 그 밖의 것만 본다: 폴더를 옮기기, 쓰는 형식 안으로 넣기, 파일 합치기(사용자 결정 2026-12-30). 설계 작업자가 지금 코드로 대상을 다시 세는 중이다.
-  - RHI 검사기는 `Engine` 에 중립 창구만 두고 검사 구현은 Dev 에 둔다(`w-devhook`). `Engine` 은 개발 기능을 모르고 Dev 가 창구에 붙는다(사용자 설명 2026-12-30).
+   - 배포본에 아직 남은 개발 전용 자리 셋을 뺀다: `DevOnlineExtension` 칸(배포가 "비었으면 거절" 을 읽는다) · 서브시스템 창구 8 개의 `SubsystemSlot` 저장 · 셰이더 재컴파일 창의 `_mutexRetryDialog` · `_listSkippedRetryKey`. 파일 드롭 · 창 닫기 질의 · 로그 청취 · 렌더 확장 구독은 게임도 쓸 창구라 남긴다.
 - `ScopedDisallowDiskIO` 를 없앤다(사용자 승인 2026-12-30). 렌더 패킷이 디스크를 읽을 일 자체를 없앤다. 통합 빌드가 통과한 뒤 아래 차례로 한다.
   - (0) 기준선을 잰다: `ShaderCacheSubsystem::runOnLoadThread` 첫머리에 임시로 `SW_PROFILE_SCOPE( "RT.Shader.loadWait" )` 한 줄을 두고, 상황 여섯(첫 기동 · 후처리 볼륨 첫 진입 · 확장 등록 · 파이프라인 바꾸기 · 핫 리로드 · 에디터 HDR 전환)을 DX12 · Vulkan 에서 5 번씩 재 중앙값을 적는다.
   - (1) 코드가 만드는 PSO(입자 · 머리카락 · 쿠키 · 층 굽기 · 타일 조명 · 확장 · 후처리)를 `MaterialPSOBuilder` 로 비동기로 만든다. `FramePSOManager::getOrCreateGlobalPSO` 를 `requestGlobalPSO`(Ready · Pending · Failed)로 바꾼다. Pending 이면 건너뛰되 쿠키 · 층 굽기 요청은 남긴다. 핫 리로드 때는 만드는 중인 표를 비우고 옛 PSO 를 돌려준다. 캡처가 기다리는 수에 Pending 요청을 더한다.
@@ -58,7 +58,7 @@
   - (3) `RHIContractCheck` 의 컴파일을 게임 스레드로 옮긴다. `MaterialPSOVariantManager` 는 결정적 실행이면 요청하지 않는다.
   - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30).
   - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
-- 서브시스템 구조를 개편하고 `DelegateSubsystem` 을 흡수한다(사용자 지시 2026-12-30, 설계 끝). `w-nested` 와 `w-devhook` 이 합쳐진 뒤 시작한다.
+- 서브시스템 구조를 개편하고 `DelegateSubsystem` 을 흡수한다(사용자 지시 2026-12-30, 설계 끝). `w-nested` 가 합쳐진 뒤 시작한다.
   - (1) `DelegateSubsystem` 을 `SubsystemCollection::addStep` 으로 바꾸고, `DelegateGameInstanceSubsystem` 은 주인이 `resetGameInstanceState` 를 재정의하게 한다. `SubsystemLifetime` 을 지운다.
   - (2) 호스트를 `kSubsystemHost` 상수 하나로 정한다. (3) 엔진 등록을 칸 정의까지 한 줄로 한다. (4) 보임 열거 둘을 `SubsystemVisibility` 하나로 합친다. (5) 에디터의 순서 번호와 중앙 목록을 없앤다.
   - (6) 파일 자리를 정리한다. `IGameClientSubsystem` · `IGameDevSubsystem` 계열 10 형식은 개명하지 않고 진짜 서브시스템(`Subsystem` 상속, 게임 인스턴스 범위 등록)으로 바꾼다(사용자 결정 2026-12-30). `Subsystem` 에는 `update` · `onBeforeStateSerialize` · `onAfterStateDeserialize` 가 없어, 그 알림은 중간 바탕 형식이 더하고 `GameInstance` 가 부른다.
@@ -66,7 +66,7 @@
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
-- `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). `w-nested` · `w-devhook` 이 합쳐진 뒤 시작한다. 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
+- `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). `w-nested` 가 합쳐진 뒤 시작한다. 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
   - (1) `ComponentStore` · `Slot` · `AttachParams` 를 없애고 `GameObject` 가 컴포넌트 목록을 직접 다룬다. friend 를 `ComponentStore` 로 좁히는 줄은 이때 지운다.
   - (2) 틱 전달 세 겹을 한 겹으로 줄이고 `SubTickTable` · `StructuralFreezeType` · `ComponentHandleCastAccess` 를 주인 형식 안에 넣는다.
   - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다. (1) 뒤에 한다.

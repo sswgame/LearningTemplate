@@ -21,7 +21,6 @@
 
 namespace sw
 {
-    struct BindlessIndexCheckSite;
     struct ShaderEngineCbPlan;
 
     class FrameResourceRegistry;
@@ -66,24 +65,23 @@ namespace sw
         /**
          * @brief PassCB 를 @p plan 대로 만들 때 나올 바이트의 해시입니다(배치 해시를 섞는다). 값 · 레지스트리 버전이 바뀐 그리기가 칸을 새로 잡을지 가른다(`FrameRecorder::bindForDraw`).
          * @param skipAutoIndexTexture 있으면 이 역할의 자동 번호 칸은 셈에서 뺍니다. 셰이더가 그 번호를 루트 상수로 읽어 PassCB 칸은 읽지 않을 때 넘긴다.
-         * @param pIndexCheck 있으면 채우는 bindless 번호를 검사합니다(`bindGraphics` 와 같다).
+         * @param device · passName 채우는 bindless 번호를 알릴 때(`IShaderResourceSink`) 싣는 장치와 패스 이름입니다.
          * @param outBytes 해시한 바이트입니다. 이어 올릴 때 `bindGraphics` 에 넘기면 다시 채우지 않는다. 만들지 못하면 `_size` 가 0 입니다.
          */
         [[nodiscard]] static uint64 hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                            optional<EngineTextureRole> skipAutoIndexTexture, const BindlessIndexCheckSite* pIndexCheck,
+                                                            optional<EngineTextureRole> skipAutoIndexTexture, const IRHIDevice& device, const hashed_string& passName,
                                                             EngineConstantRing::SlotBytes& outBytes );
         /**
          * @brief 그래픽스 드로우 바인딩을 합니다.
          * @param bNativeBindless true 면 텍스처 인덱스는 이미 CB 에 기록되어 따로 바인딩할 필요가 없습니다(DX12/VK).
          *        구조버퍼는 텍스처와 달리 네이티브 bindless 여도 백엔드별로 명시 바인딩이 필요할 수 있어
          *        이 플래그로 건너뛰지 않습니다(각 백엔드의 bindStructuredBuffer 가 스스로 판단합니다).
+         * @param device · passName 넘기는 bindless 번호(머티리얼 텍스처, 상수 · 구조 버퍼) · 원소 크기를 알릴 때(`IShaderResourceSink`) 싣는 장치와 패스 이름입니다.
          * @param pMaterialTextureSRV 머티리얼 텍스처 SRV 배열(shaderslot::kMaterialTextureCount 개, 서수 순).
          *        bNativeBindless 가 false 일 때만 쓰이며 t16..t31 에 바인딩됩니다. 없으면 nullptr.
          * @param engineBuffers PassCB(이 드로우가 올린다) · ViewCB · FrameCB(이미 올라갔다) 슬롯입니다. 셰이더가 읽는 버퍼만 건다.
          * @param pPassBytes 이 드로우가 PassCB 에 올릴 바이트(`hashPassConstantBuffer` 가 만든 것)입니다. 버퍼의 바이트가 이미 맞으면 nullptr — 올리지 않는다.
          * @param bResourcesUpToDate PassCB 바이트 · 레지스트리 · PSO 가 그대로라 슬롯 상태가 같으면 true — 리소스를 다시 걸지 않는다.
-         * @param pIndexCheck 있으면 넘기는 bindless 인덱스(머티리얼 텍스처, 구조 버퍼와 텍스처 슬롯)가 살아 있는
-         *        슬롯인지 검사합니다(`BindlessIndexValidator`, Debug 와 Dev 전용). Shipping 에서는 무시됩니다.
          */
         static void bindGraphics( IRHIPassCommandList&                 cmd,
                                   const ShaderBindingLayout&           layout,
@@ -91,9 +89,10 @@ namespace sw
                                   const EngineConstantBufferSlots&     engineBuffers,
                                   RHIBufferSRVIndex                    materialCb,
                                   bool                                 bNativeBindless,
+                                  const IRHIDevice&                    device,
+                                  const hashed_string&                 passName,
                                   const RHITextureSRVIndex*            pMaterialTextureSRV = nullptr,
                                   const EngineConstantRing::SlotBytes* pPassBytes          = nullptr,
-                                  bool                                 bResourcesUpToDate  = false,
-                                  const BindlessIndexCheckSite*        pIndexCheck         = nullptr );
+                                  bool                                 bResourcesUpToDate  = false );
     };
 } // namespace sw

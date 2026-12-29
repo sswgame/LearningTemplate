@@ -209,9 +209,9 @@ namespace sw
     class INetTransport;
 
     /** @brief 샤드 전송 데코레이터 — 샤드 번호와 안쪽 전송(소켓)을 받아 감싼 전송을 돌려준다(nullptr 이면 감싸지 않는다). */
-    using NetSessionTransportDecoratorDelegate = Delegate<unique_ptr<INetTransport>( int32 shardIndex, INetTransport& inner )>;
+    using NetSessionTransportDecoratorDelegate = Delegate<build::PresentInDev<unique_ptr<INetTransport>( int32 shardIndex, INetTransport& inner )>>;
     /** @brief 기동 덮어쓰기 — 실행 인자 · 서버 설정보다 먼저 세션 인자를 정한다. `None` 이면 덮어쓰지 않고 원래 길로 간다(@p outParams 는 그대로 둔다). */
-    using NetSessionLaunchOverrideDelegate = Delegate<NetSessionLaunch( NetSessionParams& outParams )>;
+    using NetSessionLaunchOverrideDelegate = Delegate<build::PresentInDev<NetSessionLaunch( NetSessionParams& outParams )>>;
 
     /**
      * @struct NetSessionMessage

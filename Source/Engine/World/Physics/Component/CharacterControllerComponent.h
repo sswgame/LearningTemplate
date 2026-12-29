@@ -3,6 +3,7 @@
  * @brief 캐릭터 컨트롤러(3D) — 캡슐 하나를 질의로 움직여 벽에 미끄러지고 · 턱을 오르고 · 가파른 비탈에 막힙니다(Jolt `CharacterVirtual`).
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -391,6 +392,7 @@ namespace sw
     {
     public:
         virtual ~ICharacterMoveListener() = default;
+        using DevService                  = build::PresentInDev<ICharacterMoveListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /** @brief @p character 의 스텝이 끝났습니다. @p stepVelocity 는 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함), @p result 는 그 결과입니다. */
         virtual void onCharacterStep( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) = 0;

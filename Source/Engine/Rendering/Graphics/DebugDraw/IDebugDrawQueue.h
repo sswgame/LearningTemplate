@@ -6,6 +6,7 @@
  *          자리는 씬 자리(`float3` — 월드 원점 기준 로컬)다. 넣기는 어느 스레드에서 해도 된다(구현이 잠근다). 칸의 정의는 엔진에 있어 개발 도구 없이도 읽는 쪽이 링크된다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -26,6 +27,7 @@ namespace sw
     {
     public:
         virtual ~IDebugDrawQueue() = default;
+        using DevService           = build::PresentInDev<IDebugDrawQueue>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         // 가상 함수라 기본 인자를 두지 않는다(부르는 쪽의 정적 형식이 값을 정한다) — 한 프레임은 `Duration::zero()`, 기본 카테고리는 `{}` 를 적는다.
         virtual void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )          = 0;

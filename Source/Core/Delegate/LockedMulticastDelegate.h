@@ -13,6 +13,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -232,5 +233,18 @@ namespace sw
         IDAllocator<uint64> _idAllocator    SW_GUARDED_BY( _mutex ); ///< 구독 번호
         shared_ptr<ListenerList> _pSnapshot SW_GUARDED_BY( _mutex ); ///< 방송이 잡는 사본(만든 뒤 고치지 않는다). 목록이 바뀌면 비우고 다음 방송이 다시 짓는다
         atomic<bool>                        _bBound;                 ///< `isBound` — 잠금 없이 읽는다
+    };
+
+    /** @brief 배포에 없는 개발 알림(`LockedMulticastDelegate<build::PresentInDev<R( Args... )>>`)입니다. 듣는 쪽이 없어 `add` 는 빈 구독이고 `broadcast` 는 아무것도 하지 않는다. */
+    template <typename R, typename... Args>
+    class LockedMulticastDelegateImpl<build::AbsentInShipping<R( Args... )>> : public SubscriptionSource
+    {
+    public:
+        [[nodiscard]] Subscription add( const Delegate<R( Args... )>& ) { return {}; }
+        void                       broadcast( Args... ) {}
+
+    protected:
+        ~LockedMulticastDelegateImpl() = default;
+        void releaseSubscription( uint64 ) override {}
     };
 } // namespace sw

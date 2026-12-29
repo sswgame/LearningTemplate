@@ -5,6 +5,7 @@
  *          `MaterialChangeLog` 는 "누가 바뀌었나" 만 렌더 수집에 알리는 엔진 기능이고, 여기는 "무엇이 무엇으로 바뀌었나" 를 사람이 볼 때만 적는다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -45,6 +46,7 @@ namespace sw
     {
     public:
         virtual ~IMaterialChangeListener() = default;
+        using DevService                   = build::PresentInDev<IMaterialChangeListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /** @brief 기록을 받는지입니다(어느 스레드에서든 부른다). */
         [[nodiscard]] virtual bool isRecording() const                                  = 0;

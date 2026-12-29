@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( UIScreenSwitchRegistration::getEntries, const UIScreenSwitchRegistration, "UIScreenSwitchRegistry", RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRATION_LIST( UIScreenSwitchRegistration::getEntries, build::PresentInDev<const UIScreenSwitchRegistration>, "UIScreenSwitchRegistry", RegistrationOrder::ByOrderThenName )
 
     UIScreenHandle UIScreenSwitches::syncBoolSwitch( UISubsystem& uiSystem, UIScreenHandle current, bool bWanted, UIScreenHandle ( *pOpen )( UISubsystem& uiSystem ) )
     {

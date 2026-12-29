@@ -6,6 +6,7 @@
  *          붙는 쪽은 인터페이스를 상속하지 않고 쓰는 시점의 칸만 채운다. Core 와 생성된 종료 코드 표(의존 없는 헤더)만 include 하므로 어느 Engine 티어에서 써도 됩니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -199,5 +200,5 @@ namespace sw
      *          선언한 의존 순서로 서고 엔진 종료 때 역순으로 내려간다. 배포 빌드에 없는 기능(셰이더 · 설정 리로드 · HUD)을 엔진 쪽에
      *          `#if` 로 두지 않고 그 기능의 단위가 여기로 붙는다(언리얼의 모듈이 엔진 서브시스템을 기여하는 자리와 같다). 하나만 건다.
      */
-    using EngineStartupExtensionDelegate = Delegate<void( SubsystemCollection& startup )>;
+    using EngineStartupExtensionDelegate = Delegate<build::PresentInDev<void( SubsystemCollection& startup )>>;
 } // namespace sw

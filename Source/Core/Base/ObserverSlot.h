@@ -11,6 +11,7 @@
  *          언리얼은 `FMallocProfiler` 같은 칸을 손으로 둔다 — 여기서는 칸을 형식 하나로 묶어 계약을 한 벌로 한다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -166,6 +167,29 @@ namespace sw
 
     private:
         atomic<T*> _pObserver{ nullptr };
+    };
+
+    /** @brief 배포에 없는 개발 칸(`ObserverSlot<build::PresentInDev<T>>`)입니다. 저장이 없고 `get` 은 컴파일 때 nullptr 이다(`build::AbsentInShipping`). */
+    template <typename T>
+    class ObserverSlot<build::AbsentInShipping<T>> final
+    {
+    public:
+        class [[nodiscard]] Subscription final
+        {
+        public:
+            void               reset() noexcept {}
+            [[nodiscard]] bool isActive() const noexcept { return false; }
+        };
+        class [[nodiscard]] Suspension final
+        {
+        public:
+            explicit Suspension( ObserverSlot& ) noexcept {}
+        };
+
+        Subscription                      bind( T* ) noexcept { return {}; }
+        Subscription                      tryBind( T* ) noexcept { return {}; }
+        Subscription                      rebind( T* ) noexcept { return {}; }
+        [[nodiscard]] static constexpr T* get() noexcept { return nullptr; }
     };
 
     namespace internal

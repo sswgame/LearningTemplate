@@ -6,6 +6,7 @@
  *          서브시스템 칸의 정의는 이 폴더에 있어 DevTools 를 짓지 않는 구성에서도 칸을 읽는 쪽이 링크됩니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -19,6 +20,7 @@ namespace sw
     {
     public:
         virtual ~IGameAutoplayQuery() = default;
+        using DevService              = build::PresentInDev<IGameAutoplayQuery>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /** @brief 지금 올라온 게임의 개발 스위치가 자동 플레이를 켰으면 true 입니다(등록이 없으면 false). */
         [[nodiscard]] virtual bool isGameAutoplayOn() const = 0;

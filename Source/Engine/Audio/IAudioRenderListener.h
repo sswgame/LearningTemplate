@@ -42,7 +42,7 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pListener != nullptr; }
         /** @brief 등록 목록입니다(이름 순). Engine 이미지의 함수 정적이라 등록한 이미지보다 오래 산다. */
-        SW_API static RegistrationList<const AudioRenderListenerRegistration>& getEntries();
+        SW_API static RegistrationList<build::PresentInDev<const AudioRenderListenerRegistration>>& getEntries();
     };
 
     /**

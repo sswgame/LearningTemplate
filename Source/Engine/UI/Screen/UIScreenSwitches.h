@@ -33,7 +33,7 @@ namespace sw
         int32       getEntryOrder() const { return _order; }
         bool        isEntryValid() const { return _pFunction != nullptr; }
         /** @brief 등록 목록입니다((순서, 이름) 순 · 이름은 대소문자를 가린다). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. */
-        SW_API static RegistrationList<const UIScreenSwitchRegistration>& getEntries();
+        SW_API static RegistrationList<build::PresentInDev<const UIScreenSwitchRegistration>>& getEntries();
     };
 
     /**
@@ -63,6 +63,6 @@ namespace sw
 
 /**
  * @brief 화면 스위치를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
- * @details Shipping 은 Engine 을 통째로 링크하므로(`sw_link_whole_archive_internal`) 등록자가 링크에서 빠지지 않는다.
+ * @details 거는 화면은 개발 전용 폴더에만 있다. 배포의 목록은 저장 없이 늘 비었다(`build::PresentInDev`).
  */
 #define SW_UI_SCREEN_SWITCH( id, pName, order, pFunction ) SW_STATIC_REGISTRATION( uiScreenSwitch, ::sw::UIScreenSwitchRegistration, ::sw::UIScreenSwitchAutoRegister, id, pName, order, pFunction )

@@ -13,9 +13,9 @@ namespace sw
         /** @brief 프로세스에 하나인 쓰기 정책 칸 묶음입니다. 모두 상수 초기화된다(정적 초기화 중의 쓰기도 읽는다). */
         struct FileWritePolicySlots
         {
-            ObserverSlot<FileWritePolicy::WriteFilterSignature>  _writeFilter{};  ///< `registerWriteFilter`
-            ObserverSlot<FileWritePolicy::RuleSignature>         _createRule{};   ///< `registerCreateRule`
-            ObserverSlot<FileWritePolicy::CheckoutRuleSignature> _checkoutRule{}; ///< `registerCheckoutRule`
+            ObserverSlot<build::PresentInDev<FileWritePolicy::WriteFilterSignature>> _writeFilter{};  ///< `registerWriteFilter`
+            ObserverSlot<FileWritePolicy::RuleSignature>                             _createRule{};   ///< `registerCreateRule`
+            ObserverSlot<FileWritePolicy::CheckoutRuleSignature>                     _checkoutRule{}; ///< `registerCheckoutRule`
         };
 
         struct FileWritePolicyInternal

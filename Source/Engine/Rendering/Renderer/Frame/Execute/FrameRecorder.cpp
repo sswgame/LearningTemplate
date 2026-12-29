@@ -44,7 +44,6 @@
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIViewport.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
@@ -2389,15 +2388,13 @@ namespace sw
         const uint64              cbLayoutHash  = passPlan._layoutHash;
         const uint32              valuesVersion = context._passValues.getVersion();
         // 머티리얼 버퍼 번호 칸이 없는 PassCB 는 머티리얼 버퍼가 바뀌어도 바이트가 같다. 리소스 재바인딩은 등록 전체(`bindingVersion`)를 본다.
-        const uint32                  bindingVersion   = context._resourceRegistry.getVersion();
-        const uint32                  registryVersion  = passPlan._bReadsMaterialIndex ? bindingVersion : context._resourceRegistry.getNonMaterialVersion();
-        const bool                    bReadsRootSource = context._bLastLayoutReadsRootSource != SW_FALSE;
-        const bool                    bSourceUsable    = bReadsRootSource || context._bLastCbSkippedSource == SW_FALSE; // 원본 칸을 뺀 슬롯을 그 칸을 읽는 PSO 가 쓰면 0 을 읽는다
-        const bool                    bInputsSame      = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
-        const bool                    bVersionsSame    = bInputsSame && bSourceUsable;
-        const bool                    bSlotSame        = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex;
-        const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
-        const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
+        const uint32 bindingVersion   = context._resourceRegistry.getVersion();
+        const uint32 registryVersion  = passPlan._bReadsMaterialIndex ? bindingVersion : context._resourceRegistry.getNonMaterialVersion();
+        const bool   bReadsRootSource = context._bLastLayoutReadsRootSource != SW_FALSE;
+        const bool   bSourceUsable    = bReadsRootSource || context._bLastCbSkippedSource == SW_FALSE; // 원본 칸을 뺀 슬롯을 그 칸을 읽는 PSO 가 쓰면 0 을 읽는다
+        const bool   bInputsSame      = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const bool   bVersionsSame    = bInputsSame && bSourceUsable;
+        const bool   bSlotSame        = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex;
         // 올릴 수 있는 드로우만 바이트(2 KB, 0 채움)를 만든다. 올리는 바이트 · 해시 · 뺀 칸 기록은 같은 채움에서 나온다.
         const bool                              bNeedsBytes = passPlan.isEmpty() == false && ( bVersionsSame == false || bSlotSame == false );
         optional<EngineConstantRing::SlotBytes> passBytes;
@@ -2406,7 +2403,7 @@ namespace sw
         {
             passBytes.emplace();
             const optional<EngineTextureRole> skipRole = bReadsRootSource ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{};
-            cbBytesHash                                = ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues, skipRole, pIndexCheck, *passBytes );
+            cbBytesHash                                = ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues, skipRole, *_pDevice, context._passName, *passBytes );
         }
         const bool bBytesSame = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
@@ -2440,7 +2437,7 @@ namespace sw
 
         const EngineConstantRing::SlotBytes* pUploadBytes = bCbUpToDate || passBytes.has_value() == false ? nullptr : &*passBytes;
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, engineBuffers, materialCb,
-                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, pUploadBytes, bBindUpToDate, pIndexCheck );
+                                             _pDevice->supportsNativeBindlessSampling(), *_pDevice, context._passName, pMaterialTextureSRV, pUploadBytes, bBindUpToDate );
 
         context._lastBindPSO             = pso;
         context._lastBindRegistryVersion = bindingVersion;

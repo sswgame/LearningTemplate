@@ -6,6 +6,7 @@
  *          자리는 절대 자리(`AbsolutePosition`)다 — 적은 뒤 원점이 옮겨져도 같은 곳이다. 적기는 어느 스레드에서 해도 된다(병렬 틱).
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -25,6 +26,7 @@ namespace sw
     {
     public:
         virtual ~IVisualLogger() = default;
+        using DevService         = build::PresentInDev<IVisualLogger>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /** @brief 기록이 켜져 있는가(`visuallog.on`). */
         [[nodiscard]] virtual bool isEnabled() const = 0;

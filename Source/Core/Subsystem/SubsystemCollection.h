@@ -18,6 +18,7 @@
  * @note 같은 범위에 같은 타입을 두 번 걸 수 없다(`registerBorrowed` · `exposeMember` 가 false). 조회는 선형 검색이라 핫 패스에서는 한 번 얻은 포인터를 들거나 엔진 칸(`SubsystemSlot`)을 쓴다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -49,6 +50,12 @@ namespace sw
     };
 
     // 칸의 타입 해시는 `Hash::computeTypeKey<T>()` 다. `T` 와 `const T` 는 해시가 달라 칸의 const 가 곧 그 해시다(`registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
+
+    /** @brief @p T 가 `using DevService = build::PresentInDev<자기 형식>;` 을 선언한(거는 쪽이 개발 도구뿐인) 창구이고 배포 구성이면 true 입니다. 조회는 찾지 않고 컴파일 때 nullptr 입니다. */
+    template <typename T, typename = void>
+    inline constexpr bool kIsAbsentSubsystem = false;
+    template <typename T>
+    inline constexpr bool kIsAbsentSubsystem<T, std::void_t<typename T::DevService>> = build::IsAbsentInShipping<typename T::DevService>::kValue;
 
     /**
      * @class ISubsystemLocator
@@ -108,11 +115,14 @@ namespace sw
         template <typename T>
         static T* findSubsystemFrom( const ISubsystemLocator* pScope )
         {
-            for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
+            if constexpr ( kIsAbsentSubsystem<T> == false )
             {
-                T* const pFound = findInLocator<T>( *pScope );
-                if ( pFound != nullptr )
-                    return pFound;
+                for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
+                {
+                    T* const pFound = findInLocator<T>( *pScope );
+                    if ( pFound != nullptr )
+                        return pFound;
+                }
             }
             return nullptr;
         }

@@ -11,7 +11,7 @@ namespace sw
         struct IFrameCaptureInternal
         {
             /** @brief 걸린 캡처 만들기 함수입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getFactorySlot, unique_ptr<IFrameCapture>( IRHIDevice* const&, const TransientAttachmentPool&, const RenderPipelineAsset& ), "FrameCapture" )
+            static SW_DEFINE_REGISTRATION_SLOT( getFactorySlot, build::PresentInDev<unique_ptr<IFrameCapture>( IRHIDevice* const&, const TransientAttachmentPool&, const RenderPipelineAsset& )>, "FrameCapture" )
         };
     } // namespace
 

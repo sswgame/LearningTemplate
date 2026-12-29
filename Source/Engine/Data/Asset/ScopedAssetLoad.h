@@ -5,6 +5,7 @@
  *          언리얼 Insights 의 LoadTimeProfiler(패키지마다 IO · 직렬화 시간) · 유니티 프로파일러의 Loading 마커와 같은 자리입니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -48,6 +49,7 @@ namespace sw
     {
     public:
         virtual ~IAssetLoadListener() = default;
+        using DevService              = build::PresentInDev<IAssetLoadListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
 
         /** @brief 기록을 받는지입니다(어느 스레드에서든 부른다). 아니면 `ScopedAssetLoad` 가 시계를 읽지 않는다. */
         [[nodiscard]] virtual bool isRecording() const = 0;

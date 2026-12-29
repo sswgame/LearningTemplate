@@ -32,7 +32,7 @@ namespace sw
     {
         const uint64 flags    = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
                                 ( uint64{ _bSkipLoadingScreenMinimum } << 3 );
-        const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _clock.findBorrowedClock() ), reinterpret_cast<uintptr_t>( _pFrameBarrier ) );
+        const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _clock.findBorrowedClock() ), reinterpret_cast<uintptr_t>( getFrameBarrier() ) );
         const uint64 times    = Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds(), _clockStart.count(), _unixStart.value_or( UnixMilliseconds{} ).count() );
         return Hash::compute<HashAlgorithm::Local>( flags, times, pointers );
     }

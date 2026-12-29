@@ -3,6 +3,7 @@
  * @brief 게임 시간 배율(슬로 모션 · 빨리 감기)입니다. 호스트의 프레임 시간이 이 값을 곱해 게임 업데이트 · 씬 틱 · 고정 스텝으로 흐릅니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -28,7 +29,7 @@ namespace sw
     constexpr uint32 kGamePauseReasonCount = 2;
 
     /** @brief 배속 프레임의 앞 걸음이 씬 진행까지 끝날 때마다 불리는 걸음 처리기입니다. `GameStepFlow::EndFrame` 을 돌려주면 남은 걸음을 버리고 그 프레임을 닫습니다. */
-    using GameStepHandlerDelegate = Delegate<GameStepFlow()>;
+    using GameStepHandlerDelegate = Delegate<build::PresentInDev<GameStepFlow()>>;
 
     /**
      * @class GameTimeScaleSubsystem

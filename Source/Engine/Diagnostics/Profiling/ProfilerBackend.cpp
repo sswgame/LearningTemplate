@@ -30,7 +30,7 @@ namespace sw
         struct ProfilerBackendInternal
         {
             /** @brief 활성 출력 칸입니다(`startBackend` 가 걸고 `shutdown` 이 토큰을 놓는다). 계측 지점마다 acquire 읽기 하나입니다. */
-            static ObserverSlot<IProfilerBackend> s_activeSlot;
+            static ObserverSlot<build::PresentInDev<IProfilerBackend>> s_activeSlot;
             /** @brief 지점 등록 · 이름 복사를 지킵니다. 지점마다 한 번뿐이라 잠금이 비용이 되지 않습니다. */
             static mutex           s_siteMutex;
             static ProfileZoneSite s_arrSite[ProfilerBackend::kMaxZoneSite];
@@ -116,15 +116,15 @@ namespace sw
             /** @brief 외부 출력이 할당을 관찰하는 동안 쥔 관찰자 등록입니다(`shutdown` 이 풉니다). */
             static inline Memory::AllocationObserverSubscription s_allocationObserverRegistration{};
             /** @brief 외부 출력이 켜진 동안 쥔 활성 출력 등록입니다(`shutdown` 이 풉니다). */
-            static inline ObserverSlot<IProfilerBackend>::Subscription s_activeBackendRegistration{};
+            static inline ObserverSlot<build::PresentInDev<IProfilerBackend>>::Subscription s_activeBackendRegistration{};
 #endif
         };
 
-        ObserverSlot<IProfilerBackend>                     ProfilerBackendInternal::s_activeSlot{};
-        mutex                                              ProfilerBackendInternal::s_siteMutex{};
-        ProfileZoneSite                                    ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
-        uint32                                             ProfilerBackendInternal::s_siteCount{ 0 };
-        ProfileNameArena<ProfilerBackend::kNameArenaBytes> ProfilerBackendInternal::s_nameArena{};
+        ObserverSlot<build::PresentInDev<IProfilerBackend>> ProfilerBackendInternal::s_activeSlot{};
+        mutex                                               ProfilerBackendInternal::s_siteMutex{};
+        ProfileZoneSite                                     ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
+        uint32                                              ProfilerBackendInternal::s_siteCount{ 0 };
+        ProfileNameArena<ProfilerBackend::kNameArenaBytes>  ProfilerBackendInternal::s_nameArena{};
     } // namespace
 
     void ProfilerBackend::shutdown()

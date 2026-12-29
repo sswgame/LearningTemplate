@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( CanvasOverlayRegistration::getEntries, const CanvasOverlayRegistration, "CanvasOverlayRegistry", RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRATION_LIST( CanvasOverlayRegistration::getEntries, build::PresentInDev<const CanvasOverlayRegistration>, "CanvasOverlayRegistry", RegistrationOrder::ByOrderThenName )
 
     CanvasOverlayTarget::CanvasOverlayTarget( CanvasFrameData& inoutFrame, const float2& targetSize, bool bHostRenderTarget )
         : _frame{ inoutFrame }
@@ -72,7 +72,7 @@ namespace sw
 
     void CanvasOverlays::paintAll( const CanvasOverlayContext& context, CanvasOverlayTarget& target )
     {
-        const RegistrationList<const CanvasOverlayRegistration>& registrations = CanvasOverlayRegistration::getEntries();
+        const RegistrationList<build::PresentInDev<const CanvasOverlayRegistration>>& registrations = CanvasOverlayRegistration::getEntries();
         for ( uint32 index = 0; index < registrations.getCount(); ++index )
         {
             const CanvasOverlayRegistration* pRegistration = registrations.getAt( index );
