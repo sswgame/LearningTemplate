@@ -169,7 +169,6 @@ namespace sw
         vector<uint32>      _pollWords; ///< `poll` 이 바이트를 32 비트 칸으로 옮겨 담는 버퍼(재사용)
         uint64              _frameSerial;
         uint32              _processedCounter; ///< 지난번까지 읽은 누적 기록 수(셰이더 카운터와 같은 축, 32 비트로 돈다)
-        uint64              _droppedCount;
         /// @brief 지금까지 본 메시지 번호의 글입니다(DDC 를 번호마다 한 번만 찾는다). 찾지 못한 번호는 `Failed` 로 든다.
         unordered_map<uint32, shared_ptr<TextRead>> _textMap;
         vector<Group>                               _pendingList;    ///< 읽었지만 글을 기다리느라 아직 내지 않은 묶음(읽은 순서)

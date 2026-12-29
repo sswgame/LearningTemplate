@@ -404,7 +404,6 @@ namespace sw
         , _crowd{}
         , _frameHooks{}
         , _pManager{ &manager }
-        , _lodViewPosition{}
         , _frameIndex{ 0 }
         , _updateFrame{ 0 }
         , _nextUpdatePhase{ 0 }
@@ -419,19 +418,12 @@ namespace sw
         , _lodSettingsState{ RequiredTableState::NotLoaded }
         , _crowdSettingsState{ RequiredTableState::NotLoaded }
         , _bLODApplied{ SW_FALSE }
-        , _bHasLODViewPosition{ SW_FALSE }
         , _bCrowdInUse{ SW_FALSE }
     {
         AnimationFrameHookRegistry::createAll( _frameHooks );
     }
 
     AnimationSubsystem::~AnimationSubsystem() = default;
-
-    void AnimationSubsystem::setLODViewPosition( const float3& position )
-    {
-        _lodViewPosition     = position;
-        _bHasLODViewPosition = SW_TRUE;
-    }
 
     template <typename TSettings>
     AnimationSubsystem::RequiredTableState AnimationSubsystem::loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
@@ -493,9 +485,6 @@ namespace sw
     {
         _lodViews._views = views;
         _bLODViewsSet    = SW_TRUE;
-        // 주 시점 위치도 함께 기록한다. 뷰를 넣는 쪽이 따로 넣지 않아도 같은 카메라를 본다.
-        if ( views.empty() == false )
-            setLODViewPosition( views.front()._position );
     }
 
     void AnimationSubsystem::setPendingLODView( const LODView& view )

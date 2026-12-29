@@ -25,7 +25,7 @@ namespace
         static KillcamShot makePiercingShot()
         {
             KillcamShot shot;
-            shot.begin( float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 2.0f }, 0.0 );
+            shot.begin( float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 2.0f } );
             KillcamHit farHit;
             farHit._position = float3{ 0.0f, 1.0f, 10.0f };
             farHit._distance = 10.0f;
@@ -62,7 +62,7 @@ SW_TEST_CASE( KillcamTest, HitsAreOrderedAndBounded )
 SW_TEST_CASE( KillcamTest, ProjectileEventsBecomeHits )
 {
     KillcamShot shot;
-    shot.begin( float3{}, float3{ 1.0f, 0.0f, 0.0f }, 1.0 );
+    shot.begin( float3{}, float3{ 1.0f, 0.0f, 0.0f } );
     ProjectileEvent hit;
     hit._type              = ProjectileEvent::Type::Hit;
     hit._hit._position     = float3{ 3.0f, 0.0f, 0.0f };

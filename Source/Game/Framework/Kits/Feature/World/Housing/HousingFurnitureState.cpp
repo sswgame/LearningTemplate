@@ -26,7 +26,6 @@ namespace sw
     HousingFurnitureState::HousingFurnitureState()
         : _chests{}
         , _seatPlacementID{ 0 }
-        , _openPlacementID{ 0 }
         , _restedUntilDay{ 0 }
     {
     }
@@ -35,7 +34,6 @@ namespace sw
     {
         _chests.clear();
         _seatPlacementID = 0;
-        _openPlacementID = 0;
         _restedUntilDay  = 0;
     }
 
@@ -74,7 +72,6 @@ namespace sw
             case HousingFurnitureFunction::Storage:
             case HousingFurnitureFunction::Workbench:
             {
-                _openPlacementID = placementID;
                 return HousingUseResult::Ok;
             }
             case HousingFurnitureFunction::None:
@@ -157,7 +154,6 @@ namespace sw
         }
         _chests.clear();
         _seatPlacementID = 0;
-        _openPlacementID = 0;
         for ( uint32 index = 0; index < chestCount && io.isOk(); ++index )
         {
             uint32 placementID = 0;

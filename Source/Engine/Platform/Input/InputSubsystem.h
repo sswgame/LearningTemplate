@@ -364,9 +364,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 8) 플랫폼 네이티브 이벤트 처리와 접근성 제어
         // ------------------------------------------------------------------------------
-        void onNativeWindowEvent( const NativeWindowEvent& event );
         void processNativeEvent( const NativeWindowEvent& event );
-        void pollPlatform();
 
     private:
         friend struct InputSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -525,7 +523,7 @@ namespace sw
         bool onPlatformPointerPressed( MouseButton button );
         /** @brief 마우스 버튼 @p button 이 떼어졌습니다. 삼킨 누름의 짝이면 true 를 반환하고 삼킴을 해제합니다. */
         bool onPlatformPointerReleased( MouseButton button );
-        /** @brief 잠금을 다시 잡느라 삼킨 누름이 아직 떼어지지 않았는지 반환합니다(더블클릭 · 폴링도 그 버튼을 게임에 넘기지 않습니다). */
+        /** @brief 잠금을 다시 잡느라 삼킨 누름이 아직 떼어지지 않았는지 반환합니다(더블클릭도 그 버튼을 게임에 넘기지 않습니다). */
         bool isMouseButtonConsumed( MouseButton button ) const;
         /** @brief Alt 를 누르거나 뗐습니다. 누르는 동안 잠금을 쉽니다. */
         void onPlatformAltChanged( bool bHeld );
@@ -578,7 +576,6 @@ namespace sw
         void onWindowFocusLost();
         /** @brief 등록된 모든 장치의 입력 상태(키, 버튼, 축)를 초기화합니다(리플레이 재동기화 등에 씁니다). */
         void resetAllDeviceState();
-        void clearMouseClipSubRect();
         void unregisterDevice( IInputDevice* pDevice );
         /** @brief 장치를 등록하고 통합 맵을 만듭니다. 판정 문턱은 엔진 설정 `_input` 에서만 받는다(기본값으로 대신하지 않는다). */
         [[nodiscard]] bool initialize( const InputSettings& settings );
@@ -668,7 +665,7 @@ namespace sw
         uint8                                                   _bMouseLockEngaged               : 1; /**< 포커스를 잃은 뒤 클라이언트를 눌러 잠금을 다시 잡았는지 나타냅니다. */
         uint8                                                   _bAltHeld                        : 1; /**< Alt 를 누르고 있는지 나타냅니다(누르는 동안 잠금을 쉽니다). */
         uint8                                                   _bCursorHiddenApplied            : 1; /**< OS 커서를 숨겨 둔 상태인지 나타냅니다. `ShowCursor` 는 카운터라서 전이할 때만 부릅니다. */
-        uint8                                                   _bNativeWindowFocused            : 1; /**< OS 창 자체가 포커스를 가졌는지입니다(X11 FocusIn/FocusOut) — 보조 폴링 · 가운데 되돌리기를 건너뛸지 정한다. */
+        uint8                                                   _bNativeWindowFocused            : 1; /**< OS 창 자체가 포커스를 가졌는지입니다(X11 FocusIn/FocusOut) — 가운데 되돌리기를 건너뛸지 정한다. */
         uint8                                                   _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_savedAccessibilityFlags` 가 유효하다). */
         uint8                                                   _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
         DevCounter                                              _rawMouseEventCount;                  /**< OS 에서 받은 원시 마우스 이동 보고 수(`getRawMouseEventCount`) */

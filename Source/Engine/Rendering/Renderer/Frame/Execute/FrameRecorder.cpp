@@ -3519,11 +3519,7 @@ namespace sw
         context._passType  = hashed_string{};
         context._pPassDesc = nullptr;
         preparePassBindings( context );
-        ExtensionViewContext view{};
-        view._bMainView = isRenderingExtraView() == false;
-        view._width     = getActivePool().getWidth();
-        view._height    = getActivePool().getHeight();
-        ExtensionPassContext moduleContext( *this, context, pass, view );
+        ExtensionPassContext moduleContext( *this, context, pass );
         ( *pass._pExecute )( moduleContext );
     }
 

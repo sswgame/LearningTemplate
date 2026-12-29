@@ -56,14 +56,6 @@ namespace sw
         uint32 _outputHeight{ 0 };
     };
 
-    /** @brief 패스를 실행하는 뷰의 정보입니다(그래프는 뷰마다 같은 패스를 실행한다). */
-    struct ExtensionViewContext
-    {
-        bool   _bMainView{ true };
-        uint32 _width{ 0 }; ///< 이 뷰의 트랜지언트 풀 크기입니다.
-        uint32 _height{ 0 };
-    };
-
     /**
      * @brief 패스 상수 하나입니다. 이름은 셰이더의 패스 상수 칸(PassCB) 이름입니다(바인더가 리플렉션 이름으로 맞춘다).
      * @details 만드는 길은 값의 공간을 이름에 단 둘이다(언리얼 `FLinearColor` · `FColor` 자리). 적는 색(sRGB)은 `fromSRGB` 가 여기서 한 번 풀어 셰이더는 늘 선형 값을 받는다.
@@ -294,11 +286,10 @@ namespace sw
     private:
         friend class FrameRecorder;
         /// @brief 엔진 내부 상태(`FramePassContext` · `ExtensionFramePass`)는 앞 선언만 둬 모듈에 내용을 드러내지 않는다.
-        ExtensionPassContext( FrameRecorder& executor, FramePassContext& passContext, const ExtensionFramePass& pass, const ExtensionViewContext& view )
+        ExtensionPassContext( FrameRecorder& executor, FramePassContext& passContext, const ExtensionFramePass& pass )
             : _pExecutor{ &executor }
             , _pPassContext{ &passContext }
             , _pPass{ &pass }
-            , _view{ view }
         {
         }
 
@@ -306,6 +297,5 @@ namespace sw
         FrameRecorder*            _pExecutor;
         FramePassContext*         _pPassContext;
         const ExtensionFramePass* _pPass;
-        ExtensionViewContext      _view;
     };
 } // namespace sw

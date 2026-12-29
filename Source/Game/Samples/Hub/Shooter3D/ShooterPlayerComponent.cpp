@@ -1329,7 +1329,7 @@ namespace sw
                     killcamHit._bKilled  = SW_TRUE;
                     killcamHit.captureSkeleton( *rayHit._pObject );
                     KillcamShot record;
-                    record.begin( event._hit._position - direction * projectile._travelled, direction, static_cast<float64>( _shotCount ) );
+                    record.begin( event._hit._position - direction * projectile._travelled, direction );
                     (void)record.addHit( killcamHit );
                     record.finish( event._hit._position );
                     recordKillcamShot( manager, record );
@@ -1656,7 +1656,7 @@ namespace sw
                 // 관통: 맞은 적 바로 뒤에서 남은 선분을 다시 묻는다(언리얼 SweepMulti 처럼 한 발의 명중을 차례로 모은다). 관통 수가 다하면 그 몸에서 멈추고,
                 // 더 맞을 적이 없으면 상자 · 바닥 · 사거리까지 간다. 명중은 킬캠 기록(판정 결과)으로도 남는다 — 연출은 다시 판정하지 않는다.
                 KillcamShot record;
-                record.begin( shot._ray._origin, shot._ray._direction, static_cast<float64>( _shotCount ) );
+                record.begin( shot._ray._origin, shot._ray._direction );
                 Ray     segment     = shot._ray;
                 float32 travelled   = 0.0f;
                 uint64  ignoreID    = ownerID;

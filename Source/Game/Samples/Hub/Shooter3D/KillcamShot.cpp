@@ -93,20 +93,18 @@ namespace sw
 
     KillcamShot::KillcamShot()
         : _hits{}
-        , _time{ 0.0 }
         , _origin{}
         , _direction{ float3::Forward }
         , _end{}
     {
     }
 
-    void KillcamShot::begin( const float3& origin, const float3& direction, float64 time )
+    void KillcamShot::begin( const float3& origin, const float3& direction )
     {
         _hits.clear();
         _origin    = origin;
         _direction = direction.normalizedOr( float3::Forward, MathUtil::kEpsilon );
         _end       = origin;
-        _time      = time;
     }
 
     bool KillcamShot::addHit( const KillcamHit& hit )

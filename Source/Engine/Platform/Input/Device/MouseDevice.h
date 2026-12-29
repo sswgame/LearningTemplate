@@ -101,30 +101,10 @@ namespace sw
 
         float32 getMouseWheel() const { return _mouseWheelDelta; }
 
-        bool isPointerInside() const { return _bPointerInside == SW_TRUE; }
-
         MouseLockMode getLockMode() const { return _lockMode; }
         void          setLockMode( MouseLockMode mode ) { _lockMode = mode; }
         bool          isCursorVisible() const { return _bCursorVisible == SW_TRUE; }
         void          setCursorVisible( bool bVisible ) { _bCursorVisible = bVisible ? SW_TRUE : SW_FALSE; }
-
-        void clearClipSubRect()
-        {
-            _clipSubRectLeft   = 0;
-            _clipSubRectTop    = 0;
-            _clipSubRectRight  = 0;
-            _clipSubRectBottom = 0;
-            _bHasSubRect       = SW_FALSE;
-        }
-        bool hasClipSubRect() const { return _bHasSubRect == SW_TRUE; }
-        bool tryGetClipSubRect( int32& outLeft, int32& outTop, int32& outRight, int32& outBottom ) const
-        {
-            outLeft   = _clipSubRectLeft;
-            outTop    = _clipSubRectTop;
-            outRight  = _clipSubRectRight;
-            outBottom = _clipSubRectBottom;
-            return _bHasSubRect == SW_TRUE;
-        }
 
         // ------------------------------------------------------------------------------
         // 3) OS 이벤트 처리기
@@ -139,8 +119,6 @@ namespace sw
         void setPositionWithoutDelta( int32 x, int32 y );
         void addRawDelta( float32 dx, float32 dy );
         void addWheelDelta( float32 delta );
-        void addHorizontalWheelDelta( float32 delta );
-        void setPointerInsideState( bool bInside );
 
     private:
         friend struct MouseDeviceTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -161,33 +139,21 @@ namespace sw
             float2                         _rawDelta{};
             float2                         _smoothDelta{};
             float32                        _wheel{ 0.0f };
-            float32                        _wheelHorizontal{ 0.0f };
             uint8                          _bRawMotionThisFrame{ SW_FALSE };
-            uint8                          _bPointerEntered{ SW_FALSE };
-            uint8                          _bPointerLeft{ SW_FALSE };
         };
 
         HiddenFrame                    _hiddenFrame;
-        InputButtonState<kButtonCount> _buttons;                   /**< MouseButton 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
-        int2                           _mouse;                     /**< 현재 프레임의 마우스 화면 좌표입니다(창 클라이언트 기준). */
-        int2                           _previousMouse;             /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
-        int2                           _delta;                     /**< 이번 프레임의 좌표 이동량(_mouse - _previousMouse)입니다. 화면 경계에 막히면 실제 이동보다 작습니다. */
-        float2                         _rawDelta;                  /**< OS 원시(Raw Input) 델타 누적값입니다. 화면 경계에 막히지 않는 실제 이동량이라 FPS 카메라 룩에 알맞습니다. */
-        float2                         _smoothDelta;               /**< 스무딩(EMA)을 적용한 이번 프레임 이동량입니다. getSmoothDelta() 가 반환하는 값입니다. */
-        float2                         _smoothVelocity;            /**< 스무딩한 속도(픽셀/초)입니다. EMA 를 속도에 걸기 때문에 프레임 길이가 달라도 단위가 섞이지 않습니다. */
-        float32                        _smoothingFactor;           /**< 스무딩 설정값 [0.0, 0.99] 입니다. 1/60 초 동안 남기는 비율이며, 0 이면 스무딩 없이 이동을 그대로 씁니다. */
-        float32                        _mouseWheelDelta;           /**< 이번 프레임 세로 휠 회전량. getMouseWheel() 이 반환하는 값. */
-        float32                        _mouseWheelHorizontalDelta; /**< 이번 프레임 가로 휠(틸트) 회전량. */
-        int32                          _clipSubRectLeft;           /**< 마우스 클리핑 서브 영역입니다(클라이언트 좌표 기준, setClipSubRect 로 설정). */
-        int32                          _clipSubRectTop;
-        int32                          _clipSubRectRight;
-        int32                          _clipSubRectBottom;
-        MouseLockMode                  _lockMode; /**< 커서 잠금 모드(None/ConfinedToWindow/LockedInCenter)입니다. 실제 OS 클리핑은 InputSubsystem::syncMouseLock() 이 적용합니다(조건은 isMouseLockActive). */
+        InputButtonState<kButtonCount> _buttons;         /**< MouseButton 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
+        int2                           _mouse;           /**< 현재 프레임의 마우스 화면 좌표입니다(창 클라이언트 기준). */
+        int2                           _previousMouse;   /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
+        int2                           _delta;           /**< 이번 프레임의 좌표 이동량(_mouse - _previousMouse)입니다. 화면 경계에 막히면 실제 이동보다 작습니다. */
+        float2                         _rawDelta;        /**< OS 원시(Raw Input) 델타 누적값입니다. 화면 경계에 막히지 않는 실제 이동량이라 FPS 카메라 룩에 알맞습니다. */
+        float2                         _smoothDelta;     /**< 스무딩(EMA)을 적용한 이번 프레임 이동량입니다. getSmoothDelta() 가 반환하는 값입니다. */
+        float2                         _smoothVelocity;  /**< 스무딩한 속도(픽셀/초)입니다. EMA 를 속도에 걸기 때문에 프레임 길이가 달라도 단위가 섞이지 않습니다. */
+        float32                        _smoothingFactor; /**< 스무딩 설정값 [0.0, 0.99] 입니다. 1/60 초 동안 남기는 비율이며, 0 이면 스무딩 없이 이동을 그대로 씁니다. */
+        float32                        _mouseWheelDelta; /**< 이번 프레임 세로 휠 회전량. getMouseWheel() 이 반환하는 값. */
+        MouseLockMode                  _lockMode;        /**< 커서 잠금 모드(None/ConfinedToWindow/LockedInCenter)입니다. 실제 OS 클리핑은 InputSubsystem::syncMouseLock() 이 적용합니다(조건은 isMouseLockActive). */
         uint8                          _bCursorVisible      : 1;
-        uint8                          _bPointerInside      : 1; /**< 마우스 포인터가 지금 창 클라이언트 영역 안에 있는지 나타냅니다. */
-        uint8                          _bPointerEntered     : 1; /**< 이번 프레임에 포인터가 창 안으로 새로 들어왔는지 나타냅니다(엣지). */
-        uint8                          _bPointerLeft        : 1; /**< 이번 프레임에 포인터가 창 밖으로 새로 나갔는지 나타냅니다(엣지). */
-        uint8                          _bHasSubRect         : 1; /**< _clipSubRectXxx 로 지정한 서브 영역 클리핑이 켜져 있는지 나타냅니다. */
         uint8                          _bHasPosition        : 1; /**< 위치를 한 번이라도 받았는지 나타냅니다. 첫 위치는 기준점이 없어서 이동량을 내지 않습니다. */
         uint8                          _bRawMotionSource    : 1; /**< 플랫폼이 원시 마우스 입력을 받고 있는지입니다(`setRawMotionSource`). 프레임이 바뀌어도 남는다. */
         uint8                          _bRawMotionThisFrame : 1; /**< 이번 프레임에 원시 이동 이벤트(`addRawDelta`)가 왔는지입니다. 가상 입력 · 다른 플랫폼의 잠금 이동이 여기로 온다. */

@@ -62,7 +62,6 @@ namespace sw::editor
         bool        _downArray[kButtonCount]{};
         bool        _pressedArray[kButtonCount]{};        ///< 이번 프레임에 눌렸다
         bool        _releasedArray[kButtonCount]{};       ///< 이번 프레임에 뗐다
-        bool        _doubleClickedArray[kButtonCount]{};  ///< 이번 프레임의 누름이 더블클릭이다
         bool        _draggingArray[kButtonCount]{};       ///< 누른 채 끌기 문턱을 넘었다
         bool        _clickedWithoutDrags[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
         float2      _dragDeltas[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기

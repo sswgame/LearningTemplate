@@ -777,13 +777,6 @@ namespace sw
                 break;
             }
 
-            case RawInputEventType::MouseWheelHorizontal:
-            {
-                if ( _pMouse != nullptr )
-                    _pMouse->addHorizontalWheelDelta( rawEvent._payload._mouseData._wheelDelta );
-                break;
-            }
-
             case RawInputEventType::GamepadButtonDown:
             {
                 GamepadDevice* pPad = getGamepad( rawEvent._deviceIndex );
@@ -850,11 +843,11 @@ namespace sw
                 break;
             }
 
+            // 장치 상태로 남기지 않는 이벤트다. 이벤트 자체를 받는 쪽(녹화 · 이벤트 구독)만 쓴다.
+            case RawInputEventType::MouseWheelHorizontal:
             case RawInputEventType::PointerEntered:
             case RawInputEventType::PointerLeft:
             {
-                if ( _pMouse != nullptr )
-                    _pMouse->setPointerInsideState( rawEvent._type == RawInputEventType::PointerEntered );
                 break;
             }
 
@@ -982,7 +975,7 @@ namespace sw
         resetAllDeviceState(); // 누른 키 · 진동
         closeLocalUsers();
         setCursorShape( CursorShape::Arrow );
-        clearMouseClipSubRect();
+        syncMouseLock();
     }
 
     const utf8* InputSubsystem::findGameInstanceStateName() const
@@ -1502,13 +1495,6 @@ namespace sw
             _bWindowFocused     = bFocused ? SW_TRUE : SW_FALSE;
             _bMouseLockEngaged  = bFocused ? SW_TRUE : SW_FALSE;
         }
-        syncMouseLock();
-    }
-
-    void InputSubsystem::clearMouseClipSubRect()
-    {
-        if ( _pMouse != nullptr )
-            _pMouse->clearClipSubRect();
         syncMouseLock();
     }
 

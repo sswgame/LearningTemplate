@@ -319,7 +319,6 @@ namespace sw::editor
             state._downArray[index]           = ImGui::IsMouseDown( button );
             state._pressedArray[index]        = ImGui::IsMouseClicked( button );
             state._releasedArray[index]       = ImGui::IsMouseReleased( button );
-            state._doubleClickedArray[index]  = ImGui::IsMouseDoubleClicked( button );
             state._draggingArray[index]       = ImGui::IsMouseDragging( button );
             state._clickedWithoutDrags[index] = EditorInputGUIInternal::wasClickedWithoutDrag( button );
             const ImVec2 dragDelta            = ImGui::GetMouseDragDelta( button, 0.0f );

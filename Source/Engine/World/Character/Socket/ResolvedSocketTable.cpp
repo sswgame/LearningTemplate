@@ -211,15 +211,6 @@ namespace sw
         return pUnit->_sockets.tryComputeSocketTransform( makeCorrectedDef( slot ), unitBones, outUnitTransform );
     }
 
-    bool ResolvedSocketTable::tryComputeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const
-    {
-        const SocketID target = resolveTarget( socketID );
-        if ( target == kInvalidSocketID )
-            return false;
-        outLocalTransform = makeCorrectedDef( _slots[target.getValue()] ).makeLocalTransform();
-        return true;
-    }
-
     SocketDef ResolvedSocketTable::makeCorrectedDef( const Slot& slot )
     {
         // 보정은 부모 본 축의 이동이다(applyShapedGeometry 가 바인드 부모 축으로 옮겨 둔다).

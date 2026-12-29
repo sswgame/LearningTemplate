@@ -104,7 +104,6 @@ namespace sw::editor
         DiskPath                    _diskPath;
         string                      _error;
         EditorDocumentState<string> _state;
-        uint32                      _revision;
         uint32                      _lastSerializeMicros; ///< `getLastSerializeMicros`
         uint8                       _bTextStale : 1;      ///< 문서를 고친 뒤 `_text` 를 아직 굳히지 않았다
         [[maybe_unused]] uint8      _reserved   : 7;

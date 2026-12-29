@@ -17,7 +17,6 @@ namespace sw::editor
         , _diskPath{}
         , _error{}
         , _state{ stack }
-        , _revision{ 0 }
         , _lastSerializeMicros{ 0 }
         , _bTextStale{ SW_FALSE }
         , _reserved{ 0 }
@@ -46,7 +45,6 @@ namespace sw::editor
         {
             mutate();
             _bTextStale = SW_TRUE;
-            ++_revision;
         } );
     }
 
@@ -74,7 +72,6 @@ namespace sw::editor
         _diskPath = diskPath;
         _error.clear();
         _state.reset( _text );
-        ++_revision;
         return true;
     }
 
@@ -128,7 +125,6 @@ namespace sw::editor
         _bTextStale = SW_FALSE;
         _diskPath   = {};
         _state.reset( string{} );
-        ++_revision;
     }
 
     XMLNode BodyDataEditModel::findElement( vector_reference<const BodyDataElementKey> path, bool bCreate ) const
@@ -223,7 +219,6 @@ namespace sw::editor
             _error = _doc.getLastError();
             return false;
         }
-        ++_revision;
         return true;
     }
 } // namespace sw::editor

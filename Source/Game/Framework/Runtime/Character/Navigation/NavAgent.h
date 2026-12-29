@@ -91,7 +91,6 @@ namespace sw
         void update( const NavGrid& grid, const vector<float3>& neighbors, float32 deltaTime );
 
         const float3& getPosition() const { return _position; }
-        const float3& getVelocity() const { return _velocity; }
         NavAgentState getState() const { return _state; }
         bool          isMoving() const { return _state == NavAgentState::FollowingPath || _state == NavAgentState::FollowingFlow; }
 

@@ -37,9 +37,9 @@ namespace sw
         {
 
             /**
-             * @brief X11 창이면 서버 연결과 창 ID 를 담고 true 입니다. X11 호출(`XQueryPointer` 등)은 이 함수로 얻은 값으로만 한다.
+             * @brief X11 창이면 서버 연결과 창 ID 를 담고 true 입니다. X11 호출(`XWarpPointer` 등)은 이 함수로 얻은 값으로만 한다.
              * @details Wayland 창의 `findNativeDisplay` 는 wl_display* 라 `Display*` 로 읽으면 죽는다(`GenericWindow::tryGetX11Surface`). X11 창이 아니거나 연결이 아직 없으면 false 이고 출력은 비어 있다.
-             *          이 입력 관리자는 창 종류를 가르지 않는다 — X11 서버 호출(보조 폴링 · 가운데 되돌리기 · 포인터 잡기 · AccessX 억제)은 이 함수가 true 일 때만 하고, false 인 창(Wayland)에는
+             *          이 입력 관리자는 창 종류를 가르지 않는다 — X11 서버 호출(가운데 되돌리기 · 포인터 잡기 · AccessX 억제)은 이 함수가 true 일 때만 하고, false 인 창(Wayland)에는
              *          그 동작이 해당 없음이라 건너뛰는 것이 정상이다. 창이 스스로 하는 동작(커서 모양 · 커서 숨기기는 두 창 모두, 포인터 묶기는 Wayland)은 `GenericWindow` 의 질의로 가르고 안 되면 한 번 오류로 알린다.
              */
             [[nodiscard]] static bool tryGetX11( const GenericWindow* pWindow, Display*& pOutDisplay, Window& outWindow )
@@ -107,45 +107,6 @@ namespace sw
             }
         };
     } // namespace
-
-    void InputSubsystem::pollPlatform()
-    {
-        // 키보드는 X11 이벤트(KeyPress/KeyRelease)로 빠짐없이 들어오므로 폴링 폴백이 필요 없다
-        // (Win32 의 GetAsyncKeyState 폴백은 메시지 유실을 메우기 위한 것이고, X11 에는 같은 문제가 없다).
-        // 마우스는 창 밖에서 버튼을 뗀 경우처럼 이벤트를 놓칠 수 있는 경로가 있어 위치와 버튼을 보조로 폴링한다.
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
-        if ( pWindow == nullptr || _pMouse == nullptr )
-            return;
-        // 포인터가 창 안에 있고 포커스도 있으면 MotionNotify/ButtonRelease 가 빠짐없이 들어오므로
-        // 보조 폴링이 필요 없다. XQueryPointer 는 서버와 동기 왕복하는 호출이라 프레임마다 부르면 그만큼 비용이 든다
-        // (Win32 의 GetAsyncKeyState/GetCursorPos 는 값싼 호출이라 그쪽에는 없는 문제다).
-        // 놓칠 수 있는 이벤트는 "창 밖에서 뗀 버튼" 이고, 그것은 포인터가 나갔거나 포커스를 잃은 경우에만 생긴다.
-        if ( _pMouse->isPointerInside() && _bNativeWindowFocused == SW_TRUE )
-            return;
-
-        Display* pDisplay  = nullptr;
-        Window   x11Window = 0;
-        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
-            return; // X11 창이 아니면 해당 없음 — Wayland 는 위치를 물어볼 길이 없고 들어옴 · 나감 · 버튼이 빠짐없이 온다
-
-        Window rootReturn{}, childReturn{};
-        int32  rootX{}, rootY{}, winX{}, winY{};
-        // XQueryPointer 의 mask_return 은 unsigned int 라 uint32 와 폭이 같다.
-        uint32 maskReturn{};
-        if ( XQueryPointer( pDisplay, x11Window, &rootReturn, &childReturn, &rootX, &rootY, &winX, &winY, &maskReturn ) )
-        {
-            _pMouse->setPosition( winX, winY );
-            // 잠금을 다시 잡느라 삼킨 버튼은 떼어질 때까지 눌리지 않은 것으로 둔다(이벤트 경로와 같은 규칙).
-            _pMouse->setButtonDown( MouseButton::Left, isMouseButtonConsumed( MouseButton::Left ) == false && ( maskReturn & Button1Mask ) != 0 );
-            _pMouse->setButtonDown( MouseButton::Middle, isMouseButtonConsumed( MouseButton::Middle ) == false && ( maskReturn & Button2Mask ) != 0 );
-            _pMouse->setButtonDown( MouseButton::Right, isMouseButtonConsumed( MouseButton::Right ) == false && ( maskReturn & Button3Mask ) != 0 );
-        }
-    }
-
-    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
-    {
-        processNativeEvent( event );
-    }
 
     // 길이를 나누지 않는다: Win32 짝과 같이 이벤트 종류별로 갈라 주는 `switch` 디스패처다.
     void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )

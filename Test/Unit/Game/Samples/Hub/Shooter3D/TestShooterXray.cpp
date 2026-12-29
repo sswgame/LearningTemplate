@@ -43,7 +43,7 @@ SW_TEST_CASE( ShooterXrayTest, BonesNearTheBulletPathBreakAndFollowTheOrigin )
     SW_EXPECT_FALSE( ShooterXrayComponentTestAccess::isBroken( hit, exit, float3{ 0.0f, 1.0f, 12.0f }, float3{ 0.0f, 2.0f, 12.0f }, 0.1f ) );
 
     KillcamShot shot;
-    shot.begin( float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0 );
+    shot.begin( float3{}, float3{ 0.0f, 0.0f, 1.0f } );
     KillcamHit killcamHit;
     killcamHit._position        = hit;
     killcamHit._distance        = 10.0f;

@@ -13,14 +13,6 @@
 
 namespace sw
 {
-    void InputSubsystem::pollPlatform()
-    {
-    }
-
-    void InputSubsystem::onNativeWindowEvent( [[maybe_unused]] const NativeWindowEvent& event )
-    {
-    }
-
     void InputSubsystem::processNativeEvent( [[maybe_unused]] const NativeWindowEvent& event )
     {
     }
