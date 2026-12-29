@@ -22,8 +22,8 @@ from common.config_file import require_config, require_standalone_config, requir
 from common.file_store import file_sha256
 from common.git import list_tree_changes, read_head_commit
 from common.host_platform import HOST, executable_name, is_windows_host
-from common.project_constants import (ANDROID_SHIPPING_PRESET, CMAKE_PRESETS_FILE, DIR_CACHE, GAME_NAME, HOST_SHIPPING_CLIENT_PRESET, HOST_SHIPPING_SERVER_PRESET,
-                                      WEB_SHIPPING_PRESET)
+from common.project_constants import (ANDROID_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, CMAKE_PRESETS_FILE, DIR_CACHE, GAME_NAME, HOST_SHIPPING_CLIENT_PRESET,
+                                      HOST_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET)
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir
 from common.run_process import ExitCode, run_process
 from common.script_command import Command, CommandError, ScriptContext, collect_preset_variables, run_cmake
@@ -287,8 +287,11 @@ def stage_assets(assets_dir: Path, packs_dir: Path, list_pack: list[Path], notic
     shutil.copy2(notice, assets_dir / notice.name)
 
 
-def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, project_root: Path) -> Path:
-    """프리셋 @p preset_name 으로 지은 게임 @p game 의 서명한 디버그 APK 를 `<buildDir>/Apk/<게임>-debug.apk` 에 만들고 그 경로를 돌려줍니다."""
+def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, project_root: Path, *, include_automation: bool) -> Path:
+    """프리셋 @p preset_name 으로 지은 게임 @p game 의 서명한 디버그 APK 를 `<buildDir>/Apk/<게임>-debug.apk` 에 만들고 그 경로를 돌려줍니다.
+
+    @p include_automation 은 자동화 전용 팩(dev)을 담을지다 — 배포 묶기는 거짓, 자동화 실행기가 있는 개발 구성(`--development`)은 참.
+    """
     try:
         notice = require_notice_file(build_dir / "Bin")
     except PackageError as error:
@@ -304,7 +307,7 @@ def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, pro
     if not library.is_file():
         raise ApkError(f"{library} not found - build the {preset_name} preset first")
     try:
-        list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=False)   # 배포 패키지(`build-package`)만 APK 를 묶는다 — 자동화 실행기가 없다
+        list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=include_automation)
     except PackageError as error:
         raise ApkError(str(error)) from error
 
@@ -498,6 +501,10 @@ MAP_PLATFORM_PRESET: dict[str, dict[str, str]] = {
     WEB_PLATFORM: {"Client": WEB_SHIPPING_PRESET},
     ANDROID_PLATFORM: {"Client": ANDROID_SHIPPING_PRESET},
 }
+#: `--development` 가 짓는 개발 구성 프리셋 — 자동화 실행기 · 콘솔이 있고 시나리오 팩을 담는, 배포하지 않는 기기 확인용 패키지다. 없는 플랫폼은 실패다.
+MAP_DEVELOPMENT_PRESET: dict[str, dict[str, str]] = {
+    ANDROID_PLATFORM: {"Client": ANDROID_RELEASE_PRESET},
+}
 MAP_TARGET_EXECUTABLE: dict[str, str] = {"Client": executable_name("App"), "Server": executable_name("Server")}
 #: `ThirdParty/` 에서 담는 공유 라이브러리 확장자. Windows 배포는 정적 링크라 담는 DLL 이 없다(cmake/Toolchain/Vcpkg.cmake).
 LIST_LIBRARY_SUFFIX: tuple[str, ...] = () if is_windows_host() else (HOST.shared_library_suffix,)
@@ -529,6 +536,7 @@ class PackageRequest:
     skip_build: bool = False
     skip_cook: bool = False
     received_pack_dir: Path | None = None   # 다른 기계에서 구운 팩 폴더(`--packs`). 있으면 이 빌드는 굽지 않는다
+    development: bool = False   # `--development` — Shipping 대신 개발 구성(`MAP_DEVELOPMENT_PRESET`)
     list_mod_id: list[str] = field(default_factory=list)
     current_step: str = LIST_STEP_NAME[0]
     list_copied: list[Path] = field(default_factory=list)
@@ -541,13 +549,18 @@ def _begin_step(request: PackageRequest, step_index: int) -> None:
 
 
 def make_staging_dir(request: PackageRequest, output_root: Path) -> Path:
-    """`<산출 폴더>/<게임>-<타깃>` 입니다. 데스크톱이 아니면 타깃 대신 플랫폼 이름이다(그 플랫폼은 클라이언트뿐이다)."""
-    return output_root / f"{GAME_NAME}-{request.target if request.platform == DESKTOP_PLATFORM else request.platform}"
+    """`<산출 폴더>/<게임>-<타깃>` 입니다. 데스크톱이 아니면 타깃 대신 플랫폼 이름이다(그 플랫폼은 클라이언트뿐이다).
+    개발 구성은 `-Development` 를 붙인다 — 배포 패키지를 덮지 않는다."""
+    name = request.target if request.platform == DESKTOP_PLATFORM else request.platform
+    return output_root / f"{GAME_NAME}-{name}{'-Development' if request.development else ''}"
 
 
 def find_preset(request: PackageRequest) -> str:
-    """요청의 Shipping 프리셋입니다. 그 플랫폼이 짓지 않는 타깃 · 백엔드를 고르면 실패다(조용히 다른 것으로 짓지 않는다)."""
-    preset = MAP_PLATFORM_PRESET[request.platform].get(request.target)
+    """요청의 프리셋(Shipping, `--development` 면 개발 구성)입니다. 그 플랫폼이 짓지 않는 구성 · 타깃 · 백엔드를 고르면 실패다(조용히 다른 것으로 짓지 않는다)."""
+    map_preset = MAP_DEVELOPMENT_PRESET if request.development else MAP_PLATFORM_PRESET
+    if request.platform not in map_preset:
+        raise PackageError(f"platform {request.platform} has no development package (--development is for {', '.join(map_preset)})")
+    preset = map_preset[request.platform].get(request.target)
     if preset is None:
         raise PackageError(f"platform {request.platform} does not build the {request.target} target")
     if request.platform != DESKTOP_PLATFORM and request.rhi:
@@ -647,7 +660,7 @@ def _validate_received_packs(request: PackageRequest, project_root: Path) -> Non
 
 
 def _run_build(request: PackageRequest, project_root: Path) -> None:
-    """Shipping 프리셋을 그 게임 · 백엔드로 구성하고 빌드한다(빌드에 팩 쿠킹이 든다)."""
+    """요청의 프리셋을 그 게임 · 백엔드로 구성하고 빌드한다(빌드에 팩 쿠킹이 든다)."""
     preset = find_preset(request)
     if run_cmake(["--preset", preset, *_make_configure_definitions(request)], cwd=project_root, capture=False).return_code != 0:
         raise PackageError(f"cmake --preset {preset} failed")
@@ -678,7 +691,7 @@ def _stage_platform_package(request: PackageRequest, project_root: Path, bin_dir
         if request.platform == WEB_PLATFORM:
             make_web_package(GAME_NAME, build_dir, pack_dir, staging_dir, project_root, include_automation=False)
             return
-        apk = _make_apk(GAME_NAME, find_preset(request), build_dir, pack_dir, project_root)
+        apk = _make_apk(GAME_NAME, find_preset(request), build_dir, pack_dir, project_root, include_automation=request.development)
     except (WebPackageError, ApkError) as error:
         raise PackageError(str(error)) from error
     if staging_dir.exists():
@@ -800,6 +813,7 @@ def _make_package(request: PackageRequest, project_root: Path) -> Path:
     leaves_cook_record = request.target == "Server" and request.received_pack_dir is None and (request.skip_build is False or request.skip_cook is False)
 
     _begin_step(request, 0)
+    find_preset(request)   # `--skip-build` · `--bin-dir` 은 빌드 단계가 프리셋을 묻지 않는다 — 없는 조합은 여기서 멈춘다
     _require_sources_outside_staging([bin_dir, *([request.received_pack_dir] if request.received_pack_dir else [])], staging_dir)
     _validate_received_packs(request, project_root)
     cook_origin = _make_cook_origin(project_root) if leaves_cook_record else ""
@@ -846,6 +860,11 @@ class PackageCommand(Command):
     | `Desktop` | 위 표(이 호스트) | 이 스크립트 | `<산출 폴더>/<게임>-<타깃>` |
     | `Web` | `Web-Shipping` | `make_web_package` | `<산출 폴더>/<게임>-Web`(브라우저 폴더) |
     | `Android` | `Android-Shipping` | `_make_apk` | `<산출 폴더>/<게임>-Android`(서명한 디버그 APK) |
+    | `Android --development` | `Android-Release` | `_make_apk` | `<산출 폴더>/<게임>-Android-Development`(서명한 디버그 APK, 자동화 팩 포함) |
+
+    `--development` 는 배포 대신 개발 구성을 짓는다(언리얼 `-clientconfig=Development`, 유니티 Development Build). 자동화 실행기 · 콘솔이 있고 `-scenario` 를 받는다.
+    개발 패키지는 Android 뿐이다(데스크톱 개발 빌드는 `Bin` 에서 바로 돌고, 웹 개발 묶음은 `web-package-check --scenario` 다). 다른 플랫폼에 주면 실패다.
+    앱 id 가 배포 APK 와 같아 기기에는 둘 중 하나만 깔린다.
 
     Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있다. `--target Server` · `--rhi` 는 실패다. 쿠킹은 데스크톱과 같은 길(호스트 개발 빌드)이다.
     `--serve` 는 웹 패키지를 교차 출처 격리 헤더를 주는 로컬 서버(http://localhost:8080)로 띄운다. 다른 플랫폼에 주면 실패다.
@@ -870,6 +889,7 @@ class PackageCommand(Command):
         py -3 -m Scripts build-package --target Server --rhi DirectX12 --output build/Cache/Packages
         py -3 -m Scripts build-package --platform Web --serve
         py -3 -m Scripts build-package --platform Android --skip-build                                         # build/Android-Shipping 을 APK 로 묶기만
+        py -3 -m Scripts build-package --platform Android --development                                        # 시나리오를 돌리는 개발 APK(build/Android-Release)
         py -3 -m Scripts build-package --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)
         python3 Scripts build-package --target Server --packs ~/x64/Hub-Server/Packs                          # ARM64 장비: x64 Linux 에서 구운 팩을 담는다
     """
@@ -879,6 +899,7 @@ class PackageCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--platform", choices=list(MAP_PLATFORM_PRESET), default=DESKTOP_PLATFORM, help="패키지를 돌릴 플랫폼(Desktop 은 이 호스트)")
         parser.add_argument("--target", choices=sorted(MAP_TARGET_PRESET), default="Client", help="빌드 타깃(Client · Server)")
+        parser.add_argument("--development", action="store_true", help="Shipping 대신 개발 구성을 묶는다(자동화 실행기 · 시나리오 팩 포함, --platform Android 만)")
         parser.add_argument("--rhi", default="", help="Shipping 이 정적으로 링크할 백엔드(쿠킹 표 이름 — DirectX12 · DirectX11 · Vulkan · OpenGL)")
         parser.add_argument("--output", default=f"{DIR_CACHE}/Packages", help="산출 폴더(저장소 기준 상대 경로 가능). 패키지는 <산출 폴더>/<게임>-<타깃>")
         parser.add_argument("--bin-dir", default="", help="스테이징할 빌드의 Bin(기본: 타깃 프리셋의 build/<프리셋>/Bin)")
@@ -894,7 +915,7 @@ class PackageCommand(Command):
             return ExitCode.USAGE_ERROR
         request = PackageRequest(target=args.target, rhi=args.rhi, output_root=Path(args.output), platform=args.platform,
                                  bin_dir=Path(args.bin_dir) if args.bin_dir else None, skip_build=args.skip_build, skip_cook=args.skip_cook,
-                                 received_pack_dir=Path(args.packs) if args.packs else None,
+                                 received_pack_dir=Path(args.packs) if args.packs else None, development=args.development,
                                  list_mod_id=[part.strip() for part in args.mods.split(",") if part.strip()])
         try:
             staging_dir = _make_package(request, context.root)

@@ -29,7 +29,7 @@
     - 저장: 24 줄을 넘는 컴포넌트 `serializeState` 의 뒷부분과 컴포넌트가 아닌 시뮬레이션 클래스의 `serializeState` 본문(깃발과 끝까지 읽음 판정만 전수로 봤다).
     - 시나리오: hub 밖 시나리오(editor · testbed · engine)의 단계 본문.
     - 입력 · 에셋 참조 헤더에서 읽고 남긴 두 가지(`reports/w-simplwatch.md` 남긴 것 1 · 2): `InputMapParams.h` 의 Bind · Axis1D · Chord 인자 구조체가 `_layer` · `_time` · `_bNegate` · `_taps` 를 따로 적는다 — 기반 구조체로 올릴 수 있는지 리플렉션 상속부터 본다. `AssetRefBase.h` · `CatalogKey.h` 의 쓰지 않는 전방 선언 `class SerializeContext;` 2 곳은 여기에 기대는 파일이 없는지 전체 빌드로 보고 지운다.
-  - 풀이 없는 약칭 번호(`G1` · `P9` · `S5` · `(R2)` 등, 지운 계획 문서의 번호)를 주석에서 뜻으로 풀거나 지운다(`reports/w-simpldata.md` 남긴 것 5): hub 시나리오 XML 만 43 파일이고 Source · Scripts 주석에도 있다. 표기가 갈리지 않게 한 갈래에서 모두 고친다.
+  - 번호 없이 지운 계획 문서의 이름만 적은 주석(예: `RHIAsyncUploads`)을 찾아 뜻으로 풀거나 지운다. 번호는 모두 지웠다(`reports/w-codes.md`). `(R1)` 꼴은 AssetLoading · EditorUI 의 현행 규칙 번호라 둔다.
 - 코딩 컨벤션 위반에서 남은 것을 고친다(`reports/w-convention.md` 남긴 것 3 ~ 6. 나머지 항목은 고치고 린트로 올렸다):
   - TU 도우미의 꼴이 CppStyle "Internal 규칙" 과 다르다: 상수만 든 `XxxInternal` 구조체 약 229 는 익명 네임스페이스의 맨 `constexpr` 로, 함수 하나짜리 약 377 은 자유 함수로 바꾼다. 기계 작업이라 다른 갈래가 적을 때 한 번에 한다.
   - 셰이더에서 낱말 표에 없는 낱말 378 줄을 고친다: 업계 용어(iris · brdf · scanline · footprint · lane)는 `Scripts/lint/tables/NamingWords*.json` 에 올리고 줄임말 tex 는 `Texture` 로 푼다(사용자 결정 2026-12-29).
@@ -41,6 +41,8 @@
 - **일이 많은 클래스는 책임별 내부 형식으로 쪼갠다**(사용자 지시 2026-12-29, 예: GameObject). 차례는 단일화가 먼저다. 모은 결과가 비대해져 관리가 어려우면 주인은 하나로 둔 채 내부 클래스로 다시 나눈다. 나누느라 다시 흩어지지 않는다(사용자 설명 2026-12-29). 함께 바뀌는 상태 · 불변식 단위로 옮기고(줄 수 기준 아님), GameObject 는 컴포넌트 저장 · 틱 관리를 내부 클래스로 옮기되 기존 공개 함수는 넘겨주는 래퍼로 남겨도 된다. 호출처는 바꾸지 않는다(사용자 결정 2026-12-29). 바깥이 알 필요 없는 상태 · 함수는 내부 클래스만 갖고, friend 도 주인 전체가 아니라 해당 내부 클래스에만 연다. 바깥 코드가 실제로 부르는 것만 주인에 남긴다(사용자 지적 2026-12-29). 내부 클래스는 바깥 클래스를 가급적 friend 로 선언하지 않는다. 바깥은 내부 클래스의 public 만 쓰고, 내부도 바깥의 private 을 뒤지지 않고 필요한 값을 인자로 받는다. 피할 수 없는 자리는 이유를 적는다(사용자 결정 2026-12-29). 조사 `LT-wt/notes/w-split.md` 뒤에 위 내부 형식 줄과 같은 파일 규칙으로 옮긴다. GameObject 첫 후보: 틱 장부(`_listTickItem` · `_arrTickIndex` · `_tickPrerequisiteCount` · `_bTickDirty` 와 `ReflectAccess<GameObjectTickAccessTag>`), 컴포넌트 저장소(목록 · 풀 슬롯 · `ScopedComponentIDRestore`). 저장 목록(`_listComponent`)까지 옮긴다 — 저장소를 `REFLECT_CONTAINER` 형식으로 만들고 멤버 이름 `_components` 를 지키면 XML 이 그대로일 수 있다 — 먼저 확인하고, 안 되면 데이터 · `kComponentListKey` 코드 · 세이브를 함께 바꾼다(사용자 의견 2026-12-29). 조사 결과 쪼갤 클래스 24.
 - 설계 1: 카탈로그 참조 표를 C++ `CatalogKey<Tag>` 선언에서 생성한다. `file` · `defaultAttribute` 삭제 줄 뒤(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
 - 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
+- `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). `DelegateSlot` 은 `w-slotcut`, `DecoratorChain` 은 `w-devhook` 이 지우는 중이다. `DecoratorChain` 을 쓰던 자리는 다른 방식으로 고친다.
+- 나뉠 필요가 없는 함수 · 파일은 합친다(사용자 결정 2026-12-30). 함수는 `w-toggle`, 작은 헤더는 `w-smallheader` 가 하는 중이다.
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 값을 하나 더할 때 두 곳 이상을 고치는 열거 19 종이 남았다(자리와 까닭은 `reports/w-switch7.md` 「남긴 것」, 판정은 합칠 때 코드를 읽고 정했다). 외부 API 값 대응은 예외다.
   - 런타임 글 메타데이터 칸 하나를 더하려면 세 곳을 적는다: `PredefinedAnnotationField.xxx` 의 줄 · `ParsedPropertyInfo` 멤버 · `PropertyMetadata` 멤버(`reports/w-enums.md` 「남긴 것」). 플래그 칸 · 에디터 칸도 함께 쓰는 애노테이션 표 전체의 구조라 표가 멤버까지 내게 할지부터 정한다(생성기를 빌드할 수 있는 메인 폴더에서).
@@ -217,9 +219,8 @@
 - Web-Shipping 의 `web-package-check` 와 `web/dominput` 시나리오.
 - 웹에서 물 픽셀 단계의 텍스처 칸 수를 재고 물결을 읽게 한다(지금 웹은 물결을 읽지 않는다).
 - `wss://` 세션을 실제 브라우저 · 서버로 돌린다.
-- Android 에뮬레이터: 패키지 기동 · 회전 · 터치 · 클립보드 · IME · 소리(AAudio), `Android-Release` 링크. 이번 범위다. SDK 라이선스는 사용자가 동의했다(2026-12-29). 설치는 다른 작업자가 하는 중이고, 빌드 · 확인은 메인 폴더가 비면 한다.
-- 메인 폴더가 비면 `py -3 -m Scripts setup --platform android` 로 `platforms/android-37.2` 를 받는다(`reports/w-android.md`, 없으면 APK 묶기가 멈춘다).
-- `Scripts/packaging/build_package.py` 에 `Android-Release` 를 APK 로 묶는 길을 더한다(없어서 에뮬레이터에서 `-scenario` 를 돌릴 수 없다, `reports/w-android.md`). 에뮬레이터 확인은 다른 빌드가 돌지 않을 때 한다.
+- Android 에뮬레이터: 패키지 기동 · 회전 · 터치 · 클립보드 · IME · 소리(AAudio), `Android-Release` 링크. 이번 범위다. SDK 라이선스는 사용자가 동의했다(2026-12-29). 아래 줄로 만든 개발 APK 를 깐다(배포 APK 는 `-scenario` 를 받지 않는다). `dev/` 팩이 마운트되고 시나리오 종료 코드를 읽을 수 있는지도 처음 본다.
+- 메인 폴더가 비면 Android APK 를 처음 만들어 본다. 먼저 `py -3 -m Scripts setup --platform android` 로 `platforms/android-37.2` 를 받는다(없으면 배포 · 개발 APK 모두 `missing Android tools` 로 멈춘다). 이어 `py -3 -m Scripts build-package --platform Android --development` 로 `Android-Release` 의 컴파일 · 링크 · 쿠킹 · 묶기를 본다. 에뮬레이터까지의 명령 차례는 `reports/w-apk.md`.
 - 실장치에서 Vulkan AMD 브레드크럼 · 타임스탬프 슬롯을 본다.
 - PostgreSQL · RESP 로 `OnlineLoadBot ledger_mix` 를 돌린다.
 - Linux ARM64 전용 서버를 실기에서 확인한다.

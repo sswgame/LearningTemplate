@@ -18,7 +18,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 - pre-rotation 은 스왑체인에 쓰는 그리기(Present · Canvas · 개발 겹치기)만 돌린다. 대상 회전은 `IRHIDevice::getTargetTransform` 하나가 정한다. 렌더 영역은 `RHISurfaceRotation::getPhysicalExtent`, 뷰포트는 `mapLogicalViewport`, 가위는 `mapLogicalRect`(명령 목록은 실제 방향 `RHIViewport` · `RHIScissorRect` 만 받는다), 클립 위치는 `CommonMath::rotateClipToSurface` 를 거친다. 다른 패스는 논리 크기로 그린다. 스왑체인은 회전 · 크기가 정말 바뀌었을 때만 다시 만든다. 터치 대상은 `_minTouchTargetSize`(48)까지 넓혀 고른다(`UIWidgetPath::hitTestTouch`).
 - 교차 빌드 쿠킹은 호스트 개발 빌드(`SW_HOST_BUILD_DIR`, 기본 `build/Ninja-Release`)의 App 이 `<교차 빌드>/Bin/Packs` 에 굽는다.
 - 셰이더 쿠커는 Tint 를 라이브러리로 링크하지 않고 `dawn[tint-tools]` 실행 파일만 쓴다(`sw_copy_tint_tool`). SDK 판은 `SearchPaths.defaults.json` · `vcpkg.json` 이 정본이다(`tool_install.py web` · `android`).
-- APK: `py -3 -m Scripts build-package --platform Android`(값은 `Config/Environment/AndroidPackage.json`). 묶는 SDK 플랫폼(`android_platform`)은 최신 안정 판으로 올리고, 대상 API(`android_target_sdk`)는 Google Play 요구 판에 두며 올리기 전에 그 판의 동작 변경(behavior-changes)을 코드에 맞춘다. Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/game/automation/rendering/no_idle_wait.scenario.xml"`.
+- APK: `py -3 -m Scripts build-package --platform Android`(값은 `Config/Environment/AndroidPackage.json`). 시나리오 · 콘솔이 필요한 기기 확인은 `--development` 를 붙인다(`Android-Release`, 자동화 팩 포함 — 배포 APK 는 둘 다 없어 `-scenario` 를 받지 않는다). 서명은 둘 다 디버그 키다. 묶는 SDK 플랫폼(`android_platform`)은 최신 안정 판으로 올리고, 대상 API(`android_target_sdk`)는 Google Play 요구 판에 두며 올리기 전에 그 판의 동작 변경(behavior-changes)을 코드에 맞춘다. Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/game/automation/rendering/no_idle_wait.scenario.xml"`.
 
 ## Linux ARM64 전용 서버
 
