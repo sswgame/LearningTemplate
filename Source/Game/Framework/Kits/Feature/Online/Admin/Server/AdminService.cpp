@@ -71,9 +71,9 @@ namespace sw
         record._targetID = request._accountID;
         record._adminID  = adminID;
         record._method   = method;
-        if ( AdminMethod::isForwardedMethod( method ) )
+        if ( AdminProtocol::isForwardedMethod( method ) )
             record._request = request;
-        const int32 methodIndex = AdminMethod::toIndex( method );
+        const int32 methodIndex = AdminProtocol::Table::toIndex( method );
         _callToRecord[callID]   = std::move( record );
 
         AdminServiceResult refused{ AdminResult::Ok };
@@ -143,7 +143,7 @@ namespace sw
         const AdminCallRecord pending = std::move( recordIt->second ); // 알림 · 넘기기가 표를 건드려도 칸이 남게 꺼내 둔다(응답이 지울 줄은 이미 없다)
         _callToRecord.erase( recordIt );
         inoutReply._targetAccountID     = pending._targetID; // 다시 보낸 명령의 답(저장 기록은 결과 한 바이트)도 대상을 안다
-        const bool bLookupWithDirectory = pending._method == AdminMethod::LookupAccount::kID && serviceResult == AdminResult::Ok && _settings._pDirectory != nullptr;
+        const bool bLookupWithDirectory = pending._method == AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() && serviceResult == AdminResult::Ok && _settings._pDirectory != nullptr;
         if ( bLookupWithDirectory ) // 신원은 저장소 조회가 채웠다(이름으로 찾았으면 계정 id 도). 접속 여부만 이 프로세스로 본다
             inoutReply._bOnline = _settings._pDirectory->isAccountOnline( inoutReply._identity._accountID ) ? SW_TRUE : SW_FALSE;
         const bool bRevoke = serviceResult == AdminResult::Ok && inoutReply._bRevokeSessions == SW_TRUE && inoutReply._bReplayed == SW_FALSE;
@@ -152,21 +152,21 @@ namespace sw
             const string_view reasonCode = inoutReply._sanction._reasonCode.empty() ? string_view( "sanction.suspended" ) : string_view( inoutReply._sanction._reasonCode );
             _settings._pSessionControl->revokeAccountSessions( pending._targetID, reasonCode, pending._now );
         }
-        const bool bForwardToDirectory = AdminMethod::isDirectoryMethod( pending._method ) && serviceResult == AdminResult::Ok;
+        const bool bForwardToDirectory = AdminProtocol::isDirectoryMethod( pending._method ) && serviceResult == AdminResult::Ok;
         if ( bForwardToDirectory )
         {
             if ( forwardDirectoryCall( callID, pending ) )
                 return; // 서버 디렉터리 키트의 완료가 응답한다
             serviceResult = AdminServiceResult::fail( OnlineError::kUnavailable );
         }
-        const bool bForwardToLiveOps = AdminMethod::isLiveEventMethod( pending._method ) && serviceResult == AdminResult::Ok;
+        const bool bForwardToLiveOps = AdminProtocol::isLiveEventMethod( pending._method ) && serviceResult == AdminResult::Ok;
         if ( bForwardToLiveOps && forwardLiveEventCall( callID, pending, serviceResult, inoutReply ) )
             return; // 라이브 운영 키트의 완료가 응답한다
-        const bool bBalanceMethod  = pending._method == AdminMethod::AdjustAsset::kID || pending._method == AdminMethod::ApplyRollback::kID;
+        const bool bBalanceMethod  = pending._method == AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() || pending._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>();
         const bool bBalanceChanged = bBalanceMethod && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
         if ( bBalanceChanged && _settings._pBalanceNotification != nullptr )
             _settings._pBalanceNotification->notifyBalancesChanged( pending._targetID, inoutReply._balances ); // 대상 계정이 접속해 있으면 지갑이 바로 맞는다
-        const bool bSanctionChanged = pending._method == AdminMethod::SetSanction::kID && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
+        const bool bSanctionChanged = pending._method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
         if ( bSanctionChanged && _settings._pBus != nullptr )
             (void)ServiceSanctionBus::kChangedTopic.publish( *_settings._pBus, ServiceSanctionChanged{ pending._targetID } ); // 실패는 발행이 로그로 남겼다. 채팅은 묵힘 시한 안에 다시 읽는다
         respondCall( callID, serviceResult, inoutReply );
@@ -199,7 +199,7 @@ namespace sw
         const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method ) ) };
         switch ( pending._method )
         {
-            case AdminMethod::SetMaintenance::kID:
+            case AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>():
             {
                 ServerDirectoryMaintenanceChange change;
                 change._allowedAccounts = request._accountIDs;
@@ -210,12 +210,12 @@ namespace sw
                 pControl->setMaintenance( change, instigator, request._memo, pending._now, callID );
                 return true;
             }
-            case AdminMethod::ClearMaintenance::kID:
+            case AdminProtocol::Table::getIDOf<AdminClearMaintenanceMethod>():
             {
                 pControl->clearMaintenance( request._scope, instigator, request._memo, pending._now, callID );
                 return true;
             }
-            case AdminMethod::PostAnnouncement::kID:
+            case AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>():
             {
                 ServerDirectoryAnnouncementChange change;
                 change._text           = request._body;
@@ -227,7 +227,7 @@ namespace sw
                 pControl->postAnnouncement( change, instigator, pending._now, callID );
                 return true;
             }
-            case AdminMethod::RemoveAnnouncement::kID:
+            case AdminProtocol::Table::getIDOf<AdminRemoveAnnouncementMethod>():
             {
                 pControl->removeAnnouncement( request._announcementID, instigator, pending._now, callID );
                 return true;
@@ -248,7 +248,7 @@ namespace sw
             return false;
         }
         const AdminRequest& request = pending._request;
-        if ( pending._method == AdminMethod::ListLiveEvents::kID )
+        if ( pending._method == AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() )
         {
             vector<string> jsons;
             pControl->collectEventJSON( jsons );
@@ -263,7 +263,7 @@ namespace sw
         }
         // 등급 확인을 쓰는 저장 일 안에서 다시 한다 — 앞 일(AdminStoreLogic::execute)의 확인과 쓰기 사이에 강등되면 쓰기 커밋이 진다.
         const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method ) ) };
-        if ( pending._method == AdminMethod::SetLiveEvent::kID )
+        if ( pending._method == AdminProtocol::Table::getIDOf<AdminSetLiveEventMethod>() )
             pControl->setEventJSON( request._eventJSON, instigator, request._memo, pending._now, callID );
         else
             pControl->removeEvent( request._eventID, instigator, request._memo, pending._now, callID );

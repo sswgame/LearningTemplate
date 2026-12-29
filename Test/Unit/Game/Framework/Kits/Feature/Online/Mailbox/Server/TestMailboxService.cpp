@@ -1,5 +1,5 @@
 // MailboxServiceTest — 우편함 끝단(클라이언트 · 호스트 · 서비스 · 메모리 저장소): 입구(로그인 · 멱등 키 · 깨진 본문 · 모르는 메서드), 목록 · 수령 · 삭제와 클라이언트 캐시, 캠페인 메모리와 재읽기 실패,
-// 만료 정리, 공통 범주의 재시도와 응답 기억, 새 우편 알림과 오프라인 푸시, 지표. 저장 규칙은 MailboxStoreLogicTest 가 본다. 프로토콜 서술자로 옮긴 키트의 본보기이다(nogpu).
+// 만료 정리, 공통 범주의 재시도와 응답 기억, 새 우편 알림과 오프라인 푸시, 지표. 저장 규칙은 MailboxStoreLogicTest 가 본다. 프로토콜 표로 선 키트의 본보기이다(nogpu).
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "pch.h"
 
@@ -77,24 +77,24 @@ namespace
 
         void update( UnixMilliseconds now = kNow ) { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
 
-        template <typename TMethod>
-        OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )
+        template <typename TKey>
+        OnlineResult<typename MailboxClient::MethodOf<TKey>::Reply> call( const typename MailboxClient::MethodOf<TKey>::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )
         {
-            using Result    = OnlineResult<typename TMethod::Reply>;
+            using Result    = OnlineResult<typename MailboxClient::MethodOf<TKey>::Reply>;
             Result result   = {};
             bool   bReplied = false;
-            (void)_client.template call<TMethod>( request, OnlineReplyDelegate<TMethod>{ [&result, &bReplied]( const Result& reply )
+            (void)_client.template call<TKey>( request, OnlineReplyDelegate<typename MailboxClient::MethodOf<TKey>::Reply>{ [&result, &bReplied]( const Result& reply )
             {
                 result   = reply;
                 bReplied = true;
             } },
-                                                  key );
+                                               key );
             update( now );
             SW_EXPECT_TRUE( bReplied );
             return result;
         }
 
-        OnlineResult<MailboxListReply> list( UnixMilliseconds now = kNow ) { return call<MailboxMethod::List>( MailboxListRequest{}, NetIdempotencyKey{}, now ); }
+        OnlineResult<MailboxListReply> list( UnixMilliseconds now = kNow ) { return call<MailboxListMethod>( MailboxListRequest{}, NetIdempotencyKey{}, now ); }
 
         /** @brief 클라이언트 창구를 거치지 않고 본문을 그대로 보내 공통 오류를 받습니다(창구는 키 없는 수령 · 깨진 본문을 만들지 않는다). */
         uint16 sendRaw( uint16 method, const BitWriter& body, const OnlineRequestParams& params = OnlineRequestParams{} )
@@ -224,13 +224,13 @@ SW_TEST_CASE( MailboxServiceTest, EntryRules )
 
     BitWriter claimBody;
     SW_REQUIRE_TRUE( MailboxProtocol::MessageTypes::write( claimBody, MailboxServiceTestUtil::makeMailRequest( mailKey ) ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxMethod::Claim::kID, claimBody ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxMethod::ClaimAll::kID, BitWriter{} ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxProtocol::Table::getIDOf<MailboxClaimMethod>(), claimBody ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxProtocol::Table::getIDOf<MailboxClaimAllMethod>(), BitWriter{} ) );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kPlayer ) );
 
     BitWriter brokenBody;
     brokenBody.writeVarUint( 7u );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxMethod::List::kID, brokenBody ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxProtocol::Table::getIDOf<MailboxListMethod>(), brokenBody ) );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( static_cast<uint16>( OnlineMethodRange::kMailbox + 0x7F ), BitWriter{} ) );
 }
 
@@ -247,19 +247,19 @@ SW_TEST_CASE( MailboxServiceTest, ListClaimDelete )
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._client.getMails().size() );
     SW_EXPECT_EQUAL( 1, fixture._client.countUnread() );
 
-    const OnlineResult<MailboxResultReply> marked = fixture.call<MailboxMethod::MarkRead>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxResultReply> marked = fixture.call<MailboxMarkReadMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( marked.isOk() );
     SW_EXPECT_FALSE( marked._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentSet`)도 키가 없다
     SW_EXPECT_EQUAL( 0, fixture._client.countUnread() );
 
-    const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxClaimMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( claimed.isOk() );
     SW_EXPECT_FALSE( claimed._reply._balances.empty() );
     SW_EXPECT_TRUE( claimed._idempotencyKey.isValid() ); // 키를 넘기지 않아도 창구가 만들었다
     SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
     SW_EXPECT_TRUE( fixture._client.getMails()[0]._state == ServiceMailState::Claimed );
 
-    const OnlineResult<MailboxResultReply> deleted = fixture.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxResultReply> deleted = fixture.call<MailboxDeleteMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( deleted.isOk() );
     SW_EXPECT_FALSE( deleted._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentRemove`)도 키가 없다
     SW_EXPECT_TRUE( fixture._client.getMails().empty() );
@@ -272,7 +272,7 @@ SW_TEST_CASE( MailboxServiceTest, DomainResultTravelsInTheReply )
     MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
     const string   mailKey = fixture.sendMail( 5 );
 
-    const OnlineResult<MailboxResultReply> refused = fixture.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxResultReply> refused = fixture.call<MailboxDeleteMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_EQUAL( OnlineError::kOk, refused._errorCode );
     SW_EXPECT_TRUE( refused._reply._result == MailboxResult::HasAttachments );
     SW_EXPECT_FALSE( refused.isOk() );
@@ -285,7 +285,7 @@ SW_TEST_CASE( MailboxServiceTest, ClaimAllCounts )
     MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
     (void)fixture.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
     (void)fixture.sendMail( 7, UnixMilliseconds{ 0 }, "mail.b" );
-    const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxMethod::ClaimAll>( OnlineNoBody{} );
+    const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxClaimAllMethod>( OnlineNoBody{} );
     SW_EXPECT_TRUE( claimed.isOk() );
     SW_EXPECT_EQUAL( 2, claimed._reply._claimedCount );
     SW_EXPECT_EQUAL( int64( 12 ), fixture.getBalanceOf( kPlayer ) );
@@ -401,7 +401,7 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
 {
     MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
     const string   mailKey = fixture.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
-    SW_EXPECT_TRUE( fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
+    SW_EXPECT_TRUE( fixture.call<MailboxClaimMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
     MailboxServiceTestAccess::requestSweep( fixture._service );
     fixture.update( kNow + Duration::fromMilliseconds( 11 ) );
     SW_EXPECT_EQUAL( 1, fixture._rig._database.countRecords( ServiceMailStore::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
@@ -418,17 +418,17 @@ SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
     const string   mailKey = fixture.sendMail( 5 );
 
     fixture._rig._database.armFault( ServiceStoreFault::RejectCommit );
-    const OnlineResult<MailboxClaimReply> failed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxClaimReply> failed = fixture.call<MailboxClaimMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, failed._errorCode );
     SW_EXPECT_TRUE( failed.isRetryable() );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kPlayer ) );
 
-    const OnlineResult<MailboxClaimReply> retried = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
+    const OnlineResult<MailboxClaimReply> retried = fixture.call<MailboxClaimMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
     SW_EXPECT_TRUE( retried.isOk() );
     SW_EXPECT_EQUAL( 1, retried._reply._claimedCount );
     SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
 
-    const OnlineResult<MailboxClaimReply> replayed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
+    const OnlineResult<MailboxClaimReply> replayed = fixture.call<MailboxClaimMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
     SW_EXPECT_TRUE( replayed.isOk() ); // 다시 처리했다면 AlreadyClaimed 이다
     SW_EXPECT_EQUAL( 1, replayed._reply._claimedCount );
     SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
@@ -503,8 +503,8 @@ SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
     (void)fixture.list();
     BitWriter claimBody;
     SW_REQUIRE_TRUE( MailboxProtocol::MessageTypes::write( claimBody, MailboxServiceTestUtil::makeMailRequest( mailKey ) ) );
-    (void)fixture.sendRaw( MailboxMethod::Claim::kID, claimBody ); // 키가 없다
-    (void)fixture.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    (void)fixture.sendRaw( MailboxProtocol::Table::getIDOf<MailboxClaimMethod>(), claimBody ); // 키가 없다
+    (void)fixture.call<MailboxDeleteMethod>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
 
     const auto readCount = [&registry]( const utf8* pMethod, const utf8* pResult )
     {
@@ -549,7 +549,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     fixture.updateAll( test::OnlineTestClock{ kNow } );
 
     bool bReplied = false;
-    (void)client.call<MailboxMethod::List>( MailboxListRequest{}, OnlineReplyDelegate<MailboxMethod::List>{ [&bReplied]( const OnlineResult<MailboxListReply>& result )
+    (void)client.call<MailboxListMethod>( MailboxListRequest{}, OnlineReplyDelegate<MailboxListReply>{ [&bReplied]( const OnlineResult<MailboxListReply>& result )
     {
         SW_EXPECT_TRUE( result.isOk() );
         bReplied = true;

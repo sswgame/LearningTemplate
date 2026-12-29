@@ -17,7 +17,7 @@
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

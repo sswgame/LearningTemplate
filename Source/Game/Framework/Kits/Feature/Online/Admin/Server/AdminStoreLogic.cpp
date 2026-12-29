@@ -230,7 +230,7 @@ namespace sw
 
             static bool isScoped( const AdminCommand& command )
             {
-                return command._method == AdminMethod::SetSanction::kID && command._request._sanctionScope.empty() == false;
+                return command._method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() && command._request._sanctionScope.empty() == false;
             }
 
             /** @brief 범위 제재(서버 · 채널 · 대화방)를 붙입니다. 위계와 상한 규칙은 전체 제재(`stageSanction`)와 같습니다. */
@@ -411,11 +411,11 @@ namespace sw
                 const int64         maxEquip = MathUtil::min( maxGrant, command._roleLimit.getMaxEquipmentGrant( role ) );
                 switch ( command._method )
                 {
-                    case AdminMethod::AdjustAsset::kID:
+                    case AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>():
                         return request._amount <= ( command._policy.needsInstance( request._assetID.getText() ) ? maxEquip : maxGrant );
-                    case AdminMethod::SendMail::kID:
-                    case AdminMethod::BulkMail::kID:
-                    case AdminMethod::CreateCampaign::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminCreateCampaignMethod>():
                         break;
                     default:
                         return true;
@@ -445,7 +445,7 @@ namespace sw
             /** @brief 명령이 @p role 의 상한(제재 길이 · 지급 양) 안이면 true 입니다. */
             static bool isWithinRoleLimit( const AdminCommand& command, AdminRole role )
             {
-                const bool bSanctionOk = command._method != AdminMethod::SetSanction::kID || isSanctionWithinLimit( command, role );
+                const bool bSanctionOk = command._method != AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() || isSanctionWithinLimit( command, role );
                 return bSanctionOk && isGrantWithinLimit( command, role );
             }
 
@@ -463,13 +463,13 @@ namespace sw
                 { return attachment._amount > 0; } );
                 switch ( command._method )
                 {
-                    case AdminMethod::SetRole::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetRoleMethod>():
                         return request._accountID == command._adminID ? "self-role" : nullptr;
-                    case AdminMethod::AdjustAsset::kID:
+                    case AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>():
                         return request._amount > 0 && request._accountID == command._adminID ? "self-grant" : nullptr;
-                    case AdminMethod::SendMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
                         return bHasGrant && request._accountID == command._adminID ? "self-grant" : nullptr;
-                    case AdminMethod::BulkMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
                         return bHasGrant && VectorUtil::contains( request._accountIDs, command._adminID ) ? "self-grant" : nullptr;
                     default:
                         return nullptr;
@@ -493,15 +493,15 @@ namespace sw
             {
                 switch ( command._method )
                 {
-                    case AdminMethod::AdjustAsset::kID:
-                    case AdminMethod::SetSanction::kID:
-                    case AdminMethod::SendMail::kID:
-                    case AdminMethod::SetRole::kID:
-                    case AdminMethod::SetChannelOperator::kID:
+                    case AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminSetRoleMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminSetChannelOperatorMethod>():
                     {
                         return validateTargetExists( connection, command, command._request._accountID );
                     }
-                    case AdminMethod::BulkMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
                     {
                         for ( const AccountID recipient : command._request._accountIDs )
                         {
@@ -537,23 +537,23 @@ namespace sw
                 AdminServiceResult staged = AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 switch ( command._method )
                 {
-                    case AdminMethod::AdjustAsset::kID:
+                    case AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>():
                     {
                         staged = stageAdjust( connection, command, instigatorRole, inoutTransaction, outReply, audit );
                         break;
                     }
-                    case AdminMethod::SetSanction::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>():
                     {
                         staged = isScoped( command ) ? stageScopedSanction( connection, command, instigatorRole, inoutTransaction, outReply, audit )
                                                      : stageSanction( connection, command, instigatorRole, inoutTransaction, outReply, audit );
                         break;
                     }
-                    case AdminMethod::SetChannelOperator::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetChannelOperatorMethod>():
                     {
                         staged = stageSetChannelOperator( connection, command, inoutTransaction, audit );
                         break;
                     }
-                    case AdminMethod::SendMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
                     {
                         string                                  mailKey;
                         bool                                    bReplayed = false;
@@ -569,12 +569,12 @@ namespace sw
                         audit._after  = mailKey;
                         break;
                     }
-                    case AdminMethod::BulkMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
                     {
                         staged = stageBulkMail( connection, command, inoutTransaction, outReply, audit );
                         break;
                     }
-                    case AdminMethod::CreateCampaign::kID:
+                    case AdminProtocol::Table::getIDOf<AdminCreateCampaignMethod>():
                     {
                         ServiceMailCampaign campaign;
                         campaign._campaignID   = request._batchID;
@@ -593,17 +593,17 @@ namespace sw
                         audit._subject = subject.toString();
                         break;
                     }
-                    case AdminMethod::SetRole::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetRoleMethod>():
                     {
                         staged = stageSetRole( connection, command, inoutTransaction, audit );
                         break;
                     }
-                    case AdminMethod::ResolveReport::kID:
+                    case AdminProtocol::Table::getIDOf<AdminResolveReportMethod>():
                     {
                         staged = stageResolveReport( connection, command, inoutTransaction, outReply, audit );
                         break;
                     }
-                    case AdminMethod::TakeDownContent::kID:
+                    case AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>():
                     {
                         staged = stageTakeDownContent( connection, command, inoutTransaction, audit );
                         break;
@@ -630,11 +630,11 @@ namespace sw
                 const bool bHasAccount = request._accountID != kInvalidAccountID;
                 switch ( command._method )
                 {
-                    case AdminMethod::AdjustAsset::kID:
+                    case AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>():
                     {
                         return bHasAccount && request._amount != 0 && request._amount != std::numeric_limits<int64>::min() && LedgerAssetID::isValid( request._assetID.getText() ); // 최솟값은 부호를 뒤집지 못한다
                     }
-                    case AdminMethod::SetSanction::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>():
                     {
                         if ( bHasAccount == false || request._until.count() < 0 )
                             return false;
@@ -645,46 +645,46 @@ namespace sw
                         const bool bType  = request._scopedType == ServiceScopedSanctionType::ChatMute || ( request._scopedType == ServiceScopedSanctionType::EntryBan && bPlace );
                         return ServiceSanctionStore::isValidScope( request._sanctionScope ) && bType;
                     }
-                    case AdminMethod::SetChannelOperator::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetChannelOperatorMethod>():
                     {
                         return bHasAccount && request._channelNumber != 0;
                     }
-                    case AdminMethod::SendMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
                     {
                         return bHasAccount;
                     }
-                    case AdminMethod::BulkMail::kID:
+                    case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
                     {
                         return request._accountIDs.empty() == false && static_cast<int32>( request._accountIDs.size() ) <= AdminProtocol::kMaxBulkCount &&
                                request._batchID != 0;
                     }
-                    case AdminMethod::SetRole::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetRoleMethod>():
                     {
                         return bHasAccount;
                     }
-                    case AdminMethod::ResolveReport::kID:
+                    case AdminProtocol::Table::getIDOf<AdminResolveReportMethod>():
                     {
                         return request._reportKey.empty() == false && request._reportStatus != ServiceReportStatus::Open;
                     }
-                    case AdminMethod::TakeDownContent::kID:
+                    case AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>():
                     {
                         return request._contentKey.empty() == false;
                     }
-                    case AdminMethod::SetMaintenance::kID:
-                    case AdminMethod::ClearMaintenance::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminClearMaintenanceMethod>():
                     {
                         return request._scope.empty() == false;
                     }
-                    case AdminMethod::PostAnnouncement::kID:
-                    case AdminMethod::RemoveAnnouncement::kID:
+                    case AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>():
+                    case AdminProtocol::Table::getIDOf<AdminRemoveAnnouncementMethod>():
                     {
                         return request._announcementID != 0;
                     }
-                    case AdminMethod::SetLiveEvent::kID:
+                    case AdminProtocol::Table::getIDOf<AdminSetLiveEventMethod>():
                     {
                         return request._eventJSON.empty() == false;
                     }
-                    case AdminMethod::RemoveLiveEvent::kID:
+                    case AdminProtocol::Table::getIDOf<AdminRemoveLiveEventMethod>():
                     {
                         return request._eventID.empty() == false;
                     }
@@ -1008,7 +1008,7 @@ namespace sw
                 const AdminServiceResult exists    = validateTargetExists( connection, command, accountID );
                 if ( exists != AdminResult::Ok )
                     return exists;
-                const bool bApply = command._method == AdminMethod::ApplyRollback::kID;
+                const bool bApply = command._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>();
                 if ( bApply )
                 {
                     const AdminServiceResult targetCheck = validateTargetRole( connection, command, instigatorRole, outReply );
@@ -1125,9 +1125,9 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
         // 롤백(`_rollbackRole`) · 콘텐츠 내리기(`_contentTakeDownRole`) · 범위 제재의 등급은 서버 설정이 정한다
         AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionType, command._roleLimit._sanctionRole );
-        if ( AdminMethod::isRollbackMethod( command._method ) )
+        if ( AdminProtocol::isRollbackMethod( command._method ) )
             required = command._roleLimit.getRollbackRole();
-        else if ( command._method == AdminMethod::TakeDownContent::kID )
+        else if ( command._method == AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>() )
             required = command._roleLimit.getContentTakeDownRole();
         else if ( AdminStoreLogicInternal::isScoped( command ) )
             required = command._request._scopedType < ServiceScopedSanctionType::Count ? command._roleLimit._scopedRole[command._request._scopedType] : AdminRole::Super;
@@ -1139,19 +1139,19 @@ namespace sw
         if ( pSelfRefusal != nullptr )
             return AdminStoreLogicInternal::rejectForRole( connection, command, pSelfRefusal, outReply );
         // 적용은 분개마다 커밋한다. 멱등은 되돌림 분개 키가 맡아 명령 단위 멱등 기록을 두지 않는다
-        if ( AdminMethod::isRollbackMethod( command._method ) )
+        if ( AdminProtocol::isRollbackMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminStoreLogicInternal::rollback( connection, command, role, required, outReply ) );
-        if ( AdminMethod::isForwardedMethod( command._method ) )
+        if ( AdminProtocol::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다
-        if ( command._method == AdminMethod::LookupAccount::kID )
+        if ( command._method == AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() )
             return AdminStoreLogicInternal::finish( outReply, AdminStoreLogicInternal::readAccountDetail( connection, command, outReply ) );
-        if ( command._method == AdminMethod::ListAudit::kID )
+        if ( command._method == AdminProtocol::Table::getIDOf<AdminListAuditMethod>() )
         {
             const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, command._request._subject, command._request._cursor, command._request._maxCount,
                                                                             outReply._audits, outReply._nextCursor );
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
-        if ( command._method == AdminMethod::ListReports::kID )
+        if ( command._method == AdminProtocol::Table::getIDOf<AdminListReportsMethod>() )
         {
             const bool               bOpen    = command._request._reportStatus == ServiceReportStatus::Open;
             const int32              maxCount = MathUtil::min( command._request._maxCount, AdminProtocol::kMaxReportListCount );

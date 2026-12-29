@@ -243,11 +243,11 @@ namespace sw
                 finishWithResult( result._errorCode, 0 );
         }
 
-        /** @brief 키트 @p client 의 메서드 @p TMethod 를 부르고 응답을 `onKitReply` 로 받습니다. */
-        template <typename TMethod, typename TClient>
-        void callKit( TClient& client, const typename TMethod::Request& request )
+        /** @brief 키트 @p client 의 메서드 @p TKey 를 부르고 응답을 `onKitReply` 로 받습니다. */
+        template <typename TKey, typename TClient>
+        void callKit( TClient& client, const typename TClient::template MethodOf<TKey>::Request& request )
         {
-            (void)client.template call<TMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<TMethod>, &LoadBot::onKitReply<typename TMethod::Reply>, this ) );
+            (void)client.template call<TKey>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<typename TClient::template MethodOf<TKey>::Reply>, &LoadBot::onKitReply<typename TClient::template MethodOf<TKey>::Reply>, this ) );
         }
 
         /** @brief 길드 만들기 응답입니다. 이미 든 길드(`AlreadyInGuild`)는 성공으로 센다 — 그 밖의 키트 응답은 `onKitReply` 가 받는다. */
@@ -303,7 +303,7 @@ namespace sw
         MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
         int32                      _botIndex;
         int32                      _sendSequence;
-        AccountMethodID            _pendingAccountOperation;
+        uint16                     _pendingAccountOperation;
         LoadBotAction              _pendingAction;
         AwaitType                  _awaitType;
         uint8                      _bPasswordLogin;

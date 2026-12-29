@@ -15,44 +15,13 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 경제 서비스 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class EconomyMethodID : uint8
-    {
-        GetWallet,
-        GetHistory,
-        Purchase,
-        RedeemReceipt,
-        WithdrawPurchase,
-        GetStash,
-        StashDeposit,
-        StashWithdraw,
-        StashExpand,
-        RefundPurchase,
-        GiftPurchase,
-        SellOnMarket,
-        BuyFromMarket,
-        CancelListing,
-        BrowseMarket,
-        UseWorkshop,
-        Count,
-    };
-
-    /** @brief 경제 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class EconomyPushID : uint8
-    {
-        BalanceChanged,
-        Count,
-    };
-
     /** @brief 경제 요청의 결과입니다. 와이어 값이므로 순서를 바꾸지 않고 새 값은 끝에만 추가합니다. */
     ENUM()
     enum class EconomyResult : uint8
@@ -440,30 +409,6 @@ namespace sw
         vector<LedgerBalance> _balances{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
     };
 
-    /** @brief Economy 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct EconomyMethod : OnlineMethodTable<EconomyMethodID, OnlineMethodRange::kEconomy, EconomyPushID>
-    {
-        using GetWallet        = Method<MethodID::GetWallet, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>;
-        using GetHistory       = Method<MethodID::GetHistory, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>;
-        using Purchase         = Method<MethodID::Purchase, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using RedeemReceipt    = Method<MethodID::RedeemReceipt, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using WithdrawPurchase = Method<MethodID::WithdrawPurchase, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
-        using BalanceChanged   = Push<PushID::BalanceChanged, EconomyBalanceChanged>;                                                                        ///< 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
-        // 계정 공유 창고 — 저장 단위는 서버 원장의 맡김 보유자라 캐릭터 세이브를 되돌려도 늘지 않는다
-        using GetStash      = Method<MethodID::GetStash, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>;
-        using StashDeposit  = Method<MethodID::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using StashWithdraw = Method<MethodID::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using StashExpand   = Method<MethodID::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
-        // 상점 환불 · 선물, 거래소(위탁 판매) — 결과와 바뀐 잔액은 구매와 같은 응답이다
-        using RefundPurchase = Method<MethodID::RefundPurchase, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using GiftPurchase   = Method<MethodID::GiftPurchase, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SellOnMarket   = Method<MethodID::SellOnMarket, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BuyFromMarket  = Method<MethodID::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using CancelListing  = Method<MethodID::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BrowseMarket   = Method<MethodID::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
-        using UseWorkshop    = Method<MethodID::UseWorkshop, EconomyWorkshopRequest, EconomyWorkshopReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 장비 강화 · 진화 · 내구도. 재시도는 저장된 응답을 받아 다시 굴리지 않는다
-    };
-
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
     ENUM()
     enum class EconomyJournalScope : uint8
@@ -481,7 +426,32 @@ namespace sw
      */
     struct SW_KIT_API EconomyProtocol
     {
-        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand, EconomyMethod::RefundPurchase, EconomyMethod::GiftPurchase, EconomyMethod::SellOnMarket, EconomyMethod::BuyFromMarket, EconomyMethod::CancelListing, EconomyMethod::BrowseMarket, EconomyMethod::UseWorkshop>, OnlinePushList<EconomyMethod::BalanceChanged>>;
+        using Table        = OnlineProtocolTable<EconomyProtocol, OnlineMethodRange::kEconomy,
+                                                 OnlineMethodList<
+                                                     OnlineMethodDesc<struct EconomyGetWalletMethod, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct EconomyGetHistoryMethod, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct EconomyPurchaseMethod, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyRedeemReceiptMethod, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
+                                                     OnlineMethodDesc<struct EconomyWithdrawPurchaseMethod, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 계정 공유 창고 — 저장 단위는 서버 원장의 맡김 보유자라 캐릭터 세이브를 되돌려도 늘지 않는다
+                                                     OnlineMethodDesc<struct EconomyGetStashMethod, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct EconomyStashDepositMethod, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyStashWithdrawMethod, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 값은 서버 설정이 정한다
+                                                     OnlineMethodDesc<struct EconomyStashExpandMethod, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 상점 환불 · 선물, 거래소(위탁 판매) — 결과와 바뀐 잔액은 구매와 같은 응답이다
+                                                     OnlineMethodDesc<struct EconomyRefundPurchaseMethod, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyGiftPurchaseMethod, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomySellOnMarketMethod, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyBuyFromMarketMethod, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyCancelListingMethod, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyBrowseMarketMethod, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>,
+                                                     // 장비 강화 · 진화 · 내구도. 재시도는 저장된 응답을 받아 다시 굴리지 않는다
+                                                     OnlineMethodDesc<struct EconomyUseWorkshopMethod, EconomyWorkshopRequest, EconomyWorkshopReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
+                                                 OnlinePushList<
+                                                     // 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
+                                                     OnlinePushDesc<struct EconomyBalanceChangedPush, EconomyBalanceChanged>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = EconomyResult;
 

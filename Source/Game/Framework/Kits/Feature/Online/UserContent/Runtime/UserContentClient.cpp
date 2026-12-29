@@ -14,14 +14,14 @@ namespace sw
     {
     }
 
-    void UserContentClient::onCallSucceeded( UserContentMethod::List, const UserContentListRequest& request, const UserContentListReply& reply )
+    void UserContentClient::onCallSucceeded( NetMessageKey<UserContentListMethod>, const UserContentListRequest& request, const UserContentListReply& reply )
     {
         if ( request._cursor.empty() == false )
             return;
         _contents = reply._contents;
     }
 
-    void UserContentClient::onCallSucceeded( UserContentMethod::Delete, const UserContentKeyRequest& request, const UserContentResultReply& /*reply*/ )
+    void UserContentClient::onCallSucceeded( NetMessageKey<UserContentDeleteMethod>, const UserContentKeyRequest& request, const UserContentResultReply& /*reply*/ )
     {
         const optional<int32> contentIndex = VectorUtil::findIndexBy<&UserContentView::_contentKey, int32>( _contents, request._contentKey );
         if ( contentIndex.has_value() )

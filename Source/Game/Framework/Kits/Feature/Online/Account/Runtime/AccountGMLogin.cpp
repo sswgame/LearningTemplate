@@ -65,7 +65,7 @@ namespace sw
             return; // 아직 보내지 않았다 — 앞 로그인의 늦은 답이거나 연결을 닫으며 온 취소 답이다
         for ( const AccountClientReply& reply : replies )
         {
-            const bool bLoginReply = reply._operation == AccountMethodID::Login || reply._operation == AccountMethodID::Resume;
+            const bool bLoginReply = reply.isReplyOf<AccountLoginMethod>() || reply.isReplyOf<AccountResumeMethod>();
             if ( bLoginReply == false )
                 continue;
             _password.secureZero(); // 응답이 왔으면 비밀번호는 더 쓰지 않는다

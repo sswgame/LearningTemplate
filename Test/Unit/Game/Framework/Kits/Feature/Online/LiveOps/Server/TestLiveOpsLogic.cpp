@@ -399,11 +399,11 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
     LiveOpsClient     client;
     LiveOpsStateReply stateReply;
     stateReply._events.emplace_back()._type = "double_xp";
-    client.onCallSucceeded( LiveOpsMethod::GetLiveState{}, LiveOpsStateRequest{}, stateReply );
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, LiveOpsStateRequest{}, stateReply );
     SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
     const uint64 revision = getRevision( client );
 
-    client.onCallSucceeded( LiveOpsMethod::RegisterDevice{}, PushDeviceRegistration{}, OnlineNoBody{} );
+    client.onCallSucceeded( NetMessageKey<LiveOpsRegisterDeviceMethod>{}, PushDeviceRegistration{}, OnlineNoBody{} );
     SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
     SW_EXPECT_EQUAL( revision, getRevision( client ) );
 }

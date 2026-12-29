@@ -166,7 +166,7 @@ namespace sw
         (void)_account.pollReplies( replies );
         for ( const AccountClientReply& reply : replies )
         {
-            if ( reply._operation == AccountMethodID::Login )
+            if ( reply.isReplyOf<AccountLoginMethod>() )
             {
                 if ( reply.isOk() == false )
                     return fail( Error{ ErrorType::ExternalFailure, "login refused", reply.describeFailure() } );
@@ -176,7 +176,7 @@ namespace sw
                     (void)_account.issueGameTicket( _serverID );
                 }
             }
-            else if ( reply._operation == AccountMethodID::IssueGameTicket )
+            else if ( reply.isReplyOf<AccountIssueGameTicketMethod>() )
             {
                 if ( reply.isOk() == false )
                     return fail( Error{ ErrorType::ExternalFailure, "game ticket refused", reply.describeFailure() } );

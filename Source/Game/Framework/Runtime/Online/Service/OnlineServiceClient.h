@@ -64,7 +64,7 @@ namespace sw
         Anonymous,   ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
     };
 
-    /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 메서드 서술자의 `kAnonymous` 로 채웁니다. */
+    /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 표의 메서드 줄의 `kAnonymous` 로 채웁니다. */
     struct OnlineRequestParams : NetRequestParams
     {
         OnlineRequestType _type{ OnlineRequestType::Session };

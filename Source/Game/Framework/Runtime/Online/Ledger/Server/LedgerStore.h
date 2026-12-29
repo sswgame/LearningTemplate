@@ -30,7 +30,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 

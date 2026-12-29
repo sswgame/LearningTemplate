@@ -50,7 +50,7 @@ namespace sw
         return pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
     }
 
-    void TradeService::handleCall( OnlineServerCall<TradeMethod::Invite> call, const OnlineCallContext& context, const TradeInviteRequest& request )
+    void TradeService::handleCall( OnlineServerCall<TradeInviteMethod> call, const OnlineCallContext& context, const TradeInviteRequest& request )
     {
         AccountIdentity peer;
         if ( _pDirectory != nullptr && _pDirectory->tryGetIdentityByDisplayName( request._peerDisplayName, peer ) )
@@ -72,31 +72,31 @@ namespace sw
             respondImmediately( call._callID, TradeResult::PeerOffline ); // 서버가 한 대이고 이 프로세스에 없다
     }
 
-    void TradeService::handleCall( OnlineServerCall<TradeMethod::Respond> call, const OnlineCallContext& context, const TradeRespondRequest& request )
+    void TradeService::handleCall( OnlineServerCall<TradeRespondMethod> call, const OnlineCallContext& context, const TradeRespondRequest& request )
     {
         _callToAccount[call._callID] = context._accountID;
         _pTradeLogic->respondInvite( context._accountID, request._tradeID, request._bAccept == SW_TRUE, context._now, call._callID );
     }
 
-    void TradeService::handleCall( OnlineServerCall<TradeMethod::SetOffer> call, const OnlineCallContext& context, const TradeOfferRequest& request )
+    void TradeService::handleCall( OnlineServerCall<TradeSetOfferMethod> call, const OnlineCallContext& context, const TradeOfferRequest& request )
     {
         _callToAccount[call._callID] = context._accountID;
         _pTradeLogic->setOffer( context._accountID, request._tradeID, request._legs, context._now, call._callID );
     }
 
-    void TradeService::handleCall( OnlineServerCall<TradeMethod::Lock> call, const OnlineCallContext& context, const TradeIDRequest& request )
+    void TradeService::handleCall( OnlineServerCall<TradeLockMethod> call, const OnlineCallContext& context, const TradeIDRequest& request )
     {
         _callToAccount[call._callID] = context._accountID;
         _pTradeLogic->lock( context._accountID, request._tradeID, context._now, call._callID );
     }
 
-    void TradeService::handleCall( OnlineServerCall<TradeMethod::Confirm> call, const OnlineCallContext& context, const TradeConfirmRequest& request )
+    void TradeService::handleCall( OnlineServerCall<TradeConfirmMethod> call, const OnlineCallContext& context, const TradeConfirmRequest& request )
     {
         _callToAccount[call._callID] = context._accountID;
         _pTradeLogic->confirm( context._accountID, request._tradeID, request._seenOwnRevision, request._seenPeerRevision, context._now, call._callID );
     }
 
-    void TradeService::handleCall( OnlineServerCall<TradeMethod::Cancel> call, const OnlineCallContext& context, const TradeIDRequest& request )
+    void TradeService::handleCall( OnlineServerCall<TradeCancelMethod> call, const OnlineCallContext& context, const TradeIDRequest& request )
     {
         _callToAccount[call._callID] = context._accountID;
         _pTradeLogic->cancel( context._accountID, request._tradeID, context._now, call._callID );
@@ -169,22 +169,28 @@ namespace sw
 
     void TradeService::sendSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot )
     {
-        TradePushID pushName = TradePushID::Update;
         if ( snapshot._state == TradeState::Invited )
-            pushName = TradePushID::Invited;
+            sendSnapshotPush<TradeInvitedPush>( host, snapshot );
         else if ( snapshot.isClosed() )
-            pushName = TradePushID::Closed;
+            sendSnapshotPush<TradeClosedPush>( host, snapshot );
+        else
+            sendSnapshotPush<TradeUpdatePush>( host, snapshot );
+    }
+
+    template <typename TKey>
+    void TradeService::sendSnapshotPush( OnlineServiceHost& host, const TradeSnapshot& snapshot )
+    {
         const auto ledgerIt = _tradeToLedger.find( snapshot._tradeID );
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
         {
-            if ( pushName == TradePushID::Invited && sideIndex == 0 )
+            if ( std::is_same_v<TKey, TradeInvitedPush> && sideIndex == 0 )
                 continue; // 신청한 쪽은 응답으로 알게 된다
             const AccountID   accountID = snapshot._sides[sideIndex]._accountID;
             TradeNotification push;
             push._snapshot = snapshot;
             if ( ledgerIt != _tradeToLedger.end() )
                 collectBalances( ledgerIt->second, accountID, push._balances );
-            sendPushOrRelay( host, _presenceFinds.getPresence(), accountID, pushName, push );
+            sendPushOrRelay<TKey>( host, _presenceFinds.getPresence(), accountID, push );
         }
     }
 
@@ -214,7 +220,7 @@ namespace sw
     }
 
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", TradeMethod::Invited{}, TradeProtocol::MessageTypes{} };
-    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", TradeMethod::Update{}, TradeProtocol::MessageTypes{} };
-    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", TradeMethod::Closed{}, TradeProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", NetMessageKey<TradeInvitedPush>{}, TradeProtocol::Table{} };
+    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", NetMessageKey<TradeUpdatePush>{}, TradeProtocol::Table{} };
+    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", NetMessageKey<TradeClosedPush>{}, TradeProtocol::Table{} };
 } // namespace sw

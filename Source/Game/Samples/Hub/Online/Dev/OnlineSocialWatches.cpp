@@ -114,7 +114,7 @@ namespace sw
                 request._storeName     = s_billing._bridge.getStoreName();
                 request._transactionID = s_billing._bridge._transactionID;
                 s_billing._result      = kPendingResult;
-                (void)pSession->get<EconomyClient>().call<EconomyMethod::WithdrawPurchase>( request, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<EconomyMethod::WithdrawPurchase>, &onStoreWithdrawn ) );
+                (void)pSession->get<EconomyClient>().call<EconomyWithdrawPurchaseMethod>( request, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<EconomyWithdrawReply>, &onStoreWithdrawn ) );
                 return DevCommandReply::ok( "hub.online.storewithdraw: sent" );
             }
 
@@ -239,7 +239,7 @@ namespace sw
                 EconomyPurchaseRequest request{};
                 request._offerID = arguments[0];
                 request._count   = 1;
-                (void)pSession->get<EconomyClient>().call<EconomyMethod::Purchase>( request, OnlineReplyDelegate<EconomyMethod::Purchase>{} );
+                (void)pSession->get<EconomyClient>().call<EconomyPurchaseMethod>( request, OnlineReplyDelegate<EconomyPurchaseReply>{} );
                 return DevCommandReply::ok( "hub.online.buy: sent" );
             }
 

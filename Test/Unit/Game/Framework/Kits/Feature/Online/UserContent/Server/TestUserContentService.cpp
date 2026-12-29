@@ -12,7 +12,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
@@ -96,18 +96,18 @@ namespace
 
         void update() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
-        template <typename TMethod>
-        OnlineResult<typename TMethod::Reply> call( UserContentClient& client, const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{} )
+        template <typename TKey>
+        OnlineResult<typename UserContentClient::MethodOf<TKey>::Reply> call( UserContentClient& client, const typename UserContentClient::MethodOf<TKey>::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{} )
         {
-            using Result    = OnlineResult<typename TMethod::Reply>;
+            using Result    = OnlineResult<typename UserContentClient::MethodOf<TKey>::Reply>;
             Result result   = {};
             bool   bReplied = false;
-            (void)client.template call<TMethod>( request, OnlineReplyDelegate<TMethod>{ [&result, &bReplied]( const Result& reply )
+            (void)client.template call<TKey>( request, OnlineReplyDelegate<typename UserContentClient::MethodOf<TKey>::Reply>{ [&result, &bReplied]( const Result& reply )
             {
                 result   = reply;
                 bReplied = true;
             } },
-                                                 key );
+                                              key );
             update();
             if ( bReplied == false )
                 update(); // 창 셈(캐시) → 저장 일 → 응답을 거치는 호출은 왕복이 더 든다
@@ -120,14 +120,14 @@ namespace
             UserContentUploadRequest request;
             request._type = string( type );
             request._bytes.assign( byteCount, uint8( 0x5A ) );
-            return call<UserContentMethod::Upload>( client, request, key );
+            return call<UserContentUploadMethod>( client, request, key );
         }
 
         OnlineResult<UserContentListReply> list( UserContentClient& client )
         {
             UserContentListRequest request;
             request._type = kType;
-            return call<UserContentMethod::List>( client, request );
+            return call<UserContentListMethod>( client, request );
         }
 
         OnlineResult<UserContentResultReply> report( UserContentClient& client, const string& contentKey )
@@ -135,7 +135,7 @@ namespace
             UserContentReportRequest request;
             request._contentKey = contentKey;
             request._reason     = "inappropriate";
-            return call<UserContentMethod::Report>( client, request );
+            return call<UserContentReportMethod>( client, request );
         }
 
         static UserContentKeyRequest makeKeyRequest( const string& contentKey )
@@ -186,7 +186,7 @@ SW_TEST_CASE( UserContentServiceTest, ContentIsSharedAcrossAccounts )
     SW_EXPECT_TRUE( listed._reply._contents[0]._bMine == SW_FALSE );
     SW_EXPECT_TRUE( fixture._strangerClient.getViews().size() == 1 );
 
-    const OnlineResult<UserContentDownloadReply> fetched = fixture.call<UserContentMethod::Download>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) );
+    const OnlineResult<UserContentDownloadReply> fetched = fixture.call<UserContentDownloadMethod>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) );
     SW_REQUIRE_TRUE( fetched.isOk() );
     SW_EXPECT_TRUE( fetched._reply._bytes == vector<uint8>( 64, uint8( 0x5A ) ) );
 
@@ -197,15 +197,15 @@ SW_TEST_CASE( UserContentServiceTest, ContentIsSharedAcrossAccounts )
     SW_EXPECT_TRUE( fixture.report( fixture._strangerClient, contentKey ).isOk() ); // 새 멱등 키의 재신고도 신고를 늘리지 않는다
     SW_EXPECT_EQUAL( 1, fixture.countReports() );
 
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentMethod::Delete>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentDeleteMethod>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
     SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
     SW_REQUIRE_TRUE( fixture.list( fixture._authorClient ).isOk() );
     SW_REQUIRE_TRUE( fixture._authorClient.getViews().size() == 1 );
     SW_EXPECT_TRUE( fixture._authorClient.getViews()[0]._bMine == SW_TRUE );
-    SW_EXPECT_TRUE( fixture.call<UserContentMethod::Delete>( fixture._authorClient, UserContentFixture::makeKeyRequest( contentKey ) ).isOk() );
+    SW_EXPECT_TRUE( fixture.call<UserContentDeleteMethod>( fixture._authorClient, UserContentFixture::makeKeyRequest( contentKey ) ).isOk() );
     SW_EXPECT_TRUE( fixture._authorClient.getViews().empty() );
     SW_EXPECT_EQUAL( 0, fixture.countContentRows() );
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentMethod::Download>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentDownloadMethod>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
 }
 
 /** @brief [UserContentServiceTest] 올리기 창을 넘으면 기다릴 시간과 함께 kRateLimited 이고 저장하지 않는다. 다른 계정의 창은 따로 센다 */
@@ -269,7 +269,7 @@ SW_TEST_CASE( UserContentServiceTest, BannedAuthorsContentIsHidden )
 
     const OnlineResult<UserContentListReply> listed = fixture.list( fixture._strangerClient );
     SW_EXPECT_TRUE( listed.isOk() && listed._reply._contents.empty() );
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentMethod::Download>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentDownloadMethod>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
     SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
 }
 

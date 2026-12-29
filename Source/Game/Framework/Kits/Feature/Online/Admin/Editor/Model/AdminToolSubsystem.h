@@ -147,7 +147,7 @@ namespace sw::editor
         [[nodiscard]] static bool tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd );
 
         /** @brief 상태 줄과 로그의 명령 이름입니다. */
-        static const utf8* getMethodName( uint16 method );
+        static string_view getMethodName( uint16 method );
 
     private:
         /** @brief 답을 받을 곳입니다. */

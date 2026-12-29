@@ -66,14 +66,14 @@ namespace sw
         void shutdown();
 
         // 프로토콜 표의 메서드
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::AssignServer> call, const OnlineCallContext& context, const ServerAssignmentRequest& request );
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::ListServers> call, const OnlineCallContext& context, const ServerListRequest& request );
+        void handleCall( OnlineServerCall<ServerDirectoryGetStatusMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<ServerDirectoryAssignServerMethod> call, const OnlineCallContext& context, const ServerAssignmentRequest& request );
+        void handleCall( OnlineServerCall<ServerDirectoryListServersMethod> call, const OnlineCallContext& context, const ServerListRequest& request );
 
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::ListChannels> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::EnterChannel> call, const OnlineCallContext& context, const ChannelRequest& request );
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::LeaveChannel> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<ServerDirectoryMethod::ModerateChannel> call, const OnlineCallContext& context, const ChannelModerateRequest& request );
+        void handleCall( OnlineServerCall<ServerDirectoryListChannelsMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<ServerDirectoryEnterChannelMethod> call, const OnlineCallContext& context, const ChannelRequest& request );
+        void handleCall( OnlineServerCall<ServerDirectoryLeaveChannelMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<ServerDirectoryModerateChannelMethod> call, const OnlineCallContext& context, const ChannelModerateRequest& request );
 
         // IOnlineServerService
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
@@ -84,10 +84,10 @@ namespace sw
         /** @brief 파티 조회 · 제재 읽기를 기다리는 입장 요청입니다. */
         struct PendingEnter
         {
-            OnlineServerCall<ServerDirectoryMethod::EnterChannel> _call{};
-            AccountID                                             _accountID{ 0 };
-            uint32                                                _number{ 0 };
-            uint8                                                 _bAutoAssign{ SW_FALSE };
+            OnlineServerCall<ServerDirectoryEnterChannelMethod> _call{};
+            AccountID                                           _accountID{ 0 };
+            uint32                                              _number{ 0 };
+            uint8                                               _bAutoAssign{ SW_FALSE };
         };
 
         void onPartyFound( uint64 tag, const PartyQueryResult& answer );

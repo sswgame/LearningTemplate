@@ -10,7 +10,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
@@ -30,7 +30,7 @@ namespace sw
             return pOutSession != nullptr && pOutFlow != nullptr;
         }
 
-        /** @brief 흐름의 인자 없는 const 게터(수 · 열거) @p TGetter 를 읽는 감시 값입니다(`SW_AUTOMATION_WATCH`). 흐름이 없으면 값이 없다. */
+        /** @brief 흐름의 인자 없는 const 게터(수 · 열거 · 글) @p TGetter 를 읽는 감시 값입니다(`SW_AUTOMATION_WATCH`). 흐름이 없으면 값이 없다. */
         template <auto TGetter>
         [[nodiscard]] static bool readFlowGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {

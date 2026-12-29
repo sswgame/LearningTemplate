@@ -57,7 +57,7 @@ namespace sw
         _status.begin();
         _bStale = SW_FALSE;
         // 준비되지 않은 클라이언트는 이 호출 안에서 바로 onLinksReply(오류)로 끝난다.
-        (void)_pClient->call<SocialMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::ListLinks>, &FriendList::onLinksReply, this ) );
+        (void)_pClient->call<SocialListLinksMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinksReply>, &FriendList::onLinksReply, this ) );
         return _status._state != AsyncLoadState::Failed;
     }
 
@@ -76,7 +76,7 @@ namespace sw
             return;
         }
         // 접속 상태는 서버가 관계를 읽은 뒤에야 답할 수 있어 관계 목록 다음에 묻는다.
-        (void)_pClient->call<SocialMethod::FriendPresence>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::FriendPresence>, &FriendList::onPresenceReply, this ) );
+        (void)_pClient->call<SocialFriendPresenceMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialPresenceReply>, &FriendList::onPresenceReply, this ) );
     }
 
     void FriendList::applyLinks( const SocialLinksReply& reply )

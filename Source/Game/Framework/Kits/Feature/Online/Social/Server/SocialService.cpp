@@ -50,94 +50,94 @@ namespace sw
         setReady( false );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::RequestFriend> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialRequestFriendMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         _pSocialLogic->changeLink( SocialLinkOperation::Request, context._accountID, request._otherID, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::RequestFriendByName> call, const OnlineCallContext& context, const SocialTextRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialRequestFriendByNameMethod> call, const OnlineCallContext& context, const SocialTextRequest& request )
     {
         _pSocialLogic->requestFriendByName( context._accountID, request._text, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::RespondFriend> call, const OnlineCallContext& context, const SocialRespondRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialRespondFriendMethod> call, const OnlineCallContext& context, const SocialRespondRequest& request )
     {
         const SocialLinkOperation operation = request._bAccept == SW_TRUE ? SocialLinkOperation::Accept : SocialLinkOperation::Decline;
         _pSocialLogic->changeLink( operation, context._accountID, request._otherID, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::RemoveFriend> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialRemoveFriendMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         _pSocialLogic->changeLink( SocialLinkOperation::Remove, context._accountID, request._otherID, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::Block> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialBlockMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         _pSocialLogic->changeLink( SocialLinkOperation::Block, context._accountID, request._otherID, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::Unblock> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialUnblockMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         _pSocialLogic->changeLink( SocialLinkOperation::Unblock, context._accountID, request._otherID, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialListLinksMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _pSocialLogic->listLinks( context._accountID, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::SetPresence> call, const OnlineCallContext& context, const SocialPresenceRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialSetPresenceMethod> call, const OnlineCallContext& context, const SocialPresenceRequest& request )
     {
         _pSocialLogic->setPresence( context._accountID, request._status, request._text, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::FriendPresence> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialFriendPresenceMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _pSocialLogic->queryFriendPresence( context._accountID, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildCreate> call, const OnlineCallContext& context, const SocialTextRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildCreateMethod> call, const OnlineCallContext& context, const SocialTextRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._text = request._text;
         submitGuild( call._callID, context, GuildOperation::Create, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildInvite> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildInviteMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
         submitGuild( call._callID, context, GuildOperation::Invite, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildInviteByName> call, const OnlineCallContext& context, const SocialTextRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildInviteByNameMethod> call, const OnlineCallContext& context, const SocialTextRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._text = request._text;
         submitGuild( call._callID, context, GuildOperation::Invite, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildAccept> call, const OnlineCallContext& context, const GuildIDRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildAcceptMethod> call, const OnlineCallContext& context, const GuildIDRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._guildID = request._guildID;
         submitGuild( call._callID, context, GuildOperation::Accept, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildLeave> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildLeaveMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
         submitGuild( call._callID, context, GuildOperation::Leave, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildKick> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildKickMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
         submitGuild( call._callID, context, GuildOperation::Kick, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildSetRole> call, const OnlineCallContext& context, const GuildRoleRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildSetRoleMethod> call, const OnlineCallContext& context, const GuildRoleRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
@@ -145,20 +145,20 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::SetRole, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildSetAnnouncement> call, const OnlineCallContext& context, const SocialTextRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildSetAnnouncementMethod> call, const OnlineCallContext& context, const SocialTextRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._text = request._text;
         submitGuild( call._callID, context, GuildOperation::SetAnnouncement, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildGet> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildGetMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
         submitGuild( call._callID, context, GuildOperation::Get, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildDeposit> call, const OnlineCallContext& context, const GuildAssetRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildDepositMethod> call, const OnlineCallContext& context, const GuildAssetRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._assetID     = request._assetID;
@@ -167,7 +167,7 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::Deposit, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildWithdraw> call, const OnlineCallContext& context, const GuildAssetRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildWithdrawMethod> call, const OnlineCallContext& context, const GuildAssetRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._assetID     = request._assetID;
@@ -176,7 +176,7 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::Withdraw, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildStorage> call, const OnlineCallContext& context, const GuildStoragePageRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildStorageMethod> call, const OnlineCallContext& context, const GuildStoragePageRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._storageCursor   = request._cursor;
@@ -184,41 +184,41 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::ListStorage, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildSetJoinPolicy> call, const OnlineCallContext& context, const GuildJoinPolicyRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildSetJoinPolicyMethod> call, const OnlineCallContext& context, const GuildJoinPolicyRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._bOpen = request._bOpen;
         submitGuild( call._callID, context, GuildOperation::SetJoinPolicy, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildApply> call, const OnlineCallContext& context, const GuildIDRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildApplyMethod> call, const OnlineCallContext& context, const GuildIDRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._guildID = request._guildID;
         submitGuild( call._callID, context, GuildOperation::Apply, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildApplications> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildApplicationsMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
         submitGuild( call._callID, context, GuildOperation::ListApplications, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildApprove> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildApproveMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
         submitGuild( call._callID, context, GuildOperation::Approve, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildReject> call, const OnlineCallContext& context, const SocialAccountRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildRejectMethod> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
         submitGuild( call._callID, context, GuildOperation::Reject, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildGrantWithdrawal> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildGrantWithdrawalMethod> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
@@ -227,7 +227,7 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::GrantWithdrawal, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildRevokeWithdrawal> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildRevokeWithdrawalMethod> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
@@ -235,39 +235,39 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::RevokeWithdrawal, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildBrowse> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildBrowseMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
         submitGuild( call._callID, context, GuildOperation::Browse, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildActivity> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildActivityMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
         submitGuild( call._callID, context, GuildOperation::ViewActivity, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildCheckIn> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildCheckInMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
         submitGuild( call._callID, context, GuildOperation::CheckIn, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildDonate> call, const OnlineCallContext& context, const GuildDonateRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildDonateMethod> call, const OnlineCallContext& context, const GuildDonateRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._amount = request._amount;
         submitGuild( call._callID, context, GuildOperation::Donate, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildActivateBuff> call, const OnlineCallContext& context, const GuildNamedRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildActivateBuffMethod> call, const OnlineCallContext& context, const GuildNamedRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._text = request._id;
         submitGuild( call._callID, context, GuildOperation::ActivateBuff, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildClaimBase> call, const OnlineCallContext& context, const GuildNamedRequest& request )
+    void SocialService::handleCall( OnlineServerCall<SocialGuildClaimBaseMethod> call, const OnlineCallContext& context, const GuildNamedRequest& request )
     {
         GuildRequest guildRequest;
         guildRequest._text = request._id;
@@ -403,11 +403,11 @@ namespace sw
         _pGuildLogic->pollNotifications( _notificationScratchList );
         for ( const SocialNotification& notification : _notificationScratchList )
         {
-            sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushID::Notification, notification );
+            sendPushOrRelay<SocialNotificationPush>( host, _pPresence, notification._recipientID, notification );
         }
         _notificationScratchList.clear();
     }
 
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kSocialNotificationRelay{ "Social.Notification", SocialMethod::Notification{}, SocialProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kSocialNotificationRelay{ "Social.Notification", NetMessageKey<SocialNotificationPush>{}, SocialProtocol::Table{} };
 } // namespace sw

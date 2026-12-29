@@ -35,35 +35,18 @@ namespace sw
     {
         struct EconomyServiceInternal
         {
-            static constexpr int32 kWalletIndex   = EconomyMethod::toIndex( EconomyMethod::GetWallet::kID );
-            static constexpr int32 kHistoryIndex  = EconomyMethod::toIndex( EconomyMethod::GetHistory::kID );
-            static constexpr int32 kPurchaseIndex = EconomyMethod::toIndex( EconomyMethod::Purchase::kID );
-            static constexpr int32 kRedeemIndex   = EconomyMethod::toIndex( EconomyMethod::RedeemReceipt::kID );
-            static constexpr int32 kWithdrawIndex = EconomyMethod::toIndex( EconomyMethod::WithdrawPurchase::kID );
-            static constexpr int32 kStashIndex    = EconomyMethod::toIndex( EconomyMethod::GetStash::kID );
-            static constexpr int32 kDepositIndex  = EconomyMethod::toIndex( EconomyMethod::StashDeposit::kID );
-            static constexpr int32 kTakeIndex     = EconomyMethod::toIndex( EconomyMethod::StashWithdraw::kID );
-            static constexpr int32 kExpandIndex   = EconomyMethod::toIndex( EconomyMethod::StashExpand::kID );
-            static constexpr int32 kRefundIndex   = EconomyMethod::toIndex( EconomyMethod::RefundPurchase::kID );
-            static constexpr int32 kGiftIndex     = EconomyMethod::toIndex( EconomyMethod::GiftPurchase::kID );
-            static constexpr int32 kSellIndex     = EconomyMethod::toIndex( EconomyMethod::SellOnMarket::kID );
-            static constexpr int32 kBuyIndex      = EconomyMethod::toIndex( EconomyMethod::BuyFromMarket::kID );
-            static constexpr int32 kCancelIndex   = EconomyMethod::toIndex( EconomyMethod::CancelListing::kID );
-            static constexpr int32 kBrowseIndex   = EconomyMethod::toIndex( EconomyMethod::BrowseMarket::kID );
-            static constexpr int32 kWorkshopIndex = EconomyMethod::toIndex( EconomyMethod::UseWorkshop::kID );
-
             /** @brief 상점 · 거래소 · 작업장에서 값이 오가는 메서드입니다. 멱등 키가 필수이고 기능 플래그가 끄면 막힙니다. */
             static constexpr bool isShopTrade( uint16 method )
             {
-                const bool bShop   = method == EconomyMethod::Purchase::kID || method == EconomyMethod::RefundPurchase::kID || method == EconomyMethod::GiftPurchase::kID;
-                const bool bMarket = method == EconomyMethod::SellOnMarket::kID || method == EconomyMethod::BuyFromMarket::kID || method == EconomyMethod::CancelListing::kID;
-                return bShop || bMarket || method == EconomyMethod::UseWorkshop::kID;
+                const bool bShop   = method == EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyRefundPurchaseMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyGiftPurchaseMethod>();
+                const bool bMarket = method == EconomyProtocol::Table::getIDOf<EconomySellOnMarketMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyBuyFromMarketMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>();
+                return bShop || bMarket || method == EconomyProtocol::Table::getIDOf<EconomyUseWorkshopMethod>();
             }
 
             /** @brief 분개 키를 요청의 멱등 키로 만드는 메서드입니다(영수증 · 철회는 거래 id 로, 환불은 구매 키로 만든다). */
             static constexpr bool needsIdempotencyKey( uint16 method )
             {
-                const bool bStash = method == EconomyMethod::StashDeposit::kID || method == EconomyMethod::StashWithdraw::kID || method == EconomyMethod::StashExpand::kID;
+                const bool bStash = method == EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyStashExpandMethod>();
                 return isShopTrade( method ) || bStash;
             }
 
@@ -80,11 +63,11 @@ namespace sw
             }
 
             /** @brief 호스트 호출의 공통 칸을 채운 요청입니다. */
-            template <typename TMethod>
+            template <typename TKey>
             static EconomyCall makeCall( const OnlineCallContext& context )
             {
                 EconomyCall call{ context._now };
-                call._method         = TMethod::kID;
+                call._method         = EconomyProtocol::Table::getIDOf<TKey>();
                 call._accountID      = context._accountID;
                 call._idempotencyKey = context._idempotencyKey;
                 return call;
@@ -233,114 +216,114 @@ namespace sw
 
     uint16 EconomyService::validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
     {
-        const bool          bReceipt  = context._method == EconomyMethod::RedeemReceipt::kID || context._method == EconomyMethod::WithdrawPurchase::kID;
+        const bool          bReceipt  = context._method == EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>() || context._method == EconomyProtocol::Table::getIDOf<EconomyWithdrawPurchaseMethod>();
         const bool          bMutating = bReceipt || EconomyServiceInternal::isShopTrade( context._method );
         const RemoteConfig* pConfig   = host.getRemoteConfig();
         return bMutating && pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void EconomyService::handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        startCall( EconomyServiceInternal::makeCall<EconomyMethod::GetWallet>( context ), call._callID );
+        startCall( EconomyServiceInternal::makeCall<EconomyGetWalletMethod>( context ), call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetHistory> call, const OnlineCallContext& context, const EconomyHistoryRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyGetHistoryMethod> call, const OnlineCallContext& context, const EconomyHistoryRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::GetHistory>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyGetHistoryMethod>( context );
         economyCall._history    = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::Purchase> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyPurchaseMethod> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::Purchase>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyPurchaseMethod>( context );
         economyCall._purchase   = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::RedeemReceipt> call, const OnlineCallContext& context, const EconomyRedeemRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyRedeemReceiptMethod> call, const OnlineCallContext& context, const EconomyRedeemRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::RedeemReceipt>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyRedeemReceiptMethod>( context );
         economyCall._redeem     = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::WithdrawPurchase> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyWithdrawPurchaseMethod> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::WithdrawPurchase>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyWithdrawPurchaseMethod>( context );
         economyCall._withdraw   = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetStash> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void EconomyService::handleCall( OnlineServerCall<EconomyGetStashMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        startCall( EconomyServiceInternal::makeCall<EconomyMethod::GetStash>( context ), call._callID );
+        startCall( EconomyServiceInternal::makeCall<EconomyGetStashMethod>( context ), call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::StashDeposit> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyStashDepositMethod> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::StashDeposit>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyStashDepositMethod>( context );
         economyCall._stashMove  = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::StashWithdraw> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyStashWithdrawMethod> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::StashWithdraw>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyStashWithdrawMethod>( context );
         economyCall._stashMove  = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::StashExpand> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void EconomyService::handleCall( OnlineServerCall<EconomyStashExpandMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        startCall( EconomyServiceInternal::makeCall<EconomyMethod::StashExpand>( context ), call._callID );
+        startCall( EconomyServiceInternal::makeCall<EconomyStashExpandMethod>( context ), call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::RefundPurchase> call, const OnlineCallContext& context, const EconomyRefundRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyRefundPurchaseMethod> call, const OnlineCallContext& context, const EconomyRefundRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::RefundPurchase>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyRefundPurchaseMethod>( context );
         economyCall._refund     = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GiftPurchase> call, const OnlineCallContext& context, const EconomyGiftRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyGiftPurchaseMethod> call, const OnlineCallContext& context, const EconomyGiftRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::GiftPurchase>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyGiftPurchaseMethod>( context );
         economyCall._gift       = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::SellOnMarket> call, const OnlineCallContext& context, const EconomySellRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomySellOnMarketMethod> call, const OnlineCallContext& context, const EconomySellRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::SellOnMarket>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomySellOnMarketMethod>( context );
         economyCall._sell       = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::BuyFromMarket> call, const OnlineCallContext& context, const EconomyListingRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyBuyFromMarketMethod> call, const OnlineCallContext& context, const EconomyListingRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::BuyFromMarket>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyBuyFromMarketMethod>( context );
         economyCall._listing    = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::CancelListing> call, const OnlineCallContext& context, const EconomyListingRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyCancelListingMethod> call, const OnlineCallContext& context, const EconomyListingRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::CancelListing>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyCancelListingMethod>( context );
         economyCall._listing    = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::BrowseMarket> call, const OnlineCallContext& context, const EconomyMarketRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyBrowseMarketMethod> call, const OnlineCallContext& context, const EconomyMarketRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::BrowseMarket>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyBrowseMarketMethod>( context );
         economyCall._market     = request;
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::UseWorkshop> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyUseWorkshopMethod> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request )
     {
-        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::UseWorkshop>( context );
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyUseWorkshopMethod>( context );
         economyCall._workshop   = request;
         startCall( economyCall, call._callID );
     }
@@ -539,9 +522,7 @@ namespace sw
 
     void EconomyService::startCall( const EconomyCall& call, uint64 callID )
     {
-        const int32 methodIndex = EconomyMethod::toIndex( call._method );
-
-        const bool           bReady      = methodIndex >= 0 && _store.hasStore();
+        const bool           bReady      = EconomyProtocol::Table::toIndex( call._method ) >= 0 && _store.hasStore();
         const bool           bNoAccount  = bReady && call._accountID == kInvalidAccountID;                                                         // 호스트가 이미 막지만 submitCall 경로도 같은 규칙을 따른다
         const bool           bMissingKey = EconomyServiceInternal::needsIdempotencyKey( call._method ) && call._idempotencyKey.isValid() == false; // 상태를 바꾸는 요청에는 멱등 키가 필수이다
         EconomyServiceResult refused{ EconomyResult::Ok };
@@ -558,9 +539,9 @@ namespace sw
         const UnixMilliseconds               now         = call._now;
         const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog; // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
         const shared_ptr<const OfferCatalog> pOffers     = refreshCheckedOffers();      // 저장소 일감이 끝날 때까지 그 판을 쥔다
-        switch ( methodIndex )
+        switch ( call._method )
         {
-            case EconomyServiceInternal::kWalletIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>():
             {
                 const float32 maxWear = _settings._workshop.isEnabled() ? _settings._workshop._maxWearPerReport : 0.0f;
                 submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers, maxWear]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
@@ -577,13 +558,13 @@ namespace sw
                 } );
                 return;
             }
-            case EconomyServiceInternal::kHistoryIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyGetHistoryMethod>():
             {
                 submitStoreCall<EconomyHistoryReply>( callID, [accountID, history = call._history]( IServiceStoreConnection& connection, EconomyHistoryReply& outReply )
                 { return EconomyStoreLogic::readHistory( connection, accountID, history, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kPurchaseIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>():
             {
                 EconomyPurchaseInput purchase;
                 purchase._offerID    = call._purchase._offerID;
@@ -598,7 +579,7 @@ namespace sw
                 { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kRedeemIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>():
             {
                 // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
                 const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._policy._receiptRedeemLimit, _settings._policy._receiptRedeemSpan );
@@ -619,7 +600,7 @@ namespace sw
                 } );
                 return;
             }
-            case EconomyServiceInternal::kWithdrawIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyWithdrawPurchaseMethod>():
             {
                 EconomyWithdrawInput withdraw;
                 withdraw._storeName     = call._withdraw._storeName;
@@ -631,27 +612,27 @@ namespace sw
                 { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kStashIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyGetStashMethod>():
             {
                 submitStoreCall<EconomyStashReply>( callID, [accountID, policy = _settings._stash]( IServiceStoreConnection& connection, EconomyStashReply& outReply )
                 { return EconomyStoreLogic::readStash( connection, policy, accountID, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kDepositIndex:
-            case EconomyServiceInternal::kTakeIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>():
+            case EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>():
             {
                 EconomyStashMoveInput move;
                 move._assetID    = call._stashMove._assetID;
                 move._amount     = call._stashMove._amount;
                 move._accountID  = accountID;
                 move._now        = now;
-                move._bDeposit   = methodIndex == EconomyServiceInternal::kDepositIndex ? SW_TRUE : SW_FALSE;
+                move._bDeposit   = call._method == EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>() ? SW_TRUE : SW_FALSE;
                 move._journalKey = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
                 submitStoreCall<EconomyStashReply>( callID, [pCurrencies, policy = _settings._stash, move]( IServiceStoreConnection& connection, EconomyStashReply& outReply )
                 { return EconomyStoreLogic::moveStash( connection, pCurrencies->getLedgerPolicy(), policy, move, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kExpandIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyStashExpandMethod>():
             {
                 EconomyStashExpandInput expand;
                 expand._accountID  = accountID;
@@ -661,7 +642,7 @@ namespace sw
                 { return EconomyStoreLogic::expandStash( connection, *pCurrencies, policy, expand, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kRefundIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyRefundPurchaseMethod>():
             {
                 EconomyRefundInput refund;
                 refund._purchaseKey = call._refund._purchaseKey;
@@ -671,7 +652,7 @@ namespace sw
                 { return EconomyStoreLogic::refundPurchase( connection, *pCurrencies, *pOffers, refund, outReply ); } );
                 return;
             }
-            case EconomyServiceInternal::kGiftIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyGiftPurchaseMethod>():
             {
                 EconomyGiftInput gift;
                 gift._offerID    = call._gift._offerID;
@@ -697,15 +678,15 @@ namespace sw
                 } );
                 return;
             }
-            case EconomyServiceInternal::kSellIndex:
-            case EconomyServiceInternal::kBuyIndex:
-            case EconomyServiceInternal::kCancelIndex:
-            case EconomyServiceInternal::kBrowseIndex:
+            case EconomyProtocol::Table::getIDOf<EconomySellOnMarketMethod>():
+            case EconomyProtocol::Table::getIDOf<EconomyBuyFromMarketMethod>():
+            case EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>():
+            case EconomyProtocol::Table::getIDOf<EconomyBrowseMarketMethod>():
             {
                 startMarketCall( call, callID );
                 return;
             }
-            case EconomyServiceInternal::kWorkshopIndex:
+            case EconomyProtocol::Table::getIDOf<EconomyUseWorkshopMethod>():
             {
                 EconomyWorkshopJob job;
                 job._request        = call._workshop;
@@ -729,19 +710,18 @@ namespace sw
 
     void EconomyService::startMarketCall( const EconomyCall& call, uint64 callID )
     {
-        const int32            methodIndex = EconomyMethod::toIndex( call._method );
         const CurrencyCatalog* pCurrencies = _settings._pCurrencyCatalog;
         EconomyMarketInput     input;
         input._accountID = call._accountID;
         input._now       = call._now;
-        if ( methodIndex == EconomyServiceInternal::kBrowseIndex )
+        if ( call._method == EconomyProtocol::Table::getIDOf<EconomyBrowseMarketMethod>() )
         {
             submitStoreCall<EconomyMarketReply>( callID, [policy = _settings._market, input, request = call._market]( IServiceStoreConnection& connection, EconomyMarketReply& outReply )
             { return EconomyMarketLogic::browse( connection, policy, input._accountID, request, input._now, outReply ); } );
             return;
         }
         input._journalKey = EconomyServiceInternal::makeJournalKey( call._accountID, call._idempotencyKey );
-        if ( methodIndex == EconomyServiceInternal::kSellIndex )
+        if ( call._method == EconomyProtocol::Table::getIDOf<EconomySellOnMarketMethod>() )
         {
             input._assetID = call._sell._assetID;
             input._amount  = call._sell._amount;
@@ -755,7 +735,7 @@ namespace sw
             return;
         }
         input._listingID = call._listing._listingID;
-        if ( methodIndex == EconomyServiceInternal::kCancelIndex )
+        if ( call._method == EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>() )
         {
             submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, policy = _settings._market, input]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
             { return EconomyMarketLogic::cancel( connection, *pCurrencies, policy, input, outReply ); } );
@@ -939,14 +919,14 @@ namespace sw
             SW_LOG_WARNING_ID( "EconomyService.EconomyServiceBalanceNotificationAccount", "EconomyService: a balance notice for account %# is too large to send", accountID );
             return;
         }
-        if ( pHost->sendPush( accountID, EconomyMethod::BalanceChanged::kType, body ) )
+        if ( pHost->sendPush( accountID, EconomyProtocol::Table::getPushTypeOf<EconomyBalanceChangedPush>(), body ) )
             return; // 이 서버에 붙어 있다
         // 서버가 하나면 찾지 않는다 — 붙어 있지 않으니 다음 로그인이 지갑을 읽는다.
         // 찾기 실패(접속 여부를 모름)도 보내지 않는다. 잔액 알림은 최대 한 번이고 지갑은 다음 읽기가 맞춘다
         (void)_presenceFinds.findByAccount( accountID, accountID, [this, accountID, changed = std::move( changed )]( const AccountPresenceResult& result )
         {
             if ( result.isOnline() && _presenceFinds.hasPresence() )
-                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, EconomyPushID::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다
+                (void)_presenceFinds.getPresence()->sendRemotePush<EconomyBalanceChangedPush>( accountID, changed ); // 붙어 있지 않으면 보내지 않는다
         } );
     }
 
@@ -1048,5 +1028,5 @@ namespace sw
         return _pCheckedOffers;
     }
 
-    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod::BalanceChanged{}, EconomyProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", NetMessageKey<EconomyBalanceChangedPush>{}, EconomyProtocol::Table{} };
 } // namespace sw

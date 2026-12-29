@@ -47,15 +47,15 @@ SW_TEST_CASE( TradeTypesTest, LateUpdateOfAnOlderTradeDoesNotReplaceTheCurrentOn
         return notification;
     };
     TradeClient client;
-    client.onPush( TradeMethod::Update{}, makeNotification( 5, 1000, 1500, TradeState::Open ) );
+    client.onPush( NetMessageKey<TradeUpdatePush>{}, makeNotification( 5, 1000, 1500, TradeState::Open ) );
     SW_EXPECT_EQUAL( uint64{ 5 }, client.getSnapshot()._tradeID );
-    client.onPush( TradeMethod::Update{}, makeNotification( 6, 2000, 2000, TradeState::Open ) );
+    client.onPush( NetMessageKey<TradeUpdatePush>{}, makeNotification( 6, 2000, 2000, TradeState::Open ) );
     SW_EXPECT_EQUAL( uint64{ 6 }, client.getSnapshot()._tradeID ); // 새 거래는 덮는다
-    client.onPush( TradeMethod::Closed{}, makeNotification( 5, 1000, 2500, TradeState::Cancelled ) );
+    client.onPush( NetMessageKey<TradeClosedPush>{}, makeNotification( 5, 1000, 2500, TradeState::Cancelled ) );
     SW_EXPECT_EQUAL( uint64{ 6 }, client.getSnapshot()._tradeID ); // 옛 거래가 더 늦게 갱신됐어도 먼저 만든 거래다
-    client.onPush( TradeMethod::Update{}, makeNotification( 6, 2000, 1900, TradeState::Invited ) );
+    client.onPush( NetMessageKey<TradeUpdatePush>{}, makeNotification( 6, 2000, 1900, TradeState::Invited ) );
     SW_EXPECT_TRUE( client.getSnapshot()._state == TradeState::Open ); // 같은 거래는 갱신 시각으로 가린다
-    client.onPush( TradeMethod::Closed{}, makeNotification( 6, 2000, 2600, TradeState::Settled ) );
+    client.onPush( NetMessageKey<TradeClosedPush>{}, makeNotification( 6, 2000, 2600, TradeState::Settled ) );
     SW_EXPECT_TRUE( client.getSnapshot()._state == TradeState::Settled );
 }
 

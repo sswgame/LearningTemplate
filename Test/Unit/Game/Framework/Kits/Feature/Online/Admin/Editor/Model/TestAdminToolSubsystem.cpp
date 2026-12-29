@@ -87,7 +87,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, RefreshDoesNotOverwriteTheCommandsResult )
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     session.requestAdjust( AdminToolSubsystemTestUtil::kPlayer, "cur.gold", 50, false, "ticket" );
     SW_EXPECT_TRUE( session.getLastResult() == AdminResult::Ok );
-    SW_EXPECT_EQUAL( AdminMethod::AdjustAsset::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
+    SW_EXPECT_EQUAL( AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>(), AdminToolSubsystemTestUtil::getLastMethod( session ) );
     SW_EXPECT_EQUAL( string( "AdjustAsset: Ok" ), session.getStatusLine() );
     SW_EXPECT_EQUAL( int64( 150 ), AdminToolSubsystemTestUtil::findLookupGold( session ) ); // 새로 고침은 돌았다
     SW_EXPECT_EQUAL( 3, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
@@ -147,7 +147,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
 
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, -1, "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( AdminMethod::SetSanction::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
+    SW_EXPECT_EQUAL( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), AdminToolSubsystemTestUtil::getLastMethod( session ) );
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, std::numeric_limits<int64>::max(), "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( completedBefore, AdminToolSubsystemTestUtil::getCompletedCount( session ) ); // 제공자에 닿지 않았다
@@ -155,10 +155,10 @@ SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
     SW_EXPECT_TRUE( until == session.getLookup()._sanction._untilByType[ServiceSanctionType::ChatMute] );
 
     session.requestSetMaintenance( "all", "maintenance.default", -5, "ticket" );
-    SW_EXPECT_EQUAL( AdminMethod::SetMaintenance::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
+    SW_EXPECT_EQUAL( AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>(), AdminToolSubsystemTestUtil::getLastMethod( session ) );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     session.requestPostAnnouncement( 1, "text", 0, -5, "ticket" );
-    SW_EXPECT_EQUAL( AdminMethod::PostAnnouncement::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
+    SW_EXPECT_EQUAL( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>(), AdminToolSubsystemTestUtil::getLastMethod( session ) );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( completedBefore, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
 }
@@ -357,14 +357,14 @@ SW_TEST_CASE( AdminToolSubsystemTest, EndTimeRefusesNegativeAndOverflow )
 
 SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
 {
-    SW_EXPECT_EQUAL( string( "LookupAccount" ), string( AdminToolSubsystem::getMethodName( AdminMethod::LookupAccount::kID ) ) ); // 시나리오가 로그 줄로 센다(`admin_tool.scenario.xml`)
-    SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystem::getMethodName( AdminMethod::AdjustAsset::kID ) ) );
-    SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetSanction::kID ) ) );
-    SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ListAudit::kID ) ) );
-    SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) ); // 이름은 메서드 열거자 그대로다
-    SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
-    SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
-    SW_EXPECT_EQUAL( string( "TakeDownContent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::TakeDownContent::kID ) ) );
+    SW_EXPECT_EQUAL( string( "LookupAccount" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() ) ) ); // 시나리오가 로그 줄로 센다(`admin_tool.scenario.xml`)
+    SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminListAuditMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminResolveReportMethod>() ) ) ); // 이름은 메서드 열거자 그대로다
+    SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminSendMailMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "TakeDownContent" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>() ) ) );
     SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystem::getMethodName( 0 ) ) );
 }
 

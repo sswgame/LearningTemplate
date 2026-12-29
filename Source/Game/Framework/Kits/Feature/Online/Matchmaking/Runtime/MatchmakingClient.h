@@ -1,6 +1,6 @@
 /**
  * @file MatchmakingClient.h
- * @brief 매칭 클라이언트입니다. 요청은 `call<MatchmakingMethod::QueueJoin>( request, onReply )` 이고, 이 클래스는 알림(파티, 초대, 로비, 매칭 결과)을 모아 둡니다.
+ * @brief 매칭 클라이언트입니다. 요청은 `call<MatchmakingQueueJoinMethod>( request, onReply )` 이고, 이 클래스는 알림(파티, 초대, 로비, 매칭 결과)을 모아 둡니다.
  * @details - 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다. 응답은 메서드마다 따로이고 업무 결과는 `_reply._result`(도메인 값만), 전송 오류와 공통 범주는 `_errorCode` 로 온다.
  *          - 매칭 결과가 `Found` 이면 게임은 계정 클라이언트로 그 서버(`_serverID`, 16진)의 접속 티켓을 받아 `_address:_port` 에 UDP 로 접속한다.
  *          - 파티 · 로비의 지금 상태는 두지 않는다. 응답은 호출의 콜백이, 바뀜은 알림 버퍼가 받는다. 파티 알림의 멤버가 비었으면 파티가 없는 것이다.
@@ -34,10 +34,10 @@ namespace sw
         NotificationPoller<MatchAssignment> makeMatchPoller() { return NotificationPoller<MatchAssignment>{ _matchBuffer }; }
 
         // OnlineProtocolClient 의 훅
-        void onPush( MatchmakingMethod::Party, const PartySnapshot& body );
-        void onPush( MatchmakingMethod::PartyInvited, const PartyInvite& body );
-        void onPush( MatchmakingMethod::Lobby, const LobbySnapshot& body );
-        void onPush( MatchmakingMethod::Match, const MatchAssignment& body );
+        void onPush( NetMessageKey<MatchmakingPartyPush>, const PartySnapshot& body );
+        void onPush( NetMessageKey<MatchmakingPartyInvitePush>, const PartyInvite& body );
+        void onPush( NetMessageKey<MatchmakingLobbyPush>, const LobbySnapshot& body );
+        void onPush( NetMessageKey<MatchmakingMatchPush>, const MatchAssignment& body );
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {

@@ -1,7 +1,7 @@
 /**
  * @file OnlineProtocolService.h
  * @brief 프로토콜 표(`OnlineProtocolTable`)로 선 키트 서버의 공통 기반입니다. 메서드 번호 나누기, 본문 읽기, 멱등 키 검사, 지표, 응답 보존을 한 곳에서 맡습니다.
- * @details 키트는 `switch ( context._method )` 와 본문 읽기를 쓰지 않습니다. 표의 메서드마다 `handleCall( OnlineServerCall<XxxMethod::Claim> call, const OnlineCallContext&, const XxxRequest& )`
+ * @details 키트는 `switch ( context._method )` 와 본문 읽기를 쓰지 않습니다. 표의 메서드마다 `handleCall( OnlineServerCall<MailboxClaimMethod> call, const OnlineCallContext&, const XxxRequest& )`
  *          오버로드를 두면 되고, 빠지거나 요청 타입이 틀리면 컴파일되지 않습니다. 응답은 나중에(저장소 완료에서) 같은 표지 `call` 로 합니다.
  *
  *          - 응답 타입이 표지의 메서드에서 나오므로 메서드에 맞지 않는 응답은 컴파일되지 않습니다.
@@ -31,7 +31,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
@@ -46,8 +46,8 @@ namespace sw
 {
     class MetricRegistry;
 
-    /** @brief 응답을 기다리는 호출의 표지입니다. 메서드가 타입에 있어 그 메서드의 응답만 받습니다. 값으로 복사해 저장소 작업에 넘깁니다. */
-    template <typename TMethod>
+    /** @brief 응답을 기다리는 호출의 표지입니다. 메서드(이름표 @p TKey)가 타입에 있어 그 메서드의 응답만 받습니다. 값으로 복사해 저장소 작업에 넘깁니다. */
+    template <typename TKey>
     struct OnlineServerCall
     {
         uint64 _callID{ 0 };
@@ -69,12 +69,12 @@ namespace sw
         /** @brief 모르는 호출 id 의 완료를 경고로 남깁니다. 호출 표 앞에 자기 표를 둔 키트(GM)도 같은 경고를 씁니다. */
         void warnUnknownCall( uint64 callID ) const;
 
-        /** @brief 지표를 등록합니다. 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. */
-        template <typename TMethodName, typename TResult>
-        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName )
+        /** @brief 지표를 등록합니다. 메서드 라벨은 @p methodNames(표의 이름, 줄 순서), 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. */
+        template <typename TResult>
+        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames )
         {
             _serviceName = pServiceName;
-            _metrics.initializeWithErrors<TMethodName, TResult>( registry, pServiceName );
+            _metrics.initializeWithErrors<TResult>( registry, pServiceName, methodNames );
         }
 
         uint64 open( OnlineServiceHost& host, const NetRequestToken& token, int32 methodIndex )
@@ -140,7 +140,7 @@ namespace sw
         /** @brief @p callID 가 아직 응답을 기다리면 true 입니다. 로그를 남기지 않습니다. */
         [[nodiscard]] bool isOpen( uint64 callID ) const { return ContainerUtil::contains( _callMap, callID ); }
 
-        /** @brief 아직 응답을 기다리는 @p callID 의 메서드 번호(0부터, 열거자 순서)입니다. 없으면 비어 있고 로그를 남기지 않습니다. */
+        /** @brief 아직 응답을 기다리는 @p callID 의 메서드 번호(0부터, 표의 줄 순서)입니다. 없으면 비어 있고 로그를 남기지 않습니다. */
         [[nodiscard]] optional<int32> findMethodIndex( uint64 callID ) const
         {
             const auto found = _callMap.find( callID );
@@ -256,6 +256,10 @@ namespace sw
         OnlineProtocolService() = default;
 
     public:
+        /** @brief 이름표 @p TKey 메서드의 줄(`OnlineMethodDesc`)입니다. */
+        template <typename TKey>
+        using MethodOf = typename TProtocol::Table::template MethodOf<TKey>;
+
         // IOnlineServerService
         const OnlineProtocolEntry& getProtocol() const final { return TProtocol::kOnlineEntry; }
         bool                       isAnonymousMethod( uint16 method ) const final { return TProtocol::Table::isAnonymous( method ); }
@@ -272,8 +276,8 @@ namespace sw
         }
 
         /** @brief 키트 응답 @p reply 로 끝냅니다. 저장소 완료가 부릅니다. */
-        template <typename TMethod>
-        bool respond( OnlineServerCall<TMethod> call, const typename TMethod::Reply& reply )
+        template <typename TKey>
+        bool respond( OnlineServerCall<TKey> call, const typename MethodOf<TKey>::Reply& reply )
         {
             return completeCall( call._callID, reply );
         }
@@ -337,7 +341,7 @@ namespace sw
             if ( completion._result.isFailed() )
                 return failCall( callID, completion._result._errorCode );
             CompletionVisitor<TCompletion> visitor{ *this, completion, callID, SW_FALSE };
-            (void)TProtocol::Table::visitMethod( static_cast<uint16>( TProtocol::Table::MethodTable::kFirstMethod + methodIndex ), visitor );
+            (void)TProtocol::Table::visitMethod( TProtocol::Table::toMethodID( methodIndex ), visitor );
             return visitor._bDone == SW_TRUE;
         }
 
@@ -365,15 +369,15 @@ namespace sw
         int32 getOpenJobCount() const { return _calls.getCount() + _store.getOpenCount(); }
 
         /** @brief 공통 범주 @p errorCode 로 끝냅니다. 저장소 완료가 부릅니다. */
-        template <typename TMethod>
-        bool fail( OnlineServerCall<TMethod> call, uint16 errorCode )
+        template <typename TKey>
+        bool fail( OnlineServerCall<TKey> call, uint16 errorCode )
         {
             return _calls.fail( call._callID, errorCode );
         }
 
         /** @brief 저장 함수의 결과로 끝냅니다. 공통 범주면 `fail`, 아니면 `respond` 입니다. */
-        template <typename TMethod, typename TResult>
-        bool finish( OnlineServerCall<TMethod> call, const OnlineServiceResult<TResult>& result, const typename TMethod::Reply& reply )
+        template <typename TKey, typename TResult>
+        bool finish( OnlineServerCall<TKey> call, const OnlineServiceResult<TResult>& result, const typename MethodOf<TKey>::Reply& reply )
         {
             return result.isFailed() ? fail( call, result._errorCode ) : respond( call, reply );
         }
@@ -417,17 +421,17 @@ namespace sw
         OnlineServiceHost* getAttachedHost() const { return _pAttachedHost; }
 
         /**
-         * @brief 알림 @p pushName 을 계정 @p accountID 에 보냅니다. 이 서버에 접속해 있지 않으면 @p pPresence 가 그 계정의 서버로 넘깁니다(서버 여럿일 때, 없으면 null).
+         * @brief 이름표 @p TKey 알림을 계정 @p accountID 에 보냅니다. 이 서버에 접속해 있지 않으면 @p pPresence 가 그 계정의 서버로 넘깁니다(서버 여럿일 때, 없으면 null).
          * @details 본문을 쓰지 못하면(범위 밖 값 — `write` 가 로그를 남긴다) 보내지 않는다. 그 알림은 클라이언트의 다음 조회가 대신한다.
          */
-        template <typename TBody>
-        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, typename TProtocol::Table::MethodTable::PushID pushName, const TBody& body )
+        template <typename TKey>
+        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, const typename TProtocol::Table::template PushOf<TKey>::Body& body )
         {
             BitWriter writer;
             if ( TProtocol::MessageTypes::write( writer, body ) == false )
                 return;
-            if ( host.sendPush( accountID, TProtocol::Table::MethodTable::toPush( pushName ), writer ) == false && pPresence != nullptr )
-                (void)pPresence->sendRemotePush( accountID, pushName, body );
+            if ( host.sendPush( accountID, TProtocol::Table::template getPushTypeOf<TKey>(), writer ) == false && pPresence != nullptr )
+                (void)pPresence->template sendRemotePush<TKey>( accountID, body );
         }
 
         /**
@@ -436,7 +440,7 @@ namespace sw
          */
         void initializeCalls( MetricRegistry& registry, const utf8* pServiceName, bool bReady )
         {
-            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodID, typename TProtocol::ResultName>( registry, pServiceName );
+            _calls.template initializeWithErrors<typename TProtocol::ResultName>( registry, pServiceName, TProtocol::Table::makeListMethodName() );
             setReady( bReady );
         }
 
@@ -480,10 +484,10 @@ namespace sw
             const OnlineCallContext& _context;
             BitReader&               _body;
 
-            template <typename TMethod>
+            template <typename TKey>
             void visit()
             {
-                _service.template receive<TMethod>( _host, _context, _body );
+                _service.template receive<TKey>( _host, _context, _body );
             }
         };
 
@@ -495,10 +499,10 @@ namespace sw
             uint64                 _callID;
             uint8                  _bDone : 1; ///< 응답했다
 
-            template <typename TMethod>
+            template <typename TKey>
             void visit()
             {
-                using Reply = typename TMethod::Reply;
+                using Reply = typename MethodOf<TKey>::Reply;
                 // 파생에 이 응답의 `fillReply` 가 있는지는 여기(파생이 완성된 뒤)에서 본다 — 클래스 본문 안의 특성은 미완성 파생을 들여다봤다
                 if constexpr ( OnlineFillReplyTraits::HasFillReply<TService, Reply, TCompletion>::value )
                 {
@@ -514,10 +518,10 @@ namespace sw
             }
         };
 
-        template <typename TMethod>
+        template <typename TKey>
         void receive( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body )
         {
-            const OnlineServerCall<TMethod> call{ _calls.open( host, context._token, TMethod::kIndex ) };
+            const OnlineServerCall<TKey> call{ _calls.open( host, context._token, TProtocol::Table::template getIndexOf<TKey>() ) };
             if ( _bReady == SW_FALSE )
             {
                 (void)fail( call, OnlineError::kUnavailable );
@@ -534,9 +538,9 @@ namespace sw
                 (void)fail( call, checkError );
                 return;
             }
-            typename TMethod::Request request{};
-            const bool                bBodyRead = TProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok;
-            const bool                bKeyOk    = TMethod::kRequiresIdempotencyKey == false || context._idempotencyKey.isValid();
+            typename MethodOf<TKey>::Request request{};
+            const bool                       bBodyRead = TProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok;
+            const bool                       bKeyOk    = MethodOf<TKey>::kRequiresIdempotencyKey == false || context._idempotencyKey.isValid();
             if ( bBodyRead == false || bKeyOk == false )
             {
                 (void)fail( call, OnlineError::kInvalidRequest );

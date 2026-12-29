@@ -13,7 +13,7 @@
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "sw/config/ScriptReadMembers/LoadBotMetrics.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 

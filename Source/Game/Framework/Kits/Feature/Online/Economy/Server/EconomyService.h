@@ -121,7 +121,7 @@ namespace sw
 
     /**
      * @brief 같은 프로세스의 호출(`EconomyService::submitCall` — 서버 코드 · 테스트)이 받는 답입니다. 와이어 형식이 아니다.
-     * @details 원격은 메서드마다 응답 형식이 따로이다(`EconomyMethod`). 같은 프로세스 호출은 델리게이트 하나로 받으므로 그 응답의 칸을 여기 옮겨 담는다(`assign`).
+     * @details 원격은 메서드마다 응답 형식이 따로이다(`EconomyProtocol::Table`). 같은 프로세스 호출은 델리게이트 하나로 받으므로 그 응답의 칸을 여기 옮겨 담는다(`assign`).
      */
     struct EconomyCallReply
     {
@@ -239,22 +239,22 @@ namespace sw
         void update( UnixMilliseconds now );
 
         // 프로토콜 표의 메서드 - 저장소 작업을 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
-        void handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<EconomyMethod::GetHistory> call, const OnlineCallContext& context, const EconomyHistoryRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::Purchase> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::RedeemReceipt> call, const OnlineCallContext& context, const EconomyRedeemRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::WithdrawPurchase> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::GetStash> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<EconomyMethod::StashDeposit> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::StashWithdraw> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::StashExpand> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<EconomyMethod::RefundPurchase> call, const OnlineCallContext& context, const EconomyRefundRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::GiftPurchase> call, const OnlineCallContext& context, const EconomyGiftRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::SellOnMarket> call, const OnlineCallContext& context, const EconomySellRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::BuyFromMarket> call, const OnlineCallContext& context, const EconomyListingRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::CancelListing> call, const OnlineCallContext& context, const EconomyListingRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::BrowseMarket> call, const OnlineCallContext& context, const EconomyMarketRequest& request );
-        void handleCall( OnlineServerCall<EconomyMethod::UseWorkshop> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request );
+        void handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<EconomyGetHistoryMethod> call, const OnlineCallContext& context, const EconomyHistoryRequest& request );
+        void handleCall( OnlineServerCall<EconomyPurchaseMethod> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request );
+        void handleCall( OnlineServerCall<EconomyRedeemReceiptMethod> call, const OnlineCallContext& context, const EconomyRedeemRequest& request );
+        void handleCall( OnlineServerCall<EconomyWithdrawPurchaseMethod> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request );
+        void handleCall( OnlineServerCall<EconomyGetStashMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<EconomyStashDepositMethod> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
+        void handleCall( OnlineServerCall<EconomyStashWithdrawMethod> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
+        void handleCall( OnlineServerCall<EconomyStashExpandMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<EconomyRefundPurchaseMethod> call, const OnlineCallContext& context, const EconomyRefundRequest& request );
+        void handleCall( OnlineServerCall<EconomyGiftPurchaseMethod> call, const OnlineCallContext& context, const EconomyGiftRequest& request );
+        void handleCall( OnlineServerCall<EconomySellOnMarketMethod> call, const OnlineCallContext& context, const EconomySellRequest& request );
+        void handleCall( OnlineServerCall<EconomyBuyFromMarketMethod> call, const OnlineCallContext& context, const EconomyListingRequest& request );
+        void handleCall( OnlineServerCall<EconomyCancelListingMethod> call, const OnlineCallContext& context, const EconomyListingRequest& request );
+        void handleCall( OnlineServerCall<EconomyBrowseMarketMethod> call, const OnlineCallContext& context, const EconomyMarketRequest& request );
+        void handleCall( OnlineServerCall<EconomyUseWorkshopMethod> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;

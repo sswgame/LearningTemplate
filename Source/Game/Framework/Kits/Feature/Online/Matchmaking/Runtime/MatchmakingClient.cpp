@@ -16,22 +16,22 @@ namespace sw
     {
     }
 
-    void MatchmakingClient::onPush( MatchmakingMethod::Party, const PartySnapshot& body )
+    void MatchmakingClient::onPush( NetMessageKey<MatchmakingPartyPush>, const PartySnapshot& body )
     {
         _partyBuffer.push( body );
     }
 
-    void MatchmakingClient::onPush( MatchmakingMethod::PartyInvited, const PartyInvite& body )
+    void MatchmakingClient::onPush( NetMessageKey<MatchmakingPartyInvitePush>, const PartyInvite& body )
     {
         _inviteBuffer.push( body );
     }
 
-    void MatchmakingClient::onPush( MatchmakingMethod::Lobby, const LobbySnapshot& body )
+    void MatchmakingClient::onPush( NetMessageKey<MatchmakingLobbyPush>, const LobbySnapshot& body )
     {
         _lobbyBuffer.push( body );
     }
 
-    void MatchmakingClient::onPush( MatchmakingMethod::Match, const MatchAssignment& body )
+    void MatchmakingClient::onPush( NetMessageKey<MatchmakingMatchPush>, const MatchAssignment& body )
     {
         _matchBuffer.push( body );
     }

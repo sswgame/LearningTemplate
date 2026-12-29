@@ -85,13 +85,13 @@ namespace
 
         void update() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
-        template <typename TMethod>
-        OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request )
+        template <typename TKey>
+        OnlineResult<typename MatchmakingClient::MethodOf<TKey>::Reply> call( const typename MatchmakingClient::MethodOf<TKey>::Request& request )
         {
-            using Result    = OnlineResult<typename TMethod::Reply>;
+            using Result    = OnlineResult<typename MatchmakingClient::MethodOf<TKey>::Reply>;
             Result result   = {};
             bool   bReplied = false;
-            (void)_aliceClient.call<TMethod>( request, OnlineReplyDelegate<TMethod>{ [&result, &bReplied]( const Result& reply )
+            (void)_aliceClient.call<TKey>( request, OnlineReplyDelegate<typename MatchmakingClient::MethodOf<TKey>::Reply>{ [&result, &bReplied]( const Result& reply )
             {
                 result   = reply;
                 bReplied = true;
@@ -890,14 +890,14 @@ SW_TEST_CASE( MatchmakingServiceTest, InviteLimitCarriesTheRetryTime )
     const auto expectRetryTime = []( const PartyLobbySettings& policy, const SharedWindowLimit& exceeded )
     {
         MatchmakingWireFixture fixture{ policy };
-        SW_REQUIRE_TRUE( fixture.call<MatchmakingMethod::PartyCreate>( OnlineNoBody{} ).isOk() );
+        SW_REQUIRE_TRUE( fixture.call<MatchmakingPartyCreateMethod>( OnlineNoBody{} ).isOk() );
         MatchmakingIDRequest invite;
         invite._id = kBob;
         for ( int32 index = 0; index < exceeded._limit; ++index )
         {
-            SW_EXPECT_EQUAL( OnlineError::kOk, fixture.call<MatchmakingMethod::PartyInvite>( invite )._errorCode );
+            SW_EXPECT_EQUAL( OnlineError::kOk, fixture.call<MatchmakingPartyInviteMethod>( invite )._errorCode );
         }
-        const auto limited = fixture.call<MatchmakingMethod::PartyInvite>( invite );
+        const auto limited = fixture.call<MatchmakingPartyInviteMethod>( invite );
         SW_EXPECT_EQUAL( OnlineError::kRateLimited, limited._errorCode );
         SW_EXPECT_TRUE( OnlineError::readRetryAfter( limited._errorDetail.data(), static_cast<int32>( limited._errorDetail.size() ) ) == exceeded._window );
     };

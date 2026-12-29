@@ -216,17 +216,17 @@ namespace sw
              * @param key 다시 보내는 요청의 멱등 키입니다. 비면 키가 필수인 메서드만 새 키를 받습니다.
              * @details 답은 @p client 가 부르므로 그 안에서 살아 있다. 상태는 약한 참조로 잡아 컴포넌트가 먼저 사라진 답을 버린다.
              */
-            template <typename TMethod, typename TAccepted>
-            static void send( UserContentClient& client, const typename TMethod::Request& request, const NetIdempotencyKey& key, const shared_ptr<HubIslandShareReplyState>& replyState, TAccepted onAccepted )
+            template <typename TKey, typename TAccepted>
+            static void send( UserContentClient& client, const typename UserContentClient::MethodOf<TKey>::Request& request, const NetIdempotencyKey& key, const shared_ptr<HubIslandShareReplyState>& replyState, TAccepted onAccepted )
             {
                 const weak_ptr<HubIslandShareReplyState> weak    = replyState;
-                const auto                               onReply = [weak, onAccepted]( const OnlineResult<typename TMethod::Reply>& result )
+                const auto                               onReply = [weak, onAccepted]( const OnlineResult<typename UserContentClient::MethodOf<TKey>::Reply>& result )
                 {
                     const shared_ptr<HubIslandShareReplyState> state = weak.lock();
                     if ( state != nullptr && state->recordReply( result ) )
                         onAccepted( *state, result._reply );
                 };
-                (void)client.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ), key );
+                (void)client.call<TKey>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<typename UserContentClient::MethodOf<TKey>::Reply>, onReply ), key );
             }
         };
     } // namespace
@@ -367,7 +367,7 @@ namespace sw
                     _replyState->refuse( getEnumName( UserContentResult::TooLarge ) );
                     break;
                 }
-                Internal::send<UserContentMethod::Upload>( *pClient, request, _replyState->takeUploadKey( request._bytes ), _replyState, []( HubIslandShareReplyState& state, const UserContentUploadReply& reply )
+                Internal::send<UserContentUploadMethod>( *pClient, request, _replyState->takeUploadKey( request._bytes ), _replyState, []( HubIslandShareReplyState& state, const UserContentUploadReply& reply )
                 { state.acceptUpload( reply ); } );
                 break;
             }
@@ -376,7 +376,7 @@ namespace sw
                 UserContentListRequest request;
                 request._type     = _contentType;
                 request._maxCount = Internal::kListCount;
-                Internal::send<UserContentMethod::List>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentListReply& reply )
+                Internal::send<UserContentListMethod>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentListReply& reply )
                 { state.acceptList( reply ); } );
                 break;
             }
@@ -393,7 +393,7 @@ namespace sw
                     break;
                 }
                 _fetchConfirm.clear();
-                Internal::send<UserContentMethod::Download>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentDownloadReply& reply )
+                Internal::send<UserContentDownloadMethod>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentDownloadReply& reply )
                 { state.acceptDownload( reply ); } );
                 break;
             }
@@ -402,7 +402,7 @@ namespace sw
                 UserContentReportRequest request;
                 request._contentKey = _replyState->getSelectedKey();
                 request._reason     = Internal::kReportReason;
-                Internal::send<UserContentMethod::Report>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentResultReply& /*reply*/ )
+                Internal::send<UserContentReportMethod>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentResultReply& /*reply*/ )
                 { state.acceptReport(); } );
                 break;
             }
@@ -410,7 +410,7 @@ namespace sw
             {
                 UserContentKeyRequest request;
                 request._contentKey = _replyState->getSelectedKey();
-                Internal::send<UserContentMethod::Delete>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentResultReply& /*reply*/ )
+                Internal::send<UserContentDeleteMethod>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentResultReply& /*reply*/ )
                 { state.acceptRemove(); } );
                 break;
             }

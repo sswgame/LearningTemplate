@@ -21,41 +21,13 @@
 #include "Game/Framework/Runtime/Online/Report/ServiceReport.h"
 #include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief GM 명령 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class AdminMethodID : uint8
-    {
-        LookupAccount,
-        AdjustAsset,
-        SetSanction,
-        SendMail,
-        BulkMail,
-        CreateCampaign,
-        ListAudit,
-        SetRole,
-        ListReports,
-        ResolveReport,
-        SetMaintenance,
-        ClearMaintenance,
-        PostAnnouncement,
-        RemoveAnnouncement,
-        ListLiveEvents,
-        SetLiveEvent,
-        RemoveLiveEvent,
-        SetChannelOperator,
-        PreviewRollback,
-        ApplyRollback,
-        TakeDownContent,
-        Count,
-    };
-
     /**
      * @brief 권한 등급입니다. 큰 등급이 작은 등급을 포함합니다. 저장 값이므로 순서를 바꾸지 않습니다. `Count` 는 누구도 가질 수 없는 등급이며 와이어에 오르지 않습니다.
      * @details 열거자 옆 글(`Text`)은 감사 기록에 남는 등급 이름이다(`toString`). 등급을 더할 때 고치는 곳은 그 열거자 한 줄이다.
@@ -274,45 +246,6 @@ namespace sw
         uint8 _bRevokeSessions{ SW_FALSE }; ///< 서버 안에서만 쓴다. 정지나 영구 정지가 걸렸다는 뜻이며 `PROPERTY` 가 아니어서 와이어에 싣지 않는다
     };
 
-    /** @brief Admin 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct AdminMethod : OnlineMethodTable<AdminMethodID, OnlineMethodRange::kAdmin, OnlineNoPushID>
-    {
-        using LookupAccount      = Method<MethodID::LookupAccount, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;
-        using AdjustAsset        = Method<MethodID::AdjustAsset, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SetSanction        = Method<MethodID::SetSanction, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SendMail           = Method<MethodID::SendMail, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BulkMail           = Method<MethodID::BulkMail, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using CreateCampaign     = Method<MethodID::CreateCampaign, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListAudit          = Method<MethodID::ListAudit, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;
-        using SetRole            = Method<MethodID::SetRole, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListReports        = Method<MethodID::ListReports, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                      ///< 신고 목록(`_reportStatus` 가 Open 이면 열린 것, 아니면 닫힌 것)을 최근 것부터
-        using ResolveReport      = Method<MethodID::ResolveReport, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;      ///< 열린 신고 `_reportKey` 를 `_reportStatus` 로 닫는다. 메모가 처리 메모다
-        using SetMaintenance     = Method<MethodID::SetMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;     ///< 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_accountIDs`)
-        using ClearMaintenance   = Method<MethodID::ClearMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 점검 창 `_scope` 를 푼다
-        using PostAnnouncement   = Method<MethodID::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
-        using RemoveAnnouncement = Method<MethodID::RemoveAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 공지 `_announcementID` 를 삭제한다
-        using ListLiveEvents     = Method<MethodID::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_liveEvents`)
-        using SetLiveEvent       = Method<MethodID::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
-        using RemoveLiveEvent    = Method<MethodID::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
-        using SetChannelOperator = Method<MethodID::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
-
-        using PreviewRollback = Method<MethodID::PreviewRollback, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;               ///< `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
-        using ApplyRollback   = Method<MethodID::ApplyRollback, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
-        using TakeDownContent = Method<MethodID::TakeDownContent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 사용자 제작 콘텐츠 `_contentKey` 를 내린다. 필요한 등급은 서버 설정이 정한다(`AdminRoleLimit::getContentTakeDownRole`)
-
-        /** @brief 운영 롤백 명령이면 true 입니다. 필요한 등급은 서버 설정이 정합니다(`AdminRoleLimit::getRollbackRole`). */
-        static constexpr bool isRollbackMethod( uint16 method ) { return method == PreviewRollback::kID || method == ApplyRollback::kID; }
-        /** @brief 서버 디렉터리 키트(`IServerDirectoryControl`)가 효과를 쓰는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
-        static constexpr bool isDirectoryMethod( uint16 method )
-        {
-            return method == SetMaintenance::kID || method == ClearMaintenance::kID || method == PostAnnouncement::kID || method == RemoveAnnouncement::kID;
-        }
-        /** @brief 라이브 운영 키트(`ILiveEventControl`)가 처리하는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
-        static constexpr bool isLiveEventMethod( uint16 method ) { return method == ListLiveEvents::kID || method == SetLiveEvent::kID || method == RemoveLiveEvent::kID; }
-        /** @brief 다른 키트에 넘기는 명령이면 true 입니다(저장소 작업은 등급과 형식만 확인한다). */
-        static constexpr bool isForwardedMethod( uint16 method ) { return isDirectoryMethod( method ) || isLiveEventMethod( method ); }
-    };
-
     /** @brief 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. 서버는 키트 설정에서 채웁니다. */
     using AdminSanctionRoleTable = EnumArray<ServiceSanctionType, AdminRole>;
     /** @brief 범위 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. */
@@ -324,9 +257,57 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator, AdminMethod::PreviewRollback, AdminMethod::ApplyRollback, AdminMethod::TakeDownContent>, OnlinePushList<>>;
+        using Table        = OnlineProtocolTable<AdminProtocol, OnlineMethodRange::kAdmin,
+                                                 OnlineMethodList<
+                                                     OnlineMethodDesc<struct AdminLookupAccountMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct AdminAdjustAssetMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AdminSetSanctionMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AdminSendMailMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AdminBulkMailMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AdminCreateCampaignMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AdminListAuditMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct AdminSetRoleMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 신고 목록(`_reportStatus` 가 Open 이면 열린 것, 아니면 닫힌 것)을 최근 것부터
+                                                     OnlineMethodDesc<struct AdminListReportsMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
+                                                     // 열린 신고 `_reportKey` 를 `_reportStatus` 로 닫는다. 메모가 처리 메모다
+                                                     OnlineMethodDesc<struct AdminResolveReportMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_accountIDs`)
+                                                     OnlineMethodDesc<struct AdminSetMaintenanceMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 점검 창 `_scope` 를 푼다
+                                                     OnlineMethodDesc<struct AdminClearMaintenanceMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
+                                                     OnlineMethodDesc<struct AdminPostAnnouncementMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 공지 `_announcementID` 를 삭제한다
+                                                     OnlineMethodDesc<struct AdminRemoveAnnouncementMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 라이브 이벤트 정의를 JSON 글로 돌려준다(`_liveEvents`)
+                                                     OnlineMethodDesc<struct AdminListLiveEventsMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
+                                                     // `_eventJSON` 정의 하나를 올리거나 덮어쓴다
+                                                     OnlineMethodDesc<struct AdminSetLiveEventMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 이벤트 `_eventID` 를 지운다
+                                                     OnlineMethodDesc<struct AdminRemoveLiveEventMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
+                                                     OnlineMethodDesc<struct AdminSetChannelOperatorMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
+                                                     OnlineMethodDesc<struct AdminPreviewRollbackMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
+                                                     // 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
+                                                     OnlineMethodDesc<struct AdminApplyRollbackMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 사용자 제작 콘텐츠 `_contentKey` 를 내린다. 필요한 등급은 서버 설정이 정한다(`AdminRoleLimit::getContentTakeDownRole`)
+                                                     OnlineMethodDesc<struct AdminTakeDownContentMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
+                                                 OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = AdminResult;
+
+        /** @brief 운영 롤백 명령이면 true 입니다. 필요한 등급은 서버 설정이 정합니다(`AdminRoleLimit::getRollbackRole`). */
+        static constexpr bool isRollbackMethod( uint16 method ) { return method == Table::getIDOf<AdminPreviewRollbackMethod>() || method == Table::getIDOf<AdminApplyRollbackMethod>(); }
+        /** @brief 서버 디렉터리 키트(`IServerDirectoryControl`)가 효과를 쓰는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
+        static constexpr bool isDirectoryMethod( uint16 method )
+        {
+            return method == Table::getIDOf<AdminSetMaintenanceMethod>() || method == Table::getIDOf<AdminClearMaintenanceMethod>() || method == Table::getIDOf<AdminPostAnnouncementMethod>() || method == Table::getIDOf<AdminRemoveAnnouncementMethod>();
+        }
+        /** @brief 라이브 운영 키트(`ILiveEventControl`)가 처리하는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
+        static constexpr bool isLiveEventMethod( uint16 method ) { return method == Table::getIDOf<AdminListLiveEventsMethod>() || method == Table::getIDOf<AdminSetLiveEventMethod>() || method == Table::getIDOf<AdminRemoveLiveEventMethod>(); }
+        /** @brief 다른 키트에 넘기는 명령이면 true 입니다(저장소 작업은 등급과 형식만 확인한다). */
+        static constexpr bool isForwardedMethod( uint16 method ) { return isDirectoryMethod( method ) || isLiveEventMethod( method ); }
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
         static constexpr int32           kMaxBulkCount       = 12;

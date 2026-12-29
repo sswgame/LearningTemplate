@@ -5,34 +5,20 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineProtocolTable )
 
-// OnlineProtocolTableTest — 프로토콜 표: 메서드 서술자의 번호와 호출 규칙, 메서드와 타입의 짝이 스키마 해시에 섞임, 번호로 메서드 찾기, 본문 없는 메시지,
+// OnlineProtocolTableTest — 프로토콜 표: 메서드 줄의 번호와 호출 규칙, 메서드와 타입의 짝이 스키마 해시에 섞임, 번호로 메서드 찾기, 본문 없는 메시지,
 // 저장 함수 결과(업무 결과와 공통 범주), 재시도 범주, 공통 범주 지표. 서버 · 클라이언트 끝단은 우편함 키트(`MailboxServiceTest`)가 본다. 파일 · 네트워크 없음(nogpu).
 
 using namespace sw;
 
 namespace
 {
-    enum class TestMethodID : uint8
-    {
-        Read,
-        Write,
-        Login,
-        Count
-    };
-
-    enum class TestPushID : uint8
-    {
-        Changed,
-        Count
-    };
-
     enum class TestResult : uint8
     {
         Ok,
@@ -40,34 +26,40 @@ namespace
         Count
     };
 
-    struct TestMethod : OnlineMethodTable<TestMethodID, OnlineMethodRange::kGame, TestPushID>
+    struct TestProtocol
     {
-        using ReadCall  = Method<MethodID::Read, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::ReadOnly>;
-        using WriteCall = Method<MethodID::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using LoginCall = Method<MethodID::Login, OnlineNoBody, OnlineNoBody, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;
-        using Changed   = Push<PushID::Changed, LedgerBalance>;
+        using Read    = OnlineMethodDesc<struct TestReadMethod, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::ReadOnly>;
+        using Write   = OnlineMethodDesc<struct TestWriteMethod, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using Login   = OnlineMethodDesc<struct TestLoginMethod, OnlineNoBody, OnlineNoBody, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;
+        using Changed = OnlinePushList<OnlinePushDesc<struct TestChangedPush, LedgerBalance>>;
 
         // 두 메서드의 타입만 맞바꾼 표 — 메시지 집합과 이름 순서가 같아도 짝이 다르다
-        using SwappedRead  = Method<MethodID::Read, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::ReadOnly>;
-        using SwappedWrite = Method<MethodID::Write, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SwappedRead  = OnlineMethodDesc<TestReadMethod, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::ReadOnly>;
+        using SwappedWrite = OnlineMethodDesc<TestWriteMethod, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::RequiresIdempotencyKey>;
         // 호출 규칙만 다른 메서드 — 본래 멱등으로 적었고, 까닭만 다른 것도 따로 둔다
-        using UnkeyedWrite = Method<MethodID::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentSet>;
-        using RemoveWrite  = Method<MethodID::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentRemove>;
+        using UnkeyedWrite = OnlineMethodDesc<TestWriteMethod, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentSet>;
+        using RemoveWrite  = OnlineMethodDesc<TestWriteMethod, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentRemove>;
+
+        template <typename... TMethod>
+        using TableOf = OnlineProtocolTable<TestProtocol, OnlineMethodRange::kGame, OnlineMethodList<TMethod...>, Changed>;
     };
 
-    using TestTable    = OnlineProtocolTable<TestMethod, OnlineMethodList<TestMethod::ReadCall, TestMethod::WriteCall, TestMethod::LoginCall>, OnlinePushList<TestMethod::Changed>>;
-    using SwappedTable = OnlineProtocolTable<TestMethod, OnlineMethodList<TestMethod::SwappedRead, TestMethod::SwappedWrite, TestMethod::LoginCall>, OnlinePushList<TestMethod::Changed>>;
-    using UnkeyedTable = OnlineProtocolTable<TestMethod, OnlineMethodList<TestMethod::ReadCall, TestMethod::UnkeyedWrite, TestMethod::LoginCall>, OnlinePushList<TestMethod::Changed>>;
-    using RemoveTable  = OnlineProtocolTable<TestMethod, OnlineMethodList<TestMethod::ReadCall, TestMethod::RemoveWrite, TestMethod::LoginCall>, OnlinePushList<TestMethod::Changed>>;
+    using TestTable    = TestProtocol::TableOf<TestProtocol::Read, TestProtocol::Write, TestProtocol::Login>;
+    using SwappedTable = TestProtocol::TableOf<TestProtocol::SwappedRead, TestProtocol::SwappedWrite, TestProtocol::Login>;
+    using UnkeyedTable = TestProtocol::TableOf<TestProtocol::Read, TestProtocol::UnkeyedWrite, TestProtocol::Login>;
+    using RemoveTable  = TestProtocol::TableOf<TestProtocol::Read, TestProtocol::RemoveWrite, TestProtocol::Login>;
+    using ReorderTable = TestProtocol::TableOf<TestProtocol::Write, TestProtocol::Read, TestProtocol::Login>;
 
     struct TestVisitor
     {
-        int32 _lastIndex{ -1 };
+        bool _bWrite{ false };
+        bool _bChanged{ false };
 
-        template <typename TDescriptor>
+        template <typename TKey>
         void visit()
         {
-            _lastIndex = TDescriptor::kIndex;
+            _bWrite   = std::is_same_v<TKey, TestWriteMethod>;
+            _bChanged = std::is_same_v<TKey, TestChangedPush>;
         }
     };
 
@@ -82,18 +74,29 @@ namespace
     };
 } // namespace
 
-/** @brief [OnlineProtocolTableTest] 서술자의 번호는 메서드 표와 같고(영역 + 1 부터 · 알림은 + 0x80 부터) 호출 규칙이 형식에 있다 */
-SW_TEST_CASE( OnlineProtocolTableTest, DescriptorsCarryNumbersAndRules )
+/** @brief [OnlineProtocolTableTest] 번호는 줄 순서이고(영역 + 1 부터 · 알림은 + 0x80 부터) 호출 규칙이 형식에 있다 */
+SW_TEST_CASE( OnlineProtocolTableTest, RowsCarryNumbersAndRules )
 {
-    SW_EXPECT_EQUAL( TestMethod::toMethod( TestMethodID::Write ), TestMethod::WriteCall::kID );
-    SW_EXPECT_EQUAL( TestMethod::toPush( TestPushID::Changed ), TestMethod::Changed::kType );
-    SW_EXPECT_EQUAL( 1, TestMethod::WriteCall::kIndex );
-    SW_EXPECT_TRUE( TestMethod::WriteCall::kRequiresIdempotencyKey );
-    SW_EXPECT_FALSE( TestMethod::ReadCall::kRequiresIdempotencyKey );
-    SW_EXPECT_TRUE( TestMethod::LoginCall::kAnonymous );
-    SW_EXPECT_FALSE( TestMethod::WriteCall::kAnonymous );
-    SW_EXPECT_TRUE( TestTable::isAnonymous( TestMethod::LoginCall::kID ) );
-    SW_EXPECT_FALSE( TestTable::isAnonymous( TestMethod::ReadCall::kID ) );
+    SW_EXPECT_EQUAL( uint16( OnlineMethodRange::kGame + 2 ), TestTable::getIDOf<TestWriteMethod>() );
+    SW_EXPECT_EQUAL( uint16( OnlineMethodRange::kGame + 0x80 ), TestTable::getPushTypeOf<TestChangedPush>() );
+    SW_EXPECT_EQUAL( 1, TestTable::getIndexOf<TestWriteMethod>() );
+    SW_EXPECT_TRUE( TestTable::MethodOf<TestWriteMethod>::kRequiresIdempotencyKey );
+    SW_EXPECT_FALSE( TestTable::MethodOf<TestReadMethod>::kRequiresIdempotencyKey );
+    SW_EXPECT_TRUE( TestTable::MethodOf<TestLoginMethod>::kAnonymous );
+    SW_EXPECT_FALSE( TestTable::MethodOf<TestWriteMethod>::kAnonymous );
+    SW_EXPECT_TRUE( TestTable::isAnonymous( TestTable::getIDOf<TestLoginMethod>() ) );
+    SW_EXPECT_FALSE( TestTable::isAnonymous( TestTable::getIDOf<TestReadMethod>() ) );
+}
+
+/** @brief [OnlineProtocolTableTest] 이름은 이름표에서 키트 이름과 뒷말을 뺀 글이고 줄 순서대로 나온다 - 두 줄을 맞바꾸면 번호와 이름 순서 해시가 함께 바뀐다 */
+SW_TEST_CASE( OnlineProtocolTableTest, NamesAndNumbersFollowRowOrder )
+{
+    SW_EXPECT_TRUE( TestTable::makeListMethodName() == vector<string>( { "Read", "Write", "Login" } ) );
+    SW_EXPECT_TRUE( TestTable::makeListPushName() == vector<string>( { "Changed" } ) );
+    SW_EXPECT_TRUE( TestTable::findMethodName( TestTable::getIDOf<TestLoginMethod>() ) == "Login" );
+    SW_EXPECT_TRUE( TestTable::findMethodName( TestTable::getPushTypeOf<TestChangedPush>() ).empty() );
+    SW_EXPECT_EQUAL( TestTable::getIDOf<TestReadMethod>(), ReorderTable::getIDOf<TestWriteMethod>() );
+    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeMethodHash<TestTable>(), OnlineProtocolEntry::computeMethodHash<ReorderTable>() );
 }
 
 /** @brief [OnlineProtocolTableTest] 해시는 메서드와 타입의 짝과 호출 규칙을 본다 - 같은 타입 집합이어도 짝을 맞바꾸거나 멱등 규칙을 빼면 값이 다르다 */
@@ -108,32 +111,32 @@ SW_TEST_CASE( OnlineProtocolTableTest, HashSeesMethodTypePairs )
 
 /**
  * @brief [OnlineProtocolTableTest] 호출 종류가 키를 정한다 — 상태 변경만 키가 필수이고(클라이언트가 만들고 서버가 없으면 거절), 읽기 · 본래 멱등(덮어쓰기 · 지우기 · 발급)은 키가 없다.
- *        종류를 빠뜨리거나 둘 적은 서술자는 `static_assert` 로 컴파일되지 않으므로 실행 테스트로는 재지 않는다.
+ *        종류를 빠뜨리거나 둘 적은 줄은 `static_assert` 로 컴파일되지 않으므로 실행 테스트로는 재지 않는다.
  */
 SW_TEST_CASE( OnlineProtocolTableTest, CallTypeDecidesTheKey )
 {
-    SW_EXPECT_TRUE( TestMethod::WriteCall::kRequiresIdempotencyKey );
-    SW_EXPECT_FALSE( TestMethod::ReadCall::kRequiresIdempotencyKey );
-    SW_EXPECT_FALSE( TestMethod::UnkeyedWrite::kRequiresIdempotencyKey );
-    SW_EXPECT_FALSE( TestMethod::RemoveWrite::kRequiresIdempotencyKey );
-    SW_EXPECT_FALSE( TestMethod::LoginCall::kRequiresIdempotencyKey );
-    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::ReadOnly ), TestMethod::ReadCall::kCallTypeBits );
-    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentIssue ), TestMethod::LoginCall::kCallTypeBits ); // 익명은 종류가 아니다
-    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentSet ), TestMethod::UnkeyedWrite::kCallTypeBits );
+    SW_EXPECT_TRUE( TestTable::MethodOf<TestWriteMethod>::kRequiresIdempotencyKey );
+    SW_EXPECT_FALSE( TestTable::MethodOf<TestReadMethod>::kRequiresIdempotencyKey );
+    SW_EXPECT_FALSE( TestProtocol::UnkeyedWrite::kRequiresIdempotencyKey );
+    SW_EXPECT_FALSE( TestProtocol::RemoveWrite::kRequiresIdempotencyKey );
+    SW_EXPECT_FALSE( TestTable::MethodOf<TestLoginMethod>::kRequiresIdempotencyKey );
+    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::ReadOnly ), TestTable::MethodOf<TestReadMethod>::kCallTypeBits );
+    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentIssue ), TestTable::MethodOf<TestLoginMethod>::kCallTypeBits ); // 익명은 종류가 아니다
+    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentSet ), TestProtocol::UnkeyedWrite::kCallTypeBits );
 }
 
-/** @brief [OnlineProtocolTableTest] 번호로 서술자를 찾아 부르고, 표에 없는 번호는 false 이다 */
-SW_TEST_CASE( OnlineProtocolTableTest, VisitFindsDescriptorByNumber )
+/** @brief [OnlineProtocolTableTest] 번호로 줄을 찾아 부르고, 표에 없는 번호는 false 이다 */
+SW_TEST_CASE( OnlineProtocolTableTest, VisitFindsRowByNumber )
 {
     TestVisitor visitor;
-    SW_EXPECT_TRUE( TestTable::visitMethod( TestMethod::WriteCall::kID, visitor ) );
-    SW_EXPECT_EQUAL( 1, visitor._lastIndex );
-    SW_EXPECT_TRUE( TestTable::visitPush( TestMethod::Changed::kType, visitor ) );
-    SW_EXPECT_EQUAL( 0, visitor._lastIndex );
-    visitor._lastIndex = -1;
+    SW_EXPECT_TRUE( TestTable::visitMethod( TestTable::getIDOf<TestWriteMethod>(), visitor ) );
+    SW_EXPECT_TRUE( visitor._bWrite );
+    SW_EXPECT_TRUE( TestTable::visitPush( TestTable::getPushTypeOf<TestChangedPush>(), visitor ) );
+    SW_EXPECT_TRUE( visitor._bChanged );
+    visitor = TestVisitor{};
     SW_EXPECT_FALSE( TestTable::visitMethod( static_cast<uint16>( OnlineMethodRange::kGame + 0x7F ), visitor ) );
-    SW_EXPECT_FALSE( TestTable::visitPush( TestMethod::WriteCall::kID, visitor ) );
-    SW_EXPECT_EQUAL( -1, visitor._lastIndex );
+    SW_EXPECT_FALSE( TestTable::visitPush( TestTable::getIDOf<TestWriteMethod>(), visitor ) );
+    SW_EXPECT_FALSE( visitor._bWrite || visitor._bChanged );
 }
 
 /** @brief [OnlineProtocolTableTest] 본문 없는 메시지는 와이어에 아무것도 쓰지 않고 읽기는 언제나 된다 */

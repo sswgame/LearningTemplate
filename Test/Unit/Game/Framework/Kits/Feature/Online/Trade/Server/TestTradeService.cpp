@@ -310,7 +310,7 @@ namespace
         {
             TradeInviteRequest request;
             request._peerDisplayName = string( peerName );
-            return call( slot, TradeMethod::Invite::kID, request );
+            return call( slot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request );
         }
 
         TradeReply respond( int32 slot, uint64 tradeID, bool bAccept = true )
@@ -318,7 +318,7 @@ namespace
             TradeRespondRequest request;
             request._tradeID = tradeID;
             request._bAccept = bAccept ? SW_TRUE : SW_FALSE;
-            return call( slot, TradeMethod::Respond::kID, request );
+            return call( slot, TradeProtocol::Table::getIDOf<TradeRespondMethod>(), request );
         }
 
         TradeReply offer( int32 slot, uint64 tradeID, string_view assetID, int64 amount )
@@ -329,14 +329,14 @@ namespace
             TradeOfferRequest request;
             request._tradeID = tradeID;
             request._legs.push_back( leg );
-            return call( slot, TradeMethod::SetOffer::kID, request );
+            return call( slot, TradeProtocol::Table::getIDOf<TradeSetOfferMethod>(), request );
         }
 
         TradeReply lock( int32 slot, uint64 tradeID )
         {
             TradeIDRequest request;
             request._tradeID = tradeID;
-            return call( slot, TradeMethod::Lock::kID, request );
+            return call( slot, TradeProtocol::Table::getIDOf<TradeLockMethod>(), request );
         }
 
         TradeReply confirm( int32 slot, const TradeSnapshot& snapshot, AccountID accountID )
@@ -346,7 +346,7 @@ namespace
             request._tradeID          = snapshot._tradeID;
             request._seenOwnRevision  = snapshot._sides[sideIndex]._offerRevision;
             request._seenPeerRevision = snapshot._sides[1 - sideIndex]._offerRevision;
-            return call( slot, TradeMethod::Confirm::kID, request );
+            return call( slot, TradeProtocol::Table::getIDOf<TradeConfirmMethod>(), request );
         }
 
         void clearPushes()
@@ -388,7 +388,7 @@ SW_TEST_CASE( TradeServiceTest, InvitePushesOnlyToThePeer )
 
     SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._types.empty() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Invited::kType, fixture._sinks[kBobSlot]._types[0] );
+    SW_EXPECT_EQUAL( TradeProtocol::Table::getPushTypeOf<TradeInvitedPush>(), fixture._sinks[kBobSlot]._types[0] );
     SW_EXPECT_EQUAL( reply._snapshot._tradeID, fixture._sinks[kBobSlot]._replies[0]._snapshot._tradeID );
     SW_EXPECT_TRUE( fixture._sinks[kCarolSlot]._types.empty() );
 }
@@ -410,14 +410,14 @@ SW_TEST_CASE( TradeServiceTest, MalformedBodiesAreRefused )
     TradeServiceFixture fixture;
     const uint64        tradeID = fixture.invite( kAliceSlot, "bob" )._snapshot._tradeID;
     fixture.clearPushes();
-    for ( const uint16 method : { TradeMethod::Invite::kID, TradeMethod::Respond::kID, TradeMethod::SetOffer::kID, TradeMethod::Lock::kID, TradeMethod::Confirm::kID, TradeMethod::Cancel::kID } )
+    for ( const uint16 method : { TradeProtocol::Table::getIDOf<TradeInviteMethod>(), TradeProtocol::Table::getIDOf<TradeRespondMethod>(), TradeProtocol::Table::getIDOf<TradeSetOfferMethod>(), TradeProtocol::Table::getIDOf<TradeLockMethod>(), TradeProtocol::Table::getIDOf<TradeConfirmMethod>(), TradeProtocol::Table::getIDOf<TradeCancelMethod>() } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( kBobSlot, method, BitWriter{} )._errorCode );
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( kBobSlot, method, test::OnlineTestUtil::makeJunkBody( 24 ) )._errorCode );
     }
     TradeIDRequest idRequest;
     idRequest._tradeID = tradeID;
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.send( kBobSlot, TradeMethod::Respond::kID, idRequest )._errorCode ); // 수락 칸이 없는 다른 메시지
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.send( kBobSlot, TradeProtocol::Table::getIDOf<TradeRespondMethod>(), idRequest )._errorCode ); // 수락 칸이 없는 다른 메시지
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( kBobSlot, static_cast<uint16>( OnlineMethodRange::kTrade + 0x70 ), BitWriter{} )._errorCode );
 
     SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._types.empty() );
@@ -433,7 +433,7 @@ SW_TEST_CASE( TradeServiceTest, AnonymousConnectionIsRefused )
     fixture.poll();
     TradeInviteRequest request;
     request._peerDisplayName = "bob";
-    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, fixture.send( anonymous, TradeMethod::Invite::kID, request )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, fixture.send( anonymous, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._errorCode );
     SW_EXPECT_EQUAL( 0, fixture._tradeLogic.getOpenTradeCount() );
     fixture._pRig.reset(); // 받기를 내린 뒤 지역 알림 받이가 사라진다
 }
@@ -448,7 +448,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
 
     TradeIDRequest missing;
     missing._tradeID = tradeID + 1000;
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.send( kBobSlot, TradeMethod::Lock::kID, missing )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.send( kBobSlot, TradeProtocol::Table::getIDOf<TradeLockMethod>(), missing )._errorCode );
     // 거래 번호 0 은 공통 범주(kNotFound · kInvalidRequest)로 끝나 빈 답(_result 기본값 Ok)이 온다 — 응답 오류 코드로도 판정한다.
     const TradeReply zeroLock = fixture.lock( kBobSlot, 0 );
     SW_EXPECT_TRUE( fixture._response._errorCode != OnlineError::kOk || zeroLock._result != TradeResult::Ok );
@@ -474,7 +474,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
         leg._assetID = sw::LedgerAssetID::parseOrEmpty( assetID.toString() );
         leg._amount  = 1;
     }
-    SW_EXPECT_TRUE( fixture.call( kAliceSlot, TradeMethod::SetOffer::kID, tooMany )._result == TradeResult::TooManyLegs );
+    SW_EXPECT_TRUE( fixture.call( kAliceSlot, TradeProtocol::Table::getIDOf<TradeSetOfferMethod>(), tooMany )._result == TradeResult::TooManyLegs );
 
     const TradeReply same = fixture.lock( kAliceSlot, tradeID );
     SW_EXPECT_TRUE( same._result == TradeResult::Ok ); // 거절된 제시는 없던 일이라 빈 제시를 잠근다
@@ -497,7 +497,7 @@ SW_TEST_CASE( TradeServiceTest, StaleConfirmMovesNothing )
     request._tradeID          = tradeID;
     request._seenOwnRevision  = locked._sides[1]._offerRevision;
     request._seenPeerRevision = locked._sides[0]._offerRevision + 1;
-    SW_EXPECT_TRUE( fixture.call( kBobSlot, TradeMethod::Confirm::kID, request )._result == TradeResult::StaleOffer );
+    SW_EXPECT_TRUE( fixture.call( kBobSlot, TradeProtocol::Table::getIDOf<TradeConfirmMethod>(), request )._result == TradeResult::StaleOffer );
     SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kAlice, "cur.gold" ) );
 }
 
@@ -524,7 +524,7 @@ SW_TEST_CASE( TradeServiceTest, SettlementCarriesOwnBalances )
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._balances, "cur.gem" ) == int64( 30 ) );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._sinks[kAliceSlot]._types[0] );
+    SW_EXPECT_EQUAL( TradeProtocol::Table::getPushTypeOf<TradeClosedPush>(), fixture._sinks[kAliceSlot]._types[0] );
     const TradeNotification& alicePush = fixture._sinks[kAliceSlot]._replies[0];
     SW_EXPECT_TRUE( alicePush._snapshot._state == TradeState::Settled );
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._balances, "cur.gold" ) == int64( 60 ) );
@@ -549,16 +549,16 @@ SW_TEST_CASE( TradeServiceTest, UpdatesAndClosePush )
 
     SW_EXPECT_TRUE( fixture.offer( kAliceSlot, tradeID, "cur.gold", 10 )._result == TradeResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Update::kType, fixture._sinks[kBobSlot]._types[0] );
+    SW_EXPECT_EQUAL( TradeProtocol::Table::getPushTypeOf<TradeUpdatePush>(), fixture._sinks[kBobSlot]._types[0] );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._replies[0]._snapshot._sides[0]._legs.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
     fixture.clearPushes();
 
     TradeIDRequest cancel;
     cancel._tradeID = tradeID;
-    SW_EXPECT_TRUE( fixture.call( kBobSlot, TradeMethod::Cancel::kID, cancel )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kBobSlot, TradeProtocol::Table::getIDOf<TradeCancelMethod>(), cancel )._result == TradeResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._sinks[kAliceSlot]._types[0] );
+    SW_EXPECT_EQUAL( TradeProtocol::Table::getPushTypeOf<TradeClosedPush>(), fixture._sinks[kAliceSlot]._types[0] );
     SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._replies[0]._snapshot._closeReason == TradeCloseReason::CancelledByParty );
 }
 
@@ -573,7 +573,7 @@ SW_TEST_CASE( TradeServiceTest, LeavingClosesTheTrade )
     fixture._pRig->_clients.drop( kBobSlot );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._sinks[kAliceSlot]._types[0] );
+    SW_EXPECT_EQUAL( TradeProtocol::Table::getPushTypeOf<TradeClosedPush>(), fixture._sinks[kAliceSlot]._types[0] );
     SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._replies[0]._snapshot._closeReason == TradeCloseReason::PartyLeft );
     SW_EXPECT_EQUAL( 0, fixture._tradeLogic.getOpenTradeCount() );
 }
@@ -585,21 +585,21 @@ SW_TEST_CASE( TradeServiceTest, PresenceLookupFinishesTheInvite )
     TradeInviteRequest  request;
     request._peerDisplayName = "elsewhere";
 
-    SW_EXPECT_EQUAL( 0, fixture.send( kAliceSlot, TradeMethod::Invite::kID, request )._count ); // 찾기를 기다린다
+    SW_EXPECT_EQUAL( 0, fixture.send( kAliceSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._count ); // 찾기를 기다린다
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._presence.getPendingCount() );
     fixture._presence.answerFront( kInvalidAccountID );
     fixture.poll();
     SW_EXPECT_EQUAL( 1, fixture._response._count );
     SW_EXPECT_TRUE( fixture._response.readReply()._result == TradeResult::PeerOffline );
 
-    SW_EXPECT_EQUAL( 0, fixture.send( kAliceSlot, TradeMethod::Invite::kID, request )._count );
+    SW_EXPECT_EQUAL( 0, fixture.send( kAliceSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._count );
     fixture._presence.failFront(); // 찾기 실패는 PeerOffline 이 아니다 — 상대가 접속해 있는지 모른다
     fixture.poll();
     SW_EXPECT_EQUAL( 1, fixture._response._count );
     SW_EXPECT_TRUE( fixture._response._bOk == SW_FALSE );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture._response._errorCode );
 
-    SW_EXPECT_EQUAL( 0, fixture.send( kAliceSlot, TradeMethod::Invite::kID, request )._count );
+    SW_EXPECT_EQUAL( 0, fixture.send( kAliceSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._count );
     fixture._presence.answerFront( kBob );
     fixture.poll();
     SW_EXPECT_EQUAL( 1, fixture._response._count );
@@ -614,7 +614,7 @@ SW_TEST_CASE( TradeServiceTest, LookupOfADepartedAccountOpensNothing )
     TradeServiceFixture fixture( true );
     TradeInviteRequest  request;
     request._peerDisplayName = "elsewhere";
-    (void)fixture.send( kAliceSlot, TradeMethod::Invite::kID, request );
+    (void)fixture.send( kAliceSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._presence.getPendingCount() );
 
     fixture._pRig->_clients.drop( kAliceSlot );
@@ -646,7 +646,7 @@ SW_TEST_CASE( TradeServiceTest, StoreFailureIsUnavailable )
     TradeRespondRequest request;
     request._tradeID = tradeID;
     request._bAccept = SW_TRUE;
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.send( kBobSlot, TradeMethod::Respond::kID, request )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.send( kBobSlot, TradeProtocol::Table::getIDOf<TradeRespondMethod>(), request )._errorCode );
     SW_EXPECT_TRUE( fixture.respond( kBobSlot, tradeID )._result == TradeResult::Ok );
 }
 
@@ -669,8 +669,8 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
 
     TradeInviteRequest request;
     request._peerDisplayName = "carol";
-    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, fixture.send( kBobSlot, TradeMethod::Invite::kID, request )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, fixture.sendRaw( kBobSlot, TradeMethod::Lock::kID, test::OnlineTestUtil::makeJunkBody( 4 ) )._errorCode ); // 몸을 읽기 전에 막는다
+    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, fixture.send( kBobSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, fixture.sendRaw( kBobSlot, TradeProtocol::Table::getIDOf<TradeLockMethod>(), test::OnlineTestUtil::makeJunkBody( 4 ) )._errorCode ); // 몸을 읽기 전에 막는다
     SW_EXPECT_EQUAL( 1, fixture._tradeLogic.getOpenTradeCount() );
 }
 
@@ -680,7 +680,7 @@ SW_TEST_CASE( TradeServiceTest, RetryableReplyReachesTheServiceAgain )
     test::ReplyRetentionFixture<TradeProtocol, TradeReply> fixture;
     TradeReply                                                  finished;
     finished._result = TradeResult::Ok;
-    fixture.expectFailureReachesService( TradeMethod::Invite::kID, OnlineError::kUnavailable, finished );
+    fixture.expectFailureReachesService( TradeProtocol::Table::getIDOf<TradeInviteMethod>(), OnlineError::kUnavailable, finished );
 }
 
 SW_TEST_FILE_END()

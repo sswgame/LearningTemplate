@@ -34,12 +34,8 @@ from common.script_command import Command, ScriptContext
 KITS_ROOT = "Source/Game/Framework/Kits"
 GROUP = "Feature/Online"   # `create-kit --group` 값
 ONLINE_KIT_ROOT = f"{KITS_ROOT}/{GROUP}"
-RANGE_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+RANGE_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 KIT_NAME_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
-
-
-def _make_snake(name: str) -> str:
-    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
 def _make_lower_camel(name: str) -> str:
@@ -57,7 +53,6 @@ def _make_manifest(name: str, category: str, description: str, dependencies: lis
 
 
 def make_online_files(name: str) -> dict[str, str]:
-    lower = _make_lower_camel(name)
     files: dict[str, str] = {}
     files[f"Runtime/Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
                                                             ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
@@ -74,31 +69,17 @@ def make_online_files(name: str) -> dict[str, str]:
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 namespace sw
 {{
-    /** @brief {name} 메서드 이름입니다. 열거자 순서가 와이어 번호이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM( Count = Count )
-    enum class {name}MethodID : uint8
-    {{
-        Echo,
-        Count,
-    }};
-
-    /** @brief {name} 알림 이름입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM( Count = Count )
-    enum class {name}PushID : uint8
-    {{
-        Count,
-    }};
-
     /** @brief {name} 키트의 업무 결과입니다. 공통 범주는 두지 않는다(`OnlineError`). */
     ENUM()
     enum class {name}Result : uint8
     {{
         Ok = 0,
+        Count, ///< 지표가 결과마다 칸을 잡는 수다
     }};
 
     using {name}ServiceResult = OnlineServiceResult<{name}Result>;
@@ -123,16 +104,13 @@ namespace sw
         {name}Result _result{{ {name}Result::Ok }};
     }};
 
-    /** @brief {name} 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝은 서술자가 정합니다. */
-    struct {name}Method : OnlineMethodTable<{name}MethodID, OnlineMethodRange::k{name}, {name}PushID>
-    {{
-        using Echo = Method<MethodID::Echo, {name}EchoRequest, {name}EchoReply, OnlineMethodFlag::ReadOnly>; // 호출 종류를 꼭 하나 적는다(읽기 · 키 필수 · 본래 멱등)
-    }};
-
     /** @brief {name} 키트의 프로토콜 표, 메시지 목록, 등록 항목입니다. */
     struct SW_KIT_API {name}Protocol
     {{
-        using Table        = OnlineProtocolTable<{name}Method, OnlineMethodList<{name}Method::Echo>, OnlinePushList<>>;
+        // 메서드를 더할 때 고치는 곳은 이 표의 끝 줄 하나다. 번호는 줄 순서이고, 호출 종류를 꼭 하나 적는다(읽기 · 키 필수 · 본래 멱등)
+        using Table        = OnlineProtocolTable<{name}Protocol, OnlineMethodRange::k{name},
+                                                 OnlineMethodList<OnlineMethodDesc<struct {name}EchoMethod, {name}EchoRequest, {name}EchoReply, OnlineMethodFlag::ReadOnly>>,
+                                                 OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = {name}Result;
 
@@ -151,9 +129,10 @@ namespace sw
 '''
     files[f"Runtime/{name}Client.h"] = f'''/**
  * @file {name}Client.h
- * @brief {name} 키트의 클라이언트입니다. 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다(`call<{name}Method::Echo>`).
+ * @brief {name} 키트의 클라이언트입니다. 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다(`call<{name}EchoMethod>`).
  */
 #pragma once
+#include "Game/Framework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 namespace sw
@@ -166,6 +145,8 @@ namespace sw
     {{
     public:
         using OnlineProtocolClient::onCallSucceeded;
+
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {{}} // 계정의 값을 두지 않는다. 캐시 · 버퍼를 두면 여기서 비운다
     }};
 }} // namespace sw
 '''
@@ -178,6 +159,7 @@ namespace sw
  */
 #pragma once
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
+#include "Game/Framework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
 
 namespace sw
 {{
@@ -188,13 +170,13 @@ namespace sw
     class SW_KIT_SERVER_API {name}Service final : public OnlineProtocolService<{name}Service, {name}Protocol>
     {{
     public:
-        /** @brief 저장소를 잇고 지표를 등록합니다. 저장소가 없으면 false 입니다. */
-        [[nodiscard]] bool initialize( ServiceStore* pStore, MetricRegistry* pMetricRegistry );
+        /** @brief 저장소를 잇고 지표를 등록한 뒤 요청을 받기 시작합니다. */
+        void initialize( ServiceStore& store, MetricRegistry& metricRegistry );
         /** @brief 맡긴 일이 끝날 때까지 기다린 뒤 남은 호출을 버립니다. 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
         // 프로토콜 표의 메서드 — 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다
-        void handleCall( OnlineServerCall<{name}Method::Echo> call, const OnlineCallContext& context, const {name}EchoRequest& request );
+        void handleCall( OnlineServerCall<{name}EchoMethod> call, const OnlineCallContext& context, const {name}EchoRequest& request );
     }};
 }} // namespace sw
 '''
@@ -204,16 +186,10 @@ namespace sw
 
 namespace sw
 {{
-    bool {name}Service::initialize( ServiceStore* pStore, MetricRegistry* pMetricRegistry )
+    void {name}Service::initialize( ServiceStore& store, MetricRegistry& metricRegistry )
     {{
-        if ( pStore == nullptr )
-        {{
-            SW_LOG_ERROR_ID( "{name}Service.NeedsStore", "{name}Service 는 저장소가 있어야 합니다" );
-            return false;
-        }}
-        _store.linkStore( pStore );
-        initializeCalls( pMetricRegistry, "{_make_snake(name)}" );
-        return true;
+        _store.linkStore( &store );
+        initializeCalls( metricRegistry, OnlineServerKitName::k{name}, true );
     }}
 
     void {name}Service::shutdown()
@@ -221,10 +197,11 @@ namespace sw
         _store.flushUntilIdle( [this]()
         {{ return isIdle(); }} );
         _calls.abandonAll();
+        setReady( false ); // 저장소를 놓은 뒤 온 요청이 빈 저장소로 가지 않게 한다
         _store.linkStore( nullptr );
     }}
 
-    void {name}Service::handleCall( OnlineServerCall<{name}Method::Echo> call, const OnlineCallContext& context, const {name}EchoRequest& request )
+    void {name}Service::handleCall( OnlineServerCall<{name}EchoMethod> call, const OnlineCallContext& context, const {name}EchoRequest& request )
     {{
         (void)context;
         {name}EchoReply reply;
@@ -235,6 +212,9 @@ namespace sw
 '''
     files[f"Server/{name}OnlineServerKit.cpp"] = f'''#include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
+#include "Game/Framework/Kits/Feature/Online/{name}/Server/{name}Service.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
@@ -255,8 +235,7 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {{
-                if ( _service.initialize( context._pStore, context._pMetricRegistry ) == false )
-                    return unexpected( Error{{ ErrorType::InvalidArgument, "{lower} 서비스는 저장소가 있어야 합니다" }} );
+                _service.initialize( *context._pStore, context._metricRegistry );
                 return {{}};
             }}
 
@@ -284,7 +263,7 @@ namespace sw
 #include "Framework/TestCaseRegistration.h"
 
 #include "Game/Framework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 SW_TEST_FILE_BEGIN( Test{name}Service )
 
@@ -293,7 +272,7 @@ SW_TEST_FILE_BEGIN( Test{name}Service )
  */
 SW_TEST_CASE( {name}ProtocolTest, EchoIsInsideTheKitRange )
 {{
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( sw::{name}Method::Echo::kID, sw::OnlineMethodRange::k{name} ) );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( sw::{name}Protocol::Table::getIDOf<sw::{name}EchoMethod>(), sw::OnlineMethodRange::k{name} ) );
 }}
 
 SW_TEST_FILE_END()

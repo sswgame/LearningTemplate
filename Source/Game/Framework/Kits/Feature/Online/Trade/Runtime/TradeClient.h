@@ -41,7 +41,7 @@ namespace sw
     {
         TradeSnapshot         _snapshot{};
         vector<LedgerBalance> _balances{};
-        uint16                _type{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kType`) 중 하나이다
+        uint16                _type{ 0 }; ///< `TradeInvitedPush` · `TradeUpdatePush` · `TradeClosedPush` 의 번호(`TradeProtocol::Table::getPushTypeOf`) 중 하나이다
     };
 
     /**
@@ -79,9 +79,9 @@ namespace sw
         const TradeSnapshot& getSnapshot() const { return _snapshot; }
 
         // OnlineProtocolClient 의 훅
-        void onPush( TradeMethod::Invited, const TradeNotification& body );
-        void onPush( TradeMethod::Update, const TradeNotification& body );
-        void onPush( TradeMethod::Closed, const TradeNotification& body );
+        void onPush( NetMessageKey<TradeInvitedPush>, const TradeNotification& body );
+        void onPush( NetMessageKey<TradeUpdatePush>, const TradeNotification& body );
+        void onPush( NetMessageKey<TradeClosedPush>, const TradeNotification& body );
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {
@@ -92,9 +92,9 @@ namespace sw
         }
 
     private:
-        /** @brief 메서드 @p TMethod 를 보냅니다. 응답은 `pollReplies` 로 꺼냅니다. 이 클래스의 `.cpp` 안에서만 부릅니다. */
-        template <typename TMethod>
-        uint64 send( const typename TMethod::Request& request, const NetIdempotencyKey& key );
+        /** @brief 메서드 @p TKey 를 보냅니다. 응답은 `pollReplies` 로 꺼냅니다. 이 클래스의 `.cpp` 안에서만 부릅니다. */
+        template <typename TKey>
+        uint64 send( const typename MethodOf<TKey>::Request& request, const NetIdempotencyKey& key );
         /** @brief 기기의 연령 규칙(`social.trade`)이 거래를 허용하는지입니다. */
         static bool isTradeAllowed();
         /** @brief 보내지 않고 `kForbidden` 응답을 남깁니다(요청 id 0). */

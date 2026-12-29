@@ -1,9 +1,9 @@
 /**
- * @file OnlineMethodTable.h
+ * @file OnlineMethodDesc.h
  * @brief 온라인 서비스의 와이어 테이블입니다. 키트마다의 메서드 영역, 호스트 메서드, 공통 오류 코드, 기반 프로토콜 버전을 둡니다.
  * @details - 메서드(uint16) = 영역 + 0x00..0x7F, 알림 종류(Message 프레임 `[종류 u16][몸]`) = 영역 + 0x80..0xFF. 키트 오류 = 영역 + n(공통 0..255 는 `OnlineError`).
- *          - 영역 값은 와이어 형식이다. 바꾸면 `OnlineProtocolConstant::kBaseVersion` 을 올린다. 키트의 메서드와 알림 번호는 `OnlineMethodTable` 의 열거자 순서에서 나오고,
- *            그 이름 순서가 온라인 스키마 해시에 섞인다(`OnlineProtocolRegistry.h`).
+ *          - 영역 값은 와이어 형식이다. 바꾸면 `OnlineProtocolConstant::kBaseVersion` 을 올린다. 키트의 메서드와 알림 번호는 프로토콜 표(`OnlineProtocolTable`)의 줄 순서에서 나오고,
+ *            그 이름 순서가 온라인 스키마 해시에 섞인다(`OnlineProtocolRegistry.h`). 이 파일은 그 표의 줄 형식(`OnlineMethodDesc` · `OnlinePushDesc`)까지 둔다.
  *          - 영역이 겹치는 키트 둘을 한 호스트에 올리면 `OnlineServiceHost::registerServerService` 가 거절한다(조립 실수를 기동에서 잡는다).
  */
 #pragma once
@@ -55,21 +55,15 @@ namespace sw
         static constexpr bool isMethod( uint16 value ) { return ( value & kMethodMask ) < kMethodCount; }
     };
 
-    /** @brief 알림을 보내지 않는 키트가 `OnlineMethodTable` 의 알림 테이블로 고르는 빈 열거형입니다. 열거자가 없으므로 이름을 찾지 않습니다. */
-    enum class OnlineNoPushID : uint8
-    {
-        Count,
-    };
-
     /** @brief 본문이 없는 요청 · 응답 · 알림의 자리표입니다. 와이어에 아무것도 싣지 않고 스키마 해시에도 섞이지 않습니다(`OnlineMessageTypes`). */
     struct OnlineNoBody
     {
     };
 
     /**
-     * @brief 메서드 서술자의 호출 규칙입니다. 규칙은 와이어의 뜻이므로 표의 해시에 섞입니다(`OnlineProtocolTable::computeMessageHash`).
+     * @brief 메서드 줄의 호출 규칙입니다. 규칙은 와이어의 뜻이므로 표의 해시에 섞입니다(`OnlineProtocolTable::computeMessageHash`).
      * @details 메서드는 호출 종류를 꼭 하나 적는다 — 읽기(`ReadOnly`), 상태 변경(`RequiresIdempotencyKey`), 상태 변경이지만 본래 멱등(`Idempotent*`, 깃발 이름이 까닭).
-     *          기본값이 없어(`Method` 의 마지막 인자) 빠뜨리면 컴파일 오류이고, 둘을 적거나 종류 없이 `Anonymous` 만 적으면 `static_assert` 가 멈춘다.
+     *          기본값이 없어(`OnlineMethodDesc` 의 마지막 인자) 빠뜨리면 컴파일 오류이고, 둘을 적거나 종류 없이 `Anonymous` 만 적으면 `static_assert` 가 멈춘다.
      *          "읽기라서 없음" 과 "빠뜨려서 없음" 이 형식으로 갈린다(Stripe · AWS 는 상태 변경 API 마다 멱등 토큰을 받는다).
      */
     ENUM()
@@ -88,88 +82,57 @@ namespace sw
         return static_cast<OnlineMethodFlag>( static_cast<uint8>( left ) | static_cast<uint8>( right ) );
     }
 
-    /** @brief 호출 종류 깃발의 묶음입니다. 메서드는 이 가운데 꼭 하나를 적는다(`OnlineMethodTable::Method`). */
+    /** @brief 호출 종류 깃발의 묶음입니다. 메서드는 이 가운데 꼭 하나를 적는다(`OnlineMethodDesc`). */
     inline constexpr uint8 kOnlineMethodCallTypeMask = static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) | static_cast<uint8>( OnlineMethodFlag::ReadOnly ) |
                                                        static_cast<uint8>( OnlineMethodFlag::IdempotentSet ) | static_cast<uint8>( OnlineMethodFlag::IdempotentRemove ) |
                                                        static_cast<uint8>( OnlineMethodFlag::IdempotentIssue );
 
     /**
-     * @brief 키트의 요청 메서드와 알림 종류의 표입니다. @p TMethodName 과 @p TPushName 은 끝 열거자 `Count` 가 있는 열거형이고, 열거자 순서가 와이어 번호입니다.
-     *        메서드는 @p RangeBase + 1 부터, 알림은 @p RangeBase + 0x80 부터 연속입니다. 알림이 없는 키트는 @p TPushName 으로 `OnlineNoPushID` 을 적습니다.
-     * @details 키트의 `XxxMethod` 가 이 테이블을 상속해 와이어 상수를 `toMethod` 와 `toPush` 로 만들고, 등록 항목(`OnlineProtocolEntry`)이 이 테이블을 받아
-     *          두 열거형의 이름 순서를 온라인 스키마 해시에 섞습니다. 그래서 같은 타입을 받는 두 메서드의 번호를 맞바꾸면(열거자 순서를 바꾸면) 해시가 바뀌어
-     *          빌드가 다른 서버와 클라이언트가 접속 때 갈립니다. 번호를 손으로 적는 곳이 없으므로 테이블 밖의 번호가 생기지 않습니다.
-     *          서비스 지표(`ServiceMetrics::initializeWithErrors`)는 메서드 열거자 이름의 snake_case 를 메서드 라벨로 씁니다.
-     *          새 메서드와 알림은 열거형 끝(`Count` 앞)에 더합니다. 중간에 넣어도 해시가 바뀌어 접속에서 갈리지만, 지표 라벨의 번호가 밀립니다.
+     * @brief 프로토콜 표의 메서드 줄 하나입니다. 이름표, 요청과 응답의 짝, 호출 규칙을 적습니다. 번호는 표의 줄 순서입니다(`OnlineProtocolTable::getIDOf`).
+     * @details gRPC `rpc Claim(ClaimRequest) returns (ClaimReply)`, 언리얼 Online Services 의 `struct FOp { Params; Result; }` 자리입니다(기억에 의존).
+     * @tparam TKey 이 줄에서 처음 선언하는 빈 형식 `struct <키트><이름>Method` 이고 정의는 없다(넷 메시지 표 `NetMessageTable` 과 같은 꼴). `<이름>` 이 지표 라벨과 스키마 해시의 이름이다
+     * @tparam Flags 호출 종류(`OnlineMethodFlag`)를 꼭 하나 적는다. 기본값이 없다
      */
-    template <typename TMethodName, uint16 RangeBase, typename TPushName>
-    struct OnlineMethodTable
+    template <typename TKey, typename TRequest, typename TReply, OnlineMethodFlag Flags>
+    struct OnlineMethodDesc
     {
-        using MethodID = TMethodName;
-        using PushID   = TPushName;
+        using Key     = TKey;
+        using Request = TRequest;
+        using Reply   = TReply;
 
-        static constexpr uint16 kRangeBase   = RangeBase;
-        static constexpr int32  kCount       = static_cast<int32>( TMethodName::Count );
-        static constexpr int32  kPushCount   = static_cast<int32>( TPushName::Count );
-        static constexpr uint16 kFirstMethod = static_cast<uint16>( RangeBase + 1 );
-        static constexpr uint16 kFirstPush   = static_cast<uint16>( RangeBase + OnlineMethodRange::kMethodCount );
+        static constexpr uint8 kFlagBits               = static_cast<uint8>( Flags );
+        static constexpr bool  kRequiresIdempotencyKey = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) ) != 0;
+        static constexpr bool  kAnonymous              = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::Anonymous ) ) != 0;
+        static constexpr uint8 kCallTypeBits           = static_cast<uint8>( kFlagBits & kOnlineMethodCallTypeMask );
 
-        static constexpr uint16 toMethod( TMethodName name ) { return static_cast<uint16>( kFirstMethod + static_cast<uint16>( name ) ); }
-        static constexpr uint16 toPush( TPushName name ) { return static_cast<uint16>( kFirstPush + static_cast<uint16>( name ) ); }
+        static_assert( kCallTypeBits != 0 && ( kCallTypeBits & ( kCallTypeBits - 1 ) ) == 0,
+                       "an online method states exactly one call type: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
+    };
 
-        /**
-         * @brief 메서드 서술자입니다. 메서드와 요청 · 응답 타입의 짝, 호출 규칙을 형식 하나에 적습니다. 키트는 `using Claim = Method<MethodID::Claim, XRequest, XReply, OnlineMethodFlag::RequiresIdempotencyKey>;` 로 씁니다.
-         * @details 번호는 지금까지처럼 열거자 순서이고, 짝은 `OnlineProtocolTable` 이 스키마 해시에 섞습니다. gRPC `rpc Claim(ClaimRequest) returns (ClaimReply)`, 언리얼 Online Services 의 `struct FOp { Params; Result; }` 자리입니다(기억에 의존).
-         *          @p Flags 는 기본값이 없다 — 호출 종류(`OnlineMethodFlag`)를 꼭 하나 적는다.
-         */
-        template <TMethodName Name, typename TRequest, typename TReply, OnlineMethodFlag Flags>
-        struct Method
-        {
-            using Request = TRequest;
-            using Reply   = TReply;
+    /** @brief 프로토콜 표의 알림 줄 하나입니다. 이름표(`struct <키트><이름>Push`)와 본문의 짝을 적습니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 에 `OnlinePushRelayEntry` 도 둡니다. */
+    template <typename TKey, typename TBody>
+    struct OnlinePushDesc
+    {
+        using Key  = TKey;
+        using Body = TBody;
+    };
 
-            static constexpr uint16 kID                     = static_cast<uint16>( RangeBase + 1 + static_cast<uint16>( Name ) );
-            static constexpr int32  kIndex                  = static_cast<int32>( Name );
-            static constexpr uint8  kFlagBits               = static_cast<uint8>( Flags );
-            static constexpr bool   kRequiresIdempotencyKey = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) ) != 0;
-            static constexpr bool   kAnonymous              = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::Anonymous ) ) != 0;
-            static constexpr uint8  kCallTypeBits           = static_cast<uint8>( kFlagBits & kOnlineMethodCallTypeMask );
+    /** @brief 키트의 메서드 줄 목록입니다(`OnlineMethodDesc`). */
+    template <typename... TMethod>
+    struct OnlineMethodList
+    {
+    };
 
-            static_assert( kCallTypeBits != 0 && ( kCallTypeBits & ( kCallTypeBits - 1 ) ) == 0,
-                           "an online method states exactly one call type: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
-        };
+    /** @brief 키트의 알림 줄 목록입니다(`OnlinePushDesc`). */
+    template <typename... TPush>
+    struct OnlinePushList
+    {
+    };
 
-        /** @brief 알림 서술자입니다. 알림과 본문 타입의 짝을 적습니다. 키트는 `using NewMail = Push<PushID::NewMail, XBody>;` 로 씁니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 의 `OnlinePushRelayEntry` 가 이 서술자를 받습니다. */
-        template <TPushName Name, typename TBody>
-        struct Push
-        {
-            using PushType = TPushName;
-            using Body     = TBody;
-
-            static constexpr TPushName kName  = Name;
-            static constexpr uint16    kType  = static_cast<uint16>( RangeBase + OnlineMethodRange::kMethodCount + static_cast<uint16>( Name ) );
-            static constexpr int32     kIndex = static_cast<int32>( Name );
-        };
-        /** @brief 0부터 시작하는 번호입니다(열거자 순서). 지표와 테이블의 인덱스로 씁니다. 모르는 메서드이면 -1 입니다. */
-        static constexpr int32 toIndex( uint16 method )
-        {
-            const int32 index = static_cast<int32>( method ) - static_cast<int32>( kFirstMethod );
-            return 0 <= index && index < kCount ? index : constant::invalid_index::kInt32;
-        }
-        /** @brief `toMethod` 의 역입니다. 이 표의 메서드 번호만 받습니다(아니면 어서션). */
-        static TMethodName toMethodName( uint16 method )
-        {
-            const int32 index = toIndex( method );
-            SW_ASSERT( index >= 0 && "not a method of this table" );
-            return static_cast<TMethodName>( index );
-        }
-
-        static_assert( OnlineMethodRange::isInRange( static_cast<uint16>( kFirstMethod + kCount - 1 ), RangeBase ) &&
-                           OnlineMethodRange::isMethod( static_cast<uint16>( kFirstMethod + kCount - 1 ) ),
-                       "the method table must fit in the method half of its range" );
-        static_assert( kPushCount == 0 || ( OnlineMethodRange::isInRange( static_cast<uint16>( kFirstPush + kPushCount - 1 ), RangeBase ) &&
-                                            OnlineMethodRange::isMethod( static_cast<uint16>( kFirstPush + kPushCount - 1 ) ) == false ),
-                       "the push table must fit in the push half of its range" );
+    /** @brief 공통 오류의 자세한 본문 타입 목록입니다(`kUpdateRequired` 의 상점 주소). 메서드 · 알림이 아니어도 와이어에 오르므로 표의 메시지 목록과 해시에 섞습니다. */
+    template <typename... TBody>
+    struct OnlineErrorBodyList
+    {
     };
 
     /** @brief 호스트 자신의 메서드입니다. */
@@ -293,7 +256,7 @@ namespace sw
         }
     };
 
-    /** @brief 메서드 하나의 끝난 호출입니다. @p TReply 는 메서드 서술자의 응답 타입입니다. 원격 클라이언트(`OnlineProtocolClient`)와 같은 프로세스의 호출(`EconomyService::submitCall`)이 같은 모양으로 받습니다. */
+    /** @brief 메서드 하나의 끝난 호출입니다. @p TReply 는 메서드 줄의 응답 타입입니다. 원격 클라이언트(`OnlineProtocolClient`)와 같은 프로세스의 호출(`EconomyService::submitCall`)이 같은 모양으로 받습니다. */
     template <typename TReply>
     struct OnlineResult
     {
@@ -301,7 +264,7 @@ namespace sw
         vector<uint8>     _errorDetail{};    ///< 공통 오류의 자세한 몸이다(`kRateLimited` 의 기다릴 ms, 키트 오류 몸). 없으면 비어 있다
         NetIdempotencyKey _idempotencyKey{}; ///< 재시도할 때 그대로 다시 넘기는 키이다. 키 없이 보낸 요청이면 비어 있다
         uint64            _requestID{ 0 };   ///< `call` 이 반환한 번호이다
-        uint16            _method{ 0 };      ///< 서술자의 번호(`kID`)이다. 메서드를 실행 때 고르는 도구(GM)가 응답을 가른다
+        uint16            _method{ 0 };      ///< 메서드 번호(`OnlineProtocolTable::getIDOf`)이다. 메서드를 실행 때 고르는 도구(GM)가 응답을 가른다
         uint16            _errorCode{ OnlineError::kOk };
         uint8             _bConnectionLost{ SW_FALSE }; ///< 답을 받기 전에 연결이 닫혔다(로그아웃 · 끊김, `_errorCode` 는 `kUnavailable`). 저장소 장애와 달리 서버의 잘못이 아니다
 
@@ -371,7 +334,7 @@ namespace sw
 
     struct OnlineProtocolConstant
     {
-        static constexpr uint32 kBaseVersion      = 0; ///< 이 테이블, Hello 본문, 알림 프레임 형식의 버전. 온라인 스키마 해시에 섞인다. 키트 메시지의 배치는 타입 해시가, 메서드 번호는 메서드 테이블의 이름 순서가 잡으므로, 둘 다 그대로이고 뜻만 바뀐 변경일 때 이 버전을 올린다
+        static constexpr uint32 kBaseVersion      = 0; ///< 이 테이블, Hello 본문, 알림 프레임 형식의 버전. 온라인 스키마 해시에 섞인다. 키트 메시지의 배치는 타입 해시가, 메서드 번호는 프로토콜 표의 이름 순서가 잡으므로, 둘 다 그대로이고 뜻만 바뀐 변경일 때 이 버전을 올린다
         static constexpr int32  kSchemaHashSize   = 8; ///< Hello 첫 필드와 `kVersionMismatch` 자세한 몸의 바이트 수(해시 u64 리틀 엔디언)
         static constexpr int32  kMaxBuildTextSize = 64;
         static constexpr uint16 kDefaultPort      = 7100; ///< 온라인 서비스의 기본 리슨 포트 — 서버 호스트 · 세션(주소에 포트가 없을 때) · 부하 봇이 함께 쓴다

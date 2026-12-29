@@ -1,7 +1,7 @@
 /**
  * @file AccountService.h
  * @brief 계정 서비스의 스트림 바인딩입니다. 프로토콜 표(`OnlineProtocolService`, 영역 `kAccount`)로 요청을 받아 `LoginLogic` 에 맡기고, 완료를 응답으로 돌려줍니다.
- * @details 로그인이나 재접속에 성공하면 호스트에 계정을 연결한다. 세션이 밀려나거나 운영 조치로 끊기면 알림(`AccountMethod::Revoked`)을 보낸 뒤 연결을 닫고, 연결이 닫히면 재접속 유예를 시작한다.
+ * @details 로그인이나 재접속에 성공하면 호스트에 계정을 연결한다. 세션이 밀려나거나 운영 조치로 끊기면 알림(`AccountRevokedPush`)을 보낸 뒤 연결을 닫고, 연결이 닫히면 재접속 유예를 시작한다.
  *          - 연결의 세션 토큰은 이 객체가 메모리에 보관한다. 로그인 응답으로 클라이언트에 준 토큰이다. 로그아웃, 연동, 티켓 발급은 연결의 주체로 처리하므로 클라이언트가 비밀을 다시 보내지 않는다.
  *          - 이미 로그인했거나 로그인을 맡겨 둔 연결이 로그인, 게스트 로그인, 외부 로그인, 재접속을 요청하면 `kInvalidRequest` 로 거절한다. 한 연결에는 계정 하나만 쓰고, 다른 계정은 새 연결로 접속해야 한다.
  *          - 로그인 응답 몸을 쓰지 못하면 `kInternal` 로 답하고, 저장소 작업이 이미 만든 그 세션은 로그아웃 작업으로 지운다. 응답 몸이 그 세션의 토큰을 실으므로
@@ -60,22 +60,22 @@ namespace sw
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다. 응답은 계정을 연결에 묶은 뒤에 보낸다.
-        void handleCall( OnlineServerCall<AccountMethod::Register> call, const OnlineCallContext& context, const AccountCredentialRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::Login> call, const OnlineCallContext& context, const AccountLoginRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::GuestLogin> call, const OnlineCallContext& context, const AccountGuestLoginRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::PlatformLogin> call, const OnlineCallContext& context, const AccountPlatformRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::Resume> call, const OnlineCallContext& context, const AccountResumeRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::Logout> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<AccountMethod::LinkCredential> call, const OnlineCallContext& context, const AccountCredentialRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountLinkPlatformRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::IssueGameTicket> call, const OnlineCallContext& context, const AccountGameTicketRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::UnlinkPlatform> call, const OnlineCallContext& context, const AccountProviderRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const AccountDeletionRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<AccountMethod::IssueLoginNonce> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<AccountMethod::SubmitAppeal> call, const OnlineCallContext& context, const AccountAppealRequest& request );
-        void handleCall( OnlineServerCall<AccountMethod::ReadSanctions> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<AccountRegisterMethod> call, const OnlineCallContext& context, const AccountCredentialRequest& request );
+        void handleCall( OnlineServerCall<AccountLoginMethod> call, const OnlineCallContext& context, const AccountLoginRequest& request );
+        void handleCall( OnlineServerCall<AccountGuestLoginMethod> call, const OnlineCallContext& context, const AccountGuestLoginRequest& request );
+        void handleCall( OnlineServerCall<AccountPlatformLoginMethod> call, const OnlineCallContext& context, const AccountPlatformRequest& request );
+        void handleCall( OnlineServerCall<AccountResumeMethod> call, const OnlineCallContext& context, const AccountResumeRequest& request );
+        void handleCall( OnlineServerCall<AccountLogoutMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<AccountLinkCredentialMethod> call, const OnlineCallContext& context, const AccountCredentialRequest& request );
+        void handleCall( OnlineServerCall<AccountLinkPlatformMethod> call, const OnlineCallContext& context, const AccountLinkPlatformRequest& request );
+        void handleCall( OnlineServerCall<AccountIssueGameTicketMethod> call, const OnlineCallContext& context, const AccountGameTicketRequest& request );
+        void handleCall( OnlineServerCall<AccountUnlinkPlatformMethod> call, const OnlineCallContext& context, const AccountProviderRequest& request );
+        void handleCall( OnlineServerCall<AccountListLinksMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<AccountRequestDeletionMethod> call, const OnlineCallContext& context, const AccountDeletionRequest& request );
+        void handleCall( OnlineServerCall<AccountCancelDeletionMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<AccountIssueLoginNonceMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<AccountSubmitAppealMethod> call, const OnlineCallContext& context, const AccountAppealRequest& request );
+        void handleCall( OnlineServerCall<AccountReadSanctionsMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
 
         // IOnlineServerService
         /** @brief 두 리슨 모두에서 받습니다 — GM 도구도 GM 포트에서 로그인합니다. */
@@ -129,11 +129,11 @@ namespace sw
         };
 
         /** @brief 로그인 메서드 하나를 받아도 되면 호출을 올리고 true 입니다. 이미 로그인했거나 로그인을 맡겨 둔 연결이면 `kInvalidRequest` 로 끝내고 false 입니다. */
-        template <typename TMethod>
-        [[nodiscard]] bool beginLogin( OnlineServerCall<TMethod> call, const OnlineCallContext& context );
+        template <typename TKey>
+        [[nodiscard]] bool beginLogin( OnlineServerCall<TKey> call, const OnlineCallContext& context );
         /** @brief 세션이 필요한 메서드 하나를 받습니다. 호출을 올리고 세션 토큰을 돌려줍니다. 연결에 세션이 없으면 `kUnauthenticated` 로 끝내고 null 입니다. */
-        template <typename TMethod>
-        [[nodiscard]] const LoginSessionToken* beginSessionCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context );
+        template <typename TKey>
+        [[nodiscard]] const LoginSessionToken* beginSessionCall( OnlineServerCall<TKey> call, const OnlineCallContext& context );
 
         /** @brief 정지라 로그인을 거절한 연결의 좁은 자격입니다. 이의 신청 · 조회에만 쓴다(그 밖의 요청은 호스트가 연결에 계정이 없어 거절한다). */
         struct AppealGrant

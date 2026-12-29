@@ -1,6 +1,6 @@
 /**
  * @file EconomyShopPurchaseProvider.h
- * @brief 온라인 상점의 구매 공급자입니다. 경제 키트 클라이언트로 서버 구매(`EconomyMethod::Purchase`)를 맡기고, 서버 답을 요청과 대조한 뒤 상점 화면(`ShopScreen`)에 알립니다.
+ * @brief 온라인 상점의 구매 공급자입니다. 경제 키트 클라이언트로 서버 구매(`EconomyPurchaseMethod`)를 맡기고, 서버 답을 요청과 대조한 뒤 상점 화면(`ShopScreen`)에 알립니다.
  * @details 같은 상점 화면에 오프라인 공급자(`LocalShopPurchaseProvider`) 대신 꽂는다(합성). 지갑은 서버 원장이 정본이고 클라이언트는 사본만 든다 — 실패해도 되돌리지 않는다.
  *          서버 답을 믿지 않는다. 성공 답이어도 바뀐 잔액이 이 상품의 자산(값 화폐 · 지급 자산)만 담고, 범위(`LedgerConstant::kMaxAmount`) 안이며, 값 화폐가 정확히 값 × 수만큼 줄고
  *          지급 자산이 지급 × 수만큼 늘었는지 본다. 어긋나면 `Unverified` 로 알리고 지갑 전체를 다시 받는다(`GetWallet` 스냅샷 — 같은 사이의 다른 키트 알림도 이 길로 맞는다).
@@ -17,7 +17,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 namespace sw
 {

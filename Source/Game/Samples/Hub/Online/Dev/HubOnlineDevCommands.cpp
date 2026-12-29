@@ -198,7 +198,7 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                (void)pSession->get<EconomyClient>().call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
+                (void)pSession->get<EconomyClient>().call<EconomyGetWalletMethod>( OnlineReplyDelegate<EconomyWalletReply>{} );
                 return DevCommandReply::ok( "hub.online.wallet: sent" );
             }
 
@@ -480,7 +480,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastAccountResult>, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubAccountLastMethod, "Hub.AccountLastMethod", "AccountMethodID name of the last answered account request", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getLastAccountMethod>, Simulation );
+    SW_AUTOMATION_WATCH( hubAccountLastMethod, "Hub.AccountLastMethod", "Method name (Login, Resume) of the last answered account request", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getLastAccountMethodName>, Simulation );
     SW_AUTOMATION_WATCH( hubRevokedReason, "Hub.RevokedReason", "LoginRevokeReason name of the last time the server ended this login (None never)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getRevokeReason>, Simulation );
     SW_AUTOMATION_WATCH( hubAppealCount, "Hub.AppealCount", "Appeals counted on the first sanction this player last read", &HubOnlineDevCommandsInternal::readAppealCount, Simulation );
     SW_AUTOMATION_WATCH( hubSessionMembers, "Hub.SessionMembers", "Other members of this game server session as the server last listed them", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getMemberCount>, Simulation );

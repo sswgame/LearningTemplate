@@ -75,12 +75,12 @@ namespace sw
         detachHost();
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyCreate> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingPartyCreateMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _pPartyLobby->createParty( context._accountID, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyInvite> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingPartyInviteMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         // 받는 계정이 어디에도 접속해 있지 않으면(없는 계정 포함) 초대 키 · 알림을 만들지 않는다. EOS 로비 초대처럼 받을 수 있는 상대에게만 보낸다
         const AccountID                leaderID = context._accountID;
@@ -115,22 +115,22 @@ namespace sw
             (void)failCall( callID, _presenceFinds.hasPresence() ? OnlineError::kUnavailable : OnlineError::kNotFound ); // 서버가 한 대면 이 서버에 없는 계정은 접속해 있지 않다
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyAccept> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingPartyAcceptMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         _pPartyLobby->acceptPartyInvite( context._accountID, request._id, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyLeave> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingPartyLeaveMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _pPartyLobby->leaveParty( context._accountID, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyKick> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingPartyKickMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         _pPartyLobby->kickFromParty( context._accountID, request._id, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyCreate> call, const OnlineCallContext& context, const LobbySnapshot& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyCreateMethod> call, const OnlineCallContext& context, const LobbySnapshot& request )
     {
         const MatchmakingServiceResult valid = _pQueue->validateLobby( request ); // 모드 표는 대기열이 쥔다
         if ( valid != MatchmakingResult::Ok )
@@ -146,13 +146,13 @@ namespace sw
         requestLobbyEntry( call._callID, LobbyEntry{ std::move( lobby ), 0, context._accountID, context._now } );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& /*context*/, const MatchmakingModeRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyListMethod> call, const OnlineCallContext& /*context*/, const MatchmakingModeRequest& request )
     {
         // 목록은 누가 묻든 같다
         _pPartyLobby->listLobbies( request._modeID, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyJoin> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyJoinMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         if ( request._id == 0 )
         {
@@ -202,37 +202,37 @@ namespace sw
         }
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyLeave> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyLeaveMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         _pPartyLobby->leaveLobby( context._accountID, request._id, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyReady> call, const OnlineCallContext& context, const MatchmakingReadyRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyReadyMethod> call, const OnlineCallContext& context, const MatchmakingReadyRequest& request )
     {
         _pPartyLobby->setLobbyReady( context._accountID, request._lobbyID, request._bReady == SW_TRUE, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyStart> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyStartMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         _pPartyLobby->startLobby( context._accountID, request._id, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyKickMethod> call, const OnlineCallContext& context, const MatchmakingKickRequest& request )
     {
         _pPartyLobby->kickFromLobby( context._accountID, request._lobbyID, request._targetID, request._reason, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyVoteKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingLobbyVoteKickMethod> call, const OnlineCallContext& context, const MatchmakingKickRequest& request )
     {
         _pPartyLobby->voteKickFromLobby( context._accountID, request._lobbyID, request._targetID, request._reason, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueJoin> call, const OnlineCallContext& context, const MatchmakingModeRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingQueueJoinMethod> call, const OnlineCallContext& context, const MatchmakingModeRequest& request )
     {
         _pQueue->joinQueue( context._accountID, request._modeID, request._region, context._now, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingQueueLeaveMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _pQueue->leaveQueue( context._accountID, call._callID );
     }
@@ -279,18 +279,18 @@ namespace sw
         _pPartyLobby->pollNotifications( _partyNotificationScratchList );
         for ( const PartyLobbyNotification& notification : _partyNotificationScratchList )
         {
-            if ( notification._pushName == MatchmakingPushID::PartyInvite )
+            if ( notification._pushType == MatchmakingProtocol::Table::getPushTypeOf<MatchmakingPartyInvitePush>() )
             {
                 // 초대한 사람을 막은 계정에게는 가지 않는다. 초대한 쪽은 그대로 Ok 를 받아 막음을 알지 못한다(길드 초대와 같은 규칙)
-                sendPush( host, notification._invite._inviterID, notification._recipientIDs, notification._pushName, notification._invite );
+                sendPush<MatchmakingPartyInvitePush>( host, notification._invite._inviterID, notification._recipientIDs, notification._invite );
             }
-            else if ( notification._pushName == MatchmakingPushID::Lobby )
+            else if ( notification._pushType == MatchmakingProtocol::Table::getPushTypeOf<MatchmakingLobbyPush>() )
             {
-                sendPush( host, kInvalidAccountID, notification._recipientIDs, notification._pushName, notification._lobby );
+                sendPush<MatchmakingLobbyPush>( host, kInvalidAccountID, notification._recipientIDs, notification._lobby );
             }
             else
             {
-                sendPush( host, kInvalidAccountID, notification._recipientIDs, notification._pushName, notification._party );
+                sendPush<MatchmakingPartyPush>( host, kInvalidAccountID, notification._recipientIDs, notification._party );
                 for ( const AccountID recipientID : notification._recipientIDs )
                 {
                     syncPartyChannel( recipientID, notification._party );
@@ -301,7 +301,7 @@ namespace sw
         _pQueue->pollNotifications( _queueNotificationScratchList );
         for ( const MatchQueueNotification& notification : _queueNotificationScratchList )
         {
-            sendPush( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingPushID::Match, notification._assignment );
+            sendPush<MatchmakingMatchPush>( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), notification._assignment );
         }
 
         _topicChangeScratchList.clear();
@@ -426,25 +426,25 @@ namespace sw
         _topicSubscriptionMap.emplace( topic, host.subscribeServerBus( topic, this ) );
     }
 
-    template <typename TBody>
-    void MatchmakingService::sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, MatchmakingPushID pushName, const TBody& message )
+    template <typename TKey>
+    void MatchmakingService::sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, const typename MatchmakingProtocol::Table::PushOf<TKey>::Body& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
             return; // write 가 범위 밖 값을 로그에 남겼다
-        const uint16 type = MatchmakingMethod::toPush( pushName );
+        const uint16 type = MatchmakingProtocol::Table::getPushTypeOf<TKey>();
         for ( const AccountID accountID : recipientIDs )
         {
             if ( host.sendPushFrom( senderID, accountID, type, body ) )
                 continue;
             if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓰고 차단을 거른다
-                (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, pushName, message );
+                (void)_presenceFinds.getPresence()->sendRemotePushFrom<TKey>( senderID, accountID, message );
         }
     }
 
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", MatchmakingMethod::Party{}, MatchmakingProtocol::MessageTypes{} };
-    const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", MatchmakingMethod::PartyInvited{}, MatchmakingProtocol::MessageTypes{} };
-    const OnlinePushRelayEntry kMatchmakingLobbyRelay{ "Matchmaking.Lobby", MatchmakingMethod::Lobby{}, MatchmakingProtocol::MessageTypes{} };
-    const OnlinePushRelayEntry kMatchmakingMatchRelay{ "Matchmaking.Match", MatchmakingMethod::Match{}, MatchmakingProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", NetMessageKey<MatchmakingPartyPush>{}, MatchmakingProtocol::Table{} };
+    const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", NetMessageKey<MatchmakingPartyInvitePush>{}, MatchmakingProtocol::Table{} };
+    const OnlinePushRelayEntry kMatchmakingLobbyRelay{ "Matchmaking.Lobby", NetMessageKey<MatchmakingLobbyPush>{}, MatchmakingProtocol::Table{} };
+    const OnlinePushRelayEntry kMatchmakingMatchRelay{ "Matchmaking.Match", NetMessageKey<MatchmakingMatchPush>{}, MatchmakingProtocol::Table{} };
 } // namespace sw

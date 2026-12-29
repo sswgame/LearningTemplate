@@ -24,11 +24,11 @@ namespace sw
         /** @brief 내 길드를 다시 읽습니다. 길드가 없으면 공개 길드와 초대만 남습니다. */
         void refresh( OnlineSessionSubsystem& session );
         /** @brief 길드를 바꾸는 요청 하나를 보냅니다. 답이 오면 성공 · 거절을 세고 그 요청이 바꾼 것을 맞춥니다. */
-        template <typename TMethod>
-        void send( OnlineSessionSubsystem& session, const typename TMethod::Request& request )
+        template <typename TKey>
+        void send( OnlineSessionSubsystem& session, const typename SocialClient::MethodOf<TKey>::Request& request )
         {
-            using Reply = OnlineReplyDelegate<TMethod>;
-            (void)session.get<SocialClient>().call<TMethod>( request, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onAction<typename TMethod::Reply>, this ) );
+            using Reply = OnlineReplyDelegate<typename SocialClient::MethodOf<TKey>::Reply>;
+            (void)session.get<SocialClient>().call<TKey>( request, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onAction<typename SocialClient::MethodOf<TKey>::Reply>, this ) );
         }
 
         const GuildBrowseInfo&          getBrowse() const { return _browse; }

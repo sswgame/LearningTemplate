@@ -61,7 +61,7 @@ namespace
         AdminCommand command{ test::OpenLedgerPolicy::get() };
         command._roleLimit                  = RoleLimit::make();
         command._pNameIndex                 = &kStoreLogicNameIndex;
-        command._method                      = AdminMethod::AdjustAsset::kID;
+        command._method                      = AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>();
         command._adminID                     = adminID;
         command._keyHigh                     = 1;
         command._keyLow                      = keyLow;
@@ -76,7 +76,7 @@ namespace
     AdminCommand makeSetRole( AccountID adminID, AccountID target, AdminRole role, uint64 keyLow )
     {
         AdminCommand command        = makeAdjust( adminID, 0, keyLow );
-        command._method             = AdminMethod::SetRole::kID;
+        command._method             = AdminProtocol::Table::getIDOf<AdminSetRoleMethod>();
         command._request._accountID = target;
         command._request._role      = role;
         return command;
@@ -185,7 +185,7 @@ namespace
     AdminCommand makeTakeDown( AccountID adminID, const FakeContentModeration& moderation, uint64 keyLow, string_view contentKey = kContentKey )
     {
         AdminCommand command         = makeAdjust( adminID, 0, keyLow );
-        command._method              = AdminMethod::TakeDownContent::kID;
+        command._method              = AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>();
         command._pContentModeration  = &moderation;
         command._request._accountID  = kInvalidAccountID;
         command._request._assetID    = sw::LedgerAssetID{};
@@ -425,7 +425,7 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
     Fixture      fixture;
     AdminReply   reply;
     AdminCommand command                    = makeAdjust( kOperator, 0, 31 );
-    command._method                         = AdminMethod::SetSanction::kID;
+    command._method                         = AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>();
     command._request._sanctionType          = ServiceSanctionType::Ban;
     command._request._until                 = UnixMilliseconds{ 1 };
     command._roleLimit._sanctionRole        = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
@@ -448,7 +448,7 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     Fixture      fixture;
     AdminReply   reply;
     AdminCommand assign              = makeAdjust( kOperator, 0, 61 );
-    assign._method                   = AdminMethod::SetChannelOperator::kID;
+    assign._method                   = AdminProtocol::Table::getIDOf<AdminSetChannelOperatorMethod>();
     assign._request._channelNumber   = 1;
     assign._request._bAssign         = SW_TRUE;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ).hasError( OnlineError::kForbidden ) );
@@ -466,7 +466,7 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
 
     // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
     AdminCommand ban              = makeAdjust( kSuper, 0, 63 );
-    ban._method                   = AdminMethod::SetSanction::kID;
+    ban._method                   = AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>();
     ban._request._sanctionScope   = "channel.1";
     ban._request._scopedType      = ServiceScopedSanctionType::EntryBan;
     ban._request._until           = kNow + Duration::fromDays( 3650 );
@@ -494,14 +494,14 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
     adjustAt( fixture.database, -30, 41, 1 );
 
     AdminReply preview;
-    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 42 ), preview ) == AdminResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), 42 ), preview ) == AdminResult::Ok );
     SW_REQUIRE_EQUAL( 2, static_cast<int32>( preview._rollbacks.size() ) );
     SW_EXPECT_TRUE( preview._rollbacks[0]._status == AdminRollbackStatus::Ready );
     SW_EXPECT_TRUE( preview._rollbacks[1]._status == AdminRollbackStatus::Ready );
     SW_EXPECT_EQUAL( int64( 70 ), getGoldOf( fixture.database ) );
 
     AdminReply applied;
-    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 43, preview._previewDigest ), applied ) == AdminResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), 43, preview._previewDigest ), applied ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
     LedgerJournalEntry original;
     SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, preview._rollbacks[0]._journalKey, original ) == ServiceStoreResult::Ok );
@@ -509,7 +509,7 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
 
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     AdminReply   again;
-    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSecondSuper, AdminMethod::ApplyRollback::kID, 44, preview._previewDigest ), again ) == AdminResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSecondSuper, AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), 44, preview._previewDigest ), again ) == AdminResult::Ok );
     SW_REQUIRE_EQUAL( 2, static_cast<int32>( again._rollbacks.size() ) );
     SW_EXPECT_TRUE( again._rollbacks[0]._status == AdminRollbackStatus::AlreadyReverted );
     SW_EXPECT_TRUE( again._rollbacks[1]._status == AdminRollbackStatus::AlreadyReverted );
@@ -522,9 +522,9 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeedsTheConfiguredRole )
     Fixture fixture;
     adjustAt( fixture.database, 100, 45, 0 );
     AdminReply reply;
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kOperator, AdminMethod::PreviewRollback::kID, 46 ), reply ).hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kOperator, AdminMethod::ApplyRollback::kID, 47 ), reply ).hasError( OnlineError::kForbidden ) );
-    AdminCommand unset             = makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 48 );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kOperator, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), 46 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kOperator, AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), 47 ), reply ).hasError( OnlineError::kForbidden ) );
+    AdminCommand unset             = makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), 48 );
     unset._roleLimit._rollbackRole = AdminRole::None;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, unset, reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 100 ), getGoldOf( fixture.database ) );
@@ -590,10 +590,10 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRefusesAStalePreview )
     Fixture fixture;
     adjustAt( fixture.database, 100, 49, 0 );
     AdminReply preview;
-    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 50 ), preview ) == AdminResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), 50 ), preview ) == AdminResult::Ok );
     adjustAt( fixture.database, 5, 51, 1 );
     AdminReply reply;
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 52, preview._previewDigest ), reply ) == AdminResult::PreviewChanged );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), 52, preview._previewDigest ), reply ) == AdminResult::PreviewChanged );
     SW_EXPECT_EQUAL( int64( 105 ), getGoldOf( fixture.database ) );
 }
 
@@ -603,14 +603,14 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeverCreatesDebt )
     Fixture fixture;
     adjustAt( fixture.database, 100, 53, 0 );
     adjustAt( fixture.database, -80, 54, 1 );
-    AdminCommand previewCommand = makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 55 );
+    AdminCommand previewCommand  = makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), 55 );
     previewCommand._request._end = kNow + Duration::fromSeconds( 1 ); // 지급만 고른다(회수는 끝 시각이라 빠진다)
     AdminReply preview;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, previewCommand, preview ) == AdminResult::Ok );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._rollbacks.size() ) );
     SW_EXPECT_TRUE( preview._rollbacks[0]._status == AdminRollbackStatus::InsufficientFunds );
 
-    AdminCommand applyCommand  = makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 56, preview._previewDigest );
+    AdminCommand applyCommand  = makeRollback( kSuper, AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), 56, preview._previewDigest );
     applyCommand._request._end = previewCommand._request._end;
     AdminReply applied;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, applyCommand, applied ) == AdminResult::Ok );

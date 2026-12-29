@@ -8,8 +8,6 @@
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
-#include "Foundation/Reflection/TypeRegistry.h"
-
 namespace sw
 {
     OnlinePushRelayLog::OnlinePushRelayLog( MetricRegistry& registry )
@@ -22,26 +20,24 @@ namespace sw
 
     void OnlinePushRelayLog::recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const
     {
-        _pRejected->add(); // 지표는 매번 센다. 로그는 (열거형, 열거자, 이유)마다 한 번이다
+        _pRejected->add(); // 지표는 매번 센다. 로그는 (알림, 이유)마다 한 번이다
         const uint64 key = Hasher{}
-                               .add( string_view( relay._pushEnum ), TextCase::IgnoreCase )
                                .add( string_view( relay._pushName ), TextCase::IgnoreCase )
                                .add( string_view( pReason ), TextCase::IgnoreCase )
                                .finish();
         if ( LogOnce::tryClaim( LogOnceType::PushRelayRejected, key ) == false )
             return;
-        SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
+        SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %# (body %#): %# - logged once per push and reason", relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
     }
 
     SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, "online push relay", RegistrationOrder::ByOrderThenName )
 
-    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FullyQualifiedNameFunction pGetPushEnumFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName,
+    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, FullyQualifiedNameFunction pGetPushFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName,
                                                 ConvertFunction pConvert, source_location site )
         : _pName{ pName }
-        , _pGetPushEnumFullyQualifiedName{ pGetPushEnumFullyQualifiedName }
+        , _pGetPushFullyQualifiedName{ pGetPushFullyQualifiedName }
         , _pGetBodyFullyQualifiedName{ pGetBodyFullyQualifiedName }
         , _pConvert{ pConvert }
-        , _pushValue{ pushValue }
         , _type{ type }
         , _autoRegister{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
@@ -59,11 +55,7 @@ namespace sw
 
     bool OnlinePushRelayEntry::matches( const OnlinePushRelay& relay ) const
     {
-        const hashed_string pushEnum = _pGetPushEnumFullyQualifiedName();
-        if ( string_view( pushEnum.c_str() ) != string_view( relay._pushEnum ) )
-            return false;
-        const utf8* pName = EnumNameCache::findEnumName( pushEnum, _pushValue );
-        return pName != nullptr && string_view( pName ) == string_view( relay._pushName );
+        return string_view( _pGetPushFullyQualifiedName().c_str() ) == string_view( relay._pushName );
     }
 
     const OnlinePushRelayEntry* OnlinePushRelayEntry::find( const OnlinePushRelay& relay )
@@ -96,10 +88,5 @@ namespace sw
         }
         outType = pEntry->_type;
         return true;
-    }
-
-    void OnlinePushRelay::recordMissingPushName( const hashed_string& pushEnum, int64 value )
-    {
-        SW_LOG_ERROR_ID( "OnlinePushRelay.PushValueNoReflected", "Push %# value %# has no reflected enumerator name - add ENUM() and a trailing Count enumerator to it; the push is not relayed", pushEnum.c_str(), value );
     }
 } // namespace sw

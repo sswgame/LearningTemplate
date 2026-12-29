@@ -36,21 +36,21 @@ namespace sw
         setReady( false );
     }
 
-    void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::GetLiveState> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
+    void LiveOpsService::handleCall( OnlineServerCall<LiveOpsGetLiveStateMethod> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
     {
         LiveOpsStateReply reply;
         _pService->computeActiveEvents( context._accountID, request._region, request._buildVersion, context._now, true, reply._events );
         (void)respond( call, reply );
     }
 
-    void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::RegisterDevice> call, const OnlineCallContext& context, const PushDeviceRegistration& request )
+    void LiveOpsService::handleCall( OnlineServerCall<LiveOpsRegisterDeviceMethod> call, const OnlineCallContext& context, const PushDeviceRegistration& request )
     {
         PushDeviceRegistration registration = request;
         registration._registeredMs          = context._now; // 등록 시각은 서버 시계로 정한다. 한도를 넘으면 가장 오래된 것을 밀어낸다
         _pDispatcher->registerDevice( context._accountID, registration, call._callID );
     }
 
-    void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::UnregisterDevice> call, const OnlineCallContext& context, const LiveOpsDeviceKey& request )
+    void LiveOpsService::handleCall( OnlineServerCall<LiveOpsUnregisterDeviceMethod> call, const OnlineCallContext& context, const LiveOpsDeviceKey& request )
     {
         _pDispatcher->unregisterDevice( context._accountID, request._providerID, request._token, call._callID );
     }
@@ -71,7 +71,7 @@ namespace sw
         _pService->update( now );
         announceStarts( now );
         if ( _pService->takeStateChange() )
-            (void)host.sendPushToAll( LiveOpsMethod::LiveState::kType, BitWriter{} );
+            (void)host.sendPushToAll( LiveOpsProtocol::Table::getPushTypeOf<LiveOpsLiveStatePush>(), BitWriter{} );
     }
 
     void LiveOpsService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )

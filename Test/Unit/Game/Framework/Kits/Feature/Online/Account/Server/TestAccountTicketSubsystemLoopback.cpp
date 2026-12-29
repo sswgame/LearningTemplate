@@ -47,15 +47,15 @@ namespace
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
             (void)body;
-            if ( context._method == AccountMethod::Login::kID )
+            if ( context._method == AccountProtocol::Table::getIDOf<AccountLoginMethod>() )
                 ++_loginCount;
-            else if ( context._method == AccountMethod::IssueGameTicket::kID )
+            else if ( context._method == AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>() )
                 ++_ticketCount;
-            else if ( context._method == AccountMethod::Resume::kID )
+            else if ( context._method == AccountProtocol::Table::getIDOf<AccountResumeMethod>() )
                 ++_resumeCount;
             if ( context._method == _holdMethod )
                 return;
-            if ( context._method == AccountMethod::Login::kID )
+            if ( context._method == AccountProtocol::Table::getIDOf<AccountLoginMethod>() )
             {
                 AccountGrantReply reply;
                 reply._grant._identity._accountID       = 42;
@@ -65,7 +65,7 @@ namespace
                 (void)host.respondReply<AccountProtocol::MessageTypes>( context._token, reply );
                 return;
             }
-            if ( context._method == AccountMethod::IssueGameTicket::kID )
+            if ( context._method == AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>() )
             {
                 AccountTicketReply reply;
                 reply._ticket._tokens[0] = kTicketMarker;
@@ -228,7 +228,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldLoginTimesOutWaitingForThe
 {
     // 틀리면: 답 없이 티켓을 보내면 티켓 수가, 이유를 잘못 고르면 문장 단언이 진다.
     TicketConnectFixture fixture;
-    fixture._service._holdMethod = AccountMethod::Login::kID;
+    fixture._service._holdMethod = AccountProtocol::Table::getIDOf<AccountLoginMethod>();
     fixture.startServer();
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     const expected<AccountTicketStep> result = fixture.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
@@ -244,7 +244,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldLoginTimesOutWaitingForThe
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterALoginTimeoutIgnoresTheCancelledReply )
 {
     TicketConnectFixture fixture;
-    fixture._service._holdMethod = AccountMethod::Login::kID;
+    fixture._service._holdMethod = AccountProtocol::Table::getIDOf<AccountLoginMethod>();
     fixture.startServer();
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     SW_REQUIRE_TRUE( TicketConnectFixture::failedWith( fixture.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the login reply" ) );
@@ -263,7 +263,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTh
 {
     // 틀리면: 틱마다 티켓을 다시 보내면 티켓 수가, 이유를 잘못 고르면 문장 단언이 진다.
     TicketConnectFixture fixture;
-    fixture._service._holdMethod = AccountMethod::IssueGameTicket::kID;
+    fixture._service._holdMethod = AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>();
     fixture.startServer();
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     const expected<AccountTicketStep> result = fixture.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
@@ -276,7 +276,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTh
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterATicketTimeoutDoesNotResumeThePreviousSession )
 {
     TicketConnectFixture fixture;
-    fixture._service._holdMethod = AccountMethod::IssueGameTicket::kID;
+    fixture._service._holdMethod = AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>();
     fixture.startServer();
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     SW_REQUIRE_TRUE( TicketConnectFixture::failedWith( fixture.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the game ticket" ) );
@@ -316,7 +316,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
 {
     // 틀리면: 끊긴 요청의 실패를 보지 않으면 시한까지 Pending 이라 실패 단언과 경과 상한이 진다.
     TicketConnectFixture fixture;
-    fixture._service._holdMethod = AccountMethod::IssueGameTicket::kID;
+    fixture._service._holdMethod = AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>();
     fixture.startServer();
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
     const MonotonicMilliseconds started = fixture._clock._clientTime;

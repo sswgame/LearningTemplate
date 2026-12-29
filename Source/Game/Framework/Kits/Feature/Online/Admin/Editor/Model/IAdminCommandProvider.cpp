@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw::editor
@@ -141,13 +141,13 @@ namespace sw::editor
             return AdminServiceResult::fail( OnlineError::kForbidden );
         if ( AdminProtocol::Table::needsIdempotencyKey( method ) && AdminProtocol::isMemoValid( request._memo ) == false )
             return AdminServiceResult::fail( OnlineError::kInvalidRequest ); // 상태를 바꾸는 명령은 메모(처리 근거)가 필수다
-        if ( method == AdminMethod::LookupAccount::kID )
+        if ( method == AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() )
             return executeLookup( request, outReply );
-        if ( method == AdminMethod::AdjustAsset::kID )
+        if ( method == AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() )
             return executeAdjust( request, outReply );
-        if ( method == AdminMethod::SetSanction::kID )
+        if ( method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() )
             return executeSanction( request, outReply );
-        if ( method == AdminMethod::ListAudit::kID )
+        if ( method == AdminProtocol::Table::getIDOf<AdminListAuditMethod>() )
             return executeListAudit( request, outReply );
         return AdminServiceResult::fail( OnlineError::kUnavailable ); // 우편, 캠페인, 권한은 서버 저장소가 필요하다
     }

@@ -38,9 +38,9 @@ namespace sw
         void shutdown();
 
         // 프로토콜 표의 메서드
-        void handleCall( OnlineServerCall<LiveOpsMethod::GetLiveState> call, const OnlineCallContext& context, const LiveOpsStateRequest& request );
-        void handleCall( OnlineServerCall<LiveOpsMethod::RegisterDevice> call, const OnlineCallContext& context, const PushDeviceRegistration& request );
-        void handleCall( OnlineServerCall<LiveOpsMethod::UnregisterDevice> call, const OnlineCallContext& context, const LiveOpsDeviceKey& request );
+        void handleCall( OnlineServerCall<LiveOpsGetLiveStateMethod> call, const OnlineCallContext& context, const LiveOpsStateRequest& request );
+        void handleCall( OnlineServerCall<LiveOpsRegisterDeviceMethod> call, const OnlineCallContext& context, const PushDeviceRegistration& request );
+        void handleCall( OnlineServerCall<LiveOpsUnregisterDeviceMethod> call, const OnlineCallContext& context, const LiveOpsDeviceKey& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;

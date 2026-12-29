@@ -39,11 +39,11 @@ namespace sw
                 const string&          verb   = arguments[0];
                 if ( verb == "list" && arguments.size() == 1 )
                 {
-                    (void)client.call<ServerDirectoryMethod::ListChannels>( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>{} );
+                    (void)client.call<ServerDirectoryListChannelsMethod>( OnlineReplyDelegate<ChannelListReply>{} );
                 }
                 else if ( verb == "leave" && arguments.size() == 1 )
                 {
-                    (void)client.call<ServerDirectoryMethod::LeaveChannel>( OnlineReplyDelegate<ServerDirectoryMethod::LeaveChannel>{} );
+                    (void)client.call<ServerDirectoryLeaveChannelMethod>( OnlineReplyDelegate<ChannelReply>{} );
                 }
                 else if ( verb == "enter" && arguments.size() == 2 )
                 {
@@ -52,7 +52,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     ChannelRequest request;
                     request._number = static_cast<uint32>( number );
-                    (void)client.call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+                    (void)client.call<ServerDirectoryEnterChannelMethod>( request, OnlineReplyDelegate<ChannelReply>{} );
                 }
                 else if ( isModerationVerb( arguments ) )
                 {
@@ -65,7 +65,7 @@ namespace sw
                     if ( request._action == ChannelModerateAction::Mute &&
                          DevCommandRegistrySubsystem::readIntArgument( arguments[2], 1, kMaxMuteSeconds, request._lengthSeconds ) == false )
                         return DevCommandFailure::invalidArguments();
-                    (void)client.call<ServerDirectoryMethod::ModerateChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::ModerateChannel>{} );
+                    (void)client.call<ServerDirectoryModerateChannelMethod>( request, OnlineReplyDelegate<ChannelReply>{} );
                 }
                 else
                 {

@@ -81,7 +81,7 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
     list._currentNumber = 1;
 
     const uint64 before = client.getChannelRevision();
-    client.onCallSucceeded( sw::ServerDirectoryMethod::ListChannels{}, sw::OnlineNoBody{}, list );
+    client.onCallSucceeded( sw::NetMessageKey<sw::ServerDirectoryListChannelsMethod>{}, sw::OnlineNoBody{}, list );
     SW_EXPECT_TRUE( client.getChannelRevision() > before );
     SW_EXPECT_FALSE( client.getChannelList()._channels[0].canEnterFrom( client.getChannelNumber() ) );
     SW_EXPECT_TRUE( client.getChannelList()._channels[1].canEnterFrom( client.getChannelNumber() ) );
@@ -91,7 +91,7 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
     moved._number        = 2;
     moved._channelResult = sw::ChannelResult::Ok;
     const uint64 listed  = client.getChannelRevision();
-    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, moved );
+    client.onCallSucceeded( sw::NetMessageKey<sw::ServerDirectoryEnterChannelMethod>{}, sw::ChannelRequest{}, moved );
     SW_EXPECT_TRUE( client.getChannelRevision() > listed );
     SW_EXPECT_EQUAL( uint32{ 2 }, client.getChannelNumber() );
 }
@@ -105,20 +105,20 @@ SW_TEST_CASE( ChannelLogicTest, ClientFollowsQueueNotices )
     state._queuedNumber  = 2;
     state._queuePosition = 1;
     state._channelResult = sw::ChannelResult::Queued;
-    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, state );
+    client.onCallSucceeded( sw::NetMessageKey<sw::ServerDirectoryEnterChannelMethod>{}, sw::ChannelRequest{}, state );
     SW_EXPECT_EQUAL( 1u, client.getChannelNumber() );
     SW_EXPECT_EQUAL( 2u, client.getQueuedChannelNumber() );
 
     // 기다리는 채로 다른 채널에 거절됐다. 서버의 대기는 그대로다
     state._channelResult = sw::ChannelResult::Banned;
-    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, state );
+    client.onCallSucceeded( sw::NetMessageKey<sw::ServerDirectoryEnterChannelMethod>{}, sw::ChannelRequest{}, state );
     SW_EXPECT_EQUAL( 2u, client.getQueuedChannelNumber() );
 
     const uint64 waiting = client.getChannelRevision();
     state._queuedNumber  = 0;
     state._queuePosition = 0;
     state._channelResult = sw::ChannelResult::QueueTimedOut;
-    client.onPush( sw::ServerDirectoryMethod::ChannelChanged{}, state );
+    client.onPush( sw::NetMessageKey<sw::ServerDirectoryChannelChangedPush>{}, state );
     SW_EXPECT_TRUE( client.getChannelRevision() > waiting );
     SW_EXPECT_EQUAL( 1u, client.getChannelNumber() );
     SW_EXPECT_EQUAL( 0u, client.getQueuedChannelNumber() );
@@ -127,7 +127,7 @@ SW_TEST_CASE( ChannelLogicTest, ClientFollowsQueueNotices )
     // 다음 요청의 답이 까닭을 지운다
     state._queuedNumber  = 2;
     state._channelResult = sw::ChannelResult::Queued;
-    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, state );
+    client.onCallSucceeded( sw::NetMessageKey<sw::ServerDirectoryEnterChannelMethod>{}, sw::ChannelRequest{}, state );
     SW_EXPECT_FALSE( client.getQueueDropReason().has_value() );
 
     sw::OnlineServiceClient connection;

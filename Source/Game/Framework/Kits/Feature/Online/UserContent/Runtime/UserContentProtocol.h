@@ -15,25 +15,13 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief UserContent 메서드 이름입니다. 열거자 순서가 와이어 번호이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class UserContentMethodID : uint8
-    {
-        Upload,
-        List,
-        Download,
-        Report,
-        Delete,
-        Count,
-    };
-
     /**
      * @brief UserContent 키트의 업무 결과입니다. 와이어 값이므로 새 값은 `Count` 앞에만 더합니다.
      * @details 공통 범주는 두지 않는다(`OnlineError`). 없는 콘텐츠 · 남의 콘텐츠 지우기는 `kNotFound`, 올리기 · 신고 창을 넘으면 `kRateLimited` 다.
@@ -155,25 +143,20 @@ namespace sw
         UserContentResult _result{ UserContentResult::Ok };
     };
 
-    /** @brief UserContent 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct UserContentMethod : OnlineMethodTable<UserContentMethodID, OnlineMethodRange::kUserContent, OnlineNoPushID>
-    {
-        using Upload   = Method<MethodID::Upload, UserContentUploadRequest, UserContentUploadReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using List     = Method<MethodID::List, UserContentListRequest, UserContentListReply, OnlineMethodFlag::ReadOnly>;
-        using Download = Method<MethodID::Download, UserContentKeyRequest, UserContentDownloadReply, OnlineMethodFlag::ReadOnly>;
-        using Report   = Method<MethodID::Report, UserContentReportRequest, UserContentResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Delete   = Method<MethodID::Delete, UserContentKeyRequest, UserContentResultReply, OnlineMethodFlag::IdempotentRemove>; ///< 올린 계정만 지운다
-    };
-
     /**
      * @struct UserContentProtocol
      * @brief UserContent 키트의 프로토콜 표, 메시지 목록, 등록 항목, 와이어 상한입니다.
      */
     struct SW_KIT_API UserContentProtocol
     {
-        using Table        = OnlineProtocolTable<UserContentMethod,
-                                                 OnlineMethodList<UserContentMethod::Upload, UserContentMethod::List, UserContentMethod::Download, UserContentMethod::Report,
-                                                                  UserContentMethod::Delete>,
+        using Table        = OnlineProtocolTable<UserContentProtocol, OnlineMethodRange::kUserContent,
+                                                 OnlineMethodList<
+                                                     OnlineMethodDesc<struct UserContentUploadMethod, UserContentUploadRequest, UserContentUploadReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct UserContentListMethod, UserContentListRequest, UserContentListReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct UserContentDownloadMethod, UserContentKeyRequest, UserContentDownloadReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct UserContentReportMethod, UserContentReportRequest, UserContentResultReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 올린 계정만 지운다
+                                                     OnlineMethodDesc<struct UserContentDeleteMethod, UserContentKeyRequest, UserContentResultReply, OnlineMethodFlag::IdempotentRemove>>,
                                                  OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = UserContentResult;

@@ -10,7 +10,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -29,14 +28,19 @@ namespace sw
         ServiceMetrics();
 
         /**
-         * @brief 등록합니다. 메서드 라벨은 @p TMethodName(키트의 메서드 이름 테이블, `OnlineMethodTable`), 결과 라벨은 @p TResult 의 열거자 이름(`ENUM()`)을
-         *        snake_case 로 바꾼 것입니다(`NotSignedIn` → `not_signed_in`). 번호는 각각 `0 .. Count - 1` 이고, 결과 라벨 뒤에 공통 범주(`OnlineError`, `error_` 접두)를 더합니다.
+         * @brief 등록합니다. 메서드 라벨은 @p methodNames(`OnlineProtocolTable::makeListMethodName`), 결과 라벨은 @p TResult 의 열거자 이름(`ENUM()`)을
+         *        snake_case 로 바꾼 것입니다(`NotSignedIn` → `not_signed_in`). 번호는 각각 0 부터 순서대로이고, 결과 라벨 뒤에 공통 범주(`OnlineError`, `error_` 접두)를 더합니다.
          * @details 프로토콜 표로 선 키트(`OnlineServerCallTable`)가 쓰며 공통 범주는 `observeError` 로 셉니다. 시리즈 수는 메서드 × 결과 + 메서드 + 1 이라 서비스당 수십 개다.
          */
-        template <typename TMethodName, typename TResult>
-        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName )
+        template <typename TResult>
+        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames )
         {
-            initializeWithNames( registry, pServiceName, makeLabelNames<TMethodName>(), makeLabelNames<TResult>() );
+            vector<string> resultNames;
+            for ( const TResult value : EnumRange<TResult>{} )
+            {
+                resultNames.push_back( getEnumName( value ) );
+            }
+            initializeWithNames( registry, pServiceName, methodNames, resultNames );
         }
 
         /** @brief 끝난 요청 하나를 셉니다. 요청 수에 더하고 @p received(`MonotonicClock`)부터 지금까지를 지연 히스토그램에 넣습니다. 범위 밖 번호는 무시합니다. */
@@ -47,20 +51,8 @@ namespace sw
         void setPendingCallCount( int32 pendingCount );
 
     private:
-        /** @brief 끝 열거자 `Count` 가 있는 열거형의 열거자 이름을 순서대로 snake_case 로 바꿉니다. */
-        template <typename TEnum>
-        static vector<string> makeLabelNames()
-        {
-            vector<string> names;
-            for ( const TEnum value : EnumRange<TEnum>{} )
-            {
-                names.push_back( StringUtil::toSnakeCase( getEnumName( value ), false ) );
-            }
-            return names;
-        }
-
-        /** @brief @p resultNames 뒤에 공통 범주 라벨을 더해 등록합니다. */
-        void initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames, vector<string> resultNames );
+        /** @brief 이름을 snake_case 라벨로 바꾸고 @p resultNames 뒤에 공통 범주 라벨을 더해 등록합니다. */
+        void initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames, const vector<string>& resultNames );
 
     private:
         vector<MetricCounter*>   _requestCounters; ///< 메서드 × 결과

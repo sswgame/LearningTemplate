@@ -26,14 +26,14 @@ namespace sw
         return VectorUtil::findIndexBy<&MailView::_mailKey, int32>( _mails, mailKey );
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::List, const MailboxListRequest& request, const MailboxListReply& reply )
+    void MailboxClient::onCallSucceeded( NetMessageKey<MailboxListMethod>, const MailboxListRequest& request, const MailboxListReply& reply )
     {
         if ( request._cursor.empty() == false )
             return;
         _mails = reply._mails;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
+    void MailboxClient::onCallSucceeded( NetMessageKey<MailboxMarkReadMethod>, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
@@ -43,7 +43,7 @@ namespace sw
             mail._state = ServiceMailState::Read;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& /*reply*/ )
+    void MailboxClient::onCallSucceeded( NetMessageKey<MailboxClaimMethod>, const MailboxMailRequest& request, const MailboxClaimReply& /*reply*/ )
     {
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
@@ -55,7 +55,7 @@ namespace sw
             mail._state = ServiceMailState::Claimed;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
+    void MailboxClient::onCallSucceeded( NetMessageKey<MailboxDeleteMethod>, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
@@ -63,7 +63,7 @@ namespace sw
         VectorUtil::removeAt( _mails, static_cast<size_t>( *mailIndex ) );
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::ReturnParcel, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
+    void MailboxClient::onCallSucceeded( NetMessageKey<MailboxReturnParcelMethod>, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() )

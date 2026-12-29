@@ -6,7 +6,7 @@
  *            재접속을 보내기 전에 서비스 클라이언트의 세션 요청 보류(`OnlineServiceClient::holdSessionRequests`)를 걸어, 그동안 모든 키트(이 키트 포함)의 세션 요청을
  *            재접속 응답까지 모은다. 서버가 아직 주체를 모르는 순간에 요청이 닿지 않게 하려는 것이다. 재접속이 실패하면 모은 요청은 그 이유로 끝난다
  *            (공통 범주면 그 범주, 죽은 토큰이면 `kUnauthenticated`).
- *          - 밀려남 알림(`AccountMethod::Revoked`)을 받으면 토큰을 버리고 이벤트를 낸다. 서버가 곧 연결을 닫는다. 토큰을 디스크에 저장할지는 게임이 정한다(`getToken`, `setToken`).
+ *          - 밀려남 알림(`AccountRevokedPush`)을 받으면 토큰을 버리고 이벤트를 낸다. 서버가 곧 연결을 닫는다. 토큰을 디스크에 저장할지는 게임이 정한다(`getToken`, `setToken`).
  *          - 게스트 장치 비밀은 부르는 쪽(게임)이 만들어 넘긴다(`guestLogin`). 보관은 게임의 로컬 저장소 슬롯이다(`LocalStoreSubsystem`, 장치 키로 봉인).
  *          - 모든 호출과 꺼내기는 `OnlineServiceClient::update` 을 부르는 스레드에서 한다. 응답은 `pollReplies` 큐로 간다(로그인 흐름이 틱마다 꺼낸다).
  */
@@ -39,10 +39,16 @@ namespace sw
         LoginServiceResult          _result{ LoginResult::Ok };
         vector<AccountSanctionView> _sanctions{}; ///< SubmitAppeal, ReadSanctions
         int32                       _maxAppealCount{ 0 };
-        AccountMethodID             _operation{ AccountMethodID::Login };
-        uint8                       _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
+        uint16                      _operation{ AccountProtocol::Table::getIDOf<AccountLoginMethod>() }; ///< 메서드 번호이다. 이름표로는 `isReplyOf` 로 견준다
+        uint8                       _bAutomatic{ SW_FALSE };                                             ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
 
         bool isOk() const { return _errorCode == OnlineError::kOk && _result == LoginResult::Ok; }
+        /** @brief 이름표 @p TKey 메서드의 응답이면 true 입니다. */
+        template <typename TKey>
+        bool isReplyOf() const
+        {
+            return _operation == AccountProtocol::Table::getIDOf<TKey>();
+        }
         /** @brief 실패의 짧은 글("error 7, result 3")입니다. 로그 · 오류 상세에 쓴다(비밀 값은 싣지 않는다). */
         SW_KIT_API string describeFailure() const;
     };
@@ -97,7 +103,7 @@ namespace sw
         static void makeConnectCredentials( const NetGameTicket& ticket, NetConnectCredentials& outCredentials );
 
         // OnlineProtocolClient 의 훅
-        void onPush( AccountMethod::Revoked, const AccountRevokedPush& body );
+        void onPush( NetMessageKey<AccountRevokedPush>, const AccountRevokedPush& body );
         // OnlineClientService
         void onClientReady( OnlineServiceClient& client ) override;
         void onClientDisconnected( OnlineServiceClient& client ) override;

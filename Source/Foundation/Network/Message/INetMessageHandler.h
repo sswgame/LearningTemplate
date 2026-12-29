@@ -37,6 +37,12 @@ namespace sw
         NetDeliveryResult _result{ NetDeliveryResult::Delivered };
     };
 
+    /** @brief 메시지 표(`NetMessageTable` · `OnlineProtocolTable`)의 이름표 @p TKey 를 값으로 넘기는 빈 형식입니다. 이름표는 정의가 없어 값으로 만들 수 없다. 처리기의 `receive` · `getHoldKey` 와 온라인 클라이언트의 `onPush` · `onCallSucceeded` 오버로드를 고른다. */
+    template <typename TKey>
+    struct NetMessageKey
+    {
+    };
+
     /** @brief 처리기가 메시지 하나를 어떻게 처리했는지 나타냅니다. */
     ENUM()
     enum class NetHandleResult : uint8

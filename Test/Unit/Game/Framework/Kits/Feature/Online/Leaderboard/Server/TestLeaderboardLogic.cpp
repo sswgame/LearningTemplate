@@ -1050,8 +1050,8 @@ SW_TEST_CASE( LeaderboardLogicTest, RetryableReplyReachesTheServiceAgain )
     test::ReplyRetentionFixture<LeaderboardProtocol, LeaderboardSubmitReply> fixture;
     LeaderboardSubmitReply                                                   finished;
     finished._result = LeaderboardResult::Ok;
-    fixture.expectFailureReachesService( LeaderboardMethod::SubmitScore::kID, OnlineError::kUnavailable, finished );
-    fixture.expectFailureReachesService( LeaderboardMethod::SubmitScore::kID, OnlineError::kBusy, finished );
+    fixture.expectFailureReachesService( LeaderboardProtocol::Table::getIDOf<LeaderboardSubmitScoreMethod>(), OnlineError::kUnavailable, finished );
+    fixture.expectFailureReachesService( LeaderboardProtocol::Table::getIDOf<LeaderboardSubmitScoreMethod>(), OnlineError::kBusy, finished );
 }
 
 /**

@@ -112,7 +112,7 @@ namespace sw
     };
 
     /**
-     * @brief 받는 계정들에게 같은 내용으로 갈 알림입니다. `_pushName` 이 무엇을 싣는지 정하며 파티 스냅샷, 로비 스냅샷, 초대 중 하나입니다.
+     * @brief 받는 계정들에게 같은 내용으로 갈 알림입니다. `_pushType` 이 무엇을 싣는지 정하며 파티 스냅샷, 로비 스냅샷, 초대 중 하나입니다.
      * @details 스냅샷은 한 번만 담고 바인딩이 한 번 인코딩해 받는 계정마다 보낸다. 멤버마다 스냅샷을 복사하면 로비(최대 32 명) 변경 하나가 멤버 수의 제곱만큼 복사가 된다.
      */
     struct PartyLobbyNotification
@@ -121,7 +121,7 @@ namespace sw
         LobbySnapshot     _lobby{};
         PartyInvite       _invite{};
         vector<AccountID> _recipientIDs{};
-        MatchmakingPushID _pushName{ MatchmakingPushID::Party };
+        uint16            _pushType{ MatchmakingProtocol::Table::getPushTypeOf<MatchmakingPartyPush>() };
     };
 
     /**

@@ -32,31 +32,31 @@ namespace sw
         /** @brief 메서드마다의 저장 함수입니다. 오버로드라 표에 메서드를 더하고 줄을 빠뜨리면 컴파일되지 않습니다. */
         struct UserContentStoreJobs
         {
-            static UserContentServiceResult run( UserContentMethod::Upload, IServiceStoreConnection& connection, const UserContentUploadRequest& request, const UserContentCallInput& input,
+            static UserContentServiceResult run( NetMessageKey<UserContentUploadMethod>, IServiceStoreConnection& connection, const UserContentUploadRequest& request, const UserContentCallInput& input,
                                                  UserContentUploadReply& outReply )
             {
                 return UserContentStoreLogic::upload( connection, request, input, outReply );
             }
 
-            static UserContentServiceResult run( UserContentMethod::List, IServiceStoreConnection& connection, const UserContentListRequest& request, const UserContentCallInput& input,
+            static UserContentServiceResult run( NetMessageKey<UserContentListMethod>, IServiceStoreConnection& connection, const UserContentListRequest& request, const UserContentCallInput& input,
                                                  UserContentListReply& outReply )
             {
                 return UserContentStoreLogic::list( connection, request, input, outReply );
             }
 
-            static UserContentServiceResult run( UserContentMethod::Download, IServiceStoreConnection& connection, const UserContentKeyRequest& request, const UserContentCallInput& input,
+            static UserContentServiceResult run( NetMessageKey<UserContentDownloadMethod>, IServiceStoreConnection& connection, const UserContentKeyRequest& request, const UserContentCallInput& input,
                                                  UserContentDownloadReply& outReply )
             {
                 return UserContentStoreLogic::download( connection, request._contentKey, input, outReply );
             }
 
-            static UserContentServiceResult run( UserContentMethod::Report, IServiceStoreConnection& connection, const UserContentReportRequest& request, const UserContentCallInput& input,
+            static UserContentServiceResult run( NetMessageKey<UserContentReportMethod>, IServiceStoreConnection& connection, const UserContentReportRequest& request, const UserContentCallInput& input,
                                                  UserContentResultReply& /*outReply*/ )
             {
                 return UserContentStoreLogic::report( connection, request, input );
             }
 
-            static UserContentServiceResult run( UserContentMethod::Delete, IServiceStoreConnection& connection, const UserContentKeyRequest& request, const UserContentCallInput& input,
+            static UserContentServiceResult run( NetMessageKey<UserContentDeleteMethod>, IServiceStoreConnection& connection, const UserContentKeyRequest& request, const UserContentCallInput& input,
                                                  UserContentResultReply& /*outReply*/ )
             {
                 return UserContentStoreLogic::deleteContent( connection, input._accountID, request._contentKey );
@@ -134,15 +134,15 @@ namespace sw
         return UserContentResult::Ok;
     }
 
-    template <typename TMethod>
-    void UserContentService::submitCall( OnlineServerCall<TMethod> call, const UserContentCallInput& input, typename TMethod::Request request )
+    template <typename TKey>
+    void UserContentService::submitCall( OnlineServerCall<TKey> call, const UserContentCallInput& input, typename MethodOf<TKey>::Request request )
     {
-        using Reply = typename TMethod::Reply;
+        using Reply = typename MethodOf<TKey>::Reply;
         using Done  = ServiceStoreCallResult<UserContentServiceResult, Reply>;
         _store.submit( [request = std::move( request ), input]( IServiceStoreConnection& connection )
         {
             Done done;
-            done._serviceResult = UserContentStoreJobs::run( TMethod{}, connection, request, input, done._reply );
+            done._serviceResult = UserContentStoreJobs::run( NetMessageKey<TKey>{}, connection, request, input, done._reply );
             if constexpr ( OnlineReplyHasResult<Reply>::value )
                 done._reply._result = done._serviceResult._result; // 업무 결과는 응답의 결과 칸으로 간다
             return done;
@@ -150,7 +150,7 @@ namespace sw
         { (void)finish( call, done._serviceResult, done._reply ); } ); // 모르는 표지는 호출 표가 경고한다
     }
 
-    void UserContentService::submitUploadReplay( OnlineServerCall<UserContentMethod::Upload> call, const UserContentCallInput& input, Duration retryAfter )
+    void UserContentService::submitUploadReplay( OnlineServerCall<UserContentUploadMethod> call, const UserContentCallInput& input, Duration retryAfter )
     {
         using Done = ServiceStoreCallResult<UserContentServiceResult, UserContentUploadReply>;
         _store.submit( [input]( IServiceStoreConnection& connection )
@@ -167,11 +167,11 @@ namespace sw
         } );
     }
 
-    template <typename TMethod>
-    void UserContentService::handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request )
+    template <typename TKey>
+    void UserContentService::handleCall( OnlineServerCall<TKey> call, const OnlineCallContext& context, const typename MethodOf<TKey>::Request& request )
     {
-        constexpr bool kIsUpload  = std::is_same_v<TMethod, UserContentMethod::Upload>;
-        constexpr bool kIsCounted = kIsUpload || std::is_same_v<TMethod, UserContentMethod::Report>;
+        constexpr bool kIsUpload  = std::is_same_v<TKey, UserContentUploadMethod>;
+        constexpr bool kIsCounted = kIsUpload || std::is_same_v<TKey, UserContentReportMethod>;
 
         if ( _store.hasStore() == false )
         {
@@ -207,11 +207,11 @@ namespace sw
             const SharedWindowLimit limit     = kIsUpload ? _config.getUploadLimit() : _config.getReportLimit();
             const string            windowKey = kIsUpload ? UserContentUploadWindowKey{ context._accountID }.str() : UserContentReportWindowKey{ context._accountID }.str();
             // 요청은 사본으로 쥔다(답이 올 때 본문은 이미 없다). 참조를 그대로 잡으면 const 사본이 되어 저장 일로 옮기지 못한다
-            recordCallWindow( call._callID, windowKey, limit, [this, call, input, request = typename TMethod::Request( request )]( const SharedWindowDecision& decision ) mutable
+            recordCallWindow( call._callID, windowKey, limit, [this, call, input, request = typename MethodOf<TKey>::Request( request )]( const SharedWindowDecision& decision ) mutable
             {
                 if ( decision.isAllowed() )
                 {
-                    submitCall<TMethod>( call, input, std::move( request ) );
+                    submitCall<TKey>( call, input, std::move( request ) );
                     return;
                 }
                 if ( decision._result != SharedWindowResult::OverLimit )
@@ -227,14 +227,14 @@ namespace sw
         }
         else
         {
-            submitCall<TMethod>( call, input, request );
+            submitCall<TKey>( call, input, request );
         }
     }
 
     // 프로토콜 표의 메서드마다 한 벌 — 몸통이 이 TU 에 있어 표가 부르는 꼴을 여기서 만든다
-    template void UserContentService::handleCall<UserContentMethod::Upload>( OnlineServerCall<UserContentMethod::Upload>, const OnlineCallContext&, const UserContentUploadRequest& );
-    template void UserContentService::handleCall<UserContentMethod::List>( OnlineServerCall<UserContentMethod::List>, const OnlineCallContext&, const UserContentListRequest& );
-    template void UserContentService::handleCall<UserContentMethod::Download>( OnlineServerCall<UserContentMethod::Download>, const OnlineCallContext&, const UserContentKeyRequest& );
-    template void UserContentService::handleCall<UserContentMethod::Report>( OnlineServerCall<UserContentMethod::Report>, const OnlineCallContext&, const UserContentReportRequest& );
-    template void UserContentService::handleCall<UserContentMethod::Delete>( OnlineServerCall<UserContentMethod::Delete>, const OnlineCallContext&, const UserContentKeyRequest& );
+    template void UserContentService::handleCall<UserContentUploadMethod>( OnlineServerCall<UserContentUploadMethod>, const OnlineCallContext&, const UserContentUploadRequest& );
+    template void UserContentService::handleCall<UserContentListMethod>( OnlineServerCall<UserContentListMethod>, const OnlineCallContext&, const UserContentListRequest& );
+    template void UserContentService::handleCall<UserContentDownloadMethod>( OnlineServerCall<UserContentDownloadMethod>, const OnlineCallContext&, const UserContentKeyRequest& );
+    template void UserContentService::handleCall<UserContentReportMethod>( OnlineServerCall<UserContentReportMethod>, const OnlineCallContext&, const UserContentReportRequest& );
+    template void UserContentService::handleCall<UserContentDeleteMethod>( OnlineServerCall<UserContentDeleteMethod>, const OnlineCallContext&, const UserContentKeyRequest& );
 } // namespace sw

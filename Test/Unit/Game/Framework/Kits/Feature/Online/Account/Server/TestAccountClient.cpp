@@ -199,7 +199,7 @@ namespace
         /** @brief 서버가 Ok 와 토큰으로 답하는 로그인을 마칩니다. */
         void logIn()
         {
-            _service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+            _service.setBody( AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
             (void)_account.login( "alice", "password123" );
             SW_EXPECT_TRUE( take()._result == LoginResult::Ok );
             SW_EXPECT_TRUE( _account.isLoggedIn() );
@@ -212,11 +212,11 @@ SW_TEST_CASE( AccountClientTest, LoginStoresTokenAndIdentity )
 {
     AccountClientFixture fixture;
     SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
-    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     const uint64             requestID = fixture._account.login( "alice", "password123" );
     const AccountClientReply reply     = fixture.take();
     SW_EXPECT_EQUAL( requestID, reply._requestID );
-    SW_EXPECT_TRUE( reply._operation == AccountMethodID::Login );
+    SW_EXPECT_TRUE( reply.isReplyOf<AccountLoginMethod>() );
     SW_EXPECT_TRUE( reply._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( OnlineError::kOk, reply._errorCode );
     SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
@@ -238,7 +238,7 @@ SW_TEST_CASE( AccountClientTest, LocalShutdownLogsOutButKeepsToken )
 SW_TEST_CASE( AccountClientTest, FailedLoginChangesNothing )
 {
     AccountClientFixture fixture;
-    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
     (void)fixture._account.login( "alice", "wrong" );
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::WrongCredentials );
     SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
@@ -259,7 +259,7 @@ SW_TEST_CASE( AccountClientTest, TruncatedOrJunkOkBodyIsRefused )
     bodies.push_back( vector<uint8>( 32, uint8( 0xFF ) ) );
     for ( const vector<uint8>& body : bodies )
     {
-        fixture._service.setBody( AccountMethod::Login::kID, body );
+        fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLoginMethod>(), body );
         (void)fixture._account.login( "alice", "password123" );
         const AccountClientReply reply = fixture.take();
         SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kUnavailable ) ); // 같은 스키마 해시인데 못 읽은 몸은 기반이 일시 장애로 알린다(`OnlineProtocolClient::onResponse`)
@@ -273,18 +273,18 @@ SW_TEST_CASE( AccountClientTest, TruncatedOrJunkOkBodyIsRefused )
 SW_TEST_CASE( AccountClientTest, BodyOfAnotherTypeIsRefused )
 {
     AccountClientFixture fixture;
-    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeTicketBody() );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountClientTestUtil::makeTicketBody() );
     (void)fixture._account.login( "alice", "password123" );
     SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
 
-    fixture._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)fixture._account.issueGameTicket( "game" );
     const AccountClientReply ticket = fixture.take();
     SW_EXPECT_TRUE( ticket._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( int64( 0 ), ticket._ticket._expiresAt.count() );
 
-    fixture._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountListLinksMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)fixture._account.listLinks();
     SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
 }
@@ -293,11 +293,11 @@ SW_TEST_CASE( AccountClientTest, BodyOfAnotherTypeIsRefused )
 SW_TEST_CASE( AccountClientTest, TicketAndLinkRepliesFillTheirProperties )
 {
     AccountClientFixture fixture;
-    fixture._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeTicketBody() );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>(), AccountClientTestUtil::makeTicketBody() );
     (void)fixture._account.issueGameTicket( "game" );
     SW_EXPECT_TRUE( fixture.take()._ticket._expiresAt == kNow + Duration::fromMilliseconds( 1000 ) );
 
-    fixture._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountListLinksMethod>(), AccountClientTestUtil::makeLinkBody() );
     (void)fixture._account.listLinks();
     SW_EXPECT_TRUE( fixture.take()._linkSummary._bHasCredential == SW_TRUE );
 }
@@ -388,7 +388,7 @@ SW_TEST_CASE( AccountClientTest, ResumeDropsTokenOnlyWhenDead )
     SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
     fixture._service._errorCode = OnlineError::kOk;
 
-    fixture._service.setBody( AccountMethod::Resume::kID, vector<uint8>{ 1, 2, 3 } );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountResumeMethod>(), vector<uint8>{ 1, 2, 3 } );
     (void)fixture._account.resume();
     SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) ); // 못 읽은 몸
     SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
@@ -396,7 +396,7 @@ SW_TEST_CASE( AccountClientTest, ResumeDropsTokenOnlyWhenDead )
     for ( LoginResult dead : { LoginResult::InvalidToken, LoginResult::Expired, LoginResult::Revoked } )
     {
         fixture._account.setToken( AccountClientTestUtil::makeToken() );
-        fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( dead ) );
+        fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountResumeMethod>(), AccountClientTestUtil::makeGrantBody( dead ) );
         (void)fixture._account.resume();
         SW_EXPECT_TRUE( fixture.take()._result == dead );
         SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
@@ -408,7 +408,7 @@ SW_TEST_CASE( AccountClientTest, ResumeReplacesTheSecret )
 {
     AccountClientFixture fixture;
     fixture.logIn();
-    fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountResumeMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
     (void)fixture._account.resume();
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( uint8( 9 ), fixture._account.getToken()._secret.reveal()[0] );
@@ -420,7 +420,7 @@ SW_TEST_CASE( AccountClientTest, AutoResumeHoldsSessionRequestsUntilItSucceeds )
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
     AccountClientFixture    fixture( &token );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._service._methods.size() );
-    SW_EXPECT_EQUAL( AccountMethod::Resume::kID, fixture._service._methods[0] );
+    SW_EXPECT_EQUAL( AccountProtocol::Table::getIDOf<AccountResumeMethod>(), fixture._service._methods[0] );
     SW_EXPECT_TRUE( fixture.getClient().isHoldingSessionRequests() );
 
     const uint64 listRequestID = fixture._account.listLinks();
@@ -428,14 +428,14 @@ SW_TEST_CASE( AccountClientTest, AutoResumeHoldsSessionRequestsUntilItSucceeds )
     fixture.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._service._methods.size() );
 
-    fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
-    fixture._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountResumeMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountListLinksMethod>(), AccountClientTestUtil::makeLinkBody() );
     fixture._service._bHold = SW_FALSE;
     fixture._service.answerHeld( fixture._rig._server._host );
 
     const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
-    SW_EXPECT_TRUE( replies[0]._operation == AccountMethodID::Resume );
+    SW_EXPECT_TRUE( replies[0].isReplyOf<AccountResumeMethod>() );
     SW_EXPECT_TRUE( replies[0]._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( listRequestID, replies[1]._requestID );
     SW_EXPECT_TRUE( replies[1]._result == LoginResult::Ok );
@@ -476,14 +476,14 @@ SW_TEST_CASE( AccountClientTest, DeadTokenEndsDeferredRequests )
     AccountClientFixture    fixture( &token );
     (void)fixture._account.logout();
 
-    fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Expired ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountResumeMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Expired ) );
     fixture._service._bHold = SW_FALSE;
     fixture._service.answerHeld( fixture._rig._server._host );
 
     const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._result == LoginResult::Expired );
-    SW_EXPECT_TRUE( replies[1]._operation == AccountMethodID::Logout );
+    SW_EXPECT_TRUE( replies[1].isReplyOf<AccountLogoutMethod>() );
     SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnauthenticated ) );
     SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
     SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
@@ -499,7 +499,7 @@ SW_TEST_CASE( AccountClientTest, DisconnectDuringResumeFinishesEverything )
 
     const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
-    SW_EXPECT_TRUE( replies[0]._operation == AccountMethodID::Resume );
+    SW_EXPECT_TRUE( replies[0].isReplyOf<AccountResumeMethod>() );
     SW_EXPECT_TRUE( replies[0]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, replies[0]._errorCode );
     SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnavailable ) );
@@ -511,26 +511,26 @@ SW_TEST_CASE( AccountClientTest, LogoutAndDeletionDropTheToken )
 {
     AccountClientFixture fixture;
     fixture.logIn();
-    fixture._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::InvalidToken ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLogoutMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::InvalidToken ) );
     (void)fixture._account.logout();
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::InvalidToken );
     SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
     SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
-    fixture._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLogoutMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)fixture._account.logout();
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
     SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
     SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
 
     fixture.logIn();
-    fixture._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountRequestDeletionMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
     (void)fixture._account.requestDeletion( "wrong pass!" );
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::WrongCredentials );
     SW_EXPECT_TRUE( fixture._account.isLoggedIn() ); // 틀린 비밀번호는 서버 세션을 살려 두므로 클라이언트도 로그인 상태를 지키지 않는다
     SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
-    fixture._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountRequestDeletionMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)fixture._account.requestDeletion( "password123" );
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
     SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
@@ -542,13 +542,13 @@ SW_TEST_CASE( AccountClientTest, AnotherAccountNotifiesKits )
 {
     AccountClientFixture fixture;
     fixture.logIn();
-    fixture._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLogoutMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)fixture._account.logout();
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
     fixture.logIn();
     SW_EXPECT_EQUAL( 0u, fixture._account.getAccountRevision() );
 
-    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 5, "bob", kAccountID + 1 ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 5, "bob", kAccountID + 1 ) );
     (void)fixture._account.login( "bob", "password123" );
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( 1u, fixture._account.getAccountRevision() );
@@ -559,7 +559,7 @@ SW_TEST_CASE( AccountClientTest, LinkUpdatesIdentityOnly )
 {
     AccountClientFixture fixture;
     fixture.logIn();
-    fixture._service.setBody( AccountMethod::LinkCredential::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9, "renamed" ) );
+    fixture._service.setBody( AccountProtocol::Table::getIDOf<AccountLinkCredentialMethod>(), AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9, "renamed" ) );
     (void)fixture._account.linkCredential( "renamed", "password123" );
     SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( string( "renamed" ), fixture._account.getIdentity()._displayName );
@@ -576,21 +576,21 @@ SW_TEST_CASE( AccountClientTest, RevokedPush )
     OnlineServiceHost& host = fixture._rig._server._host;
 
     const BitWriter junk = AccountClientTestUtil::toWriter( vector<uint8>( 8, uint8( 0xFF ) ) );
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, junk ) );
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, BitWriter{} ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>(), junk ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>(), BitWriter{} ) );
     AccountRevokedPush push;
     push._reasonCode = "ban.spam";
     push._reason     = LoginRevokeReason::Sanctioned;
     BitWriter body;
     SW_REQUIRE_TRUE( AccountProtocol::MessageTypes::write( body, push ) );
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountMethod::Revoked::kType + 1 ), body ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>() + 1 ), body ) );
     fixture.poll();
     vector<AccountRevokedPush> events;
     SW_EXPECT_EQUAL( 0, fixture._account.pollEvents( events ) );
     SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
     SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, body ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>(), body ) );
     fixture.poll();
     SW_REQUIRE_EQUAL( 1, fixture._account.pollEvents( events ) );
     SW_EXPECT_EQUAL( string( "ban.spam" ), events[0]._reasonCode );

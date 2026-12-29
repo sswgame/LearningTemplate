@@ -21,7 +21,7 @@ using namespace sw;
 namespace
 {
     /**
-     * @brief 서버 쪽 가짜 디렉터리 — 목록 요청(`ServerDirectoryMethod::ListServers`)만 받는다. 아는 종류(`kKnownType`)면 정해 둔 두 서버를, 아니면 `kUnknownType` 로 답한다.
+     * @brief 서버 쪽 가짜 디렉터리 — 목록 요청(`ServerDirectoryListServersMethod`)만 받는다. 아는 종류(`kKnownType`)면 정해 둔 두 서버를, 아니면 `kUnknownType` 로 답한다.
      * @details 실제 서버 서비스(`ServerDirectoryService`)는 서버 키트 DLL 이고 캐시의 서버 레코드를 읽어야 해서, 클라이언트 키트 테스트는 같은 프로토콜 항목의 가짜를 올린다.
      *          `_bHoldAnswers` 를 켜면 답하지 않고 토큰만 들었다가 끄면 다음 서비스 틱에 답한다(묻는 중 상태를 붙잡는다).
      */
@@ -38,13 +38,13 @@ namespace
         {
         }
         const OnlineProtocolEntry& getProtocol() const override { return ServerDirectoryProtocol::kOnlineEntry; }
-        bool                       isAnonymousMethod( uint16 method ) const override { return method == ServerDirectoryMethod::ListServers::kID; }
+        bool                       isAnonymousMethod( uint16 method ) const override { return method == ServerDirectoryProtocol::Table::getIDOf<ServerDirectoryListServersMethod>(); }
 
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
             ++_requestCount;
             ServerListRequest request;
-            if ( context._method != ServerDirectoryMethod::ListServers::kID || ServerDirectoryProtocol::MessageTypes::read( body, request ) != LayoutReadResult::Ok )
+            if ( context._method != ServerDirectoryProtocol::Table::getIDOf<ServerDirectoryListServersMethod>() || ServerDirectoryProtocol::MessageTypes::read( body, request ) != LayoutReadResult::Ok )
             {
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest );
                 return;

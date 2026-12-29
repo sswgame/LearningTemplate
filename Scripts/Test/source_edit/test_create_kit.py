@@ -277,6 +277,18 @@ class NewOnlineKitTest(unittest.TestCase):
     def test_code_uses_only_names_the_repository_has(self) -> None:
         self.assertEqual(_find_problems(self._files, INCLUDE_PATH, NAME, {"Echo", "ResultName", "Table", "EchoIsInsideTheKitRange"}), [])
 
+    def test_client_overrides_every_pure_function(self) -> None:
+        """기반에 순수 가상이 늘면 틀도 따라간다 — 빠지면 새 키트의 클라이언트가 추상 클래스라 컴파일되지 않는다(계정 바뀜 훅이 그랬다)."""
+        service = "Source/Game/Framework/Runtime/Online/Service"
+        unique_pure_name = set(re.findall(r"(\w+)\([^()]*\)(?: const)? = 0;", _read_repository_text(f"{service}/OnlineServiceClient.h")))
+        unique_final_name = set(re.findall(r"(\w+)\([^()]*\)(?: const)? final\b", _read_repository_text(f"{service}/OnlineProtocolClient.h")))
+        self.assertIn("onServicePush", unique_pure_name & unique_final_name)
+        self.assertEqual({name for name in unique_pure_name - unique_final_name if f" {name}(" not in self._files[f"Runtime/{NAME}Client.h"]}, set())
+
+    def test_client_and_service_include_the_protocol(self) -> None:
+        for relative in (f"Runtime/{NAME}Client.h", f"Server/{NAME}Service.h"):
+            self.assertIn(f'#include "{INCLUDE_PATH}/Runtime/{NAME}Protocol.h"', self._files[relative], relative)
+
     def test_skeleton_passes_the_naming_lint(self) -> None:
         self.assertEqual(_find_naming_problems(self._files, f"{ONLINE_KIT_ROOT}/{NAME}", NAME), [])
 

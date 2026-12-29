@@ -28,12 +28,6 @@
 
 namespace sw
 {
-    /** @brief 메시지 이름표 @p TKey 를 값으로 넘기는 빈 형식입니다. 이름표는 정의가 없어 값으로 만들 수 없다. 처리기의 `receive` · `getHoldKey` 오버로드를 고른다. */
-    template <typename TKey>
-    struct NetMessageKey
-    {
-    };
-
     /**
      * @brief 서술자 @p TMessage 를 처리기 @p THandler 만 받습니다. 한 영역을 여러 처리기가 나눠 받는 표(락스텝 · 롤백)의 줄에 적는다. void 이면 받는 처리기가 없다(라우터가 버린다).
      * @details 나눠 받는 표의 줄에서 빠뜨리면 그 표의 모든 처리기가 받아야 하므로 `receive` 가 없는 쪽이 컴파일되지 않는다.

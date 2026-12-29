@@ -144,14 +144,14 @@ namespace sw
              * @details 받는 쪽은 멤버가 빈 스냅샷을 "이 파티 · 로비에서 빠졌다" 로 읽는다.
              */
             template <auto kSnapshot, typename TSnapshot>
-            static void pushNotifications( EventBuffer<PartyLobbyNotification>& buffer, MatchmakingPushID pushName, const TSnapshot& snapshot, vector<AccountID> recipientIDs,
+            static void pushNotifications( EventBuffer<PartyLobbyNotification>& buffer, uint16 pushType, const TSnapshot& snapshot, vector<AccountID> recipientIDs,
                                            AccountID removedID, const TSnapshot& removedSnapshot )
             {
                 if ( recipientIDs.empty() == false )
                 {
                     PartyLobbyNotification notification;
                     notification._recipientIDs = std::move( recipientIDs );
-                    notification._pushName     = pushName;
+                    notification._pushType     = pushType;
                     notification.*kSnapshot    = snapshot;
                     buffer.push( std::move( notification ) );
                 }
@@ -159,7 +159,7 @@ namespace sw
                     return;
                 PartyLobbyNotification removed;
                 removed._recipientIDs.push_back( removedID );
-                removed._pushName  = pushName;
+                removed._pushType  = pushType;
                 removed.*kSnapshot = removedSnapshot;
                 buffer.push( std::move( removed ) );
             }
@@ -1029,7 +1029,7 @@ namespace sw
                                                             _policy._inviteTTL ) );
                 PartyLobbyNotification notification;
                 notification._recipientIDs.push_back( request._targetID );
-                notification._pushName          = MatchmakingPushID::PartyInvite;
+                notification._pushType          = MatchmakingProtocol::Table::getPushTypeOf<MatchmakingPartyInvitePush>();
                 notification._invite._partyID   = request._partyID;
                 notification._invite._inviterID = request._instigatorID;
                 _notificationBuffer.push( std::move( notification ) );
@@ -1149,7 +1149,7 @@ namespace sw
     {
         PartySnapshot removed;
         removed._partyID = party._partyID;
-        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_party>( _notificationBuffer, MatchmakingPushID::Party, party, party._memberIDs, removedID, removed );
+        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_party>( _notificationBuffer, MatchmakingProtocol::Table::getPushTypeOf<MatchmakingPartyPush>(), party, party._memberIDs, removedID, removed );
     }
 
     void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID, KickReason removedReason )
@@ -1165,7 +1165,7 @@ namespace sw
         removed._removedReason = removedReason;
         LobbySnapshot visible  = lobby;
         visible.clearServerData();
-        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_lobby>( _notificationBuffer, MatchmakingPushID::Lobby, visible, std::move( recipientIDs ), removedID, removed );
+        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_lobby>( _notificationBuffer, MatchmakingProtocol::Table::getPushTypeOf<MatchmakingLobbyPush>(), visible, std::move( recipientIDs ), removedID, removed );
     }
 
     void PartyLobbyLogic::completeParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party )

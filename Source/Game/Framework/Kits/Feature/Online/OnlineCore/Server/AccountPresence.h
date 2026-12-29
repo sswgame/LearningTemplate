@@ -75,14 +75,14 @@ namespace sw
         virtual uint64 submitFindByAccount( AccountID accountID, const AccountPresenceDelegate& onFound, const Subscription& owner ) = 0;
         /**
          * @brief 다른 서버에 접속한 계정에게 알림을 보냅니다. 그 계정의 서버를 찾아 넘기고, 접속해 있지 않으면 버립니다. 서버 여럿이 아니면 false 입니다.
-         * @details 알림 번호와 B 본문이 아니라 알림 열거자와 본문 값을 받습니다. 받는 서버가 자기 빌드의 번호와 B 로 다시 씁니다(`OnlinePushRelay`).
+         * @details 알림 번호와 B 본문이 아니라 알림 이름표와 본문 값을 받습니다. 받는 서버가 자기 빌드의 번호와 B 로 다시 씁니다(`OnlinePushRelay`).
          *          그 알림은 키트 서버 `.cpp` 에 `OnlinePushRelayEntry` 로 등록돼 있어야 합니다.
          */
-        template <typename TPushName, typename TBody>
-        bool sendRemotePush( const AccountID accountID, const TPushName pushName, const TBody& body )
+        template <typename TKey, typename TBody>
+        bool sendRemotePush( const AccountID accountID, const TBody& body )
         {
             OnlinePushRelay relay;
-            if ( OnlinePushRelay::tryMake( accountID, pushName, body, relay ) == false )
+            if ( OnlinePushRelay::tryMake<TKey>( accountID, body, relay ) == false )
                 return false;
             return relayRemotePush( relay );
         }
@@ -90,11 +90,11 @@ namespace sw
          * @brief 계정 @p senderID 가 한 일(초대 같은)의 알림을 다른 서버의 계정에게 보냅니다. 받는 서버가 그 계정의 차단으로 거른다(`OnlineServiceHost::sendPushFrom`).
          * @details 보내는 서버는 받는 계정의 관계를 메모리에 들고 있지 않아 판단하지 못한다. 그 밖은 `sendRemotePush` 와 같습니다.
          */
-        template <typename TPushName, typename TBody>
-        bool sendRemotePushFrom( const AccountID senderID, const AccountID accountID, const TPushName pushName, const TBody& body )
+        template <typename TKey, typename TBody>
+        bool sendRemotePushFrom( const AccountID senderID, const AccountID accountID, const TBody& body )
         {
             OnlinePushRelay relay;
-            if ( OnlinePushRelay::tryMake( accountID, pushName, body, relay ) == false )
+            if ( OnlinePushRelay::tryMake<TKey>( accountID, body, relay ) == false )
                 return false;
             relay._senderID = senderID;
             return relayRemotePush( relay );

@@ -90,7 +90,7 @@ namespace sw
         uint64                   _serverID{ 1 };
     };
 
-    /** @brief 요청 하나의 결과입니다. `_method` 는 서술자의 번호(`ChatMethod::Xxx::kID`)이고, 바인딩이 그 메서드의 응답 타입으로 옮긴다. */
+    /** @brief 요청 하나의 결과입니다. `_method` 는 메서드 번호(`ChatProtocol::Table::getIDOf`)이고, 바인딩이 그 메서드의 응답 타입으로 옮긴다. */
     struct ChatCompletion
     {
         vector<ChatMessage> _histories{};  ///< History
