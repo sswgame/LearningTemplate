@@ -387,7 +387,7 @@ namespace sw
         static const hashed_string    s_limitRule( "commerce.monthlyPayLimit" );
         ContentRatingSubsystem* const pRating   = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         const optional<int32>         limit     = pRating != nullptr ? pRating->readRule( s_limitRule ) : nullopt;
-        const optional<int64>&        monthPaid = economy.getMonthPaid();
+        const optional<int64>         monthPaid = economy.getMonthPaid();
         if ( limit.has_value() && monthPaid.has_value() )
         {
             const int64 left = MathUtil::max( int64{ *limit } - *monthPaid, int64{ 0 } );

@@ -281,7 +281,7 @@ namespace
         const sw::KartRace::Racer& racer( int32 index ) const { return *_race.findRacer( index ); }
 
         /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
-        const sw::optional<float32>& raceBestLapTime() const { return sw::test::ReflectedFieldRead::readReference<sw::optional<float32>>( _race, kFieldBestLapTime ); }
+        sw::optional<float32> raceBestLapTime() const { return sw::test::ReflectedFieldRead::readReference<sw::optional<float32>>( _race, kFieldBestLapTime ); }
 
         /** @brief 거리 @p distance 의 문을 지나게 합니다. 문 앞(뒤로 지나면 문 뒤)에 세우고 페달을 밟아 0.5 m 넘어갈 때까지 달립니다. */
         bool drive( int32 index, float32 distance, bool bForward )

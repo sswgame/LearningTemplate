@@ -286,11 +286,11 @@ namespace sw::editor
 
     struct EditorSourceControlSubsystem::FinishedTool
     {
-        const optional<int32>& _exitCode;
-        const vector<string>&  _listLine;
-        const string&          _lastLine;
-        const string&          _exitText;
-        bool                   _bLaunched{ false };
+        const optional<int32> _exitCode;
+        const vector<string>& _listLine;
+        const string&         _lastLine;
+        const string&         _exitText;
+        bool                  _bLaunched{ false };
     };
 
     struct EditorSourceControlSubsystem::OperationOps
@@ -457,7 +457,7 @@ namespace sw::editor
         _running = next;
     }
 
-    void EditorSourceControlSubsystem::applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& listLine )
+    void EditorSourceControlSubsystem::applyResult( const PendingOperation& operation, const optional<int32> exitCode, bool bLaunched, const vector<string>& listLine )
     {
         const string       lastLine = listLine.empty() ? string{} : listLine.back();
         const string       exitText = exitCode.has_value() ? to_string( *exitCode ) : string( "none - not waited for" ); // 기다리지 못한 도구는 종료 코드가 없다(까닭은 마지막 줄)

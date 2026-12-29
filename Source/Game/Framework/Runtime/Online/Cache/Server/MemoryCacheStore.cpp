@@ -82,14 +82,15 @@ namespace sw
         if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
             removeExpired( now );
         // 키의 종류(값 · 정렬 집합 · 채널)는 연산 목록(`SW_CACHE_OPERATION_LIST`)의 셋째 칸이다 — 그 종류의 `execute<종류>` 가 연산을 맡는다.
-        switch ( request._operation )
-        {
-            // clang-format off
-#define SW_CACHE_OPERATION_EXECUTE( id, carried, keyType ) case CacheOperation::id: { execute##keyType( request, now, reply ); break; }
-            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+        using Execute                          = void ( MemoryCacheDatabase::* )( const CacheRequest&, MonotonicMilliseconds, CacheReply& );
+        static constexpr Execute kArrExecute[] = {
+#define SW_CACHE_OPERATION_EXECUTE( id, carried, keyType ) &MemoryCacheDatabase::execute##keyType,
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE )
 #undef SW_CACHE_OPERATION_EXECUTE
-            // clang-format on
-        }
+        };
+        const size_t index = static_cast<size_t>( request._operation );
+        if ( index < std::size( kArrExecute ) )
+            ( this->*kArrExecute[index] )( request, now, reply );
         return reply;
     }
 

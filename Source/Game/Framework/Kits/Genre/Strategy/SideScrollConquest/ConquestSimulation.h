@@ -271,7 +271,7 @@ namespace sw
         float32                       computeMoraleScale( int32 team, float32 x ) const;
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
-        void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
+        void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32> unitID = nullopt );
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
         FUNCTION( TestCallable )
         int32 computeWaveSize() const;

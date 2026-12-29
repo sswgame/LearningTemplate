@@ -1518,7 +1518,7 @@ namespace sw
             return userIndex == 0;
         if ( userIndex >= _listUserDevices.size() )
             return false;
-        const optional<uint32>& pairedPad = _listUserDevices[userIndex]._padIndex;
+        const optional<uint32> pairedPad = _listUserDevices[userIndex]._padIndex;
         return pairedPad.has_value() && *pairedPad == padIndex;
     }
 

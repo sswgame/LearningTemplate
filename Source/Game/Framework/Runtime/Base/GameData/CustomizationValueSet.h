@@ -63,8 +63,8 @@ namespace sw
             _schemaVersion = nullopt;
         }
         /** @brief 값을 쓴 스키마의 판입니다. 없으면 판을 찍지 않은 값입니다. */
-        const optional<uint32>& getSchemaVersion() const { return _schemaVersion; }
-        void                    setSchemaVersion( const optional<uint32>& version ) { _schemaVersion = version; }
+        optional<uint32> getSchemaVersion() const { return _schemaVersion; }
+        void             setSchemaVersion( const optional<uint32> version ) { _schemaVersion = version; }
 
         const CustomizationValue* findValue( const hashed_string& parameter ) const;
         /** @brief 판과 이름 · 값이 모두 같은 집합인지입니다. 순서는 보지 않고, 판을 찍지 않은 쪽(지금 판)은 어느 판과도 맞는 것으로 봅니다. */

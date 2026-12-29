@@ -46,7 +46,7 @@ namespace sw
         return true;
     }
 
-    float32 CollapseComponent::computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale )
+    float32 CollapseComponent::computeFrontSpeed( float32 speed, const optional<float32> nearestLead, float32 maxLead, float32 catchUpScale )
     {
         const bool bFarAhead = maxLead > 0.0f && nearestLead.has_value() && *nearestLead > maxLead;
         return bFarAhead ? speed * catchUpScale : speed;

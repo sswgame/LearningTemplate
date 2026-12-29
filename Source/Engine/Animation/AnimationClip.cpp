@@ -208,9 +208,9 @@ namespace sw
         float3* const                 pScale            = inoutPose.getScaleData();
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
-            const optional<uint32>& boneIndex      = pTrackBone[trackIndex];
-            const bool              bTrackDisabled = pTrackMask != nullptr && pTrackMask[trackIndex] == 0;
-            const bool              bSkipped       = boneIndex.has_value() == false || bTrackDisabled;
+            const optional<uint32> boneIndex      = pTrackBone[trackIndex];
+            const bool             bTrackDisabled = pTrackMask != nullptr && pTrackMask[trackIndex] == 0;
+            const bool             bSkipped       = boneIndex.has_value() == false || bTrackDisabled;
             if ( bSkipped || *boneIndex >= boneCount )
                 continue;
             BoneTransform sampled{};

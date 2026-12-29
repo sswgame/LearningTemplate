@@ -849,7 +849,7 @@ namespace sw
         return true;
     }
 
-    bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, const optional<int32>& attackerIndex )
+    bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, const optional<int32> attackerIndex )
     {
         Unit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )

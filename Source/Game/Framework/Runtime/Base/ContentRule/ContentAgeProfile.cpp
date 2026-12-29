@@ -175,29 +175,39 @@ namespace sw
             const string_view value  = entry.substr( equals + 1 );
             int64             number = 0;
             if ( key == "salt" )
+            {
                 read._pinSalt = string( value );
+            }
             else if ( key == "hash" )
+            {
                 read._pinHash = string( value );
-            else if ( StringUtil::parseInt64( value, number ) == false )
-                bValid = false; // NOLINT(bugprone-branch-clone): 수로 못 읽은 값과 사슬 끝의 모르는 키는 까닭이 다른 거절이다 — 글 칸(salt · hash) 뒤 · 수 칸 앞이라는 자리가 뜻이다
-            else if ( key == "band" )
-                read._band = static_cast<int32>( number );
-            else if ( key == "lock" )
-                read._lockAge = static_cast<int32>( number );
-            else if ( key == "trusted" )
-                read._bTrustedPin = number != 0;
-            else if ( key == "failures" )
-                read._pinFailures = static_cast<int32>( number );
-            else if ( key == "until" )
-                read._lockedUntil = number;
-            else if ( key == "day" )
-                read._playDay = number;
-            else if ( key == "seconds" )
-                read._playSeconds = static_cast<int32>( number );
-            else if ( key == "extra" )
-                read._extraMinutes = static_cast<int32>( number );
+            }
+            else if ( StringUtil::parseInt64( value, number ) )
+            {
+                // 여기부터는 수 칸이다.
+                if ( key == "band" )
+                    read._band = static_cast<int32>( number );
+                else if ( key == "lock" )
+                    read._lockAge = static_cast<int32>( number );
+                else if ( key == "trusted" )
+                    read._bTrustedPin = number != 0;
+                else if ( key == "failures" )
+                    read._pinFailures = static_cast<int32>( number );
+                else if ( key == "until" )
+                    read._lockedUntil = number;
+                else if ( key == "day" )
+                    read._playDay = number;
+                else if ( key == "seconds" )
+                    read._playSeconds = static_cast<int32>( number );
+                else if ( key == "extra" )
+                    read._extraMinutes = static_cast<int32>( number );
+                else
+                    bValid = false;
+            }
             else
+            {
                 bValid = false;
+            }
         } );
         *this = bValid ? std::move( read ) : ContentAgeProfile{};
         return bValid;

@@ -216,8 +216,8 @@ namespace sw
         }
         for ( size_t bodyIndex = 0; bodyIndex < ragdoll._listBody.size(); ++bodyIndex )
         {
-            const optional<uint32>& parentBody = ragdoll._listParentBody[bodyIndex];
-            const bool              bDriven    = parentBody.has_value() && ragdoll._listJoint[bodyIndex].isValid() && asset._listBody[bodyIndex]._joint._type == PhysicsJointType::Cone;
+            const optional<uint32> parentBody = ragdoll._listParentBody[bodyIndex];
+            const bool             bDriven    = parentBody.has_value() && ragdoll._listJoint[bodyIndex].isValid() && asset._listBody[bodyIndex]._joint._type == PhysicsJointType::Cone;
             if ( bDriven == false )
                 continue; // 루트 · Cone 이 아닌 관절은 모터가 없다(파일 머리말)
             const size_t boneIndex       = static_cast<size_t>( ragdoll._listBoneIndex[bodyIndex] );
@@ -244,11 +244,11 @@ namespace sw
         const float4x4 modelFromWorld = worldFromModel.inverse();
         for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const float4x4&         inputModel = skeleton._listModelSpaceBone[boneIndex];
-            const int32             parent     = skeleton._listParentIndex[boneIndex];
-            const optional<uint32>& bodyIndex  = ragdoll._listBodyOfBone[boneIndex];
-            float3                  position{};
-            quaternion              rotation{};
+            const float4x4&        inputModel = skeleton._listModelSpaceBone[boneIndex];
+            const int32            parent     = skeleton._listParentIndex[boneIndex];
+            const optional<uint32> bodyIndex  = ragdoll._listBodyOfBone[boneIndex];
+            float3                 position{};
+            quaternion             rotation{};
             if ( bodyIndex.has_value() && scene.tryGetBodyTransform( ragdoll._listBody[*bodyIndex], position, rotation ) )
             {
                 float3     inputScale{};

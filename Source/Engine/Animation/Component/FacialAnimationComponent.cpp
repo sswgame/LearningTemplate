@@ -699,7 +699,7 @@ namespace sw
                 _speechTrack.sample( _speechTime, _listScratchVisemeWeight );
                 for ( size_t trackViseme = 0; trackViseme < _listScratchVisemeWeight.size() && trackViseme < _listTrackToRigViseme.size(); ++trackViseme )
                 {
-                    const optional<uint32>& visemeIndex = _listTrackToRigViseme[trackViseme]; // 없음은 `remapTrackVisemes` 가 알렸다
+                    const optional<uint32> visemeIndex = _listTrackToRigViseme[trackViseme]; // 없음은 `remapTrackVisemes` 가 알렸다
                     if ( visemeIndex.has_value() )
                         addPose( skeletalMesh, _listVisemeTarget[*visemeIndex], listViseme[*visemeIndex], _listScratchVisemeWeight[trackViseme] );
                 }
@@ -707,7 +707,7 @@ namespace sw
         }
 
         // 깜빡임
-        for ( const optional<uint32>& targetIndex : _listBlinkTarget )
+        for ( const optional<uint32> targetIndex : _listBlinkTarget )
         {
             if ( targetIndex.has_value() && _blinkAmount > 0.0f )
                 skeletalMesh.addMorphWeight( *targetIndex, _blinkAmount );

@@ -19,7 +19,7 @@ namespace
     {
         static constexpr const utf8* kToAircraftInput = "toAircraftInput";
 
-        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex ) { return test::ReflectedMethod<AircraftInput( const ControlIntent&, const optional<int32>& )>::callStatic<AircraftComponent>( kToAircraftInput, intent, rudderIndex ); }
+        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32> rudderIndex ) { return test::ReflectedMethod<AircraftInput( const ControlIntent&, optional<int32> )>::callStatic<AircraftComponent>( kToAircraftInput, intent, rudderIndex ); }
     };
 
     constexpr float32 kGravity = 9.81f;

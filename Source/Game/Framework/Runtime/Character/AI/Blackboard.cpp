@@ -171,7 +171,7 @@ namespace sw
         return &entry._value;
     }
 
-    void Blackboard::clearAt( const optional<uint32>& index )
+    void Blackboard::clearAt( const optional<uint32> index )
     {
         if ( index.has_value() == false )
             return;

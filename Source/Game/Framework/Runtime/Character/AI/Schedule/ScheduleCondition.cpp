@@ -237,9 +237,9 @@ namespace sw
         bValid = Internal::validateDate( params._toSeason, params._toDay, conditionSchema._listSeason, context, ownerName, "to" ) && bValid;
 
         // 호감도(관계 단계) 범위 — 한쪽만 적어도 된다. 적지 않은 쪽은 제한이 없다.
-        const optional<int32>& minAffinity = params._minAffinity;
-        const optional<int32>& maxAffinity = params._maxAffinity;
-        const bool             bBothSet    = minAffinity.has_value() && maxAffinity.has_value();
+        const optional<int32> minAffinity = params._minAffinity;
+        const optional<int32> maxAffinity = params._maxAffinity;
+        const bool            bBothSet    = minAffinity.has_value() && maxAffinity.has_value();
         if ( bBothSet && *minAffinity > *maxAffinity )
         {
             context.addError( "Schedule.AffinityRangeEmpty", "'%#' has minAffinity %# above maxAffinity %# - it can never match", ownerName, *minAffinity, *maxAffinity );
@@ -287,7 +287,7 @@ namespace sw
         addDateBound( "toSeason", params._toSeason, "toDay", params._toDay );
         addCall( ScheduleConditionClause::DateRange, "date", Internal::getViews( listDateArgument ) );
         // 두 한계는 절 하나의 두 식이다. 같은 절의 식은 모두 참이어야 그 절이 통과한다(`mark` 가 실패 비트를 모은다).
-        const auto addAffinityBound = [&]( const optional<int32>& bound, CompareOp op )
+        const auto addAffinityBound = [&]( const optional<int32> bound, CompareOp op )
         {
             if ( bound.has_value() == false )
                 return;

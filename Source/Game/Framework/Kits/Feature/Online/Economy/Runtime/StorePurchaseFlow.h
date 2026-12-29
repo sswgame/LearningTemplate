@@ -125,7 +125,7 @@ namespace sw
         void notifyReport( const Report& finished );
         /** @brief 이번 달 결제 금액 @p monthPaid 에 @p payAmount 를 더해도 한도 @p limit 안이면 true 입니다. 한도가 없으면 언제나, 한도가 있는데 금액을 모르면 false 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
-        static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit );
+        static bool isWithinMonthlyLimit( const optional<int64> monthPaid, int64 payAmount, const optional<int32> limit );
 
     private:
         ReportDelegate      _onReport;

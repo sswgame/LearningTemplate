@@ -838,7 +838,7 @@ namespace sw
         const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
         if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
             return RenderResolutionSpace::Render;
-        const optional<uint32>& declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
+        const optional<uint32> declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
         return declaredIndex.has_value() ? _pipelineResource.getDesc()._listAttachment[*declaredIndex]._resolutionSpace : RenderResolutionSpace::Render;
     }
 
@@ -3326,7 +3326,7 @@ namespace sw
                     return false;
             }
         }
-        const auto isTonemapIndex = [&output, pSource]( const optional<uint32>& index )
+        const auto isTonemapIndex = [&output, pSource]( const optional<uint32> index )
         { return index.has_value() && ( index == output._declaredIndex || index == pSource->_declaredIndex ); };
         for ( const ExtensionFramePass& modulePass : _extensionHost.getPasses() )
         {

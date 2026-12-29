@@ -439,7 +439,7 @@ namespace sw
          */
         bool isLastErrorNotFound() const { return _lastError._bNotFound; }
         /** @brief 원문 @p text 의 바이트 위치 @p offset 이 몇 번째 줄(1 부터)인지 셉니다. 위치를 모르면(`XMLNode::getSourceOffset` 이 없음) 0 — 오류 글의 "줄 모름" 이다. */
-        static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
+        static uint32 computeLineNumber( string_view text, const optional<size_t> offset );
         /** @brief 읽기 오류의 대상 글 `<경로>:<줄>: <까닭>` 입니다. 줄을 모르면(0 — `computeLineNumber`) 경로와 까닭만 적습니다. */
         static string makeSourceError( string_view path, uint32 line, string_view message );
         /** @brief 노드의 위치(`XMLNode::getSourceOffset`)를 줄로 셀 원문입니다. 부모 · 조건 · 층을 펼친 글이나 쿠킹본을 읽었으면 비어 있다(그 위치는 파일의 줄이 아니다). */

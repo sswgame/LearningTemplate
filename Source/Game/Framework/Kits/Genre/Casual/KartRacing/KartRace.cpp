@@ -86,7 +86,7 @@ namespace sw
                 // 체크포인트 수는 문 번호로 바로 쓰인다(`computeProgress`). 트랙 데이터가 바뀐 세이브면 문 밖을 읽는다.
                 io.validate( 0 <= kart._nextCheckpoint && kart._nextCheckpoint <= pTrack->getCheckpointCount() && 0 <= kart._lap && kart._lap <= pTrack->getLapCount() + 1 );
                 // 비교는 NaN 에서 거짓이다. 기록이 NaN 이면 최고 기록이 줄줄이 깨진다.
-                const auto isRecord = []( const optional<float32>& record )
+                const auto isRecord = []( const optional<float32> record )
                 { return record.has_value() == false || 0.0f <= *record; };
                 const auto isReached = [raceStep]( const optional<KartStepCount>& step )
                 { return step.has_value() == false || *step <= raceStep; };

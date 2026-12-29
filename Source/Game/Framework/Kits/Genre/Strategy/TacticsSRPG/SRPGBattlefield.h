@@ -212,7 +212,7 @@ namespace sw
 
         // --- 상태 변화(전투 계산이 호출한다) ---
         /** @brief 피해를 줍니다. 격파하면 true 를 반환하고, 제 차례에 공격을 건 @p attackerIndex 는 추가 행동을 얻습니다(`SRPGRules::_extraActionLimit`, 반격 · 지원 · 동기 타격과 밀치기 낙하는 얻지 못한다). */
-        [[nodiscard]] bool applyDamage( int32 unitIndex, int32 amount, const optional<int32>& attackerIndex );
+        [[nodiscard]] bool applyDamage( int32 unitIndex, int32 amount, const optional<int32> attackerIndex );
         void               addMorale( int32 unitIndex, int32 delta );
         /** @brief 파일럿과 기체에 경험치를 줍니다. */
         void addXP( int32 unitIndex, int64 amount );

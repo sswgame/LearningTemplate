@@ -138,7 +138,7 @@ namespace sw::editor
         struct FinishedTool; ///< 끝난 도구의 결과(cpp)
         struct OperationOps; ///< 작업 하나의 명령 짓기와 결과 반영(cpp 의 줄 표)
 
-        void applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& listLine );
+        void applyResult( const PendingOperation& operation, const optional<int32> exitCode, bool bLaunched, const vector<string>& listLine );
         void enqueue( SourceControlOperation operation, string_view repositoryPath );
         /** @brief 공급자가 @p bSupported 이고 경로가 있으면 @p operation 을 줄에 넣고 true 입니다(diff · 이력 · 잠금 · 풀기 요청의 같은 조건). */
         bool enqueueIfSupported( bool bSupported, SourceControlOperation operation, string_view repositoryPath );

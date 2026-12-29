@@ -102,7 +102,7 @@ namespace sw::editor
             optional<SurfaceDrag>          _drag{};             ///< 노면 구간을 끌어 놓았다
             float32                        _keysDelta{ 0.0f };  ///< 고른 표지를 끌어 놓았다(0 이면 없다)
 
-            LapTrack( const KartTrackEditModel::Row& track, const optional<uint32>& selectedMarker, const optional<uint32>& selectedSurface )
+            LapTrack( const KartTrackEditModel::Row& track, const optional<uint32> selectedMarker, const optional<uint32> selectedSurface )
                 : _track{ track }
                 , _selectedMarker{ selectedMarker }
                 , _selectedSurface{ selectedSurface }

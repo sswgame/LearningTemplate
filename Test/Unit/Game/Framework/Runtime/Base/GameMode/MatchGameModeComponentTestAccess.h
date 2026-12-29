@@ -20,6 +20,6 @@ namespace sw
         static constexpr const utf8* kComputeTeamResult = "computeTeamResult";
 
         static bool        isAwaitingPlayerCommand( const MatchGameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsAwaitingPlayerCommand ); }
-        static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam ) { return test::ReflectedMethod<MatchResult( const optional<int32>&, int32 )>::callStatic<MatchGameModeComponent>( kComputeTeamResult, winningTeam, localTeam ); }
+        static MatchResult computeTeamResult( const optional<int32> winningTeam, int32 localTeam ) { return test::ReflectedMethod<MatchResult( optional<int32>, int32 )>::callStatic<MatchGameModeComponent>( kComputeTeamResult, winningTeam, localTeam ); }
     };
 } // namespace sw

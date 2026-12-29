@@ -138,7 +138,7 @@ namespace sw
         return _pCatalog->find( factionID );
     }
 
-    hashed_string ReputationState::getTierNameAt( const FactionDef* pFaction, const optional<int32>& tierIndex )
+    hashed_string ReputationState::getTierNameAt( const FactionDef* pFaction, const optional<int32> tierIndex )
     {
         return tierIndex.has_value() ? pFaction->_listTier[static_cast<size_t>( *tierIndex )]._name : hashed_string{};
     }

@@ -67,7 +67,7 @@ namespace sw
         {
             if ( string_view( series._label ) != label )
                 continue;
-            for ( const optional<float32>& value : series._listValue )
+            for ( const optional<float32> value : series._listValue )
             {
                 if ( value.has_value() )
                     outListValue.push_back( *value );
@@ -93,7 +93,7 @@ namespace sw
             listRow.push_back( cell.toString() );
             for ( const Series& series : _listSeries )
             {
-                const optional<float32>& value = series._listValue[sample];
+                const optional<float32> value = series._listValue[sample];
                 if ( value.has_value() == false )
                 {
                     listRow.push_back( string{} );

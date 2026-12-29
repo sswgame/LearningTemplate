@@ -32,7 +32,7 @@ namespace
     {
         static constexpr const utf8* kIsWithinMonthlyLimit = "isWithinMonthlyLimit";
 
-        static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit ) { return test::ReflectedMethod<bool( const optional<int64>&, int64, const optional<int32>& )>::callStatic<StorePurchaseFlow>( kIsWithinMonthlyLimit, monthPaid, payAmount, limit ); }
+        static bool isWithinMonthlyLimit( const optional<int64> monthPaid, int64 payAmount, const optional<int32> limit ) { return test::ReflectedMethod<bool( optional<int64>, int64, optional<int32> )>::callStatic<StorePurchaseFlow>( kIsWithinMonthlyLimit, monthPaid, payAmount, limit ); }
     };
 
     /** @struct EconomyClientTestAccess @brief `EconomyClient` 의 비공개 함수와 값을 테스트에 엽니다. */

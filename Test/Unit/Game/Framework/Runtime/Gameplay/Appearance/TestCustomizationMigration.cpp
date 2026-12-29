@@ -142,7 +142,7 @@ SW_TEST_CASE_F( CustomizationMigrationTest, StepsRunOnlyAboveStoredVersion )
     expectColor( upgraded, "Outer", kBlue );
 
     // 지금 판 · 판을 찍지 않은 값(이 실행이 지금 스키마로 만든 값): 아무 단계도 걸리지 않고 판만 찍는다 — 뜻 있는 Clasp · Shine 만 남는다
-    for ( const optional<uint32>& version : { optional<uint32>{ 3 }, optional<uint32>{} } )
+    for ( const optional<uint32> version : { optional<uint32>{ 3 }, optional<uint32>{} } )
     {
         CustomizationValueSet current = makeFirstVersionValues();
         current.setSchemaVersion( version );

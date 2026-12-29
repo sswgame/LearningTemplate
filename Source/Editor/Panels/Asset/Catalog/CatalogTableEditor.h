@@ -52,8 +52,8 @@ namespace sw::editor
             uint32                 _generation{ 0 };
             optional<int32>        _owner{};
 
-            [[nodiscard]] bool matches( const CatalogDocument& document, const optional<int32>& owner ) const { return _pDocument == &document && _generation == document.getGeneration() && _owner == owner; }
-            void               store( const CatalogDocument& document, const optional<int32>& owner )
+            [[nodiscard]] bool matches( const CatalogDocument& document, const optional<int32> owner ) const { return _pDocument == &document && _generation == document.getGeneration() && _owner == owner; }
+            void               store( const CatalogDocument& document, const optional<int32> owner )
             {
                 _pDocument  = &document;
                 _generation = document.getGeneration();

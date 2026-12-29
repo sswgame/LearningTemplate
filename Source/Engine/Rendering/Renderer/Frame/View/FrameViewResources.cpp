@@ -105,7 +105,7 @@ namespace sw
             }
 
             /** @brief 선언한 첨부 @p index 의 칸을 올립니다. 칸은 선언한 첨부 자리마다 하나다(선언 밖 이름은 번호가 없어 적지 않는다). */
-            static void setFlag( const optional<uint32>& index, vector<uint8>& outListFlag )
+            static void setFlag( const optional<uint32> index, vector<uint8>& outListFlag )
             {
                 if ( index.has_value() )
                     outListFlag[*index] = SW_TRUE;
@@ -645,11 +645,11 @@ namespace sw
             // 선언 첨부 번호는 선언 검사가 한 번 채웠다(`ExtensionPassAttachmentIndex`) — 이름으로 선언 목록을 훑지 않는다.
             SW_ASSERT( extension._pAttachmentIndex != nullptr );
             const ExtensionPassAttachmentIndex& attachmentIndex = *extension._pAttachmentIndex;
-            for ( const optional<uint32>& readIndex : attachmentIndex._listRead )
+            for ( const optional<uint32> readIndex : attachmentIndex._listRead )
             {
                 Internal::setFlag( readIndex, listNeeded );
             }
-            for ( const optional<uint32>& writeIndex : attachmentIndex._listWrite )
+            for ( const optional<uint32> writeIndex : attachmentIndex._listWrite )
             {
                 Internal::setFlag( writeIndex, listNeeded );
                 Internal::setFlag( writeIndex, _listScratchWrittenAttachment );

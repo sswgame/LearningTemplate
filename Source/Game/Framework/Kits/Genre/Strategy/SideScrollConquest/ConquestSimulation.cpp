@@ -1201,7 +1201,7 @@ namespace sw
         return home;
     }
 
-    void ConquestSimulation::pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value, int32 team, const optional<uint32>& unitID )
+    void ConquestSimulation::pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value, int32 team, const optional<uint32> unitID )
     {
         ConquestEvent event;
         event._type   = type;

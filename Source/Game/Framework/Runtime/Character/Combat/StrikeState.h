@@ -176,7 +176,7 @@ namespace sw
         /** @brief 실제로 깎인 @p healthDamage 를 맞은 부위에 쌓고 새로 생긴 일을 돌려줍니다. */
         PartEvent record( const StrikeRules& rules, const Result& result, const Attack& attack, float32 healthDamage );
         /** @brief 게이지가 무너진 살아 있는 상대를 일격 처치합니다. 남은 표시가 있으면 체력 · 게이지를 채우고, 마지막이면 죽입니다. 처치했으면 true 입니다. */
-        bool tryExecute( const StrikeRules& rules, HealthStateMachine& health, const optional<int32>& instigatorID );
+        bool tryExecute( const StrikeRules& rules, HealthStateMachine& health, const optional<int32> instigatorID );
 
         /** @brief @p zone 에서 상처가 열려 있는 첫 부위입니다. */
         optional<int32> findWoundedPart( const StrikeRules& rules, HitZone zone ) const;

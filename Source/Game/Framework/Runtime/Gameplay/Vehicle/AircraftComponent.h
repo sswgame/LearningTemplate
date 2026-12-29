@@ -47,7 +47,7 @@ namespace sw
         optional<int32> findAnalogIndex( const hashed_string& name ) const;
         /** @brief 의도를 조종으로 바꿉니다. 카메라 요와 무관하게 막대를 그대로 읽습니다. */
         FUNCTION( TestCallable )
-        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex );
+        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32> rudderIndex );
 
     private:
         PROPERTY( Category = "Vehicle", DisplayName = "Flight", Tooltip = "Fixed wing or rotorcraft tuning" )

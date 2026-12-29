@@ -38,15 +38,13 @@ namespace sw
     hashed_string WesternInteractionComponent::findTypeID() const
     {
         // 종류마다 싣는 칸은 목록(`SW_WESTERN_INTERACTION_TYPE_LIST`)의 둘째 칸이다.
-        switch ( _type )
-        {
-#define SW_WESTERN_INTERACTION_TYPE_ID( id, componentID, bAllowedInCell ) \
-    case WesternInteractionType::id:                                      \
-        return componentID;
-            SW_WESTERN_INTERACTION_TYPE_LIST( SW_WESTERN_INTERACTION_TYPE_ID ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+        const hashed_string arrTypeID[] = {
+#define SW_WESTERN_INTERACTION_TYPE_ID( id, componentID, bAllowedInCell ) componentID,
+            SW_WESTERN_INTERACTION_TYPE_LIST( SW_WESTERN_INTERACTION_TYPE_ID )
 #undef SW_WESTERN_INTERACTION_TYPE_ID
-        }
-        return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다
+        };
+        const size_t index = static_cast<size_t>( _type );
+        return index < std::size( arrTypeID ) ? arrTypeID[index] : hashed_string{};
     }
 
     void WesternInteractionComponent::markUsed()

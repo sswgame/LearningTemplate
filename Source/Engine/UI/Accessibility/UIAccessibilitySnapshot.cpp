@@ -27,7 +27,7 @@ namespace sw
             }
 
             /** @brief @p widget 와 자손을 읽는 순서로 훑어 노드를 덧붙입니다. @p parentNode 는 지금까지 가장 가까운 노드 조상(-1 이면 루트 아래)입니다. */
-            static void visit( Widget& widget, const optional<uint32>& parentNode, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
+            static void visit( Widget& widget, const optional<uint32> parentNode, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
             {
                 // 보이지 않거나 완전히 투명하면 자손까지 읽지 않는다(화면에 없는 것을 읽어 주면 안 된다).
                 if ( widget.isVisible() == false || widget.getOpacity() <= 0.0f )
@@ -158,7 +158,7 @@ namespace sw
         return found;
     }
 
-    optional<uint32> UIAccessibilitySnapshot::findChild( const optional<uint32>& parent, bool bFirst ) const
+    optional<uint32> UIAccessibilitySnapshot::findChild( const optional<uint32> parent, bool bFirst ) const
     {
         if ( parent.has_value() == false )
             return bFirst ? _firstRoot : _lastRoot;
@@ -170,7 +170,7 @@ namespace sw
         return bForward ? _listNode[node]._nextSibling : _listNode[node]._previousSibling;
     }
 
-    vector<uint32> UIAccessibilitySnapshot::collectChildren( const optional<uint32>& parent ) const
+    vector<uint32> UIAccessibilitySnapshot::collectChildren( const optional<uint32> parent ) const
     {
         vector<uint32> listChild;
         for ( optional<uint32> child = findChild( parent, true ); child.has_value(); child = _listNode[*child]._nextSibling )
@@ -180,13 +180,13 @@ namespace sw
         return listChild;
     }
 
-    uint32 UIAccessibilitySnapshot::countChildren( const optional<uint32>& parent ) const
+    uint32 UIAccessibilitySnapshot::countChildren( const optional<uint32> parent ) const
     {
         const optional<uint32> last = findChild( parent, false );
         return last.has_value() ? _listNode[*last]._indexInParent + 1u : 0u; // 마지막 자식의 몇째 + 1
     }
 
-    optional<uint32> UIAccessibilitySnapshot::findChildAt( const optional<uint32>& parent, uint32 index ) const
+    optional<uint32> UIAccessibilitySnapshot::findChildAt( const optional<uint32> parent, uint32 index ) const
     {
         optional<uint32> child = findChild( parent, true );
         while ( child.has_value() && _listNode[*child]._indexInParent < index )

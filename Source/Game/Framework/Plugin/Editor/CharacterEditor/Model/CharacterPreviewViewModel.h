@@ -140,8 +140,8 @@ namespace sw::editor
         uint32 getHighlightDrive() const { return _bodyHighlightDrive; }
         void   setHighlightDrive( uint32 driveRow ) { _bodyHighlightDrive = driveRow; }
         /** @brief 고른 구간 줄입니다(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있습니다. */
-        const optional<uint32>& getSelectedSection() const { return _bodySelectedSection; }
-        void                    selectSection( uint32 sectionRow ) { _bodySelectedSection = sectionRow; }
+        optional<uint32> getSelectedSection() const { return _bodySelectedSection; }
+        void             selectSection( uint32 sectionRow ) { _bodySelectedSection = sectionRow; }
 
         // --- 프리셋 썸네일 ---
         /** @brief 미리보기 몸의 지금 모습 캡처를 요청합니다(`pollThumbnailCapture` 가 받아 같은 이름 프리셋의 썸네일 슬롯에 넣는다). 프리셋을 먼저 저장해야 합니다. */

@@ -126,7 +126,7 @@ namespace sw
         return EquipResult::Ok;
     }
 
-    EquipResult Equipment::makeTrialEquip( const optional<int32>& foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const
+    EquipResult Equipment::makeTrialEquip( const optional<int32> foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const
     {
         outListRemoved.clear();
         if ( foundSlot.has_value() == false )

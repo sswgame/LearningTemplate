@@ -799,7 +799,7 @@ namespace sw
         launch( pilotIndex, slotIndex, direction, lockTarget, ProjectileState::launch( ResolvedShot::resolve( def, {}, {} ), origin, direction, _settings._gravity ), slot );
     }
 
-    void MechArenaSimulation::launch( int32 pilotIndex, int32 slotIndex, const float3& direction, const optional<int32>& lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot )
+    void MechArenaSimulation::launch( int32 pilotIndex, int32 slotIndex, const float3& direction, const optional<int32> lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot )
     {
         const Pilot& pilot  = _listPilot[static_cast<size_t>( pilotIndex )];
         const float3 origin = computeCenter( pilot );

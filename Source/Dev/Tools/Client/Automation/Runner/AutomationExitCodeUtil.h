@@ -63,7 +63,7 @@ namespace sw
          * @brief 할당을 추적한 실행(`-memory-tracking`)이 엔진을 다 내린 뒤의 종료 코드입니다. 통과였는데 남은 바이트 @p leakedBytes 가 @p maxLeakedBytes 를 넘으면 `Failed` 입니다.
          * @details 보고가 오지 않았으면(빈 값) 누수를 보지 못한 것이라 그것도 `Failed` 다. 이미 진 코드 · 건너뜀은 그대로 둔다(첫 까닭이 이긴다).
          */
-        [[nodiscard]] static int32 resolveShutdownLeakStatus( int32 exitCode, const optional<uint64>& leakedBytes, uint64 maxLeakedBytes )
+        [[nodiscard]] static int32 resolveShutdownLeakStatus( int32 exitCode, const optional<uint64> leakedBytes, uint64 maxLeakedBytes )
         {
             const bool bWithinLimit = leakedBytes.has_value() && *leakedBytes <= maxLeakedBytes;
             const bool bLeaked      = exitCode == static_cast<int32>( ProcessExitCode::Passed ) && bWithinLimit == false;

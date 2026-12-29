@@ -1161,7 +1161,7 @@ namespace sw
         handleControlPacket( type, packet, reader );
     }
 
-    void NetEndpoint::handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32>& slotIndex, BitReader& reader )
+    void NetEndpoint::handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32> slotIndex, BitReader& reader )
     {
         const uint32     token = reader.readBits( BitMath::kUint32Bits );
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
